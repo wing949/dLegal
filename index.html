@@ -2331,30 +2331,32 @@
 
         .roadmap-hero .flow-strip {
             display: grid;
-            grid-template-columns: repeat(9, minmax(112px, 1fr));
-            gap: 8px;
+            grid-template-columns: repeat(9, minmax(108px, 1fr));
+            gap: 10px;
             overflow-x: auto;
             padding: 0 0 4px;
         }
 
         .roadmap-hero .flow-node {
             min-width: 0;
-            min-height: 104px;
-            padding: 12px;
-            gap: 6px;
-            background: var(--card-bg);
-            border-color: var(--panel-border);
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+            min-height: 76px;
+            padding: 10px 11px;
+            gap: 7px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #cbd8e6;
+            border-radius: 8px;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
         }
 
         [data-theme="light"] .roadmap-hero .flow-node {
-            background: linear-gradient(180deg, #ffffff, #f8fafc);
+            background: linear-gradient(180deg, #ffffff, #f8fbff);
             border-color: #cbd8e6;
         }
 
         body:not([data-theme="light"]) .roadmap-hero .flow-node {
-            background: linear-gradient(180deg, rgba(22, 32, 54, 0.7), rgba(15, 23, 42, 0.8));
-            border-color: rgba(255, 255, 255, 0.08);
+            background: linear-gradient(180deg, rgba(248, 250, 252, 0.96), rgba(226, 232, 240, 0.94));
+            border-color: rgba(148, 163, 184, 0.55);
+            color: #08233d;
         }
 
         .roadmap-hero .flow-node:not(:last-child)::after {
@@ -2373,15 +2375,54 @@
             background: #bad5ee;
         }
 
-        .roadmap-hero .flow-node-title {
+        .roadmap-hero .flow-node-header {
+            margin-bottom: 0;
+        }
+
+        .roadmap-hero .flow-node-badge {
+            background: #edf6ff;
+            border: 1px solid #bad5ee;
+            color: #005a9c;
             font-size: 0.72rem;
+            height: 26px;
+            min-width: 26px;
+            padding: 0;
+            justify-content: center;
+        }
+
+        .roadmap-hero .flow-node-icon {
+            display: none;
+        }
+
+        .roadmap-hero .flow-node-title {
+            font-size: 0.73rem;
             line-height: 1.25;
-            font-weight: 600;
-            color: var(--text-primary);
+            font-weight: 700;
+            color: #08233d;
         }
 
         .roadmap-hero .flow-node-meta {
-            display: none;
+            color: #53708c;
+            display: block;
+            font-size: 0.66rem;
+            line-height: 1.2;
+            margin-top: auto;
+        }
+
+        .roadmap-hero .flow-node.overview .flow-node-meta {
+            opacity: 0.72;
+        }
+
+        .roadmap-hero .flow-node.viewing {
+            background: linear-gradient(180deg, #eef7ff, #ffffff) !important;
+            border-color: var(--accent-blue) !important;
+            box-shadow: 0 0 0 2px rgba(0, 95, 163, 0.12), 0 8px 18px rgba(0, 95, 163, 0.14) !important;
+        }
+
+        .roadmap-hero .flow-node.viewing .flow-node-badge {
+            background: var(--accent-blue) !important;
+            border-color: var(--accent-blue) !important;
+            color: #ffffff !important;
         }
 
         .module-actions {
@@ -6775,6 +6816,8 @@
             const nodes = STEPS_DATA.map(step => {
                 let nodeState = isProjectProgress ? 'pending' : 'overview';
                 let meta = isProjectProgress ? 'Chưa tới bước' : 'Bước quy trình';
+                const stepIcons = ['seedling', 'map-location-dot', 'plug-circle-bolt', 'leaf', 'file-circle-check', 'drafting-compass', 'fire-extinguisher', 'helmet-safety', 'industry'];
+                const stepIcon = stepIcons[step.id - 1] || 'route';
 
                 if (isProjectProgress) {
                     if (completed.has(step.id) || step.id < currentStep) {
@@ -6794,8 +6837,11 @@
                     : `onclick="selectStep(${step.id})" role="button" tabindex="0" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectStep(${step.id}); }"`;
 
                 return `
-                    <div class="flow-node ${nodeState}" title="${step.title}" ${roadmapClickAttrs}>
-                        <span class="flow-node-index">${step.id}</span>
+                    <div class="flow-node ${nodeState}" data-step-id="${step.id}" title="${step.title}" ${roadmapClickAttrs}>
+                        <div class="flow-node-header">
+                            <span class="flow-node-badge">${step.id}</span>
+                            <span class="flow-node-icon"><i class="fa-solid fa-${stepIcon}"></i></span>
+                        </div>
                         <div class="flow-node-title">${step.title}</div>
                         <div class="flow-node-meta">${meta}</div>
                     </div>
