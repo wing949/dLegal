@@ -397,13 +397,23 @@
             display: flex;
             flex-direction: column;
             gap: 0;
-            margin: 8px 0 0 28px;
+            margin: 8px 0 0 36px;
             padding: 0;
             list-style: none;
         }
 
         .roadmap-subtask-list::before {
-            content: none;
+            content: "";
+            position: absolute;
+            top: 0.72em;
+            bottom: 0.72em;
+            left: 0;
+            width: 58px;
+            pointer-events: none;
+            background:
+                linear-gradient(rgba(0, 79, 143, 0.28), rgba(0, 79, 143, 0.28)) 0 0 / 1px 100% no-repeat,
+                linear-gradient(rgba(0, 79, 143, 0.22), rgba(0, 79, 143, 0.22)) 28px 0 / 1px 100% no-repeat,
+                linear-gradient(rgba(0, 79, 143, 0.18), rgba(0, 79, 143, 0.18)) 56px 0 / 1px 100% no-repeat;
         }
 
         .roadmap-subtask-item {
@@ -426,11 +436,11 @@
         }
 
         .roadmap-subtask-level-2 {
-            --tree-indent: 26px;
+            --tree-indent: 28px;
         }
 
         .roadmap-subtask-level-3 {
-            --tree-indent: 52px;
+            --tree-indent: 56px;
             color: var(--text-secondary);
         }
 
@@ -445,24 +455,14 @@
             content: "";
             position: absolute;
             top: 0.72em;
-            left: -10px;
-            width: 24px;
+            left: 0;
+            width: 22px;
             height: 1px;
             background: rgba(0, 79, 143, 0.24);
         }
 
         .roadmap-subtask-branch::after {
-            content: "";
-            position: absolute;
-            top: -0.35em;
-            bottom: 0.72em;
-            left: -10px;
-            width: 1px;
-            background: rgba(0, 79, 143, 0.18);
-        }
-
-        .roadmap-subtask-level-1 .roadmap-subtask-branch::after {
-            top: 0;
+            content: none;
         }
 
         .roadmap-subtask-text {
