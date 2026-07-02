@@ -622,6 +622,75 @@
             return items;
         }
 
+        function trimLegalSegment(value) {
+            return String(value || '')
+                .replace(/\s+/g, ' ')
+                .replace(/\s+([,.;:])/g, '$1')
+                .replace(/[;,\s]+$/g, '')
+                .trim();
+        }
+
+        function collectLegalMarkers(text, pattern, markerGroupIndex) {
+            const markers = [];
+            let match;
+            pattern.lastIndex = 0;
+            while ((match = pattern.exec(text)) !== null) {
+                const markerStart = match.index + (match[1] ? match[1].length : 0);
+                markers.push({
+                    marker: match[markerGroupIndex],
+                    start: markerStart,
+                    contentStart: match.index + match[0].length
+                });
+            }
+            return markers;
+        }
+
+        function renderLegalMarkerList(text, markers, listClass) {
+            const preamble = trimLegalSegment(text.slice(0, markers[0].start));
+            const items = markers.map((marker, index) => {
+                const nextStart = markers[index + 1]?.start || text.length;
+                const itemText = trimLegalSegment(text.slice(marker.contentStart, nextStart));
+                if (!itemText) return '';
+                return `
+                    <div class="${listClass}" style="display:grid; grid-template-columns:42px minmax(0,1fr); gap:10px; align-items:start; padding:8px 0; border-top:1px solid var(--panel-border);">
+                        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:32px; height:24px; border-radius:999px; background:rgba(0,79,143,0.1); color:var(--accent-blue); font-weight:800;">${escapeHtml(`${marker.marker})`)}</span>
+                        <div style="line-height:1.62; color:var(--text-secondary);">${escapeHtml(itemText)}</div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                ${preamble ? `<p style="font-size:var(--font-size-base); line-height:1.62; margin:0 0 10px; color:var(--text-secondary);">${escapeHtml(preamble)}</p>` : ''}
+                <div style="margin-top:${preamble ? '4px' : '0'};">${items}</div>
+            `;
+        }
+
+        function formatLegalExtractHtml(content) {
+            const text = trimLegalSegment(content);
+            if (!text) return '';
+
+            const pointMarkers = collectLegalMarkers(text, /(^|\s)([a-zđ])\)\s+/gi, 2);
+            if (pointMarkers.length) {
+                return renderLegalMarkerList(text, pointMarkers, 'legal-point-row');
+            }
+
+            const numberMarkers = collectLegalMarkers(text, /(^|\s)(\d+)\.\s+(?=[A-ZÀ-ỸĐ])/g, 2);
+            if (numberMarkers.length > 1) {
+                return renderLegalMarkerList(text, numberMarkers, 'legal-number-row');
+            }
+
+            const semicolonParts = text.length > 420
+                ? text.split(/;\s+(?=[A-ZÀ-ỸĐ])/).map(trimLegalSegment).filter(Boolean)
+                : [];
+            if (semicolonParts.length > 1) {
+                return semicolonParts.map(part => `
+                    <p style="font-size:var(--font-size-base); line-height:1.62; margin:0 0 8px; color:var(--text-secondary);">${escapeHtml(part)};</p>
+                `).join('');
+            }
+
+            return `<p style="font-size:var(--font-size-base); line-height:1.62; margin:0; color:var(--text-secondary);">${escapeHtml(text)}</p>`;
+        }
+
         function openBasisPopup(encodedBasis) {
             const basis = decodeURIComponent(encodedBasis || '');
             const doc = findDocForBasis(basis);
@@ -630,7 +699,7 @@
                 <div style="border:1px solid ${item.hasExtract ? 'var(--panel-border)' : 'rgba(183,121,31,0.45)'}; border-radius:8px; padding:12px 14px; margin-top:10px; background:var(--card-bg);">
                     <div style="font-size: var(--font-size-sm); color:var(--text-muted); margin-bottom:6px;">${escapeHtml(item.requestedBasis || '')}</div>
                     <h4 style="margin:0 0 8px; color:${item.hasExtract ? 'var(--accent-blue)' : 'var(--accent-gold)'};">${escapeHtml(item.title)}</h4>
-                    <p style="font-size: var(--font-size-base); line-height:1.6; margin:0;">${escapeHtml(item.content)}</p>
+                    ${formatLegalExtractHtml(item.content)}
                 </div>
             `).join('');
 
