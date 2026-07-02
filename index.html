@@ -951,6 +951,64 @@
             border-radius: 6px;
         }
 
+        .doc-info-table-wrap {
+            border: 1px solid #ff9b54;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 18px;
+            background: #fff7ed;
+        }
+
+        .doc-info-caption {
+            background: #fff0df;
+            color: #d9480f;
+            font-weight: 850;
+            text-align: center;
+            padding: 5px 8px;
+            border-bottom: 1px solid #ff9b54;
+        }
+
+        .doc-info-current-title {
+            padding: 7px 8px;
+            color: #111827;
+            font-weight: 850;
+            border-bottom: 1px solid #ff9b54;
+            background: #fffaf4;
+        }
+
+        .doc-info-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: var(--font-size-sm);
+            line-height: 1.35;
+        }
+
+        .doc-info-table th,
+        .doc-info-table td {
+            border-bottom: 1px solid #ffbd8a;
+            padding: 5px 8px;
+            vertical-align: top;
+        }
+
+        .doc-info-table tr:last-child th,
+        .doc-info-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .doc-info-table th {
+            width: 145px;
+            text-align: left;
+            color: #7c2d12;
+            background: #fff1e5;
+            font-weight: 850;
+            white-space: nowrap;
+        }
+
+        .doc-info-table td {
+            color: #0f172a;
+            background: #fffaf4;
+        }
+
         .roadmap-mindmap-scroll {
             overflow: auto;
             max-height: 620px;
@@ -6209,6 +6267,71 @@
             return ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(getFileExtension(path));
         }
 
+        function inferDocIssuer(doc) {
+            if (doc.type === 'Luật') return 'Quốc hội';
+            if (doc.type === 'Nghị định' || doc.type === 'Nghị quyết') return 'Chính phủ';
+            if (doc.id.includes('TT-BXD')) return 'Bộ Xây dựng';
+            if (doc.id.includes('TT-BNNMT')) return 'Bộ Nông nghiệp và Môi trường';
+            if (doc.id.includes('TT-BTC')) return 'Bộ Tài chính';
+            return doc.type === 'Thông tư' ? 'Bộ ban hành thông tư' : 'Đang cập nhật';
+        }
+
+        function getDocQuickInfo(doc) {
+            return {
+                currentTitle: doc.short_title || doc.id,
+                fullTitle: doc.title,
+                number: doc.id,
+                type: doc.type,
+                field: doc.field,
+                issuer: doc.issuer || inferDocIssuer(doc),
+                signer: doc.signer || 'Đang cập nhật',
+                issueDate: doc.issue_date || 'Đang cập nhật',
+                effectiveDate: doc.effective_date || 'Đang cập nhật',
+                publishedDate: doc.published_date || 'Đang cập nhật',
+                gazetteNo: doc.gazette_no || 'Đang cập nhật',
+                status: doc.status || 'Còn hiệu lực',
+                note: doc.note || doc.summary || 'Đang cập nhật'
+            };
+        }
+
+        function renderDocInfoTable(doc) {
+            const info = getDocQuickInfo(doc);
+            const rows = [
+                ['Số hiệu', info.number],
+                ['Loại văn bản', info.type],
+                ['Lĩnh vực, ngành', info.field],
+                ['Nơi ban hành', info.issuer],
+                ['Người ký', info.signer],
+                ['Ngày ban hành', info.issueDate],
+                ['Ngày hiệu lực', info.effectiveDate],
+                ['Ngày đăng', info.publishedDate],
+                ['Số công báo', info.gazetteNo],
+                ['Tình trạng', info.status],
+                ['Ghi chú', info.note]
+            ];
+
+            return `
+                <div class="doc-info-table-wrap">
+                    <div class="doc-info-caption">Văn bản đang xem</div>
+                    <div class="doc-info-current-title">${escapeHtml(info.currentTitle)}</div>
+                    <table class="doc-info-table">
+                        <tbody>
+                            <tr>
+                                <th>Tên đầy đủ</th>
+                                <td>${escapeHtml(info.fullTitle)}</td>
+                            </tr>
+                            ${rows.map(([label, value]) => `
+                                <tr>
+                                    <th>${escapeHtml(label)}</th>
+                                    <td>${escapeHtml(value)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
         function renderViewerFrame(doc, file, fileIndex) {
             const extension = getFileExtension(file.path);
             const encodedPath = encodeURI(file.path);
@@ -6270,8 +6393,8 @@
             if (!files.length) {
                 return `
                     <div class="local-doc-panel">
-                        <h4>Tài liệu local</h4>
-                        <p style="margin:0; color:var(--text-secondary); font-size:var(--font-size-sm);">Chưa gắn file local cho văn bản này.</p>
+                        <h4>Hồ sơ xem online</h4>
+                        <p style="margin:0; color:var(--text-secondary); font-size:var(--font-size-sm);">Chưa gắn tệp hồ sơ cho văn bản này.</p>
                     </div>
                 `;
             }
@@ -6284,7 +6407,7 @@
 
             return `
                 <div class="local-doc-panel">
-                    <h4>Tài liệu local đã tải</h4>
+                    <h4>Hồ sơ xem online</h4>
                     <div class="local-doc-actions">${buttons}</div>
                 </div>
             `;
@@ -6436,26 +6559,7 @@
 
             // We construct a simulated rich document summary using the real guidelines.
             let detailBody = `
-                <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 16px; border-radius: 8px; margin-bottom: 20px;">
-                    <table style="width: 100%; font-size: var(--font-size-sm); border-collapse: collapse;">
-                        <tr>
-                            <td style="padding: 4px 0; font-weight: 600; color: var(--accent-gold); width: 130px;">Tên đầy đủ:</td>
-                            <td style="padding: 4px 0; color: var(--text-primary);">${doc.title}</td>
-                        </tr>
-                        <tr>
-                            <td style="padding: 4px 0; font-weight: 600; color: var(--accent-gold);">Căn cứ ban hành:</td>
-                            <td style="padding: 4px 0;">${doc.basis}</td>
-                        </tr>
-                        <tr>
-                            <td style="padding: 4px 0; font-weight: 600; color: var(--accent-gold);">Ngày ban hành:</td>
-                            <td style="padding: 4px 0;">${doc.issue_date}</td>
-                        </tr>
-                        <tr>
-                            <td style="padding: 4px 0; font-weight: 600; color: var(--accent-gold);">Ngày hiệu lực:</td>
-                            <td style="padding: 4px 0; color: var(--accent-green);">${doc.effective_date}</td>
-                        </tr>
-                    </table>
-                </div>
+                ${renderDocInfoTable(doc)}
                 ${renderLocalDocPanel(doc)}
                 
                 <h4>Tóm tắt nội dung văn bản pháp lý</h4>
