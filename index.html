@@ -272,13 +272,15 @@
         }
 
         .app-container-roadmap.step-detail-active .roadmap-step-detail-section {
-            flex: 0 0 auto;
+            flex: 1;
+            min-height: calc(100vh - 230px);
             display: flex;
             flex-direction: column;
         }
 
         .app-container-roadmap.step-detail-active .roadmap-step-detail-section .legal-matrix-scroll {
-            flex: 0 0 auto;
+            flex: 1;
+            max-height: none;
         }
 
         .roadmap-step-toolbar {
