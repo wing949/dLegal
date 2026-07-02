@@ -582,16 +582,6 @@
             vertical-align: middle;
         }
 
-        #libraryTable {
-            table-layout: fixed;
-            min-width: 1280px;
-        }
-
-        #libraryTable th,
-        #libraryTable td {
-            box-sizing: border-box;
-        }
-
         .custom-table tbody tr {
             transition: all var(--transition-speed);
             cursor: pointer;
@@ -2685,7 +2675,7 @@
         }
 
         [data-theme="light"] #libraryTable {
-            table-layout: fixed;
+            table-layout: auto;
             min-width: 1280px;
         }
 
@@ -2696,19 +2686,19 @@
 
         [data-theme="light"] #libraryTable th:nth-child(2),
         [data-theme="light"] #libraryTable td:nth-child(2) {
-            width: 110px !important;
+            width: 140px !important;
             white-space: nowrap;
         }
 
         [data-theme="light"] #libraryTable th:nth-child(3),
         [data-theme="light"] #libraryTable td:nth-child(3) {
-            width: 80px !important;
+            width: 120px !important;
             white-space: nowrap;
         }
 
         [data-theme="light"] #libraryTable th:nth-child(5),
         [data-theme="light"] #libraryTable td:nth-child(5) {
-            width: 110px !important;
+            width: 120px !important;
             white-space: nowrap;
         }
 
@@ -2718,7 +2708,7 @@
 
         [data-theme="light"] #libraryTable th:nth-child(9),
         [data-theme="light"] #libraryTable td:nth-child(9) {
-            width: 95px !important;
+            width: 130px !important;
             text-align: center;
             white-space: nowrap;
         }
@@ -2726,7 +2716,7 @@
         [data-theme="light"] #libraryTable td:nth-child(9) .action-btn-custom {
             display: inline-flex;
             width: auto;
-            min-width: 0;
+            min-width: 120px;
             white-space: nowrap;
             flex-wrap: nowrap;
         }
