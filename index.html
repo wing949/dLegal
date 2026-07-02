@@ -3237,6 +3237,9 @@
                     <div class="filter-chip" onclick="filterLibraryType('Thông tư')" id="libFilterType-thongtu" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
                         <i class="fa-solid fa-file-lines"></i> Thông tư
                     </div>
+                    <div class="filter-chip" onclick="filterLibraryType('Văn bản hợp nhất')" id="libFilterType-vbhn" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
+                        <i class="fa-solid fa-file-circle-check"></i> Văn bản hợp nhất
+                    </div>
                     <div class="filter-chip" onclick="filterLibraryType('TCVN')" id="libFilterType-tcvn" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
                         <i class="fa-solid fa-clipboard-check"></i> TCVN
                     </div>
@@ -4716,230 +4719,863 @@
         const LEGAL_DOCS = [
   {
     "stt": 1,
-    "id": "193/2026/NĐ-CP",
-    "type": "Nghị định",
-    "title": "Nghị định số 193/2026/NĐ-CP Quy định về quyết toán vốn đầu tư dự án",
-    "field": "Thanh quyết toán",
-    "basis": "Luật Xây dựng 135/2025",
-    "issue_date": "01/06/2026",
-    "effective_date": "01/07/2026",
-    "summary": "Quy định trình tự, thủ tục lập, thẩm tra, phê duyệt quyết toán vốn đầu tư công dự án hoàn thành; trách nhiệm của các cơ quan liên quan trong thanh quyết toán vốn đầu tư."
+    "id": "143/2025/QH15",
+    "type": "Lu?t",
+    "title": "Lu?t ??u t? s? 143/2025/QH15",
+    "field": "??u t?/doanh nghi?p",
+    "basis": "Hi?n ph?p n??c C?ng h?a x? h?i ch? ngh?a Vi?t Nam",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "V?n b?n n?n ?i?u ch?nh ho?t ??ng ??u t?, th? t?c ch?p thu?n ch? tr??ng ??u t?, c?p Gi?y ch?ng nh?n ??ng k? ??u t? v? qu?n l? d? ?n ??u t?."
   },
   {
     "stt": 2,
-    "id": "206/2026/NĐ-CP",
-    "type": "Nghị định",
-    "title": "Nghị định 206/2026/NĐ-CP của Chính phủ quy định chi tiết về quản lý chi phí đầu tư xây dựng",
-    "field": "Quản lý chi phí",
-    "basis": "Luật Xây dựng 135/2025",
-    "issue_date": "15/06/2026",
-    "effective_date": "01/07/2026",
-    "summary": "Quy định về quản lý chi phí đầu tư xây dựng các dự án sử dụng vốn đầu tư công, vốn nhà nước ngoài đầu tư công; lập tổng mức đầu tư, dự toán xây dựng, quản lý định mức và giá xây dựng."
+    "id": "96/2026/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 96/2026/N?-CP h??ng d?n thi h?nh Lu?t ??u t?",
+    "field": "??u t?/doanh nghi?p",
+    "basis": "Lu?t ??u t?",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh chi ti?t h? s?, tr?nh t?, th? t?c v? ?i?u ki?n th?c hi?n ho?t ??ng ??u t? theo Lu?t ??u t?."
   },
   {
     "stt": 3,
-    "id": "207/2026/NĐ-CP",
-    "type": "Nghị định",
-    "title": "Nghị định 207/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Xây dựng về quản lý chất lượng, thi công xây dựng và bảo trì công trình xây dựng",
-    "field": "Chất lượng - thi công",
-    "basis": "Luật Xây dựng 135/2025",
-    "issue_date": "15/06/2026",
-    "effective_date": "01/07/2026",
-    "summary": "Quy định về quản lý chất lượng công trình trong khảo sát, thiết kế, thi công; nghiệm thu hoàn thành công trình đưa vào sử dụng; quy trình bảo trì và xử lý sự cố công trình."
+    "id": "59/2020/QH14",
+    "type": "Lu?t",
+    "title": "Lu?t Doanh nghi?p s? 59/2020/QH14",
+    "field": "??u t?/doanh nghi?p",
+    "basis": "Hi?n ph?p n??c C?ng h?a x? h?i ch? ngh?a Vi?t Nam",
+    "issue_date": "17/06/2020",
+    "effective_date": "01/01/2021",
+    "summary": "V?n b?n n?n v? th?nh l?p, t? ch?c qu?n l?, t? ch?c l?i, gi?i th? v? ho?t ??ng c?a doanh nghi?p."
   },
   {
     "stt": 4,
-    "id": "209/2026/NĐ-CP",
-    "type": "Nghị định",
-    "title": "Nghị định 209/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Xây dựng về quản lý vật liệu xây dựng",
-    "field": "Vật liệu xây dựng",
-    "basis": "Luật Xây dựng 135/2025",
-    "issue_date": "15/06/2026",
-    "effective_date": "01/07/2026",
-    "summary": "Quy định về phát triển vật liệu xây dựng, quản lý chất lượng vật liệu đưa vào công trình; quy định về sử dụng vật liệu xây dựng tiết kiệm năng lượng, thân thiện môi trường."
+    "id": "76/2025/QH15",
+    "type": "Lu?t",
+    "title": "Lu?t s? 76/2025/QH15 s?a ??i, b? sung m?t s? ?i?u c?a Lu?t Doanh nghi?p",
+    "field": "??u t?/doanh nghi?p",
+    "basis": "Lu?t Doanh nghi?p",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "S?a ??i, b? sung m?t s? quy ??nh li?n quan ??n ??ng k?, qu?n tr? v? ngh?a v? c?a doanh nghi?p."
   },
   {
     "stt": 5,
-    "id": "210/2026/NĐ-CP",
-    "type": "Nghị định",
-    "title": "Nghị định 210/2026/NĐ-CP của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Luật Xây dựng về hợp đồng xây dựng",
-    "field": "Hợp đồng xây dựng",
-    "basis": "Luật Xây dựng 135/2025",
-    "issue_date": "15/06/2026",
-    "effective_date": "01/07/2026",
-    "summary": "Quy định nguyên tắc ký kết, thực hiện hợp đồng xây dựng; tạm ứng, thanh toán, điều chỉnh đơn giá và tiến độ hợp đồng xây dựng đối với dự án sử dụng vốn nhà nước."
+    "id": "168/2025/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 168/2025/N?-CP v? ??ng k? doanh nghi?p",
+    "field": "??u t?/doanh nghi?p",
+    "basis": "Lu?t Doanh nghi?p",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh chi ti?t v? h? s?, tr?nh t?, th? t?c ??ng k? doanh nghi?p, ??ng k? thay ??i n?i dung ??ng k? doanh nghi?p."
   },
   {
     "stt": 6,
-    "id": "212/2026/NĐ-CP",
-    "type": "Nghị định",
-    "title": "Nghị định 212/2026/NĐ-CP của Chính phủ quy định về điều kiện năng lực hoạt động xây dựng, Hệ thống thông tin, Cơ sở dữ liệu quốc gia về hoạt động xây dựng",
-    "field": "Năng lực - dữ liệu",
-    "basis": "Luật Xây dựng 135/2025",
-    "issue_date": "17/06/2026",
+    "id": "135/2025/QH15",
+    "type": "Lu?t",
+    "title": "Lu?t X?y d?ng s? 135/2025/QH15",
+    "field": "X?y d?ng - ?? th?",
+    "basis": "Hi?n ph?p n??c C?ng h?a x? h?i ch? ngh?a Vi?t Nam",
+    "issue_date": "?ang c?p nh?t",
     "effective_date": "01/07/2026",
-    "summary": "Quy định về cấp chứng chỉ hành nghề hoạt động xây dựng cho cá nhân, chứng chỉ năng lực cho tổ chức; quy định vận hành Hệ thống thông tin quốc gia quản lý xây dựng."
+    "summary": "V?n b?n n?n ?i?u ch?nh ho?t ??ng ??u t? x?y d?ng, qu?n l? d? ?n, kh?o s?t, thi?t k?, thi c?ng, c?p ph?p x?y d?ng v? qu?n l? ch?t l??ng c?ng tr?nh."
   },
   {
     "stt": 7,
-    "id": "217/2026/NĐ-CP",
-    "type": "Nghị định",
-    "title": "Nghị định 217/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Xây dựng về quản lý hoạt động xây dựng",
-    "field": "Hoạt động xây dựng",
-    "basis": "Luật Xây dựng 135/2025",
-    "issue_date": "19/06/2026",
+    "id": "209/2026/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 209/2026/N?-CP c?a Ch?nh ph? quy ??nh chi ti?t m?t s? ?i?u v? bi?n ph?p thi h?nh Lu?t X?y d?ng v? qu?n l? v?t li?u x?y d?ng",
+    "field": "V?t li?u x?y d?ng",
+    "basis": "Lu?t X?y d?ng 135/2025",
+    "issue_date": "15/06/2026",
     "effective_date": "01/07/2026",
-    "summary": "Văn bản cốt lõi quy định chi tiết về lập, thẩm định Báo cáo nghiên cứu khả thi (BCNCKT), thiết kế xây dựng triển khai sau thiết kế cơ sở, điều kiện miễn Giấy phép xây dựng, thẩm quyền cấp GPXD trong và ngoài KCN."
+    "summary": "Quy ??nh v? ph?t tri?n v?t li?u x?y d?ng, qu?n l? ch?t l??ng v?t li?u ??a v?o c?ng tr?nh; quy ??nh v? s? d?ng v?t li?u x?y d?ng ti?t ki?m n?ng l??ng, th?n thi?n m?i tr??ng."
   },
   {
     "stt": 8,
-    "id": "66.19/2026/NQ-CP",
-    "type": "Nghị quyết",
-    "title": "Nghị quyết số 66.19/2026/NQ-CP của Chính phủ về cắt giảm, đơn giản hóa thủ tục hành chính và cắt giảm, đơn giản hóa điều kiện kinh doanh trong đầu tư xây dựng, môi trường, PCCC",
-    "field": "Cải cách thủ tục",
-    "basis": "Chương trình cắt giảm rào cản hành chính Chính phủ",
-    "issue_date": "18/05/2026",
-    "effective_date": "18/05/2026",
-    "summary": "Nghị quyết quan trọng quy định phân quyền thẩm định ĐTM, GPMT về UBND cấp tỉnh; bãi bỏ thủ tục cấp lại GPMT; quy định lồng ghép thẩm duyệt thiết kế PCCC vào quá trình thẩm định BCNCKT tại cơ quan chuyên môn xây dựng để cắt giảm thời gian thực hiện."
+    "id": "217/2026/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 217/2026/N?-CP c?a Ch?nh ph? quy ??nh chi ti?t m?t s? ?i?u c?a Lu?t X?y d?ng v? qu?n l? ho?t ??ng x?y d?ng",
+    "field": "Ho?t ??ng x?y d?ng",
+    "basis": "Lu?t X?y d?ng 135/2025",
+    "issue_date": "19/06/2026",
+    "effective_date": "01/07/2026",
+    "summary": "V?n b?n c?t l?i quy ??nh chi ti?t v? l?p, th?m ??nh BCNCKT, thi?t k? x?y d?ng tri?n khai sau thi?t k? c? s?, mi?n gi?y ph?p x?y d?ng v? th?m quy?n c?p GPXD."
   },
   {
     "stt": 9,
-    "id": "09/2026/TT-BNNMT",
-    "type": "Thông tư",
-    "title": "Thông tư số 09/2026/TT-BNNMT sửa đổi, bổ sung một số điều của Thông tư số 02/2022/TT-BTNMT ngày 10 tháng 01 năm 2022 quy định chi tiết thi hành một số điều của Luật Bảo vệ môi trường",
-    "field": "Môi trường",
-    "basis": "Luật Bảo vệ môi trường 2020",
-    "issue_date": "29/01/2026",
-    "effective_date": "29/01/2026",
-    "summary": "Quy định chi tiết tần suất quan trắc nước thải trong quá trình vận hành thử nghiệm (giai đoạn điều chỉnh: tối thiểu 15 ngày/lần; giai đoạn ổn định: quan trắc hằng ngày liên tiếp 7 ngày). Đồng thời quy định biểu mẫu thông báo tự công bố năng lực dịch vụ quan trắc thay cho thủ tục cấp phép."
+    "id": "43/2025/TT-BXD",
+    "type": "Th?ng t?",
+    "title": "Th?ng t? s? 43/2025/TT-BXD c?a B? X?y d?ng h??ng d?n m?t s? n?i dung v? qu?n l? d? ?n ??u t? x?y d?ng",
+    "field": "Ho?t ??ng x?y d?ng",
+    "basis": "Ngh? ??nh 217/2026/N?-CP",
+    "issue_date": "25/12/2025",
+    "effective_date": "01/02/2026",
+    "summary": "H??ng d?n bi?u m?u h? s? BCNCKT, h? s? th?m ??nh thi?t k? tri?n khai sau thi?t k? c? s? v? b?o c?o k?t qu? ki?m tra c?ng t?c nghi?m thu c?ng tr?nh."
   },
   {
     "stt": 10,
-    "id": "08/2022/NĐ-CP",
-    "type": "Nghị định",
-    "title": "Nghị định số 08/2022/NĐ-CP quy định chi tiết một số điều của Luật Bảo vệ môi trường",
-    "field": "Môi trường",
-    "basis": "Luật Bảo vệ môi trường 2020",
-    "issue_date": "10/01/2022",
-    "effective_date": "10/01/2022",
-    "summary": "Nghị định khung quy định chi tiết về phân loại dự án đầu tư theo mức độ nguy cơ ô nhiễm (nhóm I, II, III, IV), trình tự cấp Giấy phép môi trường và Đăng ký môi trường."
+    "id": "207/2026/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 207/2026/N?-CP c?a Ch?nh ph? quy ??nh chi ti?t m?t s? ?i?u c?a Lu?t X?y d?ng v? qu?n l? ch?t l??ng, thi c?ng x?y d?ng v? b?o tr? c?ng tr?nh x?y d?ng",
+    "field": "Ch?t l??ng - thi c?ng",
+    "basis": "Lu?t X?y d?ng 135/2025",
+    "issue_date": "15/06/2026",
+    "effective_date": "01/07/2026",
+    "summary": "Quy ??nh v? qu?n l? ch?t l??ng c?ng tr?nh trong kh?o s?t, thi?t k?, thi c?ng; nghi?m thu ho?n th?nh c?ng tr?nh ??a v?o s? d?ng; quy tr?nh b?o tr? v? x? l? s? c? c?ng tr?nh."
   },
   {
     "stt": 11,
-    "id": "05/2025/NĐ-CP",
-    "type": "Nghị định",
-    "title": "Nghị định số 05/2025/NĐ-CP sửa đổi, bổ sung một số điều của Nghị định số 08/2022/NĐ-CP ngày 10 tháng 01 năm 2022 quy định chi tiết một số điều của Luật Bảo vệ môi trường",
-    "field": "Môi trường",
-    "basis": "Luật Bảo vệ môi trường 2020",
-    "issue_date": "06/01/2025",
-    "effective_date": "06/01/2025",
-    "summary": "Điều chỉnh quy mô, công suất các loại hình sản xuất có nguy cơ ô nhiễm lớn; sửa đổi các chỉ tiêu quan trắc chất thải tự động đối với khu sản xuất, kinh doanh tập trung."
+    "id": "32/2026/TT-BXD",
+    "type": "Th?ng t?",
+    "title": "Th?ng t? 32/2026/TT-BXD h??ng d?n m?t s? n?i dung v? qu?n l? ch?t l??ng, thi c?ng x?y d?ng v? b?o tr? c?ng tr?nh x?y d?ng",
+    "field": "Ch?t l??ng - thi c?ng",
+    "basis": "Ngh? ??nh 207/2026/N?-CP",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "H??ng d?n chi ti?t n?i dung qu?n l? ch?t l??ng, thi c?ng x?y d?ng, nghi?m thu v? b?o tr? c?ng tr?nh x?y d?ng."
   },
   {
     "stt": 12,
-    "id": "48/2026/NĐ-CP",
-    "type": "Nghị định",
-    "title": "Nghị định số 48/2026/NĐ-CP sửa đổi, bổ sung một số điều của Nghị định số 08/2022/NĐ-CP được sửa đổi bởi Nghị định số 05/2025/NĐ-CP",
-    "field": "Môi trường",
-    "basis": "Luật Bảo vệ môi trường 2020",
-    "issue_date": "29/01/2026",
-    "effective_date": "29/01/2026",
-    "summary": "Sửa đổi về điều kiện vận hành thử nghiệm các công trình xử lý chất thải; làm rõ hồ sơ cấp đổi, cấp điều chỉnh Giấy phép môi trường khi dự án có thay đổi nhỏ."
+    "id": "33/2026/TT-BXD",
+    "type": "Th?ng t?",
+    "title": "Th?ng t? 33/2026/TT-BXD quy ??nh v? ??nh gi? an to?n c?ng tr?nh trong qu? tr?nh khai th?c, s? d?ng",
+    "field": "Ch?t l??ng - thi c?ng",
+    "basis": "Lu?t X?y d?ng 135/2025",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh v? ??nh gi? an to?n c?ng tr?nh, ki?m ??nh, theo d?i v? x? l? c?ng tr?nh trong qu? tr?nh khai th?c, s? d?ng."
   },
   {
     "stt": 13,
-    "id": "105/2025/NĐ-CP",
-    "type": "Nghị định",
-    "title": "Nghị định số 105/2025/NĐ-CP quy định chi tiết thi hành một số điều của Luật Phòng cháy và chữa cháy",
-    "field": "Phòng cháy chữa cháy",
-    "basis": "Luật Phòng cháy và chữa cháy",
-    "issue_date": "01/10/2025",
-    "effective_date": "01/10/2025",
-    "summary": "Quy định danh mục dự án, công trình thuộc diện thẩm duyệt thiết kế về PCCC (Phụ lục III); trình tự, thủ tục kiểm tra nghiệm thu về PCCC trước khi đưa công trình vào hoạt động."
+    "id": "34/2026/TT-BXD",
+    "type": "Th?ng t?",
+    "title": "Th?ng t? 34/2026/TT-BXD quy ??nh v? ph?n c?p c?ng tr?nh x?y d?ng ph?c v? qu?n l? ho?t ??ng x?y d?ng",
+    "field": "Ch?t l??ng - thi c?ng",
+    "basis": "Lu?t X?y d?ng 135/2025",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh ti?u ch? ph?n c?p c?ng tr?nh x?y d?ng ?? ?p d?ng trong qu?n l? ho?t ??ng ??u t? x?y d?ng."
   },
   {
     "stt": 14,
-    "id": "43/2025/TT-BXD",
-    "type": "Thông tư",
-    "title": "Thông tư số 43/2025/TT-BXD của Bộ Xây dựng hướng dẫn một số nội dung về quản lý dự án đầu tư xây dựng",
-    "field": "Hoạt động xây dựng",
-    "basis": "Nghị định 217/2026/NĐ-CP",
-    "issue_date": "25/12/2025",
-    "effective_date": "01/02/2026",
-    "summary": "Hướng dẫn chi tiết về biểu mẫu hồ sơ BCNCKT, hồ sơ trình thẩm định thiết kế triển khai sau thiết kế cơ sở; biểu mẫu báo cáo kết quả kiểm tra công tác nghiệm thu công trình."
+    "id": "111/2024/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 111/2024/N?-CP v? h? th?ng th?ng tin, c? s? d? li?u qu?c gia v? ho?t ??ng x?y d?ng",
+    "field": "N?ng l?c - d? li?u",
+    "basis": "Lu?t X?y d?ng",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh v? qu?n l?, v?n h?nh, khai th?c h? th?ng th?ng tin v? c? s? d? li?u qu?c gia v? ho?t ??ng x?y d?ng."
   },
   {
     "stt": 15,
+    "id": "212/2026/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 212/2026/N?-CP c?a Ch?nh ph? quy ??nh v? ?i?u ki?n n?ng l?c ho?t ??ng x?y d?ng, H? th?ng th?ng tin, C? s? d? li?u qu?c gia v? ho?t ??ng x?y d?ng",
+    "field": "N?ng l?c - d? li?u",
+    "basis": "Lu?t X?y d?ng 135/2025",
+    "issue_date": "17/06/2026",
+    "effective_date": "01/07/2026",
+    "summary": "Quy ??nh v? c?p ch?ng ch? h?nh ngh?, ch?ng ch? n?ng l?c ho?t ??ng x?y d?ng v? v?n h?nh h? th?ng th?ng tin qu?n l? x?y d?ng."
+  },
+  {
+    "stt": 16,
+    "id": "31/2024/QH15",
+    "type": "Lu?t",
+    "title": "Lu?t ??t ?ai s? 31/2024/QH15",
+    "field": "??t ?ai - quy ho?ch",
+    "basis": "Hi?n ph?p n??c C?ng h?a x? h?i ch? ngh?a Vi?t Nam",
+    "issue_date": "18/01/2024",
+    "effective_date": "01/08/2024",
+    "summary": "V?n b?n n?n v? qu?n l? v? s? d?ng ??t, giao ??t, cho thu? ??t, chuy?n m?c ??ch s? d?ng ??t, quy?n v? ngh?a v? c?a ng??i s? d?ng ??t."
+  },
+  {
+    "stt": 17,
+    "id": "47/2024/QH15",
+    "type": "Lu?t",
+    "title": "Lu?t Quy ho?ch ?? th? v? n?ng th?n s? 47/2024/QH15",
+    "field": "??t ?ai - quy ho?ch",
+    "basis": "Hi?n ph?p n??c C?ng h?a x? h?i ch? ngh?a Vi?t Nam",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh v? h? th?ng quy ho?ch ?? th? v? n?ng th?n, l?p, th?m ??nh, ph? duy?t, ?i?u ch?nh v? qu?n l? quy ho?ch."
+  },
+  {
+    "stt": 18,
+    "id": "178/2025/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 178/2025/N?-CP quy ??nh chi ti?t m?t s? ?i?u c?a Lu?t Quy ho?ch ?? th? v? n?ng th?n",
+    "field": "??t ?ai - quy ho?ch",
+    "basis": "Lu?t Quy ho?ch ?? th? v? n?ng th?n",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh chi ti?t v? l?p, th?m ??nh, ph? duy?t nhi?m v? v? ?? ?n quy ho?ch ?? th?, n?ng th?n; quy ho?ch t?ng m?t b?ng v? quy ho?ch chi ti?t."
+  },
+  {
+    "stt": 19,
+    "id": "34/2026/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 34/2026/N?-CP s?a ??i, b? sung m?t s? ?i?u c?a Ngh? ??nh 178/2025/N?-CP",
+    "field": "??t ?ai - quy ho?ch",
+    "basis": "Ngh? ??nh 178/2025/N?-CP",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "S?a ??i, b? sung m?t s? n?i dung h??ng d?n thi h?nh Lu?t Quy ho?ch ?? th? v? n?ng th?n."
+  },
+  {
+    "stt": 20,
     "id": "16/2025/TT-BXD",
-    "type": "Thông tư",
-    "title": "Thông tư số 16/2025/TT-BXD quy định chi tiết thi hành một số điều của Luật Xây dựng về quản lý chi phí đầu tư xây dựng",
-    "field": "Quản lý chi phí",
-    "basis": "Nghị định 206/2026/NĐ-CP",
+    "type": "Th?ng t?",
+    "title": "Th?ng t? 16/2025/TT-BXD h??ng d?n v? h? s?, d? li?u v? bi?u m?u quy ho?ch ?? th?, n?ng th?n",
+    "field": "??t ?ai - quy ho?ch",
+    "basis": "Lu?t Quy ho?ch ?? th? v? n?ng th?n",
     "issue_date": "18/12/2025",
     "effective_date": "01/02/2026",
-    "summary": "Quy định phương pháp lập và quản lý chi phí đầu tư xây dựng; biểu mẫu báo cáo chi phí, mẫu hợp đồng tư vấn và thi công xây dựng công trình."
+    "summary": "H??ng d?n y?u c?u h? s? gi?y, h? s? ?i?n t?, d? li?u GIS v? m?u bi?u ph?c v? l?p, th?m ??nh, ph? duy?t quy ho?ch ?? th?, n?ng th?n."
+  },
+  {
+    "stt": 21,
+    "id": "193/2026/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh s? 193/2026/N?-CP Quy ??nh v? quy?t to?n v?n ??u t? d? ?n",
+    "field": "Thanh quy?t to?n",
+    "basis": "Lu?t X?y d?ng 135/2025",
+    "issue_date": "01/06/2026",
+    "effective_date": "01/07/2026",
+    "summary": "Quy ??nh tr?nh t?, th? t?c l?p, th?m tra, ph? duy?t quy?t to?n v?n ??u t? c?ng d? ?n ho?n th?nh; tr?ch nhi?m c?a c?c c? quan li?n quan trong thanh quy?t to?n v?n ??u t?."
+  },
+  {
+    "stt": 22,
+    "id": "206/2026/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 206/2026/N?-CP c?a Ch?nh ph? quy ??nh chi ti?t v? qu?n l? chi ph? ??u t? x?y d?ng",
+    "field": "Qu?n l? chi ph?",
+    "basis": "Lu?t X?y d?ng 135/2025",
+    "issue_date": "15/06/2026",
+    "effective_date": "01/07/2026",
+    "summary": "Quy ??nh v? qu?n l? chi ph? ??u t? x?y d?ng c?c d? ?n s? d?ng v?n ??u t? c?ng, v?n nh? n??c ngo?i ??u t? c?ng; l?p t?ng m?c ??u t?, d? to?n x?y d?ng, qu?n l? ??nh m?c v? gi? x?y d?ng."
+  },
+  {
+    "stt": 23,
+    "id": "210/2026/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 210/2026/N?-CP c?a Ch?nh ph? quy ??nh chi ti?t v? h??ng d?n thi h?nh m?t s? ?i?u c?a Lu?t X?y d?ng v? h?p ??ng x?y d?ng",
+    "field": "H?p ??ng x?y d?ng",
+    "basis": "Lu?t X?y d?ng 135/2025",
+    "issue_date": "15/06/2026",
+    "effective_date": "01/07/2026",
+    "summary": "Quy ??nh nguy?n t?c k? k?t, th?c hi?n h?p ??ng x?y d?ng; t?m ?ng, thanh to?n, ?i?u ch?nh ??n gi? v? ti?n ?? h?p ??ng x?y d?ng ??i v?i d? ?n s? d?ng v?n nh? n??c."
+  },
+  {
+    "stt": 24,
+    "id": "36/2026/TT-BXD",
+    "type": "Th?ng t?",
+    "title": "Th?ng t? 36/2026/TT-BXD h??ng d?n ph??ng ph?p x?c ??nh v? qu?n l? chi ph? ??u t? x?y d?ng",
+    "field": "Qu?n l? chi ph?",
+    "basis": "Ngh? ??nh 206/2026/N?-CP",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "H??ng d?n ph??ng ph?p x?c ??nh t?ng m?c ??u t?, d? to?n x?y d?ng, ??nh m?c, gi? x?y d?ng v? qu?n l? chi ph? ??u t? x?y d?ng."
+  },
+  {
+    "stt": 25,
+    "id": "58/2024/QH15",
+    "type": "Lu?t",
+    "title": "Lu?t ??u t? c?ng s? 58/2024/QH15",
+    "field": "Thanh quy?t to?n",
+    "basis": "Hi?n ph?p n??c C?ng h?a x? h?i ch? ngh?a Vi?t Nam",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh v? qu?n l? nh? n??c ??i v?i ??u t? c?ng, k? ho?ch ??u t? c?ng, ch??ng tr?nh, d? ?n ??u t? c?ng v? quy?t to?n v?n ??u t? c?ng."
+  },
+  {
+    "stt": 26,
+    "id": "73/2026/TT-BTC",
+    "type": "Th?ng t?",
+    "title": "Th?ng t? 73/2026/TT-BTC h??ng d?n v? quy?t to?n v?n ??u t? d? ?n ho?n th?nh",
+    "field": "Thanh quy?t to?n",
+    "basis": "Ngh? ??nh 193/2026/N?-CP",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "H??ng d?n bi?u m?u, h? s? v? quy tr?nh quy?t to?n v?n ??u t? d? ?n ho?n th?nh."
+  },
+  {
+    "stt": 27,
+    "id": "85/2025/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 85/2025/N?-CP h??ng d?n thi h?nh Lu?t ??u t? c?ng",
+    "field": "Thanh quy?t to?n",
+    "basis": "Lu?t ??u t? c?ng",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh chi ti?t thi h?nh m?t s? n?i dung c?a Lu?t ??u t? c?ng v? qu?n l? ch??ng tr?nh, d? ?n v? k? ho?ch ??u t? c?ng."
+  },
+  {
+    "stt": 28,
+    "id": "90/2025/QH15",
+    "type": "Lu?t",
+    "title": "Lu?t s? 90/2025/QH15 s?a ??i, b? sung m?t s? ?i?u c?a c?c lu?t v? ??u t?, ??u t? c?ng v? l?nh v?c li?n quan",
+    "field": "Thanh quy?t to?n",
+    "basis": "Lu?t ??u t? c?ng v? c?c lu?t li?n quan",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "S?a ??i, b? sung m?t s? quy ??nh li?n quan ??n ??u t?, ??u t? c?ng v? qu?n l? d? ?n."
+  },
+  {
+    "stt": 29,
+    "id": "72/2020/QH14",
+    "type": "Lu?t",
+    "title": "Lu?t B?o v? m?i tr??ng s? 72/2020/QH14",
+    "field": "M?i tr??ng",
+    "basis": "Hi?n ph?p n??c C?ng h?a x? h?i ch? ngh?a Vi?t Nam",
+    "issue_date": "17/11/2020",
+    "effective_date": "01/01/2022",
+    "summary": "V?n b?n n?n v? b?o v? m?i tr??ng, ??nh gi? t?c ??ng m?i tr??ng, gi?y ph?p m?i tr??ng, ??ng k? m?i tr??ng v? quan tr?c m?i tr??ng."
+  },
+  {
+    "stt": 30,
+    "id": "08/2022/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh s? 08/2022/N?-CP quy ??nh chi ti?t m?t s? ?i?u c?a Lu?t B?o v? m?i tr??ng",
+    "field": "M?i tr??ng",
+    "basis": "Lu?t B?o v? m?i tr??ng 2020",
+    "issue_date": "10/01/2022",
+    "effective_date": "10/01/2022",
+    "summary": "Ngh? ??nh khung quy ??nh chi ti?t v? ph?n lo?i d? ?n ??u t? theo m?c ?? nguy c? ? nhi?m, tr?nh t? c?p gi?y ph?p m?i tr??ng v? ??ng k? m?i tr??ng."
+  },
+  {
+    "stt": 31,
+    "id": "05/2025/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh s? 05/2025/N?-CP s?a ??i, b? sung m?t s? ?i?u c?a Ngh? ??nh s? 08/2022/N?-CP",
+    "field": "M?i tr??ng",
+    "basis": "Lu?t B?o v? m?i tr??ng 2020",
+    "issue_date": "06/01/2025",
+    "effective_date": "06/01/2025",
+    "summary": "?i?u ch?nh quy m?, c?ng su?t c?c lo?i h?nh s?n xu?t c? nguy c? ? nhi?m l?n; s?a ??i c?c ch? ti?u quan tr?c ch?t th?i t? ??ng."
+  },
+  {
+    "stt": 32,
+    "id": "48/2026/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh s? 48/2026/N?-CP s?a ??i, b? sung m?t s? ?i?u c?a Ngh? ??nh s? 08/2022/N?-CP ???c s?a ??i b?i Ngh? ??nh s? 05/2025/N?-CP",
+    "field": "M?i tr??ng",
+    "basis": "Lu?t B?o v? m?i tr??ng 2020",
+    "issue_date": "29/01/2026",
+    "effective_date": "29/01/2026",
+    "summary": "S?a ??i v? ?i?u ki?n v?n h?nh th? nghi?m c?c c?ng tr?nh x? l? ch?t th?i; l?m r? h? s? c?p ??i, c?p ?i?u ch?nh gi?y ph?p m?i tr??ng."
+  },
+  {
+    "stt": 33,
+    "id": "09/2026/TT-BNNMT",
+    "type": "Th?ng t?",
+    "title": "Th?ng t? s? 09/2026/TT-BNNMT s?a ??i, b? sung m?t s? ?i?u c?a Th?ng t? s? 02/2022/TT-BTNMT",
+    "field": "M?i tr??ng",
+    "basis": "Lu?t B?o v? m?i tr??ng 2020",
+    "issue_date": "29/01/2026",
+    "effective_date": "29/01/2026",
+    "summary": "Quy ??nh chi ti?t t?n su?t quan tr?c n??c th?i trong qu? tr?nh v?n h?nh th? nghi?m v? bi?u m?u th?ng b?o t? c?ng b? n?ng l?c d?ch v? quan tr?c."
+  },
+  {
+    "stt": 34,
+    "id": "146/2025/QH15",
+    "type": "Lu?t",
+    "title": "Lu?t s? 146/2025/QH15 s?a ??i, b? sung m?t s? ?i?u c?a Lu?t B?o v? m?i tr??ng v? c?c lu?t li?n quan",
+    "field": "M?i tr??ng",
+    "basis": "Lu?t B?o v? m?i tr??ng 2020",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "S?a ??i, b? sung m?t s? quy ??nh li?n quan ??n b?o v? m?i tr??ng v? th? t?c m?i tr??ng c?a d? ?n ??u t?."
+  },
+  {
+    "stt": 35,
+    "id": "49/VBHN-BNNMT",
+    "type": "V?n b?n h?p nh?t",
+    "title": "V?n b?n h?p nh?t 49/VBHN-BNNMT v? quy ??nh chi ti?t thi h?nh m?t s? ?i?u c?a Lu?t B?o v? m?i tr??ng",
+    "field": "M?i tr??ng",
+    "basis": "Lu?t B?o v? m?i tr??ng 2020",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "V?n b?n h?p nh?t c?c quy ??nh h??ng d?n thi h?nh Lu?t B?o v? m?i tr??ng ?? thu?n ti?n tra c?u."
+  },
+  {
+    "stt": 36,
+    "id": "66.19/2026/NQ-CP",
+    "type": "Ngh? quy?t",
+    "title": "Ngh? quy?t s? 66.19/2026/NQ-CP c?a Ch?nh ph? v? c?t gi?m, ??n gi?n h?a th? t?c h?nh ch?nh v? ?i?u ki?n kinh doanh trong ??u t? x?y d?ng, m?i tr??ng, PCCC",
+    "field": "C?i c?ch th? t?c",
+    "basis": "Ch??ng tr?nh c?t gi?m r?o c?n h?nh ch?nh Ch?nh ph?",
+    "issue_date": "18/05/2026",
+    "effective_date": "18/05/2026",
+    "summary": "Ngh? quy?t quy ??nh ph?n quy?n, ??n gi?n h?a th? t?c h?nh ch?nh trong ??u t? x?y d?ng, m?i tr??ng v? PCCC."
+  },
+  {
+    "stt": 37,
+    "id": "55/2024/QH15",
+    "type": "Lu?t",
+    "title": "Lu?t Ph?ng ch?y, ch?a ch?y v? c?u n?n, c?u h? s? 55/2024/QH15",
+    "field": "Ph?ng ch?y ch?a ch?y",
+    "basis": "Hi?n ph?p n??c C?ng h?a x? h?i ch? ngh?a Vi?t Nam",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "V?n b?n n?n v? ph?ng ch?y, ch?a ch?y v? c?u n?n, c?u h? ??i v?i c? s?, c?ng tr?nh, ph??ng ti?n v? ho?t ??ng s?n xu?t kinh doanh."
+  },
+  {
+    "stt": 38,
+    "id": "105/2025/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh s? 105/2025/N?-CP quy ??nh chi ti?t thi h?nh m?t s? ?i?u c?a Lu?t Ph?ng ch?y, ch?a ch?y v? c?u n?n, c?u h?",
+    "field": "Ph?ng ch?y ch?a ch?y",
+    "basis": "Lu?t Ph?ng ch?y, ch?a ch?y v? c?u n?n, c?u h?",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh danh m?c d? ?n, c?ng tr?nh thu?c di?n th?m duy?t thi?t k? v? PCCC; tr?nh t?, th? t?c ki?m tra nghi?m thu v? PCCC."
+  },
+  {
+    "stt": 39,
+    "id": "106/2025/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 106/2025/N?-CP quy ??nh x? ph?t vi ph?m h?nh ch?nh trong l?nh v?c ph?ng ch?y, ch?a ch?y v? c?u n?n, c?u h?",
+    "field": "Ph?ng ch?y ch?a ch?y",
+    "basis": "Lu?t Ph?ng ch?y, ch?a ch?y v? c?u n?n, c?u h?",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh h?nh vi vi ph?m, h?nh th?c x? ph?t, m?c ph?t v? bi?n ph?p kh?c ph?c h?u qu? trong l?nh v?c PCCC v? c?u n?n, c?u h?."
+  },
+  {
+    "stt": 40,
+    "id": "69/2026/N?-CP",
+    "type": "Ngh? ??nh",
+    "title": "Ngh? ??nh 69/2026/N?-CP s?a ??i, b? sung m?t s? ?i?u c?a Ngh? ??nh 106/2025/N?-CP",
+    "field": "Ph?ng ch?y ch?a ch?y",
+    "basis": "Ngh? ??nh 106/2025/N?-CP",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "S?a ??i, b? sung quy ??nh x? ph?t vi ph?m h?nh ch?nh trong l?nh v?c PCCC v? c?u n?n, c?u h?."
+  },
+  {
+    "stt": 41,
+    "id": "66.18/2026/NQ-CP",
+    "type": "Ngh? quy?t",
+    "title": "Ngh? quy?t 66.18/2026/NQ-CP v? c?t gi?m, ??n gi?n h?a th? t?c h?nh ch?nh trong l?nh v?c ph?ng ch?y, ch?a ch?y",
+    "field": "Ph?ng ch?y ch?a ch?y",
+    "basis": "Ch??ng tr?nh c?t gi?m th? t?c h?nh ch?nh c?a Ch?nh ph?",
+    "issue_date": "?ang c?p nh?t",
+    "effective_date": "?ang c?p nh?t",
+    "summary": "Quy ??nh m?t s? gi?i ph?p c?t gi?m, ??n gi?n h?a th? t?c h?nh ch?nh trong l?nh v?c PCCC, bao g?m c?c n?i dung li?n quan nghi?m thu v? h?u ki?m."
   }
 ];
 
         const LOCAL_DOC_FILES = {
-            1: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/193_2026_ND-CP_1.pdf' }
-            ],
-            2: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/206_2026_ND-CP_1.pdf' }
-            ],
-            3: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/01_Xay_dung/03_Chat_luong_thi_cong_bao_tri/207_2026_ND-CP_1.pdf' },
-                { label: 'TT 32/2026 hướng dẫn', path: 'Tai_lieu_phap_ly_du_an/01_Xay_dung/03_Chat_luong_thi_cong_bao_tri/32_2026_TT-BXD_Chat_luong_1.pdf' }
-            ],
-            4: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/01_Xay_dung/01_Luat_Nghi_dinh_chung/209_2026_ND-CP_1.pdf' }
-            ],
-            5: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/210_2026_ND-CP_1.pdf' }
-            ],
-            6: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/01_Xay_dung/04_Nang_luc_du_lieu/212_2026_ND-CP_1.pdf' },
-                { label: 'Phụ lục', path: 'Tai_lieu_phap_ly_du_an/01_Xay_dung/04_Nang_luc_du_lieu/212_2026_ND-CP_2.pdf' }
-            ],
-            7: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/01_Xay_dung/02_Quan_ly_hoat_dong_xay_dung/217_2026_ND-CP_1.pdf' },
-                { label: 'Phụ lục PDF', path: 'Tai_lieu_phap_ly_du_an/01_Xay_dung/02_Quan_ly_hoat_dong_xay_dung/217_2026_ND-CP_2.pdf' },
-                { label: 'Bản DOCX', path: 'Tai_lieu_phap_ly_du_an/01_Xay_dung/02_Quan_ly_hoat_dong_xay_dung/217_2026_ND-CP_696494.docx' }
-            ],
-            8: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/04_Moi_truong/66_19_2026_NQ-CP_1.pdf' },
-                { label: 'Bản DOCX', path: 'Tai_lieu_phap_ly_du_an/04_Moi_truong/66_19_2026_NQ-CP_706060.docx' }
-            ],
-            9: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/04_Moi_truong/09_2026_TT-BNNMT_1.pdf' },
-                { label: 'Phụ lục PDF', path: 'Tai_lieu_phap_ly_du_an/04_Moi_truong/09_2026_TT-BNNMT_2.pdf' },
-                { label: 'Bản local', path: 'Tai_lieu_phap_ly_du_an/04_Moi_truong/TT9-2026-TT-BNNMT.pdf' },
-                { label: 'Phụ lục local', path: 'Tai_lieu_phap_ly_du_an/04_Moi_truong/Phuluc_TT9-2026-TT-BNNMT.pdf' }
-            ],
-            10: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/04_Moi_truong/08_2022_ND-CP_1.pdf' },
-                { label: 'Phụ lục', path: 'Tai_lieu_phap_ly_du_an/04_Moi_truong/08_2022_ND-CP_2.pdf' }
-            ],
-            11: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/04_Moi_truong/05_2025_ND-CP_1.pdf' }
-            ],
-            12: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/04_Moi_truong/48_2026_ND-CP_1.pdf' }
-            ],
-            13: [
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/05_PCCC/105_2025_ND-CP_1.pdf' }
-            ],
-            14: [
-                { label: 'Bản DOCX', path: 'Tai_lieu_phap_ly_du_an/01_Xay_dung/02_Quan_ly_hoat_dong_xay_dung/43_2025_TT-BXD_684365.docx' }
-            ],
-            15: [
-                { label: 'Bản DOCX local', path: 'Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/16_2025_TT-BXD_663508_PLII.docx' },
-                { label: 'PDF văn bản', path: 'Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/16_2025_TT-BXD_QHDTNT_1.pdf' },
-                { label: 'Phụ lục 1', path: 'Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/16_2025_TT-BXD_QHDTNT_2.pdf' },
-                { label: 'Phụ lục 2', path: 'Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/16_2025_TT-BXD_QHDTNT_3.pdf' }
-            ]
+  "1": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/00_Dau_tu_doanh_nghiep/143_2025_QH15_Luat_Dau_tu_1.pdf"
+    }
+  ],
+  "2": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/00_Dau_tu_doanh_nghiep/96_2026_ND-CP_Huong_dan_Luat_Dau_tu_1.pdf"
+    }
+  ],
+  "3": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/00_Dau_tu_doanh_nghiep/59_2020_QH14_Luat_Doanh_nghiep_1.pdf"
+    },
+    {
+      "label": "Ph? l?c/t?i li?u k?m",
+      "path": "Tai_lieu_phap_ly_du_an/00_Dau_tu_doanh_nghiep/59_2020_QH14_Luat_Doanh_nghiep_2.pdf"
+    }
+  ],
+  "4": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/00_Dau_tu_doanh_nghiep/76_2025_QH15_Sua_Luat_Doanh_nghiep_1.pdf"
+    }
+  ],
+  "5": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/00_Dau_tu_doanh_nghiep/168_2025_ND-CP_Dang_ky_doanh_nghiep_1.pdf"
+    }
+  ],
+  "6": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/01_Luat_Nghi_dinh_chung/135_2025_QH15_Luat_Xay_dung_1.pdf"
+    }
+  ],
+  "7": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/01_Luat_Nghi_dinh_chung/209_2026_ND-CP_1.pdf"
+    }
+  ],
+  "8": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/02_Quan_ly_hoat_dong_xay_dung/217_2026_ND-CP_1.pdf"
+    },
+    {
+      "label": "Ph? l?c PDF",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/02_Quan_ly_hoat_dong_xay_dung/217_2026_ND-CP_2.pdf"
+    },
+    {
+      "label": "B?n DOCX",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/02_Quan_ly_hoat_dong_xay_dung/217_2026_ND-CP_696494.docx"
+    }
+  ],
+  "9": [
+    {
+      "label": "B?n DOCX",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/02_Quan_ly_hoat_dong_xay_dung/43_2025_TT-BXD_684365.docx"
+    }
+  ],
+  "10": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/03_Chat_luong_thi_cong_bao_tri/207_2026_ND-CP_1.pdf"
+    }
+  ],
+  "11": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/03_Chat_luong_thi_cong_bao_tri/32_2026_TT-BXD_Chat_luong_1.pdf"
+    }
+  ],
+  "12": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/03_Chat_luong_thi_cong_bao_tri/33_2026_TT-BXD_An_toan_cong_trinh_1.pdf"
+    }
+  ],
+  "13": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/03_Chat_luong_thi_cong_bao_tri/34_2026_TT-BXD_Cap_cong_trinh_1.pdf"
+    }
+  ],
+  "14": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/04_Nang_luc_du_lieu/111_2024_ND-CP_CSDL_xay_dung_1.pdf"
+    }
+  ],
+  "15": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/04_Nang_luc_du_lieu/212_2026_ND-CP_1.pdf"
+    },
+    {
+      "label": "Ph? l?c",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/04_Nang_luc_du_lieu/212_2026_ND-CP_2.pdf"
+    }
+  ],
+  "16": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/31_2024_QH15_Luat_Dat_dai_1.pdf"
+    },
+    {
+      "label": "T?i li?u k?m 1",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/31_2024_QH15_Luat_Dat_dai_2.pdf"
+    },
+    {
+      "label": "T?i li?u k?m 2",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/31_2024_QH15_Luat_Dat_dai_3.pdf"
+    }
+  ],
+  "17": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/47_2024_QH15_Luat_QHDTNT_1.pdf"
+    }
+  ],
+  "18": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/178_2025_ND-CP_QHDTNT_1.pdf"
+    },
+    {
+      "label": "Ph? l?c/t?i li?u k?m",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/178_2025_ND-CP_QHDTNT_2.pdf"
+    }
+  ],
+  "19": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/34_2026_ND-CP_Sua_ND178_1.pdf"
+    }
+  ],
+  "20": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/16_2025_TT-BXD_QHDTNT_1.pdf"
+    },
+    {
+      "label": "Ph? l?c 1",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/16_2025_TT-BXD_QHDTNT_2.pdf"
+    },
+    {
+      "label": "Ph? l?c 2",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/16_2025_TT-BXD_QHDTNT_3.pdf"
+    },
+    {
+      "label": "B?n DOCX local",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/16_2025_TT-BXD_663508_PLII.docx"
+    }
+  ],
+  "21": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/193_2026_ND-CP_1.pdf"
+    }
+  ],
+  "22": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/206_2026_ND-CP_1.pdf"
+    }
+  ],
+  "23": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/210_2026_ND-CP_1.pdf"
+    }
+  ],
+  "24": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/36_2026_TT-BXD_Chi_phi_1.pdf"
+    },
+    {
+      "label": "Ph? l?c 1",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/36_2026_TT-BXD_Chi_phi_2.pdf"
+    },
+    {
+      "label": "Ph? l?c 2",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/36_2026_TT-BXD_Chi_phi_3.pdf"
+    },
+    {
+      "label": "Ph? l?c 3",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/36_2026_TT-BXD_Chi_phi_4.pdf"
+    },
+    {
+      "label": "Ph? l?c 4",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/36_2026_TT-BXD_Chi_phi_5.pdf"
+    },
+    {
+      "label": "Ph? l?c 5",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/36_2026_TT-BXD_Chi_phi_6.pdf"
+    },
+    {
+      "label": "Ph? l?c 6",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/36_2026_TT-BXD_Chi_phi_7.pdf"
+    },
+    {
+      "label": "Ph? l?c 7",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/36_2026_TT-BXD_Chi_phi_8.pdf"
+    }
+  ],
+  "25": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/58_2024_QH15_Luat_Dau_tu_cong_1.pdf"
+    },
+    {
+      "label": "T?i li?u k?m",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/58_2024_QH15_Luat_Dau_tu_cong_2.pdf"
+    }
+  ],
+  "26": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/73_2026_TT-BTC_Quyet_toan_1.pdf"
+    }
+  ],
+  "27": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/85_2025_ND-CP_Huong_dan_Dau_tu_cong_1.pdf"
+    },
+    {
+      "label": "Ph? l?c/t?i li?u k?m",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/85_2025_ND-CP_Huong_dan_Dau_tu_cong_2.pdf"
+    }
+  ],
+  "28": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/03_Chi_phi_hop_dong_quyet_toan/90_2025_QH15_Sua_Dau_tu_Dau_tu_cong_1.pdf"
+    }
+  ],
+  "29": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/72_2020_QH14_Luat_BVMT_1.pdf"
+    }
+  ],
+  "30": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/08_2022_ND-CP_1.pdf"
+    },
+    {
+      "label": "Ph? l?c",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/08_2022_ND-CP_2.pdf"
+    }
+  ],
+  "31": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/05_2025_ND-CP_1.pdf"
+    }
+  ],
+  "32": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/48_2026_ND-CP_1.pdf"
+    }
+  ],
+  "33": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/09_2026_TT-BNNMT_1.pdf"
+    },
+    {
+      "label": "Ph? l?c PDF",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/09_2026_TT-BNNMT_2.pdf"
+    },
+    {
+      "label": "B?n local",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/TT9-2026-TT-BNNMT.pdf"
+    },
+    {
+      "label": "Ph? l?c local",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/Phuluc_TT9-2026-TT-BNNMT.pdf"
+    }
+  ],
+  "34": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/146_2025_QH15_Sua_luat_MT_1.pdf"
+    }
+  ],
+  "35": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/49_VBHN_BNNMT_BVMT_1.pdf"
+    }
+  ],
+  "36": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/66_19_2026_NQ-CP_1.pdf"
+    },
+    {
+      "label": "B?n DOCX",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/66_19_2026_NQ-CP_706060.docx"
+    }
+  ],
+  "37": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/55_2024_QH15_Luat_PCCC_CNCH_1.pdf"
+    }
+  ],
+  "38": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/105_2025_ND-CP_1.pdf"
+    }
+  ],
+  "39": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/106_2025_ND-CP_Xu_phat_PCCC_1.pdf"
+    }
+  ],
+  "40": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/69_2026_ND-CP_Sua_ND106_PCCC_1.pdf"
+    }
+  ],
+  "41": [
+    {
+      "label": "PDF v?n b?n",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/66_18_2026_NQ-CP_PCCC_1.pdf"
+    },
+    {
+      "label": "T?i li?u k?m 1",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/66_18_2026_NQ-CP_PCCC_2.pdf"
+    },
+    {
+      "label": "T?i li?u k?m 2",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/66_18_2026_NQ-CP_PCCC_3.pdf"
+    },
+    {
+      "label": "T?i li?u k?m 3",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/66_18_2026_NQ-CP_PCCC_4.pdf"
+    }
+  ]
+};
+
+        const LEGAL_DOC_METADATA_FIXES = {
+            '143/2025/QH15': { type: 'Luật', title: 'Luật Đầu tư số 143/2025/QH15', field: 'Đầu tư/doanh nghiệp', basis: 'Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Văn bản nền điều chỉnh hoạt động đầu tư, thủ tục chấp thuận chủ trương đầu tư, cấp Giấy chứng nhận đăng ký đầu tư và quản lý dự án đầu tư.' },
+            '96/2026/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 96/2026/NĐ-CP hướng dẫn thi hành Luật Đầu tư', field: 'Đầu tư/doanh nghiệp', basis: 'Luật Đầu tư', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định chi tiết hồ sơ, trình tự, thủ tục và điều kiện thực hiện hoạt động đầu tư theo Luật Đầu tư.' },
+            '59/2020/QH14': { type: 'Luật', title: 'Luật Doanh nghiệp số 59/2020/QH14', field: 'Đầu tư/doanh nghiệp', basis: 'Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam', issue_date: '17/06/2020', effective_date: '01/01/2021', summary: 'Văn bản nền về thành lập, tổ chức quản lý, tổ chức lại, giải thể và hoạt động của doanh nghiệp.' },
+            '76/2025/QH15': { type: 'Luật', title: 'Luật số 76/2025/QH15 sửa đổi, bổ sung một số điều của Luật Doanh nghiệp', field: 'Đầu tư/doanh nghiệp', basis: 'Luật Doanh nghiệp', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Sửa đổi, bổ sung một số quy định liên quan đến đăng ký, quản trị và nghĩa vụ của doanh nghiệp.' },
+            '168/2025/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 168/2025/NĐ-CP về đăng ký doanh nghiệp', field: 'Đầu tư/doanh nghiệp', basis: 'Luật Doanh nghiệp', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định chi tiết về hồ sơ, trình tự, thủ tục đăng ký doanh nghiệp, đăng ký thay đổi nội dung đăng ký doanh nghiệp.' },
+            '135/2025/QH15': { type: 'Luật', title: 'Luật Xây dựng số 135/2025/QH15', field: 'Xây dựng - Đô thị', basis: 'Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam', issue_date: 'Đang cập nhật', effective_date: '01/07/2026', summary: 'Văn bản nền điều chỉnh hoạt động đầu tư xây dựng, quản lý dự án, khảo sát, thiết kế, thi công, cấp phép xây dựng và quản lý chất lượng công trình.' },
+            '209/2026/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 209/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp thi hành Luật Xây dựng về quản lý vật liệu xây dựng', field: 'Vật liệu xây dựng', basis: 'Luật Xây dựng 135/2025', issue_date: '15/06/2026', effective_date: '01/07/2026', summary: 'Quy định về phát triển vật liệu xây dựng, quản lý chất lượng vật liệu đưa vào công trình và sử dụng vật liệu xây dựng tiết kiệm năng lượng, thân thiện môi trường.' },
+            '217/2026/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 217/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Xây dựng về quản lý hoạt động xây dựng', field: 'Hoạt động xây dựng', basis: 'Luật Xây dựng 135/2025', issue_date: '19/06/2026', effective_date: '01/07/2026', summary: 'Văn bản cốt lõi quy định chi tiết về lập, thẩm định BCNCKT, thiết kế xây dựng triển khai sau thiết kế cơ sở, miễn giấy phép xây dựng và thẩm quyền cấp GPXD.' },
+            '43/2025/TT-BXD': { type: 'Thông tư', title: 'Thông tư số 43/2025/TT-BXD của Bộ Xây dựng hướng dẫn một số nội dung về quản lý dự án đầu tư xây dựng', field: 'Hoạt động xây dựng', basis: 'Nghị định 217/2026/NĐ-CP', issue_date: '25/12/2025', effective_date: '01/02/2026', summary: 'Hướng dẫn biểu mẫu hồ sơ BCNCKT, hồ sơ thẩm định thiết kế triển khai sau thiết kế cơ sở và báo cáo kết quả kiểm tra công tác nghiệm thu công trình.' },
+            '207/2026/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 207/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều của Luật Xây dựng về quản lý chất lượng, thi công xây dựng và bảo trì công trình xây dựng', field: 'Chất lượng - thi công', basis: 'Luật Xây dựng 135/2025', issue_date: '15/06/2026', effective_date: '01/07/2026', summary: 'Quy định về quản lý chất lượng công trình trong khảo sát, thiết kế, thi công; nghiệm thu hoàn thành công trình đưa vào sử dụng; quy trình bảo trì và xử lý sự cố công trình.' },
+            '32/2026/TT-BXD': { type: 'Thông tư', title: 'Thông tư 32/2026/TT-BXD hướng dẫn một số nội dung về quản lý chất lượng, thi công xây dựng và bảo trì công trình xây dựng', field: 'Chất lượng - thi công', basis: 'Nghị định 207/2026/NĐ-CP', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Hướng dẫn chi tiết nội dung quản lý chất lượng, thi công xây dựng, nghiệm thu và bảo trì công trình xây dựng.' },
+            '33/2026/TT-BXD': { type: 'Thông tư', title: 'Thông tư 33/2026/TT-BXD quy định về đánh giá an toàn công trình trong quá trình khai thác, sử dụng', field: 'Chất lượng - thi công', basis: 'Luật Xây dựng 135/2025', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định về đánh giá an toàn công trình, kiểm định, theo dõi và xử lý công trình trong quá trình khai thác, sử dụng.' },
+            '34/2026/TT-BXD': { type: 'Thông tư', title: 'Thông tư 34/2026/TT-BXD quy định về phân cấp công trình xây dựng phục vụ quản lý hoạt động xây dựng', field: 'Chất lượng - thi công', basis: 'Luật Xây dựng 135/2025', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định tiêu chí phân cấp công trình xây dựng để áp dụng trong quản lý hoạt động đầu tư xây dựng.' },
+            '111/2024/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 111/2024/NĐ-CP về hệ thống thông tin, cơ sở dữ liệu quốc gia về hoạt động xây dựng', field: 'Năng lực - dữ liệu', basis: 'Luật Xây dựng', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định về quản lý, vận hành, khai thác hệ thống thông tin và cơ sở dữ liệu quốc gia về hoạt động xây dựng.' },
+            '212/2026/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 212/2026/NĐ-CP của Chính phủ quy định về điều kiện năng lực hoạt động xây dựng, Hệ thống thông tin, Cơ sở dữ liệu quốc gia về hoạt động xây dựng', field: 'Năng lực - dữ liệu', basis: 'Luật Xây dựng 135/2025', issue_date: '17/06/2026', effective_date: '01/07/2026', summary: 'Quy định về cấp chứng chỉ hành nghề, chứng chỉ năng lực hoạt động xây dựng và vận hành hệ thống thông tin quản lý xây dựng.' },
+            '31/2024/QH15': { type: 'Luật', title: 'Luật Đất đai số 31/2024/QH15', field: 'Đất đai - quy hoạch', basis: 'Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam', issue_date: '18/01/2024', effective_date: '01/08/2024', summary: 'Văn bản nền về quản lý và sử dụng đất, giao đất, cho thuê đất, chuyển mục đích sử dụng đất, quyền và nghĩa vụ của người sử dụng đất.' },
+            '47/2024/QH15': { type: 'Luật', title: 'Luật Quy hoạch đô thị và nông thôn số 47/2024/QH15', field: 'Đất đai - quy hoạch', basis: 'Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định về hệ thống quy hoạch đô thị và nông thôn, lập, thẩm định, phê duyệt, điều chỉnh và quản lý quy hoạch.' },
+            '178/2025/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 178/2025/NĐ-CP quy định chi tiết một số điều của Luật Quy hoạch đô thị và nông thôn', field: 'Đất đai - quy hoạch', basis: 'Luật Quy hoạch đô thị và nông thôn', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định chi tiết về lập, thẩm định, phê duyệt nhiệm vụ và đồ án quy hoạch đô thị, nông thôn; quy hoạch tổng mặt bằng và quy hoạch chi tiết.' },
+            '34/2026/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 34/2026/NĐ-CP sửa đổi, bổ sung một số điều của Nghị định 178/2025/NĐ-CP', field: 'Đất đai - quy hoạch', basis: 'Nghị định 178/2025/NĐ-CP', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Sửa đổi, bổ sung một số nội dung hướng dẫn thi hành Luật Quy hoạch đô thị và nông thôn.' },
+            '16/2025/TT-BXD': { type: 'Thông tư', title: 'Thông tư 16/2025/TT-BXD hướng dẫn về hồ sơ, dữ liệu và biểu mẫu quy hoạch đô thị, nông thôn', field: 'Đất đai - quy hoạch', basis: 'Luật Quy hoạch đô thị và nông thôn', issue_date: '18/12/2025', effective_date: '01/02/2026', summary: 'Hướng dẫn yêu cầu hồ sơ giấy, hồ sơ điện tử, dữ liệu GIS và mẫu biểu phục vụ lập, thẩm định, phê duyệt quy hoạch đô thị, nông thôn.' },
+            '193/2026/NĐ-CP': { type: 'Nghị định', title: 'Nghị định số 193/2026/NĐ-CP Quy định về quyết toán vốn đầu tư dự án', field: 'Thanh quyết toán', basis: 'Luật Xây dựng 135/2025', issue_date: '01/06/2026', effective_date: '01/07/2026', summary: 'Quy định trình tự, thủ tục lập, thẩm tra, phê duyệt quyết toán vốn đầu tư công dự án hoàn thành; trách nhiệm của các cơ quan liên quan trong thanh quyết toán vốn đầu tư.' },
+            '206/2026/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 206/2026/NĐ-CP của Chính phủ quy định chi tiết về quản lý chi phí đầu tư xây dựng', field: 'Quản lý chi phí', basis: 'Luật Xây dựng 135/2025', issue_date: '15/06/2026', effective_date: '01/07/2026', summary: 'Quy định về quản lý chi phí đầu tư xây dựng các dự án sử dụng vốn đầu tư công, vốn nhà nước ngoài đầu tư công; lập tổng mức đầu tư, dự toán xây dựng, quản lý định mức và giá xây dựng.' },
+            '210/2026/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 210/2026/NĐ-CP của Chính phủ quy định chi tiết và hướng dẫn thi hành một số điều của Luật Xây dựng về hợp đồng xây dựng', field: 'Hợp đồng xây dựng', basis: 'Luật Xây dựng 135/2025', issue_date: '15/06/2026', effective_date: '01/07/2026', summary: 'Quy định nguyên tắc ký kết, thực hiện hợp đồng xây dựng; tạm ứng, thanh toán, điều chỉnh đơn giá và tiến độ hợp đồng xây dựng đối với dự án sử dụng vốn nhà nước.' },
+            '36/2026/TT-BXD': { type: 'Thông tư', title: 'Thông tư 36/2026/TT-BXD hướng dẫn phương pháp xác định và quản lý chi phí đầu tư xây dựng', field: 'Quản lý chi phí', basis: 'Nghị định 206/2026/NĐ-CP', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Hướng dẫn phương pháp xác định tổng mức đầu tư, dự toán xây dựng, định mức, giá xây dựng và quản lý chi phí đầu tư xây dựng.' },
+            '58/2024/QH15': { type: 'Luật', title: 'Luật Đầu tư công số 58/2024/QH15', field: 'Thanh quyết toán', basis: 'Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định về quản lý nhà nước đối với đầu tư công, kế hoạch đầu tư công, chương trình, dự án đầu tư công và quyết toán vốn đầu tư công.' },
+            '73/2026/TT-BTC': { type: 'Thông tư', title: 'Thông tư 73/2026/TT-BTC hướng dẫn về quyết toán vốn đầu tư dự án hoàn thành', field: 'Thanh quyết toán', basis: 'Nghị định 193/2026/NĐ-CP', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Hướng dẫn biểu mẫu, hồ sơ và quy trình quyết toán vốn đầu tư dự án hoàn thành.' },
+            '85/2025/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 85/2025/NĐ-CP hướng dẫn thi hành Luật Đầu tư công', field: 'Thanh quyết toán', basis: 'Luật Đầu tư công', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định chi tiết thi hành một số nội dung của Luật Đầu tư công về quản lý chương trình, dự án và kế hoạch đầu tư công.' },
+            '90/2025/QH15': { type: 'Luật', title: 'Luật số 90/2025/QH15 sửa đổi, bổ sung một số điều của các luật về đầu tư, đầu tư công và lĩnh vực liên quan', field: 'Thanh quyết toán', basis: 'Luật Đầu tư công và các luật liên quan', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Sửa đổi, bổ sung một số quy định liên quan đến đầu tư, đầu tư công và quản lý dự án.' },
+            '72/2020/QH14': { type: 'Luật', title: 'Luật Bảo vệ môi trường số 72/2020/QH14', field: 'Môi trường', basis: 'Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam', issue_date: '17/11/2020', effective_date: '01/01/2022', summary: 'Văn bản nền về bảo vệ môi trường, đánh giá tác động môi trường, giấy phép môi trường, đăng ký môi trường và quan trắc môi trường.' },
+            '08/2022/NĐ-CP': { type: 'Nghị định', title: 'Nghị định số 08/2022/NĐ-CP quy định chi tiết một số điều của Luật Bảo vệ môi trường', field: 'Môi trường', basis: 'Luật Bảo vệ môi trường 2020', issue_date: '10/01/2022', effective_date: '10/01/2022', summary: 'Nghị định khung quy định chi tiết về phân loại dự án đầu tư theo mức độ nguy cơ ô nhiễm, trình tự cấp giấy phép môi trường và đăng ký môi trường.' },
+            '05/2025/NĐ-CP': { type: 'Nghị định', title: 'Nghị định số 05/2025/NĐ-CP sửa đổi, bổ sung một số điều của Nghị định số 08/2022/NĐ-CP', field: 'Môi trường', basis: 'Luật Bảo vệ môi trường 2020', issue_date: '06/01/2025', effective_date: '06/01/2025', summary: 'Điều chỉnh quy mô, công suất các loại hình sản xuất có nguy cơ ô nhiễm lớn; sửa đổi các chỉ tiêu quan trắc chất thải tự động.' },
+            '48/2026/NĐ-CP': { type: 'Nghị định', title: 'Nghị định số 48/2026/NĐ-CP sửa đổi, bổ sung một số điều của Nghị định số 08/2022/NĐ-CP được sửa đổi bởi Nghị định số 05/2025/NĐ-CP', field: 'Môi trường', basis: 'Luật Bảo vệ môi trường 2020', issue_date: '29/01/2026', effective_date: '29/01/2026', summary: 'Sửa đổi về điều kiện vận hành thử nghiệm các công trình xử lý chất thải; làm rõ hồ sơ cấp đổi, cấp điều chỉnh giấy phép môi trường.' },
+            '09/2026/TT-BNNMT': { type: 'Thông tư', title: 'Thông tư số 09/2026/TT-BNNMT sửa đổi, bổ sung một số điều của Thông tư số 02/2022/TT-BTNMT', field: 'Môi trường', basis: 'Luật Bảo vệ môi trường 2020', issue_date: '29/01/2026', effective_date: '29/01/2026', summary: 'Quy định chi tiết tần suất quan trắc nước thải trong quá trình vận hành thử nghiệm và biểu mẫu thông báo tự công bố năng lực dịch vụ quan trắc.' },
+            '146/2025/QH15': { type: 'Luật', title: 'Luật số 146/2025/QH15 sửa đổi, bổ sung một số điều của Luật Bảo vệ môi trường và các luật liên quan', field: 'Môi trường', basis: 'Luật Bảo vệ môi trường 2020', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Sửa đổi, bổ sung một số quy định liên quan đến bảo vệ môi trường và thủ tục môi trường của dự án đầu tư.' },
+            '49/VBHN-BNNMT': { type: 'Văn bản hợp nhất', title: 'Văn bản hợp nhất 49/VBHN-BNNMT về quy định chi tiết thi hành một số điều của Luật Bảo vệ môi trường', field: 'Môi trường', basis: 'Luật Bảo vệ môi trường 2020', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Văn bản hợp nhất các quy định hướng dẫn thi hành Luật Bảo vệ môi trường để thuận tiện tra cứu.' },
+            '66.19/2026/NQ-CP': { type: 'Nghị quyết', title: 'Nghị quyết số 66.19/2026/NQ-CP của Chính phủ về cắt giảm, đơn giản hóa thủ tục hành chính và điều kiện kinh doanh trong đầu tư xây dựng, môi trường, PCCC', field: 'Cải cách thủ tục', basis: 'Chương trình cắt giảm rào cản hành chính Chính phủ', issue_date: '18/05/2026', effective_date: '18/05/2026', summary: 'Nghị quyết quy định phân quyền, đơn giản hóa thủ tục hành chính trong đầu tư xây dựng, môi trường và PCCC.' },
+            '55/2024/QH15': { type: 'Luật', title: 'Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ số 55/2024/QH15', field: 'Phòng cháy chữa cháy', basis: 'Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Văn bản nền về phòng cháy, chữa cháy và cứu nạn, cứu hộ đối với cơ sở, công trình, phương tiện và hoạt động sản xuất kinh doanh.' },
+            '105/2025/NĐ-CP': { type: 'Nghị định', title: 'Nghị định số 105/2025/NĐ-CP quy định chi tiết thi hành một số điều của Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ', field: 'Phòng cháy chữa cháy', basis: 'Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định danh mục dự án, công trình thuộc diện thẩm duyệt thiết kế về PCCC; trình tự, thủ tục kiểm tra nghiệm thu về PCCC.' },
+            '106/2025/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 106/2025/NĐ-CP quy định xử phạt vi phạm hành chính trong lĩnh vực phòng cháy, chữa cháy và cứu nạn, cứu hộ', field: 'Phòng cháy chữa cháy', basis: 'Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định hành vi vi phạm, hình thức xử phạt, mức phạt và biện pháp khắc phục hậu quả trong lĩnh vực PCCC và cứu nạn, cứu hộ.' },
+            '69/2026/NĐ-CP': { type: 'Nghị định', title: 'Nghị định 69/2026/NĐ-CP sửa đổi, bổ sung một số điều của Nghị định 106/2025/NĐ-CP', field: 'Phòng cháy chữa cháy', basis: 'Nghị định 106/2025/NĐ-CP', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Sửa đổi, bổ sung quy định xử phạt vi phạm hành chính trong lĩnh vực PCCC và cứu nạn, cứu hộ.' },
+            '66.18/2026/NQ-CP': { type: 'Nghị quyết', title: 'Nghị quyết 66.18/2026/NQ-CP về cắt giảm, đơn giản hóa thủ tục hành chính trong lĩnh vực phòng cháy, chữa cháy', field: 'Phòng cháy chữa cháy', basis: 'Chương trình cắt giảm thủ tục hành chính của Chính phủ', issue_date: 'Đang cập nhật', effective_date: 'Đang cập nhật', summary: 'Quy định một số giải pháp cắt giảm, đơn giản hóa thủ tục hành chính trong lĩnh vực PCCC, bao gồm các nội dung liên quan nghiệm thu và hậu kiểm.' }
         };
+
+        LEGAL_DOCS.forEach(doc => {
+            const normalizedId = doc.id.replace(/N\?+-CP/g, 'NĐ-CP');
+            const fixed = LEGAL_DOC_METADATA_FIXES[normalizedId] || LEGAL_DOC_METADATA_FIXES[doc.id];
+            if (fixed) Object.assign(doc, { id: normalizedId }, fixed);
+        });
 
         // Seed project database
         let projects = [
@@ -6506,6 +7142,7 @@
                 'Nghị định': 'libFilterType-nghidinh',
                 'Nghị quyết': 'libFilterType-nghiquyet',
                 'Thông tư': 'libFilterType-thongtu',
+                'Văn bản hợp nhất': 'libFilterType-vbhn',
                 'TCVN': 'libFilterType-tcvn',
                 'QCVN': 'libFilterType-qcvn'
             };
