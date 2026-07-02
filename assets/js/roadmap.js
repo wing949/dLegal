@@ -61,39 +61,68 @@
             }
         }
 
-        function inferRoadmapSubtaskLevels(subItems) {
-            const state = {
-                inProcedureSection: false,
-                hasActiveStep: false
-            };
+        function buildRoadmapSubtaskTree(subItems) {
+            const roots = [];
+            let currentSection = null;
+            let currentStep = null;
 
-            return (subItems || []).map(subItem => {
+            (subItems || []).forEach(subItem => {
                 const text = String(subItem.task || '').trim();
                 const isSectionTitle = /:$/.test(text) || /^(Điều kiện áp dụng|Quy định bắt buộc)$/i.test(text);
                 const isProcedureSection = /trình tự|thủ tục/i.test(text);
                 const isStepLine = /^(Bước|B)\s*\d+/i.test(text);
-
-                let treeLevel = 1;
-                if (isSectionTitle) {
-                    state.inProcedureSection = isProcedureSection;
-                    state.hasActiveStep = false;
-                    treeLevel = 1;
-                } else if (isStepLine) {
-                    state.hasActiveStep = true;
-                    treeLevel = state.inProcedureSection ? 2 : 1;
-                } else if (state.inProcedureSection && state.hasActiveStep) {
-                    treeLevel = 3;
-                } else {
-                    treeLevel = 2;
-                }
-
-                return {
+                const node = {
                     ...subItem,
-                    treeLevel,
                     isSectionTitle,
-                    isStepLine
+                    isStepLine,
+                    children: []
                 };
+
+                if (isSectionTitle) {
+                    node.isProcedureSection = isProcedureSection;
+                    roots.push(node);
+                    currentSection = node;
+                    currentStep = null;
+                } else if (isStepLine) {
+                    if (currentSection && currentSection.isProcedureSection) {
+                        currentSection.children.push(node);
+                        currentStep = node;
+                    } else if (currentSection) {
+                        currentSection.children.push(node);
+                        currentStep = node;
+                    } else {
+                        roots.push(node);
+                        currentStep = node;
+                    }
+                } else if (currentSection && currentSection.isProcedureSection && currentStep) {
+                    currentStep.children.push(node);
+                } else if (currentSection) {
+                    currentSection.children.push(node);
+                } else {
+                    roots.push(node);
+                }
             });
+
+            return roots;
+        }
+
+        function renderRoadmapSubtaskTree(nodes, depth = 1) {
+            if (!nodes || !nodes.length) return '';
+            return `
+                <div class="roadmap-subtask-list roadmap-subtask-depth-${depth}">
+                    ${nodes.map(node => `
+                        <div class="roadmap-subtask-node${node.isSectionTitle ? ' is-section-title' : ''}${node.isStepLine ? ' is-step-line' : ''}">
+                            <div class="roadmap-subtask-row">
+                                <span class="roadmap-subtask-text">
+                                    ${escapeHtml(node.task)}
+                                    ${node.basis ? `<span class="roadmap-subtask-basis">(${escapeHtml(node.basis)})</span>` : ''}
+                                </span>
+                            </div>
+                            ${renderRoadmapSubtaskTree(node.children, depth + 1)}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
         }
 
         function selectStep(stepId) {
@@ -128,15 +157,7 @@
                     ? `<button type="button" class="roadmap-task-toggle" onclick="toggleRoadmapTaskChildren(event, '${row.id}')" title="Thu gọn/mở rộng đầu việc con"><i class="fa-solid fa-chevron-down"></i></button>`
                     : '<span class="roadmap-task-toggle-spacer"></span>';
                 const subItemsHtml = hasInlineSubItems
-                    ? `<div class="roadmap-subtask-list">${inferRoadmapSubtaskLevels(row.subItems).map(subItem => `
-                        <div class="roadmap-subtask-item roadmap-subtask-level-${subItem.treeLevel}${subItem.isSectionTitle ? ' is-section-title' : ''}${subItem.isStepLine ? ' is-step-line' : ''}">
-                            <span class="roadmap-subtask-branch" aria-hidden="true"></span>
-                            <span class="roadmap-subtask-text">
-                                ${escapeHtml(subItem.task)}
-                                ${subItem.basis ? `<span class="roadmap-subtask-basis">(${escapeHtml(subItem.basis)})</span>` : ''}
-                            </span>
-                        </div>
-                    `).join('')}</div>`
+                    ? renderRoadmapSubtaskTree(buildRoadmapSubtaskTree(row.subItems))
                     : '';
                 if (row.level === 2) {
                     indentClass = 'matrix-task-level-2';
