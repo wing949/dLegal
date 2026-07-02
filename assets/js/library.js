@@ -337,6 +337,26 @@
 
         const LEGAL_BASIS_DETAILS = [
             {
+                keys: ['khoản 1 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD'],
+                title: 'Thông tư 16/2025/TT-BXD - Điều 2 khoản 1, được sửa đổi bởi Thông tư 43/2025/TT-BXD',
+                content: '1. Hồ sơ nhiệm vụ quy hoạch, quy hoạch đô thị và nông thôn được phê duyệt hoặc chấp thuận là hồ sơ bằng bản giấy được cơ quan có thẩm quyền đóng dấu xác nhận.'
+            },
+            {
+                keys: ['điểm d khoản 2 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD'],
+                title: 'Thông tư 16/2025/TT-BXD - Điều 2 khoản 2 điểm d, được sửa đổi bởi Thông tư 43/2025/TT-BXD',
+                content: 'd) Hồ sơ điện tử quy hoạch đô thị và nông thôn phải được xây dựng đồng thời trong quá trình lập, thẩm định, phê duyệt nhiệm vụ quy hoạch, quy hoạch đô thị và nông thôn; bảo đảm đáp ứng yêu cầu đối với việc quản lý, khai thác, sử dụng cơ sở dữ liệu quy hoạch đô thị và nông thôn;'
+            },
+            {
+                keys: ['khoản 4 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD'],
+                title: 'Thông tư 16/2025/TT-BXD - Điều 2 khoản 4, được sửa đổi bởi Thông tư 43/2025/TT-BXD',
+                content: '4. Hồ sơ trình thẩm định a) Tờ trình đề nghị thẩm định nhiệm vụ quy hoạch, quy hoạch đô thị và nông thôn; b) Hồ sơ bản giấy thể hiện nội dung và thành phần hồ sơ nhiệm vụ quy hoạch, quy hoạch đô thị và nông thôn bảo đảm theo quy định tại Chương II, Chương III của Thông tư này; c) Hồ sơ điện tử theo quy định tại khoản 2 Điều này.'
+            },
+            {
+                keys: ['khoản 5 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD'],
+                title: 'Thông tư 16/2025/TT-BXD - Điều 2 khoản 5, được sửa đổi bởi Thông tư 43/2025/TT-BXD',
+                content: '5. Hồ sơ trình phê duyệt a) Tờ trình đề nghị phê duyệt nhiệm vụ quy hoạch, quy hoạch đô thị và nông thôn; b) Hồ sơ bản giấy thể hiện nội dung và thành phần hồ sơ nhiệm vụ quy hoạch, quy hoạch đô thị và nông thôn bảo đảm theo quy định tại Chương II, Chương III của Thông tư này; c) Báo cáo thẩm định nhiệm vụ quy hoạch, quy hoạch đô thị và nông thôn; d) Hồ sơ điện tử theo quy định tại khoản 2 Điều này.'
+            },
+            {
                 keys: ['khoản 1, 3 Điều 28 NĐ 207/2026/NĐ-CP', 'Điều 28 NĐ 207/2026/NĐ-CP'],
                 title: 'Nghị định 207/2026/NĐ-CP - Điều 28',
                 content: 'Quy định trách nhiệm lập hồ sơ hoàn thành công trình. Chủ đầu tư tổ chức lập, tập hợp hồ sơ hoàn thành công trình sau nghiệm thu; hồ sơ có thể lập riêng theo hạng mục, gói thầu, giai đoạn hoặc phân kỳ nếu dự án được nghiệm thu, bàn giao theo từng phần.'
@@ -536,7 +556,16 @@
             const normalized = normalizeBasisKey(value);
             if (!normalized) return [];
 
-            const matched = LEGAL_BASIS_DETAILS
+            const generatedDetails = (typeof LEGAL_BASIS_EXTRACTS !== 'undefined' ? LEGAL_BASIS_EXTRACTS : [])
+                .map(item => ({
+                    keys: [item.key],
+                    title: item.title,
+                    content: item.content,
+                    generated: true
+                }));
+
+            const detailSources = [...generatedDetails, ...LEGAL_BASIS_DETAILS];
+            const matched = detailSources
                 .map(item => {
                     const matchedKey = item.keys
                         .map(key => normalizeBasisKey(key))
