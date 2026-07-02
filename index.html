@@ -339,6 +339,9 @@
         }
 
         .roadmap-step-detail-section .legal-work-matrix-header {
+            align-items: center;
+            display: flex;
+            justify-content: space-between;
             padding: 10px 14px;
         }
 
@@ -391,7 +394,7 @@
             display: inline;
             color: var(--text-primary);
             font-size: 0.84rem;
-            font-weight: 600;
+            font-weight: 400;
             line-height: 1.45;
             white-space: nowrap;
         }
@@ -7219,15 +7222,7 @@
                 });
             }
 
-            let html = `
-                <div class="roadmap-step-toolbar">
-                    <div class="roadmap-step-toolbar-main">
-                        <button class="action-btn-custom" onclick="showRoadmapOverview()">
-                            <i class="fa-solid fa-arrow-left"></i> Mindmap
-                        </button>
-                    </div>
-                </div>
-            `;
+            let html = '';
 
             const context = getSimulationContext();
             const emptyColspan = 3;
@@ -7270,6 +7265,9 @@
                         <div>
                             <h4>Đầu việc và căn cứ pháp lý</h4>
                         </div>
+                        <button class="action-btn-custom" onclick="showRoadmapOverview()">
+                            <i class="fa-solid fa-arrow-left"></i> Mindmap
+                        </button>
                     </div>
                     <div class="legal-matrix-scroll">
                         <table class="legal-matrix-table">
