@@ -652,15 +652,15 @@
                 const itemText = trimLegalSegment(text.slice(marker.contentStart, nextStart));
                 if (!itemText) return '';
                 return `
-                    <div class="${listClass}" style="display:grid; grid-template-columns:42px minmax(0,1fr); gap:10px; align-items:start; padding:8px 0; border-top:1px solid var(--panel-border);">
-                        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:32px; height:24px; border-radius:999px; background:rgba(0,79,143,0.1); color:var(--accent-blue); font-weight:800;">${escapeHtml(`${marker.marker})`)}</span>
-                        <div style="line-height:1.62; color:var(--text-secondary);">${escapeHtml(itemText)}</div>
+                    <div class="${listClass}" style="display:grid; grid-template-columns:36px minmax(0,1fr); gap:10px; align-items:start; padding:9px 12px; border-top:1px solid rgba(148,163,184,0.24);">
+                        <span style="display:inline-flex; align-items:flex-start; justify-content:flex-start; min-width:28px; color:var(--text-secondary); font-weight:600; line-height:1.62;">${escapeHtml(`${marker.marker})`)}</span>
+                        <div style="line-height:1.62; color:var(--text-secondary); text-align:justify; text-justify:inter-word;">${escapeHtml(itemText)}</div>
                     </div>
                 `;
             }).join('');
 
             return `
-                ${preamble ? `<p style="font-size:var(--font-size-base); line-height:1.62; margin:0 0 10px; color:var(--text-secondary);">${escapeHtml(preamble)}</p>` : ''}
+                ${preamble ? `<p style="font-size:var(--font-size-base); line-height:1.62; margin:0 12px 10px; color:var(--text-secondary); text-align:justify; text-justify:inter-word;">${escapeHtml(preamble)}</p>` : ''}
                 <div style="margin-top:${preamble ? '4px' : '0'};">${items}</div>
             `;
         }
