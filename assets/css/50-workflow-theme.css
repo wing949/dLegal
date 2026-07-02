@@ -138,21 +138,8 @@
             background: #ffffff;
             border: 1px solid #c9d8e7;
             border-radius: 8px;
-            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+            box-shadow: inset 3px 0 0 var(--accent-blue), 0 3px 10px rgba(15, 23, 42, 0.04) !important;
             justify-content: center;
-        }
-
-        .roadmap-hero .flow-node::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            width: 3px;
-            border-top-left-radius: inherit;
-            border-bottom-left-radius: inherit;
-            background: var(--accent-blue);
-            pointer-events: none;
         }
 
         [data-theme="light"] .roadmap-hero .flow-node {
@@ -234,11 +221,11 @@
         .roadmap-hero .flow-node.viewing {
             background: #edf7ff !important;
             border-color: #dc2626 !important;
-            box-shadow: 0 6px 14px rgba(220, 38, 38, 0.12) !important;
+            box-shadow: inset 3px 0 0 #dc2626, 0 6px 14px rgba(220, 38, 38, 0.12) !important;
         }
 
-        .roadmap-hero .flow-node.viewing::before {
-            background: #dc2626;
+        .roadmap-hero .flow-node.viewing[data-step-id] {
+            border-color: #dc2626 !important;
         }
 
         .roadmap-hero .flow-node.viewing .flow-node-badge {
@@ -763,6 +750,19 @@
             border-left: 4px solid #004f8f;
         }
 
+        [data-theme="light"] .stat-card {
+            border-left-width: 4px !important;
+            border-left-style: solid !important;
+        }
+
+        [data-theme="light"] .stat-card.blue {
+            border-left-color: #004f8f !important;
+        }
+
+        [data-theme="light"] .stat-card.gold {
+            border-left-color: #b7791f !important;
+        }
+
         [data-theme="light"] .roadmap-hero,
         .roadmap-hero {
             background: transparent;
@@ -978,12 +978,15 @@
             box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
         }
 
-        [data-theme="light"] .stat-card.green::before,
         [data-theme="light"] .legend-dot.done,
         [data-theme="light"] .color-4,
         [data-theme="light"] .checklist-checkbox.checked,
         [data-theme="light"] .step-card.modified-badge::after {
             background: #004f8f !important;
+        }
+
+        [data-theme="light"] .stat-card.green {
+            border-left-color: #004f8f !important;
         }
 
         [data-theme="light"] .tracker-step-card-item.completed,
@@ -1024,10 +1027,13 @@
             background: #3b82f6 !important;
         }
 
-        [data-theme="light"] .stat-card.red::before,
         [data-theme="light"] .color-7,
         [data-theme="light"] .legend-dot.overdue {
             background: #ff3b30 !important;
+        }
+
+        [data-theme="light"] .stat-card.red {
+            border-left-color: #ff3b30 !important;
         }
 
         [data-theme="light"] .flow-node.warning {

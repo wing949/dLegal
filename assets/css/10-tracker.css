@@ -327,6 +327,7 @@
         .stat-card {
             background: var(--card-bg);
             border: 1px solid var(--panel-border);
+            border-left: 4px solid transparent;
             border-radius: 12px;
             padding: 14px 16px;
             display: flex;
@@ -337,22 +338,11 @@
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
         }
 
-        .stat-card::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 4px;
-            border-top-left-radius: inherit;
-            border-bottom-left-radius: inherit;
-        }
-
-        .stat-card.blue::before { background: var(--accent-blue); }
-        .stat-card.green::before { background: var(--accent-green); }
-        .stat-card.gold::before { background: var(--accent-gold); }
-        .stat-card.red::before {
-            background: var(--accent-red);
+        .stat-card.blue { border-left-color: var(--accent-blue); }
+        .stat-card.green { border-left-color: var(--accent-green); }
+        .stat-card.gold { border-left-color: var(--accent-gold); }
+        .stat-card.red {
+            border-left-color: var(--accent-red);
             animation: pulse-red-border 2s infinite;
         }
 
