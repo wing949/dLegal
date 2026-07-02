@@ -398,36 +398,46 @@
             flex-direction: column;
             gap: 0;
             margin: 8px 0 0 28px;
-            padding: 0 0 0 18px;
+            padding: 0;
             list-style: none;
         }
 
         .roadmap-subtask-list::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            bottom: 10px;
-            left: 0;
-            width: 1px;
-            background: rgba(0, 79, 143, 0.24);
+            content: none;
         }
 
         .roadmap-subtask-item {
+            --tree-indent: 0px;
             position: relative;
             display: grid;
-            grid-template-columns: 14px minmax(0, 1fr);
+            grid-template-columns: 22px minmax(0, 1fr);
             column-gap: 8px;
             align-items: start;
+            margin-left: var(--tree-indent);
             padding: 4px 0;
             color: var(--text-primary);
             font-size: var(--font-size-base);
             line-height: 1.45;
         }
 
+        .roadmap-subtask-level-1 {
+            --tree-indent: 0px;
+            font-weight: 600;
+        }
+
+        .roadmap-subtask-level-2 {
+            --tree-indent: 26px;
+        }
+
+        .roadmap-subtask-level-3 {
+            --tree-indent: 52px;
+            color: var(--text-secondary);
+        }
+
         .roadmap-subtask-branch {
             position: relative;
             display: block;
-            width: 14px;
+            width: 22px;
             height: 1.45em;
         }
 
@@ -435,10 +445,24 @@
             content: "";
             position: absolute;
             top: 0.72em;
-            left: -18px;
+            left: -10px;
             width: 24px;
             height: 1px;
             background: rgba(0, 79, 143, 0.24);
+        }
+
+        .roadmap-subtask-branch::after {
+            content: "";
+            position: absolute;
+            top: -0.35em;
+            bottom: 0.72em;
+            left: -10px;
+            width: 1px;
+            background: rgba(0, 79, 143, 0.18);
+        }
+
+        .roadmap-subtask-level-1 .roadmap-subtask-branch::after {
+            top: 0;
         }
 
         .roadmap-subtask-text {

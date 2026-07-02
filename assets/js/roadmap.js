@@ -61,6 +61,41 @@
             }
         }
 
+        function inferRoadmapSubtaskLevels(subItems) {
+            const state = {
+                inProcedureSection: false,
+                hasActiveStep: false
+            };
+
+            return (subItems || []).map(subItem => {
+                const text = String(subItem.task || '').trim();
+                const isSectionTitle = /:$/.test(text) || /^(Điều kiện áp dụng|Quy định bắt buộc)$/i.test(text);
+                const isProcedureSection = /trình tự|thủ tục/i.test(text);
+                const isStepLine = /^(Bước|B)\s*\d+/i.test(text);
+
+                let treeLevel = 1;
+                if (isSectionTitle) {
+                    state.inProcedureSection = isProcedureSection;
+                    state.hasActiveStep = false;
+                    treeLevel = 1;
+                } else if (isStepLine) {
+                    state.hasActiveStep = true;
+                    treeLevel = state.inProcedureSection ? 2 : 1;
+                } else if (state.inProcedureSection && state.hasActiveStep) {
+                    treeLevel = 3;
+                } else {
+                    treeLevel = 2;
+                }
+
+                return {
+                    ...subItem,
+                    treeLevel,
+                    isSectionTitle,
+                    isStepLine
+                };
+            });
+        }
+
         function selectStep(stepId) {
             currentActiveStepId = stepId;
             const step = STEPS_DATA.find(s => s.id === stepId);
@@ -93,8 +128,8 @@
                     ? `<button type="button" class="roadmap-task-toggle" onclick="toggleRoadmapTaskChildren(event, '${row.id}')" title="Thu gọn/mở rộng đầu việc con"><i class="fa-solid fa-chevron-down"></i></button>`
                     : '<span class="roadmap-task-toggle-spacer"></span>';
                 const subItemsHtml = hasInlineSubItems
-                    ? `<div class="roadmap-subtask-list">${row.subItems.map(subItem => `
-                        <div class="roadmap-subtask-item">
+                    ? `<div class="roadmap-subtask-list">${inferRoadmapSubtaskLevels(row.subItems).map(subItem => `
+                        <div class="roadmap-subtask-item roadmap-subtask-level-${subItem.treeLevel}${subItem.isSectionTitle ? ' is-section-title' : ''}${subItem.isStepLine ? ' is-step-line' : ''}">
                             <span class="roadmap-subtask-branch" aria-hidden="true"></span>
                             <span class="roadmap-subtask-text">
                                 ${escapeHtml(subItem.task)}
