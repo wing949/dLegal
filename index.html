@@ -2339,29 +2339,45 @@
 
         .roadmap-hero .flow-node {
             min-width: 0;
-            min-height: 72px;
-            padding: 9px 10px;
+            min-height: 104px;
+            padding: 12px;
             gap: 6px;
-            background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(245,249,253,0.92));
-            border-color: #c9d9e8;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+            background: var(--card-bg);
+            border-color: var(--panel-border);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
         }
 
-        .roadmap-hero .flow-node::after {
-            top: 34px;
-            background: #9eb7cf;
+        [data-theme="light"] .roadmap-hero .flow-node {
+            background: linear-gradient(180deg, #ffffff, #f8fafc);
+            border-color: #cbd8e6;
         }
 
-        .roadmap-hero .flow-node-index {
-            background: #edf6ff;
-            border-color: #bad5ee;
-            color: #004f8f;
+        body:not([data-theme="light"]) .roadmap-hero .flow-node {
+            background: linear-gradient(180deg, rgba(22, 32, 54, 0.7), rgba(15, 23, 42, 0.8));
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .roadmap-hero .flow-node:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            top: 25px;
+            right: -8px;
+            width: 8px;
+            height: 2px;
+            background: var(--panel-border);
+            z-index: 10;
+            display: block;
+        }
+
+        [data-theme="light"] .roadmap-hero .flow-node:not(:last-child)::after {
+            background: #bad5ee;
         }
 
         .roadmap-hero .flow-node-title {
-            color: #08233d;
-            font-size: var(--font-size-xs);
-            line-height: 1.2;
+            font-size: 0.72rem;
+            line-height: 1.25;
+            font-weight: 600;
+            color: var(--text-primary);
         }
 
         .roadmap-hero .flow-node-meta {
@@ -2433,14 +2449,16 @@
 
         .flow-node {
             position: relative;
-            min-height: 92px;
+            min-height: 106px;
             border: 1px solid var(--panel-border);
-            border-radius: 8px;
+            border-radius: 12px;
             background: var(--card-bg);
-            padding: 12px;
+            padding: 12px 14px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 6px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
         }
 
         .flow-board:not(.compact) .flow-node {
@@ -2448,82 +2466,192 @@
         }
 
         .flow-board:not(.compact) .flow-node:hover {
-            border-color: var(--accent-blue);
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
-            transform: translateY(-1px);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
         }
 
-        .flow-node::after {
-            content: '';
-            position: absolute;
-            top: 42px;
-            right: -10px;
-            width: 10px;
-            height: 2px;
+        /* Default headers, badge and icon */
+        .flow-node-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 4px;
+        }
+
+        .flow-node-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 2.5px 7px;
+            border-radius: 20px;
             background: var(--panel-border);
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+            letter-spacing: 0.02em;
         }
 
-        .flow-node:last-child::after {
-            display: none;
-        }
-
-        .flow-node.done {
-            border-color: rgba(16, 185, 129, 0.45);
-            background: rgba(16, 185, 129, 0.08);
-        }
-
-        .flow-node.current {
-            border-color: rgba(59, 130, 246, 0.65);
-            background: rgba(59, 130, 246, 0.10);
-            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.10);
-        }
-
-        .flow-node.warning {
-            border-color: rgba(245, 158, 11, 0.65);
-            background: rgba(245, 158, 11, 0.11);
-        }
-
-        .flow-node.overdue {
-            border-color: rgba(239, 68, 68, 0.65);
-            background: rgba(239, 68, 68, 0.10);
-        }
-
-        .flow-node.overview {
-            background: var(--card-bg);
-            border-color: #cfded5;
-        }
-
-        .flow-node.viewing {
-            background: var(--card-hover-bg);
-            border-color: var(--accent-blue);
-            box-shadow: inset 0 0 0 1px var(--accent-blue);
-        }
-
-        .flow-node-index {
-            width: 28px;
-            height: 28px;
+        .flow-node-icon {
+            font-size: 0.85rem;
+            width: 26px;
+            height: 26px;
             border-radius: 50%;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: var(--bg-color);
-            border: 1px solid var(--panel-border);
-            font-weight: 700;
-            font-size: var(--font-size-sm);
-            color: var(--text-primary);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .flow-node:hover .flow-node-icon {
+            transform: scale(1.18);
         }
 
         .flow-node-title {
             color: var(--text-primary);
-            font-weight: 700;
-            line-height: 1.25;
-            font-size: var(--font-size-sm);
+            font-weight: 600;
+            line-height: 1.3;
+            font-size: 0.76rem;
+            transition: all 0.3s ease;
         }
 
         .flow-node-meta {
             color: var(--text-secondary);
-            font-size: var(--font-size-xs);
+            font-size: 0.68rem;
             line-height: 1.3;
+            margin-top: auto;
+        }
+
+        /* High-quality stage accents for icons using the exact project variables */
+        .flow-node[data-step-id="1"] .flow-node-icon { color: var(--accent-blue); background: rgba(59, 130, 246, 0.12); }
+        .flow-node[data-step-id="2"] .flow-node-icon { color: var(--accent-cyan); background: rgba(6, 180, 212, 0.12); }
+        .flow-node[data-step-id="3"] .flow-node-icon { color: var(--accent-purple); background: rgba(139, 92, 246, 0.12); }
+        .flow-node[data-step-id="4"] .flow-node-icon { color: var(--accent-green); background: rgba(16, 185, 129, 0.12); }
+        .flow-node[data-step-id="5"] .flow-node-icon { color: var(--accent-gold); background: rgba(245, 158, 11, 0.12); }
+        .flow-node[data-step-id="6"] .flow-node-icon { color: var(--accent-orange); background: rgba(249, 115, 22, 0.12); }
+        .flow-node[data-step-id="7"] .flow-node-icon { color: var(--accent-red); background: rgba(239, 68, 68, 0.12); }
+        .flow-node[data-step-id="8"] .flow-node-icon { color: var(--accent-purple); background: rgba(139, 92, 246, 0.12); }
+        .flow-node[data-step-id="9"] .flow-node-icon { color: var(--accent-gold); background: rgba(245, 158, 11, 0.12); }
+
+        /* Glowing hovered cards per stage matching the colors */
+        .flow-board:not(.compact) .flow-node[data-step-id="1"]:hover { border-color: rgba(59, 130, 246, 0.5); box-shadow: 0 8px 24px rgba(59, 130, 246, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="2"]:hover { border-color: rgba(6, 180, 212, 0.5); box-shadow: 0 8px 24px rgba(6, 180, 212, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="3"]:hover { border-color: rgba(139, 92, 246, 0.5); box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="4"]:hover { border-color: rgba(16, 185, 129, 0.5); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="5"]:hover { border-color: rgba(245, 158, 11, 0.5); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="6"]:hover { border-color: rgba(249, 115, 22, 0.5); box-shadow: 0 8px 24px rgba(249, 115, 22, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="7"]:hover { border-color: rgba(239, 68, 68, 0.5); box-shadow: 0 8px 24px rgba(239, 68, 68, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="8"]:hover { border-color: rgba(139, 92, 246, 0.5); box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="9"]:hover { border-color: rgba(245, 158, 11, 0.5); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.15); }
+
+        /* VIEWING (Roadmap Active Step) */
+        .flow-node.viewing {
+            border-width: 1.5px !important;
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.15) !important;
+        }
+        .flow-node.viewing[data-step-id="1"] { border-color: var(--accent-blue) !important; background: rgba(59, 130, 246, 0.05) !important; }
+        .flow-node.viewing[data-step-id="2"] { border-color: var(--accent-cyan) !important; background: rgba(6, 180, 212, 0.05) !important; }
+        .flow-node.viewing[data-step-id="3"] { border-color: var(--accent-purple) !important; background: rgba(139, 92, 246, 0.05) !important; }
+        .flow-node.viewing[data-step-id="4"] { border-color: var(--accent-green) !important; background: rgba(16, 185, 129, 0.05) !important; }
+        .flow-node.viewing[data-step-id="5"] { border-color: var(--accent-gold) !important; background: rgba(245, 158, 11, 0.05) !important; }
+        .flow-node.viewing[data-step-id="6"] { border-color: var(--accent-orange) !important; background: rgba(249, 115, 22, 0.05) !important; }
+        .flow-node.viewing[data-step-id="7"] { border-color: var(--accent-red) !important; background: rgba(239, 68, 68, 0.05) !important; }
+        .flow-node.viewing[data-step-id="8"] { border-color: var(--accent-purple) !important; background: rgba(139, 92, 246, 0.05) !important; }
+        .flow-node.viewing[data-step-id="9"] { border-color: var(--accent-gold) !important; background: rgba(245, 158, 11, 0.05) !important; }
+
+        .flow-node.viewing .flow-node-badge {
+            background: var(--accent-blue) !important;
+            color: #ffffff !important;
+        }
+
+        /* DONE (Project Completed Steps) */
+        .flow-node.done {
+            border-color: rgba(16, 185, 129, 0.4) !important;
+            background: rgba(16, 185, 129, 0.06) !important;
+        }
+        .flow-node.done .flow-node-badge {
+            background: var(--accent-green) !important;
+            color: #ffffff !important;
+        }
+        .flow-node.done .flow-node-icon {
+            color: #ffffff !important;
+            background: var(--accent-green) !important;
+        }
+
+        /* CURRENT (Project Active Step) */
+        .flow-node.current {
+            border-color: var(--accent-blue) !important;
+            background: rgba(59, 130, 246, 0.06) !important;
+            animation: pulse-border 2.5s infinite;
+        }
+        .flow-node.current .flow-node-badge {
+            background: var(--accent-blue) !important;
+            color: #ffffff !important;
+        }
+        .flow-node.current .flow-node-icon {
+            color: #ffffff !important;
+            background: var(--accent-blue) !important;
+        }
+
+        /* WARNING (Project Active Step warning deadline) */
+        .flow-node.warning {
+            border-color: var(--accent-gold) !important;
+            background: rgba(245, 158, 11, 0.06) !important;
+            animation: pulse-border-warning 2.5s infinite;
+        }
+        .flow-node.warning .flow-node-badge {
+            background: var(--accent-gold) !important;
+            color: #ffffff !important;
+        }
+        .flow-node.warning .flow-node-icon {
+            color: #ffffff !important;
+            background: var(--accent-gold) !important;
+        }
+
+        /* OVERDUE (Project Active Step overdue deadline) */
+        .flow-node.overdue {
+            border-color: var(--accent-red) !important;
+            background: rgba(239, 68, 68, 0.06) !important;
+            animation: pulse-border-red 2.5s infinite;
+        }
+        .flow-node.overdue .flow-node-badge {
+            background: var(--accent-red) !important;
+            color: #ffffff !important;
+        }
+        .flow-node.overdue .flow-node-icon {
+            color: #ffffff !important;
+            background: var(--accent-red) !important;
+        }
+
+        /* PENDING (Project future Steps) */
+        .flow-node.pending {
+            opacity: 0.65;
+            background: var(--card-bg);
+        }
+        .flow-node.pending .flow-node-icon {
+            color: var(--text-muted) !important;
+            background: var(--panel-border) !important;
+        }
+
+        /* OVERVIEW (Default overview state) */
+        .flow-node.overview {
+            background: var(--card-bg);
+            border-color: var(--panel-border);
+        }
+
+        /* Animations for active steps */
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            70% { box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+        }
+        @keyframes pulse-border-warning {
+            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            70% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+        }
+        @keyframes pulse-border-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 4px 12px rgba(15, 23, 42, 0.06); }
         }
 
         /* Professional typography pass */
@@ -2992,16 +3120,41 @@
         }
 
         [data-theme="light"] .tracker-step-card-item.completed,
-        [data-theme="light"] .checklist-item.checked,
-        [data-theme="light"] .flow-node.done {
+        [data-theme="light"] .checklist-item.checked {
             border-color: #9fc0dc !important;
             background: #e6f0f8 !important;
         }
 
-        [data-theme="light"] .flow-node.done .flow-node-index,
         [data-theme="light"] .tracker-step-card-item.completed .step-number-badge {
             background: #004f8f !important;
             color: #ffffff;
+        }
+
+        /* Light theme overrides for step status states */
+        [data-theme="light"] .flow-node.done {
+            border-color: #a7f3d0 !important;
+            background: #ecfdf5 !important;
+        }
+        [data-theme="light"] .flow-node.done .flow-node-badge {
+            background: #10b981 !important;
+            color: #ffffff !important;
+        }
+        [data-theme="light"] .flow-node.done .flow-node-icon {
+            color: #ffffff !important;
+            background: #10b981 !important;
+        }
+
+        [data-theme="light"] .flow-node.current {
+            border-color: #93c5fd !important;
+            background: #eff6ff !important;
+        }
+        [data-theme="light"] .flow-node.current .flow-node-badge {
+            background: #3b82f6 !important;
+            color: #ffffff !important;
+        }
+        [data-theme="light"] .flow-node.current .flow-node-icon {
+            color: #ffffff !important;
+            background: #3b82f6 !important;
         }
 
         [data-theme="light"] .stat-card.red::before,
@@ -3010,14 +3163,30 @@
             background: #ff3b30 !important;
         }
 
-        [data-theme="light"] .flow-node.overdue {
-            border-color: #ff9d98 !important;
-            background: #fff0ef !important;
+        [data-theme="light"] .flow-node.warning {
+            border-color: #fde047 !important;
+            background: #fefce8 !important;
+        }
+        [data-theme="light"] .flow-node.warning .flow-node-badge {
+            background: #eab308 !important;
+            color: #ffffff !important;
+        }
+        [data-theme="light"] .flow-node.warning .flow-node-icon {
+            color: #ffffff !important;
+            background: #eab308 !important;
         }
 
-        [data-theme="light"] .flow-node.warning {
-            border-color: #ffd3d0 !important;
-            background: #fff7f6 !important;
+        [data-theme="light"] .flow-node.overdue {
+            border-color: #fca5a5 !important;
+            background: #fef2f2 !important;
+        }
+        [data-theme="light"] .flow-node.overdue .flow-node-badge {
+            background: #ef4444 !important;
+            color: #ffffff !important;
+        }
+        [data-theme="light"] .flow-node.overdue .flow-node-icon {
+            color: #ffffff !important;
+            background: #ef4444 !important;
         }
 
         [data-theme="light"] .status-badge.yellow {
@@ -3419,7 +3588,6 @@
         <main class="main-content-panel">
             <section class="module-hero">
                 <div>
-                    <span class="module-kicker">Thư viện tri thức pháp lý</span>
                     <h2>Thư viện văn bản pháp lý dự án</h2>
                     <p>Tra cứu nhanh văn bản theo số hiệu, lĩnh vực, hiệu lực và phần căn cứ đang được dùng trong quy trình nội bộ.</p>
                 </div>
