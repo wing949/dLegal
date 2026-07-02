@@ -1170,7 +1170,23 @@
         }
 
         .mindmap-branches::before {
-            display: none;
+            content: '';
+            position: absolute;
+            inset: 28px 0 28px -26px;
+            background:
+                linear-gradient(var(--panel-border), var(--panel-border)) left top / 26px 2px no-repeat,
+                linear-gradient(var(--panel-border), var(--panel-border)) left 28px top / 2px calc(100% - 56px) no-repeat,
+                repeating-linear-gradient(
+                    to bottom,
+                    transparent 0,
+                    transparent 125px,
+                    var(--panel-border) 125px,
+                    var(--panel-border) 127px,
+                    transparent 127px,
+                    transparent 185px
+                );
+            pointer-events: none;
+            z-index: 0;
         }
 
         .mindmap-step {
@@ -1181,6 +1197,7 @@
             padding: 12px;
             cursor: pointer;
             transition: border-color var(--transition-speed), box-shadow var(--transition-speed), transform var(--transition-speed);
+            z-index: 1;
         }
 
         .mindmap-step::before {
