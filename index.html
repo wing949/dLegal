@@ -7997,40 +7997,6 @@
                 <p style="margin-bottom:14px;">${doc.summary}</p>
             `;
 
-            // Specific details for important documents to show corporate real database
-            if (doc.id === '217/2026/NĐ-CP') {
-                detailBody += `
-                    <h4>Điều 26. Hồ sơ, nội dung thẩm định BCNCKT của Cơ quan chuyên môn</h4>
-                    <p style="margin-bottom:10px;">Quy định chi tiết các tài liệu cần có bao gồm: quyết định phê duyệt và bản vẽ quy hoạch chi tiết 1/500 hoặc quy hoạch tổng mặt bằng, báo cáo thẩm tra thiết kế cơ sở, xác nhận đấu nối hạ tầng...</p>
-                    
-                    <h4>Điều 40. Điều chỉnh dự án đầu tư xây dựng</h4>
-                    <p style="margin-bottom:10px;">Quy định các trường hợp phải thẩm định BCNCKT điều chỉnh: thay đổi chỉ tiêu quy hoạch sử dụng đất, tăng quy mô đầu tư, thay đổi kết cấu chính hoặc hệ thống kỹ thuật chính của nhà máy.</p>
-                    
-                    <h4>Điều 53. Thẩm quyền cấp Giấy phép xây dựng</h4>
-                    <p style="margin-bottom:10px;">- Ban quản lý KCN/KKT cấp cho các công trình trong phạm vi ranh giới quản lý của KCN.<br>- Sở Xây dựng cấp cho công trình cấp đặc biệt, cấp I, II ngoài KCN.<br>- UBND cấp xã cấp cho công trình quy mô nhỏ cấp III, IV ngoài KCN.</p>
-                `;
-            } else if (doc.id === '66.19/2026/NQ-CP') {
-                detailBody += `
-                    <h4>Phụ lục IX. Thủ tục về Bảo vệ môi trường</h4>
-                    <p style="margin-bottom:10px;">- <strong>Miễn thực hiện ĐTM:</strong> Các dự án thứ cấp nằm trong KCN đã được phê duyệt ĐTM/GPMT hạ tầng chung.<br>- <strong>Đối tượng GPMT:</strong> Dự án phát sinh nước thải trên 100 m3/ngày hoặc khí thải trên 100.000 m3/giờ ra môi trường ngoài.<br>- <strong>Phân quyền:</strong> Chuyển giao toàn bộ thẩm quyền thẩm định ĐTM và cấp GPMT từ Bộ về UBND cấp tỉnh thực hiện để cắt giảm thủ tục.</p>
-                `;
-            } else if (doc.id === '07/2025/TT-BTNMT') {
-                detailBody += `
-                    <h4>Sửa đổi Thông tư 02/2022/TT-BTNMT</h4>
-                    <p style="margin-bottom:10px;">Văn bản cập nhật các biểu mẫu và trình tự phục vụ cấp, cấp lại, điều chỉnh, thu hồi giấy phép môi trường; bổ sung biểu mẫu cho vận hành thử nghiệm công trình xử lý chất thải và các thủ tục liên quan đến hồ sơ môi trường của dự án đầu tư.</p>
-                `;
-            } else if (doc.id === '07/2025/TT-BNNMT') {
-                detailBody += `
-                    <h4>Phân cấp, phân định thẩm quyền môi trường và biến đổi khí hậu</h4>
-                    <p style="margin-bottom:10px;">Văn bản điều chỉnh thẩm quyền theo mô hình tổ chức chính quyền địa phương 02 cấp, sửa đổi một số nội dung của Thông tư 01/2022/TT-BTNMT và Thông tư 02/2022/TT-BTNMT để thống nhất với Nghị định 131/2025/NĐ-CP và Nghị định 136/2025/NĐ-CP.</p>
-                `;
-            } else if (doc.id === '09/2026/TT-BNNMT') {
-                detailBody += `
-                    <h4>Điều 11. Vận hành thử nghiệm hệ thống xử lý nước thải</h4>
-                    <p style="margin-bottom:10px;">Quy định chi tiết về quy trình lấy mẫu phục vụ nghiệm thu môi trường:<br>- <strong>Giai đoạn điều chỉnh:</strong> Tối thiểu 75 ngày, tần suất đo tối thiểu 15 ngày/lần dùng mẫu tổ hợp.<br>- <strong>Giai đoạn ổn định:</strong> Tối thiểu 7 ngày liên tục, thực hiện lấy mẫu đo đạc hằng ngày để nghiệm thu.</p>
-                `;
-            }
-
             document.getElementById('modalDocBody').innerHTML = detailBody;
             document.getElementById('docModal').style.display = 'flex';
         }
