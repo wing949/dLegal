@@ -1,0 +1,606 @@
+// PHÂN HỆ 3: THƯ VIỆN VĂN BẢN PHÁP LÝ (LEGAL LIBRARY LOGIC)
+        // -------------------------------------------------------------
+
+        function getLocalDocFiles(doc) {
+            if (!doc) return [];
+            return LOCAL_DOC_FILES[doc.stt] || [];
+        }
+
+        function openLocalDoc(sttId, fileIndex = 0) {
+            const doc = LEGAL_DOCS.find(d => d.stt === sttId);
+            const files = getLocalDocFiles(doc);
+            const targetFile = files[fileIndex];
+            if (!targetFile) {
+                openDocModal(sttId);
+                return;
+            }
+            openDocViewer(sttId, fileIndex);
+        }
+
+        function getFileExtension(path) {
+            return (path.split('?')[0].split('#')[0].split('.').pop() || '').toLowerCase();
+        }
+
+        function getAbsoluteAssetUrl(path) {
+            return new URL(path, window.location.href).href;
+        }
+
+        function isOfficeDocument(path) {
+            return ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(getFileExtension(path));
+        }
+
+        function inferDocIssuer(doc) {
+            if (doc.type === 'Luật') return 'Quốc hội';
+            if (doc.type === 'Nghị định' || doc.type === 'Nghị quyết') return 'Chính phủ';
+            if (doc.id.includes('TT-BXD')) return 'Bộ Xây dựng';
+            if (doc.id.includes('TT-BNNMT')) return 'Bộ Nông nghiệp và Môi trường';
+            if (doc.id.includes('TT-BTC')) return 'Bộ Tài chính';
+            return doc.type === 'Thông tư' ? 'Bộ ban hành thông tư' : 'Theo dữ liệu nguồn';
+        }
+
+        function inferDocSigner(doc) {
+            if (doc.signer) return doc.signer;
+            if (doc.type === 'Luật') {
+                if (doc.id.includes('/2020/')) return 'Nguyễn Thị Kim Ngân';
+                return 'Trần Thanh Mẫn';
+            }
+            if (doc.type === 'Nghị định' && doc.id.includes('/2026/')) return 'Theo phân công ký thay Thủ tướng';
+            if (doc.type === 'Thông tư') return 'Bộ trưởng/Thứ trưởng cơ quan ban hành';
+            return 'Theo văn bản gốc';
+        }
+
+        function getDisplayDate(value, fallback) {
+            if (value && !String(value).includes('Đang cập nhật')) {
+                return value;
+            }
+            return fallback || 'Theo văn bản gốc';
+        }
+
+        function getDocQuickInfo(doc) {
+            const issueDate = getDisplayDate(doc.issue_date);
+            const effectiveDate = getDisplayDate(doc.effective_date, issueDate);
+            return {
+                currentTitle: doc.short_title || doc.id,
+                fullTitle: doc.title,
+                number: doc.id,
+                type: doc.type,
+                field: doc.field,
+                issuer: doc.issuer || inferDocIssuer(doc),
+                signer: inferDocSigner(doc),
+                issueDate,
+                effectiveDate,
+                publishedDate: getDisplayDate(doc.published_date, issueDate),
+                gazetteNo: doc.gazette_no || 'Theo dữ liệu Công báo/Cổng văn bản',
+                status: doc.status || 'Còn hiệu lực',
+                note: doc.note || doc.summary || 'Theo văn bản gốc'
+            };
+        }
+
+        function renderOnlineFileActions(doc) {
+            const files = getLocalDocFiles(doc);
+            if (!files.length) {
+                return '<span style="color:var(--text-secondary);">Chưa gắn tệp hồ sơ cho văn bản này.</span>';
+            }
+
+            return `
+                <div class="local-doc-actions">
+                    ${files.map((file, index) => `
+                        <button class="law-open-btn" onclick="openLocalDoc(${doc.stt}, ${index})">
+                            <i class="fa-solid fa-file-arrow-up"></i> ${escapeHtml(file.label)}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderDocInfoTable(doc) {
+            const info = getDocQuickInfo(doc);
+            const rows = [
+                ['Số hiệu', info.number],
+                ['Loại văn bản', info.type],
+                ['Lĩnh vực, ngành', info.field],
+                ['Nơi ban hành', info.issuer],
+                ['Người ký', info.signer],
+                ['Ngày ban hành', info.issueDate],
+                ['Ngày hiệu lực', info.effectiveDate],
+                ['Ngày đăng', info.publishedDate],
+                ['Số công báo', info.gazetteNo],
+                ['Tình trạng', info.status],
+                ['Xem văn bản', renderOnlineFileActions(doc)],
+                ['Ghi chú', info.note]
+            ];
+
+            return `
+                <div class="doc-info-table-wrap">
+                    <div class="doc-info-caption">Văn bản đang xem</div>
+                    <div class="doc-info-current-title">${escapeHtml(info.currentTitle)}</div>
+                    <table class="doc-info-table">
+                        <tbody>
+                            <tr>
+                                <th>Tên đầy đủ</th>
+                                <td>${escapeHtml(info.fullTitle)}</td>
+                            </tr>
+                            ${rows.map(([label, value]) => `
+                                <tr>
+                                    <th>${escapeHtml(label)}</th>
+                                    <td>${label === 'Xem văn bản' ? value : escapeHtml(value)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function renderViewerFrame(doc, file, fileIndex) {
+            const extension = getFileExtension(file.path);
+            const encodedPath = encodeURI(file.path);
+            const absoluteUrl = getAbsoluteAssetUrl(file.path);
+            const isOnline = /^https?:$/i.test(window.location.protocol);
+
+            if (extension === 'pdf') {
+                return `<iframe title="${escapeHtml(file.label)}" src="${encodedPath}"></iframe>`;
+            }
+
+            if (isOfficeDocument(file.path) && isOnline) {
+                const officeViewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(absoluteUrl)}`;
+                return `<iframe title="${escapeHtml(file.label)}" src="${officeViewerUrl}"></iframe>`;
+            }
+
+            return `
+                <div class="viewer-fallback">
+                    <div class="viewer-fallback-inner">
+                        <h4>Chưa xem trực tiếp được định dạng ${escapeHtml(extension.toUpperCase() || 'FILE')}</h4>
+                        <p style="margin-bottom:14px;">PDF có thể xem trực tiếp trong trang. DOCX/XLSX sẽ xem online khi app được deploy lên địa chỉ HTTPS công khai như GitHub Pages.</p>
+                        <button class="law-open-btn" onclick="window.open('${encodedPath}', '_blank', 'noopener')">
+                            <i class="fa-solid fa-up-right-from-square"></i> Mở trong tab mới
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openDocViewer(sttId, fileIndex = 0) {
+            const doc = LEGAL_DOCS.find(d => d.stt === sttId);
+            const files = getLocalDocFiles(doc);
+            if (!doc || !files.length) {
+                openDocModal(sttId);
+                return;
+            }
+
+            const safeIndex = Math.min(Math.max(fileIndex, 0), files.length - 1);
+            const activeFile = files[safeIndex];
+            document.getElementById('viewerDocTitle').innerText = doc.id;
+            document.getElementById('viewerDocSubtitle').innerText = `${activeFile.label} - ${doc.title}`;
+
+            document.getElementById('viewerFileTabs').innerHTML = files.map((file, index) => `
+                <button class="viewer-file-tab ${index === safeIndex ? 'active' : ''}" onclick="openDocViewer(${sttId}, ${index})">
+                    ${escapeHtml(file.label)}
+                </button>
+            `).join('');
+
+            document.getElementById('viewerFrameWrap').innerHTML = renderViewerFrame(doc, activeFile, safeIndex);
+            document.getElementById('docViewerModal').style.display = 'flex';
+        }
+
+        function closeDocViewer() {
+            document.getElementById('docViewerModal').style.display = 'none';
+            document.getElementById('viewerFrameWrap').innerHTML = '';
+        }
+
+        function renderLocalDocPanel(doc) {
+            const files = getLocalDocFiles(doc);
+            if (!files.length) {
+                return `
+                    <div class="local-doc-panel">
+                        <h4>Hồ sơ xem online</h4>
+                        <p style="margin:0; color:var(--text-secondary); font-size:var(--font-size-sm);">Chưa gắn tệp hồ sơ cho văn bản này.</p>
+                    </div>
+                `;
+            }
+
+            const buttons = files.map((file, index) => `
+                <button class="law-open-btn" onclick="openLocalDoc(${doc.stt}, ${index})">
+                    <i class="fa-solid fa-file-arrow-up"></i> ${escapeHtml(file.label)}
+                </button>
+            `).join('');
+
+            return `
+                <div class="local-doc-panel">
+                    <h4>Hồ sơ xem online</h4>
+                    <div class="local-doc-actions">${buttons}</div>
+                </div>
+            `;
+        }
+
+        function renderLibrary() {
+            renderLibraryFieldFilters();
+
+            const tableBody = document.getElementById('libraryTableBody');
+            tableBody.innerHTML = '';
+
+            const searchVal = document.getElementById('libSearchInput').value.toLowerCase().trim();
+
+            let sttCounter = 1;
+
+            LEGAL_DOCS.forEach(doc => {
+                // Lọc theo lĩnh vực
+                if (currentLibFieldFilter !== 'all' && doc.field !== currentLibFieldFilter) {
+                    return;
+                }
+
+                // Lọc theo loại văn bản
+                if (currentLibTypeFilter !== 'all' && doc.type !== currentLibTypeFilter) {
+                    return;
+                }
+
+                // Lọc theo từ khóa
+                if (searchVal) {
+                    const matches = doc.id.toLowerCase().includes(searchVal) ||
+                                    doc.title.toLowerCase().includes(searchVal) ||
+                                    doc.summary.toLowerCase().includes(searchVal) ||
+                                    doc.field.toLowerCase().includes(searchVal);
+                    if (!matches) return;
+                }
+
+                const tr = document.createElement('tr');
+                const hasLocalFiles = getLocalDocFiles(doc).length > 0;
+                tr.className = 'library-doc-row';
+                tr.onclick = () => openDocModal(doc.stt);
+
+                tr.innerHTML = `
+                    <td>${sttCounter++}</td>
+                    <td><strong>${doc.id}</strong></td>
+                    <td>${doc.type}</td>
+                    <td><div style="font-weight:500; color:var(--text-primary); margin-bottom:2px;">${doc.title}</div><span style="font-size: var(--font-size-sm); color:var(--text-muted); line-height:1.35; display:block;">${doc.summary}</span></td>
+                    <td><span class="status-badge" style="background:rgba(255,255,255,0.05); color:var(--text-secondary); border:1px solid rgba(255,255,255,0.1);">${doc.field}</span></td>
+                    <td>${doc.basis}</td>
+                    <td>${doc.issue_date}</td>
+                    <td>${doc.effective_date}</td>
+                    <td style="text-align:center;">
+                        <button class="action-btn-custom" onclick="event.stopPropagation(); ${hasLocalFiles ? `openLocalDoc(${doc.stt})` : `openDocModal(${doc.stt})`}" style="border-color:var(--accent-blue); color:var(--accent-blue); font-size: var(--font-size-xs); padding:4px 8px; justify-content:center;">
+                            Mở văn bản <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </button>
+                    </td>
+                `;
+
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function getLibraryFieldOptions() {
+            return [...new Set(LEGAL_DOCS.map(doc => doc.field).filter(Boolean))];
+        }
+
+        function renderLibraryFieldFilters() {
+            const holder = document.getElementById('libFieldFilters');
+            if (!holder) return;
+
+            const fields = getLibraryFieldOptions();
+            if (currentLibFieldFilter !== 'all' && !fields.includes(currentLibFieldFilter)) {
+                currentLibFieldFilter = 'all';
+            }
+
+            holder.innerHTML = `
+                <div class="filter-chip ${currentLibFieldFilter === 'all' ? 'active' : ''}" data-field="all" onclick="filterLibraryField('all')" id="libFilterField-all" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
+                    <i class="fa-solid fa-folder"></i> Tất cả các lĩnh vực
+                </div>
+                ${fields.map(field => {
+                    const icon = LIBRARY_FIELD_ICON_MAP[field] || 'fa-folder-open';
+                    return `
+                        <div class="filter-chip ${currentLibFieldFilter === field ? 'active' : ''}" data-field="${escapeHtml(field)}" onclick="filterLibraryField('${escapeJsString(field)}')" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
+                            <i class="fa-solid ${icon}"></i> ${escapeHtml(field)}
+                        </div>
+                    `;
+                }).join('')}
+            `;
+        }
+
+        function filterLibraryField(fieldVal) {
+            currentLibFieldFilter = fieldVal;
+            renderLibrary();
+        }
+
+        function filterLibraryType(typeVal) {
+            currentLibTypeFilter = typeVal;
+
+            const filterChips = document.querySelectorAll('#libTypeFilters .filter-chip');
+            filterChips.forEach(chip => chip.classList.remove('active'));
+
+            const typeMap = {
+                'all': 'libFilterType-all',
+                'Luật': 'libFilterType-luat',
+                'Nghị định': 'libFilterType-nghidinh',
+                'Nghị quyết': 'libFilterType-nghiquyet',
+                'Thông tư': 'libFilterType-thongtu',
+                'Văn bản hợp nhất': 'libFilterType-vbhn',
+                'TCVN': 'libFilterType-tcvn',
+                'QCVN': 'libFilterType-qcvn'
+            };
+
+            const targetId = typeMap[typeVal];
+            if (targetId) {
+                const el = document.getElementById(targetId);
+                if (el) el.classList.add('active');
+            }
+
+            renderLibrary();
+        }
+
+        function handleLibSearch() {
+            renderLibrary();
+        }
+
+        // -------------------------------------------------------------
+        // MODAL DOCUMENT READER LOGIC
+        // -------------------------------------------------------------
+
+        const LEGAL_BASIS_DETAILS = [
+            {
+                keys: ['khoản 1, 3 Điều 28 NĐ 207/2026/NĐ-CP', 'Điều 28 NĐ 207/2026/NĐ-CP'],
+                title: 'Nghị định 207/2026/NĐ-CP - Điều 28',
+                content: 'Quy định trách nhiệm lập hồ sơ hoàn thành công trình. Chủ đầu tư tổ chức lập, tập hợp hồ sơ hoàn thành công trình sau nghiệm thu; hồ sơ có thể lập riêng theo hạng mục, gói thầu, giai đoạn hoặc phân kỳ nếu dự án được nghiệm thu, bàn giao theo từng phần.'
+            },
+            {
+                keys: ['khoản 2, 3, 5 Điều 30 NĐ 207/2026/NĐ-CP', 'Điều 30 NĐ 207/2026/NĐ-CP'],
+                title: 'Nghị định 207/2026/NĐ-CP - Điều 30',
+                content: 'Quy định việc bàn giao hồ sơ hoàn thành công trình. Nhà thầu bàn giao hồ sơ hoàn công, tài liệu quản lý chất lượng và quy trình vận hành, bảo trì cho chủ đầu tư; chủ đầu tư kiểm tra, tiếp nhận, quản lý và lưu trữ hồ sơ theo quy định.'
+            },
+            {
+                keys: ['khoản 1, 2, 4 Điều 33 NĐ 207/2026/NĐ-CP', 'Điều 33 NĐ 207/2026/NĐ-CP'],
+                title: 'Nghị định 207/2026/NĐ-CP - Điều 33',
+                content: 'Quy định bảo hành công trình xây dựng. Chủ đầu tư yêu cầu nhà thầu thực hiện nghĩa vụ bảo hành, theo dõi, kiểm tra và nghiệm thu việc hoàn thành bảo hành trước khi xác nhận kết thúc trách nhiệm bảo hành.'
+            },
+            {
+                keys: ['Điều 34, 35, 36, 38 NĐ 207/2026/NĐ-CP', 'Điều 34 NĐ 207/2026/NĐ-CP', 'Điều 35 NĐ 207/2026/NĐ-CP', 'Điều 36 NĐ 207/2026/NĐ-CP', 'Điều 38 NĐ 207/2026/NĐ-CP'],
+                title: 'Nghị định 207/2026/NĐ-CP - Các điều 34, 35, 36, 38',
+                content: 'Quy định về bảo trì công trình xây dựng, gồm lập và quản lý quy trình bảo trì, thực hiện kế hoạch bảo trì, kiểm tra, đánh giá an toàn trong quá trình khai thác, và xử lý khi công trình có dấu hiệu mất an toàn hoặc không đáp ứng yêu cầu sử dụng.'
+            },
+            {
+                keys: ['Điều 28 Luật Xây dựng 2025'],
+                title: 'Luật Xây dựng 2025 - Điều 28',
+                content: 'Quy định nguyên tắc và trường hợp điều chỉnh dự án đầu tư xây dựng khi có thay đổi về mục tiêu, quy mô, địa điểm, giải pháp thiết kế chủ yếu, tổng mức đầu tư, tiến độ hoặc yêu cầu quản lý làm ảnh hưởng đến nội dung dự án đã được phê duyệt.'
+            },
+            {
+                keys: ['Điều 40 NĐ 217/2026/NĐ-CP', 'khoản 2 Điều 40 NĐ 217/2026/NĐ-CP', 'khoản 3 Điều 40 NĐ 217/2026/NĐ-CP', 'khoản 4 Điều 40 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Điều 40',
+                content: 'Quy định trình tự, hồ sơ và thẩm quyền thẩm định, phê duyệt điều chỉnh dự án đầu tư xây dựng. Khi điều chỉnh làm thay đổi các nội dung chủ yếu của dự án, chủ đầu tư phải lập hồ sơ điều chỉnh và trình thẩm định, phê duyệt theo thẩm quyền tương ứng.'
+            },
+            {
+                keys: ['khoản 3, 4 Điều 50', 'Điều 51', 'Điều 61 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Các điều 50, 51, 61',
+                content: 'Quy định các nội dung liên quan cấp, điều chỉnh và quản lý giấy phép xây dựng trong trường hợp cải tạo, sửa chữa, thay đổi kết cấu, công năng hoặc mở rộng công trình; dự án phải rà soát yêu cầu thẩm định, cấp phép và điều chỉnh giấy phép trước khi thi công phần thay đổi.'
+            },
+            {
+                keys: ['Điều 43 Luật Xây dựng 2025'],
+                title: 'Luật Xây dựng 2025 - Điều 43',
+                content: 'Quy định yêu cầu về giấy phép xây dựng, điều kiện cấp phép và trách nhiệm thực hiện xây dựng theo giấy phép được cấp, bao gồm trường hợp điều chỉnh giấy phép khi nội dung xây dựng thay đổi so với giấy phép hiện hữu.'
+            },
+            {
+                keys: ['khoản 1 Điều 24 NĐ 207/2026/NĐ-CP'],
+                title: 'Nghị định 207/2026/NĐ-CP - Điều 24 khoản 1',
+                content: 'Quy định việc kiểm tra công tác nghiệm thu trong quá trình thi công và trước khi đưa công trình vào khai thác, sử dụng đối với công trình thuộc diện cơ quan nhà nước có thẩm quyền kiểm tra.'
+            },
+            {
+                keys: ['khoản 6 Điều 29 NĐ 207/2026/NĐ-CP'],
+                title: 'Nghị định 207/2026/NĐ-CP - Điều 29 khoản 6',
+                content: 'Quy định điều kiện nghiệm thu hoàn thành hạng mục công trình, công trình xây dựng để đưa vào khai thác, sử dụng sau khi các yêu cầu về chất lượng, an toàn và hồ sơ nghiệm thu đã được đáp ứng.'
+            },
+            {
+                keys: ['Phụ lục I.1 phần C mục 2 NQ 66.18/2026/NQ-CP'],
+                title: 'Nghị quyết 66.18/2026/NQ-CP - Phụ lục I.1 phần C mục 2',
+                content: 'Quy định nhóm nội dung cắt giảm, đơn giản hóa thủ tục hành chính liên quan phòng cháy, chữa cháy. Trong quy trình này, căn cứ được dùng để nhận diện các thủ tục PCCC được rút gọn hoặc chuyển sang cơ chế hậu kiểm theo phạm vi phụ lục.'
+            },
+            {
+                keys: ['điểm e khoản 2 Điều 9 NĐ 105/2025/NĐ-CP'],
+                title: 'Nghị định 105/2025/NĐ-CP - Điều 9 khoản 2 điểm e',
+                content: 'Quy định nội dung thẩm duyệt thiết kế về phòng cháy, chữa cháy đối với trường hợp cải tạo, điều chỉnh hoặc thay đổi công năng, giải pháp PCCC của công trình thuộc diện thẩm duyệt.'
+            },
+            {
+                keys: ['Phụ lục III NĐ 105/2025/NĐ-CP'],
+                title: 'Nghị định 105/2025/NĐ-CP - Phụ lục III',
+                content: 'Danh mục dự án, công trình thuộc diện thẩm duyệt thiết kế về phòng cháy, chữa cháy. Căn cứ này dùng để xác định dự án có phải nộp hồ sơ thẩm duyệt PCCC tại cơ quan Công an hay không.'
+            },
+            {
+                keys: ['khoản 1 Điều 6 NĐ 105/2025/NĐ-CP'],
+                title: 'Nghị định 105/2025/NĐ-CP - Điều 6 khoản 1',
+                content: 'Quy định đối tượng thuộc diện thẩm duyệt thiết kế về phòng cháy, chữa cháy; dự án, công trình thuộc danh mục phải được thẩm duyệt trước khi triển khai các bước tiếp theo theo quy định.'
+            },
+            {
+                keys: ['khoản 1 Điều 9 NĐ 105/2025/NĐ-CP'],
+                title: 'Nghị định 105/2025/NĐ-CP - Điều 9 khoản 1',
+                content: 'Quy định thành phần hồ sơ đề nghị thẩm duyệt thiết kế về phòng cháy, chữa cháy, gồm văn bản đề nghị, hồ sơ thiết kế và các tài liệu pháp lý, kỹ thuật liên quan đến công trình.'
+            },
+            {
+                keys: ['điểm a khoản 4 Điều 9 NĐ 105/2025/NĐ-CP'],
+                title: 'Nghị định 105/2025/NĐ-CP - Điều 9 khoản 4 điểm a',
+                content: 'Quy định cách thức nộp, tiếp nhận và xử lý hồ sơ thẩm duyệt thiết kế PCCC tại cơ quan có thẩm quyền theo trình tự thủ tục của nghị định.'
+            },
+            {
+                keys: ['khoản 2 Điều 9 NĐ 105/2025/NĐ-CP', 'điểm a khoản 2 Điều 9', 'điểm b khoản 2 Điều 9', 'điểm c khoản 2 Điều 9', 'điểm d khoản 2 Điều 9'],
+                title: 'Nghị định 105/2025/NĐ-CP - Điều 9 khoản 2',
+                content: 'Quy định nội dung thẩm duyệt thiết kế PCCC, bao gồm giải pháp ngăn cháy, thoát nạn, hệ thống báo cháy, chữa cháy, cấp nước chữa cháy, chống tụ khói, chống sét và các yêu cầu an toàn PCCC khác theo tính chất công trình.'
+            },
+            {
+                keys: ['Phụ lục IX phần A mục VII khoản 4 điểm b NQ 66.19/2026/NQ-CP'],
+                title: 'Nghị quyết 66.19/2026/NQ-CP - Phụ lục IX phần A mục VII khoản 4 điểm b',
+                content: 'Quy định nội dung cắt giảm, đơn giản hóa thủ tục môi trường liên quan giấy phép môi trường và vận hành thử nghiệm công trình xử lý chất thải, dùng để rà soát điều kiện nộp hồ sơ và rút ngắn bước thủ tục trong quy trình.'
+            },
+            {
+                keys: ['Điều 44 Luật BVMT 2020'],
+                title: 'Luật Bảo vệ môi trường 2020 - Điều 44',
+                content: 'Quy định về giấy phép môi trường. Dự án thuộc đối tượng phải có giấy phép môi trường phải được cấp giấy phép trước khi vận hành thử nghiệm công trình xử lý chất thải hoặc trước khi vận hành chính thức theo trường hợp pháp luật quy định.'
+            },
+            {
+                keys: ['Điều 111, 112 Luật BVMT 2020', 'Điều 111 Luật BVMT 2020', 'Điều 112 Luật BVMT 2020'],
+                title: 'Luật Bảo vệ môi trường 2020 - Các điều 111, 112',
+                content: 'Quy định quan trắc môi trường, quan trắc nước thải, khí thải và trách nhiệm thực hiện quan trắc trong quá trình vận hành. Dự án phải thực hiện quan trắc theo giấy phép môi trường, quy chuẩn kỹ thuật và yêu cầu quản lý môi trường.'
+            },
+            {
+                keys: ['khoản 2 Điều 97 Nghị định 08/2022/NĐ-CP'],
+                title: 'Nghị định 08/2022/NĐ-CP - Điều 97 khoản 2',
+                content: 'Quy định các trường hợp và yêu cầu quan trắc chất thải trong quá trình vận hành, làm căn cứ xác định dự án trong khu công nghiệp có được miễn hoặc giảm một số nội dung quan trắc định kỳ hay không.'
+            },
+            {
+                keys: ['điểm i khoản 1 Điều 26 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Điều 26 khoản 1 điểm i',
+                content: 'Quy định thành phần hồ sơ, nội dung thẩm định báo cáo nghiên cứu khả thi, trong đó có yêu cầu về căn cứ quy hoạch, bản vẽ quy hoạch hoặc tổng mặt bằng làm cơ sở xem xét sự phù hợp của dự án.'
+            },
+            {
+                keys: ['điểm d khoản 2 Điều 35 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Điều 35 khoản 2 điểm d',
+                content: 'Quy định hồ sơ trình thẩm định thiết kế xây dựng sau thiết kế cơ sở phải có tài liệu về quy hoạch, quyết định phê duyệt hoặc bản vẽ quy hoạch liên quan để kiểm tra sự phù hợp của thiết kế.'
+            },
+            {
+                keys: ['khoản 1 Điều 38 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Điều 38 khoản 1',
+                content: 'Quy định nội dung thẩm định thiết kế xây dựng, bao gồm đánh giá sự phù hợp của thiết kế với quy hoạch xây dựng, quy hoạch đô thị, quy hoạch chuyên ngành và các chỉ tiêu kỹ thuật được phê duyệt.'
+            },
+            {
+                keys: ['khoản 2 Điều 35 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Điều 35 khoản 2',
+                content: 'Quy định thành phần hồ sơ trình thẩm định thiết kế xây dựng triển khai sau thiết kế cơ sở, gồm tờ trình, hồ sơ pháp lý, hồ sơ khảo sát, thiết kế, thuyết minh, dự toán và các tài liệu liên quan.'
+            },
+            {
+                keys: ['điểm h khoản 2 Điều 35 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Điều 35 khoản 2 điểm h',
+                content: 'Quy định báo cáo kết quả thẩm tra thiết kế xây dựng là một thành phần hồ sơ khi thuộc trường hợp phải thẩm tra trước khi trình thẩm định.'
+            },
+            {
+                keys: ['khoản 1 Điều 27 Luật Xây dựng 2025', 'khoản 1 Điều 32 NĐ 217/2026/NĐ-CP', 'Phụ lục IV mục II NĐ 217/2026/NĐ-CP'],
+                title: 'Luật Xây dựng 2025 và Nghị định 217/2026/NĐ-CP - Thẩm quyền thẩm định',
+                content: 'Quy định thẩm quyền thẩm định báo cáo nghiên cứu khả thi của cơ quan chuyên môn về xây dựng theo loại, cấp công trình, nguồn vốn và phạm vi quản lý; phụ lục dùng để xác định nhóm công trình thuộc thẩm quyền cụ thể.'
+            },
+            {
+                keys: ['khoản 1 Điều 41 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Điều 41 khoản 1',
+                content: 'Quy định trách nhiệm chủ đầu tư tổ chức thẩm định thiết kế xây dựng triển khai sau thiết kế cơ sở trước khi phê duyệt và lựa chọn nhà thầu thi công hoặc tổng thầu EPC.'
+            },
+            {
+                keys: ['điểm c khoản 2 Điều 41 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Điều 41 khoản 2 điểm c',
+                content: 'Quy định nội dung thẩm định thiết kế xây dựng triển khai sau thiết kế cơ sở, trong đó có việc kiểm tra sự phù hợp của giải pháp thiết kế, an toàn công trình và điều kiện triển khai thi công.'
+            },
+            {
+                keys: ['khoản 3, 4 Điều 41 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Điều 41 khoản 3, 4',
+                content: 'Quy định việc thuê tổ chức, cá nhân đủ điều kiện năng lực để thẩm tra thiết kế làm cơ sở thẩm định, phê duyệt thiết kế xây dựng khi pháp luật hoặc người quyết định đầu tư yêu cầu.'
+            }
+        ];
+
+        function normalizeBasisKey(value) {
+            return String(value || '')
+                .toLowerCase()
+                .normalize('NFC')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function getBasisDetailItems(basis) {
+            const normalized = normalizeBasisKey(basis);
+            if (!normalized) return [];
+
+            const matched = LEGAL_BASIS_DETAILS.filter(item => {
+                return item.keys.some(key => normalized.includes(normalizeBasisKey(key)));
+            });
+
+            return matched.length ? matched : [];
+        }
+
+        function openBasisPopup(encodedBasis) {
+            const basis = decodeURIComponent(encodedBasis || '');
+            const doc = findDocForBasis(basis);
+            const detailItems = getBasisDetailItems(basis);
+            const detailHtml = detailItems.length
+                ? detailItems.map(item => `
+                    <div style="border:1px solid var(--panel-border); border-radius:8px; padding:12px 14px; margin-top:10px; background:var(--card-bg);">
+                        <h4 style="margin:0 0 8px; color:var(--accent-blue);">${escapeHtml(item.title)}</h4>
+                        <p style="font-size: var(--font-size-base); line-height:1.6; margin:0;">${escapeHtml(item.content)}</p>
+                    </div>
+                `).join('')
+                : `
+                    <div style="border:1px solid var(--panel-border); border-radius:8px; padding:12px 14px; margin-top:10px; background:var(--card-bg);">
+                        <p style="font-size: var(--font-size-base); line-height:1.6; margin:0; color:var(--text-secondary);">
+                            Chưa có nội dung chi tiết cho căn cứ này trong bộ dữ liệu nội bộ. Có thể mở văn bản liên quan để tra nguyên văn điều khoản.
+                        </p>
+                    </div>
+                `;
+
+            document.getElementById('modalDocId').innerText = 'Căn cứ pháp lý';
+            document.getElementById('modalDocType').innerText = doc
+                ? `${doc.type} — ${doc.id}`
+                : 'Trích dẫn căn cứ trong quy trình';
+
+            document.getElementById('modalDocBody').innerHTML = `
+                <div style="background: rgba(59,130,246,0.06); border: 1px solid var(--panel-border); padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+                    <h4 style="margin-top:0;">Trích dẫn căn cứ</h4>
+                    <p style="font-size: var(--font-size-base); line-height:1.6; margin:0;">${escapeHtml(basis || 'Chưa gắn căn cứ riêng')}</p>
+                    ${detailHtml}
+                </div>
+                ${doc ? `
+                    <h4>Văn bản liên quan</h4>
+                    <p><strong>${escapeHtml(doc.id)}</strong> - ${escapeHtml(doc.title)}</p>
+                    <p style="color:var(--text-secondary);">${escapeHtml(doc.summary)}</p>
+                    <button class="law-open-btn" onclick="openLocalDoc(${doc.stt})">
+                        <i class="fa-solid fa-up-right-from-square"></i> Xem hồ sơ online
+                    </button>
+                    <button class="law-open-btn" onclick="openDocModal(${doc.stt})">
+                        <i class="fa-solid fa-circle-info"></i> Chi tiết văn bản
+                    </button>
+                ` : `
+                    <p style="color:var(--text-secondary);">Chưa tìm thấy văn bản tương ứng trong thư viện số hóa.</p>
+                `}
+            `;
+            document.getElementById('docModal').style.display = 'flex';
+        }
+
+        function openDocModal(sttId) {
+            const doc = LEGAL_DOCS.find(d => d.stt === sttId);
+            if (!doc) return;
+
+            document.getElementById('modalDocId').innerText = doc.id;
+            document.getElementById('modalDocType').innerText = `${doc.type} — Lĩnh vực: ${doc.field}`;
+
+            // We construct a simulated rich document summary using the real guidelines.
+            let detailBody = `
+                ${renderDocInfoTable(doc)}
+
+                <h4>Tóm tắt nội dung văn bản pháp lý</h4>
+                <p style="margin-bottom:14px;">${doc.summary}</p>
+            `;
+
+            document.getElementById('modalDocBody').innerHTML = detailBody;
+            document.getElementById('docModal').style.display = 'flex';
+        }
+
+        // Mở văn bản theo mã số khi bấm vào trích dẫn căn cứ pháp lý
+        function openDocById(docId) {
+            // Tìm văn bản khớp với tiền tố mã số
+            const doc = LEGAL_DOCS.find(d => docId.toLowerCase().includes(d.id.split('/')[0].toLowerCase()));
+            if (doc) {
+                // Chuyển tab trước
+                switchTab('library');
+                openDocModal(doc.stt);
+            }
+        }
+
+        function closeDocModal() {
+            document.getElementById('docModal').style.display = 'none';
+        }
+
+        // Đóng hộp thoại khi bấm ra bên ngoài
+        window.onclick = function(event) {
+            const modal = document.getElementById('docModal');
+            const viewerModal = document.getElementById('docViewerModal');
+            if (event.target === modal) {
+                closeDocModal();
+            }
+            if (event.target === viewerModal) {
+                closeDocViewer();
+            }
+        }
+
+        // Initial launch
+        window.onload = () => {
+            switchTab('tracker');
+        };

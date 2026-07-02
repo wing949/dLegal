@@ -1,0 +1,190 @@
+// Datastores
+        // Seed project database
+        let projects = [
+            {
+                id: 1,
+                name: "Dự án Nhà máy Linh kiện Điện tử Alpha",
+                location: "kcn",
+                scale: "nhom-b",
+                activeStep: 4,
+                startDate: "2026-05-10",
+                wastewater: "kcn-system",
+                air: "small",
+                completedSteps: [1, 2, 3],
+                deadlines: {
+                    1: "2026-05-20",
+                    2: "2026-06-05",
+                    3: "2026-06-25",
+                    4: "2026-07-20",
+                    5: "2026-08-15",
+                    6: "2026-09-10",
+                    7: "2026-09-30",
+                    8: "2026-10-15",
+                    9: "2026-12-01"
+                }
+            },
+            {
+                id: 2,
+                name: "Dự án Nhà máy Cơ khí Chế tạo Beta",
+                location: "non-kcn",
+                scale: "nhom-a",
+                activeStep: 2,
+                startDate: "2026-04-01",
+                wastewater: "direct",
+                air: "large",
+                completedSteps: [1],
+                deadlines: {
+                    1: "2026-04-15",
+                    2: "2026-05-15", // Already overdue!
+                    3: "2026-06-15",
+                    4: "2026-07-15",
+                    5: "2026-08-15",
+                    6: "2026-09-15",
+                    7: "2026-10-15",
+                    8: "2026-11-15",
+                    9: "2027-01-15"
+                }
+            },
+            {
+                id: 3,
+                name: "Dự án Tổ hợp Kho bãi và Logistics Gamma",
+                location: "non-kcn",
+                scale: "nhom-c",
+                activeStep: 7,
+                startDate: "2026-05-01",
+                wastewater: "direct",
+                air: "small",
+                completedSteps: [1, 2, 3, 4, 5, 6],
+                deadlines: {
+                    1: "2026-05-10",
+                    2: "2026-05-25",
+                    3: "2026-06-10",
+                    4: "2026-06-25",
+                    5: "2026-07-10",
+                    6: "2026-07-20",
+                    7: "2026-07-05", // Approaching deadline!
+                    8: "2026-07-25",
+                    9: "2026-08-30"
+                }
+            }
+        ];
+
+        // UI State
+        let currentTab = 'tracker';
+        let currentActiveProjectId = 1;
+        let currentActiveStepId = null;
+        let currentFilter = 'all';
+        let currentProjFilter = 'all';
+        let currentLibFieldFilter = 'all';
+        let currentLibTypeFilter = 'all';
+        let isManagerView = true; // Góc nhìn quản lý mặc định ẩn cột căn cứ pháp lý, hiển thị icon i cạnh đầu việc
+
+        const LIBRARY_FIELD_ICON_MAP = {
+            'Đầu tư/doanh nghiệp': 'fa-briefcase',
+            'Xây dựng - Đô thị': 'fa-city',
+            'Vật liệu xây dựng': 'fa-cubes',
+            'Hoạt động xây dựng': 'fa-person-digging',
+            'Chất lượng - thi công': 'fa-building-circle-check',
+            'Năng lực - dữ liệu': 'fa-database',
+            'Đất đai - quy hoạch': 'fa-map-location-dot',
+            'Thanh quyết toán': 'fa-scale-balanced',
+            'Quản lý chi phí': 'fa-file-invoice-dollar',
+            'Hợp đồng xây dựng': 'fa-file-signature',
+            'Môi trường': 'fa-leaf',
+            'Cải cách thủ tục': 'fa-gears',
+            'Phòng cháy chữa cháy': 'fa-fire-extinguisher'
+        };
+
+        // Tải trạng thái tiến độ và dự án từ localStorage nếu có
+        try {
+            const savedProjects = localStorage.getItem('company_projects');
+            if (savedProjects) projects = JSON.parse(savedProjects);
+        } catch(e) {
+            console.error("Could not load localStorage state", e);
+        }
+
+        // Initialize Theme Settings
+        let currentTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        updateThemeUI();
+
+        document.getElementById('themeBtn').addEventListener('click', () => {
+            currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', currentTheme);
+            localStorage.setItem('theme', currentTheme);
+            updateThemeUI();
+        });
+
+        function updateThemeUI() {
+            const themeIcon = document.getElementById('themeIcon');
+            const themeText = document.getElementById('themeText');
+            if (currentTheme === 'dark') {
+                themeIcon.className = 'fa-solid fa-sun';
+                if (themeText) themeText.innerText = 'Chế độ Sáng';
+            } else {
+                themeIcon.className = 'fa-solid fa-moon';
+                if (themeText) themeText.innerText = 'Chế độ Tối';
+            }
+        }
+
+        // Tab Switching Handler
+        function switchTab(tabId) {
+            currentTab = tabId;
+
+            // Toggle active classes on tabs
+            document.getElementById('tabTrackerBtn').classList.remove('active');
+            document.getElementById('tabRoadmapBtn').classList.remove('active');
+            document.getElementById('tabLibraryBtn').classList.remove('active');
+
+            document.getElementById('tabTracker').classList.remove('active-content');
+            document.getElementById('tabRoadmap').classList.remove('active-content');
+            document.getElementById('tabLibrary').classList.remove('active-content');
+
+            if (tabId === 'tracker') {
+                document.getElementById('tabTrackerBtn').classList.add('active');
+                document.getElementById('tabTracker').classList.add('active-content');
+                showProjectDashboard();
+            } else if (tabId === 'roadmap') {
+                document.getElementById('tabRoadmapBtn').classList.add('active');
+                document.getElementById('tabRoadmap').classList.add('active-content');
+                runSimulation();
+                if (currentActiveStepId) selectStep(currentActiveStepId);
+            } else if (tabId === 'library') {
+                document.getElementById('tabLibraryBtn').classList.add('active');
+                document.getElementById('tabLibrary').classList.add('active-content');
+                renderLibrary();
+            }
+        }
+
+        // Helper to calculate project warning/overdue status
+        function calculateProjectStatus(project) {
+            const activeStep = project.activeStep;
+            if (project.completedSteps.length === 9) {
+                return 'on-track'; // Fully completed
+            }
+
+            const deadlineStr = project.deadlines[activeStep];
+            if (!deadlineStr) return 'on-track';
+
+            const today = new Date('2026-07-01'); // Ngày mốc dùng cho mô phỏng giao diện năm 2026
+            const deadline = new Date(deadlineStr);
+
+            const timeDiff = deadline.getTime() - today.getTime();
+            const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+
+            if (daysDiff < 0) {
+                return 'overdue';
+            } else if (daysDiff <= 7) {
+                return 'warning';
+            } else {
+                return 'on-track';
+            }
+        }
+
+        function saveProjectsState() {
+            try {
+                localStorage.setItem('company_projects', JSON.stringify(projects));
+            } catch(e) {
+                console.error("Could not save projects state", e);
+            }
+        }

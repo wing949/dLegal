@@ -1,0 +1,254 @@
+// PHÂN HỆ 2: QUY TRÌNH ĐẦU TƯ CHUẨN (TIMELINE ROADMAP LOGIC)
+        // -------------------------------------------------------------
+
+        function renderRoadmap() {
+            showRoadmapOverview(false);
+            const flowBoard = document.getElementById('roadmapFlowBoard');
+            if (flowBoard) {
+                flowBoard.innerHTML = renderFlowBoard({
+                    activeStepId: currentActiveStepId,
+                    title: 'Sơ đồ khối quy trình đầu tư công nghiệp'
+                });
+            }
+            renderRoadmapWorkMatrix();
+            updateProgressStats();
+        }
+
+        function getStepOverviewText(step) {
+            const context = getSimulationContext();
+            const taskCount = collectVisibleLegalTasks(step, context).length;
+            const focusItems = (step.items || [])
+                .map(item => item.text.replace(/:$/, ''))
+                .slice(0, 2)
+                .join('; ');
+            return `Gồm ${taskCount} đầu việc pháp lý. Trọng tâm: ${focusItems || 'các thủ tục pháp lý chính của giai đoạn này'}.`;
+        }
+
+        function updateRoadmapHero(step = null) {
+            const title = document.getElementById('roadmapHeroTitle');
+            const description = document.getElementById('roadmapHeroDescription');
+            if (!title || !description) return;
+
+            if (step) {
+                title.innerText = step.title;
+                description.innerText = getStepOverviewText(step);
+                return;
+            }
+
+            title.innerText = 'Quy trình pháp lý đầu tư dự án xây dựng';
+            description.innerText = 'Sơ đồ pháp lý chung cho một dự án đầu tư xây dựng công nghiệp, dùng làm chuẩn tham chiếu cho tiến độ ở mục Pháp lý dự án.';
+        }
+
+        function showRoadmapOverview(shouldScroll = true) {
+            const overview = document.getElementById('roadmapOverviewView');
+            const stepPage = document.getElementById('roadmapStepPageView');
+            document.getElementById('tabRoadmap')?.classList.remove('step-detail-active');
+            updateRoadmapHero();
+            const flowBoard = document.getElementById('roadmapFlowBoard');
+            if (flowBoard) {
+                flowBoard.innerHTML = renderFlowBoard({
+                    activeStepId: null,
+                    title: 'Sơ đồ khối quy trình đầu tư công nghiệp'
+                });
+            }
+            if (overview) overview.classList.remove('hidden');
+            if (stepPage) {
+                stepPage.classList.add('hidden');
+                stepPage.innerHTML = '';
+            }
+            if (shouldScroll) {
+                document.getElementById('tabRoadmap')?.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function selectStep(stepId) {
+            currentActiveStepId = stepId;
+            const step = STEPS_DATA.find(s => s.id === stepId);
+            if (!step) return;
+
+            const overview = document.getElementById('roadmapOverviewView');
+            const stepPage = document.getElementById('roadmapStepPageView');
+            if (!stepPage) return;
+            if (overview) overview.classList.add('hidden');
+            stepPage.classList.remove('hidden');
+            document.getElementById('tabRoadmap')?.classList.add('step-detail-active');
+            updateRoadmapHero(step);
+            const flowBoard = document.getElementById('roadmapFlowBoard');
+            if (flowBoard) {
+                flowBoard.innerHTML = renderFlowBoard({
+                    activeStepId: step.id,
+                    title: 'Sơ đồ khối quy trình đầu tư công nghiệp'
+                });
+            }
+
+            let html = '';
+
+            const context = getSimulationContext();
+            const emptyColspan = 3;
+            const taskRows = collectVisibleLegalTasks(step, context);
+            const taskBody = taskRows.map(row => {
+                let indentClass = 'matrix-task-level-1';
+                const hasInlineSubItems = Array.isArray(row.subItems) && row.subItems.length > 0;
+                let hierarchyControl = row.hasChildren || hasInlineSubItems
+                    ? `<button type="button" class="roadmap-task-toggle" onclick="toggleRoadmapTaskChildren(event, '${row.id}')" title="Thu gọn/mở rộng đầu việc con"><i class="fa-solid fa-chevron-down"></i></button>`
+                    : '<span class="roadmap-task-toggle-spacer"></span>';
+                const subItemsHtml = hasInlineSubItems
+                    ? `<ul class="roadmap-subtask-list">${row.subItems.map(subItem => `
+                        <li>
+                            ${escapeHtml(subItem.task)}
+                            ${subItem.basis ? `<span class="roadmap-subtask-basis">(${escapeHtml(subItem.basis)})</span>` : ''}
+                        </li>
+                    `).join('')}</ul>`
+                    : '';
+                if (row.level === 2) {
+                    indentClass = 'matrix-task-level-2';
+                } else if (row.level === 3) {
+                    indentClass = 'matrix-task-level-3';
+                }
+
+                return `
+                    <tr class="matrix-data-row" data-row-id="${row.id}" data-parent-id="${row.parentId || ''}" data-level="${row.level}">
+                        <td class="step-stt-cell">${row.level === 1 ? row.mainIndex : ''}</td>
+                        <td class="${indentClass}">
+                            ${hierarchyControl}<span class="roadmap-task-content">${row.level === 1 ? `<strong>${escapeHtml(row.task)}</strong>` : escapeHtml(row.task)}</span>
+                            ${subItemsHtml}
+                        </td>
+                        <td>${renderBasisCell(row.basis)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            html += `
+                <section class="legal-work-matrix roadmap-step-detail-section">
+                    <div class="legal-work-matrix-header">
+                        <div>
+                            <h4>Đầu việc và căn cứ pháp lý</h4>
+                        </div>
+                        <button class="action-btn-custom" onclick="showRoadmapOverview()">
+                            <i class="fa-solid fa-arrow-left"></i> Mindmap
+                        </button>
+                    </div>
+                    <div class="legal-matrix-scroll">
+                        <table class="legal-matrix-table">
+                            <colgroup>
+                                <col style="width:56px;">
+                                <col>
+                                <col style="width:30%;">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th class="step-stt-cell">STT</th>
+                                    <th>Đầu việc pháp lý</th>
+                                    <th class="basis-col">Căn cứ pháp lý</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${taskBody || `<tr><td colspan="${emptyColspan}" style="color:var(--text-secondary);">Không có đầu việc cụ thể cho bộ lọc hiện tại.</td></tr>`}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            `;
+
+            stepPage.innerHTML = html;
+            document.getElementById('tabRoadmap')?.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleRoadmapTaskChildren(event, rowId) {
+            event.stopPropagation();
+            const button = event.currentTarget;
+            const table = button.closest('table');
+            if (!table) return;
+
+            const rows = Array.from(table.querySelectorAll('tr[data-row-id]'));
+            const byId = new Map(rows.map(row => [row.dataset.rowId, row]));
+            const isCollapsing = !button.classList.contains('collapsed');
+            button.classList.toggle('collapsed', isCollapsing);
+            const currentRow = button.closest('tr[data-row-id]');
+            const inlineList = currentRow?.querySelector('.roadmap-subtask-list');
+            if (inlineList) {
+                inlineList.style.display = isCollapsing ? 'none' : '';
+            }
+
+            const isDescendant = (candidateId) => {
+                return candidateId.startsWith(`${rowId}-child-`) || candidateId.startsWith(`${rowId}-gchild-`);
+            };
+
+            const hasCollapsedAncestor = (row) => {
+                let parentId = row.dataset.parentId;
+                while (parentId) {
+                    const parentRow = byId.get(parentId);
+                    const parentButton = parentRow?.querySelector('.roadmap-task-toggle');
+                    if (parentButton?.classList.contains('collapsed')) return true;
+                    parentId = parentRow?.dataset.parentId || '';
+                }
+                return false;
+            };
+
+            rows.forEach(row => {
+                if (!isDescendant(row.dataset.rowId)) return;
+                row.style.display = isCollapsing || hasCollapsedAncestor(row) ? 'none' : '';
+            });
+        }
+
+        function updateProgressStats() {
+            const context = getSimulationContext();
+            let total = 0;
+            STEPS_DATA.forEach(step => {
+                total += collectVisibleLegalTasks(step, context).length;
+            });
+
+            document.getElementById('progressPercent').innerText = '100%';
+            document.getElementById('progressChecked').innerText = total;
+            document.getElementById('progressTotal').innerText = total;
+            document.getElementById('progressBar').style.width = '100%';
+        }
+
+        function applyQuickFilter(filter) {
+            currentFilter = filter;
+            const filterAll = document.getElementById('filterAll');
+            const filterKcn = document.getElementById('filterKcn');
+            const filterNonKcn = document.getElementById('filterNonKcn');
+            if (filterAll) filterAll.className = 'filter-chip' + (filter === 'all' ? ' active' : '');
+            if (filterKcn) filterKcn.className = 'filter-chip' + (filter === 'kcn' ? ' active' : '');
+            if (filterNonKcn) filterNonKcn.className = 'filter-chip' + (filter === 'non-kcn' ? ' active' : '');
+
+            const simLocation = document.getElementById('simLocation');
+            if (simLocation && filter === 'kcn') {
+                simLocation.value = 'kcn';
+            } else if (simLocation && filter === 'non-kcn') {
+                simLocation.value = 'non-kcn';
+            }
+
+            renderRoadmap();
+            if (currentActiveStepId) selectStep(currentActiveStepId);
+        }
+
+        function runSimulation() {
+            const simLocation = document.getElementById('simLocation');
+            const simWastewater = document.getElementById('simWastewater');
+            if (!simLocation || !simWastewater) {
+                renderRoadmap();
+                if (currentActiveStepId) selectStep(currentActiveStepId);
+                return;
+            }
+            const simLoc = simLocation.value;
+
+            if (simLoc === 'non-kcn') {
+                simWastewater.value = 'direct';
+                simWastewater.disabled = true;
+            } else {
+                simWastewater.disabled = false;
+            }
+
+            renderRoadmap();
+            if (currentActiveStepId) {
+                selectStep(currentActiveStepId);
+            }
+        }
+
+        function handleSearch() {
+            renderRoadmap();
+        }
+
+        // -------------------------------------------------------------

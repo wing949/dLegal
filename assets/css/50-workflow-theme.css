@@ -1,0 +1,1174 @@
+/* Vùng dòng thời gian quy trình */
+        .roadmap-center {
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+        }
+
+        .center-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .center-heading h2 {
+            font-size: var(--font-size-lg);
+            letter-spacing: -0.01em;
+        }
+
+        /* Details panel right (shared) */
+        .details-panel-right {
+            background: var(--panel-bg);
+            border-left: 1px solid var(--panel-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 24px;
+            gap: 20px;
+        }
+
+        .module-hero {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 16px 18px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .module-kicker {
+            display: block;
+            font-size: var(--font-size-xs);
+            font-weight: 700;
+            color: var(--accent-blue);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 6px;
+        }
+
+        .module-hero h2 {
+            font-size: var(--font-size-lg);
+            margin-bottom: 4px;
+        }
+
+        .module-hero p {
+            color: var(--text-secondary);
+            font-size: var(--font-size-base);
+            line-height: 1.45;
+            max-width: 760px;
+        }
+
+        .roadmap-hero {
+            align-items: center;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+            display: grid;
+            grid-template-columns: minmax(500px, 0.3fr) minmax(0, 1fr);
+            gap: 16px;
+            margin-bottom: 0;
+            padding: 0;
+        }
+
+        .roadmap-hero h2 {
+            font-size: 1.02rem;
+            line-height: 1.15;
+            margin-bottom: 5px;
+            white-space: nowrap;
+        }
+
+        .roadmap-hero p {
+            display: -webkit-box;
+            font-size: 0.78rem;
+            line-height: 1.35;
+            max-width: 470px;
+            overflow: hidden;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+        }
+
+        .roadmap-hero-summary {
+            align-self: center;
+            min-width: 0;
+            padding-right: 8px;
+        }
+
+        .roadmap-hero #roadmapFlowBoard {
+            border-left: 2px solid var(--accent-blue);
+            padding-top: 0;
+            padding-left: 14px;
+            margin-top: 0;
+            min-width: 0;
+        }
+
+        .roadmap-hero .flow-board {
+            border: 0;
+            background: transparent;
+            padding: 0;
+            margin: 0;
+        }
+
+        .roadmap-hero .flow-board-title {
+            display: none;
+        }
+
+        .roadmap-hero .flow-strip {
+            display: grid;
+            grid-template-columns: repeat(9, minmax(112px, 1fr));
+            gap: 10px;
+            overflow-x: auto;
+            padding: 2px 0 4px;
+        }
+
+        .roadmap-hero .flow-node {
+            min-width: 0;
+            min-height: 64px;
+            padding: 9px 10px 9px 14px;
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid #c9d8e7;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+            justify-content: center;
+        }
+
+        .roadmap-hero .flow-node::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 3px;
+            border-radius: 8px 0 0 8px;
+            background: var(--accent-blue);
+            pointer-events: none;
+        }
+
+        [data-theme="light"] .roadmap-hero .flow-node {
+            background: #ffffff;
+            border-color: #cbd8e6;
+        }
+
+        body:not([data-theme="light"]) .roadmap-hero .flow-node {
+            background: #f8fafc;
+            border-color: rgba(148, 163, 184, 0.55);
+            color: #08233d;
+        }
+
+        .roadmap-hero .flow-node:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            top: 25px;
+            right: -8px;
+            width: 8px;
+            height: 2px;
+            background: var(--panel-border);
+            z-index: 10;
+            display: block;
+        }
+
+        [data-theme="light"] .roadmap-hero .flow-node:not(:last-child)::after {
+            background: #bad5ee;
+        }
+
+        .roadmap-hero .flow-node-header {
+            align-items: center;
+            justify-content: flex-start;
+            margin-bottom: 0;
+        }
+
+        .roadmap-hero .flow-node-badge {
+            align-items: center;
+            background: #eef7ff;
+            border: 1px solid #bad5ee;
+            color: #005a9c;
+            display: inline-flex;
+            flex: 0 0 auto;
+            font-size: 0.7rem;
+            height: 24px;
+            justify-content: center;
+            line-height: 1;
+            min-width: 24px;
+            padding: 0;
+            text-align: center;
+        }
+
+        .roadmap-hero .flow-node-icon {
+            display: none;
+        }
+
+        .roadmap-hero .flow-node-title {
+            display: -webkit-box;
+            font-size: 0.72rem;
+            line-height: 1.18;
+            font-weight: 700;
+            color: #08233d;
+            overflow: hidden;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+        }
+
+        .roadmap-hero .flow-node-meta {
+            color: #53708c;
+            display: none;
+            font-size: 0.66rem;
+            line-height: 1.2;
+            margin-top: auto;
+        }
+
+        .roadmap-hero .flow-node.overview .flow-node-meta {
+            opacity: 0.72;
+        }
+
+        .roadmap-hero .flow-node.viewing {
+            background: #edf7ff !important;
+            border-color: #dc2626 !important;
+            box-shadow: 0 6px 14px rgba(220, 38, 38, 0.12) !important;
+        }
+
+        .roadmap-hero .flow-node.viewing::before {
+            background: #dc2626;
+        }
+
+        .roadmap-hero .flow-node.viewing .flow-node-badge {
+            background: #dc2626 !important;
+            border-color: #dc2626 !important;
+            color: #ffffff !important;
+        }
+
+        .roadmap-hero .flow-node:hover {
+            transform: none !important;
+        }
+
+        .module-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .flow-board {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        .flow-board-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .flow-board-title h4 {
+            font-size: var(--font-size-md);
+            margin: 0;
+        }
+
+        .flow-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: var(--font-size-xs);
+        }
+
+        .flow-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+        }
+
+        .legend-dot.done { background: var(--accent-green); }
+        .legend-dot.current { background: var(--accent-blue); }
+        .legend-dot.warning { background: var(--accent-gold); }
+        .legend-dot.overdue { background: var(--accent-red); }
+
+        .flow-strip {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(132px, 1fr);
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .flow-node {
+            position: relative;
+            min-height: 106px;
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            background: var(--card-bg);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+
+        .flow-board:not(.compact) .flow-node {
+            cursor: pointer;
+        }
+
+        .flow-board:not(.compact) .flow-node:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+        }
+
+        /* Default headers, badge and icon */
+        .flow-node-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 4px;
+        }
+
+        .flow-node-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 2.5px 7px;
+            border-radius: 20px;
+            background: var(--panel-border);
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+            letter-spacing: 0.02em;
+        }
+
+        .flow-node-icon {
+            font-size: 0.85rem;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .flow-node:hover .flow-node-icon {
+            transform: scale(1.18);
+        }
+
+        .flow-node-title {
+            color: var(--text-primary);
+            font-weight: 600;
+            line-height: 1.3;
+            font-size: 0.76rem;
+            transition: all 0.3s ease;
+        }
+
+        .flow-node-meta {
+            color: var(--text-secondary);
+            font-size: 0.68rem;
+            line-height: 1.3;
+            margin-top: auto;
+        }
+
+        /* High-quality stage accents for icons using the exact project variables */
+        .flow-node[data-step-id="1"] .flow-node-icon { color: var(--accent-blue); background: rgba(59, 130, 246, 0.12); }
+        .flow-node[data-step-id="2"] .flow-node-icon { color: var(--accent-cyan); background: rgba(6, 180, 212, 0.12); }
+        .flow-node[data-step-id="3"] .flow-node-icon { color: var(--accent-purple); background: rgba(139, 92, 246, 0.12); }
+        .flow-node[data-step-id="4"] .flow-node-icon { color: var(--accent-green); background: rgba(16, 185, 129, 0.12); }
+        .flow-node[data-step-id="5"] .flow-node-icon { color: var(--accent-gold); background: rgba(245, 158, 11, 0.12); }
+        .flow-node[data-step-id="6"] .flow-node-icon { color: var(--accent-orange); background: rgba(249, 115, 22, 0.12); }
+        .flow-node[data-step-id="7"] .flow-node-icon { color: var(--accent-red); background: rgba(239, 68, 68, 0.12); }
+        .flow-node[data-step-id="8"] .flow-node-icon { color: var(--accent-purple); background: rgba(139, 92, 246, 0.12); }
+        .flow-node[data-step-id="9"] .flow-node-icon { color: var(--accent-gold); background: rgba(245, 158, 11, 0.12); }
+
+        /* Glowing hovered cards per stage matching the colors */
+        .flow-board:not(.compact) .flow-node[data-step-id="1"]:hover { border-color: rgba(59, 130, 246, 0.5); box-shadow: 0 8px 24px rgba(59, 130, 246, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="2"]:hover { border-color: rgba(6, 180, 212, 0.5); box-shadow: 0 8px 24px rgba(6, 180, 212, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="3"]:hover { border-color: rgba(139, 92, 246, 0.5); box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="4"]:hover { border-color: rgba(16, 185, 129, 0.5); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="5"]:hover { border-color: rgba(245, 158, 11, 0.5); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="6"]:hover { border-color: rgba(249, 115, 22, 0.5); box-shadow: 0 8px 24px rgba(249, 115, 22, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="7"]:hover { border-color: rgba(239, 68, 68, 0.5); box-shadow: 0 8px 24px rgba(239, 68, 68, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="8"]:hover { border-color: rgba(139, 92, 246, 0.5); box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="9"]:hover { border-color: rgba(245, 158, 11, 0.5); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.15); }
+
+        /* VIEWING (Roadmap Active Step) */
+        .flow-node.viewing {
+            border-width: 1.5px !important;
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.15) !important;
+        }
+        .flow-node.viewing[data-step-id="1"] { border-color: var(--accent-blue) !important; background: rgba(59, 130, 246, 0.05) !important; }
+        .flow-node.viewing[data-step-id="2"] { border-color: var(--accent-cyan) !important; background: rgba(6, 180, 212, 0.05) !important; }
+        .flow-node.viewing[data-step-id="3"] { border-color: var(--accent-purple) !important; background: rgba(139, 92, 246, 0.05) !important; }
+        .flow-node.viewing[data-step-id="4"] { border-color: var(--accent-green) !important; background: rgba(16, 185, 129, 0.05) !important; }
+        .flow-node.viewing[data-step-id="5"] { border-color: var(--accent-gold) !important; background: rgba(245, 158, 11, 0.05) !important; }
+        .flow-node.viewing[data-step-id="6"] { border-color: var(--accent-orange) !important; background: rgba(249, 115, 22, 0.05) !important; }
+        .flow-node.viewing[data-step-id="7"] { border-color: var(--accent-red) !important; background: rgba(239, 68, 68, 0.05) !important; }
+        .flow-node.viewing[data-step-id="8"] { border-color: var(--accent-purple) !important; background: rgba(139, 92, 246, 0.05) !important; }
+        .flow-node.viewing[data-step-id="9"] { border-color: var(--accent-gold) !important; background: rgba(245, 158, 11, 0.05) !important; }
+
+        .flow-node.viewing .flow-node-badge {
+            background: var(--accent-blue) !important;
+            color: #ffffff !important;
+        }
+
+        /* DONE (Project Completed Steps) */
+        .flow-node.done {
+            border-color: rgba(16, 185, 129, 0.4) !important;
+            background: rgba(16, 185, 129, 0.06) !important;
+        }
+        .flow-node.done .flow-node-badge {
+            background: var(--accent-green) !important;
+            color: #ffffff !important;
+        }
+        .flow-node.done .flow-node-icon {
+            color: #ffffff !important;
+            background: var(--accent-green) !important;
+        }
+
+        /* CURRENT (Project Active Step) */
+        .flow-node.current {
+            border-color: var(--accent-blue) !important;
+            background: rgba(59, 130, 246, 0.06) !important;
+            animation: pulse-border 2.5s infinite;
+        }
+        .flow-node.current .flow-node-badge {
+            background: var(--accent-blue) !important;
+            color: #ffffff !important;
+        }
+        .flow-node.current .flow-node-icon {
+            color: #ffffff !important;
+            background: var(--accent-blue) !important;
+        }
+
+        /* WARNING (Project Active Step warning deadline) */
+        .flow-node.warning {
+            border-color: var(--accent-gold) !important;
+            background: rgba(245, 158, 11, 0.06) !important;
+            animation: pulse-border-warning 2.5s infinite;
+        }
+        .flow-node.warning .flow-node-badge {
+            background: var(--accent-gold) !important;
+            color: #ffffff !important;
+        }
+        .flow-node.warning .flow-node-icon {
+            color: #ffffff !important;
+            background: var(--accent-gold) !important;
+        }
+
+        /* OVERDUE (Project Active Step overdue deadline) */
+        .flow-node.overdue {
+            border-color: var(--accent-red) !important;
+            background: rgba(239, 68, 68, 0.06) !important;
+            animation: pulse-border-red 2.5s infinite;
+        }
+        .flow-node.overdue .flow-node-badge {
+            background: var(--accent-red) !important;
+            color: #ffffff !important;
+        }
+        .flow-node.overdue .flow-node-icon {
+            color: #ffffff !important;
+            background: var(--accent-red) !important;
+        }
+
+        /* PENDING (Project future Steps) */
+        .flow-node.pending {
+            opacity: 0.65;
+            background: var(--card-bg);
+        }
+        .flow-node.pending .flow-node-icon {
+            color: var(--text-muted) !important;
+            background: var(--panel-border) !important;
+        }
+
+        /* OVERVIEW (Default overview state) */
+        .flow-node.overview {
+            background: var(--card-bg);
+            border-color: var(--panel-border);
+        }
+
+        /* Animations for active steps */
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            70% { box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+        }
+        @keyframes pulse-border-warning {
+            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            70% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+        }
+        @keyframes pulse-border-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+        }
+
+        /* Professional typography pass */
+        :root {
+            --font-sans: 'Inter', Arial, sans-serif;
+            --radius-sm: 6px;
+            --radius-md: 8px;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            font-size: var(--font-size-base);
+            line-height: 1.5;
+            letter-spacing: 0;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: geometricPrecision;
+        }
+
+        h1, h2, h3, h4,
+        .header-title h1,
+        .center-heading h2,
+        .detail-title,
+        .step-title-text,
+        .stat-card-info h3,
+        .custom-table th {
+            font-family: var(--font-sans);
+            letter-spacing: 0;
+        }
+
+        .header-title h1 {
+            font-size: var(--font-size-lg);
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .header-title p {
+            font-size: var(--font-size-sm);
+            line-height: 1.35;
+        }
+
+        .nav-tab {
+            font-size: var(--font-size-base);
+            font-weight: 650;
+            letter-spacing: 0;
+        }
+
+        .module-hero h2,
+        .center-heading h2 {
+            font-size: var(--font-size-lg);
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .module-hero p,
+        .detail-subtitle,
+        .step-desc-short,
+        .welcome-detail p {
+            font-size: var(--font-size-base);
+            line-height: 1.5;
+        }
+
+        .module-kicker,
+        .sidebar-section-title,
+        .sim-form-group label,
+        .form-group-custom label {
+            letter-spacing: 0;
+            text-transform: none;
+            font-size: var(--font-size-sm);
+            font-weight: 700;
+        }
+
+        .sidebar-section-title {
+            color: var(--text-primary);
+        }
+
+        .custom-table {
+            font-size: var(--font-size-base);
+            line-height: 1.45;
+        }
+
+        .custom-table th {
+            font-size: var(--font-size-xs);
+            font-weight: 700;
+            text-transform: none;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .custom-table td {
+            font-size: var(--font-size-base);
+            line-height: 1.45;
+        }
+
+        .status-badge,
+        .filter-chip,
+        .action-btn-custom,
+        .theme-toggle-btn,
+        .print-btn {
+            font-size: var(--font-size-sm);
+            font-weight: 650;
+            letter-spacing: 0;
+            border-radius: var(--radius-sm);
+        }
+
+        .form-input-custom,
+        .sim-select,
+        .search-input,
+        .tracker-date-input {
+            font-family: var(--font-sans);
+            font-size: var(--font-size-base);
+            letter-spacing: 0;
+        }
+
+        .step-card,
+        .tracker-step-card-item,
+        .stat-card,
+        .table-wrapper,
+        .simulator-card,
+        .modal-box,
+        .module-hero,
+        .flow-board,
+        .flow-node {
+            border-radius: var(--radius-md);
+        }
+
+        .step-title-text,
+        .tracker-step-title,
+        .flow-node-title {
+            font-size: var(--font-size-base);
+            font-weight: 700;
+            line-height: 1.35;
+        }
+
+        .detail-section-title {
+            font-size: var(--font-size-md);
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+
+        .modal-body {
+            font-size: var(--font-size-md);
+            line-height: 1.65;
+        }
+
+        .modal-body h4 {
+            font-size: var(--font-size-md);
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+
+        /* Readable legal-office visual system */
+        [data-theme="light"] {
+            --bg-color: #f5f8fb;
+            --panel-bg: #ffffff;
+            --panel-border: #cbd8e6;
+            --card-bg: #ffffff;
+            --card-hover-bg: #eef5fb;
+            --text-primary: #0a1f36;
+            --text-secondary: #334e68;
+            --text-muted: #6b7f93;
+            --active-glow: rgba(0, 80, 143, 0.14);
+            --accent-blue: #004f8f;
+            --accent-green: #1f7a4d;
+            --accent-orange: #ff3b30;
+            --accent-purple: #5b5fc7;
+            --accent-gold: #b7791f;
+            --accent-cyan: #0069aa;
+            --accent-red: #ff3b30;
+        }
+
+        [data-theme="light"] body {
+            background: var(--bg-color);
+        }
+
+        [data-theme="light"] header {
+            background: #ffffff;
+            border-bottom: 3px solid #004f8f;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+
+        [data-theme="light"] .header-logo {
+            background: #004f8f;
+            border-radius: 6px;
+            box-shadow: none;
+        }
+
+        [data-theme="light"] .tab-nav {
+            background: #f2f6fa;
+            border: 1px solid #cbd8e6;
+            border-radius: 6px;
+        }
+
+        [data-theme="light"] .nav-tab {
+            border-radius: 4px;
+            color: #334e68;
+        }
+
+        [data-theme="light"] .nav-tab:hover {
+            background: #e6f0f8;
+            color: #0a1f36;
+        }
+
+        [data-theme="light"] .nav-tab.active {
+            background: #004f8f;
+            color: #ffffff;
+            box-shadow: none;
+        }
+
+        [data-theme="light"] .sidebar-panel,
+        [data-theme="light"] .details-panel-right,
+        [data-theme="light"] .main-content-panel,
+        [data-theme="light"] .roadmap-center {
+            background: #f5f8fb;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+
+        [data-theme="light"] .sidebar-panel {
+            border-right: 1px solid #cbd8e6;
+        }
+
+        [data-theme="light"] .details-panel-right {
+            border-left: 1px solid #cbd8e6;
+        }
+
+        [data-theme="light"] .module-hero,
+        [data-theme="light"] .simulator-card,
+        [data-theme="light"] .stat-card,
+        [data-theme="light"] .tracker-step-card-item,
+        [data-theme="light"] .step-card,
+        [data-theme="light"] .flow-board,
+        [data-theme="light"] .flow-node,
+        [data-theme="light"] .table-wrapper {
+            background: #ffffff;
+            border: 1px solid #cbd8e6;
+            box-shadow: none;
+        }
+
+        [data-theme="light"] .module-hero {
+            border-left: 4px solid #004f8f;
+        }
+
+        [data-theme="light"] .roadmap-hero,
+        .roadmap-hero {
+            background: transparent;
+            border: 0;
+            border-left: 0;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        [data-theme="light"] .roadmap-hero .flow-board {
+            background: transparent;
+            border: 0;
+            box-shadow: none;
+        }
+
+        [data-theme="light"] .module-kicker,
+        [data-theme="light"] .sidebar-section-title {
+            color: #004f8f;
+        }
+
+        [data-theme="light"] .custom-table {
+            border-collapse: collapse;
+            background: #ffffff;
+        }
+
+        [data-theme="light"] .table-wrapper {
+            border-radius: 0;
+            overflow: auto;
+        }
+
+        [data-theme="light"] .custom-table th {
+            background: #e4eef7;
+            color: #0a3760;
+            border: 1px solid #c7d7e6;
+            padding: 10px 12px;
+            vertical-align: middle;
+        }
+
+        [data-theme="light"] .custom-table td {
+            border: 1px solid #d1deea;
+            color: #0a1f36;
+            padding: 10px 12px;
+            vertical-align: top;
+        }
+
+        [data-theme="light"] .custom-table tbody tr:nth-child(even) {
+            background: #f0f6fb;
+        }
+
+        [data-theme="light"] .custom-table tbody tr:nth-child(odd) {
+            background: #ffffff;
+        }
+
+        [data-theme="light"] .custom-table tbody tr:hover {
+            background: #e5f0f8;
+        }
+
+        [data-theme="light"] .custom-table tbody tr.active-row {
+            background: #dcebf7;
+            border-left: 4px solid #004f8f;
+        }
+
+        [data-theme="light"] #libraryTable td:nth-child(2) strong,
+        [data-theme="light"] #libraryTable td:nth-child(9) button {
+            color: #004f8f !important;
+            font-weight: 800;
+        }
+
+        [data-theme="light"] #libraryTable td:nth-child(8) {
+            background: #fff0bf;
+            color: #9a4b00;
+            font-weight: 400;
+            text-align: center;
+        }
+
+        [data-theme="light"] #libraryTable td:nth-child(7),
+        [data-theme="light"] #libraryTable td:nth-child(1) {
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        [data-theme="light"] #libraryTable {
+            table-layout: auto;
+            min-width: 1280px;
+        }
+
+        [data-theme="light"] #libraryTable th:not(:nth-child(4)),
+        [data-theme="light"] #libraryTable td:not(:nth-child(4)) {
+            text-align: center;
+        }
+
+        [data-theme="light"] #libraryTable th:nth-child(2),
+        [data-theme="light"] #libraryTable td:nth-child(2) {
+            width: 140px !important;
+            white-space: nowrap;
+        }
+
+        [data-theme="light"] #libraryTable th:nth-child(3),
+        [data-theme="light"] #libraryTable td:nth-child(3) {
+            width: 120px !important;
+            white-space: nowrap;
+        }
+
+        [data-theme="light"] #libraryTable th:nth-child(5),
+        [data-theme="light"] #libraryTable td:nth-child(5) {
+            width: 120px !important;
+            white-space: nowrap;
+        }
+
+        [data-theme="light"] #libraryTable td:nth-child(5) .status-badge {
+            white-space: nowrap;
+        }
+
+        [data-theme="light"] #libraryTable th:nth-child(9),
+        [data-theme="light"] #libraryTable td:nth-child(9) {
+            width: 130px !important;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        [data-theme="light"] #libraryTable td:nth-child(9) .action-btn-custom {
+            display: inline-flex;
+            width: auto;
+            min-width: 120px;
+            white-space: nowrap;
+            flex-wrap: nowrap;
+        }
+
+        [data-theme="light"] .lib-section-header-bar {
+            background: #004f8f;
+            color: #ffffff;
+            border-radius: 0;
+            border: 1px solid #003f73;
+            border-bottom: none;
+            box-shadow: none;
+        }
+
+        [data-theme="light"] .filter-chip,
+        [data-theme="light"] .action-btn-custom,
+        [data-theme="light"] .theme-toggle-btn,
+        [data-theme="light"] .print-btn {
+            background: #ffffff;
+            border: 1px solid #c7d7e6;
+            color: #0a3760;
+            box-shadow: none;
+        }
+
+        [data-theme="light"] .filter-chip:hover,
+        [data-theme="light"] .action-btn-custom:hover,
+        [data-theme="light"] .theme-toggle-btn:hover,
+        [data-theme="light"] .print-btn:hover {
+            background: #e6f0f8;
+            transform: none;
+        }
+
+        [data-theme="light"] .filter-chip.active {
+            background: #004f8f;
+            border-color: #004f8f;
+            color: #ffffff;
+            box-shadow: none;
+        }
+
+        [data-theme="light"] .form-input-custom,
+        [data-theme="light"] .sim-select,
+        [data-theme="light"] .search-input,
+        [data-theme="light"] .tracker-date-input {
+            background: #ffffff;
+            border: 1px solid #c7d7e6;
+            color: #0a1f36;
+            border-radius: 4px;
+        }
+
+        [data-theme="light"] .form-input-custom:focus,
+        [data-theme="light"] .sim-select:focus,
+        [data-theme="light"] .search-input:focus,
+        [data-theme="light"] .tracker-date-input:focus {
+            border-color: #004f8f;
+            box-shadow: 0 0 0 2px rgba(0, 79, 143, 0.12);
+            background: #ffffff;
+        }
+
+        [data-theme="light"] .status-badge.green {
+            background: #e6f0f8;
+            color: #004f8f;
+            border-color: #9fc0dc;
+        }
+
+        [data-theme="light"] .status-badge.yellow {
+            background: #fff4cc;
+            color: #9a4b00;
+            border-color: #f0d27a;
+        }
+
+        [data-theme="light"] .status-badge.red {
+            background: #fde7e7;
+            color: #d92d20;
+            border-color: #ffb4ae;
+            animation: none;
+        }
+
+        [data-theme="light"] .modal-overlay {
+            background: rgba(15, 23, 42, 0.35);
+            backdrop-filter: none;
+        }
+
+        [data-theme="light"] .modal-box,
+        [data-theme="light"] .modal-header {
+            background: #ffffff;
+        }
+
+        [data-theme="light"] .modal-box {
+            border-radius: 8px;
+            box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+        }
+
+        [data-theme="light"] .stat-card.green::before,
+        [data-theme="light"] .legend-dot.done,
+        [data-theme="light"] .color-4,
+        [data-theme="light"] .checklist-checkbox.checked,
+        [data-theme="light"] .step-card.modified-badge::after {
+            background: #004f8f !important;
+        }
+
+        [data-theme="light"] .tracker-step-card-item.completed,
+        [data-theme="light"] .checklist-item.checked {
+            border-color: #9fc0dc !important;
+            background: #e6f0f8 !important;
+        }
+
+        [data-theme="light"] .tracker-step-card-item.completed .step-number-badge {
+            background: #004f8f !important;
+            color: #ffffff;
+        }
+
+        /* Light theme overrides for step status states */
+        [data-theme="light"] .flow-node.done {
+            border-color: #a7f3d0 !important;
+            background: #ecfdf5 !important;
+        }
+        [data-theme="light"] .flow-node.done .flow-node-badge {
+            background: #10b981 !important;
+            color: #ffffff !important;
+        }
+        [data-theme="light"] .flow-node.done .flow-node-icon {
+            color: #ffffff !important;
+            background: #10b981 !important;
+        }
+
+        [data-theme="light"] .flow-node.current {
+            border-color: #93c5fd !important;
+            background: #eff6ff !important;
+        }
+        [data-theme="light"] .flow-node.current .flow-node-badge {
+            background: #3b82f6 !important;
+            color: #ffffff !important;
+        }
+        [data-theme="light"] .flow-node.current .flow-node-icon {
+            color: #ffffff !important;
+            background: #3b82f6 !important;
+        }
+
+        [data-theme="light"] .stat-card.red::before,
+        [data-theme="light"] .color-7,
+        [data-theme="light"] .legend-dot.overdue {
+            background: #ff3b30 !important;
+        }
+
+        [data-theme="light"] .flow-node.warning {
+            border-color: #fde047 !important;
+            background: #fefce8 !important;
+        }
+        [data-theme="light"] .flow-node.warning .flow-node-badge {
+            background: #eab308 !important;
+            color: #ffffff !important;
+        }
+        [data-theme="light"] .flow-node.warning .flow-node-icon {
+            color: #ffffff !important;
+            background: #eab308 !important;
+        }
+
+        [data-theme="light"] .flow-node.overdue {
+            border-color: #fca5a5 !important;
+            background: #fef2f2 !important;
+        }
+        [data-theme="light"] .flow-node.overdue .flow-node-badge {
+            background: #ef4444 !important;
+            color: #ffffff !important;
+        }
+        [data-theme="light"] .flow-node.overdue .flow-node-icon {
+            color: #ffffff !important;
+            background: #ef4444 !important;
+        }
+
+        [data-theme="light"] .status-badge.yellow {
+            background: #fff0ef;
+            color: #d92d20;
+            border-color: #ffb4ae;
+        }
+
+        /* Final acceptance polish: keep workflow blocks readable in narrow panels */
+        .app-container-tracker,
+        .app-container-roadmap,
+        .app-container-library,
+        .main-content-panel,
+        .details-panel-right,
+        .roadmap-center,
+        .sidebar-panel {
+            min-width: 0;
+        }
+
+        .flow-board {
+            width: 100%;
+            max-width: 100%;
+            overflow: visible;
+        }
+
+        .flow-board-title {
+            align-items: flex-start;
+        }
+
+        .flow-strip {
+            display: grid;
+            grid-auto-flow: row;
+            grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+            gap: 10px;
+            overflow: visible;
+            padding-bottom: 0;
+        }
+
+        .flow-board.compact .flow-strip {
+            grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+        }
+
+        .flow-node {
+            min-width: 0;
+            min-height: 104px;
+        }
+
+        .flow-node::after {
+            display: none;
+        }
+
+        .flow-node-title,
+        .flow-node-meta {
+            overflow-wrap: anywhere;
+            word-break: normal;
+        }
+
+        @media (max-width: 1360px) {
+            .app-container-tracker {
+                grid-template-columns: 250px minmax(0, 1fr);
+            }
+
+            .app-container-roadmap {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .roadmap-control-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .roadmap-control-card:first-child {
+                grid-column: 1 / -1;
+            }
+
+            .project-health-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 1100px) {
+            .app-container-tracker,
+            .app-container-roadmap,
+            .app-container-library {
+                grid-template-columns: 1fr;
+                height: auto;
+                min-height: calc(100vh - 65px);
+                overflow: visible;
+            }
+
+            .sidebar-panel,
+            .details-panel-right,
+            .main-content-panel,
+            .roadmap-center {
+                max-height: none;
+                overflow: visible;
+                border-left: none;
+                border-right: none;
+            }
+
+            .project-health-grid,
+            .compliance-meta-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .roadmap-workspace {
+                padding: 16px;
+            }
+
+            .roadmap-control-grid,
+            .roadmap-sim-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .roadmap-explorer,
+            .roadmap-detail-panel,
+            .roadmap-control-card {
+                padding: 14px;
+            }
+        }
