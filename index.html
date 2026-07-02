@@ -2360,13 +2360,25 @@
         .roadmap-hero .flow-node {
             min-width: 0;
             min-height: 64px;
-            padding: 9px 10px;
+            padding: 9px 10px 9px 14px;
             gap: 6px;
             background: #ffffff;
             border: 1px solid #c9d8e7;
             border-radius: 8px;
-            box-shadow: inset 3px 0 0 var(--accent-blue), 0 3px 10px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
             justify-content: center;
+        }
+
+        .roadmap-hero .flow-node::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            bottom: 8px;
+            left: 0;
+            width: 4px;
+            border-radius: 0 4px 4px 0;
+            background: var(--accent-blue);
+            pointer-events: none;
         }
 
         [data-theme="light"] .roadmap-hero .flow-node {
@@ -2448,7 +2460,11 @@
         .roadmap-hero .flow-node.viewing {
             background: #edf7ff !important;
             border-color: #dc2626 !important;
-            box-shadow: inset 3px 0 0 #dc2626, 0 6px 14px rgba(220, 38, 38, 0.12) !important;
+            box-shadow: 0 6px 14px rgba(220, 38, 38, 0.12) !important;
+        }
+
+        .roadmap-hero .flow-node.viewing::before {
+            background: #dc2626;
         }
 
         .roadmap-hero .flow-node.viewing .flow-node-badge {
