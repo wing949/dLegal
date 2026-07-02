@@ -266,13 +266,20 @@
             gap: 10px;
         }
 
-        .app-container-roadmap.step-detail-active .roadmap-hero > div:first-child {
+        .app-container-roadmap.step-detail-active .roadmap-hero .roadmap-hero-summary {
             display: none;
+        }
+
+        .app-container-roadmap.step-detail-active .roadmap-hero {
+            display: block;
+            padding: 8px 10px;
         }
 
         .app-container-roadmap.step-detail-active .roadmap-hero #roadmapFlowBoard {
             border-top: 0;
+            border-left: 0;
             padding-top: 0;
+            padding-left: 0;
             margin-top: 0;
         }
 
@@ -2294,12 +2301,14 @@
         }
 
         .roadmap-hero {
-            align-items: stretch;
+            align-items: center;
             background: transparent;
             border: 0;
             border-radius: 0;
             box-shadow: none;
-            flex-direction: column;
+            display: grid;
+            grid-template-columns: minmax(260px, 0.26fr) minmax(0, 0.74fr);
+            gap: 16px;
             margin-bottom: 0;
             padding: 0;
         }
@@ -2308,10 +2317,17 @@
             max-width: none;
         }
 
+        .roadmap-hero-summary {
+            min-width: 0;
+            padding-right: 8px;
+        }
+
         .roadmap-hero #roadmapFlowBoard {
-            border-top: 1px solid var(--accent-blue);
-            padding-top: 10px;
-            margin-top: 8px;
+            border-left: 2px solid var(--accent-blue);
+            padding-top: 0;
+            padding-left: 14px;
+            margin-top: 0;
+            min-width: 0;
         }
 
         .roadmap-hero .flow-board {
@@ -2322,17 +2338,46 @@
         }
 
         .roadmap-hero .flow-board-title {
-            margin-bottom: 8px;
+            display: none;
         }
 
         .roadmap-hero .flow-strip {
+            display: flex;
+            flex-wrap: nowrap;
             gap: 8px;
+            overflow-x: auto;
+            padding: 0 0 4px;
         }
 
         .roadmap-hero .flow-node {
-            min-height: 78px;
-            padding: 10px;
+            flex: 0 0 136px;
+            min-height: 72px;
+            padding: 9px 10px;
             gap: 6px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(245,249,253,0.92));
+            border-color: #c9d9e8;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+        }
+
+        .roadmap-hero .flow-node::after {
+            top: 34px;
+            background: #9eb7cf;
+        }
+
+        .roadmap-hero .flow-node-index {
+            background: #edf6ff;
+            border-color: #bad5ee;
+            color: #004f8f;
+        }
+
+        .roadmap-hero .flow-node-title {
+            color: #08233d;
+            font-size: var(--font-size-xs);
+            line-height: 1.2;
+        }
+
+        .roadmap-hero .flow-node-meta {
+            display: none;
         }
 
         .module-actions {
@@ -2741,6 +2786,12 @@
             border: 0;
             border-left: 0;
             border-radius: 0;
+            box-shadow: none;
+        }
+
+        [data-theme="light"] .roadmap-hero .flow-board {
+            background: transparent;
+            border: 0;
             box-shadow: none;
         }
 
@@ -3296,7 +3347,7 @@
     <div class="tab-content app-container-roadmap" id="tabRoadmap">
         <main class="roadmap-workspace">
             <section class="module-hero roadmap-hero">
-                <div>
+                <div class="roadmap-hero-summary">
                     <span class="module-kicker">Quy trình đầu tư công nghiệp</span>
                     <h2>Quy trình pháp lý đầu tư xây dựng công nghiệp</h2>
                     <p>Sơ đồ pháp lý chung cho một dự án đầu tư xây dựng công nghiệp, dùng làm chuẩn tham chiếu cho tiến độ ở mục Pháp lý dự án.</p>
