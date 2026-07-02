@@ -2335,7 +2335,7 @@
             grid-template-columns: repeat(9, minmax(112px, 1fr));
             gap: 10px;
             overflow-x: auto;
-            padding: 0 0 4px;
+            padding: 2px 0 4px;
         }
 
         .roadmap-hero .flow-node {
@@ -2384,14 +2384,19 @@
         }
 
         .roadmap-hero .flow-node-badge {
+            align-items: center;
             background: #eef7ff;
             border: 1px solid #bad5ee;
             color: #005a9c;
+            display: inline-flex;
+            flex: 0 0 auto;
             font-size: 0.7rem;
             height: 24px;
+            justify-content: center;
+            line-height: 1;
             min-width: 24px;
             padding: 0;
-            justify-content: center;
+            text-align: center;
         }
 
         .roadmap-hero .flow-node-icon {
@@ -2431,6 +2436,10 @@
             background: var(--accent-blue) !important;
             border-color: var(--accent-blue) !important;
             color: #ffffff !important;
+        }
+
+        .roadmap-hero .flow-node:hover {
+            transform: none !important;
         }
 
         .module-actions {
@@ -7211,16 +7220,12 @@
                 });
             }
 
-            const badgeColor = `color-${(step.id - 1) % 9 + 1}`;
-
             let html = `
                 <div class="roadmap-step-toolbar">
                     <div class="roadmap-step-toolbar-main">
                         <button class="action-btn-custom" onclick="showRoadmapOverview()">
                             <i class="fa-solid fa-arrow-left"></i> Mindmap
                         </button>
-                        <span class="detail-badge-id ${badgeColor}">GĐ 0${step.id}</span>
-                        <h2>${escapeHtml(step.title)}</h2>
                     </div>
                 </div>
             `;
