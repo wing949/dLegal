@@ -344,6 +344,8 @@
             top: 0;
             bottom: 0;
             width: 4px;
+            border-top-left-radius: inherit;
+            border-bottom-left-radius: inherit;
         }
 
         .stat-card.blue::before { background: var(--accent-blue); }
