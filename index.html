@@ -2289,16 +2289,23 @@
         }
 
         .roadmap-hero h2 {
-            margin-bottom: 6px;
+            font-size: var(--font-size-md);
+            line-height: 1.2;
+            margin-bottom: 5px;
         }
 
         .roadmap-hero p {
-            font-size: var(--font-size-sm);
+            display: -webkit-box;
+            font-size: var(--font-size-xs);
             line-height: 1.35;
-            max-width: none;
+            max-width: 420px;
+            overflow: hidden;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
         }
 
         .roadmap-hero-summary {
+            align-self: center;
             min-width: 0;
             padding-right: 8px;
         }
