@@ -109,42 +109,81 @@
                     </button>
                 </div>
             </section>
-            <div class="stats-grid-horizontal">
-                <div class="stat-card blue" onclick="filterProjects('all')">
-                    <div class="stat-card-info">
-                        <h3 id="statTotal">3</h3>
-                        <p>Dự án Đang Quản lý</p>
+            <!-- Two-Column Dashboard Layout -->
+            <div class="dashboard-grid-layout" style="display: grid; grid-template-columns: 2.5fr 1fr; gap: 16px; margin-bottom: 20px; align-items: start;">
+                <!-- Left Column: Metrics & Project Cards -->
+                <div class="dashboard-col-left" style="display: flex; flex-direction: column; gap: 16px;">
+                    <!-- Compact Stats Grid -->
+                    <div class="stats-grid-horizontal" style="margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%;">
+                        <div class="stat-card blue" onclick="filterProjects('all')" style="margin: 0;">
+                            <div class="stat-card-info">
+                                <h3 id="statTotal">3</h3>
+                                <p>Đang Quản lý</p>
+                            </div>
+                            <div class="stat-card-icon"><i class="fa-solid fa-folder"></i></div>
+                        </div>
+                        <div class="stat-card green" onclick="filterProjects('on-track')" style="margin: 0;">
+                            <div class="stat-card-info">
+                                <h3 id="statOnTrack">1</h3>
+                                <p>Đúng Tiến độ</p>
+                            </div>
+                            <div class="stat-card-icon"><i class="fa-solid fa-circle-check"></i></div>
+                        </div>
+                        <div class="stat-card gold" onclick="filterProjects('warning')" style="margin: 0;">
+                            <div class="stat-card-info">
+                                <h3 id="statWarning">1</h3>
+                                <p>Cảnh báo</p>
+                            </div>
+                            <div class="stat-card-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        </div>
+                        <div class="stat-card red" onclick="filterProjects('overdue')" style="margin: 0;">
+                            <div class="stat-card-info">
+                                <h3 id="statOverdue">1</h3>
+                                <p>Trễ hạn</p>
+                            </div>
+                            <div class="stat-card-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                        </div>
                     </div>
-                    <div class="stat-card-icon"><i class="fa-solid fa-folder"></i></div>
+
+                    <!-- Project Health Cards List -->
+                    <div>
+                        <div class="center-heading" style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+                            <h2 style="font-size: 14px; font-weight: bold; text-transform: uppercase; color: var(--text-muted); margin: 0; letter-spacing: 0.05em;">Theo dõi sức khỏe pháp lý dự án</h2>
+                        </div>
+                        <div class="project-health-grid" id="projectHealthGrid" style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;"></div>
+                    </div>
                 </div>
-                <div class="stat-card green" onclick="filterProjects('on-track')">
-                    <div class="stat-card-info">
-                        <h3 id="statOnTrack">1</h3>
-                        <p>Dự án Đúng Tiến độ</p>
+
+                <!-- Right Column: Pie/Donut Chart for Overall Tracking -->
+                <div class="dashboard-col-right">
+                    <div class="donut-chart-card" style="background: var(--card-bg); border: 1px solid var(--panel-border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 258px; box-sizing: border-box;">
+                        <h4 style="font-size: 12px; font-weight: bold; text-transform: uppercase; color: var(--text-muted); margin: 0 0 16px 0; text-align: center; letter-spacing: 0.05em; width: 100%;">Tình trạng tổng thể</h4>
+                        <div class="donut-container" style="position: relative; width: 110px; height: 110px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+                            <svg width="110" height="110" viewBox="0 0 42 42" class="donut-svg" id="donutChartSvg" style="transform: rotate(-90deg); width: 100%; height: 100%;">
+                                <!-- Rendered Dynamically -->
+                            </svg>
+                            <div class="donut-center-text" style="position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+                                <span class="donut-count" id="donutTotalCount" style="font-size: 22px; font-weight: 850; color: var(--text-primary); line-height: 1;">0</span>
+                                <span class="donut-label" style="font-size: 9px; color: var(--text-muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em;">Dự án</span>
+                            </div>
+                        </div>
+                        <div class="donut-legend" style="width: 100%; display: flex; flex-direction: column; gap: 8px; font-size: 11px;">
+                            <div class="legend-item" style="display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary);">
+                                <span style="display: flex; align-items: center; gap: 6px;"><span class="legend-dot" style="width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); display: inline-block;"></span>Đúng tiến độ</span>
+                                <strong id="donutOnTrack" style="color: var(--text-primary);">0</strong>
+                            </div>
+                            <div class="legend-item" style="display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary);">
+                                <span style="display: flex; align-items: center; gap: 6px;"><span class="legend-dot" style="width: 8px; height: 8px; border-radius: 50%; background: var(--accent-yellow); display: inline-block;"></span>Cảnh báo</span>
+                                <strong id="donutWarning" style="color: var(--text-primary);">0</strong>
+                            </div>
+                            <div class="legend-item" style="display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary);">
+                                <span style="display: flex; align-items: center; gap: 6px;"><span class="legend-dot" style="width: 8px; height: 8px; border-radius: 50%; background: var(--accent-red); display: inline-block;"></span>Trễ hạn</span>
+                                <strong id="donutOverdue" style="color: var(--text-primary);">0</strong>
+                            </div>
+                        </div>
                     </div>
-                    <div class="stat-card-icon"><i class="fa-solid fa-circle-check"></i></div>
-                </div>
-                <div class="stat-card gold" onclick="filterProjects('warning')">
-                    <div class="stat-card-info">
-                        <h3 id="statWarning">1</h3>
-                        <p>Đang Cảnh báo Sắp trễ</p>
-                    </div>
-                    <div class="stat-card-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
-                </div>
-                <div class="stat-card red" onclick="filterProjects('overdue')">
-                    <div class="stat-card-info">
-                        <h3 id="statOverdue">1</h3>
-                        <p>Đã Bị Trễ hạn</p>
-                    </div>
-                    <div class="stat-card-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
                 </div>
             </div>
-
-            <div class="center-heading" style="margin-bottom: 12px;">
-                <h2>Theo dõi sức khỏe pháp lý dự án</h2>
-            </div>
-
-            <div class="project-health-grid" id="projectHealthGrid"></div>
 
             <div class="legal-work-matrix">
                 <div class="legal-work-matrix-header">

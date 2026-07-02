@@ -1179,3 +1179,164 @@
                 padding: 14px;
             }
         }
+
+        /* Make the flowchart in the Project Compliance detail view compact, identical to the Overview tab flowchart */
+        .flowchart-flat-wrapper .flow-board {
+            border: 0 !important;
+            background: transparent !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        .flowchart-flat-wrapper .flow-board-title {
+            display: none !important;
+        }
+
+        .flowchart-flat-wrapper .flow-strip {
+            display: grid !important;
+            grid-template-columns: repeat(9, minmax(112px, 1fr)) !important;
+            gap: 10px !important;
+            overflow-x: auto !important;
+            padding: 2px 0 4px !important;
+        }
+
+        .flowchart-flat-wrapper .flow-node {
+            min-width: 0 !important;
+            min-height: 64px !important;
+            padding: 9px 10px 9px 14px !important;
+            gap: 6px !important;
+            border-radius: 8px !important;
+            justify-content: center !important;
+            box-shadow: inset 3px 0 0 var(--accent-blue), 0 3px 10px rgba(15, 23, 42, 0.04) !important;
+            transform: none !important;
+        }
+
+        .flowchart-flat-wrapper .flow-node:hover {
+            transform: none !important;
+        }
+
+        .flowchart-flat-wrapper .flow-node:not(:last-child)::after {
+            content: '' !important;
+            position: absolute !important;
+            top: 25px !important;
+            right: -8px !important;
+            width: 8px !important;
+            height: 2px !important;
+            background: var(--panel-border) !important;
+            z-index: 10 !important;
+            display: block !important;
+        }
+
+        .flowchart-flat-wrapper .flow-node-header {
+            align-items: center !important;
+            justify-content: flex-start !important;
+            margin-bottom: 0 !important;
+        }
+
+        .flowchart-flat-wrapper .flow-node-badge {
+            align-items: center !important;
+            background: #eef7ff !important;
+            border: 1px solid #bad5ee !important;
+            color: #005a9c !important;
+            display: inline-flex !important;
+            flex: 0 0 auto !important;
+            font-size: 0.7rem !important;
+            height: 24px !important;
+            justify-content: center !important;
+            line-height: 1 !important;
+            min-width: 24px !important;
+            padding: 0 !important;
+            text-align: center !important;
+        }
+
+        .flowchart-flat-wrapper .flow-node-icon {
+            display: none !important;
+        }
+
+        .flowchart-flat-wrapper .flow-node-title {
+            display: -webkit-box !important;
+            font-size: 0.72rem !important;
+            line-height: 1.18 !important;
+            font-weight: 700 !important;
+            color: var(--text-primary) !important;
+            overflow: hidden !important;
+            -webkit-box-orient: vertical !important;
+            -webkit-line-clamp: 2 !important;
+        }
+
+        .flowchart-flat-wrapper .flow-node-meta {
+            display: none !important;
+        }
+
+        /* Done State (Green) */
+        .flow-node.done,
+        .roadmap-hero .flow-node.done,
+        .flowchart-flat-wrapper .flow-node.done {
+            border-color: var(--accent-green) !important;
+            background: rgba(16, 185, 129, 0.08) !important;
+            box-shadow: inset 3px 0 0 var(--accent-green) !important;
+        }
+        .flow-node.done .flow-node-badge,
+        .roadmap-hero .flow-node.done .flow-node-badge,
+        .flowchart-flat-wrapper .flow-node.done .flow-node-badge {
+            background: var(--accent-green) !important;
+            border-color: var(--accent-green) !important;
+            color: #ffffff !important;
+        }
+
+        /* Active State (Red) */
+        .flow-node.current,
+        .flow-node.overdue,
+        .flow-node.warning,
+        .flow-node.viewing,
+        .roadmap-hero .flow-node.current,
+        .roadmap-hero .flow-node.overdue,
+        .roadmap-hero .flow-node.warning,
+        .roadmap-hero .flow-node.viewing,
+        .flowchart-flat-wrapper .flow-node.current,
+        .flowchart-flat-wrapper .flow-node.overdue,
+        .flowchart-flat-wrapper .flow-node.warning,
+        .flowchart-flat-wrapper .flow-node.viewing {
+            border-color: var(--accent-red) !important;
+            background: rgba(239, 68, 68, 0.08) !important;
+            box-shadow: inset 3px 0 0 var(--accent-red) !important;
+        }
+        .flow-node.current .flow-node-badge,
+        .flow-node.overdue .flow-node-badge,
+        .flow-node.warning .flow-node-badge,
+        .flow-node.viewing .flow-node-badge,
+        .roadmap-hero .flow-node.current .flow-node-badge,
+        .roadmap-hero .flow-node.overdue .flow-node-badge,
+        .roadmap-hero .flow-node.warning .flow-node-badge,
+        .roadmap-hero .flow-node.viewing .flow-node-badge,
+        .flowchart-flat-wrapper .flow-node.current .flow-node-badge,
+        .flowchart-flat-wrapper .flow-node.overdue .flow-node-badge,
+        .flowchart-flat-wrapper .flow-node.warning .flow-node-badge,
+        .flowchart-flat-wrapper .flow-node.viewing .flow-node-badge {
+            background: var(--accent-red) !important;
+            border-color: var(--accent-red) !important;
+            color: #ffffff !important;
+        }
+
+        /* Pending/Overview State (Blue) */
+        .flow-node.pending,
+        .flow-node.overview,
+        .roadmap-hero .flow-node.pending,
+        .roadmap-hero .flow-node.overview,
+        .flowchart-flat-wrapper .flow-node.pending,
+        .flowchart-flat-wrapper .flow-node.overview {
+            border-color: var(--accent-blue) !important;
+            background: rgba(59, 130, 246, 0.08) !important;
+            box-shadow: inset 3px 0 0 var(--accent-blue) !important;
+            opacity: 1 !important;
+        }
+        .flow-node.pending .flow-node-badge,
+        .flow-node.overview .flow-node-badge,
+        .roadmap-hero .flow-node.pending .flow-node-badge,
+        .roadmap-hero .flow-node.overview .flow-node-badge,
+        .flowchart-flat-wrapper .flow-node.pending .flow-node-badge,
+        .flowchart-flat-wrapper .flow-node.overview .flow-node-badge {
+            background: var(--accent-blue) !important;
+            border-color: var(--accent-blue) !important;
+            color: #ffffff !important;
+        }
