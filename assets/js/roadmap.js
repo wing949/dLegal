@@ -93,12 +93,15 @@
                     ? `<button type="button" class="roadmap-task-toggle" onclick="toggleRoadmapTaskChildren(event, '${row.id}')" title="Thu gọn/mở rộng đầu việc con"><i class="fa-solid fa-chevron-down"></i></button>`
                     : '<span class="roadmap-task-toggle-spacer"></span>';
                 const subItemsHtml = hasInlineSubItems
-                    ? `<ul class="roadmap-subtask-list">${row.subItems.map(subItem => `
-                        <li>
-                            ${escapeHtml(subItem.task)}
-                            ${subItem.basis ? `<span class="roadmap-subtask-basis">(${escapeHtml(subItem.basis)})</span>` : ''}
-                        </li>
-                    `).join('')}</ul>`
+                    ? `<div class="roadmap-subtask-list">${row.subItems.map(subItem => `
+                        <div class="roadmap-subtask-item">
+                            <span class="roadmap-subtask-branch" aria-hidden="true"></span>
+                            <span class="roadmap-subtask-text">
+                                ${escapeHtml(subItem.task)}
+                                ${subItem.basis ? `<span class="roadmap-subtask-basis">(${escapeHtml(subItem.basis)})</span>` : ''}
+                            </span>
+                        </div>
+                    `).join('')}</div>`
                     : '';
                 if (row.level === 2) {
                     indentClass = 'matrix-task-level-2';

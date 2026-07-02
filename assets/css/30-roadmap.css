@@ -391,3 +391,62 @@
             color: var(--text-muted);
             font-size: var(--font-size-base);
         }
+
+        .roadmap-subtask-list {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            margin: 8px 0 0 28px;
+            padding: 0 0 0 18px;
+            list-style: none;
+        }
+
+        .roadmap-subtask-list::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 10px;
+            left: 0;
+            width: 1px;
+            background: rgba(0, 79, 143, 0.24);
+        }
+
+        .roadmap-subtask-item {
+            position: relative;
+            display: grid;
+            grid-template-columns: 14px minmax(0, 1fr);
+            column-gap: 8px;
+            align-items: start;
+            padding: 4px 0;
+            color: var(--text-primary);
+            font-size: var(--font-size-base);
+            line-height: 1.45;
+        }
+
+        .roadmap-subtask-branch {
+            position: relative;
+            display: block;
+            width: 14px;
+            height: 1.45em;
+        }
+
+        .roadmap-subtask-branch::before {
+            content: "";
+            position: absolute;
+            top: 0.72em;
+            left: -18px;
+            width: 24px;
+            height: 1px;
+            background: rgba(0, 79, 143, 0.24);
+        }
+
+        .roadmap-subtask-text {
+            min-width: 0;
+        }
+
+        .roadmap-subtask-basis {
+            margin-left: 6px;
+            color: var(--text-secondary);
+            font-size: var(--font-size-sm);
+        }
