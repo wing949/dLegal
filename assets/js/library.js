@@ -449,12 +449,22 @@
             {
                 keys: ['điểm d khoản 2 Điều 35 NĐ 217/2026/NĐ-CP'],
                 title: 'Nghị định 217/2026/NĐ-CP - Điều 35 khoản 2 điểm d',
-                content: 'Quy định hồ sơ trình thẩm định thiết kế xây dựng sau thiết kế cơ sở phải có tài liệu về quy hoạch, quyết định phê duyệt hoặc bản vẽ quy hoạch liên quan để kiểm tra sự phù hợp của thiết kế.'
+                content: 'd) Văn bản chấp thuận/quyết định phê duyệt và các bản vẽ quy hoạch có liên quan của quy hoạch sử dụng làm căn cứ lập dự án theo quy định tại Điều 26 Nghị định này;'
+            },
+            {
+                keys: ['điểm đ khoản 2 Điều 35 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Điều 35 khoản 2 điểm đ',
+                content: 'đ) Các văn bản thỏa thuận, xác nhận về đấu nối hạ tầng kỹ thuật của dự án; văn bản chấp thuận độ cao công trình theo quy định của Chính phủ về quản lý độ cao chướng ngại vật hàng không và các trận địa quản lý, bảo vệ vùng trời tại Việt Nam (trường hợp dự án không thuộc khu vực hoặc đối tượng có yêu cầu lấy ý kiến thống nhất về bề mặt quản lý độ cao công trình tại giai đoạn phê duyệt quy hoạch xây dựng) (nếu có);'
             },
             {
                 keys: ['khoản 1 Điều 38 NĐ 217/2026/NĐ-CP'],
                 title: 'Nghị định 217/2026/NĐ-CP - Điều 38 khoản 1',
-                content: 'Quy định nội dung thẩm định thiết kế xây dựng, bao gồm đánh giá sự phù hợp của thiết kế với quy hoạch xây dựng, quy hoạch đô thị, quy hoạch chuyên ngành và các chỉ tiêu kỹ thuật được phê duyệt.'
+                content: '1. Việc đánh giá sự phù hợp của thiết kế xây dựng tại Báo cáo nghiên cứu khả thi với quy hoạch sử dụng làm căn cứ lập dự án gồm các nội dung sau: a) Đối với dự án hạ tầng kỹ thuật khung: đánh giá sự phù hợp về định hướng, bố trí hệ thống công trình hạ tầng kỹ thuật nêu trong nội dung quy hoạch sử dụng làm căn cứ lập dự án; b) Đối với dự án sử dụng quy hoạch chi tiết đô thị và nông thôn làm căn cứ lập dự án: đánh giá sự phù hợp của thiết kế xây dựng với chức năng sử dụng đất, quy mô dân số (nếu có), diện tích, chỉ tiêu sử dụng đất quy hoạch, các yêu cầu tổ chức không gian, kiến trúc cảnh quan được xác định tại nội dung hồ sơ quy hoạch; c) Đối với dự án sử dụng quy hoạch chi tiết ngành, phương án tuyến công trình, vùng tuyến công trình, vị trí công trình được cơ quan có thẩm quyền chấp thuận làm căn cứ lập dự án: đánh giá sự phù hợp về vị trí, hướng tuyến, vùng tuyến (đối với công trình xây dựng theo tuyến), thông số kỹ thuật chủ yếu của thiết kế xây dựng với các thông tin tại quy hoạch chi tiết ngành hoặc với các thông tin tại phương án tuyến công trình, vùng tuyến công trình, vị trí công trình được cơ quan có thẩm quyền chấp thuận; d) Đối với dự án du lịch sinh thái, nghỉ dưỡng, giải trí trong rừng: đánh giá sự phù hợp của thiết kế xây dựng với chỉ tiêu sử dụng mặt bằng xây dựng, vị trí, địa điểm, quy mô, vật liệu, chiều cao, mật độ, tỷ lệ dự kiến và thời gian tồn tại của các công trình, định hướng đấu nối hệ thống hạ tầng kỹ thuật, giao thông tại Đề án du lịch sinh thái, nghỉ dưỡng, giải trí trong rừng; phương án quản lý rừng bền vững (nếu có).'
+            },
+            {
+                keys: ['khoản 2 Điều 38 NĐ 217/2026/NĐ-CP'],
+                title: 'Nghị định 217/2026/NĐ-CP - Điều 38 khoản 2',
+                content: '2. Kiểm tra danh mục văn bản thỏa thuận hoặc hướng dẫn kết nối với hệ thống hạ tầng kỹ thuật bên ngoài dự án.'
             },
             {
                 keys: ['khoản 2 Điều 35 NĐ 217/2026/NĐ-CP'],
@@ -464,7 +474,7 @@
             {
                 keys: ['điểm h khoản 2 Điều 35 NĐ 217/2026/NĐ-CP'],
                 title: 'Nghị định 217/2026/NĐ-CP - Điều 35 khoản 2 điểm h',
-                content: 'Quy định báo cáo kết quả thẩm tra thiết kế xây dựng là một thành phần hồ sơ khi thuộc trường hợp phải thẩm tra trước khi trình thẩm định.'
+                content: 'h) Báo cáo nghiên cứu khả thi (gồm thuyết minh và hồ sơ thiết kế xây dựng được lập tại Báo cáo nghiên cứu khả thi); Báo cáo kết quả thẩm tra thiết kế xây dựng theo Mẫu số 02 Phụ lục I ban hành kèm theo Nghị định này (nếu có);'
             },
             {
                 keys: ['khoản 1 Điều 27 Luật Xây dựng 2025', 'khoản 1 Điều 32 NĐ 217/2026/NĐ-CP', 'Phụ lục IV mục II NĐ 217/2026/NĐ-CP'],
@@ -496,35 +506,101 @@
                 .trim();
         }
 
-        function getBasisDetailItems(basis) {
-            const normalized = normalizeBasisKey(basis);
+        function splitBasisRefs(basis) {
+            return String(basis || '')
+                .split(';')
+                .map(item => item.trim())
+                .filter(Boolean);
+        }
+
+        function inferBasisContext(basis) {
+            const text = String(basis || '');
+            const patterns = [
+                /\bNĐ\s+\d+\/\d+\/NĐ-CP\b/i,
+                /\bNghị định\s+\d+\/\d+\/NĐ-CP\b/i,
+                /\bNQ\s+\d+(?:\.\d+)?\/\d+\/NQ-CP\b/i,
+                /\bTT\s+\d+\/\d+\/TT-[A-ZĐ-]+\b/i,
+                /\bThông tư\s+\d+\/\d+\/TT-[A-ZĐ-]+\b/i,
+                /\bLuật\s+[^;,.()]+?\s+\d{4}\b/i
+            ];
+
+            for (const pattern of patterns) {
+                const match = text.match(pattern);
+                if (match) return match[0];
+            }
+
+            return '';
+        }
+
+        function findBasisDetailMatches(value) {
+            const normalized = normalizeBasisKey(value);
             if (!normalized) return [];
 
-            const matched = LEGAL_BASIS_DETAILS.filter(item => {
-                return item.keys.some(key => normalized.includes(normalizeBasisKey(key)));
+            const matched = LEGAL_BASIS_DETAILS
+                .map(item => {
+                    const matchedKey = item.keys
+                        .map(key => normalizeBasisKey(key))
+                        .filter(key => normalized.includes(key))
+                        .sort((a, b) => b.length - a.length)[0];
+                    return matchedKey ? { ...item, matchedKey } : null;
+                })
+                .filter(Boolean)
+                .sort((a, b) => b.matchedKey.length - a.matchedKey.length);
+
+            const preciseMatched = matched.filter(item => !matched.some(other => {
+                if (item === other) return false;
+                return other.matchedKey.includes(item.matchedKey);
+            }));
+
+            return preciseMatched.length ? preciseMatched : [];
+        }
+
+        function getBasisDetailItems(basis) {
+            const segments = splitBasisRefs(basis);
+            const context = inferBasisContext(basis);
+            const sourceSegments = segments.length ? segments : [basis];
+            const items = [];
+
+            sourceSegments.forEach(segment => {
+                const lookupValues = [segment];
+                if (context && !normalizeBasisKey(segment).includes(normalizeBasisKey(context))) {
+                    lookupValues.push(`${segment} ${context}`);
+                }
+
+                const detailMatches = lookupValues
+                    .flatMap(value => findBasisDetailMatches(value))
+                    .filter((item, index, arr) => arr.findIndex(other => other.title === item.title) === index);
+
+                if (detailMatches.length) {
+                    detailMatches.forEach(item => items.push({
+                        ...item,
+                        requestedBasis: segment,
+                        hasExtract: true
+                    }));
+                } else {
+                    items.push({
+                        title: segment || 'Căn cứ pháp lý',
+                        content: 'Chưa có nội dung trích dẫn cho căn cứ này trong bộ dữ liệu nội bộ. Cần bổ sung trích dẫn từ văn bản gốc để popup hiển thị nguyên văn.',
+                        requestedBasis: segment,
+                        hasExtract: false
+                    });
+                }
             });
 
-            return matched.length ? matched : [];
+            return items;
         }
 
         function openBasisPopup(encodedBasis) {
             const basis = decodeURIComponent(encodedBasis || '');
             const doc = findDocForBasis(basis);
             const detailItems = getBasisDetailItems(basis);
-            const detailHtml = detailItems.length
-                ? detailItems.map(item => `
-                    <div style="border:1px solid var(--panel-border); border-radius:8px; padding:12px 14px; margin-top:10px; background:var(--card-bg);">
-                        <h4 style="margin:0 0 8px; color:var(--accent-blue);">${escapeHtml(item.title)}</h4>
-                        <p style="font-size: var(--font-size-base); line-height:1.6; margin:0;">${escapeHtml(item.content)}</p>
-                    </div>
-                `).join('')
-                : `
-                    <div style="border:1px solid var(--panel-border); border-radius:8px; padding:12px 14px; margin-top:10px; background:var(--card-bg);">
-                        <p style="font-size: var(--font-size-base); line-height:1.6; margin:0; color:var(--text-secondary);">
-                            Chưa có nội dung chi tiết cho căn cứ này trong bộ dữ liệu nội bộ. Có thể mở văn bản liên quan để tra nguyên văn điều khoản.
-                        </p>
-                    </div>
-                `;
+            const detailHtml = detailItems.map(item => `
+                <div style="border:1px solid ${item.hasExtract ? 'var(--panel-border)' : 'rgba(183,121,31,0.45)'}; border-radius:8px; padding:12px 14px; margin-top:10px; background:var(--card-bg);">
+                    <div style="font-size: var(--font-size-sm); color:var(--text-muted); margin-bottom:6px;">${escapeHtml(item.requestedBasis || '')}</div>
+                    <h4 style="margin:0 0 8px; color:${item.hasExtract ? 'var(--accent-blue)' : 'var(--accent-gold)'};">${escapeHtml(item.title)}</h4>
+                    <p style="font-size: var(--font-size-base); line-height:1.6; margin:0;">${escapeHtml(item.content)}</p>
+                </div>
+            `).join('');
 
             document.getElementById('modalDocId').innerText = 'Căn cứ pháp lý';
             document.getElementById('modalDocType').innerText = doc
