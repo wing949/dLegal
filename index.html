@@ -266,45 +266,20 @@
             gap: 10px;
         }
 
-        .app-container-roadmap.step-detail-active .roadmap-hero .roadmap-hero-summary {
-            display: none;
-        }
-
-        .app-container-roadmap.step-detail-active .roadmap-hero {
-            display: block;
-            padding: 8px 10px;
-        }
-
-        .app-container-roadmap.step-detail-active .roadmap-hero #roadmapFlowBoard {
-            border-top: 0;
-            border-left: 0;
-            padding-top: 0;
-            padding-left: 0;
-            margin-top: 0;
-        }
-
-        .app-container-roadmap.step-detail-active .roadmap-hero .flow-board-title {
-            display: none;
-        }
-
-        .app-container-roadmap.step-detail-active .roadmap-hero .flow-node {
-            min-height: 58px;
-            padding: 8px;
-            gap: 4px;
-        }
-
-        .app-container-roadmap.step-detail-active .roadmap-hero .flow-node .flow-number {
-            width: 24px;
-            height: 24px;
-            font-size: var(--font-size-xs);
-        }
-
-        .app-container-roadmap.step-detail-active .roadmap-hero .flow-node p {
-            display: none;
-        }
-
         .app-container-roadmap.step-detail-active .roadmap-step-page-view {
+            flex: 1;
             gap: 8px;
+        }
+
+        .app-container-roadmap.step-detail-active .roadmap-step-detail-section {
+            flex: 1;
+            min-height: calc(100vh - 255px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .app-container-roadmap.step-detail-active .roadmap-step-detail-section .legal-matrix-scroll {
+            flex: 1;
         }
 
         .roadmap-step-toolbar {
@@ -2307,13 +2282,19 @@
             border-radius: 0;
             box-shadow: none;
             display: grid;
-            grid-template-columns: minmax(260px, 0.26fr) minmax(0, 0.74fr);
+            grid-template-columns: minmax(360px, 0.28fr) minmax(0, 1fr);
             gap: 16px;
             margin-bottom: 0;
             padding: 0;
         }
 
+        .roadmap-hero h2 {
+            margin-bottom: 6px;
+        }
+
         .roadmap-hero p {
+            font-size: var(--font-size-sm);
+            line-height: 1.35;
             max-width: none;
         }
 
@@ -2342,15 +2323,15 @@
         }
 
         .roadmap-hero .flow-strip {
-            display: flex;
-            flex-wrap: nowrap;
+            display: grid;
+            grid-template-columns: repeat(9, minmax(112px, 1fr));
             gap: 8px;
             overflow-x: auto;
             padding: 0 0 4px;
         }
 
         .roadmap-hero .flow-node {
-            flex: 0 0 136px;
+            min-width: 0;
             min-height: 72px;
             padding: 9px 10px;
             gap: 6px;
@@ -3348,9 +3329,8 @@
         <main class="roadmap-workspace">
             <section class="module-hero roadmap-hero">
                 <div class="roadmap-hero-summary">
-                    <span class="module-kicker">Quy trình đầu tư công nghiệp</span>
-                    <h2>Quy trình pháp lý đầu tư xây dựng công nghiệp</h2>
-                    <p>Sơ đồ pháp lý chung cho một dự án đầu tư xây dựng công nghiệp, dùng làm chuẩn tham chiếu cho tiến độ ở mục Pháp lý dự án.</p>
+                    <h2 id="roadmapHeroTitle">Quy trình pháp lý đầu tư xây dựng công nghiệp</h2>
+                    <p id="roadmapHeroDescription">Sơ đồ pháp lý chung cho một dự án đầu tư xây dựng công nghiệp, dùng làm chuẩn tham chiếu cho tiến độ ở mục Pháp lý dự án.</p>
                 </div>
                 <div id="roadmapFlowBoard"></div>
             </section>
@@ -6377,9 +6357,6 @@
                             <h4>Ma trận đầu việc và căn cứ pháp lý</h4>
                             <span>Tóm tắt danh mục ${totalTasks} đầu việc quy trình đầu tư công nghiệp</span>
                         </div>
-                        <button class="action-btn-custom" onclick="switchTab('library')">
-                            <i class="fa-solid fa-book-open-reader"></i> Thư viện văn bản
-                        </button>
                     </div>
                     <div class="legal-matrix-scroll">
                         <table class="legal-matrix-table">
@@ -6451,9 +6428,6 @@
                             <h4>Mindmap đầu việc và căn cứ pháp lý</h4>
                             <span>Bản đồ hóa ${totalTasks} đầu việc theo giai đoạn. Bấm vào một nhánh để xem đầy đủ đầu việc và căn cứ áp dụng.</span>
                         </div>
-                        <button class="action-btn-custom" onclick="switchTab('library')">
-                            <i class="fa-solid fa-book-open-reader"></i> Thư viện văn bản
-                        </button>
                     </div>
                     <div class="roadmap-mindmap-scroll">
                         <div class="roadmap-mindmap">
@@ -6890,10 +6864,43 @@
             updateProgressStats();
         }
 
+        function getStepOverviewText(step) {
+            const context = getSimulationContext();
+            const taskCount = collectVisibleLegalTasks(step, context).length;
+            const focusItems = (step.items || [])
+                .map(item => item.text.replace(/:$/, ''))
+                .slice(0, 2)
+                .join('; ');
+            return `Gồm ${taskCount} đầu việc pháp lý. Trọng tâm: ${focusItems || 'các thủ tục pháp lý chính của giai đoạn này'}.`;
+        }
+
+        function updateRoadmapHero(step = null) {
+            const title = document.getElementById('roadmapHeroTitle');
+            const description = document.getElementById('roadmapHeroDescription');
+            if (!title || !description) return;
+
+            if (step) {
+                title.innerText = step.title;
+                description.innerText = getStepOverviewText(step);
+                return;
+            }
+
+            title.innerText = 'Quy trình pháp lý đầu tư xây dựng công nghiệp';
+            description.innerText = 'Sơ đồ pháp lý chung cho một dự án đầu tư xây dựng công nghiệp, dùng làm chuẩn tham chiếu cho tiến độ ở mục Pháp lý dự án.';
+        }
+
         function showRoadmapOverview(shouldScroll = true) {
             const overview = document.getElementById('roadmapOverviewView');
             const stepPage = document.getElementById('roadmapStepPageView');
             document.getElementById('tabRoadmap')?.classList.remove('step-detail-active');
+            updateRoadmapHero();
+            const flowBoard = document.getElementById('roadmapFlowBoard');
+            if (flowBoard) {
+                flowBoard.innerHTML = renderFlowBoard({
+                    activeStepId: null,
+                    title: 'Sơ đồ khối quy trình đầu tư công nghiệp'
+                });
+            }
             if (overview) overview.classList.remove('hidden');
             if (stepPage) {
                 stepPage.classList.add('hidden');
@@ -6915,6 +6922,14 @@
             if (overview) overview.classList.add('hidden');
             stepPage.classList.remove('hidden');
             document.getElementById('tabRoadmap')?.classList.add('step-detail-active');
+            updateRoadmapHero(step);
+            const flowBoard = document.getElementById('roadmapFlowBoard');
+            if (flowBoard) {
+                flowBoard.innerHTML = renderFlowBoard({
+                    activeStepId: step.id,
+                    title: 'Sơ đồ khối quy trình đầu tư công nghiệp'
+                });
+            }
 
             const badgeColor = `color-${(step.id - 1) % 9 + 1}`;
 
@@ -6926,11 +6941,6 @@
                         </button>
                         <span class="detail-badge-id ${badgeColor}">GĐ 0${step.id}</span>
                         <h2>${escapeHtml(step.title)}</h2>
-                    </div>
-                    <div class="roadmap-step-toolbar-actions">
-                        <button class="action-btn-custom" onclick="switchTab('library')">
-                            <i class="fa-solid fa-book-open-reader"></i> Thư viện văn bản
-                        </button>
                     </div>
                 </div>
             `;
