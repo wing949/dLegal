@@ -691,14 +691,19 @@
             return `<p style="font-size:var(--font-size-base); line-height:1.62; margin:0; color:var(--text-secondary);">${escapeHtml(text)}</p>`;
         }
 
+        function formatBasisDetailTitle(title) {
+            return String(title || '')
+                .replace(/,\s*được sửa đổi bởi.+$/i, '')
+                .trim();
+        }
+
         function openBasisPopup(encodedBasis) {
             const basis = decodeURIComponent(encodedBasis || '');
             const doc = findDocForBasis(basis);
             const detailItems = getBasisDetailItems(basis);
             const detailHtml = detailItems.map(item => `
                 <div style="border:1px solid ${item.hasExtract ? 'var(--panel-border)' : 'rgba(183,121,31,0.45)'}; border-radius:8px; padding:12px 14px; margin-top:10px; background:var(--card-bg);">
-                    <div style="font-size: var(--font-size-sm); color:var(--text-muted); margin-bottom:6px;">${escapeHtml(item.requestedBasis || '')}</div>
-                    <h4 style="margin:0 0 8px; color:${item.hasExtract ? 'var(--accent-blue)' : 'var(--accent-gold)'};">${escapeHtml(item.title)}</h4>
+                    <h4 style="margin:0 0 10px; color:${item.hasExtract ? 'var(--accent-blue)' : 'var(--accent-gold)'};">${escapeHtml(formatBasisDetailTitle(item.title))}</h4>
                     ${formatLegalExtractHtml(item.content)}
                 </div>
             `).join('');
@@ -710,8 +715,8 @@
 
             document.getElementById('modalDocBody').innerHTML = `
                 <div style="background: rgba(59,130,246,0.06); border: 1px solid var(--panel-border); padding: 16px; border-radius: 8px; margin-bottom: 16px;">
-                    <h4 style="margin-top:0;">Trích dẫn căn cứ</h4>
-                    <p style="font-size: var(--font-size-base); line-height:1.6; margin:0;">${escapeHtml(basis || 'Chưa gắn căn cứ riêng')}</p>
+                    <h4 style="margin:0 0 6px;">Trích dẫn căn cứ</h4>
+                    <div style="font-size:var(--font-size-sm); color:var(--text-muted); line-height:1.45;">${escapeHtml(basis || 'Chưa gắn căn cứ riêng')}</div>
                     ${detailHtml}
                 </div>
                 ${doc ? `
