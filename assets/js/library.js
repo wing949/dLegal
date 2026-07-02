@@ -578,10 +578,13 @@
 
             const preciseMatched = matched.filter(item => !matched.some(other => {
                 if (item === other) return false;
-                return other.matchedKey.includes(item.matchedKey);
+                return other.matchedKey.length > item.matchedKey.length && other.matchedKey.includes(item.matchedKey);
             }));
 
-            return preciseMatched.length ? preciseMatched : [];
+            return preciseMatched.filter((item, index, arr) => {
+                const duplicateIndex = arr.findIndex(other => other.matchedKey === item.matchedKey);
+                return duplicateIndex === index;
+            });
         }
 
         function getBasisDetailItems(basis) {
