@@ -6287,6 +6287,23 @@
             };
         }
 
+        function renderOnlineFileActions(doc) {
+            const files = getLocalDocFiles(doc);
+            if (!files.length) {
+                return '<span style="color:var(--text-secondary);">Chưa gắn tệp hồ sơ cho văn bản này.</span>';
+            }
+
+            return `
+                <div class="local-doc-actions">
+                    ${files.map((file, index) => `
+                        <button class="law-open-btn" onclick="openLocalDoc(${doc.stt}, ${index})">
+                            <i class="fa-solid fa-file-arrow-up"></i> ${escapeHtml(file.label)}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
         function renderDocInfoTable(doc) {
             const info = getDocQuickInfo(doc);
             const rows = [
@@ -6300,6 +6317,7 @@
                 ['Ngày đăng', info.publishedDate],
                 ['Số công báo', info.gazetteNo],
                 ['Tình trạng', info.status],
+                ['Xem văn bản', renderOnlineFileActions(doc)],
                 ['Ghi chú', info.note]
             ];
 
@@ -6316,7 +6334,7 @@
                             ${rows.map(([label, value]) => `
                                 <tr>
                                     <th>${escapeHtml(label)}</th>
-                                    <td>${escapeHtml(value)}</td>
+                                    <td>${label === 'Xem văn bản' ? value : escapeHtml(value)}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
@@ -6550,7 +6568,6 @@
             // We construct a simulated rich document summary using the real guidelines.
             let detailBody = `
                 ${renderDocInfoTable(doc)}
-                ${renderLocalDocPanel(doc)}
                 
                 <h4>Tóm tắt nội dung văn bản pháp lý</h4>
                 <p style="margin-bottom:14px;">${doc.summary}</p>
