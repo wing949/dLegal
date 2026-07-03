@@ -125,6 +125,97 @@
             `;
         }
 
+        function extractMainLegalDocsFromBasis(basis) {
+            const text = String(basis || '').replace(/\s+/g, ' ').trim();
+            if (!text) return [];
+
+            const candidates = [];
+            const addRegexMatches = (regex) => {
+                for (const match of text.matchAll(regex)) {
+                    candidates.push({
+                        index: match.index ?? text.length,
+                        value: match[0].replace(/\s+/g, ' ').trim()
+                    });
+                }
+            };
+
+            [
+                /(?:Nghị định|NĐ)\s*\d+\/\d{4}\/NĐ-CP/gi,
+                /(?:Thông tư|TT)\s*\d+\/\d{4}\/TT-[A-ZĐ]+(?:\/[A-ZĐ]+)?/gi,
+                /NQ\s*\d+(?:\.\d+)?\/\d{4}\/NQ-CP/gi,
+                /QCVN\s*\d+[A-Z]?(?:[:\/]\d{4})?(?:\/[A-ZĐ]+)?/gi
+            ].forEach(addRegexMatches);
+
+            const knownLaws = [
+                'Luật Xây dựng 2025',
+                'Luật Đất đai 2024',
+                'Luật BVMT 2020',
+                'Luật Bảo vệ môi trường 2020',
+                'Luật Quy hoạch đô thị và nông thôn',
+                'Luật Đầu tư công',
+                'Luật Đầu tư',
+                'Luật Doanh nghiệp',
+                'Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ'
+            ];
+            const lowerText = text.toLowerCase();
+            knownLaws.forEach(law => {
+                const index = lowerText.indexOf(law.toLowerCase());
+                if (index >= 0) candidates.push({ index, value: law });
+            });
+
+            const seen = new Set();
+            return candidates
+                .sort((a, b) => a.index - b.index)
+                .map(item => item.value)
+                .filter(value => {
+                    const key = value.toLowerCase();
+                    if (seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
+                });
+        }
+
+        function collectRoadmapBasisTexts(row, rows) {
+            const texts = [];
+            const childRows = rows.filter(candidate => candidate.parentId === row.id);
+
+            childRows.forEach(child => {
+                if (child.basis) texts.push(child.basis);
+                (child.subItems || []).forEach(subItem => {
+                    if (subItem.basis) texts.push(subItem.basis);
+                });
+                texts.push(...collectRoadmapBasisTexts(child, rows));
+            });
+
+            (row.subItems || []).forEach(subItem => {
+                if (subItem.basis) texts.push(subItem.basis);
+            });
+
+            return texts;
+        }
+
+        function summarizeRoadmapParentBasis(row, rows) {
+            if (row.basis) return '';
+            const docs = collectRoadmapBasisTexts(row, rows)
+                .flatMap(extractMainLegalDocsFromBasis);
+            const seen = new Set();
+            const uniqueDocs = docs.filter(doc => {
+                const key = doc.toLowerCase();
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+            return uniqueDocs.join('; ');
+        }
+
+        function renderRoadmapBasisCell(row) {
+            if (row.basis) return renderBasisCell(row.basis);
+            if (row.basisSummary) {
+                return `<span class="law-basis-cell roadmap-parent-basis">${escapeHtml(row.basisSummary)}</span>`;
+            }
+            return renderBasisCell('');
+        }
+
         function selectStep(stepId) {
             currentActiveStepId = stepId;
             const step = STEPS_DATA.find(s => s.id === stepId);
@@ -149,7 +240,11 @@
 
             const context = getSimulationContext();
             const emptyColspan = 3;
-            const taskRows = collectVisibleLegalTasks(step, context);
+            const rawTaskRows = collectVisibleLegalTasks(step, context);
+            const taskRows = rawTaskRows.map(row => ({
+                ...row,
+                basisSummary: summarizeRoadmapParentBasis(row, rawTaskRows)
+            }));
             const taskBody = taskRows.map(row => {
                 let indentClass = 'matrix-task-level-1';
                 const hasInlineSubItems = Array.isArray(row.subItems) && row.subItems.length > 0;
@@ -172,7 +267,7 @@
                             ${hierarchyControl}<span class="roadmap-task-content">${row.level === 1 ? `<strong>${escapeHtml(row.task)}</strong>` : escapeHtml(row.task)}</span>
                             ${subItemsHtml}
                         </td>
-                        <td>${renderBasisCell(row.basis)}</td>
+                        <td>${renderRoadmapBasisCell(row)}</td>
                     </tr>
                 `;
             }).join('');
@@ -192,7 +287,7 @@
                             <colgroup>
                                 <col style="width:56px;">
                                 <col>
-                                <col style="width:38%;">
+                                <col style="width:46%;">
                             </colgroup>
                             <thead>
                                 <tr>

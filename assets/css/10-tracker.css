@@ -145,7 +145,7 @@
         }
 
         .roadmap-step-detail-section .basis-col {
-            width: 38%;
+            width: 46%;
         }
 
         .roadmap-step-detail-section .legal-matrix-table th {
@@ -170,6 +170,10 @@
             font-weight: 400;
             line-height: 1.45;
             white-space: normal;
+        }
+
+        .roadmap-step-detail-section .roadmap-parent-basis {
+            color: var(--text-secondary);
         }
 
         .basis-popup-btn {
