@@ -1,4 +1,74 @@
 /* Tiêu đề thư viện văn bản */
+        #tabLibrary .module-hero {
+            align-items: center;
+            display: grid;
+            grid-template-columns: minmax(360px, 1fr) minmax(520px, auto);
+            gap: 18px;
+        }
+
+        .library-hero-filters {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .library-filter-control {
+            height: 38px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--panel-bg);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: var(--font-size-sm);
+            outline: none;
+            padding: 0 12px;
+        }
+
+        select.library-filter-control {
+            min-width: 168px;
+            cursor: pointer;
+        }
+
+        .library-filter-search {
+            width: min(300px, 28vw);
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 0 12px;
+        }
+
+        .library-filter-search i {
+            color: var(--accent-blue);
+            font-size: var(--font-size-sm);
+        }
+
+        .library-filter-search input {
+            width: 100%;
+            border: 0;
+            outline: none;
+            background: transparent;
+            color: var(--text-primary);
+            font: inherit;
+            font-size: var(--font-size-sm);
+        }
+
+        @media (max-width: 1280px) {
+            #tabLibrary .module-hero {
+                grid-template-columns: 1fr;
+            }
+
+            .library-hero-filters {
+                justify-content: flex-start;
+                flex-wrap: wrap;
+            }
+
+            .library-filter-search {
+                width: min(100%, 360px);
+            }
+        }
+
         .lib-section-header-bar {
             background: #0d4f34;
             color: #d1fae5;

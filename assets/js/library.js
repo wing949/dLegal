@@ -214,12 +214,12 @@
         }
 
         function renderLibrary() {
-            renderLibraryFieldFilters();
+            renderLibraryDropdownFilters();
 
             const tableBody = document.getElementById('libraryTableBody');
             tableBody.innerHTML = '';
 
-            const searchVal = document.getElementById('libSearchInput').value.toLowerCase().trim();
+            const searchVal = document.getElementById('libSearchInput')?.value.toLowerCase().trim() || '';
 
             let sttCounter = 1;
 
@@ -272,28 +272,25 @@
             return [...new Set(LEGAL_DOCS.map(doc => doc.field).filter(Boolean))];
         }
 
-        function renderLibraryFieldFilters() {
-            const holder = document.getElementById('libFieldFilters');
-            if (!holder) return;
-
+        function renderLibraryDropdownFilters() {
             const fields = getLibraryFieldOptions();
             if (currentLibFieldFilter !== 'all' && !fields.includes(currentLibFieldFilter)) {
                 currentLibFieldFilter = 'all';
             }
 
-            holder.innerHTML = `
-                <div class="filter-chip ${currentLibFieldFilter === 'all' ? 'active' : ''}" data-field="all" onclick="filterLibraryField('all')" id="libFilterField-all" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
-                    <i class="fa-solid fa-folder"></i> Tất cả các lĩnh vực
-                </div>
-                ${fields.map(field => {
-                    const icon = LIBRARY_FIELD_ICON_MAP[field] || 'fa-folder-open';
-                    return `
-                        <div class="filter-chip ${currentLibFieldFilter === field ? 'active' : ''}" data-field="${escapeHtml(field)}" onclick="filterLibraryField('${escapeJsString(field)}')" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
-                            <i class="fa-solid ${icon}"></i> ${escapeHtml(field)}
-                        </div>
-                    `;
-                }).join('')}
-            `;
+            const fieldSelect = document.getElementById('libFieldSelect');
+            if (fieldSelect) {
+                const currentValue = currentLibFieldFilter;
+                fieldSelect.innerHTML = '<option value="all">Tất cả lĩnh vực</option>' +
+                    fields.map(field => `<option value="${escapeHtml(field)}">${escapeHtml(field)}</option>`).join('');
+                fieldSelect.value = fields.includes(currentValue) ? currentValue : 'all';
+            }
+
+            const typeSelect = document.getElementById('libTypeSelect');
+            if (typeSelect) {
+                const hasOption = [...typeSelect.options].some(option => option.value === currentLibTypeFilter);
+                typeSelect.value = hasOption ? currentLibTypeFilter : 'all';
+            }
         }
 
         function filterLibraryField(fieldVal) {
@@ -303,27 +300,6 @@
 
         function filterLibraryType(typeVal) {
             currentLibTypeFilter = typeVal;
-
-            const filterChips = document.querySelectorAll('#libTypeFilters .filter-chip');
-            filterChips.forEach(chip => chip.classList.remove('active'));
-
-            const typeMap = {
-                'all': 'libFilterType-all',
-                'Luật': 'libFilterType-luat',
-                'Nghị định': 'libFilterType-nghidinh',
-                'Nghị quyết': 'libFilterType-nghiquyet',
-                'Thông tư': 'libFilterType-thongtu',
-                'Văn bản hợp nhất': 'libFilterType-vbhn',
-                'TCVN': 'libFilterType-tcvn',
-                'QCVN': 'libFilterType-qcvn'
-            };
-
-            const targetId = typeMap[typeVal];
-            if (targetId) {
-                const el = document.getElementById(targetId);
-                if (el) el.classList.add('active');
-            }
-
             renderLibrary();
         }
 

@@ -251,66 +251,13 @@
 
     <!-- PHÂN HỆ 3: THƯ VIỆN VĂN BẢN PHÁP LÝ (LEGAL LIBRARY) -->
     <div class="tab-content app-container-library" id="tabLibrary">
-        <!-- Sidebar trái: Bộ lọc lĩnh vực & Loại văn bản -->
+        <!-- Sidebar trái: Điều hướng chính -->
         <aside class="sidebar-panel">
             <nav class="tracker-side-nav" aria-label="Điều hướng chính">
                 <button class="tracker-side-link" data-main-tab="tracker" onclick="switchTab('tracker')"><i class="fa-solid fa-house"></i> Tổng quan</button>
                 <button class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i class="fa-solid fa-route"></i> Quy trình đầu tư</button>
                 <button class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i class="fa-solid fa-book-open-reader"></i> Thư viện văn bản</button>
             </nav>
-
-            <div>
-                <div class="sidebar-section-title">
-                    <i class="fa-solid fa-filter"></i> Lọc theo Lĩnh vực
-                </div>
-                <div class="checklist-container" id="libFieldFilters">
-                    <div class="filter-chip active" onclick="filterLibraryField('all')" id="libFilterField-all" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
-                        <i class="fa-solid fa-folder"></i> Tất cả các lĩnh vực
-                    </div>
-                </div>
-            </div>
-
-            <div>
-                <div class="sidebar-section-title">
-                    <i class="fa-solid fa-tags"></i> Lọc theo Loại văn bản
-                </div>
-                <div class="checklist-container" id="libTypeFilters">
-                    <div class="filter-chip active" onclick="filterLibraryType('all')" id="libFilterType-all" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
-                        <i class="fa-solid fa-layer-group"></i> Tất cả các loại
-                    </div>
-                    <div class="filter-chip" onclick="filterLibraryType('Luật')" id="libFilterType-luat" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
-                        <i class="fa-solid fa-landmark"></i> Luật
-                    </div>
-                    <div class="filter-chip" onclick="filterLibraryType('Nghị định')" id="libFilterType-nghidinh" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
-                        <i class="fa-solid fa-file-contract"></i> Nghị định
-                    </div>
-                    <div class="filter-chip" onclick="filterLibraryType('Nghị quyết')" id="libFilterType-nghiquyet" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
-                        <i class="fa-solid fa-scroll"></i> Nghị quyết
-                    </div>
-                    <div class="filter-chip" onclick="filterLibraryType('Thông tư')" id="libFilterType-thongtu" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
-                        <i class="fa-solid fa-file-lines"></i> Thông tư
-                    </div>
-                    <div class="filter-chip" onclick="filterLibraryType('Văn bản hợp nhất')" id="libFilterType-vbhn" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
-                        <i class="fa-solid fa-file-circle-check"></i> Văn bản hợp nhất
-                    </div>
-                    <div class="filter-chip" onclick="filterLibraryType('TCVN')" id="libFilterType-tcvn" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
-                        <i class="fa-solid fa-clipboard-check"></i> TCVN
-                    </div>
-                    <div class="filter-chip" onclick="filterLibraryType('QCVN')" id="libFilterType-qcvn" style="width: 100%; border-radius: 8px; justify-content: flex-start;">
-                        <i class="fa-solid fa-shield-halved"></i> QCVN
-                    </div>
-                </div>
-            </div>
-
-            <div>
-                <div class="sidebar-section-title">
-                    <i class="fa-solid fa-magnifying-glass"></i> Tìm nhanh văn bản
-                </div>
-                <div class="search-box-container">
-                    <i class="fa-solid fa-magnifying-glass search-icon-inside"></i>
-                    <input type="text" id="libSearchInput" class="search-input" placeholder="Tìm số hiệu, từ khóa..." oninput="handleLibSearch()">
-                </div>
-            </div>
         </aside>
 
         <!-- Main giữa: Bảng tra cứu giống hệt ảnh đính kèm -->
@@ -319,6 +266,25 @@
                 <div>
                     <h2>Thư viện văn bản pháp lý dự án</h2>
                     <p>Tra cứu nhanh văn bản theo số hiệu, lĩnh vực, hiệu lực và phần căn cứ đang được dùng trong quy trình nội bộ.</p>
+                </div>
+                <div class="library-hero-filters" aria-label="Bộ lọc thư viện văn bản">
+                    <div class="library-filter-control library-filter-search">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="libSearchInput" placeholder="Tìm số hiệu, từ khóa..." oninput="handleLibSearch()">
+                    </div>
+                    <select id="libFieldSelect" class="library-filter-control" onchange="filterLibraryField(this.value)" aria-label="Lọc theo lĩnh vực">
+                        <option value="all">Tất cả lĩnh vực</option>
+                    </select>
+                    <select id="libTypeSelect" class="library-filter-control" onchange="filterLibraryType(this.value)" aria-label="Lọc theo loại văn bản">
+                        <option value="all">Tất cả loại văn bản</option>
+                        <option value="Luật">Luật</option>
+                        <option value="Nghị định">Nghị định</option>
+                        <option value="Nghị quyết">Nghị quyết</option>
+                        <option value="Thông tư">Thông tư</option>
+                        <option value="Văn bản hợp nhất">Văn bản hợp nhất</option>
+                        <option value="TCVN">TCVN</option>
+                        <option value="QCVN">QCVN</option>
+                    </select>
                 </div>
             </section>
 
