@@ -28,7 +28,8 @@ const STEP_DOCUMENTS = {
     5: [
         { text: "Giấy Ủy quyền", key: "power_of_attorney" },
         { text: "Tờ trình đề nghị thẩm định báo cáo nghiên cứu khả thi", key: "feasibility_submission" },
-        { text: "Bản vẽ thiết kế cơ sở (kiến trúc+ kết cấu+ MEP)+ Thuyết minh Thiết kế", key: "design_docs" },
+        { text: "Bản vẽ thiết kế cơ sở (kiến trúc+ kết cấu+ MEP)", key: "basic_design_docs" },
+        { text: "Thuyết minh Thiết kế", key: "basic_design_explanation" },
         { text: "Thuyết minh báo cáo nghiên cứu khả thi", key: "feasibility_report" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
         { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
@@ -53,7 +54,8 @@ const STEP_DOCUMENTS = {
         { text: "Hồ sơ pháp lý của đơn vị Tư vấn thiết kế, Tư vấn thẩm tra, Đơn vị khảo sát địa chất,...", key: "partners_legal" },
         { text: "Báo cáo kết quả thẩm tra thiết kế thi công+ Bản vẽ đã được thẩm tra", key: "construction_review" },
         { text: "Quyết định phê duyệt Thiết kế bản vẽ thi công", key: "drawing_approval" },
-        { text: "Bản vẽ thiết kế thi công (Kiến trúc+ kết cấu+ MEP)+ Thuyết minh", key: "construction_docs" },
+        { text: "Bản vẽ thiết kế thi công (kiến trúc+ kết cấu+ MEP)", key: "construction_design_docs" },
+        { text: "Thuyết minh Thiết kế", key: "construction_design_explanation" },
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
         { text: "DTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường", key: "env_permit" },
@@ -1169,13 +1171,13 @@ function renderTracker() {
                         return `
                             <div class="checklist-row ${completed ? 'checked' : ''} ${isLocked ? 'locked' : ''}"
                                  onclick="event.stopPropagation(); ${isLocked ? '' : `toggleChecklistItem(${project.id}, ${step.id}, ${idx})`}"
-                                 style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: ${idx === items.length - 1 ? 'none' : '1px solid var(--panel-border)'}; cursor: ${isLocked ? 'default' : 'pointer'}; background: transparent; opacity: ${!isActive && !completed ? '0.6' : '1'};">
+                                 style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: ${idx === items.length - 1 ? 'none' : '1px solid var(--panel-border)'}; cursor: ${isLocked ? 'default' : 'pointer'}; background: transparent; opacity: ${!isActive && !completed ? '0.6' : '1'};">
 
                                 <span class="checklist-checkbox-custom" style="display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; border: 1px solid ${completed ? 'var(--accent-green)' : 'var(--text-muted)'}; background: ${completed ? 'var(--accent-green)' : 'transparent'}; color: ${completed ? '#ffffff' : 'transparent'}; font-size: 9px; flex-shrink: 0; transition: all 0.2s ease;">
                                     <i class="fa-solid fa-check"></i>
                                 </span>
 
-                                <span class="checklist-text" style="font-size: var(--font-size-sm); color: ${completed ? 'var(--accent-green)' : 'var(--text-primary)'}; font-weight: ${completed ? '600' : '400'}; flex: 1; line-height: 1.45; text-align: justify;">
+                                <span class="checklist-text" style="font-size: var(--font-size-sm); color: ${completed ? 'var(--accent-green)' : 'var(--text-primary)'}; font-weight: ${completed ? '600' : '400'}; flex: 1; line-height: 1.35; text-align: justify;">
                                     ${escapeHtml(item.text)}${note}
                                 </span>
                             </div>
