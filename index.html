@@ -35,14 +35,20 @@
         </div>
 
         <div class="header-actions">
-            <div class="global-search-box">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" id="trackerSearchInput" placeholder="Tìm kiếm dự án, thủ tục, văn bản..." oninput="handleTrackerFilters()">
+            <div class="global-search-wrap">
+                <div class="global-search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="trackerSearchInput" placeholder="Tìm kiếm dự án, thủ tục, văn bản..." oninput="handleTrackerFilters()" onfocus="renderGlobalSearchResults()">
+                </div>
+                <div class="header-popover search-results-popover" id="globalSearchResults" hidden></div>
             </div>
-            <button class="header-alert-btn" title="Xem dự án cần chú ý" onclick="showTrackerAlerts()">
-                <i class="fa-regular fa-bell"></i>
-                <span id="trackerAlertCount">0</span>
-            </button>
+            <div class="header-alert-wrap">
+                <button class="header-alert-btn" title="Xem thông báo" onclick="toggleNotificationPanel()">
+                    <i class="fa-regular fa-bell"></i>
+                    <span id="trackerAlertCount">0</span>
+                </button>
+                <div class="header-popover notification-popover" id="notificationPanel" hidden></div>
+            </div>
             <button class="theme-toggle-btn" id="themeBtn" title="Chuyển chế độ sáng/tối">
                 <i class="fa-solid fa-sun" id="themeIcon"></i>
             </button>

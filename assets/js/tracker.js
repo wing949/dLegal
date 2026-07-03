@@ -238,6 +238,7 @@ function handleTrackerFilters() {
     const statusFilter = document.getElementById('trackerStatusFilter')?.value;
     if (statusFilter) currentProjFilter = statusFilter;
     renderTracker();
+    renderGlobalSearchResults();
 }
 
 function resetTrackerFilters() {
@@ -258,6 +259,199 @@ function showTrackerAlerts() {
     if (statusFilter) statusFilter.value = 'overdue';
     currentProjFilter = 'overdue';
     renderTracker();
+}
+
+function getReadNotificationIds() {
+    try {
+        return JSON.parse(localStorage.getItem('tracker_read_notifications') || '[]');
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveReadNotificationIds(ids) {
+    localStorage.setItem('tracker_read_notifications', JSON.stringify([...new Set(ids)]));
+}
+
+function getTrackerNotifications() {
+    return projects
+        .map(project => {
+            const status = calculateProjectStatus(project);
+            if (status !== 'overdue' && status !== 'warning') return null;
+
+            const days = getDaysToDeadline(project);
+            const step = STEPS_DATA.find(item => item.id === project.activeStep);
+            const deadline = project.deadlines?.[project.activeStep] || '';
+            return {
+                id: `${project.id}-${project.activeStep}-${deadline}-${status}`,
+                project,
+                status,
+                days,
+                step,
+                title: status === 'overdue' ? 'Dự án quá hạn xử lý' : 'Dự án sắp đến hạn',
+                message: `${step?.title || 'Thủ tục pháp lý'} - ${project.name}`,
+                badge: days < 0 ? `${Math.abs(days)} ngày trễ` : days === 0 ? 'Đến hạn hôm nay' : `Còn ${days} ngày`
+            };
+        })
+        .filter(Boolean)
+        .sort((a, b) => (a.days ?? 999) - (b.days ?? 999));
+}
+
+function getUnreadNotifications() {
+    const readIds = new Set(getReadNotificationIds());
+    return getTrackerNotifications().filter(item => !readIds.has(item.id));
+}
+
+function updateNotificationBadge() {
+    const badge = document.getElementById('trackerAlertCount');
+    if (!badge) return;
+    const count = getUnreadNotifications().length;
+    badge.textContent = count;
+    badge.hidden = count === 0;
+}
+
+function renderNotificationPanel() {
+    const panel = document.getElementById('notificationPanel');
+    if (!panel) return;
+
+    const notifications = getUnreadNotifications();
+    panel.innerHTML = `
+        <div class="popover-head">
+            <strong>Thông báo pháp lý</strong>
+            <button type="button" onclick="markAllNotificationsRead()">Đánh dấu đã đọc tất cả</button>
+        </div>
+        <div class="popover-list">
+            ${notifications.length ? notifications.map(item => `
+                <button type="button" class="popover-item unread" onclick="openNotificationProject(${item.project.id})">
+                    <span class="popover-item-icon"><i class="fa-solid ${item.status === 'overdue' ? 'fa-triangle-exclamation' : 'fa-clock'}"></i></span>
+                    <span>
+                        <span class="popover-item-title">${escapeHtml(item.title)} · ${escapeHtml(item.badge)}</span>
+                        <span class="popover-item-meta">${escapeHtml(item.message)}</span>
+                    </span>
+                </button>
+            `).join('') : '<div class="popover-empty">Không có thông báo mới.</div>'}
+        </div>
+    `;
+}
+
+function toggleNotificationPanel() {
+    const panel = document.getElementById('notificationPanel');
+    if (!panel) return;
+    document.getElementById('globalSearchResults')?.setAttribute('hidden', '');
+    renderNotificationPanel();
+    panel.hidden = !panel.hidden;
+}
+
+function markAllNotificationsRead() {
+    saveReadNotificationIds(getTrackerNotifications().map(item => item.id));
+    updateNotificationBadge();
+    renderNotificationPanel();
+    const panel = document.getElementById('notificationPanel');
+    if (panel) panel.hidden = true;
+}
+
+function openNotificationProject(projectId) {
+    const panel = document.getElementById('notificationPanel');
+    if (panel) panel.hidden = true;
+    selectProject(projectId);
+}
+
+function getGlobalSearchMatches() {
+    const input = document.getElementById('trackerSearchInput');
+    const term = (input?.value || '').trim().toLowerCase();
+    if (!term) return [];
+
+    const projectMatches = projects
+        .map(project => {
+            const step = STEPS_DATA.find(item => item.id === project.activeStep);
+            const text = `${project.name} ${getProjectOwner(project)} ${getProjectProvince(project)} ${step?.title || ''}`.toLowerCase();
+            if (!text.includes(term)) return null;
+            return {
+                type: 'Dự án',
+                icon: 'fa-folder-open',
+                title: project.name,
+                meta: `${getProjectProvince(project)} · ${step?.title || 'Chưa có bước hiện tại'}`,
+                action: `openSearchProject(${project.id})`
+            };
+        })
+        .filter(Boolean);
+
+    const stepMatches = STEPS_DATA
+        .filter(step => `${step.title} ${step.summary || ''}`.toLowerCase().includes(term))
+        .slice(0, 4)
+        .map(step => ({
+            type: 'Quy trình',
+            icon: 'fa-route',
+            title: step.title,
+            meta: `Giai đoạn ${String(step.id).padStart(2, '0')}`,
+            action: `openSearchStep(${step.id})`
+        }));
+
+    const docMatches = (Array.isArray(LEGAL_DOCS) ? LEGAL_DOCS : [])
+        .filter(doc => `${doc.id} ${doc.title} ${doc.field} ${doc.summary}`.toLowerCase().includes(term))
+        .slice(0, 5)
+        .map(doc => ({
+            type: 'Văn bản',
+            icon: 'fa-book-open-reader',
+            title: doc.id,
+            meta: `${doc.title} · ${doc.field}`,
+            action: `openSearchDoc(${doc.stt})`
+        }));
+
+    return [...projectMatches, ...stepMatches, ...docMatches].slice(0, 10);
+}
+
+function renderGlobalSearchResults() {
+    const panel = document.getElementById('globalSearchResults');
+    const input = document.getElementById('trackerSearchInput');
+    if (!panel || !input) return;
+
+    const term = input.value.trim();
+    if (!term) {
+        panel.hidden = true;
+        panel.innerHTML = '';
+        return;
+    }
+
+    const matches = getGlobalSearchMatches();
+    document.getElementById('notificationPanel')?.setAttribute('hidden', '');
+    panel.hidden = false;
+    panel.innerHTML = `
+        <div class="popover-head"><strong>Kết quả tìm kiếm</strong><span>${matches.length} kết quả</span></div>
+        <div class="popover-list">
+            ${matches.length ? matches.map(item => `
+                <button type="button" class="popover-item" onclick="${item.action}">
+                    <span class="popover-item-icon"><i class="fa-solid ${item.icon}"></i></span>
+                    <span>
+                        <span class="popover-item-title">${escapeHtml(item.title)} <small>${escapeHtml(item.type)}</small></span>
+                        <span class="popover-item-meta">${escapeHtml(item.meta)}</span>
+                    </span>
+                </button>
+            `).join('') : '<div class="popover-empty">Không tìm thấy nội dung phù hợp.</div>'}
+        </div>
+    `;
+}
+
+function closeGlobalSearchResults() {
+    const panel = document.getElementById('globalSearchResults');
+    if (panel) panel.hidden = true;
+}
+
+function openSearchProject(projectId) {
+    closeGlobalSearchResults();
+    selectProject(projectId);
+}
+
+function openSearchStep(stepId) {
+    closeGlobalSearchResults();
+    switchTab('roadmap');
+    selectStep(stepId);
+}
+
+function openSearchDoc(sttId) {
+    closeGlobalSearchResults();
+    switchTab('library');
+    openDocModal(sttId);
 }
 
 function showTrackerSchedule() {
@@ -315,6 +509,8 @@ function renderTracker() {
             updateDashboardDonutChart(stats);
             renderTrackerProgressBreakdown(stats);
             renderTrackerUpcomingList();
+            updateNotificationBadge();
+            if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
 
             tableBody.innerHTML = filteredProjects.map(project => {
                 const status = calculateProjectStatus(project);
