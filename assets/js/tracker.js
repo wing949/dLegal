@@ -522,10 +522,9 @@ function renderTracker() {
 
                 return `
                     <tr onclick="selectProject(${project.id})" class="${project.id === currentActiveProjectId ? 'active-row' : ''}">
+                        <td class="tracker-stt-cell">${String(project.id).padStart(2, '0')}</td>
                         <td>
                             <div class="tracker-project-name-cell">
-                                <button class="tracker-row-toggle" type="button"><i class="fa-solid fa-chevron-right"></i></button>
-                                <span class="tracker-project-thumb">${String(project.id).padStart(2, '0')}</span>
                                 <div>
                                     <strong>${escapeHtml(project.name)}</strong>
                                     <small>${escapeHtml(getProjectProvince(project))}</small>
@@ -533,19 +532,19 @@ function renderTracker() {
                             </div>
                         </td>
                         <td>${escapeHtml(getProjectOwner(project))}</td>
-                        <td><strong>${summary.total}</strong></td>
+                        <td class="tracker-count-cell"><strong>${summary.total}</strong></td>
                         <td class="tracker-num green"><strong>${summary.done}</strong><small>${formatPercent(summary.done, summary.total)}</small></td>
                         <td class="tracker-num orange"><strong>${summary.inProgress}</strong><small>${formatPercent(summary.inProgress, summary.total)}</small></td>
                         <td class="tracker-num red"><strong>${overdueCount}</strong><small>${formatPercent(overdueCount, summary.total)}</small></td>
                         <td class="tracker-num purple"><strong>${dueSoonCount}</strong><small>${formatPercent(dueSoonCount, summary.total)}</small></td>
-                        <td>
+                        <td class="tracker-progress-td">
                             <div class="tracker-progress-cell">
                                 <span>${summary.progress}%</span>
                                 <div><i style="width:${summary.progress}%"></i></div>
                             </div>
                         </td>
-                        <td><span class="tracker-status-pill ${statusClass}">${getStatusText(status)}</span></td>
-                        <td>
+                        <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}">${getStatusText(status)}</span></td>
+                        <td class="tracker-action-cell">
                             <div class="tracker-row-actions">
                                 <button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${project.id})"><i class="fa-regular fa-trash-can"></i></button>
                             </div>

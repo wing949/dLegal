@@ -681,6 +681,10 @@
             gap: 10px;
         }
 
+        .tracker-row-actions {
+            justify-content: center;
+        }
+
         .tracker-icon-btn {
             position: relative;
             width: 38px;
@@ -1032,6 +1036,26 @@
             border-bottom: 1px solid var(--panel-border);
         }
 
+        .tracker-project-table th:nth-child(1),
+        .tracker-project-table th:nth-child(n+4),
+        .tracker-stt-cell,
+        .tracker-count-cell,
+        .tracker-progress-td,
+        .tracker-status-cell,
+        .tracker-action-cell {
+            text-align: center;
+        }
+
+        .tracker-stt-cell {
+            width: 64px;
+            color: var(--accent-blue);
+            font-weight: 800;
+        }
+
+        .tracker-count-cell {
+            font-weight: 800;
+        }
+
         .tracker-project-table td {
             padding: 12px 16px;
             border-bottom: 1px solid var(--panel-border);
@@ -1049,7 +1073,6 @@
             min-width: 280px;
         }
 
-        .tracker-row-toggle,
         .tracker-row-actions button {
             width: 28px;
             height: 28px;
@@ -1069,18 +1092,6 @@
             background: rgba(255, 59, 48, 0.08);
             border-color: var(--accent-red);
             color: var(--accent-red);
-        }
-
-        .tracker-project-thumb {
-            width: 44px;
-            height: 34px;
-            border-radius: 8px;
-            background: rgba(47, 109, 246, 0.14);
-            color: var(--accent-blue);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 800;
         }
 
         .tracker-project-name-cell div {
@@ -1111,6 +1122,7 @@
             display: grid;
             gap: 7px;
             min-width: 110px;
+            margin: 0 auto;
         }
 
         .tracker-status-pill {
