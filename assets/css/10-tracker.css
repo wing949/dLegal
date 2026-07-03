@@ -897,13 +897,15 @@
 
         .tracker-analytics-grid {
             display: grid;
-            grid-template-columns: 1.15fr 1.15fr 1fr;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 12px;
+            align-items: stretch;
         }
 
         .tracker-panel {
             padding: 12px 16px;
             min-height: 188px;
+            height: 100%;
         }
 
         .tracker-panel h3,
@@ -976,13 +978,15 @@
         }
 
         .tracker-progress-list,
-        .tracker-upcoming-list {
+        .tracker-upcoming-list,
+        .tracker-risk-list {
             display: grid;
             gap: 10px;
             margin-top: 14px;
         }
 
-        .tracker-upcoming-list {
+        .tracker-upcoming-list,
+        .tracker-risk-list {
             align-content: start;
         }
 
@@ -1115,6 +1119,62 @@
         .tracker-upcoming-item em.red {
             background: rgba(239, 68, 68, 0.12);
             color: var(--accent-red);
+        }
+
+        .tracker-risk-item {
+            width: 100%;
+            min-height: 56px;
+            padding: 0;
+            border: 0;
+            border-bottom: 1px solid var(--panel-border);
+            background: transparent;
+            color: var(--text-primary);
+            display: grid;
+            grid-template-columns: 22px 1fr 14px;
+            align-items: center;
+            gap: 10px;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .tracker-risk-item:last-child {
+            border-bottom: 0;
+        }
+
+        .tracker-risk-item > i:first-child {
+            font-size: 17px;
+        }
+
+        .tracker-risk-item.red > i:first-child {
+            color: var(--accent-red);
+        }
+
+        .tracker-risk-item.orange > i:first-child {
+            color: var(--accent-orange);
+        }
+
+        .tracker-risk-item > i:last-child {
+            color: var(--text-muted);
+            font-size: 12px;
+            justify-self: end;
+        }
+
+        .tracker-risk-item span {
+            display: grid;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .tracker-risk-item strong {
+            font-size: 13px;
+            line-height: 1.35;
+            font-weight: 800;
+        }
+
+        .tracker-risk-item small {
+            color: var(--text-secondary);
+            font-size: 12px;
+            line-height: 1.3;
         }
 
         .tracker-project-section {

@@ -560,6 +560,7 @@ function renderTracker() {
             updateDashboardDonutChart(stats);
             renderTrackerProgressBreakdown(stats);
             renderTrackerUpcomingList();
+            renderTrackerRiskList(stats);
             updateNotificationBadge();
             if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
 
@@ -669,6 +670,39 @@ function renderTracker() {
                     </div>
                 `;
             }).join('');
+        }
+
+        function renderTrackerRiskList(stats = getTrackerProcedureStats(projects)) {
+            const holder = document.getElementById('trackerRiskList');
+            if (!holder) return;
+
+            const rows = [
+                {
+                    type: 'red',
+                    icon: 'fa-triangle-exclamation',
+                    title: `${stats.overdue} hồ sơ đã quá hạn`,
+                    note: 'Vui lòng xử lý để tránh gián đoạn dự án',
+                    action: "filterProjects('overdue')"
+                },
+                {
+                    type: 'orange',
+                    icon: 'fa-triangle-exclamation',
+                    title: `${stats.dueSoon} hồ sơ sắp đến hạn trong 7 ngày`,
+                    note: 'Theo dõi và cập nhật tiến độ kịp thời',
+                    action: "filterProjects('warning')"
+                }
+            ];
+
+            holder.innerHTML = rows.map(row => `
+                <button type="button" class="tracker-risk-item ${row.type}" onclick="${row.action}">
+                    <i class="fa-solid ${row.icon}"></i>
+                    <span>
+                        <strong>${row.title}</strong>
+                        <small>${row.note}</small>
+                    </span>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            `).join('');
         }
 
         function getStatusLabel(status) {
