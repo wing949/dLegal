@@ -1055,15 +1055,26 @@
         }
 
         .tracker-upcoming-item {
+            width: 100%;
             display: grid;
             grid-template-columns: 42px minmax(0, 1fr) auto;
             align-items: center;
             gap: 10px;
             min-height: 46px;
             padding-bottom: 6px;
+            border: 0;
             border-bottom: 1px solid var(--panel-border);
+            background: transparent;
+            color: var(--text-primary);
+            text-align: left;
+            cursor: pointer;
             font-size: 13px;
             line-height: 1.35;
+        }
+
+        .tracker-upcoming-item:hover,
+        .tracker-risk-item:hover {
+            background: rgba(47, 109, 246, 0.035);
         }
 
         .tracker-upcoming-item:last-child {
@@ -1120,7 +1131,7 @@
         .tracker-upcoming-item strong {
             font-size: 13px;
             line-height: 1.35;
-            font-weight: 800;
+            font-weight: 700;
         }
 
         .tracker-upcoming-item em {
@@ -1186,7 +1197,7 @@
         .tracker-risk-item strong {
             font-size: 13px;
             line-height: 1.35;
-            font-weight: 800;
+            font-weight: 700;
         }
 
         .tracker-risk-item small {

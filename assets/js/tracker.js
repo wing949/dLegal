@@ -281,6 +281,11 @@ function getTrackerSearchTerm() {
     return `${topSearch} ${tableSearch}`.trim().toLowerCase();
 }
 
+function hasProjectAssignmentGap(project) {
+    const assignees = Object.values(project.stepAssignees || {});
+    return assignees.length === 0 || assignees.some(value => !value || value === 'Chưa phân công');
+}
+
 function getFilteredTrackerProjects() {
     const statusFilter = document.getElementById('trackerStatusFilter')?.value || currentProjFilter || 'all';
     const locationFilter = document.getElementById('trackerLocationFilter')?.value || 'all';
@@ -295,6 +300,7 @@ function getFilteredTrackerProjects() {
         const projectCode = project.code || `DA-${String(project.id).padStart(4, '0')}`;
         const haystack = `${projectCode} ${project.name} ${getProjectOwner(project)} ${activeStepTitle} ${projectProvince} ${getConstructionLevelLabel(constructionLevel)}`.toLowerCase();
         if (statusFilter !== 'all' && status !== statusFilter) return false;
+        if (currentBottleneckFilter === 'unassigned' && !hasProjectAssignmentGap(project)) return false;
         if (locationFilter !== 'all' && projectProvince !== locationFilter) return false;
         if (constructionLevelFilter !== 'all' && constructionLevel !== constructionLevelFilter) return false;
         if (search && !haystack.includes(search)) return false;
@@ -305,6 +311,7 @@ function getFilteredTrackerProjects() {
 function handleTrackerFilters() {
     const statusFilter = document.getElementById('trackerStatusFilter')?.value;
     if (statusFilter) currentProjFilter = statusFilter;
+    currentBottleneckFilter = 'all';
     renderTracker();
     renderGlobalSearchResults();
 }
@@ -319,6 +326,7 @@ function resetTrackerFilters() {
         if (el) el.value = '';
     });
     currentProjFilter = 'all';
+    currentBottleneckFilter = 'all';
     renderTracker();
 }
 
@@ -679,14 +687,14 @@ function renderTracker() {
                 const badge = item.days < 0 ? `${Math.abs(item.days)} ngày trễ` : item.days === 0 ? 'Hôm nay' : `Còn ${item.days} ngày`;
                 const tone = item.days < 0 ? 'red' : item.days <= 7 ? 'orange' : 'blue';
                 return `
-                    <div class="tracker-upcoming-item">
+                    <button type="button" class="tracker-upcoming-item" onclick="openDashboardProject(${item.project.id})">
                         <div class="tracker-date-tile ${tone}"><strong>${day}</strong><span>${month}</span></div>
                         <div>
                             <strong>${escapeHtml(item.step?.title || 'Thủ tục pháp lý')}</strong>
                             <span>${escapeHtml(item.project.name)}</span>
                         </div>
                         <em class="${tone}">${badge}</em>
-                    </div>
+                    </button>
                 `;
             }).join('');
         }
@@ -696,10 +704,7 @@ function renderTracker() {
             if (!holder) return;
 
             const overdueProjects = projects.filter(project => calculateProjectStatus(project) === 'overdue').length;
-            const unassignedProjects = projects.filter(project => {
-                const assignees = Object.values(project.stepAssignees || {});
-                return assignees.length === 0 || assignees.some(value => !value || value === 'Chưa phân công');
-            }).length;
+            const unassignedProjects = projects.filter(hasProjectAssignmentGap).length;
 
             const rows = [
                 {
@@ -714,7 +719,7 @@ function renderTracker() {
                     icon: 'fa-user-clock',
                     title: `${unassignedProjects} dự án chưa rõ phụ trách`,
                     note: 'Cần phân công nhân sự để tránh đứt luồng xử lý',
-                    action: "filterProjects('all')"
+                    action: "filterProjectBottleneck('unassigned')"
                 }
             ];
 
@@ -841,6 +846,7 @@ function renderTracker() {
 
         function filterProjects(filterType) {
             currentProjFilter = filterType;
+            currentBottleneckFilter = 'all';
             const statusFilter = document.getElementById('trackerStatusFilter');
             if (statusFilter) statusFilter.value = filterType;
 
@@ -859,6 +865,18 @@ function renderTracker() {
             }
 
             renderTracker();
+        }
+
+        function filterProjectBottleneck(filterType) {
+            currentBottleneckFilter = filterType;
+            currentProjFilter = 'all';
+            const statusFilter = document.getElementById('trackerStatusFilter');
+            if (statusFilter) statusFilter.value = 'all';
+            renderTracker();
+        }
+
+        function openDashboardProject(projectId) {
+            selectProject(projectId);
         }
 
         function renderTaskCell(task, basis, isBold = false) {
