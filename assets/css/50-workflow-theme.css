@@ -74,14 +74,14 @@
             border-radius: 0;
             box-shadow: none;
             display: grid;
-            grid-template-columns: minmax(500px, 0.3fr) minmax(0, 1fr);
+            grid-template-columns: minmax(420px, 0.24fr) minmax(0, 1fr);
             gap: 16px;
             margin-bottom: 0;
             padding: 0;
         }
 
         .roadmap-hero h2 {
-            font-size: 1.02rem;
+            font-size: 0.98rem;
             line-height: 1.15;
             margin-bottom: 5px;
             white-space: nowrap;
@@ -89,9 +89,9 @@
 
         .roadmap-hero p {
             display: -webkit-box;
-            font-size: 0.78rem;
+            font-size: 0.74rem;
             line-height: 1.35;
-            max-width: 470px;
+            max-width: 390px;
             overflow: hidden;
             -webkit-box-orient: vertical;
             -webkit-line-clamp: 2;
@@ -128,9 +128,9 @@
         .roadmap-hero .flow-strip {
             display: grid;
             grid-auto-flow: column;
-            grid-auto-columns: minmax(104px, 1fr);
+            grid-auto-columns: minmax(120px, 1fr);
             grid-template-columns: none;
-            gap: 10px;
+            gap: 8px;
             overflow-x: auto;
             padding: 2px 2px 6px;
             overscroll-behavior-x: contain;
