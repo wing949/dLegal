@@ -405,8 +405,8 @@
         .roadmap-subtask-list::before {
             content: "";
             position: absolute;
-            top: 0;
-            bottom: 0;
+            top: 0.72em;
+            bottom: 0.72em;
             left: 0;
             width: 1px;
             background: rgba(47, 109, 246, 0.22);
@@ -434,26 +434,11 @@
         }
 
         .roadmap-subtask-node::after {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 1px;
-            background: rgba(47, 109, 246, 0.22);
-        }
-
-        .roadmap-subtask-node:last-child::after {
-            bottom: calc(100% - 0.72em);
-        }
-
-        .roadmap-subtask-node:has(> .roadmap-subtask-list)::after {
-            bottom: auto;
-            height: 0.72em;
+            display: none;
         }
 
         .roadmap-subtask-list::before {
-            display: none;
+            display: block;
         }
 
         .roadmap-subtask-depth-1 > .roadmap-subtask-node {

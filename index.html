@@ -75,6 +75,13 @@
                     <option value="nhom-a">Dự án Nhóm A</option>
                     <option value="nhom-c">Dự án Nhóm C</option>
                 </select>
+                <select id="newProjConstructionLevel" class="tracker-filter-select">
+                    <option value="cap-ii">Cấp công trình II</option>
+                    <option value="cap-i">Cấp công trình I</option>
+                    <option value="cap-iii">Cấp công trình III</option>
+                    <option value="cap-iv">Cấp công trình IV</option>
+                    <option value="cap-v">Cấp công trình V</option>
+                </select>
                 <button class="tracker-primary-btn" onclick="createNewProject()"><i class="fa-solid fa-plus"></i> Thêm dự án</button>
             </section>
         </aside>
@@ -156,11 +163,13 @@
                                 <select id="trackerLocationFilter" onchange="handleTrackerFilters()" class="tracker-filter-select" aria-label="Tỉnh thành dự án" data-province-filter>
                                     <option value="all">Tất cả tỉnh/thành</option>
                                 </select>
-                                <select id="trackerScaleFilter" onchange="handleTrackerFilters()" class="tracker-filter-select" aria-label="Quy mô dự án">
-                                    <option value="all">Tất cả quy mô</option>
-                                    <option value="nhom-a">Nhóm A</option>
-                                    <option value="nhom-b">Nhóm B</option>
-                                    <option value="nhom-c">Nhóm C</option>
+                                <select id="trackerScaleFilter" onchange="handleTrackerFilters()" class="tracker-filter-select" aria-label="Cấp công trình">
+                                    <option value="all">Tất cả cấp công trình</option>
+                                    <option value="cap-i">Cấp I</option>
+                                    <option value="cap-ii">Cấp II</option>
+                                    <option value="cap-iii">Cấp III</option>
+                                    <option value="cap-iv">Cấp IV</option>
+                                    <option value="cap-v">Cấp V</option>
                                 </select>
                                 <button class="tracker-clear-filter" onclick="resetTrackerFilters()">Xóa lọc</button>
                             </div>
@@ -172,7 +181,7 @@
                                 <tr>
                                     <th>STT</th>
                                     <th>Dự án</th>
-                                    <th>Chủ đầu tư</th>
+                                    <th>Cấp công trình</th>
                                     <th>Tổng thủ tục</th>
                                     <th>Đã hoàn thành</th>
                                     <th>Đang thực hiện</th>

@@ -7,6 +7,7 @@
                 province: "Thành phố Hồ Chí Minh",
                 location: "kcn",
                 scale: "nhom-b",
+                constructionLevel: "cap-ii",
                 activeStep: 4,
                 startDate: "2026-05-10",
                 wastewater: "kcn-system",
@@ -30,6 +31,7 @@
                 province: "Tây Ninh",
                 location: "non-kcn",
                 scale: "nhom-a",
+                constructionLevel: "cap-i",
                 activeStep: 2,
                 startDate: "2026-04-01",
                 wastewater: "direct",
@@ -53,6 +55,7 @@
                 province: "Thành phố Hồ Chí Minh",
                 location: "non-kcn",
                 scale: "nhom-c",
+                constructionLevel: "cap-iii",
                 activeStep: 7,
                 startDate: "2026-05-01",
                 wastewater: "direct",
@@ -152,6 +155,7 @@
         projects = projects.map(project => ({
             ...project,
             province: project.province || DEFAULT_PROJECT_PROVINCES[project.id] || "Thành phố Hồ Chí Minh",
+            constructionLevel: project.constructionLevel || "cap-ii",
             stepAssignees: project.stepAssignees || {},
             itemComments: project.itemComments || {}
         }));

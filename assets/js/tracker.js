@@ -218,6 +218,17 @@ function getLocationLabel(location) {
     return location === 'kcn' ? 'KCN/CCN tập trung' : 'Đất riêng lẻ';
 }
 
+function getConstructionLevelLabel(level) {
+    const labels = {
+        'cap-i': 'Cấp I',
+        'cap-ii': 'Cấp II',
+        'cap-iii': 'Cấp III',
+        'cap-iv': 'Cấp IV',
+        'cap-v': 'Cấp V'
+    };
+    return labels[level] || 'Cấp II';
+}
+
 function getProjectProvince(project) {
     return project?.province || 'Thành phố Hồ Chí Minh';
 }
@@ -255,17 +266,18 @@ function getTrackerSearchTerm() {
 function getFilteredTrackerProjects() {
     const statusFilter = document.getElementById('trackerStatusFilter')?.value || currentProjFilter || 'all';
     const locationFilter = document.getElementById('trackerLocationFilter')?.value || 'all';
-    const scaleFilter = document.getElementById('trackerScaleFilter')?.value || 'all';
+    const constructionLevelFilter = document.getElementById('trackerScaleFilter')?.value || 'all';
     const search = getTrackerSearchTerm();
 
     return projects.filter(project => {
         const status = calculateProjectStatus(project);
         const activeStepTitle = STEPS_DATA.find(s => s.id === project.activeStep)?.title || '';
         const projectProvince = getProjectProvince(project);
-        const haystack = `${project.name} ${getProjectOwner(project)} ${activeStepTitle} ${projectProvince}`.toLowerCase();
+        const constructionLevel = project.constructionLevel || 'cap-ii';
+        const haystack = `${project.name} ${getProjectOwner(project)} ${activeStepTitle} ${projectProvince} ${getConstructionLevelLabel(constructionLevel)}`.toLowerCase();
         if (statusFilter !== 'all' && status !== statusFilter) return false;
         if (locationFilter !== 'all' && projectProvince !== locationFilter) return false;
-        if (scaleFilter !== 'all' && project.scale !== scaleFilter) return false;
+        if (constructionLevelFilter !== 'all' && constructionLevel !== constructionLevelFilter) return false;
         if (search && !haystack.includes(search)) return false;
         return true;
     });
@@ -568,7 +580,7 @@ function renderTracker() {
                                 </div>
                             </div>
                         </td>
-                        <td>${escapeHtml(getProjectOwner(project))}</td>
+                        <td class="tracker-level-cell">${escapeHtml(getConstructionLevelLabel(project.constructionLevel))}</td>
                         <td class="tracker-count-cell"><strong>${summary.total}</strong></td>
                         <td class="tracker-num green"><strong>${summary.done}</strong><small>${formatPercent(summary.done, summary.total)}</small></td>
                         <td class="tracker-num orange"><strong>${summary.inProgress}</strong><small>${formatPercent(summary.inProgress, summary.total)}</small></td>
@@ -1321,18 +1333,16 @@ function renderTracker() {
                             </div>
 
                             <!-- Right side: Date Picker + Action Button -->
-                            <div style="display: grid; justify-items: end; gap: 4px; flex-shrink: 0;">
-                                <div style="display: flex; align-items: center; gap: 5px;">
-                                    <span style="font-size: 11px; color: var(--text-muted);">Phụ trách:</span>
+                            <div class="step-meta-grid">
+                                <div class="step-meta-row">
+                                    <span class="step-meta-label">Phụ trách:</span>
                                     <select class="step-assignee-select" onclick="event.stopPropagation();" onchange="event.stopPropagation(); updateStepAssignee(${project.id}, ${step.id}, this.value);">
                                         ${renderAssigneeOptions(assignee)}
                                     </select>
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 6px;">
-                                    <div style="display: flex; align-items: center; gap: 3px;">
-                                    <span style="font-size: 11px; color: var(--text-muted);">Hạn chốt:</span>
+                                <div class="step-meta-row">
+                                    <span class="step-meta-label">Hạn chốt:</span>
                                     <input type="date" class="tracker-date-input step-deadline-input" value="${escapeHtml(deadline)}" onchange="event.stopPropagation(); updateStepDeadline(${project.id}, ${step.id}, this.value);">
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1474,6 +1484,7 @@ function renderTracker() {
             const name = document.getElementById('newProjName').value.trim();
             const province = document.getElementById('newProjProvince')?.value || '';
             const scale = document.getElementById('newProjScale').value;
+            const constructionLevel = document.getElementById('newProjConstructionLevel')?.value || 'cap-ii';
 
             if (!name) {
                 alert("Vui lòng nhập tên dự án!");
@@ -1501,6 +1512,7 @@ function renderTracker() {
                 province: province,
                 location: 'non-kcn',
                 scale: scale,
+                constructionLevel: constructionLevel,
                 activeStep: 1,
                 startDate: today.toISOString().split('T')[0],
                 wastewater: 'direct',
@@ -1518,6 +1530,8 @@ function renderTracker() {
             document.getElementById('newProjName').value = '';
             const provinceSelect = document.getElementById('newProjProvince');
             if (provinceSelect) provinceSelect.value = '';
+            const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
+            if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
 
             renderTracker();
             selectProject(newId);
