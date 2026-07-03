@@ -992,11 +992,15 @@
 
         .tracker-progress-row {
             display: grid;
-            grid-template-columns: minmax(130px, 1fr) 1.6fr 64px;
+            grid-template-columns: max-content minmax(84px, 1fr) 56px;
             align-items: center;
             gap: 12px;
             font-size: 13px;
             line-height: 1.35;
+        }
+
+        .tracker-progress-row > span {
+            white-space: nowrap;
         }
 
         .tracker-status-legend div {

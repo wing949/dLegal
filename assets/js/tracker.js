@@ -160,6 +160,24 @@ function getTrackerProcedureStats(projectList = projects) {
     }, { total: 0, done: 0, inProgress: 0, overdue: 0, dueSoon: 0 });
 }
 
+function getTrackerProjectStats(projectList = projects) {
+    return projectList.reduce((acc, project) => {
+        const summary = getProjectProcedureSummary(project);
+        const status = calculateProjectStatus(project);
+        acc.total += 1;
+        if (summary.progress >= 100) {
+            acc.done += 1;
+        } else if (status === 'overdue') {
+            acc.overdue += 1;
+        } else if (status === 'warning') {
+            acc.dueSoon += 1;
+        } else {
+            acc.inProgress += 1;
+        }
+        return acc;
+    }, { total: 0, done: 0, inProgress: 0, overdue: 0, dueSoon: 0 });
+}
+
 function updateDashboardDonutChart(stats) {
     const totalCount = stats.total || 0;
     const parts = [
@@ -535,6 +553,7 @@ function renderTracker() {
             const countWarning = projects.filter(project => calculateProjectStatus(project) === 'warning').length;
             const countOverdue = projects.filter(project => calculateProjectStatus(project) === 'overdue').length;
             const stats = getTrackerProcedureStats(projects);
+            const projectStats = getTrackerProjectStats(projects);
 
             const setText = (id, value) => {
                 const el = document.getElementById(id);
@@ -557,7 +576,7 @@ function renderTracker() {
             setText('statDueSoonProcedures', stats.dueSoon);
             setText('statDueSoonPercent', formatPercent(stats.dueSoon, stats.total));
 
-            updateDashboardDonutChart(stats);
+            updateDashboardDonutChart(projectStats);
             renderTrackerProgressBreakdown(stats);
             renderTrackerUpcomingList();
             renderTrackerRiskList(stats);
@@ -672,24 +691,30 @@ function renderTracker() {
             }).join('');
         }
 
-        function renderTrackerRiskList(stats = getTrackerProcedureStats(projects)) {
+        function renderTrackerRiskList() {
             const holder = document.getElementById('trackerRiskList');
             if (!holder) return;
+
+            const overdueProjects = projects.filter(project => calculateProjectStatus(project) === 'overdue').length;
+            const unassignedProjects = projects.filter(project => {
+                const assignees = Object.values(project.stepAssignees || {});
+                return assignees.length === 0 || assignees.some(value => !value || value === 'Chưa phân công');
+            }).length;
 
             const rows = [
                 {
                     type: 'red',
-                    icon: 'fa-triangle-exclamation',
-                    title: `${stats.overdue} hồ sơ đã quá hạn`,
-                    note: 'Vui lòng xử lý để tránh gián đoạn dự án',
+                    icon: 'fa-circle-exclamation',
+                    title: `${overdueProjects} dự án đang trễ hạn`,
+                    note: 'Cần rà soát hạn chốt và đầu việc bị kẹt',
                     action: "filterProjects('overdue')"
                 },
                 {
                     type: 'orange',
-                    icon: 'fa-triangle-exclamation',
-                    title: `${stats.dueSoon} hồ sơ sắp đến hạn trong 7 ngày`,
-                    note: 'Theo dõi và cập nhật tiến độ kịp thời',
-                    action: "filterProjects('warning')"
+                    icon: 'fa-user-clock',
+                    title: `${unassignedProjects} dự án chưa rõ phụ trách`,
+                    note: 'Cần phân công nhân sự để tránh đứt luồng xử lý',
+                    action: "filterProjects('all')"
                 }
             ];
 
