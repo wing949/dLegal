@@ -1070,6 +1070,9 @@ function renderTracker() {
                             <h4>Mindmap đầu việc và căn cứ pháp lý</h4>
                             <span>Bản đồ hóa ${totalTasks} đầu việc theo giai đoạn. Bấm vào một nhánh để xem đầy đủ đầu việc và căn cứ áp dụng.</span>
                         </div>
+                        <a class="action-btn-custom roadmap-full-mindmap-btn" href="mindmap.html" target="_blank" rel="noopener noreferrer">
+                            <i class="fa-solid fa-diagram-project"></i> Mindmap Tổng thể
+                        </a>
                     </div>
                     <div class="roadmap-mindmap-scroll">
                         <div class="roadmap-mindmap">

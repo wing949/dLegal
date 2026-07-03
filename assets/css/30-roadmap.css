@@ -55,6 +55,13 @@
             color: var(--text-secondary);
         }
 
+        .roadmap-full-mindmap-btn {
+            flex: 0 0 auto;
+            text-decoration: none;
+            white-space: nowrap;
+            justify-content: center;
+        }
+
         .detail-section {
             display: flex;
             flex-direction: column;
