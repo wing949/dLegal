@@ -515,3 +515,624 @@
             70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
             100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
+
+        /* Project management dashboard redesign */
+        .app-container-tracker {
+            grid-template-columns: 270px minmax(0, 1fr);
+            height: calc(100vh - 65px);
+            background: linear-gradient(180deg, rgba(37, 99, 235, 0.035), transparent 240px), var(--bg-color);
+        }
+
+        .tracker-sidebar {
+            background: var(--panel-bg);
+            border-right: 1px solid var(--panel-border);
+            padding: 22px 14px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .tracker-side-nav {
+            display: grid;
+            gap: 6px;
+        }
+
+        .tracker-side-link {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            min-height: 42px;
+            padding: 0 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: var(--font-size-base);
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .tracker-side-link i {
+            width: 18px;
+            text-align: center;
+            color: #315789;
+        }
+
+        .tracker-side-link.active,
+        .tracker-side-link:hover {
+            background: linear-gradient(135deg, #2f75ff, #2563eb);
+            color: #fff;
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.22);
+        }
+
+        .tracker-side-link.active i,
+        .tracker-side-link:hover i {
+            color: #fff;
+        }
+
+        .tracker-nav-badge,
+        .tracker-icon-btn span {
+            margin-left: auto;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: var(--accent-red);
+            color: #fff;
+            font-size: 11px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tracker-filter-panel,
+        .tracker-create-panel,
+        .tracker-panel,
+        .tracker-project-section {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+        }
+
+        .tracker-filter-panel,
+        .tracker-create-panel {
+            padding: 16px;
+            display: grid;
+            gap: 10px;
+        }
+
+        .tracker-filter-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .tracker-filter-head h3,
+        .tracker-create-panel h3 {
+            margin: 0;
+            font-size: var(--font-size-md);
+        }
+
+        .tracker-filter-panel label {
+            font-size: var(--font-size-xs);
+            color: var(--text-secondary);
+            font-weight: 700;
+        }
+
+        .tracker-filter-select,
+        .tracker-filter-input {
+            width: 100%;
+            height: 38px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            padding: 0 12px;
+            outline: none;
+        }
+
+        .tracker-clear-filter,
+        .tracker-primary-btn {
+            height: 38px;
+            border-radius: 8px;
+            border: 1px solid var(--panel-border);
+            background: var(--card-bg);
+            color: var(--text-primary);
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .tracker-primary-btn {
+            background: linear-gradient(135deg, #3478f6, #2563eb);
+            color: #fff;
+            border-color: transparent;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0 14px;
+        }
+
+        .tracker-main {
+            overflow-y: auto;
+            padding: 22px 24px 28px;
+        }
+
+        .tracker-dashboard-view {
+            display: grid;
+            gap: 18px;
+        }
+
+        .tracker-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .tracker-search-box,
+        .tracker-table-search {
+            height: 44px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--panel-bg);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 14px;
+            min-width: 360px;
+        }
+
+        .tracker-search-box input,
+        .tracker-table-search input {
+            border: 0;
+            background: transparent;
+            outline: none;
+            color: var(--text-primary);
+            width: 100%;
+        }
+
+        .tracker-top-actions,
+        .tracker-table-actions,
+        .tracker-row-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tracker-icon-btn {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            border: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+            color: var(--text-primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .tracker-icon-btn span {
+            position: absolute;
+            top: -7px;
+            right: -7px;
+            margin-left: 0;
+        }
+
+        .tracker-user-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-primary);
+        }
+
+        .tracker-user-chip > span {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #1e3a8a;
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+        }
+
+        .tracker-user-chip div {
+            display: grid;
+            line-height: 1.2;
+        }
+
+        .tracker-user-chip small {
+            color: var(--text-secondary);
+        }
+
+        .tracker-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(150px, 1fr));
+            gap: 16px;
+        }
+
+        .tracker-kpi-card {
+            min-height: 120px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+        }
+
+        .tracker-kpi-card span,
+        .tracker-kpi-card small {
+            color: var(--text-secondary);
+            font-weight: 700;
+        }
+
+        .tracker-kpi-card strong {
+            display: block;
+            font-size: 1.9rem;
+            margin: 12px 0 6px;
+            color: var(--text-primary);
+        }
+
+        .tracker-kpi-card > i {
+            width: 50px;
+            height: 50px;
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .tracker-kpi-card.blue strong,
+        .tracker-kpi-card.blue > i { color: var(--accent-blue); }
+        .tracker-kpi-card.indigo strong,
+        .tracker-kpi-card.indigo > i { color: #4f7cff; }
+        .tracker-kpi-card.green strong,
+        .tracker-kpi-card.green > i { color: var(--accent-green); }
+        .tracker-kpi-card.orange strong,
+        .tracker-kpi-card.orange > i { color: var(--accent-orange); }
+        .tracker-kpi-card.red strong,
+        .tracker-kpi-card.red > i { color: var(--accent-red); }
+        .tracker-kpi-card.purple strong,
+        .tracker-kpi-card.purple > i { color: var(--accent-purple); }
+
+        .tracker-kpi-card > i {
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        .tracker-kpi-card.active-filter {
+            outline: 2px solid rgba(37, 99, 235, 0.35);
+        }
+
+        .tracker-analytics-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 1.15fr 1fr;
+            gap: 16px;
+        }
+
+        .tracker-panel {
+            padding: 20px 22px;
+            min-height: 270px;
+        }
+
+        .tracker-panel h3,
+        .tracker-project-section h3 {
+            margin: 0;
+            font-size: var(--font-size-md);
+        }
+
+        .tracker-panel-head,
+        .tracker-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .tracker-panel-head button {
+            border: 0;
+            background: transparent;
+            color: var(--accent-blue);
+            cursor: pointer;
+        }
+
+        .tracker-status-body {
+            display: grid;
+            grid-template-columns: 180px 1fr;
+            gap: 24px;
+            align-items: center;
+            margin-top: 24px;
+        }
+
+        .tracker-donut-wrap {
+            width: 170px;
+            height: 170px;
+            position: relative;
+        }
+
+        .tracker-donut-svg {
+            width: 170px;
+            height: 170px;
+            transform: rotate(-90deg);
+        }
+
+        .tracker-donut-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tracker-donut-center strong {
+            font-size: 2rem;
+        }
+
+        .tracker-status-legend,
+        .tracker-progress-list,
+        .tracker-upcoming-list {
+            display: grid;
+            gap: 14px;
+            margin-top: 20px;
+        }
+
+        .tracker-status-legend div,
+        .tracker-progress-row {
+            display: grid;
+            grid-template-columns: minmax(120px, 1fr) 1.6fr 72px;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .tracker-status-legend div {
+            grid-template-columns: 1fr auto;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .dot.green,
+        .tracker-progress-track .green { background: var(--accent-green); }
+        .dot.orange,
+        .tracker-progress-track .orange { background: var(--accent-orange); }
+        .dot.red,
+        .tracker-progress-track .red { background: var(--accent-red); }
+        .dot.purple,
+        .tracker-progress-track .purple { background: var(--accent-purple); }
+
+        .tracker-progress-track,
+        .tracker-progress-cell div {
+            height: 7px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.18);
+            overflow: hidden;
+        }
+
+        .tracker-progress-track i,
+        .tracker-progress-cell i {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: var(--accent-green);
+        }
+
+        .tracker-upcoming-item {
+            display: grid;
+            grid-template-columns: 58px 1fr auto;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .tracker-date-tile {
+            width: 54px;
+            height: 54px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--accent-blue);
+            font-weight: 800;
+        }
+
+        .tracker-date-tile.orange { background: rgba(249, 115, 22, 0.12); color: var(--accent-orange); }
+        .tracker-date-tile.red { background: rgba(239, 68, 68, 0.12); color: var(--accent-red); }
+
+        .tracker-upcoming-item div:nth-child(2) {
+            display: grid;
+            gap: 4px;
+        }
+
+        .tracker-upcoming-item span,
+        .tracker-upcoming-item em {
+            color: var(--text-secondary);
+            font-style: normal;
+            font-size: var(--font-size-sm);
+        }
+
+        .tracker-upcoming-item em {
+            padding: 5px 9px;
+            border-radius: 999px;
+            background: rgba(249, 115, 22, 0.12);
+            color: var(--accent-orange);
+            white-space: nowrap;
+        }
+
+        .tracker-upcoming-item em.red {
+            background: rgba(239, 68, 68, 0.12);
+            color: var(--accent-red);
+        }
+
+        .tracker-project-section {
+            overflow: hidden;
+        }
+
+        .tracker-section-head {
+            padding: 18px 20px;
+        }
+
+        .tracker-table-search {
+            min-width: 280px;
+            height: 38px;
+        }
+
+        .tracker-table-wrap {
+            overflow-x: auto;
+        }
+
+        .tracker-project-table {
+            width: 100%;
+            min-width: 1180px;
+            border-collapse: collapse;
+            font-size: var(--font-size-sm);
+        }
+
+        .tracker-project-table th {
+            background: rgba(37, 99, 235, 0.04);
+            color: var(--text-secondary);
+            padding: 14px 16px;
+            text-align: left;
+            font-weight: 800;
+            border-top: 1px solid var(--panel-border);
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .tracker-project-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--panel-border);
+            vertical-align: middle;
+        }
+
+        .tracker-project-table tr:hover {
+            background: rgba(37, 99, 235, 0.035);
+        }
+
+        .tracker-project-name-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 280px;
+        }
+
+        .tracker-row-toggle,
+        .tracker-row-actions button {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .tracker-project-thumb {
+            width: 44px;
+            height: 34px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+            color: #1d4ed8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+        }
+
+        .tracker-project-name-cell div {
+            display: grid;
+            gap: 3px;
+        }
+
+        .tracker-project-name-cell small,
+        .tracker-num small {
+            color: var(--text-secondary);
+        }
+
+        .tracker-num {
+            text-align: center;
+        }
+
+        .tracker-num strong,
+        .tracker-num small {
+            display: block;
+        }
+
+        .tracker-num.green strong { color: var(--accent-green); }
+        .tracker-num.orange strong { color: var(--accent-orange); }
+        .tracker-num.red strong { color: var(--accent-red); }
+        .tracker-num.purple strong { color: var(--accent-purple); }
+
+        .tracker-progress-cell {
+            display: grid;
+            gap: 7px;
+            min-width: 110px;
+        }
+
+        .tracker-status-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 110px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+        }
+
+        .tracker-status-pill.green {
+            color: var(--accent-green);
+            background: rgba(16, 185, 129, 0.12);
+        }
+
+        .tracker-status-pill.yellow {
+            color: var(--accent-orange);
+            background: rgba(249, 115, 22, 0.12);
+        }
+
+        .tracker-status-pill.red {
+            color: var(--accent-red);
+            background: rgba(239, 68, 68, 0.12);
+        }
+
+        .tracker-priority-section {
+            display: none;
+        }
+
+        [data-theme="light"] .app-container-tracker {
+            --panel-bg: #ffffff;
+            --card-bg: #f8fafc;
+            --panel-border: #dbe5f1;
+            background: #f4f8fd;
+        }
+
+        [data-theme="light"] .tracker-main {
+            background: #f4f8fd;
+        }
+
+        @media (max-width: 1400px) {
+            .tracker-kpi-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .tracker-analytics-grid {
+                grid-template-columns: 1fr;
+            }
+        }

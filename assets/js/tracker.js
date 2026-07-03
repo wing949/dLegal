@@ -84,23 +84,66 @@ function isItemCompleted(project, stepId, itemIndex, item) {
     return false;
 }
 
-function updateDashboardDonutChart(total, onTrack, warning, overdue) {
-    const totalCount = total || 0;
-    const pOnTrack = totalCount > 0 ? (onTrack / totalCount) * 100 : 0;
-    const pWarning = totalCount > 0 ? (warning / totalCount) * 100 : 0;
-    const pOverdue = totalCount > 0 ? (overdue / totalCount) * 100 : 0;
+function getProjectProcedureSummary(project) {
+    const total = Object.values(STEP_DOCUMENTS).reduce((sum, items) => sum + items.length, 0);
+    let done = 0;
 
-    const donutTotalEl = document.getElementById('donutTotalCount');
-    if (donutTotalEl) donutTotalEl.textContent = totalCount;
+    Object.entries(STEP_DOCUMENTS).forEach(([stepIdRaw, items]) => {
+        const stepId = Number(stepIdRaw);
+        items.forEach((item, idx) => {
+            if (isItemCompleted(project, stepId, idx, item)) done += 1;
+        });
+    });
 
-    const donutOnTrackEl = document.getElementById('donutOnTrack');
-    if (donutOnTrackEl) donutOnTrackEl.textContent = onTrack;
+    const remainingActive = Math.max(0, (STEP_DOCUMENTS[project.activeStep] || []).length - (project.checkedItems?.[project.activeStep]?.length || 0));
+    const status = calculateProjectStatus(project);
+    const overdue = status === 'overdue' ? remainingActive : 0;
+    const dueSoon = status === 'warning' ? remainingActive : 0;
+    const inProgress = Math.max(0, total - done - overdue - dueSoon);
 
-    const donutWarningEl = document.getElementById('donutWarning');
-    if (donutWarningEl) donutWarningEl.textContent = warning;
+    return {
+        total,
+        done,
+        inProgress,
+        overdue,
+        dueSoon,
+        progress: total ? Math.round((done / total) * 100) : 0
+    };
+}
 
-    const donutOverdueEl = document.getElementById('donutOverdue');
-    if (donutOverdueEl) donutOverdueEl.textContent = overdue;
+function getTrackerProcedureStats(projectList = projects) {
+    return projectList.reduce((acc, project) => {
+        const summary = getProjectProcedureSummary(project);
+        acc.total += summary.total;
+        acc.done += summary.done;
+        acc.inProgress += summary.inProgress;
+        acc.overdue += summary.overdue;
+        acc.dueSoon += summary.dueSoon;
+        return acc;
+    }, { total: 0, done: 0, inProgress: 0, overdue: 0, dueSoon: 0 });
+}
+
+function updateDashboardDonutChart(stats) {
+    const totalCount = stats.total || 0;
+    const parts = [
+        { value: stats.done || 0, color: 'var(--accent-green)' },
+        { value: stats.inProgress || 0, color: 'var(--accent-orange)' },
+        { value: stats.overdue || 0, color: 'var(--accent-red)' },
+        { value: stats.dueSoon || 0, color: 'var(--accent-purple)' }
+    ];
+
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    };
+
+    setText('donutTotalCount', totalCount);
+    setText('donutDoneProcedures', `${stats.done} (${formatPercent(stats.done, totalCount)})`);
+    setText('donutInProgressProcedures', `${stats.inProgress} (${formatPercent(stats.inProgress, totalCount)})`);
+    setText('donutOverdue', `${stats.overdue} (${formatPercent(stats.overdue, totalCount)})`);
+    setText('donutDueSoonProcedures', `${stats.dueSoon} (${formatPercent(stats.dueSoon, totalCount)})`);
+    setText('donutOnTrack', stats.done);
+    setText('donutWarning', stats.dueSoon);
 
     const svgEl = document.getElementById('donutChartSvg');
     if (!svgEl) return;
@@ -110,100 +153,227 @@ function updateDashboardDonutChart(total, onTrack, warning, overdue) {
         return;
     }
 
-    let html = '';
-    let currentOffset = 0;
+    let offset = 0;
+    svgEl.innerHTML = parts.map(part => {
+        if (!part.value) return '';
+        const percent = (part.value / totalCount) * 100;
+        const circle = `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="${part.color}" stroke-width="5" stroke-dasharray="${percent} ${100 - percent}" stroke-dashoffset="${-offset}" stroke-linecap="round"></circle>`;
+        offset += percent;
+        return circle;
+    }).join('');
+}
 
-    // Red (Overdue)
-    if (pOverdue > 0) {
-        html += `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--accent-red)" stroke-width="4.5" stroke-dasharray="${pOverdue} ${100 - pOverdue}" stroke-dashoffset="${-currentOffset}" stroke-linecap="round" class="donut-segment" style="transition: stroke-dasharray 0.3s ease, stroke-dashoffset 0.3s ease;"></circle>`;
-        currentOffset += pOverdue;
-    }
-    // Gold/Orange (Warning)
-    if (pWarning > 0) {
-        html += `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--accent-yellow)" stroke-width="4.5" stroke-dasharray="${pWarning} ${100 - pWarning}" stroke-dashoffset="${-currentOffset}" stroke-linecap="round" class="donut-segment" style="transition: stroke-dasharray 0.3s ease, stroke-dashoffset 0.3s ease;"></circle>`;
-        currentOffset += pWarning;
-    }
-    // Green (On track)
-    if (pOnTrack > 0) {
-        html += `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--accent-green)" stroke-width="4.5" stroke-dasharray="${pOnTrack} ${100 - pOnTrack}" stroke-dashoffset="${-currentOffset}" stroke-linecap="round" class="donut-segment" style="transition: stroke-dasharray 0.3s ease, stroke-dashoffset 0.3s ease;"></circle>`;
-    }
+function formatPercent(value, total) {
+    if (!total) return '0%';
+    return `${((value / total) * 100).toFixed(1)}%`;
+}
 
-    svgEl.innerHTML = html;
+function getProjectOwner(project) {
+    const owners = {
+        1: 'Công ty CP Alpha',
+        2: 'Công ty TNHH Beta',
+        3: 'Công ty CP Gamma'
+    };
+    return owners[project.id] || 'Chủ đầu tư đang cập nhật';
+}
+
+function getLocationLabel(location) {
+    return location === 'kcn' ? 'KCN/CCN tập trung' : 'Đất riêng lẻ';
+}
+
+function getStatusText(status) {
+    if (status === 'overdue') return 'Quá hạn';
+    if (status === 'warning') return 'Sắp đến hạn';
+    return 'Đang thực hiện';
+}
+
+function getTrackerSearchTerm() {
+    const topSearch = document.getElementById('trackerSearchInput')?.value || '';
+    const tableSearch = document.getElementById('trackerTableSearchInput')?.value || '';
+    return `${topSearch} ${tableSearch}`.trim().toLowerCase();
+}
+
+function getFilteredTrackerProjects() {
+    const statusFilter = document.getElementById('trackerStatusFilter')?.value || currentProjFilter || 'all';
+    const locationFilter = document.getElementById('trackerLocationFilter')?.value || 'all';
+    const scaleFilter = document.getElementById('trackerScaleFilter')?.value || 'all';
+    const search = getTrackerSearchTerm();
+
+    return projects.filter(project => {
+        const status = calculateProjectStatus(project);
+        const activeStepTitle = STEPS_DATA.find(s => s.id === project.activeStep)?.title || '';
+        const haystack = `${project.name} ${getProjectOwner(project)} ${activeStepTitle} ${getLocationLabel(project.location)}`.toLowerCase();
+        if (statusFilter !== 'all' && status !== statusFilter) return false;
+        if (locationFilter !== 'all' && project.location !== locationFilter) return false;
+        if (scaleFilter !== 'all' && project.scale !== scaleFilter) return false;
+        if (search && !haystack.includes(search)) return false;
+        return true;
+    });
+}
+
+function handleTrackerFilters() {
+    const statusFilter = document.getElementById('trackerStatusFilter')?.value;
+    if (statusFilter) currentProjFilter = statusFilter;
+    renderTracker();
+}
+
+function resetTrackerFilters() {
+    ['trackerStatusFilter', 'trackerLocationFilter', 'trackerScaleFilter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = 'all';
+    });
+    ['trackerSearchInput', 'trackerTableSearchInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    currentProjFilter = 'all';
+    renderTracker();
 }
 
 function renderTracker() {
             const tableBody = document.getElementById('projectsTableBody');
-            tableBody.innerHTML = '';
+            if (!tableBody) return;
 
-            let countAll = 0, countOnTrack = 0, countWarning = 0, countOverdue = 0;
+            const filteredProjects = getFilteredTrackerProjects();
+            const countAll = projects.length;
+            const countOnTrack = projects.filter(project => calculateProjectStatus(project) === 'on-track').length;
+            const countWarning = projects.filter(project => calculateProjectStatus(project) === 'warning').length;
+            const countOverdue = projects.filter(project => calculateProjectStatus(project) === 'overdue').length;
+            const stats = getTrackerProcedureStats(projects);
 
-            projects.forEach(proj => {
-                const status = calculateProjectStatus(proj);
-                countAll++;
-                if (status === 'on-track') countOnTrack++;
-                else if (status === 'warning') countWarning++;
-                else if (status === 'overdue') countOverdue++;
+            const setText = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = value;
+            };
 
-                // Apply quick project filters
-                if (currentProjFilter !== 'all' && currentProjFilter !== status) {
-                    return;
-                }
+            setText('statTotal', countAll);
+            setText('statOnTrack', countOnTrack);
+            setText('statWarning', countWarning);
+            setText('statOverdue', countOverdue);
+            setText('trackerOverdueBadge', countOverdue);
+            setText('trackerAlertCount', countOverdue + countWarning);
+            setText('statProcedureTotal', stats.total);
+            setText('statDoneProcedures', stats.done);
+            setText('statDonePercent', formatPercent(stats.done, stats.total));
+            setText('statInProgressProcedures', stats.inProgress);
+            setText('statInProgressPercent', formatPercent(stats.inProgress, stats.total));
+            setText('statOverdueProcedures', stats.overdue);
+            setText('statOverduePercent', formatPercent(stats.overdue, stats.total));
+            setText('statDueSoonProcedures', stats.dueSoon);
+            setText('statDueSoonPercent', formatPercent(stats.dueSoon, stats.total));
 
-                const tr = document.createElement('tr');
-                tr.className = proj.id === currentActiveProjectId ? 'active-row' : '';
-                tr.onclick = () => selectProject(proj.id);
+            updateDashboardDonutChart(stats);
+            renderTrackerProgressBreakdown(stats);
+            renderTrackerUpcomingList();
 
-                const statusLabel = status === 'overdue' ? 'Trễ hẹn' : status === 'warning' ? 'Cảnh báo' : 'Đúng hạn';
-                const statusColor = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
+            tableBody.innerHTML = filteredProjects.map(project => {
+                const status = calculateProjectStatus(project);
+                const summary = getProjectProcedureSummary(project);
+                const activeStepTitle = STEPS_DATA.find(s => s.id === project.activeStep)?.title || `Bước ${project.activeStep}`;
+                const statusClass = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
+                const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
+                const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
 
-                const locText = proj.location === 'kcn' ? 'Trong KCN' : 'Ngoài KCN';
-                const scaleText = proj.scale === 'nhom-a' ? 'Nhóm A' : proj.scale === 'nhom-b' ? 'Nhóm B' : 'Nhóm C';
-
-                const progressPercent = Math.round((proj.completedSteps.length / 9) * 100);
-
-                const activeStepTitle = STEPS_DATA.find(s => s.id === proj.activeStep)?.title || `Bước ${proj.activeStep}`;
-                const deadlineText = proj.deadlines[proj.activeStep] || 'Chưa đặt';
-
-                tr.innerHTML = `
-                    <td><strong>${proj.name}</strong></td>
-                    <td>${locText}</td>
-                    <td>${scaleText}</td>
-                    <td class="text-truncate-2" title="${activeStepTitle}">Bước ${proj.activeStep}: ${activeStepTitle}</td>
-                    <td>${deadlineText}</td>
-                    <td>
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <span style="font-size: var(--font-size-sm); font-weight:600; min-width:28px;">${progressPercent}%</span>
-                            <div class="progress-bar-container" style="flex:1; height:6px;">
-                                <div class="progress-bar-fill" style="width:${progressPercent}%;"></div>
+                return `
+                    <tr onclick="selectProject(${project.id})" class="${project.id === currentActiveProjectId ? 'active-row' : ''}">
+                        <td>
+                            <div class="tracker-project-name-cell">
+                                <button class="tracker-row-toggle" type="button"><i class="fa-solid fa-chevron-right"></i></button>
+                                <span class="tracker-project-thumb">${String(project.id).padStart(2, '0')}</span>
+                                <div>
+                                    <strong>${escapeHtml(project.name)}</strong>
+                                    <small>${escapeHtml(getLocationLabel(project.location))}</small>
+                                </div>
                             </div>
-                        </div>
-                    </td>
-                    <td><span class="status-badge ${statusColor}">${statusLabel}</span></td>
+                        </td>
+                        <td>${escapeHtml(getProjectOwner(project))}</td>
+                        <td><strong>${summary.total}</strong></td>
+                        <td class="tracker-num green"><strong>${summary.done}</strong><small>${formatPercent(summary.done, summary.total)}</small></td>
+                        <td class="tracker-num orange"><strong>${summary.inProgress}</strong><small>${formatPercent(summary.inProgress, summary.total)}</small></td>
+                        <td class="tracker-num red"><strong>${overdueCount}</strong><small>${formatPercent(overdueCount, summary.total)}</small></td>
+                        <td class="tracker-num purple"><strong>${dueSoonCount}</strong><small>${formatPercent(dueSoonCount, summary.total)}</small></td>
+                        <td>
+                            <div class="tracker-progress-cell">
+                                <span>${summary.progress}%</span>
+                                <div><i style="width:${summary.progress}%"></i></div>
+                            </div>
+                        </td>
+                        <td><span class="tracker-status-pill ${statusClass}">${getStatusText(status)}</span></td>
+                        <td>
+                            <div class="tracker-row-actions">
+                                <button type="button" onclick="event.stopPropagation(); selectProject(${project.id})"><i class="fa-regular fa-file-lines"></i></button>
+                                <button type="button" onclick="event.stopPropagation(); selectProject(${project.id})"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+                            </div>
+                        </td>
+                    </tr>
                 `;
+            }).join('');
 
-                tableBody.appendChild(tr);
-            });
-
-            // Update stats cards values
-            document.getElementById('statTotal').innerText = countAll;
-            document.getElementById('statOnTrack').innerText = countOnTrack;
-            document.getElementById('statWarning').innerText = countWarning;
-            document.getElementById('statOverdue').innerText = countOverdue;
-
-            // Draw donut chart
-            updateDashboardDonutChart(countAll, countOnTrack, countWarning, countOverdue);
-
-            // Cập nhật trạng thái active khi render lại tracker
+            document.querySelectorAll('.tracker-kpi-card').forEach(card => card.classList.remove('active-filter'));
             const activeCardId = currentProjFilter === 'all' ? 'statTotal' :
-                                 currentProjFilter === 'on-track' ? 'statOnTrack' :
-                                 currentProjFilter === 'warning' ? 'statWarning' : 'statOverdue';
-
-            // Đảm bảo xóa class cũ trước khi gán
-            document.querySelectorAll('.stat-card').forEach(card => card.classList.remove('active-filter'));
-            document.getElementById(activeCardId)?.closest('.stat-card')?.classList.add('active-filter');
+                                 currentProjFilter === 'on-track' ? 'statDoneProcedures' :
+                                 currentProjFilter === 'warning' ? 'statInProgressProcedures' : 'statOverdueProcedures';
+            document.getElementById(activeCardId)?.closest('.tracker-kpi-card')?.classList.add('active-filter');
 
             renderProjectHealthCards();
             renderPriorityActionCenter();
+        }
+
+        function renderTrackerProgressBreakdown(stats) {
+            const holder = document.getElementById('trackerProgressBreakdown');
+            if (!holder) return;
+
+            const rows = [
+                { label: 'Đã hoàn thành', value: stats.done, color: 'green' },
+                { label: 'Đang thực hiện', value: stats.inProgress, color: 'orange' },
+                { label: 'Quá hạn', value: stats.overdue, color: 'red' },
+                { label: 'Sắp đến hạn (7 ngày)', value: stats.dueSoon, color: 'purple' }
+            ];
+
+            holder.innerHTML = rows.map(row => {
+                const pct = stats.total ? Math.round((row.value / stats.total) * 100) : 0;
+                return `
+                    <div class="tracker-progress-row">
+                        <span>${row.label}</span>
+                        <div class="tracker-progress-track"><i class="${row.color}" style="width:${pct}%"></i></div>
+                        <strong>${formatPercent(row.value, stats.total)}</strong>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTrackerUpcomingList() {
+            const holder = document.getElementById('trackerUpcomingList');
+            if (!holder) return;
+
+            const upcoming = projects
+                .map(project => {
+                    const days = getDaysToDeadline(project);
+                    const step = STEPS_DATA.find(item => item.id === project.activeStep);
+                    return { project, days, step };
+                })
+                .filter(item => item.days !== null)
+                .sort((a, b) => a.days - b.days)
+                .slice(0, 4);
+
+            holder.innerHTML = upcoming.map(item => {
+                const deadline = item.project.deadlines?.[item.project.activeStep] || '';
+                const date = deadline ? new Date(deadline) : null;
+                const day = date ? String(date.getDate()).padStart(2, '0') : '--';
+                const month = date ? `THG ${date.getMonth() + 1}` : '---';
+                const badge = item.days < 0 ? `${Math.abs(item.days)} ngày trễ` : item.days === 0 ? 'Hôm nay' : `Còn ${item.days} ngày`;
+                const tone = item.days < 0 ? 'red' : item.days <= 7 ? 'orange' : 'blue';
+                return `
+                    <div class="tracker-upcoming-item">
+                        <div class="tracker-date-tile ${tone}"><strong>${day}</strong><span>${month}</span></div>
+                        <div>
+                            <strong>${escapeHtml(item.step?.title || 'Thủ tục pháp lý')}</strong>
+                            <span>${escapeHtml(item.project.name)}</span>
+                        </div>
+                        <em class="${tone}">${badge}</em>
+                    </div>
+                `;
+            }).join('');
         }
 
         function getStatusLabel(status) {
@@ -221,7 +391,7 @@ function renderTracker() {
         function getDaysToDeadline(project) {
             const deadlineStr = project.deadlines?.[project.activeStep];
             if (!deadlineStr) return null;
-            const today = new Date('2026-07-01');
+            const today = new Date('2026-07-03');
             const deadline = new Date(deadlineStr);
             return Math.ceil((deadline.getTime() - today.getTime()) / (1000 * 3600 * 24));
         }
@@ -317,6 +487,8 @@ function renderTracker() {
 
         function filterProjects(filterType) {
             currentProjFilter = filterType;
+            const statusFilter = document.getElementById('trackerStatusFilter');
+            if (statusFilter) statusFilter.value = filterType;
 
             // Cập nhật trạng thái active cho các thẻ stat-card ở panel chính
             const cards = document.querySelectorAll('.stat-card');

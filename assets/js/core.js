@@ -166,7 +166,7 @@
             const deadlineStr = project.deadlines[activeStep];
             if (!deadlineStr) return 'on-track';
 
-            const today = new Date('2026-07-01'); // Ngày mốc dùng cho mô phỏng giao diện năm 2026
+            const today = new Date('2026-07-03'); // Ngày mốc dùng cho mô phỏng giao diện năm 2026
             const deadline = new Date(deadlineStr);
 
             const timeDiff = deadline.getTime() - today.getTime();

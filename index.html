@@ -56,196 +56,197 @@
 
     <!-- PHÂN HỆ 1: GIÁM SÁT TIẾN ĐỘ DỰ ÁN (PROJECT TRACKER) -->
     <div class="tab-content active-content app-container-tracker" id="tabTracker">
-        <!-- Sidebar trái: Thống kê & Bộ lọc -->
-        <aside class="sidebar-panel">
+        <aside class="tracker-sidebar">
+            <nav class="tracker-side-nav" aria-label="Điều hướng quản lý dự án">
+                <button class="tracker-side-link active" onclick="showProjectDashboard()"><i class="fa-solid fa-house"></i> Tổng quan</button>
+                <button class="tracker-side-link"><i class="fa-regular fa-building"></i> Dự án</button>
+                <button class="tracker-side-link"><i class="fa-regular fa-folder-open"></i> Hồ sơ pháp lý</button>
+                <button class="tracker-side-link"><i class="fa-solid fa-gears"></i> Thủ tục pháp lý</button>
+                <button class="tracker-side-link"><i class="fa-regular fa-paper-plane"></i> Văn bản đến/đi</button>
+                <button class="tracker-side-link"><i class="fa-regular fa-calendar-days"></i> Lịch & thời hạn</button>
+                <button class="tracker-side-link"><i class="fa-regular fa-square-check"></i> Công việc <span class="tracker-nav-badge" id="trackerOverdueBadge">0</span></button>
+                <button class="tracker-side-link"><i class="fa-regular fa-bell"></i> Nhắc việc & cảnh báo</button>
+                <button class="tracker-side-link"><i class="fa-regular fa-chart-bar"></i> Báo cáo & thống kê</button>
+                <button class="tracker-side-link"><i class="fa-regular fa-folder"></i> Lưu trữ tài liệu</button>
+                <button class="tracker-side-link"><i class="fa-solid fa-users"></i> Thành viên & phân quyền</button>
+                <button class="tracker-side-link"><i class="fa-solid fa-gear"></i> Cài đặt hệ thống</button>
+            </nav>
 
+            <section class="tracker-filter-panel">
+                <div class="tracker-filter-head">
+                    <h3>Bộ lọc nhanh</h3>
+                    <i class="fa-solid fa-chevron-up"></i>
+                </div>
+                <label>Trạng thái dự án</label>
+                <select id="trackerStatusFilter" onchange="handleTrackerFilters()" class="tracker-filter-select">
+                    <option value="all">Tất cả</option>
+                    <option value="on-track">Đúng tiến độ</option>
+                    <option value="warning">Sắp đến hạn</option>
+                    <option value="overdue">Quá hạn</option>
+                </select>
+                <label>Vị trí dự án</label>
+                <select id="trackerLocationFilter" onchange="handleTrackerFilters()" class="tracker-filter-select">
+                    <option value="all">Tất cả</option>
+                    <option value="kcn">Trong KCN / CCN</option>
+                    <option value="non-kcn">Ngoài KCN / CCN</option>
+                </select>
+                <label>Quy mô dự án</label>
+                <select id="trackerScaleFilter" onchange="handleTrackerFilters()" class="tracker-filter-select">
+                    <option value="all">Tất cả</option>
+                    <option value="nhom-a">Nhóm A</option>
+                    <option value="nhom-b">Nhóm B</option>
+                    <option value="nhom-c">Nhóm C</option>
+                </select>
+                <button class="tracker-clear-filter" onclick="resetTrackerFilters()">Xóa bộ lọc</button>
+            </section>
 
-            <div>
-                <div class="sidebar-section-title">
-                    <i class="fa-solid fa-circle-plus"></i> Khởi tạo dự án mới
-                </div>
-                <div class="simulator-card" style="padding: 14px;">
-                    <div class="form-group-custom">
-                        <label for="newProjName">Tên dự án</label>
-                        <input type="text" id="newProjName" class="form-input-custom" placeholder="Nhập tên nhà máy/tổ hợp...">
-                    </div>
-                    <div class="form-group-custom">
-                        <label for="newProjLoc">Vị trí dự án</label>
-                        <select id="newProjLoc" class="sim-select">
-                            <option value="kcn">Trong KCN / CCN tập trung</option>
-                            <option value="non-kcn">Ngoài KCN / CCN (Đất riêng lẻ)</option>
-                        </select>
-                    </div>
-                    <div class="form-group-custom">
-                        <label for="newProjScale">Quy mô dự án</label>
-                        <select id="newProjScale" class="sim-select">
-                            <option value="nhom-b">Dự án Nhóm B (Quy mô vừa)</option>
-                            <option value="nhom-a">Dự án Nhóm A (Quy mô lớn)</option>
-                            <option value="nhom-c">Dự án Nhóm C (Quy mô nhỏ)</option>
-                        </select>
-                    </div>
-                    <button class="action-btn-custom" onclick="createNewProject()" style="width: 100%; background: var(--accent-blue); justify-content: center; font-weight: 600; color: white;">
-                        <i class="fa-solid fa-folder-plus"></i> Khởi tạo Lộ trình
-                    </button>
-                </div>
-            </div>
+            <section class="tracker-create-panel">
+                <h3><i class="fa-solid fa-circle-plus"></i> Khởi tạo dự án mới</h3>
+                <input type="text" id="newProjName" class="tracker-filter-input" placeholder="Tên nhà máy/tổ hợp...">
+                <select id="newProjLoc" class="tracker-filter-select">
+                    <option value="kcn">Trong KCN / CCN tập trung</option>
+                    <option value="non-kcn">Ngoài KCN / CCN</option>
+                </select>
+                <select id="newProjScale" class="tracker-filter-select">
+                    <option value="nhom-b">Dự án Nhóm B</option>
+                    <option value="nhom-a">Dự án Nhóm A</option>
+                    <option value="nhom-c">Dự án Nhóm C</option>
+                </select>
+                <button class="tracker-primary-btn" onclick="createNewProject()"><i class="fa-solid fa-plus"></i> Thêm dự án</button>
+            </section>
         </aside>
 
-        <!-- Main giữa: Thống kê & Danh sách dự án -->
-        <main class="main-content-panel">
+        <main class="tracker-main">
             <div class="tracker-dashboard-view" id="trackerDashboardView">
-            <section class="module-hero">
-                <div>
-                    <span class="module-kicker">Vận hành pháp lý dự án</span>
-                    <h2>Kiểm soát pháp lý từng dự án công nghiệp</h2>
-                    <p>Theo dõi dự án đang ở bước nào, tỷ lệ hoàn thành, hạn xử lý và cảnh báo trễ hạn theo lộ trình pháp lý chuẩn.</p>
-                </div>
-                <div class="module-actions">
-                    <button class="action-btn-custom" onclick="switchTab('roadmap')">
-                        <i class="fa-solid fa-route"></i> Xem quy trình chuẩn
-                    </button>
-                    <button class="action-btn-custom" onclick="switchTab('library')">
-                        <i class="fa-solid fa-book"></i> Tra cứu văn bản
-                    </button>
-                </div>
-            </section>
-            <!-- Two-Column Dashboard Layout -->
-            <div class="dashboard-grid-layout" style="display: grid; grid-template-columns: 2.5fr 1fr; gap: 16px; margin-bottom: 20px; align-items: start;">
-                <!-- Left Column: Metrics & Project Cards -->
-                <div class="dashboard-col-left" style="display: flex; flex-direction: column; gap: 16px;">
-                    <!-- Compact Stats Grid -->
-                    <div class="stats-grid-horizontal" style="margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%;">
-                        <div class="stat-card blue" onclick="filterProjects('all')" style="margin: 0;">
-                            <div class="stat-card-info">
-                                <h3 id="statTotal">3</h3>
-                                <p>Đang Quản lý</p>
+                <section class="tracker-topbar">
+                    <div class="tracker-search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="trackerSearchInput" placeholder="Tìm kiếm dự án, thủ tục, văn bản..." oninput="handleTrackerFilters()">
+                    </div>
+                    <div class="tracker-top-actions">
+                        <button class="tracker-icon-btn" title="Thông báo"><i class="fa-regular fa-bell"></i><span id="trackerAlertCount">0</span></button>
+                        <button class="tracker-icon-btn" title="Lịch"><i class="fa-regular fa-calendar-days"></i></button>
+                        <button class="tracker-icon-btn" title="Trợ giúp"><i class="fa-regular fa-circle-question"></i></button>
+                        <div class="tracker-user-chip"><span>AD</span><div><strong>Admin</strong><small>Quản trị hệ thống</small></div><i class="fa-solid fa-chevron-down"></i></div>
+                    </div>
+                </section>
+
+                <section class="tracker-kpi-grid">
+                    <article class="tracker-kpi-card blue" onclick="filterProjects('all')">
+                        <div><span>Tổng số dự án</span><strong id="statTotal">0</strong><small>Dự án</small></div>
+                        <i class="fa-regular fa-building"></i>
+                    </article>
+                    <article class="tracker-kpi-card indigo">
+                        <div><span>Tổng thủ tục</span><strong id="statProcedureTotal">0</strong><small>Thủ tục</small></div>
+                        <i class="fa-regular fa-file-lines"></i>
+                    </article>
+                    <article class="tracker-kpi-card green" onclick="filterProjects('on-track')">
+                        <div><span>Đã hoàn thành</span><strong id="statDoneProcedures">0</strong><small id="statDonePercent">0%</small></div>
+                        <i class="fa-regular fa-circle-check"></i>
+                    </article>
+                    <article class="tracker-kpi-card orange" onclick="filterProjects('warning')">
+                        <div><span>Đang thực hiện</span><strong id="statInProgressProcedures">0</strong><small id="statInProgressPercent">0%</small></div>
+                        <i class="fa-regular fa-clock"></i>
+                    </article>
+                    <article class="tracker-kpi-card red" onclick="filterProjects('overdue')">
+                        <div><span>Quá hạn</span><strong id="statOverdueProcedures">0</strong><small id="statOverduePercent">0%</small></div>
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </article>
+                    <article class="tracker-kpi-card purple">
+                        <div><span>Sắp đến hạn (7 ngày)</span><strong id="statDueSoonProcedures">0</strong><small id="statDueSoonPercent">0%</small></div>
+                        <i class="fa-regular fa-calendar"></i>
+                    </article>
+                    <span id="statOnTrack" hidden>0</span>
+                    <span id="statWarning" hidden>0</span>
+                    <span id="statOverdue" hidden>0</span>
+                </section>
+
+                <section class="tracker-analytics-grid">
+                    <article class="tracker-panel tracker-status-panel">
+                        <h3>Tình trạng thủ tục</h3>
+                        <div class="tracker-status-body">
+                            <div class="tracker-donut-wrap">
+                                <svg viewBox="0 0 42 42" class="tracker-donut-svg" id="donutChartSvg"></svg>
+                                <div class="tracker-donut-center"><strong id="donutTotalCount">0</strong><span>Tổng số</span></div>
                             </div>
-                            <div class="stat-card-icon"><i class="fa-solid fa-folder"></i></div>
+                            <div class="tracker-status-legend">
+                                <div><span class="dot green"></span>Đã hoàn thành <strong id="donutDoneProcedures">0</strong></div>
+                                <div><span class="dot orange"></span>Đang thực hiện <strong id="donutInProgressProcedures">0</strong></div>
+                                <div><span class="dot red"></span>Quá hạn <strong id="donutOverdue">0</strong></div>
+                                <div><span class="dot purple"></span>Sắp đến hạn <strong id="donutDueSoonProcedures">0</strong></div>
+                                <span id="donutOnTrack" hidden>0</span>
+                                <span id="donutWarning" hidden>0</span>
+                            </div>
                         </div>
-                        <div class="stat-card green" onclick="filterProjects('on-track')" style="margin: 0;">
-                            <div class="stat-card-info">
-                                <h3 id="statOnTrack">1</h3>
-                                <p>Đúng Tiến độ</p>
-                            </div>
-                            <div class="stat-card-icon"><i class="fa-solid fa-circle-check"></i></div>
-                        </div>
-                        <div class="stat-card gold" onclick="filterProjects('warning')" style="margin: 0;">
-                            <div class="stat-card-info">
-                                <h3 id="statWarning">1</h3>
-                                <p>Cảnh báo</p>
-                            </div>
-                            <div class="stat-card-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
-                        </div>
-                        <div class="stat-card red" onclick="filterProjects('overdue')" style="margin: 0;">
-                            <div class="stat-card-info">
-                                <h3 id="statOverdue">1</h3>
-                                <p>Trễ hạn</p>
-                            </div>
-                            <div class="stat-card-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                    </article>
+
+                    <article class="tracker-panel">
+                        <h3>Tiến độ xử lý thủ tục</h3>
+                        <div class="tracker-progress-list" id="trackerProgressBreakdown"></div>
+                    </article>
+
+                    <article class="tracker-panel">
+                        <div class="tracker-panel-head"><h3>Lịch sắp tới</h3><button onclick="filterProjects('warning')">Xem tất cả</button></div>
+                        <div class="tracker-upcoming-list" id="trackerUpcomingList"></div>
+                    </article>
+                </section>
+
+                <section class="tracker-project-section">
+                    <div class="tracker-section-head">
+                        <h3>Danh sách dự án và tình trạng thủ tục</h3>
+                        <div class="tracker-table-actions">
+                            <div class="tracker-table-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="trackerTableSearchInput" placeholder="Tìm kiếm dự án..." oninput="handleTrackerFilters()"></div>
+                            <button class="tracker-primary-btn" onclick="createNewProject()"><i class="fa-solid fa-plus"></i> Thêm dự án</button>
+                            <button class="tracker-icon-btn"><i class="fa-solid fa-gear"></i></button>
                         </div>
                     </div>
-
-                    <!-- Project Health Cards List -->
-                    <div>
-                        <div class="center-heading" style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
-                            <h2 style="font-size: 14px; font-weight: bold; text-transform: uppercase; color: var(--text-muted); margin: 0; letter-spacing: 0.05em;">Theo dõi sức khỏe pháp lý dự án</h2>
-                        </div>
-                        <div class="project-health-grid" id="projectHealthGrid" style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;"></div>
+                    <div class="tracker-table-wrap">
+                        <table class="tracker-project-table" id="projectsTable">
+                            <thead>
+                                <tr>
+                                    <th>Dự án</th>
+                                    <th>Chủ đầu tư</th>
+                                    <th>Tổng thủ tục</th>
+                                    <th>Đã hoàn thành</th>
+                                    <th>Đang thực hiện</th>
+                                    <th>Quá hạn</th>
+                                    <th>Sắp đến hạn</th>
+                                    <th>Tiến độ chung</th>
+                                    <th>Trạng thái dự án</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="projectsTableBody"></tbody>
+                        </table>
                     </div>
-                </div>
+                </section>
 
-                <!-- Right Column: Pie/Donut Chart for Overall Tracking -->
-                <div class="dashboard-col-right">
-                    <div class="donut-chart-card" style="background: var(--card-bg); border: 1px solid var(--panel-border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 258px; box-sizing: border-box;">
-                        <h4 style="font-size: 12px; font-weight: bold; text-transform: uppercase; color: var(--text-muted); margin: 0 0 16px 0; text-align: center; letter-spacing: 0.05em; width: 100%;">Tình trạng tổng thể</h4>
-                        <div class="donut-container" style="position: relative; width: 110px; height: 110px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px;">
-                            <svg width="110" height="110" viewBox="0 0 42 42" class="donut-svg" id="donutChartSvg" style="transform: rotate(-90deg); width: 100%; height: 100%;">
-                                <!-- Rendered Dynamically -->
-                            </svg>
-                            <div class="donut-center-text" style="position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
-                                <span class="donut-count" id="donutTotalCount" style="font-size: 22px; font-weight: 850; color: var(--text-primary); line-height: 1;">0</span>
-                                <span class="donut-label" style="font-size: 9px; color: var(--text-muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em;">Dự án</span>
-                            </div>
-                        </div>
-                        <div class="donut-legend" style="width: 100%; display: flex; flex-direction: column; gap: 8px; font-size: 11px;">
-                            <div class="legend-item" style="display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary);">
-                                <span style="display: flex; align-items: center; gap: 6px;"><span class="legend-dot" style="width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); display: inline-block;"></span>Đúng tiến độ</span>
-                                <strong id="donutOnTrack" style="color: var(--text-primary);">0</strong>
-                            </div>
-                            <div class="legend-item" style="display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary);">
-                                <span style="display: flex; align-items: center; gap: 6px;"><span class="legend-dot" style="width: 8px; height: 8px; border-radius: 50%; background: var(--accent-yellow); display: inline-block;"></span>Cảnh báo</span>
-                                <strong id="donutWarning" style="color: var(--text-primary);">0</strong>
-                            </div>
-                            <div class="legend-item" style="display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary);">
-                                <span style="display: flex; align-items: center; gap: 6px;"><span class="legend-dot" style="width: 8px; height: 8px; border-radius: 50%; background: var(--accent-red); display: inline-block;"></span>Trễ hạn</span>
-                                <strong id="donutOverdue" style="color: var(--text-primary);">0</strong>
-                            </div>
+                <section class="legal-work-matrix tracker-priority-section">
+                    <div class="legal-work-matrix-header">
+                        <div>
+                            <h4>Trung tâm việc ưu tiên</h4>
+                            <span id="prioritySummary">Các đầu việc cần xử lý theo hạn pháp lý</span>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="legal-work-matrix">
-                <div class="legal-work-matrix-header">
-                    <div>
-                        <h4>Trung tâm việc ưu tiên</h4>
-                        <span id="prioritySummary">Các đầu việc cần xử lý theo hạn pháp lý</span>
+                    <div class="legal-matrix-scroll">
+                        <table class="legal-matrix-table priority-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 120px;">Tình trạng</th>
+                                    <th style="width: 260px;">Dự án</th>
+                                    <th>Việc cần xử lý</th>
+                                    <th style="width: 120px;">Hạn xử lý</th>
+                                    <th style="width: 280px;">Căn cứ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="priorityActionBody"></tbody>
+                        </table>
                     </div>
-                    <button class="action-btn-custom" onclick="switchTab('library')">
-                        <i class="fa-solid fa-book-open-reader"></i> Thư viện văn bản
-                    </button>
-                </div>
-                <div class="legal-matrix-scroll">
-                    <table class="legal-matrix-table priority-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 120px;">Tình trạng</th>
-                                <th style="width: 300px;">Dự án</th>
-                                <th>Việc cần xử lý</th>
-                                <th style="width: 120px;">Hạn xử lý</th>
-                                <th style="width: 320px;">Căn cứ</th>
-                            </tr>
-                        </thead>
-                        <tbody id="priorityActionBody"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="center-heading" style="display:none; margin-bottom: 12px;">
-                <h2>Danh sách dự án hoạt động</h2>
-            </div>
-
-            <div class="table-wrapper" style="display:none;">
-                <table class="custom-table" id="projectsTable">
-                    <thead>
-                        <tr>
-                            <th>Tên dự án</th>
-                            <th>Vị trí</th>
-                            <th>Quy mô</th>
-                            <th>Bước hiện tại</th>
-                            <th>Hạn thực hiện bước</th>
-                            <th>Tiến độ</th>
-                            <th>Trạng thái</th>
-                        </tr>
-                    </thead>
-                    <tbody id="projectsTableBody">
-                        <!-- Dynamically populated -->
-                    </tbody>
-                </table>
-            </div>
+                </section>
             </div>
 
             <div class="tracker-page-detail" id="trackerProjectDetailView"></div>
         </main>
-
-        <!-- Sidebar phải: Chi tiết tiến độ dự án -->
-        <section class="details-panel-right" style="display:none; padding: 20px;" id="trackerDetailPanel">
-            <div class="welcome-detail">
-                <i class="fa-solid fa-folder-open"></i>
-                <h3>Giám sát tiến độ dự án</h3>
-                <p>Hãy chọn một dự án trong bảng danh sách để cập nhật trạng thái chi tiết cho từng bước pháp lý.</p>
-            </div>
-        </section>
     </div>
 
     <!-- PHÂN HỆ 2: QUY TRÌNH ĐẦU TƯ CHUẨN (STANDARD ROADMAP) -->
