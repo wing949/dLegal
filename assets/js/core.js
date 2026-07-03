@@ -151,7 +151,9 @@
 
         projects = projects.map(project => ({
             ...project,
-            province: project.province || DEFAULT_PROJECT_PROVINCES[project.id] || "Thành phố Hồ Chí Minh"
+            province: project.province || DEFAULT_PROJECT_PROVINCES[project.id] || "Thành phố Hồ Chí Minh",
+            stepAssignees: project.stepAssignees || {},
+            itemComments: project.itemComments || {}
         }));
 
         // Initialize Theme Settings
