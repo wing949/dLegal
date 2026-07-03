@@ -403,7 +403,19 @@
         }
 
         .roadmap-subtask-list::before {
-            content: none;
+            content: "";
+            position: absolute;
+            top: 0.72em;
+            bottom: 0.72em;
+            left: 0;
+            width: 1px;
+            background: rgba(0, 79, 143, 0.22);
+        }
+
+        .roadmap-subtask-depth-2::before,
+        .roadmap-subtask-depth-3::before,
+        .roadmap-subtask-depth-4::before {
+            top: -0.55em;
         }
 
         .roadmap-subtask-node {
@@ -422,17 +434,7 @@
         }
 
         .roadmap-subtask-node::after {
-            content: "";
-            position: absolute;
-            top: -0.45em;
-            bottom: -0.45em;
-            left: 0;
-            width: 1px;
-            background: rgba(0, 79, 143, 0.22);
-        }
-
-        .roadmap-subtask-node:last-child::after {
-            bottom: calc(100% - 0.72em);
+            content: none;
         }
 
         .roadmap-subtask-depth-1 > .roadmap-subtask-node {
