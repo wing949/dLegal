@@ -647,7 +647,7 @@ function renderTracker() {
                 })
                 .filter(item => item.days !== null)
                 .sort((a, b) => a.days - b.days)
-                .slice(0, 4);
+                .slice(0, 2);
 
             holder.innerHTML = upcoming.map(item => {
                 const deadline = item.project.deadlines?.[item.project.activeStep] || '';
