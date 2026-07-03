@@ -213,6 +213,21 @@
             `;
         }
 
+        function renderLibraryDocId(docId) {
+            const value = String(docId || '');
+            const correctionMatch = value.match(/^(Sửa đổi 1:\d{4})\s+(QCVN\s.+)$/);
+
+            if (correctionMatch) {
+                return `${escapeHtml(correctionMatch[1])}<br>${escapeHtml(correctionMatch[2])}`;
+            }
+
+            return escapeHtml(value);
+        }
+
+        function getLibraryTypeLabel(type) {
+            return type === 'Văn bản hợp nhất' ? 'VBHN' : type;
+        }
+
         function renderLibrary() {
             renderLibraryDropdownFilters();
 
@@ -250,8 +265,8 @@
 
                 tr.innerHTML = `
                     <td>${sttCounter++}</td>
-                    <td><strong>${doc.id}</strong></td>
-                    <td>${doc.type}</td>
+                    <td><strong>${renderLibraryDocId(doc.id)}</strong></td>
+                    <td>${escapeHtml(getLibraryTypeLabel(doc.type))}</td>
                     <td><div style="font-weight:500; color:var(--text-primary); margin-bottom:2px;">${doc.title}</div><span style="font-size: var(--font-size-sm); color:var(--text-muted); line-height:1.35; display:block;">${doc.summary}</span></td>
                     <td><span class="status-badge" style="background:rgba(255,255,255,0.05); color:var(--text-secondary); border:1px solid rgba(255,255,255,0.1);">${doc.field}</span></td>
                     <td>${doc.basis}</td>

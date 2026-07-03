@@ -800,7 +800,6 @@
             border: 1px solid #d8e4ef;
             border-radius: 12px;
             box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
-            overflow: auto;
         }
 
         [data-theme="light"] .custom-table th {
@@ -865,7 +864,8 @@
 
         [data-theme="light"] #libraryTable {
             table-layout: fixed;
-            min-width: 1500px;
+            width: 100% !important;
+            min-width: 1280px;
         }
 
         [data-theme="light"] #libraryTable th:not(:nth-child(4)),
@@ -880,7 +880,7 @@
 
         [data-theme="light"] #libraryTable th:nth-child(2),
         [data-theme="light"] #libraryTable td:nth-child(2) {
-            width: 277px !important;
+            width: 170px !important;
             white-space: nowrap;
         }
 
@@ -924,18 +924,22 @@
 
         [data-theme="light"] #libraryTable th:nth-child(9),
         [data-theme="light"] #libraryTable td:nth-child(9) {
-            width: 150px !important;
+            width: 144px !important;
             text-align: center;
             white-space: nowrap;
+            padding-left: 8px;
+            padding-right: 8px;
         }
 
         [data-theme="light"] #libraryTable td:nth-child(9) .action-btn-custom {
             display: inline-flex;
-            width: auto;
-            min-width: 120px;
+            width: 116px;
+            min-width: 0;
             max-width: 100%;
             white-space: nowrap;
             flex-wrap: nowrap;
+            margin: 0 auto;
+            justify-content: center;
         }
 
         [data-theme="light"] .lib-section-header-bar {

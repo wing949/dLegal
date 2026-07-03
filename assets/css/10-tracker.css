@@ -407,6 +407,7 @@
             font-weight: 600;
             padding: 12px 16px;
             border-bottom: 1px solid var(--panel-border);
+            border-right: 1px solid var(--panel-border);
             font-size: var(--font-size-sm);
             text-transform: uppercase;
             letter-spacing: 0.03em;
@@ -415,13 +416,20 @@
         .custom-table td {
             padding: 12px 16px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            border-right: 1px solid var(--panel-border);
             color: var(--text-secondary);
             vertical-align: middle;
         }
 
+        .custom-table th:last-child,
+        .custom-table td:last-child {
+            border-right: 0;
+        }
+
         #libraryTable {
             table-layout: fixed;
-            min-width: 1500px;
+            width: 100% !important;
+            min-width: 1280px;
         }
 
         #libraryTable th,
@@ -431,7 +439,7 @@
 
         #libraryTable th:nth-child(1),
         #libraryTable td:nth-child(1) {
-            width: 44px;
+            width: 44px !important;
         }
 
         #libraryTable th:not(:nth-child(4)),
@@ -441,19 +449,19 @@
 
         #libraryTable th:nth-child(2),
         #libraryTable td:nth-child(2) {
-            width: 277px;
+            width: 170px !important;
             white-space: nowrap;
         }
 
         #libraryTable th:nth-child(3),
         #libraryTable td:nth-child(3) {
-            width: 96px;
+            width: 96px !important;
             white-space: nowrap;
         }
 
         #libraryTable th:nth-child(4),
         #libraryTable td:nth-child(4) {
-            width: auto;
+            width: auto !important;
         }
 
         #libraryTable td:nth-child(4) span {
@@ -463,24 +471,24 @@
 
         #libraryTable th:nth-child(5),
         #libraryTable td:nth-child(5) {
-            width: 170px;
+            width: 170px !important;
             white-space: nowrap;
         }
 
         #libraryTable th:nth-child(6),
         #libraryTable td:nth-child(6) {
-            width: 160px;
+            width: 160px !important;
         }
 
         #libraryTable th:nth-child(7),
         #libraryTable td:nth-child(7) {
-            width: 92px;
+            width: 92px !important;
             white-space: nowrap;
         }
 
         #libraryTable th:nth-child(8),
         #libraryTable td:nth-child(8) {
-            width: 92px;
+            width: 92px !important;
             white-space: nowrap;
         }
 
@@ -490,18 +498,53 @@
 
         #libraryTable th:nth-child(9),
         #libraryTable td:nth-child(9) {
-            width: 150px;
+            width: 144px !important;
             text-align: center;
             white-space: nowrap;
+            padding-left: 8px;
+            padding-right: 8px;
         }
 
         #libraryTable td:nth-child(9) .action-btn-custom {
             display: inline-flex;
-            width: auto;
-            min-width: 120px;
+            width: 116px;
+            min-width: 0;
             max-width: 100%;
             white-space: nowrap;
             flex-wrap: nowrap;
+            margin: 0 auto;
+            justify-content: center;
+        }
+
+        .app-container-library .table-wrapper {
+            flex: 1 1 auto;
+            min-height: 0;
+            height: calc(100vh - 184px);
+            max-height: calc(100vh - 184px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .app-container-library .table-wrapper::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+        }
+
+        .app-container-library .main-content-panel {
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .app-container-library .module-hero {
+            flex: 0 0 auto;
+        }
+
+        .app-container-library #libraryTable thead th {
+            position: sticky;
+            top: 0;
+            z-index: 3;
         }
 
         .custom-table tbody tr {
@@ -683,12 +726,12 @@
 
         .tracker-main {
             overflow-y: auto;
-            padding: 22px 24px 28px;
+            padding: 14px 16px 18px;
         }
 
         .tracker-dashboard-view {
             display: grid;
-            gap: 18px;
+            gap: 12px;
         }
 
         .tracker-table-search {
@@ -774,15 +817,15 @@
         .tracker-kpi-grid {
             display: grid;
             grid-template-columns: repeat(6, minmax(150px, 1fr));
-            gap: 16px;
+            gap: 12px;
         }
 
         .tracker-kpi-card {
-            min-height: 120px;
+            min-height: 82px;
             background: var(--panel-bg);
             border: 1px solid var(--panel-border);
             border-radius: 8px;
-            padding: 18px;
+            padding: 8px 12px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -798,19 +841,19 @@
 
         .tracker-kpi-card strong {
             display: block;
-            font-size: 1.9rem;
-            margin: 12px 0 6px;
+            font-size: 1.5rem;
+            margin: 5px 0 2px;
             color: var(--text-primary);
         }
 
         .tracker-kpi-card > i {
-            width: 50px;
-            height: 50px;
-            border-radius: 14px;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 24px;
+            font-size: 18px;
         }
 
         .tracker-kpi-card.blue strong,
@@ -837,12 +880,12 @@
         .tracker-analytics-grid {
             display: grid;
             grid-template-columns: 1.15fr 1.15fr 1fr;
-            gap: 16px;
+            gap: 12px;
         }
 
         .tracker-panel {
-            padding: 20px 22px;
-            min-height: 270px;
+            padding: 12px 16px;
+            min-height: 188px;
         }
 
         .tracker-panel h3,
@@ -868,21 +911,21 @@
 
         .tracker-status-body {
             display: grid;
-            grid-template-columns: 150px minmax(220px, 1fr);
-            gap: 26px;
+            grid-template-columns: 112px minmax(220px, 1fr);
+            gap: 14px;
             align-items: center;
-            margin-top: 22px;
+            margin-top: 10px;
         }
 
         .tracker-donut-wrap {
-            width: 142px;
-            height: 142px;
+            width: 108px;
+            height: 108px;
             position: relative;
         }
 
         .tracker-donut-svg {
-            width: 142px;
-            height: 142px;
+            width: 108px;
+            height: 108px;
             transform: rotate(-90deg);
         }
 
@@ -896,20 +939,20 @@
         }
 
         .tracker-donut-center strong {
-            font-size: 1.75rem;
+            font-size: 1.4rem;
         }
 
         .tracker-status-legend {
             display: grid;
-            gap: 12px;
+            gap: 8px;
             margin-top: 0;
         }
 
         .tracker-progress-list,
         .tracker-upcoming-list {
             display: grid;
-            gap: 14px;
-            margin-top: 20px;
+            gap: 10px;
+            margin-top: 14px;
         }
 
         .tracker-progress-row {
@@ -968,14 +1011,14 @@
 
         .tracker-upcoming-item {
             display: grid;
-            grid-template-columns: 58px 1fr auto;
+            grid-template-columns: 48px 1fr auto;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
         }
 
         .tracker-date-tile {
-            width: 54px;
-            height: 54px;
+            width: 46px;
+            height: 46px;
             border-radius: 8px;
             display: flex;
             flex-direction: column;
@@ -1019,7 +1062,7 @@
         }
 
         .tracker-section-head {
-            padding: 18px 20px;
+            padding: 12px 16px;
         }
 
         .tracker-table-search {
