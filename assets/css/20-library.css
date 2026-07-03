@@ -445,43 +445,49 @@
 
         .roadmap-mindmap {
             min-width: 1180px;
-            display: grid;
-            grid-template-columns: 260px 1fr;
-            gap: 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
             align-items: stretch;
         }
 
         .mindmap-root {
-            position: sticky;
-            left: 0;
-            align-self: center;
-            border: 2px solid var(--accent-blue);
-            background: var(--card-hover-bg);
+            position: relative;
+            align-self: stretch;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            border: 1px solid rgba(47, 109, 246, 0.45);
+            border-left: 4px solid var(--accent-blue);
+            background: rgba(47, 109, 246, 0.06);
             color: var(--text-primary);
             border-radius: 8px;
-            padding: 18px;
-            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+            padding: 10px 14px;
+            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
             z-index: 1;
         }
 
         .mindmap-root h5 {
-            margin: 0 0 8px 0;
-            font-size: var(--font-size-md);
-            line-height: 1.35;
+            margin: 0;
+            font-size: var(--font-size-base);
+            line-height: 1.25;
+            white-space: nowrap;
         }
 
         .mindmap-root span {
             display: inline-flex;
+            max-width: 760px;
             color: var(--text-secondary);
             font-size: var(--font-size-sm);
-            line-height: 1.45;
+            line-height: 1.35;
         }
 
         .mindmap-branches {
             position: relative;
             display: grid;
             grid-template-columns: repeat(3, minmax(260px, 1fr));
-            gap: 14px;
+            gap: 16px 20px;
         }
 
         .mindmap-branches::before {
@@ -502,30 +508,70 @@
         .mindmap-step::before {
             content: '';
             position: absolute;
-            top: 30px;
-            left: -15px;
-            width: 15px;
-            height: 2px;
-            background: var(--panel-border);
+            top: 28px;
+            left: -7px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-blue);
+            background: var(--panel-bg);
+            box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.08);
             pointer-events: none;
+            z-index: 3;
         }
 
         .mindmap-step:nth-child(3n + 1)::before {
-            display: none;
+            border-color: rgba(47, 109, 246, 0.5);
+            background: var(--card-bg);
         }
 
         .mindmap-step::after {
             content: '';
             position: absolute;
-            top: 30px;
-            right: -15px;
-            width: 15px;
-            height: 2px;
-            background: var(--panel-border);
+            top: 28px;
+            right: -7px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-blue);
+            background: var(--panel-bg);
+            box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.08);
             pointer-events: none;
+            z-index: 3;
         }
 
         .mindmap-step:nth-child(3n)::after {
+            border-color: rgba(47, 109, 246, 0.5);
+            background: var(--card-bg);
+        }
+
+        .mindmap-step-head {
+            position: relative;
+        }
+
+        .mindmap-step-head::before,
+        .mindmap-step-head::after {
+            content: '';
+            position: absolute;
+            top: 13px;
+            height: 2px;
+            background: linear-gradient(90deg, rgba(47, 109, 246, 0.15), rgba(47, 109, 246, 0.55));
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .mindmap-step-head::before {
+            left: -32px;
+            width: 25px;
+        }
+
+        .mindmap-step-head::after {
+            right: -32px;
+            width: 25px;
+        }
+
+        .mindmap-step:nth-child(3n + 1) .mindmap-step-head::before,
+        .mindmap-step:nth-child(3n) .mindmap-step-head::after {
             display: none;
         }
 
