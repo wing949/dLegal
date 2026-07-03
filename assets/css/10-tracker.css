@@ -1060,6 +1060,17 @@
             cursor: pointer;
         }
 
+        .tracker-row-actions .tracker-delete-btn {
+            color: var(--accent-red);
+            border-color: rgba(255, 59, 48, 0.32);
+        }
+
+        .tracker-row-actions .tracker-delete-btn:hover {
+            background: rgba(255, 59, 48, 0.08);
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
         .tracker-project-thumb {
             width: 44px;
             height: 34px;

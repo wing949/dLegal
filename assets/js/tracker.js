@@ -351,8 +351,7 @@ function renderTracker() {
                         <td><span class="tracker-status-pill ${statusClass}">${getStatusText(status)}</span></td>
                         <td>
                             <div class="tracker-row-actions">
-                                <button type="button" onclick="event.stopPropagation(); selectProject(${project.id})"><i class="fa-regular fa-file-lines"></i></button>
-                                <button type="button" title="Thao tác dự án" onclick="event.stopPropagation(); openProjectActions(${project.id})"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+                                <button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${project.id})"><i class="fa-regular fa-trash-can"></i></button>
                             </div>
                         </td>
                     </tr>
