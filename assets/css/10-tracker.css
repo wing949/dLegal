@@ -904,7 +904,7 @@
 
         .tracker-panel {
             padding: 12px 16px;
-            min-height: 188px;
+            min-height: 0;
             height: 100%;
         }
 
@@ -933,21 +933,21 @@
 
         .tracker-status-body {
             display: grid;
-            grid-template-columns: 112px minmax(220px, 1fr);
-            gap: 14px;
+            grid-template-columns: 98px minmax(220px, 1fr);
+            gap: 12px;
             align-items: center;
-            margin-top: 10px;
+            margin-top: 8px;
         }
 
         .tracker-donut-wrap {
-            width: 108px;
-            height: 108px;
+            width: 96px;
+            height: 96px;
             position: relative;
         }
 
         .tracker-donut-svg {
-            width: 108px;
-            height: 108px;
+            width: 96px;
+            height: 96px;
             transform: rotate(-90deg);
         }
 
@@ -973,7 +973,7 @@
 
         .tracker-status-legend {
             display: grid;
-            gap: 8px;
+            gap: 7px;
             margin-top: 0;
         }
 
@@ -981,8 +981,8 @@
         .tracker-upcoming-list,
         .tracker-risk-list {
             display: grid;
-            gap: 10px;
-            margin-top: 14px;
+            gap: 8px;
+            margin-top: 10px;
         }
 
         .tracker-upcoming-list,
@@ -992,7 +992,7 @@
 
         .tracker-progress-row {
             display: grid;
-            grid-template-columns: max-content minmax(84px, 1fr) 56px;
+            grid-template-columns: 136px minmax(96px, 1fr) 56px;
             align-items: center;
             gap: 12px;
             font-size: 13px;
@@ -1056,11 +1056,11 @@
 
         .tracker-upcoming-item {
             display: grid;
-            grid-template-columns: 46px minmax(0, 1fr) auto;
+            grid-template-columns: 42px minmax(0, 1fr) auto;
             align-items: center;
             gap: 10px;
-            min-height: 52px;
-            padding-bottom: 8px;
+            min-height: 46px;
+            padding-bottom: 6px;
             border-bottom: 1px solid var(--panel-border);
             font-size: 13px;
             line-height: 1.35;
@@ -1072,8 +1072,8 @@
         }
 
         .tracker-date-tile {
-            width: 46px;
-            height: 46px;
+            width: 40px;
+            height: 40px;
             border-radius: 8px;
             display: flex;
             flex-direction: column;
@@ -1141,7 +1141,7 @@
 
         .tracker-risk-item {
             width: 100%;
-            min-height: 56px;
+            min-height: 46px;
             padding: 0;
             border: 0;
             border-bottom: 1px solid var(--panel-border);
