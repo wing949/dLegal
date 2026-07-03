@@ -61,9 +61,8 @@
             <section class="tracker-create-panel">
                 <h3><i class="fa-solid fa-circle-plus"></i> Khởi tạo dự án mới</h3>
                 <input type="text" id="newProjName" class="tracker-filter-input" placeholder="Tên nhà máy/tổ hợp...">
-                <select id="newProjLoc" class="tracker-filter-select">
-                    <option value="kcn">Trong KCN / CCN tập trung</option>
-                    <option value="non-kcn">Ngoài KCN / CCN</option>
+                <select id="newProjProvince" class="tracker-filter-select" data-province-select>
+                    <option value="">Chọn tỉnh/thành</option>
                 </select>
                 <select id="newProjScale" class="tracker-filter-select">
                     <option value="nhom-b">Dự án Nhóm B</option>
@@ -148,10 +147,8 @@
                                     <option value="warning">Sắp đến hạn</option>
                                     <option value="overdue">Quá hạn</option>
                                 </select>
-                                <select id="trackerLocationFilter" onchange="handleTrackerFilters()" class="tracker-filter-select" aria-label="Vị trí dự án">
-                                    <option value="all">Tất cả vị trí</option>
-                                    <option value="kcn">Trong KCN / CCN</option>
-                                    <option value="non-kcn">Ngoài KCN / CCN</option>
+                                <select id="trackerLocationFilter" onchange="handleTrackerFilters()" class="tracker-filter-select" aria-label="Tỉnh thành dự án" data-province-filter>
+                                    <option value="all">Tất cả tỉnh/thành</option>
                                 </select>
                                 <select id="trackerScaleFilter" onchange="handleTrackerFilters()" class="tracker-filter-select" aria-label="Quy mô dự án">
                                     <option value="all">Tất cả quy mô</option>

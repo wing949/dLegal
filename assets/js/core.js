@@ -4,6 +4,7 @@
             {
                 id: 1,
                 name: "Dự án Nhà máy Linh kiện Điện tử Alpha",
+                province: "Thành phố Hồ Chí Minh",
                 location: "kcn",
                 scale: "nhom-b",
                 activeStep: 4,
@@ -26,6 +27,7 @@
             {
                 id: 2,
                 name: "Dự án Nhà máy Cơ khí Chế tạo Beta",
+                province: "Tây Ninh",
                 location: "non-kcn",
                 scale: "nhom-a",
                 activeStep: 2,
@@ -48,6 +50,7 @@
             {
                 id: 3,
                 name: "Dự án Tổ hợp Kho bãi và Logistics Gamma",
+                province: "Thành phố Hồ Chí Minh",
                 location: "non-kcn",
                 scale: "nhom-c",
                 activeStep: 7,
@@ -79,6 +82,49 @@
         let currentLibTypeFilter = 'all';
         let isManagerView = true; // Góc nhìn quản lý mặc định ẩn cột căn cứ pháp lý, hiển thị icon i cạnh đầu việc
 
+        const VIETNAM_PROVINCES = [
+            "Thành phố Hà Nội",
+            "Thành phố Huế",
+            "Thành phố Hải Phòng",
+            "Thành phố Đà Nẵng",
+            "Thành phố Hồ Chí Minh",
+            "Thành phố Cần Thơ",
+            "Lai Châu",
+            "Điện Biên",
+            "Sơn La",
+            "Lạng Sơn",
+            "Quảng Ninh",
+            "Thanh Hóa",
+            "Nghệ An",
+            "Hà Tĩnh",
+            "Cao Bằng",
+            "Tuyên Quang",
+            "Lào Cai",
+            "Thái Nguyên",
+            "Phú Thọ",
+            "Bắc Ninh",
+            "Hưng Yên",
+            "Ninh Bình",
+            "Quảng Trị",
+            "Quảng Ngãi",
+            "Gia Lai",
+            "Khánh Hòa",
+            "Lâm Đồng",
+            "Đắk Lắk",
+            "Đồng Nai",
+            "Tây Ninh",
+            "Vĩnh Long",
+            "Đồng Tháp",
+            "Cà Mau",
+            "An Giang"
+        ];
+
+        const DEFAULT_PROJECT_PROVINCES = {
+            1: "Thành phố Hồ Chí Minh",
+            2: "Tây Ninh",
+            3: "Thành phố Hồ Chí Minh"
+        };
+
         const LIBRARY_FIELD_ICON_MAP = {
             'Đầu tư/doanh nghiệp': 'fa-briefcase',
             'Xây dựng - Đô thị': 'fa-city',
@@ -102,6 +148,11 @@
         } catch(e) {
             console.error("Could not load localStorage state", e);
         }
+
+        projects = projects.map(project => ({
+            ...project,
+            province: project.province || DEFAULT_PROJECT_PROVINCES[project.id] || "Thành phố Hồ Chí Minh"
+        }));
 
         // Initialize Theme Settings
         let currentTheme = localStorage.getItem('theme') || 'light';

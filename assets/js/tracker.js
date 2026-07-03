@@ -181,6 +181,28 @@ function getLocationLabel(location) {
     return location === 'kcn' ? 'KCN/CCN tập trung' : 'Đất riêng lẻ';
 }
 
+function getProjectProvince(project) {
+    return project?.province || 'Thành phố Hồ Chí Minh';
+}
+
+function populateProvinceSelects() {
+    if (!Array.isArray(VIETNAM_PROVINCES)) return;
+
+    document.querySelectorAll('[data-province-filter]').forEach(select => {
+        const currentValue = select.value || 'all';
+        select.innerHTML = '<option value="all">Tất cả tỉnh/thành</option>' +
+            VIETNAM_PROVINCES.map(province => `<option value="${escapeHtml(province)}">${escapeHtml(province)}</option>`).join('');
+        select.value = VIETNAM_PROVINCES.includes(currentValue) ? currentValue : 'all';
+    });
+
+    document.querySelectorAll('[data-province-select]').forEach(select => {
+        const currentValue = select.value || '';
+        select.innerHTML = '<option value="">Chọn tỉnh/thành</option>' +
+            VIETNAM_PROVINCES.map(province => `<option value="${escapeHtml(province)}">${escapeHtml(province)}</option>`).join('');
+        select.value = VIETNAM_PROVINCES.includes(currentValue) ? currentValue : '';
+    });
+}
+
 function getStatusText(status) {
     if (status === 'overdue') return 'Quá hạn';
     if (status === 'warning') return 'Sắp đến hạn';
@@ -202,9 +224,10 @@ function getFilteredTrackerProjects() {
     return projects.filter(project => {
         const status = calculateProjectStatus(project);
         const activeStepTitle = STEPS_DATA.find(s => s.id === project.activeStep)?.title || '';
-        const haystack = `${project.name} ${getProjectOwner(project)} ${activeStepTitle} ${getLocationLabel(project.location)}`.toLowerCase();
+        const projectProvince = getProjectProvince(project);
+        const haystack = `${project.name} ${getProjectOwner(project)} ${activeStepTitle} ${projectProvince}`.toLowerCase();
         if (statusFilter !== 'all' && status !== statusFilter) return false;
-        if (locationFilter !== 'all' && project.location !== locationFilter) return false;
+        if (locationFilter !== 'all' && projectProvince !== locationFilter) return false;
         if (scaleFilter !== 'all' && project.scale !== scaleFilter) return false;
         if (search && !haystack.includes(search)) return false;
         return true;
@@ -260,6 +283,7 @@ function renderTracker() {
             const tableBody = document.getElementById('projectsTableBody');
             if (!tableBody) return;
 
+            populateProvinceSelects();
             const filteredProjects = getFilteredTrackerProjects();
             const countAll = projects.length;
             const countOnTrack = projects.filter(project => calculateProjectStatus(project) === 'on-track').length;
@@ -308,7 +332,7 @@ function renderTracker() {
                                 <span class="tracker-project-thumb">${String(project.id).padStart(2, '0')}</span>
                                 <div>
                                     <strong>${escapeHtml(project.name)}</strong>
-                                    <small>${escapeHtml(getLocationLabel(project.location))}</small>
+                                    <small>${escapeHtml(getProjectProvince(project))}</small>
                                 </div>
                             </div>
                         </td>
@@ -1100,7 +1124,7 @@ function renderTracker() {
                     <div>
                         <span class="module-kicker" style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.1em; display: block; margin-bottom: 4px;">Chi tiết dự án</span>
                         <h2 style="font-size: 22px; font-weight: 850; color: var(--text-primary); margin: 0; line-height: 1.25;">${escapeHtml(proj.name)}</h2>
-                        <p style="font-size: 12px; color: var(--text-secondary); margin: 4px 0 0 0;">${proj.location === 'kcn' ? 'Trong KCN / CCN' : 'Ngoài KCN / CCN'} · Giai đoạn hiện tại: <strong>${escapeHtml(activeStepTitle)}</strong></p>
+                        <p style="font-size: 12px; color: var(--text-secondary); margin: 4px 0 0 0;">${escapeHtml(getProjectProvince(proj))} · Giai đoạn hiện tại: <strong>${escapeHtml(activeStepTitle)}</strong></p>
                     </div>
                     <div>
                         <span class="status-badge ${getStatusBadgeClass(status)}">${statusLabel}</span>
@@ -1176,11 +1200,15 @@ function renderTracker() {
         // Create new project
         function createNewProject() {
             const name = document.getElementById('newProjName').value.trim();
-            const location = document.getElementById('newProjLoc').value;
+            const province = document.getElementById('newProjProvince')?.value || '';
             const scale = document.getElementById('newProjScale').value;
 
             if (!name) {
                 alert("Vui lòng nhập tên dự án!");
+                return;
+            }
+            if (!province) {
+                alert("Vui lòng chọn tỉnh/thành của dự án!");
                 return;
             }
 
@@ -1198,11 +1226,12 @@ function renderTracker() {
             const newProj = {
                 id: newId,
                 name: name,
-                location: location,
+                province: province,
+                location: 'non-kcn',
                 scale: scale,
                 activeStep: 1,
                 startDate: today.toISOString().split('T')[0],
-                wastewater: location === 'kcn' ? 'kcn-system' : 'direct',
+                wastewater: 'direct',
                 air: 'small',
                 completedSteps: [],
                 deadlines: deadlines
@@ -1213,6 +1242,8 @@ function renderTracker() {
 
             // Reset input
             document.getElementById('newProjName').value = '';
+            const provinceSelect = document.getElementById('newProjProvince');
+            if (provinceSelect) provinceSelect.value = '';
 
             renderTracker();
             selectProject(newId);
