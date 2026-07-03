@@ -230,6 +230,32 @@ function resetTrackerFilters() {
     renderTracker();
 }
 
+function showTrackerAlerts() {
+    const statusFilter = document.getElementById('trackerStatusFilter');
+    if (statusFilter) statusFilter.value = 'overdue';
+    currentProjFilter = 'overdue';
+    renderTracker();
+}
+
+function showTrackerSchedule() {
+    const statusFilter = document.getElementById('trackerStatusFilter');
+    if (statusFilter) statusFilter.value = 'warning';
+    currentProjFilter = 'warning';
+    renderTracker();
+}
+
+function showTrackerHelp() {
+    alert('Dashboard Tổng quan cho phép lọc dự án theo trạng thái, vị trí, quy mô; bấm từng dòng dự án để mở hồ sơ chi tiết; dùng form bên trái để khởi tạo dự án mới.');
+}
+
+function openProjectActions(projId) {
+    const project = projects.find(item => item.id === projId);
+    if (!project) return;
+
+    const shouldDelete = confirm(`Bạn muốn xóa "${project.name}" khỏi danh sách dự án?`);
+    if (shouldDelete) deleteProject(projId);
+}
+
 function renderTracker() {
             const tableBody = document.getElementById('projectsTableBody');
             if (!tableBody) return;
@@ -302,7 +328,7 @@ function renderTracker() {
                         <td>
                             <div class="tracker-row-actions">
                                 <button type="button" onclick="event.stopPropagation(); selectProject(${project.id})"><i class="fa-regular fa-file-lines"></i></button>
-                                <button type="button" onclick="event.stopPropagation(); selectProject(${project.id})"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+                                <button type="button" title="Thao tác dự án" onclick="event.stopPropagation(); openProjectActions(${project.id})"><i class="fa-solid fa-ellipsis-vertical"></i></button>
                             </div>
                         </td>
                     </tr>

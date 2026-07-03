@@ -21,15 +21,15 @@
             --text-primary: #f3f4f6;
             --text-secondary: #9ca3af;
             --text-muted: #6b7280;
-            --active-glow: rgba(59, 130, 246, 0.4);
+            --active-glow: rgba(47, 109, 246, 0.28);
 
             /* Accents */
-            --accent-blue: #3b82f6;
+            --accent-blue: #2f6df6;
             --accent-green: #10b981;
             --accent-orange: #f97316;
             --accent-purple: #8b5cf6;
             --accent-gold: #f59e0b;
-            --accent-cyan: #06b6d4;
+            --accent-cyan: #2f6df6;
             --accent-red: #ef4444;
 
             --transition-speed: 0.3s;
@@ -45,15 +45,15 @@
             --text-primary: #111827;
             --text-secondary: #4b5563;
             --text-muted: #9ca3af;
-            --active-glow: rgba(59, 130, 246, 0.15);
+            --active-glow: rgba(47, 109, 246, 0.16);
 
             /* Accents */
-            --accent-blue: #2563eb;
+            --accent-blue: #2f6df6;
             --accent-green: #059669;
             --accent-orange: #ea580c;
             --accent-purple: #7c3aed;
             --accent-gold: #d97706;
-            --accent-cyan: #0891b2;
+            --accent-cyan: #2f6df6;
             --accent-red: #dc2626;
         }
 
@@ -121,14 +121,14 @@
         .header-logo {
             width: 38px;
             height: 38px;
-            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            background: var(--accent-blue);
             border-radius: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
             color: white;
             font-size: var(--font-size-md);
-            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+            box-shadow: 0 0 15px rgba(47, 109, 246, 0.24);
         }
 
         .header-title h1 {
@@ -174,13 +174,76 @@
         .nav-tab.active {
             background: var(--accent-blue);
             color: white;
-            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+            box-shadow: 0 4px 10px rgba(47, 109, 246, 0.3);
         }
 
         .header-actions {
             display: flex;
             align-items: center;
             gap: 12px;
+            margin-left: auto;
+        }
+
+        .global-search-box {
+            width: min(520px, 42vw);
+            height: 38px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--panel-bg);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 14px;
+        }
+
+        .global-search-box i {
+            color: var(--accent-blue);
+            font-size: var(--font-size-sm);
+        }
+
+        .global-search-box input {
+            width: 100%;
+            border: 0;
+            outline: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: var(--font-size-sm);
+        }
+
+        .header-alert-btn {
+            position: relative;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid var(--panel-border);
+            background: var(--card-bg);
+            color: var(--text-primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all var(--transition-speed);
+        }
+
+        .header-alert-btn:hover {
+            background: var(--card-hover-bg);
+            transform: translateY(-1px);
+        }
+
+        .header-alert-btn span {
+            position: absolute;
+            top: -7px;
+            right: -7px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: var(--accent-red);
+            color: #ffffff;
+            font-size: 11px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .theme-toggle-btn, .print-btn, .action-btn-custom {

@@ -131,26 +131,22 @@
         function switchTab(tabId) {
             currentTab = tabId;
 
-            // Toggle active classes on tabs
-            document.getElementById('tabTrackerBtn').classList.remove('active');
-            document.getElementById('tabRoadmapBtn').classList.remove('active');
-            document.getElementById('tabLibraryBtn').classList.remove('active');
+            document.querySelectorAll('[data-main-tab]').forEach(button => {
+                button.classList.toggle('active', button.dataset.mainTab === tabId);
+            });
 
-            document.getElementById('tabTracker').classList.remove('active-content');
-            document.getElementById('tabRoadmap').classList.remove('active-content');
-            document.getElementById('tabLibrary').classList.remove('active-content');
+            document.getElementById('tabTracker')?.classList.remove('active-content');
+            document.getElementById('tabRoadmap')?.classList.remove('active-content');
+            document.getElementById('tabLibrary')?.classList.remove('active-content');
 
             if (tabId === 'tracker') {
-                document.getElementById('tabTrackerBtn').classList.add('active');
                 document.getElementById('tabTracker').classList.add('active-content');
                 showProjectDashboard();
             } else if (tabId === 'roadmap') {
-                document.getElementById('tabRoadmapBtn').classList.add('active');
                 document.getElementById('tabRoadmap').classList.add('active-content');
                 runSimulation();
                 if (currentActiveStepId) selectStep(currentActiveStepId);
             } else if (tabId === 'library') {
-                document.getElementById('tabLibraryBtn').classList.add('active');
                 document.getElementById('tabLibrary').classList.add('active-content');
                 renderLibrary();
             }

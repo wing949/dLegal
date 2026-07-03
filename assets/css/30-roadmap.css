@@ -232,8 +232,8 @@
 
         .step-card.active {
             border-color: var(--accent-blue);
-            background: rgba(59, 130, 246, 0.08);
-            box-shadow: 0 0 15px rgba(59, 130, 246, 0.15);
+            background: rgba(47, 109, 246, 0.08);
+            box-shadow: 0 0 15px rgba(47, 109, 246, 0.15);
         }
 
         .step-info {
@@ -321,7 +321,7 @@
             background: var(--accent-blue);
             color: white;
             border-color: var(--accent-blue);
-            box-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
+            box-shadow: 0 0 10px rgba(47, 109, 246, 0.4);
         }
 
         /* Kiểu biểu mẫu thêm dự án */
@@ -409,7 +409,7 @@
             bottom: 0.72em;
             left: 0;
             width: 1px;
-            background: rgba(0, 79, 143, 0.22);
+            background: rgba(47, 109, 246, 0.22);
         }
 
         .roadmap-subtask-depth-2::before,
@@ -430,7 +430,7 @@
             left: 0;
             width: 22px;
             height: 1px;
-            background: rgba(0, 79, 143, 0.24);
+            background: rgba(47, 109, 246, 0.24);
         }
 
         .roadmap-subtask-node::after {

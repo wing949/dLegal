@@ -179,7 +179,7 @@
             align-items: center;
             background: #eef7ff;
             border: 1px solid #bad5ee;
-            color: #005a9c;
+            color: #2f6df6;
             display: inline-flex;
             flex: 0 0 auto;
             font-size: 0.7rem;
@@ -375,7 +375,7 @@
         }
 
         /* High-quality stage accents for icons using the exact project variables */
-        .flow-node[data-step-id="1"] .flow-node-icon { color: var(--accent-blue); background: rgba(59, 130, 246, 0.12); }
+        .flow-node[data-step-id="1"] .flow-node-icon { color: var(--accent-blue); background: rgba(47, 109, 246, 0.12); }
         .flow-node[data-step-id="2"] .flow-node-icon { color: var(--accent-cyan); background: rgba(6, 180, 212, 0.12); }
         .flow-node[data-step-id="3"] .flow-node-icon { color: var(--accent-purple); background: rgba(139, 92, 246, 0.12); }
         .flow-node[data-step-id="4"] .flow-node-icon { color: var(--accent-green); background: rgba(16, 185, 129, 0.12); }
@@ -386,7 +386,7 @@
         .flow-node[data-step-id="9"] .flow-node-icon { color: var(--accent-gold); background: rgba(245, 158, 11, 0.12); }
 
         /* Glowing hovered cards per stage matching the colors */
-        .flow-board:not(.compact) .flow-node[data-step-id="1"]:hover { border-color: rgba(59, 130, 246, 0.5); box-shadow: 0 8px 24px rgba(59, 130, 246, 0.15); }
+        .flow-board:not(.compact) .flow-node[data-step-id="1"]:hover { border-color: rgba(47, 109, 246, 0.5); box-shadow: 0 8px 24px rgba(47, 109, 246, 0.15); }
         .flow-board:not(.compact) .flow-node[data-step-id="2"]:hover { border-color: rgba(6, 180, 212, 0.5); box-shadow: 0 8px 24px rgba(6, 180, 212, 0.15); }
         .flow-board:not(.compact) .flow-node[data-step-id="3"]:hover { border-color: rgba(139, 92, 246, 0.5); box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15); }
         .flow-board:not(.compact) .flow-node[data-step-id="4"]:hover { border-color: rgba(16, 185, 129, 0.5); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.15); }
@@ -399,9 +399,9 @@
         /* VIEWING (Roadmap Active Step) */
         .flow-node.viewing {
             border-width: 1.5px !important;
-            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.15) !important;
+            box-shadow: 0 8px 20px rgba(47, 109, 246, 0.15) !important;
         }
-        .flow-node.viewing[data-step-id="1"] { border-color: var(--accent-blue) !important; background: rgba(59, 130, 246, 0.05) !important; }
+        .flow-node.viewing[data-step-id="1"] { border-color: var(--accent-blue) !important; background: rgba(47, 109, 246, 0.05) !important; }
         .flow-node.viewing[data-step-id="2"] { border-color: var(--accent-cyan) !important; background: rgba(6, 180, 212, 0.05) !important; }
         .flow-node.viewing[data-step-id="3"] { border-color: var(--accent-purple) !important; background: rgba(139, 92, 246, 0.05) !important; }
         .flow-node.viewing[data-step-id="4"] { border-color: var(--accent-green) !important; background: rgba(16, 185, 129, 0.05) !important; }
@@ -433,7 +433,7 @@
         /* CURRENT (Project Active Step) */
         .flow-node.current {
             border-color: var(--accent-blue) !important;
-            background: rgba(59, 130, 246, 0.06) !important;
+            background: rgba(47, 109, 246, 0.06) !important;
             animation: pulse-border 2.5s infinite;
         }
         .flow-node.current .flow-node-badge {
@@ -493,9 +493,9 @@
 
         /* Animations for active steps */
         @keyframes pulse-border {
-            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
-            70% { box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06); }
-            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            0% { box-shadow: 0 0 0 0 rgba(47, 109, 246, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            70% { box-shadow: 0 0 0 6px rgba(47, 109, 246, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06); }
+            100% { box-shadow: 0 0 0 0 rgba(47, 109, 246, 0), 0 4px 12px rgba(15, 23, 42, 0.06); }
         }
         @keyframes pulse-border-warning {
             0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
@@ -666,13 +666,13 @@
             --text-primary: #0a1f36;
             --text-secondary: #334e68;
             --text-muted: #6b7f93;
-            --active-glow: rgba(0, 80, 143, 0.14);
-            --accent-blue: #004f8f;
+            --active-glow: rgba(47, 109, 246, 0.16);
+            --accent-blue: #2f6df6;
             --accent-green: #1f7a4d;
             --accent-orange: #ff3b30;
             --accent-purple: #5b5fc7;
             --accent-gold: #b7791f;
-            --accent-cyan: #0069aa;
+            --accent-cyan: #2f6df6;
             --accent-red: #ff3b30;
         }
 
@@ -682,14 +682,14 @@
 
         [data-theme="light"] header {
             background: #ffffff;
-            border-bottom: 3px solid #004f8f;
+            border-bottom: 3px solid var(--accent-blue);
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
             backdrop-filter: none;
             -webkit-backdrop-filter: none;
         }
 
         [data-theme="light"] .header-logo {
-            background: #004f8f;
+            background: var(--accent-blue);
             border-radius: 6px;
             box-shadow: none;
         }
@@ -711,7 +711,7 @@
         }
 
         [data-theme="light"] .nav-tab.active {
-            background: #004f8f;
+            background: var(--accent-blue);
             color: #ffffff;
             box-shadow: none;
         }
@@ -747,7 +747,7 @@
         }
 
         [data-theme="light"] .module-hero {
-            border-left: 4px solid #004f8f;
+            border-left: 4px solid var(--accent-blue);
         }
 
         [data-theme="light"] .stat-card {
@@ -756,7 +756,7 @@
         }
 
         [data-theme="light"] .stat-card.blue {
-            border-left-color: #004f8f !important;
+            border-left-color: var(--accent-blue) !important;
         }
 
         [data-theme="light"] .stat-card.gold {
@@ -780,7 +780,7 @@
 
         [data-theme="light"] .module-kicker,
         [data-theme="light"] .sidebar-section-title {
-            color: #004f8f;
+            color: var(--accent-blue);
         }
 
         [data-theme="light"] .custom-table {
@@ -795,7 +795,7 @@
 
         [data-theme="light"] .custom-table th {
             background: #e4eef7;
-            color: #0a3760;
+            color: var(--text-primary);
             border: 1px solid #c7d7e6;
             padding: 10px 12px;
             vertical-align: middle;
@@ -822,12 +822,12 @@
 
         [data-theme="light"] .custom-table tbody tr.active-row {
             background: #dcebf7;
-            border-left: 4px solid #004f8f;
+            border-left: 4px solid var(--accent-blue);
         }
 
         [data-theme="light"] #libraryTable td:nth-child(2) strong,
         [data-theme="light"] #libraryTable td:nth-child(9) button {
-            color: #004f8f !important;
+            color: var(--accent-blue) !important;
             font-weight: 800;
         }
 
@@ -892,10 +892,10 @@
         }
 
         [data-theme="light"] .lib-section-header-bar {
-            background: #004f8f;
+            background: var(--accent-blue);
             color: #ffffff;
             border-radius: 0;
-            border: 1px solid #003f73;
+            border: 1px solid var(--accent-blue);
             border-bottom: none;
             box-shadow: none;
         }
@@ -905,24 +905,35 @@
         [data-theme="light"] .theme-toggle-btn,
         [data-theme="light"] .print-btn {
             background: #ffffff;
-            border: 1px solid #c7d7e6;
-            color: #0a3760;
+            border: 1px solid rgba(47, 109, 246, 0.32);
+            color: var(--text-primary);
             box-shadow: none;
+        }
+
+        [data-theme="light"] .filter-chip i,
+        [data-theme="light"] .action-btn-custom i,
+        [data-theme="light"] .theme-toggle-btn i,
+        [data-theme="light"] .print-btn i {
+            color: var(--accent-blue);
         }
 
         [data-theme="light"] .filter-chip:hover,
         [data-theme="light"] .action-btn-custom:hover,
         [data-theme="light"] .theme-toggle-btn:hover,
         [data-theme="light"] .print-btn:hover {
-            background: #e6f0f8;
+            background: rgba(47, 109, 246, 0.08);
             transform: none;
         }
 
         [data-theme="light"] .filter-chip.active {
-            background: #004f8f;
-            border-color: #004f8f;
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
             color: #ffffff;
             box-shadow: none;
+        }
+
+        [data-theme="light"] .filter-chip.active i {
+            color: #ffffff;
         }
 
         [data-theme="light"] .form-input-custom,
@@ -939,14 +950,14 @@
         [data-theme="light"] .sim-select:focus,
         [data-theme="light"] .search-input:focus,
         [data-theme="light"] .tracker-date-input:focus {
-            border-color: #004f8f;
-            box-shadow: 0 0 0 2px rgba(0, 79, 143, 0.12);
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(47, 109, 246, 0.12);
             background: #ffffff;
         }
 
         [data-theme="light"] .status-badge.green {
             background: #e6f0f8;
-            color: #004f8f;
+            color: var(--accent-blue);
             border-color: #9fc0dc;
         }
 
@@ -982,11 +993,11 @@
         [data-theme="light"] .color-4,
         [data-theme="light"] .checklist-checkbox.checked,
         [data-theme="light"] .step-card.modified-badge::after {
-            background: #004f8f !important;
+            background: var(--accent-blue) !important;
         }
 
         [data-theme="light"] .stat-card.green {
-            border-left-color: #004f8f !important;
+            border-left-color: var(--accent-blue) !important;
         }
 
         [data-theme="light"] .tracker-step-card-item.completed,
@@ -996,7 +1007,7 @@
         }
 
         [data-theme="light"] .tracker-step-card-item.completed .step-number-badge {
-            background: #004f8f !important;
+            background: var(--accent-blue) !important;
             color: #ffffff;
         }
 
@@ -1237,7 +1248,7 @@
             align-items: center !important;
             background: #eef7ff !important;
             border: 1px solid #bad5ee !important;
-            color: #005a9c !important;
+            color: #2f6df6 !important;
             display: inline-flex !important;
             flex: 0 0 auto !important;
             font-size: 0.7rem !important;
@@ -1326,7 +1337,7 @@
         .flowchart-flat-wrapper .flow-node.pending,
         .flowchart-flat-wrapper .flow-node.overview {
             border-color: var(--accent-blue) !important;
-            background: rgba(59, 130, 246, 0.08) !important;
+            background: rgba(47, 109, 246, 0.08) !important;
             box-shadow: inset 3px 0 0 var(--accent-blue) !important;
             opacity: 1 !important;
         }
