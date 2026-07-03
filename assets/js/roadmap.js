@@ -192,7 +192,7 @@
                             <colgroup>
                                 <col style="width:56px;">
                                 <col>
-                                <col style="width:30%;">
+                                <col style="width:38%;">
                             </colgroup>
                             <thead>
                                 <tr>
