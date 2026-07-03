@@ -648,6 +648,343 @@ const LEGAL_DOCS = [
     "gazette_no": "Theo Cổng văn bản Chính phủ",
     "status": "Còn hiệu lực"
   }
+,
+  {
+    "stt": 42,
+    "id": "07/2025/TT-BTNMT",
+    "type": "Thông tư",
+    "title": "Thông tư 07/2025/TT-BTNMT quy định về phân cấp quản lý môi trường đối với các hoạt động thuộc thẩm quyền",
+    "field": "Môi trường",
+    "basis": "Luật Bảo vệ môi trường",
+    "issue_date": "15/07/2025",
+    "effective_date": "01/09/2025",
+    "summary": "Quy định về quản lý và bảo vệ môi trường đối với các hoạt động, cơ sở sản xuất kinh doanh dịch vụ.",
+    "issuer": "Bộ Tài nguyên và Môi trường",
+    "signer": "Đang cập nhật",
+    "published_date": "20/07/2025",
+    "gazette_no": "Theo Cổng thông tin Bộ TN&MT",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 43,
+    "id": "07/2025/TT-BNNMT",
+    "type": "Thông tư",
+    "title": "Thông tư 07/2025/TT-BNNMT về phân cấp quản lý môi trường và ứng phó biến đổi khí hậu trong ngành nông nghiệp",
+    "field": "Môi trường",
+    "basis": "Luật Bảo vệ môi trường",
+    "issue_date": "25/07/2025",
+    "effective_date": "10/09/2025",
+    "summary": "Quy định phân cấp quản lý môi trường và ứng phó biến đổi khí hậu trong ngành nông nghiệp và phát triển nông thôn.",
+    "issuer": "Bộ Nông nghiệp và Phát triển nông thôn",
+    "signer": "Đang cập nhật",
+    "published_date": "30/07/2025",
+    "gazette_no": "Theo Cổng thông tin Bộ NN&PTNT",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 44,
+    "id": "QCVN 01:2021/BXD",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về Quy hoạch xây dựng",
+    "field": "Đất đai - quy hoạch",
+    "basis": "Luật Xây dựng, Luật Quy hoạch đô thị",
+    "issue_date": "19/05/2021",
+    "effective_date": "05/07/2021",
+    "summary": "Quy định các yêu cầu kỹ thuật và quản lý bắt buộc áp dụng trong hoạt động lập, thẩm định, phê duyệt quy hoạch xây dựng.",
+    "issuer": "Bộ Xây dựng",
+    "signer": "Nguyễn Thanh Nghị",
+    "published_date": "20/05/2021",
+    "gazette_no": "Theo Cổng thông tin Bộ Xây dựng",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 45,
+    "id": "TCVN 4454:2012",
+    "type": "TCVN",
+    "title": "Tiêu chuẩn quốc gia về Quy hoạch xây dựng nông thôn - Tiêu chuẩn thiết kế",
+    "field": "Đất đai - quy hoạch",
+    "basis": "Luật Xây dựng, Luật Quy hoạch",
+    "issue_date": "2012",
+    "effective_date": "2012",
+    "summary": "Quy định các yêu cầu kỹ thuật và chỉ tiêu thiết kế đối với quy hoạch xây dựng các điểm dân cư nông thôn.",
+    "issuer": "Bộ Xây dựng",
+    "signer": "Theo văn bản gốc",
+    "published_date": "2012",
+    "gazette_no": "Theo Tổng cục Tiêu chuẩn Đo lường Chất lượng",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 46,
+    "id": "QCVN 02:2022/BXD",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về Số liệu điều kiện tự nhiên dùng trong xây dựng",
+    "field": "Hoạt động xây dựng",
+    "basis": "Luật Xây dựng",
+    "issue_date": "26/09/2022",
+    "effective_date": "01/03/2023",
+    "summary": "Quy định các số liệu tự nhiên (khí hậu, địa chất, địa chấn...) làm cơ sở cho hoạt động thiết kế và thi công công trình.",
+    "issuer": "Bộ Xây dựng",
+    "signer": "Nguyễn Thanh Nghị",
+    "published_date": "27/09/2022",
+    "gazette_no": "Theo Cổng thông tin Bộ Xây dựng",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 47,
+    "id": "QCVN 03:2022/BXD",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về Phân cấp công trình phục vụ thiết kế xây dựng",
+    "field": "Chất lượng - thi công",
+    "basis": "Luật Xây dựng",
+    "issue_date": "30/11/2022",
+    "effective_date": "01/06/2023",
+    "summary": "Quy định nguyên tắc phân cấp công trình xây dựng theo quy mô, mức độ an toàn phục vụ công tác thiết kế, thi công và quản lý.",
+    "issuer": "Bộ Xây dựng",
+    "signer": "Nguyễn Thanh Nghị",
+    "published_date": "01/12/2022",
+    "gazette_no": "Theo Cổng thông tin Bộ Xây dựng",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 48,
+    "id": "QCVN 06:2022/BXD",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về An toàn cháy cho nhà và công trình (Bản gốc)",
+    "field": "Phòng cháy chữa cháy",
+    "basis": "Luật Xây dựng, Luật Phòng cháy và chữa cháy",
+    "issue_date": "30/11/2022",
+    "effective_date": "16/01/2023",
+    "summary": "Quy định các yêu cầu an toàn cháy bắt buộc đối với nhà và công trình nhằm bảo vệ tính mạng con người và tài sản.",
+    "issuer": "Bộ Xây dựng",
+    "signer": "Nguyễn Thanh Nghị",
+    "published_date": "01/12/2022",
+    "gazette_no": "Theo Cổng thông tin Bộ Xây dựng",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 49,
+    "id": "Sửa đổi 1:2023 QCVN 06:2022/BXD",
+    "type": "QCVN",
+    "title": "Sửa đổi 1:2023 Quy chuẩn kỹ thuật quốc gia về An toàn cháy cho nhà và công trình",
+    "field": "Phòng cháy chữa cháy",
+    "basis": "QCVN 06:2022/BXD",
+    "issue_date": "16/10/2023",
+    "effective_date": "01/12/2023",
+    "summary": "Sửa đổi, bổ sung một số điều của QCVN 06:2022/BXD nhằm tháo gỡ khó khăn, vướng mắc về PCCC cho các công trình.",
+    "issuer": "Bộ Xây dựng",
+    "signer": "Nguyễn Thanh Nghị",
+    "published_date": "17/10/2023",
+    "gazette_no": "Theo Cổng thông tin Bộ Xây dựng",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 50,
+    "id": "QCVN 03:2023/BCA",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về Phương tiện phòng cháy và chữa cháy",
+    "field": "Phòng cháy chữa cháy",
+    "basis": "Luật Phòng cháy và chữa cháy",
+    "issue_date": "30/10/2023",
+    "effective_date": "01/04/2024",
+    "summary": "Quy định các yêu cầu về mức giới hạn của đặc tính kỹ thuật và quản lý hoạt động kiểm định các phương tiện PCCC.",
+    "issuer": "Bộ Công an",
+    "signer": "Tô Lâm",
+    "published_date": "01/11/2023",
+    "gazette_no": "Theo Cổng thông tin Bộ Công an",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 51,
+    "id": "QCVN 10:2025/BCA",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về Trang bị, bố trí phương tiện PCCC và CNCH cho nhà và công trình",
+    "field": "Phòng cháy chữa cháy",
+    "basis": "Luật Phòng cháy và chữa cháy",
+    "issue_date": "30/12/2025",
+    "effective_date": "30/12/2025",
+    "summary": "Quy định về định mức trang bị, bố trí các phương tiện PCCC và cứu nạn cứu hộ cho các loại nhà và công trình.",
+    "issuer": "Bộ Công an",
+    "signer": "Lương Tam Quang",
+    "published_date": "31/12/2025",
+    "gazette_no": "Theo Cổng thông tin Bộ Công an",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 52,
+    "id": "TCVN 3890:2023",
+    "type": "TCVN",
+    "title": "Tiêu chuẩn quốc gia về Trang bị, bố trí phương tiện, hệ thống PCCC cho nhà và công trình",
+    "field": "Phòng cháy chữa cháy",
+    "basis": "Luật Phòng cháy và chữa cháy",
+    "issue_date": "2023",
+    "effective_date": "2023",
+    "summary": "Quy định các yêu cầu về trang bị, bố trí phương tiện, hệ thống phòng cháy và chữa cháy cho nhà và công trình.",
+    "issuer": "Bộ Công an",
+    "signer": "Theo văn bản gốc",
+    "published_date": "2023",
+    "gazette_no": "Theo Tổng cục Tiêu chuẩn Đo lường Chất lượng",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 53,
+    "id": "TCVN 5738:2021",
+    "type": "TCVN",
+    "title": "Tiêu chuẩn quốc gia về Hệ thống báo cháy tự động - Yêu cầu kỹ thuật",
+    "field": "Phòng cháy chữa cháy",
+    "basis": "Luật Phòng cháy và chữa cháy",
+    "issue_date": "2021",
+    "effective_date": "2021",
+    "summary": "Quy định các yêu cầu kỹ thuật đối với hệ thống báo cháy tự động trang bị cho các nhà và công trình.",
+    "issuer": "Bộ Công An",
+    "signer": "Theo văn bản gốc",
+    "published_date": "2021",
+    "gazette_no": "Theo Tổng cục Tiêu chuẩn Đo lường Chất lượng",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 54,
+    "id": "TCVN 7336:2021",
+    "type": "TCVN",
+    "title": "Tiêu chuẩn quốc gia về Hệ thống chữa cháy tự động bằng nước, bọt - Yêu cầu thiết kế và lắp đặt",
+    "field": "Phòng cháy chữa cháy",
+    "basis": "Luật Phòng cháy và chữa cháy",
+    "issue_date": "2021",
+    "effective_date": "2021",
+    "summary": "Quy định các yêu cầu thiết kế, lắp đặt hệ thống chữa cháy tự động bằng nước, bọt (Sprinkler, Drencher...).",
+    "issuer": "Bộ Công An",
+    "signer": "Theo văn bản gốc",
+    "published_date": "2021",
+    "gazette_no": "Theo Tổng cục Tiêu chuẩn Đo lường Chất lượng",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 55,
+    "id": "TCVN 13456:2022",
+    "type": "TCVN",
+    "title": "Tiêu chuẩn quốc gia về Phương tiện chiếu sáng sự cố và chỉ dẫn thoát nạn - Yêu cầu thiết kế, lắp đặt",
+    "field": "Phòng cháy chữa cháy",
+    "basis": "Luật Phòng cháy và chữa cháy",
+    "issue_date": "2022",
+    "effective_date": "2022",
+    "summary": "Quy định yêu cầu kỹ thuật đối với thiết kế, lắp đặt đèn sự cố và biển chỉ dẫn thoát hiểm.",
+    "issuer": "Bộ Công An",
+    "signer": "Theo văn bản gốc",
+    "published_date": "2022",
+    "gazette_no": "Theo Tổng cục Tiêu chuẩn Đo lường Chất lượng",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 56,
+    "id": "QCVN 05:2023/BTNMT",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về Chất lượng không khí xung quanh",
+    "field": "Môi trường",
+    "basis": "Luật Bảo vệ môi trường",
+    "issue_date": "13/03/2023",
+    "effective_date": "12/09/2023",
+    "summary": "Quy định giá trị giới hạn các thông số chất lượng không khí xung quanh (bụi, khí độc...) nhằm bảo vệ môi trường khí.",
+    "issuer": "Bộ Tài nguyên và Môi trường",
+    "signer": "Trần Hồng Hà",
+    "published_date": "15/03/2023",
+    "gazette_no": "Theo Cổng thông tin Bộ TN&MT",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 57,
+    "id": "QCVN 08:2023/BTNMT",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về Chất lượng nước mặt",
+    "field": "Môi trường",
+    "basis": "Luật Bảo vệ môi trường",
+    "issue_date": "13/03/2023",
+    "effective_date": "12/09/2023",
+    "summary": "Quy định giá trị giới hạn các thông số chất lượng nước mặt để bảo vệ và quản lý nguồn nước.",
+    "issuer": "Bộ Tài nguyên và Môi trường",
+    "signer": "Trần Hồng Hà",
+    "published_date": "15/03/2023",
+    "gazette_no": "Theo Cổng thông tin Bộ TN&MT",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 58,
+    "id": "QCVN 09:2023/BTNMT",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về Chất lượng nước dưới đất",
+    "field": "Môi trường",
+    "basis": "Luật Bảo vệ môi trường",
+    "issue_date": "13/03/2023",
+    "effective_date": "12/09/2023",
+    "summary": "Quy định giá trị giới hạn các thông số chất lượng nguồn nước dưới đất.",
+    "issuer": "Bộ Tài nguyên và Môi trường",
+    "signer": "Trần Hồng Hà",
+    "published_date": "15/03/2023",
+    "gazette_no": "Theo Cổng thông tin Bộ TN&MT",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 59,
+    "id": "QCVN 14:2025/BTNMT",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về Nước thải sinh hoạt và nước thải đô thị, khu dân cư tập trung",
+    "field": "Môi trường",
+    "basis": "Luật Bảo vệ môi trường",
+    "issue_date": "28/02/2025",
+    "effective_date": "01/09/2025",
+    "summary": "Quy định giá trị giới hạn cho phép của các thông số ô nhiễm trong nước thải sinh hoạt xả ra nguồn tiếp nhận.",
+    "issuer": "Bộ Tài nguyên và Môi trường",
+    "signer": "Đỗ Đức Duy",
+    "published_date": "01/03/2025",
+    "gazette_no": "Theo Cổng thông tin Bộ TN&MT",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 60,
+    "id": "QCVN 40:2025/BTNMT",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về Nước thải công nghiệp",
+    "field": "Môi trường",
+    "basis": "Luật Bảo vệ môi trường",
+    "issue_date": "28/02/2025",
+    "effective_date": "01/09/2025",
+    "summary": "Quy định giá trị giới hạn cho phép của các thông số ô nhiễm trong nước thải công nghiệp xả ra nguồn tiếp nhận.",
+    "issuer": "Bộ Tài nguyên và Môi trường",
+    "signer": "Đỗ Đức Duy",
+    "published_date": "01/03/2025",
+    "gazette_no": "Theo Cổng thông tin Bộ TN&MT",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 61,
+    "id": "QCVN 05A:2020/BCT",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về An toàn hóa chất nguy hiểm",
+    "field": "Môi trường",
+    "basis": "Luật Hóa chất",
+    "issue_date": "21/12/2020",
+    "effective_date": "01/07/2021",
+    "summary": "Quy định các yêu cầu kỹ thuật an toàn trong sản xuất, kinh doanh, bảo quản và vận chuyển hóa chất nguy hiểm.",
+    "issuer": "Bộ Công Thương",
+    "signer": "Trần Tuấn Anh",
+    "published_date": "22/12/2020",
+    "gazette_no": "Theo Cổng thông tin Bộ Công Thương",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 62,
+    "id": "Sửa đổi 1:2024 QCVN 05A:2020/BCT",
+    "type": "QCVN",
+    "title": "Quy chuẩn sửa đổi an toàn hóa chất nguy hiểm (ban hành kèm Thông tư 19/2024/TT-BCT)",
+    "field": "Môi trường",
+    "basis": "QCVN 05A:2020/BCT",
+    "issue_date": "10/10/2024",
+    "effective_date": "15/04/2025",
+    "summary": "Sửa đổi, bổ sung quy chuẩn an toàn hóa chất về thu gom hóa chất, cửa thoát hiểm, và tiêu chuẩn PCCC trong kho hóa chất.",
+    "issuer": "Bộ Công Thương",
+    "signer": "Nguyễn Hồng Diên",
+    "published_date": "12/10/2024",
+    "gazette_no": "Theo Cổng thông tin Bộ Công Thương",
+    "status": "Còn hiệu lực"
+  }
 ];
 
 const LOCAL_DOC_FILES = {
@@ -1027,6 +1364,121 @@ const LOCAL_DOC_FILES = {
     {
       "label": "Phụ lục",
       "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/07_2025_TT-BNNMT_Phu_luc.pdf"
+    }
+  ]
+,
+  "44": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/QCVN_01_2021_BXD.pdf"
+    }
+  ],
+  "45": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/TCVN_4454_2012.pdf"
+    }
+  ],
+  "46": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/QCVN_02_2022_BXD.pdf"
+    }
+  ],
+  "47": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/QCVN_03_2022_BXD.pdf"
+    }
+  ],
+  "48": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/QCVN_06_2022_BXD.pdf"
+    }
+  ],
+  "49": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/QCVN_06_2022_BXD_Sua_doi_1_2023.pdf"
+    }
+  ],
+  "50": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/QCVN_03_2023_BCA.pdf"
+    }
+  ],
+  "51": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/QCVN_10_2025_BCA.pdf"
+    }
+  ],
+  "52": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/TCVN_3890_2023.pdf"
+    }
+  ],
+  "53": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/TCVN_5738_2021.pdf"
+    }
+  ],
+  "54": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/TCVN_7336_2021.pdf"
+    }
+  ],
+  "55": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/TCVN_13456_2022.pdf"
+    }
+  ],
+  "56": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/QCVN_05_2023_BTNMT.pdf"
+    }
+  ],
+  "57": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/QCVN_08_2023_BTNMT.pdf"
+    }
+  ],
+  "58": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/QCVN_09_2023_BTNMT.pdf"
+    }
+  ],
+  "59": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/QCVN_14_2025_BTNMT.pdf"
+    }
+  ],
+  "60": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/QCVN_40_2025_BTNMT.pdf"
+    }
+  ],
+  "61": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/QCVN_05A_2020_BCT.pdf"
+    }
+  ],
+  "62": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/QCVN_05A_2020_BCT_Sua_doi_1_2024.pdf"
     }
   ]
 };
