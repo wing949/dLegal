@@ -3,6 +3,7 @@
         let projects = [
             {
                 id: 1,
+                code: "DA-0001",
                 name: "Dự án Nhà máy Linh kiện Điện tử Alpha",
                 province: "Thành phố Hồ Chí Minh",
                 location: "kcn",
@@ -27,6 +28,7 @@
             },
             {
                 id: 2,
+                code: "DA-0002",
                 name: "Dự án Nhà máy Cơ khí Chế tạo Beta",
                 province: "Tây Ninh",
                 location: "non-kcn",
@@ -51,6 +53,7 @@
             },
             {
                 id: 3,
+                code: "DA-0003",
                 name: "Dự án Tổ hợp Kho bãi và Logistics Gamma",
                 province: "Thành phố Hồ Chí Minh",
                 location: "non-kcn",
@@ -154,6 +157,7 @@
 
         projects = projects.map(project => ({
             ...project,
+            code: project.code || `DA-${String(project.id).padStart(4, '0')}`,
             province: project.province || DEFAULT_PROJECT_PROVINCES[project.id] || "Thành phố Hồ Chí Minh",
             constructionLevel: project.constructionLevel || "cap-ii",
             stepAssignees: project.stepAssignees || {},

@@ -274,7 +274,8 @@ function getFilteredTrackerProjects() {
         const activeStepTitle = STEPS_DATA.find(s => s.id === project.activeStep)?.title || '';
         const projectProvince = getProjectProvince(project);
         const constructionLevel = project.constructionLevel || 'cap-ii';
-        const haystack = `${project.name} ${getProjectOwner(project)} ${activeStepTitle} ${projectProvince} ${getConstructionLevelLabel(constructionLevel)}`.toLowerCase();
+        const projectCode = project.code || `DA-${String(project.id).padStart(4, '0')}`;
+        const haystack = `${projectCode} ${project.name} ${getProjectOwner(project)} ${activeStepTitle} ${projectProvince} ${getConstructionLevelLabel(constructionLevel)}`.toLowerCase();
         if (statusFilter !== 'all' && status !== statusFilter) return false;
         if (locationFilter !== 'all' && projectProvince !== locationFilter) return false;
         if (constructionLevelFilter !== 'all' && constructionLevel !== constructionLevelFilter) return false;
@@ -413,13 +414,14 @@ function getGlobalSearchMatches() {
     const projectMatches = projects
         .map(project => {
             const step = STEPS_DATA.find(item => item.id === project.activeStep);
-            const text = `${project.name} ${getProjectOwner(project)} ${getProjectProvince(project)} ${step?.title || ''}`.toLowerCase();
+            const projectCode = project.code || `DA-${String(project.id).padStart(4, '0')}`;
+            const text = `${projectCode} ${project.name} ${getProjectOwner(project)} ${getProjectProvince(project)} ${step?.title || ''}`.toLowerCase();
             if (!text.includes(term)) return null;
             return {
                 type: 'Dự án',
                 icon: 'fa-folder-open',
                 title: project.name,
-                meta: `${getProjectProvince(project)} · ${step?.title || 'Chưa có bước hiện tại'}`,
+                meta: `${projectCode} · ${getProjectProvince(project)} · ${step?.title || 'Chưa có bước hiện tại'}`,
                 action: `openSearchProject(${project.id})`
             };
         })
@@ -571,7 +573,7 @@ function renderTracker() {
 
                 return `
                     <tr onclick="selectProject(${project.id})" class="${project.id === currentActiveProjectId ? 'active-row' : ''}">
-                        <td class="tracker-stt-cell">${String(project.id).padStart(2, '0')}</td>
+                        <td class="tracker-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</td>
                         <td>
                             <div class="tracker-project-name-cell">
                                 <div>
@@ -706,7 +708,7 @@ function renderTracker() {
                         <div class="project-health-head">
                             <div>
                                 <div class="project-health-title">${escapeHtml(proj.name)}</div>
-                                <div class="project-health-id">Mã: DA-${String(proj.id).padStart(4, '0')}</div>
+                                <div class="project-health-id">Mã: ${escapeHtml(proj.code || `DA-${String(proj.id).padStart(4, '0')}`)}</div>
                             </div>
                             <span class="status-badge ${getStatusBadgeClass(status)}">${badge}</span>
                         </div>
@@ -1482,8 +1484,21 @@ function renderTracker() {
             selectProject(projId);
         }
 
+        function generateProjectCode(nextId) {
+            const usedCodes = new Set(projects.map(project => String(project.code || '').trim().toUpperCase()).filter(Boolean));
+            let counter = nextId;
+            let code = `DA-${String(counter).padStart(4, '0')}`;
+            while (usedCodes.has(code.toUpperCase())) {
+                counter += 1;
+                code = `DA-${String(counter).padStart(4, '0')}`;
+            }
+            return code;
+        }
+
         // Create new project
         function createNewProject() {
+            const codeInput = document.getElementById('newProjCode');
+            const inputCode = codeInput?.value.trim() || '';
             const name = document.getElementById('newProjName').value.trim();
             const province = document.getElementById('newProjProvince')?.value || '';
             const scale = document.getElementById('newProjScale').value;
@@ -1499,6 +1514,12 @@ function renderTracker() {
             }
 
             const newId = projects.length > 0 ? Math.max(...projects.map(p => p.id)) + 1 : 1;
+            const newCode = inputCode || generateProjectCode(newId);
+            const isDuplicateCode = projects.some(project => String(project.code || '').trim().toUpperCase() === newCode.toUpperCase());
+            if (isDuplicateCode) {
+                alert("Mã dự án đã tồn tại. Vui lòng nhập mã khác!");
+                return;
+            }
 
             // Thiết lập hạn xử lý mặc định: mỗi bước tăng 20 ngày tính từ hôm nay
             const today = new Date('2026-07-01');
@@ -1511,6 +1532,7 @@ function renderTracker() {
 
             const newProj = {
                 id: newId,
+                code: newCode,
                 name: name,
                 province: province,
                 location: 'non-kcn',
@@ -1530,6 +1552,7 @@ function renderTracker() {
             saveProjectsState();
 
             // Reset input
+            if (codeInput) codeInput.value = '';
             document.getElementById('newProjName').value = '';
             const provinceSelect = document.getElementById('newProjProvince');
             if (provinceSelect) provinceSelect.value = '';

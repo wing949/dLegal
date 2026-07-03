@@ -66,6 +66,7 @@
 
             <section class="tracker-create-panel">
                 <h3><i class="fa-solid fa-circle-plus"></i> Khởi tạo dự án mới</h3>
+                <input type="text" id="newProjCode" class="tracker-filter-input" placeholder="Mã dự án...">
                 <input type="text" id="newProjName" class="tracker-filter-input" placeholder="Tên nhà máy/tổ hợp...">
                 <select id="newProjProvince" class="tracker-filter-select" data-province-select>
                     <option value="">Chọn tỉnh/thành</option>
@@ -82,6 +83,7 @@
                     <option value="cap-iv">Cấp công trình IV</option>
                     <option value="cap-v">Cấp công trình V</option>
                 </select>
+                <p class="tracker-storage-note"><i class="fa-solid fa-circle-info"></i> Dữ liệu dự án hiện lưu trên trình duyệt này; cần lưu cloud để dùng chung nhiều máy.</p>
                 <button class="tracker-primary-btn" onclick="createNewProject()"><i class="fa-solid fa-plus"></i> Thêm dự án</button>
             </section>
         </aside>
@@ -179,7 +181,7 @@
                         <table class="tracker-project-table" id="projectsTable">
                             <thead>
                                 <tr>
-                                    <th>STT</th>
+                                    <th>Mã</th>
                                     <th>Dự án</th>
                                     <th>Cấp công trình</th>
                                     <th>Tổng thủ tục</th>

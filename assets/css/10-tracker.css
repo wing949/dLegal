@@ -685,6 +685,21 @@
             gap: 10px;
         }
 
+        .tracker-storage-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 11px;
+            line-height: 1.35;
+        }
+
+        .tracker-storage-note i {
+            color: var(--accent-blue);
+            margin-top: 2px;
+        }
+
         .tracker-create-panel h3 {
             margin: 0;
             font-size: var(--font-size-md);
@@ -1171,7 +1186,7 @@
 
         .tracker-project-table th:nth-child(1),
         .tracker-project-table th:nth-child(n+4),
-        .tracker-stt-cell,
+        .tracker-code-cell,
         .tracker-count-cell,
         .tracker-progress-td,
         .tracker-status-cell,
@@ -1179,10 +1194,11 @@
             text-align: center;
         }
 
-        .tracker-stt-cell {
-            width: 64px;
+        .tracker-code-cell {
+            width: 88px;
             color: var(--accent-blue);
             font-weight: 800;
+            white-space: nowrap;
         }
 
         .tracker-count-cell {
