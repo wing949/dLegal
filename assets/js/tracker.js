@@ -1294,7 +1294,7 @@ function renderTracker() {
             const nodes = flowSteps.map(step => {
                 let nodeState = isProjectProgress ? 'pending' : 'overview';
                 let meta = isProjectProgress ? 'Chưa tới bước' : 'Bước quy trình';
-                const stepIcons = ['seedling', 'map-location-dot', 'plug-circle-bolt', 'leaf', 'file-circle-check', 'drafting-compass', 'fire-extinguisher', 'helmet-safety', 'industry'];
+                const stepIcons = ['file-shield', 'clipboard-list', 'comments', 'seedling', 'shield-halved', 'compass-drafting', 'magnifying-glass', 'helmet-safety', 'industry'];
                 const stepIcon = stepIcons[step.id - 1] || 'route';
                 const nodeTitle = isProjectProgress ? getTrackerStepTitle(step) : step.title;
 
