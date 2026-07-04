@@ -147,15 +147,15 @@
             display: none !important;
         }
 
-        /* 1. Compact card sizes and relative anchor */
+        /* 1. Card container with border-left accent removed and clean box-shadow */
         .roadmap-hero .flow-board .flow-node {
-            min-width: 110px !important;
-            min-height: 94px !important;
+            min-width: 112px !important;
+            min-height: 104px !important;
             background: #ffffff !important;
-            border: 1px solid #cbd8e6 !important;
+            border: 1px solid #e2e8f0 !important;
             border-radius: 8px !important;
-            box-shadow: inset 3px 0 0 #2f6df6, 0 2px 6px rgba(15, 23, 42, 0.04) !important;
-            padding: 12px 10px 10px !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.02) !important;
+            padding: 22px 10px 12px !important;
             display: flex !important;
             flex-direction: column !important;
             align-items: center !important;
@@ -175,7 +175,7 @@
             background: #1e293b !important;
             border-color: #334155 !important;
             color: #f8fafc !important;
-            box-shadow: inset 3px 0 0 #3b82f6, 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
         }
 
         /* Disable connections */
@@ -187,53 +187,55 @@
             display: none !important;
         }
 
-        /* 2. Position static to make badge absolute relative to the card border */
+        /* 2. Custom header layout */
         .roadmap-hero .flow-node-header {
             position: static !important;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            margin-bottom: 6px !important;
+            margin-bottom: 8px !important;
             width: auto !important;
             height: auto !important;
             z-index: 3 !important;
         }
 
+        /* 3. Bold dark-blue double-digit badge circle */
         .roadmap-hero .flow-node-badge {
             position: absolute !important;
-            top: 6px !important;
-            left: 6px !important;
+            top: 8px !important;
+            left: 8px !important;
             z-index: 5 !important;
             background: #2f6df6 !important;
             color: #ffffff !important;
             border: none !important;
-            font-size: 0.65rem !important;
-            width: 18px !important;
-            height: 18px !important;
+            font-size: 0.72rem !important;
+            font-weight: 700 !important;
+            width: 24px !important;
+            height: 24px !important;
             border-radius: 50% !important;
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
-            font-weight: 700 !important;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+            box-shadow: 0 2px 6px rgba(47, 109, 246, 0.25) !important;
         }
 
         body[data-theme="dark"] .roadmap-hero .flow-node-badge {
             background: #3b82f6 !important;
+            box-shadow: 0 2px 6px rgba(59, 130, 246, 0.3) !important;
         }
 
-        /* 3. Monochromatic blue step icons for all cards */
+        /* 4. Soft background, border-free icon overlay */
         .roadmap-hero .flow-node-icon {
             display: inline-flex !important;
-            width: 44px !important;
-            height: 44px !important;
+            width: 48px !important;
+            height: 48px !important;
             border-radius: 50% !important;
-            background: rgba(47, 109, 246, 0.07) !important;
-            border: 1.5px solid rgba(47, 109, 246, 0.15) !important;
+            background: rgba(47, 109, 246, 0.05) !important;
+            border: none !important;
             color: #2f6df6 !important;
             align-items: center !important;
             justify-content: center !important;
-            font-size: 1.05rem !important;
+            font-size: 1.15rem !important;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
             margin-bottom: 4px !important;
             box-shadow: none !important;
@@ -241,13 +243,12 @@
 
         body[data-theme="dark"] .roadmap-hero .flow-node-icon {
             background: rgba(96, 165, 250, 0.08) !important;
-            border-color: rgba(96, 165, 250, 0.2) !important;
             color: #60a5fa !important;
         }
 
         .roadmap-hero .flow-node-title {
             font-size: 0.72rem !important;
-            line-height: 1.25 !important;
+            line-height: 1.3 !important;
             font-weight: 700 !important;
             color: var(--text-primary) !important;
             max-width: 100px !important;
@@ -259,7 +260,7 @@
             display: none !important;
         }
 
-        /* 4. Single-color styling for all states (done, warning, pending, etc.) in Roadmap */
+        /* 5. Force same light monochrome border style on all states inside Roadmap */
         .roadmap-hero .flow-board .flow-node.done,
         .roadmap-hero .flow-board .flow-node.current,
         .roadmap-hero .flow-board .flow-node.viewing,
@@ -269,7 +270,7 @@
         .roadmap-hero .flow-board .flow-node.overview {
             border: 1px solid #cbd8e6 !important;
             background: #ffffff !important;
-            box-shadow: inset 3px 0 0 #2f6df6, 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.02) !important;
         }
 
         body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.done,
@@ -281,10 +282,10 @@
         body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overview {
             border: 1px solid #334155 !important;
             background: #1e293b !important;
-            box-shadow: inset 3px 0 0 #3b82f6, 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
         }
 
-        /* Hover locks border-left color and disables vertical jump */
+        /* Hover and active states style rules */
         .roadmap-hero .flow-board .flow-node.done:hover,
         .roadmap-hero .flow-board .flow-node.current:hover,
         .roadmap-hero .flow-board .flow-node.viewing:hover,
@@ -293,7 +294,7 @@
         .roadmap-hero .flow-board .flow-node.pending:hover,
         .roadmap-hero .flow-board .flow-node.overview:hover {
             border-color: #2f6df6 !important;
-            box-shadow: inset 3px 0 0 #2f6df6, 0 5px 12px rgba(15, 23, 42, 0.08) !important;
+            box-shadow: 0 6px 14px rgba(47, 109, 246, 0.08) !important;
             transform: none !important;
         }
 
@@ -305,19 +306,19 @@
         body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.pending:hover,
         body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overview:hover {
             border-color: #3b82f6 !important;
-            box-shadow: inset 3px 0 0 #3b82f6, 0 5px 12px rgba(0, 0, 0, 0.25) !important;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25) !important;
             transform: none !important;
         }
 
-        /* Selected step highlight styling */
+        /* Viewing / Active Card style highlight */
         .roadmap-hero .flow-board .flow-node.viewing {
             border: 1.5px solid #2f6df6 !important;
-            box-shadow: inset 3.5px 0 0 #2f6df6, 0 5px 14px rgba(47, 109, 246, 0.12) !important;
+            box-shadow: 0 5px 14px rgba(47, 109, 246, 0.1) !important;
         }
 
         body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing {
             border-color: #3b82f6 !important;
-            box-shadow: inset 3.5px 0 0 #3b82f6, 0 5px 14px rgba(59, 130, 246, 0.25) !important;
+            box-shadow: 0 5px 14px rgba(59, 130, 246, 0.2) !important;
         }
 
         .roadmap-hero .flow-board .flow-node.viewing .flow-node-title {

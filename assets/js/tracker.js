@@ -1323,7 +1323,7 @@ function renderTracker() {
                 return `
                     <div class="flow-node ${nodeState} ${isSelected ? 'selected' : ''}" data-step-id="${step.id}" title="${nodeTitle}" ${roadmapClickAttrs}>
                         <div class="flow-node-header">
-                            <span class="flow-node-badge">${step.id}</span>
+                            <span class="flow-node-badge">${String(step.id).padStart(2, '0')}</span>
                             <span class="flow-node-icon"><i class="fa-solid fa-${stepIcon}"></i></span>
                         </div>
                         <div class="flow-node-title">${nodeTitle}</div>
