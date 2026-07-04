@@ -1194,10 +1194,12 @@
             background: transparent;
         }
 
+        [data-theme="light"] .compliance-detail-docs,
+        [data-theme="light"] .compliance-detail-docs > .pending-docs-head,
         [data-theme="light"] .compliance-detail-checklist,
         [data-theme="light"] .compliance-detail-checklist .pending-docs-head,
         [data-theme="light"] .compliance-detail-checklist-row {
-            background: #ffffff;
+            background: #ffffff !important;
         }
 
         .checklist-item-block.locked .compliance-detail-checklist-row {
