@@ -1194,6 +1194,12 @@
             background: transparent;
         }
 
+        [data-theme="light"] .compliance-detail-checklist,
+        [data-theme="light"] .compliance-detail-checklist .pending-docs-head,
+        [data-theme="light"] .compliance-detail-checklist-row {
+            background: #ffffff;
+        }
+
         .checklist-item-block.locked .compliance-detail-checklist-row {
             cursor: default;
             opacity: 0.65;

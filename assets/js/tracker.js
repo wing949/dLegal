@@ -1315,12 +1315,13 @@ function renderTracker() {
                     meta = activeStepId && step.id === currentStep ? 'Đang xem' : 'Bước quy trình';
                 }
 
+                const isSelected = step.id === currentStep;
                 const roadmapClickAttrs = isProjectProgress
-                    ? ''
+                    ? `onclick="selectComplianceStep(${project.id}, ${step.id})" role="button" tabindex="0" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectComplianceStep(${project.id}, ${step.id}); }"`
                     : `onclick="selectStep(${step.id})" role="button" tabindex="0" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectStep(${step.id}); }"`;
 
                 return `
-                    <div class="flow-node ${nodeState}" data-step-id="${step.id}" title="${nodeTitle}" ${roadmapClickAttrs}>
+                    <div class="flow-node ${nodeState} ${isSelected ? 'selected' : ''}" data-step-id="${step.id}" title="${nodeTitle}" ${roadmapClickAttrs}>
                         <div class="flow-node-header">
                             <span class="flow-node-badge">${step.id}</span>
                             <span class="flow-node-icon"><i class="fa-solid fa-${stepIcon}"></i></span>

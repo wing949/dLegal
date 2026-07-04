@@ -1273,10 +1273,17 @@
             justify-content: center !important;
             box-shadow: inset 3px 0 0 var(--accent-blue), 0 3px 10px rgba(15, 23, 42, 0.04) !important;
             transform: none !important;
+            cursor: pointer !important;
         }
 
         .flowchart-flat-wrapper .flow-node:hover {
             transform: none !important;
+        }
+
+        .flowchart-flat-wrapper .flow-node.selected {
+            outline: 2px solid var(--accent-blue) !important;
+            outline-offset: 2px !important;
+            box-shadow: inset 3px 0 0 var(--accent-blue), 0 0 0 3px rgba(47, 109, 246, 0.12) !important;
         }
 
         .flowchart-flat-wrapper .flow-node:not(:last-child)::after {
