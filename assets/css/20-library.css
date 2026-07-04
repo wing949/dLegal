@@ -830,16 +830,6 @@
             padding: 12px;
         }
 
-        .compliance-timeline-list::before {
-            content: '';
-            position: absolute;
-            top: 28px;
-            bottom: 28px;
-            left: 28px;
-            width: 2px;
-            background: var(--panel-border);
-        }
-
         .compliance-timeline-step {
             position: relative;
             z-index: 1;
@@ -856,13 +846,13 @@
             text-align: left;
             cursor: pointer;
             box-shadow: inset 4px 0 0 rgba(47, 109, 246, 0.45);
-            transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+            transition: background 0.16s ease, box-shadow 0.16s ease;
         }
 
         .compliance-timeline-step:hover,
         .compliance-timeline-step.selected {
-            border-color: var(--accent-blue);
-            background: var(--card-hover-bg);
+            border-color: var(--panel-border);
+            background: var(--panel-bg);
         }
 
         .compliance-timeline-step.done {
@@ -870,17 +860,13 @@
         }
 
         .compliance-timeline-step.active {
-            border-color: var(--accent-blue);
-            background: rgba(47, 109, 246, 0.08);
+            border-color: var(--panel-border);
+            background: var(--panel-bg);
             box-shadow: inset 4px 0 0 var(--accent-blue);
         }
 
         .compliance-timeline-step.overdue {
             box-shadow: inset 4px 0 0 var(--accent-red);
-        }
-
-        .compliance-timeline-step.overdue {
-            border-color: var(--accent-red);
         }
 
         .compliance-timeline-marker,

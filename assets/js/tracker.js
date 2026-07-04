@@ -1209,7 +1209,7 @@ function renderTracker() {
             const context = getSimulationContext();
             let totalTasks = 0;
 
-            const stepNodes = getTrackerSteps().map(step => {
+            const stepNodes = STEPS_DATA.map(step => {
                 const stepRows = collectVisibleLegalTasks(step, context);
                 if (stepRows.length === 0) return '';
 
@@ -1282,18 +1282,21 @@ function renderTracker() {
                 activeStepId = null,
                 status = 'on-track',
                 title = 'Sơ đồ khối quy trình pháp lý',
-                compact = false
+                compact = false,
+                steps = null
             } = options;
 
             const currentStep = activeStepId || project?.activeStep || currentActiveStepId || 1;
             const completed = new Set(project?.completedSteps || []);
             const isProjectProgress = Boolean(project);
+            const flowSteps = steps || (isProjectProgress ? getTrackerSteps() : STEPS_DATA);
 
-            const nodes = getTrackerSteps().map(step => {
+            const nodes = flowSteps.map(step => {
                 let nodeState = isProjectProgress ? 'pending' : 'overview';
                 let meta = isProjectProgress ? 'Chưa tới bước' : 'Bước quy trình';
                 const stepIcons = ['seedling', 'map-location-dot', 'plug-circle-bolt', 'leaf', 'file-circle-check', 'drafting-compass', 'fire-extinguisher', 'helmet-safety', 'industry'];
                 const stepIcon = stepIcons[step.id - 1] || 'route';
+                const nodeTitle = isProjectProgress ? getTrackerStepTitle(step) : step.title;
 
                 if (isProjectProgress) {
                     const stepState = getComplianceStepViewState(project, step, status);
@@ -1317,12 +1320,12 @@ function renderTracker() {
                     : `onclick="selectStep(${step.id})" role="button" tabindex="0" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectStep(${step.id}); }"`;
 
                 return `
-                    <div class="flow-node ${nodeState}" data-step-id="${step.id}" title="${step.title}" ${roadmapClickAttrs}>
+                    <div class="flow-node ${nodeState}" data-step-id="${step.id}" title="${nodeTitle}" ${roadmapClickAttrs}>
                         <div class="flow-node-header">
                             <span class="flow-node-badge">${step.id}</span>
                             <span class="flow-node-icon"><i class="fa-solid fa-${stepIcon}"></i></span>
                         </div>
-                        <div class="flow-node-title">${getTrackerStepTitle(step)}</div>
+                        <div class="flow-node-title">${nodeTitle}</div>
                         <div class="flow-node-meta">${meta}</div>
                     </div>
                 `;
