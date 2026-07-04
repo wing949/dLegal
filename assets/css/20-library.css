@@ -1165,6 +1165,17 @@
             background: var(--panel-bg);
         }
 
+        .compliance-detail-checklist .pending-docs-head {
+            margin: 0;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+        }
+
+        .compliance-detail-checklist .pending-docs-head span {
+            font-weight: 700;
+        }
+
         .compliance-detail-checklist .checklist-item-block {
             border-bottom: 1px solid var(--panel-border);
         }
