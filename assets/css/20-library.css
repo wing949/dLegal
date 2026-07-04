@@ -1148,6 +1148,10 @@
             flex: 0 0 auto;
         }
 
+        .compliance-detail-docs > .pending-docs-head {
+            margin-bottom: 0;
+        }
+
         .compliance-detail-docs .pending-docs-head span {
             color: var(--text-primary);
             font-size: 12px;
@@ -1160,7 +1164,7 @@
             flex: 1;
             min-height: 0;
             overflow-y: auto;
-            border: 1px solid var(--panel-border);
+            border: 0;
             border-radius: 0;
             background: var(--panel-bg);
         }
@@ -1192,6 +1196,10 @@
             padding: 7px 12px;
             cursor: pointer;
             background: transparent;
+        }
+
+        .compliance-detail-docs > .pending-docs-head + .compliance-detail-checklist {
+            border-top: 0;
         }
 
         [data-theme="light"] .compliance-detail-docs,
