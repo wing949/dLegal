@@ -85,6 +85,7 @@
         let currentFilter = 'all';
         let currentProjFilter = 'all';
         let currentBottleneckFilter = 'all';
+        let currentStageProjectId = null;
         let currentLibFieldFilter = 'all';
         let currentLibTypeFilter = 'all';
         let isManagerView = true; // Góc nhìn quản lý mặc định ẩn cột căn cứ pháp lý, hiển thị icon i cạnh đầu việc

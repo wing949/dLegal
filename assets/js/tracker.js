@@ -59,10 +59,10 @@ const STEP_DOCUMENTS = {
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
         { text: "DTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường", key: "env_permit" },
-        { text: "Thẩm định thiết kế hệ thống PCCC kèm bản vẽ thẩm định", key: "fire_approval" }
+        { text: "Thẩm định thiết kế hệ thống PCCC kèm bản vẽ thẩm định", key: "fire_approval" },
+        { text: "Thông báo khởi công gửi cơ quan thẩm quyền", key: "start_notice" }
     ],
     9: [
-        { text: "Thông báo khởi công gửi cơ quan thẩm quyền", key: "start_notice" },
         { text: "Hồ sơ quản lý chất lượng công trình", key: "quality_docs" },
         { text: "Hồ sơ hoàn công", key: "as_built_drawings" },
         { text: "Văn bản chấp thuận nghiệm thu PCCC", key: "fire_acceptance" },
@@ -81,6 +81,19 @@ const PROJECT_ASSIGNEES = [
     'Tư vấn pháp lý'
 ];
 
+const TRACKER_STEP_IDS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+function getTrackerSteps() {
+    return STEPS_DATA.filter(step => TRACKER_STEP_IDS.includes(step.id));
+}
+
+function getTrackerStepTitle(step) {
+    if (step.id === 1) return 'Giai đoạn pháp lý ban đầu của Chủ đầu tư';
+    if (step.id === 2) return 'Quy hoạch dự án 1/500';
+    if (step.id === 8) return 'Giấy phép xây dựng và Thông báo khởi công';
+    return step.title;
+}
+
 function isItemCompleted(project, stepId, itemIndex, item) {
     if (project.completedSteps.includes(stepId)) return true;
     if (item.isAutoFromStep1 && project.completedSteps.includes(1)) {
@@ -96,11 +109,11 @@ function isItemCompleted(project, stepId, itemIndex, item) {
 }
 
 function getProjectProcedureSummary(project) {
-    const total = Object.values(STEP_DOCUMENTS).reduce((sum, items) => sum + items.length, 0);
+    const total = TRACKER_STEP_IDS.reduce((sum, stepId) => sum + (STEP_DOCUMENTS[stepId] || []).length, 0);
     let done = 0;
 
-    Object.entries(STEP_DOCUMENTS).forEach(([stepIdRaw, items]) => {
-        const stepId = Number(stepIdRaw);
+    TRACKER_STEP_IDS.forEach(stepId => {
+        const items = STEP_DOCUMENTS[stepId] || [];
         items.forEach((item, idx) => {
             if (isItemCompleted(project, stepId, idx, item)) done += 1;
         });
@@ -286,6 +299,14 @@ function hasProjectAssignmentGap(project) {
     return assignees.length === 0 || assignees.some(value => !value || value === 'Chưa phân công');
 }
 
+function hasLowProjectProgress(project) {
+    return getProjectProcedureSummary(project).progress < 25;
+}
+
+function hasUnstartedProject(project) {
+    return getProjectProcedureSummary(project).done === 0;
+}
+
 function getFilteredTrackerProjects() {
     const statusFilter = document.getElementById('trackerStatusFilter')?.value || currentProjFilter || 'all';
     const locationFilter = document.getElementById('trackerLocationFilter')?.value || 'all';
@@ -301,6 +322,8 @@ function getFilteredTrackerProjects() {
         const haystack = `${projectCode} ${project.name} ${getProjectOwner(project)} ${activeStepTitle} ${projectProvince} ${getConstructionLevelLabel(constructionLevel)}`.toLowerCase();
         if (statusFilter !== 'all' && status !== statusFilter) return false;
         if (currentBottleneckFilter === 'unassigned' && !hasProjectAssignmentGap(project)) return false;
+        if (currentBottleneckFilter === 'low-progress' && !hasLowProjectProgress(project)) return false;
+        if (currentBottleneckFilter === 'unstarted' && !hasUnstartedProject(project)) return false;
         if (locationFilter !== 'all' && projectProvince !== locationFilter) return false;
         if (constructionLevelFilter !== 'all' && constructionLevel !== constructionLevelFilter) return false;
         if (search && !haystack.includes(search)) return false;
@@ -561,7 +584,6 @@ function renderTracker() {
             const countWarning = projects.filter(project => calculateProjectStatus(project) === 'warning').length;
             const countOverdue = projects.filter(project => calculateProjectStatus(project) === 'overdue').length;
             const stats = getTrackerProcedureStats(projects);
-            const projectStats = getTrackerProjectStats(projects);
 
             const setText = (id, value) => {
                 const el = document.getElementById(id);
@@ -584,8 +606,7 @@ function renderTracker() {
             setText('statDueSoonProcedures', stats.dueSoon);
             setText('statDueSoonPercent', formatPercent(stats.dueSoon, stats.total));
 
-            updateDashboardDonutChart(projectStats);
-            renderTrackerProgressBreakdown(stats);
+            renderTrackerStageProgressList();
             renderTrackerUpcomingList();
             renderTrackerRiskList(stats);
             updateNotificationBadge();
@@ -665,22 +686,91 @@ function renderTracker() {
             }).join('');
         }
 
+        function getStepProcedureProgress(stepId, projectList = projects) {
+            return projectList.reduce((acc, project) => {
+                const items = STEP_DOCUMENTS[stepId] || [];
+                acc.total += items.length;
+                items.forEach((item, idx) => {
+                    if (isItemCompleted(project, stepId, idx, item)) acc.done += 1;
+                });
+                return acc;
+            }, { total: 0, done: 0 });
+        }
+
+        function renderTrackerStageProgressList() {
+            const holder = document.getElementById('trackerStageProgressList');
+            if (!holder) return;
+
+            if (projects.length && !projects.some(project => project.id === currentStageProjectId)) {
+                currentStageProjectId = currentActiveProjectId || projects[0].id;
+            }
+
+            const selectedProject = projects.find(project => project.id === currentStageProjectId) || projects[0] || null;
+            const projectList = selectedProject ? [selectedProject] : [];
+            const optionsHtml = projects.map(project => `
+                <option value="${project.id}" ${selectedProject?.id === project.id ? 'selected' : ''}>
+                    ${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)} - ${escapeHtml(project.name)}
+                </option>
+            `).join('');
+
+            const stages = getTrackerSteps()
+                .map(step => {
+                    const progress = getStepProcedureProgress(step.id, projectList);
+                    const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
+                    const title = getTrackerStepTitle(step);
+                    return { title, done: progress.done, total: progress.total, pct };
+                });
+
+            holder.innerHTML = `
+                <div class="tracker-stage-project-select">
+                    <select id="trackerStageProjectSelect" onchange="changeStageProject(this.value)" aria-label="Chọn dự án để xem tình trạng pháp lý">
+                        ${optionsHtml}
+                    </select>
+                </div>
+                <div class="tracker-stage-progress-grid">
+                    ${stages.map(stage => `
+                        <div class="tracker-stage-progress-item" title="${escapeHtml(stage.title)}">
+                            <div class="tracker-stage-progress-head">
+                                <span>${escapeHtml(stage.title)}</span>
+                                <strong>${stage.pct}%</strong>
+                            </div>
+                            <div class="tracker-stage-progress-track"><i style="width:${stage.pct}%"></i></div>
+                            <small>${stage.done}/${stage.total} hồ sơ hoàn thành</small>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function changeStageProject(projectId) {
+            currentStageProjectId = Number(projectId);
+            renderTrackerStageProgressList();
+        }
+
         function renderTrackerUpcomingList() {
             const holder = document.getElementById('trackerUpcomingList');
             if (!holder) return;
 
+            const today = new Date('2026-07-03');
             const upcoming = projects
-                .map(project => {
-                    const days = getDaysToDeadline(project);
-                    const step = STEPS_DATA.find(item => item.id === project.activeStep);
-                    return { project, days, step };
+                .flatMap(project => {
+                    return getTrackerSteps()
+                        .filter(step => !project.completedSteps.includes(step.id))
+                        .map(step => {
+                            const deadline = project.deadlines?.[step.id] || '';
+                            if (!deadline) return null;
+                            const date = new Date(deadline);
+                            const days = Math.ceil((date.getTime() - today.getTime()) / (1000 * 3600 * 24));
+                            return { project, days, step, deadline };
+                        })
+                        .filter(Boolean);
                 })
                 .filter(item => item.days !== null)
                 .sort((a, b) => a.days - b.days)
-                .slice(0, 2);
+                .slice(0, 4);
 
             holder.innerHTML = upcoming.map(item => {
-                const deadline = item.project.deadlines?.[item.project.activeStep] || '';
+                const deadline = item.deadline || '';
                 const date = deadline ? new Date(deadline) : null;
                 const day = date ? String(date.getDate()).padStart(2, '0') : '--';
                 const month = date ? `THG ${date.getMonth() + 1}` : '---';
@@ -690,7 +780,7 @@ function renderTracker() {
                     <button type="button" class="tracker-upcoming-item" onclick="openDashboardProject(${item.project.id})">
                         <div class="tracker-date-tile ${tone}"><strong>${day}</strong><span>${month}</span></div>
                         <div>
-                            <strong>${escapeHtml(item.step?.title || 'Thủ tục pháp lý')}</strong>
+                            <strong>${escapeHtml(getTrackerStepTitle(item.step) || 'Thủ tục pháp lý')}</strong>
                             <span>${escapeHtml(item.project.name)}</span>
                         </div>
                         <em class="${tone}">${badge}</em>
@@ -705,6 +795,8 @@ function renderTracker() {
 
             const overdueProjects = projects.filter(project => calculateProjectStatus(project) === 'overdue').length;
             const unassignedProjects = projects.filter(hasProjectAssignmentGap).length;
+            const lowProgressProjects = projects.filter(hasLowProjectProgress).length;
+            const unstartedProjects = projects.filter(hasUnstartedProject).length;
 
             const rows = [
                 {
@@ -720,6 +812,20 @@ function renderTracker() {
                     title: `${unassignedProjects} dự án chưa rõ phụ trách`,
                     note: 'Cần phân công nhân sự để tránh đứt luồng xử lý',
                     action: "filterProjectBottleneck('unassigned')"
+                },
+                {
+                    type: 'orange',
+                    icon: 'fa-gauge-low',
+                    title: `${lowProgressProjects} dự án tiến độ dưới 25%`,
+                    note: 'Cần ưu tiên tháo gỡ các hồ sơ đầu tuyến',
+                    action: "filterProjectBottleneck('low-progress')"
+                },
+                {
+                    type: 'red',
+                    icon: 'fa-hourglass-start',
+                    title: `${unstartedProjects} dự án chưa khởi động hồ sơ`,
+                    note: 'Cần kiểm tra dữ liệu đầu vào và người phụ trách',
+                    action: "filterProjectBottleneck('unstarted')"
                 }
             ];
 
@@ -762,7 +868,7 @@ function renderTracker() {
             const filteredProjects = projects.filter(p => currentProjFilter === 'all' || calculateProjectStatus(p) === currentProjFilter);
             grid.innerHTML = filteredProjects.map(proj => {
                 const status = calculateProjectStatus(proj);
-                const progress = Math.round((proj.completedSteps.length / 9) * 100);
+                const progress = Math.round((TRACKER_STEP_IDS.filter(stepId => proj.completedSteps.includes(stepId)).length / TRACKER_STEP_IDS.length) * 100);
                 const days = getDaysToDeadline(proj);
                 const schedule = days == null ? 'Chưa đặt' : days < 0 ? `${Math.abs(days)} ngày trễ` : days === 0 ? 'Hôm nay' : `${days} ngày`;
                 const risk = status === 'overdue' ? 'Cao' : status === 'warning' ? 'Trung bình' : 'Thấp';
@@ -1103,7 +1209,7 @@ function renderTracker() {
             const context = getSimulationContext();
             let totalTasks = 0;
 
-            const stepNodes = STEPS_DATA.map(step => {
+            const stepNodes = getTrackerSteps().map(step => {
                 const stepRows = collectVisibleLegalTasks(step, context);
                 if (stepRows.length === 0) return '';
 
@@ -1157,7 +1263,7 @@ function renderTracker() {
                         <div class="roadmap-mindmap">
                             <div class="mindmap-root">
                                 <h5>Quy trình đầu tư xây dựng</h5>
-                                <span>Luồng pháp lý chung: từ chuẩn bị đầu tư đến thi công, nghiệm thu và vận hành.</span>
+                                <span>Luồng pháp lý dự án từ chuẩn bị đầu tư đến giấy phép xây dựng và thông báo khởi công.</span>
                             </div>
                             <div class="mindmap-branches">
                                 ${stepNodes || '<div class="mindmap-step"><div class="mindmap-step-title">Không có dữ liệu phù hợp với bộ lọc hiện tại.</div></div>'}
@@ -1183,7 +1289,7 @@ function renderTracker() {
             const completed = new Set(project?.completedSteps || []);
             const isProjectProgress = Boolean(project);
 
-            const nodes = STEPS_DATA.map(step => {
+            const nodes = getTrackerSteps().map(step => {
                 let nodeState = isProjectProgress ? 'pending' : 'overview';
                 let meta = isProjectProgress ? 'Chưa tới bước' : 'Bước quy trình';
                 const stepIcons = ['seedling', 'map-location-dot', 'plug-circle-bolt', 'leaf', 'file-circle-check', 'drafting-compass', 'fire-extinguisher', 'helmet-safety', 'industry'];
@@ -1212,7 +1318,7 @@ function renderTracker() {
                             <span class="flow-node-badge">${step.id}</span>
                             <span class="flow-node-icon"><i class="fa-solid fa-${stepIcon}"></i></span>
                         </div>
-                        <div class="flow-node-title">${step.title}</div>
+                        <div class="flow-node-title">${getTrackerStepTitle(step)}</div>
                         <div class="flow-node-meta">${meta}</div>
                     </div>
                 `;
@@ -1267,7 +1373,7 @@ function renderTracker() {
         }
 
         function renderComplianceRoadmap(project, status) {
-            return STEPS_DATA.map(step => {
+            return getTrackerSteps().map(step => {
                 const isDone = project.completedSteps.includes(step.id) || step.id < project.activeStep;
                 const isActive = step.id === project.activeStep && !isDone;
                 const isOverdue = isActive && status === 'overdue';
@@ -1409,7 +1515,7 @@ function renderTracker() {
                             <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
                                 <div class="compliance-step-icon ${iconClass}">${icon}</div>
                                 <div style="min-width: 0;">
-                                    <div class="compliance-step-title" style="font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(step.title)}">${escapeHtml(step.title)}</div>
+                                    <div class="compliance-step-title" style="font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(getTrackerStepTitle(step))}">${escapeHtml(getTrackerStepTitle(step))}</div>
                                     <div class="compliance-step-subtitle" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">${items.length} hồ sơ</div>
                                 </div>
                             </div>
@@ -1458,7 +1564,7 @@ function renderTracker() {
 
             const status = calculateProjectStatus(proj);
             const statusLabel = status === 'overdue' ? 'Trễ hạn' : status === 'warning' ? 'Cảnh báo' : 'Đúng hạn';
-            const progress = Math.round((proj.completedSteps.length / 9) * 100);
+            const progress = Math.round((TRACKER_STEP_IDS.filter(stepId => proj.completedSteps.includes(stepId)).length / TRACKER_STEP_IDS.length) * 100);
             const activeStepTitle = STEPS_DATA.find(s => s.id === proj.activeStep)?.title || '';
 
             detailView.innerHTML = `
