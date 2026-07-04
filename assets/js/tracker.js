@@ -1296,12 +1296,16 @@ function renderTracker() {
                 const stepIcon = stepIcons[step.id - 1] || 'route';
 
                 if (isProjectProgress) {
-                    if (completed.has(step.id) || step.id < currentStep) {
+                    const stepState = getComplianceStepViewState(project, step, status);
+                    if (stepState.isDone) {
                         nodeState = 'done';
                         meta = 'Đã hoàn thành';
-                    } else if (step.id === currentStep) {
-                        nodeState = status === 'overdue' ? 'overdue' : status === 'warning' ? 'warning' : 'current';
-                        meta = status === 'overdue' ? 'Đang trễ hạn' : status === 'warning' ? 'Sắp đến hạn' : 'Đang thực hiện';
+                    } else if (stepState.isOverdue) {
+                        nodeState = 'overdue';
+                        meta = 'Đang bị trễ';
+                    } else if (stepState.isActive) {
+                        nodeState = 'current';
+                        meta = 'Đang xử lý';
                     }
                 } else {
                     nodeState = activeStepId && step.id === currentStep ? 'viewing' : 'overview';
@@ -1378,13 +1382,15 @@ function renderTracker() {
             const isProgressing = progress > 0 && progress < 100;
             const isComplete = isDone || progress >= 100;
             const isActive = (step.id === project.activeStep || isProgressing) && !isComplete;
-            const isOverdue = isActive && status === 'overdue';
             const deadline = project.deadlines?.[step.id] || '';
+            const today = new Date('2026-07-03');
+            const deadlineDate = deadline ? new Date(deadline) : null;
+            const isOverdue = !isComplete && deadlineDate && deadlineDate < today;
             const items = STEP_DOCUMENTS[step.id] || [];
             const assignee = getStepAssignee(project, step.id, isDone, isActive);
             const cardClass = isComplete ? 'done' : isOverdue ? 'overdue' : isActive ? 'active' : '';
-            const badgeText = isComplete ? 'Hoàn thành' : isOverdue ? 'Quá hạn' : isActive ? 'Đang xử lý' : 'Chờ thực hiện';
-            const statusTone = isComplete ? 'green' : isOverdue ? 'red' : isActive ? 'yellow' : 'blue';
+            const badgeText = isComplete ? 'Hoàn thành' : isOverdue ? 'Đang bị trễ' : isActive ? 'Đang xử lý' : 'Chờ xử lý';
+            const statusTone = isComplete ? 'green' : isOverdue ? 'red' : isActive ? 'blue' : 'pale';
             return { isDone: isComplete, isActive, isOverdue, progress, deadline, items, assignee, cardClass, badgeText, statusTone };
         }
 

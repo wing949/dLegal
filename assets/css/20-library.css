@@ -855,7 +855,7 @@
             color: var(--text-primary);
             text-align: left;
             cursor: pointer;
-            box-shadow: inset 4px 0 0 var(--accent-blue);
+            box-shadow: inset 4px 0 0 rgba(47, 109, 246, 0.45);
             transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
         }
 
@@ -869,7 +869,12 @@
             box-shadow: inset 4px 0 0 var(--accent-green);
         }
 
-        .compliance-timeline-step.active,
+        .compliance-timeline-step.active {
+            border-color: var(--accent-blue);
+            background: rgba(47, 109, 246, 0.08);
+            box-shadow: inset 4px 0 0 var(--accent-blue);
+        }
+
         .compliance-timeline-step.overdue {
             box-shadow: inset 4px 0 0 var(--accent-red);
         }
@@ -886,8 +891,9 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: var(--accent-blue);
-            color: #ffffff;
+            background: rgba(47, 109, 246, 0.12);
+            border: 1px solid rgba(47, 109, 246, 0.35);
+            color: var(--accent-blue);
             font-size: 12px;
             font-weight: 850;
             line-height: 1;
@@ -897,9 +903,16 @@
             background: var(--accent-green);
         }
 
-        .compliance-timeline-step.active .compliance-timeline-marker,
+        .compliance-timeline-step.active .compliance-timeline-marker {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #ffffff;
+        }
+
         .compliance-timeline-step.overdue .compliance-timeline-marker {
             background: var(--accent-red);
+            border-color: var(--accent-red);
+            color: #ffffff;
         }
 
         .compliance-timeline-main {
@@ -934,14 +947,17 @@
             display: block;
             height: 100%;
             border-radius: inherit;
-            background: var(--accent-blue);
+            background: rgba(47, 109, 246, 0.45);
         }
 
         .compliance-timeline-step.done .compliance-timeline-bar span {
             background: var(--accent-green);
         }
 
-        .compliance-timeline-step.active .compliance-timeline-bar span,
+        .compliance-timeline-step.active .compliance-timeline-bar span {
+            background: var(--accent-blue);
+        }
+
         .compliance-timeline-step.overdue .compliance-timeline-bar span {
             background: var(--accent-red);
         }
@@ -973,14 +989,19 @@
 
         .compliance-timeline-status.blue {
             color: var(--accent-blue);
-            background: rgba(47, 109, 246, 0.1);
+            background: rgba(47, 109, 246, 0.08);
+        }
+
+        .compliance-timeline-status.pale {
+            color: var(--accent-blue);
+            background: rgba(47, 109, 246, 0.05);
         }
 
         .compliance-detail-panel {
             display: flex;
             flex-direction: column;
             min-width: 0;
-            box-shadow: inset 4px 0 0 var(--accent-blue);
+            box-shadow: inset 4px 0 0 rgba(47, 109, 246, 0.45);
         }
 
         .compliance-detail-panel.done {
@@ -988,9 +1009,30 @@
             background: var(--card-hover-bg);
         }
 
-        .compliance-detail-panel.active,
+        .compliance-detail-panel.active {
+            box-shadow: inset 4px 0 0 var(--accent-blue);
+        }
+
         .compliance-detail-panel.overdue {
             box-shadow: inset 4px 0 0 var(--accent-red);
+        }
+
+        .compliance-detail-panel.done .compliance-detail-number {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: #ffffff;
+        }
+
+        .compliance-detail-panel.active .compliance-detail-number {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #ffffff;
+        }
+
+        .compliance-detail-panel.overdue .compliance-detail-number {
+            background: var(--accent-red);
+            border-color: var(--accent-red);
+            color: #ffffff;
         }
 
         .compliance-detail-head {
@@ -1058,6 +1100,10 @@
 
         .compliance-detail-progress.yellow span {
             background: rgba(245, 158, 11, 0.16);
+        }
+
+        .compliance-detail-progress.pale span {
+            background: rgba(47, 109, 246, 0.08);
         }
 
         .compliance-detail-progress strong {

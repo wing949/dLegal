@@ -1348,35 +1348,55 @@
             color: #ffffff !important;
         }
 
-        /* Active State (Red) */
+        /* Active State (Primary Blue) */
         .flow-node.current,
-        .flow-node.overdue,
-        .flow-node.warning,
         .flow-node.viewing,
         .roadmap-hero .flow-node.current,
-        .roadmap-hero .flow-node.overdue,
-        .roadmap-hero .flow-node.warning,
         .roadmap-hero .flow-node.viewing,
         .flowchart-flat-wrapper .flow-node.current,
-        .flowchart-flat-wrapper .flow-node.overdue,
-        .flowchart-flat-wrapper .flow-node.warning,
         .flowchart-flat-wrapper .flow-node.viewing {
+            border-color: var(--accent-blue) !important;
+            background: rgba(47, 109, 246, 0.1) !important;
+            box-shadow: inset 3px 0 0 var(--accent-blue) !important;
+        }
+        .flow-node.current .flow-node-badge,
+        .flow-node.viewing .flow-node-badge,
+        .roadmap-hero .flow-node.current .flow-node-badge,
+        .roadmap-hero .flow-node.viewing .flow-node-badge,
+        .flowchart-flat-wrapper .flow-node.current .flow-node-badge,
+        .flowchart-flat-wrapper .flow-node.viewing .flow-node-badge {
+            background: var(--accent-blue) !important;
+            border-color: var(--accent-blue) !important;
+            color: #ffffff !important;
+        }
+
+        /* Warning State (Orange) */
+        .flow-node.warning,
+        .roadmap-hero .flow-node.warning,
+        .flowchart-flat-wrapper .flow-node.warning {
+            border-color: var(--accent-orange) !important;
+            background: rgba(249, 115, 22, 0.1) !important;
+            box-shadow: inset 3px 0 0 var(--accent-orange) !important;
+        }
+        .flow-node.warning .flow-node-badge,
+        .roadmap-hero .flow-node.warning .flow-node-badge,
+        .flowchart-flat-wrapper .flow-node.warning .flow-node-badge {
+            background: var(--accent-orange) !important;
+            border-color: var(--accent-orange) !important;
+            color: #ffffff !important;
+        }
+
+        /* Overdue State (Red) */
+        .flow-node.overdue,
+        .roadmap-hero .flow-node.overdue,
+        .flowchart-flat-wrapper .flow-node.overdue {
             border-color: var(--accent-red) !important;
             background: rgba(239, 68, 68, 0.08) !important;
             box-shadow: inset 3px 0 0 var(--accent-red) !important;
         }
-        .flow-node.current .flow-node-badge,
         .flow-node.overdue .flow-node-badge,
-        .flow-node.warning .flow-node-badge,
-        .flow-node.viewing .flow-node-badge,
-        .roadmap-hero .flow-node.current .flow-node-badge,
         .roadmap-hero .flow-node.overdue .flow-node-badge,
-        .roadmap-hero .flow-node.warning .flow-node-badge,
-        .roadmap-hero .flow-node.viewing .flow-node-badge,
-        .flowchart-flat-wrapper .flow-node.current .flow-node-badge,
-        .flowchart-flat-wrapper .flow-node.overdue .flow-node-badge,
-        .flowchart-flat-wrapper .flow-node.warning .flow-node-badge,
-        .flowchart-flat-wrapper .flow-node.viewing .flow-node-badge {
+        .flowchart-flat-wrapper .flow-node.overdue .flow-node-badge {
             background: var(--accent-red) !important;
             border-color: var(--accent-red) !important;
             color: #ffffff !important;
