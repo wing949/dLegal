@@ -843,20 +843,35 @@
             border-radius: 8px;
             background: var(--panel-bg);
             color: var(--text-primary);
+            font-family: 'Inter', Arial, sans-serif;
+            font-size: var(--font-size-sm);
             text-align: left;
             cursor: pointer;
             box-shadow: inset 4px 0 0 rgba(47, 109, 246, 0.45);
-            transition: background 0.16s ease, box-shadow 0.16s ease;
+            transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
         }
 
-        .compliance-timeline-step:hover,
-        .compliance-timeline-step.selected {
+        .compliance-timeline-step:hover {
             border-color: var(--panel-border);
             background: var(--panel-bg);
         }
 
+        .compliance-timeline-step.selected {
+            border-color: rgba(47, 109, 246, 0.55);
+            background: var(--panel-bg);
+            box-shadow:
+                inset 4px 0 0 var(--accent-blue),
+                0 0 0 2px rgba(47, 109, 246, 0.16);
+        }
+
         .compliance-timeline-step.done {
             box-shadow: inset 4px 0 0 var(--accent-green);
+        }
+
+        .compliance-timeline-step.done.selected {
+            box-shadow:
+                inset 4px 0 0 var(--accent-green),
+                0 0 0 2px rgba(47, 109, 246, 0.16);
         }
 
         .compliance-timeline-step.active {
@@ -867,6 +882,18 @@
 
         .compliance-timeline-step.overdue {
             box-shadow: inset 4px 0 0 var(--accent-red);
+        }
+
+        .compliance-timeline-step.active.selected {
+            box-shadow:
+                inset 4px 0 0 var(--accent-blue),
+                0 0 0 2px rgba(47, 109, 246, 0.16);
+        }
+
+        .compliance-timeline-step.overdue.selected {
+            box-shadow:
+                inset 4px 0 0 var(--accent-red),
+                0 0 0 2px rgba(47, 109, 246, 0.16);
         }
 
         .compliance-timeline-marker,
@@ -881,12 +908,14 @@
             border: 1px solid rgba(47, 109, 246, 0.35);
             color: var(--accent-blue);
             font-size: 12px;
-            font-weight: 850;
+            font-weight: 700;
             line-height: 1;
         }
 
         .compliance-timeline-step.done .compliance-timeline-marker {
             background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: #ffffff;
         }
 
         .compliance-timeline-step.active .compliance-timeline-marker {
@@ -911,7 +940,7 @@
             min-width: 0;
             color: var(--text-primary);
             font-size: 12px;
-            font-weight: 800;
+            font-weight: 700;
             line-height: 1.25;
             white-space: normal;
         }
@@ -954,7 +983,7 @@
             border-radius: 999px;
             padding: 2px 7px;
             font-size: 10px;
-            font-weight: 800;
+            font-weight: 700;
             line-height: 1.2;
         }
 

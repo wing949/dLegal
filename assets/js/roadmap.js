@@ -7,6 +7,7 @@
             if (flowBoard) {
                 flowBoard.innerHTML = renderFlowBoard({
                     activeStepId: currentActiveStepId,
+                    steps: STEPS_DATA,
                     title: 'Sơ đồ khối quy trình đầu tư công nghiệp'
                 });
             }
@@ -48,6 +49,7 @@
             if (flowBoard) {
                 flowBoard.innerHTML = renderFlowBoard({
                     activeStepId: null,
+                    steps: STEPS_DATA,
                     title: 'Sơ đồ khối quy trình đầu tư công nghiệp'
                 });
             }
@@ -232,6 +234,7 @@
             if (flowBoard) {
                 flowBoard.innerHTML = renderFlowBoard({
                     activeStepId: step.id,
+                    steps: STEPS_DATA,
                     title: 'Sơ đồ khối quy trình đầu tư công nghiệp'
                 });
             }
