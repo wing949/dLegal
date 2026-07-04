@@ -1283,7 +1283,7 @@
         .flowchart-flat-wrapper .flow-node.selected {
             outline: 0 !important;
             border-color: var(--accent-blue) !important;
-            box-shadow: inset 3px 0 0 var(--accent-blue), inset 0 0 0 2px rgba(47, 109, 246, 0.22), 0 3px 10px rgba(15, 23, 42, 0.04) !important;
+            box-shadow: inset 3px 0 0 var(--accent-blue), inset 0 0 0 1px rgba(47, 109, 246, 0.32), 0 3px 10px rgba(15, 23, 42, 0.04) !important;
         }
 
         .flowchart-flat-wrapper .flow-node:not(:last-child)::after {
@@ -1430,4 +1430,27 @@
             background: var(--accent-blue) !important;
             border-color: var(--accent-blue) !important;
             color: #ffffff !important;
+        }
+
+        [data-theme="dark"] .flowchart-flat-wrapper .flow-node {
+            background: #111a2c !important;
+            border-color: #2f6df6 !important;
+            box-shadow: inset 3px 0 0 var(--accent-blue) !important;
+        }
+
+        [data-theme="dark"] .flowchart-flat-wrapper .flow-node-title {
+            color: #eaf2ff !important;
+        }
+
+        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.current,
+        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.viewing,
+        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.pending,
+        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.overview {
+            background: #111a2c !important;
+        }
+
+        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected {
+            background: #14213a !important;
+            border-color: var(--accent-blue) !important;
+            box-shadow: inset 3px 0 0 var(--accent-blue), inset 0 0 0 1px rgba(96, 165, 250, 0.55) !important;
         }
