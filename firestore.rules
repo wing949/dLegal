@@ -1,0 +1,42 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: dlegal
+// Document ID: app_state
+// Fields:
+//   - schemaVersion: number, required. Current client state schema version.
+//   - projects: list, required, max 200 items. Project tracker payload used by
+//     the static web app. The client normalizes project item fields before use.
+//   - updatedAt: timestamp, required. Server timestamp for the last save.
+//
+// No other Firestore collections are used by the app.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidAppState(data) {
+      return data.keys().hasOnly(['schemaVersion', 'projects', 'updatedAt'])
+        && data.schemaVersion is number
+        && data.projects is list
+        && data.projects.size() <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    match /dlegal/app_state {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidAppState(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

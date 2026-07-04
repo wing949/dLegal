@@ -774,6 +774,9 @@
         }
 
         // Initial launch
-        window.onload = () => {
+        window.onload = async () => {
+            if (typeof initProjectCloudSync === 'function') {
+                await initProjectCloudSync();
+            }
             switchTab('tracker');
         };

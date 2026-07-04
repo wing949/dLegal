@@ -700,6 +700,15 @@
             margin-top: 2px;
         }
 
+        .tracker-storage-note.cloud-ready {
+            color: var(--accent-green);
+            font-weight: 700;
+        }
+
+        .tracker-storage-note.cloud-ready i {
+            color: var(--accent-green);
+        }
+
         .tracker-create-panel h3 {
             margin: 0;
             font-size: var(--font-size-md);

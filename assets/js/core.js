@@ -149,22 +149,135 @@
             'Phòng cháy chữa cháy': 'fa-fire-extinguisher'
         };
 
+        const PROJECTS_STORAGE_KEY = 'company_projects';
+        let projectsCloudSaveTimer = null;
+        let lastProjectsCloudFingerprint = '';
+        let isApplyingCloudProjects = false;
+
+        function normalizeProjectData(projectList) {
+            return (projectList || []).map(project => ({
+                ...project,
+                code: project.code || `DA-${String(project.id).padStart(4, '0')}`,
+                province: project.province || DEFAULT_PROJECT_PROVINCES[project.id] || "Thành phố Hồ Chí Minh",
+                constructionLevel: project.constructionLevel || "cap-ii",
+                stepAssignees: project.stepAssignees || {},
+                itemComments: project.itemComments || {}
+            }));
+        }
+
+        function getProjectsFingerprint(projectList = projects) {
+            return JSON.stringify(projectList || []);
+        }
+
+        function persistProjectsToLocal() {
+            try {
+                localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
+            } catch(e) {
+                console.error("Could not save projects state", e);
+            }
+        }
+
+        function updateProjectStorageNote(state) {
+            const note = document.querySelector('.tracker-storage-note');
+            if (!note) return;
+
+            if (state === 'cloud') {
+                note.innerHTML = '<i class="fa-solid fa-cloud-check"></i> Dữ liệu dự án đang đồng bộ Firestore, dùng chung được trên nhiều máy.';
+                note.classList.add('cloud-ready');
+                return;
+            }
+
+            if (state === 'syncing') {
+                note.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Đang kết nối kho dữ liệu dùng chung...';
+                note.classList.remove('cloud-ready');
+                return;
+            }
+
+            note.innerHTML = '<i class="fa-solid fa-circle-info"></i> Chưa kết nối Firestore; dữ liệu dự án đang lưu tạm trên trình duyệt này.';
+            note.classList.remove('cloud-ready');
+        }
+
+        function queueCloudProjectsSave() {
+            if (isApplyingCloudProjects || !window.dLegalCloudStore?.isEnabled()) return;
+
+            window.clearTimeout(projectsCloudSaveTimer);
+            projectsCloudSaveTimer = window.setTimeout(async () => {
+                const fingerprint = getProjectsFingerprint();
+                if (fingerprint === lastProjectsCloudFingerprint) return;
+
+                const saved = await window.dLegalCloudStore.saveProjects(projects);
+                if (saved) {
+                    lastProjectsCloudFingerprint = fingerprint;
+                    updateProjectStorageNote('cloud');
+                } else {
+                    updateProjectStorageNote('local');
+                }
+            }, 450);
+        }
+
+        async function initProjectCloudSync() {
+            if (!window.dLegalCloudStore?.isEnabled()) {
+                updateProjectStorageNote('local');
+                return false;
+            }
+
+            updateProjectStorageNote('syncing');
+
+            const remoteProjects = await window.dLegalCloudStore.loadProjects();
+            let cloudReady = false;
+            if (Array.isArray(remoteProjects) && remoteProjects.length) {
+                isApplyingCloudProjects = true;
+                projects = normalizeProjectData(remoteProjects);
+                persistProjectsToLocal();
+                lastProjectsCloudFingerprint = getProjectsFingerprint();
+                if (!projects.some(project => project.id === currentActiveProjectId)) {
+                    currentActiveProjectId = projects[0]?.id || null;
+                }
+                isApplyingCloudProjects = false;
+                cloudReady = true;
+            } else {
+                persistProjectsToLocal();
+                cloudReady = await window.dLegalCloudStore.saveProjects(projects);
+                if (cloudReady) {
+                    lastProjectsCloudFingerprint = getProjectsFingerprint();
+                }
+            }
+
+            if (cloudReady) window.dLegalCloudStore.subscribeProjects(remoteProjectsSnapshot => {
+                const normalizedProjects = normalizeProjectData(remoteProjectsSnapshot);
+                const remoteFingerprint = getProjectsFingerprint(normalizedProjects);
+                if (remoteFingerprint === lastProjectsCloudFingerprint) return;
+
+                isApplyingCloudProjects = true;
+                projects = normalizedProjects;
+                persistProjectsToLocal();
+                lastProjectsCloudFingerprint = remoteFingerprint;
+                if (!projects.some(project => project.id === currentActiveProjectId)) {
+                    currentActiveProjectId = projects[0]?.id || null;
+                }
+                isApplyingCloudProjects = false;
+
+                if (currentTab === 'tracker') {
+                    renderTracker();
+                    if (document.getElementById('trackerProjectDetailView')?.classList.contains('active') && currentActiveProjectId) {
+                        selectProject(currentActiveProjectId);
+                    }
+                }
+            }, () => updateProjectStorageNote('local'));
+
+            updateProjectStorageNote(cloudReady ? 'cloud' : 'local');
+            return cloudReady;
+        }
+
         // Tải trạng thái tiến độ và dự án từ localStorage nếu có
         try {
-            const savedProjects = localStorage.getItem('company_projects');
+            const savedProjects = localStorage.getItem(PROJECTS_STORAGE_KEY);
             if (savedProjects) projects = JSON.parse(savedProjects);
         } catch(e) {
             console.error("Could not load localStorage state", e);
         }
 
-        projects = projects.map(project => ({
-            ...project,
-            code: project.code || `DA-${String(project.id).padStart(4, '0')}`,
-            province: project.province || DEFAULT_PROJECT_PROVINCES[project.id] || "Thành phố Hồ Chí Minh",
-            constructionLevel: project.constructionLevel || "cap-ii",
-            stepAssignees: project.stepAssignees || {},
-            itemComments: project.itemComments || {}
-        }));
+        projects = normalizeProjectData(projects);
 
         // Initialize Theme Settings
         let currentTheme = localStorage.getItem('theme') || 'light';
@@ -241,9 +354,6 @@
         }
 
         function saveProjectsState() {
-            try {
-                localStorage.setItem('company_projects', JSON.stringify(projects));
-            } catch(e) {
-                console.error("Could not save projects state", e);
-            }
+            persistProjectsToLocal();
+            queueCloudProjectsSave();
         }

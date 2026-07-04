@@ -17,3 +17,9 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DLEGAL_7678_C7A28 }}
           channelId: live
           projectId: dlegal-7678-c7a28
+      - name: Deploy Firestore rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT_DLEGAL_7678_C7A28: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DLEGAL_7678_C7A28 }}
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_DLEGAL_7678_C7A28" > "$HOME/firebase-service-account.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$HOME/firebase-service-account.json" npx -y firebase-tools@latest deploy --only firestore:rules --project dlegal-7678-c7a28
