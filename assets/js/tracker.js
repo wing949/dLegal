@@ -1372,190 +1372,205 @@ function renderTracker() {
             return Math.round((completedCount / items.length) * 100);
         }
 
-        function renderComplianceRoadmap(project, status) {
-            return getTrackerSteps().map(step => {
-                const isDone = project.completedSteps.includes(step.id) || step.id < project.activeStep;
-                const isActive = step.id === project.activeStep && !isDone;
-                const isOverdue = isActive && status === 'overdue';
-                const progress = getStepProgressForProject(project, step.id);
-                const deadline = project.deadlines?.[step.id] || '';
-                const badgeClass = isDone ? 'green' : isOverdue ? 'red' : isActive ? 'yellow' : '';
-                const badgeText = isDone ? 'Hoàn thành' : isOverdue ? 'Quá hạn' : isActive ? 'Đang xử lý' : 'Chờ thực hiện';
-                const iconClass = isDone ? 'done' : isActive ? 'active' : '';
-                const cardClass = isDone ? 'done' : isOverdue ? 'overdue' : isActive ? 'active' : '';
-                const icon = String(step.id).padStart(2, '0');
-                const assignee = getStepAssignee(project, step.id, isDone, isActive);
+        function getComplianceStepViewState(project, step, status) {
+            const isDone = project.completedSteps.includes(step.id) || step.id < project.activeStep;
+            const progress = getStepProgressForProject(project, step.id);
+            const isProgressing = progress > 0 && progress < 100;
+            const isComplete = isDone || progress >= 100;
+            const isActive = (step.id === project.activeStep || isProgressing) && !isComplete;
+            const isOverdue = isActive && status === 'overdue';
+            const deadline = project.deadlines?.[step.id] || '';
+            const items = STEP_DOCUMENTS[step.id] || [];
+            const assignee = getStepAssignee(project, step.id, isDone, isActive);
+            const cardClass = isComplete ? 'done' : isOverdue ? 'overdue' : isActive ? 'active' : '';
+            const badgeText = isComplete ? 'Hoàn thành' : isOverdue ? 'Quá hạn' : isActive ? 'Đang xử lý' : 'Chờ thực hiện';
+            const statusTone = isComplete ? 'green' : isOverdue ? 'red' : isActive ? 'yellow' : 'blue';
+            return { isDone: isComplete, isActive, isOverdue, progress, deadline, items, assignee, cardClass, badgeText, statusTone };
+        }
 
-                const items = STEP_DOCUMENTS[step.id] || [];
-                const stepActionButtonHtml = `
-                    <button class="law-open-btn step-complete-btn" onclick="event.stopPropagation(); toggleProjectStep(${project.id}, ${step.id});">
-                        <i class="fa-solid ${isDone ? 'fa-rotate-left' : 'fa-check'}"></i> ${isDone ? 'Mở lại' : 'Xong'}
-                    </button>
-                `;
+        function renderComplianceStepChecklist(project, step, state) {
+            const items = state.items || [];
+            if (items.length === 0) {
+                return '<div class="checklist-empty-state">Chưa có hồ sơ chi tiết cho bước này.</div>';
+            }
 
-                let checklistHtml = '';
-                if (items.length > 0) {
-                    const itemsListHtml = items.map((item, idx) => {
-                        const completed = isItemCompleted(project, step.id, idx, item);
-                        const isLocked = (item.isAutoFromStep1 && project.completedSteps.includes(1)) ||
-                                         (step.id === 8 && item.isConditionalPermit && project.appraisalType === 'cqcm');
-                        const comment = getChecklistComment(project, step.id, idx);
+            const itemsListHtml = items.map((item, idx) => {
+                const completed = isItemCompleted(project, step.id, idx, item);
+                const isLocked = (item.isAutoFromStep1 && project.completedSteps.includes(1)) ||
+                                 (step.id === 8 && item.isConditionalPermit && project.appraisalType === 'cqcm');
+                const comment = getChecklistComment(project, step.id, idx);
 
-                        let note = '';
-                        if (item.isAutoFromStep1 && project.completedSteps.includes(1)) {
-                            note = ' <span style="color:var(--accent-green); font-size:10px; font-weight:600;">(Tự động đồng bộ từ GĐ 1)</span>';
-                        } else if (step.id === 8 && item.isConditionalPermit && project.appraisalType === 'cqcm') {
-                            note = ' <span style="color:var(--accent-green); font-size:10px; font-weight:600;">(Miễn cấp phép)</span>';
-                        }
-
-                        return `
-                            <div class="checklist-item-block ${completed ? 'checked' : ''} ${isLocked ? 'locked' : ''}" style="border-bottom: ${idx === items.length - 1 ? 'none' : '1px solid var(--panel-border)'};">
-                                <div class="checklist-row"
-                                     onclick="event.stopPropagation(); ${isLocked ? '' : `toggleChecklistItem(${project.id}, ${step.id}, ${idx})`}"
-                                     style="display: flex; align-items: center; gap: 10px; padding: 7px 12px; cursor: ${isLocked ? 'default' : 'pointer'}; background: transparent; opacity: ${isLocked && !completed ? '0.65' : '1'};">
-
-                                    <span class="checklist-checkbox-custom" style="display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; border: 1px solid ${completed ? 'var(--accent-green)' : 'var(--text-muted)'}; background: ${completed ? 'var(--accent-green)' : 'transparent'}; color: ${completed ? '#ffffff' : 'transparent'}; font-size: 9px; flex-shrink: 0; transition: all 0.2s ease;">
-                                        <i class="fa-solid fa-check"></i>
-                                    </span>
-
-                                    <span class="checklist-text" style="font-size: var(--font-size-sm); color: ${completed ? 'var(--accent-green)' : 'var(--text-primary)'}; font-weight: ${completed ? '600' : '400'}; flex: 1; line-height: 1.32; text-align: justify;">
-                                        ${escapeHtml(item.text)}${note}
-                                    </span>
-
-                                    <button type="button" class="checklist-comment-btn" title="${comment ? 'Sửa comment' : 'Thêm comment'}" onclick="event.stopPropagation(); openChecklistCommentModal(${project.id}, ${step.id}, ${idx});">
-                                        <i class="fa-solid fa-plus"></i>
-                                    </button>
-                                </div>
-                                ${comment ? `
-                                    <div class="checklist-comment-child ${comment.done ? 'done' : ''}">
-                                        <button type="button" class="comment-check-btn" title="Đánh dấu comment đã xử lý" onclick="event.stopPropagation(); toggleChecklistCommentDone(${project.id}, ${step.id}, ${idx});">
-                                            <i class="fa-solid fa-check"></i>
-                                        </button>
-                                        <span>${escapeHtml(comment.text)}</span>
-                                        <button type="button" class="comment-edit-btn" title="Sửa comment" onclick="event.stopPropagation(); openChecklistCommentModal(${project.id}, ${step.id}, ${idx});">
-                                            <i class="fa-regular fa-pen-to-square"></i>
-                                        </button>
-                                        <button type="button" class="comment-delete-btn" title="Xóa comment" onclick="event.stopPropagation(); deleteChecklistComment(${project.id}, ${step.id}, ${idx});">
-                                            <i class="fa-regular fa-trash-can"></i>
-                                        </button>
-                                    </div>
-                                ` : ''}
-                            </div>
-                        `;
-                    }).join('');
-
-                    let extraOptionsHtml = '';
-                    if (step.id === 5) {
-                        const toggleDisabled = '';
-                        extraOptionsHtml = `
-                            <div class="appraisal-toggle" style="margin: 8px -12px; background: rgba(0, 0, 0, 0.15); padding: 12px 12px 12px 24px; border-radius: 0; border: 1px solid var(--panel-border); border-left: 0; border-right: 0; opacity: 1;">
-                                <label style="font-size: 10px; font-weight: bold; text-transform: uppercase; color: var(--text-secondary); display: block; margin-bottom: 8px; tracking: 0.05em;">Hình thức thẩm định BCNCKT</label>
-                                <div style="display: flex; gap: 20px; align-items: center;">
-                                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--font-size-sm); color: var(--text-primary);">
-                                        <input type="radio" name="appraisalType_${project.id}_${step.id}" value="cdt" ${project.appraisalType !== 'cqcm' ? 'checked' : ''} ${toggleDisabled} onchange="updateAppraisalType(${project.id}, 'cdt')">
-                                        Chủ đầu tư tự thẩm định
-                                    </label>
-                                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--font-size-sm); color: var(--text-primary);">
-                                        <input type="radio" name="appraisalType_${project.id}_${step.id}" value="cqcm" ${project.appraisalType === 'cqcm' ? 'checked' : ''} ${toggleDisabled} onchange="updateAppraisalType(${project.id}, 'cqcm')">
-                                        Cơ quan chuyên môn thẩm định
-                                    </label>
-                                </div>
-                            </div>
-                        `;
-                    }
-
-                    if (step.id === 8) {
-                        if (project.appraisalType === 'cqcm') {
-                            extraOptionsHtml = `
-                                <div class="permit-exemption-notice" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-left: 0; border-right: 0; padding: 10px 12px; border-radius: 0; margin: 8px -12px; display: flex; align-items: center; gap: 10px;">
-                                    <i class="fa-solid fa-circle-check" style="color: var(--accent-green); font-size: 14px;"></i>
-                                    <div style="font-size: 12px; color: var(--text-primary); line-height: 1.35;">
-                                        <strong>Miễn Giấy phép xây dựng:</strong> Dự án đã được Cơ quan chuyên môn về xây dựng thẩm định thiết kế cơ sở ở Bước 5.
-                                    </div>
-                                </div>
-                            `;
-                        } else {
-                            extraOptionsHtml = `
-                                <div class="permit-required-notice" style="background: rgba(249, 115, 22, 0.08); border: 1px solid rgba(249, 115, 22, 0.25); border-left: 0; border-right: 0; padding: 10px 12px; border-radius: 0; margin: 8px -12px; display: flex; align-items: center; gap: 10px;">
-                                    <i class="fa-solid fa-circle-exclamation" style="color: var(--accent-orange); font-size: 14px;"></i>
-                                    <div style="font-size: 12px; color: var(--text-primary); line-height: 1.35;">
-                                        <strong>Yêu cầu Giấy phép xây dựng:</strong> Dự án cần xin cấp giấy phép xây dựng bình thường (Bước 5 chọn CĐT tự thẩm định).
-                                    </div>
-                                </div>
-                            `;
-                        }
-                    }
-
-                    checklistHtml = `
-                        <div class="pending-docs-panel" style="margin-top: 10px; flex: 1; display: flex; flex-direction: column; overflow: hidden;">
-                            <style>
-                                .checklist-row {
-                                    transition: background-color 0.2s ease;
-                                }
-                                .checklist-row:hover {
-                                    background-color: var(--card-hover-bg) !important;
-                                }
-                            </style>
-                            <div class="pending-docs-head" style="margin-bottom: 8px; display:flex; align-items:center; justify-content: space-between; gap: 10px; flex-shrink: 0;">
-                                <span style="font-size:11px; font-weight:700; color:var(--text-primary); text-transform:uppercase; letter-spacing:0.03em;">Danh sách hồ sơ chi tiết (${items.length})</span>
-                                ${stepActionButtonHtml}
-                            </div>
-                            ${extraOptionsHtml ? `<div style="flex-shrink: 0;">${extraOptionsHtml}</div>` : ''}
-                            <div class="checklist-table-card" style="flex: 1; overflow-y: auto;">
-                                ${itemsListHtml}
-                            </div>
-                        </div>
-                    `;
+                let note = '';
+                if (item.isAutoFromStep1 && project.completedSteps.includes(1)) {
+                    note = ' <span class="checklist-note-inline">(Tự động đồng bộ từ GĐ 1)</span>';
+                } else if (step.id === 8 && item.isConditionalPermit && project.appraisalType === 'cqcm') {
+                    note = ' <span class="checklist-note-inline">(Miễn cấp phép)</span>';
                 }
 
                 return `
-                    <article class="compliance-step-card ${cardClass}">
-                        <div class="compliance-step-top">
-                            <!-- Left side: Circular Icon + Title/Subtitle -->
-                            <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
-                                <div class="compliance-step-icon ${iconClass}">${icon}</div>
-                                <div style="min-width: 0;">
-                                    <div class="compliance-step-title" style="font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(getTrackerStepTitle(step))}">${escapeHtml(getTrackerStepTitle(step))}</div>
-                                    <div class="compliance-step-subtitle" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">${items.length} hồ sơ</div>
+                    <div class="checklist-item-block ${completed ? 'checked' : ''} ${isLocked ? 'locked' : ''}">
+                        <div class="checklist-row compliance-detail-checklist-row"
+                             onclick="event.stopPropagation(); ${isLocked ? '' : `toggleChecklistItem(${project.id}, ${step.id}, ${idx})`}">
+                            <span class="checklist-checkbox-custom ${completed ? 'checked' : ''}">
+                                <i class="fa-solid fa-check"></i>
+                            </span>
+                            <span class="checklist-text ${completed ? 'checked' : ''}">
+                                ${escapeHtml(item.text)}${note}
+                            </span>
+                            <button type="button" class="checklist-comment-btn" title="${comment ? 'Sửa comment' : 'Thêm comment'}" onclick="event.stopPropagation(); openChecklistCommentModal(${project.id}, ${step.id}, ${idx});">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
+                        ${comment ? `
+                            <div class="checklist-comment-child ${comment.done ? 'done' : ''}">
+                                <button type="button" class="comment-check-btn" title="Đánh dấu comment đã xử lý" onclick="event.stopPropagation(); toggleChecklistCommentDone(${project.id}, ${step.id}, ${idx});">
+                                    <i class="fa-solid fa-check"></i>
+                                </button>
+                                <span>${escapeHtml(comment.text)}</span>
+                                <button type="button" class="comment-edit-btn" title="Sửa comment" onclick="event.stopPropagation(); openChecklistCommentModal(${project.id}, ${step.id}, ${idx});">
+                                    <i class="fa-regular fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" class="comment-delete-btn" title="Xóa comment" onclick="event.stopPropagation(); deleteChecklistComment(${project.id}, ${step.id}, ${idx});">
+                                    <i class="fa-regular fa-trash-can"></i>
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            let extraOptionsHtml = '';
+            if (step.id === 5) {
+                extraOptionsHtml = `
+                    <div class="appraisal-toggle compliance-detail-option">
+                        <label>Hình thức thẩm định BCNCKT</label>
+                        <div>
+                            <label>
+                                <input type="radio" name="appraisalType_${project.id}_${step.id}" value="cdt" ${project.appraisalType !== 'cqcm' ? 'checked' : ''} onchange="updateAppraisalType(${project.id}, 'cdt')">
+                                Chủ đầu tư tự thẩm định
+                            </label>
+                            <label>
+                                <input type="radio" name="appraisalType_${project.id}_${step.id}" value="cqcm" ${project.appraisalType === 'cqcm' ? 'checked' : ''} onchange="updateAppraisalType(${project.id}, 'cqcm')">
+                                Cơ quan chuyên môn thẩm định
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (step.id === 8) {
+                extraOptionsHtml = project.appraisalType === 'cqcm' ? `
+                    <div class="permit-exemption-notice compliance-detail-notice success">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <div><strong>Miễn Giấy phép xây dựng:</strong> Dự án đã được Cơ quan chuyên môn về xây dựng thẩm định thiết kế cơ sở ở Bước 5.</div>
+                    </div>
+                ` : `
+                    <div class="permit-required-notice compliance-detail-notice warning">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <div><strong>Yêu cầu Giấy phép xây dựng:</strong> Dự án cần xin cấp giấy phép xây dựng bình thường (Bước 5 chọn CĐT tự thẩm định).</div>
+                    </div>
+                `;
+            }
+
+            return `
+                ${extraOptionsHtml}
+                <div class="checklist-table-card compliance-detail-checklist">
+                    ${itemsListHtml}
+                </div>
+            `;
+        }
+
+        function renderComplianceRoadmap(project, status) {
+            const steps = getTrackerSteps();
+            if (!steps.length) return '';
+
+            const selectedStepId = steps.some(step => step.id === currentActiveStepId) ? currentActiveStepId : project.activeStep;
+            const selectedStep = steps.find(step => step.id === selectedStepId) || steps[0];
+            currentActiveStepId = selectedStep.id;
+            const selectedState = getComplianceStepViewState(project, selectedStep, status);
+
+            const timelineHtml = steps.map(step => {
+                const state = getComplianceStepViewState(project, step, status);
+                const selected = step.id === selectedStep.id;
+                return `
+                    <button type="button" class="compliance-timeline-step ${state.cardClass} ${selected ? 'selected' : ''}" onclick="selectComplianceStep(${project.id}, ${step.id})">
+                        <span class="compliance-timeline-marker">${String(step.id).padStart(2, '0')}</span>
+                        <span class="compliance-timeline-main">
+                            <span class="compliance-timeline-title">${escapeHtml(getTrackerStepTitle(step))}</span>
+                            <span class="compliance-timeline-meta">${state.items.length} hồ sơ · ${state.progress}%</span>
+                            <span class="compliance-timeline-bar"><span style="width:${state.progress}%;"></span></span>
+                        </span>
+                        <span class="compliance-timeline-status ${state.statusTone}">${state.badgeText}</span>
+                    </button>
+                `;
+            }).join('');
+
+            return `
+                <div class="compliance-split-layout">
+                    <aside class="compliance-timeline-panel">
+                        <div class="compliance-panel-heading">
+                            <span>Các bước pháp lý</span>
+                            <small>${steps.length} bước</small>
+                        </div>
+                        <div class="compliance-timeline-list">
+                            ${timelineHtml}
+                        </div>
+                    </aside>
+
+                    <article class="compliance-detail-panel ${selectedState.cardClass}">
+                        <div class="compliance-detail-head">
+                            <div class="compliance-detail-title-group">
+                                <span class="compliance-detail-number">${String(selectedStep.id).padStart(2, '0')}</span>
+                                <div>
+                                    <h3>${escapeHtml(getTrackerStepTitle(selectedStep))}</h3>
+                                    <p>${selectedState.items.length} hồ sơ · ${selectedState.badgeText} (${selectedState.progress}%)</p>
                                 </div>
                             </div>
-
-                            <!-- Right side: Date Picker + Action Button -->
-                            <div class="step-meta-grid">
+                            <div class="step-meta-grid compliance-detail-meta">
                                 <div class="step-meta-row">
                                     <span class="step-meta-label">Phụ trách:</span>
-                                    <select class="step-assignee-select" onclick="event.stopPropagation();" onchange="event.stopPropagation(); updateStepAssignee(${project.id}, ${step.id}, this.value);">
-                                        ${renderAssigneeOptions(assignee)}
+                                    <select class="step-assignee-select" onclick="event.stopPropagation();" onchange="event.stopPropagation(); updateStepAssignee(${project.id}, ${selectedStep.id}, this.value);">
+                                        ${renderAssigneeOptions(selectedState.assignee)}
                                     </select>
                                 </div>
                                 <div class="step-meta-row">
                                     <span class="step-meta-label">Hạn chốt:</span>
-                                    <input type="date" class="tracker-date-input step-deadline-input" value="${escapeHtml(deadline)}" onchange="event.stopPropagation(); updateStepDeadline(${project.id}, ${step.id}, this.value);">
+                                    <input type="date" class="tracker-date-input step-deadline-input" value="${escapeHtml(selectedState.deadline)}" onchange="event.stopPropagation(); updateStepDeadline(${project.id}, ${selectedStep.id}, this.value);">
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Combined Status & Progress Bar (Streamlined design) -->
-                        <div class="progress-bar-container" style="height: 22px; background: rgba(255, 255, 255, 0.04); border-radius: 4px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; margin-top: 12px; border: 1px solid var(--panel-border); flex-shrink: 0;">
-                            <div class="progress-bar-fill" style="position: absolute; left: 0; top: 0; bottom: 0; width: ${progress}%; background: ${isDone ? 'rgba(16, 185, 129, 0.15)' : isOverdue ? 'rgba(239, 68, 68, 0.15)' : isActive ? 'rgba(245, 158, 11, 0.15)' : 'transparent'}; transition: width 0.3s ease;"></div>
-
-                            <!-- Left accent strip -->
-                            <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: ${isDone ? 'var(--accent-green)' : isOverdue ? 'var(--accent-red)' : isActive ? 'var(--accent-yellow)' : 'var(--panel-border)'};"></div>
-
-                            <span style="position: relative; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: ${isDone ? 'var(--accent-green)' : isOverdue ? 'var(--accent-red)' : isActive ? 'var(--accent-yellow)' : 'var(--text-muted)'}; text-shadow: 0 1px 2px rgba(0,0,0,0.4);">
-                                ${badgeText} (${progress}%)
-                            </span>
+                        <div class="compliance-detail-progress ${selectedState.statusTone}">
+                            <span style="width:${selectedState.progress}%;"></span>
+                            <strong>${selectedState.badgeText} (${selectedState.progress}%)</strong>
                         </div>
-                        ${checklistHtml}
+
+                        <div class="pending-docs-panel compliance-detail-docs">
+                            <div class="pending-docs-head">
+                                <span>Danh sách hồ sơ chi tiết (${selectedState.items.length})</span>
+                                <button class="law-open-btn step-complete-btn" onclick="event.stopPropagation(); toggleProjectStep(${project.id}, ${selectedStep.id});">
+                                    <i class="fa-solid ${selectedState.isDone ? 'fa-rotate-left' : 'fa-check'}"></i> ${selectedState.isDone ? 'Mở lại' : 'Xong'}
+                                </button>
+                            </div>
+                            ${renderComplianceStepChecklist(project, selectedStep, selectedState)}
+                        </div>
                     </article>
-                `;
-            }).join('');
+                </div>
+            `;
         }
 
+        function selectComplianceStep(projId, stepId) {
+            currentActiveStepId = stepId;
+            selectProject(projId);
+        }
         function selectProject(projId) {
+            const previousProjectId = currentActiveProjectId;
             currentActiveProjectId = projId;
             const proj = projects.find(p => p.id === projId);
             if (!proj) return;
+            if (previousProjectId !== projId || !currentActiveStepId) {
+                currentActiveStepId = proj.activeStep;
+            }
 
             const dashboard = document.getElementById('trackerDashboardView');
             const detailView = document.getElementById('trackerProjectDetailView');

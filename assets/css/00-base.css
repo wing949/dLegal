@@ -18,6 +18,8 @@
             --panel-border: rgba(255, 255, 255, 0.08);
             --card-bg: rgba(22, 32, 54, 0.5);
             --card-hover-bg: rgba(30, 45, 75, 0.7);
+            --header-bg: rgba(18, 28, 48, 0.82);
+            --progress-track: rgba(255, 255, 255, 0.08);
             --text-primary: #f3f4f6;
             --text-secondary: #9ca3af;
             --text-muted: #6b7280;
@@ -42,6 +44,8 @@
             --panel-border: rgba(0, 0, 0, 0.08);
             --card-bg: rgba(243, 244, 246, 0.8);
             --card-hover-bg: rgba(229, 231, 235, 0.9);
+            --header-bg: rgba(239, 246, 255, 0.72);
+            --progress-track: rgba(15, 23, 42, 0.08);
             --text-primary: #111827;
             --text-secondary: #4b5563;
             --text-muted: #9ca3af;
