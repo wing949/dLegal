@@ -88,7 +88,7 @@ function getTrackerSteps() {
 }
 
 function getTrackerStepTitle(step) {
-    if (step.id === 1) return 'Giai đoạn pháp lý ban đầu của Chủ đầu tư';
+    if (step.id === 1) return 'Giấy tờ pháp lý của Chủ đầu tư';
     if (step.id === 2) return 'Quy hoạch dự án 1/500';
     if (step.id === 8) return 'Giấy phép xây dựng và Thông báo khởi công';
     return step.title;
