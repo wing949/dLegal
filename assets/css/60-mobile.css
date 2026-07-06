@@ -1,4 +1,4 @@
-/* Mobile shell polish. Desktop/Windows layout remains controlled by the existing module styles. */
+﻿/* Mobile shell polish. Desktop/Windows layout remains controlled by the existing module styles. */
 .mobile-bottom-nav {
     display: none;
 }
@@ -234,16 +234,157 @@
     }
 
     .tracker-table-wrap,
-    .library-table-wrap,
     .legal-matrix-scroll {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
     }
 
     .tracker-project-table,
-    .library-table,
     .legal-matrix-table {
         min-width: 760px;
+    }
+
+    #tabLibrary .table-wrapper {
+        overflow: visible;
+    }
+
+    #libraryTable,
+    #libraryTable thead,
+    #libraryTable tbody,
+    #libraryTable tr,
+    #libraryTable td {
+        display: block;
+        width: 100%;
+    }
+
+    [data-theme] #tabLibrary #libraryTable,
+    #tabLibrary #libraryTable {
+        table-layout: auto !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        border-collapse: separate;
+        border-spacing: 0 10px;
+        background: transparent;
+    }
+
+    #libraryTable thead {
+        display: none;
+    }
+
+    #libraryTable tbody {
+        display: grid;
+        gap: 10px;
+    }
+
+    #libraryTable .library-doc-row {
+        position: relative;
+        padding: 12px;
+        border: 1px solid var(--panel-border);
+        border-radius: 12px;
+        background: var(--panel-bg);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+    }
+
+    #libraryTable .library-doc-row td {
+        border: 0;
+        padding: 0;
+        width: auto !important;
+        white-space: normal !important;
+        text-align: left !important;
+    }
+
+    #libraryTable .library-doc-row td:nth-child(1) {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: auto;
+        min-width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        background: rgba(47, 109, 246, 0.12);
+        color: var(--accent-blue);
+        font-weight: 800;
+        font-size: var(--font-size-xs);
+    }
+
+    #libraryTable .library-doc-row td:nth-child(2) {
+        padding-right: 42px;
+        color: var(--accent-blue);
+        font-size: var(--font-size-base);
+    }
+
+    #libraryTable .library-doc-row td:nth-child(3),
+    #libraryTable .library-doc-row td:nth-child(5),
+    #libraryTable .library-doc-row td:nth-child(7),
+    #libraryTable .library-doc-row td:nth-child(8) {
+        display: inline-flex;
+        align-items: center;
+        width: auto;
+        margin-top: 8px;
+        margin-right: 6px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: var(--card-bg);
+        color: var(--text-secondary);
+        font-size: var(--font-size-xs);
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    #libraryTable .library-doc-row td:nth-child(4) {
+        margin-top: 10px;
+        line-height: 1.35;
+    }
+
+    #libraryTable .library-doc-row td:nth-child(4) > div {
+        font-weight: 800 !important;
+        line-height: 1.32;
+    }
+
+    #libraryTable .library-doc-row td:nth-child(4) span {
+        margin-top: 4px;
+        display: -webkit-box !important;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    #libraryTable .library-doc-row td:nth-child(6) {
+        margin-top: 10px;
+        color: var(--text-secondary);
+        font-size: var(--font-size-sm);
+        line-height: 1.35;
+    }
+
+    #libraryTable .library-doc-row td:nth-child(6)::before {
+        content: "Căn cứ: ";
+        color: var(--text-muted);
+        font-weight: 700;
+    }
+
+    #libraryTable .library-doc-row td:nth-child(7)::before {
+        content: "Ban hành ";
+        color: var(--text-muted);
+        font-weight: 700;
+    }
+
+    #libraryTable .library-doc-row td:nth-child(8)::before {
+        content: "Hiệu lực ";
+        color: var(--text-muted);
+        font-weight: 700;
+    }
+
+    #libraryTable .library-doc-row td:nth-child(9) {
+        margin-top: 12px;
+    }
+
+    #libraryTable .library-doc-row td:nth-child(9) .action-btn-custom {
+        width: 100%;
+        min-height: 36px;
+        justify-content: center !important;
     }
 
     .roadmap-hero {
@@ -292,6 +433,88 @@
     .legal-work-matrix-grid {
         grid-template-columns: 1fr !important;
         gap: 10px !important;
+    }
+
+    .roadmap-mindmap-scroll {
+        max-height: none;
+        overflow: visible;
+        padding: 10px;
+    }
+
+    .roadmap-mindmap {
+        min-width: 0;
+        width: 100%;
+        gap: 10px;
+    }
+
+    .mindmap-root {
+        display: grid;
+        gap: 4px;
+        padding: 10px 12px;
+    }
+
+    .mindmap-root h5 {
+        white-space: normal;
+    }
+
+    .mindmap-root span {
+        max-width: none;
+    }
+
+    .mindmap-branches {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .mindmap-step {
+        padding: 11px;
+        border-radius: 12px;
+    }
+
+    .mindmap-step-head {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 9px;
+        align-items: start;
+    }
+
+    .mindmap-step-index {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+    }
+
+    .mindmap-step-title {
+        font-size: var(--font-size-base);
+        line-height: 1.25;
+    }
+
+    .mindmap-task-list {
+        margin-top: 10px;
+        padding-left: 10px;
+    }
+
+    .mindmap-task {
+        padding: 9px 10px;
+    }
+
+    .mindmap-task strong {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .mindmap-task span {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .roadmap-full-mindmap-btn {
+        width: 100%;
+        justify-content: center;
     }
 
     .matrix-column-card,
