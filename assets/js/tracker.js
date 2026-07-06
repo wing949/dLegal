@@ -87,7 +87,19 @@ const STEP_DOCUMENTS = {
         { text: "Dữ liệu BIM (Cấp II trở lên, nhóm B)", key: "bim_data" }
     ],
     6: [
-        { text: "Báo cáo kết quả thẩm tra thiết kế thi công + Bản vẽ đã được thẩm tra", key: "construction_review" },
+        {
+            text: "Báo cáo kết quả thẩm tra thiết kế xây dựng sau phê duyệt dự án",
+            key: "construction_review_report",
+            templateRef: "Mẫu số 11 Phụ lục I",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 11 - Báo cáo kết quả thẩm tra TKXD sau phê duyệt",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_11_Bao_cao_kq_tham_tra_tkxd_sau_phe_duyet.docx"
+                }
+            ]
+        },
+        { text: "Bản vẽ thiết kế xây dựng sau phê duyệt đã được thẩm tra", key: "construction_reviewed_drawings" },
         { text: "Quyết định phê duyệt dự án đầu tư xây dựng công trình", key: "project_approval" },
         { text: "Quyết định phê duyệt Thiết kế bản vẽ thi công", key: "drawing_approval" }
     ],
@@ -121,7 +133,19 @@ const STEP_DOCUMENTS = {
         },
         { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
         { text: "Hồ sơ pháp lý của đơn vị Tư vấn thiết kế, Tư vấn thẩm tra, Đơn vị khảo sát địa chất,...", key: "partners_legal" },
-        { text: "Báo cáo kết quả thẩm tra thiết kế thi công+ Bản vẽ đã được thẩm tra", key: "construction_review" },
+        {
+            text: "Báo cáo kết quả thẩm tra thiết kế xây dựng sau phê duyệt dự án",
+            key: "construction_review_report",
+            templateRef: "Mẫu số 11 Phụ lục I",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 11 - Báo cáo kết quả thẩm tra TKXD sau phê duyệt",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_11_Bao_cao_kq_tham_tra_tkxd_sau_phe_duyet.docx"
+                }
+            ]
+        },
+        { text: "Bản vẽ thiết kế xây dựng sau phê duyệt đã được thẩm tra", key: "construction_reviewed_drawings" },
         { text: "Quyết định phê duyệt Thiết kế bản vẽ thi công", key: "drawing_approval" },
         { text: "Bản vẽ thiết kế thi công (kiến trúc+ kết cấu+ MEP)", key: "construction_design_docs" },
         { text: "Thuyết minh Thiết kế", key: "construction_design_explanation" },
