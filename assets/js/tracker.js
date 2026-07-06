@@ -65,7 +65,7 @@ const STEP_DOCUMENTS = {
             ]
         },
         { text: "Bản vẽ thiết kế cơ sở (Kiến trúc + Kết cấu + Hạ tầng + MEP)", key: "basic_design_docs" },
-        { text: "Thuyết minh Thiết kế", key: "basic_design_explanation" },
+        { text: "Thuyết minh Thiết kế cơ sở (Kiến trúc + Kết cấu + Hạ tầng + MEP)", key: "basic_design_explanation" },
         { text: "Thuyết minh báo cáo nghiên cứu khả thi", key: "feasibility_report" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
         { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
