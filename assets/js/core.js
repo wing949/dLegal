@@ -20,39 +20,39 @@
             "Thành phố Đà Nẵng",
             "Thành phố Hồ Chí Minh",
             "Thành phố Cần Thơ",
-            "Lai Châu",
-            "Điện Biên",
-            "Sơn La",
-            "Lạng Sơn",
-            "Quảng Ninh",
-            "Thanh Hóa",
-            "Nghệ An",
-            "Hà Tĩnh",
-            "Cao Bằng",
-            "Tuyên Quang",
-            "Lào Cai",
-            "Thái Nguyên",
-            "Phú Thọ",
-            "Bắc Ninh",
-            "Hưng Yên",
-            "Ninh Bình",
-            "Quảng Trị",
-            "Quảng Ngãi",
-            "Gia Lai",
-            "Khánh Hòa",
-            "Lâm Đồng",
-            "Đắk Lắk",
-            "Đồng Nai",
-            "Tây Ninh",
-            "Vĩnh Long",
-            "Đồng Tháp",
-            "Cà Mau",
-            "An Giang"
+            "Tỉnh Lai Châu",
+            "Tỉnh Điện Biên",
+            "Tỉnh Sơn La",
+            "Tỉnh Lạng Sơn",
+            "Tỉnh Quảng Ninh",
+            "Tỉnh Thanh Hóa",
+            "Tỉnh Nghệ An",
+            "Tỉnh Hà Tĩnh",
+            "Tỉnh Cao Bằng",
+            "Tỉnh Tuyên Quang",
+            "Tỉnh Lào Cai",
+            "Tỉnh Thái Nguyên",
+            "Tỉnh Phú Thọ",
+            "Tỉnh Bắc Ninh",
+            "Tỉnh Hưng Yên",
+            "Tỉnh Ninh Bình",
+            "Tỉnh Quảng Trị",
+            "Tỉnh Quảng Ngãi",
+            "Tỉnh Gia Lai",
+            "Tỉnh Khánh Hòa",
+            "Tỉnh Lâm Đồng",
+            "Tỉnh Đắk Lắk",
+            "Tỉnh Đồng Nai",
+            "Tỉnh Tây Ninh",
+            "Tỉnh Vĩnh Long",
+            "Tỉnh Đồng Tháp",
+            "Tỉnh Cà Mau",
+            "Tỉnh An Giang"
         ];
 
         const DEFAULT_PROJECT_PROVINCES = {
             1: "Thành phố Hồ Chí Minh",
-            2: "Tây Ninh",
+            2: "Tỉnh Tây Ninh",
             3: "Thành phố Hồ Chí Minh"
         };
 
@@ -77,11 +77,19 @@
         let lastProjectsCloudFingerprint = '';
         let isApplyingCloudProjects = false;
 
+        function normalizeProvinceName(province) {
+            if (!province) return '';
+            if (province.startsWith('Tỉnh ') || province.startsWith('Thành phố ')) return province;
+
+            const prefixedProvince = `Tỉnh ${province}`;
+            return VIETNAM_PROVINCES.includes(prefixedProvince) ? prefixedProvince : province;
+        }
+
         function normalizeProjectData(projectList) {
             return (projectList || []).map(project => ({
                 ...project,
                 code: project.code || `DA-${String(project.id).padStart(4, '0')}`,
-                province: project.province || DEFAULT_PROJECT_PROVINCES[project.id] || "Thành phố Hồ Chí Minh",
+                province: normalizeProvinceName(project.province || DEFAULT_PROJECT_PROVINCES[project.id] || "Thành phố Hồ Chí Minh"),
                 constructionLevel: project.constructionLevel || "cap-ii",
                 stepAssignees: project.stepAssignees || {},
                 itemComments: project.itemComments || {}
