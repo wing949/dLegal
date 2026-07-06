@@ -812,6 +812,29 @@
             cursor: pointer;
         }
 
+        .tracker-overview-toggle {
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            border-radius: 50%;
+            border: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+            color: var(--accent-blue);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .tracker-overview-toggle:hover,
+        .tracker-overview-toggle.active {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #fff;
+            box-shadow: 0 10px 24px rgba(47, 109, 246, 0.22);
+        }
+
         .tracker-icon-btn span {
             position: absolute;
             top: -7px;
@@ -918,6 +941,194 @@
             grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 12px;
             align-items: stretch;
+        }
+
+        .tracker-dashboard-view.chart-mode .tracker-analytics-grid,
+        .tracker-dashboard-view.chart-mode .tracker-project-section {
+            display: none;
+        }
+
+        .tracker-chart-view {
+            display: grid;
+            grid-template-columns: minmax(280px, 0.9fr) minmax(280px, 0.9fr) minmax(420px, 1.4fr);
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        .tracker-chart-view.hidden {
+            display: none;
+        }
+
+        .tracker-chart-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 14px 16px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+        }
+
+        .tracker-chart-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-weight: 800;
+        }
+
+        .tracker-chart-head span {
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+
+        .tracker-chart-head strong {
+            color: var(--accent-blue);
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .tracker-chart-donut-card {
+            display: grid;
+            gap: 12px;
+        }
+
+        .tracker-chart-donut {
+            width: 156px;
+            height: 156px;
+            margin: 2px auto 0;
+            border-radius: 50%;
+            background: var(--chart, var(--progress-track));
+            display: grid;
+            place-items: center;
+            position: relative;
+        }
+
+        .tracker-chart-donut::after {
+            content: "";
+            position: absolute;
+            inset: 24px;
+            border-radius: inherit;
+            background: var(--panel-bg);
+            box-shadow: inset 0 0 0 1px var(--panel-border);
+        }
+
+        .tracker-chart-donut div {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            place-items: center;
+            line-height: 1.1;
+        }
+
+        .tracker-chart-donut strong {
+            font-size: 30px;
+            color: var(--text-primary);
+        }
+
+        .tracker-chart-donut span {
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .tracker-chart-legend {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .tracker-chart-legend-item {
+            min-width: 0;
+            display: grid;
+            grid-template-columns: 9px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 7px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .tracker-chart-legend-item i {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+
+        .tracker-chart-legend-item span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tracker-chart-bars {
+            display: grid;
+            gap: 12px;
+        }
+
+        .tracker-chart-bar-row {
+            display: grid;
+            grid-template-columns: 110px minmax(0, 1fr) 30px;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .tracker-chart-bar-row span {
+            color: var(--text-secondary);
+        }
+
+        .tracker-chart-bar-row div,
+        .tracker-chart-stage-row div {
+            height: 9px;
+            border-radius: 999px;
+            background: var(--progress-track);
+            overflow: hidden;
+        }
+
+        .tracker-chart-bar-row i,
+        .tracker-chart-stage-row i {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: var(--accent-blue);
+        }
+
+        .tracker-chart-stage-card {
+            min-width: 0;
+        }
+
+        .tracker-chart-stage-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px 14px;
+        }
+
+        .tracker-chart-stage-row {
+            min-width: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 6px 8px;
+            align-items: center;
+        }
+
+        .tracker-chart-stage-row span {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .tracker-chart-stage-row strong {
+            color: var(--accent-blue);
+            font-size: 12px;
+        }
+
+        .tracker-chart-stage-row div {
+            grid-column: 1 / -1;
         }
 
         .tracker-panel {
@@ -1662,6 +1873,14 @@
 
             .tracker-analytics-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .tracker-chart-view {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .tracker-chart-stage-card {
+                grid-column: 1 / -1;
             }
 
             .tracker-stage-panel {

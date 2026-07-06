@@ -12,6 +12,7 @@
         let currentLibFieldFilter = 'all';
         let currentLibTypeFilter = 'all';
         let isManagerView = true; // Góc nhìn quản lý mặc định ẩn cột căn cứ pháp lý, hiển thị icon i cạnh đầu việc
+        let trackerOverviewMode = localStorage.getItem('tracker_overview_mode') || 'detail';
 
         const VIETNAM_PROVINCES = [
             "Thành phố Hà Nội",
@@ -247,6 +248,10 @@
             } else if (tabId === 'internal') {
                 document.getElementById('tabInternal').classList.add('active-content');
                 renderInternalData();
+            }
+
+            if (typeof updateTrackerOverviewModeUI === 'function') {
+                updateTrackerOverviewModeUI();
             }
         }
 

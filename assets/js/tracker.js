@@ -855,9 +855,11 @@ function renderTracker() {
             setText('statDueSoonProcedures', stats.dueSoon);
             setText('statDueSoonPercent', formatPercent(stats.dueSoon, stats.total));
 
+            renderTrackerChartView(stats);
             renderTrackerStageProgressList();
             renderTrackerUpcomingList();
             renderTrackerRiskList(stats);
+            updateTrackerOverviewModeUI();
             updateNotificationBadge();
             if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
 
@@ -922,6 +924,132 @@ function renderTracker() {
 
             renderProjectHealthCards();
             renderPriorityActionCenter();
+        }
+
+        function toggleTrackerOverviewMode() {
+            trackerOverviewMode = trackerOverviewMode === 'chart' ? 'detail' : 'chart';
+            localStorage.setItem('tracker_overview_mode', trackerOverviewMode);
+            updateTrackerOverviewModeUI();
+            renderTrackerChartView(getTrackerProcedureStats(projects));
+        }
+
+        function updateTrackerOverviewModeUI() {
+            const btn = document.getElementById('trackerOverviewModeBtn');
+            const icon = document.getElementById('trackerOverviewModeIcon');
+            const dashboard = document.getElementById('trackerDashboardView');
+            const chartView = document.getElementById('trackerChartView');
+            const isTrackerTab = currentTab === 'tracker';
+            const isChartMode = trackerOverviewMode === 'chart';
+
+            if (btn) {
+                btn.hidden = !isTrackerTab;
+                btn.classList.toggle('active', isTrackerTab && isChartMode);
+                btn.title = isChartMode ? 'Chuyển sang dạng chi tiết' : 'Chuyển sang dạng biểu đồ';
+                btn.setAttribute('aria-label', btn.title);
+            }
+            if (icon) {
+                icon.className = isChartMode ? 'fa-solid fa-table-list' : 'fa-solid fa-chart-pie';
+            }
+            if (dashboard) {
+                dashboard.classList.toggle('chart-mode', isTrackerTab && isChartMode);
+            }
+            if (chartView) {
+                chartView.classList.toggle('hidden', !isChartMode);
+            }
+        }
+
+        function buildConicGradient(parts) {
+            const activeParts = parts.filter(part => part.value > 0);
+            const total = activeParts.reduce((sum, part) => sum + part.value, 0);
+            if (!total) return 'var(--progress-track)';
+
+            let cursor = 0;
+            return `conic-gradient(${activeParts.map(part => {
+                const start = cursor;
+                const end = cursor + (part.value / total) * 100;
+                cursor = end;
+                return `${part.color} ${start}% ${end}%`;
+            }).join(', ')})`;
+        }
+
+        function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
+            const holder = document.getElementById('trackerChartView');
+            if (!holder) return;
+
+            const projectStats = getTrackerProjectStats(projects);
+            const procedureParts = [
+                { label: 'Hoàn thành', value: stats.done, color: 'var(--accent-green)' },
+                { label: 'Đang thực hiện', value: stats.inProgress, color: 'var(--accent-orange)' },
+                { label: 'Quá hạn', value: stats.overdue, color: 'var(--accent-red)' },
+                { label: 'Sắp đến hạn', value: stats.dueSoon, color: 'var(--accent-purple)' }
+            ];
+            const projectParts = [
+                { label: 'Hoàn thành', value: projectStats.done, color: 'var(--accent-green)' },
+                { label: 'Đang thực hiện', value: projectStats.inProgress, color: 'var(--accent-orange)' },
+                { label: 'Quá hạn', value: projectStats.overdue, color: 'var(--accent-red)' },
+                { label: 'Sắp đến hạn', value: projectStats.dueSoon, color: 'var(--accent-purple)' }
+            ];
+            const stageRows = getTrackerSteps().map(step => {
+                const progress = getStepProcedureProgress(step.id, projects);
+                const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
+                return { title: getTrackerStepTitle(step), done: progress.done, total: progress.total, pct };
+            });
+
+            const legendHtml = procedureParts.map(part => `
+                <div class="tracker-chart-legend-item">
+                    <i style="background:${part.color}"></i>
+                    <span>${part.label}</span>
+                    <strong>${part.value}</strong>
+                </div>
+            `).join('');
+
+            holder.innerHTML = `
+                <article class="tracker-chart-card tracker-chart-donut-card">
+                    <div class="tracker-chart-head">
+                        <span>Tiến độ hồ sơ</span>
+                        <strong>${formatPercent(stats.done, stats.total)}</strong>
+                    </div>
+                    <div class="tracker-chart-donut" style="--chart:${buildConicGradient(procedureParts)}">
+                        <div><strong>${stats.total}</strong><span>hồ sơ</span></div>
+                    </div>
+                    <div class="tracker-chart-legend">${legendHtml}</div>
+                </article>
+
+                <article class="tracker-chart-card">
+                    <div class="tracker-chart-head">
+                        <span>Trạng thái dự án</span>
+                        <strong>${projectStats.total}</strong>
+                    </div>
+                    <div class="tracker-chart-bars">
+                        ${projectParts.map(part => {
+                            const pct = projectStats.total ? Math.round((part.value / projectStats.total) * 100) : 0;
+                            return `
+                                <div class="tracker-chart-bar-row">
+                                    <span>${part.label}</span>
+                                    <div><i style="width:${pct}%; background:${part.color}"></i></div>
+                                    <strong>${part.value}</strong>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </article>
+
+                <article class="tracker-chart-card tracker-chart-stage-card">
+                    <div class="tracker-chart-head">
+                        <span>Tiến độ theo bước pháp lý</span>
+                        <strong>${stageRows.length}</strong>
+                    </div>
+                    <div class="tracker-chart-stage-grid">
+                        ${stageRows.map(row => `
+                            <div class="tracker-chart-stage-row">
+                                <span>${escapeHtml(row.title)}</span>
+                                <strong>${row.pct}%</strong>
+                                <div><i style="width:${row.pct}%"></i></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </article>
+            `;
         }
 
         function renderTrackerProgressBreakdown(stats) {
