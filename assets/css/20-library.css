@@ -1438,7 +1438,8 @@
         .checklist-template-meta {
             color: var(--text-secondary);
             font-size: 12px;
-            font-weight: 700;
+            font-style: italic;
+            font-weight: 500;
             line-height: 1.35;
         }
 

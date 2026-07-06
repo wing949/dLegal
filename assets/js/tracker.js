@@ -36,8 +36,8 @@ const STEP_DOCUMENTS = {
         {
             text: "Tờ trình phê duyệt bản vẽ đấu nối hoặc văn bản xin chấp thuận đấu nối hạ tầng kỹ thuật",
             key: "infra_submission",
-            templateRef: "Theo mẫu của đơn vị quản lý hạ tầng kỹ thuật",
-            legalRef: "Hồ sơ đấu nối hạ tầng kỹ thuật của dự án"
+            templateRef: "Mẫu HTKT",
+            legalRef: "Hồ sơ đấu nối"
         },
         { text: "Bản vẽ thỏa thuận TMB và đấu nối HTKT", key: "infra_drawings" }
     ],
