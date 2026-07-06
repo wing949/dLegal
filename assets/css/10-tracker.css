@@ -1488,12 +1488,18 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: auto;
-            padding: 3px 8px;
+            min-width: 104px;
+            padding: 4px 12px;
             border-radius: 999px;
             font-size: 11px;
-            line-height: 1.15;
+            line-height: 1.2;
             font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .tracker-status-cell {
+            min-width: 132px;
+            white-space: nowrap;
         }
 
         .tracker-level-cell {
@@ -1516,6 +1522,122 @@
         .tracker-status-pill.red {
             color: var(--accent-red);
             background: rgba(239, 68, 68, 0.12);
+        }
+
+        .project-delete-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: grid;
+            place-items: center;
+            padding: 18px;
+            background: rgba(15, 23, 42, 0.42);
+            backdrop-filter: blur(4px);
+        }
+
+        .project-delete-dialog {
+            position: relative;
+            width: min(420px, 100%);
+            padding: 22px;
+            border: 1px solid var(--panel-border);
+            border-radius: 14px;
+            background: var(--panel-bg);
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+            color: var(--text-primary);
+        }
+
+        .project-delete-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 30px;
+            height: 30px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .project-delete-icon {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            color: var(--accent-red);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .project-delete-dialog h3 {
+            margin: 0 34px 8px 0;
+            font-size: 18px;
+            line-height: 1.25;
+        }
+
+        .project-delete-dialog p {
+            margin: 0 0 14px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .project-delete-dialog input {
+            width: 100%;
+            height: 40px;
+            padding: 0 12px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .project-delete-dialog input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.12);
+        }
+
+        .project-delete-dialog small {
+            display: block;
+            margin-top: 8px;
+            color: var(--accent-red);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .project-delete-dialog small[hidden] {
+            display: none;
+        }
+
+        .project-delete-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 18px;
+        }
+
+        .project-delete-actions button {
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .project-delete-cancel {
+            border: 1px solid var(--panel-border);
+            background: var(--card-bg);
+            color: var(--text-secondary);
+        }
+
+        .project-delete-submit {
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--accent-red);
         }
 
         .tracker-priority-section {

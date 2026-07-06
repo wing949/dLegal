@@ -580,8 +580,67 @@ function openProjectActions(projId) {
     const project = projects.find(item => item.id === projId);
     if (!project) return;
 
-    const shouldDelete = confirm(`Bạn muốn xóa "${project.name}" khỏi danh sách dự án?`);
-    if (shouldDelete) deleteProject(projId);
+    openProjectDeleteConfirm(project);
+}
+
+function closeProjectDeleteConfirm() {
+    document.getElementById('projectDeleteConfirmModal')?.remove();
+}
+
+function openProjectDeleteConfirm(project) {
+    closeProjectDeleteConfirm();
+
+    const modal = document.createElement('div');
+    modal.id = 'projectDeleteConfirmModal';
+    modal.className = 'project-delete-modal';
+    modal.innerHTML = `
+        <div class="project-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="projectDeleteTitle">
+            <button type="button" class="project-delete-close" aria-label="Đóng" onclick="closeProjectDeleteConfirm()">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="project-delete-icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <h3 id="projectDeleteTitle">Xác nhận xóa dự án</h3>
+            <p>Thao tác này sẽ xóa dự án khỏi danh sách đang theo dõi. Vui lòng nhập mã xác nhận để tiếp tục.</p>
+            <input type="password" id="projectDeletePassword" autocomplete="off" placeholder="Nhập mã xác nhận" aria-label="Mã xác nhận xóa dự án">
+            <small id="projectDeleteError" hidden>Mã xác nhận không đúng.</small>
+            <div class="project-delete-actions">
+                <button type="button" class="project-delete-cancel" onclick="closeProjectDeleteConfirm()">Hủy</button>
+                <button type="button" class="project-delete-submit" onclick="confirmProjectDelete(${project.id})">
+                    <i class="fa-regular fa-trash-can"></i> Xóa dự án
+                </button>
+            </div>
+        </div>
+    `;
+
+    modal.addEventListener('click', event => {
+        if (event.target === modal) closeProjectDeleteConfirm();
+    });
+    document.body.appendChild(modal);
+
+    const input = document.getElementById('projectDeletePassword');
+    input?.focus();
+    input?.addEventListener('keydown', event => {
+        if (event.key === 'Enter') confirmProjectDelete(project.id);
+        if (event.key === 'Escape') closeProjectDeleteConfirm();
+    });
+}
+
+function confirmProjectDelete(projId) {
+    const project = projects.find(item => item.id === projId);
+    const input = document.getElementById('projectDeletePassword');
+    const error = document.getElementById('projectDeleteError');
+    const enteredCode = input?.value.trim().toUpperCase() || '';
+    const expectedCode = String(project?.code || '').trim().toUpperCase();
+
+    if (!project || !expectedCode || enteredCode !== expectedCode) {
+        if (error) error.hidden = false;
+        input?.focus();
+        input?.select();
+        return;
+    }
+
+    closeProjectDeleteConfirm();
+    deleteProject(projId);
 }
 
 function renderTracker() {
@@ -1331,7 +1390,7 @@ function renderTracker() {
                         meta = 'Đang bị trễ';
                     } else if (stepState.isActive) {
                         nodeState = 'current';
-                        meta = 'Đang xử lý';
+                        meta = 'Đang thực hiện';
                     }
                 } else {
                     nodeState = activeStepId && step.id === currentStep ? 'viewing' : 'overview';
@@ -1362,7 +1421,7 @@ function renderTracker() {
                         ${isProjectProgress ? `
                             <div class="flow-legend">
                                 <span><i class="legend-dot done"></i> Xong</span>
-                                <span><i class="legend-dot current"></i> Đang xử lý</span>
+                                <span><i class="legend-dot current"></i> Đang thực hiện</span>
                                 <span><i class="legend-dot warning"></i> Cảnh báo</span>
                                 <span><i class="legend-dot overdue"></i> Trễ</span>
                             </div>
@@ -1416,7 +1475,7 @@ function renderTracker() {
             const items = STEP_DOCUMENTS[step.id] || [];
             const assignee = getStepAssignee(project, step.id, isDone, isActive);
             const cardClass = isComplete ? 'done' : isOverdue ? 'overdue' : isActive ? 'active' : '';
-            const badgeText = isComplete ? 'Hoàn thành' : isOverdue ? 'Đang bị trễ' : isActive ? 'Đang xử lý' : 'Chờ xử lý';
+            const badgeText = isComplete ? 'Hoàn thành' : isOverdue ? 'Đang bị trễ' : isActive ? 'Đang thực hiện' : 'Chờ xử lý';
             const statusTone = isComplete ? 'green' : isOverdue ? 'red' : isActive ? 'blue' : 'pale';
             return { isDone: isComplete, isActive, isOverdue, progress, deadline, items, assignee, cardClass, badgeText, statusTone };
         }
@@ -1621,7 +1680,7 @@ function renderTracker() {
                     <button class="action-btn-custom" onclick="showProjectDashboard()">
                         <i class="fa-solid fa-arrow-left"></i> Quay lại tổng quan
                     </button>
-                    <button class="action-btn-custom" onclick="deleteProject(${proj.id})" style="border-color:#ffb4ae; color:var(--accent-red);">
+                    <button class="action-btn-custom" onclick="openProjectActions(${proj.id})" style="border-color:#ffb4ae; color:var(--accent-red);">
                         <i class="fa-solid fa-trash"></i> Xóa dự án
                     </button>
                 </div>
@@ -1795,10 +1854,8 @@ function renderTracker() {
             selectProject(newId);
         }
 
-            // Xóa dự án
+        // Xóa dự án
         function deleteProject(projId) {
-            if (!confirm("Bạn có chắc chắn muốn xóa dự án này?")) return;
-
             projects = projects.filter(p => p.id !== projId);
             saveProjectsState();
 
