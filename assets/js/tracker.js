@@ -6,19 +6,12 @@ const STEP_DOCUMENTS = {
     ],
     2: [
         {
-            text: "Tờ trình thẩm định/phê duyệt nhiệm vụ hoặc đồ án quy hoạch",
+            text: "Tờ trình thẩm định/phê duyệt đồ án quy hoạch chi tiết hoặc Tổng mặt bằng 1/500",
             key: "submission",
-            templateRef: "Mẫu số 01, 03, 05, 07 Phụ lục III",
+            templateRef: "Mẫu số 05, 07 Phụ lục III",
             legalRef: "Thông tư 43/2025/TT-BXD",
+            note: "Dự án trong KCN/CCN đã có quy hoạch phân khu thường không phải lập Nhiệm vụ quy hoạch.",
             templateFiles: [
-                {
-                    label: "Mẫu 01 - Tờ trình thẩm định nhiệm vụ quy hoạch",
-                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_01_To_trinh_tham_dinh_nhiem_vu_quy_hoach.docx"
-                },
-                {
-                    label: "Mẫu 03 - Tờ trình phê duyệt nhiệm vụ quy hoạch",
-                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_03_To_trinh_phe_duyet_nhiem_vu_quy_hoach.docx"
-                },
                 {
                     label: "Mẫu 05 - Tờ trình thẩm định quy hoạch đô thị và nông thôn",
                     path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_05_To_trinh_tham_dinh_quy_hoach_DT_NT.docx"
@@ -1545,7 +1538,7 @@ function renderTracker() {
         }
 
         function renderChecklistTemplateMeta(item) {
-            const parts = [item.templateRef, item.legalRef].filter(Boolean);
+            const parts = [item.templateRef, item.legalRef, item.note].filter(Boolean);
             return parts.length ? ` <span class="checklist-template-meta">(${escapeHtml(parts.join(' - '))})</span>` : '';
         }
 
