@@ -36,6 +36,24 @@ const INTERNAL_TEMPLATE_FILES = [
         path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_05_Van_ban_de_nghi_tham_dinh_BCNCKT.docx'
     },
     {
+        code: 'Mẫu 09 - Phụ lục I',
+        group: 'Phụ lục I',
+        type: 'Quyết định',
+        title: 'Quyết định phê duyệt dự án đầu tư xây dựng công trình theo Báo cáo nghiên cứu khả thi',
+        source: 'Nghị định 217/2026/NĐ-CP',
+        stage: 'Thẩm định BCNCKT và phê duyệt dự án',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_09_Quyet_dinh_phe_duyet_du_an_BCNCKT.docx'
+    },
+    {
+        code: 'Mẫu 10 - Phụ lục I',
+        group: 'Phụ lục I',
+        type: 'Quyết định',
+        title: 'Quyết định phê duyệt dự án đầu tư xây dựng công trình theo Báo cáo kinh tế - kỹ thuật',
+        source: 'Nghị định 217/2026/NĐ-CP',
+        stage: 'Thẩm định BCKTKT',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_10_Quyet_dinh_phe_duyet_du_an_BCKTKT.docx'
+    },
+    {
         code: 'Mẫu 11 - Phụ lục I',
         group: 'Phụ lục I',
         type: 'Báo cáo',

@@ -102,7 +102,22 @@ const STEP_DOCUMENTS = {
         },
         { text: "Bản vẽ thiết kế xây dựng sau phê duyệt đã được thẩm tra", key: "construction_reviewed_drawings" },
         { text: "Thuyết minh thiết kế đã được thẩm tra", key: "post_approval_design_reviewed_explanation" },
-        { text: "Quyết định phê duyệt dự án đầu tư xây dựng công trình", key: "project_approval" },
+        {
+            text: "Quyết định phê duyệt dự án đầu tư xây dựng công trình",
+            key: "project_approval",
+            templateRef: "Mẫu số 09, 10 Phụ lục I",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 09 - Quyết định phê duyệt dự án BCNCKT",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_09_Quyet_dinh_phe_duyet_du_an_BCNCKT.docx"
+                },
+                {
+                    label: "Mẫu 10 - Quyết định phê duyệt dự án BCKTKT",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_10_Quyet_dinh_phe_duyet_du_an_BCKTKT.docx"
+                }
+            ]
+        },
         {
             text: "Quyết định phê duyệt thiết kế xây dựng triển khai sau khi dự án được phê duyệt",
             key: "drawing_approval",
