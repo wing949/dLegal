@@ -414,22 +414,27 @@ function renderNotificationPanel() {
     const panel = document.getElementById('notificationPanel');
     if (!panel) return;
 
-    const notifications = getUnreadNotifications();
+    const readIds = new Set(getReadNotificationIds());
+    const notifications = getTrackerNotifications();
+    const unreadCount = notifications.filter(item => !readIds.has(item.id)).length;
     panel.innerHTML = `
         <div class="popover-head">
             <strong>Thông báo pháp lý</strong>
-            <button type="button" onclick="markAllNotificationsRead()">Đánh dấu đã đọc tất cả</button>
+            <button type="button" onclick="markAllNotificationsRead()" ${unreadCount ? '' : 'disabled'}>Đánh dấu đã đọc tất cả</button>
         </div>
         <div class="popover-list">
-            ${notifications.length ? notifications.map(item => `
-                <button type="button" class="popover-item unread" onclick="openNotificationProject(${item.project.id})">
+            ${notifications.length ? notifications.map(item => {
+                const isRead = readIds.has(item.id);
+                return `
+                <button type="button" class="popover-item ${isRead ? 'read' : 'unread'}" onclick="openNotificationProject(${item.project.id}, '${item.id}')">
                     <span class="popover-item-icon"><i class="fa-solid ${item.status === 'overdue' ? 'fa-triangle-exclamation' : 'fa-clock'}"></i></span>
                     <span>
-                        <span class="popover-item-title">${escapeHtml(item.title)} · ${escapeHtml(item.badge)}</span>
+                        <span class="popover-item-title">${escapeHtml(item.title)} · ${escapeHtml(item.badge)}${isRead ? '<small>Đã đọc</small>' : '<small>Mới</small>'}</span>
                         <span class="popover-item-meta">${escapeHtml(item.message)}</span>
                     </span>
                 </button>
-            `).join('') : '<div class="popover-empty">Không có thông báo mới.</div>'}
+            `;
+            }).join('') : '<div class="popover-empty">Không có thông báo.</div>'}
         </div>
     `;
 }
@@ -446,11 +451,16 @@ function markAllNotificationsRead() {
     saveReadNotificationIds(getTrackerNotifications().map(item => item.id));
     updateNotificationBadge();
     renderNotificationPanel();
-    const panel = document.getElementById('notificationPanel');
-    if (panel) panel.hidden = true;
 }
 
-function openNotificationProject(projectId) {
+function markNotificationRead(notificationId) {
+    if (!notificationId) return;
+    saveReadNotificationIds([...getReadNotificationIds(), notificationId]);
+    updateNotificationBadge();
+}
+
+function openNotificationProject(projectId, notificationId = '') {
+    markNotificationRead(notificationId);
     const panel = document.getElementById('notificationPanel');
     if (panel) panel.hidden = true;
     selectProject(projectId);
@@ -596,7 +606,7 @@ function renderTracker() {
             setText('statWarning', countWarning);
             setText('statOverdue', countOverdue);
             setText('trackerOverdueBadge', countOverdue);
-            setText('trackerAlertCount', countOverdue + countWarning);
+            updateNotificationBadge();
             setText('statProcedureTotal', stats.total);
             setText('statDoneProcedures', stats.done);
             setText('statDonePercent', formatPercent(stats.done, stats.total));
