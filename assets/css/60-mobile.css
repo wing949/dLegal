@@ -280,7 +280,11 @@
     }
 
     #tabLibrary .table-wrapper {
-        overflow: visible;
+        height: auto !important;
+        max-height: none !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        padding-bottom: 86px;
     }
 
     #libraryTable,
@@ -308,12 +312,15 @@
 
     #libraryTable tbody {
         display: grid;
-        gap: 10px;
+        gap: 12px;
     }
 
     #libraryTable .library-doc-row {
         position: relative;
-        padding: 12px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 10px;
+        padding: 14px 12px 12px;
         border: 1px solid var(--panel-border);
         border-radius: 12px;
         background: var(--panel-bg);
@@ -333,8 +340,8 @@
         top: 12px;
         right: 12px;
         width: auto;
-        min-width: 28px;
-        height: 28px;
+        min-width: 30px;
+        height: 26px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -346,21 +353,22 @@
     }
 
     #libraryTable .library-doc-row td:nth-child(2) {
-        padding-right: 42px;
+        grid-column: 1 / -1;
+        padding-right: 46px;
         color: var(--accent-blue);
         font-size: var(--font-size-base);
+        font-weight: 800;
+        line-height: 1.2;
     }
 
     #libraryTable .library-doc-row td:nth-child(3),
-    #libraryTable .library-doc-row td:nth-child(5),
-    #libraryTable .library-doc-row td:nth-child(7),
-    #libraryTable .library-doc-row td:nth-child(8) {
+    #libraryTable .library-doc-row td:nth-child(5) {
         display: inline-flex;
         align-items: center;
+        justify-self: start;
         width: auto;
-        margin-top: 8px;
-        margin-right: 6px;
-        padding: 4px 8px;
+        margin: 0;
+        padding: 5px 9px;
         border-radius: 999px;
         background: var(--card-bg);
         color: var(--text-secondary);
@@ -369,26 +377,33 @@
         line-height: 1.2;
     }
 
+    #libraryTable .library-doc-row td:nth-child(5) {
+        justify-self: end;
+        text-align: right !important;
+    }
+
     #libraryTable .library-doc-row td:nth-child(4) {
-        margin-top: 10px;
+        grid-column: 1 / -1;
+        margin-top: 2px;
         line-height: 1.35;
     }
 
     #libraryTable .library-doc-row td:nth-child(4) > div {
         font-weight: 800 !important;
-        line-height: 1.32;
+        line-height: 1.28;
     }
 
     #libraryTable .library-doc-row td:nth-child(4) span {
-        margin-top: 4px;
+        margin-top: 5px;
         display: -webkit-box !important;
-        -webkit-line-clamp: 3;
+        -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
     }
 
     #libraryTable .library-doc-row td:nth-child(6) {
-        margin-top: 10px;
+        grid-column: 1 / -1;
+        margin-top: 2px;
         color: var(--text-secondary);
         font-size: var(--font-size-sm);
         line-height: 1.35;
@@ -412,12 +427,35 @@
         font-weight: 700;
     }
 
+    #libraryTable .library-doc-row td:nth-child(7),
+    #libraryTable .library-doc-row td:nth-child(8) {
+        display: grid;
+        gap: 2px;
+        margin: 0;
+        padding: 8px;
+        border-radius: 8px;
+        background: var(--card-bg);
+        color: var(--text-primary);
+        font-size: var(--font-size-xs);
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    #libraryTable .library-doc-row td:nth-child(7)::before,
+    #libraryTable .library-doc-row td:nth-child(8)::before {
+        display: block;
+        font-size: 0.66rem;
+        line-height: 1.1;
+    }
+
     #libraryTable .library-doc-row td:nth-child(9) {
-        margin-top: 12px;
+        grid-column: 1 / -1;
+        margin-top: 2px;
     }
 
     #libraryTable .library-doc-row td:nth-child(9) .action-btn-custom {
-        width: 100%;
+        width: auto;
+        min-width: 126px;
         min-height: 36px;
         justify-content: center !important;
     }
