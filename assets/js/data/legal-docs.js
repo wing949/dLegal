@@ -984,6 +984,38 @@ const LEGAL_DOCS = [
     "published_date": "12/10/2024",
     "gazette_no": "Theo Cổng thông tin Bộ Công Thương",
     "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 63,
+    "id": "46/2026/TT-BXD",
+    "type": "Thông tư",
+    "title": "Thông tư 46/2026/TT-BXD ban hành QCVN 01:2026/BXD Quy chuẩn kỹ thuật quốc gia về Quy hoạch đô thị và nông thôn",
+    "field": "Đất đai - quy hoạch",
+    "basis": "Luật Quy hoạch đô thị và nông thôn; Luật Tiêu chuẩn và quy chuẩn kỹ thuật",
+    "issue_date": "30/06/2026",
+    "effective_date": "01/01/2027",
+    "summary": "Ban hành QCVN 01:2026/BXD về quy hoạch đô thị và nông thôn; QCVN 01:2021/BXD vẫn áp dụng đến trước ngày 01/01/2027.",
+    "issuer": "Bộ Xây dựng",
+    "signer": "Đang cập nhật",
+    "published_date": "30/06/2026",
+    "gazette_no": "Theo Cổng thông tin Bộ Xây dựng",
+    "status": "Chưa có hiệu lực"
+  },
+  {
+    "stt": 64,
+    "id": "QCVN 01:2026/BXD",
+    "type": "QCVN",
+    "title": "Quy chuẩn kỹ thuật quốc gia về Quy hoạch đô thị và nông thôn",
+    "field": "Đất đai - quy hoạch",
+    "basis": "Thông tư 46/2026/TT-BXD",
+    "issue_date": "30/06/2026",
+    "effective_date": "01/01/2027",
+    "summary": "Quy định các yêu cầu kỹ thuật quốc gia về quy hoạch đô thị và nông thôn; thay thế QCVN 01:2021/BXD từ ngày 01/01/2027.",
+    "issuer": "Bộ Xây dựng",
+    "signer": "Đang cập nhật",
+    "published_date": "30/06/2026",
+    "gazette_no": "Theo Cổng thông tin Bộ Xây dựng",
+    "status": "Chưa có hiệu lực"
   }
 ];
 
@@ -1479,6 +1511,18 @@ const LOCAL_DOC_FILES = {
     {
       "label": "PDF văn bản",
       "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/QCVN_05A_2020_BCT_Sua_doi_1_2024.pdf"
+    }
+  ],
+  "63": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/46_2026_TT-BXD_QCVN_01_2026_BXD.pdf"
+    }
+  ],
+  "64": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/46_2026_TT-BXD_QCVN_01_2026_BXD.pdf"
     }
   ]
 };
