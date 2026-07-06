@@ -84,6 +84,7 @@ const STEP_DOCUMENTS = {
         },
         { text: "Bản vẽ thiết kế cơ sở đã được thẩm tra", key: "basic_design_reviewed_drawings" },
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
+        { text: "Văn bản thỏa thuận, xác nhận về việc đấu nối hạ tầng kỹ thuật của dự án (điện, nước, giao thông...)", key: "technical_infrastructure_connection_agreement" },
         { text: "Dữ liệu BIM (Cấp II trở lên, nhóm B)", key: "bim_data" }
     ],
     6: [
