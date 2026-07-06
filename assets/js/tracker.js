@@ -151,6 +151,7 @@ const STEP_DOCUMENTS = {
         { text: "Bản vẽ thiết kế thi công (kiến trúc+ kết cấu+ MEP)", key: "construction_design_docs" },
         { text: "Thuyết minh Thiết kế", key: "construction_design_explanation" },
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
+        { text: "Văn bản thỏa thuận, xác nhận về việc đấu nối hạ tầng kỹ thuật của dự án (điện, nước, giao thông...)", key: "permit_technical_infrastructure_connection_agreement" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
         { text: "DTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường", key: "env_permit" },
         { text: "Thẩm định thiết kế hệ thống PCCC kèm bản vẽ thẩm định", key: "fire_approval" },
