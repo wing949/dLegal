@@ -146,10 +146,9 @@ const STEP_DOCUMENTS = {
                 }
             ]
         },
+        { text: "Thuyết minh thiết kế đã được thẩm tra", key: "construction_design_reviewed_explanation" },
         { text: "Bản vẽ thiết kế xây dựng sau phê duyệt đã được thẩm tra", key: "construction_reviewed_drawings" },
         { text: "Quyết định phê duyệt Thiết kế bản vẽ thi công", key: "drawing_approval" },
-        { text: "Bản vẽ thiết kế thi công (kiến trúc+ kết cấu+ MEP)", key: "construction_design_docs" },
-        { text: "Thuyết minh Thiết kế", key: "construction_design_explanation" },
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
         { text: "Văn bản thỏa thuận, xác nhận về việc đấu nối hạ tầng kỹ thuật của dự án (điện, nước, giao thông...)", key: "permit_technical_infrastructure_connection_agreement" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
