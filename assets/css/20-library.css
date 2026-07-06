@@ -1434,7 +1434,7 @@
         }
 
         .checklist-text-main {
-            display: block;
+            display: inline;
         }
 
         .checklist-note-inline {
@@ -1444,8 +1444,8 @@
         }
 
         .checklist-template-meta {
-            display: block;
-            margin-top: 2px;
+            display: inline;
+            margin-left: 4px;
             color: var(--text-secondary);
             font-size: 12px;
             font-style: italic;
