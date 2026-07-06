@@ -224,6 +224,7 @@
             document.getElementById('tabTracker')?.classList.remove('active-content');
             document.getElementById('tabRoadmap')?.classList.remove('active-content');
             document.getElementById('tabLibrary')?.classList.remove('active-content');
+            document.getElementById('tabInternal')?.classList.remove('active-content');
 
             if (tabId === 'tracker') {
                 document.getElementById('tabTracker').classList.add('active-content');
@@ -235,6 +236,9 @@
             } else if (tabId === 'library') {
                 document.getElementById('tabLibrary').classList.add('active-content');
                 renderLibrary();
+            } else if (tabId === 'internal') {
+                document.getElementById('tabInternal').classList.add('active-content');
+                renderInternalData();
             }
         }
 

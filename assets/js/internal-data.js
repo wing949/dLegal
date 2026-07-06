@@ -1,0 +1,125 @@
+const INTERNAL_TEMPLATE_FILES = [
+    {
+        code: 'Mẫu 01 - Phụ lục I',
+        group: 'Phụ lục I',
+        title: 'Tờ trình thẩm định Báo cáo nghiên cứu khả thi',
+        source: 'Nghị định 217/2026/NĐ-CP',
+        stage: 'Thẩm định BCNCKT và phê duyệt dự án',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_01_To_trinh_tham_dinh_BC_nghien_cuu_kha_thi.docx'
+    },
+    {
+        code: 'Mẫu 01 - Phụ lục III',
+        group: 'Phụ lục III',
+        title: 'Tờ trình thẩm định nhiệm vụ quy hoạch',
+        source: 'Thông tư 43/2025/TT-BXD',
+        stage: 'Quy hoạch dự án 1/500',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_01_To_trinh_tham_dinh_nhiem_vu_quy_hoach.docx'
+    },
+    {
+        code: 'Mẫu 03 - Phụ lục III',
+        group: 'Phụ lục III',
+        title: 'Tờ trình phê duyệt nhiệm vụ quy hoạch',
+        source: 'Thông tư 43/2025/TT-BXD',
+        stage: 'Quy hoạch dự án 1/500',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_03_To_trinh_phe_duyet_nhiem_vu_quy_hoach.docx'
+    },
+    {
+        code: 'Mẫu 05 - Phụ lục III',
+        group: 'Phụ lục III',
+        title: 'Tờ trình thẩm định quy hoạch đô thị và nông thôn',
+        source: 'Thông tư 43/2025/TT-BXD',
+        stage: 'Quy hoạch dự án 1/500',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_05_To_trinh_tham_dinh_quy_hoach_DT_NT.docx'
+    },
+    {
+        code: 'Mẫu 07 - Phụ lục III',
+        group: 'Phụ lục III',
+        title: 'Tờ trình phê duyệt quy hoạch đô thị và nông thôn',
+        source: 'Thông tư 43/2025/TT-BXD',
+        stage: 'Quy hoạch dự án 1/500',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_07_To_trinh_phe_duyet_quy_hoach_DT_NT.docx'
+    }
+];
+
+function getFilteredInternalTemplates() {
+    const searchValue = document.getElementById('internalSearchInput')?.value.toLowerCase().trim() || '';
+    const groupValue = document.getElementById('internalGroupFilter')?.value || 'all';
+
+    return INTERNAL_TEMPLATE_FILES.filter(template => {
+        if (groupValue !== 'all' && template.group !== groupValue) return false;
+        if (!searchValue) return true;
+
+        return [
+            template.code,
+            template.group,
+            template.title,
+            template.source,
+            template.stage
+        ].some(value => value.toLowerCase().includes(searchValue));
+    });
+}
+
+function openInternalTemplate(index) {
+    const template = INTERNAL_TEMPLATE_FILES[index];
+    if (!template) return;
+
+    const file = {
+        label: template.code,
+        path: template.path
+    };
+
+    document.getElementById('viewerDocTitle').innerText = template.code;
+    document.getElementById('viewerDocSubtitle').innerText = `${template.title} - ${template.source}`;
+    document.getElementById('viewerFileTabs').innerHTML = `
+        <button class="viewer-file-tab active">${escapeHtml(template.code)}</button>
+    `;
+    document.getElementById('viewerFrameWrap').innerHTML = renderViewerFrame(
+        { id: template.code, title: template.title },
+        file,
+        0
+    );
+    document.getElementById('docViewerModal').style.display = 'flex';
+}
+
+function renderInternalData() {
+    const grid = document.getElementById('internalTemplateGrid');
+    if (!grid) return;
+
+    const templates = getFilteredInternalTemplates();
+    const count = document.getElementById('internalTemplateCount');
+    if (count) count.innerText = `${templates.length} biểu mẫu`;
+
+    if (!templates.length) {
+        grid.innerHTML = `
+            <div class="internal-empty-state">
+                Không có biểu mẫu phù hợp với bộ lọc hiện tại.
+            </div>
+        `;
+        return;
+    }
+
+    grid.innerHTML = templates.map(template => {
+        const originalIndex = INTERNAL_TEMPLATE_FILES.indexOf(template);
+        return `
+            <article class="internal-template-card">
+                <div class="internal-template-icon"><i class="fa-regular fa-file-word"></i></div>
+                <div class="internal-template-body">
+                    <div class="internal-template-meta">
+                        <span>${escapeHtml(template.group)}</span>
+                        <span>${escapeHtml(template.source)}</span>
+                    </div>
+                    <h4>${escapeHtml(template.title)}</h4>
+                    <p>${escapeHtml(template.stage)}</p>
+                    <div class="internal-template-actions">
+                        <button type="button" class="law-open-btn" onclick="openInternalTemplate(${originalIndex})">
+                            <i class="fa-solid fa-up-right-from-square"></i> Mở biểu mẫu
+                        </button>
+                        <a class="law-open-btn" href="${encodeURI(template.path)}" download onclick="event.stopPropagation()">
+                            <i class="fa-solid fa-download"></i> Tải file
+                        </a>
+                    </div>
+                </div>
+            </article>
+        `;
+    }).join('');
+}

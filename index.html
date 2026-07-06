@@ -15,7 +15,7 @@
 
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260706-18">
     <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260706-23">
-    <link rel="stylesheet" href="assets/css/20-library.css?v=20260706-20">
+    <link rel="stylesheet" href="assets/css/20-library.css?v=20260706-21">
     <link rel="stylesheet" href="assets/css/30-roadmap.css">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260706-17">
@@ -24,7 +24,7 @@
 <body>
 
     <header>
-        <div class="header-title-container">
+        <div class="header-title-container header-home-link" role="button" tabindex="0" onclick="switchTab('tracker')" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); switchTab('tracker'); }" title="Về Tổng quan dự án">
             <div class="header-logo">
                 <i class="fa-solid fa-scale-balanced"></i>
             </div>
@@ -62,6 +62,7 @@
                 <button class="tracker-side-link active" data-main-tab="tracker" onclick="switchTab('tracker')"><i class="fa-solid fa-house"></i> Tổng quan dự án</button>
                 <button class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i class="fa-solid fa-route"></i> Quy trình đầu tư</button>
                 <button class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i class="fa-solid fa-book-open-reader"></i> Thư viện văn bản</button>
+                <button class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i class="fa-solid fa-folder-tree"></i> Dữ liệu nội bộ</button>
             </nav>
 
             <section class="tracker-create-panel">
@@ -220,6 +221,7 @@
                 <button class="tracker-side-link" data-main-tab="tracker" onclick="switchTab('tracker')"><i class="fa-solid fa-house"></i> Tổng quan dự án</button>
                 <button class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i class="fa-solid fa-route"></i> Quy trình đầu tư</button>
                 <button class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i class="fa-solid fa-book-open-reader"></i> Thư viện văn bản</button>
+                <button class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i class="fa-solid fa-folder-tree"></i> Dữ liệu nội bộ</button>
             </nav>
         </aside>
         <main class="roadmap-workspace">
@@ -254,6 +256,7 @@
                 <button class="tracker-side-link" data-main-tab="tracker" onclick="switchTab('tracker')"><i class="fa-solid fa-house"></i> Tổng quan dự án</button>
                 <button class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i class="fa-solid fa-route"></i> Quy trình đầu tư</button>
                 <button class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i class="fa-solid fa-book-open-reader"></i> Thư viện văn bản</button>
+                <button class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i class="fa-solid fa-folder-tree"></i> Dữ liệu nội bộ</button>
             </nav>
         </aside>
 
@@ -305,6 +308,48 @@
                     </tbody>
                 </table>
             </div>
+        </main>
+    </div>
+
+    <!-- PHÂN HỆ 4: DỮ LIỆU NỘI BỘ (INTERNAL DATA) -->
+    <div class="tab-content app-container-library app-container-internal" id="tabInternal">
+        <aside class="sidebar-panel">
+            <nav class="tracker-side-nav" aria-label="Điều hướng chính">
+                <button class="tracker-side-link" data-main-tab="tracker" onclick="switchTab('tracker')"><i class="fa-solid fa-house"></i> Tổng quan dự án</button>
+                <button class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i class="fa-solid fa-route"></i> Quy trình đầu tư</button>
+                <button class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i class="fa-solid fa-book-open-reader"></i> Thư viện văn bản</button>
+                <button class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i class="fa-solid fa-folder-tree"></i> Dữ liệu nội bộ</button>
+            </nav>
+        </aside>
+
+        <main class="main-content-panel">
+            <section class="module-hero internal-hero">
+                <div>
+                    <h2>Dữ liệu nội bộ</h2>
+                    <p>Tập hợp biểu mẫu phụ lục thường dùng trong hồ sơ pháp lý dự án.</p>
+                </div>
+                <div class="library-hero-filters" aria-label="Bộ lọc dữ liệu nội bộ">
+                    <div class="library-filter-control library-filter-search">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="internalSearchInput" placeholder="Tìm mẫu, phụ lục..." oninput="renderInternalData()">
+                    </div>
+                    <select id="internalGroupFilter" class="library-filter-control" onchange="renderInternalData()" aria-label="Lọc theo phụ lục">
+                        <option value="all">Tất cả phụ lục</option>
+                        <option value="Phụ lục I">Phụ lục I</option>
+                        <option value="Phụ lục III">Phụ lục III</option>
+                    </select>
+                </div>
+            </section>
+
+            <section class="internal-template-panel">
+                <div class="internal-template-head">
+                    <div>
+                        <h3>Biểu mẫu tờ trình</h3>
+                        <span id="internalTemplateCount">0 biểu mẫu</span>
+                    </div>
+                </div>
+                <div class="internal-template-grid" id="internalTemplateGrid"></div>
+            </section>
         </main>
     </div>
 
@@ -361,10 +406,11 @@
     <script src="assets/js/data/roadmap-steps.js"></script>
     <script src="assets/js/data/legal-docs.js"></script>
     <script src="assets/js/data/legal-basis-extracts.js"></script>
-    <script src="assets/js/core.js?v=20260706-22"></script>
+    <script src="assets/js/core.js?v=20260706-23"></script>
     <script src="assets/js/tracker.js?v=20260706-23"></script>
     <script src="assets/js/roadmap.js?v=20260706-08"></script>
     <script src="assets/js/library.js"></script>
+    <script src="assets/js/internal-data.js?v=20260706-01"></script>
 
 </body>
 </html>
