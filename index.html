@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="assets/css/30-roadmap.css">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260706-18">
+    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260706-01">
 
 </head>
 <body>
@@ -54,6 +55,25 @@
             </button>
         </div>
     </header>
+
+    <nav class="mobile-bottom-nav" aria-label="Điều hướng nhanh trên mobile">
+        <button class="mobile-bottom-link active" data-main-tab="tracker" onclick="switchTab('tracker')" type="button">
+            <i class="fa-solid fa-house"></i>
+            <span>Tổng quan</span>
+        </button>
+        <button class="mobile-bottom-link" data-main-tab="roadmap" onclick="switchTab('roadmap')" type="button">
+            <i class="fa-solid fa-route"></i>
+            <span>Quy trình</span>
+        </button>
+        <button class="mobile-bottom-link" data-main-tab="library" onclick="switchTab('library')" type="button">
+            <i class="fa-solid fa-book-open-reader"></i>
+            <span>Văn bản</span>
+        </button>
+        <button class="mobile-bottom-link" data-main-tab="internal" onclick="switchTab('internal')" type="button">
+            <i class="fa-solid fa-folder-tree"></i>
+            <span>Dữ liệu</span>
+        </button>
+    </nav>
 
     <!-- PHÂN HỆ 1: GIÁM SÁT TIẾN ĐỘ DỰ ÁN (PROJECT TRACKER) -->
     <div class="tab-content active-content app-container-tracker" id="tabTracker">
