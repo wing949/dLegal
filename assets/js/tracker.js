@@ -1956,11 +1956,19 @@ function renderTracker() {
             const proj = projects.find(p => p.id === projId);
             if (!proj) return;
 
+            const items = STEP_DOCUMENTS[stepId] || [];
+            if (!proj.checkedItems) proj.checkedItems = {};
+            if (!proj.checkedItems[stepId]) proj.checkedItems[stepId] = [];
+
             const idx = proj.completedSteps.indexOf(stepId);
             if (idx !== -1) {
+                if (proj.checkedItems[stepId].length === 0) {
+                    proj.checkedItems[stepId] = items.map((_, itemIndex) => itemIndex);
+                }
                 proj.completedSteps.splice(idx, 1);
             } else {
                 proj.completedSteps.push(stepId);
+                proj.checkedItems[stepId] = items.map((_, itemIndex) => itemIndex);
             }
 
             // Recalculate active step: first uncompleted step
