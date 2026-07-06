@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 360" role="img" aria-labelledby="title desc">
+  <title id="title">Legal construction project illustration</title>
+  <desc id="desc">A monochrome line illustration of construction buildings, legal documents, a balance scale, and blueprint grid.</desc>
+  <defs>
+    <linearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#2f6df6" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#2f6df6" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#2f6df6" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="#2f6df6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 292h224" opacity=".18"/>
+    <path d="M34 310h186M54 330h146M83 348h94" opacity=".12"/>
+    <path d="M24 274c38-46 65-44 99-16 29 24 59 23 111-26v86H24z" fill="url(#fade)" stroke="none"/>
+
+    <g opacity=".24" stroke-width="1">
+      <path d="M28 254h214M28 274h214M28 294h214M48 234v88M88 224v104M128 222v108M168 232v96M208 240v82"/>
+    </g>
+
+    <g stroke-width="2.4">
+      <path d="M54 255h42v64H54z" fill="#fff" fill-opacity=".35"/>
+      <path d="M66 255v-38h18v38M64 232h22M66 245h18"/>
+      <path d="M61 270h8M81 270h8M61 285h8M81 285h8M61 300h8M81 300h8"/>
+
+      <path d="M105 220h48v99h-48z" fill="#fff" fill-opacity=".28"/>
+      <path d="M115 236h8M135 236h8M115 253h8M135 253h8M115 270h8M135 270h8M115 287h8M135 287h8"/>
+
+      <path d="M160 246h36v73h-36z" fill="#fff" fill-opacity=".25"/>
+      <path d="M170 263h6M185 263h5M170 279h6M185 279h5M170 295h6M185 295h5"/>
+    </g>
+
+    <g stroke-width="2.2">
+      <path d="M43 205h68"/>
+      <path d="M50 205l11-45h10l11 45"/>
+      <path d="M70 160h40"/>
+      <path d="M108 160v28"/>
+      <path d="M103 188h10v12h-10z"/>
+      <path d="M62 172h43M58 188h50"/>
+    </g>
+
+    <g stroke-width="2.3">
+      <path d="M67 322h92"/>
+      <path d="M80 286h70l18 36H96z" fill="#fff" fill-opacity=".42"/>
+      <path d="M91 297h49M96 307h52M104 317h38"/>
+      <path d="M151 286l18 36"/>
+    </g>
+
+    <g stroke-width="2.4">
+      <path d="M199 230v78M181 308h36M190 320h18"/>
+      <path d="M174 247h50M199 238v-13"/>
+      <path d="M184 247l-13 28h27zM214 247l-13 28h27z"/>
+      <path d="M171 275c7 8 20 8 27 0M201 275c7 8 20 8 27 0"/>
+      <circle cx="199" cy="224" r="5" fill="#fff" fill-opacity=".45"/>
+    </g>
+
+    <g opacity=".26" stroke-width="2">
+      <path d="M37 224c-10 1-17 8-18 18M223 214c10 1 17 8 18 18"/>
+      <circle cx="31" cy="238" r="4" fill="#2f6df6" fill-opacity=".08"/>
+      <circle cx="229" cy="229" r="3" fill="#2f6df6" fill-opacity=".08"/>
+    </g>
+  </g>
+</svg>

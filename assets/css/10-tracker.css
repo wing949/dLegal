@@ -615,6 +615,20 @@
             gap: 18px;
         }
 
+        .sidebar-visual {
+            margin-top: auto;
+            padding: 24px 2px 4px;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .sidebar-visual img {
+            display: block;
+            width: min(100%, 230px);
+            margin: 0 auto;
+            opacity: 0.62;
+        }
+
         .tracker-side-nav {
             display: grid;
             gap: 6px;
