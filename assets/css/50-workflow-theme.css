@@ -1342,9 +1342,10 @@
 
         .flowchart-flat-wrapper .flow-strip {
             display: grid !important;
-            grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+            grid-template-columns: repeat(8, minmax(180px, 1fr)) !important;
             gap: 10px !important;
-            overflow: visible !important;
+            overflow-x: auto !important;
+            overflow-y: visible !important;
             padding: 2px 0 4px !important;
             width: 100% !important;
         }
@@ -1352,9 +1353,13 @@
         .flowchart-flat-wrapper .flow-node {
             min-width: 0 !important;
             width: 100% !important;
-            min-height: 64px !important;
+            min-height: 72px !important;
             padding: 9px 10px 9px 14px !important;
-            gap: 6px !important;
+            display: grid !important;
+            grid-template-columns: 30px minmax(0, 1fr) !important;
+            column-gap: 14px !important;
+            align-items: center !important;
+            gap: 0 !important;
             border-radius: 8px !important;
             justify-content: center !important;
             box-shadow: inset 3px 0 0 var(--accent-blue), 0 3px 10px rgba(15, 23, 42, 0.04) !important;
@@ -1388,6 +1393,7 @@
             align-items: center !important;
             justify-content: flex-start !important;
             margin-bottom: 0 !important;
+            width: 30px !important;
         }
 
         .flowchart-flat-wrapper .flow-node-badge {
@@ -1397,11 +1403,11 @@
             color: #2f6df6 !important;
             display: inline-flex !important;
             flex: 0 0 auto !important;
-            font-size: 0.7rem !important;
-            height: 24px !important;
+            font-size: 0.78rem !important;
+            height: 30px !important;
             justify-content: center !important;
             line-height: 1 !important;
-            min-width: 24px !important;
+            min-width: 30px !important;
             padding: 0 !important;
             text-align: center !important;
         }
@@ -1416,9 +1422,10 @@
             line-height: 1.18 !important;
             font-weight: 700 !important;
             color: var(--text-primary) !important;
+            padding-left: 8px !important;
             overflow: hidden !important;
             -webkit-box-orient: vertical !important;
-            -webkit-line-clamp: 2 !important;
+            -webkit-line-clamp: 3 !important;
         }
 
         .flowchart-flat-wrapper .flow-node-meta {
@@ -1541,31 +1548,64 @@
             box-shadow: inset 3px 0 0 var(--accent-blue), inset 0 0 0 1px rgba(96, 165, 250, 0.55) !important;
         }
 
-        /* Roadmap top rail - restored readable process cards */
+        /* Roadmap top rail - compact process cards with visible left accent */
+        .roadmap-hero {
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 0 !important;
+            align-items: center !important;
+        }
+
+        .roadmap-hero .roadmap-hero-summary {
+            display: none !important;
+        }
+
+        .roadmap-hero #roadmapFlowBoard {
+            border-left: 0 !important;
+            padding-left: 0 !important;
+            overflow-x: auto !important;
+            overflow-y: visible !important;
+            position: relative !important;
+            scrollbar-width: thin !important;
+        }
+
+        .roadmap-hero #roadmapFlowBoard::before {
+            display: none !important;
+        }
+
+        .roadmap-hero .flow-board {
+            min-width: 100% !important;
+            width: 100% !important;
+            overflow: visible !important;
+        }
+
         .roadmap-hero .flow-strip {
-            grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+            grid-template-columns: repeat(9, minmax(136px, 1fr)) !important;
             gap: 8px !important;
             align-items: stretch !important;
+            overflow: visible !important;
+            padding: 2px 0 8px !important;
+            width: 100% !important;
         }
 
         .roadmap-hero .flow-board .flow-node {
             min-width: 0 !important;
             min-height: 72px !important;
-            height: 72px !important;
+            height: auto !important;
             display: grid !important;
-            grid-template-columns: 25px minmax(0, 1fr) !important;
+            grid-template-columns: 34px minmax(0, 1fr) !important;
             grid-template-rows: 1fr !important;
-            column-gap: 7px !important;
+            column-gap: 10px !important;
             align-items: center !important;
             justify-content: initial !important;
             text-align: left !important;
-            padding: 8px 9px 8px 10px !important;
+            padding: 8px 10px 8px 9px !important;
             background: #ffffff !important;
-            border: 1.5px solid #cbd8e6 !important;
-            border-left: 4px solid var(--accent-blue) !important;
+            border: 1px solid rgba(47, 109, 246, 0.68) !important;
+            border-left: 3px solid var(--accent-blue) !important;
             border-radius: 8px !important;
             box-shadow: 0 5px 14px rgba(47, 109, 246, 0.08) !important;
-            overflow: hidden !important;
+            overflow: visible !important;
+            transition: none !important;
             transform: none !important;
         }
 
@@ -1573,8 +1613,8 @@
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 25px !important;
-            height: 25px !important;
+            width: 32px !important;
+            height: 32px !important;
             margin: 0 !important;
             position: relative !important;
             z-index: 2 !important;
@@ -1582,9 +1622,9 @@
 
         .roadmap-hero .flow-node-badge {
             position: static !important;
-            width: 22px !important;
-            height: 22px !important;
-            min-width: 22px !important;
+            width: 30px !important;
+            height: 30px !important;
+            min-width: 30px !important;
             border-radius: 50% !important;
             display: inline-flex !important;
             align-items: center !important;
@@ -1592,7 +1632,7 @@
             background: var(--accent-blue) !important;
             border: 1px solid var(--accent-blue) !important;
             color: #ffffff !important;
-            font-size: 0.62rem !important;
+            font-size: 0.78rem !important;
             font-weight: 800 !important;
             line-height: 1 !important;
             box-shadow: none !important;
@@ -1617,12 +1657,14 @@
             font-weight: 800 !important;
             line-height: 1.16 !important;
             word-break: normal !important;
+            overflow-wrap: break-word !important;
             position: relative !important;
             z-index: 2 !important;
         }
 
         .roadmap-hero .flow-board .flow-node:hover {
             border-color: var(--accent-blue) !important;
+            border-left-color: var(--accent-blue) !important;
             box-shadow: 0 5px 12px rgba(47, 109, 246, 0.10) !important;
             transform: none !important;
         }
@@ -1647,8 +1689,8 @@
         .roadmap-hero .flow-board .flow-node.selected,
         .roadmap-hero .flow-board .flow-node.current {
             background: #fff7f7 !important;
-            border: 1.5px solid #ef4444 !important;
-            border-left: 4px solid #ef4444 !important;
+            border: 1px solid #ef4444 !important;
+            border-left: 3px solid #ef4444 !important;
             box-shadow: 0 5px 12px rgba(239, 68, 68, 0.12) !important;
         }
 
@@ -1666,9 +1708,9 @@
         }
 
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node {
-            background: #14213a !important;
-            border-color: rgba(96, 165, 250, 0.70) !important;
-            border-left: 4px solid var(--accent-blue) !important;
+            background: #111827 !important;
+            border-color: rgba(96, 165, 250, 0.62) !important;
+            border-left: 3px solid var(--accent-blue) !important;
             box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
         }
 
@@ -1680,6 +1722,7 @@
             background: rgba(31, 122, 77, 0.20) !important;
             border-color: #34d399 !important;
             border-left-color: #34d399 !important;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
         }
 
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node.done .flow-node-badge {
@@ -1698,7 +1741,7 @@
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node.current {
             background: rgba(239, 68, 68, 0.15) !important;
             border-color: #ef4444 !important;
-            border-left: 4px solid #ef4444 !important;
+            border-left: 3px solid #ef4444 !important;
             box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
         }
 
@@ -1721,13 +1764,21 @@
             color: #94a3b8 !important;
         }
 
+        .app-container-roadmap:not(.step-detail-active) .roadmap-workspace {
+            gap: 8px !important;
+        }
+
+        .roadmap-step-detail-section .legal-work-matrix-header span {
+            display: block !important;
+        }
+
         /* Roadmap hero summary must stay visually balanced with the top rail. */
         .roadmap-hero .roadmap-hero-summary h2,
         .roadmap-hero h2#roadmapHeroTitle {
-            font-size: 14px !important;
-            line-height: 1.3 !important;
-            margin: 0 0 6px !important;
-            white-space: nowrap !important;
+            font-size: 12px !important;
+            line-height: 1.15 !important;
+            margin: 0 0 5px !important;
+            white-space: normal !important;
             overflow: visible !important;
             text-overflow: clip !important;
         }
@@ -1736,9 +1787,91 @@
         .roadmap-hero p#roadmapHeroDescription {
             display: block !important;
             font-size: 12px !important;
-            line-height: 1.4 !important;
-            text-align: justify !important;
-            max-width: 340px !important;
+            line-height: 1.22 !important;
+            text-align: left !important;
+            max-width: none !important;
+            width: 100% !important;
             margin: 0 !important;
             overflow: visible !important;
+        }
+
+        /* Keep the old left-accent card language visible across every status class. */
+        .roadmap-hero .flow-board .flow-node.done,
+        .roadmap-hero .flow-board .flow-node.current,
+        .roadmap-hero .flow-board .flow-node.viewing,
+        .roadmap-hero .flow-board .flow-node.selected,
+        .roadmap-hero .flow-board .flow-node.warning,
+        .roadmap-hero .flow-board .flow-node.overdue,
+        .roadmap-hero .flow-board .flow-node.pending,
+        .roadmap-hero .flow-board .flow-node.overview {
+            border-left-width: 3px !important;
+            border-left-style: solid !important;
+        }
+
+        .roadmap-hero .flow-board .flow-node.warning,
+        .roadmap-hero .flow-board .flow-node.overdue,
+        .roadmap-hero .flow-board .flow-node.pending,
+        .roadmap-hero .flow-board .flow-node.overview {
+            border-left-color: var(--accent-blue) !important;
+            border-color: rgba(47, 109, 246, 0.68) !important;
+            box-shadow: 0 5px 14px rgba(47, 109, 246, 0.08) !important;
+        }
+
+        .roadmap-hero .flow-board .flow-node.done {
+            border-left-color: #1f7a4d !important;
+            box-shadow: 0 5px 14px rgba(31, 122, 77, 0.10) !important;
+        }
+
+        .roadmap-hero .flow-board .flow-node.current,
+        .roadmap-hero .flow-board .flow-node.viewing,
+        .roadmap-hero .flow-board .flow-node.selected {
+            border-color: #ef4444 !important;
+            border-left-color: #ef4444 !important;
+            box-shadow: 0 5px 12px rgba(239, 68, 68, 0.12) !important;
+        }
+
+        .roadmap-hero .flow-board .flow-node:hover,
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node:hover {
+            transform: none !important;
+            transition: none !important;
+        }
+
+        .roadmap-hero .flow-board .flow-node:not(.done):not(.current):not(.viewing):not(.selected):hover {
+            border-color: rgba(47, 109, 246, 0.68) !important;
+            border-left-color: var(--accent-blue) !important;
+            box-shadow: 0 5px 12px rgba(47, 109, 246, 0.10) !important;
+        }
+
+        .roadmap-hero .flow-board .flow-node.done:hover {
+            border-color: #1f7a4d !important;
+            border-left-color: #1f7a4d !important;
+            box-shadow: 0 5px 14px rgba(31, 122, 77, 0.10) !important;
+        }
+
+        .roadmap-hero .flow-board .flow-node.current:hover,
+        .roadmap-hero .flow-board .flow-node.viewing:hover,
+        .roadmap-hero .flow-board .flow-node.selected:hover {
+            border-color: #ef4444 !important;
+            border-left-color: #ef4444 !important;
+            box-shadow: 0 5px 12px rgba(239, 68, 68, 0.12) !important;
+        }
+
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node:not(.done):not(.current):not(.viewing):not(.selected):hover {
+            border-color: rgba(96, 165, 250, 0.62) !important;
+            border-left-color: var(--accent-blue) !important;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
+        }
+
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.done:hover {
+            border-color: #34d399 !important;
+            border-left-color: #34d399 !important;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
+        }
+
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.current:hover,
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing:hover,
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected:hover {
+            border-color: #ef4444 !important;
+            border-left-color: #ef4444 !important;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
         }

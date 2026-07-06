@@ -834,8 +834,8 @@
             position: relative;
             z-index: 1;
             display: grid;
-            grid-template-columns: 34px minmax(0, 1fr);
-            gap: 9px;
+            grid-template-columns: 38px minmax(0, 1fr);
+            gap: 12px;
             align-items: center;
             min-height: 58px;
             padding: 9px 10px;

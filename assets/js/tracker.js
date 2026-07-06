@@ -484,7 +484,7 @@ function getGlobalSearchMatches() {
             type: 'Quy trình',
             icon: 'fa-route',
             title: step.title,
-            meta: `Giai đoạn ${String(step.id).padStart(2, '0')}`,
+            meta: `Giai đoạn ${step.id}`,
             action: `openSearchStep(${step.id})`
         }));
 
@@ -1211,7 +1211,7 @@ function renderTracker() {
             const context = getSimulationContext();
             let totalTasks = 0;
 
-            const stepNodes = getTrackerSteps().map(step => {
+            const stepNodes = STEPS_DATA.map(step => {
                 const stepRows = collectVisibleLegalTasks(step, context);
                 if (stepRows.length === 0) return '';
 
@@ -1254,8 +1254,8 @@ function renderTracker() {
                 <section class="legal-work-matrix">
                     <div class="legal-work-matrix-header">
                         <div>
-                            <h4>Mindmap đầu việc và căn cứ pháp lý</h4>
-                            <span>Bản đồ hóa ${totalTasks} đầu việc theo giai đoạn. Bấm vào một nhánh để xem đầy đủ đầu việc và căn cứ áp dụng.</span>
+                            <h4>Quy trình pháp lý đầu tư dự án xây dựng</h4>
+                            <span>Mindmap ${totalTasks} đầu việc và căn cứ pháp lý theo giai đoạn.</span>
                         </div>
                         <a class="action-btn-custom roadmap-full-mindmap-btn" href="mindmap.html" target="_blank" rel="noopener noreferrer">
                             <i class="fa-solid fa-diagram-project"></i> Mindmap Tổng thể
@@ -1265,7 +1265,7 @@ function renderTracker() {
                         <div class="roadmap-mindmap">
                             <div class="mindmap-root">
                                 <h5>Quy trình đầu tư xây dựng</h5>
-                                <span>Luồng pháp lý dự án từ chuẩn bị đầu tư đến giấy phép xây dựng và thông báo khởi công.</span>
+                                <span>Luồng pháp lý dự án từ chuẩn bị đầu tư đến thi công, nghiệm thu và vận hành.</span>
                             </div>
                             <div class="mindmap-branches">
                                 ${stepNodes || '<div class="mindmap-step"><div class="mindmap-step-title">Không có dữ liệu phù hợp với bộ lọc hiện tại.</div></div>'}
@@ -1325,7 +1325,7 @@ function renderTracker() {
                 return `
                     <div class="flow-node ${nodeState} ${isSelected ? 'selected' : ''}" data-step-id="${step.id}" title="${nodeTitle}" ${roadmapClickAttrs}>
                         <div class="flow-node-header">
-                            <span class="flow-node-badge">${String(step.id).padStart(2, '0')}</span>
+                            <span class="flow-node-badge">${step.id}</span>
                             <span class="flow-node-icon"><i class="fa-solid fa-${stepIcon}"></i></span>
                         </div>
                         <div class="flow-node-title">${nodeTitle}</div>
@@ -1506,7 +1506,7 @@ function renderTracker() {
                 const selected = step.id === selectedStep.id;
                 return `
                     <button type="button" class="compliance-timeline-step ${state.cardClass} ${selected ? 'selected' : ''}" onclick="selectComplianceStep(${project.id}, ${step.id})">
-                        <span class="compliance-timeline-marker">${String(step.id).padStart(2, '0')}</span>
+                        <span class="compliance-timeline-marker">${step.id}</span>
                         <span class="compliance-timeline-main">
                             <span class="compliance-timeline-title">${escapeHtml(getTrackerStepTitle(step))}</span>
                             <span class="compliance-timeline-meta">${state.items.length} hồ sơ · ${state.progress}%</span>
@@ -1532,7 +1532,7 @@ function renderTracker() {
                     <article class="compliance-detail-panel ${selectedState.cardClass}">
                         <div class="compliance-detail-head">
                             <div class="compliance-detail-title-group">
-                                <span class="compliance-detail-number">${String(selectedStep.id).padStart(2, '0')}</span>
+                                <span class="compliance-detail-number">${selectedStep.id}</span>
                                 <div>
                                     <h3>${escapeHtml(getTrackerStepTitle(selectedStep))}</h3>
                                     <p>${selectedState.items.length} hồ sơ · ${selectedState.badgeText} (${selectedState.progress}%)</p>

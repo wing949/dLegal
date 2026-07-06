@@ -261,6 +261,8 @@
                 ...row,
                 basisSummary: summarizeRoadmapParentBasis(row, rawTaskRows)
             }));
+            const stepDisplayTitle = getTrackerStepTitle(step);
+            const stepOverviewText = getStepOverviewText(step);
             const taskBody = taskRows.map(row => {
                 let indentClass = 'matrix-task-level-1';
                 const hasInlineSubItems = Array.isArray(row.subItems) && row.subItems.length > 0;
@@ -292,7 +294,8 @@
                 <section class="legal-work-matrix roadmap-step-detail-section">
                     <div class="legal-work-matrix-header">
                         <div>
-                            <h4>Đầu việc và căn cứ pháp lý</h4>
+                            <h4>Bước ${step.id}: ${escapeHtml(stepDisplayTitle)}</h4>
+                            <span>Đầu việc và căn cứ pháp lý - ${escapeHtml(stepOverviewText)}</span>
                         </div>
                         <button class="action-btn-custom" onclick="showRoadmapOverview()">
                             <i class="fa-solid fa-arrow-left"></i> Mindmap
