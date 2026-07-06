@@ -1429,6 +1429,10 @@
             font-weight: 700;
         }
 
+        .checklist-text-body {
+            min-width: 0;
+        }
+
         .checklist-text-main {
             display: block;
         }

@@ -1643,10 +1643,12 @@ function renderTracker() {
                             <span class="checklist-checkbox-custom ${completed ? 'checked' : ''}">
                                 <i class="fa-solid fa-check"></i>
                             </span>
-                            <span class="checklist-text ${completed ? 'checked' : ''}">
-                                <span class="checklist-text-main">${escapeHtml(item.text)}${note}</span>
-                                ${renderChecklistTemplateMeta(item)}
-                            </span>
+                            <div class="checklist-text ${completed ? 'checked' : ''}">
+                                <div class="checklist-text-body">
+                                    <div class="checklist-text-main">${escapeHtml(item.text)}${note}</div>
+                                    ${renderChecklistTemplateMeta(item)}
+                                </div>
+                            </div>
                             <button type="button" class="checklist-comment-btn" title="${comment ? 'Sửa comment' : 'Thêm comment'}" onclick="event.stopPropagation(); openChecklistCommentModal(${project.id}, ${step.id}, ${idx});">
                                 <i class="fa-solid fa-plus"></i>
                             </button>
