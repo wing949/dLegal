@@ -5,7 +5,30 @@ const STEP_DOCUMENTS = {
         { text: "Hợp đồng thuê đất", key: "land_contract" }
     ],
     2: [
-        { text: "Tờ trình", key: "submission" },
+        {
+            text: "Tờ trình thẩm định/phê duyệt nhiệm vụ hoặc đồ án quy hoạch",
+            key: "submission",
+            templateRef: "Mẫu số 01, 03, 05, 07 Phụ lục III",
+            legalRef: "Thông tư 43/2025/TT-BXD",
+            templateFiles: [
+                {
+                    label: "Mẫu 01 - Tờ trình thẩm định nhiệm vụ quy hoạch",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_01_To_trinh_tham_dinh_nhiem_vu_quy_hoach.docx"
+                },
+                {
+                    label: "Mẫu 03 - Tờ trình phê duyệt nhiệm vụ quy hoạch",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_03_To_trinh_phe_duyet_nhiem_vu_quy_hoach.docx"
+                },
+                {
+                    label: "Mẫu 05 - Tờ trình thẩm định quy hoạch đô thị và nông thôn",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_05_To_trinh_tham_dinh_quy_hoach_DT_NT.docx"
+                },
+                {
+                    label: "Mẫu 07 - Tờ trình phê duyệt quy hoạch đô thị và nông thôn",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_07_To_trinh_phe_duyet_quy_hoach_DT_NT.docx"
+                }
+            ]
+        },
         { text: "Hồ sơ bản vẽ Quy hoạch chi tiết xây dựng hoặc Quy hoạch Tổng mặt bằng tỷ lệ 1/500", key: "drawings_1_500" },
         { text: "Thuyết minh Quy hoạch chi tiết xây dựng hoặc Quy hoạch Tổng mặt bằng tỷ lệ 1/500", key: "explanation_1_500" },
         { text: "Công văn tổ chức lấy ý kiến cộng đồng dân cư hoặc Lấy ý kiến các doanh nghiệp lân cận", key: "consultation_request" },
@@ -17,7 +40,12 @@ const STEP_DOCUMENTS = {
         { text: "Cơ sở dữ liệu GIS", key: "gis_database" }
     ],
     3: [
-        { text: "Tờ trình phê duyệt bản vẽ đấu nối/TT xin chấp thuận đấu nối HT HTKT", key: "infra_submission" },
+        {
+            text: "Tờ trình phê duyệt bản vẽ đấu nối hoặc văn bản xin chấp thuận đấu nối hạ tầng kỹ thuật",
+            key: "infra_submission",
+            templateRef: "Theo mẫu của đơn vị quản lý hạ tầng kỹ thuật",
+            legalRef: "Hồ sơ đấu nối hạ tầng kỹ thuật của dự án"
+        },
         { text: "Bản vẽ thỏa thuận TMB và đấu nối HTKT", key: "infra_drawings" }
     ],
     4: [
@@ -27,7 +55,22 @@ const STEP_DOCUMENTS = {
     ],
     5: [
         { text: "Giấy Ủy quyền", key: "power_of_attorney" },
-        { text: "Tờ trình đề nghị thẩm định báo cáo nghiên cứu khả thi", key: "feasibility_submission" },
+        {
+            text: "Tờ trình thẩm định Báo cáo nghiên cứu khả thi",
+            key: "feasibility_submission",
+            templateRef: "Mẫu số 01 Phụ lục I",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 01 - Tờ trình thẩm định BCNCKT",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_01_To_trinh_tham_dinh_BC_nghien_cuu_kha_thi.docx"
+                },
+                {
+                    label: "Mẫu 05 - Văn bản đề nghị thẩm định BCNCKT",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_05_Van_ban_de_nghi_tham_dinh_BCNCKT.docx"
+                }
+            ]
+        },
         { text: "Bản vẽ thiết kế cơ sở (kiến trúc+ kết cấu+ MEP)", key: "basic_design_docs" },
         { text: "Thuyết minh Thiết kế", key: "basic_design_explanation" },
         { text: "Thuyết minh báo cáo nghiên cứu khả thi", key: "feasibility_report" },
@@ -44,12 +87,33 @@ const STEP_DOCUMENTS = {
         { text: "Quyết định phê duyệt Thiết kế bản vẽ thi công", key: "drawing_approval" }
     ],
     7: [
-        { text: "Văn bản đề nghị thẩm duyệt (Mẫu PC11, Nghị định 105/2025/NĐ-CP)", key: "fire_request" },
+        {
+            text: "Văn bản đề nghị thẩm duyệt thiết kế về phòng cháy và chữa cháy",
+            key: "fire_request",
+            templateRef: "Mẫu PC11",
+            legalRef: "Nghị định 105/2025/NĐ-CP"
+        },
         { text: "Giấy tờ đất đai hợp pháp hoặc văn bản chủ trương đầu tư/xây dựng", key: "land_docs" },
         { text: "Hồ sơ thiết kế kỹ thuật / thi công thể hiện chi tiết PCCC", key: "fire_design" }
     ],
     8: [
-        { text: "Đơn đề nghị cấp phép xây dựng (trong trường hợp phải cấp Giấy phép xây dựng, trường hợp miễn Giấy phép xây dựng thì không cần)", key: "permit_request", isConditionalPermit: true },
+        {
+            text: "Đơn đề nghị cấp giấy phép xây dựng mới",
+            key: "permit_request",
+            isConditionalPermit: true,
+            templateRef: "Mẫu số 01 Phụ lục II",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 01 - Đơn đề nghị cấp giấy phép xây dựng mới",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_01_Don_de_nghi_cap_giay_phep_xay_dung_moi.docx"
+                },
+                {
+                    label: "Mẫu 02 - Đơn đề nghị điều chỉnh, gia hạn, cấp lại GPXD",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_02_Don_de_nghi_dieu_chinh_gia_han_cap_lai_GPXD.docx"
+                }
+            ]
+        },
         { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
         { text: "Hồ sơ pháp lý của đơn vị Tư vấn thiết kế, Tư vấn thẩm tra, Đơn vị khảo sát địa chất,...", key: "partners_legal" },
         { text: "Báo cáo kết quả thẩm tra thiết kế thi công+ Bản vẽ đã được thẩm tra", key: "construction_review" },
@@ -1480,6 +1544,50 @@ function renderTracker() {
             return { isDone: isComplete, isActive, isOverdue, progress, deadline, items, assignee, cardClass, badgeText, statusTone };
         }
 
+        function renderChecklistTemplateMeta(item) {
+            const parts = [item.templateRef, item.legalRef].filter(Boolean);
+            return parts.length ? ` <span class="checklist-template-meta">(${escapeHtml(parts.join(' - '))})</span>` : '';
+        }
+
+        function openChecklistTemplateFile(stepId, itemIndex, fileIndex = 0) {
+            const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
+            const files = item?.templateFiles || [];
+            const file = files[fileIndex];
+            if (!file) return;
+
+            document.getElementById('viewerDocTitle').innerText = item.templateRef || item.text;
+            document.getElementById('viewerDocSubtitle').innerText = `${file.label} - ${item.legalRef || 'Biểu mẫu nội bộ'}`;
+            document.getElementById('viewerFileTabs').innerHTML = files.map((templateFile, index) => `
+                <button class="viewer-file-tab ${index === fileIndex ? 'active' : ''}" onclick="openChecklistTemplateFile(${stepId}, ${itemIndex}, ${index})">
+                    ${escapeHtml(templateFile.label)}
+                </button>
+            `).join('');
+            document.getElementById('viewerFrameWrap').innerHTML = renderViewerFrame(
+                { id: item.templateRef || item.key, title: item.text },
+                file,
+                fileIndex
+            );
+            document.getElementById('docViewerModal').style.display = 'flex';
+        }
+
+        function renderChecklistTemplateActions(stepId, itemIndex, item) {
+            const files = item.templateFiles || [];
+            if (!files.length) return '';
+
+            return `
+                <div class="checklist-template-actions">
+                    ${files.map((file, fileIndex) => `
+                        <button type="button" class="checklist-template-btn" onclick="event.stopPropagation(); openChecklistTemplateFile(${stepId}, ${itemIndex}, ${fileIndex})">
+                            <i class="fa-regular fa-file-word"></i> ${escapeHtml(file.label)}
+                        </button>
+                        <a class="checklist-template-btn" href="${encodeURI(file.path)}" download onclick="event.stopPropagation()">
+                            <i class="fa-solid fa-download"></i> Tải
+                        </a>
+                    `).join('')}
+                </div>
+            `;
+        }
+
         function renderComplianceStepChecklist(project, step, state) {
             const items = state.items || [];
             if (items.length === 0) {
@@ -1507,12 +1615,13 @@ function renderTracker() {
                                 <i class="fa-solid fa-check"></i>
                             </span>
                             <span class="checklist-text ${completed ? 'checked' : ''}">
-                                ${escapeHtml(item.text)}${note}
+                                ${escapeHtml(item.text)}${renderChecklistTemplateMeta(item)}${note}
                             </span>
                             <button type="button" class="checklist-comment-btn" title="${comment ? 'Sửa comment' : 'Thêm comment'}" onclick="event.stopPropagation(); openChecklistCommentModal(${project.id}, ${step.id}, ${idx});">
                                 <i class="fa-solid fa-plus"></i>
                             </button>
                         </div>
+                        ${renderChecklistTemplateActions(step.id, idx, item)}
                         ${comment ? `
                             <div class="checklist-comment-child ${comment.done ? 'done' : ''}">
                                 <button type="button" class="comment-check-btn" title="Đánh dấu comment đã xử lý" onclick="event.stopPropagation(); toggleChecklistCommentDone(${project.id}, ${step.id}, ${idx});">

@@ -2,14 +2,52 @@ const INTERNAL_TEMPLATE_FILES = [
     {
         code: 'Mẫu 01 - Phụ lục I',
         group: 'Phụ lục I',
+        type: 'Tờ trình',
         title: 'Tờ trình thẩm định Báo cáo nghiên cứu khả thi',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Thẩm định BCNCKT và phê duyệt dự án',
         path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_01_To_trinh_tham_dinh_BC_nghien_cuu_kha_thi.docx'
     },
     {
+        code: 'Mẫu 04 - Phụ lục I',
+        group: 'Phụ lục I',
+        type: 'Văn bản đề nghị',
+        title: 'Văn bản đề nghị thẩm định Báo cáo kinh tế - kỹ thuật',
+        source: 'Nghị định 217/2026/NĐ-CP',
+        stage: 'Thẩm định BCKTKT',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_04_Van_ban_de_nghi_tham_dinh_BC_kt_ky_thuat.docx'
+    },
+    {
+        code: 'Mẫu 05 - Phụ lục I',
+        group: 'Phụ lục I',
+        type: 'Văn bản đề nghị',
+        title: 'Văn bản đề nghị thẩm định Báo cáo nghiên cứu khả thi',
+        source: 'Nghị định 217/2026/NĐ-CP',
+        stage: 'Thẩm định BCNCKT và phê duyệt dự án',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_05_Van_ban_de_nghi_tham_dinh_BCNCKT.docx'
+    },
+    {
+        code: 'Mẫu 01 - Phụ lục II',
+        group: 'Phụ lục II',
+        type: 'Đơn đề nghị',
+        title: 'Đơn đề nghị cấp giấy phép xây dựng mới',
+        source: 'Nghị định 217/2026/NĐ-CP',
+        stage: 'Giấy phép xây dựng và thông báo khởi công',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_01_Don_de_nghi_cap_giay_phep_xay_dung_moi.docx'
+    },
+    {
+        code: 'Mẫu 02 - Phụ lục II',
+        group: 'Phụ lục II',
+        type: 'Đơn đề nghị',
+        title: 'Đơn đề nghị điều chỉnh, gia hạn, cấp lại giấy phép xây dựng',
+        source: 'Nghị định 217/2026/NĐ-CP',
+        stage: 'Giấy phép xây dựng và thông báo khởi công',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_02_Don_de_nghi_dieu_chinh_gia_han_cap_lai_GPXD.docx'
+    },
+    {
         code: 'Mẫu 01 - Phụ lục III',
         group: 'Phụ lục III',
+        type: 'Tờ trình',
         title: 'Tờ trình thẩm định nhiệm vụ quy hoạch',
         source: 'Thông tư 43/2025/TT-BXD',
         stage: 'Quy hoạch dự án 1/500',
@@ -18,6 +56,7 @@ const INTERNAL_TEMPLATE_FILES = [
     {
         code: 'Mẫu 03 - Phụ lục III',
         group: 'Phụ lục III',
+        type: 'Tờ trình',
         title: 'Tờ trình phê duyệt nhiệm vụ quy hoạch',
         source: 'Thông tư 43/2025/TT-BXD',
         stage: 'Quy hoạch dự án 1/500',
@@ -26,6 +65,7 @@ const INTERNAL_TEMPLATE_FILES = [
     {
         code: 'Mẫu 05 - Phụ lục III',
         group: 'Phụ lục III',
+        type: 'Tờ trình',
         title: 'Tờ trình thẩm định quy hoạch đô thị và nông thôn',
         source: 'Thông tư 43/2025/TT-BXD',
         stage: 'Quy hoạch dự án 1/500',
@@ -34,6 +74,7 @@ const INTERNAL_TEMPLATE_FILES = [
     {
         code: 'Mẫu 07 - Phụ lục III',
         group: 'Phụ lục III',
+        type: 'Tờ trình',
         title: 'Tờ trình phê duyệt quy hoạch đô thị và nông thôn',
         source: 'Thông tư 43/2025/TT-BXD',
         stage: 'Quy hoạch dự án 1/500',
@@ -52,6 +93,7 @@ function getFilteredInternalTemplates() {
         return [
             template.code,
             template.group,
+            template.type,
             template.title,
             template.source,
             template.stage
@@ -105,6 +147,7 @@ function renderInternalData() {
                 <div class="internal-template-icon"><i class="fa-regular fa-file-word"></i></div>
                 <div class="internal-template-body">
                     <div class="internal-template-meta">
+                        <span>${escapeHtml(template.type)}</span>
                         <span>${escapeHtml(template.group)}</span>
                         <span>${escapeHtml(template.source)}</span>
                     </div>
