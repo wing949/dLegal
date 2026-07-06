@@ -1627,7 +1627,7 @@ function renderTracker() {
                             <span style="font-size: 10px; font-weight: normal; text-transform: none; color: var(--text-muted);">Bấm vào vòng tròn bên dưới để xem nhanh danh sách checklist tương ứng</span>
                         </div>
                         <div class="flowchart-flat-wrapper">
-                            ${renderFlowBoard({ project: proj, status, title: '', compact: true })}
+                            ${renderFlowBoard({ project: proj, activeStepId: currentActiveStepId, status, title: '', compact: true })}
                         </div>
                     </div>
 

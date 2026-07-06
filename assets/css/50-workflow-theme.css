@@ -1905,31 +1905,29 @@
             box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
         }
 
-        /* Project detail top rail: make the clicked step unmistakable. */
+        /* Project detail top rail: subtle selected state for the clicked step. */
         .flowchart-flat-wrapper .flow-node.selected {
             position: relative !important;
-            background: #dbeafe !important;
-            border: 2px solid var(--accent-blue) !important;
-            border-left: 6px solid var(--accent-blue) !important;
+            background: #edf5ff !important;
+            border: 1px solid var(--accent-blue) !important;
+            border-left: 4px solid var(--accent-blue) !important;
             box-shadow:
-                0 0 0 3px rgba(47, 109, 246, 0.18),
-                0 10px 22px rgba(47, 109, 246, 0.22) !important;
-            transform: translateY(-2px) !important;
+                inset 0 0 0 1px rgba(47, 109, 246, 0.18),
+                0 6px 16px rgba(47, 109, 246, 0.12) !important;
+            transform: none !important;
         }
 
         .flowchart-flat-wrapper .flow-node.selected::before {
-            content: "Đang chọn";
+            content: "";
             position: absolute;
-            top: -9px;
-            right: 10px;
-            padding: 2px 7px;
-            border-radius: 999px;
+            top: 8px;
+            right: 8px;
+            width: 8px;
+            height: 8px;
+            padding: 0;
+            border-radius: 50%;
             background: var(--accent-blue);
-            color: #ffffff;
-            font-size: 10px;
-            font-weight: 800;
-            line-height: 1.25;
-            box-shadow: 0 4px 10px rgba(47, 109, 246, 0.22);
+            box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.14);
             z-index: 4;
         }
 
@@ -1945,17 +1943,17 @@
         }
 
         [data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected {
-            background: rgba(37, 99, 235, 0.32) !important;
+            background: rgba(37, 99, 235, 0.2) !important;
             border-color: #60a5fa !important;
             border-left-color: #60a5fa !important;
             box-shadow:
-                0 0 0 3px rgba(96, 165, 250, 0.2),
-                0 10px 22px rgba(37, 99, 235, 0.3) !important;
+                inset 0 0 0 1px rgba(96, 165, 250, 0.2),
+                0 6px 16px rgba(37, 99, 235, 0.22) !important;
         }
 
         [data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected::before {
             background: #60a5fa;
-            color: #08233d;
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
         }
 
         [data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected .flow-node-title {
