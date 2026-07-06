@@ -1418,9 +1418,9 @@
 
         .flowchart-flat-wrapper .flow-node-title {
             display: -webkit-box !important;
-            font-size: 0.72rem !important;
-            line-height: 1.18 !important;
-            font-weight: 700 !important;
+            font-size: 12px !important;
+            line-height: 1.16 !important;
+            font-weight: 800 !important;
             color: var(--text-primary) !important;
             padding-left: 8px !important;
             overflow: hidden !important;
