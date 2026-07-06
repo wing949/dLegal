@@ -59,6 +59,9 @@ const STEP_DOCUMENTS = {
     ],
     5: [
         { text: "Giấy Ủy quyền", key: "power_of_attorney" },
+        { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
+        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
+        { text: "Hồ sơ pháp lý của đơn vị Tư vấn thiết kế, Tư vấn thẩm tra, Đơn vị khảo sát địa chất,...", key: "partners_legal" },
         {
             text: "Tờ trình thẩm định Báo cáo nghiên cứu khả thi",
             key: "feasibility_submission",
@@ -78,9 +81,6 @@ const STEP_DOCUMENTS = {
         { text: "Bản vẽ thiết kế cơ sở (Kiến trúc + Kết cấu + Hạ tầng + MEP)", key: "basic_design_docs" },
         { text: "Thuyết minh Thiết kế cơ sở (Kiến trúc + Kết cấu + Hạ tầng + MEP)", key: "basic_design_explanation" },
         { text: "Thuyết minh báo cáo nghiên cứu khả thi", key: "feasibility_report" },
-        { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
-        { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
-        { text: "Hồ sơ pháp lý của đơn vị Tư vấn thiết kế, Tư vấn thẩm tra, Đơn vị khảo sát địa chất,...", key: "partners_legal" },
         {
             text: "Báo cáo kết quả thẩm tra thiết kế cơ sở",
             key: "basic_design_review_report",
