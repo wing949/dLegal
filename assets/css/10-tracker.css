@@ -1416,6 +1416,15 @@
             background: rgba(47, 109, 246, 0.035);
         }
 
+        .tracker-empty-projects {
+            padding: 26px 16px !important;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            background: rgba(47, 109, 246, 0.025);
+        }
+
         .tracker-project-name-cell {
             display: flex;
             align-items: center;

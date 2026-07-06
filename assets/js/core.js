@@ -1,82 +1,5 @@
 // Datastores
-        // Seed project database
-        let projects = [
-            {
-                id: 1,
-                code: "DA-0001",
-                name: "Dự án Nhà máy Linh kiện Điện tử Alpha",
-                province: "Thành phố Hồ Chí Minh",
-                location: "kcn",
-                scale: "nhom-b",
-                constructionLevel: "cap-ii",
-                activeStep: 4,
-                startDate: "2026-05-10",
-                wastewater: "kcn-system",
-                air: "small",
-                completedSteps: [1, 2, 3],
-                deadlines: {
-                    1: "2026-05-20",
-                    2: "2026-06-05",
-                    3: "2026-06-25",
-                    4: "2026-07-20",
-                    5: "2026-08-15",
-                    6: "2026-09-10",
-                    7: "2026-09-30",
-                    8: "2026-10-15",
-                    9: "2026-12-01"
-                }
-            },
-            {
-                id: 2,
-                code: "DA-0002",
-                name: "Dự án Nhà máy Cơ khí Chế tạo Beta",
-                province: "Tây Ninh",
-                location: "non-kcn",
-                scale: "nhom-a",
-                constructionLevel: "cap-i",
-                activeStep: 2,
-                startDate: "2026-04-01",
-                wastewater: "direct",
-                air: "large",
-                completedSteps: [1],
-                deadlines: {
-                    1: "2026-04-15",
-                    2: "2026-05-15", // Already overdue!
-                    3: "2026-06-15",
-                    4: "2026-07-15",
-                    5: "2026-08-15",
-                    6: "2026-09-15",
-                    7: "2026-10-15",
-                    8: "2026-11-15",
-                    9: "2027-01-15"
-                }
-            },
-            {
-                id: 3,
-                code: "DA-0003",
-                name: "Dự án Tổ hợp Kho bãi và Logistics Gamma",
-                province: "Thành phố Hồ Chí Minh",
-                location: "non-kcn",
-                scale: "nhom-c",
-                constructionLevel: "cap-iii",
-                activeStep: 7,
-                startDate: "2026-05-01",
-                wastewater: "direct",
-                air: "small",
-                completedSteps: [1, 2, 3, 4, 5, 6],
-                deadlines: {
-                    1: "2026-05-10",
-                    2: "2026-05-25",
-                    3: "2026-06-10",
-                    4: "2026-06-25",
-                    5: "2026-07-10",
-                    6: "2026-07-20",
-                    7: "2026-07-05", // Approaching deadline!
-                    8: "2026-07-25",
-                    9: "2026-08-30"
-                }
-            }
-        ];
+        let projects = [];
 
         // UI State
         let currentTab = 'tracker';
@@ -209,7 +132,7 @@
 
             const remoteProjects = await window.dLegalCloudStore.loadProjects();
             let cloudReady = false;
-            if (Array.isArray(remoteProjects) && remoteProjects.length) {
+            if (Array.isArray(remoteProjects)) {
                 isApplyingCloudProjects = true;
                 projects = normalizeProjectData(remoteProjects);
                 persistProjectsToLocal();
@@ -262,6 +185,9 @@
         }
 
         projects = normalizeProjectData(projects);
+        if (!projects.some(project => project.id === currentActiveProjectId)) {
+            currentActiveProjectId = projects[0]?.id || null;
+        }
 
         // Initialize Theme Settings
         let currentTheme = localStorage.getItem('theme') || 'light';

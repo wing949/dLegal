@@ -623,47 +623,58 @@ function renderTracker() {
             updateNotificationBadge();
             if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
 
-            tableBody.innerHTML = filteredProjects.map(project => {
-                const status = calculateProjectStatus(project);
-                const summary = getProjectProcedureSummary(project);
-                const activeStep = STEPS_DATA.find(s => s.id === project.activeStep);
-                const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : `Bước ${project.activeStep}`;
-                const statusClass = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
-                const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
-                const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
-
-                return `
-                    <tr onclick="selectProject(${project.id})" class="${project.id === currentActiveProjectId ? 'active-row' : ''}">
-                        <td class="tracker-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</td>
-                        <td>
-                            <div class="tracker-project-name-cell">
-                                <div>
-                                    <strong>${escapeHtml(project.name)}</strong>
-                                    <small>${escapeHtml(getProjectProvince(project))}</small>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="tracker-level-cell">${escapeHtml(getConstructionLevelLabel(project.constructionLevel))}</td>
-                        <td class="tracker-count-cell"><strong>${summary.total}</strong></td>
-                        <td class="tracker-num green"><strong>${summary.done}</strong><small>${formatPercent(summary.done, summary.total)}</small></td>
-                        <td class="tracker-num orange"><strong>${summary.inProgress}</strong><small>${formatPercent(summary.inProgress, summary.total)}</small></td>
-                        <td class="tracker-num red"><strong>${overdueCount}</strong><small>${formatPercent(overdueCount, summary.total)}</small></td>
-                        <td class="tracker-num purple"><strong>${dueSoonCount}</strong><small>${formatPercent(dueSoonCount, summary.total)}</small></td>
-                        <td class="tracker-progress-td">
-                            <div class="tracker-progress-cell">
-                                <span>${summary.progress}%</span>
-                                <div><i style="width:${summary.progress}%"></i></div>
-                            </div>
-                        </td>
-                        <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}">${getStatusText(status)}</span></td>
-                        <td class="tracker-action-cell">
-                            <div class="tracker-row-actions">
-                                <button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${project.id})"><i class="fa-regular fa-trash-can"></i></button>
-                            </div>
-                        </td>
+            if (!filteredProjects.length) {
+                const emptyMessage = projects.length
+                    ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
+                    : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="11" class="tracker-empty-projects">${emptyMessage}</td>
                     </tr>
                 `;
-            }).join('');
+            } else {
+                tableBody.innerHTML = filteredProjects.map(project => {
+                    const status = calculateProjectStatus(project);
+                    const summary = getProjectProcedureSummary(project);
+                    const activeStep = STEPS_DATA.find(s => s.id === project.activeStep);
+                    const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : `Bước ${project.activeStep}`;
+                    const statusClass = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
+                    const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
+                    const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
+
+                    return `
+                        <tr onclick="selectProject(${project.id})" class="${project.id === currentActiveProjectId ? 'active-row' : ''}">
+                            <td class="tracker-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</td>
+                            <td>
+                                <div class="tracker-project-name-cell">
+                                    <div>
+                                        <strong>${escapeHtml(project.name)}</strong>
+                                        <small>${escapeHtml(getProjectProvince(project))}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="tracker-level-cell">${escapeHtml(getConstructionLevelLabel(project.constructionLevel))}</td>
+                            <td class="tracker-count-cell"><strong>${summary.total}</strong></td>
+                            <td class="tracker-num green"><strong>${summary.done}</strong><small>${formatPercent(summary.done, summary.total)}</small></td>
+                            <td class="tracker-num orange"><strong>${summary.inProgress}</strong><small>${formatPercent(summary.inProgress, summary.total)}</small></td>
+                            <td class="tracker-num red"><strong>${overdueCount}</strong><small>${formatPercent(overdueCount, summary.total)}</small></td>
+                            <td class="tracker-num purple"><strong>${dueSoonCount}</strong><small>${formatPercent(dueSoonCount, summary.total)}</small></td>
+                            <td class="tracker-progress-td">
+                                <div class="tracker-progress-cell">
+                                    <span>${summary.progress}%</span>
+                                    <div><i style="width:${summary.progress}%"></i></div>
+                                </div>
+                            </td>
+                            <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}">${getStatusText(status)}</span></td>
+                            <td class="tracker-action-cell">
+                                <div class="tracker-row-actions">
+                                    <button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${project.id})"><i class="fa-regular fa-trash-can"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
 
             document.querySelectorAll('.tracker-kpi-card').forEach(card => card.classList.remove('active-filter'));
             const activeCardId = currentProjFilter === 'all' ? 'statTotal' :
