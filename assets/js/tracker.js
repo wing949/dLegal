@@ -241,11 +241,25 @@ const STEP_DOCUMENTS = {
 
 const PROJECT_ASSIGNEES = [
     'Chưa phân công',
-    'Pháp lý dự án',
-    'Pháp chế',
-    'Ban QLDA',
-    'Tư vấn thiết kế',
-    'Tư vấn pháp lý'
+    'Mr.Kim',
+    'Ms.GIang',
+    'Mr.Phương',
+    'Mr.Phúc KC',
+    'Mr.Nhật KC',
+    'Mr.Long KC',
+    'Mr.Hoàng',
+    'Mr. Phong',
+    'Mr.Phúc KT',
+    'Mr.Danh',
+    'Mr.Chuong',
+    'Mr.Thế',
+    'Mr.Hùng',
+    'Ms.Nguyên',
+    'Mr.Tuấn',
+    'Mr.Hiệp',
+    'Mr.Nhân',
+    'Mr.Long MEP',
+    'Mr.Nhật MEP'
 ];
 
 const TRACKER_STEP_IDS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -304,9 +318,7 @@ function getProjectProcedureSummary(project) {
 
 function getStepAssignee(project, stepId, isDone, isActive) {
     const assigned = project.stepAssignees?.[stepId];
-    if (assigned) return assigned;
-    if (isDone) return 'Pháp chế';
-    if (isActive) return 'Pháp lý dự án';
+    if (assigned && PROJECT_ASSIGNEES.includes(assigned)) return assigned;
     return 'Chưa phân công';
 }
 
