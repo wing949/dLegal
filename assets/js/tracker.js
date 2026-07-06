@@ -1426,9 +1426,6 @@ function renderTracker() {
                             <span class="checklist-checkbox-custom ${completed ? 'checked' : ''}">
                                 <i class="fa-solid fa-check"></i>
                             </span>
-                            <span class="checklist-file-icon" aria-hidden="true">
-                                <i class="fa-regular fa-file-lines"></i>
-                            </span>
                             <span class="checklist-text ${completed ? 'checked' : ''}">
                                 ${escapeHtml(item.text)}${note}
                             </span>
