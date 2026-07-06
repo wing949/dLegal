@@ -1539,7 +1539,7 @@ function renderTracker() {
 
         function renderChecklistTemplateMeta(item) {
             const parts = [item.templateRef, item.legalRef, item.note].filter(Boolean);
-            return parts.length ? ` <span class="checklist-template-meta">(${escapeHtml(parts.join(' - '))})</span>` : '';
+            return parts.length ? `<span class="checklist-template-meta">(${escapeHtml(parts.join(' - '))})</span>` : '';
         }
 
         function openChecklistTemplateFile(stepId, itemIndex, fileIndex = 0) {
@@ -1608,7 +1608,8 @@ function renderTracker() {
                                 <i class="fa-solid fa-check"></i>
                             </span>
                             <span class="checklist-text ${completed ? 'checked' : ''}">
-                                ${escapeHtml(item.text)}${renderChecklistTemplateMeta(item)}${note}
+                                <span class="checklist-text-main">${escapeHtml(item.text)}${note}</span>
+                                ${renderChecklistTemplateMeta(item)}
                             </span>
                             <button type="button" class="checklist-comment-btn" title="${comment ? 'Sửa comment' : 'Thêm comment'}" onclick="event.stopPropagation(); openChecklistCommentModal(${project.id}, ${step.id}, ${idx});">
                                 <i class="fa-solid fa-plus"></i>

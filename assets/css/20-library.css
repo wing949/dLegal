@@ -1429,6 +1429,10 @@
             font-weight: 700;
         }
 
+        .checklist-text-main {
+            display: block;
+        }
+
         .checklist-note-inline {
             color: var(--accent-green);
             font-size: 10px;
@@ -1436,6 +1440,8 @@
         }
 
         .checklist-template-meta {
+            display: block;
+            margin-top: 2px;
             color: var(--text-secondary);
             font-size: 12px;
             font-style: italic;
