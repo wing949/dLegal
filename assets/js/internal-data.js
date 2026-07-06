@@ -45,6 +45,15 @@ const INTERNAL_TEMPLATE_FILES = [
         path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_11_Bao_cao_kq_tham_tra_tkxd_sau_phe_duyet.docx'
     },
     {
+        code: 'Mẫu 13 - Phụ lục I',
+        group: 'Phụ lục I',
+        type: 'Quyết định',
+        title: 'Quyết định phê duyệt thiết kế xây dựng triển khai sau khi dự án được phê duyệt',
+        source: 'Nghị định 217/2026/NĐ-CP',
+        stage: 'Thiết kế sau phê duyệt dự án',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_13_Quyet_dinh_phe_duyet_tkxd_sau_phe_duyet.docx'
+    },
+    {
         code: 'Mẫu 01 - Phụ lục II',
         group: 'Phụ lục II',
         type: 'Đơn đề nghị',

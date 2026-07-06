@@ -103,7 +103,18 @@ const STEP_DOCUMENTS = {
         { text: "Bản vẽ thiết kế xây dựng sau phê duyệt đã được thẩm tra", key: "construction_reviewed_drawings" },
         { text: "Thuyết minh thiết kế đã được thẩm tra", key: "post_approval_design_reviewed_explanation" },
         { text: "Quyết định phê duyệt dự án đầu tư xây dựng công trình", key: "project_approval" },
-        { text: "Quyết định phê duyệt Thiết kế bản vẽ thi công", key: "drawing_approval" }
+        {
+            text: "Quyết định phê duyệt thiết kế xây dựng triển khai sau khi dự án được phê duyệt",
+            key: "drawing_approval",
+            templateRef: "Mẫu số 13 Phụ lục I",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 13 - Quyết định phê duyệt TKXD sau phê duyệt",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_13_Quyet_dinh_phe_duyet_tkxd_sau_phe_duyet.docx"
+                }
+            ]
+        }
     ],
     7: [
         {
@@ -149,7 +160,18 @@ const STEP_DOCUMENTS = {
         },
         { text: "Thuyết minh thiết kế đã được thẩm tra", key: "construction_design_reviewed_explanation" },
         { text: "Bản vẽ thiết kế xây dựng sau phê duyệt đã được thẩm tra", key: "construction_reviewed_drawings" },
-        { text: "Quyết định phê duyệt Thiết kế bản vẽ thi công", key: "drawing_approval" },
+        {
+            text: "Quyết định phê duyệt thiết kế xây dựng triển khai sau khi dự án được phê duyệt",
+            key: "drawing_approval",
+            templateRef: "Mẫu số 13 Phụ lục I",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 13 - Quyết định phê duyệt TKXD sau phê duyệt",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_13_Quyet_dinh_phe_duyet_tkxd_sau_phe_duyet.docx"
+                }
+            ]
+        },
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
         { text: "Văn bản thỏa thuận, xác nhận về việc đấu nối hạ tầng kỹ thuật của dự án (điện, nước, giao thông...)", key: "permit_technical_infrastructure_connection_agreement" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
