@@ -9,6 +9,15 @@ const INTERNAL_TEMPLATE_FILES = [
         path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_01_To_trinh_tham_dinh_BC_nghien_cuu_kha_thi.docx'
     },
     {
+        code: 'Mẫu 02 - Phụ lục I',
+        group: 'Phụ lục I',
+        type: 'Báo cáo',
+        title: 'Báo cáo kết quả thẩm tra thiết kế xây dựng trong Báo cáo nghiên cứu khả thi',
+        source: 'Nghị định 217/2026/NĐ-CP',
+        stage: 'Thẩm định BCNCKT và phê duyệt dự án',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_02_Bao_cao_kq_tham_tra_tk_xay_dung_trong_BCNCKT.docx'
+    },
+    {
         code: 'Mẫu 04 - Phụ lục I',
         group: 'Phụ lục I',
         type: 'Văn bản đề nghị',

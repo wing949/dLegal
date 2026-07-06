@@ -70,7 +70,19 @@ const STEP_DOCUMENTS = {
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
         { text: "Hồ sơ pháp lý CĐT (IRC, ERC, Hợp đồng thuê đất)", key: "cdt_legal", isAutoFromStep1: true },
         { text: "Hồ sơ pháp lý của đơn vị Tư vấn thiết kế, Tư vấn thẩm tra, Đơn vị khảo sát địa chất,...", key: "partners_legal" },
-        { text: "Báo cáo kết quả thẩm tra thiết kế cơ sở + Bản vẽ đã được thẩm tra", key: "review_report" },
+        {
+            text: "Báo cáo kết quả thẩm tra thiết kế cơ sở",
+            key: "basic_design_review_report",
+            templateRef: "Mẫu số 02 Phụ lục I",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 02 - Báo cáo kết quả thẩm tra thiết kế xây dựng trong BCNCKT",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_02_Bao_cao_kq_tham_tra_tk_xay_dung_trong_BCNCKT.docx"
+                }
+            ]
+        },
+        { text: "Bản vẽ thiết kế cơ sở đã được thẩm tra", key: "basic_design_reviewed_drawings" },
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
         { text: "Dữ liệu BIM (Cấp II trở lên, nhóm B)", key: "bim_data" }
     ],
