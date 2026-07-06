@@ -1212,13 +1212,13 @@
         }
 
         .tracker-date-tile strong {
-            font-size: 13px;
+            font-size: 12px;
             line-height: 1;
         }
 
         .tracker-date-tile span {
-            font-size: 12px;
-            line-height: 1.1;
+            font-size: 10px;
+            line-height: 1;
         }
 
         .tracker-date-tile.orange { background: rgba(249, 115, 22, 0.12); color: var(--accent-orange); }
@@ -1275,15 +1275,22 @@
             border-bottom: 0;
         }
 
-        .tracker-risk-item > i:first-child {
-            font-size: 17px;
+        .tracker-risk-icon {
+            width: 22px;
+            height: 22px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            justify-self: center;
+            font-size: 16px;
+            line-height: 1;
         }
 
-        .tracker-risk-item.red > i:first-child {
+        .tracker-risk-item.red .tracker-risk-icon {
             color: var(--accent-red);
         }
 
-        .tracker-risk-item.orange > i:first-child {
+        .tracker-risk-item.orange .tracker-risk-icon {
             color: var(--accent-orange);
         }
 

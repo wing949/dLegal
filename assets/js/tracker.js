@@ -817,7 +817,7 @@ function renderTracker() {
                 },
                 {
                     type: 'orange',
-                    icon: 'fa-gauge-low',
+                    icon: 'fa-chart-line',
                     title: `${lowProgressProjects} dự án tiến độ dưới 25%`,
                     note: 'Cần ưu tiên tháo gỡ các hồ sơ đầu tuyến',
                     action: "filterProjectBottleneck('low-progress')"
@@ -833,7 +833,7 @@ function renderTracker() {
 
             holder.innerHTML = rows.map(row => `
                 <button type="button" class="tracker-risk-item ${row.type}" onclick="${row.action}">
-                    <i class="fa-solid ${row.icon}"></i>
+                    <span class="tracker-risk-icon"><i class="fa-solid ${row.icon}"></i></span>
                     <span>
                         <strong>${row.title}</strong>
                         <small>${row.note}</small>
