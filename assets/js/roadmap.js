@@ -18,11 +18,21 @@
         function getStepOverviewText(step) {
             const context = getSimulationContext();
             const taskCount = collectVisibleLegalTasks(step, context).length;
-            const focusItems = (step.items || [])
-                .map(item => item.text.replace(/:$/, ''))
-                .slice(0, 2)
-                .join('; ');
-            return `Gồm ${taskCount} đầu việc pháp lý. Trọng tâm: ${focusItems || 'các thủ tục pháp lý chính của giai đoạn này'}.`;
+
+            const summaries = {
+                1: "Khảo sát đất đai, cấp IRC đầu tư và ERC thành lập doanh nghiệp.",
+                2: "Chấp thuận Quy hoạch 1/500 hoặc phê duyệt Quy hoạch tổng mặt bằng.",
+                3: "Thỏa thuận và đấu nối điện, cấp thoát nước, giao thông, viễn thông.",
+                4: "Thẩm định ĐTM hoặc đăng ký cấp Giấy phép môi trường.",
+                5: "Thẩm định thiết kế cơ sở, BCNCKT và phê duyệt dự án.",
+                6: "Thẩm định và phê duyệt bản vẽ thi công, dự toán công trình.",
+                7: "Thẩm duyệt thiết kế PCCC và cấp giấy chứng nhận.",
+                8: "Cấp Giấy phép xây dựng hoặc xác định trường hợp miễn giấy phép.",
+                9: "Theo dõi thi công, nghiệm thu, hoàn công và vận hành."
+            };
+
+            const focusText = summaries[step.id] || "các thủ tục pháp lý chính của giai đoạn này";
+            return `Gồm ${taskCount} đầu việc pháp lý. Trọng tâm: ${focusText}`;
         }
 
         function updateRoadmapHero(step = null) {
@@ -219,17 +229,13 @@
         }
 
         function selectStep(stepId) {
-            currentActiveStepId = stepId;
             const step = STEPS_DATA.find(s => s.id === stepId);
             if (!step) return;
 
-            const overview = document.getElementById('roadmapOverviewView');
-            const stepPage = document.getElementById('roadmapStepPageView');
-            if (!stepPage) return;
-            if (overview) overview.classList.add('hidden');
-            stepPage.classList.remove('hidden');
-            document.getElementById('tabRoadmap')?.classList.add('step-detail-active');
+            currentActiveStepId = stepId;
             updateRoadmapHero(step);
+
+            // Render flow board with active state
             const flowBoard = document.getElementById('roadmapFlowBoard');
             if (flowBoard) {
                 flowBoard.innerHTML = renderFlowBoard({
@@ -238,6 +244,13 @@
                     title: 'Sơ đồ khối quy trình đầu tư công nghiệp'
                 });
             }
+
+            const overview = document.getElementById('roadmapOverviewView');
+            const stepPage = document.getElementById('roadmapStepPageView');
+            if (!stepPage) return;
+            if (overview) overview.classList.add('hidden');
+            stepPage.classList.remove('hidden');
+            document.getElementById('tabRoadmap')?.classList.add('step-detail-active');
 
             let html = '';
 

@@ -709,6 +709,15 @@
             color: var(--accent-green);
         }
 
+        .tracker-storage-note.cloud-warning {
+            color: var(--accent-red);
+            font-weight: 700;
+        }
+
+        .tracker-storage-note.cloud-warning i {
+            color: var(--accent-red);
+        }
+
         .tracker-create-panel h3 {
             margin: 0;
             font-size: var(--font-size-md);

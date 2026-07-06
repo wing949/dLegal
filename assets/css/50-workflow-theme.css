@@ -74,7 +74,7 @@
             border-radius: 0;
             box-shadow: none;
             display: grid;
-            grid-template-columns: minmax(250px, 0.15fr) minmax(0, 1fr);
+            grid-template-columns: minmax(340px, auto) minmax(0, 1fr) !important;
             gap: 12px;
             margin-bottom: 0;
             padding: 0;
@@ -1543,7 +1543,7 @@
 
         /* Roadmap top rail - restored readable process cards */
         .roadmap-hero .flow-strip {
-            grid-template-columns: repeat(9, minmax(104px, 1fr)) !important;
+            grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
             gap: 8px !important;
             align-items: stretch !important;
         }
@@ -1560,8 +1560,8 @@
             justify-content: initial !important;
             text-align: left !important;
             padding: 8px 9px 8px 10px !important;
-            background: #eef5ff !important;
-            border: 1.5px solid var(--accent-blue) !important;
+            background: #ffffff !important;
+            border: 1.5px solid #cbd8e6 !important;
             border-left: 4px solid var(--accent-blue) !important;
             border-radius: 8px !important;
             box-shadow: 0 5px 14px rgba(47, 109, 246, 0.08) !important;
@@ -1613,7 +1613,7 @@
             white-space: normal !important;
             text-overflow: clip !important;
             color: #08233d !important;
-            font-size: 0.62rem !important;
+            font-size: 12px !important;
             font-weight: 800 !important;
             line-height: 1.16 !important;
             word-break: normal !important;
@@ -1623,7 +1623,6 @@
 
         .roadmap-hero .flow-board .flow-node:hover {
             border-color: var(--accent-blue) !important;
-            border-left-color: var(--accent-blue) !important;
             box-shadow: 0 5px 12px rgba(47, 109, 246, 0.10) !important;
             transform: none !important;
         }
@@ -1648,8 +1647,8 @@
         .roadmap-hero .flow-board .flow-node.selected,
         .roadmap-hero .flow-board .flow-node.current {
             background: #fff7f7 !important;
-            border-color: #ef4444 !important;
-            border-left-color: #ef4444 !important;
+            border: 1.5px solid #ef4444 !important;
+            border-left: 4px solid #ef4444 !important;
             box-shadow: 0 5px 12px rgba(239, 68, 68, 0.12) !important;
         }
 
@@ -1663,13 +1662,13 @@
         .roadmap-hero .flow-board .flow-node.viewing .flow-node-title,
         .roadmap-hero .flow-board .flow-node.selected .flow-node-title,
         .roadmap-hero .flow-board .flow-node.current .flow-node-title {
-            color: #0f172a !important;
+            color: #ef4444 !important;
         }
 
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node {
             background: #14213a !important;
             border-color: rgba(96, 165, 250, 0.70) !important;
-            border-left-color: var(--accent-blue) !important;
+            border-left: 4px solid var(--accent-blue) !important;
             box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
         }
 
@@ -1699,14 +1698,14 @@
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node.current {
             background: rgba(239, 68, 68, 0.15) !important;
             border-color: #ef4444 !important;
-            border-left-color: #ef4444 !important;
+            border-left: 4px solid #ef4444 !important;
             box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
         }
 
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing .flow-node-title,
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected .flow-node-title,
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node.current .flow-node-title {
-            color: #f8fafc !important;
+            color: #fca5a5 !important;
         }
 
         [data-theme="dark"] .roadmap-mindmap .mindmap-task {
@@ -1725,10 +1724,10 @@
         /* Roadmap hero summary must stay visually balanced with the top rail. */
         .roadmap-hero .roadmap-hero-summary h2,
         .roadmap-hero h2#roadmapHeroTitle {
-            font-size: 0.64rem !important;
-            line-height: 1.12 !important;
-            margin: 0 0 4px !important;
-            white-space: normal !important;
+            font-size: 14px !important;
+            line-height: 1.3 !important;
+            margin: 0 0 6px !important;
+            white-space: nowrap !important;
             overflow: visible !important;
             text-overflow: clip !important;
         }
@@ -1736,9 +1735,10 @@
         .roadmap-hero .roadmap-hero-summary p,
         .roadmap-hero p#roadmapHeroDescription {
             display: block !important;
-            font-size: 0.48rem !important;
-            line-height: 1.16 !important;
-            max-width: 245px !important;
+            font-size: 12px !important;
+            line-height: 1.4 !important;
+            text-align: justify !important;
+            max-width: 340px !important;
             margin: 0 !important;
             overflow: visible !important;
         }

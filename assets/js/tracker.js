@@ -315,7 +315,8 @@ function getFilteredTrackerProjects() {
 
     return projects.filter(project => {
         const status = calculateProjectStatus(project);
-        const activeStepTitle = STEPS_DATA.find(s => s.id === project.activeStep)?.title || '';
+        const activeStep = STEPS_DATA.find(s => s.id === project.activeStep);
+        const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : '';
         const projectProvince = getProjectProvince(project);
         const constructionLevel = project.constructionLevel || 'cap-ii';
         const projectCode = project.code || `DA-${String(project.id).padStart(4, '0')}`;
@@ -615,7 +616,8 @@ function renderTracker() {
             tableBody.innerHTML = filteredProjects.map(project => {
                 const status = calculateProjectStatus(project);
                 const summary = getProjectProcedureSummary(project);
-                const activeStepTitle = STEPS_DATA.find(s => s.id === project.activeStep)?.title || `Bước ${project.activeStep}`;
+                const activeStep = STEPS_DATA.find(s => s.id === project.activeStep);
+                const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : `Bước ${project.activeStep}`;
                 const statusClass = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
                 const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
                 const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
@@ -1209,7 +1211,7 @@ function renderTracker() {
             const context = getSimulationContext();
             let totalTasks = 0;
 
-            const stepNodes = STEPS_DATA.map(step => {
+            const stepNodes = getTrackerSteps().map(step => {
                 const stepRows = collectVisibleLegalTasks(step, context);
                 if (stepRows.length === 0) return '';
 
@@ -1236,7 +1238,7 @@ function renderTracker() {
                         <div class="mindmap-step-head">
                             <span class="mindmap-step-index">${step.id}</span>
                             <div>
-                                <div class="mindmap-step-title">${escapeHtml(step.title)}</div>
+                                <div class="mindmap-step-title">${escapeHtml(getTrackerStepTitle(step))}</div>
                                 <div class="mindmap-step-count">${stepRows.length} đầu việc áp dụng</div>
                             </div>
                         </div>
@@ -1296,7 +1298,7 @@ function renderTracker() {
                 let meta = isProjectProgress ? 'Chưa tới bước' : 'Bước quy trình';
                 const stepIcons = ['file-shield', 'clipboard-list', 'comments', 'seedling', 'shield-halved', 'compass-drafting', 'magnifying-glass', 'helmet-safety', 'industry'];
                 const stepIcon = stepIcons[step.id - 1] || 'route';
-                const nodeTitle = isProjectProgress ? getTrackerStepTitle(step) : step.title;
+                const nodeTitle = getTrackerStepTitle(step);
 
                 if (isProjectProgress) {
                     const stepState = getComplianceStepViewState(project, step, status);
@@ -1590,7 +1592,8 @@ function renderTracker() {
             const status = calculateProjectStatus(proj);
             const statusLabel = status === 'overdue' ? 'Trễ hạn' : status === 'warning' ? 'Cảnh báo' : 'Đúng hạn';
             const progress = Math.round((TRACKER_STEP_IDS.filter(stepId => proj.completedSteps.includes(stepId)).length / TRACKER_STEP_IDS.length) * 100);
-            const activeStepTitle = STEPS_DATA.find(s => s.id === proj.activeStep)?.title || '';
+            const activeStep = STEPS_DATA.find(s => s.id === proj.activeStep);
+            const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : '';
 
             detailView.innerHTML = `
                 <div class="tracker-back-row" style="margin-bottom: 12px; flex-shrink: 0;">

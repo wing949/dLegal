@@ -3,6 +3,8 @@
     const CLOUD_TIMEOUT_MS = 6500;
     let db = null;
     let unsubscribe = null;
+    let accessMode = 'unknown';
+    let lastErrorMessage = '';
 
     function getFirebase() {
         return window.firebase || null;
@@ -26,19 +28,29 @@
         return true;
     }
 
-    async function ensureSignedIn() {
+    function setLastError(error) {
+        lastErrorMessage = error?.message || String(error || '');
+    }
+
+    async function ensureCloudAccess() {
         const firebase = getFirebase();
         if (!initStore()) return false;
 
         const auth = firebase.auth();
-        if (auth.currentUser) return true;
+        if (auth.currentUser) {
+            accessMode = 'auth';
+            return true;
+        }
 
         try {
             await auth.signInAnonymously();
+            accessMode = 'auth';
             return true;
         } catch (error) {
-            console.warn('Không thể đăng nhập ẩn danh để đồng bộ Firestore.', error);
-            return false;
+            accessMode = 'public';
+            setLastError(error);
+            console.warn('Firebase Auth chưa sẵn sàng; chuyển sang đồng bộ Firestore công khai có giới hạn rules.', error);
+            return true;
         }
     }
 
@@ -54,20 +66,23 @@
     }
 
     async function loadProjects() {
-        if (!await ensureSignedIn()) return null;
+        if (!await ensureCloudAccess()) return null;
 
-        return withTimeout(
-            db.doc(STATE_DOC_PATH).get().then(snapshot => {
+        try {
+            return await withTimeout(db.doc(STATE_DOC_PATH).get().then(snapshot => {
                 if (!snapshot.exists) return null;
                 const data = snapshot.data() || {};
                 return Array.isArray(data.projects) ? cloneProjects(data.projects) : null;
-            }),
-            null
-        );
+            }), null);
+        } catch (error) {
+            setLastError(error);
+            console.warn('Không thể tải dữ liệu dự án từ Firestore.', error);
+            return null;
+        }
     }
 
     async function saveProjects(projects) {
-        if (!await ensureSignedIn()) return false;
+        if (!await ensureCloudAccess()) return false;
 
         const firebase = getFirebase();
         const payload = {
@@ -76,15 +91,20 @@
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         };
 
-        return withTimeout(
-            db.doc(STATE_DOC_PATH).set(payload, { merge: true }).then(() => true),
-            false
-        );
+        try {
+            return await withTimeout(
+                db.doc(STATE_DOC_PATH).set(payload, { merge: true }).then(() => true),
+                false
+            );
+        } catch (error) {
+            setLastError(error);
+            console.warn('Không thể lưu dữ liệu dự án lên Firestore.', error);
+            return false;
+        }
     }
 
     function subscribeProjects(onProjects, onError) {
-        const firebase = getFirebase();
-        if (!initStore() || !firebase.auth().currentUser) return () => {};
+        if (!initStore()) return () => {};
         if (unsubscribe) unsubscribe();
 
         unsubscribe = db.doc(STATE_DOC_PATH).onSnapshot(snapshot => {
@@ -94,6 +114,7 @@
                 onProjects(cloneProjects(data.projects), data);
             }
         }, error => {
+            setLastError(error);
             console.warn('Không thể đồng bộ dữ liệu dự án từ Firestore.', error);
             if (typeof onError === 'function') onError(error);
         });
@@ -103,6 +124,8 @@
 
     window.dLegalCloudStore = {
         isEnabled: initStore,
+        getAccessMode: () => accessMode,
+        getLastError: () => lastErrorMessage,
         loadProjects,
         saveProjects,
         subscribeProjects

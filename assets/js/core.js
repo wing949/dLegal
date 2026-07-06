@@ -182,19 +182,27 @@
             if (!note) return;
 
             if (state === 'cloud') {
-                note.innerHTML = '<i class="fa-solid fa-cloud-check"></i> Dữ liệu dự án đang đồng bộ Firestore, dùng chung được trên nhiều máy.';
+                const accessMode = window.dLegalCloudStore?.getAccessMode?.();
+                const modeNote = accessMode === 'public'
+                    ? ' Chế độ chia sẻ công khai tạm thời; nên bật Anonymous Auth để siết quyền.'
+                    : '';
+                note.innerHTML = `<i class="fa-solid fa-cloud-check"></i> Dữ liệu dự án đang đồng bộ Firestore, dùng chung được trên nhiều máy.${modeNote}`;
                 note.classList.add('cloud-ready');
+                note.classList.remove('cloud-warning');
                 return;
             }
 
             if (state === 'syncing') {
                 note.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Đang kết nối kho dữ liệu dùng chung...';
                 note.classList.remove('cloud-ready');
+                note.classList.remove('cloud-warning');
                 return;
             }
 
-            note.innerHTML = '<i class="fa-solid fa-circle-info"></i> Chưa kết nối Firestore; dữ liệu dự án đang lưu tạm trên trình duyệt này.';
+            const detail = window.dLegalCloudStore?.getLastError?.();
+            note.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Chưa kết nối Firestore; dữ liệu dự án đang lưu tạm trên trình duyệt này.${detail ? ` (${detail})` : ''}`;
             note.classList.remove('cloud-ready');
+            note.classList.add('cloud-warning');
         }
 
         function queueCloudProjectsSave() {
