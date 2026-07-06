@@ -573,7 +573,7 @@ function showTrackerSchedule() {
 }
 
 function showTrackerHelp() {
-    alert('Dashboard Tổng quan cho phép lọc dự án theo trạng thái, vị trí, quy mô; bấm từng dòng dự án để mở hồ sơ chi tiết; dùng form bên trái để khởi tạo dự án mới.');
+    alert('Dashboard Tổng quan dự án cho phép lọc dự án theo trạng thái, vị trí, quy mô; bấm từng dòng dự án để mở hồ sơ chi tiết; dùng form bên trái để khởi tạo dự án mới.');
 }
 
 function openProjectActions(projId) {
