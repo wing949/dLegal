@@ -74,29 +74,27 @@
             border-radius: 0;
             box-shadow: none;
             display: grid;
-            grid-template-columns: minmax(300px, 0.18fr) minmax(0, 1fr);
+            grid-template-columns: minmax(250px, 0.15fr) minmax(0, 1fr);
             gap: 12px;
             margin-bottom: 0;
             padding: 0;
         }
 
         .roadmap-hero h2 {
-            font-size: 0.88rem;
-            line-height: 1.15;
-            margin-bottom: 5px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            font-size: 0.68rem;
+            line-height: 1.13;
+            margin-bottom: 4px;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
         }
 
         .roadmap-hero p {
-            display: -webkit-box;
-            font-size: 0.62rem;
-            line-height: 1.28;
-            max-width: 330px;
-            overflow: hidden;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: 2;
+            display: block;
+            font-size: 0.5rem;
+            line-height: 1.17;
+            max-width: 250px;
+            overflow: visible;
         }
 
         .roadmap-hero-summary {
@@ -1543,17 +1541,17 @@
             box-shadow: inset 3px 0 0 var(--accent-blue), inset 0 0 0 1px rgba(96, 165, 250, 0.55) !important;
         }
 
-        /* Roadmap top rail - compact process cards */
+        /* Roadmap top rail - restored readable process cards */
         .roadmap-hero .flow-strip {
-            grid-template-columns: repeat(9, minmax(124px, 1fr)) !important;
+            grid-template-columns: repeat(9, minmax(104px, 1fr)) !important;
             gap: 8px !important;
             align-items: stretch !important;
         }
 
         .roadmap-hero .flow-board .flow-node {
             min-width: 0 !important;
-            min-height: 62px !important;
-            height: 62px !important;
+            min-height: 72px !important;
+            height: 72px !important;
             display: grid !important;
             grid-template-columns: 25px minmax(0, 1fr) !important;
             grid-template-rows: 1fr !important;
@@ -1561,11 +1559,12 @@
             align-items: center !important;
             justify-content: initial !important;
             text-align: left !important;
-            padding: 8px 29px 8px 11px !important;
-            background: #ffffff !important;
-            border: 1px solid #bfd2e8 !important;
+            padding: 8px 9px 8px 10px !important;
+            background: #eef5ff !important;
+            border: 1.5px solid var(--accent-blue) !important;
+            border-left: 4px solid var(--accent-blue) !important;
             border-radius: 8px !important;
-            box-shadow: inset 4px 0 0 var(--accent-blue), 0 3px 10px rgba(15, 23, 42, 0.04) !important;
+            box-shadow: 0 5px 14px rgba(47, 109, 246, 0.08) !important;
             overflow: hidden !important;
             transform: none !important;
         }
@@ -1577,6 +1576,8 @@
             width: 25px !important;
             height: 25px !important;
             margin: 0 !important;
+            position: relative !important;
+            z-index: 2 !important;
         }
 
         .roadmap-hero .flow-node-badge {
@@ -1591,7 +1592,7 @@
             background: var(--accent-blue) !important;
             border: 1px solid var(--accent-blue) !important;
             color: #ffffff !important;
-            font-size: 0.64rem !important;
+            font-size: 0.62rem !important;
             font-weight: 800 !important;
             line-height: 1 !important;
             box-shadow: none !important;
@@ -1602,97 +1603,109 @@
         }
 
         .roadmap-hero .flow-node-icon {
-            position: absolute !important;
-            right: 7px !important;
-            top: 50% !important;
-            transform: translateY(-50%) !important;
-            display: inline-flex !important;
-            width: 22px !important;
-            height: 22px !important;
-            align-items: center !important;
-            justify-content: center !important;
-            margin: 0 !important;
-            border: 0 !important;
-            border-radius: 50% !important;
-            background: rgba(47, 109, 246, 0.08) !important;
-            color: var(--accent-blue) !important;
-            font-size: 0.78rem !important;
-            opacity: 0.34 !important;
-            pointer-events: none !important;
-            box-shadow: none !important;
+            display: none !important;
         }
 
         .roadmap-hero .flow-node-title {
             max-width: none !important;
-            display: -webkit-box !important;
-            overflow: hidden !important;
-            -webkit-box-orient: vertical !important;
-            -webkit-line-clamp: 2 !important;
+            display: block !important;
+            overflow: visible !important;
+            white-space: normal !important;
+            text-overflow: clip !important;
             color: #08233d !important;
-            font-size: 0.66rem !important;
-            font-weight: 750 !important;
-            line-height: 1.18 !important;
+            font-size: 0.62rem !important;
+            font-weight: 800 !important;
+            line-height: 1.16 !important;
             word-break: normal !important;
+            position: relative !important;
+            z-index: 2 !important;
         }
 
         .roadmap-hero .flow-board .flow-node:hover {
             border-color: var(--accent-blue) !important;
-            box-shadow: inset 4px 0 0 var(--accent-blue), 0 5px 12px rgba(47, 109, 246, 0.10) !important;
+            border-left-color: var(--accent-blue) !important;
+            box-shadow: 0 5px 12px rgba(47, 109, 246, 0.10) !important;
             transform: none !important;
         }
 
         .roadmap-hero .flow-board .flow-node:hover .flow-node-icon {
-            opacity: 0.58 !important;
+            opacity: 0.18 !important;
+        }
+
+        .roadmap-hero .flow-board .flow-node.done {
+            background: #ecfdf5 !important;
+            border-color: #1f7a4d !important;
+            border-left-color: #1f7a4d !important;
+            box-shadow: 0 5px 14px rgba(31, 122, 77, 0.10) !important;
+        }
+
+        .roadmap-hero .flow-board .flow-node.done .flow-node-badge {
+            background: #1f7a4d !important;
+            border-color: #1f7a4d !important;
         }
 
         .roadmap-hero .flow-board .flow-node.viewing,
-        .roadmap-hero .flow-board .flow-node.selected {
+        .roadmap-hero .flow-board .flow-node.selected,
+        .roadmap-hero .flow-board .flow-node.current {
             background: #fff7f7 !important;
             border-color: #ef4444 !important;
-            box-shadow: inset 4px 0 0 #ef4444, 0 5px 12px rgba(239, 68, 68, 0.12) !important;
+            border-left-color: #ef4444 !important;
+            box-shadow: 0 5px 12px rgba(239, 68, 68, 0.12) !important;
         }
 
         .roadmap-hero .flow-board .flow-node.viewing .flow-node-badge,
-        .roadmap-hero .flow-board .flow-node.selected .flow-node-badge {
+        .roadmap-hero .flow-board .flow-node.selected .flow-node-badge,
+        .roadmap-hero .flow-board .flow-node.current .flow-node-badge {
             background: #ef4444 !important;
             border-color: #ef4444 !important;
         }
 
         .roadmap-hero .flow-board .flow-node.viewing .flow-node-title,
-        .roadmap-hero .flow-board .flow-node.selected .flow-node-title {
+        .roadmap-hero .flow-board .flow-node.selected .flow-node-title,
+        .roadmap-hero .flow-board .flow-node.current .flow-node-title {
             color: #0f172a !important;
         }
 
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node {
-            background: #0f172a !important;
-            border-color: rgba(96, 165, 250, 0.44) !important;
-            box-shadow: inset 4px 0 0 var(--accent-blue), 0 8px 18px rgba(0, 0, 0, 0.20) !important;
+            background: #14213a !important;
+            border-color: rgba(96, 165, 250, 0.70) !important;
+            border-left-color: var(--accent-blue) !important;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
         }
 
         [data-theme="dark"] .roadmap-hero .flow-node-title {
             color: #eaf2ff !important;
         }
 
-        [data-theme="dark"] .roadmap-hero .flow-node-icon {
-            background: rgba(96, 165, 250, 0.10) !important;
-            color: #60a5fa !important;
-            opacity: 0.36 !important;
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.done {
+            background: rgba(31, 122, 77, 0.20) !important;
+            border-color: #34d399 !important;
+            border-left-color: #34d399 !important;
+        }
+
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.done .flow-node-badge {
+            background: #1f7a4d !important;
+            border-color: #34d399 !important;
         }
 
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node:hover {
             border-color: rgba(96, 165, 250, 0.78) !important;
-            box-shadow: inset 4px 0 0 var(--accent-blue), 0 10px 20px rgba(0, 0, 0, 0.28) !important;
+            border-left-color: var(--accent-blue) !important;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
         }
 
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing,
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected {
-            background: #161b2a !important;
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected,
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.current {
+            background: rgba(239, 68, 68, 0.15) !important;
             border-color: #ef4444 !important;
-            box-shadow: inset 4px 0 0 #ef4444, 0 10px 20px rgba(0, 0, 0, 0.28) !important;
+            border-left-color: #ef4444 !important;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
         }
 
         [data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing .flow-node-title,
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected .flow-node-title {
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected .flow-node-title,
+        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.current .flow-node-title {
             color: #f8fafc !important;
         }
 
@@ -1707,4 +1720,25 @@
 
         [data-theme="dark"] .roadmap-mindmap .mindmap-task span {
             color: #94a3b8 !important;
+        }
+
+        /* Roadmap hero summary must stay visually balanced with the top rail. */
+        .roadmap-hero .roadmap-hero-summary h2,
+        .roadmap-hero h2#roadmapHeroTitle {
+            font-size: 0.64rem !important;
+            line-height: 1.12 !important;
+            margin: 0 0 4px !important;
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+        }
+
+        .roadmap-hero .roadmap-hero-summary p,
+        .roadmap-hero p#roadmapHeroDescription {
+            display: block !important;
+            font-size: 0.48rem !important;
+            line-height: 1.16 !important;
+            max-width: 245px !important;
+            margin: 0 !important;
+            overflow: visible !important;
         }
