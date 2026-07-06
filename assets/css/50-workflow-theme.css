@@ -1785,6 +1785,14 @@
             border-color: rgba(148, 163, 184, 0.25) !important;
         }
 
+        [data-theme="dark"] .roadmap-mindmap .mindmap-task-list {
+            border-left-color: rgba(148, 163, 184, 0.32) !important;
+        }
+
+        [data-theme="dark"] .roadmap-mindmap .mindmap-task::before {
+            background: rgba(148, 163, 184, 0.32) !important;
+        }
+
         [data-theme="dark"] .roadmap-mindmap .mindmap-task strong {
             color: #f8fafc !important;
         }
