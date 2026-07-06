@@ -1236,6 +1236,18 @@
             color: #ffffff;
         }
 
+        .checklist-file-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            flex: 0 0 16px;
+            color: var(--text-muted);
+            font-size: 12px;
+            line-height: 1;
+        }
+
         .checklist-text {
             flex: 1;
             color: var(--text-primary);
@@ -1480,8 +1492,8 @@
         .step-meta-grid .tracker-date-input.step-deadline-input {
             width: 130px !important;
             height: 22px !important;
-            padding: 0 6px;
-            font-size: 11px !important;
+            padding: 0 5px;
+            font-size: 10px !important;
             font-weight: 700;
             line-height: 22px;
             border-radius: 6px;
