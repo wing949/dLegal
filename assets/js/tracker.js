@@ -25,7 +25,18 @@ const STEP_DOCUMENTS = {
         { text: "Hồ sơ bản vẽ Quy hoạch chi tiết xây dựng hoặc Quy hoạch Tổng mặt bằng tỷ lệ 1/500", key: "drawings_1_500" },
         { text: "Thuyết minh Quy hoạch chi tiết xây dựng hoặc Quy hoạch Tổng mặt bằng tỷ lệ 1/500", key: "explanation_1_500" },
         { text: "Công văn tổ chức lấy ý kiến cộng đồng dân cư hoặc Lấy ý kiến các doanh nghiệp lân cận", key: "consultation_request" },
-        { text: "Dự thảo quyết định phê duyệt Quy hoạch tổng mặt bằng hoặc quy hoạch chi tiết xây dựng của cơ quan chuyên môn", key: "draft_approval" },
+        {
+            text: "Dự thảo quyết định phê duyệt Quy hoạch tổng mặt bằng hoặc quy hoạch chi tiết xây dựng của cơ quan chuyên môn",
+            key: "draft_approval",
+            templateRef: "Mẫu số 08 Phụ lục III",
+            legalRef: "Thông tư 43/2025/TT-BXD",
+            templateFiles: [
+                {
+                    label: "Mẫu 08 - Quyết định phê duyệt quy hoạch đô thị và nông thôn",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_08_Quyet_dinh_phe_duyet_quy_hoach_DT_NT.docx"
+                }
+            ]
+        },
         { text: "Quyết định chỉ định đơn vị tư vấn lập quy hoạch", key: "consultant_decision" },
         { text: "Báo cáo tổng hợp lấy ý kiến cộng đồng dân cư trong vùng quy hoạch xây dựng hoặc biên bản lấy ý kiến các DN lân cận", key: "consultation_report" },
         { text: "Chứng chỉ hành nghề chủ trì các bộ môn", key: "certificates" },
@@ -100,6 +111,18 @@ const STEP_DOCUMENTS = {
                 }
             ]
         },
+        {
+            text: "Thông báo kết quả thẩm định thiết kế xây dựng triển khai sau khi dự án được phê duyệt",
+            key: "post_approval_design_appraisal_notice",
+            templateRef: "Mẫu số 12 Phụ lục I",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 12 - Thông báo kết quả thẩm định TKXD sau phê duyệt",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_12_Thong_bao_kq_tham_dinh_tkxd_sau_phe_duyet.docx"
+                }
+            ]
+        },
         { text: "Bản vẽ thiết kế xây dựng sau phê duyệt đã được thẩm tra", key: "construction_reviewed_drawings" },
         { text: "Thuyết minh thiết kế đã được thẩm tra", key: "post_approval_design_reviewed_explanation" },
         {
@@ -156,6 +179,18 @@ const STEP_DOCUMENTS = {
                 {
                     label: "Mẫu 02 - Đơn đề nghị điều chỉnh, gia hạn, cấp lại GPXD",
                     path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_02_Don_de_nghi_dieu_chinh_gia_han_cap_lai_GPXD.docx"
+                }
+            ]
+        },
+        {
+            text: "Giấy phép xây dựng mới/điều chỉnh/gia hạn",
+            key: "construction_permit_certificate",
+            templateRef: "Mẫu số 03 Phụ lục II",
+            legalRef: "Nghị định 217/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Mẫu 03 - Giấy phép xây dựng mới, điều chỉnh, gia hạn",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_03_Giay_phep_xay_dung_moi_dieu_chinh_gia_han.docx"
                 }
             ]
         },
