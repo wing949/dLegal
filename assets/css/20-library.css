@@ -6,11 +6,6 @@
             gap: 18px;
         }
 
-        #tabLibrary .sidebar-panel {
-            display: flex;
-            flex-direction: column;
-        }
-
         .library-hero-filters {
             display: flex;
             align-items: center;
