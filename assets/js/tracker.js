@@ -977,78 +977,268 @@ function renderTracker() {
             if (!holder) return;
 
             const projectStats = getTrackerProjectStats(projects);
+            const completedPct = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
+            const inProgressPct = stats.total ? Math.round((stats.inProgress / stats.total) * 100) : 0;
+            const overduePct = stats.total ? Math.round((stats.overdue / stats.total) * 100) : 0;
+            const dueSoonPct = stats.total ? Math.round((stats.dueSoon / stats.total) * 100) : 0;
+            const projectRows = projects.map(project => {
+                const summary = getProjectProcedureSummary(project);
+                const status = calculateProjectStatus(project);
+                const code = project.code || `DA-${String(project.id).padStart(4, '0')}`;
+                return { project, code, summary, status };
+            });
             const procedureParts = [
-                { label: 'Hoàn thành', value: stats.done, color: 'var(--accent-green)' },
-                { label: 'Đang thực hiện', value: stats.inProgress, color: 'var(--accent-orange)' },
-                { label: 'Quá hạn', value: stats.overdue, color: 'var(--accent-red)' },
-                { label: 'Sắp đến hạn', value: stats.dueSoon, color: 'var(--accent-purple)' }
-            ];
-            const projectParts = [
-                { label: 'Hoàn thành', value: projectStats.done, color: 'var(--accent-green)' },
-                { label: 'Đang thực hiện', value: projectStats.inProgress, color: 'var(--accent-orange)' },
-                { label: 'Quá hạn', value: projectStats.overdue, color: 'var(--accent-red)' },
-                { label: 'Sắp đến hạn', value: projectStats.dueSoon, color: 'var(--accent-purple)' }
+                { label: 'Hoàn thành', value: stats.done, pct: completedPct, color: 'var(--accent-green)' },
+                { label: 'Đang thực hiện', value: stats.inProgress, pct: inProgressPct, color: 'var(--accent-blue)' },
+                { label: 'Sắp đến hạn', value: stats.dueSoon, pct: dueSoonPct, color: 'var(--accent-orange)' },
+                { label: 'Quá hạn', value: stats.overdue, pct: overduePct, color: 'var(--accent-red)' }
             ];
             const stageRows = getTrackerSteps().map(step => {
                 const progress = getStepProcedureProgress(step.id, projects);
                 const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
                 return { title: getTrackerStepTitle(step), done: progress.done, total: progress.total, pct };
-            });
-
-            const legendHtml = procedureParts.map(part => `
-                <div class="tracker-chart-legend-item">
-                    <i style="background:${part.color}"></i>
-                    <span>${part.label}</span>
-                    <strong>${part.value}</strong>
-                </div>
-            `).join('');
+            }).sort((a, b) => b.pct - a.pct);
+            const riskRows = [
+                { label: 'Dự án trễ hạn', value: projects.filter(project => calculateProjectStatus(project) === 'overdue').length, color: 'var(--accent-red)' },
+                { label: 'Thiếu người phụ trách', value: projects.filter(hasProjectAssignmentGap).length, color: 'var(--accent-orange)' },
+                { label: 'Tiến độ dưới 25%', value: projects.filter(hasLowProjectProgress).length, color: '#f5b82e' },
+                { label: 'Chưa khởi động hồ sơ', value: projects.filter(hasUnstartedProject).length, color: 'var(--accent-blue)' }
+            ];
+            const riskTotal = riskRows.reduce((sum, item) => sum + item.value, 0);
+            const topProjects = projectRows
+                .slice()
+                .sort((a, b) => (b.summary.total - a.summary.total) || (a.summary.progress - b.summary.progress))
+                .slice(0, 10);
+            const buckets = [
+                { label: '0 - 25%', min: 0, max: 25 },
+                { label: '25 - 50%', min: 25, max: 50 },
+                { label: '50 - 75%', min: 50, max: 75 },
+                { label: '75 - 100%', min: 75, max: 101 }
+            ].map(bucket => ({
+                ...bucket,
+                value: projectRows.filter(row => row.summary.progress >= bucket.min && row.summary.progress < bucket.max).length
+            }));
+            const maxBucket = Math.max(1, ...buckets.map(bucket => bucket.value));
+            const today = new Date('2026-07-03');
+            const upcoming = projects
+                .flatMap(project => getTrackerSteps()
+                    .filter(step => !project.completedSteps.includes(step.id))
+                    .map(step => {
+                        const deadline = project.deadlines?.[step.id] || '';
+                        if (!deadline) return null;
+                        const date = new Date(deadline);
+                        const days = Math.ceil((date.getTime() - today.getTime()) / (1000 * 3600 * 24));
+                        return { project, step, deadline, date, days };
+                    })
+                    .filter(Boolean))
+                .filter(item => item.days >= 0)
+                .sort((a, b) => a.days - b.days)
+                .slice(0, 4);
+            const formatCompact = value => new Intl.NumberFormat('vi-VN').format(value || 0);
+            const formatDate = value => {
+                if (!value) return '';
+                const date = new Date(value);
+                if (Number.isNaN(date.getTime())) return '';
+                return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            };
+            const renderTimelineDate = value => {
+                const date = new Date(value);
+                if (Number.isNaN(date.getTime())) return '<strong>--</strong><span>THG --</span>';
+                return `<strong>${date.getDate()}</strong><span>THG ${date.getMonth() + 1}</span>`;
+            };
+            const emptyState = '<div class="tracker-chart-empty">Chưa có dữ liệu dự án.</div>';
 
             holder.innerHTML = `
-                <article class="tracker-chart-card tracker-chart-donut-card">
-                    <div class="tracker-chart-head">
-                        <span>Tiến độ hồ sơ</span>
-                        <strong>${formatPercent(stats.done, stats.total)}</strong>
-                    </div>
-                    <div class="tracker-chart-donut" style="--chart:${buildConicGradient(procedureParts)}">
-                        <div><strong>${stats.total}</strong><span>hồ sơ</span></div>
-                    </div>
-                    <div class="tracker-chart-legend">${legendHtml}</div>
-                </article>
-
-                <article class="tracker-chart-card">
-                    <div class="tracker-chart-head">
-                        <span>Trạng thái dự án</span>
-                        <strong>${projectStats.total}</strong>
-                    </div>
-                    <div class="tracker-chart-bars">
-                        ${projectParts.map(part => {
-                            const pct = projectStats.total ? Math.round((part.value / projectStats.total) * 100) : 0;
-                            return `
-                                <div class="tracker-chart-bar-row">
-                                    <span>${part.label}</span>
-                                    <div><i style="width:${pct}%; background:${part.color}"></i></div>
-                                    <strong>${part.value}</strong>
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>
-                </article>
-
-                <article class="tracker-chart-card tracker-chart-stage-card">
-                    <div class="tracker-chart-head">
-                        <span>Tiến độ theo bước pháp lý</span>
-                        <strong>${stageRows.length}</strong>
-                    </div>
-                    <div class="tracker-chart-stage-grid">
-                        ${stageRows.map(row => `
-                            <div class="tracker-chart-stage-row">
-                                <span>${escapeHtml(row.title)}</span>
-                                <strong>${row.pct}%</strong>
-                                <div><i style="width:${row.pct}%"></i></div>
+                <div class="tracker-chart-dashboard">
+                    <div class="tracker-chart-page-head">
+                        <h2>Tổng quan dự án</h2>
+                        <div class="tracker-chart-toolbar">
+                            <div class="tracker-chart-view-toggle" aria-label="Chọn kiểu hiển thị">
+                                <button type="button" onclick="toggleTrackerOverviewMode()"><i class="fa-solid fa-list"></i> Danh sách</button>
+                                <button type="button" class="active"><i class="fa-solid fa-chart-column"></i> Biểu đồ</button>
                             </div>
-                        `).join('')}
+                            <div class="tracker-chart-filter-row">
+                                <span><i class="fa-regular fa-calendar"></i> 01/07/2024 - 07/07/2025</span>
+                                <button type="button"><i class="fa-solid fa-filter"></i> Bộ lọc</button>
+                            </div>
+                        </div>
                     </div>
-                </article>
+
+                    <div class="tracker-chart-kpi-grid">
+                        <article class="tracker-chart-kpi"><i class="fa-regular fa-folder-open"></i><div><span>Tổng số dự án</span><strong>${formatCompact(projectStats.total)}</strong><small>Dự án</small></div></article>
+                        <article class="tracker-chart-kpi blue"><i class="fa-regular fa-file-lines"></i><div><span>Tổng thủ tục</span><strong>${formatCompact(stats.total)}</strong><small>Thủ tục</small></div></article>
+                        <article class="tracker-chart-kpi green"><i class="fa-regular fa-circle-check"></i><div><span>Đã hoàn thành</span><strong>${formatCompact(stats.done)}</strong><small>${formatPercent(stats.done, stats.total)}</small></div></article>
+                        <article class="tracker-chart-kpi blue"><i class="fa-regular fa-clock"></i><div><span>Đang thực hiện</span><strong>${formatCompact(stats.inProgress)}</strong><small>${formatPercent(stats.inProgress, stats.total)}</small></div></article>
+                        <article class="tracker-chart-kpi red"><i class="fa-solid fa-triangle-exclamation"></i><div><span>Quá hạn</span><strong>${formatCompact(stats.overdue)}</strong><small>${formatPercent(stats.overdue, stats.total)}</small></div></article>
+                        <article class="tracker-chart-kpi orange"><i class="fa-regular fa-calendar-plus"></i><div><span>Sắp đến hạn (7 ngày)</span><strong>${formatCompact(stats.dueSoon)}</strong><small>${formatPercent(stats.dueSoon, stats.total)}</small></div></article>
+                    </div>
+
+                    <div class="tracker-chart-main-grid">
+                        <article class="tracker-chart-card tracker-chart-donut-card">
+                            <div class="tracker-chart-head"><span>Tiến độ hoàn thành tổng thể</span></div>
+                            <div class="tracker-chart-donut-row">
+                                <div class="tracker-chart-donut large" style="--chart:${buildConicGradient(procedureParts)}">
+                                    <div><strong>${formatCompact(stats.total)}</strong><span>thủ tục<br>tổng số</span></div>
+                                </div>
+                                <div class="tracker-chart-legend">
+                                    ${procedureParts.map(part => `
+                                        <div class="tracker-chart-legend-item">
+                                            <i style="background:${part.color}"></i>
+                                            <span>${part.label}</span>
+                                            <strong>${formatCompact(part.value)} (${part.pct}%)</strong>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </article>
+
+                        <article class="tracker-chart-card">
+                            <div class="tracker-chart-head"><span>Tiến độ theo nhóm thủ tục</span></div>
+                            <div class="tracker-chart-bars compact">
+                                ${stageRows.map(row => `
+                                    <div class="tracker-chart-bar-row">
+                                        <span>${escapeHtml(row.title)}</span>
+                                        <div><i style="width:${row.pct}%"></i></div>
+                                        <strong>${row.pct}%</strong>
+                                    </div>
+                                `).join('') || emptyState}
+                            </div>
+                        </article>
+
+                        <article class="tracker-chart-card">
+                            <div class="tracker-chart-head"><span>Điểm nghẽn dự án</span></div>
+                            <div class="tracker-chart-risk-layout">
+                                <div class="tracker-chart-donut risk" style="--chart:${buildConicGradient(riskRows)}">
+                                    <div><strong>${formatCompact(riskTotal)}</strong><span>điểm nghẽn<br>cần xử lý</span></div>
+                                </div>
+                                <div class="tracker-chart-risk-list">
+                                    ${riskRows.map(row => `
+                                        <div class="tracker-chart-risk-item">
+                                            <i style="background:${row.color}"></i>
+                                            <span>${row.label}</span>
+                                            <strong>${formatCompact(row.value)}</strong>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <button type="button" class="tracker-chart-link" onclick="setBottleneckFilter('all')">Xem chi tiết các điểm nghẽn <i class="fa-solid fa-chevron-right"></i></button>
+                        </article>
+                    </div>
+
+                    <div class="tracker-chart-secondary-grid">
+                        <article class="tracker-chart-card">
+                            <div class="tracker-chart-head"><span>Tiến độ theo dự án (Top 10)</span></div>
+                            <div class="tracker-chart-project-legend">
+                                <span><i class="green"></i> Hoàn thành</span>
+                                <span><i class="blue"></i> Đang thực hiện</span>
+                                <span><i class="orange"></i> Sắp đến hạn</span>
+                                <span><i class="red"></i> Quá hạn</span>
+                            </div>
+                            <div class="tracker-chart-project-bars">
+                                ${topProjects.map(row => {
+                                    const total = row.summary.total || 1;
+                                    return `
+                                        <div class="tracker-chart-project-row">
+                                            <span>${escapeHtml(row.code)}</span>
+                                            <div class="tracker-chart-stack">
+                                                <i class="green" style="width:${Math.round((row.summary.done / total) * 100)}%"></i>
+                                                <i class="blue" style="width:${Math.round((row.summary.inProgress / total) * 100)}%"></i>
+                                                <i class="orange" style="width:${Math.round((row.summary.dueSoon / total) * 100)}%"></i>
+                                                <i class="red" style="width:${Math.round((row.summary.overdue / total) * 100)}%"></i>
+                                            </div>
+                                            <strong>${row.summary.progress}%</strong>
+                                        </div>
+                                    `;
+                                }).join('') || emptyState}
+                            </div>
+                        </article>
+
+                        <article class="tracker-chart-card">
+                            <div class="tracker-chart-head"><span>Phân bố dự án theo tiến độ chung</span></div>
+                            <div class="tracker-chart-histogram">
+                                ${buckets.map(bucket => `
+                                    <div class="tracker-chart-hist-col">
+                                        <strong>${bucket.value}</strong>
+                                        <i style="height:${Math.max(10, Math.round((bucket.value / maxBucket) * 100))}%"></i>
+                                        <span>${bucket.label}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </article>
+
+                        <article class="tracker-chart-card">
+                            <div class="tracker-chart-head"><span>Lịch sắp tới (7 ngày)</span></div>
+                            <div class="tracker-chart-timeline">
+                                ${upcoming.map(item => `
+                                    <div class="tracker-chart-timeline-item">
+                                        <div class="tracker-chart-date">${renderTimelineDate(item.deadline)}</div>
+                                        <div>
+                                            <strong>${escapeHtml(getTrackerStepTitle(item.step))}</strong>
+                                            <span>${escapeHtml(item.project.name)}</span>
+                                        </div>
+                                        <em>Còn ${item.days} ngày</em>
+                                    </div>
+                                `).join('') || emptyState}
+                            </div>
+                            <button type="button" class="tracker-chart-link">Xem tất cả lịch sắp tới <i class="fa-solid fa-chevron-right"></i></button>
+                        </article>
+                    </div>
+
+                    <article class="tracker-chart-card tracker-chart-table-card">
+                        <div class="tracker-chart-head">
+                            <span>Danh sách dự án</span>
+                            <div class="tracker-chart-table-actions">
+                                <span><i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm dự án...</span>
+                                <button type="button">Tất cả trạng thái</button>
+                                <button type="button"><i class="fa-solid fa-download"></i> Xuất Excel</button>
+                            </div>
+                        </div>
+                        <div class="tracker-chart-table-wrap">
+                            <table class="tracker-chart-table">
+                                <thead>
+                                    <tr>
+                                        <th>Mã dự án</th>
+                                        <th>Tên dự án</th>
+                                        <th>Tỉnh/TP</th>
+                                        <th>Tổng thủ tục</th>
+                                        <th>Hoàn thành</th>
+                                        <th>Đang thực hiện</th>
+                                        <th>Sắp đến hạn</th>
+                                        <th>Quá hạn</th>
+                                        <th>Tiến độ chung</th>
+                                        <th>Điểm nghẽn</th>
+                                        <th>Trạng thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${projectRows.map(row => {
+                                        const riskCount = [
+                                            row.status === 'overdue',
+                                            hasProjectAssignmentGap(row.project),
+                                            hasLowProjectProgress(row.project),
+                                            hasUnstartedProject(row.project)
+                                        ].filter(Boolean).length;
+                                        return `
+                                            <tr>
+                                                <td><strong>${escapeHtml(row.code)}</strong></td>
+                                                <td><b>${escapeHtml(row.project.name)}</b></td>
+                                                <td>${escapeHtml(getProjectProvince(row.project))}</td>
+                                                <td>${row.summary.total}</td>
+                                                <td class="green">${row.summary.done} (${Math.round(row.summary.total ? row.summary.done / row.summary.total * 100 : 0)}%)</td>
+                                                <td class="blue">${row.summary.inProgress} (${Math.round(row.summary.total ? row.summary.inProgress / row.summary.total * 100 : 0)}%)</td>
+                                                <td class="orange">${row.summary.dueSoon}</td>
+                                                <td class="red">${row.summary.overdue}</td>
+                                                <td><span class="tracker-chart-mini-progress"><i style="width:${row.summary.progress}%"></i></span>${row.summary.progress}%</td>
+                                                <td class="${riskCount ? 'red' : ''}">${riskCount}</td>
+                                                <td><span class="tracker-status-pill ${row.status === 'overdue' ? 'red' : row.status === 'warning' ? 'yellow' : 'green'}">${escapeHtml(getStatusText(row.status))}</span></td>
+                                            </tr>
+                                        `;
+                                    }).join('') || '<tr><td colspan="11">Chưa có dự án nào.</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+                </div>
             `;
         }
 
