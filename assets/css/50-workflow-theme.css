@@ -1,1969 +1,2138 @@
 /* Vùng dòng thời gian quy trình */
-        .roadmap-center {
-            overflow-y: auto;
-            padding: 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            position: relative;
-        }
-
-        .center-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-
-        .center-heading h2 {
-            font-size: var(--font-size-lg);
-            letter-spacing: -0.01em;
-        }
-
-        /* Details panel right (shared) */
-        .details-panel-right {
-            background: var(--panel-bg);
-            border-left: 1px solid var(--panel-border);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-            padding: 24px;
-            gap: 20px;
-        }
-
-        .module-hero {
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 8px;
-            padding: 16px 18px;
-            margin-bottom: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-        }
-
-        .module-kicker {
-            display: block;
-            font-size: var(--font-size-xs);
-            font-weight: 700;
-            color: var(--accent-blue);
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            margin-bottom: 6px;
-        }
-
-        .module-hero h2 {
-            font-size: var(--font-size-lg);
-            margin-bottom: 4px;
-        }
-
-        .module-hero p {
-            color: var(--text-secondary);
-            font-size: var(--font-size-base);
-            line-height: 1.45;
-            max-width: 760px;
-        }
-
-        .roadmap-hero {
-            align-items: center;
-            background: transparent;
-            border: 0;
-            border-radius: 0;
-            box-shadow: none;
-            display: grid;
-            grid-template-columns: minmax(340px, auto) minmax(0, 1fr) !important;
-            gap: 12px;
-            margin-bottom: 0;
-            padding: 0;
-        }
-
-        .roadmap-hero h2 {
-            font-size: 0.68rem;
-            line-height: 1.13;
-            margin-bottom: 4px;
-            white-space: normal;
-            overflow: visible;
-            text-overflow: clip;
-        }
-
-        .roadmap-hero p {
-            display: block;
-            font-size: 0.5rem;
-            line-height: 1.17;
-            max-width: 250px;
-            overflow: visible;
-        }
-
-        .roadmap-hero-summary {
-            align-self: center;
-            min-width: 0;
-            padding-right: 6px;
-        }
-
-        .roadmap-hero #roadmapFlowBoard {
-            border-left: 2px solid var(--accent-blue);
-            padding-top: 0;
-            padding-left: 12px;
-            margin-top: 0;
-            min-width: 0;
-            overflow: hidden;
-        }
-
-        .roadmap-hero .flow-board {
-            border: 0;
-            background: transparent;
-            padding: 0;
-            margin: 0;
-            min-width: 0;
-            overflow: hidden;
-        }
-
-        .roadmap-hero .flow-board-title {
-            display: none;
-        }
-
-        .roadmap-hero .flow-strip {
-            display: grid;
-            grid-template-columns: repeat(9, minmax(0, 1fr));
-            gap: 8px;
-            overflow: hidden;
-            padding: 2px 2px 6px;
-            overscroll-behavior-x: contain;
-            scrollbar-width: thin;
-        }
-
-        .roadmap-hero .flow-board {
-            background: transparent !important;
-            border: none !important;
-            padding: 8px 0 !important;
-        }
-
-        .roadmap-hero .flow-board-title {
-            display: none !important;
-        }
-
-        /* 1. Card container with border-left accent removed and clean box-shadow */
-        .roadmap-hero .flow-board .flow-node {
-            min-width: 112px !important;
-            min-height: 104px !important;
-            background: #ffffff !important;
-            border: 1px solid #e2e8f0 !important;
-            border-radius: 8px !important;
-            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.02) !important;
-            padding: 22px 10px 12px !important;
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            text-align: center !important;
-            cursor: pointer !important;
-            position: relative !important;
-            overflow: visible !important;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
-        }
-
-        [data-theme="light"] .roadmap-hero .flow-board .flow-node {
-            background: #ffffff !important;
-            border-color: #cbd8e6 !important;
-        }
-
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node {
-            background: #1e293b !important;
-            border-color: #334155 !important;
-            color: #f8fafc !important;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
-        }
-
-        /* Disable connections */
-        .roadmap-hero .flow-board .flow-node:not(:last-child)::after {
-            display: none !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node:not(:last-child)::before {
-            display: none !important;
-        }
-
-        /* 2. Custom header layout */
-        .roadmap-hero .flow-node-header {
-            position: static !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            margin-bottom: 8px !important;
-            width: auto !important;
-            height: auto !important;
-            z-index: 3 !important;
-        }
-
-        /* 3. Bold dark-blue double-digit badge circle */
-        .roadmap-hero .flow-node-badge {
-            position: absolute !important;
-            top: 8px !important;
-            left: 8px !important;
-            z-index: 5 !important;
-            background: #2f6df6 !important;
-            color: #ffffff !important;
-            border: none !important;
-            font-size: 0.72rem !important;
-            font-weight: 700 !important;
-            width: 24px !important;
-            height: 24px !important;
-            border-radius: 50% !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            box-shadow: 0 2px 6px rgba(47, 109, 246, 0.25) !important;
-        }
-
-        body[data-theme="dark"] .roadmap-hero .flow-node-badge {
-            background: #3b82f6 !important;
-            box-shadow: 0 2px 6px rgba(59, 130, 246, 0.3) !important;
-        }
-
-        /* 4. Soft background, border-free icon overlay */
-        .roadmap-hero .flow-node-icon {
-            display: inline-flex !important;
-            width: 48px !important;
-            height: 48px !important;
-            border-radius: 50% !important;
-            background: rgba(47, 109, 246, 0.05) !important;
-            border: none !important;
-            color: #2f6df6 !important;
-            align-items: center !important;
-            justify-content: center !important;
-            font-size: 1.15rem !important;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-            margin-bottom: 4px !important;
-            box-shadow: none !important;
-        }
-
-        body[data-theme="dark"] .roadmap-hero .flow-node-icon {
-            background: rgba(96, 165, 250, 0.08) !important;
-            color: #60a5fa !important;
-        }
-
-        .roadmap-hero .flow-node-title {
-            font-size: 0.72rem !important;
-            line-height: 1.3 !important;
-            font-weight: 700 !important;
-            color: var(--text-primary) !important;
-            max-width: 100px !important;
-            word-wrap: break-word !important;
-            display: block !important;
-        }
-
-        .roadmap-hero .flow-node-meta {
-            display: none !important;
-        }
-
-        /* 5. Force same light monochrome border style on all states inside Roadmap */
-        .roadmap-hero .flow-board .flow-node.done,
-        .roadmap-hero .flow-board .flow-node.current,
-        .roadmap-hero .flow-board .flow-node.viewing,
-        .roadmap-hero .flow-board .flow-node.warning,
-        .roadmap-hero .flow-board .flow-node.overdue,
-        .roadmap-hero .flow-board .flow-node.pending,
-        .roadmap-hero .flow-board .flow-node.overview {
-            border: 1px solid #cbd8e6 !important;
-            background: #ffffff !important;
-            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.02) !important;
-        }
-
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.done,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.current,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.warning,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overdue,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.pending,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overview {
-            border: 1px solid #334155 !important;
-            background: #1e293b !important;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
-        }
-
-        /* Hover and active states style rules */
-        .roadmap-hero .flow-board .flow-node.done:hover,
-        .roadmap-hero .flow-board .flow-node.current:hover,
-        .roadmap-hero .flow-board .flow-node.viewing:hover,
-        .roadmap-hero .flow-board .flow-node.warning:hover,
-        .roadmap-hero .flow-board .flow-node.overdue:hover,
-        .roadmap-hero .flow-board .flow-node.pending:hover,
-        .roadmap-hero .flow-board .flow-node.overview:hover {
-            border-color: #2f6df6 !important;
-            box-shadow: 0 6px 14px rgba(47, 109, 246, 0.08) !important;
-            transform: none !important;
-        }
-
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.done:hover,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.current:hover,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing:hover,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.warning:hover,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overdue:hover,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.pending:hover,
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overview:hover {
-            border-color: #3b82f6 !important;
-            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25) !important;
-            transform: none !important;
-        }
-
-        /* Viewing / Active Card style highlight */
-        .roadmap-hero .flow-board .flow-node.viewing {
-            border: 1.5px solid #2f6df6 !important;
-            box-shadow: 0 5px 14px rgba(47, 109, 246, 0.1) !important;
-        }
-
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing {
-            border-color: #3b82f6 !important;
-            box-shadow: 0 5px 14px rgba(59, 130, 246, 0.2) !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node.viewing .flow-node-title {
-            color: #2f6df6 !important;
-        }
-
-        body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing .flow-node-title {
-            color: #60a5fa !important;
-        }
-
-        .roadmap-hero .flow-node:hover .flow-node-icon {
-            transform: scale(1.05) !important;
-        }
-
-        .module-actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            justify-content: flex-end;
-        }
-
-        .flow-board {
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 8px;
-            padding: 14px;
-            margin-bottom: 16px;
-        }
-
-        .flow-board-title {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 12px;
-        }
-
-        .flow-board-title h4 {
-            font-size: var(--font-size-md);
-            margin: 0;
-        }
-
-        .flow-legend {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            color: var(--text-secondary);
-            font-size: var(--font-size-xs);
-        }
-
-        .flow-legend span {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .legend-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--text-muted);
-        }
-
-        .legend-dot.done { background: var(--accent-green); }
-        .legend-dot.current { background: var(--accent-blue); }
-        .legend-dot.warning { background: var(--accent-gold); }
-        .legend-dot.overdue { background: var(--accent-red); }
-
-        .flow-strip {
-            display: grid;
-            grid-auto-flow: column;
-            grid-auto-columns: minmax(132px, 1fr);
-            gap: 10px;
-            overflow-x: auto;
-            padding-bottom: 4px;
-        }
-
-        .flow-node {
-            position: relative;
-            min-height: 106px;
-            border: 1px solid var(--panel-border);
-            border-radius: 12px;
-            background: var(--card-bg);
-            padding: 12px 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            overflow: hidden;
-        }
-
-        .flow-board:not(.compact) .flow-node {
-            cursor: pointer;
-        }
-
-        .flow-board:not(.compact) .flow-node:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
-        }
-
-        /* Default headers, badge and icon */
-        .flow-node-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            margin-bottom: 4px;
-        }
-
-        .flow-node-badge {
-            font-size: 0.65rem;
-            font-weight: 700;
-            padding: 2.5px 7px;
-            border-radius: 20px;
-            background: var(--panel-border);
-            color: var(--text-secondary);
-            transition: all 0.3s ease;
-            letter-spacing: 0.02em;
-        }
-
-        .flow-node-icon {
-            font-size: 0.85rem;
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .flow-node:hover .flow-node-icon {
-            transform: scale(1.18);
-        }
-
-        .flow-node-title {
-            color: var(--text-primary);
-            font-weight: 600;
-            line-height: 1.3;
-            font-size: 0.76rem;
-            transition: all 0.3s ease;
-        }
-
-        .flow-node-meta {
-            color: var(--text-secondary);
-            font-size: 0.68rem;
-            line-height: 1.3;
-            margin-top: auto;
-        }
-
-        /* High-quality stage accents for icons using the exact project variables */
-        .flow-node[data-step-id="1"] .flow-node-icon { color: var(--accent-blue); background: rgba(47, 109, 246, 0.12); }
-        .flow-node[data-step-id="2"] .flow-node-icon { color: var(--accent-cyan); background: rgba(6, 180, 212, 0.12); }
-        .flow-node[data-step-id="3"] .flow-node-icon { color: var(--accent-purple); background: rgba(139, 92, 246, 0.12); }
-        .flow-node[data-step-id="4"] .flow-node-icon { color: var(--accent-green); background: rgba(16, 185, 129, 0.12); }
-        .flow-node[data-step-id="5"] .flow-node-icon { color: var(--accent-gold); background: rgba(245, 158, 11, 0.12); }
-        .flow-node[data-step-id="6"] .flow-node-icon { color: var(--accent-orange); background: rgba(249, 115, 22, 0.12); }
-        .flow-node[data-step-id="7"] .flow-node-icon { color: var(--accent-red); background: rgba(239, 68, 68, 0.12); }
-        .flow-node[data-step-id="8"] .flow-node-icon { color: var(--accent-purple); background: rgba(139, 92, 246, 0.12); }
-        .flow-node[data-step-id="9"] .flow-node-icon { color: var(--accent-gold); background: rgba(245, 158, 11, 0.12); }
-
-        /* Glowing hovered cards per stage matching the colors */
-        .flow-board:not(.compact) .flow-node[data-step-id="1"]:hover { border-color: rgba(47, 109, 246, 0.5); box-shadow: 0 8px 24px rgba(47, 109, 246, 0.15); }
-        .flow-board:not(.compact) .flow-node[data-step-id="2"]:hover { border-color: rgba(6, 180, 212, 0.5); box-shadow: 0 8px 24px rgba(6, 180, 212, 0.15); }
-        .flow-board:not(.compact) .flow-node[data-step-id="3"]:hover { border-color: rgba(139, 92, 246, 0.5); box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15); }
-        .flow-board:not(.compact) .flow-node[data-step-id="4"]:hover { border-color: rgba(16, 185, 129, 0.5); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.15); }
-        .flow-board:not(.compact) .flow-node[data-step-id="5"]:hover { border-color: rgba(245, 158, 11, 0.5); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.15); }
-        .flow-board:not(.compact) .flow-node[data-step-id="6"]:hover { border-color: rgba(249, 115, 22, 0.5); box-shadow: 0 8px 24px rgba(249, 115, 22, 0.15); }
-        .flow-board:not(.compact) .flow-node[data-step-id="7"]:hover { border-color: rgba(239, 68, 68, 0.5); box-shadow: 0 8px 24px rgba(239, 68, 68, 0.15); }
-        .flow-board:not(.compact) .flow-node[data-step-id="8"]:hover { border-color: rgba(139, 92, 246, 0.5); box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15); }
-        .flow-board:not(.compact) .flow-node[data-step-id="9"]:hover { border-color: rgba(245, 158, 11, 0.5); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.15); }
-
-        /* VIEWING (Roadmap Active Step) */
-        .flow-node.viewing {
-            border-width: 1.5px !important;
-            box-shadow: 0 8px 20px rgba(47, 109, 246, 0.15) !important;
-        }
-        .flow-node.viewing[data-step-id="1"] { border-color: var(--accent-blue) !important; background: rgba(47, 109, 246, 0.05) !important; }
-        .flow-node.viewing[data-step-id="2"] { border-color: var(--accent-cyan) !important; background: rgba(6, 180, 212, 0.05) !important; }
-        .flow-node.viewing[data-step-id="3"] { border-color: var(--accent-purple) !important; background: rgba(139, 92, 246, 0.05) !important; }
-        .flow-node.viewing[data-step-id="4"] { border-color: var(--accent-green) !important; background: rgba(16, 185, 129, 0.05) !important; }
-        .flow-node.viewing[data-step-id="5"] { border-color: var(--accent-gold) !important; background: rgba(245, 158, 11, 0.05) !important; }
-        .flow-node.viewing[data-step-id="6"] { border-color: var(--accent-orange) !important; background: rgba(249, 115, 22, 0.05) !important; }
-        .flow-node.viewing[data-step-id="7"] { border-color: var(--accent-red) !important; background: rgba(239, 68, 68, 0.05) !important; }
-        .flow-node.viewing[data-step-id="8"] { border-color: var(--accent-purple) !important; background: rgba(139, 92, 246, 0.05) !important; }
-        .flow-node.viewing[data-step-id="9"] { border-color: var(--accent-gold) !important; background: rgba(245, 158, 11, 0.05) !important; }
-
-        .flow-node.viewing .flow-node-badge {
-            background: var(--accent-blue) !important;
-            color: #ffffff !important;
-        }
-
-        /* DONE (Project Completed Steps) */
-        .flow-node.done {
-            border-color: rgba(16, 185, 129, 0.4) !important;
-            background: rgba(16, 185, 129, 0.06) !important;
-        }
-        .flow-node.done .flow-node-badge {
-            background: var(--accent-green) !important;
-            color: #ffffff !important;
-        }
-        .flow-node.done .flow-node-icon {
-            color: #ffffff !important;
-            background: var(--accent-green) !important;
-        }
-
-        /* CURRENT (Project Active Step) */
-        .flow-node.current {
-            border-color: var(--accent-blue) !important;
-            background: rgba(47, 109, 246, 0.06) !important;
-            animation: pulse-border 2.5s infinite;
-        }
-        .flow-node.current .flow-node-badge {
-            background: var(--accent-blue) !important;
-            color: #ffffff !important;
-        }
-        .flow-node.current .flow-node-icon {
-            color: #ffffff !important;
-            background: var(--accent-blue) !important;
-        }
-
-        /* WARNING (Project Active Step warning deadline) */
-        .flow-node.warning {
-            border-color: var(--accent-gold) !important;
-            background: rgba(245, 158, 11, 0.06) !important;
-            animation: pulse-border-warning 2.5s infinite;
-        }
-        .flow-node.warning .flow-node-badge {
-            background: var(--accent-gold) !important;
-            color: #ffffff !important;
-        }
-        .flow-node.warning .flow-node-icon {
-            color: #ffffff !important;
-            background: var(--accent-gold) !important;
-        }
-
-        /* OVERDUE (Project Active Step overdue deadline) */
-        .flow-node.overdue {
-            border-color: var(--accent-red) !important;
-            background: rgba(239, 68, 68, 0.06) !important;
-            animation: pulse-border-red 2.5s infinite;
-        }
-        .flow-node.overdue .flow-node-badge {
-            background: var(--accent-red) !important;
-            color: #ffffff !important;
-        }
-        .flow-node.overdue .flow-node-icon {
-            color: #ffffff !important;
-            background: var(--accent-red) !important;
-        }
-
-        /* PENDING (Project future Steps) */
-        .flow-node.pending {
-            opacity: 0.65;
-            background: var(--card-bg);
-        }
-        .flow-node.pending .flow-node-icon {
-            color: var(--text-muted) !important;
-            background: var(--panel-border) !important;
-        }
-
-        /* OVERVIEW (Default overview state) */
-        .flow-node.overview {
-            background: var(--card-bg);
-            border-color: var(--panel-border);
-        }
-
-        /* Animations for active steps */
-        @keyframes pulse-border {
-            0% { box-shadow: 0 0 0 0 rgba(47, 109, 246, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
-            70% { box-shadow: 0 0 0 6px rgba(47, 109, 246, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06); }
-            100% { box-shadow: 0 0 0 0 rgba(47, 109, 246, 0), 0 4px 12px rgba(15, 23, 42, 0.06); }
-        }
-        @keyframes pulse-border-warning {
-            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
-            70% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06); }
-            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0), 0 4px 12px rgba(15, 23, 42, 0.06); }
-        }
-        @keyframes pulse-border-red {
-            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06); }
-            70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06); }
-            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 4px 12px rgba(15, 23, 42, 0.06); }
-        }
-
-        /* Professional typography pass */
-        :root {
-            --font-sans: 'Inter', Arial, sans-serif;
-            --radius-sm: 6px;
-            --radius-md: 8px;
-        }
-
-        body {
-            font-family: var(--font-sans);
-            font-size: var(--font-size-base);
-            line-height: 1.5;
-            letter-spacing: 0;
-            -webkit-font-smoothing: antialiased;
-            text-rendering: geometricPrecision;
-        }
-
-        h1, h2, h3, h4,
-        .header-title h1,
-        .center-heading h2,
-        .detail-title,
-        .step-title-text,
-        .stat-card-info h3,
-        .custom-table th {
-            font-family: var(--font-sans);
-            letter-spacing: 0;
-        }
-
-        .header-title h1 {
-            font-size: var(--font-size-lg);
-            font-weight: 700;
-            line-height: 1.2;
-        }
-
-        .header-title p {
-            font-size: var(--font-size-sm);
-            line-height: 1.35;
-        }
-
-        .nav-tab {
-            font-size: var(--font-size-base);
-            font-weight: 650;
-            letter-spacing: 0;
-        }
-
-        .module-hero h2,
-        .center-heading h2 {
-            font-size: var(--font-size-lg);
-            font-weight: 700;
-            line-height: 1.25;
-        }
-
-        .module-hero p,
-        .detail-subtitle,
-        .step-desc-short,
-        .welcome-detail p {
-            font-size: var(--font-size-base);
-            line-height: 1.5;
-        }
-
-        .module-kicker,
-        .sidebar-section-title,
-        .sim-form-group label,
-        .form-group-custom label {
-            letter-spacing: 0;
-            text-transform: none;
-            font-size: var(--font-size-sm);
-            font-weight: 700;
-        }
-
-        .sidebar-section-title {
-            color: var(--text-primary);
-        }
-
-        .custom-table {
-            font-size: var(--font-size-base);
-            line-height: 1.45;
-        }
-
-        .custom-table th {
-            font-size: var(--font-size-xs);
-            font-weight: 700;
-            text-transform: none;
-            color: var(--text-secondary);
-            white-space: nowrap;
-        }
-
-        .custom-table td {
-            font-size: var(--font-size-base);
-            line-height: 1.45;
-        }
-
-        .status-badge,
-        .filter-chip,
-        .action-btn-custom,
-        .theme-toggle-btn,
-        .print-btn {
-            font-size: var(--font-size-sm);
-            font-weight: 650;
-            letter-spacing: 0;
-            border-radius: var(--radius-sm);
-        }
-
-        .form-input-custom,
-        .sim-select,
-        .search-input,
-        .tracker-date-input {
-            font-family: var(--font-sans);
-            font-size: var(--font-size-base);
-            letter-spacing: 0;
-        }
-
-        .step-card,
-        .tracker-step-card-item,
-        .stat-card,
-        .table-wrapper,
-        .simulator-card,
-        .modal-box,
-        .module-hero,
-        .flow-board,
-        .flow-node {
-            border-radius: var(--radius-md);
-        }
-
-        .step-title-text,
-        .tracker-step-title,
-        .flow-node-title {
-            font-size: var(--font-size-base);
-            font-weight: 700;
-            line-height: 1.35;
-        }
-
-        .detail-section-title {
-            font-size: var(--font-size-md);
-            font-weight: 700;
-            letter-spacing: 0;
-        }
-
-        .modal-body {
-            font-size: var(--font-size-md);
-            line-height: 1.65;
-        }
-
-        .modal-body h4 {
-            font-size: var(--font-size-md);
-            font-weight: 700;
-            letter-spacing: 0;
-        }
-
-        /* Readable legal-office visual system */
-        [data-theme="light"] {
-            --bg-color: #f5f8fb;
-            --panel-bg: #ffffff;
-            --panel-border: #cbd8e6;
-            --card-bg: #ffffff;
-            --card-hover-bg: #eef5fb;
-            --text-primary: #0a1f36;
-            --text-secondary: #334e68;
-            --text-muted: #6b7f93;
-            --active-glow: rgba(47, 109, 246, 0.16);
-            --accent-blue: #2f6df6;
-            --accent-green: #1f7a4d;
-            --accent-orange: #ff3b30;
-            --accent-purple: #5b5fc7;
-            --accent-gold: #b7791f;
-            --accent-cyan: #2f6df6;
-            --accent-red: #ff3b30;
-        }
-
-        [data-theme="light"] body {
-            background: var(--bg-color);
-        }
-
-        [data-theme="light"] header {
-            background: #ffffff;
-            border-bottom: 3px solid var(--accent-blue);
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-            backdrop-filter: none;
-            -webkit-backdrop-filter: none;
-        }
-
-        [data-theme="light"] .header-logo {
-            background: var(--accent-blue);
-            border-radius: 6px;
-            box-shadow: none;
-        }
-
-        [data-theme="light"] .tab-nav {
-            background: #f2f6fa;
-            border: 1px solid #cbd8e6;
-            border-radius: 6px;
-        }
-
-        [data-theme="light"] .nav-tab {
-            border-radius: 4px;
-            color: #334e68;
-        }
-
-        [data-theme="light"] .nav-tab:hover {
-            background: #e6f0f8;
-            color: #0a1f36;
-        }
-
-        [data-theme="light"] .nav-tab.active {
-            background: var(--accent-blue);
-            color: #ffffff;
-            box-shadow: none;
-        }
-
-        [data-theme="light"] .sidebar-panel,
-        [data-theme="light"] .details-panel-right,
-        [data-theme="light"] .main-content-panel,
-        [data-theme="light"] .roadmap-center {
-            background: #f5f8fb;
-            backdrop-filter: none;
-            -webkit-backdrop-filter: none;
-        }
-
-        [data-theme="light"] .sidebar-panel {
-            border-right: 1px solid #cbd8e6;
-        }
-
-        [data-theme="light"] .details-panel-right {
-            border-left: 1px solid #cbd8e6;
-        }
-
-        [data-theme="light"] .module-hero,
-        [data-theme="light"] .simulator-card,
-        [data-theme="light"] .stat-card,
-        [data-theme="light"] .tracker-step-card-item,
-        [data-theme="light"] .step-card,
-        [data-theme="light"] .flow-board,
-        [data-theme="light"] .flow-node,
-        [data-theme="light"] .table-wrapper {
-            background: #ffffff;
-            border: 1px solid #cbd8e6;
-            box-shadow: none;
-        }
-
-        [data-theme="light"] .module-hero {
-            border-left: 4px solid var(--accent-blue);
-        }
-
-        [data-theme="light"] .stat-card {
-            border-left-width: 4px !important;
-            border-left-style: solid !important;
-        }
-
-        [data-theme="light"] .stat-card.blue {
-            border-left-color: var(--accent-blue) !important;
-        }
-
-        [data-theme="light"] .stat-card.gold {
-            border-left-color: #b7791f !important;
-        }
-
-        [data-theme="light"] .roadmap-hero,
-        .roadmap-hero {
-            background: transparent;
-            border: 0;
-            border-left: 0;
-            border-radius: 0;
-            box-shadow: none;
-        }
-
-        [data-theme="light"] .roadmap-hero .flow-board {
-            background: transparent;
-            border: 0;
-            box-shadow: none;
-        }
-
-        [data-theme="light"] .module-kicker,
-        [data-theme="light"] .sidebar-section-title {
-            color: var(--accent-blue);
-        }
-
-        [data-theme="light"] .custom-table {
-            border-collapse: collapse;
-            background: #ffffff;
-        }
-
-        [data-theme="light"] .table-wrapper {
-            background: #ffffff;
-            border: 1px solid #d8e4ef;
-            border-radius: 12px;
-            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
-        }
-
-        [data-theme="light"] .custom-table th {
-            background: #f7fbff;
-            color: var(--text-primary);
-            border: 0;
-            border-right: 1px solid #d1dfec;
-            border-bottom: 1px solid #c9d8e7;
-            padding: 12px 16px;
-            vertical-align: middle;
-        }
-
-        [data-theme="light"] .custom-table td {
-            border: 0;
-            border-right: 1px solid #d7e4f0;
-            border-bottom: 1px solid #e4edf6;
-            color: #0a1f36;
-            padding: 14px 16px;
-            vertical-align: middle;
-        }
-
-        [data-theme="light"] .custom-table th:last-child,
-        [data-theme="light"] .custom-table td:last-child {
-            border-right: 0;
-        }
-
-        [data-theme="light"] .custom-table tbody tr:nth-child(even) {
-            background: #f8fbff;
-        }
-
-        [data-theme="light"] .custom-table tbody tr:nth-child(odd) {
-            background: #ffffff;
-        }
-
-        [data-theme="light"] .custom-table tbody tr:hover {
-            background: #f1f7fd;
-        }
-
-        [data-theme="light"] .custom-table tbody tr.active-row {
-            background: #eef6ff;
-            border-left: 4px solid var(--accent-blue);
-        }
-
-        [data-theme="light"] #libraryTable td:nth-child(2) strong,
-        [data-theme="light"] #libraryTable td:nth-child(9) button {
-            color: var(--accent-blue) !important;
-            font-weight: 800;
-        }
-
-        [data-theme="light"] #libraryTable td:nth-child(8) {
-            background: transparent;
-            color: #0a1f36;
-            font-weight: 400;
-            text-align: center;
-        }
-
-        [data-theme="light"] #libraryTable td:nth-child(7),
-        [data-theme="light"] #libraryTable td:nth-child(1) {
-            text-align: center;
-            white-space: nowrap;
-        }
-
-        [data-theme="light"] #libraryTable {
-            table-layout: fixed;
-            width: 100% !important;
-            min-width: 1280px;
-        }
-
-        [data-theme="light"] #libraryTable th:not(:nth-child(4)),
-        [data-theme="light"] #libraryTable td:not(:nth-child(4)) {
-            text-align: center;
-        }
-
-        [data-theme="light"] #libraryTable th:nth-child(1),
-        [data-theme="light"] #libraryTable td:nth-child(1) {
-            width: 44px !important;
-        }
-
-        [data-theme="light"] #libraryTable th:nth-child(2),
-        [data-theme="light"] #libraryTable td:nth-child(2) {
-            width: 170px !important;
-            white-space: nowrap;
-        }
-
-        [data-theme="light"] #libraryTable th:nth-child(3),
-        [data-theme="light"] #libraryTable td:nth-child(3) {
-            width: 96px !important;
-            white-space: nowrap;
-        }
-
-        [data-theme="light"] #libraryTable th:nth-child(4),
-        [data-theme="light"] #libraryTable td:nth-child(4) {
-            width: auto !important;
-        }
-
-        [data-theme="light"] #libraryTable th:nth-child(5),
-        [data-theme="light"] #libraryTable td:nth-child(5) {
-            width: 170px !important;
-            white-space: nowrap;
-        }
-
-        [data-theme="light"] #libraryTable th:nth-child(6),
-        [data-theme="light"] #libraryTable td:nth-child(6) {
-            width: 160px !important;
-        }
-
-        [data-theme="light"] #libraryTable th:nth-child(7),
-        [data-theme="light"] #libraryTable td:nth-child(7) {
-            width: 92px !important;
-            white-space: nowrap;
-        }
-
-        [data-theme="light"] #libraryTable th:nth-child(8),
-        [data-theme="light"] #libraryTable td:nth-child(8) {
-            width: 92px !important;
-            white-space: nowrap;
-        }
-
-        [data-theme="light"] #libraryTable td:nth-child(5) .status-badge {
-            white-space: nowrap;
-        }
-
-        [data-theme="light"] #libraryTable th:nth-child(9),
-        [data-theme="light"] #libraryTable td:nth-child(9) {
-            width: 144px !important;
-            text-align: center;
-            white-space: nowrap;
-            padding-left: 8px;
-            padding-right: 8px;
-        }
-
-        [data-theme="light"] #libraryTable td:nth-child(9) .action-btn-custom {
-            display: inline-flex;
-            width: 116px;
-            min-width: 0;
-            max-width: 100%;
-            white-space: nowrap;
-            flex-wrap: nowrap;
-            margin: 0 auto;
-            justify-content: center;
-        }
-
-        [data-theme="light"] .lib-section-header-bar {
-            background: var(--accent-blue);
-            color: #ffffff;
-            border-radius: 0;
-            border: 1px solid var(--accent-blue);
-            border-bottom: none;
-            box-shadow: none;
-        }
-
-        [data-theme="light"] .filter-chip,
-        [data-theme="light"] .action-btn-custom,
-        [data-theme="light"] .theme-toggle-btn,
-        [data-theme="light"] .print-btn {
-            background: #ffffff;
-            border: 1px solid rgba(47, 109, 246, 0.32);
-            color: var(--text-primary);
-            box-shadow: none;
-        }
-
-        [data-theme="light"] .filter-chip i,
-        [data-theme="light"] .action-btn-custom i,
-        [data-theme="light"] .theme-toggle-btn i,
-        [data-theme="light"] .print-btn i {
-            color: var(--accent-blue);
-        }
-
-        [data-theme="light"] .filter-chip:hover,
-        [data-theme="light"] .action-btn-custom:hover,
-        [data-theme="light"] .theme-toggle-btn:hover,
-        [data-theme="light"] .print-btn:hover {
-            background: rgba(47, 109, 246, 0.08);
-            transform: none;
-        }
-
-        [data-theme="light"] .filter-chip.active {
-            background: var(--accent-blue);
-            border-color: var(--accent-blue);
-            color: #ffffff;
-            box-shadow: none;
-        }
-
-        [data-theme="light"] .filter-chip.active i {
-            color: #ffffff;
-        }
-
-        [data-theme="light"] .form-input-custom,
-        [data-theme="light"] .sim-select,
-        [data-theme="light"] .search-input,
-        [data-theme="light"] .tracker-date-input {
-            background: #ffffff;
-            border: 1px solid #c7d7e6;
-            color: #0a1f36;
-            border-radius: 4px;
-        }
-
-        [data-theme="light"] .form-input-custom:focus,
-        [data-theme="light"] .sim-select:focus,
-        [data-theme="light"] .search-input:focus,
-        [data-theme="light"] .tracker-date-input:focus {
-            border-color: var(--accent-blue);
-            box-shadow: 0 0 0 2px rgba(47, 109, 246, 0.12);
-            background: #ffffff;
-        }
-
-        [data-theme="light"] .status-badge.green {
-            background: #e6f0f8;
-            color: var(--accent-blue);
-            border-color: #9fc0dc;
-        }
-
-        [data-theme="light"] .status-badge.yellow {
-            background: #fff4cc;
-            color: #9a4b00;
-            border-color: #f0d27a;
-        }
-
-        [data-theme="light"] .status-badge.red {
-            background: #fde7e7;
-            color: #d92d20;
-            border-color: #ffb4ae;
-            animation: none;
-        }
-
-        [data-theme="light"] .modal-overlay {
-            background: rgba(15, 23, 42, 0.35);
-            backdrop-filter: none;
-        }
-
-        [data-theme="light"] .modal-box,
-        [data-theme="light"] .modal-header {
-            background: #ffffff;
-        }
-
-        [data-theme="light"] .modal-box {
-            border-radius: 8px;
-            box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
-        }
-
-        [data-theme="light"] .legend-dot.done,
-        [data-theme="light"] .color-4,
-        [data-theme="light"] .checklist-checkbox.checked,
-        [data-theme="light"] .step-card.modified-badge::after {
-            background: var(--accent-blue) !important;
-        }
-
-        [data-theme="light"] .stat-card.green {
-            border-left-color: var(--accent-blue) !important;
-        }
-
-        [data-theme="light"] .tracker-step-card-item.completed,
-        [data-theme="light"] .checklist-item.checked {
-            border-color: #9fc0dc !important;
-            background: #e6f0f8 !important;
-        }
-
-        [data-theme="light"] .tracker-step-card-item.completed .step-number-badge {
-            background: var(--accent-blue) !important;
-            color: #ffffff;
-        }
-
-        /* Light theme overrides for step status states */
-        [data-theme="light"] .flow-node.done {
-            border-color: #a7f3d0 !important;
-            background: #ecfdf5 !important;
-        }
-        [data-theme="light"] .flow-node.done .flow-node-badge {
-            background: #10b981 !important;
-            color: #ffffff !important;
-        }
-        [data-theme="light"] .flow-node.done .flow-node-icon {
-            color: #ffffff !important;
-            background: #10b981 !important;
-        }
-
-        [data-theme="light"] .flow-node.current {
-            border-color: #93c5fd !important;
-            background: #eff6ff !important;
-        }
-        [data-theme="light"] .flow-node.current .flow-node-badge {
-            background: #3b82f6 !important;
-            color: #ffffff !important;
-        }
-        [data-theme="light"] .flow-node.current .flow-node-icon {
-            color: #ffffff !important;
-            background: #3b82f6 !important;
-        }
-
-        [data-theme="light"] .color-7,
-        [data-theme="light"] .legend-dot.overdue {
-            background: #ff3b30 !important;
-        }
-
-        [data-theme="light"] .stat-card.red {
-            border-left-color: #ff3b30 !important;
-        }
-
-        [data-theme="light"] .flow-node.warning {
-            border-color: #fde047 !important;
-            background: #fefce8 !important;
-        }
-        [data-theme="light"] .flow-node.warning .flow-node-badge {
-            background: #eab308 !important;
-            color: #ffffff !important;
-        }
-        [data-theme="light"] .flow-node.warning .flow-node-icon {
-            color: #ffffff !important;
-            background: #eab308 !important;
-        }
-
-        [data-theme="light"] .flow-node.overdue {
-            border-color: #fca5a5 !important;
-            background: #fef2f2 !important;
-        }
-        [data-theme="light"] .flow-node.overdue .flow-node-badge {
-            background: #ef4444 !important;
-            color: #ffffff !important;
-        }
-        [data-theme="light"] .flow-node.overdue .flow-node-icon {
-            color: #ffffff !important;
-            background: #ef4444 !important;
-        }
-
-        [data-theme="light"] .status-badge.yellow {
-            background: #fff0ef;
-            color: #d92d20;
-            border-color: #ffb4ae;
-        }
-
-        /* Final acceptance polish: keep workflow blocks readable in narrow panels */
-        .app-container-tracker,
-        .app-container-roadmap,
-        .app-container-library,
-        .main-content-panel,
-        .details-panel-right,
-        .roadmap-center,
-        .sidebar-panel {
-            min-width: 0;
-        }
-
-        .flow-board {
-            width: 100%;
-            max-width: 100%;
-            overflow: visible;
-        }
-
-        .flow-board-title {
-            align-items: flex-start;
-        }
-
-        .flow-strip {
-            display: grid;
-            grid-auto-flow: row;
-            grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-            gap: 10px;
-            overflow: visible;
-            padding-bottom: 0;
-        }
-
-        .flow-board.compact .flow-strip {
-            grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
-        }
-
-        .flow-node {
-            min-width: 0;
-            min-height: 104px;
-        }
-
-        .flow-node::after {
-            display: none;
-        }
-
-        .flow-node-title,
-        .flow-node-meta {
-            overflow-wrap: anywhere;
-            word-break: normal;
-        }
-
-        @media (max-width: 1360px) {
-            .app-container-tracker {
-                grid-template-columns: 250px minmax(0, 1fr);
-            }
-
-            .app-container-roadmap {
-                grid-template-columns: minmax(0, 1fr);
-            }
-
-            .roadmap-control-grid {
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .roadmap-control-card:first-child {
-                grid-column: 1 / -1;
-            }
-
-            .project-health-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
-        @media (max-width: 1100px) {
-            .app-container-tracker,
-            .app-container-roadmap,
-            .app-container-library {
-                grid-template-columns: 1fr;
-                height: auto;
-                min-height: calc(100vh - 65px);
-                overflow: visible;
-            }
-
-            .sidebar-panel,
-            .details-panel-right,
-            .main-content-panel,
-            .roadmap-center {
-                max-height: none;
-                overflow: visible;
-                border-left: none;
-                border-right: none;
-            }
-
-            .project-health-grid,
-            .compliance-meta-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .roadmap-workspace {
-                padding: 16px;
-            }
-
-            .roadmap-control-grid,
-            .roadmap-sim-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .roadmap-explorer,
-            .roadmap-detail-panel,
-            .roadmap-control-card {
-                padding: 14px;
-            }
-        }
-
-        /* Make the flowchart in the Project Compliance detail view compact, identical to the Overview tab flowchart */
-        .flowchart-flat-wrapper .flow-board {
-            border: 0 !important;
-            background: transparent !important;
-            padding: 0 !important;
-            margin: 0 !important;
-        }
-
-        .flowchart-flat-wrapper .flow-board-title {
-            display: none !important;
-        }
-
-        .flowchart-flat-wrapper .flow-strip {
-            display: grid !important;
-            grid-template-columns: repeat(8, minmax(180px, 1fr)) !important;
-            gap: 10px !important;
-            overflow-x: auto !important;
-            overflow-y: visible !important;
-            padding: 2px 0 4px !important;
-            width: 100% !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node {
-            min-width: 0 !important;
-            width: 100% !important;
-            min-height: 72px !important;
-            padding: 9px 10px 9px 14px !important;
-            display: grid !important;
-            grid-template-columns: 30px minmax(0, 1fr) !important;
-            column-gap: 14px !important;
-            align-items: center !important;
-            gap: 0 !important;
-            border-radius: 8px !important;
-            justify-content: center !important;
-            box-shadow: inset 3px 0 0 var(--accent-blue), 0 3px 10px rgba(15, 23, 42, 0.04) !important;
-            transform: none !important;
-            cursor: pointer !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node:hover {
-            transform: none !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node.selected {
-            outline: 0 !important;
-            background: #eaf2ff !important;
-            border-color: var(--accent-blue) !important;
-            box-shadow:
-                inset 4px 0 0 var(--accent-blue),
-                inset 0 0 0 1px rgba(47, 109, 246, 0.48),
-                0 8px 18px rgba(47, 109, 246, 0.16) !important;
-            transform: translateY(-1px) !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node:not(:last-child)::after {
-            content: '' !important;
-            position: absolute !important;
-            top: 25px !important;
-            right: -8px !important;
-            width: 8px !important;
-            height: 2px !important;
-            background: var(--panel-border) !important;
-            z-index: 10 !important;
-            display: block !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node-header {
-            align-items: center !important;
-            justify-content: flex-start !important;
-            margin-bottom: 0 !important;
-            width: 30px !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node-badge {
-            align-items: center !important;
-            background: #eef7ff !important;
-            border: 1px solid #bad5ee !important;
-            color: #2f6df6 !important;
-            display: inline-flex !important;
-            flex: 0 0 auto !important;
-            font-size: 0.78rem !important;
-            height: 30px !important;
-            justify-content: center !important;
-            line-height: 1 !important;
-            min-width: 30px !important;
-            padding: 0 !important;
-            text-align: center !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node-icon {
-            display: none !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node-title {
-            display: -webkit-box !important;
-            font-size: 12px !important;
-            line-height: 1.16 !important;
-            font-weight: 800 !important;
-            color: var(--text-primary) !important;
-            padding-left: 8px !important;
-            overflow: hidden !important;
-            -webkit-box-orient: vertical !important;
-            -webkit-line-clamp: 3 !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node.selected .flow-node-badge {
-            background: var(--accent-blue) !important;
-            border-color: var(--accent-blue) !important;
-            color: #ffffff !important;
-            box-shadow: 0 4px 10px rgba(47, 109, 246, 0.22) !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node.selected .flow-node-title {
-            color: #0b3f91 !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node-meta {
-            display: none !important;
-        }
-
-        /* Done State (Green) */
-        .flow-node.done,
-        .roadmap-hero .flow-node.done,
-        .flowchart-flat-wrapper .flow-node.done {
-            border-color: var(--accent-green) !important;
-            background: rgba(16, 185, 129, 0.08) !important;
-            box-shadow: inset 3px 0 0 var(--accent-green) !important;
-        }
-        .flow-node.done .flow-node-badge,
-        .roadmap-hero .flow-node.done .flow-node-badge,
-        .flowchart-flat-wrapper .flow-node.done .flow-node-badge {
-            background: var(--accent-green) !important;
-            border-color: var(--accent-green) !important;
-            color: #ffffff !important;
-        }
-
-        /* Active State (Primary Blue) */
-        .flow-node.current,
-        .flow-node.viewing,
-        .roadmap-hero .flow-node.current,
-        .roadmap-hero .flow-node.viewing,
-        .flowchart-flat-wrapper .flow-node.current,
-        .flowchart-flat-wrapper .flow-node.viewing {
-            border-color: var(--accent-blue) !important;
-            background: rgba(47, 109, 246, 0.1) !important;
-            box-shadow: inset 3px 0 0 var(--accent-blue) !important;
-        }
-        .flow-node.current .flow-node-badge,
-        .flow-node.viewing .flow-node-badge,
-        .roadmap-hero .flow-node.current .flow-node-badge,
-        .roadmap-hero .flow-node.viewing .flow-node-badge,
-        .flowchart-flat-wrapper .flow-node.current .flow-node-badge,
-        .flowchart-flat-wrapper .flow-node.viewing .flow-node-badge {
-            background: var(--accent-blue) !important;
-            border-color: var(--accent-blue) !important;
-            color: #ffffff !important;
-        }
-
-        /* Warning State (Orange) */
-        .flow-node.warning,
-        .roadmap-hero .flow-node.warning,
-        .flowchart-flat-wrapper .flow-node.warning {
-            border-color: var(--accent-orange) !important;
-            background: rgba(249, 115, 22, 0.1) !important;
-            box-shadow: inset 3px 0 0 var(--accent-orange) !important;
-        }
-        .flow-node.warning .flow-node-badge,
-        .roadmap-hero .flow-node.warning .flow-node-badge,
-        .flowchart-flat-wrapper .flow-node.warning .flow-node-badge {
-            background: var(--accent-orange) !important;
-            border-color: var(--accent-orange) !important;
-            color: #ffffff !important;
-        }
-
-        /* Overdue State (Red) */
-        .flow-node.overdue,
-        .roadmap-hero .flow-node.overdue,
-        .flowchart-flat-wrapper .flow-node.overdue {
-            border-color: var(--accent-red) !important;
-            background: rgba(239, 68, 68, 0.08) !important;
-            box-shadow: inset 3px 0 0 var(--accent-red) !important;
-        }
-        .flow-node.overdue .flow-node-badge,
-        .roadmap-hero .flow-node.overdue .flow-node-badge,
-        .flowchart-flat-wrapper .flow-node.overdue .flow-node-badge {
-            background: var(--accent-red) !important;
-            border-color: var(--accent-red) !important;
-            color: #ffffff !important;
-        }
-
-        /* Pending/Overview State (Blue) */
-        .flow-node.pending,
-        .flow-node.overview,
-        .roadmap-hero .flow-node.pending,
-        .roadmap-hero .flow-node.overview,
-        .flowchart-flat-wrapper .flow-node.pending,
-        .flowchart-flat-wrapper .flow-node.overview {
-            border-color: var(--accent-blue) !important;
-            background: rgba(47, 109, 246, 0.08) !important;
-            box-shadow: inset 3px 0 0 var(--accent-blue) !important;
-            opacity: 1 !important;
-        }
-        .flow-node.pending .flow-node-badge,
-        .flow-node.overview .flow-node-badge,
-        .roadmap-hero .flow-node.pending .flow-node-badge,
-        .roadmap-hero .flow-node.overview .flow-node-badge,
-        .flowchart-flat-wrapper .flow-node.pending .flow-node-badge,
-        .flowchart-flat-wrapper .flow-node.overview .flow-node-badge {
-            background: var(--accent-blue) !important;
-            border-color: var(--accent-blue) !important;
-            color: #ffffff !important;
-        }
-
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node {
-            background: #111a2c !important;
-            border-color: #2f6df6 !important;
-            box-shadow: inset 3px 0 0 var(--accent-blue) !important;
-        }
-
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node-title {
-            color: #eaf2ff !important;
-        }
-
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.current,
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.viewing,
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.pending,
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.overview {
-            background: #111a2c !important;
-        }
-
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected {
-            background: rgba(47, 109, 246, 0.24) !important;
-            border-color: #60a5fa !important;
-            box-shadow:
-                inset 4px 0 0 #60a5fa,
-                inset 0 0 0 1px rgba(96, 165, 250, 0.42),
-                0 8px 18px rgba(37, 99, 235, 0.22) !important;
-        }
-
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected .flow-node-badge {
-            background: #60a5fa !important;
-            border-color: #60a5fa !important;
-            color: #08233d !important;
-        }
-
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected .flow-node-title {
-            color: #dbeafe !important;
-        }
-
-        /* Roadmap top rail - compact process cards with visible left accent */
-        .roadmap-hero {
-            grid-template-columns: minmax(0, 1fr) !important;
-            gap: 0 !important;
-            align-items: center !important;
-        }
-
-        .roadmap-hero .roadmap-hero-summary {
-            display: none !important;
-        }
-
-        .roadmap-hero #roadmapFlowBoard {
-            border-left: 0 !important;
-            padding-left: 0 !important;
-            overflow-x: auto !important;
-            overflow-y: visible !important;
-            position: relative !important;
-            scrollbar-width: thin !important;
-        }
-
-        .roadmap-hero #roadmapFlowBoard::before {
-            display: none !important;
-        }
-
-        .roadmap-hero .flow-board {
-            min-width: 100% !important;
-            width: 100% !important;
-            overflow: visible !important;
-        }
-
-        .roadmap-hero .flow-strip {
-            grid-template-columns: repeat(9, minmax(136px, 1fr)) !important;
-            gap: 8px !important;
-            align-items: stretch !important;
-            overflow: visible !important;
-            padding: 2px 0 8px !important;
-            width: 100% !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node {
-            min-width: 0 !important;
-            min-height: 72px !important;
-            height: auto !important;
-            display: grid !important;
-            grid-template-columns: 34px minmax(0, 1fr) !important;
-            grid-template-rows: 1fr !important;
-            column-gap: 10px !important;
-            align-items: center !important;
-            justify-content: initial !important;
-            text-align: left !important;
-            padding: 8px 10px 8px 9px !important;
-            background: #ffffff !important;
-            border: 1px solid rgba(47, 109, 246, 0.68) !important;
-            border-left: 3px solid var(--accent-blue) !important;
-            border-radius: 8px !important;
-            box-shadow: 0 5px 14px rgba(47, 109, 246, 0.08) !important;
-            overflow: visible !important;
-            transition: none !important;
-            transform: none !important;
-        }
-
-        .roadmap-hero .flow-node-header {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            width: 32px !important;
-            height: 32px !important;
-            margin: 0 !important;
-            position: relative !important;
-            z-index: 2 !important;
-        }
-
-        .roadmap-hero .flow-node-badge {
-            position: static !important;
-            width: 30px !important;
-            height: 30px !important;
-            min-width: 30px !important;
-            border-radius: 50% !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            background: var(--accent-blue) !important;
-            border: 1px solid var(--accent-blue) !important;
-            color: #ffffff !important;
-            font-size: 0.78rem !important;
-            font-weight: 800 !important;
-            line-height: 1 !important;
-            box-shadow: none !important;
-        }
-
-        .roadmap-hero .flow-node-meta {
-            display: none !important;
-        }
-
-        .roadmap-hero .flow-node-icon {
-            display: none !important;
-        }
-
-        .roadmap-hero .flow-node-title {
-            max-width: none !important;
-            display: block !important;
-            overflow: visible !important;
-            white-space: normal !important;
-            text-overflow: clip !important;
-            color: #08233d !important;
-            font-size: 12px !important;
-            font-weight: 800 !important;
-            line-height: 1.16 !important;
-            word-break: normal !important;
-            overflow-wrap: break-word !important;
-            position: relative !important;
-            z-index: 2 !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node:hover {
-            border-color: var(--accent-blue) !important;
-            border-left-color: var(--accent-blue) !important;
-            box-shadow: 0 5px 12px rgba(47, 109, 246, 0.10) !important;
-            transform: none !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node:hover .flow-node-icon {
-            opacity: 0.18 !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node.done {
-            background: #ecfdf5 !important;
-            border-color: #1f7a4d !important;
-            border-left-color: #1f7a4d !important;
-            box-shadow: 0 5px 14px rgba(31, 122, 77, 0.10) !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node.done .flow-node-badge {
-            background: #1f7a4d !important;
-            border-color: #1f7a4d !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node.viewing,
-        .roadmap-hero .flow-board .flow-node.selected,
-        .roadmap-hero .flow-board .flow-node.current {
-            background: #fff7f7 !important;
-            border: 1px solid #ef4444 !important;
-            border-left: 3px solid #ef4444 !important;
-            box-shadow: 0 5px 12px rgba(239, 68, 68, 0.12) !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node.viewing .flow-node-badge,
-        .roadmap-hero .flow-board .flow-node.selected .flow-node-badge,
-        .roadmap-hero .flow-board .flow-node.current .flow-node-badge {
-            background: #ef4444 !important;
-            border-color: #ef4444 !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node.viewing .flow-node-title,
-        .roadmap-hero .flow-board .flow-node.selected .flow-node-title,
-        .roadmap-hero .flow-board .flow-node.current .flow-node-title {
-            color: #ef4444 !important;
-        }
-
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node {
-            background: #111827 !important;
-            border-color: rgba(96, 165, 250, 0.62) !important;
-            border-left: 3px solid var(--accent-blue) !important;
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
-        }
-
-        [data-theme="dark"] .roadmap-hero .flow-node-title {
-            color: #eaf2ff !important;
-        }
-
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.done {
-            background: rgba(31, 122, 77, 0.20) !important;
-            border-color: #34d399 !important;
-            border-left-color: #34d399 !important;
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
-        }
-
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.done .flow-node-badge {
-            background: #1f7a4d !important;
-            border-color: #34d399 !important;
-        }
-
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node:hover {
-            border-color: rgba(96, 165, 250, 0.78) !important;
-            border-left-color: var(--accent-blue) !important;
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
-        }
-
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing,
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected,
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.current {
-            background: rgba(239, 68, 68, 0.15) !important;
-            border-color: #ef4444 !important;
-            border-left: 3px solid #ef4444 !important;
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
-        }
-
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing .flow-node-title,
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected .flow-node-title,
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.current .flow-node-title {
-            color: #fca5a5 !important;
-        }
-
-        [data-theme="dark"] .roadmap-mindmap .mindmap-task {
-            background: #0f172a !important;
-            border-color: rgba(148, 163, 184, 0.25) !important;
-        }
-
-        [data-theme="dark"] .roadmap-mindmap .mindmap-task-list {
-            border-left-color: rgba(148, 163, 184, 0.32) !important;
-        }
-
-        [data-theme="dark"] .roadmap-mindmap .mindmap-task::before {
-            background: rgba(148, 163, 184, 0.32) !important;
-        }
-
-        [data-theme="dark"] .roadmap-mindmap .mindmap-task strong {
-            color: #f8fafc !important;
-        }
-
-        [data-theme="dark"] .roadmap-mindmap .mindmap-task span {
-            color: #94a3b8 !important;
-        }
-
-        .app-container-roadmap:not(.step-detail-active) .roadmap-workspace {
-            gap: 8px !important;
-        }
-
-        .roadmap-step-detail-section .legal-work-matrix-header span {
-            display: block !important;
-        }
-
-        /* Roadmap hero summary must stay visually balanced with the top rail. */
-        .roadmap-hero .roadmap-hero-summary h2,
-        .roadmap-hero h2#roadmapHeroTitle {
-            font-size: 12px !important;
-            line-height: 1.15 !important;
-            margin: 0 0 5px !important;
-            white-space: normal !important;
-            overflow: visible !important;
-            text-overflow: clip !important;
-        }
-
-        .roadmap-hero .roadmap-hero-summary p,
-        .roadmap-hero p#roadmapHeroDescription {
-            display: block !important;
-            font-size: 12px !important;
-            line-height: 1.22 !important;
-            text-align: left !important;
-            max-width: none !important;
-            width: 100% !important;
-            margin: 0 !important;
-            overflow: visible !important;
-        }
-
-        /* Keep the old left-accent card language visible across every status class. */
-        .roadmap-hero .flow-board .flow-node.done,
-        .roadmap-hero .flow-board .flow-node.current,
-        .roadmap-hero .flow-board .flow-node.viewing,
-        .roadmap-hero .flow-board .flow-node.selected,
-        .roadmap-hero .flow-board .flow-node.warning,
-        .roadmap-hero .flow-board .flow-node.overdue,
-        .roadmap-hero .flow-board .flow-node.pending,
-        .roadmap-hero .flow-board .flow-node.overview {
-            border-left-width: 3px !important;
-            border-left-style: solid !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node.warning,
-        .roadmap-hero .flow-board .flow-node.overdue,
-        .roadmap-hero .flow-board .flow-node.pending,
-        .roadmap-hero .flow-board .flow-node.overview {
-            border-left-color: var(--accent-blue) !important;
-            border-color: rgba(47, 109, 246, 0.68) !important;
-            box-shadow: 0 5px 14px rgba(47, 109, 246, 0.08) !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node.done {
-            border-left-color: #1f7a4d !important;
-            box-shadow: 0 5px 14px rgba(31, 122, 77, 0.10) !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node.current,
-        .roadmap-hero .flow-board .flow-node.viewing,
-        .roadmap-hero .flow-board .flow-node.selected {
-            border-color: #ef4444 !important;
-            border-left-color: #ef4444 !important;
-            box-shadow: 0 5px 12px rgba(239, 68, 68, 0.12) !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node:hover,
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node:hover {
-            transform: none !important;
-            transition: none !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node:not(.done):not(.current):not(.viewing):not(.selected):hover {
-            border-color: rgba(47, 109, 246, 0.68) !important;
-            border-left-color: var(--accent-blue) !important;
-            box-shadow: 0 5px 12px rgba(47, 109, 246, 0.10) !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node.done:hover {
-            border-color: #1f7a4d !important;
-            border-left-color: #1f7a4d !important;
-            box-shadow: 0 5px 14px rgba(31, 122, 77, 0.10) !important;
-        }
-
-        .roadmap-hero .flow-board .flow-node.current:hover,
-        .roadmap-hero .flow-board .flow-node.viewing:hover,
-        .roadmap-hero .flow-board .flow-node.selected:hover {
-            border-color: #ef4444 !important;
-            border-left-color: #ef4444 !important;
-            box-shadow: 0 5px 12px rgba(239, 68, 68, 0.12) !important;
-        }
-
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node:not(.done):not(.current):not(.viewing):not(.selected):hover {
-            border-color: rgba(96, 165, 250, 0.62) !important;
-            border-left-color: var(--accent-blue) !important;
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
-        }
-
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.done:hover {
-            border-color: #34d399 !important;
-            border-left-color: #34d399 !important;
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
-        }
-
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.current:hover,
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing:hover,
-        [data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected:hover {
-            border-color: #ef4444 !important;
-            border-left-color: #ef4444 !important;
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
-        }
-
-        /* Project detail top rail: subtle selected state for the clicked step. */
-        .flowchart-flat-wrapper .flow-node.selected {
-            position: relative !important;
-            background: #edf5ff !important;
-            border: 1px solid var(--accent-blue) !important;
-            border-left: 4px solid var(--accent-blue) !important;
-            box-shadow:
-                inset 0 0 0 1px rgba(47, 109, 246, 0.18),
-                0 6px 16px rgba(47, 109, 246, 0.12) !important;
-            transform: none !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node.selected::before {
-            content: "";
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            width: 8px;
-            height: 8px;
-            padding: 0;
-            border-radius: 50%;
-            background: var(--accent-blue);
-            box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.14);
-            z-index: 4;
-        }
-
-        .flowchart-flat-wrapper .flow-node.selected .flow-node-badge {
-            background: var(--accent-blue) !important;
-            border-color: var(--accent-blue) !important;
-            color: #ffffff !important;
-            box-shadow: 0 4px 10px rgba(47, 109, 246, 0.24) !important;
-        }
-
-        .flowchart-flat-wrapper .flow-node.selected .flow-node-title {
-            color: #073b8e !important;
-        }
-
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected {
-            background: rgba(37, 99, 235, 0.2) !important;
-            border-color: #60a5fa !important;
-            border-left-color: #60a5fa !important;
-            box-shadow:
-                inset 0 0 0 1px rgba(96, 165, 250, 0.2),
-                0 6px 16px rgba(37, 99, 235, 0.22) !important;
-        }
-
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected::before {
-            background: #60a5fa;
-            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
-        }
-
-        [data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected .flow-node-title {
-            color: #dbeafe !important;
-        }
+.roadmap-center {
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: relative;
+}
+
+.center-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.center-heading h2 {
+    font-size: var(--font-size-lg);
+    letter-spacing: -0.01em;
+}
+
+/* Details panel right (shared) */
+.details-panel-right {
+    background: var(--panel-bg);
+    border-left: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 24px;
+    gap: 20px;
+}
+
+.module-hero {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.module-kicker {
+    display: block;
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+}
+
+.module-hero h2 {
+    font-size: var(--font-size-lg);
+    margin-bottom: 4px;
+}
+
+.module-hero p {
+    color: var(--text-secondary);
+    font-size: var(--font-size-base);
+    line-height: 1.45;
+    max-width: 760px;
+}
+
+.roadmap-hero {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    display: grid;
+    grid-template-columns: minmax(340px, auto) minmax(0, 1fr) !important;
+    gap: 12px;
+    margin-bottom: 0;
+    padding: 0;
+}
+
+.roadmap-hero h2 {
+    font-size: 0.68rem;
+    line-height: 1.13;
+    margin-bottom: 4px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.roadmap-hero p {
+    display: block;
+    font-size: 0.5rem;
+    line-height: 1.17;
+    max-width: 250px;
+    overflow: visible;
+}
+
+.roadmap-hero-summary {
+    align-self: center;
+    min-width: 0;
+    padding-right: 6px;
+}
+
+.roadmap-hero #roadmapFlowBoard {
+    border-left: 2px solid var(--accent-blue);
+    padding-top: 0;
+    padding-left: 12px;
+    margin-top: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.roadmap-hero .flow-board {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.roadmap-hero .flow-board-title {
+    display: none;
+}
+
+.roadmap-hero .flow-strip {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 8px;
+    overflow: hidden;
+    padding: 2px 2px 6px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+}
+
+.roadmap-hero .flow-board {
+    background: transparent !important;
+    border: none !important;
+    padding: 8px 0 !important;
+}
+
+.roadmap-hero .flow-board-title {
+    display: none !important;
+}
+
+/* 1. Card container with border-left accent removed and clean box-shadow */
+.roadmap-hero .flow-board .flow-node {
+    min-width: 112px !important;
+    min-height: 104px !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.02) !important;
+    padding: 22px 10px 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    cursor: pointer !important;
+    position: relative !important;
+    overflow: visible !important;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+[data-theme="light"] .roadmap-hero .flow-board .flow-node {
+    background: #ffffff !important;
+    border-color: #cbd8e6 !important;
+}
+
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Disable connections */
+.roadmap-hero .flow-board .flow-node:not(:last-child)::after {
+    display: none !important;
+}
+
+.roadmap-hero .flow-board .flow-node:not(:last-child)::before {
+    display: none !important;
+}
+
+/* 2. Custom header layout */
+.roadmap-hero .flow-node-header {
+    position: static !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin-bottom: 8px !important;
+    width: auto !important;
+    height: auto !important;
+    z-index: 3 !important;
+}
+
+/* 3. Bold dark-blue double-digit badge circle */
+.roadmap-hero .flow-node-badge {
+    position: absolute !important;
+    top: 8px !important;
+    left: 8px !important;
+    z-index: 5 !important;
+    background: #2f6df6 !important;
+    color: #ffffff !important;
+    border: none !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-shadow: 0 2px 6px rgba(47, 109, 246, 0.25) !important;
+}
+
+body[data-theme="dark"] .roadmap-hero .flow-node-badge {
+    background: #3b82f6 !important;
+    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.3) !important;
+}
+
+/* 4. Soft background, border-free icon overlay */
+.roadmap-hero .flow-node-icon {
+    display: inline-flex !important;
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 50% !important;
+    background: rgba(47, 109, 246, 0.05) !important;
+    border: none !important;
+    color: #2f6df6 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 1.15rem !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    margin-bottom: 4px !important;
+    box-shadow: none !important;
+}
+
+body[data-theme="dark"] .roadmap-hero .flow-node-icon {
+    background: rgba(96, 165, 250, 0.08) !important;
+    color: #60a5fa !important;
+}
+
+.roadmap-hero .flow-node-title {
+    font-size: 0.72rem !important;
+    line-height: 1.3 !important;
+    font-weight: 700 !important;
+    color: var(--text-primary) !important;
+    max-width: 100px !important;
+    word-wrap: break-word !important;
+    display: block !important;
+}
+
+.roadmap-hero .flow-node-meta {
+    display: none !important;
+}
+
+/* 5. Force same light monochrome border style on all states inside Roadmap */
+.roadmap-hero .flow-board .flow-node.done,
+.roadmap-hero .flow-board .flow-node.current,
+.roadmap-hero .flow-board .flow-node.viewing,
+.roadmap-hero .flow-board .flow-node.warning,
+.roadmap-hero .flow-board .flow-node.overdue,
+.roadmap-hero .flow-board .flow-node.pending,
+.roadmap-hero .flow-board .flow-node.overview {
+    border: 1px solid #cbd8e6 !important;
+    background: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.02) !important;
+}
+
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.done,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.current,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.warning,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overdue,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.pending,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overview {
+    border: 1px solid #334155 !important;
+    background: #1e293b !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Hover and active states style rules */
+.roadmap-hero .flow-board .flow-node.done:hover,
+.roadmap-hero .flow-board .flow-node.current:hover,
+.roadmap-hero .flow-board .flow-node.viewing:hover,
+.roadmap-hero .flow-board .flow-node.warning:hover,
+.roadmap-hero .flow-board .flow-node.overdue:hover,
+.roadmap-hero .flow-board .flow-node.pending:hover,
+.roadmap-hero .flow-board .flow-node.overview:hover {
+    border-color: #2f6df6 !important;
+    box-shadow: 0 6px 14px rgba(47, 109, 246, 0.08) !important;
+    transform: none !important;
+}
+
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.done:hover,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.current:hover,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing:hover,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.warning:hover,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overdue:hover,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.pending:hover,
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overview:hover {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25) !important;
+    transform: none !important;
+}
+
+/* Viewing / Active Card style highlight */
+.roadmap-hero .flow-board .flow-node.viewing {
+    border: 1.5px solid #2f6df6 !important;
+    box-shadow: 0 5px 14px rgba(47, 109, 246, 0.1) !important;
+}
+
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 5px 14px rgba(59, 130, 246, 0.2) !important;
+}
+
+.roadmap-hero .flow-board .flow-node.viewing .flow-node-title {
+    color: #2f6df6 !important;
+}
+
+body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing .flow-node-title {
+    color: #60a5fa !important;
+}
+
+.roadmap-hero .flow-node:hover .flow-node-icon {
+    transform: scale(1.05) !important;
+}
+
+.module-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.flow-board {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 16px;
+}
+
+.flow-board-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.flow-board-title h4 {
+    font-size: var(--font-size-md);
+    margin: 0;
+}
+
+.flow-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.flow-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+}
+
+.legend-dot.done {
+    background: var(--accent-green);
+}
+
+.legend-dot.current {
+    background: var(--accent-blue);
+}
+
+.legend-dot.warning {
+    background: var(--accent-gold);
+}
+
+.legend-dot.overdue {
+    background: var(--accent-red);
+}
+
+.flow-strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(132px, 1fr);
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.flow-node {
+    position: relative;
+    min-height: 106px;
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    background: var(--card-bg);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+.flow-board:not(.compact) .flow-node {
+    cursor: pointer;
+}
+
+.flow-board:not(.compact) .flow-node:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+}
+
+/* Default headers, badge and icon */
+.flow-node-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 4px;
+}
+
+.flow-node-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2.5px 7px;
+    border-radius: 20px;
+    background: var(--panel-border);
+    color: var(--text-secondary);
+    transition: all 0.3s ease;
+    letter-spacing: 0.02em;
+}
+
+.flow-node-icon {
+    font-size: 0.85rem;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.flow-node:hover .flow-node-icon {
+    transform: scale(1.18);
+}
+
+.flow-node-title {
+    color: var(--text-primary);
+    font-weight: 600;
+    line-height: 1.3;
+    font-size: 0.76rem;
+    transition: all 0.3s ease;
+}
+
+.flow-node-meta {
+    color: var(--text-secondary);
+    font-size: 0.68rem;
+    line-height: 1.3;
+    margin-top: auto;
+}
+
+/* High-quality stage accents for icons using the exact project variables */
+.flow-node[data-step-id="1"] .flow-node-icon {
+    color: var(--accent-blue);
+    background: rgba(47, 109, 246, 0.12);
+}
+
+.flow-node[data-step-id="2"] .flow-node-icon {
+    color: var(--accent-cyan);
+    background: rgba(6, 180, 212, 0.12);
+}
+
+.flow-node[data-step-id="3"] .flow-node-icon {
+    color: var(--accent-purple);
+    background: rgba(139, 92, 246, 0.12);
+}
+
+.flow-node[data-step-id="4"] .flow-node-icon {
+    color: var(--accent-green);
+    background: rgba(16, 185, 129, 0.12);
+}
+
+.flow-node[data-step-id="5"] .flow-node-icon {
+    color: var(--accent-gold);
+    background: rgba(245, 158, 11, 0.12);
+}
+
+.flow-node[data-step-id="6"] .flow-node-icon {
+    color: var(--accent-orange);
+    background: rgba(249, 115, 22, 0.12);
+}
+
+.flow-node[data-step-id="7"] .flow-node-icon {
+    color: var(--accent-red);
+    background: rgba(239, 68, 68, 0.12);
+}
+
+.flow-node[data-step-id="8"] .flow-node-icon {
+    color: var(--accent-purple);
+    background: rgba(139, 92, 246, 0.12);
+}
+
+.flow-node[data-step-id="9"] .flow-node-icon {
+    color: var(--accent-gold);
+    background: rgba(245, 158, 11, 0.12);
+}
+
+/* Glowing hovered cards per stage matching the colors */
+.flow-board:not(.compact) .flow-node[data-step-id="1"]:hover {
+    border-color: rgba(47, 109, 246, 0.5);
+    box-shadow: 0 8px 24px rgba(47, 109, 246, 0.15);
+}
+
+.flow-board:not(.compact) .flow-node[data-step-id="2"]:hover {
+    border-color: rgba(6, 180, 212, 0.5);
+    box-shadow: 0 8px 24px rgba(6, 180, 212, 0.15);
+}
+
+.flow-board:not(.compact) .flow-node[data-step-id="3"]:hover {
+    border-color: rgba(139, 92, 246, 0.5);
+    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15);
+}
+
+.flow-board:not(.compact) .flow-node[data-step-id="4"]:hover {
+    border-color: rgba(16, 185, 129, 0.5);
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.15);
+}
+
+.flow-board:not(.compact) .flow-node[data-step-id="5"]:hover {
+    border-color: rgba(245, 158, 11, 0.5);
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.15);
+}
+
+.flow-board:not(.compact) .flow-node[data-step-id="6"]:hover {
+    border-color: rgba(249, 115, 22, 0.5);
+    box-shadow: 0 8px 24px rgba(249, 115, 22, 0.15);
+}
+
+.flow-board:not(.compact) .flow-node[data-step-id="7"]:hover {
+    border-color: rgba(239, 68, 68, 0.5);
+    box-shadow: 0 8px 24px rgba(239, 68, 68, 0.15);
+}
+
+.flow-board:not(.compact) .flow-node[data-step-id="8"]:hover {
+    border-color: rgba(139, 92, 246, 0.5);
+    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15);
+}
+
+.flow-board:not(.compact) .flow-node[data-step-id="9"]:hover {
+    border-color: rgba(245, 158, 11, 0.5);
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.15);
+}
+
+/* VIEWING (Roadmap Active Step) */
+.flow-node.viewing {
+    border-width: 1.5px !important;
+    box-shadow: 0 8px 20px rgba(47, 109, 246, 0.15) !important;
+}
+
+.flow-node.viewing[data-step-id="1"] {
+    border-color: var(--accent-blue) !important;
+    background: rgba(47, 109, 246, 0.05) !important;
+}
+
+.flow-node.viewing[data-step-id="2"] {
+    border-color: var(--accent-cyan) !important;
+    background: rgba(6, 180, 212, 0.05) !important;
+}
+
+.flow-node.viewing[data-step-id="3"] {
+    border-color: var(--accent-purple) !important;
+    background: rgba(139, 92, 246, 0.05) !important;
+}
+
+.flow-node.viewing[data-step-id="4"] {
+    border-color: var(--accent-green) !important;
+    background: rgba(16, 185, 129, 0.05) !important;
+}
+
+.flow-node.viewing[data-step-id="5"] {
+    border-color: var(--accent-gold) !important;
+    background: rgba(245, 158, 11, 0.05) !important;
+}
+
+.flow-node.viewing[data-step-id="6"] {
+    border-color: var(--accent-orange) !important;
+    background: rgba(249, 115, 22, 0.05) !important;
+}
+
+.flow-node.viewing[data-step-id="7"] {
+    border-color: var(--accent-red) !important;
+    background: rgba(239, 68, 68, 0.05) !important;
+}
+
+.flow-node.viewing[data-step-id="8"] {
+    border-color: var(--accent-purple) !important;
+    background: rgba(139, 92, 246, 0.05) !important;
+}
+
+.flow-node.viewing[data-step-id="9"] {
+    border-color: var(--accent-gold) !important;
+    background: rgba(245, 158, 11, 0.05) !important;
+}
+
+.flow-node.viewing .flow-node-badge {
+    background: var(--accent-blue) !important;
+    color: #ffffff !important;
+}
+
+/* DONE (Project Completed Steps) */
+.flow-node.done {
+    border-color: rgba(16, 185, 129, 0.4) !important;
+    background: rgba(16, 185, 129, 0.06) !important;
+}
+
+.flow-node.done .flow-node-badge {
+    background: var(--accent-green) !important;
+    color: #ffffff !important;
+}
+
+.flow-node.done .flow-node-icon {
+    color: #ffffff !important;
+    background: var(--accent-green) !important;
+}
+
+/* CURRENT (Project Active Step) */
+.flow-node.current {
+    border-color: var(--accent-blue) !important;
+    background: rgba(47, 109, 246, 0.06) !important;
+    animation: pulse-border 2.5s infinite;
+}
+
+.flow-node.current .flow-node-badge {
+    background: var(--accent-blue) !important;
+    color: #ffffff !important;
+}
+
+.flow-node.current .flow-node-icon {
+    color: #ffffff !important;
+    background: var(--accent-blue) !important;
+}
+
+/* WARNING (Project Active Step warning deadline) */
+.flow-node.warning {
+    border-color: var(--accent-gold) !important;
+    background: rgba(245, 158, 11, 0.06) !important;
+    animation: pulse-border-warning 2.5s infinite;
+}
+
+.flow-node.warning .flow-node-badge {
+    background: var(--accent-gold) !important;
+    color: #ffffff !important;
+}
+
+.flow-node.warning .flow-node-icon {
+    color: #ffffff !important;
+    background: var(--accent-gold) !important;
+}
+
+/* OVERDUE (Project Active Step overdue deadline) */
+.flow-node.overdue {
+    border-color: var(--accent-red) !important;
+    background: rgba(239, 68, 68, 0.06) !important;
+    animation: pulse-border-red 2.5s infinite;
+}
+
+.flow-node.overdue .flow-node-badge {
+    background: var(--accent-red) !important;
+    color: #ffffff !important;
+}
+
+.flow-node.overdue .flow-node-icon {
+    color: #ffffff !important;
+    background: var(--accent-red) !important;
+}
+
+/* PENDING (Project future Steps) */
+.flow-node.pending {
+    opacity: 0.65;
+    background: var(--card-bg);
+}
+
+.flow-node.pending .flow-node-icon {
+    color: var(--text-muted) !important;
+    background: var(--panel-border) !important;
+}
+
+/* OVERVIEW (Default overview state) */
+.flow-node.overview {
+    background: var(--card-bg);
+    border-color: var(--panel-border);
+}
+
+/* Animations for active steps */
+@keyframes pulse-border {
+    0% {
+        box-shadow: 0 0 0 0 rgba(47, 109, 246, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    70% {
+        box-shadow: 0 0 0 6px rgba(47, 109, 246, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(47, 109, 246, 0), 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+}
+
+@keyframes pulse-border-warning {
+    0% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    70% {
+        box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0), 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+}
+
+@keyframes pulse-border-red {
+    0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3), 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    70% {
+        box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.0), 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+}
+
+/* Professional typography pass */
+:root {
+    --font-sans: 'Inter', Arial, sans-serif;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+}
+
+body {
+    font-family: var(--font-sans);
+    font-size: var(--font-size-base);
+    line-height: 1.5;
+    letter-spacing: 0;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+}
+
+h1,
+h2,
+h3,
+h4,
+.header-title h1,
+.center-heading h2,
+.detail-title,
+.step-title-text,
+.stat-card-info h3,
+.custom-table th {
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+}
+
+.header-title h1 {
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.header-title p {
+    font-size: var(--font-size-sm);
+    line-height: 1.35;
+}
+
+.nav-tab {
+    font-size: var(--font-size-base);
+    font-weight: 650;
+    letter-spacing: 0;
+}
+
+.module-hero h2,
+.center-heading h2 {
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.module-hero p,
+.detail-subtitle,
+.step-desc-short,
+.welcome-detail p {
+    font-size: var(--font-size-base);
+    line-height: 1.5;
+}
+
+.module-kicker,
+.sidebar-section-title,
+.sim-form-group label,
+.form-group-custom label {
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+}
+
+.sidebar-section-title {
+    color: var(--text-primary);
+}
+
+.custom-table {
+    font-size: var(--font-size-base);
+    line-height: 1.45;
+}
+
+.custom-table th {
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    text-transform: none;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.custom-table td {
+    font-size: var(--font-size-base);
+    line-height: 1.45;
+}
+
+.status-badge,
+.filter-chip,
+.action-btn-custom,
+.theme-toggle-btn,
+.print-btn {
+    font-size: var(--font-size-sm);
+    font-weight: 650;
+    letter-spacing: 0;
+    border-radius: var(--radius-sm);
+}
+
+.form-input-custom,
+.sim-select,
+.search-input,
+.tracker-date-input {
+    font-family: var(--font-sans);
+    font-size: var(--font-size-base);
+    letter-spacing: 0;
+}
+
+.step-card,
+.tracker-step-card-item,
+.stat-card,
+.table-wrapper,
+.simulator-card,
+.modal-box,
+.module-hero,
+.flow-board,
+.flow-node {
+    border-radius: var(--radius-md);
+}
+
+.step-title-text,
+.tracker-step-title,
+.flow-node-title {
+    font-size: var(--font-size-base);
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.detail-section-title {
+    font-size: var(--font-size-md);
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.modal-body {
+    font-size: var(--font-size-md);
+    line-height: 1.65;
+}
+
+.modal-body h4 {
+    font-size: var(--font-size-md);
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+/* Readable legal-office visual system */
+[data-theme="light"] {
+    --bg-color: #f5f8fb;
+    --panel-bg: #ffffff;
+    --panel-border: #cbd8e6;
+    --card-bg: #ffffff;
+    --card-hover-bg: #eef5fb;
+    --text-primary: #0a1f36;
+    --text-secondary: #334e68;
+    --text-muted: #6b7f93;
+    --active-glow: rgba(47, 109, 246, 0.16);
+    --accent-blue: #2f6df6;
+    --accent-green: #1f7a4d;
+    --accent-orange: #ff3b30;
+    --accent-purple: #5b5fc7;
+    --accent-gold: #b7791f;
+    --accent-cyan: #2f6df6;
+    --accent-red: #ff3b30;
+}
+
+[data-theme="light"] body {
+    background: var(--bg-color);
+}
+
+[data-theme="light"] header {
+    background: #ffffff;
+    border-bottom: 3px solid var(--accent-blue);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+[data-theme="light"] .header-logo {
+    background: var(--accent-blue);
+    border-radius: 6px;
+    box-shadow: none;
+}
+
+[data-theme="light"] .tab-nav {
+    background: #f2f6fa;
+    border: 1px solid #cbd8e6;
+    border-radius: 6px;
+}
+
+[data-theme="light"] .nav-tab {
+    border-radius: 4px;
+    color: #334e68;
+}
+
+[data-theme="light"] .nav-tab:hover {
+    background: #e6f0f8;
+    color: #0a1f36;
+}
+
+[data-theme="light"] .nav-tab.active {
+    background: var(--accent-blue);
+    color: #ffffff;
+    box-shadow: none;
+}
+
+[data-theme="light"] .sidebar-panel,
+[data-theme="light"] .details-panel-right,
+[data-theme="light"] .main-content-panel,
+[data-theme="light"] .roadmap-center {
+    background: #f5f8fb;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+[data-theme="light"] .sidebar-panel {
+    border-right: 1px solid #cbd8e6;
+}
+
+[data-theme="light"] .details-panel-right {
+    border-left: 1px solid #cbd8e6;
+}
+
+[data-theme="light"] .module-hero,
+[data-theme="light"] .simulator-card,
+[data-theme="light"] .stat-card,
+[data-theme="light"] .tracker-step-card-item,
+[data-theme="light"] .step-card,
+[data-theme="light"] .flow-board,
+[data-theme="light"] .flow-node,
+[data-theme="light"] .table-wrapper {
+    background: #ffffff;
+    border: 1px solid #cbd8e6;
+    box-shadow: none;
+}
+
+[data-theme="light"] .module-hero {
+    border-left: 4px solid var(--accent-blue);
+}
+
+[data-theme="light"] .stat-card {
+    border-left-width: 4px !important;
+    border-left-style: solid !important;
+}
+
+[data-theme="light"] .stat-card.blue {
+    border-left-color: var(--accent-blue) !important;
+}
+
+[data-theme="light"] .stat-card.gold {
+    border-left-color: #b7791f !important;
+}
+
+[data-theme="light"] .roadmap-hero,
+.roadmap-hero {
+    background: transparent;
+    border: 0;
+    border-left: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+[data-theme="light"] .roadmap-hero .flow-board {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
+[data-theme="light"] .module-kicker,
+[data-theme="light"] .sidebar-section-title {
+    color: var(--accent-blue);
+}
+
+[data-theme="light"] .custom-table {
+    border-collapse: collapse;
+    background: #ffffff;
+}
+
+[data-theme="light"] .table-wrapper {
+    background: #ffffff;
+    border: 1px solid #d8e4ef;
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .custom-table th {
+    background: #f7fbff;
+    color: var(--text-primary);
+    border: 0;
+    border-right: 1px solid #d1dfec;
+    border-bottom: 1px solid #c9d8e7;
+    padding: 12px 16px;
+    vertical-align: middle;
+}
+
+[data-theme="light"] .custom-table td {
+    border: 0;
+    border-right: 1px solid #d7e4f0;
+    border-bottom: 1px solid #e4edf6;
+    color: #0a1f36;
+    padding: 14px 16px;
+    vertical-align: middle;
+}
+
+[data-theme="light"] .custom-table th:last-child,
+[data-theme="light"] .custom-table td:last-child {
+    border-right: 0;
+}
+
+[data-theme="light"] .custom-table tbody tr:nth-child(even) {
+    background: #f8fbff;
+}
+
+[data-theme="light"] .custom-table tbody tr:nth-child(odd) {
+    background: #ffffff;
+}
+
+[data-theme="light"] .custom-table tbody tr:hover {
+    background: #f1f7fd;
+}
+
+[data-theme="light"] .custom-table tbody tr.active-row {
+    background: #eef6ff;
+    border-left: 4px solid var(--accent-blue);
+}
+
+[data-theme="light"] #libraryTable td:nth-child(2) strong,
+[data-theme="light"] #libraryTable td:nth-child(9) button {
+    color: var(--accent-blue) !important;
+    font-weight: 800;
+}
+
+[data-theme="light"] #libraryTable td:nth-child(8) {
+    background: transparent;
+    color: #0a1f36;
+    font-weight: 400;
+    text-align: center;
+}
+
+[data-theme="light"] #libraryTable td:nth-child(7),
+[data-theme="light"] #libraryTable td:nth-child(1) {
+    text-align: center;
+    white-space: nowrap;
+}
+
+[data-theme="light"] #libraryTable {
+    table-layout: fixed;
+    width: 100% !important;
+    min-width: 1280px;
+}
+
+[data-theme="light"] #libraryTable th:not(:nth-child(4)),
+[data-theme="light"] #libraryTable td:not(:nth-child(4)) {
+    text-align: center;
+}
+
+[data-theme="light"] #libraryTable th:nth-child(1),
+[data-theme="light"] #libraryTable td:nth-child(1) {
+    width: 44px !important;
+}
+
+[data-theme="light"] #libraryTable th:nth-child(2),
+[data-theme="light"] #libraryTable td:nth-child(2) {
+    width: 170px !important;
+    white-space: nowrap;
+}
+
+[data-theme="light"] #libraryTable th:nth-child(3),
+[data-theme="light"] #libraryTable td:nth-child(3) {
+    width: 96px !important;
+    white-space: nowrap;
+}
+
+[data-theme="light"] #libraryTable th:nth-child(4),
+[data-theme="light"] #libraryTable td:nth-child(4) {
+    width: auto !important;
+}
+
+[data-theme="light"] #libraryTable th:nth-child(5),
+[data-theme="light"] #libraryTable td:nth-child(5) {
+    width: 170px !important;
+    white-space: nowrap;
+}
+
+[data-theme="light"] #libraryTable th:nth-child(6),
+[data-theme="light"] #libraryTable td:nth-child(6) {
+    width: 160px !important;
+}
+
+[data-theme="light"] #libraryTable th:nth-child(7),
+[data-theme="light"] #libraryTable td:nth-child(7) {
+    width: 92px !important;
+    white-space: nowrap;
+}
+
+[data-theme="light"] #libraryTable th:nth-child(8),
+[data-theme="light"] #libraryTable td:nth-child(8) {
+    width: 92px !important;
+    white-space: nowrap;
+}
+
+[data-theme="light"] #libraryTable td:nth-child(5) .status-badge {
+    white-space: nowrap;
+}
+
+[data-theme="light"] #libraryTable th:nth-child(9),
+[data-theme="light"] #libraryTable td:nth-child(9) {
+    width: 144px !important;
+    text-align: center;
+    white-space: nowrap;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+[data-theme="light"] #libraryTable td:nth-child(9) .action-btn-custom {
+    display: inline-flex;
+    width: 116px;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    flex-wrap: nowrap;
+    margin: 0 auto;
+    justify-content: center;
+}
+
+[data-theme="light"] .lib-section-header-bar {
+    background: var(--accent-blue);
+    color: #ffffff;
+    border-radius: 0;
+    border: 1px solid var(--accent-blue);
+    border-bottom: none;
+    box-shadow: none;
+}
+
+[data-theme="light"] .filter-chip,
+[data-theme="light"] .action-btn-custom,
+[data-theme="light"] .theme-toggle-btn,
+[data-theme="light"] .print-btn {
+    background: #ffffff;
+    border: 1px solid rgba(47, 109, 246, 0.32);
+    color: var(--text-primary);
+    box-shadow: none;
+}
+
+[data-theme="light"] .filter-chip i,
+[data-theme="light"] .action-btn-custom i,
+[data-theme="light"] .theme-toggle-btn i,
+[data-theme="light"] .print-btn i {
+    color: var(--accent-blue);
+}
+
+[data-theme="light"] .filter-chip:hover,
+[data-theme="light"] .action-btn-custom:hover,
+[data-theme="light"] .theme-toggle-btn:hover,
+[data-theme="light"] .print-btn:hover {
+    background: rgba(47, 109, 246, 0.08);
+    transform: none;
+}
+
+[data-theme="light"] .filter-chip.active {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: #ffffff;
+    box-shadow: none;
+}
+
+[data-theme="light"] .filter-chip.active i {
+    color: #ffffff;
+}
+
+[data-theme="light"] .form-input-custom,
+[data-theme="light"] .sim-select,
+[data-theme="light"] .search-input,
+[data-theme="light"] .tracker-date-input {
+    background: #ffffff;
+    border: 1px solid #c7d7e6;
+    color: #0a1f36;
+    border-radius: 4px;
+}
+
+[data-theme="light"] .form-input-custom:focus,
+[data-theme="light"] .sim-select:focus,
+[data-theme="light"] .search-input:focus,
+[data-theme="light"] .tracker-date-input:focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 2px rgba(47, 109, 246, 0.12);
+    background: #ffffff;
+}
+
+[data-theme="light"] .status-badge.green {
+    background: #e6f0f8;
+    color: var(--accent-blue);
+    border-color: #9fc0dc;
+}
+
+[data-theme="light"] .status-badge.yellow {
+    background: #fff4cc;
+    color: #9a4b00;
+    border-color: #f0d27a;
+}
+
+[data-theme="light"] .status-badge.red {
+    background: #fde7e7;
+    color: #d92d20;
+    border-color: #ffb4ae;
+    animation: none;
+}
+
+[data-theme="light"] .modal-overlay {
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: none;
+}
+
+[data-theme="light"] .modal-box,
+[data-theme="light"] .modal-header {
+    background: #ffffff;
+}
+
+[data-theme="light"] .modal-box {
+    border-radius: 8px;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+}
+
+[data-theme="light"] .legend-dot.done,
+[data-theme="light"] .color-4,
+[data-theme="light"] .checklist-checkbox.checked,
+[data-theme="light"] .step-card.modified-badge::after {
+    background: var(--accent-blue) !important;
+}
+
+[data-theme="light"] .stat-card.green {
+    border-left-color: var(--accent-blue) !important;
+}
+
+[data-theme="light"] .tracker-step-card-item.completed,
+[data-theme="light"] .checklist-item.checked {
+    border-color: #9fc0dc !important;
+    background: #e6f0f8 !important;
+}
+
+[data-theme="light"] .tracker-step-card-item.completed .step-number-badge {
+    background: var(--accent-blue) !important;
+    color: #ffffff;
+}
+
+/* Light theme overrides for step status states */
+[data-theme="light"] .flow-node.done {
+    border-color: #a7f3d0 !important;
+    background: #ecfdf5 !important;
+}
+
+[data-theme="light"] .flow-node.done .flow-node-badge {
+    background: #10b981 !important;
+    color: #ffffff !important;
+}
+
+[data-theme="light"] .flow-node.done .flow-node-icon {
+    color: #ffffff !important;
+    background: #10b981 !important;
+}
+
+[data-theme="light"] .flow-node.current {
+    border-color: #93c5fd !important;
+    background: #eff6ff !important;
+}
+
+[data-theme="light"] .flow-node.current .flow-node-badge {
+    background: #3b82f6 !important;
+    color: #ffffff !important;
+}
+
+[data-theme="light"] .flow-node.current .flow-node-icon {
+    color: #ffffff !important;
+    background: #3b82f6 !important;
+}
+
+[data-theme="light"] .color-7,
+[data-theme="light"] .legend-dot.overdue {
+    background: #ff3b30 !important;
+}
+
+[data-theme="light"] .stat-card.red {
+    border-left-color: #ff3b30 !important;
+}
+
+[data-theme="light"] .flow-node.warning {
+    border-color: #fde047 !important;
+    background: #fefce8 !important;
+}
+
+[data-theme="light"] .flow-node.warning .flow-node-badge {
+    background: #eab308 !important;
+    color: #ffffff !important;
+}
+
+[data-theme="light"] .flow-node.warning .flow-node-icon {
+    color: #ffffff !important;
+    background: #eab308 !important;
+}
+
+[data-theme="light"] .flow-node.overdue {
+    border-color: #fca5a5 !important;
+    background: #fef2f2 !important;
+}
+
+[data-theme="light"] .flow-node.overdue .flow-node-badge {
+    background: #ef4444 !important;
+    color: #ffffff !important;
+}
+
+[data-theme="light"] .flow-node.overdue .flow-node-icon {
+    color: #ffffff !important;
+    background: #ef4444 !important;
+}
+
+[data-theme="light"] .status-badge.yellow {
+    background: #fff0ef;
+    color: #d92d20;
+    border-color: #ffb4ae;
+}
+
+/* Final acceptance polish: keep workflow blocks readable in narrow panels */
+.app-container-tracker,
+.app-container-roadmap,
+.app-container-library,
+.main-content-panel,
+.details-panel-right,
+.roadmap-center,
+.sidebar-panel {
+    min-width: 0;
+}
+
+.flow-board {
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
+}
+
+.flow-board-title {
+    align-items: flex-start;
+}
+
+.flow-strip {
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    gap: 10px;
+    overflow: visible;
+    padding-bottom: 0;
+}
+
+.flow-board.compact .flow-strip {
+    grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+}
+
+.flow-node {
+    min-width: 0;
+    min-height: 104px;
+}
+
+.flow-node::after {
+    display: none;
+}
+
+.flow-node-title,
+.flow-node-meta {
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+@media (max-width: 1360px) {
+    .app-container-tracker {
+        grid-template-columns: 250px minmax(0, 1fr);
+    }
+
+    .app-container-roadmap {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .roadmap-control-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .roadmap-control-card:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .project-health-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1100px) {
+
+    .app-container-tracker,
+    .app-container-roadmap,
+    .app-container-library {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: calc(100vh - 65px);
+        overflow: visible;
+    }
+
+    .sidebar-panel,
+    .details-panel-right,
+    .main-content-panel,
+    .roadmap-center {
+        max-height: none;
+        overflow: visible;
+        border-left: none;
+        border-right: none;
+    }
+
+    .project-health-grid,
+    .compliance-meta-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .roadmap-workspace {
+        padding: 16px;
+    }
+
+    .roadmap-control-grid,
+    .roadmap-sim-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .roadmap-explorer,
+    .roadmap-detail-panel,
+    .roadmap-control-card {
+        padding: 14px;
+    }
+}
+
+/* Make the flowchart in the Project Compliance detail view compact, identical to the Overview tab flowchart */
+.flowchart-flat-wrapper .flow-board {
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.flowchart-flat-wrapper .flow-board-title {
+    display: none !important;
+}
+
+.flowchart-flat-wrapper .flow-strip {
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(180px, 1fr)) !important;
+    gap: 10px !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    padding: 2px 0 4px !important;
+    width: 100% !important;
+}
+
+.flowchart-flat-wrapper .flow-node {
+    min-width: 0 !important;
+    width: 100% !important;
+    min-height: 72px !important;
+    padding: 9px 10px 9px 14px !important;
+    display: grid !important;
+    grid-template-columns: 30px minmax(0, 1fr) !important;
+    column-gap: 14px !important;
+    align-items: center !important;
+    gap: 0 !important;
+    border-radius: 8px !important;
+    justify-content: center !important;
+    box-shadow: inset 3px 0 0 var(--accent-blue), 0 3px 10px rgba(15, 23, 42, 0.04) !important;
+    transform: none !important;
+    cursor: pointer !important;
+}
+
+.flowchart-flat-wrapper .flow-node:hover {
+    transform: none !important;
+}
+
+.flowchart-flat-wrapper .flow-node.selected {
+    outline: 0 !important;
+    background: #eaf2ff !important;
+    border-color: var(--accent-blue) !important;
+    box-shadow:
+        inset 4px 0 0 var(--accent-blue),
+        inset 0 0 0 1px rgba(47, 109, 246, 0.48),
+        0 8px 18px rgba(47, 109, 246, 0.16) !important;
+    transform: translateY(-1px) !important;
+}
+
+.flowchart-flat-wrapper .flow-node:not(:last-child)::after {
+    content: '' !important;
+    position: absolute !important;
+    top: 25px !important;
+    right: -8px !important;
+    width: 8px !important;
+    height: 2px !important;
+    background: var(--panel-border) !important;
+    z-index: 10 !important;
+    display: block !important;
+}
+
+.flowchart-flat-wrapper .flow-node-header {
+    align-items: center !important;
+    justify-content: flex-start !important;
+    margin-bottom: 0 !important;
+    width: 30px !important;
+}
+
+.flowchart-flat-wrapper .flow-node-badge {
+    align-items: center !important;
+    background: #eef7ff !important;
+    border: 1px solid #bad5ee !important;
+    color: #2f6df6 !important;
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    font-size: 0.78rem !important;
+    height: 30px !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+    min-width: 30px !important;
+    padding: 0 !important;
+    text-align: center !important;
+}
+
+.flowchart-flat-wrapper .flow-node-icon {
+    display: none !important;
+}
+
+.flowchart-flat-wrapper .flow-node-title {
+    display: -webkit-box !important;
+    font-size: 12px !important;
+    line-height: 1.16 !important;
+    font-weight: 800 !important;
+    color: var(--text-primary) !important;
+    padding-left: 8px !important;
+    overflow: hidden !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 3 !important;
+}
+
+.flowchart-flat-wrapper .flow-node.selected .flow-node-badge {
+    background: var(--accent-blue) !important;
+    border-color: var(--accent-blue) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(47, 109, 246, 0.22) !important;
+}
+
+.flowchart-flat-wrapper .flow-node.selected .flow-node-title {
+    color: #0b3f91 !important;
+}
+
+.flowchart-flat-wrapper .flow-node-meta {
+    display: none !important;
+}
+
+/* Done State (Green) */
+.flow-node.done,
+.roadmap-hero .flow-node.done,
+.flowchart-flat-wrapper .flow-node.done {
+    border-color: var(--accent-green) !important;
+    background: rgba(16, 185, 129, 0.08) !important;
+    box-shadow: inset 3px 0 0 var(--accent-green) !important;
+}
+
+.flow-node.done .flow-node-badge,
+.roadmap-hero .flow-node.done .flow-node-badge,
+.flowchart-flat-wrapper .flow-node.done .flow-node-badge {
+    background: var(--accent-green) !important;
+    border-color: var(--accent-green) !important;
+    color: #ffffff !important;
+}
+
+/* Active State (Primary Blue) */
+.flow-node.current,
+.flow-node.viewing,
+.roadmap-hero .flow-node.current,
+.roadmap-hero .flow-node.viewing,
+.flowchart-flat-wrapper .flow-node.current,
+.flowchart-flat-wrapper .flow-node.viewing {
+    border-color: var(--accent-blue) !important;
+    background: rgba(47, 109, 246, 0.1) !important;
+    box-shadow: inset 3px 0 0 var(--accent-blue) !important;
+}
+
+.flow-node.current .flow-node-badge,
+.flow-node.viewing .flow-node-badge,
+.roadmap-hero .flow-node.current .flow-node-badge,
+.roadmap-hero .flow-node.viewing .flow-node-badge,
+.flowchart-flat-wrapper .flow-node.current .flow-node-badge,
+.flowchart-flat-wrapper .flow-node.viewing .flow-node-badge {
+    background: var(--accent-blue) !important;
+    border-color: var(--accent-blue) !important;
+    color: #ffffff !important;
+}
+
+/* Warning State (Orange) */
+.flow-node.warning,
+.roadmap-hero .flow-node.warning,
+.flowchart-flat-wrapper .flow-node.warning {
+    border-color: var(--accent-orange) !important;
+    background: rgba(249, 115, 22, 0.1) !important;
+    box-shadow: inset 3px 0 0 var(--accent-orange) !important;
+}
+
+.flow-node.warning .flow-node-badge,
+.roadmap-hero .flow-node.warning .flow-node-badge,
+.flowchart-flat-wrapper .flow-node.warning .flow-node-badge {
+    background: var(--accent-orange) !important;
+    border-color: var(--accent-orange) !important;
+    color: #ffffff !important;
+}
+
+/* Overdue State (Red) */
+.flow-node.overdue,
+.roadmap-hero .flow-node.overdue,
+.flowchart-flat-wrapper .flow-node.overdue {
+    border-color: var(--accent-red) !important;
+    background: rgba(239, 68, 68, 0.08) !important;
+    box-shadow: inset 3px 0 0 var(--accent-red) !important;
+}
+
+.flow-node.overdue .flow-node-badge,
+.roadmap-hero .flow-node.overdue .flow-node-badge,
+.flowchart-flat-wrapper .flow-node.overdue .flow-node-badge {
+    background: var(--accent-red) !important;
+    border-color: var(--accent-red) !important;
+    color: #ffffff !important;
+}
+
+/* Pending/Overview State (Blue) */
+.flow-node.pending,
+.flow-node.overview,
+.roadmap-hero .flow-node.pending,
+.roadmap-hero .flow-node.overview,
+.flowchart-flat-wrapper .flow-node.pending,
+.flowchart-flat-wrapper .flow-node.overview {
+    border-color: var(--accent-blue) !important;
+    background: rgba(47, 109, 246, 0.08) !important;
+    box-shadow: inset 3px 0 0 var(--accent-blue) !important;
+    opacity: 1 !important;
+}
+
+.flow-node.pending .flow-node-badge,
+.flow-node.overview .flow-node-badge,
+.roadmap-hero .flow-node.pending .flow-node-badge,
+.roadmap-hero .flow-node.overview .flow-node-badge,
+.flowchart-flat-wrapper .flow-node.pending .flow-node-badge,
+.flowchart-flat-wrapper .flow-node.overview .flow-node-badge {
+    background: var(--accent-blue) !important;
+    border-color: var(--accent-blue) !important;
+    color: #ffffff !important;
+}
+
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node {
+    background: #111a2c !important;
+    border-color: #2f6df6 !important;
+    box-shadow: inset 3px 0 0 var(--accent-blue) !important;
+}
+
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node-title {
+    color: #eaf2ff !important;
+}
+
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node.current,
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node.viewing,
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node.pending,
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node.overview {
+    background: #111a2c !important;
+}
+
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected {
+    background: rgba(47, 109, 246, 0.24) !important;
+    border-color: #60a5fa !important;
+    box-shadow:
+        inset 4px 0 0 #60a5fa,
+        inset 0 0 0 1px rgba(96, 165, 250, 0.42),
+        0 8px 18px rgba(37, 99, 235, 0.22) !important;
+}
+
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected .flow-node-badge {
+    background: #60a5fa !important;
+    border-color: #60a5fa !important;
+    color: #08233d !important;
+}
+
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected .flow-node-title {
+    color: #dbeafe !important;
+}
+
+/* Roadmap top rail - compact process cards with visible left accent */
+.roadmap-hero {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+    align-items: center !important;
+}
+
+.roadmap-hero .roadmap-hero-summary {
+    display: none !important;
+}
+
+.roadmap-hero #roadmapFlowBoard {
+    border-left: 0 !important;
+    padding-left: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    position: relative !important;
+    scrollbar-width: thin !important;
+}
+
+.roadmap-hero #roadmapFlowBoard::before {
+    display: none !important;
+}
+
+.roadmap-hero .flow-board {
+    min-width: 100% !important;
+    width: 100% !important;
+    overflow: visible !important;
+}
+
+.roadmap-hero .flow-strip {
+    grid-template-columns: repeat(9, minmax(136px, 1fr)) !important;
+    gap: 8px !important;
+    align-items: stretch !important;
+    overflow: visible !important;
+    padding: 2px 0 8px !important;
+    width: 100% !important;
+}
+
+.roadmap-hero .flow-board .flow-node {
+    min-width: 0 !important;
+    min-height: 72px !important;
+    height: auto !important;
+    display: grid !important;
+    grid-template-columns: 34px minmax(0, 1fr) !important;
+    grid-template-rows: 1fr !important;
+    column-gap: 10px !important;
+    align-items: center !important;
+    justify-content: initial !important;
+    text-align: left !important;
+    padding: 8px 10px 8px 9px !important;
+    background: #ffffff !important;
+    border: 1px solid rgba(47, 109, 246, 0.68) !important;
+    border-left: 3px solid var(--accent-blue) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 5px 14px rgba(47, 109, 246, 0.08) !important;
+    overflow: visible !important;
+    transition: none !important;
+    transform: none !important;
+}
+
+.roadmap-hero .flow-node-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 32px !important;
+    height: 32px !important;
+    margin: 0 !important;
+    position: relative !important;
+    z-index: 2 !important;
+}
+
+.roadmap-hero .flow-node-badge {
+    position: static !important;
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: var(--accent-blue) !important;
+    border: 1px solid var(--accent-blue) !important;
+    color: #ffffff !important;
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+}
+
+.roadmap-hero .flow-node-meta {
+    display: none !important;
+}
+
+.roadmap-hero .flow-node-icon {
+    display: none !important;
+}
+
+.roadmap-hero .flow-node-title {
+    max-width: none !important;
+    display: block !important;
+    overflow: visible !important;
+    white-space: normal !important;
+    text-overflow: clip !important;
+    color: #08233d !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    line-height: 1.16 !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    position: relative !important;
+    z-index: 2 !important;
+}
+
+.roadmap-hero .flow-board .flow-node:hover {
+    border-color: var(--accent-blue) !important;
+    border-left-color: var(--accent-blue) !important;
+    box-shadow: 0 5px 12px rgba(47, 109, 246, 0.10) !important;
+    transform: none !important;
+}
+
+.roadmap-hero .flow-board .flow-node:hover .flow-node-icon {
+    opacity: 0.18 !important;
+}
+
+.roadmap-hero .flow-board .flow-node.done {
+    background: #ecfdf5 !important;
+    border-color: #1f7a4d !important;
+    border-left-color: #1f7a4d !important;
+    box-shadow: 0 5px 14px rgba(31, 122, 77, 0.10) !important;
+}
+
+.roadmap-hero .flow-board .flow-node.done .flow-node-badge {
+    background: #1f7a4d !important;
+    border-color: #1f7a4d !important;
+}
+
+.roadmap-hero .flow-board .flow-node.viewing,
+.roadmap-hero .flow-board .flow-node.selected,
+.roadmap-hero .flow-board .flow-node.current {
+    background: #fff7f7 !important;
+    border: 1px solid #ef4444 !important;
+    border-left: 3px solid #ef4444 !important;
+    box-shadow: 0 5px 12px rgba(239, 68, 68, 0.12) !important;
+}
+
+.roadmap-hero .flow-board .flow-node.viewing .flow-node-badge,
+.roadmap-hero .flow-board .flow-node.selected .flow-node-badge,
+.roadmap-hero .flow-board .flow-node.current .flow-node-badge {
+    background: #ef4444 !important;
+    border-color: #ef4444 !important;
+}
+
+.roadmap-hero .flow-board .flow-node.viewing .flow-node-title,
+.roadmap-hero .flow-board .flow-node.selected .flow-node-title,
+.roadmap-hero .flow-board .flow-node.current .flow-node-title {
+    color: #ef4444 !important;
+}
+
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node {
+    background: #111827 !important;
+    border-color: rgba(96, 165, 250, 0.62) !important;
+    border-left: 3px solid var(--accent-blue) !important;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
+}
+
+[data-theme="dark"] .roadmap-hero .flow-node-title {
+    color: #eaf2ff !important;
+}
+
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.done {
+    background: rgba(31, 122, 77, 0.20) !important;
+    border-color: #34d399 !important;
+    border-left-color: #34d399 !important;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
+}
+
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.done .flow-node-badge {
+    background: #1f7a4d !important;
+    border-color: #34d399 !important;
+}
+
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node:hover {
+    border-color: rgba(96, 165, 250, 0.78) !important;
+    border-left-color: var(--accent-blue) !important;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
+}
+
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing,
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected,
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.current {
+    background: rgba(239, 68, 68, 0.15) !important;
+    border-color: #ef4444 !important;
+    border-left: 3px solid #ef4444 !important;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
+}
+
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing .flow-node-title,
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected .flow-node-title,
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.current .flow-node-title {
+    color: #fca5a5 !important;
+}
+
+[data-theme="dark"] .roadmap-mindmap .mindmap-task {
+    background: #0f172a !important;
+    border-color: rgba(148, 163, 184, 0.25) !important;
+}
+
+[data-theme="dark"] .roadmap-mindmap .mindmap-task-list {
+    border-left-color: rgba(148, 163, 184, 0.32) !important;
+}
+
+[data-theme="dark"] .roadmap-mindmap .mindmap-task::before {
+    background: rgba(148, 163, 184, 0.32) !important;
+}
+
+[data-theme="dark"] .roadmap-mindmap .mindmap-task strong {
+    color: #f8fafc !important;
+}
+
+[data-theme="dark"] .roadmap-mindmap .mindmap-task span {
+    color: #94a3b8 !important;
+}
+
+.app-container-roadmap:not(.step-detail-active) .roadmap-workspace {
+    gap: 8px !important;
+}
+
+.roadmap-step-detail-section .legal-work-matrix-header span {
+    display: block !important;
+}
+
+/* Roadmap hero summary must stay visually balanced with the top rail. */
+.roadmap-hero .roadmap-hero-summary h2,
+.roadmap-hero h2#roadmapHeroTitle {
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    margin: 0 0 5px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+.roadmap-hero .roadmap-hero-summary p,
+.roadmap-hero p#roadmapHeroDescription {
+    display: block !important;
+    font-size: 12px !important;
+    line-height: 1.22 !important;
+    text-align: left !important;
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    overflow: visible !important;
+}
+
+/* Keep the old left-accent card language visible across every status class. */
+.roadmap-hero .flow-board .flow-node.done,
+.roadmap-hero .flow-board .flow-node.current,
+.roadmap-hero .flow-board .flow-node.viewing,
+.roadmap-hero .flow-board .flow-node.selected,
+.roadmap-hero .flow-board .flow-node.warning,
+.roadmap-hero .flow-board .flow-node.overdue,
+.roadmap-hero .flow-board .flow-node.pending,
+.roadmap-hero .flow-board .flow-node.overview {
+    border-left-width: 3px !important;
+    border-left-style: solid !important;
+}
+
+.roadmap-hero .flow-board .flow-node.warning,
+.roadmap-hero .flow-board .flow-node.overdue,
+.roadmap-hero .flow-board .flow-node.pending,
+.roadmap-hero .flow-board .flow-node.overview {
+    border-left-color: var(--accent-blue) !important;
+    border-color: rgba(47, 109, 246, 0.68) !important;
+    box-shadow: 0 5px 14px rgba(47, 109, 246, 0.08) !important;
+}
+
+.roadmap-hero .flow-board .flow-node.done {
+    border-left-color: #1f7a4d !important;
+    box-shadow: 0 5px 14px rgba(31, 122, 77, 0.10) !important;
+}
+
+.roadmap-hero .flow-board .flow-node.current,
+.roadmap-hero .flow-board .flow-node.viewing,
+.roadmap-hero .flow-board .flow-node.selected {
+    border-color: #ef4444 !important;
+    border-left-color: #ef4444 !important;
+    box-shadow: 0 5px 12px rgba(239, 68, 68, 0.12) !important;
+}
+
+.roadmap-hero .flow-board .flow-node:hover,
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node:hover {
+    transform: none !important;
+    transition: none !important;
+}
+
+.roadmap-hero .flow-board .flow-node:not(.done):not(.current):not(.viewing):not(.selected):hover {
+    border-color: rgba(47, 109, 246, 0.68) !important;
+    border-left-color: var(--accent-blue) !important;
+    box-shadow: 0 5px 12px rgba(47, 109, 246, 0.10) !important;
+}
+
+.roadmap-hero .flow-board .flow-node.done:hover {
+    border-color: #1f7a4d !important;
+    border-left-color: #1f7a4d !important;
+    box-shadow: 0 5px 14px rgba(31, 122, 77, 0.10) !important;
+}
+
+.roadmap-hero .flow-board .flow-node.current:hover,
+.roadmap-hero .flow-board .flow-node.viewing:hover,
+.roadmap-hero .flow-board .flow-node.selected:hover {
+    border-color: #ef4444 !important;
+    border-left-color: #ef4444 !important;
+    box-shadow: 0 5px 12px rgba(239, 68, 68, 0.12) !important;
+}
+
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node:not(.done):not(.current):not(.viewing):not(.selected):hover {
+    border-color: rgba(96, 165, 250, 0.62) !important;
+    border-left-color: var(--accent-blue) !important;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
+}
+
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.done:hover {
+    border-color: #34d399 !important;
+    border-left-color: #34d399 !important;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20) !important;
+}
+
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.current:hover,
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing:hover,
+[data-theme="dark"] .roadmap-hero .flow-board .flow-node.selected:hover {
+    border-color: #ef4444 !important;
+    border-left-color: #ef4444 !important;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Project detail top rail: subtle selected state for the clicked step. */
+.flowchart-flat-wrapper .flow-node.selected {
+    position: relative !important;
+    background: #edf5ff !important;
+    border: 1px solid var(--accent-blue) !important;
+    border-left: 4px solid var(--accent-blue) !important;
+    box-shadow:
+        inset 0 0 0 1px rgba(47, 109, 246, 0.18),
+        0 6px 16px rgba(47, 109, 246, 0.12) !important;
+    transform: none !important;
+}
+
+.flowchart-flat-wrapper .flow-node.selected::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.14);
+    z-index: 4;
+}
+
+.flowchart-flat-wrapper .flow-node.selected .flow-node-badge {
+    background: var(--accent-blue) !important;
+    border-color: var(--accent-blue) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(47, 109, 246, 0.24) !important;
+}
+
+.flowchart-flat-wrapper .flow-node.selected .flow-node-title {
+    color: #073b8e !important;
+}
+
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected {
+    background: rgba(37, 99, 235, 0.2) !important;
+    border-color: #60a5fa !important;
+    border-left-color: #60a5fa !important;
+    box-shadow:
+        inset 0 0 0 1px rgba(96, 165, 250, 0.2),
+        0 6px 16px rgba(37, 99, 235, 0.22) !important;
+}
+
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected::before {
+    background: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
+}
+
+[data-theme="dark"] .flowchart-flat-wrapper .flow-node.selected .flow-node-title {
+    color: #dbeafe !important;
+}
