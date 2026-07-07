@@ -1409,6 +1409,7 @@
         .tracker-chart-project-legend .red,
         .tracker-chart-stack .red,
         .tracker-chart-table .red { color: var(--accent-red); background: var(--accent-red); }
+        .tracker-chart-project-legend .gray { background: var(--progress-track); }
 
         .tracker-chart-table .green,
         .tracker-chart-table .blue,
@@ -1591,6 +1592,148 @@
             font-weight: 800;
             border: 1px dashed var(--panel-border);
             border-radius: 8px;
+        }
+
+        .tracker-chart-matrix-card {
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .tracker-chart-matrix-head {
+            padding: 12px 16px;
+            margin-bottom: 0;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .tracker-chart-matrix-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tracker-chart-matrix-table {
+            width: 100%;
+            min-width: 1040px;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        .tracker-chart-matrix-table th,
+        .tracker-chart-matrix-table td {
+            padding: 10px;
+            border-right: 1px solid var(--panel-border);
+            border-bottom: 1px solid var(--panel-border);
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .tracker-chart-matrix-table th {
+            background: var(--table-head-bg);
+            color: var(--text-secondary);
+            font-weight: 850;
+            white-space: nowrap;
+        }
+
+        .tracker-chart-matrix-table th:first-child,
+        .tracker-chart-matrix-table td:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            width: 280px;
+            max-width: 280px;
+            background: var(--panel-bg);
+            text-align: left;
+            box-shadow: 1px 0 0 var(--panel-border);
+        }
+
+        .tracker-chart-matrix-table th:first-child {
+            z-index: 2;
+            background: var(--table-head-bg);
+        }
+
+        .tracker-chart-matrix-table tbody tr {
+            cursor: pointer;
+        }
+
+        .tracker-chart-matrix-table tbody tr:hover td {
+            background: color-mix(in srgb, var(--accent-blue) 5%, var(--panel-bg));
+        }
+
+        .tracker-chart-matrix-table td:first-child strong,
+        .tracker-chart-matrix-table td:first-child span {
+            display: block;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tracker-chart-matrix-table td:first-child strong {
+            color: var(--accent-blue);
+            font-size: 12px;
+        }
+
+        .tracker-chart-matrix-table td:first-child span {
+            margin-top: 3px;
+            color: var(--text-primary);
+            font-weight: 800;
+        }
+
+        .tracker-chart-step-state {
+            min-width: 82px;
+        }
+
+        .tracker-chart-step-cell {
+            display: grid;
+            gap: 3px;
+            justify-items: center;
+        }
+
+        .tracker-chart-step-cell strong {
+            min-width: 44px;
+            border-radius: 999px;
+            padding: 5px 8px;
+            background: var(--progress-track);
+            color: var(--text-secondary);
+            font-size: 11px;
+            line-height: 1;
+        }
+
+        .tracker-chart-step-cell span {
+            color: var(--text-secondary);
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .tracker-chart-step-state.complete .tracker-chart-step-cell strong {
+            background: rgba(25, 135, 84, 0.14);
+            color: var(--accent-green);
+        }
+
+        .tracker-chart-step-state.active .tracker-chart-step-cell strong,
+        .tracker-chart-step-state.started .tracker-chart-step-cell strong {
+            background: rgba(47, 109, 246, 0.14);
+            color: var(--accent-blue);
+        }
+
+        .tracker-chart-step-state.warning .tracker-chart-step-cell strong {
+            background: rgba(255, 151, 32, 0.16);
+            color: var(--accent-orange);
+        }
+
+        .tracker-chart-step-state.overdue .tracker-chart-step-cell strong {
+            background: rgba(255, 59, 48, 0.13);
+            color: var(--accent-red);
+        }
+
+        .tracker-chart-total-cell {
+            display: grid;
+            gap: 6px;
+            justify-items: center;
+            min-width: 92px;
+        }
+
+        .tracker-chart-matrix-cards {
+            display: none;
         }
 
         .tracker-panel {

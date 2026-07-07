@@ -343,6 +343,138 @@
         min-width: 980px;
     }
 
+    .tracker-chart-matrix-head {
+        display: grid;
+        grid-template-columns: 1fr;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .tracker-chart-matrix-wrap {
+        display: none;
+    }
+
+    .tracker-chart-matrix-cards {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .tracker-chart-matrix-project {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        background: var(--card-bg);
+    }
+
+    .tracker-chart-matrix-project-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 10px;
+    }
+
+    .tracker-chart-matrix-project-head strong,
+    .tracker-chart-matrix-project-head span {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .tracker-chart-matrix-project-head strong {
+        color: var(--accent-blue);
+        font-size: 12px;
+    }
+
+    .tracker-chart-matrix-project-head span {
+        margin-top: 3px;
+        color: var(--text-primary);
+        font-size: 12px;
+        font-weight: 800;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .tracker-chart-matrix-project-head em {
+        min-width: 48px;
+        border-radius: 999px;
+        padding: 6px 9px;
+        background: rgba(47, 109, 246, 0.12);
+        color: var(--accent-blue);
+        font-style: normal;
+        font-size: 12px;
+        font-weight: 900;
+        text-align: center;
+    }
+
+    .tracker-chart-matrix-steps {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .tracker-chart-step-chip {
+        min-height: 42px;
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        background: var(--panel-bg);
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 5px;
+        padding: 7px;
+    }
+
+    .tracker-chart-step-chip span {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--progress-track);
+        color: var(--text-secondary);
+        font-size: 11px;
+        font-weight: 900;
+    }
+
+    .tracker-chart-step-chip strong {
+        color: var(--text-secondary);
+        font-size: 11px;
+        font-weight: 900;
+        text-align: right;
+    }
+
+    .tracker-chart-step-chip.complete span,
+    .tracker-chart-step-chip.complete strong {
+        background: rgba(25, 135, 84, 0.14);
+        color: var(--accent-green);
+    }
+
+    .tracker-chart-step-chip.active span,
+    .tracker-chart-step-chip.active strong,
+    .tracker-chart-step-chip.started span,
+    .tracker-chart-step-chip.started strong {
+        background: rgba(47, 109, 246, 0.14);
+        color: var(--accent-blue);
+    }
+
+    .tracker-chart-step-chip.warning span,
+    .tracker-chart-step-chip.warning strong {
+        background: rgba(255, 151, 32, 0.16);
+        color: var(--accent-orange);
+    }
+
+    .tracker-chart-step-chip.overdue span,
+    .tracker-chart-step-chip.overdue strong {
+        background: rgba(255, 59, 48, 0.13);
+        color: var(--accent-red);
+    }
+
     .tracker-analytics-grid,
     .tracker-stage-progress-grid,
     .tracker-project-toolbar,
