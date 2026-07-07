@@ -1117,20 +1117,6 @@ function renderTracker() {
 
             holder.innerHTML = `
                 <div class="tracker-chart-dashboard">
-                    <div class="tracker-chart-page-head">
-                        <h2>Tổng quan dự án</h2>
-                        <div class="tracker-chart-toolbar">
-                            <div class="tracker-chart-view-toggle" aria-label="Chọn kiểu hiển thị">
-                                <button type="button" onclick="toggleTrackerOverviewMode()"><i class="fa-solid fa-list"></i> Danh sách</button>
-                                <button type="button" class="active"><i class="fa-solid fa-chart-column"></i> Biểu đồ</button>
-                            </div>
-                            <div class="tracker-chart-filter-row">
-                                <span><i class="fa-regular fa-calendar"></i> 01/07/2024 - 07/07/2025</span>
-                                <button type="button"><i class="fa-solid fa-filter"></i> Bộ lọc</button>
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="tracker-chart-kpi-grid">
                         <article class="tracker-chart-kpi"><i class="fa-regular fa-folder-open"></i><div><span>Tổng số dự án</span><strong>${formatCompact(projectStats.total)}</strong><small>Dự án</small></div></article>
                         <article class="tracker-chart-kpi blue"><i class="fa-regular fa-file-lines"></i><div><span>Tổng thủ tục</span><strong>${formatCompact(stats.total)}</strong><small>Thủ tục</small></div></article>
@@ -1194,7 +1180,6 @@ function renderTracker() {
                                         </tbody>
                                     </table>
                                 </div>
-                                <button type="button" class="tracker-chart-more">Xem tất cả ${projects.length} dự án <i class="fa-solid fa-chevron-down"></i></button>
                             </article>
 
                             <article class="tracker-chart-card tracker-chart-heatmap-card">
