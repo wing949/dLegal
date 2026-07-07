@@ -1089,7 +1089,7 @@
 
         .tracker-chart-progress-search {
             min-width: 220px;
-            width: 280px;
+            width: 240px;
             height: 38px;
             box-shadow: none;
         }
@@ -1134,15 +1134,19 @@
 
         .tracker-chart-table-tools .tracker-filter-select {
             width: auto;
-            min-width: 128px;
+            min-width: 132px;
+        }
+
+        .tracker-chart-table-tools .tracker-inline-filters {
+            flex-wrap: nowrap;
         }
 
         .tracker-chart-table-tools #trackerChartLocationFilter {
-            min-width: 188px;
+            min-width: 176px;
         }
 
         .tracker-chart-table-tools #trackerChartScaleFilter {
-            min-width: 184px;
+            min-width: 172px;
         }
 
         .tracker-chart-table-tools .tracker-clear-filter {
