@@ -1165,7 +1165,7 @@ function renderTracker() {
                 { icon: 'fa-regular fa-calendar-xmark', label: 'Hồ sơ quá hạn', value: stats.overdue, tone: 'red' },
                 { icon: 'fa-regular fa-calendar-plus', label: 'Hồ sơ sắp quá hạn (dưới 3 ngày)', value: nearDueCount, tone: 'orange' },
                 { icon: 'fa-solid fa-user-xmark', label: 'Dự án chưa có người phụ trách', value: riskRows[1]?.value || 0, tone: 'blue' },
-                { icon: 'fa-solid fa-users-gear', label: 'Hồ sơ chờ phê duyệt', value: stats.inProgress, tone: 'purple' },
+                { icon: 'fa-solid fa-users-gear', label: 'Hồ sơ chờ thực hiện, xử lý', value: stats.inProgress, tone: 'purple' },
                 { icon: 'fa-regular fa-file-lines', label: 'Hồ sơ bị trả lại, cần bổ sung', value: 0, tone: 'gray' }
             ];
 
@@ -1206,13 +1206,6 @@ function renderTracker() {
                                             ` : ''}
                                         </div>
                                     </div>
-                                </div>
-                                <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-progress-legend">
-                                    <span><i class="green"></i> Hoàn thành (100%)</span>
-                                    <span><i class="blue"></i> Đang thực hiện (1 - 99%)</span>
-                                    <span><i class="orange"></i> Sắp đến hạn</span>
-                                    <span><i class="red"></i> Quá hạn</span>
-                                    <span><i class="gray"></i> Chưa bắt đầu (0%)</span>
                                 </div>
                                 <div class="tracker-chart-progress-wrap">
                                     <table class="tracker-chart-progress-table">
@@ -1261,6 +1254,13 @@ function renderTracker() {
                             <article class="tracker-chart-card tracker-chart-heatmap-card">
                                 <div class="tracker-chart-head">
                                     <span>Ma trận tiến độ tổng quan <small>(Dự án x Thủ tục)</small></span>
+                                    <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-heatmap-legend">
+                                        <span><i class="green"></i> Hoàn thành (100%)</span>
+                                        <span><i class="blue"></i> Đang thực hiện</span>
+                                        <span><i class="orange"></i> Sắp đến hạn</span>
+                                        <span><i class="red"></i> Quá hạn</span>
+                                        <span><i class="gray"></i> Chưa bắt đầu</span>
+                                    </div>
                                 </div>
                                 <div class="tracker-chart-heatmap-wrap">
                                     <table class="tracker-chart-heatmap-table">
@@ -1284,13 +1284,6 @@ function renderTracker() {
                                             `).join('')}
                                         </tbody>
                                     </table>
-                                </div>
-                                <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-heatmap-legend">
-                                    <span><i class="green"></i> Hoàn thành (100%)</span>
-                                    <span><i class="blue"></i> Đang thực hiện</span>
-                                    <span><i class="orange"></i> Sắp đến hạn</span>
-                                    <span><i class="red"></i> Quá hạn</span>
-                                    <span><i class="gray"></i> Chưa bắt đầu</span>
                                 </div>
                                 ${hasHeatmapPages ? `<div class="tracker-chart-pager">${renderChartPager('heatmap', trackerChartHeatmapPage, heatmapTotalPages)}</div>` : ''}
                             </article>

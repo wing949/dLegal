@@ -1176,9 +1176,13 @@
         }
 
         .tracker-chart-heatmap-legend {
-            padding-top: 8px;
-            padding-bottom: 6px;
-            border-top: 1px solid rgba(47, 109, 246, 0.08);
+            align-items: center;
+            justify-content: flex-end;
+            flex: 1 1 auto;
+            gap: 10px;
+            padding: 0;
+            margin: 0;
+            border-top: 0;
         }
 
         .tracker-chart-progress-wrap,
@@ -1363,6 +1367,19 @@
         .tracker-chart-heatmap-card .tracker-chart-head small {
             color: var(--text-secondary);
             font-size: 12px;
+        }
+
+        .tracker-chart-heatmap-card .tracker-chart-head {
+            align-items: center;
+            min-height: 24px;
+        }
+
+        .tracker-chart-heatmap-card .tracker-chart-head > span {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 4px;
+            line-height: 1.2;
+            white-space: nowrap;
         }
 
         .tracker-chart-heatmap-table th:first-child,
@@ -1876,9 +1893,15 @@
             color: var(--accent-red);
         }
 
+        .tracker-chart-action-card .tracker-chart-head {
+            padding-bottom: 8px;
+            margin-bottom: 0;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
         .tracker-chart-action-list {
             display: grid;
-            gap: 11px;
+            gap: 0;
         }
 
         .tracker-chart-action-row {
@@ -1886,7 +1909,8 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding-bottom: 10px;
+            min-height: 38px;
+            padding: 8px 0;
             border-bottom: 1px solid var(--panel-border);
             color: var(--text-primary);
             font-size: 12px;
@@ -1894,7 +1918,6 @@
         }
 
         .tracker-chart-action-row:last-child {
-            padding-bottom: 0;
             border-bottom: 0;
         }
 
