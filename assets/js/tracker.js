@@ -1068,7 +1068,52 @@ function renderTracker() {
                 if (Number.isNaN(date.getTime())) return '<strong>--</strong><span>THG --</span>';
                 return `<strong>${date.getDate()}</strong><span>THG ${date.getMonth() + 1}</span>`;
             };
+            const getStepTone = cell => {
+                if (cell.state === 'complete') return 'done';
+                if (cell.state === 'overdue') return 'danger';
+                if (cell.state === 'warning') return 'warn';
+                if (cell.state === 'idle') return 'zero';
+                return 'active';
+            };
+            const getHeatTone = cell => {
+                if (cell.state === 'complete') return 'hg';
+                if (cell.state === 'overdue') return 'hr';
+                if (cell.state === 'warning') return 'ho';
+                if (cell.state === 'idle') return 'hx';
+                return 'hb';
+            };
+            const getOverallTone = progress => {
+                if (progress >= 100) return 'done';
+                if (progress > 0 && progress < 25) return 'warn';
+                return progress ? 'active' : 'zero';
+            };
+            const getStepIcon = stepId => {
+                const icons = {
+                    1: 'fa-scale-balanced',
+                    2: 'fa-map-location-dot',
+                    3: 'fa-plug-circle-bolt',
+                    4: 'fa-leaf',
+                    5: 'fa-clipboard-check',
+                    6: 'fa-drafting-compass',
+                    7: 'fa-fire-extinguisher',
+                    8: 'fa-file-signature',
+                    9: 'fa-helmet-safety'
+                };
+                return icons[stepId] || 'fa-folder-open';
+            };
+            const getCompactStepTitle = title => title
+                .replace('Giấy tờ pháp lý của ', 'Giấy tờ pháp lý<br>')
+                .replace('Giấy phép xây dựng và Thông báo khởi công', 'GPXD &<br>TB khởi công')
+                .replace('Thẩm định BCNCKT và phê duyệt dự án', 'Thẩm định<br>BCNCKT')
+                .replace('Thiết kế sau phê duyệt dự án', 'Thiết kế<br>sau phê duyệt')
+                .replace('Thi công, nghiệm thu, vận hành', 'Thi công<br>nghiệm thu')
+                .replace('Quy hoạch dự án 1/500', 'Quy hoạch<br>1/500')
+                .replace('Đấu nối hạ tầng', 'Đấu nối<br>hạ tầng')
+                .replace('Thẩm định PCCC', 'PCCC');
             const emptyState = '<div class="tracker-chart-empty">Chưa có dữ liệu dự án.</div>';
+            const filteredProjectIds = new Set(getFilteredTrackerProjects().map(project => project.id));
+            const visibleMatrixRows = matrixRows.filter(row => filteredProjectIds.has(row.project.id));
+            const heatProjects = visibleMatrixRows.slice(0, 10);
 
             holder.innerHTML = `
                 <div class="tracker-chart-dashboard">
@@ -1095,219 +1140,137 @@ function renderTracker() {
                         <article class="tracker-chart-kpi orange"><i class="fa-regular fa-calendar-plus"></i><div><span>Sắp đến hạn (7 ngày)</span><strong>${formatCompact(stats.dueSoon)}</strong><small>${formatPercent(stats.dueSoon, stats.total)}</small></div></article>
                     </div>
 
-                    <article class="tracker-chart-card tracker-chart-matrix-card">
-                        <div class="tracker-chart-head tracker-chart-matrix-head">
-                            <span>Ma trận tiến độ dự án</span>
-                            <div class="tracker-chart-project-legend">
-                                <span><i class="green"></i> Hoàn thành</span>
-                                <span><i class="blue"></i> Đang thực hiện</span>
-                                <span><i class="orange"></i> Sắp đến hạn</span>
-                                <span><i class="red"></i> Quá hạn</span>
-                                <span><i class="gray"></i> Chưa chạy</span>
-                            </div>
-                        </div>
-                        <div class="tracker-chart-matrix-wrap">
-                            <table class="tracker-chart-matrix-table">
-                                <thead>
-                                    <tr>
-                                        <th>Dự án</th>
-                                        ${matrixSteps.map(step => `<th title="${escapeHtml(getTrackerStepTitle(step))}">B${step.id}</th>`).join('')}
-                                        <th>Tổng</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${matrixRows.map(row => `
-                                        <tr onclick="selectProject(${row.project.id})">
-                                            <td>
-                                                <strong>${escapeHtml(row.code)}</strong>
-                                                <span>${escapeHtml(row.project.name)}</span>
-                                            </td>
-                                            ${row.steps.map(cell => `
-                                                <td class="tracker-chart-step-state ${cell.state}" title="${escapeHtml(`${cell.title}: ${cell.label} - ${cell.done}/${cell.total} hồ sơ - ${cell.pct}%${cell.deadline ? ` - Hạn chót ${formatDate(cell.deadline)}` : ''} - Phụ trách ${cell.assignee}`)}">
-                                                    <div class="tracker-chart-step-cell">
-                                                        <strong>${cell.pct}%</strong>
-                                                        <span>${cell.done}/${cell.total}</span>
-                                                    </div>
-                                                </td>
+                    <section class="tracker-chart-focus-layout">
+                        <div class="tracker-chart-focus-left">
+                            <article class="tracker-chart-card tracker-chart-progress-card">
+                                <div class="tracker-chart-head">
+                                    <span>Tiến độ thực hiện các thủ tục theo từng dự án (%)</span>
+                                    <label class="tracker-table-search tracker-chart-progress-search">
+                                        <i class="fa-solid fa-magnifying-glass"></i>
+                                        <input type="text" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
+                                    </label>
+                                </div>
+                                <div class="tracker-chart-project-legend tracker-chart-status-legend">
+                                    <span><i class="green"></i> Hoàn thành (100%)</span>
+                                    <span><i class="blue"></i> Đang thực hiện (1 - 99%)</span>
+                                    <span><i class="orange"></i> Sắp đến hạn</span>
+                                    <span><i class="red"></i> Quá hạn</span>
+                                    <span><i class="gray"></i> Chưa bắt đầu (0%)</span>
+                                </div>
+                                <div class="tracker-chart-progress-wrap">
+                                    <table class="tracker-chart-progress-table">
+                                        <thead>
+                                            <tr>
+                                                <th class="project-col">Dự án</th>
+                                                <th>Tiến độ chung</th>
+                                                ${matrixSteps.map(step => `
+                                                    <th title="${escapeHtml(getTrackerStepTitle(step))}">
+                                                        <i class="fa-solid ${getStepIcon(step.id)}"></i>
+                                                        <span>${getCompactStepTitle(escapeHtml(getTrackerStepTitle(step)))}</span>
+                                                    </th>
+                                                `).join('')}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${visibleMatrixRows.map(row => `
+                                                <tr onclick="selectProject(${row.project.id})">
+                                                    <td class="project-col">
+                                                        <strong>${escapeHtml(row.code)}</strong>
+                                                        <b>${escapeHtml(row.project.name)}</b>
+                                                        <small>${escapeHtml(getProjectProvince(row.project))}</small>
+                                                    </td>
+                                                    <td class="tracker-chart-progress-cell overall ${getOverallTone(row.summary.progress)}">
+                                                        <strong>${row.summary.progress}%</strong>
+                                                        <div><i style="width:${row.summary.progress}%"></i></div>
+                                                    </td>
+                                                    ${row.steps.map(cell => `
+                                                        <td class="tracker-chart-progress-cell ${getStepTone(cell)}" title="${escapeHtml(`${cell.title}: ${cell.label} - ${cell.done}/${cell.total} hồ sơ - ${cell.pct}%${cell.deadline ? ` - Hạn chót ${formatDate(cell.deadline)}` : ''} - Phụ trách ${cell.assignee}`)}">
+                                                            <strong>${cell.pct}%</strong>
+                                                            <div><i style="width:${cell.pct}%"></i></div>
+                                                        </td>
+                                                    `).join('')}
+                                                </tr>
+                                            `).join('') || `<tr><td colspan="${matrixSteps.length + 2}" class="tracker-empty-projects">Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.</td></tr>`}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <button type="button" class="tracker-chart-more">Xem tất cả ${projects.length} dự án <i class="fa-solid fa-chevron-down"></i></button>
+                            </article>
+
+                            <article class="tracker-chart-card tracker-chart-heatmap-card">
+                                <div class="tracker-chart-head">
+                                    <span>Ma trận tiến độ tổng quan <small>(Dự án x Thủ tục)</small></span>
+                                    <label class="tracker-table-search tracker-chart-progress-search">
+                                        <i class="fa-solid fa-magnifying-glass"></i>
+                                        <input type="text" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
+                                    </label>
+                                </div>
+                                <div class="tracker-chart-heatmap-wrap">
+                                    <table class="tracker-chart-heatmap-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Nhóm thủ tục</th>
+                                                ${heatProjects.map(row => `<th>${escapeHtml(row.code)}</th>`).join('')}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${matrixSteps.map(step => `
+                                                <tr>
+                                                    <td>${escapeHtml(getTrackerStepTitle(step))}</td>
+                                                    ${heatProjects.map(row => {
+                                                        const cell = row.steps.find(item => item.step.id === step.id);
+                                                        return `<td class="${getHeatTone(cell)}" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%`)}">${cell.pct}%</td>`;
+                                                    }).join('')}
+                                                </tr>
                                             `).join('')}
-                                            <td>
-                                                <div class="tracker-chart-total-cell">
-                                                    <strong>${row.summary.progress}%</strong>
-                                                    <span class="tracker-chart-mini-progress"><i style="width:${row.summary.progress}%"></i></span>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    `).join('') || '<tr><td colspan="11">Chưa có dự án nào.</td></tr>'}
-                                </tbody>
-                            </table>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="tracker-chart-project-legend tracker-chart-status-legend">
+                                    <span><i class="green"></i> Hoàn thành (100%)</span>
+                                    <span><i class="blue"></i> Đang thực hiện</span>
+                                    <span><i class="orange"></i> Sắp đến hạn</span>
+                                    <span><i class="red"></i> Quá hạn</span>
+                                    <span><i class="gray"></i> Chưa bắt đầu</span>
+                                </div>
+                            </article>
                         </div>
-                        <div class="tracker-chart-matrix-cards">
-                            ${matrixRows.map(row => `
-                                <section class="tracker-chart-matrix-project" onclick="selectProject(${row.project.id})">
-                                    <div class="tracker-chart-matrix-project-head">
-                                        <div>
-                                            <strong>${escapeHtml(row.code)}</strong>
-                                            <span>${escapeHtml(row.project.name)}</span>
-                                        </div>
-                                        <em>${row.summary.progress}%</em>
+                        <aside class="tracker-chart-focus-side">
+                            <article class="tracker-chart-card">
+                                <div class="tracker-chart-head"><span>Điểm nghẽn dự án</span><button type="button" class="tracker-chart-inline-link" onclick="setBottleneckFilter('all')">Xem chi tiết <i class="fa-solid fa-chevron-right"></i></button></div>
+                                <div class="tracker-chart-risk-layout">
+                                    <div class="tracker-chart-donut risk" style="--chart:${buildConicGradient(riskRows)}">
+                                        <div><strong>${formatCompact(riskTotal)}</strong><span>điểm nghẽn<br>cần xử lý</span></div>
                                     </div>
-                                    <div class="tracker-chart-matrix-steps">
-                                        ${row.steps.map(cell => `
-                                            <div class="tracker-chart-step-chip ${cell.state}" title="${escapeHtml(cell.title)}">
-                                                <span>${cell.step.id}</span>
-                                                <strong>${cell.pct}%</strong>
+                                    <div class="tracker-chart-risk-list">
+                                        ${riskRows.map(row => `
+                                            <div class="tracker-chart-risk-item">
+                                                <i style="background:${row.color}"></i>
+                                                <span>${row.label}</span>
+                                                <strong>${formatCompact(row.value)}</strong>
                                             </div>
                                         `).join('')}
                                     </div>
-                                </section>
-                            `).join('') || emptyState}
-                        </div>
-                    </article>
-
-                    <div class="tracker-chart-main-grid">
-                        <article class="tracker-chart-card tracker-chart-donut-card">
-                            <div class="tracker-chart-head"><span>Tiến độ hoàn thành tổng thể</span></div>
-                            <div class="tracker-chart-donut-row">
-                                <div class="tracker-chart-donut large" style="--chart:${buildConicGradient(procedureParts)}">
-                                    <div><strong>${formatCompact(stats.total)}</strong><span>thủ tục<br>tổng số</span></div>
                                 </div>
-                                <div class="tracker-chart-legend">
-                                    ${procedureParts.map(part => `
-                                        <div class="tracker-chart-legend-item">
-                                            <i style="background:${part.color}"></i>
-                                            <span>${part.label}</span>
-                                            <strong>${formatCompact(part.value)} (${part.pct}%)</strong>
+                            </article>
+
+                            <article class="tracker-chart-card">
+                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(7 ngày)</small></span><button type="button" class="tracker-chart-inline-link">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
+                                <div class="tracker-chart-timeline">
+                                    ${upcoming.map(item => `
+                                        <div class="tracker-chart-timeline-item">
+                                            <div class="tracker-chart-date">${renderTimelineDate(item.deadline)}</div>
+                                            <div>
+                                                <strong>${escapeHtml(getTrackerStepTitle(item.step))}</strong>
+                                                <span>${escapeHtml(item.project.name)}</span>
+                                            </div>
+                                            <em>Còn ${item.days} ngày</em>
                                         </div>
-                                    `).join('')}
+                                    `).join('') || emptyState}
                                 </div>
-                            </div>
-                        </article>
-
-                        <article class="tracker-chart-card">
-                            <div class="tracker-chart-head"><span>Điểm nghẽn dự án</span></div>
-                            <div class="tracker-chart-risk-layout">
-                                <div class="tracker-chart-donut risk" style="--chart:${buildConicGradient(riskRows)}">
-                                    <div><strong>${formatCompact(riskTotal)}</strong><span>điểm nghẽn<br>cần xử lý</span></div>
-                                </div>
-                                <div class="tracker-chart-risk-list">
-                                    ${riskRows.map(row => `
-                                        <div class="tracker-chart-risk-item">
-                                            <i style="background:${row.color}"></i>
-                                            <span>${row.label}</span>
-                                            <strong>${formatCompact(row.value)}</strong>
-                                        </div>
-                                    `).join('')}
-                                </div>
-                            </div>
-                            <button type="button" class="tracker-chart-link" onclick="setBottleneckFilter('all')">Xem chi tiết các điểm nghẽn <i class="fa-solid fa-chevron-right"></i></button>
-                        </article>
-
-                        <article class="tracker-chart-card">
-                            <div class="tracker-chart-head"><span>Lịch sắp tới (7 ngày)</span></div>
-                            <div class="tracker-chart-timeline">
-                                ${upcoming.map(item => `
-                                    <div class="tracker-chart-timeline-item">
-                                        <div class="tracker-chart-date">${renderTimelineDate(item.deadline)}</div>
-                                        <div>
-                                            <strong>${escapeHtml(getTrackerStepTitle(item.step))}</strong>
-                                            <span>${escapeHtml(item.project.name)}</span>
-                                        </div>
-                                        <em>Còn ${item.days} ngày</em>
-                                    </div>
-                                `).join('') || emptyState}
-                            </div>
-                            <button type="button" class="tracker-chart-link">Xem tất cả lịch sắp tới <i class="fa-solid fa-chevron-right"></i></button>
-                        </article>
-                    </div>
-
-                    <article class="tracker-chart-card tracker-chart-table-card tracker-chart-project-table-card">
-                        <div class="tracker-chart-head">
-                            <span>Danh sách dự án và tình trạng thủ tục</span>
-                            <div class="tracker-chart-table-actions">
-                                <label class="tracker-table-search tracker-chart-table-search">
-                                    <i class="fa-solid fa-magnifying-glass"></i>
-                                    <input type="text" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
-                                </label>
-                                <select class="tracker-filter-select" onchange="document.getElementById('trackerStatusFilter').value=this.value; filterProjects(this.value);">
-                                    <option value="all" ${currentProjFilter === 'all' ? 'selected' : ''}>Tất cả trạng thái</option>
-                                    <option value="on-track" ${currentProjFilter === 'on-track' ? 'selected' : ''}>Đang thực hiện</option>
-                                    <option value="warning" ${currentProjFilter === 'warning' ? 'selected' : ''}>Sắp đến hạn</option>
-                                    <option value="overdue" ${currentProjFilter === 'overdue' ? 'selected' : ''}>Quá hạn</option>
-                                </select>
-                                <select class="tracker-filter-select" data-province-filter onchange="document.getElementById('trackerLocationFilter').value=this.value; renderTracker();">
-                                    <option value="all">Tất cả tỉnh/thành</option>
-                                </select>
-                                <select class="tracker-filter-select" onchange="document.getElementById('trackerScaleFilter').value=this.value; renderTracker();">
-                                    <option value="all" ${document.getElementById('trackerScaleFilter')?.value === 'all' ? 'selected' : ''}>Tất cả cấp công trình</option>
-                                    <option value="cap-i" ${document.getElementById('trackerScaleFilter')?.value === 'cap-i' ? 'selected' : ''}>Cấp I</option>
-                                    <option value="cap-ii" ${document.getElementById('trackerScaleFilter')?.value === 'cap-ii' ? 'selected' : ''}>Cấp II</option>
-                                    <option value="cap-iii" ${document.getElementById('trackerScaleFilter')?.value === 'cap-iii' ? 'selected' : ''}>Cấp III</option>
-                                    <option value="cap-iv" ${document.getElementById('trackerScaleFilter')?.value === 'cap-iv' ? 'selected' : ''}>Cấp IV</option>
-                                </select>
-                                <button type="button" onclick="resetTrackerFilters()">Xóa lọc</button>
-                            </div>
-                        </div>
-                        <div class="tracker-chart-table-wrap">
-                            <table class="tracker-chart-table">
-                                <thead>
-                                    <tr>
-                                        <th>Mã</th>
-                                        <th>Dự án</th>
-                                        <th>Cấp công trình</th>
-                                        <th>Tổng thủ tục</th>
-                                        <th>Đã hoàn thành</th>
-                                        <th>Đang thực hiện</th>
-                                        <th>Quá hạn</th>
-                                        <th>Sắp đến hạn</th>
-                                        <th>Tiến độ chung</th>
-                                        <th>Trạng thái dự án</th>
-                                        <th>Thao tác</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${getFilteredTrackerProjects().map(project => {
-                                        const status = calculateProjectStatus(project);
-                                        const summary = getProjectProcedureSummary(project);
-                                        const code = project.code || `DA-${String(project.id).padStart(4, '0')}`;
-                                        const statusClass = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
-                                        const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
-                                        const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
-                                        return `
-                                            <tr onclick="selectProject(${project.id})" class="${project.id === currentActiveProjectId ? 'active-row' : ''}">
-                                                <td class="tracker-code-cell">${escapeHtml(code)}</td>
-                                                <td>
-                                                    <div class="tracker-project-name-cell">
-                                                        <div>
-                                                            <strong>${escapeHtml(project.name)}</strong>
-                                                            <small>${escapeHtml(getProjectProvince(project))}</small>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td class="tracker-level-cell">${escapeHtml(getConstructionLevelLabel(project.constructionLevel))}</td>
-                                                <td class="tracker-count-cell"><strong>${summary.total}</strong></td>
-                                                <td class="tracker-num green"><strong>${summary.done}</strong><small>${formatPercent(summary.done, summary.total)}</small></td>
-                                                <td class="tracker-num orange"><strong>${summary.inProgress}</strong><small>${formatPercent(summary.inProgress, summary.total)}</small></td>
-                                                <td class="tracker-num red"><strong>${overdueCount}</strong><small>${formatPercent(overdueCount, summary.total)}</small></td>
-                                                <td class="tracker-num purple"><strong>${dueSoonCount}</strong><small>${formatPercent(dueSoonCount, summary.total)}</small></td>
-                                                <td class="tracker-progress-td">
-                                                    <div class="tracker-progress-cell">
-                                                        <span>${summary.progress}%</span>
-                                                        <div><i style="width:${summary.progress}%"></i></div>
-                                                    </div>
-                                                </td>
-                                                <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}">${escapeHtml(getStatusText(status))}</span></td>
-                                                <td class="tracker-action-cell">
-                                                    <div class="tracker-row-actions">
-                                                        <button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${project.id})"><i class="fa-regular fa-trash-can"></i></button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        `;
-                                    }).join('') || '<tr><td colspan="11" class="tracker-empty-projects">Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.</td></tr>'}
-                                </tbody>
-                            </table>
-                        </div>
-                    </article>
+                            </article>
+                        </aside>
+                    </section>
                 </div>
             `;
             populateProvinceSelects();

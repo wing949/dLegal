@@ -266,6 +266,45 @@
         gap: 10px;
     }
 
+    .tracker-chart-focus-layout,
+    .tracker-chart-focus-left,
+    .tracker-chart-focus-side {
+        display: grid;
+        grid-template-columns: 1fr !important;
+        gap: 10px;
+    }
+
+    .tracker-chart-progress-card .tracker-chart-head,
+    .tracker-chart-heatmap-card .tracker-chart-head {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .tracker-chart-progress-search {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .tracker-chart-status-legend {
+        justify-content: flex-start;
+        gap: 8px 12px;
+        padding: 0 12px 10px;
+    }
+
+    .tracker-chart-progress-table {
+        min-width: 980px;
+    }
+
+    .tracker-chart-heatmap-table {
+        min-width: 820px;
+    }
+
+    .tracker-chart-progress-table .project-col {
+        width: 220px;
+        min-width: 220px;
+    }
+
     .tracker-chart-kpi {
         grid-template-columns: 42px minmax(0, 1fr);
         padding: 12px;
