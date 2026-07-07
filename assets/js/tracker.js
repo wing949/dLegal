@@ -1136,7 +1136,7 @@ function renderTracker() {
                                         <input type="text" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
                                     </label>
                                 </div>
-                                <div class="tracker-chart-project-legend tracker-chart-status-legend">
+                                <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-progress-legend">
                                     <span><i class="green"></i> Hoàn thành (100%)</span>
                                     <span><i class="blue"></i> Đang thực hiện (1 - 99%)</span>
                                     <span><i class="orange"></i> Sắp đến hạn</span>
@@ -1212,7 +1212,7 @@ function renderTracker() {
                                         </tbody>
                                     </table>
                                 </div>
-                                <div class="tracker-chart-project-legend tracker-chart-status-legend">
+                                <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-heatmap-legend">
                                     <span><i class="green"></i> Hoàn thành (100%)</span>
                                     <span><i class="blue"></i> Đang thực hiện</span>
                                     <span><i class="orange"></i> Sắp đến hạn</span>
