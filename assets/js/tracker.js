@@ -533,6 +533,12 @@ function resetTrackerFilters() {
     renderTracker();
 }
 
+function syncTrackerTableSearch(value) {
+    const tableSearch = document.getElementById('trackerTableSearchInput');
+    if (tableSearch) tableSearch.value = value;
+    renderTracker();
+}
+
 function showTrackerAlerts() {
     const statusFilter = document.getElementById('trackerStatusFilter');
     if (statusFilter) statusFilter.value = 'overdue';
@@ -1288,62 +1294,101 @@ function renderTracker() {
                         </article>
                     </div>
 
-                    <article class="tracker-chart-card tracker-chart-table-card">
+                    <article class="tracker-chart-card tracker-chart-table-card tracker-chart-project-table-card">
                         <div class="tracker-chart-head">
-                            <span>Danh sách dự án</span>
+                            <span>Danh sách dự án và tình trạng thủ tục</span>
                             <div class="tracker-chart-table-actions">
-                                <span><i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm dự án...</span>
-                                <button type="button">Tất cả trạng thái</button>
-                                <button type="button"><i class="fa-solid fa-download"></i> Xuất Excel</button>
+                                <label class="tracker-table-search tracker-chart-table-search">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
+                                </label>
+                                <select class="tracker-filter-select" onchange="document.getElementById('trackerStatusFilter').value=this.value; filterProjects(this.value);">
+                                    <option value="all" ${currentProjFilter === 'all' ? 'selected' : ''}>Tất cả trạng thái</option>
+                                    <option value="on-track" ${currentProjFilter === 'on-track' ? 'selected' : ''}>Đang thực hiện</option>
+                                    <option value="warning" ${currentProjFilter === 'warning' ? 'selected' : ''}>Sắp đến hạn</option>
+                                    <option value="overdue" ${currentProjFilter === 'overdue' ? 'selected' : ''}>Quá hạn</option>
+                                </select>
+                                <select class="tracker-filter-select" data-province-filter onchange="document.getElementById('trackerLocationFilter').value=this.value; renderTracker();">
+                                    <option value="all">Tất cả tỉnh/thành</option>
+                                </select>
+                                <select class="tracker-filter-select" onchange="document.getElementById('trackerScaleFilter').value=this.value; renderTracker();">
+                                    <option value="all" ${document.getElementById('trackerScaleFilter')?.value === 'all' ? 'selected' : ''}>Tất cả cấp công trình</option>
+                                    <option value="cap-i" ${document.getElementById('trackerScaleFilter')?.value === 'cap-i' ? 'selected' : ''}>Cấp I</option>
+                                    <option value="cap-ii" ${document.getElementById('trackerScaleFilter')?.value === 'cap-ii' ? 'selected' : ''}>Cấp II</option>
+                                    <option value="cap-iii" ${document.getElementById('trackerScaleFilter')?.value === 'cap-iii' ? 'selected' : ''}>Cấp III</option>
+                                    <option value="cap-iv" ${document.getElementById('trackerScaleFilter')?.value === 'cap-iv' ? 'selected' : ''}>Cấp IV</option>
+                                </select>
+                                <button type="button" onclick="resetTrackerFilters()">Xóa lọc</button>
                             </div>
                         </div>
                         <div class="tracker-chart-table-wrap">
                             <table class="tracker-chart-table">
                                 <thead>
                                     <tr>
-                                        <th>Mã dự án</th>
-                                        <th>Tên dự án</th>
-                                        <th>Tỉnh/TP</th>
+                                        <th>Mã</th>
+                                        <th>Dự án</th>
+                                        <th>Cấp công trình</th>
                                         <th>Tổng thủ tục</th>
-                                        <th>Hoàn thành</th>
+                                        <th>Đã hoàn thành</th>
                                         <th>Đang thực hiện</th>
-                                        <th>Sắp đến hạn</th>
                                         <th>Quá hạn</th>
+                                        <th>Sắp đến hạn</th>
                                         <th>Tiến độ chung</th>
-                                        <th>Điểm nghẽn</th>
-                                        <th>Trạng thái</th>
+                                        <th>Trạng thái dự án</th>
+                                        <th>Thao tác</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    ${projectRows.map(row => {
-                                        const riskCount = [
-                                            row.status === 'overdue',
-                                            hasProjectAssignmentGap(row.project),
-                                            hasLowProjectProgress(row.project),
-                                            hasUnstartedProject(row.project)
-                                        ].filter(Boolean).length;
+                                    ${getFilteredTrackerProjects().map(project => {
+                                        const status = calculateProjectStatus(project);
+                                        const summary = getProjectProcedureSummary(project);
+                                        const code = project.code || `DA-${String(project.id).padStart(4, '0')}`;
+                                        const statusClass = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
+                                        const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
+                                        const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
                                         return `
-                                            <tr>
-                                                <td><strong>${escapeHtml(row.code)}</strong></td>
-                                                <td><b>${escapeHtml(row.project.name)}</b></td>
-                                                <td>${escapeHtml(getProjectProvince(row.project))}</td>
-                                                <td>${row.summary.total}</td>
-                                                <td class="green">${row.summary.done} (${Math.round(row.summary.total ? row.summary.done / row.summary.total * 100 : 0)}%)</td>
-                                                <td class="blue">${row.summary.inProgress} (${Math.round(row.summary.total ? row.summary.inProgress / row.summary.total * 100 : 0)}%)</td>
-                                                <td class="orange">${row.summary.dueSoon}</td>
-                                                <td class="red">${row.summary.overdue}</td>
-                                                <td><span class="tracker-chart-mini-progress"><i style="width:${row.summary.progress}%"></i></span>${row.summary.progress}%</td>
-                                                <td class="${riskCount ? 'red' : ''}">${riskCount}</td>
-                                                <td><span class="tracker-status-pill ${row.status === 'overdue' ? 'red' : row.status === 'warning' ? 'yellow' : 'green'}">${escapeHtml(getStatusText(row.status))}</span></td>
+                                            <tr onclick="selectProject(${project.id})" class="${project.id === currentActiveProjectId ? 'active-row' : ''}">
+                                                <td class="tracker-code-cell">${escapeHtml(code)}</td>
+                                                <td>
+                                                    <div class="tracker-project-name-cell">
+                                                        <div>
+                                                            <strong>${escapeHtml(project.name)}</strong>
+                                                            <small>${escapeHtml(getProjectProvince(project))}</small>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td class="tracker-level-cell">${escapeHtml(getConstructionLevelLabel(project.constructionLevel))}</td>
+                                                <td class="tracker-count-cell"><strong>${summary.total}</strong></td>
+                                                <td class="tracker-num green"><strong>${summary.done}</strong><small>${formatPercent(summary.done, summary.total)}</small></td>
+                                                <td class="tracker-num orange"><strong>${summary.inProgress}</strong><small>${formatPercent(summary.inProgress, summary.total)}</small></td>
+                                                <td class="tracker-num red"><strong>${overdueCount}</strong><small>${formatPercent(overdueCount, summary.total)}</small></td>
+                                                <td class="tracker-num purple"><strong>${dueSoonCount}</strong><small>${formatPercent(dueSoonCount, summary.total)}</small></td>
+                                                <td class="tracker-progress-td">
+                                                    <div class="tracker-progress-cell">
+                                                        <span>${summary.progress}%</span>
+                                                        <div><i style="width:${summary.progress}%"></i></div>
+                                                    </div>
+                                                </td>
+                                                <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}">${escapeHtml(getStatusText(status))}</span></td>
+                                                <td class="tracker-action-cell">
+                                                    <div class="tracker-row-actions">
+                                                        <button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${project.id})"><i class="fa-regular fa-trash-can"></i></button>
+                                                    </div>
+                                                </td>
                                             </tr>
                                         `;
-                                    }).join('') || '<tr><td colspan="11">Chưa có dự án nào.</td></tr>'}
+                                    }).join('') || '<tr><td colspan="11" class="tracker-empty-projects">Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.</td></tr>'}
                                 </tbody>
                             </table>
                         </div>
                     </article>
                 </div>
             `;
+            populateProvinceSelects();
+            const selectedProvince = document.getElementById('trackerLocationFilter')?.value || 'all';
+            holder.querySelectorAll('[data-province-filter]').forEach(select => {
+                select.value = selectedProvince;
+            });
         }
 
         function renderTrackerProgressBreakdown(stats) {

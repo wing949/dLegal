@@ -1533,15 +1533,41 @@
             flex-wrap: wrap;
         }
 
+        .tracker-chart-table-actions .tracker-table-search {
+            min-width: 280px;
+            height: 38px;
+            box-shadow: none;
+        }
+
+        .tracker-chart-table-actions .tracker-filter-select,
+        .tracker-chart-table-actions button {
+            width: auto;
+            min-width: 132px;
+            height: 38px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            padding: 0 12px;
+            font-size: var(--font-size-sm);
+            font-weight: 700;
+            box-shadow: none;
+        }
+
+        .tracker-chart-table-actions button {
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
         .tracker-chart-table-wrap {
             overflow-x: auto;
         }
 
         .tracker-chart-table {
             width: 100%;
-            min-width: 1120px;
+            min-width: 1180px;
             border-collapse: collapse;
-            font-size: 11px;
+            font-size: var(--font-size-sm);
         }
 
         .tracker-chart-table th,
@@ -1554,16 +1580,32 @@
         }
 
         .tracker-chart-table th {
-            background: var(--table-head-bg);
+            background: rgba(47, 109, 246, 0.04);
             color: var(--text-secondary);
+            padding: 12px;
             font-weight: 850;
+            font-size: 12px;
+            line-height: 1.2;
             white-space: nowrap;
+            border-top: 1px solid var(--panel-border);
         }
 
-        .tracker-chart-table b {
-            display: block;
-            max-width: 320px;
-            line-height: 1.35;
+        .tracker-chart-table th:nth-child(1),
+        .tracker-chart-table th:nth-child(n+4),
+        .tracker-chart-table .tracker-code-cell,
+        .tracker-chart-table .tracker-count-cell,
+        .tracker-chart-table .tracker-progress-td,
+        .tracker-chart-table .tracker-status-cell,
+        .tracker-chart-table .tracker-action-cell {
+            text-align: center;
+        }
+
+        .tracker-chart-table td {
+            padding: 12px 16px;
+        }
+
+        .tracker-chart-table tr:hover {
+            background: rgba(47, 109, 246, 0.035);
         }
 
         .tracker-chart-mini-progress {

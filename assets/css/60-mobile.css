@@ -253,6 +253,7 @@
 
     .tracker-chart-filter-row span,
     .tracker-chart-filter-row button,
+    .tracker-chart-table-actions .tracker-filter-select,
     .tracker-chart-table-actions span,
     .tracker-chart-table-actions button {
         width: 100%;
@@ -340,7 +341,7 @@
     }
 
     .tracker-chart-table {
-        min-width: 980px;
+        min-width: 1180px;
     }
 
     .tracker-chart-matrix-head {
