@@ -968,38 +968,38 @@
 
         .tracker-chart-dashboard {
             display: grid;
-            gap: 8px;
+            gap: 6px;
             min-height: 0;
         }
 
         .tracker-chart-kpi-grid {
             display: grid;
             grid-template-columns: repeat(6, minmax(145px, 1fr));
-            gap: 8px;
+            gap: 6px;
         }
 
         .tracker-chart-kpi {
             min-width: 0;
             display: grid;
-            grid-template-columns: 38px minmax(0, 1fr);
+            grid-template-columns: 32px minmax(0, 1fr);
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             background: var(--panel-bg);
             border: 1px solid var(--panel-border);
             border-radius: 8px;
-            padding: 10px 12px;
+            padding: 7px 10px;
             box-shadow: 0 12px 28px rgba(15, 23, 42, 0.05);
         }
 
         .tracker-chart-kpi > i {
-            width: 36px;
-            height: 36px;
+            width: 30px;
+            height: 30px;
             border-radius: 50%;
             display: grid;
             place-items: center;
             color: var(--accent-blue);
             background: rgba(47, 109, 246, 0.1);
-            font-size: 17px;
+            font-size: 15px;
             box-shadow: 0 10px 26px rgba(47, 109, 246, 0.1);
         }
 
@@ -1011,16 +1011,16 @@
         .tracker-chart-kpi small {
             display: block;
             color: var(--text-primary);
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 800;
-            line-height: 1.2;
+            line-height: 1.12;
         }
 
         .tracker-chart-kpi strong {
             display: block;
             margin: 1px 0;
             color: var(--accent-blue);
-            font-size: 22px;
+            font-size: 20px;
             line-height: 1;
             font-weight: 900;
         }
@@ -1043,14 +1043,14 @@
             background: var(--panel-bg);
             border: 1px solid var(--panel-border);
             border-radius: 8px;
-            padding: 14px 16px;
+            padding: 10px 12px;
             box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
         }
 
         .tracker-chart-focus-layout {
             display: grid;
             grid-template-columns: minmax(780px, 1fr) minmax(320px, 420px);
-            gap: 8px;
+            gap: 6px;
             align-items: start;
             min-height: 0;
         }
@@ -1059,7 +1059,7 @@
         .tracker-chart-focus-side {
             min-width: 0;
             display: grid;
-            gap: 8px;
+            gap: 6px;
             min-height: 0;
         }
 
@@ -1080,19 +1080,19 @@
 
         .tracker-chart-progress-card .tracker-chart-head,
         .tracker-chart-heatmap-card .tracker-chart-head {
-            padding: 10px 14px;
+            padding: 8px 12px;
             margin-bottom: 0;
         }
 
         .tracker-chart-progress-search {
             min-width: 280px;
-            height: 32px;
+            height: 30px;
             box-shadow: none;
         }
 
         .tracker-chart-status-legend {
             justify-content: center;
-            padding: 0 14px 8px;
+            padding: 0 12px 6px;
             margin-bottom: 0;
         }
 
@@ -1125,7 +1125,7 @@
         .tracker-chart-heatmap-table td {
             border-right: 1px solid var(--panel-border);
             border-bottom: 1px solid var(--panel-border);
-            padding: 7px 8px;
+            padding: 5px 7px;
             vertical-align: middle;
         }
 
@@ -1134,16 +1134,16 @@
             background: var(--table-head-bg);
             color: var(--text-secondary);
             text-align: center;
-            font-size: 11px;
-            line-height: 1.25;
+            font-size: 10.5px;
+            line-height: 1.15;
             font-weight: 900;
         }
 
         .tracker-chart-progress-table th i {
             display: block;
-            margin-bottom: 4px;
+            margin-bottom: 3px;
             color: var(--accent-blue);
-            font-size: 13px;
+            font-size: 12px;
         }
 
         .tracker-chart-progress-table th span {
@@ -1192,7 +1192,7 @@
 
         .tracker-chart-progress-table .project-col b {
             color: var(--text-primary);
-            line-height: 1.25;
+            line-height: 1.18;
             white-space: normal;
             display: -webkit-box;
             -webkit-line-clamp: 2;
@@ -1202,7 +1202,7 @@
 
         .tracker-chart-progress-table .project-col small {
             color: var(--text-secondary);
-            margin-top: 3px;
+            margin-top: 2px;
             font-weight: 700;
         }
 
@@ -1215,11 +1215,11 @@
         .tracker-chart-progress-cell strong {
             display: block;
             color: var(--text-primary);
-            margin-bottom: 5px;
+            margin-bottom: 3px;
         }
 
         .tracker-chart-progress-cell div {
-            height: 7px;
+            height: 6px;
             border-radius: 999px;
             background: var(--progress-track);
             overflow: hidden;
@@ -1262,6 +1262,12 @@
             font-weight: 900;
         }
 
+        .tracker-chart-heatmap-table th,
+        .tracker-chart-heatmap-table td {
+            padding-top: 4px;
+            padding-bottom: 4px;
+        }
+
         .tracker-chart-heatmap-table td.hg { background: var(--accent-green); }
         .tracker-chart-heatmap-table td.hb { background: var(--accent-blue); }
         .tracker-chart-heatmap-table td.ho { background: var(--accent-orange); }
@@ -1284,8 +1290,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 12px;
+            gap: 8px;
+            margin-bottom: 8px;
             font-weight: 800;
         }
 
@@ -1302,20 +1308,20 @@
 
         .tracker-chart-donut-card {
             display: grid;
-            gap: 12px;
+            gap: 8px;
         }
 
         .tracker-chart-donut-row {
             display: grid;
-            grid-template-columns: minmax(160px, 220px) minmax(180px, 1fr);
+            grid-template-columns: minmax(130px, 170px) minmax(160px, 1fr);
             align-items: center;
-            gap: 18px;
+            gap: 12px;
         }
 
         .tracker-chart-donut {
-            width: 156px;
-            height: 156px;
-            margin: 2px auto 0;
+            width: 132px;
+            height: 132px;
+            margin: 0 auto;
             border-radius: 50%;
             background: var(--chart, var(--progress-track));
             display: grid;
@@ -1324,19 +1330,19 @@
         }
 
         .tracker-chart-donut.large {
-            width: 210px;
-            height: 210px;
+            width: 170px;
+            height: 170px;
         }
 
         .tracker-chart-donut.risk {
-            width: 148px;
-            height: 148px;
+            width: 132px;
+            height: 132px;
         }
 
         .tracker-chart-donut::after {
             content: "";
             position: absolute;
-            inset: 24px;
+            inset: 20px;
             border-radius: inherit;
             background: var(--panel-bg);
             box-shadow: inset 0 0 0 1px var(--panel-border);
@@ -1351,19 +1357,19 @@
         }
 
         .tracker-chart-donut strong {
-            font-size: 30px;
+            font-size: 26px;
             color: var(--text-primary);
         }
 
         .tracker-chart-donut span {
             color: var(--text-secondary);
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 800;
         }
 
         .tracker-chart-legend {
             display: grid;
-            gap: 12px;
+            gap: 8px;
         }
 
         .tracker-chart-legend-item {
@@ -1466,21 +1472,21 @@
 
         .tracker-chart-risk-layout {
             display: grid;
-            grid-template-columns: 170px minmax(0, 1fr);
+            grid-template-columns: 146px minmax(0, 1fr);
             align-items: center;
-            gap: 18px;
+            gap: 12px;
         }
 
         .tracker-chart-risk-list {
             display: grid;
-            gap: 12px;
+            gap: 10px;
         }
 
         .tracker-chart-risk-item {
             display: grid;
             grid-template-columns: 10px minmax(0, 1fr) auto;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             color: var(--text-primary);
             font-size: 12px;
             font-weight: 800;
@@ -1623,8 +1629,8 @@
             content: "";
             position: absolute;
             left: 4px;
-            top: 18px;
-            bottom: 18px;
+            top: 15px;
+            bottom: 15px;
             width: 2px;
             border-radius: 999px;
             background: rgba(47, 109, 246, 0.18);
@@ -1633,10 +1639,10 @@
         .tracker-chart-timeline-item {
             position: relative;
             display: grid;
-            grid-template-columns: 50px minmax(0, 1fr) auto;
+            grid-template-columns: 44px minmax(0, 1fr) auto;
             align-items: center;
-            gap: 12px;
-            padding: 11px 0;
+            gap: 10px;
+            padding: 8px 0;
             border-bottom: 1px solid var(--panel-border);
         }
 
@@ -1654,9 +1660,9 @@
         }
 
         .tracker-chart-date {
-            width: 42px;
-            height: 42px;
-            border-radius: 10px;
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
             background: rgba(47, 109, 246, 0.1);
             display: grid;
             place-items: center;
@@ -1671,7 +1677,7 @@
         }
 
         .tracker-chart-date span {
-            font-size: 10px;
+            font-size: 9.5px;
         }
 
         .tracker-chart-timeline-item strong,
@@ -1685,29 +1691,29 @@
 
         .tracker-chart-timeline-item strong {
             color: var(--text-primary);
-            font-size: 12px;
+            font-size: 11.5px;
         }
 
         .tracker-chart-timeline-item span {
             color: var(--text-secondary);
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 700;
         }
 
         .tracker-chart-timeline-item em {
             border-radius: 999px;
-            padding: 6px 10px;
+            padding: 5px 8px;
             background: rgba(255, 59, 48, 0.1);
             color: var(--accent-red);
             font-style: normal;
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 800;
             white-space: nowrap;
         }
 
         .tracker-chart-timeline-more {
             width: 100%;
-            min-height: 34px;
+            min-height: 30px;
             border: 0;
             border-top: 1px solid var(--panel-border);
             background: transparent;
@@ -1716,7 +1722,7 @@
             align-items: center;
             justify-content: space-between;
             cursor: pointer;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 900;
         }
 
