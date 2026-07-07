@@ -1,13 +1,22 @@
 let trackerChartProgressPage = 1;
 let trackerChartHeatmapPage = 1;
+let trackerChartMobileProjectId = null;
+let trackerChartMobileHeatmapPage = 1;
 
 function setTrackerChartPage(kind, page) {
     if (kind === 'heatmap') {
         trackerChartHeatmapPage = Math.max(1, Number(page) || 1);
+    } else if (kind === 'mobileHeatmap') {
+        trackerChartMobileHeatmapPage = Math.max(1, Number(page) || 1);
     } else {
         trackerChartProgressPage = Math.max(1, Number(page) || 1);
     }
     renderTrackerChartView(getTrackerProcedureStats(projects));
+}
+
+function selectTrackerMobileChartProject(projectId) {
+    trackerChartMobileProjectId = projectId ? Number(projectId) : null;
+    renderTracker();
 }
 
 const STEP_DOCUMENTS = {
@@ -1174,16 +1183,29 @@ function renderTracker() {
             const visibleMatrixRows = matrixRows.filter(row => filteredProjectIds.has(row.project.id));
             const progressPageSize = 5;
             const heatmapPageSize = 10;
+            const mobileHeatmapPageSize = 3;
             const progressTotalPages = Math.max(1, Math.ceil(visibleMatrixRows.length / progressPageSize));
             const heatmapTotalPages = Math.max(1, Math.ceil(visibleMatrixRows.length / heatmapPageSize));
+            const mobileHeatmapTotalPages = Math.max(1, Math.ceil(visibleMatrixRows.length / mobileHeatmapPageSize));
             trackerChartProgressPage = Math.min(Math.max(1, trackerChartProgressPage || 1), progressTotalPages);
             trackerChartHeatmapPage = Math.min(Math.max(1, trackerChartHeatmapPage || 1), heatmapTotalPages);
+            trackerChartMobileHeatmapPage = Math.min(Math.max(1, trackerChartMobileHeatmapPage || 1), mobileHeatmapTotalPages);
             const progressStart = (trackerChartProgressPage - 1) * progressPageSize;
             const heatmapStart = (trackerChartHeatmapPage - 1) * heatmapPageSize;
+            const mobileHeatmapStart = (trackerChartMobileHeatmapPage - 1) * mobileHeatmapPageSize;
             const pagedProgressRows = visibleMatrixRows.slice(progressStart, progressStart + progressPageSize);
             const heatProjects = visibleMatrixRows.slice(heatmapStart, heatmapStart + heatmapPageSize);
+            const mobileHeatProjects = visibleMatrixRows.slice(mobileHeatmapStart, mobileHeatmapStart + mobileHeatmapPageSize);
             const hasProgressPages = visibleMatrixRows.length > progressPageSize;
             const hasHeatmapPages = visibleMatrixRows.length > heatmapPageSize;
+            const hasMobileHeatmapPages = visibleMatrixRows.length > mobileHeatmapPageSize;
+            if (trackerChartMobileProjectId && !visibleMatrixRows.some(row => row.project.id === trackerChartMobileProjectId)) {
+                trackerChartMobileProjectId = null;
+            }
+            const mobileSelectedRow = visibleMatrixRows.find(row => row.project.id === trackerChartMobileProjectId) || visibleMatrixRows[0] || null;
+            if (mobileSelectedRow && trackerChartMobileProjectId !== mobileSelectedRow.project.id) {
+                trackerChartMobileProjectId = mobileSelectedRow.project.id;
+            }
             const chartEmptyMessage = projects.length
                 ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
                 : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
@@ -1304,19 +1326,29 @@ function renderTracker() {
                                         </tbody>
                                     </table>
                                     <div class="tracker-chart-mobile-project-list">
-                                        ${pagedProgressRows.map(row => `
+                                        ${mobileSelectedRow ? `
+                                            <label class="tracker-chart-mobile-project-picker">
+                                                <span>Chọn dự án</span>
+                                                <select onchange="selectTrackerMobileChartProject(this.value)" aria-label="Chọn dự án xem tiến độ">
+                                                    ${visibleMatrixRows.map(row => `
+                                                        <option value="${row.project.id}" ${row.project.id === mobileSelectedRow.project.id ? 'selected' : ''}>
+                                                            ${escapeHtml(row.code)} - ${escapeHtml(row.project.name)}
+                                                        </option>
+                                                    `).join('')}
+                                                </select>
+                                            </label>
                                             <article class="tracker-chart-mobile-project-card">
-                                                <button type="button" class="tracker-chart-mobile-project-head" onclick="openDashboardProject(${row.project.id})">
+                                                <button type="button" class="tracker-chart-mobile-project-head" onclick="openDashboardProject(${mobileSelectedRow.project.id})">
                                                     <span>
-                                                        <strong>${escapeHtml(row.code)}</strong>
-                                                        <b>${escapeHtml(row.project.name)}</b>
-                                                        <small>${escapeHtml(getProjectProvince(row.project))}</small>
+                                                        <strong>${escapeHtml(mobileSelectedRow.code)}</strong>
+                                                        <b>${escapeHtml(mobileSelectedRow.project.name)}</b>
+                                                        <small>${escapeHtml(getProjectProvince(mobileSelectedRow.project))}</small>
                                                     </span>
-                                                    <em class="${getOverallTone(row.summary.progress)}">${row.summary.progress}%</em>
+                                                    <em class="${getOverallTone(mobileSelectedRow.summary.progress)}">${mobileSelectedRow.summary.progress}%</em>
                                                 </button>
                                                 <div class="tracker-chart-mobile-step-list">
-                                                    ${row.steps.map(cell => `
-                                                        <button type="button" class="tracker-chart-mobile-step ${getStepTone(cell)}" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
+                                                    ${mobileSelectedRow.steps.map(cell => `
+                                                        <button type="button" class="tracker-chart-mobile-step ${getStepTone(cell)}" onclick="selectComplianceStep(${mobileSelectedRow.project.id}, ${cell.step.id})">
                                                             <span>
                                                                 <i class="fa-solid ${getStepIcon(cell.step.id)}"></i>
                                                                 <b>${escapeHtml(cell.title)}</b>
@@ -1328,7 +1360,7 @@ function renderTracker() {
                                                     `).join('')}
                                                 </div>
                                             </article>
-                                        `).join('') || `<div class="tracker-chart-empty">${chartEmptyMessage}</div>`}
+                                        ` : `<div class="tracker-chart-empty">${chartEmptyMessage}</div>`}
                                     </div>
                                 </div>
                             </article>
@@ -1367,28 +1399,34 @@ function renderTracker() {
                                         </tbody>
                                     </table>
                                     <div class="tracker-chart-mobile-matrix">
-                                        ${heatProjects.map(row => `
-                                            <article class="tracker-chart-mobile-matrix-card">
-                                                <button type="button" class="tracker-chart-mobile-matrix-head" onclick="openDashboardProject(${row.project.id})">
-                                                    <span>
-                                                        <strong>${escapeHtml(row.code)}</strong>
-                                                        <b>${escapeHtml(row.project.name)}</b>
-                                                    </span>
-                                                    <em class="${getOverallTone(row.summary.progress)}">${row.summary.progress}%</em>
-                                                </button>
-                                                <div class="tracker-chart-mobile-matrix-rows">
-                                                    ${row.steps.map(cell => `
-                                                        <button type="button" class="tracker-chart-mobile-matrix-row ${getHeatTone(cell)}" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
-                                                            <span>${escapeHtml(cell.title)}</span>
-                                                            <strong>${cell.pct}%</strong>
-                                                        </button>
-                                                    `).join('')}
-                                                </div>
-                                            </article>
-                                        `).join('') || `<div class="tracker-chart-empty">${chartEmptyMessage}</div>`}
+                                        ${mobileHeatProjects.length ? `
+                                            <div class="tracker-chart-mobile-matrix-grid" style="--project-count:${mobileHeatProjects.length}">
+                                                <div class="tracker-chart-mobile-matrix-corner">Thủ tục</div>
+                                                ${mobileHeatProjects.map(row => `
+                                                    <button type="button" class="tracker-chart-mobile-matrix-code" onclick="openDashboardProject(${row.project.id})" title="${escapeHtml(row.project.name)}">
+                                                        ${escapeHtml(row.code)}
+                                                    </button>
+                                                `).join('')}
+                                                ${matrixSteps.map((step, index) => `
+                                                    <div class="tracker-chart-mobile-matrix-label">
+                                                        <strong>${index + 1}</strong>
+                                                        <span>${escapeHtml(getTrackerStepTitle(step))}</span>
+                                                    </div>
+                                                    ${mobileHeatProjects.map(row => {
+                                                        const cell = row.steps.find(item => item.step.id === step.id);
+                                                        return `
+                                                            <button type="button" class="tracker-chart-mobile-matrix-cell ${getHeatTone(cell)}" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%`)}">
+                                                                ${cell.pct}%
+                                                            </button>
+                                                        `;
+                                                    }).join('')}
+                                                `).join('')}
+                                            </div>
+                                            ${hasMobileHeatmapPages ? `<div class="tracker-chart-pager tracker-chart-mobile-matrix-pager">${renderChartPager('mobileHeatmap', trackerChartMobileHeatmapPage, mobileHeatmapTotalPages)}</div>` : ''}
+                                        ` : `<div class="tracker-chart-empty">${chartEmptyMessage}</div>`}
                                     </div>
                                 </div>
-                                ${hasHeatmapPages ? `<div class="tracker-chart-pager">${renderChartPager('heatmap', trackerChartHeatmapPage, heatmapTotalPages)}</div>` : ''}
+                                ${hasHeatmapPages ? `<div class="tracker-chart-pager tracker-chart-heatmap-desktop-pager">${renderChartPager('heatmap', trackerChartHeatmapPage, heatmapTotalPages)}</div>` : ''}
                             </article>
                         </div>
                         <aside class="tracker-chart-focus-side">
