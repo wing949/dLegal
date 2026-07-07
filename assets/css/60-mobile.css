@@ -285,22 +285,22 @@
     }
 
     .tracker-chart-progress-table {
-        min-width: 980px;
+        min-width: 0;
     }
 
     .tracker-chart-heatmap-table {
-        min-width: 820px;
+        min-width: 0;
     }
 
     .tracker-chart-progress-table .project-col {
         left: 74px;
-        width: 210px;
-        min-width: 210px;
+        width: 150px;
+        min-width: 0;
     }
 
     .tracker-chart-progress-table .project-code-col {
-        width: 74px;
-        min-width: 74px;
+        width: 60px;
+        min-width: 0;
     }
 
     .tracker-chart-progress-wrap,
