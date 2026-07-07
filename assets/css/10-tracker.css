@@ -1171,6 +1171,7 @@
             min-width: 74px;
         }
 
+        .tracker-chart-progress-table .project-code-col,
         .tracker-chart-progress-table .project-col,
         .tracker-chart-heatmap-table th:first-child,
         .tracker-chart-heatmap-table td:first-child {
@@ -1181,29 +1182,32 @@
             box-shadow: 1px 0 0 var(--panel-border);
         }
 
+        .tracker-chart-progress-table th.project-code-col,
         .tracker-chart-progress-table th.project-col,
         .tracker-chart-heatmap-table th:first-child {
             z-index: 3;
             background: var(--table-head-bg);
         }
 
+        .tracker-chart-progress-table .project-code-col {
+            width: 84px;
+            min-width: 84px;
+            text-align: center;
+            color: var(--accent-blue);
+            font-weight: 900;
+        }
+
         .tracker-chart-progress-table .project-col {
-            width: 280px;
-            min-width: 280px;
+            left: 84px;
+            width: 260px;
+            min-width: 260px;
             text-align: left;
         }
 
-        .tracker-chart-progress-table .project-col strong,
         .tracker-chart-progress-table .project-col b,
         .tracker-chart-progress-table .project-col small {
             display: block;
             min-width: 0;
-        }
-
-        .tracker-chart-progress-table .project-col strong {
-            color: var(--accent-blue);
-            font-weight: 900;
-            margin-bottom: 3px;
         }
 
         .tracker-chart-progress-table .project-col b {

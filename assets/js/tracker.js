@@ -1147,6 +1147,7 @@ function renderTracker() {
                                     <table class="tracker-chart-progress-table">
                                         <thead>
                                             <tr>
+                                                <th class="project-code-col">Mã dự án</th>
                                                 <th class="project-col">Dự án</th>
                                                 <th>Tiến độ chung</th>
                                                 ${matrixSteps.map(step => `
@@ -1160,8 +1161,8 @@ function renderTracker() {
                                         <tbody>
                                             ${visibleMatrixRows.map(row => `
                                                 <tr onclick="selectProject(${row.project.id})">
+                                                    <td class="project-code-col">${escapeHtml(row.code)}</td>
                                                     <td class="project-col">
-                                                        <strong>${escapeHtml(row.code)}</strong>
                                                         <b>${escapeHtml(row.project.name)}</b>
                                                         <small>${escapeHtml(getProjectProvince(row.project))}</small>
                                                     </td>
@@ -1176,7 +1177,7 @@ function renderTracker() {
                                                         </td>
                                                     `).join('')}
                                                 </tr>
-                                            `).join('') || `<tr><td colspan="${matrixSteps.length + 2}" class="tracker-empty-projects">Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.</td></tr>`}
+                                            `).join('') || `<tr><td colspan="${matrixSteps.length + 3}" class="tracker-empty-projects">Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.</td></tr>`}
                                         </tbody>
                                     </table>
                                 </div>

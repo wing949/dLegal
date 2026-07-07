@@ -293,8 +293,14 @@
     }
 
     .tracker-chart-progress-table .project-col {
-        width: 220px;
-        min-width: 220px;
+        left: 74px;
+        width: 210px;
+        min-width: 210px;
+    }
+
+    .tracker-chart-progress-table .project-code-col {
+        width: 74px;
+        min-width: 74px;
     }
 
     .tracker-chart-kpi {
