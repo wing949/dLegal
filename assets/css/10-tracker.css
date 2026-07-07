@@ -1426,10 +1426,10 @@
             padding-bottom: 4px;
         }
 
-        .tracker-chart-heatmap-table td.hg { background: var(--accent-green); }
-        .tracker-chart-heatmap-table td.hb { background: var(--accent-blue); }
-        .tracker-chart-heatmap-table td.ho { background: var(--accent-gold); }
-        .tracker-chart-heatmap-table td.hr { background: var(--accent-red); }
+        .tracker-chart-heatmap-table td.hg { background: rgba(31, 126, 82, 0.9); }
+        .tracker-chart-heatmap-table td.hb { background: rgba(47, 109, 246, 0.88); }
+        .tracker-chart-heatmap-table td.ho { background: rgba(245, 158, 11, 0.86); }
+        .tracker-chart-heatmap-table td.hr { background: rgba(255, 59, 48, 0.88); }
         .tracker-chart-heatmap-table td.hx {
             background: var(--table-head-bg);
             color: var(--text-secondary);
@@ -2008,6 +2008,10 @@
                 overflow: hidden;
             }
 
+            .tracker-dashboard-view.chart-mode .tracker-chart-focus-left {
+                grid-template-rows: minmax(0, 1.05fr) minmax(0, 0.95fr);
+            }
+
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
                 grid-template-rows: 170px 286px minmax(0, 1fr);
             }
@@ -2019,6 +2023,17 @@
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-card .tracker-chart-head,
             .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-card .tracker-chart-head {
                 padding: 10px 14px 8px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-progress-wrap,
+            .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-wrap {
+                display: grid;
+                height: 100%;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-progress-table,
+            .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-table {
+                height: 100%;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-table th,
