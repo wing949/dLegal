@@ -2555,6 +2555,11 @@
             display: none;
         }
 
+        .tracker-chart-mobile-project-list,
+        .tracker-chart-mobile-matrix {
+            display: none;
+        }
+
         .tracker-panel {
             padding: 12px 16px;
             min-height: 0;

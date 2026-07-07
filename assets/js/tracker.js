@@ -1303,6 +1303,33 @@ function renderTracker() {
                                             `).join('') || `<tr><td colspan="${matrixSteps.length + 4}" class="tracker-empty-projects tracker-chart-empty-row">${chartEmptyMessage}</td></tr>`}
                                         </tbody>
                                     </table>
+                                    <div class="tracker-chart-mobile-project-list">
+                                        ${pagedProgressRows.map(row => `
+                                            <article class="tracker-chart-mobile-project-card">
+                                                <button type="button" class="tracker-chart-mobile-project-head" onclick="openDashboardProject(${row.project.id})">
+                                                    <span>
+                                                        <strong>${escapeHtml(row.code)}</strong>
+                                                        <b>${escapeHtml(row.project.name)}</b>
+                                                        <small>${escapeHtml(getProjectProvince(row.project))}</small>
+                                                    </span>
+                                                    <em class="${getOverallTone(row.summary.progress)}">${row.summary.progress}%</em>
+                                                </button>
+                                                <div class="tracker-chart-mobile-step-list">
+                                                    ${row.steps.map(cell => `
+                                                        <button type="button" class="tracker-chart-mobile-step ${getStepTone(cell)}" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
+                                                            <span>
+                                                                <i class="fa-solid ${getStepIcon(cell.step.id)}"></i>
+                                                                <b>${escapeHtml(cell.title)}</b>
+                                                                <small>${cell.done}/${cell.total} hồ sơ · ${escapeHtml(cell.label)}</small>
+                                                            </span>
+                                                            <strong>${cell.pct}%</strong>
+                                                            <div><i style="width:${cell.pct}%"></i></div>
+                                                        </button>
+                                                    `).join('')}
+                                                </div>
+                                            </article>
+                                        `).join('') || `<div class="tracker-chart-empty">${chartEmptyMessage}</div>`}
+                                    </div>
                                 </div>
                             </article>
 
@@ -1339,6 +1366,27 @@ function renderTracker() {
                                             `).join('') : `<tr><td colspan="2" class="tracker-empty-projects tracker-chart-empty-row">${chartEmptyMessage}</td></tr>`}
                                         </tbody>
                                     </table>
+                                    <div class="tracker-chart-mobile-matrix">
+                                        ${heatProjects.map(row => `
+                                            <article class="tracker-chart-mobile-matrix-card">
+                                                <button type="button" class="tracker-chart-mobile-matrix-head" onclick="openDashboardProject(${row.project.id})">
+                                                    <span>
+                                                        <strong>${escapeHtml(row.code)}</strong>
+                                                        <b>${escapeHtml(row.project.name)}</b>
+                                                    </span>
+                                                    <em class="${getOverallTone(row.summary.progress)}">${row.summary.progress}%</em>
+                                                </button>
+                                                <div class="tracker-chart-mobile-matrix-rows">
+                                                    ${row.steps.map(cell => `
+                                                        <button type="button" class="tracker-chart-mobile-matrix-row ${getHeatTone(cell)}" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
+                                                            <span>${escapeHtml(cell.title)}</span>
+                                                            <strong>${cell.pct}%</strong>
+                                                        </button>
+                                                    `).join('')}
+                                                </div>
+                                            </article>
+                                        `).join('') || `<div class="tracker-chart-empty">${chartEmptyMessage}</div>`}
+                                    </div>
                                 </div>
                                 ${hasHeatmapPages ? `<div class="tracker-chart-pager">${renderChartPager('heatmap', trackerChartHeatmapPage, heatmapTotalPages)}</div>` : ''}
                             </article>
