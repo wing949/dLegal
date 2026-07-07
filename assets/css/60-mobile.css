@@ -303,6 +303,12 @@
         min-width: 74px;
     }
 
+    .tracker-chart-progress-wrap,
+    .tracker-chart-heatmap-wrap,
+    .tracker-chart-timeline {
+        max-height: none;
+    }
+
     .tracker-chart-kpi {
         grid-template-columns: 42px minmax(0, 1fr);
         padding: 12px;

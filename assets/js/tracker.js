@@ -1240,8 +1240,8 @@ function renderTracker() {
                                 </div>
                             </article>
 
-                            <article class="tracker-chart-card">
-                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(7 ngày)</small></span><button type="button" class="tracker-chart-inline-link">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
+                            <article class="tracker-chart-card tracker-chart-upcoming-card">
+                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(7 ngày)</small></span></div>
                                 <div class="tracker-chart-timeline">
                                     ${upcoming.map(item => `
                                         <div class="tracker-chart-timeline-item">
@@ -1254,6 +1254,7 @@ function renderTracker() {
                                         </div>
                                     `).join('') || emptyState}
                                 </div>
+                                <button type="button" class="tracker-chart-timeline-more">Xem tất cả lịch sắp tới <i class="fa-solid fa-chevron-right"></i></button>
                             </article>
                         </aside>
                     </section>
