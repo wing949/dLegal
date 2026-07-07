@@ -498,6 +498,17 @@ function hasUnstartedProject(project) {
     return getProjectProcedureSummary(project).done === 0;
 }
 
+function hasProjectIssue(project) {
+    return calculateProjectStatus(project) === 'overdue'
+        || hasProjectAssignmentGap(project)
+        || hasLowProjectProgress(project)
+        || hasUnstartedProject(project);
+}
+
+function hasProjectInProgressProcedures(project) {
+    return getProjectProcedureSummary(project).inProgress > 0;
+}
+
 function getFilteredTrackerProjects() {
     const statusFilter = document.getElementById('trackerStatusFilter')?.value || currentProjFilter || 'all';
     const locationFilter = document.getElementById('trackerLocationFilter')?.value || 'all';
@@ -516,6 +527,8 @@ function getFilteredTrackerProjects() {
         if (currentBottleneckFilter === 'unassigned' && !hasProjectAssignmentGap(project)) return false;
         if (currentBottleneckFilter === 'low-progress' && !hasLowProjectProgress(project)) return false;
         if (currentBottleneckFilter === 'unstarted' && !hasUnstartedProject(project)) return false;
+        if (currentBottleneckFilter === 'issues' && !hasProjectIssue(project)) return false;
+        if (currentBottleneckFilter === 'in-progress' && !hasProjectInProgressProcedures(project)) return false;
         if (locationFilter !== 'all' && projectProvince !== locationFilter) return false;
         if (constructionLevelFilter !== 'all' && constructionLevel !== constructionLevelFilter) return false;
         if (search && !haystack.includes(search)) return false;
@@ -1046,10 +1059,10 @@ function renderTracker() {
                 { label: 'Quá hạn', value: stats.overdue, pct: overduePct, color: 'var(--accent-red)' }
             ];
             const riskRows = [
-                { label: 'Dự án trễ hạn', value: projects.filter(project => calculateProjectStatus(project) === 'overdue').length, color: 'var(--accent-red)' },
-                { label: 'Thiếu người phụ trách', value: projects.filter(hasProjectAssignmentGap).length, color: 'var(--accent-orange)' },
-                { label: 'Tiến độ dưới 25%', value: projects.filter(hasLowProjectProgress).length, color: '#f5b82e' },
-                { label: 'Chưa khởi động hồ sơ', value: projects.filter(hasUnstartedProject).length, color: 'var(--accent-blue)' }
+                { label: 'Dự án trễ hạn', value: projects.filter(project => calculateProjectStatus(project) === 'overdue').length, color: 'var(--accent-red)', action: "filterProjects('overdue')" },
+                { label: 'Thiếu người phụ trách', value: projects.filter(hasProjectAssignmentGap).length, color: 'var(--accent-orange)', action: "filterProjectBottleneck('unassigned')" },
+                { label: 'Tiến độ dưới 25%', value: projects.filter(hasLowProjectProgress).length, color: '#f5b82e', action: "filterProjectBottleneck('low-progress')" },
+                { label: 'Chưa khởi động hồ sơ', value: projects.filter(hasUnstartedProject).length, color: 'var(--accent-blue)', action: "filterProjectBottleneck('unstarted')" }
             ];
             const riskTotal = riskRows.reduce((sum, item) => sum + item.value, 0);
             const matrixSteps = getTrackerSteps();
@@ -1196,11 +1209,11 @@ function renderTracker() {
             };
             const nearDueCount = upcoming.filter(item => item.days <= 3).length;
             const actionRows = [
-                { icon: 'fa-regular fa-calendar-xmark', label: 'Hồ sơ quá hạn', value: stats.overdue, tone: 'red' },
-                { icon: 'fa-regular fa-calendar-plus', label: 'Hồ sơ sắp quá hạn (dưới 3 ngày)', value: nearDueCount, tone: 'orange' },
-                { icon: 'fa-solid fa-user-xmark', label: 'Dự án chưa có người phụ trách', value: riskRows[1]?.value || 0, tone: 'blue' },
-                { icon: 'fa-solid fa-users-gear', label: 'Hồ sơ chờ thực hiện, xử lý', value: stats.inProgress, tone: 'purple' },
-                { icon: 'fa-regular fa-file-lines', label: 'Hồ sơ bị trả lại, cần bổ sung', value: 0, tone: 'gray' }
+                { icon: 'fa-regular fa-calendar-xmark', label: 'Hồ sơ quá hạn', value: stats.overdue, tone: 'red', action: "filterProjects('overdue')" },
+                { icon: 'fa-regular fa-calendar-plus', label: 'Hồ sơ sắp quá hạn (dưới 3 ngày)', value: nearDueCount, tone: 'orange', action: "filterProjects('warning')" },
+                { icon: 'fa-solid fa-user-xmark', label: 'Dự án chưa có người phụ trách', value: riskRows[1]?.value || 0, tone: 'blue', action: "filterProjectBottleneck('unassigned')" },
+                { icon: 'fa-solid fa-users-gear', label: 'Hồ sơ chờ thực hiện, xử lý', value: stats.inProgress, tone: 'purple', action: "filterProjectBottleneck('in-progress')" },
+                { icon: 'fa-regular fa-file-lines', label: 'Hồ sơ bị trả lại, cần bổ sung', value: 0, tone: 'gray', action: "filterProjects('all')" }
             ];
 
             holder.innerHTML = `
@@ -1337,47 +1350,47 @@ function renderTracker() {
                         </div>
                         <aside class="tracker-chart-focus-side">
                             <article class="tracker-chart-card">
-                                <div class="tracker-chart-head"><span>Điểm nghẽn dự án</span><button type="button" class="tracker-chart-inline-link" onclick="setBottleneckFilter('all')">Xem chi tiết <i class="fa-solid fa-chevron-right"></i></button></div>
+                                <div class="tracker-chart-head"><span>Điểm nghẽn dự án</span><button type="button" class="tracker-chart-inline-link" onclick="filterProjectBottleneck('issues')">Xem chi tiết <i class="fa-solid fa-chevron-right"></i></button></div>
                                 <div class="tracker-chart-risk-layout">
                                     <div class="tracker-chart-donut risk" style="--chart:${buildConicGradient(riskRows)}">
                                         <div><strong>${formatCompact(riskTotal)}</strong><span>điểm nghẽn<br>cần xử lý</span></div>
                                     </div>
                                     <div class="tracker-chart-risk-list">
                                         ${riskRows.map(row => `
-                                            <div class="tracker-chart-risk-item">
+                                            <button type="button" class="tracker-chart-risk-item" onclick="${row.action}" aria-label="Lọc ${escapeHtml(row.label)}">
                                                 <i style="background:${row.color}"></i>
                                                 <span>${row.label}</span>
                                                 <strong>${formatCompact(row.value)}</strong>
-                                            </div>
+                                            </button>
                                         `).join('')}
                                     </div>
                                 </div>
                             </article>
 
                             <article class="tracker-chart-card tracker-chart-upcoming-card">
-                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(${upcoming.length || 0} mục)</small></span><button type="button" class="tracker-chart-inline-link">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
+                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(${upcoming.length || 0} mục)</small></span><button type="button" class="tracker-chart-inline-link" onclick="filterProjects('warning')">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
                                 <div class="tracker-chart-timeline">
                                     ${upcoming.map(item => `
-                                        <div class="tracker-chart-timeline-item">
+                                        <button type="button" class="tracker-chart-timeline-item" onclick="openDashboardProject(${item.project.id})" aria-label="Mở dự án ${escapeHtml(item.project.name)}">
                                             <div class="tracker-chart-date">${renderTimelineDate(item.deadline)}</div>
                                             <div>
                                                 <strong>${escapeHtml(getTrackerStepTitle(item.step))}</strong>
                                                 <span>${escapeHtml(item.project.name)}</span>
                                             </div>
                                             <em>Còn ${item.days} ngày</em>
-                                        </div>
+                                        </button>
                                     `).join('') || emptyState}
                                 </div>
                             </article>
 
                             <article class="tracker-chart-card tracker-chart-action-card">
-                                <div class="tracker-chart-head"><span><i class="fa-solid fa-thumbtack"></i> Cần xử lý hôm nay</span><button type="button" class="tracker-chart-inline-link">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
+                                <div class="tracker-chart-head"><span><i class="fa-solid fa-thumbtack"></i> Cần xử lý hôm nay</span><button type="button" class="tracker-chart-inline-link" onclick="filterProjectBottleneck('issues')">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
                                 <div class="tracker-chart-action-list">
                                     ${actionRows.map(row => `
-                                        <div class="tracker-chart-action-row ${row.tone}">
+                                        <button type="button" class="tracker-chart-action-row ${row.tone}" onclick="${row.action}" aria-label="Lọc ${escapeHtml(row.label)}">
                                             <span><i class="${row.icon}"></i> ${row.label}</span>
                                             <strong>${formatCompact(row.value)}</strong>
-                                        </div>
+                                        </button>
                                     `).join('')}
                                 </div>
                             </article>
