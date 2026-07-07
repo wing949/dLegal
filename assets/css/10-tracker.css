@@ -1515,13 +1515,17 @@
         .tracker-chart-heatmap-table td.hb,
         .tracker-chart-heatmap-table td.ho,
         .tracker-chart-heatmap-table td.hr {
-            color: #fff;
+            color: rgba(255, 255, 255, 1);
+            -webkit-text-fill-color: rgba(255, 255, 255, 1);
             font-weight: 950;
+            opacity: 1;
             text-shadow: 0 1px 1px rgba(15, 23, 42, 0.22);
         }
         .tracker-chart-heatmap-table td.hx {
             background: var(--table-head-bg);
-            color: var(--text-primary);
+            color: #001b3d;
+            -webkit-text-fill-color: #001b3d;
+            opacity: 1;
             text-shadow: none;
         }
 

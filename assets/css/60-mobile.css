@@ -2183,3 +2183,167 @@
         justify-content: center !important;
     }
 }
+
+@media (max-width: 768px) {
+    #tabLibrary #libraryTable tbody {
+        gap: 8px !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row {
+        grid-template-columns: auto minmax(0, 1fr) !important;
+        gap: 6px 8px !important;
+        align-items: start !important;
+        padding: 10px 12px 12px !important;
+        border-radius: 10px !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(1) {
+        top: 8px !important;
+        right: 10px !important;
+        min-width: 30px !important;
+        height: 22px !important;
+        font-size: 0.68rem !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(2) {
+        order: 1 !important;
+        grid-column: 1 / -1 !important;
+        padding-right: 38px !important;
+        font-size: 0.86rem !important;
+        line-height: 1.12 !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(3),
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(5) {
+        order: 3 !important;
+        min-height: 0 !important;
+        width: fit-content !important;
+        max-width: 100% !important;
+        padding: 3px 8px !important;
+        border: 1px solid rgba(47, 109, 246, 0.16) !important;
+        border-radius: 999px !important;
+        background: rgba(47, 109, 246, 0.07) !important;
+        color: var(--text-secondary) !important;
+        font-size: 0.66rem !important;
+        line-height: 1.1 !important;
+        letter-spacing: 0.01em !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(5) .status-badge {
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        color: inherit !important;
+        font: inherit !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(3) {
+        grid-column: 1 / 2 !important;
+        justify-self: start !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(4) {
+        order: 2 !important;
+        grid-column: 1 / -1 !important;
+        display: contents !important;
+        margin: 3px 0 0 !important;
+        padding: 0 !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(4) > div {
+        order: 2 !important;
+        grid-column: 1 / -1 !important;
+        margin-top: 1px !important;
+        -webkit-line-clamp: 2 !important;
+        font-size: 0.94rem !important;
+        line-height: 1.2 !important;
+        letter-spacing: 0 !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(4) span {
+        order: 4 !important;
+        grid-column: 1 / -1 !important;
+        margin-top: 1px !important;
+        -webkit-line-clamp: 3 !important;
+        font-size: 0.75rem !important;
+        line-height: 1.28 !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(5) {
+        grid-column: 2 / 3 !important;
+        justify-self: start !important;
+        text-align: left !important;
+        margin-top: 0 !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(6) {
+        order: 6 !important;
+        grid-column: 1 / -1 !important;
+        justify-self: stretch !important;
+        width: 100% !important;
+        margin: 2px 0 0 !important;
+        padding: 7px 0 0 !important;
+        border-top: 1px solid var(--panel-border) !important;
+        border-right: 0 !important;
+        border-bottom: 0 !important;
+        border-left: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        color: var(--text-secondary) !important;
+        font-size: 0.72rem !important;
+        line-height: 1.24 !important;
+        font-weight: 700 !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(6)::before {
+        display: block !important;
+        margin-bottom: 2px !important;
+        color: var(--text-secondary) !important;
+        font-size: 0.62rem !important;
+        line-height: 1 !important;
+        font-weight: 900 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.03em !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(7),
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(8) {
+        order: 5 !important;
+        margin-top: 2px !important;
+        padding: 7px 9px !important;
+        border: 1px solid var(--panel-border) !important;
+        border-radius: 8px !important;
+        background: rgba(47, 109, 246, 0.08) !important;
+        font-size: 0.76rem !important;
+        line-height: 1.14 !important;
+        font-weight: 900 !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(7)::before,
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(8)::before {
+        margin-bottom: 2px !important;
+        color: var(--text-secondary) !important;
+        font-size: 0.62rem !important;
+        line-height: 1 !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(9) {
+        order: 7 !important;
+        grid-column: 1 / -1 !important;
+        justify-self: stretch !important;
+        width: 100% !important;
+        margin-top: 4px !important;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row td:nth-child(9) .action-btn-custom {
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 36px !important;
+        padding: 0 12px !important;
+        border-radius: 8px !important;
+        font-size: 0.76rem !important;
+        background: var(--accent-blue) !important;
+        color: #fff !important;
+        border-color: var(--accent-blue) !important;
+    }
+}
