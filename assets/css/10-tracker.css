@@ -971,6 +971,7 @@
             display: grid;
             gap: 12px;
             min-height: 0;
+            min-width: 0;
         }
 
         .tracker-chart-kpi-grid {
@@ -1088,7 +1089,7 @@
         }
 
         .tracker-chart-progress-search {
-            min-width: 220px;
+            min-width: 0;
             width: 240px;
             height: 38px;
             box-shadow: none;
@@ -1107,6 +1108,7 @@
             justify-content: flex-end;
             flex-wrap: nowrap;
             flex: 1;
+            min-width: 0;
         }
 
         .tracker-chart-table-tools button,
@@ -1133,24 +1135,30 @@
         }
 
         .tracker-chart-table-tools .tracker-filter-select {
-            width: auto;
-            min-width: 132px;
+            width: 100%;
+            min-width: 0;
         }
 
         .tracker-chart-table-tools .tracker-inline-filters {
+            display: grid;
+            grid-template-columns: minmax(124px, 1fr) minmax(150px, 1.15fr) minmax(150px, 1.1fr) 72px;
+            gap: 8px;
             flex-wrap: nowrap;
+            width: 100%;
+            min-width: 0;
         }
 
         .tracker-chart-table-tools #trackerChartLocationFilter {
-            min-width: 176px;
+            min-width: 0;
         }
 
         .tracker-chart-table-tools #trackerChartScaleFilter {
-            min-width: 172px;
+            min-width: 0;
         }
 
         .tracker-chart-table-tools .tracker-clear-filter {
-            min-width: 76px;
+            min-width: 0;
+            padding: 0 10px;
         }
 
         .tracker-chart-table-tools .tracker-chart-issue-filter {
@@ -1219,14 +1227,18 @@
             overflow: visible;
             border-top: 1px solid var(--panel-border);
             min-height: 0;
+            min-width: 0;
+            width: 100%;
         }
 
         .tracker-chart-progress-card {
             grid-template-rows: auto minmax(0, 1fr);
+            min-width: 0;
         }
 
         .tracker-chart-heatmap-card {
             grid-template-rows: auto minmax(0, 1fr) auto;
+            min-width: 0;
         }
 
         .tracker-chart-progress-table,
@@ -1447,6 +1459,17 @@
             line-height: 1.2;
         }
 
+        .tracker-chart-progress-table .tracker-chart-empty-row,
+        .tracker-chart-heatmap-table .tracker-chart-empty-row {
+            height: 72px;
+            padding: 18px 12px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 800;
+            background: var(--panel-bg);
+        }
+
         .tracker-chart-heatmap-table td.hg { background: rgba(31, 126, 82, 0.9); }
         .tracker-chart-heatmap-table td.hb { background: rgba(47, 109, 246, 0.88); }
         .tracker-chart-heatmap-table td.ho { background: rgba(245, 158, 11, 0.86); }
@@ -1485,10 +1508,12 @@
 
         .tracker-chart-progress-card .tracker-chart-head {
             flex-wrap: nowrap;
+            min-width: 0;
         }
 
         .tracker-chart-progress-card .tracker-chart-head > span {
-            flex: 0 0 auto;
+            flex: 0 1 auto;
+            min-width: 190px;
             white-space: nowrap;
         }
 
@@ -1501,6 +1526,32 @@
             color: var(--accent-blue);
             font-size: 18px;
             line-height: 1;
+        }
+
+        @media (max-width: 1500px) {
+            .tracker-chart-progress-card .tracker-chart-head {
+                display: grid;
+                grid-template-columns: 1fr;
+                align-items: stretch;
+            }
+
+            .tracker-chart-progress-card .tracker-chart-head > span {
+                min-width: 0;
+            }
+
+            .tracker-chart-progress-card .tracker-chart-head-actions {
+                display: grid;
+                grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.6fr);
+                justify-content: stretch;
+            }
+
+            .tracker-chart-progress-card .tracker-chart-progress-search {
+                width: 100%;
+            }
+
+            .tracker-chart-progress-card .tracker-chart-table-tools {
+                width: 100%;
+            }
         }
 
         .tracker-chart-donut-card {

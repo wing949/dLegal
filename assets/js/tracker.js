@@ -1184,6 +1184,9 @@ function renderTracker() {
             const heatProjects = visibleMatrixRows.slice(heatmapStart, heatmapStart + heatmapPageSize);
             const hasProgressPages = visibleMatrixRows.length > progressPageSize;
             const hasHeatmapPages = visibleMatrixRows.length > heatmapPageSize;
+            const chartEmptyMessage = projects.length
+                ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
+                : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
             const renderChartPager = (kind, currentPage, totalPages) => {
                 if (totalPages <= 1) return '';
                 const buttons = Array.from({ length: totalPages }, (_, index) => {
@@ -1305,7 +1308,7 @@ function renderTracker() {
                                                         <i></i><strong>${getProjectIssueCount(row)}</strong>
                                                     </td>
                                                 </tr>
-                                            `).join('') || `<tr><td colspan="${matrixSteps.length + 4}" class="tracker-empty-projects">Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.</td></tr>`}
+                                            `).join('') || `<tr><td colspan="${matrixSteps.length + 4}" class="tracker-empty-projects tracker-chart-empty-row">${chartEmptyMessage}</td></tr>`}
                                         </tbody>
                                     </table>
                                 </div>
@@ -1332,7 +1335,7 @@ function renderTracker() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            ${matrixSteps.map((step, index) => `
+                                            ${heatProjects.length ? matrixSteps.map((step, index) => `
                                                 <tr>
                                                     <td class="stt-col">${index + 1}</td>
                                                     <td>${escapeHtml(getTrackerStepTitle(step))}</td>
@@ -1341,7 +1344,7 @@ function renderTracker() {
                                                         return `<td class="${getHeatTone(cell)}" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%`)}">${cell.pct}%</td>`;
                                                     }).join('')}
                                                 </tr>
-                                            `).join('')}
+                                            `).join('') : `<tr><td colspan="2" class="tracker-empty-projects tracker-chart-empty-row">${chartEmptyMessage}</td></tr>`}
                                         </tbody>
                                     </table>
                                 </div>
