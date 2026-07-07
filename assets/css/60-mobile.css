@@ -311,6 +311,25 @@
         gap: 5px;
     }
 
+    .tracker-chart-priority-item,
+    .tracker-chart-flow-item {
+        grid-template-columns: 1fr;
+        align-items: start;
+    }
+
+    .tracker-chart-priority-meta,
+    .tracker-chart-flow-status {
+        justify-items: start;
+    }
+
+    .tracker-chart-priority-main strong,
+    .tracker-chart-priority-main small,
+    .tracker-chart-priority-meta small,
+    .tracker-chart-flow-main strong,
+    .tracker-chart-flow-main span {
+        white-space: normal;
+    }
+
     .tracker-chart-bar-row strong,
     .tracker-chart-project-row strong {
         justify-self: end;

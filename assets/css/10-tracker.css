@@ -1374,6 +1374,167 @@
             gap: 8px;
         }
 
+        .tracker-chart-priority-list,
+        .tracker-chart-flow-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .tracker-chart-priority-item {
+            width: 100%;
+            min-width: 0;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            padding: 10px;
+            display: grid;
+            grid-template-columns: 64px minmax(0, 1fr) minmax(110px, auto);
+            align-items: center;
+            gap: 10px;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .tracker-chart-priority-item:hover {
+            border-color: rgba(47, 109, 246, 0.45);
+            background: color-mix(in srgb, var(--accent-blue) 5%, var(--card-bg));
+        }
+
+        .tracker-chart-priority-code {
+            color: var(--accent-blue);
+            font-size: 12px;
+            font-weight: 900;
+        }
+
+        .tracker-chart-priority-main,
+        .tracker-chart-priority-meta {
+            min-width: 0;
+            display: grid;
+            gap: 3px;
+        }
+
+        .tracker-chart-priority-main strong,
+        .tracker-chart-priority-main small,
+        .tracker-chart-priority-meta small {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tracker-chart-priority-main strong {
+            font-size: 12px;
+            line-height: 1.25;
+        }
+
+        .tracker-chart-priority-main small,
+        .tracker-chart-priority-meta small {
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .tracker-chart-priority-meta {
+            justify-items: end;
+        }
+
+        .tracker-chart-priority-meta em {
+            color: var(--accent-red);
+            font-style: normal;
+            font-size: 13px;
+            font-weight: 900;
+        }
+
+        .tracker-chart-flow-item {
+            min-width: 0;
+            display: grid;
+            grid-template-columns: 38px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--card-bg);
+        }
+
+        .tracker-chart-flow-index {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(47, 109, 246, 0.12);
+            color: var(--accent-blue);
+            display: grid;
+            place-items: center;
+            font-size: 13px;
+            font-weight: 900;
+        }
+
+        .tracker-chart-flow-main {
+            min-width: 0;
+            display: grid;
+            gap: 4px;
+        }
+
+        .tracker-chart-flow-main strong,
+        .tracker-chart-flow-main span {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tracker-chart-flow-main strong {
+            font-size: 12px;
+            line-height: 1.25;
+        }
+
+        .tracker-chart-flow-main span {
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .tracker-chart-flow-projects {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .tracker-chart-flow-projects em {
+            border-radius: 999px;
+            background: rgba(47, 109, 246, 0.1);
+            color: var(--accent-blue);
+            padding: 3px 7px;
+            font-style: normal;
+            font-size: 10px;
+            font-weight: 900;
+        }
+
+        .tracker-chart-flow-status {
+            display: grid;
+            justify-items: end;
+            gap: 5px;
+        }
+
+        .tracker-chart-flow-status small {
+            border-radius: 999px;
+            padding: 4px 8px;
+            font-size: 10px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .tracker-chart-flow-status .red {
+            background: rgba(255, 59, 48, 0.1);
+            color: var(--accent-red);
+        }
+
+        .tracker-chart-flow-status .orange {
+            background: rgba(255, 151, 32, 0.14);
+            color: var(--accent-orange);
+        }
+
         .tracker-chart-project-row {
             display: grid;
             grid-template-columns: 54px minmax(0, 1fr) 44px;

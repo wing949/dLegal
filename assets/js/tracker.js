@@ -1011,10 +1011,20 @@ function renderTracker() {
                 { label: 'Chưa khởi động hồ sơ', value: projects.filter(hasUnstartedProject).length, color: 'var(--accent-blue)' }
             ];
             const riskTotal = riskRows.reduce((sum, item) => sum + item.value, 0);
-            const topProjects = projectRows
-                .slice()
-                .sort((a, b) => (b.summary.total - a.summary.total) || (a.summary.progress - b.summary.progress))
-                .slice(0, 10);
+            const priorityProjects = projectRows
+                .map(row => {
+                    const issues = [
+                        row.status === 'overdue' ? 'Quá hạn' : '',
+                        hasProjectAssignmentGap(row.project) ? 'Thiếu phụ trách' : '',
+                        hasLowProjectProgress(row.project) ? 'Tiến độ thấp' : '',
+                        hasUnstartedProject(row.project) ? 'Chưa khởi động' : ''
+                    ].filter(Boolean);
+                    const activeStep = getTrackerSteps().find(step => step.id === row.project.activeStep);
+                    return { ...row, issues, activeStepTitle: activeStep ? getTrackerStepTitle(activeStep) : `Bước ${row.project.activeStep}` };
+                })
+                .filter(row => row.issues.length)
+                .sort((a, b) => b.issues.length - a.issues.length || a.summary.progress - b.summary.progress)
+                .slice(0, 5);
             const matrixSteps = getTrackerSteps();
             const matrixRows = projectRows.map(row => ({
                 ...row,
@@ -1050,16 +1060,19 @@ function renderTracker() {
                     return { step, title: getTrackerStepTitle(step), done, total, pct, state, label, deadline, assignee };
                 })
             }));
-            const buckets = [
-                { label: '0 - 25%', min: 0, max: 25 },
-                { label: '25 - 50%', min: 25, max: 50 },
-                { label: '50 - 75%', min: 50, max: 75 },
-                { label: '75 - 100%', min: 75, max: 101 }
-            ].map(bucket => ({
-                ...bucket,
-                value: projectRows.filter(row => row.summary.progress >= bucket.min && row.summary.progress < bucket.max).length
-            }));
-            const maxBucket = Math.max(1, ...buckets.map(bucket => bucket.value));
+            const activeStepRows = matrixSteps.map(step => {
+                const activeProjects = projectRows.filter(row => row.project.activeStep === step.id);
+                const overdue = activeProjects.filter(row => row.status === 'overdue').length;
+                const warning = activeProjects.filter(row => row.status === 'warning').length;
+                return {
+                    step,
+                    title: getTrackerStepTitle(step),
+                    total: activeProjects.length,
+                    overdue,
+                    warning,
+                    projects: activeProjects.slice(0, 3)
+                };
+            }).filter(row => row.total > 0).sort((a, b) => b.total - a.total || b.overdue - a.overdue);
             const today = new Date('2026-07-03');
             const upcoming = projects
                 .flatMap(project => getTrackerSteps()
@@ -1236,43 +1249,44 @@ function renderTracker() {
                     </div>
 
                     <div class="tracker-chart-secondary-grid">
-                        <article class="tracker-chart-card">
-                            <div class="tracker-chart-head"><span>Tiến độ theo dự án (Top 10)</span></div>
-                            <div class="tracker-chart-project-legend">
-                                <span><i class="green"></i> Hoàn thành</span>
-                                <span><i class="blue"></i> Đang thực hiện</span>
-                                <span><i class="orange"></i> Sắp đến hạn</span>
-                                <span><i class="red"></i> Quá hạn</span>
-                            </div>
-                            <div class="tracker-chart-project-bars">
-                                ${topProjects.map(row => {
-                                    const total = row.summary.total || 1;
-                                    return `
-                                        <div class="tracker-chart-project-row">
-                                            <span>${escapeHtml(row.code)}</span>
-                                            <div class="tracker-chart-stack">
-                                                <i class="green" style="width:${Math.round((row.summary.done / total) * 100)}%"></i>
-                                                <i class="blue" style="width:${Math.round((row.summary.inProgress / total) * 100)}%"></i>
-                                                <i class="orange" style="width:${Math.round((row.summary.dueSoon / total) * 100)}%"></i>
-                                                <i class="red" style="width:${Math.round((row.summary.overdue / total) * 100)}%"></i>
-                                            </div>
-                                            <strong>${row.summary.progress}%</strong>
-                                        </div>
-                                    `;
-                                }).join('') || emptyState}
+                        <article class="tracker-chart-card tracker-chart-priority-card">
+                            <div class="tracker-chart-head"><span>Dự án cần ưu tiên xử lý</span><strong>${priorityProjects.length}</strong></div>
+                            <div class="tracker-chart-priority-list">
+                                ${priorityProjects.map(row => `
+                                    <button type="button" class="tracker-chart-priority-item" onclick="selectProject(${row.project.id})">
+                                        <span class="tracker-chart-priority-code">${escapeHtml(row.code)}</span>
+                                        <span class="tracker-chart-priority-main">
+                                            <strong>${escapeHtml(row.project.name)}</strong>
+                                            <small>${escapeHtml(row.activeStepTitle)}</small>
+                                        </span>
+                                        <span class="tracker-chart-priority-meta">
+                                            <em>${row.summary.progress}%</em>
+                                            <small>${row.issues.map(issue => escapeHtml(issue)).join(' · ')}</small>
+                                        </span>
+                                    </button>
+                                `).join('') || '<div class="tracker-chart-empty">Chưa có dự án cần ưu tiên.</div>'}
                             </div>
                         </article>
 
-                        <article class="tracker-chart-card">
-                            <div class="tracker-chart-head"><span>Phân bố dự án theo tiến độ chung</span></div>
-                            <div class="tracker-chart-histogram">
-                                ${buckets.map(bucket => `
-                                    <div class="tracker-chart-hist-col">
-                                        <strong>${bucket.value}</strong>
-                                        <i style="height:${Math.max(10, Math.round((bucket.value / maxBucket) * 100))}%"></i>
-                                        <span>${bucket.label}</span>
+                        <article class="tracker-chart-card tracker-chart-flow-card">
+                            <div class="tracker-chart-head"><span>Luồng bước đang chạy</span><strong>${activeStepRows.reduce((sum, row) => sum + row.total, 0)}</strong></div>
+                            <div class="tracker-chart-flow-list">
+                                ${activeStepRows.map(row => `
+                                    <div class="tracker-chart-flow-item">
+                                        <div class="tracker-chart-flow-index">${row.step.id}</div>
+                                        <div class="tracker-chart-flow-main">
+                                            <strong>${escapeHtml(row.title)}</strong>
+                                            <span>${row.total} dự án đang ở bước này</span>
+                                            <div class="tracker-chart-flow-projects">
+                                                ${row.projects.map(item => `<em>${escapeHtml(item.code)}</em>`).join('')}
+                                            </div>
+                                        </div>
+                                        <div class="tracker-chart-flow-status">
+                                            ${row.overdue ? `<small class="red">${row.overdue} quá hạn</small>` : ''}
+                                            ${row.warning ? `<small class="orange">${row.warning} sắp hạn</small>` : ''}
+                                        </div>
                                     </div>
-                                `).join('')}
+                                `).join('') || '<div class="tracker-chart-empty">Chưa có bước nào đang chạy.</div>'}
                             </div>
                         </article>
 
