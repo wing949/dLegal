@@ -2137,3 +2137,49 @@
         min-width: 0 !important;
     }
 }
+
+@media (max-width: 1180px) {
+    #tabRoadmap .roadmap-hero {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 10px !important;
+    }
+
+    #tabRoadmap .roadmap-hero > .roadmap-hero-summary,
+    #tabRoadmap .roadmap-hero > #roadmapFlowBoard {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+    }
+
+    #tabRoadmap .roadmap-hero > .roadmap-hero-summary {
+        display: grid !important;
+        gap: 4px !important;
+        padding-right: 0 !important;
+    }
+
+    #tabRoadmap .roadmap-hero > #roadmapFlowBoard {
+        border-left: 0 !important;
+        padding-left: 0 !important;
+    }
+
+    #tabRoadmap .legal-work-matrix-header {
+        display: grid !important;
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+        align-items: stretch !important;
+    }
+
+    #tabRoadmap .legal-work-matrix-header > div,
+    #tabRoadmap .roadmap-full-mindmap-btn {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+    }
+
+    #tabRoadmap .roadmap-full-mindmap-btn {
+        justify-content: center !important;
+    }
+}
