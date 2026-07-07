@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260706-18">
     <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260707-36">
+    <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260707-01">
 
 </head>
 
@@ -470,6 +471,41 @@
         </div>
     </div>
 
+    <!-- TRỢ LÝ AI PHÁP LÝ -->
+    <button id="legalChatBubble" class="legal-chat-bubble" type="button" title="Trò chuyện với Trợ lý AI pháp lý">
+        <i class="fa-solid fa-comments"></i>
+        <span class="legal-chat-tooltip">Trợ lý AI pháp lý</span>
+    </button>
+
+    <section id="legalChatWindow" class="legal-chat-window" aria-label="Trợ lý AI pháp lý" hidden>
+        <div class="legal-chat-header">
+            <div class="legal-chat-heading">
+                <div class="legal-chat-avatar">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <h4 class="legal-chat-title">Trợ lý AI pháp lý</h4>
+                    <span class="legal-chat-status"><span class="legal-chat-status-dot"></span>z-ai/glm-5.2</span>
+                </div>
+            </div>
+            <div class="legal-chat-actions">
+                <button id="legalChatClearBtn" class="legal-chat-icon-btn" type="button" title="Xóa lịch sử chat">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+                <button id="legalChatCloseBtn" class="legal-chat-icon-btn" type="button" title="Đóng chatbot">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+        <div id="legalChatMessages" class="legal-chat-messages" aria-live="polite"></div>
+        <div class="legal-chat-input-area">
+            <textarea id="legalChatInput" rows="1" placeholder="Nhập câu hỏi pháp lý..."></textarea>
+            <button id="legalChatSendBtn" class="legal-chat-send-btn" type="button" title="Gửi câu hỏi">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+    </section>
+
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -485,6 +521,7 @@
     <script src="assets/js/roadmap.js?v=20260706-08"></script>
     <script src="assets/js/library.js"></script>
     <script src="assets/js/internal-data.js?v=20260706-07"></script>
+    <script src="assets/js/chatbot.js?v=20260707-01"></script>
 
 </body>
 

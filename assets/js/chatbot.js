@@ -1,0 +1,256 @@
+(function () {
+    const STORAGE_KEY = 'dlegal_chat_messages';
+    const MAX_HISTORY = 12;
+
+    const welcomeMessage = {
+        role: 'assistant',
+        content: 'Chào bạn, tôi là Trợ lý AI pháp lý dự án. Bạn có thể hỏi về quy trình đầu tư, giấy phép xây dựng, PCCC, môi trường hoặc căn cứ pháp lý đang có trong hệ thống.',
+        thinking: ''
+    };
+
+    let chatMessages = loadHistory();
+    let isSending = false;
+
+    function getElement(id) {
+        return document.getElementById(id);
+    }
+
+    function escapeHtml(value) {
+        return String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function loadHistory() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            if (Array.isArray(saved) && saved.length) return saved.slice(-MAX_HISTORY);
+        } catch (error) {
+            console.warn('Không thể đọc lịch sử chatbot', error);
+        }
+        return [welcomeMessage];
+    }
+
+    function persistHistory() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(chatMessages.slice(-MAX_HISTORY)));
+        } catch (error) {
+            console.warn('Không thể lưu lịch sử chatbot', error);
+        }
+    }
+
+    function getCurrentPageLabel() {
+        const active = document.querySelector('.tracker-side-link.active, .mobile-bottom-link.active');
+        return active?.textContent?.trim() || 'Tổng quan dự án';
+    }
+
+    function flattenStepItems(items = [], depth = 0, output = []) {
+        items.forEach(item => {
+            const text = item?.text || item?.task || '';
+            const basis = item?.law_basis || item?.basis || '';
+            if (text) output.push(`${'  '.repeat(depth)}- ${text}${basis ? ` (${basis})` : ''}`);
+            if (Array.isArray(item?.children) && depth < 2) flattenStepItems(item.children, depth + 1, output);
+        });
+        return output;
+    }
+
+    function buildRoadmapContext() {
+        if (typeof STEPS_DATA === 'undefined' || !Array.isArray(STEPS_DATA)) return '';
+        return STEPS_DATA.slice(0, 9).map(step => {
+            const lines = flattenStepItems(step.items || [], 0, []).slice(0, 8);
+            return `${step.id}. ${step.title}\n${lines.join('\n')}`;
+        }).join('\n\n');
+    }
+
+    function buildLegalDocsContext() {
+        if (typeof LEGAL_DOCS === 'undefined' || !Array.isArray(LEGAL_DOCS)) return '';
+        return LEGAL_DOCS.slice(0, 28).map(doc => {
+            return `- ${doc.id}: ${doc.title}; lĩnh vực: ${doc.field}; hiệu lực: ${doc.effective_date}; tóm tắt: ${doc.summary}`;
+        }).join('\n');
+    }
+
+    function buildLegalBasisContext() {
+        if (typeof LEGAL_BASIS_EXTRACTS === 'undefined' || !Array.isArray(LEGAL_BASIS_EXTRACTS)) return '';
+        return LEGAL_BASIS_EXTRACTS.slice(0, 18).map(item => {
+            return `- ${item.key}: ${item.content}`;
+        }).join('\n');
+    }
+
+    function buildProjectContext() {
+        try {
+            if (typeof projects === 'undefined' || !Array.isArray(projects) || !projects.length) return '';
+            const activeProject = projects.find(project => project.id === currentActiveProjectId) || projects[0];
+            if (!activeProject) return '';
+            const steps = (activeProject.steps || []).slice(0, 9).map(step => {
+                const total = Array.isArray(step.items) ? step.items.length : 0;
+                const done = Array.isArray(step.items) ? step.items.filter(item => item.done).length : 0;
+                return `${step.id}. ${step.title}: ${done}/${total} hồ sơ`;
+            }).join('; ');
+            return `${activeProject.code || activeProject.id} - ${activeProject.name || ''}; tỉnh/thành: ${activeProject.province || ''}; giai đoạn: ${activeProject.activeStep || ''}; tiến độ: ${steps}`;
+        } catch (error) {
+            return '';
+        }
+    }
+
+    function buildContextPayload() {
+        return {
+            page: getCurrentPageLabel(),
+            project: buildProjectContext(),
+            roadmap: buildRoadmapContext(),
+            legalDocs: buildLegalDocsContext(),
+            legalBasis: buildLegalBasisContext()
+        };
+    }
+
+    function formatMessageText(text) {
+        const safe = escapeHtml(text);
+        return safe
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n{2,}/g, '</p><p>')
+            .replace(/\n/g, '<br>');
+    }
+
+    function renderMessage(message, index) {
+        const roleClass = message.role === 'user' ? 'user-msg' : 'assistant-msg';
+        const thinking = message.thinking
+            ? `<details class="chat-thinking"><summary><i class="fa-solid fa-brain"></i> Tiến trình suy nghĩ</summary><div>${formatMessageText(message.thinking)}</div></details>`
+            : '';
+        return `
+            <article class="chat-message ${roleClass}" data-chat-index="${index}">
+                ${thinking}
+                <div class="chat-message-content"><p>${formatMessageText(message.content)}</p></div>
+            </article>
+        `;
+    }
+
+    function renderChatMessages() {
+        const holder = getElement('legalChatMessages');
+        if (!holder) return;
+        holder.innerHTML = chatMessages.map(renderMessage).join('');
+        holder.scrollTop = holder.scrollHeight;
+    }
+
+    function setSendingState(nextState) {
+        isSending = nextState;
+        const button = getElement('legalChatSendBtn');
+        const input = getElement('legalChatInput');
+        if (button) {
+            button.disabled = nextState;
+            button.innerHTML = nextState ? '<i class="fa-solid fa-spinner fa-spin"></i>' : '<i class="fa-solid fa-paper-plane"></i>';
+        }
+        if (input) input.disabled = nextState;
+    }
+
+    function appendMessage(message) {
+        chatMessages.push(message);
+        chatMessages = chatMessages.slice(-MAX_HISTORY);
+        persistHistory();
+        renderChatMessages();
+    }
+
+    async function sendChatMessage() {
+        if (isSending) return;
+        const input = getElement('legalChatInput');
+        const question = input?.value?.trim();
+        if (!question) return;
+
+        input.value = '';
+        autoResizeInput(input);
+        appendMessage({ role: 'user', content: question });
+        setSendingState(true);
+
+        try {
+            const history = chatMessages
+                .filter(message => message.role === 'user' || message.role === 'assistant')
+                .slice(-8)
+                .map(message => ({ role: message.role, content: message.content }));
+
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    messages: history,
+                    context: buildContextPayload()
+                })
+            });
+
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.error || 'Không thể gửi câu hỏi đến trợ lý AI.');
+            }
+
+            appendMessage({
+                role: 'assistant',
+                content: data.answer || 'Tôi chưa nhận được nội dung trả lời.',
+                thinking: data.thinking || ''
+            });
+        } catch (error) {
+            appendMessage({
+                role: 'assistant',
+                content: `Tôi chưa thể kết nối trợ lý AI. ${error.message || 'Vui lòng kiểm tra cấu hình Z_AI_API_KEY trên Vercel.'}`,
+                thinking: ''
+            });
+        } finally {
+            setSendingState(false);
+            input?.focus();
+        }
+    }
+
+    function autoResizeInput(input) {
+        if (!input) return;
+        input.style.height = 'auto';
+        input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+    }
+
+    function toggleChatWindow(forceOpen) {
+        const windowEl = getElement('legalChatWindow');
+        const bubble = getElement('legalChatBubble');
+        if (!windowEl) return;
+        const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : windowEl.hidden;
+        windowEl.hidden = !shouldOpen;
+        bubble?.classList.toggle('active', shouldOpen);
+        if (shouldOpen) {
+            renderChatMessages();
+            setTimeout(() => getElement('legalChatInput')?.focus(), 80);
+        }
+    }
+
+    function clearChatHistory() {
+        chatMessages = [welcomeMessage];
+        persistHistory();
+        renderChatMessages();
+    }
+
+    function handleChatKeydown(event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            sendChatMessage();
+        }
+    }
+
+    function initChatbot() {
+        const input = getElement('legalChatInput');
+        getElement('legalChatBubble')?.addEventListener('click', () => toggleChatWindow());
+        getElement('legalChatCloseBtn')?.addEventListener('click', () => toggleChatWindow(false));
+        getElement('legalChatClearBtn')?.addEventListener('click', clearChatHistory);
+        getElement('legalChatSendBtn')?.addEventListener('click', sendChatMessage);
+        input?.addEventListener('keydown', handleChatKeydown);
+        input?.addEventListener('input', () => autoResizeInput(input));
+        renderChatMessages();
+    }
+
+    window.legalChatbot = {
+        toggle: toggleChatWindow,
+        clear: clearChatHistory,
+        send: sendChatMessage
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initChatbot);
+    } else {
+        initChatbot();
+    }
+})();

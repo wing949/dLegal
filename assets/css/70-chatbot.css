@@ -1,0 +1,278 @@
+.legal-chat-bubble {
+    position: fixed;
+    right: 20px;
+    bottom: 22px;
+    z-index: 220;
+    width: 54px;
+    height: 54px;
+    border: 1px solid rgba(47, 109, 246, 0.32);
+    border-radius: 50%;
+    background: var(--accent-blue);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 14px 34px rgba(47, 109, 246, 0.28);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.legal-chat-bubble:hover,
+.legal-chat-bubble.active {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px rgba(47, 109, 246, 0.34);
+}
+
+.legal-chat-bubble i {
+    font-size: 1.15rem;
+}
+
+.legal-chat-tooltip {
+    position: absolute;
+    right: 62px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: max-content;
+    max-width: 180px;
+    padding: 7px 10px;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    background: var(--panel-bg);
+    color: var(--text-primary);
+    font-size: var(--font-size-xs);
+    font-weight: 800;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.legal-chat-bubble:hover .legal-chat-tooltip {
+    opacity: 1;
+}
+
+.legal-chat-window {
+    position: fixed;
+    right: 20px;
+    bottom: 88px;
+    z-index: 219;
+    width: min(390px, calc(100vw - 28px));
+    height: min(580px, calc(100vh - 118px));
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--panel-bg) 94%, var(--bg-color) 6%);
+    box-shadow: 0 22px 54px rgba(15, 23, 42, 0.26);
+    backdrop-filter: blur(14px);
+}
+
+.legal-chat-window[hidden] {
+    display: none;
+}
+
+.legal-chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--panel-border);
+    background: color-mix(in srgb, var(--card-bg) 82%, var(--accent-blue) 18%);
+}
+
+.legal-chat-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.legal-chat-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--accent-blue);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+}
+
+.legal-chat-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--font-size-md);
+    line-height: 1.15;
+}
+
+.legal-chat-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+}
+
+.legal-chat-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--accent-green);
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
+}
+
+.legal-chat-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legal-chat-icon-btn {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    background: var(--panel-bg);
+    color: var(--text-secondary);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.legal-chat-icon-btn:hover {
+    color: var(--text-primary);
+    border-color: rgba(47, 109, 246, 0.35);
+}
+
+.legal-chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    overflow-y: auto;
+}
+
+.chat-message {
+    max-width: 88%;
+    display: grid;
+    gap: 6px;
+}
+
+.chat-message.user-msg {
+    align-self: flex-end;
+}
+
+.chat-message.assistant-msg {
+    align-self: flex-start;
+}
+
+.chat-message-content {
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 9px 11px;
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font-size: var(--font-size-base);
+    line-height: 1.45;
+}
+
+.chat-message.user-msg .chat-message-content {
+    background: var(--accent-blue);
+    color: #fff;
+    border-color: var(--accent-blue);
+}
+
+.chat-message-content p {
+    margin: 0;
+}
+
+.chat-thinking {
+    border: 1px solid rgba(245, 158, 11, 0.22);
+    border-left: 3px solid var(--accent-gold);
+    border-radius: 8px;
+    background: rgba(245, 158, 11, 0.08);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.chat-thinking summary {
+    cursor: pointer;
+    padding: 7px 9px;
+    font-weight: 900;
+    color: var(--text-primary);
+}
+
+.chat-thinking div {
+    padding: 0 9px 9px;
+    line-height: 1.45;
+}
+
+.legal-chat-input-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 42px;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid var(--panel-border);
+    background: color-mix(in srgb, var(--panel-bg) 92%, var(--bg-color) 8%);
+}
+
+.legal-chat-input-area textarea {
+    min-height: 42px;
+    max-height: 120px;
+    resize: none;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-size-base);
+    line-height: 1.35;
+    outline: none;
+}
+
+.legal-chat-input-area textarea:focus {
+    border-color: rgba(47, 109, 246, 0.5);
+    box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.12);
+}
+
+.legal-chat-send-btn {
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--accent-blue);
+    border-radius: 8px;
+    background: var(--accent-blue);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.legal-chat-send-btn:disabled {
+    cursor: wait;
+    opacity: 0.75;
+}
+
+@media (max-width: 768px) {
+    .legal-chat-bubble {
+        right: 18px;
+        bottom: 86px;
+        width: 48px;
+        height: 48px;
+    }
+
+    .legal-chat-tooltip {
+        display: none;
+    }
+
+    .legal-chat-window {
+        right: 10px;
+        bottom: 146px;
+        width: calc(100vw - 20px);
+        height: min(560px, calc(100vh - 178px));
+        border-radius: 14px;
+    }
+}
