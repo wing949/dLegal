@@ -922,7 +922,7 @@
         .tracker-kpi-card.green strong,
         .tracker-kpi-card.green > i { color: var(--accent-green); }
         .tracker-kpi-card.orange strong,
-        .tracker-kpi-card.orange > i { color: var(--accent-orange); }
+        .tracker-kpi-card.orange > i { color: var(--accent-gold); }
         .tracker-kpi-card.red strong,
         .tracker-kpi-card.red > i { color: var(--accent-red); }
         .tracker-kpi-card.purple strong,
@@ -1007,7 +1007,7 @@
         }
 
         .tracker-chart-kpi.green > i { color: var(--accent-green); background: rgba(25, 135, 84, 0.1); }
-        .tracker-chart-kpi.orange > i { color: var(--accent-orange); background: rgba(255, 151, 32, 0.12); }
+        .tracker-chart-kpi.orange > i { color: var(--accent-gold); background: rgba(245, 158, 11, 0.14); }
         .tracker-chart-kpi.red > i { color: var(--accent-red); background: rgba(255, 59, 48, 0.1); }
 
         .tracker-chart-kpi span,
@@ -1029,7 +1029,7 @@
         }
 
         .tracker-chart-kpi.green strong { color: var(--accent-green); }
-        .tracker-chart-kpi.orange strong { color: var(--accent-orange); }
+        .tracker-chart-kpi.orange strong { color: var(--accent-gold); }
         .tracker-chart-kpi.red strong { color: var(--accent-red); }
 
         .tracker-chart-main-grid {
@@ -1335,11 +1335,11 @@
         }
 
         .tracker-chart-progress-cell.done i { background: var(--accent-green); }
-        .tracker-chart-progress-cell.warn i { background: var(--accent-orange); }
+        .tracker-chart-progress-cell.warn i { background: var(--accent-gold); }
         .tracker-chart-progress-cell.danger i { background: var(--accent-red); }
         .tracker-chart-progress-cell.zero i { background: var(--progress-track); }
         .tracker-chart-progress-cell.done strong { color: var(--accent-green); }
-        .tracker-chart-progress-cell.warn strong { color: var(--accent-orange); }
+        .tracker-chart-progress-cell.warn strong { color: var(--accent-gold); }
         .tracker-chart-progress-cell.danger strong { color: var(--accent-red); }
         .tracker-chart-progress-cell.zero strong { color: var(--text-secondary); }
 
@@ -1362,7 +1362,7 @@
             background: var(--accent-green);
         }
 
-        .tracker-chart-issue-cell.warn i { background: var(--accent-orange); }
+        .tracker-chart-issue-cell.warn i { background: var(--accent-gold); }
         .tracker-chart-issue-cell.danger i { background: var(--accent-red); }
 
         .tracker-chart-more-link {
@@ -1428,7 +1428,7 @@
 
         .tracker-chart-heatmap-table td.hg { background: var(--accent-green); }
         .tracker-chart-heatmap-table td.hb { background: var(--accent-blue); }
-        .tracker-chart-heatmap-table td.ho { background: var(--accent-orange); }
+        .tracker-chart-heatmap-table td.ho { background: var(--accent-gold); }
         .tracker-chart-heatmap-table td.hr { background: var(--accent-red); }
         .tracker-chart-heatmap-table td.hx {
             background: var(--table-head-bg);
@@ -1744,7 +1744,7 @@
         .tracker-chart-table .blue { color: var(--accent-blue); background: var(--accent-blue); }
         .tracker-chart-project-legend .orange,
         .tracker-chart-stack .orange,
-        .tracker-chart-table .orange { color: var(--accent-orange); background: var(--accent-orange); }
+        .tracker-chart-table .orange { color: var(--accent-gold); background: var(--accent-gold); }
         .tracker-chart-project-legend .red,
         .tracker-chart-stack .red,
         .tracker-chart-table .red { color: var(--accent-red); background: var(--accent-red); }
@@ -1948,7 +1948,7 @@
         .tracker-chart-action-row.red,
         .tracker-chart-action-row.red strong { color: var(--accent-red); }
         .tracker-chart-action-row.orange,
-        .tracker-chart-action-row.orange strong { color: var(--accent-orange); }
+        .tracker-chart-action-row.orange strong { color: var(--accent-gold); }
         .tracker-chart-action-row.blue,
         .tracker-chart-action-row.blue strong { color: var(--accent-blue); }
         .tracker-chart-action-row.purple,
@@ -2344,8 +2344,8 @@
         }
 
         .tracker-chart-step-state.warning .tracker-chart-step-cell strong {
-            background: rgba(255, 151, 32, 0.16);
-            color: var(--accent-orange);
+            background: rgba(245, 158, 11, 0.16);
+            color: var(--accent-gold);
         }
 
         .tracker-chart-step-state.overdue .tracker-chart-step-cell strong {
@@ -2588,7 +2588,7 @@
         .dot.green,
         .tracker-progress-track .green { background: var(--accent-green); }
         .dot.orange,
-        .tracker-progress-track .orange { background: var(--accent-orange); }
+        .tracker-progress-track .orange { background: var(--accent-gold); }
         .dot.red,
         .tracker-progress-track .red { background: var(--accent-red); }
         .dot.purple,
@@ -2665,7 +2665,7 @@
             line-height: 1;
         }
 
-        .tracker-date-tile.orange { background: rgba(249, 115, 22, 0.12); color: var(--accent-orange); }
+        .tracker-date-tile.orange { background: rgba(245, 158, 11, 0.14); color: var(--accent-gold); }
         .tracker-date-tile.red { background: rgba(239, 68, 68, 0.12); color: var(--accent-red); }
 
         .tracker-upcoming-item div:nth-child(2) {
@@ -2697,8 +2697,8 @@
         .tracker-upcoming-item em {
             padding: 4px 8px;
             border-radius: 999px;
-            background: rgba(249, 115, 22, 0.12);
-            color: var(--accent-orange);
+            background: rgba(245, 158, 11, 0.14);
+            color: var(--accent-gold);
             white-space: nowrap;
             font-size: 12px;
             line-height: 1.2;
@@ -2959,8 +2959,8 @@
         }
 
         .tracker-status-pill.yellow {
-            color: var(--accent-orange);
-            background: rgba(249, 115, 22, 0.12);
+            color: var(--accent-gold);
+            background: rgba(245, 158, 11, 0.14);
         }
 
         .tracker-status-pill.red {

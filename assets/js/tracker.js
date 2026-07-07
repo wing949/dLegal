@@ -1008,7 +1008,7 @@ function renderTracker() {
             const procedureParts = [
                 { label: 'Hoàn thành', value: stats.done, pct: completedPct, color: 'var(--accent-green)' },
                 { label: 'Đang thực hiện', value: stats.inProgress, pct: inProgressPct, color: 'var(--accent-blue)' },
-                { label: 'Sắp đến hạn', value: stats.dueSoon, pct: dueSoonPct, color: 'var(--accent-orange)' },
+                { label: 'Sắp đến hạn', value: stats.dueSoon, pct: dueSoonPct, color: 'var(--accent-gold)' },
                 { label: 'Quá hạn', value: stats.overdue, pct: overduePct, color: 'var(--accent-red)' }
             ];
             const riskRows = [
