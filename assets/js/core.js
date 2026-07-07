@@ -12,7 +12,7 @@
         let currentLibFieldFilter = 'all';
         let currentLibTypeFilter = 'all';
         let isManagerView = true; // Góc nhìn quản lý mặc định ẩn cột căn cứ pháp lý, hiển thị icon i cạnh đầu việc
-        let trackerOverviewMode = localStorage.getItem('tracker_overview_mode') || 'detail';
+        let trackerOverviewMode = localStorage.getItem('tracker_overview_mode') || 'chart';
 
         const VIETNAM_PROVINCES = [
             "Thành phố Hà Nội",

@@ -551,6 +551,40 @@ function syncTrackerTableSearch(value) {
     renderTracker();
 }
 
+function syncTrackerChartFiltersFromMain() {
+    const pairs = [
+        ['trackerStatusFilter', 'trackerChartStatusFilter'],
+        ['trackerLocationFilter', 'trackerChartLocationFilter'],
+        ['trackerScaleFilter', 'trackerChartScaleFilter']
+    ];
+
+    pairs.forEach(([sourceId, targetId]) => {
+        const source = document.getElementById(sourceId);
+        const target = document.getElementById(targetId);
+        if (source && target) target.value = source.value || 'all';
+    });
+
+    const sourceSearch = document.getElementById('trackerTableSearchInput');
+    const chartSearch = document.getElementById('trackerChartSearchInput');
+    if (sourceSearch && chartSearch) chartSearch.value = sourceSearch.value || '';
+}
+
+function handleTrackerChartFilters() {
+    const pairs = [
+        ['trackerChartStatusFilter', 'trackerStatusFilter'],
+        ['trackerChartLocationFilter', 'trackerLocationFilter'],
+        ['trackerChartScaleFilter', 'trackerScaleFilter']
+    ];
+
+    pairs.forEach(([sourceId, targetId]) => {
+        const source = document.getElementById(sourceId);
+        const target = document.getElementById(targetId);
+        if (source && target) target.value = source.value || 'all';
+    });
+
+    handleTrackerFilters();
+}
+
 function showTrackerAlerts() {
     const statusFilter = document.getElementById('trackerStatusFilter');
     if (statusFilter) statusFilter.value = 'overdue';
@@ -1188,13 +1222,28 @@ function renderTracker() {
                                     <div class="tracker-chart-head-actions">
                                         <label class="tracker-table-search tracker-chart-progress-search">
                                             <i class="fa-solid fa-magnifying-glass"></i>
-                                            <input type="text" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
+                                            <input type="text" id="trackerChartSearchInput" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
                                         </label>
                                         <div class="tracker-chart-table-tools">
-                                            <div>
-                                                <select class="tracker-filter-select" aria-label="Số dự án hiển thị"><option>5 dự án</option></select>
-                                                <select class="tracker-filter-select" aria-label="Sắp xếp dự án"><option>Tiến độ thấp trước</option><option>Quá hạn trước</option></select>
-                                                <label class="tracker-chart-issue-filter"><input type="checkbox"> Chỉ dự án có vấn đề</label>
+                                            <div class="tracker-inline-filters" aria-label="Bộ lọc dự án">
+                                                <select id="trackerChartStatusFilter" onchange="handleTrackerChartFilters()" class="tracker-filter-select" aria-label="Trạng thái dự án">
+                                                    <option value="all">Tất cả trạng thái</option>
+                                                    <option value="on-track">Đúng tiến độ</option>
+                                                    <option value="warning">Sắp đến hạn</option>
+                                                    <option value="overdue">Quá hạn</option>
+                                                </select>
+                                                <select id="trackerChartLocationFilter" onchange="handleTrackerChartFilters()" class="tracker-filter-select" aria-label="Tỉnh thành dự án" data-province-filter>
+                                                    <option value="all">Tất cả tỉnh/thành</option>
+                                                </select>
+                                                <select id="trackerChartScaleFilter" onchange="handleTrackerChartFilters()" class="tracker-filter-select" aria-label="Cấp công trình">
+                                                    <option value="all">Tất cả cấp công trình</option>
+                                                    <option value="cap-i">Cấp I</option>
+                                                    <option value="cap-ii">Cấp II</option>
+                                                    <option value="cap-iii">Cấp III</option>
+                                                    <option value="cap-iv">Cấp IV</option>
+                                                    <option value="cap-v">Cấp V</option>
+                                                </select>
+                                                <button class="tracker-clear-filter" onclick="resetTrackerFilters()">Xóa lọc</button>
                                             </div>
                                             ${hasProgressPages ? `
                                                 <div>
@@ -1337,10 +1386,7 @@ function renderTracker() {
                 </div>
             `;
             populateProvinceSelects();
-            const selectedProvince = document.getElementById('trackerLocationFilter')?.value || 'all';
-            holder.querySelectorAll('[data-province-filter]').forEach(select => {
-                select.value = selectedProvince;
-            });
+            syncTrackerChartFiltersFromMain();
         }
 
         function renderTrackerProgressBreakdown(stats) {
