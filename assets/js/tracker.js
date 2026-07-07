@@ -1114,6 +1114,7 @@ function renderTracker() {
             const filteredProjectIds = new Set(getFilteredTrackerProjects().map(project => project.id));
             const visibleMatrixRows = matrixRows.filter(row => filteredProjectIds.has(row.project.id));
             const heatProjects = visibleMatrixRows.slice(0, 10);
+            const hasProjectPages = visibleMatrixRows.length > 10;
             const getProjectIssueCount = row => [
                 row.status === 'overdue',
                 hasProjectAssignmentGap(row.project),
@@ -1155,24 +1156,25 @@ function renderTracker() {
                                             <i class="fa-solid fa-magnifying-glass"></i>
                                             <input type="text" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
                                         </label>
-                                        <button type="button" class="tracker-chart-tool-btn"><i class="fa-solid fa-download"></i> Xuất Excel</button>
-                                    </div>
-                                </div>
-                                <div class="tracker-chart-table-tools">
-                                    <div>
-                                        <span>Hiển thị:</span>
-                                        <select><option>10 dự án</option><option>20 dự án</option></select>
-                                        <span>Sắp xếp:</span>
-                                        <select><option>Tiến độ thấp trước</option><option>Quá hạn trước</option></select>
-                                        <label><input type="checkbox"> Chỉ dự án có vấn đề</label>
-                                    </div>
-                                    <div>
-                                        <strong>1 - ${Math.min(10, visibleMatrixRows.length)} của ${visibleMatrixRows.length} dự án</strong>
-                                        <button type="button">‹</button>
-                                        <button type="button" class="active">1</button>
-                                        <button type="button">2</button>
-                                        <button type="button">3</button>
-                                        <button type="button">›</button>
+                                        <div class="tracker-chart-table-tools">
+                                            <div>
+                                                <span>Hiển thị:</span>
+                                                <select><option>10 dự án</option><option>20 dự án</option></select>
+                                                <span>Sắp xếp:</span>
+                                                <select><option>Tiến độ thấp trước</option><option>Quá hạn trước</option></select>
+                                                <label><input type="checkbox"> Chỉ dự án có vấn đề</label>
+                                            </div>
+                                            ${hasProjectPages ? `
+                                                <div>
+                                                    <strong>1 - ${Math.min(10, visibleMatrixRows.length)} của ${visibleMatrixRows.length} dự án</strong>
+                                                    <button type="button">‹</button>
+                                                    <button type="button" class="active">1</button>
+                                                    <button type="button">2</button>
+                                                    <button type="button">3</button>
+                                                    <button type="button">›</button>
+                                                </div>
+                                            ` : ''}
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-progress-legend">
@@ -1224,7 +1226,7 @@ function renderTracker() {
                                         </tbody>
                                     </table>
                                 </div>
-                                <button type="button" class="tracker-chart-more-link">Xem tất cả ${visibleMatrixRows.length} dự án <i class="fa-solid fa-arrow-right"></i></button>
+                                ${hasProjectPages ? `<button type="button" class="tracker-chart-more-link">Xem tất cả ${visibleMatrixRows.length} dự án <i class="fa-solid fa-arrow-right"></i></button>` : ''}
                             </article>
 
                             <article class="tracker-chart-card tracker-chart-heatmap-card">
@@ -1261,7 +1263,7 @@ function renderTracker() {
                                     <span><i class="red"></i> Quá hạn</span>
                                     <span><i class="gray"></i> Chưa bắt đầu</span>
                                 </div>
-                                <div class="tracker-chart-pager">
+                                ${hasProjectPages ? `<div class="tracker-chart-pager">
                                     <button type="button">‹</button>
                                     <button type="button" class="active">1</button>
                                     <button type="button">2</button>
@@ -1270,7 +1272,7 @@ function renderTracker() {
                                     <button type="button">5</button>
                                     <button type="button">...</button>
                                     <button type="button">›</button>
-                                </div>
+                                </div>` : ''}
                             </article>
                         </div>
                         <aside class="tracker-chart-focus-side">

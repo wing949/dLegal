@@ -951,6 +951,7 @@
 
         .tracker-chart-view {
             display: block;
+            font-family: inherit;
         }
 
         .tracker-chart-view.hidden {
@@ -1098,14 +1099,15 @@
             display: flex;
             align-items: center;
             gap: 8px;
+            min-width: 0;
         }
 
         .tracker-chart-head-actions {
             justify-content: flex-end;
             flex-wrap: wrap;
+            flex: 1;
         }
 
-        .tracker-chart-tool-btn,
         .tracker-chart-table-tools button,
         .tracker-chart-table-tools select,
         .tracker-chart-pager button {
@@ -1114,15 +1116,16 @@
             border-radius: 7px;
             background: var(--card-bg);
             color: var(--text-primary);
+            font-family: inherit;
             font-size: 12px;
             font-weight: 800;
             padding: 0 10px;
         }
 
         .tracker-chart-table-tools {
-            justify-content: space-between;
+            justify-content: flex-end;
             flex-wrap: wrap;
-            padding: 0 16px 10px;
+            padding: 0;
             color: var(--text-secondary);
             font-size: 12px;
             font-weight: 800;
@@ -1139,6 +1142,13 @@
             width: 13px;
             height: 13px;
             margin: 0;
+        }
+
+        .tracker-chart-view input,
+        .tracker-chart-view select,
+        .tracker-chart-view button,
+        .tracker-chart-view table {
+            font-family: inherit;
         }
 
         .tracker-chart-table-tools button.active,
