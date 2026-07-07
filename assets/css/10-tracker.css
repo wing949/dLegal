@@ -1445,10 +1445,19 @@
 
         .tracker-chart-heatmap-card .tracker-chart-head > span {
             display: inline-flex;
-            align-items: baseline;
+            align-items: center;
             gap: 4px;
-            line-height: 1.2;
+            line-height: 16px;
             white-space: nowrap;
+            transform: translateY(-5px);
+        }
+
+        .tracker-chart-heatmap-card .tracker-chart-head > span small {
+            line-height: 16px;
+        }
+
+        .tracker-chart-heatmap-card .tracker-chart-heatmap-legend span {
+            line-height: 16px;
         }
 
         .tracker-chart-heatmap-table th:first-child,
@@ -1946,7 +1955,7 @@
         .tracker-chart-timeline::before {
             content: "";
             position: absolute;
-            left: 4px;
+            left: 3px;
             top: 15px;
             bottom: 15px;
             width: 2px;
@@ -2241,6 +2250,14 @@
 
             .tracker-dashboard-view.chart-mode .tracker-chart-timeline {
                 padding-left: 16px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-timeline::before {
+                left: 3px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-timeline-item::before {
+                left: -16px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-timeline-item {
