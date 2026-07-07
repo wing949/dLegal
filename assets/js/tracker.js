@@ -567,8 +567,7 @@ function syncTrackerTableSearch(value) {
 function syncTrackerChartFiltersFromMain() {
     const pairs = [
         ['trackerStatusFilter', 'trackerChartStatusFilter'],
-        ['trackerLocationFilter', 'trackerChartLocationFilter'],
-        ['trackerScaleFilter', 'trackerChartScaleFilter']
+        ['trackerLocationFilter', 'trackerChartLocationFilter']
     ];
 
     pairs.forEach(([sourceId, targetId]) => {
@@ -576,17 +575,12 @@ function syncTrackerChartFiltersFromMain() {
         const target = document.getElementById(targetId);
         if (source && target) target.value = source.value || 'all';
     });
-
-    const sourceSearch = document.getElementById('trackerTableSearchInput');
-    const chartSearch = document.getElementById('trackerChartSearchInput');
-    if (sourceSearch && chartSearch) chartSearch.value = sourceSearch.value || '';
 }
 
 function handleTrackerChartFilters() {
     const pairs = [
         ['trackerChartStatusFilter', 'trackerStatusFilter'],
-        ['trackerChartLocationFilter', 'trackerLocationFilter'],
-        ['trackerChartScaleFilter', 'trackerScaleFilter']
+        ['trackerChartLocationFilter', 'trackerLocationFilter']
     ];
 
     pairs.forEach(([sourceId, targetId]) => {
@@ -594,6 +588,9 @@ function handleTrackerChartFilters() {
         const target = document.getElementById(targetId);
         if (source && target) target.value = source.value || 'all';
     });
+
+    const scaleFilter = document.getElementById('trackerScaleFilter');
+    if (scaleFilter) scaleFilter.value = 'all';
 
     handleTrackerFilters();
 }
@@ -1041,6 +1038,9 @@ function renderTracker() {
             const holder = document.getElementById('trackerChartView');
             if (!holder) return;
 
+            const scaleFilter = document.getElementById('trackerScaleFilter');
+            if (scaleFilter && scaleFilter.value !== 'all') scaleFilter.value = 'all';
+
             const projectStats = getTrackerProjectStats(projects);
             const completedPct = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
             const inProgressPct = stats.total ? Math.round((stats.inProgress / stats.total) * 100) : 0;
@@ -1189,9 +1189,14 @@ function renderTracker() {
                 : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
             const renderChartPager = (kind, currentPage, totalPages) => {
                 if (totalPages <= 1) return '';
-                const buttons = Array.from({ length: totalPages }, (_, index) => {
-                    const page = index + 1;
-                    return `<button type="button" class="${page === currentPage ? 'active' : ''}" onclick="setTrackerChartPage('${kind}', ${page})">${page}</button>`;
+                const pageSet = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]
+                    .filter(page => page >= 1 && page <= totalPages));
+                const pages = Array.from(pageSet).sort((a, b) => a - b);
+                let previousPage = 0;
+                const buttons = pages.map(page => {
+                    const gap = page - previousPage > 1 ? '<span class="tracker-chart-pager-gap">...</span>' : '';
+                    previousPage = page;
+                    return `${gap}<button type="button" class="${page === currentPage ? 'active' : ''}" onclick="setTrackerChartPage('${kind}', ${page})">${page}</button>`;
                 }).join('');
                 return `
                     <button type="button" ${currentPage <= 1 ? 'disabled' : ''} onclick="setTrackerChartPage('${kind}', ${currentPage - 1})">‹</button>
@@ -1236,10 +1241,6 @@ function renderTracker() {
                                 <div class="tracker-chart-head">
                                     <span>Tiến độ thực hiện các thủ tục theo từng dự án (%)</span>
                                     <div class="tracker-chart-head-actions">
-                                        <label class="tracker-table-search tracker-chart-progress-search">
-                                            <i class="fa-solid fa-magnifying-glass"></i>
-                                            <input type="text" id="trackerChartSearchInput" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
-                                        </label>
                                         <div class="tracker-chart-table-tools">
                                             <div class="tracker-inline-filters" aria-label="Bộ lọc dự án">
                                                 <select id="trackerChartStatusFilter" onchange="handleTrackerChartFilters()" class="tracker-filter-select" aria-label="Trạng thái dự án">
@@ -1251,19 +1252,10 @@ function renderTracker() {
                                                 <select id="trackerChartLocationFilter" onchange="handleTrackerChartFilters()" class="tracker-filter-select" aria-label="Tỉnh thành dự án" data-province-filter>
                                                     <option value="all">Tất cả tỉnh/thành</option>
                                                 </select>
-                                                <select id="trackerChartScaleFilter" onchange="handleTrackerChartFilters()" class="tracker-filter-select" aria-label="Cấp công trình">
-                                                    <option value="all">Tất cả cấp công trình</option>
-                                                    <option value="cap-i">Cấp I</option>
-                                                    <option value="cap-ii">Cấp II</option>
-                                                    <option value="cap-iii">Cấp III</option>
-                                                    <option value="cap-iv">Cấp IV</option>
-                                                    <option value="cap-v">Cấp V</option>
-                                                </select>
                                                 <button class="tracker-clear-filter" onclick="resetTrackerFilters()">Xóa lọc</button>
                                             </div>
                                             ${hasProgressPages ? `
-                                                <div>
-                                                    <strong>${progressStart + 1} - ${Math.min(progressStart + progressPageSize, visibleMatrixRows.length)} của ${visibleMatrixRows.length} dự án</strong>
+                                                <div class="tracker-chart-pager">
                                                     ${renderChartPager('progress', trackerChartProgressPage, progressTotalPages)}
                                                 </div>
                                             ` : ''}
