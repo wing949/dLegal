@@ -968,38 +968,40 @@
 
         .tracker-chart-dashboard {
             display: grid;
-            gap: 6px;
+            gap: 12px;
             min-height: 0;
         }
 
         .tracker-chart-kpi-grid {
             display: grid;
-            grid-template-columns: repeat(6, minmax(145px, 1fr));
-            gap: 6px;
+            grid-template-columns: repeat(6, minmax(150px, 1fr));
+            gap: 12px;
         }
 
         .tracker-chart-kpi {
             min-width: 0;
-            display: grid;
-            grid-template-columns: 26px minmax(0, 1fr);
+            min-height: 82px;
+            display: flex;
             align-items: center;
-            gap: 7px;
+            gap: 14px;
             background: var(--panel-bg);
             border: 1px solid var(--panel-border);
             border-radius: 8px;
-            padding: 5px 9px;
-            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.05);
+            padding: 8px 12px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
         }
 
         .tracker-chart-kpi > i {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             color: var(--accent-blue);
             background: rgba(47, 109, 246, 0.1);
-            font-size: 13px;
+            font-size: 18px;
             box-shadow: 0 10px 26px rgba(47, 109, 246, 0.1);
         }
 
@@ -1010,17 +1012,17 @@
         .tracker-chart-kpi span,
         .tracker-chart-kpi small {
             display: block;
-            color: var(--text-primary);
-            font-size: 10px;
-            font-weight: 800;
-            line-height: 1.08;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.25;
         }
 
         .tracker-chart-kpi strong {
             display: block;
-            margin: 0;
+            margin: 5px 0 2px;
             color: var(--accent-blue);
-            font-size: 18px;
+            font-size: 26px;
             line-height: 1;
             font-weight: 900;
         }
@@ -1049,8 +1051,8 @@
 
         .tracker-chart-focus-layout {
             display: grid;
-            grid-template-columns: minmax(780px, 1fr) minmax(320px, 420px);
-            gap: 6px;
+            grid-template-columns: minmax(820px, 1fr) minmax(330px, 390px);
+            gap: 12px;
             align-items: start;
             min-height: 0;
         }
@@ -1059,7 +1061,7 @@
         .tracker-chart-focus-side {
             min-width: 0;
             display: grid;
-            gap: 6px;
+            gap: 12px;
             min-height: 0;
         }
 
@@ -1080,14 +1082,70 @@
 
         .tracker-chart-progress-card .tracker-chart-head,
         .tracker-chart-heatmap-card .tracker-chart-head {
-            padding: 6px 12px 4px;
+            padding: 14px 16px 10px;
             margin-bottom: 0;
         }
 
         .tracker-chart-progress-search {
-            min-width: 280px;
-            height: 28px;
+            min-width: 260px;
+            height: 34px;
             box-shadow: none;
+        }
+
+        .tracker-chart-head-actions,
+        .tracker-chart-table-tools,
+        .tracker-chart-table-tools > div {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tracker-chart-head-actions {
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .tracker-chart-tool-btn,
+        .tracker-chart-table-tools button,
+        .tracker-chart-table-tools select,
+        .tracker-chart-pager button {
+            height: 30px;
+            border: 1px solid var(--panel-border);
+            border-radius: 7px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 800;
+            padding: 0 10px;
+        }
+
+        .tracker-chart-table-tools {
+            justify-content: space-between;
+            flex-wrap: wrap;
+            padding: 0 16px 10px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .tracker-chart-table-tools label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-primary);
+        }
+
+        .tracker-chart-table-tools input {
+            width: 13px;
+            height: 13px;
+            margin: 0;
+        }
+
+        .tracker-chart-table-tools button.active,
+        .tracker-chart-pager button.active {
+            color: #fff;
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
         }
 
         .tracker-chart-status-legend {
@@ -1189,7 +1247,7 @@
 
         .tracker-chart-progress-table .project-col {
             left: auto;
-            width: 260px;
+            width: 240px;
             min-width: 0;
             text-align: left;
         }
@@ -1251,6 +1309,40 @@
         .tracker-chart-progress-cell.danger strong { color: var(--accent-red); }
         .tracker-chart-progress-cell.zero strong { color: var(--text-secondary); }
 
+        .tracker-chart-progress-table .issue-col {
+            width: 60px;
+        }
+
+        .tracker-chart-issue-cell {
+            text-align: center;
+            font-weight: 900;
+            color: var(--text-primary);
+        }
+
+        .tracker-chart-issue-cell i {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin-right: 6px;
+            border-radius: 50%;
+            background: var(--accent-green);
+        }
+
+        .tracker-chart-issue-cell.warn i { background: var(--accent-orange); }
+        .tracker-chart-issue-cell.danger i { background: var(--accent-red); }
+
+        .tracker-chart-more-link {
+            width: 100%;
+            min-height: 36px;
+            border: 0;
+            border-top: 1px solid var(--panel-border);
+            background: transparent;
+            color: var(--accent-blue);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 900;
+        }
+
         .tracker-chart-heatmap-card .tracker-chart-head small {
             color: var(--text-secondary);
             font-size: 12px;
@@ -1258,14 +1350,23 @@
 
         .tracker-chart-heatmap-table th:first-child,
         .tracker-chart-heatmap-table td:first-child {
-            width: 42%;
+            width: 48px;
+            min-width: 0;
+            text-align: center;
+            color: var(--text-primary);
+            font-weight: 900;
+        }
+
+        .tracker-chart-heatmap-table th:nth-child(2),
+        .tracker-chart-heatmap-table td:nth-child(2) {
+            width: 34%;
             min-width: 0;
             text-align: left;
             color: var(--text-primary);
             font-weight: 900;
         }
 
-        .tracker-chart-heatmap-table td:not(:first-child) {
+        .tracker-chart-heatmap-table td:nth-child(n+3) {
             min-width: 0;
             text-align: center;
             color: #fff;
@@ -1285,6 +1386,15 @@
         .tracker-chart-heatmap-table td.hx {
             background: var(--table-head-bg);
             color: var(--text-secondary);
+        }
+
+        .tracker-chart-pager {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px 10px;
+            border-top: 1px solid var(--panel-border);
         }
 
         .tracker-chart-inline-link {
@@ -1735,6 +1845,53 @@
             font-size: 11.5px;
             font-weight: 900;
         }
+
+        .tracker-chart-action-card .tracker-chart-head span {
+            color: var(--accent-red);
+        }
+
+        .tracker-chart-action-list {
+            display: grid;
+            gap: 11px;
+        }
+
+        .tracker-chart-action-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .tracker-chart-action-row:last-child {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+
+        .tracker-chart-action-row span {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .tracker-chart-action-row strong {
+            font-size: 14px;
+        }
+
+        .tracker-chart-action-row.red,
+        .tracker-chart-action-row.red strong { color: var(--accent-red); }
+        .tracker-chart-action-row.orange,
+        .tracker-chart-action-row.orange strong { color: var(--accent-orange); }
+        .tracker-chart-action-row.blue,
+        .tracker-chart-action-row.blue strong { color: var(--accent-blue); }
+        .tracker-chart-action-row.purple,
+        .tracker-chart-action-row.purple strong { color: var(--accent-purple); }
+        .tracker-chart-action-row.gray strong { color: var(--text-secondary); }
 
         .tracker-chart-table-card {
             padding: 0;

@@ -1055,7 +1055,7 @@ function renderTracker() {
                     .filter(Boolean))
                 .filter(item => item.days >= 0)
                 .sort((a, b) => a.days - b.days)
-                .slice(0, 4);
+                .slice(0, 5);
             const formatCompact = value => new Intl.NumberFormat('vi-VN').format(value || 0);
             const formatDate = value => {
                 if (!value) return '';
@@ -1114,6 +1114,25 @@ function renderTracker() {
             const filteredProjectIds = new Set(getFilteredTrackerProjects().map(project => project.id));
             const visibleMatrixRows = matrixRows.filter(row => filteredProjectIds.has(row.project.id));
             const heatProjects = visibleMatrixRows.slice(0, 10);
+            const getProjectIssueCount = row => [
+                row.status === 'overdue',
+                hasProjectAssignmentGap(row.project),
+                hasLowProjectProgress(row.project),
+                hasUnstartedProject(row.project)
+            ].filter(Boolean).length;
+            const getIssueToneClass = count => {
+                if (count >= 3) return 'danger';
+                if (count > 0) return 'warn';
+                return 'done';
+            };
+            const nearDueCount = upcoming.filter(item => item.days <= 3).length;
+            const actionRows = [
+                { icon: 'fa-regular fa-calendar-xmark', label: 'Hồ sơ quá hạn', value: stats.overdue, tone: 'red' },
+                { icon: 'fa-regular fa-calendar-plus', label: 'Hồ sơ sắp quá hạn (dưới 3 ngày)', value: nearDueCount, tone: 'orange' },
+                { icon: 'fa-solid fa-user-xmark', label: 'Dự án chưa có người phụ trách', value: riskRows[1]?.value || 0, tone: 'blue' },
+                { icon: 'fa-solid fa-users-gear', label: 'Hồ sơ chờ phê duyệt', value: stats.inProgress, tone: 'purple' },
+                { icon: 'fa-regular fa-file-lines', label: 'Hồ sơ bị trả lại, cần bổ sung', value: 0, tone: 'gray' }
+            ];
 
             holder.innerHTML = `
                 <div class="tracker-chart-dashboard">
@@ -1131,10 +1150,30 @@ function renderTracker() {
                             <article class="tracker-chart-card tracker-chart-progress-card">
                                 <div class="tracker-chart-head">
                                     <span>Tiến độ thực hiện các thủ tục theo từng dự án (%)</span>
-                                    <label class="tracker-table-search tracker-chart-progress-search">
-                                        <i class="fa-solid fa-magnifying-glass"></i>
-                                        <input type="text" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
-                                    </label>
+                                    <div class="tracker-chart-head-actions">
+                                        <label class="tracker-table-search tracker-chart-progress-search">
+                                            <i class="fa-solid fa-magnifying-glass"></i>
+                                            <input type="text" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
+                                        </label>
+                                        <button type="button" class="tracker-chart-tool-btn"><i class="fa-solid fa-download"></i> Xuất Excel</button>
+                                    </div>
+                                </div>
+                                <div class="tracker-chart-table-tools">
+                                    <div>
+                                        <span>Hiển thị:</span>
+                                        <select><option>10 dự án</option><option>20 dự án</option></select>
+                                        <span>Sắp xếp:</span>
+                                        <select><option>Tiến độ thấp trước</option><option>Quá hạn trước</option></select>
+                                        <label><input type="checkbox"> Chỉ dự án có vấn đề</label>
+                                    </div>
+                                    <div>
+                                        <strong>1 - ${Math.min(10, visibleMatrixRows.length)} của ${visibleMatrixRows.length} dự án</strong>
+                                        <button type="button">‹</button>
+                                        <button type="button" class="active">1</button>
+                                        <button type="button">2</button>
+                                        <button type="button">3</button>
+                                        <button type="button">›</button>
+                                    </div>
                                 </div>
                                 <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-progress-legend">
                                     <span><i class="green"></i> Hoàn thành (100%)</span>
@@ -1156,6 +1195,7 @@ function renderTracker() {
                                                         <span>${getCompactStepTitle(escapeHtml(getTrackerStepTitle(step)))}</span>
                                                     </th>
                                                 `).join('')}
+                                                <th class="issue-col">Vấn đề</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -1176,32 +1216,34 @@ function renderTracker() {
                                                             <div><i style="width:${cell.pct}%"></i></div>
                                                         </td>
                                                     `).join('')}
+                                                    <td class="tracker-chart-issue-cell ${getIssueToneClass(getProjectIssueCount(row))}">
+                                                        <i></i><strong>${getProjectIssueCount(row)}</strong>
+                                                    </td>
                                                 </tr>
-                                            `).join('') || `<tr><td colspan="${matrixSteps.length + 3}" class="tracker-empty-projects">Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.</td></tr>`}
+                                            `).join('') || `<tr><td colspan="${matrixSteps.length + 4}" class="tracker-empty-projects">Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.</td></tr>`}
                                         </tbody>
                                     </table>
                                 </div>
+                                <button type="button" class="tracker-chart-more-link">Xem tất cả ${visibleMatrixRows.length} dự án <i class="fa-solid fa-arrow-right"></i></button>
                             </article>
 
                             <article class="tracker-chart-card tracker-chart-heatmap-card">
                                 <div class="tracker-chart-head">
                                     <span>Ma trận tiến độ tổng quan <small>(Dự án x Thủ tục)</small></span>
-                                    <label class="tracker-table-search tracker-chart-progress-search">
-                                        <i class="fa-solid fa-magnifying-glass"></i>
-                                        <input type="text" placeholder="Tìm kiếm dự án..." value="${escapeHtml(document.getElementById('trackerTableSearchInput')?.value || '')}" oninput="syncTrackerTableSearch(this.value)">
-                                    </label>
                                 </div>
                                 <div class="tracker-chart-heatmap-wrap">
                                     <table class="tracker-chart-heatmap-table">
                                         <thead>
                                             <tr>
+                                                <th class="stt-col">STT</th>
                                                 <th>Nhóm thủ tục</th>
                                                 ${heatProjects.map(row => `<th>${escapeHtml(row.code)}</th>`).join('')}
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            ${matrixSteps.map(step => `
+                                            ${matrixSteps.map((step, index) => `
                                                 <tr>
+                                                    <td class="stt-col">${index + 1}</td>
                                                     <td>${escapeHtml(getTrackerStepTitle(step))}</td>
                                                     ${heatProjects.map(row => {
                                                         const cell = row.steps.find(item => item.step.id === step.id);
@@ -1218,6 +1260,16 @@ function renderTracker() {
                                     <span><i class="orange"></i> Sắp đến hạn</span>
                                     <span><i class="red"></i> Quá hạn</span>
                                     <span><i class="gray"></i> Chưa bắt đầu</span>
+                                </div>
+                                <div class="tracker-chart-pager">
+                                    <button type="button">‹</button>
+                                    <button type="button" class="active">1</button>
+                                    <button type="button">2</button>
+                                    <button type="button">3</button>
+                                    <button type="button">4</button>
+                                    <button type="button">5</button>
+                                    <button type="button">...</button>
+                                    <button type="button">›</button>
                                 </div>
                             </article>
                         </div>
@@ -1241,7 +1293,7 @@ function renderTracker() {
                             </article>
 
                             <article class="tracker-chart-card tracker-chart-upcoming-card">
-                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(7 ngày)</small></span></div>
+                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(${upcoming.length || 0} mục)</small></span><button type="button" class="tracker-chart-inline-link">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
                                 <div class="tracker-chart-timeline">
                                     ${upcoming.map(item => `
                                         <div class="tracker-chart-timeline-item">
@@ -1254,7 +1306,18 @@ function renderTracker() {
                                         </div>
                                     `).join('') || emptyState}
                                 </div>
-                                <button type="button" class="tracker-chart-timeline-more">Xem tất cả lịch sắp tới <i class="fa-solid fa-chevron-right"></i></button>
+                            </article>
+
+                            <article class="tracker-chart-card tracker-chart-action-card">
+                                <div class="tracker-chart-head"><span><i class="fa-solid fa-thumbtack"></i> Cần xử lý hôm nay</span><button type="button" class="tracker-chart-inline-link">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
+                                <div class="tracker-chart-action-list">
+                                    ${actionRows.map(row => `
+                                        <div class="tracker-chart-action-row ${row.tone}">
+                                            <span><i class="${row.icon}"></i> ${row.label}</span>
+                                            <strong>${formatCompact(row.value)}</strong>
+                                        </div>
+                                    `).join('')}
+                                </div>
                             </article>
                         </aside>
                     </section>
