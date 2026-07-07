@@ -1088,7 +1088,8 @@
         }
 
         .tracker-chart-progress-search {
-            min-width: 260px;
+            min-width: 220px;
+            width: 220px;
             height: 34px;
             box-shadow: none;
         }
@@ -1104,7 +1105,7 @@
 
         .tracker-chart-head-actions {
             justify-content: flex-end;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             flex: 1;
         }
 
@@ -1124,7 +1125,7 @@
 
         .tracker-chart-table-tools {
             justify-content: flex-end;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             padding: 0;
             color: var(--text-secondary);
             font-size: 12px;
@@ -1423,6 +1424,15 @@
             gap: 8px;
             margin-bottom: 8px;
             font-weight: 800;
+        }
+
+        .tracker-chart-progress-card .tracker-chart-head {
+            flex-wrap: nowrap;
+        }
+
+        .tracker-chart-progress-card .tracker-chart-head > span {
+            flex: 0 0 auto;
+            white-space: nowrap;
         }
 
         .tracker-chart-head span {

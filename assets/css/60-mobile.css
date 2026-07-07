@@ -273,6 +273,18 @@
         gap: 8px;
     }
 
+    .tracker-chart-progress-card .tracker-chart-head {
+        flex-wrap: wrap;
+    }
+
+    .tracker-chart-head-actions,
+    .tracker-chart-table-tools,
+    .tracker-chart-table-tools > div {
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+
     .tracker-chart-progress-search {
         min-width: 0;
         width: 100%;
