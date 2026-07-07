@@ -1192,11 +1192,9 @@ function renderTracker() {
                                         </label>
                                         <div class="tracker-chart-table-tools">
                                             <div>
-                                                <span>Hiển thị:</span>
-                                                <select><option>5 dự án</option></select>
-                                                <span>Sắp xếp:</span>
-                                                <select><option>Tiến độ thấp trước</option><option>Quá hạn trước</option></select>
-                                                <label><input type="checkbox"> Chỉ dự án có vấn đề</label>
+                                                <select class="tracker-filter-select" aria-label="Số dự án hiển thị"><option>5 dự án</option></select>
+                                                <select class="tracker-filter-select" aria-label="Sắp xếp dự án"><option>Tiến độ thấp trước</option><option>Quá hạn trước</option></select>
+                                                <label class="tracker-chart-issue-filter"><input type="checkbox"> Chỉ dự án có vấn đề</label>
                                             </div>
                                             ${hasProgressPages ? `
                                                 <div>
