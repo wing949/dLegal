@@ -1,3 +1,15 @@
+let trackerChartProgressPage = 1;
+let trackerChartHeatmapPage = 1;
+
+function setTrackerChartPage(kind, page) {
+    if (kind === 'heatmap') {
+        trackerChartHeatmapPage = Math.max(1, Number(page) || 1);
+    } else {
+        trackerChartProgressPage = Math.max(1, Number(page) || 1);
+    }
+    renderTrackerChartView(getTrackerProcedureStats(projects));
+}
+
 const STEP_DOCUMENTS = {
     1: [
         { text: "IRC (Chấp thuận chủ trương đầu tư)", key: "irc" },
@@ -1113,8 +1125,30 @@ function renderTracker() {
             const emptyState = '<div class="tracker-chart-empty">Chưa có dữ liệu dự án.</div>';
             const filteredProjectIds = new Set(getFilteredTrackerProjects().map(project => project.id));
             const visibleMatrixRows = matrixRows.filter(row => filteredProjectIds.has(row.project.id));
-            const heatProjects = visibleMatrixRows.slice(0, 10);
-            const hasProjectPages = visibleMatrixRows.length > 10;
+            const progressPageSize = 5;
+            const heatmapPageSize = 10;
+            const progressTotalPages = Math.max(1, Math.ceil(visibleMatrixRows.length / progressPageSize));
+            const heatmapTotalPages = Math.max(1, Math.ceil(visibleMatrixRows.length / heatmapPageSize));
+            trackerChartProgressPage = Math.min(Math.max(1, trackerChartProgressPage || 1), progressTotalPages);
+            trackerChartHeatmapPage = Math.min(Math.max(1, trackerChartHeatmapPage || 1), heatmapTotalPages);
+            const progressStart = (trackerChartProgressPage - 1) * progressPageSize;
+            const heatmapStart = (trackerChartHeatmapPage - 1) * heatmapPageSize;
+            const pagedProgressRows = visibleMatrixRows.slice(progressStart, progressStart + progressPageSize);
+            const heatProjects = visibleMatrixRows.slice(heatmapStart, heatmapStart + heatmapPageSize);
+            const hasProgressPages = visibleMatrixRows.length > progressPageSize;
+            const hasHeatmapPages = visibleMatrixRows.length > heatmapPageSize;
+            const renderChartPager = (kind, currentPage, totalPages) => {
+                if (totalPages <= 1) return '';
+                const buttons = Array.from({ length: totalPages }, (_, index) => {
+                    const page = index + 1;
+                    return `<button type="button" class="${page === currentPage ? 'active' : ''}" onclick="setTrackerChartPage('${kind}', ${page})">${page}</button>`;
+                }).join('');
+                return `
+                    <button type="button" ${currentPage <= 1 ? 'disabled' : ''} onclick="setTrackerChartPage('${kind}', ${currentPage - 1})">‹</button>
+                    ${buttons}
+                    <button type="button" ${currentPage >= totalPages ? 'disabled' : ''} onclick="setTrackerChartPage('${kind}', ${currentPage + 1})">›</button>
+                `;
+            };
             const getProjectIssueCount = row => [
                 row.status === 'overdue',
                 hasProjectAssignmentGap(row.project),
@@ -1159,19 +1193,15 @@ function renderTracker() {
                                         <div class="tracker-chart-table-tools">
                                             <div>
                                                 <span>Hiển thị:</span>
-                                                <select><option>10 dự án</option><option>20 dự án</option></select>
+                                                <select><option>5 dự án</option></select>
                                                 <span>Sắp xếp:</span>
                                                 <select><option>Tiến độ thấp trước</option><option>Quá hạn trước</option></select>
                                                 <label><input type="checkbox"> Chỉ dự án có vấn đề</label>
                                             </div>
-                                            ${hasProjectPages ? `
+                                            ${hasProgressPages ? `
                                                 <div>
-                                                    <strong>1 - ${Math.min(10, visibleMatrixRows.length)} của ${visibleMatrixRows.length} dự án</strong>
-                                                    <button type="button">‹</button>
-                                                    <button type="button" class="active">1</button>
-                                                    <button type="button">2</button>
-                                                    <button type="button">3</button>
-                                                    <button type="button">›</button>
+                                                    <strong>${progressStart + 1} - ${Math.min(progressStart + progressPageSize, visibleMatrixRows.length)} của ${visibleMatrixRows.length} dự án</strong>
+                                                    ${renderChartPager('progress', trackerChartProgressPage, progressTotalPages)}
                                                 </div>
                                             ` : ''}
                                         </div>
@@ -1201,7 +1231,7 @@ function renderTracker() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            ${visibleMatrixRows.map(row => `
+                                            ${pagedProgressRows.map(row => `
                                                 <tr onclick="selectProject(${row.project.id})">
                                                     <td class="project-code-col">${escapeHtml(row.code)}</td>
                                                     <td class="project-col">
@@ -1226,7 +1256,6 @@ function renderTracker() {
                                         </tbody>
                                     </table>
                                 </div>
-                                ${hasProjectPages ? `<button type="button" class="tracker-chart-more-link">Xem tất cả ${visibleMatrixRows.length} dự án <i class="fa-solid fa-arrow-right"></i></button>` : ''}
                             </article>
 
                             <article class="tracker-chart-card tracker-chart-heatmap-card">
@@ -1263,16 +1292,7 @@ function renderTracker() {
                                     <span><i class="red"></i> Quá hạn</span>
                                     <span><i class="gray"></i> Chưa bắt đầu</span>
                                 </div>
-                                ${hasProjectPages ? `<div class="tracker-chart-pager">
-                                    <button type="button">‹</button>
-                                    <button type="button" class="active">1</button>
-                                    <button type="button">2</button>
-                                    <button type="button">3</button>
-                                    <button type="button">4</button>
-                                    <button type="button">5</button>
-                                    <button type="button">...</button>
-                                    <button type="button">›</button>
-                                </div>` : ''}
+                                ${hasHeatmapPages ? `<div class="tracker-chart-pager">${renderChartPager('heatmap', trackerChartHeatmapPage, heatmapTotalPages)}</div>` : ''}
                             </article>
                         </div>
                         <aside class="tracker-chart-focus-side">
