@@ -1206,7 +1206,7 @@
         }
 
         .tracker-chart-progress-card {
-            grid-template-rows: auto auto minmax(0, 1fr);
+            grid-template-rows: auto minmax(0, 1fr);
         }
 
         .tracker-chart-heatmap-card {
@@ -1954,6 +1954,151 @@
         .tracker-chart-action-row.purple,
         .tracker-chart-action-row.purple strong { color: var(--accent-purple); }
         .tracker-chart-action-row.gray strong { color: var(--text-secondary); }
+
+        @media (min-width: 1201px) {
+            .tracker-dashboard-view.chart-mode {
+                height: calc(100vh - 88px);
+                min-height: 0;
+            }
+
+            .tracker-main:has(.tracker-dashboard-view.chart-mode) {
+                overflow: hidden;
+                padding: 10px 14px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-dashboard {
+                height: 100%;
+                grid-template-rows: auto minmax(0, 1fr);
+                gap: 8px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-kpi-grid {
+                gap: 8px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-kpi {
+                min-height: 72px;
+                gap: 10px;
+                padding: 7px 11px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-kpi > i {
+                width: 32px;
+                height: 32px;
+                flex-basis: 32px;
+                border-radius: 9px;
+                font-size: 16px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-kpi strong {
+                margin: 3px 0 1px;
+                font-size: 24px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-focus-layout {
+                height: 100%;
+                gap: 8px;
+                overflow: hidden;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-focus-left,
+            .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
+                gap: 8px;
+                height: 100%;
+                overflow: hidden;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
+                grid-template-rows: 170px 286px minmax(0, 1fr);
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-card {
+                box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-progress-card .tracker-chart-head,
+            .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-card .tracker-chart-head {
+                padding: 10px 14px 8px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-progress-table th,
+            .tracker-dashboard-view.chart-mode .tracker-chart-progress-table td,
+            .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-table th,
+            .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-table td {
+                padding: 3px 6px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-progress-table th {
+                font-size: 10px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-progress-table th i {
+                margin-bottom: 2px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-progress-table .project-col b {
+                line-height: 1.12;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-progress-cell strong {
+                margin-bottom: 2px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-table th,
+            .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-table td {
+                padding-top: 3px;
+                padding-bottom: 3px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-risk-layout {
+                min-height: 0;
+                gap: 12px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-donut.risk {
+                width: 122px;
+                height: 122px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-donut.risk div {
+                width: 72px;
+                height: 72px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-timeline {
+                padding-left: 16px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-timeline-item {
+                grid-template-columns: 40px minmax(0, 1fr) auto;
+                gap: 8px;
+                padding: 5px 0;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-date {
+                width: 34px;
+                height: 34px;
+                border-radius: 8px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-timeline-more {
+                min-height: 26px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-action-card .tracker-chart-head {
+                padding-bottom: 6px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-action-row {
+                min-height: 28px;
+                padding: 5px 0;
+                font-size: 11.5px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-action-row strong {
+                font-size: 13px;
+            }
+        }
 
         .tracker-chart-table-card {
             padding: 0;
