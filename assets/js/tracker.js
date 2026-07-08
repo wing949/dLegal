@@ -2,6 +2,7 @@ let trackerChartProgressPage = 1;
 let trackerChartHeatmapPage = 1;
 let trackerChartMobileProjectId = null;
 let trackerChartMobileHeatmapPage = 1;
+let trackerChartGanttProjectId = null;
 let trackerChartViewMode = localStorage.getItem('tracker_chart_view_mode') || 'progress';
 
 function setTrackerChartPage(kind, page) {
@@ -18,6 +19,17 @@ function setTrackerChartPage(kind, page) {
 function selectTrackerMobileChartProject(projectId) {
     trackerChartMobileProjectId = projectId ? Number(projectId) : null;
     renderTracker();
+}
+
+function selectTrackerGanttProject(projectId) {
+    trackerChartGanttProjectId = projectId ? Number(projectId) : null;
+    renderTrackerChartView(getTrackerProcedureStats(projects));
+}
+
+function resetTrackerChartPaging() {
+    trackerChartProgressPage = 1;
+    trackerChartHeatmapPage = 1;
+    trackerChartMobileHeatmapPage = 1;
 }
 
 function setTrackerChartViewMode(mode) {
@@ -556,6 +568,7 @@ function handleTrackerFilters() {
     const statusFilter = document.getElementById('trackerStatusFilter')?.value;
     if (statusFilter) currentProjFilter = statusFilter;
     currentBottleneckFilter = 'all';
+    resetTrackerChartPaging();
     renderTracker();
     renderGlobalSearchResults();
 }
@@ -571,12 +584,14 @@ function resetTrackerFilters() {
     });
     currentProjFilter = 'all';
     currentBottleneckFilter = 'all';
+    resetTrackerChartPaging();
     renderTracker();
 }
 
 function syncTrackerTableSearch(value) {
     const tableSearch = document.getElementById('trackerTableSearchInput');
     if (tableSearch) tableSearch.value = value;
+    resetTrackerChartPaging();
     renderTracker();
 }
 
@@ -615,6 +630,7 @@ function showTrackerAlerts() {
     const statusFilter = document.getElementById('trackerStatusFilter');
     if (statusFilter) statusFilter.value = 'overdue';
     currentProjFilter = 'overdue';
+    resetTrackerChartPaging();
     renderTracker();
 }
 
@@ -1214,6 +1230,14 @@ function renderTracker() {
             if (mobileSelectedRow && trackerChartMobileProjectId !== mobileSelectedRow.project.id) {
                 trackerChartMobileProjectId = mobileSelectedRow.project.id;
             }
+            if (trackerChartGanttProjectId && !visibleMatrixRows.some(row => row.project.id === trackerChartGanttProjectId)) {
+                trackerChartGanttProjectId = null;
+            }
+            const selectedGanttRow = visibleMatrixRows.find(row => row.project.id === trackerChartGanttProjectId) || visibleMatrixRows[0] || null;
+            if (selectedGanttRow && trackerChartGanttProjectId !== selectedGanttRow.project.id) {
+                trackerChartGanttProjectId = selectedGanttRow.project.id;
+            }
+            const ganttRows = selectedGanttRow ? [selectedGanttRow] : [];
             const chartEmptyMessage = projects.length
                 ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
                 : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
@@ -1241,7 +1265,6 @@ function renderTracker() {
             };
             const diffDays = (start, end) => Math.max(0, Math.round((end.getTime() - start.getTime()) / (1000 * 3600 * 24)));
             const clampPercent = value => Math.max(0, Math.min(100, value));
-            const ganttRows = visibleMatrixRows.slice(0, 3);
             const validGanttDates = ganttRows
                 .flatMap(row => row.steps.flatMap(cell => [cell.startDate, cell.deadline]))
                 .map(value => value ? new Date(value) : null)
@@ -1321,9 +1344,11 @@ function renderTracker() {
                                         const width = Math.max(5, clampPercent((diffDays(range.start, range.end) / ganttTotalDays) * 100));
                                         const fill = clampPercent(cell.pct || 0);
                                         return `
-                                            <button type="button" class="tracker-chart-gantt-bar ${getGanttTone(cell)}" style="--left:${left}%;--width:${width}%;--fill:${fill}%;" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%${cell.startDate ? ` - Bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Kết thúc ${formatDate(cell.deadline)}` : ''}`)}">
-                                                <i></i><span>${cell.pct}%</span>
-                                            </button>
+                                            <div class="tracker-chart-gantt-bar-row">
+                                                <button type="button" class="tracker-chart-gantt-bar ${getGanttTone(cell)}" style="--left:${left}%;--width:${width}%;--fill:${fill}%;" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%${cell.startDate ? ` - Bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Kết thúc ${formatDate(cell.deadline)}` : ''}`)}">
+                                                    <i></i><span>${cell.pct}%</span>
+                                                </button>
+                                            </div>
                                         `;
                                     }).join('')}
                                 </div>
@@ -1343,14 +1368,7 @@ function renderTracker() {
                 if (count > 0) return 'warn';
                 return 'done';
             };
-            const nearDueCount = upcoming.filter(item => item.days <= 3).length;
-            const actionRows = [
-                { icon: 'fa-regular fa-calendar-xmark', label: 'Hồ sơ quá hạn', value: stats.overdue, tone: 'red', action: "filterProjects('overdue')" },
-                { icon: 'fa-regular fa-calendar-plus', label: 'Hồ sơ sắp quá hạn (dưới 3 ngày)', value: nearDueCount, tone: 'orange', action: "filterProjects('warning')" },
-                { icon: 'fa-solid fa-user-xmark', label: 'Dự án chưa có người phụ trách', value: riskRows[1]?.value || 0, tone: 'blue', action: "filterProjectBottleneck('unassigned')" },
-                { icon: 'fa-solid fa-users-gear', label: 'Hồ sơ chờ thực hiện, xử lý', value: stats.inProgress, tone: 'purple', action: "filterProjectBottleneck('in-progress')" },
-                { icon: 'fa-regular fa-file-lines', label: 'Hồ sơ bị trả lại, cần bổ sung', value: 0, tone: 'gray', action: "filterProjects('all')" }
-            ];
+            const upcomingPreview = upcoming.slice(0, 3);
             const chartViewSelect = `
                 <label class="tracker-chart-view-select-wrap" aria-label="Chọn kiểu xem tiến độ">
                     <i class="fa-solid ${trackerChartViewMode === 'heatmap' ? 'fa-table-cells-large' : 'fa-bars-progress'}"></i>
@@ -1548,20 +1566,6 @@ function renderTracker() {
                                 ${hasHeatmapPages ? `<div class="tracker-chart-pager tracker-chart-heatmap-desktop-pager">${renderChartPager('heatmap', trackerChartHeatmapPage, heatmapTotalPages)}</div>` : ''}
                             </article>
 
-                            <article class="tracker-chart-card tracker-chart-gantt-card">
-                                <div class="tracker-chart-head">
-                                    <span>Tiến độ tổng quan theo thời gian <small>(Gantt Chart)</small></span>
-                                    <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-gantt-legend">
-                                        <span><i class="green"></i> Hoàn thành</span>
-                                        <span><i class="blue"></i> Đang thực hiện</span>
-                                        <span><i class="orange"></i> Sắp đến hạn</span>
-                                        <span><i class="red"></i> Quá hạn</span>
-                                    </div>
-                                </div>
-                                <div class="tracker-chart-gantt-wrap">
-                                    ${renderGantt()}
-                                </div>
-                            </article>
                         </div>
                         <aside class="tracker-chart-focus-side">
                             <article class="tracker-chart-card">
@@ -1583,9 +1587,9 @@ function renderTracker() {
                             </article>
 
                             <article class="tracker-chart-card tracker-chart-upcoming-card">
-                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(${upcoming.length || 0} mục)</small></span><button type="button" class="tracker-chart-inline-link" onclick="filterProjects('warning')">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
+                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(${upcomingPreview.length || 0} mục)</small></span><button type="button" class="tracker-chart-inline-link" onclick="filterProjects('warning')">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
                                 <div class="tracker-chart-timeline">
-                                    ${upcoming.map(item => `
+                                    ${upcomingPreview.map(item => `
                                         <button type="button" class="tracker-chart-timeline-item" onclick="openDashboardProject(${item.project.id})" aria-label="Mở dự án ${escapeHtml(item.project.name)}">
                                             <div class="tracker-chart-date">${renderTimelineDate(item.deadline)}</div>
                                             <div>
@@ -1597,19 +1601,34 @@ function renderTracker() {
                                     `).join('') || emptyState}
                                 </div>
                             </article>
-
-                            <article class="tracker-chart-card tracker-chart-action-card">
-                                <div class="tracker-chart-head"><span><i class="fa-solid fa-thumbtack"></i> Cần xử lý hôm nay</span><button type="button" class="tracker-chart-inline-link" onclick="filterProjectBottleneck('issues')">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
-                                <div class="tracker-chart-action-list">
-                                    ${actionRows.map(row => `
-                                        <button type="button" class="tracker-chart-action-row ${row.tone}" onclick="${row.action}" aria-label="Lọc ${escapeHtml(row.label)}">
-                                            <span><i class="${row.icon}"></i> ${row.label}</span>
-                                            <strong>${formatCompact(row.value)}</strong>
-                                        </button>
-                                    `).join('')}
-                                </div>
-                            </article>
                         </aside>
+
+                        <article class="tracker-chart-card tracker-chart-gantt-card">
+                            <div class="tracker-chart-head">
+                                <span>Tiến độ tổng quan theo thời gian <small>(Gantt Chart)</small></span>
+                                <div class="tracker-chart-gantt-head-tools">
+                                    ${visibleMatrixRows.length ? `<label class="tracker-chart-gantt-project-select">
+                                        <span>Dự án</span>
+                                        <select onchange="selectTrackerGanttProject(this.value)" aria-label="Chọn dự án hiển thị Gantt Chart">
+                                            ${visibleMatrixRows.map(row => `
+                                                <option value="${row.project.id}" ${selectedGanttRow && row.project.id === selectedGanttRow.project.id ? 'selected' : ''}>
+                                                    ${escapeHtml(row.code)} - ${escapeHtml(row.project.name)}
+                                                </option>
+                                            `).join('')}
+                                        </select>
+                                    </label>` : ''}
+                                    <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-gantt-legend">
+                                        <span><i class="green"></i> Hoàn thành</span>
+                                        <span><i class="blue"></i> Đang thực hiện</span>
+                                        <span><i class="orange"></i> Sắp đến hạn</span>
+                                        <span><i class="red"></i> Quá hạn</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tracker-chart-gantt-wrap">
+                                ${renderGantt()}
+                            </div>
+                        </article>
                     </section>
                 </div>
             `;
@@ -1907,6 +1926,7 @@ function renderTracker() {
         function filterProjects(filterType) {
             currentProjFilter = filterType;
             currentBottleneckFilter = 'all';
+            resetTrackerChartPaging();
             const statusFilter = document.getElementById('trackerStatusFilter');
             if (statusFilter) statusFilter.value = filterType;
 
@@ -1930,6 +1950,7 @@ function renderTracker() {
         function filterProjectBottleneck(filterType) {
             currentBottleneckFilter = filterType;
             currentProjFilter = 'all';
+            resetTrackerChartPaging();
             const statusFilter = document.getElementById('trackerStatusFilter');
             if (statusFilter) statusFilter.value = 'all';
             renderTracker();
