@@ -1111,9 +1111,10 @@ function renderTracker() {
                         state = 'started';
                         label = 'Đã khởi động';
                     }
+                    const startDate = row.project.startDates?.[step.id] || '';
                     const deadline = row.project.deadlines?.[step.id] || '';
                     const assignee = getStepAssignee(row.project, step.id, isComplete, isActive);
-                    return { step, title: getTrackerStepTitle(step), done, total, pct, state, label, deadline, assignee };
+                    return { step, title: getTrackerStepTitle(step), done, total, pct, state, label, startDate, deadline, assignee };
                 })
             }));
             const today = new Date('2026-07-03');
@@ -1233,6 +1234,104 @@ function renderTracker() {
                     <button type="button" ${currentPage >= totalPages ? 'disabled' : ''} onclick="setTrackerChartPage('${kind}', ${currentPage + 1})">›</button>
                 `;
             };
+            const addDays = (date, days) => {
+                const next = new Date(date);
+                next.setDate(next.getDate() + days);
+                return next;
+            };
+            const diffDays = (start, end) => Math.max(0, Math.round((end.getTime() - start.getTime()) / (1000 * 3600 * 24)));
+            const clampPercent = value => Math.max(0, Math.min(100, value));
+            const ganttRows = visibleMatrixRows.slice(0, 3);
+            const validGanttDates = ganttRows
+                .flatMap(row => row.steps.flatMap(cell => [cell.startDate, cell.deadline]))
+                .map(value => value ? new Date(value) : null)
+                .filter(date => date && !Number.isNaN(date.getTime()));
+            const fallbackGanttStart = addDays(today, -7);
+            const ganttMin = validGanttDates.length ? addDays(new Date(Math.min(...validGanttDates.map(date => date.getTime()))), -28) : fallbackGanttStart;
+            const ganttMax = validGanttDates.length ? addDays(new Date(Math.max(...validGanttDates.map(date => date.getTime()))), 28) : addDays(fallbackGanttStart, 126);
+            const ganttTotalDays = Math.max(1, diffDays(ganttMin, ganttMax));
+            const ganttTicks = Array.from({ length: 7 }, (_, index) => {
+                const date = addDays(ganttMin, Math.round((ganttTotalDays / 6) * index));
+                return {
+                    date,
+                    label: `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`
+                };
+            });
+            const getGanttCellDates = (cell, index) => {
+                const startDate = cell.startDate ? new Date(cell.startDate) : null;
+                const deadline = cell.deadline ? new Date(cell.deadline) : null;
+                const hasStart = startDate && !Number.isNaN(startDate.getTime());
+                const hasDeadline = deadline && !Number.isNaN(deadline.getTime());
+                const duration = Math.max(12, Math.min(28, 10 + (cell.total || 1) * 2));
+                let start = hasStart ? startDate : null;
+                let end = hasDeadline ? deadline : null;
+                if (!start && end) start = addDays(end, -duration);
+                if (start && !end) end = addDays(start, duration);
+                if (!start && !end) {
+                    end = addDays(ganttMin, 18 + index * 14);
+                    start = addDays(end, -duration);
+                }
+                if (end < start) end = addDays(start, duration);
+                return { start, end };
+            };
+            const getGanttTone = cell => {
+                if (cell.state === 'complete') return 'complete';
+                if (cell.state === 'overdue') return 'overdue';
+                if (cell.state === 'warning') return 'warning';
+                if (cell.state === 'idle') return 'idle';
+                return 'active';
+            };
+            const renderGantt = () => {
+                if (!ganttRows.length) {
+                    return `<div class="tracker-chart-empty tracker-chart-gantt-empty">${chartEmptyMessage}</div>`;
+                }
+                return `
+                    <div class="tracker-chart-gantt-table">
+                        <div class="tracker-chart-gantt-head project">Mã dự án</div>
+                        <div class="tracker-chart-gantt-head project-name">Dự án</div>
+                        <div class="tracker-chart-gantt-head tasks">Nhóm thủ tục</div>
+                        <div class="tracker-chart-gantt-head timeline">
+                            ${ganttTicks.map(tick => `<span>${tick.label}</span>`).join('')}
+                        </div>
+                        ${ganttRows.map(row => {
+                            const activeSteps = row.steps.filter(cell => cell.total || cell.pct || cell.state !== 'idle').slice(0, 8);
+                            const displaySteps = activeSteps.length ? activeSteps : row.steps.slice(0, 8);
+                            return `
+                                <div class="tracker-chart-gantt-project">
+                                    <button type="button" onclick="openDashboardProject(${row.project.id})">
+                                        <strong>${escapeHtml(row.code)}</strong>
+                                    </button>
+                                    <span>${row.summary.progress}%</span>
+                                </div>
+                                <div class="tracker-chart-gantt-project-name">
+                                    <b>${escapeHtml(row.project.name)}</b>
+                                    <small>${escapeHtml(getProjectProvince(row.project))}</small>
+                                </div>
+                                <div class="tracker-chart-gantt-tasks">
+                                    ${displaySteps.map((cell, index) => `
+                                        <button type="button" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
+                                            <span>${index + 1}. ${escapeHtml(cell.title)}</span>
+                                        </button>
+                                    `).join('')}
+                                </div>
+                                <div class="tracker-chart-gantt-bars">
+                                    ${displaySteps.map((cell, index) => {
+                                        const range = getGanttCellDates(cell, index);
+                                        const left = clampPercent((diffDays(ganttMin, range.start) / ganttTotalDays) * 100);
+                                        const width = Math.max(5, clampPercent((diffDays(range.start, range.end) / ganttTotalDays) * 100));
+                                        const fill = clampPercent(cell.pct || 0);
+                                        return `
+                                            <button type="button" class="tracker-chart-gantt-bar ${getGanttTone(cell)}" style="--left:${left}%;--width:${width}%;--fill:${fill}%;" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%${cell.startDate ? ` - Bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Kết thúc ${formatDate(cell.deadline)}` : ''}`)}">
+                                                <i></i><span>${cell.pct}%</span>
+                                            </button>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            };
             const getProjectIssueCount = row => [
                 row.status === 'overdue',
                 hasProjectAssignmentGap(row.project),
@@ -1331,7 +1430,7 @@ function renderTracker() {
                                                         <div><i style="width:${row.summary.progress}%"></i></div>
                                                     </td>
                                                     ${row.steps.map(cell => `
-                                                        <td class="tracker-chart-progress-cell ${getStepTone(cell)}" title="${escapeHtml(`${cell.title}: ${cell.label} - ${cell.done}/${cell.total} hồ sơ - ${cell.pct}%${cell.deadline ? ` - Hạn chót ${formatDate(cell.deadline)}` : ''} - Phụ trách ${cell.assignee}`)}">
+                                                        <td class="tracker-chart-progress-cell ${getStepTone(cell)}" title="${escapeHtml(`${cell.title}: ${cell.label} - ${cell.done}/${cell.total} hồ sơ - ${cell.pct}%${cell.startDate ? ` - Ngày bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Ngày kết thúc ${formatDate(cell.deadline)}` : ''} - Phụ trách ${cell.assignee}`)}">
                                                             <strong>${cell.pct}%</strong>
                                                             <div><i style="width:${cell.pct}%"></i></div>
                                                         </td>
@@ -1447,6 +1546,21 @@ function renderTracker() {
                                     </div>
                                 </div>
                                 ${hasHeatmapPages ? `<div class="tracker-chart-pager tracker-chart-heatmap-desktop-pager">${renderChartPager('heatmap', trackerChartHeatmapPage, heatmapTotalPages)}</div>` : ''}
+                            </article>
+
+                            <article class="tracker-chart-card tracker-chart-gantt-card">
+                                <div class="tracker-chart-head">
+                                    <span>Tiến độ tổng quan theo thời gian <small>(Gantt Chart)</small></span>
+                                    <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-gantt-legend">
+                                        <span><i class="green"></i> Hoàn thành</span>
+                                        <span><i class="blue"></i> Đang thực hiện</span>
+                                        <span><i class="orange"></i> Sắp đến hạn</span>
+                                        <span><i class="red"></i> Quá hạn</span>
+                                    </div>
+                                </div>
+                                <div class="tracker-chart-gantt-wrap">
+                                    ${renderGantt()}
+                                </div>
                             </article>
                         </div>
                         <aside class="tracker-chart-focus-side">
@@ -2226,6 +2340,7 @@ function renderTracker() {
             const isProgressing = progress > 0 && progress < 100;
             const isComplete = isDone || progress >= 100;
             const isActive = (step.id === project.activeStep || isProgressing) && !isComplete;
+            const startDate = project.startDates?.[step.id] || '';
             const deadline = project.deadlines?.[step.id] || '';
             const today = new Date('2026-07-03');
             const deadlineDate = deadline ? new Date(deadline) : null;
@@ -2235,7 +2350,7 @@ function renderTracker() {
             const cardClass = isComplete ? 'done' : isOverdue ? 'overdue' : isActive ? 'active' : '';
             const badgeText = isComplete ? 'Hoàn thành' : isOverdue ? 'Đang bị trễ' : isActive ? 'Đang thực hiện' : 'Chờ xử lý';
             const statusTone = isComplete ? 'green' : isOverdue ? 'red' : isActive ? 'blue' : 'pale';
-            return { isDone: isComplete, isActive, isOverdue, progress, deadline, items, assignee, cardClass, badgeText, statusTone };
+            return { isDone: isComplete, isActive, isOverdue, progress, startDate, deadline, items, assignee, cardClass, badgeText, statusTone };
         }
 
         function renderChecklistTemplateMeta(item) {
@@ -2432,8 +2547,12 @@ function renderTracker() {
                                     </select>
                                 </div>
                                 <div class="step-meta-row">
-                                    <span class="step-meta-label">Hạn chốt:</span>
-                                    <input type="date" class="tracker-date-input step-deadline-input" value="${escapeHtml(selectedState.deadline)}" onchange="event.stopPropagation(); updateStepDeadline(${project.id}, ${selectedStep.id}, this.value);">
+                                    <span class="step-meta-label">Ngày bắt đầu:</span>
+                                    <input type="date" class="tracker-date-input step-date-input" value="${escapeHtml(selectedState.startDate)}" onchange="event.stopPropagation(); updateStepStartDate(${project.id}, ${selectedStep.id}, this.value);">
+                                </div>
+                                <div class="step-meta-row">
+                                    <span class="step-meta-label">Ngày kết thúc:</span>
+                                    <input type="date" class="tracker-date-input step-date-input step-deadline-input" value="${escapeHtml(selectedState.deadline)}" onchange="event.stopPropagation(); updateStepDeadline(${project.id}, ${selectedStep.id}, this.value);">
                                 </div>
                             </div>
                         </div>
@@ -2566,11 +2685,24 @@ function renderTracker() {
             selectProject(projId);
         }
 
+        // Update start date of step
+        function updateStepStartDate(projId, stepId, dateVal) {
+            const proj = projects.find(p => p.id === projId);
+            if (!proj) return;
+
+            if (!proj.startDates) proj.startDates = {};
+            proj.startDates[stepId] = dateVal;
+            saveProjectsState();
+            renderTracker();
+            selectProject(projId);
+        }
+
         // Update deadline date of step
         function updateStepDeadline(projId, stepId, dateVal) {
             const proj = projects.find(p => p.id === projId);
             if (!proj) return;
 
+            if (!proj.deadlines) proj.deadlines = {};
             proj.deadlines[stepId] = dateVal;
             saveProjectsState();
             renderTracker();
@@ -2628,10 +2760,14 @@ function renderTracker() {
 
             // Thiết lập hạn xử lý mặc định: mỗi bước tăng 20 ngày tính từ hôm nay
             const today = new Date('2026-07-01');
+            const startDates = {};
             const deadlines = {};
             for (let i = 1; i <= 9; i++) {
+                const start = new Date(today);
+                start.setDate(today.getDate() + ((i - 1) * 20));
                 const date = new Date(today);
                 date.setDate(today.getDate() + (i * 20));
+                startDates[i] = start.toISOString().split('T')[0];
                 deadlines[i] = date.toISOString().split('T')[0];
             }
 
@@ -2648,6 +2784,7 @@ function renderTracker() {
                 wastewater: 'direct',
                 air: 'small',
                 completedSteps: [],
+                startDates: startDates,
                 deadlines: deadlines,
                 stepAssignees: {},
                 itemComments: {}

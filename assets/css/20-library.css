@@ -1671,7 +1671,7 @@
 
         .step-meta-grid {
             display: grid;
-            grid-template-columns: 62px 142px;
+            grid-template-columns: 88px 142px;
             column-gap: 7px;
             row-gap: 4px;
             align-items: center;
@@ -1705,7 +1705,7 @@
             outline: none;
         }
 
-        .step-meta-grid .tracker-date-input.step-deadline-input {
+        .step-meta-grid .tracker-date-input.step-date-input {
             width: 142px !important;
             height: 24px !important;
             padding: 0 7px;
@@ -1716,12 +1716,12 @@
             box-sizing: border-box;
         }
 
-        .step-meta-grid .tracker-date-input.step-deadline-input::-webkit-datetime-edit,
-        .step-meta-grid .tracker-date-input.step-deadline-input::-webkit-datetime-edit-fields-wrapper,
-        .step-meta-grid .tracker-date-input.step-deadline-input::-webkit-datetime-edit-text,
-        .step-meta-grid .tracker-date-input.step-deadline-input::-webkit-datetime-edit-month-field,
-        .step-meta-grid .tracker-date-input.step-deadline-input::-webkit-datetime-edit-day-field,
-        .step-meta-grid .tracker-date-input.step-deadline-input::-webkit-datetime-edit-year-field {
+        .step-meta-grid .tracker-date-input.step-date-input::-webkit-datetime-edit,
+        .step-meta-grid .tracker-date-input.step-date-input::-webkit-datetime-edit-fields-wrapper,
+        .step-meta-grid .tracker-date-input.step-date-input::-webkit-datetime-edit-text,
+        .step-meta-grid .tracker-date-input.step-date-input::-webkit-datetime-edit-month-field,
+        .step-meta-grid .tracker-date-input.step-date-input::-webkit-datetime-edit-day-field,
+        .step-meta-grid .tracker-date-input.step-date-input::-webkit-datetime-edit-year-field {
             font-size: 12px !important;
             line-height: 22px !important;
         }
