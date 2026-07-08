@@ -1330,6 +1330,44 @@
             width: 100%;
         }
 
+        .tracker-chart-gantt-wrap {
+            position: relative;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-gutter: stable;
+            scrollbar-color: color-mix(in srgb, var(--accent-blue) 55%, var(--panel-border)) color-mix(in srgb, var(--panel-border) 55%, transparent);
+            scrollbar-width: thin;
+        }
+
+        .tracker-chart-gantt-wrap::after {
+            content: "";
+            position: sticky;
+            left: 0;
+            bottom: 0;
+            display: block;
+            width: calc(var(--gantt-code-col, 46px) + var(--gantt-task-col, 292px) + var(--gantt-duration-col, 52px) + var(--gantt-date-col, 82px) * 2);
+            height: 13px;
+            margin-top: -13px;
+            background: var(--card-bg);
+            border-right: 1px solid var(--panel-border);
+            pointer-events: none;
+            z-index: 40;
+        }
+
+        .tracker-chart-gantt-wrap::-webkit-scrollbar {
+            height: 10px;
+        }
+
+        .tracker-chart-gantt-wrap::-webkit-scrollbar-track {
+            background: color-mix(in srgb, var(--panel-border) 55%, transparent);
+            border-radius: 999px;
+        }
+
+        .tracker-chart-gantt-wrap::-webkit-scrollbar-thumb {
+            background: color-mix(in srgb, var(--accent-blue) 55%, var(--panel-border));
+            border-radius: 999px;
+        }
+
         .tracker-chart-progress-card {
             grid-template-rows: auto minmax(0, 1fr);
             min-width: 0;
@@ -1341,8 +1379,7 @@
         }
 
         .tracker-chart-gantt-card {
-            grid-template-rows: auto auto;
-            align-content: start;
+            grid-template-rows: auto minmax(0, 1fr);
             min-width: 0;
         }
 
@@ -1638,34 +1675,77 @@
             border-top: 0;
         }
 
-        .tracker-chart-gantt-legend span {
-            white-space: nowrap;
-            font-size: 11px;
-        }
-
         .tracker-chart-gantt-head-tools {
             display: grid;
-            grid-template-columns: minmax(260px, 410px) auto;
+            grid-template-columns: minmax(360px, 640px);
             align-items: center;
             justify-content: flex-end;
-            gap: 10px;
+            gap: 8px;
             min-width: 0;
+        }
+
+        .tracker-chart-gantt-project-chip {
+            min-width: 0;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: 11.5px;
+            font-weight: 900;
+            padding: 0 12px;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .tracker-chart-gantt-project-chip strong,
+        .tracker-chart-gantt-project-chip span {
+            min-width: 0;
+            white-space: nowrap;
+        }
+
+        .tracker-chart-gantt-project-chip strong {
+            flex: 0 0 auto;
+            color: var(--accent-blue);
+        }
+
+        .tracker-chart-gantt-project-chip span {
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .tracker-chart-gantt-project-select {
             width: 100%;
             height: 32px;
             display: inline-grid;
-            grid-template-columns: auto minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1fr);
             align-items: center;
             gap: 8px;
             border: 1px solid var(--panel-border);
             border-radius: 8px;
             background: var(--card-bg);
             color: var(--text-secondary);
-            padding: 0 10px;
+            padding: 0 34px 0 10px;
             font-size: 11px;
             font-weight: 900;
+            position: relative;
+        }
+
+        .tracker-chart-gantt-project-select::after {
+            content: "\f078";
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-primary);
+            font-size: 10px;
+            pointer-events: none;
         }
 
         .tracker-chart-gantt-project-select span {
@@ -1684,20 +1764,36 @@
             font-family: inherit;
             font-size: 11.5px;
             font-weight: 900;
+            appearance: none;
+            -webkit-appearance: none;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
         }
 
         .tracker-chart-gantt-table {
             display: grid;
-            grid-template-columns: 62px 240px 230px minmax(0, 1fr);
+            grid-template-columns: var(--gantt-code-col) var(--gantt-task-col) var(--gantt-duration-col) var(--gantt-date-col) var(--gantt-date-col) minmax(0, 1fr);
+            grid-template-rows: 48px var(--gantt-body-height);
             min-width: 0;
             font-size: 12px;
-            align-content: start;
-            --gantt-row-height: 30px;
+            height: auto;
+            align-content: stretch;
+            --gantt-row-height: 32px;
             --gantt-row-padding: 8px;
+            --gantt-body-height: 272px;
+            --gantt-day-min: 28px;
+            --gantt-code-col: 46px;
+            --gantt-task-col: 292px;
+            --gantt-duration-col: 52px;
+            --gantt-date-col: 82px;
+            --gantt-time-width: 196px;
+            min-width: max(100%, calc(var(--gantt-code-col) + var(--gantt-task-col) + var(--gantt-duration-col) + var(--gantt-date-col) * 2 + var(--gantt-time-width)));
+            isolation: isolate;
         }
 
         .tracker-chart-gantt-head {
-            min-height: 30px;
+            min-height: 48px;
             display: flex;
             align-items: center;
             border-right: 1px solid var(--panel-border);
@@ -1709,55 +1805,163 @@
         }
 
         .tracker-chart-gantt-head.project,
-        .tracker-chart-gantt-head.project-name,
-        .tracker-chart-gantt-head.tasks {
+        .tracker-chart-gantt-head.tasks,
+        .tracker-chart-gantt-head.duration,
+        .tracker-chart-gantt-head.start,
+        .tracker-chart-gantt-head.finish {
             font-size: 10.5px;
             line-height: 1.15;
+            position: sticky;
+            z-index: 30;
+            background: var(--card-bg);
+        }
+
+        .tracker-chart-gantt-head.project {
+            left: 0;
+            justify-content: center;
+            padding: 0 6px;
+            white-space: nowrap;
+        }
+
+        .tracker-chart-gantt-head.tasks {
+            left: var(--gantt-code-col);
+            box-shadow: 1px 0 0 var(--panel-border);
+        }
+
+        .tracker-chart-gantt-head.duration,
+        .tracker-chart-gantt-head.start,
+        .tracker-chart-gantt-head.finish {
+            justify-content: center;
+            padding: 0 4px;
+            text-align: center;
+            box-shadow: 1px 0 0 var(--panel-border);
+        }
+
+        .tracker-chart-gantt-head.duration {
+            left: calc(var(--gantt-code-col) + var(--gantt-task-col));
+        }
+
+        .tracker-chart-gantt-head.start {
+            left: calc(var(--gantt-code-col) + var(--gantt-task-col) + var(--gantt-duration-col));
+        }
+
+        .tracker-chart-gantt-head.finish {
+            left: calc(var(--gantt-code-col) + var(--gantt-task-col) + var(--gantt-duration-col) + var(--gantt-date-col));
         }
 
         .tracker-chart-gantt-head.timeline {
             display: grid;
-            grid-template-columns: repeat(7, 1fr);
+            grid-template-rows: 18px 30px;
             padding: 0;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
         }
 
-        .tracker-chart-gantt-head.timeline span {
+        .tracker-chart-gantt-months,
+        .tracker-chart-gantt-days,
+        .tracker-chart-gantt-calendar-bg {
+            display: grid;
+            grid-template-columns: repeat(var(--gantt-day-count), minmax(var(--gantt-day-min), 1fr));
+        }
+
+        .tracker-chart-gantt-months span {
             height: 100%;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             border-right: 1px solid var(--panel-border);
             color: var(--text-secondary);
-            font-size: 10px;
+            font-size: 11px;
+            font-weight: 800;
         }
 
-        .tracker-chart-gantt-head.timeline span:last-child {
+        .tracker-chart-gantt-days span {
+            min-width: 0;
+            height: 100%;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1px;
+            border-top: 1px solid var(--panel-border);
+            border-right: 1px solid color-mix(in srgb, var(--panel-border) 82%, transparent);
+            color: var(--text-primary);
+            font-weight: 800;
+        }
+
+        .tracker-chart-gantt-days b {
+            color: var(--text-secondary);
+            font-size: 9px;
+            line-height: 1;
+        }
+
+        .tracker-chart-gantt-days em {
+            font-style: normal;
+            font-size: 10px;
+            line-height: 1;
+        }
+
+        .tracker-chart-gantt-days .weekend,
+        .tracker-chart-gantt-calendar-bg .weekend {
+            background-color: color-mix(in srgb, var(--panel-border) 28%, transparent);
+            background-image: repeating-linear-gradient(
+                135deg,
+                rgba(148, 163, 184, 0.16) 0,
+                rgba(148, 163, 184, 0.16) 2px,
+                transparent 2px,
+                transparent 5px
+            );
+        }
+
+        .tracker-chart-gantt-days .holiday,
+        .tracker-chart-gantt-calendar-bg .holiday {
+            background-color: color-mix(in srgb, var(--accent-gold) 20%, transparent);
+        }
+
+        .tracker-chart-gantt-days .today,
+        .tracker-chart-gantt-calendar-bg .today {
+            box-shadow: inset 2px 0 0 var(--accent-red);
+        }
+
+        .tracker-chart-gantt-months span:last-child,
+        .tracker-chart-gantt-days span:last-child {
             border-right: 0;
         }
 
         .tracker-chart-gantt-project,
-        .tracker-chart-gantt-project-name,
         .tracker-chart-gantt-tasks,
+        .tracker-chart-gantt-meta,
         .tracker-chart-gantt-bars {
-            min-height: calc(var(--gantt-row-height) * 8 + var(--gantt-row-padding) * 2);
+            box-sizing: border-box;
+            min-height: 0;
+            height: 100%;
+            block-size: var(--gantt-body-height);
             border-right: 1px solid var(--panel-border);
             border-bottom: 1px solid var(--panel-border);
             padding: 8px 10px;
         }
 
         .tracker-chart-gantt-project {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 4px;
+            display: grid;
+            grid-template-rows: repeat(8, var(--gantt-row-height));
+            align-items: stretch;
+            gap: 0;
+            padding: var(--gantt-row-padding) 0;
+            position: sticky;
+            left: 0;
+            z-index: 25;
+            background: var(--card-bg);
         }
 
         .tracker-chart-gantt-project button {
-            width: max-content;
-            display: inline-flex;
+            width: 100%;
+            min-height: 0;
+            display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: center;
             border: 0;
+            border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
             background: transparent;
             color: var(--accent-blue);
             font: inherit;
@@ -1766,48 +1970,42 @@
             cursor: pointer;
         }
 
-        .tracker-chart-gantt-project > span {
-            color: var(--text-secondary);
-            font-size: 10px;
+        .tracker-chart-gantt-project button:last-child {
+            border-bottom: 0;
+        }
+
+        .tracker-chart-gantt-project button span {
+            width: 22px;
+            height: 22px;
+            display: inline-grid;
+            place-items: center;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+            color: var(--accent-blue);
+            font-size: 11px;
             font-weight: 900;
-        }
-
-        .tracker-chart-gantt-project-name {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .tracker-chart-gantt-project-name b {
-            color: var(--text-primary);
-            font-size: 12px;
-            line-height: 1.18;
-            display: -webkit-box;
-            -webkit-line-clamp: 3;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
-
-        .tracker-chart-gantt-project-name small {
-            color: var(--text-secondary);
-            margin-top: 2px;
-            font-size: 10px;
-            line-height: 1.1;
-            font-weight: 700;
         }
 
         .tracker-chart-gantt-tasks {
             display: grid;
-            grid-auto-rows: var(--gantt-row-height);
+            grid-template-rows: repeat(8, var(--gantt-row-height));
             gap: 0;
             padding-top: var(--gantt-row-padding);
             padding-bottom: var(--gantt-row-padding);
             padding-left: 0;
             padding-right: 0;
+            position: sticky;
+            left: var(--gantt-code-col);
+            z-index: 25;
+            background: var(--card-bg);
+            box-shadow: 1px 0 0 var(--panel-border);
         }
 
         .tracker-chart-gantt-tasks button {
             width: 100%;
+            min-height: 0;
+            display: flex;
+            align-items: center;
             border: 0;
             border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
             background: transparent;
@@ -1826,33 +2024,94 @@
         }
 
         .tracker-chart-gantt-tasks span {
-            display: -webkit-box;
+            display: block;
             overflow: hidden;
             text-overflow: ellipsis;
-            white-space: normal;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
+            white-space: nowrap;
+        }
+
+        .tracker-chart-gantt-meta {
+            display: grid;
+            grid-template-rows: repeat(8, var(--gantt-row-height));
+            gap: 0;
+            padding: var(--gantt-row-padding) 0;
+            position: sticky;
+            z-index: 24;
+            background: var(--card-bg);
+            box-shadow: 1px 0 0 var(--panel-border);
+        }
+
+        .tracker-chart-gantt-meta.duration {
+            left: calc(var(--gantt-code-col) + var(--gantt-task-col));
+        }
+
+        .tracker-chart-gantt-meta.start {
+            left: calc(var(--gantt-code-col) + var(--gantt-task-col) + var(--gantt-duration-col));
+        }
+
+        .tracker-chart-gantt-meta.finish {
+            left: calc(var(--gantt-code-col) + var(--gantt-task-col) + var(--gantt-duration-col) + var(--gantt-date-col));
+        }
+
+        .tracker-chart-gantt-meta button {
+            width: 100%;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
+            background: transparent;
+            color: var(--text-primary);
+            font: inherit;
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 0 4px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .tracker-chart-gantt-meta button:last-child {
+            border-bottom: 0;
         }
 
         .tracker-chart-gantt-bars {
             position: relative;
             display: grid;
-            grid-auto-rows: var(--gantt-row-height);
+            grid-template-rows: repeat(8, var(--gantt-row-height));
             gap: 0;
             padding-top: var(--gantt-row-padding);
             padding-bottom: var(--gantt-row-padding);
             padding-left: 0;
             padding-right: 0;
-            background-image: linear-gradient(to right, color-mix(in srgb, var(--panel-border) 88%, transparent) 1px, transparent 1px);
-            background-size: calc(100% / 6) 100%;
-            background-position: 0 0;
+            overflow: hidden;
+        }
+
+        .tracker-chart-gantt-calendar-bg {
+            position: absolute;
+            inset: var(--gantt-row-padding) 0 var(--gantt-row-padding) 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .tracker-chart-gantt-calendar-bg span {
+            min-width: 0;
+            border-right: 1px solid color-mix(in srgb, var(--panel-border) 78%, transparent);
+        }
+
+        .tracker-chart-gantt-calendar-bg span:last-child {
+            border-right: 0;
         }
 
         .tracker-chart-gantt-bar-row {
             position: relative;
             min-width: 0;
+            min-height: var(--gantt-row-height);
+            display: flex;
+            align-items: center;
             border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
             padding: 0 10px;
+            z-index: 1;
         }
 
         .tracker-chart-gantt-bar-row:last-child {
@@ -1864,14 +2123,16 @@
             left: var(--left);
             width: var(--width);
             min-width: 34px;
-            height: 16px;
-            margin-top: 7px;
+            height: 24px;
+            margin-top: 0;
             border: 0;
-            border-radius: 999px;
+            border-radius: 7px;
             background: var(--progress-track);
             padding: 0;
             overflow: hidden;
             cursor: pointer;
+            z-index: 2;
+            box-shadow: 0 0 0 4px var(--card-bg);
         }
 
         .tracker-chart-gantt-bar i {
@@ -2483,7 +2744,10 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-layout {
-                grid-template-rows: auto minmax(280px, 1fr);
+                grid-template-areas:
+                    "main side"
+                    "gantt gantt";
+                grid-template-rows: minmax(320px, 1fr) clamp(410px, 42vh, 430px);
                 height: 100%;
                 gap: 8px;
                 overflow: hidden;
@@ -2493,15 +2757,18 @@
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
                 gap: 8px;
                 height: 100%;
+                align-self: stretch;
                 overflow: hidden;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-left {
                 grid-template-rows: minmax(0, 1fr);
+                grid-area: main;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
                 grid-template-rows: 170px minmax(0, 1fr);
+                grid-area: side;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-card {
@@ -2516,26 +2783,26 @@
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-wrap,
             .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-wrap {
                 display: block;
-                height: auto;
+                height: 100%;
                 overflow: hidden;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-gantt-wrap {
                 display: block;
                 height: auto;
-                overflow: hidden;
+                overflow-x: auto;
+                overflow-y: hidden;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-gantt-card {
-                grid-column: 1 / -1;
-                grid-row: 2;
-                align-self: stretch;
+                grid-area: gantt;
+                align-self: start;
                 height: auto;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-table,
             .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-table {
-                height: auto;
+                height: 100%;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-table th,

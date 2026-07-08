@@ -697,8 +697,8 @@ function renderNotificationPanel() {
         </div>
         <div class="popover-list">
             ${notifications.length ? notifications.map(item => {
-                const isRead = readIds.has(item.id);
-                return `
+        const isRead = readIds.has(item.id);
+        return `
                 <button type="button" class="popover-item ${isRead ? 'read' : 'unread'}" onclick="openNotificationProject(${item.project.id}, '${item.id}')">
                     <span class="popover-item-icon"><i class="fa-solid ${item.status === 'overdue' ? 'fa-triangle-exclamation' : 'fa-clock'}"></i></span>
                     <span>
@@ -707,7 +707,7 @@ function renderNotificationPanel() {
                     </span>
                 </button>
             `;
-            }).join('') : '<div class="popover-empty">Không có thông báo.</div>'}
+    }).join('') : '<div class="popover-empty">Không có thông báo.</div>'}
         </div>
     `;
 }
@@ -917,66 +917,66 @@ function confirmProjectDelete(projId) {
 }
 
 function renderTracker() {
-            const tableBody = document.getElementById('projectsTableBody');
-            if (!tableBody) return;
+    const tableBody = document.getElementById('projectsTableBody');
+    if (!tableBody) return;
 
-            populateProvinceSelects();
-            const filteredProjects = getFilteredTrackerProjects();
-            const countAll = projects.length;
-            const countOnTrack = projects.filter(project => calculateProjectStatus(project) === 'on-track').length;
-            const countWarning = projects.filter(project => calculateProjectStatus(project) === 'warning').length;
-            const countOverdue = projects.filter(project => calculateProjectStatus(project) === 'overdue').length;
-            const stats = getTrackerProcedureStats(projects);
+    populateProvinceSelects();
+    const filteredProjects = getFilteredTrackerProjects();
+    const countAll = projects.length;
+    const countOnTrack = projects.filter(project => calculateProjectStatus(project) === 'on-track').length;
+    const countWarning = projects.filter(project => calculateProjectStatus(project) === 'warning').length;
+    const countOverdue = projects.filter(project => calculateProjectStatus(project) === 'overdue').length;
+    const stats = getTrackerProcedureStats(projects);
 
-            const setText = (id, value) => {
-                const el = document.getElementById(id);
-                if (el) el.innerText = value;
-            };
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = value;
+    };
 
-            setText('statTotal', countAll);
-            setText('statOnTrack', countOnTrack);
-            setText('statWarning', countWarning);
-            setText('statOverdue', countOverdue);
-            setText('trackerOverdueBadge', countOverdue);
-            updateNotificationBadge();
-            setText('statProcedureTotal', stats.total);
-            setText('statDoneProcedures', stats.done);
-            setText('statDonePercent', formatPercent(stats.done, stats.total));
-            setText('statInProgressProcedures', stats.inProgress);
-            setText('statInProgressPercent', formatPercent(stats.inProgress, stats.total));
-            setText('statOverdueProcedures', stats.overdue);
-            setText('statOverduePercent', formatPercent(stats.overdue, stats.total));
-            setText('statDueSoonProcedures', stats.dueSoon);
-            setText('statDueSoonPercent', formatPercent(stats.dueSoon, stats.total));
+    setText('statTotal', countAll);
+    setText('statOnTrack', countOnTrack);
+    setText('statWarning', countWarning);
+    setText('statOverdue', countOverdue);
+    setText('trackerOverdueBadge', countOverdue);
+    updateNotificationBadge();
+    setText('statProcedureTotal', stats.total);
+    setText('statDoneProcedures', stats.done);
+    setText('statDonePercent', formatPercent(stats.done, stats.total));
+    setText('statInProgressProcedures', stats.inProgress);
+    setText('statInProgressPercent', formatPercent(stats.inProgress, stats.total));
+    setText('statOverdueProcedures', stats.overdue);
+    setText('statOverduePercent', formatPercent(stats.overdue, stats.total));
+    setText('statDueSoonProcedures', stats.dueSoon);
+    setText('statDueSoonPercent', formatPercent(stats.dueSoon, stats.total));
 
-            renderTrackerChartView(stats);
-            renderTrackerStageProgressList();
-            renderTrackerUpcomingList();
-            renderTrackerRiskList(stats);
-            updateTrackerOverviewModeUI();
-            updateNotificationBadge();
-            if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
+    renderTrackerChartView(stats);
+    renderTrackerStageProgressList();
+    renderTrackerUpcomingList();
+    renderTrackerRiskList(stats);
+    updateTrackerOverviewModeUI();
+    updateNotificationBadge();
+    if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
 
-            if (!filteredProjects.length) {
-                const emptyMessage = projects.length
-                    ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
-                    : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
-                tableBody.innerHTML = `
+    if (!filteredProjects.length) {
+        const emptyMessage = projects.length
+            ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
+            : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
+        tableBody.innerHTML = `
                     <tr>
                         <td colspan="11" class="tracker-empty-projects">${emptyMessage}</td>
                     </tr>
                 `;
-            } else {
-                tableBody.innerHTML = filteredProjects.map(project => {
-                    const status = calculateProjectStatus(project);
-                    const summary = getProjectProcedureSummary(project);
-                    const activeStep = STEPS_DATA.find(s => s.id === project.activeStep);
-                    const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : `Bước ${project.activeStep}`;
-                    const statusClass = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
-                    const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
-                    const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
+    } else {
+        tableBody.innerHTML = filteredProjects.map(project => {
+            const status = calculateProjectStatus(project);
+            const summary = getProjectProcedureSummary(project);
+            const activeStep = STEPS_DATA.find(s => s.id === project.activeStep);
+            const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : `Bước ${project.activeStep}`;
+            const statusClass = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
+            const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
+            const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
 
-                    return `
+            return `
                         <tr onclick="selectProject(${project.id})" class="${project.id === currentActiveProjectId ? 'active-row' : ''}">
                             <td class="tracker-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</td>
                             <td>
@@ -1007,369 +1007,490 @@ function renderTracker() {
                             </td>
                         </tr>
                     `;
-                }).join('');
+        }).join('');
+    }
+
+    document.querySelectorAll('.tracker-kpi-card').forEach(card => card.classList.remove('active-filter'));
+    const activeCardId = currentProjFilter === 'all' ? 'statTotal' :
+        currentProjFilter === 'on-track' ? 'statDoneProcedures' :
+            currentProjFilter === 'warning' ? 'statInProgressProcedures' : 'statOverdueProcedures';
+    document.getElementById(activeCardId)?.closest('.tracker-kpi-card')?.classList.add('active-filter');
+
+    renderProjectHealthCards();
+    renderPriorityActionCenter();
+}
+
+function toggleTrackerOverviewMode() {
+    trackerOverviewMode = trackerOverviewMode === 'chart' ? 'detail' : 'chart';
+    localStorage.setItem('tracker_overview_mode', trackerOverviewMode);
+    updateTrackerOverviewModeUI();
+    renderTrackerChartView(getTrackerProcedureStats(projects));
+}
+
+function updateTrackerOverviewModeUI() {
+    const btn = document.getElementById('trackerOverviewModeBtn');
+    const icon = document.getElementById('trackerOverviewModeIcon');
+    const dashboard = document.getElementById('trackerDashboardView');
+    const chartView = document.getElementById('trackerChartView');
+    const isTrackerTab = currentTab === 'tracker';
+    const isChartMode = trackerOverviewMode === 'chart';
+
+    if (btn) {
+        btn.hidden = !isTrackerTab;
+        btn.classList.toggle('active', isTrackerTab && isChartMode);
+        btn.title = isChartMode ? 'Chuyển sang dạng chi tiết' : 'Chuyển sang dạng biểu đồ';
+        btn.setAttribute('aria-label', btn.title);
+    }
+    if (icon) {
+        icon.className = isChartMode ? 'fa-solid fa-table-list' : 'fa-solid fa-chart-pie';
+    }
+    if (dashboard) {
+        dashboard.classList.toggle('chart-mode', isTrackerTab && isChartMode);
+    }
+    if (chartView) {
+        chartView.classList.toggle('hidden', !isChartMode);
+    }
+}
+
+function buildConicGradient(parts) {
+    const activeParts = parts.filter(part => part.value > 0);
+    const total = activeParts.reduce((sum, part) => sum + part.value, 0);
+    if (!total) return 'var(--progress-track)';
+
+    let cursor = 0;
+    return `conic-gradient(${activeParts.map(part => {
+        const start = cursor;
+        const end = cursor + (part.value / total) * 100;
+        cursor = end;
+        return `${part.color} ${start}% ${end}%`;
+    }).join(', ')})`;
+}
+
+function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
+    const holder = document.getElementById('trackerChartView');
+    if (!holder) return;
+
+    const scaleFilter = document.getElementById('trackerScaleFilter');
+    if (scaleFilter && scaleFilter.value !== 'all') scaleFilter.value = 'all';
+
+    const projectStats = getTrackerProjectStats(projects);
+    const completedPct = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
+    const inProgressPct = stats.total ? Math.round((stats.inProgress / stats.total) * 100) : 0;
+    const overduePct = stats.total ? Math.round((stats.overdue / stats.total) * 100) : 0;
+    const dueSoonPct = stats.total ? Math.round((stats.dueSoon / stats.total) * 100) : 0;
+    const projectRows = projects.map(project => {
+        const summary = getProjectProcedureSummary(project);
+        const status = calculateProjectStatus(project);
+        const code = project.code || `DA-${String(project.id).padStart(4, '0')}`;
+        return { project, code, summary, status };
+    });
+    const procedureParts = [
+        { label: 'Hoàn thành', value: stats.done, pct: completedPct, color: 'var(--accent-green)' },
+        { label: 'Đang thực hiện', value: stats.inProgress, pct: inProgressPct, color: 'var(--accent-blue)' },
+        { label: 'Sắp đến hạn', value: stats.dueSoon, pct: dueSoonPct, color: 'var(--accent-gold)' },
+        { label: 'Quá hạn', value: stats.overdue, pct: overduePct, color: 'var(--accent-red)' }
+    ];
+    const riskRows = [
+        { label: 'Dự án trễ hạn', value: projects.filter(project => calculateProjectStatus(project) === 'overdue').length, color: 'var(--accent-red)', action: "filterProjects('overdue')" },
+        { label: 'Thiếu người phụ trách', value: projects.filter(hasProjectAssignmentGap).length, color: 'var(--accent-orange)', action: "filterProjectBottleneck('unassigned')" },
+        { label: 'Tiến độ dưới 25%', value: projects.filter(hasLowProjectProgress).length, color: '#f5b82e', action: "filterProjectBottleneck('low-progress')" },
+        { label: 'Chưa khởi động hồ sơ', value: projects.filter(hasUnstartedProject).length, color: 'var(--accent-blue)', action: "filterProjectBottleneck('unstarted')" }
+    ];
+    const riskTotal = riskRows.reduce((sum, item) => sum + item.value, 0);
+    const matrixSteps = getTrackerSteps();
+    const matrixRows = projectRows.map(row => ({
+        ...row,
+        steps: matrixSteps.map(step => {
+            const items = STEP_DOCUMENTS[step.id] || [];
+            const checkedItems = row.project.checkedItems?.[step.id] || [];
+            const done = items.reduce((sum, item, index) => sum + (isItemCompleted(row.project, step.id, index, item) ? 1 : 0), 0);
+            const total = items.length;
+            const pct = total ? Math.round((done / total) * 100) : 0;
+            const isComplete = pct >= 100 || (row.project.completedSteps || []).includes(step.id);
+            const isActive = row.project.activeStep === step.id;
+            const isStarted = done > 0 || checkedItems.length > 0;
+            let state = 'idle';
+            let label = 'Chưa chạy';
+            if (isComplete) {
+                state = 'complete';
+                label = 'Hoàn thành';
+            } else if (isActive && row.status === 'overdue') {
+                state = 'overdue';
+                label = 'Quá hạn';
+            } else if (isActive && row.status === 'warning') {
+                state = 'warning';
+                label = 'Sắp đến hạn';
+            } else if (isActive) {
+                state = 'active';
+                label = 'Đang thực hiện';
+            } else if (isStarted) {
+                state = 'started';
+                label = 'Đã khởi động';
             }
-
-            document.querySelectorAll('.tracker-kpi-card').forEach(card => card.classList.remove('active-filter'));
-            const activeCardId = currentProjFilter === 'all' ? 'statTotal' :
-                                 currentProjFilter === 'on-track' ? 'statDoneProcedures' :
-                                 currentProjFilter === 'warning' ? 'statInProgressProcedures' : 'statOverdueProcedures';
-            document.getElementById(activeCardId)?.closest('.tracker-kpi-card')?.classList.add('active-filter');
-
-            renderProjectHealthCards();
-            renderPriorityActionCenter();
-        }
-
-        function toggleTrackerOverviewMode() {
-            trackerOverviewMode = trackerOverviewMode === 'chart' ? 'detail' : 'chart';
-            localStorage.setItem('tracker_overview_mode', trackerOverviewMode);
-            updateTrackerOverviewModeUI();
-            renderTrackerChartView(getTrackerProcedureStats(projects));
-        }
-
-        function updateTrackerOverviewModeUI() {
-            const btn = document.getElementById('trackerOverviewModeBtn');
-            const icon = document.getElementById('trackerOverviewModeIcon');
-            const dashboard = document.getElementById('trackerDashboardView');
-            const chartView = document.getElementById('trackerChartView');
-            const isTrackerTab = currentTab === 'tracker';
-            const isChartMode = trackerOverviewMode === 'chart';
-
-            if (btn) {
-                btn.hidden = !isTrackerTab;
-                btn.classList.toggle('active', isTrackerTab && isChartMode);
-                btn.title = isChartMode ? 'Chuyển sang dạng chi tiết' : 'Chuyển sang dạng biểu đồ';
-                btn.setAttribute('aria-label', btn.title);
-            }
-            if (icon) {
-                icon.className = isChartMode ? 'fa-solid fa-table-list' : 'fa-solid fa-chart-pie';
-            }
-            if (dashboard) {
-                dashboard.classList.toggle('chart-mode', isTrackerTab && isChartMode);
-            }
-            if (chartView) {
-                chartView.classList.toggle('hidden', !isChartMode);
-            }
-        }
-
-        function buildConicGradient(parts) {
-            const activeParts = parts.filter(part => part.value > 0);
-            const total = activeParts.reduce((sum, part) => sum + part.value, 0);
-            if (!total) return 'var(--progress-track)';
-
-            let cursor = 0;
-            return `conic-gradient(${activeParts.map(part => {
-                const start = cursor;
-                const end = cursor + (part.value / total) * 100;
-                cursor = end;
-                return `${part.color} ${start}% ${end}%`;
-            }).join(', ')})`;
-        }
-
-        function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
-            const holder = document.getElementById('trackerChartView');
-            if (!holder) return;
-
-            const scaleFilter = document.getElementById('trackerScaleFilter');
-            if (scaleFilter && scaleFilter.value !== 'all') scaleFilter.value = 'all';
-
-            const projectStats = getTrackerProjectStats(projects);
-            const completedPct = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
-            const inProgressPct = stats.total ? Math.round((stats.inProgress / stats.total) * 100) : 0;
-            const overduePct = stats.total ? Math.round((stats.overdue / stats.total) * 100) : 0;
-            const dueSoonPct = stats.total ? Math.round((stats.dueSoon / stats.total) * 100) : 0;
-            const projectRows = projects.map(project => {
-                const summary = getProjectProcedureSummary(project);
-                const status = calculateProjectStatus(project);
-                const code = project.code || `DA-${String(project.id).padStart(4, '0')}`;
-                return { project, code, summary, status };
-            });
-            const procedureParts = [
-                { label: 'Hoàn thành', value: stats.done, pct: completedPct, color: 'var(--accent-green)' },
-                { label: 'Đang thực hiện', value: stats.inProgress, pct: inProgressPct, color: 'var(--accent-blue)' },
-                { label: 'Sắp đến hạn', value: stats.dueSoon, pct: dueSoonPct, color: 'var(--accent-gold)' },
-                { label: 'Quá hạn', value: stats.overdue, pct: overduePct, color: 'var(--accent-red)' }
-            ];
-            const riskRows = [
-                { label: 'Dự án trễ hạn', value: projects.filter(project => calculateProjectStatus(project) === 'overdue').length, color: 'var(--accent-red)', action: "filterProjects('overdue')" },
-                { label: 'Thiếu người phụ trách', value: projects.filter(hasProjectAssignmentGap).length, color: 'var(--accent-orange)', action: "filterProjectBottleneck('unassigned')" },
-                { label: 'Tiến độ dưới 25%', value: projects.filter(hasLowProjectProgress).length, color: '#f5b82e', action: "filterProjectBottleneck('low-progress')" },
-                { label: 'Chưa khởi động hồ sơ', value: projects.filter(hasUnstartedProject).length, color: 'var(--accent-blue)', action: "filterProjectBottleneck('unstarted')" }
-            ];
-            const riskTotal = riskRows.reduce((sum, item) => sum + item.value, 0);
-            const matrixSteps = getTrackerSteps();
-            const matrixRows = projectRows.map(row => ({
-                ...row,
-                steps: matrixSteps.map(step => {
-                    const items = STEP_DOCUMENTS[step.id] || [];
-                    const checkedItems = row.project.checkedItems?.[step.id] || [];
-                    const done = items.reduce((sum, item, index) => sum + (isItemCompleted(row.project, step.id, index, item) ? 1 : 0), 0);
-                    const total = items.length;
-                    const pct = total ? Math.round((done / total) * 100) : 0;
-                    const isComplete = pct >= 100 || (row.project.completedSteps || []).includes(step.id);
-                    const isActive = row.project.activeStep === step.id;
-                    const isStarted = done > 0 || checkedItems.length > 0;
-                    let state = 'idle';
-                    let label = 'Chưa chạy';
-                    if (isComplete) {
-                        state = 'complete';
-                        label = 'Hoàn thành';
-                    } else if (isActive && row.status === 'overdue') {
-                        state = 'overdue';
-                        label = 'Quá hạn';
-                    } else if (isActive && row.status === 'warning') {
-                        state = 'warning';
-                        label = 'Sắp đến hạn';
-                    } else if (isActive) {
-                        state = 'active';
-                        label = 'Đang thực hiện';
-                    } else if (isStarted) {
-                        state = 'started';
-                        label = 'Đã khởi động';
-                    }
-                    const startDate = row.project.startDates?.[step.id] || '';
-                    const deadline = row.project.deadlines?.[step.id] || '';
-                    const assignee = getStepAssignee(row.project, step.id, isComplete, isActive);
-                    return { step, title: getTrackerStepTitle(step), done, total, pct, state, label, startDate, deadline, assignee };
-                })
-            }));
-            const today = new Date('2026-07-03');
-            const upcoming = projects
-                .flatMap(project => getTrackerSteps()
-                    .filter(step => !project.completedSteps.includes(step.id))
-                    .map(step => {
-                        const deadline = project.deadlines?.[step.id] || '';
-                        if (!deadline) return null;
-                        const date = new Date(deadline);
-                        const days = Math.ceil((date.getTime() - today.getTime()) / (1000 * 3600 * 24));
-                        return { project, step, deadline, date, days };
-                    })
-                    .filter(Boolean))
-                .filter(item => item.days >= 0)
-                .sort((a, b) => a.days - b.days)
-                .slice(0, 5);
-            const formatCompact = value => new Intl.NumberFormat('vi-VN').format(value || 0);
-            const formatDate = value => {
-                if (!value) return '';
-                const date = new Date(value);
-                if (Number.isNaN(date.getTime())) return '';
-                return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-            };
-            const renderTimelineDate = value => {
-                const date = new Date(value);
-                if (Number.isNaN(date.getTime())) return '<strong>--</strong><span>THG --</span>';
-                return `<strong>${date.getDate()}</strong><span>THG ${date.getMonth() + 1}</span>`;
-            };
-            const getStepTone = cell => {
-                if (cell.state === 'complete') return 'done';
-                if (cell.state === 'overdue') return 'danger';
-                if (cell.state === 'warning') return 'warn';
-                if (cell.state === 'idle') return 'zero';
-                return 'active';
-            };
-            const getHeatTone = cell => {
-                if (cell.state === 'complete') return 'hg';
-                if (cell.state === 'overdue') return 'hr';
-                if (cell.state === 'warning') return 'ho';
-                if (cell.state === 'idle') return 'hx';
-                return 'hb';
-            };
-            const getOverallTone = progress => {
-                if (progress >= 100) return 'done';
-                if (progress > 0 && progress < 25) return 'warn';
-                return progress ? 'active' : 'zero';
-            };
-            const getStepIcon = stepId => {
-                const icons = {
-                    1: 'fa-scale-balanced',
-                    2: 'fa-map-location-dot',
-                    3: 'fa-plug-circle-bolt',
-                    4: 'fa-leaf',
-                    5: 'fa-clipboard-check',
-                    6: 'fa-drafting-compass',
-                    7: 'fa-fire-extinguisher',
-                    8: 'fa-file-signature',
-                    9: 'fa-helmet-safety'
-                };
-                return icons[stepId] || 'fa-folder-open';
-            };
-            const getCompactStepTitle = title => title
-                .replace('Giấy tờ pháp lý của ', 'Giấy tờ pháp lý<br>')
-                .replace('Giấy phép xây dựng và Thông báo khởi công', 'GPXD &<br>TB khởi công')
-                .replace('Thẩm định BCNCKT và phê duyệt dự án', 'Thẩm định<br>BCNCKT')
-                .replace('Thiết kế sau phê duyệt dự án', 'Thiết kế<br>sau phê duyệt')
-                .replace('Thi công, nghiệm thu, vận hành', 'Thi công<br>nghiệm thu')
-                .replace('Quy hoạch dự án 1/500', 'Quy hoạch<br>1/500')
-                .replace('Đấu nối hạ tầng', 'Đấu nối<br>hạ tầng')
-                .replace('Thẩm định PCCC', 'PCCC');
-            const emptyState = '<div class="tracker-chart-empty">Chưa có dữ liệu dự án.</div>';
-            const filteredProjectIds = new Set(getFilteredTrackerProjects().map(project => project.id));
-            const visibleMatrixRows = matrixRows.filter(row => filteredProjectIds.has(row.project.id));
-            const progressPageSize = 5;
-            const heatmapPageSize = 10;
-            const mobileHeatmapPageSize = 3;
-            const progressTotalPages = Math.max(1, Math.ceil(visibleMatrixRows.length / progressPageSize));
-            const heatmapTotalPages = Math.max(1, Math.ceil(visibleMatrixRows.length / heatmapPageSize));
-            const mobileHeatmapTotalPages = Math.max(1, Math.ceil(visibleMatrixRows.length / mobileHeatmapPageSize));
-            trackerChartProgressPage = Math.min(Math.max(1, trackerChartProgressPage || 1), progressTotalPages);
-            trackerChartHeatmapPage = Math.min(Math.max(1, trackerChartHeatmapPage || 1), heatmapTotalPages);
-            trackerChartMobileHeatmapPage = Math.min(Math.max(1, trackerChartMobileHeatmapPage || 1), mobileHeatmapTotalPages);
-            const progressStart = (trackerChartProgressPage - 1) * progressPageSize;
-            const heatmapStart = (trackerChartHeatmapPage - 1) * heatmapPageSize;
-            const mobileHeatmapStart = (trackerChartMobileHeatmapPage - 1) * mobileHeatmapPageSize;
-            const pagedProgressRows = visibleMatrixRows.slice(progressStart, progressStart + progressPageSize);
-            const heatProjects = visibleMatrixRows.slice(heatmapStart, heatmapStart + heatmapPageSize);
-            const mobileHeatProjects = visibleMatrixRows.slice(mobileHeatmapStart, mobileHeatmapStart + mobileHeatmapPageSize);
-            const hasProgressPages = visibleMatrixRows.length > progressPageSize;
-            const hasHeatmapPages = visibleMatrixRows.length > heatmapPageSize;
-            const hasMobileHeatmapPages = visibleMatrixRows.length > mobileHeatmapPageSize;
-            if (trackerChartMobileProjectId && !visibleMatrixRows.some(row => row.project.id === trackerChartMobileProjectId)) {
-                trackerChartMobileProjectId = null;
-            }
-            const mobileSelectedRow = visibleMatrixRows.find(row => row.project.id === trackerChartMobileProjectId) || visibleMatrixRows[0] || null;
-            if (mobileSelectedRow && trackerChartMobileProjectId !== mobileSelectedRow.project.id) {
-                trackerChartMobileProjectId = mobileSelectedRow.project.id;
-            }
-            if (trackerChartGanttProjectId && !visibleMatrixRows.some(row => row.project.id === trackerChartGanttProjectId)) {
-                trackerChartGanttProjectId = null;
-            }
-            const selectedGanttRow = visibleMatrixRows.find(row => row.project.id === trackerChartGanttProjectId) || visibleMatrixRows[0] || null;
-            if (selectedGanttRow && trackerChartGanttProjectId !== selectedGanttRow.project.id) {
-                trackerChartGanttProjectId = selectedGanttRow.project.id;
-            }
-            const ganttRows = selectedGanttRow ? [selectedGanttRow] : [];
-            const chartEmptyMessage = projects.length
-                ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
-                : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
-            const renderChartPager = (kind, currentPage, totalPages) => {
-                if (totalPages <= 1) return '';
-                const pageSet = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]
-                    .filter(page => page >= 1 && page <= totalPages));
-                const pages = Array.from(pageSet).sort((a, b) => a - b);
-                let previousPage = 0;
-                const buttons = pages.map(page => {
-                    const gap = page - previousPage > 1 ? '<span class="tracker-chart-pager-gap">...</span>' : '';
-                    previousPage = page;
-                    return `${gap}<button type="button" class="${page === currentPage ? 'active' : ''}" onclick="setTrackerChartPage('${kind}', ${page})">${page}</button>`;
-                }).join('');
-                return `
+            const startDate = row.project.startDates?.[step.id] || '';
+            const deadline = row.project.deadlines?.[step.id] || '';
+            const assignee = getStepAssignee(row.project, step.id, isComplete, isActive);
+            return { step, title: getTrackerStepTitle(step), done, total, pct, state, label, startDate, deadline, assignee };
+        })
+    }));
+    const today = new Date('2026-07-03');
+    const upcoming = projects
+        .flatMap(project => getTrackerSteps()
+            .filter(step => !project.completedSteps.includes(step.id))
+            .map(step => {
+                const deadline = project.deadlines?.[step.id] || '';
+                if (!deadline) return null;
+                const date = new Date(deadline);
+                const days = Math.ceil((date.getTime() - today.getTime()) / (1000 * 3600 * 24));
+                return { project, step, deadline, date, days };
+            })
+            .filter(Boolean))
+        .filter(item => item.days >= 0)
+        .sort((a, b) => a.days - b.days)
+        .slice(0, 5);
+    const formatCompact = value => new Intl.NumberFormat('vi-VN').format(value || 0);
+    const formatDate = value => {
+        if (!value) return '';
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+        return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    };
+    const renderTimelineDate = value => {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return '<strong>--</strong><span>THG --</span>';
+        return `<strong>${date.getDate()}</strong><span>THG ${date.getMonth() + 1}</span>`;
+    };
+    const getStepTone = cell => {
+        if (cell.state === 'complete') return 'done';
+        if (cell.state === 'overdue') return 'danger';
+        if (cell.state === 'warning') return 'warn';
+        if (cell.state === 'idle') return 'zero';
+        return 'active';
+    };
+    const getHeatTone = cell => {
+        if (cell.state === 'complete') return 'hg';
+        if (cell.state === 'overdue') return 'hr';
+        if (cell.state === 'warning') return 'ho';
+        if (cell.state === 'idle') return 'hx';
+        return 'hb';
+    };
+    const getOverallTone = progress => {
+        if (progress >= 100) return 'done';
+        if (progress > 0 && progress < 25) return 'warn';
+        return progress ? 'active' : 'zero';
+    };
+    const getStepIcon = stepId => {
+        const icons = {
+            1: 'fa-scale-balanced',
+            2: 'fa-map-location-dot',
+            3: 'fa-plug-circle-bolt',
+            4: 'fa-leaf',
+            5: 'fa-clipboard-check',
+            6: 'fa-drafting-compass',
+            7: 'fa-fire-extinguisher',
+            8: 'fa-file-signature',
+            9: 'fa-helmet-safety'
+        };
+        return icons[stepId] || 'fa-folder-open';
+    };
+    const getCompactStepTitle = title => title
+        .replace('Giấy tờ pháp lý của ', 'Giấy tờ pháp lý<br>')
+        .replace('Giấy phép xây dựng và Thông báo khởi công', 'GPXD &<br>TB khởi công')
+        .replace('Thẩm định BCNCKT và phê duyệt dự án', 'Thẩm định<br>BCNCKT')
+        .replace('Thiết kế sau phê duyệt dự án', 'Thiết kế<br>sau phê duyệt')
+        .replace('Thi công, nghiệm thu, vận hành', 'Thi công<br>nghiệm thu')
+        .replace('Quy hoạch dự án 1/500', 'Quy hoạch<br>1/500')
+        .replace('Đấu nối hạ tầng', 'Đấu nối<br>hạ tầng')
+        .replace('Thẩm định PCCC', 'PCCC');
+    const emptyState = '<div class="tracker-chart-empty">Chưa có dữ liệu dự án.</div>';
+    const filteredProjectIds = new Set(getFilteredTrackerProjects().map(project => project.id));
+    const visibleMatrixRows = matrixRows.filter(row => filteredProjectIds.has(row.project.id));
+    const progressPageSize = 5;
+    const heatmapPageSize = 10;
+    const mobileHeatmapPageSize = 3;
+    const progressTotalPages = Math.max(1, Math.ceil(visibleMatrixRows.length / progressPageSize));
+    const heatmapTotalPages = Math.max(1, Math.ceil(visibleMatrixRows.length / heatmapPageSize));
+    const mobileHeatmapTotalPages = Math.max(1, Math.ceil(visibleMatrixRows.length / mobileHeatmapPageSize));
+    trackerChartProgressPage = Math.min(Math.max(1, trackerChartProgressPage || 1), progressTotalPages);
+    trackerChartHeatmapPage = Math.min(Math.max(1, trackerChartHeatmapPage || 1), heatmapTotalPages);
+    trackerChartMobileHeatmapPage = Math.min(Math.max(1, trackerChartMobileHeatmapPage || 1), mobileHeatmapTotalPages);
+    const progressStart = (trackerChartProgressPage - 1) * progressPageSize;
+    const heatmapStart = (trackerChartHeatmapPage - 1) * heatmapPageSize;
+    const mobileHeatmapStart = (trackerChartMobileHeatmapPage - 1) * mobileHeatmapPageSize;
+    const pagedProgressRows = visibleMatrixRows.slice(progressStart, progressStart + progressPageSize);
+    const heatProjects = visibleMatrixRows.slice(heatmapStart, heatmapStart + heatmapPageSize);
+    const mobileHeatProjects = visibleMatrixRows.slice(mobileHeatmapStart, mobileHeatmapStart + mobileHeatmapPageSize);
+    const hasProgressPages = visibleMatrixRows.length > progressPageSize;
+    const hasHeatmapPages = visibleMatrixRows.length > heatmapPageSize;
+    const hasMobileHeatmapPages = visibleMatrixRows.length > mobileHeatmapPageSize;
+    if (trackerChartMobileProjectId && !visibleMatrixRows.some(row => row.project.id === trackerChartMobileProjectId)) {
+        trackerChartMobileProjectId = null;
+    }
+    const mobileSelectedRow = visibleMatrixRows.find(row => row.project.id === trackerChartMobileProjectId) || visibleMatrixRows[0] || null;
+    if (mobileSelectedRow && trackerChartMobileProjectId !== mobileSelectedRow.project.id) {
+        trackerChartMobileProjectId = mobileSelectedRow.project.id;
+    }
+    if (trackerChartGanttProjectId && !visibleMatrixRows.some(row => row.project.id === trackerChartGanttProjectId)) {
+        trackerChartGanttProjectId = null;
+    }
+    const selectedGanttRow = visibleMatrixRows.find(row => row.project.id === trackerChartGanttProjectId) || visibleMatrixRows[0] || null;
+    if (selectedGanttRow && trackerChartGanttProjectId !== selectedGanttRow.project.id) {
+        trackerChartGanttProjectId = selectedGanttRow.project.id;
+    }
+    const ganttRows = selectedGanttRow ? [selectedGanttRow] : [];
+    const chartEmptyMessage = projects.length
+        ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
+        : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
+    const renderChartPager = (kind, currentPage, totalPages) => {
+        if (totalPages <= 1) return '';
+        const pageSet = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]
+            .filter(page => page >= 1 && page <= totalPages));
+        const pages = Array.from(pageSet).sort((a, b) => a - b);
+        let previousPage = 0;
+        const buttons = pages.map(page => {
+            const gap = page - previousPage > 1 ? '<span class="tracker-chart-pager-gap">...</span>' : '';
+            previousPage = page;
+            return `${gap}<button type="button" class="${page === currentPage ? 'active' : ''}" onclick="setTrackerChartPage('${kind}', ${page})">${page}</button>`;
+        }).join('');
+        return `
                     <button type="button" ${currentPage <= 1 ? 'disabled' : ''} onclick="setTrackerChartPage('${kind}', ${currentPage - 1})">‹</button>
                     ${buttons}
                     <button type="button" ${currentPage >= totalPages ? 'disabled' : ''} onclick="setTrackerChartPage('${kind}', ${currentPage + 1})">›</button>
                 `;
-            };
-            const addDays = (date, days) => {
-                const next = new Date(date);
-                next.setDate(next.getDate() + days);
-                return next;
-            };
-            const diffDays = (start, end) => Math.max(0, Math.round((end.getTime() - start.getTime()) / (1000 * 3600 * 24)));
-            const clampPercent = value => Math.max(0, Math.min(100, value));
-            const validGanttDates = ganttRows
-                .flatMap(row => row.steps.flatMap(cell => [cell.startDate, cell.deadline]))
-                .map(value => value ? new Date(value) : null)
-                .filter(date => date && !Number.isNaN(date.getTime()));
-            const fallbackGanttStart = addDays(today, -7);
-            const ganttMin = validGanttDates.length ? addDays(new Date(Math.min(...validGanttDates.map(date => date.getTime()))), -28) : fallbackGanttStart;
-            const ganttMax = validGanttDates.length ? addDays(new Date(Math.max(...validGanttDates.map(date => date.getTime()))), 28) : addDays(fallbackGanttStart, 126);
-            const ganttTotalDays = Math.max(1, diffDays(ganttMin, ganttMax));
-            const ganttTicks = Array.from({ length: 7 }, (_, index) => {
-                const date = addDays(ganttMin, Math.round((ganttTotalDays / 6) * index));
-                return {
-                    date,
-                    label: `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`
-                };
-            });
-            const getGanttCellDates = (cell, index) => {
-                const startDate = cell.startDate ? new Date(cell.startDate) : null;
-                const deadline = cell.deadline ? new Date(cell.deadline) : null;
-                const hasStart = startDate && !Number.isNaN(startDate.getTime());
-                const hasDeadline = deadline && !Number.isNaN(deadline.getTime());
-                const duration = Math.max(12, Math.min(28, 10 + (cell.total || 1) * 2));
-                let start = hasStart ? startDate : null;
-                let end = hasDeadline ? deadline : null;
-                if (!start && end) start = addDays(end, -duration);
-                if (start && !end) end = addDays(start, duration);
-                if (!start && !end) {
-                    end = addDays(ganttMin, 18 + index * 14);
-                    start = addDays(end, -duration);
-                }
-                if (end < start) end = addDays(start, duration);
-                return { start, end };
-            };
-            const getGanttTone = cell => {
-                if (cell.state === 'complete') return 'complete';
-                if (cell.state === 'overdue') return 'overdue';
-                if (cell.state === 'warning') return 'warning';
-                if (cell.state === 'idle') return 'idle';
-                return 'active';
-            };
-            const renderGantt = () => {
-                if (!ganttRows.length) {
-                    return `<div class="tracker-chart-empty tracker-chart-gantt-empty">${chartEmptyMessage}</div>`;
-                }
-                return `
-                    <div class="tracker-chart-gantt-table">
-                        <div class="tracker-chart-gantt-head project">Mã dự án</div>
-                        <div class="tracker-chart-gantt-head project-name">Dự án</div>
+    };
+    const parseLocalDate = value => {
+        if (!value) return null;
+        if (value instanceof Date) {
+            return Number.isNaN(value.getTime()) ? null : new Date(value.getFullYear(), value.getMonth(), value.getDate());
+        }
+        const parts = String(value).split('-').map(Number);
+        if (parts.length === 3 && parts.every(Number.isFinite)) {
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+        const parsed = new Date(value);
+        return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    };
+    const toDateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const addDays = (date, days) => {
+        const next = new Date(date);
+        next.setDate(next.getDate() + days);
+        return next;
+    };
+    const diffDays = (start, end) => Math.max(0, Math.round((end.getTime() - start.getTime()) / (1000 * 3600 * 24)));
+    const clampPercent = value => Math.max(0, Math.min(100, value));
+    const buildVietnamHolidayMap = years => {
+        const holidayMap = new Map();
+        const addHoliday = (date, name) => {
+            const parsed = parseLocalDate(date);
+            if (parsed) holidayMap.set(toDateKey(parsed), name);
+        };
+        years.forEach(year => {
+            addHoliday(`${year}-01-01`, 'Tết Dương lịch');
+            addHoliday(`${year}-04-30`, 'Ngày Giải phóng miền Nam');
+            addHoliday(`${year}-05-01`, 'Ngày Quốc tế Lao động');
+            addHoliday(`${year}-09-02`, 'Quốc khánh');
+            addHoliday(`${year}-09-03`, 'Nghỉ Quốc khánh');
+        });
+        const lunarHolidayTable = {
+            2026: [
+                ['2026-02-16', 'Nghỉ Tết Nguyên đán'],
+                ['2026-02-17', 'Tết Nguyên đán'],
+                ['2026-02-18', 'Nghỉ Tết Nguyên đán'],
+                ['2026-02-19', 'Nghỉ Tết Nguyên đán'],
+                ['2026-02-20', 'Nghỉ Tết Nguyên đán'],
+                ['2026-04-26', 'Giỗ Tổ Hùng Vương']
+            ],
+            2027: [
+                ['2027-02-05', 'Nghỉ Tết Nguyên đán'],
+                ['2027-02-06', 'Tết Nguyên đán'],
+                ['2027-02-07', 'Nghỉ Tết Nguyên đán'],
+                ['2027-02-08', 'Nghỉ Tết Nguyên đán'],
+                ['2027-02-09', 'Nghỉ Tết Nguyên đán'],
+                ['2027-04-16', 'Giỗ Tổ Hùng Vương']
+            ]
+        };
+        years.forEach(year => (lunarHolidayTable[year] || []).forEach(([date, name]) => addHoliday(date, name)));
+        return holidayMap;
+    };
+    const validGanttDates = ganttRows
+        .flatMap(row => row.steps.flatMap(cell => [cell.startDate, cell.deadline]))
+        .map(value => parseLocalDate(value))
+        .filter(Boolean);
+    const fallbackGanttStart = addDays(today, -7);
+    const ganttMin = validGanttDates.length ? addDays(new Date(Math.min(...validGanttDates.map(date => date.getTime()))), -28) : fallbackGanttStart;
+    const ganttMax = validGanttDates.length ? addDays(new Date(Math.max(...validGanttDates.map(date => date.getTime()))), 28) : addDays(fallbackGanttStart, 126);
+    const ganttTotalDays = Math.max(1, diffDays(ganttMin, ganttMax));
+    const ganttDays = Array.from({ length: ganttTotalDays + 1 }, (_, index) => addDays(ganttMin, index));
+    const holidayYears = Array.from(new Set(ganttDays.flatMap(date => [date.getFullYear() - 1, date.getFullYear(), date.getFullYear() + 1])));
+    const vietnamHolidayMap = buildVietnamHolidayMap(holidayYears);
+    const isWeekend = date => date.getDay() === 0 || date.getDay() === 6;
+    const getHolidayName = date => vietnamHolidayMap.get(toDateKey(date)) || '';
+    const isNonWorkingDay = date => isWeekend(date) || Boolean(getHolidayName(date));
+    const countWorkingDays = (start, end) => {
+        let days = 0;
+        for (let cursor = new Date(start); cursor <= end; cursor = addDays(cursor, 1)) {
+            if (!isNonWorkingDay(cursor)) days += 1;
+        }
+        return days;
+    };
+    const getMonthLabel = date => date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const getDayLabel = date => date.toLocaleDateString('en-US', { weekday: 'short' });
+    const formatGanttDate = date => date
+        ? `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`
+        : '';
+    const ganttMonthGroups = ganttDays.reduce((groups, date) => {
+        const key = `${date.getFullYear()}-${date.getMonth()}`;
+        const lastGroup = groups[groups.length - 1];
+        if (lastGroup && lastGroup.key === key) {
+            lastGroup.span += 1;
+        } else {
+            groups.push({ key, label: getMonthLabel(date), span: 1 });
+        }
+        return groups;
+    }, []);
+    const getGanttDayClass = date => {
+        const classes = [];
+        if (isWeekend(date)) classes.push('weekend');
+        if (getHolidayName(date)) classes.push('holiday');
+        if (toDateKey(date) === toDateKey(today)) classes.push('today');
+        return classes.join(' ');
+    };
+    const getGanttCellDates = (cell, index) => {
+        const startDate = parseLocalDate(cell.startDate);
+        const deadline = parseLocalDate(cell.deadline);
+        const hasStart = Boolean(startDate);
+        const hasDeadline = Boolean(deadline);
+        const duration = Math.max(12, Math.min(28, 10 + (cell.total || 1) * 2));
+        let start = hasStart ? startDate : null;
+        let end = hasDeadline ? deadline : null;
+        if (!start && end) start = addDays(end, -duration);
+        if (start && !end) end = addDays(start, duration);
+        if (!start && !end) {
+            end = addDays(ganttMin, 18 + index * 14);
+            start = addDays(end, -duration);
+        }
+        if (end < start) end = addDays(start, duration);
+        return { start, end };
+    };
+    const getGanttTone = cell => {
+        if (cell.state === 'complete') return 'complete';
+        if (cell.state === 'overdue') return 'overdue';
+        if (cell.state === 'warning') return 'warning';
+        if (cell.state === 'idle') return 'idle';
+        return 'active';
+    };
+    const renderGantt = () => {
+        if (!ganttRows.length) {
+            return `<div class="tracker-chart-empty tracker-chart-gantt-empty">${chartEmptyMessage}</div>`;
+        }
+        return `
+                    <div class="tracker-chart-gantt-table" style="--gantt-day-count:${ganttDays.length};--gantt-time-width:${ganttDays.length * 28}px;">
+                        <div class="tracker-chart-gantt-head project">STT</div>
                         <div class="tracker-chart-gantt-head tasks">Nhóm thủ tục</div>
+                        <div class="tracker-chart-gantt-head duration">Số ngày</div>
+                        <div class="tracker-chart-gantt-head start">Ngày bắt đầu</div>
+                        <div class="tracker-chart-gantt-head finish">Ngày kết thúc</div>
                         <div class="tracker-chart-gantt-head timeline">
-                            ${ganttTicks.map(tick => `<span>${tick.label}</span>`).join('')}
+                            <div class="tracker-chart-gantt-months">
+                                ${ganttMonthGroups.map(group => `<span style="grid-column: span ${group.span};">${group.label}</span>`).join('')}
+                            </div>
+                            <div class="tracker-chart-gantt-days">
+                                ${ganttDays.map(date => {
+            const holiday = getHolidayName(date);
+            return `
+                                        <span class="${getGanttDayClass(date)}" title="${escapeHtml(holiday || date.toLocaleDateString('vi-VN'))}">
+                                            <b>${getDayLabel(date)}</b>
+                                            <em>${date.getDate()}</em>
+                                        </span>
+                                    `;
+        }).join('')}
+                            </div>
                         </div>
                         ${ganttRows.map(row => {
-                            const activeSteps = row.steps.filter(cell => cell.total || cell.pct || cell.state !== 'idle').slice(0, 8);
-                            const displaySteps = activeSteps.length ? activeSteps : row.steps.slice(0, 8);
-                            return `
+            const activeSteps = row.steps.filter(cell => cell.total || cell.pct || cell.state !== 'idle').slice(0, 8);
+            const displaySteps = activeSteps.length ? activeSteps : row.steps.slice(0, 8);
+            return `
                                 <div class="tracker-chart-gantt-project">
-                                    <button type="button" onclick="openDashboardProject(${row.project.id})">
-                                        <strong>${escapeHtml(row.code)}</strong>
-                                    </button>
-                                    <span>${row.summary.progress}%</span>
-                                </div>
-                                <div class="tracker-chart-gantt-project-name">
-                                    <b>${escapeHtml(row.project.name)}</b>
-                                    <small>${escapeHtml(getProjectProvince(row.project))}</small>
+                                    ${displaySteps.map((cell, index) => `
+                                        <button type="button" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})" aria-label="Chọn thủ tục ${index + 1}">
+                                            <span>${index + 1}</span>
+                                        </button>
+                                    `).join('')}
                                 </div>
                                 <div class="tracker-chart-gantt-tasks">
                                     ${displaySteps.map((cell, index) => `
                                         <button type="button" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
-                                            <span>${index + 1}. ${escapeHtml(cell.title)}</span>
+                                            <span>${escapeHtml(cell.title)}</span>
                                         </button>
                                     `).join('')}
                                 </div>
-                                <div class="tracker-chart-gantt-bars">
+                                <div class="tracker-chart-gantt-meta duration">
                                     ${displaySteps.map((cell, index) => {
-                                        const range = getGanttCellDates(cell, index);
-                                        const left = clampPercent((diffDays(ganttMin, range.start) / ganttTotalDays) * 100);
-                                        const width = Math.max(5, clampPercent((diffDays(range.start, range.end) / ganttTotalDays) * 100));
-                                        const fill = clampPercent(cell.pct || 0);
-                                        return `
+                const range = getGanttCellDates(cell, index);
+                return `
+                                            <button type="button" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
+                                                ${countWorkingDays(range.start, range.end)}
+                                            </button>
+                                        `;
+            }).join('')}
+                                </div>
+                                <div class="tracker-chart-gantt-meta start">
+                                    ${displaySteps.map((cell, index) => {
+                const range = getGanttCellDates(cell, index);
+                return `
+                                            <button type="button" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
+                                                ${escapeHtml(formatGanttDate(range.start))}
+                                            </button>
+                                        `;
+            }).join('')}
+                                </div>
+                                <div class="tracker-chart-gantt-meta finish">
+                                    ${displaySteps.map((cell, index) => {
+                const range = getGanttCellDates(cell, index);
+                return `
+                                            <button type="button" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
+                                                ${escapeHtml(formatGanttDate(range.end))}
+                                            </button>
+                                        `;
+            }).join('')}
+                                </div>
+                                <div class="tracker-chart-gantt-bars">
+                                    <div class="tracker-chart-gantt-calendar-bg">
+                                        ${ganttDays.map(date => `<span class="${getGanttDayClass(date)}" title="${escapeHtml(getHolidayName(date) || '')}"></span>`).join('')}
+                                    </div>
+                                    ${displaySteps.map((cell, index) => {
+                const range = getGanttCellDates(cell, index);
+                const workingDays = countWorkingDays(range.start, range.end);
+                const left = clampPercent((diffDays(ganttMin, range.start) / ganttDays.length) * 100);
+                const width = Math.max(3, clampPercent((Math.max(1, diffDays(range.start, addDays(range.end, 1))) / ganttDays.length) * 100));
+                const fill = clampPercent(cell.pct || 0);
+                return `
                                             <div class="tracker-chart-gantt-bar-row">
-                                                <button type="button" class="tracker-chart-gantt-bar ${getGanttTone(cell)}" style="--left:${left}%;--width:${width}%;--fill:${fill}%;" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%${cell.startDate ? ` - Bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Kết thúc ${formatDate(cell.deadline)}` : ''}`)}">
+                                                <button type="button" class="tracker-chart-gantt-bar ${getGanttTone(cell)}" style="--left:${left}%;--width:${width}%;--fill:${fill}%;" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%${cell.startDate ? ` - Bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Kết thúc ${formatDate(cell.deadline)}` : ''} - ${workingDays} ngày làm việc`)}">
                                                     <i></i><span>${cell.pct}%</span>
                                                 </button>
                                             </div>
                                         `;
-                                    }).join('')}
+            }).join('')}
                                 </div>
                             `;
-                        }).join('')}
+        }).join('')}
                     </div>
                 `;
-            };
-            const getProjectIssueCount = row => [
-                row.status === 'overdue',
-                hasProjectAssignmentGap(row.project),
-                hasLowProjectProgress(row.project),
-                hasUnstartedProject(row.project)
-            ].filter(Boolean).length;
-            const getIssueToneClass = count => {
-                if (count >= 3) return 'danger';
-                if (count > 0) return 'warn';
-                return 'done';
-            };
-            const upcomingPreview = upcoming.slice(0, 3);
-            const chartViewSelect = `
+    };
+    const getProjectIssueCount = row => [
+        row.status === 'overdue',
+        hasProjectAssignmentGap(row.project),
+        hasLowProjectProgress(row.project),
+        hasUnstartedProject(row.project)
+    ].filter(Boolean).length;
+    const getIssueToneClass = count => {
+        if (count >= 3) return 'danger';
+        if (count > 0) return 'warn';
+        return 'done';
+    };
+    const upcomingPreview = upcoming.slice(0, 3);
+    const chartViewSelect = `
                 <label class="tracker-chart-view-select-wrap" aria-label="Chọn kiểu xem tiến độ">
                     <i class="fa-solid ${trackerChartViewMode === 'heatmap' ? 'fa-table-cells-large' : 'fa-bars-progress'}"></i>
                     <select class="tracker-chart-view-select" onchange="setTrackerChartViewMode(this.value)">
@@ -1379,7 +1500,7 @@ function renderTracker() {
                 </label>
             `;
 
-            holder.innerHTML = `
+    holder.innerHTML = `
                 <div class="tracker-chart-dashboard">
                     <div class="tracker-chart-kpi-grid">
                         <article class="tracker-chart-kpi"><i class="fa-regular fa-folder-open"></i><div><span>Tổng số dự án</span><strong>${formatCompact(projectStats.total)}</strong><small>Dự án</small></div></article>
@@ -1528,9 +1649,9 @@ function renderTracker() {
                                                     <td class="stt-col">${index + 1}</td>
                                                     <td>${escapeHtml(getTrackerStepTitle(step))}</td>
                                                     ${heatProjects.map(row => {
-                                                        const cell = row.steps.find(item => item.step.id === step.id);
-                                                        return `<td class="${getHeatTone(cell)}" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%`)}">${cell.pct}%</td>`;
-                                                    }).join('')}
+        const cell = row.steps.find(item => item.step.id === step.id);
+        return `<td class="${getHeatTone(cell)}" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%`)}">${cell.pct}%</td>`;
+    }).join('')}
                                                 </tr>
                                             `).join('') : `<tr><td colspan="2" class="tracker-empty-projects tracker-chart-empty-row">${chartEmptyMessage}</td></tr>`}
                                         </tbody>
@@ -1550,13 +1671,13 @@ function renderTracker() {
                                                         <span>${escapeHtml(getTrackerStepTitle(step))}</span>
                                                     </div>
                                                     ${mobileHeatProjects.map(row => {
-                                                        const cell = row.steps.find(item => item.step.id === step.id);
-                                                        return `
+        const cell = row.steps.find(item => item.step.id === step.id);
+        return `
                                                             <button type="button" class="tracker-chart-mobile-matrix-cell ${getHeatTone(cell)}" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%`)}">
                                                                 ${cell.pct}%
                                                             </button>
                                                         `;
-                                                    }).join('')}
+    }).join('')}
                                                 `).join('')}
                                             </div>
                                             ${hasMobileHeatmapPages ? `<div class="tracker-chart-pager tracker-chart-mobile-matrix-pager">${renderChartPager('mobileHeatmap', trackerChartMobileHeatmapPage, mobileHeatmapTotalPages)}</div>` : ''}
@@ -1608,7 +1729,6 @@ function renderTracker() {
                                 <span>Tiến độ tổng quan theo thời gian <small>(Gantt Chart)</small></span>
                                 <div class="tracker-chart-gantt-head-tools">
                                     ${visibleMatrixRows.length ? `<label class="tracker-chart-gantt-project-select">
-                                        <span>Dự án</span>
                                         <select onchange="selectTrackerGanttProject(this.value)" aria-label="Chọn dự án hiển thị Gantt Chart">
                                             ${visibleMatrixRows.map(row => `
                                                 <option value="${row.project.id}" ${selectedGanttRow && row.project.id === selectedGanttRow.project.id ? 'selected' : ''}>
@@ -1617,12 +1737,6 @@ function renderTracker() {
                                             `).join('')}
                                         </select>
                                     </label>` : ''}
-                                    <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-gantt-legend">
-                                        <span><i class="green"></i> Hoàn thành</span>
-                                        <span><i class="blue"></i> Đang thực hiện</span>
-                                        <span><i class="orange"></i> Sắp đến hạn</span>
-                                        <span><i class="red"></i> Quá hạn</span>
-                                    </div>
                                 </div>
                             </div>
                             <div class="tracker-chart-gantt-wrap">
@@ -1632,69 +1746,69 @@ function renderTracker() {
                     </section>
                 </div>
             `;
-            populateProvinceSelects();
-            syncTrackerChartFiltersFromMain();
-        }
+    populateProvinceSelects();
+    syncTrackerChartFiltersFromMain();
+}
 
-        function renderTrackerProgressBreakdown(stats) {
-            const holder = document.getElementById('trackerProgressBreakdown');
-            if (!holder) return;
+function renderTrackerProgressBreakdown(stats) {
+    const holder = document.getElementById('trackerProgressBreakdown');
+    if (!holder) return;
 
-            const rows = [
-                { label: 'Đã hoàn thành', value: stats.done, color: 'green' },
-                { label: 'Đang thực hiện', value: stats.inProgress, color: 'orange' },
-                { label: 'Quá hạn', value: stats.overdue, color: 'red' },
-                { label: 'Sắp đến hạn (7 ngày)', value: stats.dueSoon, color: 'purple' }
-            ];
+    const rows = [
+        { label: 'Đã hoàn thành', value: stats.done, color: 'green' },
+        { label: 'Đang thực hiện', value: stats.inProgress, color: 'orange' },
+        { label: 'Quá hạn', value: stats.overdue, color: 'red' },
+        { label: 'Sắp đến hạn (7 ngày)', value: stats.dueSoon, color: 'purple' }
+    ];
 
-            holder.innerHTML = rows.map(row => {
-                const pct = stats.total ? Math.round((row.value / stats.total) * 100) : 0;
-                return `
+    holder.innerHTML = rows.map(row => {
+        const pct = stats.total ? Math.round((row.value / stats.total) * 100) : 0;
+        return `
                     <div class="tracker-progress-row">
                         <span>${row.label}</span>
                         <div class="tracker-progress-track"><i class="${row.color}" style="width:${pct}%"></i></div>
                         <strong>${formatPercent(row.value, stats.total)}</strong>
                     </div>
                 `;
-            }).join('');
-        }
+    }).join('');
+}
 
-        function getStepProcedureProgress(stepId, projectList = projects) {
-            return projectList.reduce((acc, project) => {
-                const items = STEP_DOCUMENTS[stepId] || [];
-                acc.total += items.length;
-                items.forEach((item, idx) => {
-                    if (isItemCompleted(project, stepId, idx, item)) acc.done += 1;
-                });
-                return acc;
-            }, { total: 0, done: 0 });
-        }
+function getStepProcedureProgress(stepId, projectList = projects) {
+    return projectList.reduce((acc, project) => {
+        const items = STEP_DOCUMENTS[stepId] || [];
+        acc.total += items.length;
+        items.forEach((item, idx) => {
+            if (isItemCompleted(project, stepId, idx, item)) acc.done += 1;
+        });
+        return acc;
+    }, { total: 0, done: 0 });
+}
 
-        function renderTrackerStageProgressList() {
-            const holder = document.getElementById('trackerStageProgressList');
-            if (!holder) return;
+function renderTrackerStageProgressList() {
+    const holder = document.getElementById('trackerStageProgressList');
+    if (!holder) return;
 
-            if (projects.length && !projects.some(project => project.id === currentStageProjectId)) {
-                currentStageProjectId = currentActiveProjectId || projects[0].id;
-            }
+    if (projects.length && !projects.some(project => project.id === currentStageProjectId)) {
+        currentStageProjectId = currentActiveProjectId || projects[0].id;
+    }
 
-            const selectedProject = projects.find(project => project.id === currentStageProjectId) || projects[0] || null;
-            const projectList = selectedProject ? [selectedProject] : [];
-            const optionsHtml = projects.map(project => `
+    const selectedProject = projects.find(project => project.id === currentStageProjectId) || projects[0] || null;
+    const projectList = selectedProject ? [selectedProject] : [];
+    const optionsHtml = projects.map(project => `
                 <option value="${project.id}" ${selectedProject?.id === project.id ? 'selected' : ''}>
                     ${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)} - ${escapeHtml(project.name)}
                 </option>
             `).join('');
 
-            const stages = getTrackerSteps()
-                .map(step => {
-                    const progress = getStepProcedureProgress(step.id, projectList);
-                    const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
-                    const title = getTrackerStepTitle(step);
-                    return { title, done: progress.done, total: progress.total, pct };
-                });
+    const stages = getTrackerSteps()
+        .map(step => {
+            const progress = getStepProcedureProgress(step.id, projectList);
+            const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
+            const title = getTrackerStepTitle(step);
+            return { title, done: progress.done, total: progress.total, pct };
+        });
 
-            holder.innerHTML = `
+    holder.innerHTML = `
                 <div class="tracker-stage-project-select">
                     <select id="trackerStageProjectSelect" onchange="changeStageProject(this.value)" aria-label="Chọn dự án để xem tình trạng pháp lý">
                         ${optionsHtml}
@@ -1713,43 +1827,43 @@ function renderTracker() {
                     `).join('')}
                 </div>
             `;
-        }
+}
 
-        function changeStageProject(projectId) {
-            currentStageProjectId = Number(projectId);
-            renderTrackerStageProgressList();
-        }
+function changeStageProject(projectId) {
+    currentStageProjectId = Number(projectId);
+    renderTrackerStageProgressList();
+}
 
-        function renderTrackerUpcomingList() {
-            const holder = document.getElementById('trackerUpcomingList');
-            if (!holder) return;
+function renderTrackerUpcomingList() {
+    const holder = document.getElementById('trackerUpcomingList');
+    if (!holder) return;
 
-            const today = new Date('2026-07-03');
-            const upcoming = projects
-                .flatMap(project => {
-                    return getTrackerSteps()
-                        .filter(step => !project.completedSteps.includes(step.id))
-                        .map(step => {
-                            const deadline = project.deadlines?.[step.id] || '';
-                            if (!deadline) return null;
-                            const date = new Date(deadline);
-                            const days = Math.ceil((date.getTime() - today.getTime()) / (1000 * 3600 * 24));
-                            return { project, days, step, deadline };
-                        })
-                        .filter(Boolean);
+    const today = new Date('2026-07-03');
+    const upcoming = projects
+        .flatMap(project => {
+            return getTrackerSteps()
+                .filter(step => !project.completedSteps.includes(step.id))
+                .map(step => {
+                    const deadline = project.deadlines?.[step.id] || '';
+                    if (!deadline) return null;
+                    const date = new Date(deadline);
+                    const days = Math.ceil((date.getTime() - today.getTime()) / (1000 * 3600 * 24));
+                    return { project, days, step, deadline };
                 })
-                .filter(item => item.days !== null)
-                .sort((a, b) => a.days - b.days)
-                .slice(0, 4);
+                .filter(Boolean);
+        })
+        .filter(item => item.days !== null)
+        .sort((a, b) => a.days - b.days)
+        .slice(0, 4);
 
-            holder.innerHTML = upcoming.map(item => {
-                const deadline = item.deadline || '';
-                const date = deadline ? new Date(deadline) : null;
-                const day = date ? String(date.getDate()).padStart(2, '0') : '--';
-                const month = date ? `THG ${date.getMonth() + 1}` : '---';
-                const badge = item.days < 0 ? `${Math.abs(item.days)} ngày trễ` : item.days === 0 ? 'Hôm nay' : `Còn ${item.days} ngày`;
-                const tone = item.days < 0 ? 'red' : item.days <= 7 ? 'orange' : 'blue';
-                return `
+    holder.innerHTML = upcoming.map(item => {
+        const deadline = item.deadline || '';
+        const date = deadline ? new Date(deadline) : null;
+        const day = date ? String(date.getDate()).padStart(2, '0') : '--';
+        const month = date ? `THG ${date.getMonth() + 1}` : '---';
+        const badge = item.days < 0 ? `${Math.abs(item.days)} ngày trễ` : item.days === 0 ? 'Hôm nay' : `Còn ${item.days} ngày`;
+        const tone = item.days < 0 ? 'red' : item.days <= 7 ? 'orange' : 'blue';
+        return `
                     <button type="button" class="tracker-upcoming-item" onclick="openDashboardProject(${item.project.id})">
                         <div class="tracker-date-tile ${tone}"><strong>${day}</strong><span>${month}</span></div>
                         <div>
@@ -1759,50 +1873,50 @@ function renderTracker() {
                         <em class="${tone}">${badge}</em>
                     </button>
                 `;
-            }).join('');
+    }).join('');
+}
+
+function renderTrackerRiskList() {
+    const holder = document.getElementById('trackerRiskList');
+    if (!holder) return;
+
+    const overdueProjects = projects.filter(project => calculateProjectStatus(project) === 'overdue').length;
+    const unassignedProjects = projects.filter(hasProjectAssignmentGap).length;
+    const lowProgressProjects = projects.filter(hasLowProjectProgress).length;
+    const unstartedProjects = projects.filter(hasUnstartedProject).length;
+
+    const rows = [
+        {
+            type: 'red',
+            icon: 'fa-circle-exclamation',
+            title: `${overdueProjects} dự án đang trễ hạn`,
+            note: 'Cần rà soát hạn chốt và đầu việc bị kẹt',
+            action: "filterProjects('overdue')"
+        },
+        {
+            type: 'orange',
+            icon: 'fa-user-clock',
+            title: `${unassignedProjects} dự án chưa rõ phụ trách`,
+            note: 'Cần phân công nhân sự để tránh đứt luồng xử lý',
+            action: "filterProjectBottleneck('unassigned')"
+        },
+        {
+            type: 'orange',
+            icon: 'fa-chart-line',
+            title: `${lowProgressProjects} dự án tiến độ dưới 25%`,
+            note: 'Cần ưu tiên tháo gỡ các hồ sơ đầu tuyến',
+            action: "filterProjectBottleneck('low-progress')"
+        },
+        {
+            type: 'red',
+            icon: 'fa-hourglass-start',
+            title: `${unstartedProjects} dự án chưa khởi động hồ sơ`,
+            note: 'Cần kiểm tra dữ liệu đầu vào và người phụ trách',
+            action: "filterProjectBottleneck('unstarted')"
         }
+    ];
 
-        function renderTrackerRiskList() {
-            const holder = document.getElementById('trackerRiskList');
-            if (!holder) return;
-
-            const overdueProjects = projects.filter(project => calculateProjectStatus(project) === 'overdue').length;
-            const unassignedProjects = projects.filter(hasProjectAssignmentGap).length;
-            const lowProgressProjects = projects.filter(hasLowProjectProgress).length;
-            const unstartedProjects = projects.filter(hasUnstartedProject).length;
-
-            const rows = [
-                {
-                    type: 'red',
-                    icon: 'fa-circle-exclamation',
-                    title: `${overdueProjects} dự án đang trễ hạn`,
-                    note: 'Cần rà soát hạn chốt và đầu việc bị kẹt',
-                    action: "filterProjects('overdue')"
-                },
-                {
-                    type: 'orange',
-                    icon: 'fa-user-clock',
-                    title: `${unassignedProjects} dự án chưa rõ phụ trách`,
-                    note: 'Cần phân công nhân sự để tránh đứt luồng xử lý',
-                    action: "filterProjectBottleneck('unassigned')"
-                },
-                {
-                    type: 'orange',
-                    icon: 'fa-chart-line',
-                    title: `${lowProgressProjects} dự án tiến độ dưới 25%`,
-                    note: 'Cần ưu tiên tháo gỡ các hồ sơ đầu tuyến',
-                    action: "filterProjectBottleneck('low-progress')"
-                },
-                {
-                    type: 'red',
-                    icon: 'fa-hourglass-start',
-                    title: `${unstartedProjects} dự án chưa khởi động hồ sơ`,
-                    note: 'Cần kiểm tra dữ liệu đầu vào và người phụ trách',
-                    action: "filterProjectBottleneck('unstarted')"
-                }
-            ];
-
-            holder.innerHTML = rows.map(row => `
+    holder.innerHTML = rows.map(row => `
                 <button type="button" class="tracker-risk-item ${row.type}" onclick="${row.action}">
                     <span class="tracker-risk-icon"><i class="fa-solid ${row.icon}"></i></span>
                     <span>
@@ -1812,41 +1926,41 @@ function renderTracker() {
                     <i class="fa-solid fa-chevron-right"></i>
                 </button>
             `).join('');
-        }
+}
 
-        function getStatusLabel(status) {
-            if (status === 'overdue') return 'Rủi ro cao';
-            if (status === 'warning') return 'Cần theo dõi';
-            return 'Ổn định';
-        }
+function getStatusLabel(status) {
+    if (status === 'overdue') return 'Rủi ro cao';
+    if (status === 'warning') return 'Cần theo dõi';
+    return 'Ổn định';
+}
 
-        function getStatusBadgeClass(status) {
-            if (status === 'overdue') return 'red';
-            if (status === 'warning') return 'yellow';
-            return 'green';
-        }
+function getStatusBadgeClass(status) {
+    if (status === 'overdue') return 'red';
+    if (status === 'warning') return 'yellow';
+    return 'green';
+}
 
-        function getDaysToDeadline(project) {
-            const deadlineStr = project.deadlines?.[project.activeStep];
-            if (!deadlineStr) return null;
-            const today = new Date('2026-07-03');
-            const deadline = new Date(deadlineStr);
-            return Math.ceil((deadline.getTime() - today.getTime()) / (1000 * 3600 * 24));
-        }
+function getDaysToDeadline(project) {
+    const deadlineStr = project.deadlines?.[project.activeStep];
+    if (!deadlineStr) return null;
+    const today = new Date('2026-07-03');
+    const deadline = new Date(deadlineStr);
+    return Math.ceil((deadline.getTime() - today.getTime()) / (1000 * 3600 * 24));
+}
 
-        function renderProjectHealthCards() {
-            const grid = document.getElementById('projectHealthGrid');
-            if (!grid) return;
+function renderProjectHealthCards() {
+    const grid = document.getElementById('projectHealthGrid');
+    if (!grid) return;
 
-            const filteredProjects = projects.filter(p => currentProjFilter === 'all' || calculateProjectStatus(p) === currentProjFilter);
-            grid.innerHTML = filteredProjects.map(proj => {
-                const status = calculateProjectStatus(proj);
-                const progress = Math.round((TRACKER_STEP_IDS.filter(stepId => proj.completedSteps.includes(stepId)).length / TRACKER_STEP_IDS.length) * 100);
-                const days = getDaysToDeadline(proj);
-                const schedule = days == null ? 'Chưa đặt' : days < 0 ? `${Math.abs(days)} ngày trễ` : days === 0 ? 'Hôm nay' : `${days} ngày`;
-                const risk = status === 'overdue' ? 'Cao' : status === 'warning' ? 'Trung bình' : 'Thấp';
-                const badge = getStatusLabel(status);
-                return `
+    const filteredProjects = projects.filter(p => currentProjFilter === 'all' || calculateProjectStatus(p) === currentProjFilter);
+    grid.innerHTML = filteredProjects.map(proj => {
+        const status = calculateProjectStatus(proj);
+        const progress = Math.round((TRACKER_STEP_IDS.filter(stepId => proj.completedSteps.includes(stepId)).length / TRACKER_STEP_IDS.length) * 100);
+        const days = getDaysToDeadline(proj);
+        const schedule = days == null ? 'Chưa đặt' : days < 0 ? `${Math.abs(days)} ngày trễ` : days === 0 ? 'Hôm nay' : `${days} ngày`;
+        const risk = status === 'overdue' ? 'Cao' : status === 'warning' ? 'Trung bình' : 'Thấp';
+        const badge = getStatusLabel(status);
+        return `
                     <article class="project-health-card ${status}" onclick="selectProject(${proj.id})">
                         <div class="project-health-head">
                             <div>
@@ -1862,39 +1976,39 @@ function renderTracker() {
                         </div>
                     </article>
                 `;
-            }).join('');
-        }
+    }).join('');
+}
 
-        function renderPriorityActionCenter() {
-            const body = document.getElementById('priorityActionBody');
-            if (!body) return;
+function renderPriorityActionCenter() {
+    const body = document.getElementById('priorityActionBody');
+    if (!body) return;
 
-            const rows = projects
-                .map(proj => {
-                    const status = calculateProjectStatus(proj);
-                    const activeStep = STEPS_DATA.find(s => s.id === proj.activeStep);
-                    const context = {
-                        location: proj.location,
-                        scale: proj.scale,
-                        wastewater: proj.wastewater || (proj.location === 'kcn' ? 'kcn-system' : 'direct'),
-                        air: proj.air || 'small'
-                    };
-                    const firstTask = activeStep ? collectVisibleLegalTasks(activeStep, context)[0] : null;
-                    const days = getDaysToDeadline(proj);
-                    return { proj, status, activeStep, firstTask, days };
-                })
-                .filter(row => row.status !== 'on-track' || row.days <= 14)
-                .sort((a, b) => (a.days ?? 999) - (b.days ?? 999))
-                .slice(0, 6);
+    const rows = projects
+        .map(proj => {
+            const status = calculateProjectStatus(proj);
+            const activeStep = STEPS_DATA.find(s => s.id === proj.activeStep);
+            const context = {
+                location: proj.location,
+                scale: proj.scale,
+                wastewater: proj.wastewater || (proj.location === 'kcn' ? 'kcn-system' : 'direct'),
+                air: proj.air || 'small'
+            };
+            const firstTask = activeStep ? collectVisibleLegalTasks(activeStep, context)[0] : null;
+            const days = getDaysToDeadline(proj);
+            return { proj, status, activeStep, firstTask, days };
+        })
+        .filter(row => row.status !== 'on-track' || row.days <= 14)
+        .sort((a, b) => (a.days ?? 999) - (b.days ?? 999))
+        .slice(0, 6);
 
-            document.getElementById('prioritySummary').innerText = `${rows.length} đầu việc cần chú ý`;
+    document.getElementById('prioritySummary').innerText = `${rows.length} đầu việc cần chú ý`;
 
-            // Cập nhật header của table động theo góc nhìn
-            const tableEl = document.querySelector('.priority-table');
-            if (tableEl) {
-                const thead = tableEl.querySelector('thead');
-                if (thead) {
-                    thead.innerHTML = `
+    // Cập nhật header của table động theo góc nhìn
+    const tableEl = document.querySelector('.priority-table');
+    if (tableEl) {
+        const thead = tableEl.querySelector('thead');
+        if (thead) {
+            thead.innerHTML = `
                         <tr>
                             <th style="width: 120px;">Tình trạng</th>
                             <th style="width: 300px;">Dự án</th>
@@ -1903,15 +2017,15 @@ function renderTracker() {
                             ${isManagerView ? '' : '<th style="width: 320px;">Căn cứ pháp lý</th>'}
                         </tr>
                     `;
-                }
-            }
+        }
+    }
 
-            body.innerHTML = rows.map(row => {
-                const urgency = row.status === 'overdue' ? 'Khẩn cấp' : row.status === 'warning' ? 'Cảnh báo' : 'Thông tin';
-                const sla = row.days == null ? 'Chưa đặt' : row.days < 0 ? `${Math.abs(row.days)} ngày trễ` : `${row.days} ngày`;
-                const basis = row.firstTask?.basis || '';
-                const taskText = row.activeStep ? `${row.activeStep.title}: ${row.firstTask?.task || 'Rà soát hồ sơ bước hiện tại'}` : 'Rà soát hồ sơ';
-                return `
+    body.innerHTML = rows.map(row => {
+        const urgency = row.status === 'overdue' ? 'Khẩn cấp' : row.status === 'warning' ? 'Cảnh báo' : 'Thông tin';
+        const sla = row.days == null ? 'Chưa đặt' : row.days < 0 ? `${Math.abs(row.days)} ngày trễ` : `${row.days} ngày`;
+        const basis = row.firstTask?.basis || '';
+        const taskText = row.activeStep ? `${row.activeStep.title}: ${row.firstTask?.task || 'Rà soát hồ sơ bước hiện tại'}` : 'Rà soát hồ sơ';
+        return `
                     <tr onclick="selectProject(${row.proj.id})">
                         <td><span class="status-badge ${getStatusBadgeClass(row.status)}">${urgency}</span></td>
                         <td><strong>${escapeHtml(row.proj.name)}</strong></td>
@@ -1920,201 +2034,201 @@ function renderTracker() {
                         ${isManagerView ? '' : `<td>${renderBasisCell(basis)}</td>`}
                     </tr>
                 `;
-            }).join('');
+    }).join('');
+}
+
+function filterProjects(filterType) {
+    currentProjFilter = filterType;
+    currentBottleneckFilter = 'all';
+    resetTrackerChartPaging();
+    const statusFilter = document.getElementById('trackerStatusFilter');
+    if (statusFilter) statusFilter.value = filterType;
+
+    // Cập nhật trạng thái active cho các thẻ stat-card ở panel chính
+    const cards = document.querySelectorAll('.stat-card');
+    cards.forEach(card => card.classList.remove('active-filter'));
+
+    if (filterType === 'all') {
+        document.getElementById('statTotal')?.closest('.stat-card')?.classList.add('active-filter');
+    } else if (filterType === 'on-track') {
+        document.getElementById('statOnTrack')?.closest('.stat-card')?.classList.add('active-filter');
+    } else if (filterType === 'warning') {
+        document.getElementById('statWarning')?.closest('.stat-card')?.classList.add('active-filter');
+    } else if (filterType === 'overdue') {
+        document.getElementById('statOverdue')?.closest('.stat-card')?.classList.add('active-filter');
+    }
+
+    renderTracker();
+}
+
+function filterProjectBottleneck(filterType) {
+    currentBottleneckFilter = filterType;
+    currentProjFilter = 'all';
+    resetTrackerChartPaging();
+    const statusFilter = document.getElementById('trackerStatusFilter');
+    if (statusFilter) statusFilter.value = 'all';
+    renderTracker();
+}
+
+function openDashboardProject(projectId) {
+    selectProject(projectId);
+}
+
+function renderTaskCell(task, basis, isBold = false) {
+    return isBold ? `<strong>${escapeHtml(task)}</strong>` : escapeHtml(task);
+}
+
+function toggleViewMode() {
+    isManagerView = !isManagerView;
+
+    // Update button UI
+    const btnIcon = document.getElementById('viewModeIcon');
+    const btnText = document.getElementById('viewModeText');
+    if (btnIcon && btnText) {
+        if (isManagerView) {
+            btnIcon.className = 'fa-solid fa-user-tie';
+            btnText.innerText = 'Góc nhìn: Quản lý';
+        } else {
+            btnIcon.className = 'fa-solid fa-gavel';
+            btnText.innerText = 'Góc nhìn: Chi tiết';
         }
+    }
 
-        function filterProjects(filterType) {
-            currentProjFilter = filterType;
-            currentBottleneckFilter = 'all';
-            resetTrackerChartPaging();
-            const statusFilter = document.getElementById('trackerStatusFilter');
-            if (statusFilter) statusFilter.value = filterType;
+    // Re-render
+    renderTracker();
+    renderPriorityActionCenter();
+    renderRoadmapWorkMatrix();
+    if (currentActiveProjectId) {
+        selectProject(currentActiveProjectId);
+    }
+    if (currentActiveStepId) {
+        selectStep(currentActiveStepId);
+    }
+}
 
-            // Cập nhật trạng thái active cho các thẻ stat-card ở panel chính
-            const cards = document.querySelectorAll('.stat-card');
-            cards.forEach(card => card.classList.remove('active-filter'));
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
 
-            if (filterType === 'all') {
-                document.getElementById('statTotal')?.closest('.stat-card')?.classList.add('active-filter');
-            } else if (filterType === 'on-track') {
-                document.getElementById('statOnTrack')?.closest('.stat-card')?.classList.add('active-filter');
-            } else if (filterType === 'warning') {
-                document.getElementById('statWarning')?.closest('.stat-card')?.classList.add('active-filter');
-            } else if (filterType === 'overdue') {
-                document.getElementById('statOverdue')?.closest('.stat-card')?.classList.add('active-filter');
-            }
+function escapeJsString(value) {
+    return String(value ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\r/g, '\\r')
+        .replace(/\n/g, '\\n');
+}
 
-            renderTracker();
-        }
+function getSimulationContext() {
+    return {
+        location: document.getElementById('simLocation')?.value || 'all',
+        scale: document.getElementById('simScale')?.value || 'nhom-b',
+        wastewater: document.getElementById('simWastewater')?.value || 'all',
+        air: document.getElementById('simAir')?.value || 'small'
+    };
+}
 
-        function filterProjectBottleneck(filterType) {
-            currentBottleneckFilter = filterType;
-            currentProjFilter = 'all';
-            resetTrackerChartPaging();
-            const statusFilter = document.getElementById('trackerStatusFilter');
-            if (statusFilter) statusFilter.value = 'all';
-            renderTracker();
-        }
+function shouldShowLegalItem(text, stepId, context) {
+    const lower = String(text || '').toLowerCase();
+    if (context.location === 'kcn' && lower.includes('ngoài kcn')) return false;
+    if (context.location === 'non-kcn' && lower.includes('trong kcn')) return false;
+    if (stepId === 2 && context.location === 'kcn') {
+        if (lower.includes('lập quy hoạch chi tiết') || lower.includes('nhiệm vụ quy hoạch')) return false;
+    }
+    if (stepId === 9 && context.location === 'kcn' && context.wastewater === 'kcn-system') {
+        if (lower.includes('ngoài kcn') || lower.includes('quan trắc nước thải định kỳ')) return false;
+    }
+    return true;
+}
 
-        function openDashboardProject(projectId) {
-            selectProject(projectId);
-        }
+function collectVisibleLegalTasks(step, context = getSimulationContext()) {
+    const rows = [];
+    if (!step || !step.items) return rows;
+    let mainIndex = 0;
 
-        function renderTaskCell(task, basis, isBold = false) {
-            return isBold ? `<strong>${escapeHtml(task)}</strong>` : escapeHtml(task);
-        }
+    step.items.forEach((item, itemIdx) => {
+        if (!shouldShowLegalItem(item.text, step.id, context)) return;
+        mainIndex += 1;
+        const itemId = `step-${step.id}-item-${itemIdx}`;
+        const visibleChildren = (item.children || [])
+            .filter(child => shouldShowLegalItem(child.text, step.id, context));
 
-        function toggleViewMode() {
-            isManagerView = !isManagerView;
+        rows.push({
+            id: itemId,
+            parentId: '',
+            stepId: step.id,
+            stepTitle: step.title,
+            level: 1,
+            mainIndex,
+            task: item.text,
+            basis: item.law_basis || '',
+            hasChildren: visibleChildren.length > 0
+        });
 
-            // Update button UI
-            const btnIcon = document.getElementById('viewModeIcon');
-            const btnText = document.getElementById('viewModeText');
-            if (btnIcon && btnText) {
-                if (isManagerView) {
-                    btnIcon.className = 'fa-solid fa-user-tie';
-                    btnText.innerText = 'Góc nhìn: Quản lý';
-                } else {
-                    btnIcon.className = 'fa-solid fa-gavel';
-                    btnText.innerText = 'Góc nhìn: Chi tiết';
-                }
-            }
+        visibleChildren.forEach((child, childIdx) => {
+            const childId = `${itemId}-child-${childIdx}`;
+            const visibleGrandChildren = (child.children || [])
+                .filter(grandChild => shouldShowLegalItem(grandChild.text, step.id, context));
 
-            // Re-render
-            renderTracker();
-            renderPriorityActionCenter();
-            renderRoadmapWorkMatrix();
-            if (currentActiveProjectId) {
-                selectProject(currentActiveProjectId);
-            }
-            if (currentActiveStepId) {
-                selectStep(currentActiveStepId);
-            }
-        }
-
-        function escapeHtml(value) {
-            return String(value ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        function escapeJsString(value) {
-            return String(value ?? '')
-                .replace(/\\/g, '\\\\')
-                .replace(/'/g, "\\'")
-                .replace(/\r/g, '\\r')
-                .replace(/\n/g, '\\n');
-        }
-
-        function getSimulationContext() {
-            return {
-                location: document.getElementById('simLocation')?.value || 'all',
-                scale: document.getElementById('simScale')?.value || 'nhom-b',
-                wastewater: document.getElementById('simWastewater')?.value || 'all',
-                air: document.getElementById('simAir')?.value || 'small'
-            };
-        }
-
-        function shouldShowLegalItem(text, stepId, context) {
-            const lower = String(text || '').toLowerCase();
-            if (context.location === 'kcn' && lower.includes('ngoài kcn')) return false;
-            if (context.location === 'non-kcn' && lower.includes('trong kcn')) return false;
-            if (stepId === 2 && context.location === 'kcn') {
-                if (lower.includes('lập quy hoạch chi tiết') || lower.includes('nhiệm vụ quy hoạch')) return false;
-            }
-            if (stepId === 9 && context.location === 'kcn' && context.wastewater === 'kcn-system') {
-                if (lower.includes('ngoài kcn') || lower.includes('quan trắc nước thải định kỳ')) return false;
-            }
-            return true;
-        }
-
-        function collectVisibleLegalTasks(step, context = getSimulationContext()) {
-            const rows = [];
-            if (!step || !step.items) return rows;
-            let mainIndex = 0;
-
-            step.items.forEach((item, itemIdx) => {
-                if (!shouldShowLegalItem(item.text, step.id, context)) return;
-                mainIndex += 1;
-                const itemId = `step-${step.id}-item-${itemIdx}`;
-                const visibleChildren = (item.children || [])
-                    .filter(child => shouldShowLegalItem(child.text, step.id, context));
-
-                rows.push({
-                    id: itemId,
-                    parentId: '',
-                    stepId: step.id,
-                    stepTitle: step.title,
-                    level: 1,
-                    mainIndex,
-                    task: item.text,
-                    basis: item.law_basis || '',
-                    hasChildren: visibleChildren.length > 0
-                });
-
-                visibleChildren.forEach((child, childIdx) => {
-                    const childId = `${itemId}-child-${childIdx}`;
-                    const visibleGrandChildren = (child.children || [])
-                        .filter(grandChild => shouldShowLegalItem(grandChild.text, step.id, context));
-
-                    rows.push({
-                        id: childId,
-                        parentId: itemId,
-                        stepId: step.id,
-                        stepTitle: step.title,
-                        level: 2,
-                        mainIndex: '',
-                        task: child.text,
-                        basis: child.law_basis || item.law_basis || '',
-                        hasChildren: false,
-                        subItems: visibleGrandChildren.map(grandChild => ({
-                            task: grandChild.text,
-                            basis: grandChild.law_basis || child.law_basis || item.law_basis || ''
-                        }))
-                    });
-                });
+            rows.push({
+                id: childId,
+                parentId: itemId,
+                stepId: step.id,
+                stepTitle: step.title,
+                level: 2,
+                mainIndex: '',
+                task: child.text,
+                basis: child.law_basis || item.law_basis || '',
+                hasChildren: false,
+                subItems: visibleGrandChildren.map(grandChild => ({
+                    task: grandChild.text,
+                    basis: grandChild.law_basis || child.law_basis || item.law_basis || ''
+                }))
             });
-            return rows;
-        }
+        });
+    });
+    return rows;
+}
 
-        function findDocForBasis(basis) {
-            const basisText = String(basis || '').toLowerCase();
-            if (!basisText) return null;
-            return LEGAL_DOCS.find(doc => {
-                const fullId = doc.id.toLowerCase();
-                const prefix = doc.id.split('/')[0].toLowerCase();
-                return basisText.includes(fullId) || basisText.includes(prefix);
-            }) || null;
-        }
+function findDocForBasis(basis) {
+    const basisText = String(basis || '').toLowerCase();
+    if (!basisText) return null;
+    return LEGAL_DOCS.find(doc => {
+        const fullId = doc.id.toLowerCase();
+        const prefix = doc.id.split('/')[0].toLowerCase();
+        return basisText.includes(fullId) || basisText.includes(prefix);
+    }) || null;
+}
 
-        function renderBasisCell(basis) {
-            if (!basis) return '<span style="color:var(--text-muted)">Chưa gắn căn cứ riêng</span>';
-            return `
+function renderBasisCell(basis) {
+    if (!basis) return '<span style="color:var(--text-muted)">Chưa gắn căn cứ riêng</span>';
+    return `
                 <span class="law-basis-cell">${escapeHtml(basis)}</span>
                 <button type="button" class="basis-popup-btn" onclick="event.stopPropagation(); openBasisPopup('${encodeURIComponent(basis)}')" title="Xem đầy đủ căn cứ pháp lý">
                     <i class="fa-solid fa-circle-info"></i>
                 </button>
             `;
-        }
+}
 
-        function renderRoadmapWorkMatrixLegacy() {
-            const holder = document.getElementById('roadmapWorkMatrix');
-            if (!holder) return;
+function renderRoadmapWorkMatrixLegacy() {
+    const holder = document.getElementById('roadmapWorkMatrix');
+    if (!holder) return;
 
-            const context = getSimulationContext();
-            let totalTasks = 0;
-            const groupColspan = isManagerView ? 1 : 2;
+    const context = getSimulationContext();
+    let totalTasks = 0;
+    const groupColspan = isManagerView ? 1 : 2;
 
-            const tableBodyParts = STEPS_DATA.map(step => {
-                const stepRows = collectVisibleLegalTasks(step, context);
-                if (stepRows.length === 0) return '';
+    const tableBodyParts = STEPS_DATA.map(step => {
+        const stepRows = collectVisibleLegalTasks(step, context);
+        if (stepRows.length === 0) return '';
 
-                totalTasks += stepRows.length;
+        totalTasks += stepRows.length;
 
-                const groupHeader = `
+        const groupHeader = `
                     <tr class="matrix-group-row" onclick="selectStep(${step.id})">
                         <td colspan="${groupColspan}">
                             <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -2130,29 +2244,29 @@ function renderTracker() {
                     </tr>
                 `;
 
-                const rowsHtml = stepRows.map(row => {
-                    let indentClass = 'matrix-task-level-1';
-                    let icon = '';
-                    if (row.level === 2) {
-                        indentClass = 'matrix-task-level-2';
-                        icon = '<i class="fa-solid fa-chevron-right" style="font-size: var(--font-size-xs); color: var(--accent-blue); margin-right: 8px; opacity: 0.8;"></i>';
-                    } else if (row.level === 3) {
-                        indentClass = 'matrix-task-level-3';
-                        icon = '<i class="fa-solid fa-circle" style="font-size: 0.4rem; color: var(--text-muted); margin-right: 8px; vertical-align: middle; opacity: 0.6;"></i>';
-                    }
+        const rowsHtml = stepRows.map(row => {
+            let indentClass = 'matrix-task-level-1';
+            let icon = '';
+            if (row.level === 2) {
+                indentClass = 'matrix-task-level-2';
+                icon = '<i class="fa-solid fa-chevron-right" style="font-size: var(--font-size-xs); color: var(--accent-blue); margin-right: 8px; opacity: 0.8;"></i>';
+            } else if (row.level === 3) {
+                indentClass = 'matrix-task-level-3';
+                icon = '<i class="fa-solid fa-circle" style="font-size: 0.4rem; color: var(--text-muted); margin-right: 8px; vertical-align: middle; opacity: 0.6;"></i>';
+            }
 
-                    return `
+            return `
                         <tr class="matrix-data-row" onclick="selectStep(${row.stepId})">
                             <td class="${indentClass}">${icon}${renderTaskCell(row.task, row.basis)}</td>
                             ${isManagerView ? '' : `<td>${renderBasisCell(row.basis)}</td>`}
                         </tr>
                     `;
-                }).join('');
+        }).join('');
 
-                return groupHeader + rowsHtml;
-            }).join('');
+        return groupHeader + rowsHtml;
+    }).join('');
 
-            holder.innerHTML = `
+    holder.innerHTML = `
                 <section class="legal-work-matrix">
                     <div class="legal-work-matrix-header">
                         <div>
@@ -2175,38 +2289,38 @@ function renderTracker() {
                     </div>
                 </section>
             `;
-        }
+}
 
-        function renderRoadmapWorkMatrix() {
-            const holder = document.getElementById('roadmapWorkMatrix');
-            if (!holder) return;
+function renderRoadmapWorkMatrix() {
+    const holder = document.getElementById('roadmapWorkMatrix');
+    if (!holder) return;
 
-            const context = getSimulationContext();
-            let totalTasks = 0;
+    const context = getSimulationContext();
+    let totalTasks = 0;
 
-            const stepNodes = STEPS_DATA.map(step => {
-                const stepRows = collectVisibleLegalTasks(step, context);
-                if (stepRows.length === 0) return '';
+    const stepNodes = STEPS_DATA.map(step => {
+        const stepRows = collectVisibleLegalTasks(step, context);
+        if (stepRows.length === 0) return '';
 
-                totalTasks += stepRows.length;
+        totalTasks += stepRows.length;
 
-                const branchRows = stepRows
-                    .filter(row => row.level <= 2)
-                    .slice(0, 4);
+        const branchRows = stepRows
+            .filter(row => row.level <= 2)
+            .slice(0, 4);
 
-                const branchHtml = branchRows.map(row => {
-                    const basis = row.basis ? escapeHtml(row.basis) : 'Chưa gắn căn cứ riêng';
-                    return `
+        const branchHtml = branchRows.map(row => {
+            const basis = row.basis ? escapeHtml(row.basis) : 'Chưa gắn căn cứ riêng';
+            return `
                         <div class="mindmap-task">
                             <strong>${escapeHtml(row.task)}</strong>
                             <span><i class="fa-solid fa-scale-balanced"></i> ${basis}</span>
                         </div>
                     `;
-                }).join('');
+        }).join('');
 
-                const moreCount = stepRows.length - branchRows.length;
+        const moreCount = stepRows.length - branchRows.length;
 
-                return `
+        return `
                     <article class="mindmap-step" onclick="selectStep(${step.id})" role="button" tabindex="0" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectStep(${step.id}); }">
                         <div class="mindmap-step-head">
                             <span class="mindmap-step-index">${step.id}</span>
@@ -2221,9 +2335,9 @@ function renderTracker() {
                         </div>
                     </article>
                 `;
-            }).join('');
+    }).join('');
 
-            holder.innerHTML = `
+    holder.innerHTML = `
                 <section class="legal-work-matrix">
                     <div class="legal-work-matrix-header">
                         <div>
@@ -2247,55 +2361,55 @@ function renderTracker() {
                     </div>
                 </section>
             `;
+}
+
+
+
+function renderFlowBoard(options = {}) {
+    const {
+        project = null,
+        activeStepId = null,
+        status = 'on-track',
+        title = 'Sơ đồ khối quy trình pháp lý',
+        compact = false,
+        steps = null
+    } = options;
+
+    const currentStep = activeStepId || project?.activeStep || currentActiveStepId || 1;
+    const completed = new Set(project?.completedSteps || []);
+    const isProjectProgress = Boolean(project);
+    const flowSteps = steps || (isProjectProgress ? getTrackerSteps() : STEPS_DATA);
+
+    const nodes = flowSteps.map(step => {
+        let nodeState = isProjectProgress ? 'pending' : 'overview';
+        let meta = isProjectProgress ? 'Chưa tới bước' : 'Bước quy trình';
+        const stepIcons = ['file-shield', 'clipboard-list', 'comments', 'seedling', 'shield-halved', 'compass-drafting', 'magnifying-glass', 'helmet-safety', 'industry'];
+        const stepIcon = stepIcons[step.id - 1] || 'route';
+        const nodeTitle = getTrackerStepTitle(step);
+
+        if (isProjectProgress) {
+            const stepState = getComplianceStepViewState(project, step, status);
+            if (stepState.isDone) {
+                nodeState = 'done';
+                meta = 'Đã hoàn thành';
+            } else if (stepState.isOverdue) {
+                nodeState = 'overdue';
+                meta = 'Đang bị trễ';
+            } else if (stepState.isActive) {
+                nodeState = 'current';
+                meta = 'Đang thực hiện';
+            }
+        } else {
+            nodeState = activeStepId && step.id === currentStep ? 'viewing' : 'overview';
+            meta = activeStepId && step.id === currentStep ? 'Đang xem' : 'Bước quy trình';
         }
 
+        const isSelected = step.id === currentStep;
+        const roadmapClickAttrs = isProjectProgress
+            ? `onclick="selectComplianceStep(${project.id}, ${step.id})" role="button" tabindex="0" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectComplianceStep(${project.id}, ${step.id}); }"`
+            : `onclick="selectStep(${step.id})" role="button" tabindex="0" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectStep(${step.id}); }"`;
 
-
-        function renderFlowBoard(options = {}) {
-            const {
-                project = null,
-                activeStepId = null,
-                status = 'on-track',
-                title = 'Sơ đồ khối quy trình pháp lý',
-                compact = false,
-                steps = null
-            } = options;
-
-            const currentStep = activeStepId || project?.activeStep || currentActiveStepId || 1;
-            const completed = new Set(project?.completedSteps || []);
-            const isProjectProgress = Boolean(project);
-            const flowSteps = steps || (isProjectProgress ? getTrackerSteps() : STEPS_DATA);
-
-            const nodes = flowSteps.map(step => {
-                let nodeState = isProjectProgress ? 'pending' : 'overview';
-                let meta = isProjectProgress ? 'Chưa tới bước' : 'Bước quy trình';
-                const stepIcons = ['file-shield', 'clipboard-list', 'comments', 'seedling', 'shield-halved', 'compass-drafting', 'magnifying-glass', 'helmet-safety', 'industry'];
-                const stepIcon = stepIcons[step.id - 1] || 'route';
-                const nodeTitle = getTrackerStepTitle(step);
-
-                if (isProjectProgress) {
-                    const stepState = getComplianceStepViewState(project, step, status);
-                    if (stepState.isDone) {
-                        nodeState = 'done';
-                        meta = 'Đã hoàn thành';
-                    } else if (stepState.isOverdue) {
-                        nodeState = 'overdue';
-                        meta = 'Đang bị trễ';
-                    } else if (stepState.isActive) {
-                        nodeState = 'current';
-                        meta = 'Đang thực hiện';
-                    }
-                } else {
-                    nodeState = activeStepId && step.id === currentStep ? 'viewing' : 'overview';
-                    meta = activeStepId && step.id === currentStep ? 'Đang xem' : 'Bước quy trình';
-                }
-
-                const isSelected = step.id === currentStep;
-                const roadmapClickAttrs = isProjectProgress
-                    ? `onclick="selectComplianceStep(${project.id}, ${step.id})" role="button" tabindex="0" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectComplianceStep(${project.id}, ${step.id}); }"`
-                    : `onclick="selectStep(${step.id})" role="button" tabindex="0" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectStep(${step.id}); }"`;
-
-                return `
+        return `
                     <div class="flow-node ${nodeState} ${isSelected ? 'selected' : ''}" data-step-id="${step.id}" title="${nodeTitle}" ${roadmapClickAttrs}>
                         <div class="flow-node-header">
                             <span class="flow-node-badge">${step.id}</span>
@@ -2305,9 +2419,9 @@ function renderTracker() {
                         <div class="flow-node-meta">${meta}</div>
                     </div>
                 `;
-            }).join('');
+    }).join('');
 
-            return `
+    return `
                 <section class="flow-board ${compact ? 'compact' : ''}">
                     <div class="flow-board-title">
                         <h4>${title}</h4>
@@ -2327,84 +2441,84 @@ function renderTracker() {
                     <div class="flow-strip">${nodes}</div>
                 </section>
             `;
+}
+
+function showProjectDashboard() {
+    document.getElementById('trackerDashboardView')?.classList.remove('hidden');
+    const detailView = document.getElementById('trackerProjectDetailView');
+    if (detailView) {
+        detailView.classList.remove('active');
+        detailView.innerHTML = '';
+    }
+    renderTracker();
+}
+
+function getStepProgressForProject(project, stepId) {
+    if (project.completedSteps.includes(stepId) || stepId < project.activeStep) return 100;
+
+    const items = STEP_DOCUMENTS[stepId] || [];
+    if (items.length === 0) return 0;
+
+    let completedCount = 0;
+    items.forEach((item, idx) => {
+        if (isItemCompleted(project, stepId, idx, item)) {
+            completedCount++;
         }
+    });
 
-        function showProjectDashboard() {
-            document.getElementById('trackerDashboardView')?.classList.remove('hidden');
-            const detailView = document.getElementById('trackerProjectDetailView');
-            if (detailView) {
-                detailView.classList.remove('active');
-                detailView.innerHTML = '';
-            }
-            renderTracker();
-        }
+    return Math.round((completedCount / items.length) * 100);
+}
 
-        function getStepProgressForProject(project, stepId) {
-            if (project.completedSteps.includes(stepId) || stepId < project.activeStep) return 100;
+function getComplianceStepViewState(project, step, status) {
+    const isDone = project.completedSteps.includes(step.id) || step.id < project.activeStep;
+    const progress = getStepProgressForProject(project, step.id);
+    const isProgressing = progress > 0 && progress < 100;
+    const isComplete = isDone || progress >= 100;
+    const isActive = (step.id === project.activeStep || isProgressing) && !isComplete;
+    const startDate = project.startDates?.[step.id] || '';
+    const deadline = project.deadlines?.[step.id] || '';
+    const today = new Date('2026-07-03');
+    const deadlineDate = deadline ? new Date(deadline) : null;
+    const isOverdue = !isComplete && deadlineDate && deadlineDate < today;
+    const items = STEP_DOCUMENTS[step.id] || [];
+    const assignee = getStepAssignee(project, step.id, isDone, isActive);
+    const cardClass = isComplete ? 'done' : isOverdue ? 'overdue' : isActive ? 'active' : '';
+    const badgeText = isComplete ? 'Hoàn thành' : isOverdue ? 'Đang bị trễ' : isActive ? 'Đang thực hiện' : 'Chờ xử lý';
+    const statusTone = isComplete ? 'green' : isOverdue ? 'red' : isActive ? 'blue' : 'pale';
+    return { isDone: isComplete, isActive, isOverdue, progress, startDate, deadline, items, assignee, cardClass, badgeText, statusTone };
+}
 
-            const items = STEP_DOCUMENTS[stepId] || [];
-            if (items.length === 0) return 0;
+function renderChecklistTemplateMeta(item) {
+    const parts = [item.templateRef, item.legalRef, item.note].filter(Boolean);
+    return parts.length ? `<span class="checklist-template-meta">(${escapeHtml(parts.join(' - '))})</span>` : '';
+}
 
-            let completedCount = 0;
-            items.forEach((item, idx) => {
-                if (isItemCompleted(project, stepId, idx, item)) {
-                    completedCount++;
-                }
-            });
+function openChecklistTemplateFile(stepId, itemIndex, fileIndex = 0) {
+    const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
+    const files = item?.templateFiles || [];
+    const file = files[fileIndex];
+    if (!file) return;
 
-            return Math.round((completedCount / items.length) * 100);
-        }
-
-        function getComplianceStepViewState(project, step, status) {
-            const isDone = project.completedSteps.includes(step.id) || step.id < project.activeStep;
-            const progress = getStepProgressForProject(project, step.id);
-            const isProgressing = progress > 0 && progress < 100;
-            const isComplete = isDone || progress >= 100;
-            const isActive = (step.id === project.activeStep || isProgressing) && !isComplete;
-            const startDate = project.startDates?.[step.id] || '';
-            const deadline = project.deadlines?.[step.id] || '';
-            const today = new Date('2026-07-03');
-            const deadlineDate = deadline ? new Date(deadline) : null;
-            const isOverdue = !isComplete && deadlineDate && deadlineDate < today;
-            const items = STEP_DOCUMENTS[step.id] || [];
-            const assignee = getStepAssignee(project, step.id, isDone, isActive);
-            const cardClass = isComplete ? 'done' : isOverdue ? 'overdue' : isActive ? 'active' : '';
-            const badgeText = isComplete ? 'Hoàn thành' : isOverdue ? 'Đang bị trễ' : isActive ? 'Đang thực hiện' : 'Chờ xử lý';
-            const statusTone = isComplete ? 'green' : isOverdue ? 'red' : isActive ? 'blue' : 'pale';
-            return { isDone: isComplete, isActive, isOverdue, progress, startDate, deadline, items, assignee, cardClass, badgeText, statusTone };
-        }
-
-        function renderChecklistTemplateMeta(item) {
-            const parts = [item.templateRef, item.legalRef, item.note].filter(Boolean);
-            return parts.length ? `<span class="checklist-template-meta">(${escapeHtml(parts.join(' - '))})</span>` : '';
-        }
-
-        function openChecklistTemplateFile(stepId, itemIndex, fileIndex = 0) {
-            const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
-            const files = item?.templateFiles || [];
-            const file = files[fileIndex];
-            if (!file) return;
-
-            document.getElementById('viewerDocTitle').innerText = item.templateRef || item.text;
-            document.getElementById('viewerDocSubtitle').innerText = `${file.label} - ${item.legalRef || 'Biểu mẫu nội bộ'}`;
-            document.getElementById('viewerFileTabs').innerHTML = files.map((templateFile, index) => `
+    document.getElementById('viewerDocTitle').innerText = item.templateRef || item.text;
+    document.getElementById('viewerDocSubtitle').innerText = `${file.label} - ${item.legalRef || 'Biểu mẫu nội bộ'}`;
+    document.getElementById('viewerFileTabs').innerHTML = files.map((templateFile, index) => `
                 <button class="viewer-file-tab ${index === fileIndex ? 'active' : ''}" onclick="openChecklistTemplateFile(${stepId}, ${itemIndex}, ${index})">
                     ${escapeHtml(templateFile.label)}
                 </button>
             `).join('');
-            document.getElementById('viewerFrameWrap').innerHTML = renderViewerFrame(
-                { id: item.templateRef || item.key, title: item.text },
-                file,
-                fileIndex
-            );
-            document.getElementById('docViewerModal').style.display = 'flex';
-        }
+    document.getElementById('viewerFrameWrap').innerHTML = renderViewerFrame(
+        { id: item.templateRef || item.key, title: item.text },
+        file,
+        fileIndex
+    );
+    document.getElementById('docViewerModal').style.display = 'flex';
+}
 
-        function renderChecklistTemplateActions(stepId, itemIndex, item) {
-            const files = item.templateFiles || [];
-            if (!files.length) return '';
+function renderChecklistTemplateActions(stepId, itemIndex, item) {
+    const files = item.templateFiles || [];
+    if (!files.length) return '';
 
-            return `
+    return `
                 <div class="checklist-template-actions">
                     ${files.map((file, fileIndex) => `
                         <button type="button" class="checklist-template-btn" onclick="event.stopPropagation(); openChecklistTemplateFile(${stepId}, ${itemIndex}, ${fileIndex})">
@@ -2416,28 +2530,28 @@ function renderTracker() {
                     `).join('')}
                 </div>
             `;
+}
+
+function renderComplianceStepChecklist(project, step, state) {
+    const items = state.items || [];
+    if (items.length === 0) {
+        return '<div class="checklist-empty-state">Chưa có hồ sơ chi tiết cho bước này.</div>';
+    }
+
+    const itemsListHtml = items.map((item, idx) => {
+        const completed = isItemCompleted(project, step.id, idx, item);
+        const isLocked = (item.isAutoFromStep1 && project.completedSteps.includes(1)) ||
+            (step.id === 8 && item.isConditionalPermit && project.appraisalType === 'cqcm');
+        const comment = getChecklistComment(project, step.id, idx);
+
+        let note = '';
+        if (item.isAutoFromStep1 && project.completedSteps.includes(1)) {
+            note = ' <span class="checklist-note-inline">(Tự động đồng bộ từ GĐ 1)</span>';
+        } else if (step.id === 8 && item.isConditionalPermit && project.appraisalType === 'cqcm') {
+            note = ' <span class="checklist-note-inline">(Miễn cấp phép)</span>';
         }
 
-        function renderComplianceStepChecklist(project, step, state) {
-            const items = state.items || [];
-            if (items.length === 0) {
-                return '<div class="checklist-empty-state">Chưa có hồ sơ chi tiết cho bước này.</div>';
-            }
-
-            const itemsListHtml = items.map((item, idx) => {
-                const completed = isItemCompleted(project, step.id, idx, item);
-                const isLocked = (item.isAutoFromStep1 && project.completedSteps.includes(1)) ||
-                                 (step.id === 8 && item.isConditionalPermit && project.appraisalType === 'cqcm');
-                const comment = getChecklistComment(project, step.id, idx);
-
-                let note = '';
-                if (item.isAutoFromStep1 && project.completedSteps.includes(1)) {
-                    note = ' <span class="checklist-note-inline">(Tự động đồng bộ từ GĐ 1)</span>';
-                } else if (step.id === 8 && item.isConditionalPermit && project.appraisalType === 'cqcm') {
-                    note = ' <span class="checklist-note-inline">(Miễn cấp phép)</span>';
-                }
-
-                return `
+        return `
                     <div class="checklist-item-block ${completed ? 'checked' : ''} ${isLocked ? 'locked' : ''}">
                         <div class="checklist-row compliance-detail-checklist-row"
                              onclick="event.stopPropagation(); ${isLocked ? '' : `toggleChecklistItem(${project.id}, ${step.id}, ${idx})`}">
@@ -2471,11 +2585,11 @@ function renderTracker() {
                         ` : ''}
                     </div>
                 `;
-            }).join('');
+    }).join('');
 
-            let extraOptionsHtml = '';
-            if (step.id === 5) {
-                extraOptionsHtml = `
+    let extraOptionsHtml = '';
+    if (step.id === 5) {
+        extraOptionsHtml = `
                     <div class="appraisal-toggle compliance-detail-option">
                         <label>Hình thức thẩm định BCNCKT</label>
                         <div>
@@ -2490,10 +2604,10 @@ function renderTracker() {
                         </div>
                     </div>
                 `;
-            }
+    }
 
-            if (step.id === 8) {
-                extraOptionsHtml = project.appraisalType === 'cqcm' ? `
+    if (step.id === 8) {
+        extraOptionsHtml = project.appraisalType === 'cqcm' ? `
                     <div class="permit-exemption-notice compliance-detail-notice success">
                         <i class="fa-solid fa-circle-check"></i>
                         <div><strong>Miễn Giấy phép xây dựng:</strong> Dự án đã được Cơ quan chuyên môn về xây dựng thẩm định thiết kế cơ sở ở Bước 5.</div>
@@ -2504,29 +2618,29 @@ function renderTracker() {
                         <div><strong>Yêu cầu Giấy phép xây dựng:</strong> Dự án cần xin cấp giấy phép xây dựng bình thường (Bước 5 chọn CĐT tự thẩm định).</div>
                     </div>
                 `;
-            }
+    }
 
-            return `
+    return `
                 ${extraOptionsHtml}
                 <div class="checklist-table-card compliance-detail-checklist">
                     ${itemsListHtml}
                 </div>
             `;
-        }
+}
 
-        function renderComplianceRoadmap(project, status) {
-            const steps = getTrackerSteps();
-            if (!steps.length) return '';
+function renderComplianceRoadmap(project, status) {
+    const steps = getTrackerSteps();
+    if (!steps.length) return '';
 
-            const selectedStepId = steps.some(step => step.id === currentActiveStepId) ? currentActiveStepId : project.activeStep;
-            const selectedStep = steps.find(step => step.id === selectedStepId) || steps[0];
-            currentActiveStepId = selectedStep.id;
-            const selectedState = getComplianceStepViewState(project, selectedStep, status);
+    const selectedStepId = steps.some(step => step.id === currentActiveStepId) ? currentActiveStepId : project.activeStep;
+    const selectedStep = steps.find(step => step.id === selectedStepId) || steps[0];
+    currentActiveStepId = selectedStep.id;
+    const selectedState = getComplianceStepViewState(project, selectedStep, status);
 
-            const timelineHtml = steps.map(step => {
-                const state = getComplianceStepViewState(project, step, status);
-                const selected = step.id === selectedStep.id;
-                return `
+    const timelineHtml = steps.map(step => {
+        const state = getComplianceStepViewState(project, step, status);
+        const selected = step.id === selectedStep.id;
+        return `
                     <button type="button" class="compliance-timeline-step ${state.cardClass} ${selected ? 'selected' : ''}" onclick="selectComplianceStep(${project.id}, ${step.id})">
                         <span class="compliance-timeline-marker">${step.id}</span>
                         <span class="compliance-timeline-main">
@@ -2537,9 +2651,9 @@ function renderTracker() {
                         <span class="compliance-timeline-status ${state.statusTone}">${state.badgeText}</span>
                     </button>
                 `;
-            }).join('');
+    }).join('');
 
-            return `
+    return `
                 <div class="compliance-split-layout">
                     <aside class="compliance-timeline-panel">
                         <div class="compliance-panel-heading">
@@ -2595,33 +2709,33 @@ function renderTracker() {
                     </article>
                 </div>
             `;
-        }
+}
 
-        function selectComplianceStep(projId, stepId) {
-            currentActiveStepId = stepId;
-            selectProject(projId);
-        }
-        function selectProject(projId) {
-            const previousProjectId = currentActiveProjectId;
-            currentActiveProjectId = projId;
-            const proj = projects.find(p => p.id === projId);
-            if (!proj) return;
-            if (previousProjectId !== projId || !currentActiveStepId) {
-                currentActiveStepId = proj.activeStep;
-            }
+function selectComplianceStep(projId, stepId) {
+    currentActiveStepId = stepId;
+    selectProject(projId);
+}
+function selectProject(projId) {
+    const previousProjectId = currentActiveProjectId;
+    currentActiveProjectId = projId;
+    const proj = projects.find(p => p.id === projId);
+    if (!proj) return;
+    if (previousProjectId !== projId || !currentActiveStepId) {
+        currentActiveStepId = proj.activeStep;
+    }
 
-            const dashboard = document.getElementById('trackerDashboardView');
-            const detailView = document.getElementById('trackerProjectDetailView');
-            dashboard?.classList.add('hidden');
-            detailView?.classList.add('active');
+    const dashboard = document.getElementById('trackerDashboardView');
+    const detailView = document.getElementById('trackerProjectDetailView');
+    dashboard?.classList.add('hidden');
+    detailView?.classList.add('active');
 
-            const status = calculateProjectStatus(proj);
-            const statusLabel = status === 'overdue' ? 'Trễ hạn' : status === 'warning' ? 'Cảnh báo' : 'Đúng hạn';
-            const progress = Math.round((TRACKER_STEP_IDS.filter(stepId => proj.completedSteps.includes(stepId)).length / TRACKER_STEP_IDS.length) * 100);
-            const activeStep = STEPS_DATA.find(s => s.id === proj.activeStep);
-            const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : '';
+    const status = calculateProjectStatus(proj);
+    const statusLabel = status === 'overdue' ? 'Trễ hạn' : status === 'warning' ? 'Cảnh báo' : 'Đúng hạn';
+    const progress = Math.round((TRACKER_STEP_IDS.filter(stepId => proj.completedSteps.includes(stepId)).length / TRACKER_STEP_IDS.length) * 100);
+    const activeStep = STEPS_DATA.find(s => s.id === proj.activeStep);
+    const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : '';
 
-            detailView.innerHTML = `
+    detailView.innerHTML = `
                 <div class="tracker-back-row" style="margin-bottom: 12px; flex-shrink: 0;">
                     <button class="action-btn-custom" onclick="showProjectDashboard()">
                         <i class="fa-solid fa-arrow-left"></i> Quay lại tổng quan
@@ -2668,215 +2782,215 @@ function renderTracker() {
                     </div>
                 </div>
             `;
+}
+
+// Toggle state of a project step
+function toggleProjectStep(projId, stepId) {
+    const proj = projects.find(p => p.id === projId);
+    if (!proj) return;
+
+    const items = STEP_DOCUMENTS[stepId] || [];
+    if (!proj.checkedItems) proj.checkedItems = {};
+    if (!proj.checkedItems[stepId]) proj.checkedItems[stepId] = [];
+
+    const idx = proj.completedSteps.indexOf(stepId);
+    if (idx !== -1) {
+        if (proj.checkedItems[stepId].length === 0) {
+            proj.checkedItems[stepId] = items.map((_, itemIndex) => itemIndex);
         }
+        proj.completedSteps.splice(idx, 1);
+    } else {
+        proj.completedSteps.push(stepId);
+        proj.checkedItems[stepId] = items.map((_, itemIndex) => itemIndex);
+    }
 
-        // Toggle state of a project step
-        function toggleProjectStep(projId, stepId) {
-            const proj = projects.find(p => p.id === projId);
-            if (!proj) return;
-
-            const items = STEP_DOCUMENTS[stepId] || [];
-            if (!proj.checkedItems) proj.checkedItems = {};
-            if (!proj.checkedItems[stepId]) proj.checkedItems[stepId] = [];
-
-            const idx = proj.completedSteps.indexOf(stepId);
-            if (idx !== -1) {
-                if (proj.checkedItems[stepId].length === 0) {
-                    proj.checkedItems[stepId] = items.map((_, itemIndex) => itemIndex);
-                }
-                proj.completedSteps.splice(idx, 1);
-            } else {
-                proj.completedSteps.push(stepId);
-                proj.checkedItems[stepId] = items.map((_, itemIndex) => itemIndex);
-            }
-
-            // Recalculate active step: first uncompleted step
-            let firstUncompleted = 1;
-            for (let i = 1; i <= 9; i++) {
-                if (!proj.completedSteps.includes(i)) {
-                    firstUncompleted = i;
-                    break;
-                }
-                if (i === 9) firstUncompleted = 9; // If all completed, set to 9
-            }
-            proj.activeStep = firstUncompleted;
-
-            saveProjectsState();
-            renderTracker();
-            selectProject(projId);
+    // Recalculate active step: first uncompleted step
+    let firstUncompleted = 1;
+    for (let i = 1; i <= 9; i++) {
+        if (!proj.completedSteps.includes(i)) {
+            firstUncompleted = i;
+            break;
         }
+        if (i === 9) firstUncompleted = 9; // If all completed, set to 9
+    }
+    proj.activeStep = firstUncompleted;
 
-        // Update start date of step
-        function updateStepStartDate(projId, stepId, dateVal) {
-            const proj = projects.find(p => p.id === projId);
-            if (!proj) return;
+    saveProjectsState();
+    renderTracker();
+    selectProject(projId);
+}
 
-            if (!proj.startDates) proj.startDates = {};
-            proj.startDates[stepId] = dateVal;
-            saveProjectsState();
-            renderTracker();
-            selectProject(projId);
-        }
+// Update start date of step
+function updateStepStartDate(projId, stepId, dateVal) {
+    const proj = projects.find(p => p.id === projId);
+    if (!proj) return;
 
-        // Update deadline date of step
-        function updateStepDeadline(projId, stepId, dateVal) {
-            const proj = projects.find(p => p.id === projId);
-            if (!proj) return;
+    if (!proj.startDates) proj.startDates = {};
+    proj.startDates[stepId] = dateVal;
+    saveProjectsState();
+    renderTracker();
+    selectProject(projId);
+}
 
-            if (!proj.deadlines) proj.deadlines = {};
-            proj.deadlines[stepId] = dateVal;
-            saveProjectsState();
-            renderTracker();
-            selectProject(projId);
-        }
+// Update deadline date of step
+function updateStepDeadline(projId, stepId, dateVal) {
+    const proj = projects.find(p => p.id === projId);
+    if (!proj) return;
 
-        function updateStepAssignee(projId, stepId, value) {
-            const proj = projects.find(p => p.id === projId);
-            if (!proj) return;
+    if (!proj.deadlines) proj.deadlines = {};
+    proj.deadlines[stepId] = dateVal;
+    saveProjectsState();
+    renderTracker();
+    selectProject(projId);
+}
 
-            if (!proj.stepAssignees) proj.stepAssignees = {};
-            proj.stepAssignees[stepId] = value;
+function updateStepAssignee(projId, stepId, value) {
+    const proj = projects.find(p => p.id === projId);
+    if (!proj) return;
 
-            saveProjectsState();
-            renderTracker();
-            selectProject(projId);
-        }
+    if (!proj.stepAssignees) proj.stepAssignees = {};
+    proj.stepAssignees[stepId] = value;
 
-        function generateProjectCode(nextId) {
-            const usedCodes = new Set(projects.map(project => String(project.code || '').trim().toUpperCase()).filter(Boolean));
-            let counter = nextId;
-            let code = `DA-${String(counter).padStart(4, '0')}`;
-            while (usedCodes.has(code.toUpperCase())) {
-                counter += 1;
-                code = `DA-${String(counter).padStart(4, '0')}`;
-            }
-            return code;
-        }
+    saveProjectsState();
+    renderTracker();
+    selectProject(projId);
+}
 
-        // Create new project
-        function createNewProject() {
-            const codeInput = document.getElementById('newProjCode');
-            const inputCode = codeInput?.value.trim() || '';
-            const name = document.getElementById('newProjName').value.trim();
-            const province = document.getElementById('newProjProvince')?.value || '';
-            const scale = document.getElementById('newProjScale').value;
-            const constructionLevel = document.getElementById('newProjConstructionLevel')?.value || 'cap-ii';
+function generateProjectCode(nextId) {
+    const usedCodes = new Set(projects.map(project => String(project.code || '').trim().toUpperCase()).filter(Boolean));
+    let counter = nextId;
+    let code = `DA-${String(counter).padStart(4, '0')}`;
+    while (usedCodes.has(code.toUpperCase())) {
+        counter += 1;
+        code = `DA-${String(counter).padStart(4, '0')}`;
+    }
+    return code;
+}
 
-            if (!name) {
-                alert("Vui lòng nhập tên dự án!");
-                return;
-            }
-            if (!province) {
-                alert("Vui lòng chọn tỉnh/thành của dự án!");
-                return;
-            }
+// Create new project
+function createNewProject() {
+    const codeInput = document.getElementById('newProjCode');
+    const inputCode = codeInput?.value.trim() || '';
+    const name = document.getElementById('newProjName').value.trim();
+    const province = document.getElementById('newProjProvince')?.value || '';
+    const scale = document.getElementById('newProjScale').value;
+    const constructionLevel = document.getElementById('newProjConstructionLevel')?.value || 'cap-ii';
 
-            const newId = projects.length > 0 ? Math.max(...projects.map(p => p.id)) + 1 : 1;
-            const newCode = inputCode || generateProjectCode(newId);
-            const isDuplicateCode = projects.some(project => String(project.code || '').trim().toUpperCase() === newCode.toUpperCase());
-            if (isDuplicateCode) {
-                alert("Mã dự án đã tồn tại. Vui lòng nhập mã khác!");
-                return;
-            }
+    if (!name) {
+        alert("Vui lòng nhập tên dự án!");
+        return;
+    }
+    if (!province) {
+        alert("Vui lòng chọn tỉnh/thành của dự án!");
+        return;
+    }
 
-            // Thiết lập hạn xử lý mặc định: mỗi bước tăng 20 ngày tính từ hôm nay
-            const today = new Date('2026-07-01');
-            const startDates = {};
-            const deadlines = {};
-            for (let i = 1; i <= 9; i++) {
-                const start = new Date(today);
-                start.setDate(today.getDate() + ((i - 1) * 20));
-                const date = new Date(today);
-                date.setDate(today.getDate() + (i * 20));
-                startDates[i] = start.toISOString().split('T')[0];
-                deadlines[i] = date.toISOString().split('T')[0];
-            }
+    const newId = projects.length > 0 ? Math.max(...projects.map(p => p.id)) + 1 : 1;
+    const newCode = inputCode || generateProjectCode(newId);
+    const isDuplicateCode = projects.some(project => String(project.code || '').trim().toUpperCase() === newCode.toUpperCase());
+    if (isDuplicateCode) {
+        alert("Mã dự án đã tồn tại. Vui lòng nhập mã khác!");
+        return;
+    }
 
-            const newProj = {
-                id: newId,
-                code: newCode,
-                name: name,
-                province: province,
-                location: 'non-kcn',
-                scale: scale,
-                constructionLevel: constructionLevel,
-                activeStep: 1,
-                startDate: today.toISOString().split('T')[0],
-                wastewater: 'direct',
-                air: 'small',
-                completedSteps: [],
-                startDates: startDates,
-                deadlines: deadlines,
-                stepAssignees: {},
-                itemComments: {}
-            };
+    // Thiết lập hạn xử lý mặc định: mỗi bước tăng 20 ngày tính từ hôm nay
+    const today = new Date('2026-07-01');
+    const startDates = {};
+    const deadlines = {};
+    for (let i = 1; i <= 9; i++) {
+        const start = new Date(today);
+        start.setDate(today.getDate() + ((i - 1) * 20));
+        const date = new Date(today);
+        date.setDate(today.getDate() + (i * 20));
+        startDates[i] = start.toISOString().split('T')[0];
+        deadlines[i] = date.toISOString().split('T')[0];
+    }
 
-            projects.push(newProj);
-            saveProjectsState();
+    const newProj = {
+        id: newId,
+        code: newCode,
+        name: name,
+        province: province,
+        location: 'non-kcn',
+        scale: scale,
+        constructionLevel: constructionLevel,
+        activeStep: 1,
+        startDate: today.toISOString().split('T')[0],
+        wastewater: 'direct',
+        air: 'small',
+        completedSteps: [],
+        startDates: startDates,
+        deadlines: deadlines,
+        stepAssignees: {},
+        itemComments: {}
+    };
 
-            // Reset input
-            if (codeInput) codeInput.value = '';
-            document.getElementById('newProjName').value = '';
-            const provinceSelect = document.getElementById('newProjProvince');
-            if (provinceSelect) provinceSelect.value = '';
-            const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
-            if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
+    projects.push(newProj);
+    saveProjectsState();
 
-            renderTracker();
-            selectProject(newId);
-        }
+    // Reset input
+    if (codeInput) codeInput.value = '';
+    document.getElementById('newProjName').value = '';
+    const provinceSelect = document.getElementById('newProjProvince');
+    if (provinceSelect) provinceSelect.value = '';
+    const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
+    if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
 
-        // Xóa dự án
-        function deleteProject(projId) {
-            projects = projects.filter(p => p.id !== projId);
-            saveProjectsState();
+    renderTracker();
+    selectProject(newId);
+}
 
-            // Select another project
-            currentActiveProjectId = projects.length > 0 ? projects[0].id : null;
+// Xóa dự án
+function deleteProject(projId) {
+    projects = projects.filter(p => p.id !== projId);
+    saveProjectsState();
 
-            renderTracker();
-            if (currentActiveProjectId) {
-                showProjectDashboard();
-            } else {
-                showProjectDashboard();
-            }
-        }
+    // Select another project
+    currentActiveProjectId = projects.length > 0 ? projects[0].id : null;
 
-        function toggleChecklistItem(projId, stepId, itemIndex) {
-            const proj = projects.find(p => p.id === projId);
-            if (!proj) return;
+    renderTracker();
+    if (currentActiveProjectId) {
+        showProjectDashboard();
+    } else {
+        showProjectDashboard();
+    }
+}
 
-            if (!proj.checkedItems) proj.checkedItems = {};
-            if (!proj.checkedItems[stepId]) proj.checkedItems[stepId] = [];
+function toggleChecklistItem(projId, stepId, itemIndex) {
+    const proj = projects.find(p => p.id === projId);
+    if (!proj) return;
 
-            const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
-            if (!item) return;
+    if (!proj.checkedItems) proj.checkedItems = {};
+    if (!proj.checkedItems[stepId]) proj.checkedItems[stepId] = [];
 
-            if (item.isAutoFromStep1 && proj.completedSteps.includes(1)) return;
-            if (stepId === 8 && item.isConditionalPermit && proj.appraisalType === 'cqcm') return;
+    const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
+    if (!item) return;
 
-            const idx = proj.checkedItems[stepId].indexOf(itemIndex);
-            if (idx !== -1) {
-                proj.checkedItems[stepId].splice(idx, 1);
-            } else {
-                proj.checkedItems[stepId].push(itemIndex);
-            }
+    if (item.isAutoFromStep1 && proj.completedSteps.includes(1)) return;
+    if (stepId === 8 && item.isConditionalPermit && proj.appraisalType === 'cqcm') return;
 
-            saveProjectsState();
-            renderTracker();
-            selectProject(projId);
-        }
+    const idx = proj.checkedItems[stepId].indexOf(itemIndex);
+    if (idx !== -1) {
+        proj.checkedItems[stepId].splice(idx, 1);
+    } else {
+        proj.checkedItems[stepId].push(itemIndex);
+    }
 
-        let activeCommentTarget = null;
+    saveProjectsState();
+    renderTracker();
+    selectProject(projId);
+}
 
-        function ensureChecklistCommentModal() {
-            let modal = document.getElementById('checklistCommentModal');
-            if (modal) return modal;
+let activeCommentTarget = null;
 
-            modal = document.createElement('div');
-            modal.id = 'checklistCommentModal';
-            modal.className = 'comment-modal-overlay hidden';
-            modal.innerHTML = `
+function ensureChecklistCommentModal() {
+    let modal = document.getElementById('checklistCommentModal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'checklistCommentModal';
+    modal.className = 'comment-modal-overlay hidden';
+    modal.innerHTML = `
                 <div class="comment-modal-box" role="dialog" aria-modal="true" aria-labelledby="commentModalTitle">
                     <div class="comment-modal-head">
                         <div>
@@ -2899,107 +3013,107 @@ function renderTracker() {
                 </div>
             `;
 
-            modal.addEventListener('click', event => {
-                if (event.target === modal) closeChecklistCommentModal();
-            });
-            document.body.appendChild(modal);
-            return modal;
-        }
+    modal.addEventListener('click', event => {
+        if (event.target === modal) closeChecklistCommentModal();
+    });
+    document.body.appendChild(modal);
+    return modal;
+}
 
-        function openChecklistCommentModal(projId, stepId, itemIndex) {
-            const proj = projects.find(p => p.id === projId);
-            const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
-            if (!proj || !item) return;
+function openChecklistCommentModal(projId, stepId, itemIndex) {
+    const proj = projects.find(p => p.id === projId);
+    const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
+    if (!proj || !item) return;
 
-            activeCommentTarget = { projId, stepId, itemIndex };
-            const comment = getChecklistComment(proj, stepId, itemIndex);
-            const modal = ensureChecklistCommentModal();
-            const subtitle = modal.querySelector('#commentModalSubtitle');
-            const input = modal.querySelector('#checklistCommentInput');
+    activeCommentTarget = { projId, stepId, itemIndex };
+    const comment = getChecklistComment(proj, stepId, itemIndex);
+    const modal = ensureChecklistCommentModal();
+    const subtitle = modal.querySelector('#commentModalSubtitle');
+    const input = modal.querySelector('#checklistCommentInput');
 
-            subtitle.textContent = item.text || 'Ghi chú xử lý nội bộ';
-            input.value = comment?.text || '';
-            modal.classList.remove('hidden');
-            requestAnimationFrame(() => {
-                input.focus();
-                input.setSelectionRange(input.value.length, input.value.length);
-            });
-        }
+    subtitle.textContent = item.text || 'Ghi chú xử lý nội bộ';
+    input.value = comment?.text || '';
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+    });
+}
 
-        function closeChecklistCommentModal() {
-            const modal = document.getElementById('checklistCommentModal');
-            if (modal) modal.classList.add('hidden');
-            activeCommentTarget = null;
-        }
+function closeChecklistCommentModal() {
+    const modal = document.getElementById('checklistCommentModal');
+    if (modal) modal.classList.add('hidden');
+    activeCommentTarget = null;
+}
 
-        function saveChecklistCommentFromModal() {
-            if (!activeCommentTarget) return;
+function saveChecklistCommentFromModal() {
+    if (!activeCommentTarget) return;
 
-            const { projId, stepId, itemIndex } = activeCommentTarget;
-            const proj = projects.find(p => p.id === projId);
-            const input = document.getElementById('checklistCommentInput');
-            if (!proj || !input) return;
+    const { projId, stepId, itemIndex } = activeCommentTarget;
+    const proj = projects.find(p => p.id === projId);
+    const input = document.getElementById('checklistCommentInput');
+    if (!proj || !input) return;
 
-            const normalized = input.value.trim();
-            const existing = getChecklistComment(proj, stepId, itemIndex);
+    const normalized = input.value.trim();
+    const existing = getChecklistComment(proj, stepId, itemIndex);
 
-            if (!proj.itemComments) proj.itemComments = {};
-            if (!proj.itemComments[stepId]) proj.itemComments[stepId] = {};
+    if (!proj.itemComments) proj.itemComments = {};
+    if (!proj.itemComments[stepId]) proj.itemComments[stepId] = {};
 
-            if (normalized) {
-                proj.itemComments[stepId][itemIndex] = {
-                    text: normalized,
-                    done: existing?.done || false
-                };
-            } else {
-                delete proj.itemComments[stepId][itemIndex];
-            }
+    if (normalized) {
+        proj.itemComments[stepId][itemIndex] = {
+            text: normalized,
+            done: existing?.done || false
+        };
+    } else {
+        delete proj.itemComments[stepId][itemIndex];
+    }
 
-            closeChecklistCommentModal();
-            saveProjectsState();
-            renderTracker();
-            selectProject(projId);
-        }
+    closeChecklistCommentModal();
+    saveProjectsState();
+    renderTracker();
+    selectProject(projId);
+}
 
-        function toggleChecklistCommentDone(projId, stepId, itemIndex) {
-            const proj = projects.find(p => p.id === projId);
-            if (!proj) return;
+function toggleChecklistCommentDone(projId, stepId, itemIndex) {
+    const proj = projects.find(p => p.id === projId);
+    if (!proj) return;
 
-            const comment = getChecklistComment(proj, stepId, itemIndex);
-            if (!comment?.text) return;
+    const comment = getChecklistComment(proj, stepId, itemIndex);
+    if (!comment?.text) return;
 
-            if (!proj.itemComments) proj.itemComments = {};
-            if (!proj.itemComments[stepId]) proj.itemComments[stepId] = {};
+    if (!proj.itemComments) proj.itemComments = {};
+    if (!proj.itemComments[stepId]) proj.itemComments[stepId] = {};
 
-            proj.itemComments[stepId][itemIndex] = {
-                text: comment.text,
-                done: !comment.done
-            };
+    proj.itemComments[stepId][itemIndex] = {
+        text: comment.text,
+        done: !comment.done
+    };
 
-            saveProjectsState();
-            renderTracker();
-            selectProject(projId);
-        }
+    saveProjectsState();
+    renderTracker();
+    selectProject(projId);
+}
 
-        function deleteChecklistComment(projId, stepId, itemIndex) {
-            const proj = projects.find(p => p.id === projId);
-            if (!proj?.itemComments?.[stepId]) return;
+function deleteChecklistComment(projId, stepId, itemIndex) {
+    const proj = projects.find(p => p.id === projId);
+    if (!proj?.itemComments?.[stepId]) return;
 
-            delete proj.itemComments[stepId][itemIndex];
-            saveProjectsState();
-            renderTracker();
-            selectProject(projId);
-        }
+    delete proj.itemComments[stepId][itemIndex];
+    saveProjectsState();
+    renderTracker();
+    selectProject(projId);
+}
 
-        function updateAppraisalType(projId, type) {
-            const proj = projects.find(p => p.id === projId);
-            if (!proj) return;
+function updateAppraisalType(projId, type) {
+    const proj = projects.find(p => p.id === projId);
+    if (!proj) return;
 
-            proj.appraisalType = type;
+    proj.appraisalType = type;
 
-            saveProjectsState();
-            renderTracker();
-            selectProject(projId);
-        }
+    saveProjectsState();
+    renderTracker();
+    selectProject(projId);
+}
 
-        // -------------------------------------------------------------
+// -------------------------------------------------------------
