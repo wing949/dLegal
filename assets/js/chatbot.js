@@ -126,10 +126,31 @@
         `;
     }
 
+    function renderTypingIndicator() {
+        return `
+            <article class="chat-message assistant-msg chat-typing-message" aria-live="polite">
+                <div class="chat-message-content chat-typing-content">
+                    <span class="chat-typing-bot" aria-hidden="true">
+                        <span class="chat-typing-face">
+                            <span></span>
+                            <span></span>
+                        </span>
+                    </span>
+                    <span class="chat-typing-copy">Vui lòng đợi trong giây lát, tôi sẽ trả lời bạn ngay</span>
+                    <span class="chat-typing-dots" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+                </div>
+            </article>
+        `;
+    }
+
     function renderChatMessages() {
         const holder = getElement('legalChatMessages');
         if (!holder) return;
-        holder.innerHTML = chatMessages.map(renderMessage).join('');
+        holder.innerHTML = `${chatMessages.map(renderMessage).join('')}${isSending ? renderTypingIndicator() : ''}`;
         holder.scrollTop = holder.scrollHeight;
     }
 
@@ -139,9 +160,11 @@
         const input = getElement('legalChatInput');
         if (button) {
             button.disabled = nextState;
-            button.innerHTML = nextState ? '<i class="fa-solid fa-spinner fa-spin"></i>' : '<i class="fa-solid fa-paper-plane"></i>';
+            button.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
+            button.title = nextState ? 'Trợ lý đang soạn trả lời' : 'Gửi câu hỏi';
         }
         if (input) input.disabled = nextState;
+        renderChatMessages();
     }
 
     function appendMessage(message) {
