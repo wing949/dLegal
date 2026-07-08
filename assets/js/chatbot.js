@@ -1,6 +1,12 @@
 (function () {
     const STORAGE_KEY = 'dlegal_chat_messages';
     const MAX_HISTORY = 12;
+    const STOP_WORDS = new Set([
+        'la', 'là', 'co', 'có', 'cua', 'của', 'cho', 'toi', 'tôi', 'ban', 'bạn',
+        've', 'về', 'cac', 'các', 'nhung', 'những', 'nao', 'nào', 'thi', 'thì',
+        'sao', 'hay', 'hoac', 'hoặc', 'trong', 'du', 'duan', 'du an', 'dự', 'án',
+        'phap', 'pháp', 'ly', 'lý', 'thong', 'tin', 'thông', 'tin'
+    ]);
 
     const welcomeMessage = {
         role: 'assistant',
@@ -57,24 +63,141 @@
         return output;
     }
 
-    function buildRoadmapContext() {
+    function normalizeSearchText(value) {
+        return String(value || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/[^a-z0-9:/.\-\s]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function tokenizeSearch(value) {
+        return normalizeSearchText(value)
+            .split(' ')
+            .map(token => token.trim())
+            .filter(token => token.length >= 2 && !STOP_WORDS.has(token));
+    }
+
+    function scoreSearchText(text, tokens) {
+        if (!tokens.length) return 0;
+        const normalized = normalizeSearchText(text);
+        return tokens.reduce((score, token) => {
+            if (!normalized.includes(token)) return score;
+            return score + (normalized.split(token).length - 1);
+        }, 0);
+    }
+
+    function isTechnicalStandardsQuery(query) {
+        const normalized = normalizeSearchText(query);
+        return /\b(qcvn|tcvn|quy chuan|tieu chuan|pccc|phong chay|chua chay|moi truong|nuoc thai|khi thai|an toan chay)\b/.test(normalized);
+    }
+
+    function getDocFiles(doc) {
+        if (typeof LOCAL_DOC_FILES === 'undefined' || !doc?.stt) return '';
+        const files = LOCAL_DOC_FILES[String(doc.stt)] || [];
+        return files.map(file => file.path).filter(Boolean).join(', ');
+    }
+
+    function formatLegalDoc(doc) {
+        const filePaths = getDocFiles(doc);
+        return [
+            `- ${doc.id}: ${doc.title}`,
+            doc.type ? `loại: ${doc.type}` : '',
+            doc.field ? `lĩnh vực: ${doc.field}` : '',
+            doc.status ? `trạng thái: ${doc.status}` : '',
+            doc.effective_date ? `hiệu lực: ${doc.effective_date}` : '',
+            doc.basis ? `căn cứ/quan hệ: ${doc.basis}` : '',
+            doc.summary ? `tóm tắt: ${doc.summary}` : '',
+            filePaths ? `file trong repo: ${filePaths}` : ''
+        ].filter(Boolean).join('; ');
+    }
+
+    function rankItems(items, query, textBuilder, limit, fallbackLimit = limit) {
+        const tokens = tokenizeSearch(query);
+        const ranked = items
+            .map((item, index) => ({
+                item,
+                index,
+                score: scoreSearchText(textBuilder(item), tokens)
+            }))
+            .filter(entry => entry.score > 0)
+            .sort((a, b) => b.score - a.score || a.index - b.index)
+            .slice(0, limit)
+            .map(entry => entry.item);
+
+        if (ranked.length) return ranked;
+        return items.slice(0, fallbackLimit);
+    }
+
+    function buildRoadmapContext(query = '') {
         if (typeof STEPS_DATA === 'undefined' || !Array.isArray(STEPS_DATA)) return '';
-        return STEPS_DATA.slice(0, 9).map(step => {
-            const lines = flattenStepItems(step.items || [], 0, []).slice(0, 8);
+        const relevantSteps = rankItems(
+            STEPS_DATA,
+            query,
+            step => `${step.id} ${step.title} ${flattenStepItems(step.items || [], 0, []).join(' ')}`,
+            5,
+            9
+        );
+        return relevantSteps.map(step => {
+            const lines = flattenStepItems(step.items || [], 0, []).slice(0, 12);
             return `${step.id}. ${step.title}\n${lines.join('\n')}`;
         }).join('\n\n');
     }
 
-    function buildLegalDocsContext() {
+    function buildLegalDocsContext(query = '') {
         if (typeof LEGAL_DOCS === 'undefined' || !Array.isArray(LEGAL_DOCS)) return '';
-        return LEGAL_DOCS.slice(0, 28).map(doc => {
-            return `- ${doc.id}: ${doc.title}; lĩnh vực: ${doc.field}; hiệu lực: ${doc.effective_date}; tóm tắt: ${doc.summary}`;
-        }).join('\n');
+        const source = isTechnicalStandardsQuery(query)
+            ? LEGAL_DOCS.filter(doc => doc.type !== 'QCVN' && doc.type !== 'TCVN')
+            : LEGAL_DOCS;
+        const relevant = rankItems(
+            source,
+            query,
+            doc => `${doc.id} ${doc.type} ${doc.title} ${doc.field} ${doc.basis} ${doc.summary} ${doc.status}`,
+            isTechnicalStandardsQuery(query) ? 14 : 18,
+            18
+        );
+        const docs = relevant.filter((doc, index, array) => {
+            return array.findIndex(item => item.id === doc.id) === index;
+        }).slice(0, 18);
+
+        return docs.map(formatLegalDoc).join('\n');
     }
 
-    function buildLegalBasisContext() {
+    function buildTechnicalStandardsContext(query = '') {
+        if (typeof LEGAL_DOCS === 'undefined' || !Array.isArray(LEGAL_DOCS)) return '';
+        const standards = LEGAL_DOCS.filter(doc => doc.type === 'QCVN' || doc.type === 'TCVN');
+        const relevant = isTechnicalStandardsQuery(query)
+            ? rankItems(
+                standards,
+                query,
+                doc => `${doc.id} ${doc.type} ${doc.title} ${doc.field} ${doc.basis} ${doc.summary} ${doc.status}`,
+                24,
+                24
+            )
+            : rankItems(
+                standards,
+                query,
+                doc => `${doc.id} ${doc.type} ${doc.title} ${doc.field} ${doc.basis} ${doc.summary} ${doc.status}`,
+                8,
+                0
+            );
+        if (!relevant.length) return '';
+        return relevant.map(formatLegalDoc).join('\n');
+    }
+
+    function buildLegalBasisContext(query = '') {
         if (typeof LEGAL_BASIS_EXTRACTS === 'undefined' || !Array.isArray(LEGAL_BASIS_EXTRACTS)) return '';
-        return LEGAL_BASIS_EXTRACTS.slice(0, 18).map(item => {
+        const relevant = rankItems(
+            LEGAL_BASIS_EXTRACTS,
+            query,
+            item => `${item.key} ${item.content}`,
+            24,
+            18
+        );
+        return relevant.map(item => {
             return `- ${item.key}: ${item.content}`;
         }).join('\n');
     }
@@ -95,13 +218,14 @@
         }
     }
 
-    function buildContextPayload() {
+    function buildContextPayload(query = '') {
         return {
             page: getCurrentPageLabel(),
             project: buildProjectContext(),
-            roadmap: buildRoadmapContext(),
-            legalDocs: buildLegalDocsContext(),
-            legalBasis: buildLegalBasisContext()
+            roadmap: buildRoadmapContext(query),
+            legalDocs: buildLegalDocsContext(query),
+            technicalStandards: buildTechnicalStandardsContext(query),
+            legalBasis: buildLegalBasisContext(query)
         };
     }
 
@@ -196,7 +320,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     messages: history,
-                    context: buildContextPayload()
+                    context: buildContextPayload(question)
                 })
             });
 

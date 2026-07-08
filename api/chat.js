@@ -2,7 +2,7 @@ const DEFAULT_ZAI_ENDPOINT = 'https://api.z.ai/api/paas/v4/chat/completions';
 const DEFAULT_MODEL = 'glm-5.2';
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_LENGTH = 6000;
-const MAX_CONTEXT_LENGTH = 18000;
+const MAX_CONTEXT_LENGTH = 32000;
 
 function sendJson(res, statusCode, payload) {
     res.statusCode = statusCode;
@@ -30,6 +30,7 @@ function normalizeContext(context) {
     if (typeof context.project === 'string') parts.push(`Dự án đang xem: ${context.project.slice(0, 800)}`);
     if (typeof context.roadmap === 'string') parts.push(`Quy trình đầu tư:\n${context.roadmap.slice(0, 5000)}`);
     if (typeof context.legalDocs === 'string') parts.push(`Thư viện văn bản:\n${context.legalDocs.slice(0, 7000)}`);
+    if (typeof context.technicalStandards === 'string') parts.push(`Quy chuẩn, tiêu chuẩn kỹ thuật trong repo:\n${context.technicalStandards.slice(0, 12000)}`);
     if (typeof context.legalBasis === 'string') parts.push(`Căn cứ pháp lý trích yếu:\n${context.legalBasis.slice(0, 5000)}`);
 
     return parts.join('\n\n').slice(0, MAX_CONTEXT_LENGTH);
