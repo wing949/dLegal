@@ -1312,15 +1312,25 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
         years.forEach(year => (lunarHolidayTable[year] || []).forEach(([date, name]) => addHoliday(date, name)));
         return holidayMap;
     };
-    const validGanttDates = ganttRows
-        .flatMap(row => row.steps.flatMap(cell => [cell.startDate, cell.deadline]))
+    const validGanttStartDates = ganttRows
+        .flatMap(row => row.steps.map(cell => cell.startDate))
         .map(value => parseLocalDate(value))
         .filter(Boolean);
+    const validGanttEndDates = ganttRows
+        .flatMap(row => row.steps.map(cell => cell.deadline))
+        .map(value => parseLocalDate(value))
+        .filter(Boolean);
+    const validGanttDates = [...validGanttStartDates, ...validGanttEndDates];
     const fallbackGanttStart = addDays(today, -7);
-    const ganttMin = validGanttDates.length ? addDays(new Date(Math.min(...validGanttDates.map(date => date.getTime()))), -28) : fallbackGanttStart;
-    const ganttMax = validGanttDates.length ? addDays(new Date(Math.max(...validGanttDates.map(date => date.getTime()))), 28) : addDays(fallbackGanttStart, 126);
+    const ganttMin = validGanttStartDates.length
+        ? new Date(Math.min(...validGanttStartDates.map(date => date.getTime())))
+        : (validGanttDates.length ? new Date(Math.min(...validGanttDates.map(date => date.getTime()))) : fallbackGanttStart);
+    const ganttMax = validGanttEndDates.length
+        ? new Date(Math.max(...validGanttEndDates.map(date => date.getTime())))
+        : (validGanttDates.length ? addDays(new Date(Math.max(...validGanttDates.map(date => date.getTime()))), 28) : addDays(fallbackGanttStart, 126));
     const ganttTotalDays = Math.max(1, diffDays(ganttMin, ganttMax));
-    const ganttDays = Array.from({ length: ganttTotalDays + 1 }, (_, index) => addDays(ganttMin, index));
+    const ganttDayCount = ganttTotalDays + 1;
+    const ganttDays = Array.from({ length: ganttDayCount }, (_, index) => addDays(ganttMin, index));
     const holidayYears = Array.from(new Set(ganttDays.flatMap(date => [date.getFullYear() - 1, date.getFullYear(), date.getFullYear() + 1])));
     const vietnamHolidayMap = buildVietnamHolidayMap(holidayYears);
     const isWeekend = date => date.getDay() === 0 || date.getDay() === 6;
@@ -1384,7 +1394,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
             return `<div class="tracker-chart-empty tracker-chart-gantt-empty">${chartEmptyMessage}</div>`;
         }
         return `
-                    <div class="tracker-chart-gantt-table" style="--gantt-day-count:${ganttDays.length};--gantt-time-width:${ganttDays.length * 28}px;">
+                    <div class="tracker-chart-gantt-table" style="--gantt-day-count:${ganttDayCount};--gantt-time-width:${ganttDayCount * 28}px;">
                         <div class="tracker-chart-gantt-head project">STT</div>
                         <div class="tracker-chart-gantt-head tasks">Nhóm thủ tục</div>
                         <div class="tracker-chart-gantt-head duration">Số ngày</div>
@@ -1461,8 +1471,8 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                     ${displaySteps.map((cell, index) => {
                 const range = getGanttCellDates(cell, index);
                 const workingDays = countWorkingDays(range.start, range.end);
-                const left = clampPercent((diffDays(ganttMin, range.start) / ganttDays.length) * 100);
-                const width = Math.max(3, clampPercent((Math.max(1, diffDays(range.start, addDays(range.end, 1))) / ganttDays.length) * 100));
+                const left = clampPercent((diffDays(ganttMin, range.start) / ganttDayCount) * 100);
+                const width = Math.max(3, clampPercent((Math.max(1, diffDays(range.start, addDays(range.end, 1))) / ganttDayCount) * 100));
                 const fill = clampPercent(cell.pct || 0);
                 return `
                                             <div class="tracker-chart-gantt-bar-row">
@@ -1748,6 +1758,41 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
             `;
     populateProvinceSelects();
     syncTrackerChartFiltersFromMain();
+    requestAnimationFrame(initTrackerGanttPan);
+}
+
+function initTrackerGanttPan() {
+    const wrap = document.querySelector('.tracker-chart-gantt-wrap');
+    if (!wrap) return;
+
+    let isPanning = false;
+    let startX = 0;
+    let startScrollLeft = 0;
+
+    const stopPan = () => {
+        if (!isPanning) return;
+        isPanning = false;
+        wrap.classList.remove('is-panning');
+    };
+
+    wrap.onpointerdown = event => {
+        if (event.button !== 0 || event.target.closest('select, button, input, a')) return;
+        isPanning = true;
+        startX = event.clientX;
+        startScrollLeft = wrap.scrollLeft;
+        wrap.classList.add('is-panning');
+        wrap.setPointerCapture?.(event.pointerId);
+    };
+
+    wrap.onpointermove = event => {
+        if (!isPanning) return;
+        event.preventDefault();
+        wrap.scrollLeft = startScrollLeft - (event.clientX - startX);
+    };
+
+    wrap.onpointerup = stopPan;
+    wrap.onpointercancel = stopPan;
+    wrap.onlostpointercapture = stopPan;
 }
 
 function renderTrackerProgressBreakdown(stats) {
