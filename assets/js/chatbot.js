@@ -346,7 +346,8 @@
             // 3. Tạo bảng tóm tắt danh sách toàn bộ các dự án để AI nắm được tổng quan
             const summaryList = projects.map(p => {
                 const status = typeof calculateProjectStatus === 'function' ? calculateProjectStatus(p) : 'unknown';
-                const overallProgress = p.summary?.progress ?? 0;
+                const summary = typeof getProjectProcedureSummary === 'function' ? getProjectProcedureSummary(p) : null;
+                const overallProgress = summary ? (summary.progress ?? 0) : 0;
                 return `- Dự án ${p.code}: ${p.name} (Địa phương: ${p.province || 'không rõ'}) - Tiến độ chung: ${overallProgress}% - Trạng thái: ${status}`;
             }).join('\n');
             
@@ -365,8 +366,8 @@
                     
                     const total = items.length;
                     const pct = total ? Math.round((done / total) * 100) : 0;
-                    const isComplete = pct >= 100 || (proj.completedSteps || []).includes(step.id);
-                    const isActive = proj.activeStep === step.id;
+                    const isComplete = pct >= 100 || (proj.completedSteps || []).map(Number).includes(Number(step.id));
+                    const isActive = Number(proj.activeStep) === Number(step.id);
                     const isStarted = done > 0 || checkedItems.length > 0;
                     
                     const deadline = proj.deadlines?.[step.id] || '';
@@ -417,7 +418,10 @@
                     return `+ Bước ${step.id}. ${step.title}: Đạt ${pct}% (Hoàn thành ${done}/${total} hồ sơ) - Trạng thái: ${stateLabel}${deadlineText}${pendingText}`;
                 }).join('\n');
                 
-                return `CHI TIẾT TIẾN ĐỘ DỰ ÁN ${proj.code}:\n- Tên dự án: ${proj.name}\n- Địa phương: ${proj.province || ''}\n- Giai đoạn hiện tại: ${proj.activeStep || ''}\n- Tiến độ cụ thể từng bước:\n${steps}`;
+                const activeStepObj = typeof STEPS_DATA !== 'undefined' ? STEPS_DATA.find(s => s.id === Number(proj.activeStep)) : null;
+                const activeStepTitle = activeStepObj ? activeStepObj.title : `Bước ${proj.activeStep}`;
+                
+                return `CHI TIẾT TIẾN ĐỘ DỰ ÁN ${proj.code}:\n- Tên dự án: ${proj.name}\n- Địa phương: ${proj.province || ''}\n- Giai đoạn hiện tại: ${activeStepTitle}\n- Tiến độ cụ thể từng bước:\n${steps}`;
             }).join('\n\n');
             
             return `TÓM TẮT TIẾN ĐỘ TOÀN BỘ CÁC DỰ ÁN TRONG HỆ THỐNG:\n${summaryList}\n\n${details}`;
