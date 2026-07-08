@@ -1,6 +1,8 @@
 (function () {
     const STORAGE_KEY = 'dlegal_chat_messages';
+    const POSITION_KEY = 'dlegal_chat_position';
     const MAX_HISTORY = 12;
+    const CHAT_MARGIN = 10;
     const STOP_WORDS = new Set([
         'la', 'là', 'co', 'có', 'cua', 'của', 'cho', 'toi', 'tôi', 'ban', 'bạn',
         've', 'về', 'cac', 'các', 'nhung', 'những', 'nao', 'nào', 'thi', 'thì',
@@ -16,6 +18,7 @@
 
     let chatMessages = loadHistory();
     let isSending = false;
+    let chatDragState = null;
 
     function getElement(id) {
         return document.getElementById(id);
@@ -46,6 +49,99 @@
         } catch (error) {
             console.warn('Không thể lưu lịch sử chatbot', error);
         }
+    }
+
+    function loadChatPosition() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(POSITION_KEY) || 'null');
+            if (saved && Number.isFinite(saved.right) && Number.isFinite(saved.bottom)) return saved;
+        } catch (error) {
+            console.warn('Không thể đọc vị trí chatbot', error);
+        }
+        return null;
+    }
+
+    function persistChatPosition(position) {
+        try {
+            localStorage.setItem(POSITION_KEY, JSON.stringify(position));
+        } catch (error) {
+            console.warn('Không thể lưu vị trí chatbot', error);
+        }
+    }
+
+    function clampChatPosition(position, bubble) {
+        const width = bubble?.offsetWidth || 54;
+        const height = bubble?.offsetHeight || 54;
+        const maxRight = Math.max(CHAT_MARGIN, window.innerWidth - width - CHAT_MARGIN);
+        const maxBottom = Math.max(CHAT_MARGIN, window.innerHeight - height - CHAT_MARGIN);
+        return {
+            right: Math.min(Math.max(position.right, CHAT_MARGIN), maxRight),
+            bottom: Math.min(Math.max(position.bottom, CHAT_MARGIN), maxBottom)
+        };
+    }
+
+    function applyChatPosition(position) {
+        if (!position) return;
+        document.documentElement.style.setProperty('--legal-chat-right', `${Math.round(position.right)}px`);
+        document.documentElement.style.setProperty('--legal-chat-bottom', `${Math.round(position.bottom)}px`);
+    }
+
+    function restoreChatPosition() {
+        const bubble = getElement('legalChatBubble');
+        const saved = loadChatPosition();
+        if (saved) applyChatPosition(clampChatPosition(saved, bubble));
+    }
+
+    function handleChatBubblePointerDown(event) {
+        const bubble = getElement('legalChatBubble');
+        if (!bubble || event.button !== 0) return;
+        const rect = bubble.getBoundingClientRect();
+        chatDragState = {
+            startX: event.clientX,
+            startY: event.clientY,
+            offsetX: event.clientX - rect.left,
+            offsetY: event.clientY - rect.top,
+            moved: false
+        };
+        bubble.setPointerCapture?.(event.pointerId);
+        bubble.classList.add('is-dragging');
+    }
+
+    function handleChatBubblePointerMove(event) {
+        const bubble = getElement('legalChatBubble');
+        if (!bubble || !chatDragState) return;
+        const deltaX = Math.abs(event.clientX - chatDragState.startX);
+        const deltaY = Math.abs(event.clientY - chatDragState.startY);
+        if (deltaX + deltaY > 4) chatDragState.moved = true;
+
+        const left = event.clientX - chatDragState.offsetX;
+        const top = event.clientY - chatDragState.offsetY;
+        const next = clampChatPosition({
+            right: window.innerWidth - left - bubble.offsetWidth,
+            bottom: window.innerHeight - top - bubble.offsetHeight
+        }, bubble);
+        applyChatPosition(next);
+    }
+
+    function handleChatBubblePointerUp(event) {
+        const bubble = getElement('legalChatBubble');
+        if (!bubble || !chatDragState) return;
+        const rect = bubble.getBoundingClientRect();
+        const next = clampChatPosition({
+            right: window.innerWidth - rect.right,
+            bottom: window.innerHeight - rect.bottom
+        }, bubble);
+        applyChatPosition(next);
+        persistChatPosition(next);
+        bubble.classList.remove('is-dragging');
+        if (chatDragState.moved) {
+            bubble.dataset.dragged = 'true';
+            setTimeout(() => {
+                delete bubble.dataset.dragged;
+            }, 120);
+        }
+        bubble.releasePointerCapture?.(event.pointerId);
+        chatDragState = null;
     }
 
     function getCurrentPageLabel() {
@@ -381,7 +477,17 @@
 
     function initChatbot() {
         const input = getElement('legalChatInput');
-        getElement('legalChatBubble')?.addEventListener('click', () => toggleChatWindow());
+        const bubble = getElement('legalChatBubble');
+        restoreChatPosition();
+        bubble?.addEventListener('pointerdown', handleChatBubblePointerDown);
+        bubble?.addEventListener('pointermove', handleChatBubblePointerMove);
+        bubble?.addEventListener('pointerup', handleChatBubblePointerUp);
+        bubble?.addEventListener('pointercancel', handleChatBubblePointerUp);
+        window.addEventListener('resize', restoreChatPosition);
+        bubble?.addEventListener('click', () => {
+            if (bubble.dataset.dragged === 'true') return;
+            toggleChatWindow();
+        });
         getElement('legalChatCloseBtn')?.addEventListener('click', () => toggleChatWindow(false));
         getElement('legalChatClearBtn')?.addEventListener('click', clearChatHistory);
         getElement('legalChatSendBtn')?.addEventListener('click', sendChatMessage);

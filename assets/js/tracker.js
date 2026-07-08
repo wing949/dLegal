@@ -1278,7 +1278,6 @@ function renderTracker() {
                             <article class="tracker-chart-card tracker-chart-progress-card tracker-chart-view-panel ${trackerChartViewMode === 'heatmap' ? 'is-hidden' : ''}">
                                 <div class="tracker-chart-head">
                                     <div class="tracker-chart-title-row">
-                                        <span>Tiến độ thực hiện các thủ tục theo từng dự án (%)</span>
                                         ${chartViewSelect}
                                     </div>
                                     <div class="tracker-chart-head-actions">
@@ -1387,7 +1386,6 @@ function renderTracker() {
                             <article class="tracker-chart-card tracker-chart-heatmap-card tracker-chart-view-panel ${trackerChartViewMode === 'heatmap' ? '' : 'is-hidden'}">
                                 <div class="tracker-chart-head">
                                     <div class="tracker-chart-title-row">
-                                        <span>Ma trận tiến độ tổng quan <small>(Dự án x Thủ tục)</small></span>
                                         ${chartViewSelect}
                                     </div>
                                     <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-heatmap-legend">

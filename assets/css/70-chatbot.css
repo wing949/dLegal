@@ -1,7 +1,7 @@
 .legal-chat-bubble {
     position: fixed;
-    right: 20px;
-    bottom: 22px;
+    right: var(--legal-chat-right, 20px);
+    bottom: var(--legal-chat-bottom, 22px);
     z-index: 220;
     width: 54px;
     height: 54px;
@@ -11,10 +11,19 @@
     color: #fff;
     display: grid;
     place-items: center;
+    font-family: inherit;
     box-shadow: 0 14px 34px rgba(47, 109, 246, 0.28);
-    cursor: pointer;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
     animation: legal-chat-float 3.4s ease-in-out infinite;
+}
+
+.legal-chat-bubble.is-dragging {
+    cursor: grabbing;
+    animation: none;
+    transform: none;
 }
 
 .legal-chat-bubble:hover,
@@ -35,7 +44,9 @@
     border-radius: 8px;
     background: var(--panel-bg);
     color: var(--text-primary);
+    font-family: inherit;
     font-size: var(--font-size-xs);
+    line-height: 1.2;
     font-weight: 800;
     box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
     pointer-events: none;
@@ -49,8 +60,8 @@
 
 .legal-chat-window {
     position: fixed;
-    right: 20px;
-    bottom: 88px;
+    right: var(--legal-chat-right, 20px);
+    bottom: calc(var(--legal-chat-bottom, 22px) + 66px);
     z-index: 219;
     width: min(390px, calc(100vw - 28px));
     height: min(580px, calc(100vh - 118px));
@@ -536,8 +547,8 @@
 
 @media (max-width: 768px) {
     .legal-chat-bubble {
-        right: 18px;
-        bottom: 86px;
+        right: var(--legal-chat-right, 18px);
+        bottom: var(--legal-chat-bottom, 86px);
         width: 48px;
         height: 48px;
     }
@@ -547,8 +558,8 @@
     }
 
     .legal-chat-window {
-        right: 10px;
-        bottom: 146px;
+        right: var(--legal-chat-right, 10px);
+        bottom: calc(var(--legal-chat-bottom, 86px) + 60px);
         width: calc(100vw - 20px);
         height: min(560px, calc(100vh - 178px));
         border-radius: 14px;
