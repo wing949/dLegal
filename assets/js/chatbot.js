@@ -320,7 +320,8 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     messages: history,
-                    context: buildContextPayload(question)
+                    context: buildContextPayload(question),
+                    webSearch: Boolean(getElement('legalChatWebSearchToggle')?.checked)
                 })
             });
 

@@ -2,6 +2,7 @@ let trackerChartProgressPage = 1;
 let trackerChartHeatmapPage = 1;
 let trackerChartMobileProjectId = null;
 let trackerChartMobileHeatmapPage = 1;
+let trackerChartViewMode = localStorage.getItem('tracker_chart_view_mode') || 'progress';
 
 function setTrackerChartPage(kind, page) {
     if (kind === 'heatmap') {
@@ -17,6 +18,12 @@ function setTrackerChartPage(kind, page) {
 function selectTrackerMobileChartProject(projectId) {
     trackerChartMobileProjectId = projectId ? Number(projectId) : null;
     renderTracker();
+}
+
+function setTrackerChartViewMode(mode) {
+    trackerChartViewMode = mode === 'heatmap' ? 'heatmap' : 'progress';
+    localStorage.setItem('tracker_chart_view_mode', trackerChartViewMode);
+    renderTrackerChartView(getTrackerProcedureStats(projects));
 }
 
 const STEP_DOCUMENTS = {
@@ -1245,6 +1252,18 @@ function renderTracker() {
                 { icon: 'fa-solid fa-users-gear', label: 'Hồ sơ chờ thực hiện, xử lý', value: stats.inProgress, tone: 'purple', action: "filterProjectBottleneck('in-progress')" },
                 { icon: 'fa-regular fa-file-lines', label: 'Hồ sơ bị trả lại, cần bổ sung', value: 0, tone: 'gray', action: "filterProjects('all')" }
             ];
+            const chartViewToggle = `
+                <div class="tracker-chart-view-toggle" role="tablist" aria-label="Chọn kiểu xem tiến độ">
+                    <button type="button" role="tab" aria-selected="${trackerChartViewMode !== 'heatmap'}" class="${trackerChartViewMode !== 'heatmap' ? 'active' : ''}" onclick="setTrackerChartViewMode('progress')">
+                        <i class="fa-solid fa-bars-progress"></i>
+                        <span>Theo dự án</span>
+                    </button>
+                    <button type="button" role="tab" aria-selected="${trackerChartViewMode === 'heatmap'}" class="${trackerChartViewMode === 'heatmap' ? 'active' : ''}" onclick="setTrackerChartViewMode('heatmap')">
+                        <i class="fa-solid fa-table-cells-large"></i>
+                        <span>Ma trận</span>
+                    </button>
+                </div>
+            `;
 
             holder.innerHTML = `
                 <div class="tracker-chart-dashboard">
@@ -1259,9 +1278,12 @@ function renderTracker() {
 
                     <section class="tracker-chart-focus-layout">
                         <div class="tracker-chart-focus-left">
-                            <article class="tracker-chart-card tracker-chart-progress-card">
+                            <article class="tracker-chart-card tracker-chart-progress-card tracker-chart-view-panel ${trackerChartViewMode === 'heatmap' ? 'is-hidden' : ''}">
                                 <div class="tracker-chart-head">
-                                    <span>Tiến độ thực hiện các thủ tục theo từng dự án (%)</span>
+                                    <div class="tracker-chart-title-row">
+                                        <span>Tiến độ thực hiện các thủ tục theo từng dự án (%)</span>
+                                        ${chartViewToggle}
+                                    </div>
                                     <div class="tracker-chart-head-actions">
                                         <div class="tracker-chart-table-tools">
                                             <div class="tracker-inline-filters" aria-label="Bộ lọc dự án">
@@ -1365,9 +1387,12 @@ function renderTracker() {
                                 </div>
                             </article>
 
-                            <article class="tracker-chart-card tracker-chart-heatmap-card">
+                            <article class="tracker-chart-card tracker-chart-heatmap-card tracker-chart-view-panel ${trackerChartViewMode === 'heatmap' ? '' : 'is-hidden'}">
                                 <div class="tracker-chart-head">
-                                    <span>Ma trận tiến độ tổng quan <small>(Dự án x Thủ tục)</small></span>
+                                    <div class="tracker-chart-title-row">
+                                        <span>Ma trận tiến độ tổng quan <small>(Dự án x Thủ tục)</small></span>
+                                        ${chartViewToggle}
+                                    </div>
                                     <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-heatmap-legend">
                                         <span><i class="green"></i> Hoàn thành (100%)</span>
                                         <span><i class="blue"></i> Đang thực hiện</span>
