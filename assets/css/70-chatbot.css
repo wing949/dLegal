@@ -586,3 +586,18 @@
         animation: none !important;
     }
 }
+
+/* Định dạng liên kết tải tài liệu và biểu mẫu trong khung chat */
+.chat-message-content a.chat-download-link {
+    color: var(--accent-gold, #fbbf24);
+    text-decoration: underline;
+    font-weight: 500;
+    margin: 2px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.2s ease;
+}
+.chat-message-content a.chat-download-link:hover {
+    opacity: 0.8;
+}

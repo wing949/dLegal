@@ -194,7 +194,14 @@
     function getDocFiles(doc) {
         if (typeof LOCAL_DOC_FILES === 'undefined' || !doc?.stt) return '';
         const files = LOCAL_DOC_FILES[String(doc.stt)] || [];
-        return files.map(file => file.path).filter(Boolean).join(', ');
+        return files
+            .map(file => {
+                if (!file.path) return '';
+                const label = file.label || file.path.split('/').pop();
+                return `[Tải ${label}](/${file.path})`;
+            })
+            .filter(Boolean)
+            .join(', ');
     }
 
     function formatLegalDoc(doc) {
@@ -207,7 +214,7 @@
             doc.effective_date ? `hiệu lực: ${doc.effective_date}` : '',
             doc.basis ? `căn cứ/quan hệ: ${doc.basis}` : '',
             doc.summary ? `tóm tắt: ${doc.summary}` : '',
-            filePaths ? `file trong repo: ${filePaths}` : ''
+            filePaths ? `tải về từ repo: ${filePaths}` : ''
         ].filter(Boolean).join('; ');
     }
 
@@ -298,30 +305,92 @@
         }).join('\n');
     }
 
-    function buildProjectContext() {
+    function buildProjectContext(query = '') {
         try {
             if (typeof projects === 'undefined' || !Array.isArray(projects) || !projects.length) return '';
-            const activeProject = projects.find(project => project.id === currentActiveProjectId) || projects[0];
-            if (!activeProject) return '';
-            const steps = (activeProject.steps || []).slice(0, 9).map(step => {
-                const total = Array.isArray(step.items) ? step.items.length : 0;
-                const done = Array.isArray(step.items) ? step.items.filter(item => item.done).length : 0;
-                return `${step.id}. ${step.title}: ${done}/${total} hồ sơ`;
-            }).join('; ');
-            return `${activeProject.code || activeProject.id} - ${activeProject.name || ''}; tỉnh/thành: ${activeProject.province || ''}; giai đoạn: ${activeProject.activeStep || ''}; tiến độ: ${steps}`;
+            
+            const normalizedQuery = normalizeSearchText(query);
+            const queryTokens = tokenizeSearch(query);
+            let matchedProjects = [];
+            
+            // Các từ khóa chung cần bỏ qua khi so khớp tên dự án để tránh trùng lặp vô nghĩa (ví dụ "nhà máy" trùng tất cả)
+            const COMMON_PROJECT_WORDS = new Set([
+                'du', 'an', 'nha', 'may', 'san', 'xuat', 'giai', 'doan', 'viet', 'nam',
+                'tinh', 'thanh', 'pho', 'tnhh', 'cp', 'cong', 'ty', 'soi', 'vai', 'thun'
+            ]);
+            
+            // 1. Quét tìm dự án cụ thể được nhắc đến trong câu hỏi
+            projects.forEach(p => {
+                const code = String(p.code || p.id).toLowerCase();
+                
+                // Khớp theo mã dự án (ví dụ: D2503)
+                if (normalizedQuery.includes(code)) {
+                    matchedProjects.push(p);
+                    return;
+                }
+                
+                // Khớp theo các từ khóa đặc trưng trong tên dự án (ví dụ: "Relats", "Freete")
+                const nameTokens = tokenizeSearch(p.name).filter(t => !COMMON_PROJECT_WORDS.has(t));
+                const hasMatchingToken = nameTokens.some(t => queryTokens.includes(t));
+                if (hasMatchingToken) {
+                    matchedProjects.push(p);
+                }
+            });
+            
+            // 2. Nếu không có dự án nào được nhắc tên cụ thể, mặc định lấy dự án đang active hoặc dự án đầu tiên
+            if (matchedProjects.length === 0) {
+                const activeProject = projects.find(project => project.id === currentActiveProjectId) || projects[0];
+                if (activeProject) matchedProjects.push(activeProject);
+            }
+            
+            // 3. Tạo bảng tóm tắt danh sách toàn bộ các dự án để AI nắm được tổng quan
+            const summaryList = projects.map(p => {
+                const status = typeof calculateProjectStatus === 'function' ? calculateProjectStatus(p) : 'unknown';
+                const overallProgress = p.summary?.progress ?? 0;
+                return `- Dự án ${p.code}: ${p.name} (Địa phương: ${p.province || 'không rõ'}) - Tiến độ chung: ${overallProgress}% - Trạng thái: ${status}`;
+            }).join('\n');
+            
+            // 4. Lấy chi tiết các bước của (các) dự án được tìm thấy hoặc active
+            const details = matchedProjects.map(proj => {
+                const steps = (proj.steps || []).slice(0, 9).map(step => {
+                    const total = Array.isArray(step.items) ? step.items.length : 0;
+                    const done = Array.isArray(step.items) ? step.items.filter(item => item.done).length : 0;
+                    return `+ Bước ${step.id}. ${step.title}: Đạt ${step.pct}% (Hoàn thành ${done}/${total} hồ sơ)`;
+                }).join('\n');
+                
+                return `CHI TIẾT TIẾN ĐỘ DỰ ÁN ${proj.code}:\n- Tên dự án: ${proj.name}\n- Địa phương: ${proj.province || ''}\n- Giai đoạn hiện tại: ${proj.activeStep || ''}\n- Tiến độ cụ thể từng bước:\n${steps}`;
+            }).join('\n\n');
+            
+            return `TÓM TẮT TIẾN ĐỘ TOÀN BỘ CÁC DỰ ÁN TRONG HỆ THỐNG:\n${summaryList}\n\n${details}`;
         } catch (error) {
+            console.error('Lỗi khi xây dựng ngữ cảnh tiến độ dự án:', error);
             return '';
         }
+    }
+
+    function buildInternalTemplatesContext(query = '') {
+        if (typeof INTERNAL_TEMPLATE_FILES === 'undefined' || !Array.isArray(INTERNAL_TEMPLATE_FILES)) return '';
+        const relevant = rankItems(
+            INTERNAL_TEMPLATE_FILES,
+            query,
+            item => `${item.code} ${item.group} ${item.type} ${item.title} ${item.source} ${item.stage}`,
+            12,
+            6
+        );
+        return relevant.map(item => {
+            return `- Mã biểu mẫu: ${item.code}; Tiêu đề: ${item.title}; Nhóm: ${item.group}; Loại: ${item.type}; Nguồn: ${item.source}; Giai đoạn: ${item.stage}; Tải về: [Tải ${item.code}](/${item.path})`;
+        }).join('\n');
     }
 
     function buildContextPayload(query = '') {
         return {
             page: getCurrentPageLabel(),
-            project: buildProjectContext(),
+            project: buildProjectContext(query),
             roadmap: buildRoadmapContext(query),
             legalDocs: buildLegalDocsContext(query),
             technicalStandards: buildTechnicalStandardsContext(query),
-            legalBasis: buildLegalBasisContext(query)
+            legalBasis: buildLegalBasisContext(query),
+            internalTemplates: buildInternalTemplatesContext(query)
         };
     }
 
@@ -329,6 +398,7 @@
         const safe = escapeHtml(text);
         return safe
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" class="chat-download-link"><i class="fa-solid fa-download"></i> $1</a>')
             .replace(/\n{2,}/g, '</p><p>')
             .replace(/\n/g, '<br>');
     }
