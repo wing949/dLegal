@@ -34,7 +34,7 @@ function normalizeContext(context) {
 
     const parts = [];
     if (typeof context.page === 'string') parts.push(`Màn hình hiện tại: ${context.page.slice(0, 200)}`);
-    if (typeof context.project === 'string') parts.push(`Dự án đang xem: ${context.project.slice(0, 800)}`);
+    if (typeof context.project === 'string') parts.push(`Dự án đang xem: ${context.project.slice(0, 8000)}`);
     if (typeof context.roadmap === 'string') parts.push(`Quy trình đầu tư:\n${context.roadmap.slice(0, 5000)}`);
     if (typeof context.legalDocs === 'string') parts.push(`Thư viện văn bản:\n${context.legalDocs.slice(0, 7000)}`);
     if (typeof context.technicalStandards === 'string') parts.push(`Quy chuẩn, tiêu chuẩn kỹ thuật trong repo:\n${context.technicalStandards.slice(0, 12000)}`);
