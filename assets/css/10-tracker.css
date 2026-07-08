@@ -1103,60 +1103,41 @@
             white-space: nowrap;
         }
 
-        .tracker-chart-view-toggle {
+        .tracker-chart-view-select-wrap {
+            width: min(420px, 42vw);
+            height: 38px;
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            padding: 4px;
-            border: 1px solid rgba(47, 109, 246, 0.22);
-            border-radius: 12px;
-            background: rgba(47, 109, 246, 0.06);
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
-        }
-
-        .tracker-chart-view-toggle button {
-            min-width: 86px;
-            height: 32px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            border: 0;
-            border-radius: 9px;
-            background: transparent;
-            color: var(--text-secondary);
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 800;
-            line-height: 1;
+            gap: 8px;
             padding: 0 12px;
-            cursor: pointer;
-            transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-        }
-
-        .tracker-chart-view-toggle button i {
-            font-size: 11px;
-        }
-
-        .tracker-chart-view-toggle button.active {
-            background: var(--accent-blue);
-            color: #fff;
-            box-shadow: 0 8px 18px rgba(47, 109, 246, 0.2);
-        }
-
-        .tracker-chart-view-toggle button:not(.active):hover {
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            background: var(--input-bg);
             color: var(--accent-blue);
-            background: rgba(255, 255, 255, 0.72);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
         }
 
-        [data-theme="dark"] .tracker-chart-view-toggle {
-            border-color: rgba(120, 163, 255, 0.24);
-            background: rgba(120, 163, 255, 0.08);
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+        .tracker-chart-view-select-wrap i {
+            flex: 0 0 auto;
+            font-size: 12px;
         }
 
-        [data-theme="dark"] .tracker-chart-view-toggle button:not(.active):hover {
-            background: rgba(120, 163, 255, 0.12);
+        .tracker-chart-view-select {
+            flex: 1 1 auto;
+            min-width: 0;
+            height: 100%;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: var(--font-size-sm);
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        [data-theme="dark"] .tracker-chart-view-select-wrap {
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
         }
 
         .tracker-chart-progress-search {
