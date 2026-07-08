@@ -352,10 +352,69 @@
             
             // 4. Lấy chi tiết các bước của (các) dự án được tìm thấy hoặc active
             const details = matchedProjects.map(proj => {
-                const steps = (proj.steps || []).slice(0, 9).map(step => {
-                    const total = Array.isArray(step.items) ? step.items.length : 0;
-                    const done = Array.isArray(step.items) ? step.items.filter(item => item.done).length : 0;
-                    return `+ Bước ${step.id}. ${step.title}: Đạt ${step.pct}% (Hoàn thành ${done}/${total} hồ sơ)`;
+                const matrixSteps = typeof getTrackerSteps === 'function' ? getTrackerSteps() : [];
+                
+                const steps = matrixSteps.map(step => {
+                    const items = (typeof STEP_DOCUMENTS !== 'undefined' && STEP_DOCUMENTS[step.id]) || [];
+                    const checkedItems = proj.checkedItems?.[step.id] || [];
+                    
+                    const done = items.reduce((sum, item, index) => {
+                        const isCompleted = typeof isItemCompleted === 'function' ? isItemCompleted(proj, step.id, index, item) : false;
+                        return sum + (isCompleted ? 1 : 0);
+                    }, 0);
+                    
+                    const total = items.length;
+                    const pct = total ? Math.round((done / total) * 100) : 0;
+                    const isComplete = pct >= 100 || (proj.completedSteps || []).includes(step.id);
+                    const isActive = proj.activeStep === step.id;
+                    const isStarted = done > 0 || checkedItems.length > 0;
+                    
+                    const deadline = proj.deadlines?.[step.id] || '';
+                    let stateLabel = 'Chưa chạy';
+                    
+                    if (isComplete) {
+                        stateLabel = 'Hoàn thành';
+                    } else {
+                        const today = new Date('2026-07-03');
+                        if (deadline) {
+                            const dlDate = new Date(deadline);
+                            const timeDiff = dlDate.getTime() - today.getTime();
+                            const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+                            
+                            if (daysDiff < 0) {
+                                stateLabel = 'QUÁ HẠN (Trễ)';
+                            } else if (daysDiff <= 7) {
+                                stateLabel = 'Cảnh báo (Sắp đến hạn)';
+                            } else if (isStarted || isActive) {
+                                stateLabel = 'Đang thực hiện';
+                            } else {
+                                stateLabel = 'Chưa chạy';
+                            }
+                        } else {
+                            if (isActive) {
+                                stateLabel = 'Đang thực hiện';
+                            } else if (isStarted) {
+                                stateLabel = 'Đã khởi động';
+                            } else {
+                                stateLabel = 'Chưa chạy';
+                            }
+                        }
+                    }
+                    
+                    // Thu thập các thủ tục chưa hoàn thành trong bước này
+                    let pendingDocs = [];
+                    if (!isComplete && items.length > 0) {
+                        items.forEach((item, idx) => {
+                            const isCompleted = typeof isItemCompleted === 'function' ? isItemCompleted(proj, step.id, idx, item) : false;
+                            if (!isCompleted) {
+                                pendingDocs.push(item.text);
+                            }
+                        });
+                    }
+                    const pendingText = pendingDocs.length > 0 ? ` [Chưa hoàn thành: ${pendingDocs.join(', ')}]` : '';
+                    const deadlineText = deadline ? ` - Hạn chót: ${deadline}` : '';
+                    
+                    return `+ Bước ${step.id}. ${step.title}: Đạt ${pct}% (Hoàn thành ${done}/${total} hồ sơ) - Trạng thái: ${stateLabel}${deadlineText}${pendingText}`;
                 }).join('\n');
                 
                 return `CHI TIẾT TIẾN ĐỘ DỰ ÁN ${proj.code}:\n- Tên dự án: ${proj.name}\n- Địa phương: ${proj.province || ''}\n- Giai đoạn hiện tại: ${proj.activeStep || ''}\n- Tiến độ cụ thể từng bước:\n${steps}`;
