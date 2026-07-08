@@ -1247,6 +1247,7 @@
 
         .compliance-detail-meta {
             margin-left: auto;
+            width: min(100%, 680px);
         }
 
         .compliance-detail-progress {
@@ -1580,6 +1581,11 @@
 
             .compliance-detail-meta {
                 margin-left: 0;
+                width: 100%;
+            }
+
+            .step-meta-grid {
+                grid-template-columns: 1fr;
             }
         }
 
@@ -1671,29 +1677,33 @@
 
         .step-meta-grid {
             display: grid;
-            grid-template-columns: 88px 142px;
-            column-gap: 7px;
-            row-gap: 4px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
             align-items: center;
             flex-shrink: 0;
         }
 
         .step-meta-row {
-            display: contents;
+            display: grid;
+            grid-template-columns: 1fr;
+            align-items: stretch;
+            gap: 2px;
+            min-width: 0;
         }
 
         .step-meta-grid .step-meta-label {
             color: var(--text-muted);
             font-size: 12px;
             font-weight: 600;
-            line-height: 24px;
-            text-align: right;
+            line-height: 14px;
+            text-align: left;
             white-space: nowrap;
         }
 
         .step-meta-grid .step-assignee-select {
             height: 24px !important;
-            width: 142px !important;
+            width: 100% !important;
+            min-width: 0;
             border: 1px solid var(--panel-border);
             border-radius: 6px;
             background: var(--panel-bg);
@@ -1706,7 +1716,8 @@
         }
 
         .step-meta-grid .tracker-date-input.step-date-input {
-            width: 142px !important;
+            width: 100% !important;
+            min-width: 0;
             height: 24px !important;
             padding: 0 7px;
             font-size: 12px !important;
