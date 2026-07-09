@@ -2907,13 +2907,13 @@ function renderComplianceRoadmap(project, status) {
                                 </div>
                             </div>
                             <div class="step-meta-grid compliance-detail-meta">
-                                <div class="step-meta-row">
+                                <div class="step-meta-row step-meta-assignee">
                                     <span class="step-meta-label">Phụ trách:</span>
                                     <select class="step-assignee-select" onclick="event.stopPropagation();" onchange="event.stopPropagation(); updateStepAssignee(${project.id}, ${selectedStep.id}, this.value);">
                                         ${renderAssigneeOptions(selectedState.assignee)}
                                     </select>
                                 </div>
-                                <div class="step-meta-row">
+                                <div class="step-meta-row step-meta-duration">
                                     <span class="step-meta-label step-duration-label">
                                         Số ngày thực hiện:
                                         <span class="step-duration-help" tabindex="0" aria-label="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ">
@@ -2923,11 +2923,11 @@ function renderComplianceRoadmap(project, status) {
                                     </span>
                                     ${renderStepDurationInput(project, selectedStep.id, selectedState.startDate, selectedState.deadline)}
                                 </div>
-                                <div class="step-meta-row">
+                                <div class="step-meta-row step-meta-start">
                                     <span class="step-meta-label">Ngày bắt đầu:</span>
                                     ${renderStepDatePicker(project.id, selectedStep.id, selectedState.startDate, 'updateStepStartDate')}
                                 </div>
-                                <div class="step-meta-row">
+                                <div class="step-meta-row step-meta-finish">
                                     <span class="step-meta-label">Ngày kết thúc:</span>
                                     ${renderStepDatePicker(project.id, selectedStep.id, selectedState.deadline, 'updateStepDeadline', 'step-deadline-input')}
                                 </div>

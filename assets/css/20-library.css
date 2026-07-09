@@ -1701,6 +1701,22 @@
             padding-top: 1px;
         }
 
+        .step-meta-assignee {
+            order: 1;
+        }
+
+        .step-meta-duration {
+            order: 2;
+        }
+
+        .step-meta-start {
+            order: 3;
+        }
+
+        .step-meta-finish {
+            order: 4;
+        }
+
         .step-meta-grid .step-meta-label {
             color: var(--text-muted);
             font-size: 12px;
