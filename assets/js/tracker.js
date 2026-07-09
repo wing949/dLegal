@@ -2803,22 +2803,9 @@ function selectProject(projId) {
                 </div>
 
                 <!-- Unified Details Card -->
-                <div class="project-detail-unified-panel" style="background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15); backdrop-filter: blur(10px); padding: 20px; display: flex; flex-direction: column; gap: 20px; flex-shrink: 0;">
+                <div class="project-detail-unified-panel" style="background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15); backdrop-filter: blur(10px); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0;">
 
-                    <!-- 1. Flowchart Section (Flat wrapper) -->
-                    <div>
-                        <div style="font-weight: 700; font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                            <span>Sơ đồ trạng thái dự án</span>
-                            <span style="font-size: 10px; font-weight: normal; text-transform: none; color: var(--text-muted);">Bấm vào vòng tròn bên dưới để xem nhanh danh sách checklist tương ứng</span>
-                        </div>
-                        <div class="flowchart-flat-wrapper">
-                            ${renderFlowBoard({ project: proj, activeStepId: currentActiveStepId, status, title: '', compact: true })}
-                        </div>
-                    </div>
-
-                    <div style="border-top: 1px solid var(--panel-border); margin: 0 -20px;"></div>
-
-                    <!-- 2. Compliance Roadmap Section -->
+                    <!-- Compliance Roadmap Section -->
                     <div style="display: flex; flex-direction: column; gap: 12px;">
                         <div style="font-weight: 700; font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Lộ trình tuân thủ pháp lý</div>
                         <div class="compliance-roadmap" style="padding: 0;">

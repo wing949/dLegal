@@ -2711,6 +2711,7 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-dashboard {
+                --chart-control-height: 36px;
                 height: 100%;
                 grid-template-rows: auto minmax(0, 1fr);
                 gap: 8px;
@@ -2721,22 +2722,64 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-kpi {
-                min-height: 72px;
-                gap: 10px;
-                padding: 7px 11px;
+                min-height: var(--chart-control-height);
+                height: var(--chart-control-height);
+                gap: 8px;
+                padding: 4px 10px;
+                overflow: hidden;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-kpi > i {
-                width: 32px;
-                height: 32px;
-                flex-basis: 32px;
-                border-radius: 9px;
-                font-size: 16px;
+                width: 26px;
+                height: 26px;
+                flex-basis: 26px;
+                border-radius: 8px;
+                font-size: 13px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-kpi > div {
+                min-width: 0;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-areas:
+                    "label value"
+                    "meta value";
+                column-gap: 8px;
+                align-items: center;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-kpi span {
+                grid-area: label;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: 10.5px;
+                line-height: 1.05;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-kpi strong {
-                margin: 3px 0 1px;
-                font-size: 24px;
+                grid-area: value;
+                margin: 0;
+                font-size: 22px;
+                line-height: 1;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-kpi small {
+                grid-area: meta;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: 10px;
+                line-height: 1.05;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-view-select-wrap,
+            .tracker-dashboard-view.chart-mode .tracker-chart-table-tools button,
+            .tracker-dashboard-view.chart-mode .tracker-chart-table-tools select,
+            .tracker-dashboard-view.chart-mode .tracker-chart-pager button,
+            .tracker-dashboard-view.chart-mode .tracker-chart-gantt-project-select {
+                height: var(--chart-control-height);
+                min-height: var(--chart-control-height);
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-layout {
