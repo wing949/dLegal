@@ -2089,6 +2089,18 @@
             border-right: 0;
         }
 
+        .tracker-chart-gantt-today-line {
+            position: absolute;
+            top: var(--gantt-row-padding);
+            bottom: var(--gantt-row-padding);
+            left: calc((var(--gantt-today-index) * var(--gantt-day-min)) + 1px);
+            width: 2px;
+            background: var(--accent-red);
+            box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-red) 24%, transparent);
+            z-index: 6;
+            pointer-events: none;
+        }
+
         .tracker-chart-gantt-bar-row {
             position: relative;
             min-width: 0;

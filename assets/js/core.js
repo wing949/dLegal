@@ -14,6 +14,38 @@
         let isManagerView = true; // Góc nhìn quản lý mặc định ẩn cột căn cứ pháp lý, hiển thị icon i cạnh đầu việc
         let trackerOverviewMode = localStorage.getItem('tracker_overview_mode') || 'chart';
 
+        function getLocalToday() {
+            const now = new Date();
+            return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        }
+
+        function parseDateInput(value) {
+            if (!value) return null;
+            if (value instanceof Date) {
+                return Number.isNaN(value.getTime()) ? null : new Date(value.getFullYear(), value.getMonth(), value.getDate());
+            }
+            const slashParts = String(value).split('/').map(Number);
+            if (slashParts.length === 3 && slashParts.every(Number.isFinite)) {
+                const [day, month, year] = slashParts;
+                const date = new Date(year, month - 1, day);
+                if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) {
+                    return date;
+                }
+                return null;
+            }
+            const parts = String(value).split('-').map(Number);
+            if (parts.length === 3 && parts.every(Number.isFinite)) {
+                const [year, month, day] = parts;
+                const date = new Date(year, month - 1, day);
+                if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) {
+                    return date;
+                }
+                return null;
+            }
+            const parsed = new Date(value);
+            return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+        }
+
         const VIETNAM_PROVINCES = [
             "Thành phố Hà Nội",
             "Thành phố Huế",
@@ -265,8 +297,9 @@
             const deadlineStr = project.deadlines[activeStep];
             if (!deadlineStr) return 'on-track';
 
-            const today = new Date('2026-07-03'); // Ngày mốc dùng cho mô phỏng giao diện năm 2026
-            const deadline = new Date(deadlineStr);
+            const today = getLocalToday();
+            const deadline = parseDateInput(deadlineStr);
+            if (!deadline) return 'on-track';
 
             const timeDiff = deadline.getTime() - today.getTime();
             const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));

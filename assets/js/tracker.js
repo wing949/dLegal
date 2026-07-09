@@ -5,6 +5,65 @@ let trackerChartMobileHeatmapPage = 1;
 let trackerChartGanttProjectId = null;
 let trackerChartViewMode = localStorage.getItem('tracker_chart_view_mode') || 'progress';
 
+function getLocalToday() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function formatDateInputValue(date) {
+    if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function parseDateInput(value) {
+    if (!value) return null;
+    if (value instanceof Date) {
+        return Number.isNaN(value.getTime()) ? null : new Date(value.getFullYear(), value.getMonth(), value.getDate());
+    }
+    const slashParts = String(value).split('/').map(Number);
+    if (slashParts.length === 3 && slashParts.every(Number.isFinite)) {
+        const [day, month, year] = slashParts;
+        const date = new Date(year, month - 1, day);
+        if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) {
+            return date;
+        }
+        return null;
+    }
+    const parts = String(value).split('-').map(Number);
+    if (parts.length === 3 && parts.every(Number.isFinite)) {
+        const [year, month, day] = parts;
+        const date = new Date(year, month - 1, day);
+        if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) {
+            return date;
+        }
+        return null;
+    }
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+}
+
+function formatVietnamDate(value) {
+    const date = parseDateInput(value);
+    if (!date) return '';
+    return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+}
+
+function renderStepDatePicker(projectId, stepId, value, updateFnName, extraClass = '') {
+    const nativeValue = formatDateInputValue(parseDateInput(value));
+    const displayValue = formatVietnamDate(value);
+    const className = `tracker-date-input step-date-input ${extraClass}`.trim();
+    const openPicker = "const picker = this.parentElement.querySelector('.tracker-date-native-picker'); picker.focus({ preventScroll: true }); if (typeof picker.showPicker === 'function') { picker.showPicker(); } else { picker.click(); }";
+    return `
+        <div class="tracker-date-picker-wrap">
+            <input type="text" inputmode="numeric" placeholder="dd/mm/yyyy" class="${className}" value="${escapeHtml(displayValue)}" onclick="event.stopPropagation(); ${openPicker}" onchange="event.stopPropagation(); ${updateFnName}(${projectId}, ${stepId}, this.value);">
+            <input type="date" class="tracker-date-native-picker" value="${escapeHtml(nativeValue)}" tabindex="-1" aria-hidden="true" onchange="event.stopPropagation(); ${updateFnName}(${projectId}, ${stepId}, this.value);">
+            <button type="button" class="tracker-date-picker-btn" aria-label="Chọn ngày" onclick="event.stopPropagation(); ${openPicker}">
+                <i class="fa-regular fa-calendar"></i>
+            </button>
+        </div>
+    `;
+}
+
 function setTrackerChartPage(kind, page) {
     if (kind === 'heatmap') {
         trackerChartHeatmapPage = Math.max(1, Number(page) || 1);
@@ -1133,14 +1192,15 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
             return { step, title: getTrackerStepTitle(step), done, total, pct, state, label, startDate, deadline, assignee };
         })
     }));
-    const today = new Date('2026-07-03');
+    const today = getLocalToday();
     const upcoming = projects
         .flatMap(project => getTrackerSteps()
             .filter(step => !project.completedSteps.includes(step.id))
             .map(step => {
                 const deadline = project.deadlines?.[step.id] || '';
                 if (!deadline) return null;
-                const date = new Date(deadline);
+                const date = parseDateInput(deadline);
+                if (!date) return null;
                 const days = Math.ceil((date.getTime() - today.getTime()) / (1000 * 3600 * 24));
                 return { project, step, deadline, date, days };
             })
@@ -1149,15 +1209,10 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
         .sort((a, b) => a.days - b.days)
         .slice(0, 5);
     const formatCompact = value => new Intl.NumberFormat('vi-VN').format(value || 0);
-    const formatDate = value => {
-        if (!value) return '';
-        const date = new Date(value);
-        if (Number.isNaN(date.getTime())) return '';
-        return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    };
+    const formatDate = value => formatVietnamDate(value);
     const renderTimelineDate = value => {
-        const date = new Date(value);
-        if (Number.isNaN(date.getTime())) return '<strong>--</strong><span>THG --</span>';
+        const date = parseDateInput(value);
+        if (!date) return '<strong>--</strong><span>THG --</span>';
         return `<strong>${date.getDate()}</strong><span>THG ${date.getMonth() + 1}</span>`;
     };
     const getStepTone = cell => {
@@ -1331,6 +1386,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
     const ganttTotalDays = Math.max(1, diffDays(ganttMin, ganttMax));
     const ganttDayCount = ganttTotalDays + 1;
     const ganttDays = Array.from({ length: ganttDayCount }, (_, index) => addDays(ganttMin, index));
+    const ganttTodayIndex = ganttDays.findIndex(date => toDateKey(date) === toDateKey(today));
     const holidayYears = Array.from(new Set(ganttDays.flatMap(date => [date.getFullYear() - 1, date.getFullYear(), date.getFullYear() + 1])));
     const vietnamHolidayMap = buildVietnamHolidayMap(holidayYears);
     const isWeekend = date => date.getDay() === 0 || date.getDay() === 6;
@@ -1345,9 +1401,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
     };
     const getMonthLabel = date => date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     const getDayLabel = date => date.toLocaleDateString('en-US', { weekday: 'short' });
-    const formatGanttDate = date => date
-        ? `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`
-        : '';
+    const formatGanttDate = date => formatVietnamDate(date);
     const ganttMonthGroups = ganttDays.reduce((groups, date) => {
         const key = `${date.getFullYear()}-${date.getMonth()}`;
         const lastGroup = groups[groups.length - 1];
@@ -1394,7 +1448,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
             return `<div class="tracker-chart-empty tracker-chart-gantt-empty">${chartEmptyMessage}</div>`;
         }
         return `
-                    <div class="tracker-chart-gantt-table" style="--gantt-day-count:${ganttDayCount};--gantt-time-width:${ganttDayCount * 28}px;">
+                    <div class="tracker-chart-gantt-table" style="--gantt-day-count:${ganttDayCount};--gantt-time-width:${ganttDayCount * 28}px;--gantt-today-index:${ganttTodayIndex};">
                         <div class="tracker-chart-gantt-head project">STT</div>
                         <div class="tracker-chart-gantt-head tasks">Nhóm thủ tục</div>
                         <div class="tracker-chart-gantt-head duration">Số ngày</div>
@@ -1408,7 +1462,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                 ${ganttDays.map(date => {
             const holiday = getHolidayName(date);
             return `
-                                        <span class="${getGanttDayClass(date)}" title="${escapeHtml(holiday || date.toLocaleDateString('vi-VN'))}">
+                                        <span class="${getGanttDayClass(date)}" title="${escapeHtml(holiday || formatVietnamDate(date))}">
                                             <b>${getDayLabel(date)}</b>
                                             <em>${date.getDate()}</em>
                                         </span>
@@ -1468,6 +1522,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                     <div class="tracker-chart-gantt-calendar-bg">
                                         ${ganttDays.map(date => `<span class="${getGanttDayClass(date)}" title="${escapeHtml(getHolidayName(date) || '')}"></span>`).join('')}
                                     </div>
+                                    ${ganttTodayIndex >= 0 ? '<div class="tracker-chart-gantt-today-line" aria-hidden="true"></div>' : ''}
                                     ${displaySteps.map((cell, index) => {
                 const range = getGanttCellDates(cell, index);
                 const workingDays = countWorkingDays(range.start, range.end);
@@ -1883,7 +1938,7 @@ function renderTrackerUpcomingList() {
     const holder = document.getElementById('trackerUpcomingList');
     if (!holder) return;
 
-    const today = new Date('2026-07-03');
+    const today = getLocalToday();
     const upcoming = projects
         .flatMap(project => {
             return getTrackerSteps()
@@ -1891,7 +1946,8 @@ function renderTrackerUpcomingList() {
                 .map(step => {
                     const deadline = project.deadlines?.[step.id] || '';
                     if (!deadline) return null;
-                    const date = new Date(deadline);
+                    const date = parseDateInput(deadline);
+                    if (!date) return null;
                     const days = Math.ceil((date.getTime() - today.getTime()) / (1000 * 3600 * 24));
                     return { project, days, step, deadline };
                 })
@@ -1903,7 +1959,7 @@ function renderTrackerUpcomingList() {
 
     holder.innerHTML = upcoming.map(item => {
         const deadline = item.deadline || '';
-        const date = deadline ? new Date(deadline) : null;
+        const date = deadline ? parseDateInput(deadline) : null;
         const day = date ? String(date.getDate()).padStart(2, '0') : '--';
         const month = date ? `THG ${date.getMonth() + 1}` : '---';
         const badge = item.days < 0 ? `${Math.abs(item.days)} ngày trễ` : item.days === 0 ? 'Hôm nay' : `Còn ${item.days} ngày`;
@@ -1988,8 +2044,9 @@ function getStatusBadgeClass(status) {
 function getDaysToDeadline(project) {
     const deadlineStr = project.deadlines?.[project.activeStep];
     if (!deadlineStr) return null;
-    const today = new Date('2026-07-03');
-    const deadline = new Date(deadlineStr);
+    const today = getLocalToday();
+    const deadline = parseDateInput(deadlineStr);
+    if (!deadline) return null;
     return Math.ceil((deadline.getTime() - today.getTime()) / (1000 * 3600 * 24));
 }
 
@@ -2522,8 +2579,8 @@ function getComplianceStepViewState(project, step, status) {
     const isActive = (step.id === project.activeStep || isProgressing) && !isComplete;
     const startDate = project.startDates?.[step.id] || '';
     const deadline = project.deadlines?.[step.id] || '';
-    const today = new Date('2026-07-03');
-    const deadlineDate = deadline ? new Date(deadline) : null;
+    const today = getLocalToday();
+    const deadlineDate = deadline ? parseDateInput(deadline) : null;
     const isOverdue = !isComplete && deadlineDate && deadlineDate < today;
     const items = STEP_DOCUMENTS[step.id] || [];
     const assignee = getStepAssignee(project, step.id, isDone, isActive);
@@ -2728,11 +2785,11 @@ function renderComplianceRoadmap(project, status) {
                                 </div>
                                 <div class="step-meta-row">
                                     <span class="step-meta-label">Ngày bắt đầu:</span>
-                                    <input type="date" class="tracker-date-input step-date-input" value="${escapeHtml(selectedState.startDate)}" onchange="event.stopPropagation(); updateStepStartDate(${project.id}, ${selectedStep.id}, this.value);">
+                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedState.startDate, 'updateStepStartDate')}
                                 </div>
                                 <div class="step-meta-row">
                                     <span class="step-meta-label">Ngày kết thúc:</span>
-                                    <input type="date" class="tracker-date-input step-date-input step-deadline-input" value="${escapeHtml(selectedState.deadline)}" onchange="event.stopPropagation(); updateStepDeadline(${project.id}, ${selectedStep.id}, this.value);">
+                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedState.deadline, 'updateStepDeadline', 'step-deadline-input')}
                                 </div>
                             </div>
                         </div>
@@ -2856,9 +2913,16 @@ function toggleProjectStep(projId, stepId) {
 function updateStepStartDate(projId, stepId, dateVal) {
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
+    const parsedDate = parseDateInput(dateVal);
+    if (dateVal && !parsedDate) {
+        alert('Vui lòng nhập ngày theo định dạng Ngày/Tháng/Năm, ví dụ 09/07/2026.');
+        renderTracker();
+        selectProject(projId);
+        return;
+    }
 
     if (!proj.startDates) proj.startDates = {};
-    proj.startDates[stepId] = dateVal;
+    proj.startDates[stepId] = parsedDate ? formatDateInputValue(parsedDate) : '';
     saveProjectsState();
     renderTracker();
     selectProject(projId);
@@ -2868,9 +2932,16 @@ function updateStepStartDate(projId, stepId, dateVal) {
 function updateStepDeadline(projId, stepId, dateVal) {
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
+    const parsedDate = parseDateInput(dateVal);
+    if (dateVal && !parsedDate) {
+        alert('Vui lòng nhập ngày theo định dạng Ngày/Tháng/Năm, ví dụ 09/07/2026.');
+        renderTracker();
+        selectProject(projId);
+        return;
+    }
 
     if (!proj.deadlines) proj.deadlines = {};
-    proj.deadlines[stepId] = dateVal;
+    proj.deadlines[stepId] = parsedDate ? formatDateInputValue(parsedDate) : '';
     saveProjectsState();
     renderTracker();
     selectProject(projId);
@@ -2926,7 +2997,7 @@ function createNewProject() {
     }
 
     // Thiết lập hạn xử lý mặc định: mỗi bước tăng 20 ngày tính từ hôm nay
-    const today = new Date('2026-07-01');
+    const today = getLocalToday();
     const startDates = {};
     const deadlines = {};
     for (let i = 1; i <= 9; i++) {
@@ -2934,8 +3005,8 @@ function createNewProject() {
         start.setDate(today.getDate() + ((i - 1) * 20));
         const date = new Date(today);
         date.setDate(today.getDate() + (i * 20));
-        startDates[i] = start.toISOString().split('T')[0];
-        deadlines[i] = date.toISOString().split('T')[0];
+        startDates[i] = formatDateInputValue(start);
+        deadlines[i] = formatDateInputValue(date);
     }
 
     const newProj = {
@@ -2947,7 +3018,7 @@ function createNewProject() {
         scale: scale,
         constructionLevel: constructionLevel,
         activeStep: 1,
-        startDate: today.toISOString().split('T')[0],
+        startDate: formatDateInputValue(today),
         wastewater: 'direct',
         air: 'small',
         completedSteps: [],

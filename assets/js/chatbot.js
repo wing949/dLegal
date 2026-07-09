@@ -33,6 +33,44 @@
             .replace(/'/g, '&#039;');
     }
 
+    function getLocalToday() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function parseDateInput(value) {
+        if (!value) return null;
+        if (value instanceof Date) {
+            return Number.isNaN(value.getTime()) ? null : new Date(value.getFullYear(), value.getMonth(), value.getDate());
+        }
+        const slashParts = String(value).split('/').map(Number);
+        if (slashParts.length === 3 && slashParts.every(Number.isFinite)) {
+            const [day, month, year] = slashParts;
+            const date = new Date(year, month - 1, day);
+            if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) {
+                return date;
+            }
+            return null;
+        }
+        const parts = String(value).split('-').map(Number);
+        if (parts.length === 3 && parts.every(Number.isFinite)) {
+            const [year, month, day] = parts;
+            const date = new Date(year, month - 1, day);
+            if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) {
+                return date;
+            }
+            return null;
+        }
+        const parsed = new Date(value);
+        return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    }
+
+    function formatVietnamDate(value) {
+        const date = parseDateInput(value);
+        if (!date) return '';
+        return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+    }
+
     function loadHistory() {
         try {
             const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -376,20 +414,22 @@
                     if (isComplete) {
                         stateLabel = 'Hoàn thành';
                     } else {
-                        const today = new Date('2026-07-03');
+                        const today = getLocalToday();
                         if (deadline) {
-                            const dlDate = new Date(deadline);
-                            const timeDiff = dlDate.getTime() - today.getTime();
-                            const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
-                            
-                            if (daysDiff < 0) {
-                                stateLabel = 'QUÁ HẠN (Trễ)';
-                            } else if (daysDiff <= 7) {
-                                stateLabel = 'Cảnh báo (Sắp đến hạn)';
-                            } else if (isStarted || isActive) {
-                                stateLabel = 'Đang thực hiện';
-                            } else {
-                                stateLabel = 'Chưa chạy';
+                            const dlDate = parseDateInput(deadline);
+                            if (dlDate) {
+                                const timeDiff = dlDate.getTime() - today.getTime();
+                                const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+
+                                if (daysDiff < 0) {
+                                    stateLabel = 'QUÁ HẠN (Trễ)';
+                                } else if (daysDiff <= 7) {
+                                    stateLabel = 'Cảnh báo (Sắp đến hạn)';
+                                } else if (isStarted || isActive) {
+                                    stateLabel = 'Đang thực hiện';
+                                } else {
+                                    stateLabel = 'Chưa chạy';
+                                }
                             }
                         } else {
                             if (isActive) {
@@ -413,7 +453,7 @@
                         });
                     }
                     const pendingText = pendingDocs.length > 0 ? ` [Chưa hoàn thành: ${pendingDocs.join(', ')}]` : '';
-                    const deadlineText = deadline ? ` - Hạn chót: ${deadline}` : '';
+                    const deadlineText = deadline ? ` - Ngày kết thúc: ${formatVietnamDate(deadline)}` : '';
                     
                     return `+ Bước ${step.id}. ${step.title}: Đạt ${pct}% (Hoàn thành ${done}/${total} hồ sơ) - Trạng thái: ${stateLabel}${deadlineText}${pendingText}`;
                 }).join('\n');
