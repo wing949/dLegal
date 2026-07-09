@@ -2914,15 +2914,18 @@ function renderComplianceRoadmap(project, status) {
                                     </select>
                                 </div>
                                 <div class="step-meta-row">
-                                    <span class="step-meta-label">Ngày bắt đầu:</span>
-                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedState.startDate, 'updateStepStartDate')}
-                                </div>
-                                <div class="step-meta-row">
                                     <span class="step-meta-label step-duration-label">
                                         Số ngày thực hiện:
-                                        <span class="step-duration-help" tabindex="0" title="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ" data-tooltip="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ" aria-label="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ">i</span>
+                                        <span class="step-duration-help" tabindex="0" aria-label="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ">
+                                            i
+                                            <span class="step-duration-tooltip">Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ</span>
+                                        </span>
                                     </span>
                                     ${renderStepDurationInput(project, selectedStep.id, selectedState.startDate, selectedState.deadline)}
+                                </div>
+                                <div class="step-meta-row">
+                                    <span class="step-meta-label">Ngày bắt đầu:</span>
+                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedState.startDate, 'updateStepStartDate')}
                                 </div>
                                 <div class="step-meta-row">
                                     <span class="step-meta-label">Ngày kết thúc:</span>

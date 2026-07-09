@@ -955,12 +955,16 @@
             background: var(--card-bg);
             border: 1px solid var(--panel-border);
             border-radius: 8px;
-            overflow: hidden;
         }
 
         .compliance-timeline-panel {
             display: flex;
             flex-direction: column;
+            overflow: hidden;
+        }
+
+        .compliance-detail-panel {
+            overflow: visible;
         }
 
         .compliance-panel-heading {
@@ -1594,7 +1598,7 @@
             border: 1px solid var(--panel-border);
             border-radius: 8px;
             padding: 14px 16px;
-            overflow: hidden;
+            overflow: visible;
             position: relative;
             height: 480px; /* Standardize card height */
             display: flex;
@@ -1634,10 +1638,13 @@
         .compliance-step-top {
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            align-items: flex-start;
             gap: 8px;
             flex-shrink: 0;
-            height: 54px; /* Fixed height to align progress bars and checklist starting position */
+            min-height: 64px;
+            height: auto;
+            padding-top: 2px;
+            padding-bottom: 8px;
         }
 
         .compliance-step-icon {
@@ -1679,8 +1686,10 @@
             display: grid;
             grid-template-columns: minmax(150px, 1fr) minmax(132px, 0.85fr) minmax(132px, 0.85fr) minmax(150px, 1fr);
             gap: 10px;
-            align-items: center;
+            align-items: start;
             flex-shrink: 0;
+            padding-top: 4px;
+            padding-bottom: 2px;
         }
 
         .step-meta-row {
@@ -1689,6 +1698,7 @@
             align-items: stretch;
             gap: 2px;
             min-width: 0;
+            padding-top: 1px;
         }
 
         .step-meta-grid .step-meta-label {
@@ -1727,9 +1737,7 @@
             transform: translateY(-1px);
         }
 
-        .step-duration-help:hover::after,
-        .step-duration-help:focus-visible::after {
-            content: attr(data-tooltip);
+        .step-duration-tooltip {
             position: absolute;
             z-index: 2000;
             left: 50%;
@@ -1748,6 +1756,14 @@
             font-weight: 700;
             line-height: 1.35;
             white-space: normal;
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .step-duration-help:hover .step-duration-tooltip,
+        .step-duration-help:focus-visible .step-duration-tooltip {
+            opacity: 1;
+            visibility: visible;
         }
 
         .step-meta-grid .step-assignee-select {
