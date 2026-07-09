@@ -3933,3 +3933,629 @@
                 margin-top: 0;
             }
         }
+
+        @media (min-width: 769px) and (max-width: 1200px) {
+            .tracker-chart-mobile-project-list,
+            .tracker-chart-mobile-matrix {
+                display: none !important;
+            }
+
+            .tracker-chart-progress-table,
+            .tracker-chart-heatmap-table {
+                display: table !important;
+            }
+
+            .tracker-dashboard-view.chart-mode {
+                min-height: auto;
+            }
+
+            .tracker-chart-dashboard {
+                gap: 10px;
+            }
+
+            .tracker-chart-kpi-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .tracker-chart-kpi {
+                min-height: 74px;
+                gap: 10px;
+                padding: 8px 10px;
+            }
+
+            .tracker-chart-focus-layout {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .tracker-chart-focus-side {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .tracker-chart-progress-card .tracker-chart-head,
+            .tracker-chart-heatmap-card .tracker-chart-head,
+            .tracker-chart-gantt-card .tracker-chart-head {
+                padding: 10px 12px;
+            }
+
+            .tracker-chart-progress-card .tracker-chart-head {
+                grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1fr);
+                align-items: center;
+            }
+
+            .tracker-chart-table-tools .tracker-inline-filters {
+                width: 100%;
+                grid-template-columns: minmax(140px, 1fr) minmax(180px, 1fr) 74px;
+            }
+
+            .tracker-chart-progress-wrap,
+            .tracker-chart-heatmap-wrap {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .tracker-chart-progress-table {
+                min-width: 1080px;
+            }
+
+            .tracker-chart-heatmap-table {
+                min-width: 860px;
+            }
+
+            .tracker-chart-risk-layout {
+                grid-template-columns: 132px minmax(0, 1fr);
+            }
+
+            .tracker-chart-donut.risk {
+                width: 124px;
+                height: 124px;
+            }
+
+            .tracker-chart-timeline-item {
+                grid-template-columns: 38px minmax(0, 1fr) auto;
+                gap: 8px;
+            }
+
+            .tracker-chart-gantt-card {
+                --gantt-code-col: 42px;
+                --gantt-task-col: 260px;
+                --gantt-duration-col: 48px;
+                --gantt-date-col: 74px;
+                --gantt-day-min: 25px;
+            }
+
+            .tracker-chart-gantt-card .tracker-chart-head {
+                grid-template-columns: minmax(220px, auto) minmax(0, 1fr);
+            }
+
+            .tracker-chart-gantt-head-tools {
+                grid-template-columns: minmax(320px, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .tracker-dashboard-view.chart-mode {
+                min-height: auto;
+            }
+
+            .tracker-chart-dashboard {
+                gap: 8px;
+            }
+
+            .tracker-chart-kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .tracker-chart-kpi {
+                min-height: 68px;
+                gap: 8px;
+                padding: 8px;
+                border-radius: 8px;
+            }
+
+            .tracker-chart-kpi > i {
+                width: 30px;
+                height: 30px;
+                flex-basis: 30px;
+                border-radius: 8px;
+                font-size: 15px;
+            }
+
+            .tracker-chart-kpi span,
+            .tracker-chart-kpi small {
+                font-size: 10.5px;
+            }
+
+            .tracker-chart-kpi strong {
+                margin: 2px 0 1px;
+                font-size: 22px;
+            }
+
+            .tracker-chart-focus-layout,
+            .tracker-chart-focus-left,
+            .tracker-chart-focus-side {
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .tracker-chart-card {
+                border-radius: 8px;
+                padding: 10px;
+            }
+
+            .tracker-chart-progress-card,
+            .tracker-chart-heatmap-card,
+            .tracker-chart-gantt-card {
+                padding: 0;
+            }
+
+            .tracker-chart-progress-card .tracker-chart-head,
+            .tracker-chart-heatmap-card .tracker-chart-head,
+            .tracker-chart-gantt-card .tracker-chart-head {
+                display: grid;
+                grid-template-columns: 1fr;
+                align-items: stretch;
+                gap: 8px;
+                padding: 10px;
+            }
+
+            .tracker-chart-title-row,
+            .tracker-chart-view-select-wrap {
+                width: 100%;
+                max-width: none;
+            }
+
+            .tracker-chart-view-select-wrap {
+                height: 40px;
+            }
+
+            .tracker-chart-head-actions,
+            .tracker-chart-table-tools,
+            .tracker-chart-table-tools .tracker-inline-filters {
+                width: 100%;
+            }
+
+            .tracker-chart-table-tools {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .tracker-chart-table-tools .tracker-inline-filters {
+                grid-template-columns: 1fr 1fr;
+                justify-self: stretch;
+            }
+
+            .tracker-chart-table-tools .tracker-clear-filter {
+                grid-column: 1 / -1;
+                height: 36px;
+            }
+
+            .tracker-chart-table-tools .tracker-chart-pager {
+                justify-content: center;
+            }
+
+            .tracker-chart-progress-table,
+            .tracker-chart-heatmap-table,
+            .tracker-chart-heatmap-desktop-pager {
+                display: none;
+            }
+
+            .tracker-chart-mobile-project-list,
+            .tracker-chart-mobile-matrix {
+                display: block;
+            }
+
+            .tracker-chart-mobile-project-list {
+                padding: 10px;
+            }
+
+            .tracker-chart-mobile-project-picker {
+                display: grid;
+                gap: 6px;
+                margin-bottom: 10px;
+                color: var(--text-secondary);
+                font-size: 11px;
+                font-weight: 900;
+            }
+
+            .tracker-chart-mobile-project-picker select {
+                width: 100%;
+                height: 40px;
+                border: 1px solid var(--panel-border);
+                border-radius: 8px;
+                background: var(--card-bg);
+                color: var(--text-primary);
+                padding: 0 10px;
+                font-weight: 800;
+            }
+
+            .tracker-chart-mobile-project-card {
+                border: 1px solid var(--panel-border);
+                border-radius: 8px;
+                overflow: hidden;
+                background: var(--panel-bg);
+            }
+
+            .tracker-chart-mobile-project-head {
+                width: 100%;
+                border: 0;
+                border-bottom: 1px solid var(--panel-border);
+                background: var(--table-head-bg);
+                color: inherit;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                gap: 10px;
+                padding: 10px;
+                text-align: left;
+                font-family: inherit;
+            }
+
+            .tracker-chart-mobile-project-head strong,
+            .tracker-chart-mobile-project-head b,
+            .tracker-chart-mobile-project-head small {
+                display: block;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .tracker-chart-mobile-project-head strong {
+                color: var(--accent-blue);
+                font-size: 12px;
+                font-weight: 900;
+            }
+
+            .tracker-chart-mobile-project-head b {
+                margin-top: 3px;
+                color: var(--text-primary);
+                font-size: 12.5px;
+                font-weight: 900;
+            }
+
+            .tracker-chart-mobile-project-head small {
+                margin-top: 2px;
+                color: var(--text-secondary);
+                font-size: 10.5px;
+                font-weight: 700;
+            }
+
+            .tracker-chart-mobile-project-head em {
+                min-width: 46px;
+                border-radius: 999px;
+                padding: 6px 8px;
+                background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+                color: var(--accent-blue);
+                font-style: normal;
+                font-size: 12px;
+                font-weight: 900;
+                text-align: center;
+            }
+
+            .tracker-chart-mobile-step-list {
+                display: grid;
+            }
+
+            .tracker-chart-mobile-step {
+                width: 100%;
+                border: 0;
+                border-bottom: 1px solid var(--panel-border);
+                background: transparent;
+                color: inherit;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 42px;
+                align-items: center;
+                gap: 8px;
+                padding: 9px 10px;
+                text-align: left;
+                font-family: inherit;
+            }
+
+            .tracker-chart-mobile-step:last-child {
+                border-bottom: 0;
+            }
+
+            .tracker-chart-mobile-step span {
+                min-width: 0;
+                display: grid;
+                grid-template-columns: 18px minmax(0, 1fr);
+                gap: 4px 7px;
+                align-items: center;
+            }
+
+            .tracker-chart-mobile-step i {
+                color: var(--accent-blue);
+            }
+
+            .tracker-chart-mobile-step b,
+            .tracker-chart-mobile-step small {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .tracker-chart-mobile-step small {
+                grid-column: 2;
+                color: var(--text-secondary);
+                font-size: 10.5px;
+                font-weight: 700;
+            }
+
+            .tracker-chart-mobile-step strong {
+                color: var(--text-primary);
+                font-size: 12px;
+                font-weight: 900;
+                text-align: right;
+            }
+
+            .tracker-chart-mobile-step > div {
+                grid-column: 1 / -1;
+                height: 6px;
+                border-radius: 999px;
+                background: var(--progress-track);
+                overflow: hidden;
+            }
+
+            .tracker-chart-mobile-step > div i {
+                display: block;
+                height: 100%;
+                border-radius: inherit;
+                background: var(--accent-blue);
+            }
+
+            .tracker-chart-mobile-step.done > div i { background: var(--accent-green); }
+            .tracker-chart-mobile-step.warn > div i { background: var(--accent-gold); }
+            .tracker-chart-mobile-step.danger > div i { background: var(--accent-red); }
+
+            .tracker-chart-mobile-matrix {
+                padding: 10px;
+            }
+
+            .tracker-chart-mobile-matrix-grid {
+                display: grid;
+                grid-template-columns: minmax(150px, 1fr) repeat(var(--project-count), minmax(48px, 54px));
+                border: 1px solid var(--panel-border);
+                border-radius: 8px;
+                overflow: hidden;
+                background: var(--panel-bg);
+            }
+
+            .tracker-chart-mobile-matrix-corner,
+            .tracker-chart-mobile-matrix-code,
+            .tracker-chart-mobile-matrix-label,
+            .tracker-chart-mobile-matrix-cell {
+                min-height: 36px;
+                border-right: 1px solid var(--panel-border);
+                border-bottom: 1px solid var(--panel-border);
+            }
+
+            .tracker-chart-mobile-matrix-corner,
+            .tracker-chart-mobile-matrix-code {
+                display: grid;
+                place-items: center;
+                background: var(--table-head-bg);
+                color: var(--accent-blue);
+                font-size: 10px;
+                font-weight: 900;
+            }
+
+            .tracker-chart-mobile-matrix-code,
+            .tracker-chart-mobile-matrix-cell {
+                border-top: 0;
+                border-left: 0;
+                font-family: inherit;
+            }
+
+            .tracker-chart-mobile-matrix-label {
+                display: grid;
+                grid-template-columns: 22px minmax(0, 1fr);
+                align-items: center;
+                gap: 6px;
+                padding: 6px 8px;
+                color: var(--text-primary);
+                font-size: 11px;
+                font-weight: 900;
+            }
+
+            .tracker-chart-mobile-matrix-label strong {
+                width: 20px;
+                height: 20px;
+                border-radius: 999px;
+                display: grid;
+                place-items: center;
+                background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+                color: var(--accent-blue);
+                font-size: 10px;
+            }
+
+            .tracker-chart-mobile-matrix-label span {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .tracker-chart-mobile-matrix-cell {
+                display: grid;
+                place-items: center;
+                border-radius: 0;
+                border-top: 0;
+                border-left: 0;
+                color: var(--text-primary);
+                background: var(--panel-bg);
+                font-size: 11px;
+                font-weight: 900;
+            }
+
+            .tracker-chart-mobile-matrix-cell.hg,
+            .tracker-chart-mobile-matrix-cell.hb,
+            .tracker-chart-mobile-matrix-cell.ho,
+            .tracker-chart-mobile-matrix-cell.hr {
+                color: #fff;
+            }
+
+            .tracker-chart-mobile-matrix-cell.hg { background: rgba(31, 126, 82, 0.68); }
+            .tracker-chart-mobile-matrix-cell.hb { background: rgba(47, 109, 246, 0.66); }
+            .tracker-chart-mobile-matrix-cell.ho { background: rgba(245, 158, 11, 0.65); }
+            .tracker-chart-mobile-matrix-cell.hr { background: rgba(255, 59, 48, 0.66); }
+
+            .tracker-chart-mobile-matrix-pager {
+                justify-content: center;
+                border-top: 0;
+                padding-bottom: 0;
+            }
+
+            .tracker-chart-heatmap-legend,
+            .tracker-chart-gantt-legend {
+                justify-content: flex-start;
+                gap: 8px;
+                font-size: 10.5px;
+            }
+
+            .tracker-chart-risk-layout {
+                grid-template-columns: 116px minmax(0, 1fr);
+                gap: 8px;
+            }
+
+            .tracker-chart-donut.risk {
+                width: 108px;
+                height: 108px;
+            }
+
+            .tracker-chart-donut.risk::after {
+                inset: 24px;
+            }
+
+            .tracker-chart-donut.risk div {
+                width: 58px;
+            }
+
+            .tracker-chart-donut strong {
+                font-size: 22px;
+            }
+
+            .tracker-chart-risk-list {
+                gap: 4px;
+            }
+
+            .tracker-chart-risk-item {
+                padding: 3px 0;
+                font-size: 11px;
+            }
+
+            .tracker-chart-upcoming-card {
+                padding-bottom: 4px;
+            }
+
+            .tracker-chart-timeline {
+                padding-left: 16px;
+            }
+
+            .tracker-chart-timeline::before {
+                left: 3px;
+                top: 14px;
+                bottom: 14px;
+            }
+
+            .tracker-chart-timeline-item {
+                grid-template-columns: 36px minmax(0, 1fr) auto;
+                gap: 8px;
+                padding: 6px 0;
+            }
+
+            .tracker-chart-timeline-item::before {
+                left: -16px;
+            }
+
+            .tracker-chart-date {
+                width: 34px;
+                height: 34px;
+                border-radius: 8px;
+            }
+
+            .tracker-chart-timeline-item strong {
+                font-size: 11px;
+            }
+
+            .tracker-chart-timeline-item span,
+            .tracker-chart-timeline-item em {
+                font-size: 10px;
+            }
+
+            .tracker-chart-gantt-card {
+                --gantt-code-col: 42px;
+                --gantt-task-col: 210px;
+                --gantt-duration-col: 48px;
+                --gantt-date-col: 74px;
+                --gantt-day-min: 24px;
+            }
+
+            .tracker-chart-gantt-card .tracker-chart-head {
+                grid-template-columns: 1fr;
+            }
+
+            .tracker-chart-gantt-head-tools {
+                grid-template-columns: 1fr;
+            }
+
+            .tracker-chart-gantt-project-select {
+                height: 38px;
+            }
+
+            .tracker-chart-gantt-table {
+                --gantt-row-height: 34px;
+                --gantt-row-padding: 6px;
+                --gantt-body-height: 284px;
+                font-size: 11px;
+            }
+
+            .tracker-chart-gantt-head {
+                min-height: 46px;
+            }
+
+            .tracker-chart-gantt-head.timeline {
+                grid-template-rows: 17px 29px;
+            }
+
+            .tracker-chart-gantt-tasks button,
+            .tracker-chart-gantt-meta button {
+                font-size: 10.5px;
+            }
+
+            .tracker-chart-gantt-bar {
+                height: 22px;
+                border-radius: 7px;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .tracker-dashboard-view.chart-mode {
+                padding-bottom: calc(72px + env(safe-area-inset-bottom));
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-gantt-card .tracker-chart-head {
+                display: grid !important;
+                grid-template-columns: 1fr !important;
+                align-items: stretch;
+                gap: 8px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-gantt-card .tracker-chart-head > span {
+                min-width: 0;
+                width: 100%;
+                white-space: normal;
+                line-height: 1.35;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-gantt-head-tools,
+            .tracker-dashboard-view.chart-mode .tracker-chart-gantt-project-select {
+                width: 100%;
+                min-width: 0;
+            }
+        }
