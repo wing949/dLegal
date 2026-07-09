@@ -2722,55 +2722,22 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-kpi {
-                min-height: var(--chart-control-height);
-                height: var(--chart-control-height);
-                gap: 8px;
-                padding: 4px 10px;
-                overflow: hidden;
+                min-height: 72px;
+                gap: 10px;
+                padding: 7px 11px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-kpi > i {
-                width: 26px;
-                height: 26px;
-                flex-basis: 26px;
-                border-radius: 8px;
-                font-size: 13px;
-            }
-
-            .tracker-dashboard-view.chart-mode .tracker-chart-kpi > div {
-                min-width: 0;
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) auto;
-                grid-template-areas:
-                    "label value"
-                    "meta value";
-                column-gap: 8px;
-                align-items: center;
-            }
-
-            .tracker-dashboard-view.chart-mode .tracker-chart-kpi span {
-                grid-area: label;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-                font-size: 10.5px;
-                line-height: 1.05;
+                width: 32px;
+                height: 32px;
+                flex-basis: 32px;
+                border-radius: 9px;
+                font-size: 16px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-kpi strong {
-                grid-area: value;
-                margin: 0;
-                font-size: 22px;
-                line-height: 1;
-            }
-
-            .tracker-dashboard-view.chart-mode .tracker-chart-kpi small {
-                grid-area: meta;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-                font-size: 10px;
-                line-height: 1.05;
+                margin: 3px 0 1px;
+                font-size: 24px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-view-select-wrap,
@@ -2786,7 +2753,7 @@
                 grid-template-areas:
                     "main side"
                     "gantt gantt";
-                grid-template-rows: 334px minmax(0, 1fr);
+                grid-template-rows: 367px minmax(0, 1fr);
                 height: 100%;
                 gap: 8px;
                 overflow: hidden;
@@ -2973,7 +2940,7 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-gantt-bar {
-                height: 22px;
+                height: 20px;
             }
 
         }
