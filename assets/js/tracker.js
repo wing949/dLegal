@@ -48,6 +48,95 @@ function formatVietnamDate(value) {
     return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
 }
 
+function addCalendarDays(date, days) {
+    const next = new Date(date);
+    next.setDate(next.getDate() + days);
+    return next;
+}
+
+function getDateKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function getVietnamHolidayDates(year) {
+    const holidays = new Set();
+    const addHoliday = value => holidays.add(value);
+    const addObservedHoliday = (month, day) => {
+        const holiday = new Date(year, month - 1, day);
+        addHoliday(getDateKey(holiday));
+        if (holiday.getDay() === 6) addHoliday(getDateKey(addCalendarDays(holiday, 2)));
+        if (holiday.getDay() === 0) addHoliday(getDateKey(addCalendarDays(holiday, 1)));
+    };
+
+    addObservedHoliday(1, 1);
+    addObservedHoliday(4, 30);
+    addObservedHoliday(5, 1);
+    addObservedHoliday(9, 2);
+
+    const lunarHolidayTable = {
+        2026: [
+            '2026-02-14',
+            '2026-02-15',
+            '2026-02-16',
+            '2026-02-17',
+            '2026-02-18',
+            '2026-02-19',
+            '2026-02-20',
+            '2026-02-21',
+            '2026-02-22',
+            '2026-04-25',
+            '2026-04-26',
+            '2026-04-27',
+            '2026-08-29',
+            '2026-08-30',
+            '2026-08-31',
+            '2026-09-01',
+            '2026-09-02'
+        ],
+        2027: [
+            '2027-02-05',
+            '2027-02-06',
+            '2027-02-07',
+            '2027-02-08',
+            '2027-02-09',
+            '2027-02-10',
+            '2027-02-11',
+            '2027-04-16',
+            '2027-05-03',
+            '2027-09-03'
+        ]
+    };
+    (lunarHolidayTable[year] || []).forEach(date => holidays.add(date));
+    return holidays;
+}
+
+function isVietnamNonWorkingDay(date) {
+    const day = date.getDay();
+    if (day === 0 || day === 6) return true;
+    const years = [date.getFullYear() - 1, date.getFullYear(), date.getFullYear() + 1];
+    return years.some(year => getVietnamHolidayDates(year).has(getDateKey(date)));
+}
+
+function countWorkingDaysInclusive(startDate, endDate) {
+    if (!startDate || !endDate || endDate < startDate) return 0;
+    let count = 0;
+    for (let cursor = new Date(startDate); cursor <= endDate; cursor = addCalendarDays(cursor, 1)) {
+        if (!isVietnamNonWorkingDay(cursor)) count += 1;
+    }
+    return count;
+}
+
+function addWorkingDays(startDate, workingDays) {
+    const total = Math.max(1, Number(workingDays) || 1);
+    let cursor = new Date(startDate);
+    let counted = isVietnamNonWorkingDay(cursor) ? 0 : 1;
+    while (counted < total) {
+        cursor = addCalendarDays(cursor, 1);
+        if (!isVietnamNonWorkingDay(cursor)) counted += 1;
+    }
+    return cursor;
+}
+
 function renderStepDatePicker(projectId, stepId, value, updateFnName, extraClass = '') {
     const nativeValue = formatDateInputValue(parseDateInput(value));
     const displayValue = formatVietnamDate(value);
@@ -62,6 +151,47 @@ function renderStepDatePicker(projectId, stepId, value, updateFnName, extraClass
             </button>
         </div>
     `;
+}
+
+function getStepDurationValue(project, stepId, startDate, deadline) {
+    const savedDuration = Number(project.stepDurations?.[stepId]);
+    if (Number.isFinite(savedDuration) && savedDuration > 0) return savedDuration;
+    const start = parseDateInput(startDate);
+    const end = parseDateInput(deadline);
+    return countWorkingDaysInclusive(start, end) || '';
+}
+
+function renderStepDurationInput(project, stepId, startDate, deadline) {
+    const value = getStepDurationValue(project, stepId, startDate, deadline);
+    return `
+        <input
+            type="number"
+            min="1"
+            max="365"
+            step="1"
+            class="step-duration-input"
+            value="${escapeHtml(String(value || ''))}"
+            placeholder="Số ngày"
+            onclick="event.stopPropagation();"
+            onchange="event.stopPropagation(); updateStepDuration(${project.id}, ${stepId}, this.value);"
+        >
+    `;
+}
+
+function syncStepDurationFromDates(project, stepId) {
+    if (!project.stepDurations) project.stepDurations = {};
+    const start = parseDateInput(project.startDates?.[stepId]);
+    const end = parseDateInput(project.deadlines?.[stepId]);
+    if (!start || !end || end < start) {
+        delete project.stepDurations[stepId];
+        return;
+    }
+    const duration = countWorkingDaysInclusive(start, end);
+    if (duration > 0) {
+        project.stepDurations[stepId] = duration;
+    } else {
+        delete project.stepDurations[stepId];
+    }
 }
 
 function setTrackerChartPage(kind, page) {
@@ -2788,6 +2918,13 @@ function renderComplianceRoadmap(project, status) {
                                     ${renderStepDatePicker(project.id, selectedStep.id, selectedState.startDate, 'updateStepStartDate')}
                                 </div>
                                 <div class="step-meta-row">
+                                    <span class="step-meta-label step-duration-label">
+                                        Số ngày thực hiện:
+                                        <span class="step-duration-help" tabindex="0" title="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ" data-tooltip="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ" aria-label="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ">i</span>
+                                    </span>
+                                    ${renderStepDurationInput(project, selectedStep.id, selectedState.startDate, selectedState.deadline)}
+                                </div>
+                                <div class="step-meta-row">
                                     <span class="step-meta-label">Ngày kết thúc:</span>
                                     ${renderStepDatePicker(project.id, selectedStep.id, selectedState.deadline, 'updateStepDeadline', 'step-deadline-input')}
                                 </div>
@@ -2922,7 +3059,39 @@ function updateStepStartDate(projId, stepId, dateVal) {
     }
 
     if (!proj.startDates) proj.startDates = {};
+    if (!proj.deadlines) proj.deadlines = {};
     proj.startDates[stepId] = parsedDate ? formatDateInputValue(parsedDate) : '';
+    const duration = Number(proj.stepDurations?.[stepId]);
+    if (parsedDate && Number.isFinite(duration) && duration > 0) {
+        proj.deadlines[stepId] = formatDateInputValue(addWorkingDays(parsedDate, duration));
+    } else {
+        syncStepDurationFromDates(proj, stepId);
+    }
+    saveProjectsState();
+    renderTracker();
+    selectProject(projId);
+}
+
+function updateStepDuration(projId, stepId, daysVal) {
+    const proj = projects.find(p => p.id === projId);
+    if (!proj) return;
+    const rawDuration = String(daysVal || '').trim();
+    const duration = Number(rawDuration);
+    if (!/^\d+$/.test(rawDuration) || !Number.isInteger(duration) || duration < 1 || duration > 365) {
+        alert('Vui lòng nhập số ngày thực hiện từ 1 đến 365.');
+        renderTracker();
+        selectProject(projId);
+        return;
+    }
+
+    if (!proj.stepDurations) proj.stepDurations = {};
+    if (!proj.deadlines) proj.deadlines = {};
+    proj.stepDurations[stepId] = duration;
+    const start = parseDateInput(proj.startDates?.[stepId]);
+    if (start) {
+        proj.deadlines[stepId] = formatDateInputValue(addWorkingDays(start, duration));
+    }
+
     saveProjectsState();
     renderTracker();
     selectProject(projId);
@@ -2940,8 +3109,17 @@ function updateStepDeadline(projId, stepId, dateVal) {
         return;
     }
 
+    const startDate = parseDateInput(proj.startDates?.[stepId]);
+    if (parsedDate && startDate && parsedDate < startDate) {
+        alert('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.');
+        renderTracker();
+        selectProject(projId);
+        return;
+    }
+
     if (!proj.deadlines) proj.deadlines = {};
     proj.deadlines[stepId] = parsedDate ? formatDateInputValue(parsedDate) : '';
+    syncStepDurationFromDates(proj, stepId);
     saveProjectsState();
     renderTracker();
     selectProject(projId);
@@ -3000,6 +3178,7 @@ function createNewProject() {
     const today = getLocalToday();
     const startDates = {};
     const deadlines = {};
+    const stepDurations = {};
     for (let i = 1; i <= 9; i++) {
         const start = new Date(today);
         start.setDate(today.getDate() + ((i - 1) * 20));
@@ -3007,6 +3186,7 @@ function createNewProject() {
         date.setDate(today.getDate() + (i * 20));
         startDates[i] = formatDateInputValue(start);
         deadlines[i] = formatDateInputValue(date);
+        stepDurations[i] = countWorkingDaysInclusive(start, date) || 15;
     }
 
     const newProj = {
@@ -3024,6 +3204,7 @@ function createNewProject() {
         completedSteps: [],
         startDates: startDates,
         deadlines: deadlines,
+        stepDurations: stepDurations,
         stepAssignees: {},
         itemComments: {}
     };

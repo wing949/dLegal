@@ -125,6 +125,7 @@
                 province: normalizeProvinceName(project.province || DEFAULT_PROJECT_PROVINCES[project.id] || "Thành phố Hồ Chí Minh"),
                 constructionLevel: project.constructionLevel || "cap-ii",
                 stepAssignees: project.stepAssignees || {},
+                stepDurations: project.stepDurations || {},
                 itemComments: project.itemComments || {}
             }));
         }

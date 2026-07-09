@@ -1677,7 +1677,7 @@
 
         .step-meta-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: minmax(150px, 1fr) minmax(132px, 0.85fr) minmax(132px, 0.85fr) minmax(150px, 1fr);
             gap: 10px;
             align-items: center;
             flex-shrink: 0;
@@ -1700,6 +1700,56 @@
             white-space: nowrap;
         }
 
+        .step-duration-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            min-height: 14px;
+            line-height: 14px;
+        }
+
+        .step-duration-help {
+            position: relative;
+            flex: 0 0 auto;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 1px solid var(--accent-blue);
+            color: var(--accent-blue);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1;
+            cursor: help;
+            background: rgba(47, 107, 255, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .step-duration-help:hover::after,
+        .step-duration-help:focus-visible::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            z-index: 2000;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            width: max-content;
+            max-width: 240px;
+            transform: translateX(-50%);
+            pointer-events: none;
+            padding: 6px 8px;
+            border: 1px solid var(--panel-border);
+            border-radius: 6px;
+            background: var(--card-bg);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.35;
+            white-space: normal;
+        }
+
         .step-meta-grid .step-assignee-select {
             height: 24px !important;
             width: 100% !important;
@@ -1715,10 +1765,27 @@
             outline: none;
         }
 
+        .step-meta-grid .step-duration-input {
+            width: 100% !important;
+            min-width: 0;
+            height: 24px !important;
+            border: 1px solid var(--panel-border);
+            border-radius: 6px;
+            background: var(--panel-bg);
+            color: var(--text-primary);
+            font-size: 12px !important;
+            font-weight: 700;
+            line-height: 24px;
+            padding: 0 7px;
+            outline: none;
+            box-sizing: border-box;
+        }
+
         .tracker-date-picker-wrap {
             position: relative;
             width: 100%;
             min-width: 0;
+            cursor: pointer;
         }
 
         .step-meta-grid .tracker-date-input.step-date-input {
@@ -1759,6 +1826,18 @@
             cursor: pointer;
             font-size: 12px;
             line-height: 1;
+        }
+
+        @media (max-width: 1100px) {
+            .step-meta-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .step-meta-grid {
+                grid-template-columns: 1fr;
+            }
         }
 
         .tracker-date-picker-btn:hover,
