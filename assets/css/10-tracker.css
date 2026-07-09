@@ -1619,10 +1619,10 @@
             background: var(--panel-bg);
         }
 
-        .tracker-chart-heatmap-table td.hg { background: rgba(31, 126, 82, 0.68); }
-        .tracker-chart-heatmap-table td.hb { background: rgba(47, 109, 246, 0.66); }
-        .tracker-chart-heatmap-table td.ho { background: rgba(245, 158, 11, 0.65); }
-        .tracker-chart-heatmap-table td.hr { background: rgba(255, 59, 48, 0.66); }
+        .tracker-chart-heatmap-table td.hg { background: rgb(31, 126, 82); }
+        .tracker-chart-heatmap-table td.hb { background: rgb(47, 109, 246); }
+        .tracker-chart-heatmap-table td.ho { background: rgb(245, 158, 11); }
+        .tracker-chart-heatmap-table td.hr { background: rgb(255, 59, 48); }
         .tracker-chart-heatmap-table td.hg,
         .tracker-chart-heatmap-table td.hb,
         .tracker-chart-heatmap-table td.ho,
@@ -4452,10 +4452,10 @@
                 color: #fff;
             }
 
-            .tracker-chart-mobile-matrix-cell.hg { background: rgba(31, 126, 82, 0.68); }
-            .tracker-chart-mobile-matrix-cell.hb { background: rgba(47, 109, 246, 0.66); }
-            .tracker-chart-mobile-matrix-cell.ho { background: rgba(245, 158, 11, 0.65); }
-            .tracker-chart-mobile-matrix-cell.hr { background: rgba(255, 59, 48, 0.66); }
+            .tracker-chart-mobile-matrix-cell.hg { background: rgb(31, 126, 82); }
+            .tracker-chart-mobile-matrix-cell.hb { background: rgb(47, 109, 246); }
+            .tracker-chart-mobile-matrix-cell.ho { background: rgb(245, 158, 11); }
+            .tracker-chart-mobile-matrix-cell.hr { background: rgb(255, 59, 48); }
 
             .tracker-chart-mobile-matrix-pager {
                 justify-content: center;
