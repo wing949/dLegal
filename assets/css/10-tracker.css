@@ -4559,3 +4559,9 @@
                 min-width: 0;
             }
         }
+
+        @media (max-width: 768px) {
+            .tracker-dashboard-view.chart-mode .tracker-chart-gantt-card {
+                display: none;
+            }
+        }
