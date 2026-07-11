@@ -1685,6 +1685,7 @@
         .step-meta-grid {
             display: grid;
             grid-template-columns: minmax(150px, 1fr) minmax(132px, 0.85fr) minmax(132px, 0.85fr) minmax(150px, 1fr);
+            grid-template-areas: "assignee duration start finish";
             gap: 10px;
             align-items: start;
             flex-shrink: 0;
@@ -1702,19 +1703,19 @@
         }
 
         .step-meta-assignee {
-            order: 1;
+            grid-area: assignee;
         }
 
         .step-meta-duration {
-            order: 2;
+            grid-area: duration;
         }
 
         .step-meta-start {
-            order: 3;
+            grid-area: start;
         }
 
         .step-meta-finish {
-            order: 4;
+            grid-area: finish;
         }
 
         .step-meta-grid .step-meta-label {
@@ -1863,12 +1864,20 @@
         @media (max-width: 1100px) {
             .step-meta-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-areas:
+                    "assignee duration"
+                    "start finish";
             }
         }
 
         @media (max-width: 768px) {
             .step-meta-grid {
                 grid-template-columns: 1fr;
+                grid-template-areas:
+                    "assignee"
+                    "duration"
+                    "start"
+                    "finish";
             }
         }
 
