@@ -10,3 +10,4 @@ __codex_visual_probe.html
 .env
 .env.*
 !.env.example
+/node_modules/

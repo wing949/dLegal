@@ -1,0 +1,14 @@
+{
+  "scripts": {
+    "build:knowledge": "node scripts/build-ai-knowledge.js",
+    "test:knowledge": "node scripts/test-ai-knowledge.js"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "^4.10.38"
+  },
+  "dependencies": {
+    "adm-zip": "^0.6.0",
+    "fast-xml-parser": "^5.9.3",
+    "mammoth": "^1.12.0"
+  }
+}

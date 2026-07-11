@@ -404,8 +404,10 @@
                 }
             });
             
-            // 2. Nếu không có dự án nào được nhắc tên cụ thể, mặc định lấy dự án đang active hoặc dự án đầu tiên
-            if (matchedProjects.length === 0) {
+            const projectIntent = /\b(du an|tien do|ho so|checklist|han|qua han|sap den han|phu trach|buoc|giai doan)\b/.test(normalizedQuery);
+
+            // 2. Với câu hỏi về tiến độ nhưng không gọi tên dự án, dùng dự án đang mở.
+            if (matchedProjects.length === 0 && projectIntent) {
                 const activeProject = projects.find(project => project.id === currentActiveProjectId) || projects[0];
                 if (activeProject) matchedProjects.push(activeProject);
             }
@@ -437,7 +439,10 @@
                     const isActive = Number(proj.activeStep) === Number(step.id);
                     const isStarted = done > 0 || checkedItems.length > 0;
                     
+                    const startDate = proj.startDates?.[step.id] || '';
                     const deadline = proj.deadlines?.[step.id] || '';
+                    const duration = Number(proj.stepDurations?.[step.id]) || '';
+                    const assignee = proj.assignees?.[step.id] || proj.assignees?.[String(step.id)] || 'Chưa phân công';
                     let stateLabel = 'Chưa chạy';
                     
                     if (isComplete) {
@@ -482,9 +487,14 @@
                         });
                     }
                     const pendingText = pendingDocs.length > 0 ? ` [Chưa hoàn thành: ${pendingDocs.join(', ')}]` : '';
-                    const deadlineText = deadline ? ` - Ngày kết thúc: ${formatVietnamDate(deadline)}` : '';
+                    const scheduleText = [
+                        startDate ? `Ngày bắt đầu: ${formatVietnamDate(startDate)}` : '',
+                        duration ? `Số ngày làm việc: ${duration}` : '',
+                        deadline ? `Ngày kết thúc: ${formatVietnamDate(deadline)}` : '',
+                        `Phụ trách: ${assignee}`
+                    ].filter(Boolean).join(' - ');
                     
-                    return `+ Bước ${step.id}. ${step.title}: Đạt ${pct}% (Hoàn thành ${done}/${total} hồ sơ) - Trạng thái: ${stateLabel}${deadlineText}${pendingText}`;
+                    return `+ Bước ${step.id}. ${step.title}: Đạt ${pct}% (Hoàn thành ${done}/${total} hồ sơ) - Trạng thái: ${stateLabel}${scheduleText ? ` - ${scheduleText}` : ''}${pendingText}`;
                 }).join('\n');
                 
                 const activeStepObj = typeof STEPS_DATA !== 'undefined' ? STEPS_DATA.find(s => s.id === Number(proj.activeStep)) : null;
@@ -493,7 +503,7 @@
                 return `CHI TIẾT TIẾN ĐỘ DỰ ÁN ${proj.code}:\n- Tên dự án: ${proj.name}\n- Địa phương: ${proj.province || ''}\n- Giai đoạn hiện tại: ${activeStepTitle}\n- Tiến độ cụ thể từng bước:\n${steps}`;
             }).join('\n\n');
             
-            return `TÓM TẮT TIẾN ĐỘ TOÀN BỘ CÁC DỰ ÁN TRONG HỆ THỐNG:\n${summaryList}\n\n${details}`;
+            return `TÓM TẮT TIẾN ĐỘ TOÀN BỘ CÁC DỰ ÁN TRONG HỆ THỐNG:\n${summaryList}${details ? `\n\n${details}` : ''}`;
         } catch (error) {
             console.error('Lỗi khi xây dựng ngữ cảnh tiến độ dự án:', error);
             return '';
@@ -518,11 +528,7 @@
         return {
             page: getCurrentPageLabel(),
             project: buildProjectContext(query),
-            roadmap: buildRoadmapContext(query),
-            legalDocs: buildLegalDocsContext(query),
-            technicalStandards: buildTechnicalStandardsContext(query),
-            legalBasis: buildLegalBasisContext(query),
-            internalTemplates: buildInternalTemplatesContext(query)
+            roadmap: buildRoadmapContext(query)
         };
     }
 
@@ -560,10 +566,24 @@
         const thinking = message.thinking
             ? `<details class="chat-thinking"><summary><i class="fa-solid fa-brain"></i> Tiến trình suy nghĩ</summary><div>${formatMessageText(message.thinking)}</div></details>`
             : '';
+        const sources = Array.isArray(message.sources) && message.sources.length
+            ? `<section class="chat-answer-sources"><strong><i class="fa-solid fa-book-bookmark"></i> Nguồn đã dùng</strong><div>${message.sources.map(source => {
+                const label = escapeHtml(source.label || source.documentTitle || 'Nguồn tham khảo');
+                const detail = [source.heading, source.page ? `trang ${source.page}` : ''].filter(Boolean).join(' · ');
+                const excerpt = String(source.excerpt || '').trim();
+                const href = getSafeChatLinkUrl(source.path || '');
+                const sourceType = source.type === 'web' ? 'Nguồn web' : 'Thư viện nội bộ';
+                const content = `<span class="chat-answer-source-type">${escapeHtml(sourceType)}</span><span>${label}</span>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}${excerpt ? `<small class="chat-answer-source-excerpt">${escapeHtml(excerpt)}</small>` : ''}`;
+                return href
+                    ? `<a class="chat-answer-source" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${content}<i class="fa-solid fa-arrow-up-right-from-square"></i></a>`
+                    : `<div class="chat-answer-source">${content}</div>`;
+            }).join('')}</div></section>`
+            : '';
         return `
             <article class="chat-message ${roleClass}" data-chat-index="${index}">
                 ${thinking}
                 <div class="chat-message-content"><p>${formatMessageText(message.content)}</p></div>
+                ${sources}
             </article>
         `;
     }
@@ -651,7 +671,8 @@
             appendMessage({
                 role: 'assistant',
                 content: data.answer || 'Tôi chưa nhận được nội dung trả lời.',
-                thinking: data.thinking || ''
+                thinking: data.thinking || '',
+                sources: Array.isArray(data.sources) ? data.sources : []
             });
         } catch (error) {
             appendMessage({
