@@ -7,3 +7,6 @@ QuyTrinhDauTu_Du_an_CN.txt
 skills-lock.json
 __codex_visual_probe.html
 ~$*
+.env
+.env.*
+!.env.example

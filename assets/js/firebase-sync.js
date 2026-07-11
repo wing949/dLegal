@@ -47,10 +47,10 @@
             accessMode = 'auth';
             return true;
         } catch (error) {
-            accessMode = 'public';
+            accessMode = 'local';
             setLastError(error);
-            console.warn('Firebase Auth chưa sẵn sàng; chuyển sang đồng bộ Firestore công khai có giới hạn rules.', error);
-            return true;
+            console.warn('Firebase Auth chưa sẵn sàng; chỉ dùng dữ liệu cục bộ.', error);
+            return false;
         }
     }
 

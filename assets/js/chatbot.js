@@ -497,13 +497,33 @@
         };
     }
 
+    function getSafeChatLinkUrl(value) {
+        try {
+            const url = new URL(String(value || '').trim(), window.location.origin);
+            if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+            return url.href;
+        } catch (error) {
+            return '';
+        }
+    }
+
     function formatMessageText(text) {
-        const safe = escapeHtml(text);
+        const links = [];
+        const withLinkTokens = String(text || '').replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, rawUrl) => {
+            const url = getSafeChatLinkUrl(rawUrl);
+            if (!url) return match;
+
+            const token = `@@DLEGAL_CHAT_LINK_${links.length}@@`;
+            links.push(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="chat-download-link"><i class="fa-solid fa-download"></i> ${escapeHtml(label)}</a>`);
+            return token;
+        });
+
+        const safe = escapeHtml(withLinkTokens);
         return safe
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-            .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" class="chat-download-link"><i class="fa-solid fa-download"></i> $1</a>')
             .replace(/\n{2,}/g, '</p><p>')
-            .replace(/\n/g, '<br>');
+            .replace(/\n/g, '<br>')
+            .replace(/@@DLEGAL_CHAT_LINK_(\d+)@@/g, (match, index) => links[Number(index)] || '');
     }
 
     function renderMessage(message, index) {

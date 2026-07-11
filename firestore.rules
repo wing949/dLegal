@@ -13,13 +13,16 @@ rules_version = '2';
 //   - updatedAt: timestamp, required. Server timestamp for the last save.
 //
 // No other Firestore collections are used by the app.
-// The app is currently a static, no-login dashboard. Anonymous Auth is preferred
-// when enabled, but the shared state document also allows unauthenticated access
-// so deployed users can see the same project data across machines.
+// The static dashboard authenticates with Firebase Auth before accessing the
+// shared state. Requests without an authenticated Firebase user are denied.
 // ===============================================================
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
     function isValidAppState(data) {
       return data.keys().hasOnly(['schemaVersion', 'projects', 'updatedAt'])
         && data.schemaVersion == 1
@@ -29,8 +32,8 @@ service cloud.firestore {
     }
 
     match /dlegal/app_state {
-      allow read: if true;
-      allow create, update: if isValidAppState(request.resource.data);
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && isValidAppState(request.resource.data);
       allow delete: if false;
     }
 

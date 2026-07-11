@@ -119,15 +119,26 @@
         }
 
         function normalizeProjectData(projectList) {
-            return (projectList || []).map(project => ({
-                ...project,
-                code: project.code || `DA-${String(project.id).padStart(4, '0')}`,
-                province: normalizeProvinceName(project.province || DEFAULT_PROJECT_PROVINCES[project.id] || "Thành phố Hồ Chí Minh"),
-                constructionLevel: project.constructionLevel || "cap-ii",
-                stepAssignees: project.stepAssignees || {},
-                stepDurations: project.stepDurations || {},
-                itemComments: project.itemComments || {}
-            }));
+            if (!Array.isArray(projectList)) return [];
+
+            return projectList
+                .filter(project => project && typeof project === 'object' && !Array.isArray(project))
+                .map(project => {
+                    const id = Number(project.id);
+                    if (!Number.isSafeInteger(id) || id <= 0) return null;
+
+                    return {
+                        ...project,
+                        id,
+                        code: project.code || `DA-${String(id).padStart(4, '0')}`,
+                        province: normalizeProvinceName(project.province || DEFAULT_PROJECT_PROVINCES[id] || "Thành phố Hồ Chí Minh"),
+                        constructionLevel: project.constructionLevel || "cap-ii",
+                        stepAssignees: project.stepAssignees || {},
+                        stepDurations: project.stepDurations || {},
+                        itemComments: project.itemComments || {}
+                    };
+                })
+                .filter(Boolean);
         }
 
         function getProjectsFingerprint(projectList = projects) {
@@ -221,7 +232,10 @@
         // Tải trạng thái tiến độ và dự án từ localStorage nếu có
         try {
             const savedProjects = localStorage.getItem(PROJECTS_STORAGE_KEY);
-            if (savedProjects) projects = JSON.parse(savedProjects);
+            if (savedProjects) {
+                const parsedProjects = JSON.parse(savedProjects);
+                if (Array.isArray(parsedProjects)) projects = parsedProjects;
+            }
         } catch(e) {
             console.error("Could not load localStorage state", e);
         }

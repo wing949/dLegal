@@ -22,7 +22,29 @@
         }
 
         function getAbsoluteAssetUrl(path) {
-            return new URL(path, window.location.href).href;
+            const safePath = getSafeLocalAssetPath(path);
+            return safePath ? new URL(safePath, window.location.origin).href : '';
+        }
+
+        function getSafeLocalAssetPath(path) {
+            if (typeof path !== 'string') return '';
+
+            const value = path.trim();
+            if (!value || /[<>"']/.test(value) || /^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('//') || value.includes('\\')) return '';
+
+            try {
+                const resolved = new URL(value, `${window.location.origin}/`);
+                if (resolved.origin !== window.location.origin || !resolved.pathname.startsWith('/Tai_lieu_phap_ly_du_an/')) return '';
+                return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+            } catch (error) {
+                return '';
+            }
+        }
+
+        function openSafeLocalAsset(path) {
+            const safePath = getSafeLocalAssetPath(path);
+            if (!safePath) return;
+            window.open(encodeURI(safePath), '_blank', 'noopener,noreferrer');
         }
 
         function isOfficeDocument(path) {
@@ -133,9 +155,14 @@
         }
 
         function renderViewerFrame(doc, file, fileIndex) {
-            const extension = getFileExtension(file.path);
-            const encodedPath = encodeURI(file.path);
-            const absoluteUrl = getAbsoluteAssetUrl(file.path);
+            const safePath = getSafeLocalAssetPath(file.path);
+            if (!safePath) {
+                return '<div class="viewer-fallback"><div class="viewer-fallback-inner"><p>Không thể mở tệp này.</p></div></div>';
+            }
+
+            const extension = getFileExtension(safePath);
+            const encodedPath = encodeURI(safePath);
+            const absoluteUrl = getAbsoluteAssetUrl(safePath);
             const isOnline = /^https?:$/i.test(window.location.protocol);
 
             if (extension === 'pdf') {
@@ -152,7 +179,7 @@
                     <div class="viewer-fallback-inner">
                         <h4>Chưa xem trực tiếp được định dạng ${escapeHtml(extension.toUpperCase() || 'FILE')}</h4>
                         <p style="margin-bottom:14px;">PDF có thể xem trực tiếp trong trang. DOCX/XLSX sẽ xem online khi app được deploy lên địa chỉ HTTPS công khai như GitHub Pages.</p>
-                        <button class="law-open-btn" onclick="window.open('${encodedPath}', '_blank', 'noopener')">
+                        <button class="law-open-btn" data-file-path="${escapeHtml(encodedPath)}" onclick="openSafeLocalAsset(this.dataset.filePath)">
                             <i class="fa-solid fa-up-right-from-square"></i> Mở trong tab mới
                         </button>
                     </div>
@@ -267,11 +294,11 @@
                     <td>${sttCounter++}</td>
                     <td><strong>${renderLibraryDocId(doc.id)}</strong></td>
                     <td>${escapeHtml(getLibraryTypeLabel(doc.type))}</td>
-                    <td><div style="font-weight:500; color:var(--text-primary); margin-bottom:2px;">${doc.title}</div><span style="font-size: var(--font-size-sm); color:var(--text-muted); line-height:1.35; display:block;">${doc.summary}</span></td>
-                    <td><span class="status-badge" style="background:rgba(255,255,255,0.05); color:var(--text-secondary); border:1px solid rgba(255,255,255,0.1);">${doc.field}</span></td>
-                    <td>${doc.basis}</td>
-                    <td>${doc.issue_date}</td>
-                    <td>${doc.effective_date}</td>
+                    <td><div style="font-weight:500; color:var(--text-primary); margin-bottom:2px;">${escapeHtml(doc.title)}</div><span style="font-size: var(--font-size-sm); color:var(--text-muted); line-height:1.35; display:block;">${escapeHtml(doc.summary)}</span></td>
+                    <td><span class="status-badge" style="background:rgba(255,255,255,0.05); color:var(--text-secondary); border:1px solid rgba(255,255,255,0.1);">${escapeHtml(doc.field)}</span></td>
+                    <td>${escapeHtml(doc.basis)}</td>
+                    <td>${escapeHtml(doc.issue_date)}</td>
+                    <td>${escapeHtml(doc.effective_date)}</td>
                     <td style="text-align:center;">
                         <button class="action-btn-custom" onclick="event.stopPropagation(); ${hasLocalFiles ? `openLocalDoc(${doc.stt})` : `openDocModal(${doc.stt})`}" style="border-color:var(--accent-blue); color:var(--accent-blue); font-size: var(--font-size-xs); padding:4px 8px; justify-content:center;">
                             Mở văn bản <i class="fa-solid fa-arrow-up-right-from-square"></i>
@@ -739,7 +766,7 @@
                 ${renderDocInfoTable(doc)}
 
                 <h4>Tóm tắt nội dung văn bản pháp lý</h4>
-                <p style="margin-bottom:14px;">${doc.summary}</p>
+                <p style="margin-bottom:14px;">${escapeHtml(doc.summary)}</p>
             `;
 
             document.getElementById('modalDocBody').innerHTML = detailBody;
