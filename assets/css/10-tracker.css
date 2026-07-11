@@ -2125,7 +2125,7 @@
             margin-top: 0;
             border: 0;
             border-radius: 7px;
-            background: var(--progress-track);
+            background: color-mix(in srgb, var(--accent-blue) 18%, transparent);
             padding: 0;
             overflow: hidden;
             cursor: pointer;
@@ -2155,9 +2155,16 @@
             text-shadow: 0 1px 1px rgba(15, 23, 42, 0.28);
         }
 
+        .tracker-chart-gantt-bar.complete { background: color-mix(in srgb, var(--accent-green) 18%, transparent); }
+        .tracker-chart-gantt-bar.warning { background: color-mix(in srgb, var(--accent-gold) 18%, transparent); }
+        .tracker-chart-gantt-bar.overdue { background: color-mix(in srgb, var(--accent-red) 18%, transparent); }
+        .tracker-chart-gantt-bar.active { background: color-mix(in srgb, var(--accent-blue) 18%, transparent); }
+        .tracker-chart-gantt-bar.idle { background: var(--progress-track); }
+
         .tracker-chart-gantt-bar.complete i { background: var(--accent-green); }
         .tracker-chart-gantt-bar.warning i { background: var(--accent-gold); }
         .tracker-chart-gantt-bar.overdue i { background: var(--accent-red); }
+        .tracker-chart-gantt-bar.idle i { background: var(--progress-track); }
         .tracker-chart-gantt-bar.idle span {
             color: var(--text-secondary);
             text-shadow: none;
