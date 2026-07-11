@@ -95,7 +95,7 @@ function normalizeContext(context) {
     if (typeof context.roadmap === 'string') parts.push(`Quy trình đầu tư:\n${context.roadmap.slice(0, 5000)}`);
     if (typeof context.legalDocs === 'string') parts.push(`Thư viện văn bản:\n${context.legalDocs.slice(0, 7000)}`);
     if (typeof context.technicalStandards === 'string') parts.push(`Quy chuẩn, tiêu chuẩn kỹ thuật trong repo:\n${context.technicalStandards.slice(0, 12000)}`);
-    if (typeof context.legalBasis === 'string') parts.push(`Căn cứ pháp lý trích yếu:\n${context.legalBasis.slice(0, 5000)}`);
+    if (typeof context.legalBasis === 'string') parts.push(`Căn cứ pháp lý trích yếu:\n${context.legalBasis.slice(0, 15000)}`);
     if (typeof context.internalTemplates === 'string') parts.push(`Biểu mẫu nội bộ và dữ liệu trong repo:\n${context.internalTemplates.slice(0, 6000)}`);
 
     return parts.join('\n\n').slice(0, MAX_CONTEXT_LENGTH);

@@ -335,8 +335,8 @@
             LEGAL_BASIS_EXTRACTS,
             query,
             item => `${item.key} ${item.content}`,
-            24,
-            18
+            40,
+            25
         );
         return relevant.map(item => {
             return `- ${item.key}: ${item.content}`;
