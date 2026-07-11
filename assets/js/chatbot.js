@@ -335,10 +335,39 @@
             LEGAL_BASIS_EXTRACTS,
             query,
             item => `${item.key} ${item.content}`,
-            40,
-            25
+            20,
+            12
         );
-        return relevant.map(item => {
+        
+        const enriched = [];
+        const seenKeys = new Set(relevant.map(item => item.key));
+        
+        for (const item of relevant) {
+            enriched.push(item);
+            if (!item.docId || !item.content) continue;
+            
+            // Tìm các tham chiếu "Điều X"
+            const matches = [...item.content.matchAll(/Điều\s+(\d+)/gi)];
+            for (const match of matches) {
+                const articleNum = match[1];
+                if (item.title && item.title.includes(`Điều ${articleNum}`)) continue;
+                
+                // Tìm điều được tham chiếu cùng văn bản
+                const refTarget = LEGAL_BASIS_EXTRACTS.find(x => 
+                    x.docId === item.docId && 
+                    x.title && x.title.includes(`Điều ${articleNum}.`)
+                );
+                
+                if (refTarget && !seenKeys.has(refTarget.key)) {
+                    enriched.push(refTarget);
+                    seenKeys.add(refTarget.key);
+                }
+            }
+        }
+        
+        // Giới hạn 15 kết quả xếp hàng đầu tiên để bảo đảm không vượt token limit
+        const finalRelevant = enriched.slice(0, 15);
+        return finalRelevant.map(item => {
             return `- ${item.key}: ${item.content}`;
         }).join('\n');
     }
