@@ -5,9 +5,11 @@ const MAX_MESSAGES = 16;
 const MAX_MESSAGE_LENGTH = 6000;
 const MAX_CONTEXT_LENGTH = 32000;
 const MAX_WEB_RESULTS = 5;
-const MAX_BODY_BYTES = 128 * 1024;
+// Ngữ cảnh pháp lý có thể gồm thư viện văn bản, quy chuẩn và lịch sử hội thoại.
+// 512 KB đủ cho ngữ cảnh đầy đủ nhưng vẫn giới hạn payload bất thường.
+const MAX_BODY_BYTES = 512 * 1024;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
-const RATE_LIMIT_MAX_REQUESTS = 20;
+const RATE_LIMIT_MAX_REQUESTS = 60;
 const ALLOWED_ORIGIN = 'https://legal.dacvn.top';
 const rateLimitStore = new Map();
 
@@ -329,7 +331,7 @@ module.exports = handler;
 module.exports.config = {
     api: {
         bodyParser: {
-            sizeLimit: '128kb'
+            sizeLimit: '512kb'
         }
     }
 };
