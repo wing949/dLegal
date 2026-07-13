@@ -3,7 +3,13 @@ let trackerChartHeatmapPage = 1;
 let trackerChartMobileProjectId = null;
 let trackerChartMobileHeatmapPage = 1;
 let trackerChartGanttProjectId = null;
+let trackerChartGanttGranularity = localStorage.getItem('tracker_chart_gantt_granularity') || 'day';
+let trackerChartGanttPendingScrollRatio = null;
 let trackerChartViewMode = localStorage.getItem('tracker_chart_view_mode') || 'progress';
+
+if (!['day', 'week', 'month'].includes(trackerChartGanttGranularity)) {
+    trackerChartGanttGranularity = 'day';
+}
 
 function getLocalToday() {
     const now = new Date();
@@ -212,6 +218,17 @@ function selectTrackerMobileChartProject(projectId) {
 
 function selectTrackerGanttProject(projectId) {
     trackerChartGanttProjectId = projectId ? Number(projectId) : null;
+    renderTrackerChartView(getTrackerProcedureStats(projects));
+}
+
+function setTrackerGanttGranularity(value) {
+    const supportedGranularities = ['day', 'week', 'month'];
+    const wrap = document.querySelector('.tracker-chart-gantt-wrap');
+    if (wrap && wrap.scrollWidth > wrap.clientWidth) {
+        trackerChartGanttPendingScrollRatio = wrap.scrollLeft / (wrap.scrollWidth - wrap.clientWidth);
+    }
+    trackerChartGanttGranularity = supportedGranularities.includes(value) ? value : 'day';
+    localStorage.setItem('tracker_chart_gantt_granularity', trackerChartGanttGranularity);
     renderTrackerChartView(getTrackerProcedureStats(projects));
 }
 
@@ -1513,11 +1530,21 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
     const ganttMax = validGanttEndDates.length
         ? new Date(Math.max(...validGanttEndDates.map(date => date.getTime())))
         : (validGanttDates.length ? addDays(new Date(Math.max(...validGanttDates.map(date => date.getTime()))), 28) : addDays(fallbackGanttStart, 126));
-    const ganttTotalDays = Math.max(1, diffDays(ganttMin, ganttMax));
-    const ganttDayCount = ganttTotalDays + 1;
-    const ganttDays = Array.from({ length: ganttDayCount }, (_, index) => addDays(ganttMin, index));
-    const ganttTodayIndex = ganttDays.findIndex(date => toDateKey(date) === toDateKey(today));
-    const holidayYears = Array.from(new Set(ganttDays.flatMap(date => [date.getFullYear() - 1, date.getFullYear(), date.getFullYear() + 1])));
+    const startOfWeek = date => {
+        const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+        return start;
+    };
+    const endOfWeek = date => addDays(startOfWeek(date), 6);
+    const startOfMonth = date => new Date(date.getFullYear(), date.getMonth(), 1);
+    const endOfMonth = date => new Date(date.getFullYear(), date.getMonth() + 1, 0);
+    const ganttRangeStart = trackerChartGanttGranularity === 'week'
+        ? startOfWeek(ganttMin)
+        : (trackerChartGanttGranularity === 'month' ? startOfMonth(ganttMin) : ganttMin);
+    const ganttRangeEnd = trackerChartGanttGranularity === 'week'
+        ? endOfWeek(ganttMax)
+        : (trackerChartGanttGranularity === 'month' ? endOfMonth(ganttMax) : ganttMax);
+    const holidayYears = Array.from({ length: ganttRangeEnd.getFullYear() - ganttRangeStart.getFullYear() + 3 }, (_, index) => ganttRangeStart.getFullYear() - 1 + index);
     const vietnamHolidayMap = buildVietnamHolidayMap(holidayYears);
     const isWeekend = date => date.getDay() === 0 || date.getDay() === 6;
     const getHolidayName = date => vietnamHolidayMap.get(toDateKey(date)) || '';
@@ -1532,21 +1559,48 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
     const getMonthLabel = date => date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     const getDayLabel = date => date.toLocaleDateString('en-US', { weekday: 'short' });
     const formatGanttDate = date => formatVietnamDate(date);
-    const ganttMonthGroups = ganttDays.reduce((groups, date) => {
-        const key = `${date.getFullYear()}-${date.getMonth()}`;
+    const getIsoWeek = date => {
+        const value = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+        const day = value.getUTCDay() || 7;
+        value.setUTCDate(value.getUTCDate() + 4 - day);
+        const yearStart = new Date(Date.UTC(value.getUTCFullYear(), 0, 1));
+        return Math.ceil((((value - yearStart) / 86400000) + 1) / 7);
+    };
+    const ganttPeriods = [];
+    if (trackerChartGanttGranularity === 'month') {
+        for (let cursor = startOfMonth(ganttRangeStart); cursor <= ganttRangeEnd; cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)) {
+            ganttPeriods.push({ start: cursor, end: endOfMonth(cursor), label: `Tháng ${cursor.getMonth() + 1}`, detail: String(cursor.getFullYear()) });
+        }
+    } else if (trackerChartGanttGranularity === 'week') {
+        for (let cursor = startOfWeek(ganttRangeStart); cursor <= ganttRangeEnd; cursor = addDays(cursor, 7)) {
+            ganttPeriods.push({ start: cursor, end: addDays(cursor, 6), label: `Tuần ${getIsoWeek(cursor)}`, detail: formatGanttDate(cursor) });
+        }
+    } else {
+        for (let cursor = new Date(ganttRangeStart); cursor <= ganttRangeEnd; cursor = addDays(cursor, 1)) {
+            ganttPeriods.push({ start: cursor, end: cursor, label: getDayLabel(cursor), detail: String(cursor.getDate()) });
+        }
+    }
+    const ganttDayCount = ganttPeriods.length;
+    const ganttCellWidth = trackerChartGanttGranularity === 'month' ? 144 : (trackerChartGanttGranularity === 'week' ? 92 : 28);
+    const ganttTimelineDaySpan = Math.max(1, diffDays(ganttRangeStart, addDays(ganttRangeEnd, 1)));
+    const ganttTodayVisible = today >= ganttRangeStart && today <= ganttRangeEnd;
+    const ganttTodayOffset = ((diffDays(ganttRangeStart, today) + 0.5) / ganttTimelineDaySpan) * 100;
+    const ganttMonthGroups = ganttPeriods.reduce((groups, period) => {
+        const key = `${period.start.getFullYear()}-${period.start.getMonth()}`;
         const lastGroup = groups[groups.length - 1];
         if (lastGroup && lastGroup.key === key) {
             lastGroup.span += 1;
         } else {
-            groups.push({ key, label: getMonthLabel(date), span: 1 });
+            groups.push({ key, label: getMonthLabel(period.start), span: 1 });
         }
         return groups;
     }, []);
-    const getGanttDayClass = date => {
+    const periodContains = (period, date) => date >= period.start && date <= period.end;
+    const getGanttPeriodClass = period => {
         const classes = [];
-        if (isWeekend(date)) classes.push('weekend');
-        if (getHolidayName(date)) classes.push('holiday');
-        if (toDateKey(date) === toDateKey(today)) classes.push('today');
+        if (trackerChartGanttGranularity === 'day' && isWeekend(period.start)) classes.push('weekend');
+        if (ganttPeriods.length <= 38 && Array.from({ length: diffDays(period.start, period.end) + 1 }, (_, index) => addDays(period.start, index)).some(date => getHolidayName(date))) classes.push('holiday');
+        if (periodContains(period, today)) classes.push('today');
         return classes.join(' ');
     };
     const getGanttCellDates = (cell, index) => {
@@ -1578,7 +1632,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
             return `<div class="tracker-chart-empty tracker-chart-gantt-empty">${chartEmptyMessage}</div>`;
         }
         return `
-                    <div class="tracker-chart-gantt-table" style="--gantt-day-count:${ganttDayCount};--gantt-time-width:${ganttDayCount * 28}px;--gantt-today-index:${ganttTodayIndex};">
+                    <div class="tracker-chart-gantt-table gantt-scale-${trackerChartGanttGranularity}" style="--gantt-day-count:${ganttDayCount};--gantt-day-min:${ganttCellWidth}px;--gantt-time-width:${ganttDayCount * ganttCellWidth}px;--gantt-today-offset:${ganttTodayOffset}%;">
                         <div class="tracker-chart-gantt-head project">STT</div>
                         <div class="tracker-chart-gantt-head tasks">Nhóm thủ tục</div>
                         <div class="tracker-chart-gantt-head duration">Số ngày</div>
@@ -1589,12 +1643,12 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                 ${ganttMonthGroups.map(group => `<span style="grid-column: span ${group.span};">${group.label}</span>`).join('')}
                             </div>
                             <div class="tracker-chart-gantt-days">
-                                ${ganttDays.map(date => {
-            const holiday = getHolidayName(date);
+                                ${ganttPeriods.map(period => {
+            const holiday = getHolidayName(period.start);
             return `
-                                        <span class="${getGanttDayClass(date)}" title="${escapeHtml(holiday || formatVietnamDate(date))}">
-                                            <b>${getDayLabel(date)}</b>
-                                            <em>${date.getDate()}</em>
+                                        <span class="${getGanttPeriodClass(period)}" title="${escapeHtml(holiday || `${formatGanttDate(period.start)} - ${formatGanttDate(period.end)}`)}">
+                                            <b>${escapeHtml(period.label)}</b>
+                                            <em>${escapeHtml(period.detail)}</em>
                                         </span>
                                     `;
         }).join('')}
@@ -1650,14 +1704,15 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                 </div>
                                 <div class="tracker-chart-gantt-bars">
                                     <div class="tracker-chart-gantt-calendar-bg">
-                                        ${ganttDays.map(date => `<span class="${getGanttDayClass(date)}" title="${escapeHtml(getHolidayName(date) || '')}"></span>`).join('')}
+                                        ${ganttPeriods.map(period => `<span class="${getGanttPeriodClass(period)}" title="${escapeHtml(getHolidayName(period.start) || '')}"></span>`).join('')}
                                     </div>
-                                    ${ganttTodayIndex >= 0 ? '<div class="tracker-chart-gantt-today-line" aria-hidden="true"></div>' : ''}
+                                    ${ganttTodayVisible ? '<div class="tracker-chart-gantt-today-line" aria-hidden="true"></div>' : ''}
                                     ${displaySteps.map((cell, index) => {
                 const range = getGanttCellDates(cell, index);
                 const workingDays = countWorkingDays(range.start, range.end);
-                const left = clampPercent((diffDays(ganttMin, range.start) / ganttDayCount) * 100);
-                const width = Math.max(3, clampPercent((Math.max(1, diffDays(range.start, addDays(range.end, 1))) / ganttDayCount) * 100));
+                const left = clampPercent((diffDays(ganttRangeStart, range.start) / ganttTimelineDaySpan) * 100);
+                const rawWidth = (Math.max(1, diffDays(range.start, addDays(range.end, 1))) / ganttTimelineDaySpan) * 100;
+                const width = Math.max(3, Math.min(100 - left, rawWidth));
                 const fill = clampPercent(cell.pct || 0);
                 return `
                                             <div class="tracker-chart-gantt-bar-row">
@@ -1923,6 +1978,14 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                             <div class="tracker-chart-head">
                                 <span>Tiến độ tổng quan theo thời gian <small>(Gantt Chart)</small></span>
                                 <div class="tracker-chart-gantt-head-tools">
+                                    <label class="tracker-chart-gantt-scale-select">
+                                        <span>Hiển thị:</span>
+                                        <select onchange="setTrackerGanttGranularity(this.value)" aria-label="Chọn mức hiển thị timeline">
+                                            <option value="day" ${trackerChartGanttGranularity === 'day' ? 'selected' : ''}>Ngày</option>
+                                            <option value="week" ${trackerChartGanttGranularity === 'week' ? 'selected' : ''}>Tuần</option>
+                                            <option value="month" ${trackerChartGanttGranularity === 'month' ? 'selected' : ''}>Tháng</option>
+                                        </select>
+                                    </label>
                                     ${visibleMatrixRows.length ? `<label class="tracker-chart-gantt-project-select">
                                         <select onchange="selectTrackerGanttProject(this.value)" aria-label="Chọn dự án hiển thị Gantt Chart">
                                             ${visibleMatrixRows.map(row => `
@@ -1949,6 +2012,12 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
 function initTrackerGanttPan() {
     const wrap = document.querySelector('.tracker-chart-gantt-wrap');
     if (!wrap) return;
+
+    if (Number.isFinite(trackerChartGanttPendingScrollRatio)) {
+        const maxScroll = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+        wrap.scrollLeft = maxScroll * trackerChartGanttPendingScrollRatio;
+        trackerChartGanttPendingScrollRatio = null;
+    }
 
     let isPanning = false;
     let startX = 0;
