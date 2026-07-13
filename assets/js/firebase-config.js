@@ -1,6 +1,6 @@
 (function () {
     window.DLEGAL_FIREBASE_CONFIG = {
-        apiKey: "AIzaSyAEqotTEYUNuI13m_W_LxIDWCCx4CLDh_E",
+        apiKey: "AIzaSyAEqotTEYUNuI13m_W_LxIDWCCx4ClDh_E",
         authDomain: "dlegal-7678-c7a28.firebaseapp.com",
         projectId: "dlegal-7678-c7a28",
         storageBucket: "dlegal-7678-c7a28.firebasestorage.app",

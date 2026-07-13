@@ -109,6 +109,7 @@
         let projectsCloudSaveTimer = null;
         let lastProjectsCloudFingerprint = '';
         let isApplyingCloudProjects = false;
+        let hasVerifiedCloudProjectState = false;
 
         function normalizeProvinceName(province) {
             if (!province) return '';
@@ -158,7 +159,7 @@
         }
 
         function queueCloudProjectsSave() {
-            if (isApplyingCloudProjects || !window.dLegalCloudStore?.isEnabled()) return;
+            if (isApplyingCloudProjects || !hasVerifiedCloudProjectState || !window.dLegalCloudStore?.isEnabled()) return;
 
             window.clearTimeout(projectsCloudSaveTimer);
             projectsCloudSaveTimer = window.setTimeout(async () => {
@@ -183,11 +184,19 @@
 
             updateProjectStorageNote('syncing');
 
-            const remoteProjects = await window.dLegalCloudStore.loadProjects();
+            const remoteState = await window.dLegalCloudStore.loadProjects();
             let cloudReady = false;
-            if (Array.isArray(remoteProjects)) {
+            if (!remoteState?.ok) {
+                // Never replace shared data after a failed, unauthorized, or timed-out read.
+                persistProjectsToLocal();
+                updateProjectStorageNote('local');
+                return false;
+            }
+
+            hasVerifiedCloudProjectState = true;
+            if (remoteState.exists) {
                 isApplyingCloudProjects = true;
-                projects = normalizeProjectData(remoteProjects);
+                projects = normalizeProjectData(remoteState.projects);
                 persistProjectsToLocal();
                 lastProjectsCloudFingerprint = getProjectsFingerprint();
                 if (!projects.some(project => project.id === currentActiveProjectId)) {
@@ -196,10 +205,14 @@
                 isApplyingCloudProjects = false;
                 cloudReady = true;
             } else {
-                persistProjectsToLocal();
-                cloudReady = await window.dLegalCloudStore.saveProjects(projects);
-                if (cloudReady) {
-                    lastProjectsCloudFingerprint = getProjectsFingerprint();
+                // A missing document is the only safe case where local data may seed Firestore.
+                if (projects.length) {
+                    cloudReady = await window.dLegalCloudStore.saveProjects(projects);
+                    if (cloudReady) {
+                        lastProjectsCloudFingerprint = getProjectsFingerprint();
+                    }
+                } else {
+                    cloudReady = true;
                 }
             }
 

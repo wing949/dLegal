@@ -1,6 +1,6 @@
 (function () {
     const STATE_DOC_PATH = 'dlegal/app_state';
-    const CLOUD_TIMEOUT_MS = 6500;
+    const CLOUD_TIMEOUT_MS = 15000;
     let db = null;
     let unsubscribe = null;
     let accessMode = 'unknown';
@@ -66,18 +66,36 @@
     }
 
     async function loadProjects() {
-        if (!await ensureCloudAccess()) return null;
+        if (!await ensureCloudAccess()) {
+            return { ok: false, exists: false, projects: [], reason: 'auth' };
+        }
 
         try {
-            return await withTimeout(db.doc(STATE_DOC_PATH).get().then(snapshot => {
-                if (!snapshot.exists) return null;
-                const data = snapshot.data() || {};
-                return Array.isArray(data.projects) ? cloneProjects(data.projects) : null;
-            }), null);
+            const snapshot = await withTimeout(db.doc(STATE_DOC_PATH).get(), undefined);
+            if (snapshot === undefined) {
+                setLastError('Hết thời gian chờ khi đọc dữ liệu dự án từ Firestore.');
+                console.warn(lastErrorMessage);
+                return { ok: false, exists: false, projects: [], reason: 'timeout' };
+            }
+
+            if (!snapshot.exists) {
+                lastErrorMessage = '';
+                return { ok: true, exists: false, projects: [] };
+            }
+
+            const data = snapshot.data() || {};
+            if (!Array.isArray(data.projects)) {
+                setLastError('Dữ liệu dự án trên Firestore không đúng định dạng mong đợi.');
+                console.warn(lastErrorMessage);
+                return { ok: false, exists: true, projects: [], reason: 'invalid-data' };
+            }
+
+            lastErrorMessage = '';
+            return { ok: true, exists: true, projects: cloneProjects(data.projects) };
         } catch (error) {
             setLastError(error);
             console.warn('Không thể tải dữ liệu dự án từ Firestore.', error);
-            return null;
+            return { ok: false, exists: false, projects: [], reason: 'read-error' };
         }
     }
 
