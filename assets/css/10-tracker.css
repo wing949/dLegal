@@ -1406,13 +1406,6 @@
             font-weight: 900;
         }
 
-        .tracker-chart-progress-table th i {
-            display: block;
-            margin-bottom: 3px;
-            color: var(--accent-blue);
-            font-size: 12px;
-        }
-
         .tracker-chart-progress-table th span {
             display: block;
             min-width: 0;
@@ -1452,12 +1445,44 @@
             width: 240px;
             min-width: 0;
             text-align: left;
+            padding: 0;
         }
 
+        .tracker-chart-project-link,
         .tracker-chart-progress-table .project-col b,
         .tracker-chart-progress-table .project-col small {
             display: block;
             min-width: 0;
+        }
+
+        .tracker-chart-project-link {
+            width: 100%;
+            min-height: 100%;
+            padding: 7px;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+        }
+
+        .tracker-chart-project-link:hover {
+            background: rgba(45, 108, 246, 0.08);
+            box-shadow: inset 3px 0 0 var(--accent-blue);
+        }
+
+        .tracker-chart-project-link:hover b {
+            color: var(--accent-blue);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .tracker-chart-project-link:focus-visible {
+            outline: 2px solid var(--accent-blue);
+            outline-offset: -3px;
+            background: rgba(45, 108, 246, 0.1);
         }
 
         .tracker-chart-progress-table .project-col b {

@@ -1799,7 +1799,6 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                 <th>Tiến độ chung</th>
                                                 ${matrixSteps.map(step => `
                                                     <th title="${escapeHtml(getTrackerStepTitle(step))}">
-                                                        <i class="fa-solid ${getStepIcon(step.id)}"></i>
                                                         <span>${getCompactStepTitle(escapeHtml(getTrackerStepTitle(step)))}</span>
                                                     </th>
                                                 `).join('')}
@@ -1808,11 +1807,13 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                         </thead>
                                         <tbody>
                                             ${pagedProgressRows.map(row => `
-                                                <tr onclick="selectProject(${row.project.id})">
+                                                <tr>
                                                     <td class="project-code-col">${escapeHtml(row.code)}</td>
                                                     <td class="project-col">
-                                                        <b>${escapeHtml(row.project.name)}</b>
-                                                        <small>${escapeHtml(getProjectProvince(row.project))}</small>
+                                                        <button type="button" class="tracker-chart-project-link" onclick="openDashboardProject(${row.project.id})" aria-label="Xem chi tiết dự án ${escapeHtml(row.project.name)}">
+                                                            <b>${escapeHtml(row.project.name)}</b>
+                                                            <small>${escapeHtml(getProjectProvince(row.project))}</small>
+                                                        </button>
                                                     </td>
                                                     <td class="tracker-chart-progress-cell overall ${getOverallTone(row.summary.progress)}">
                                                         <strong>${row.summary.progress}%</strong>
