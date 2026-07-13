@@ -302,6 +302,7 @@
         }
 
         .popover-head button {
+            font: inherit;
             border: 1px solid var(--accent-blue);
             background: #ffffff;
             color: var(--accent-blue);
@@ -328,6 +329,7 @@
 
         .popover-item {
             width: 100%;
+            font: inherit;
             border: 0;
             border-bottom: 1px solid var(--panel-border);
             background: transparent;
@@ -354,12 +356,21 @@
         }
 
         .popover-item.read {
-            opacity: 0.56;
             background: transparent;
         }
 
         .popover-item.read:hover {
-            opacity: 0.74;
+            background: var(--card-hover-bg);
+        }
+
+        .popover-item.read .popover-item-title {
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .popover-item.read .popover-item-meta {
+            color: var(--text-muted);
+            font-weight: 500;
         }
 
         .popover-item-icon {
