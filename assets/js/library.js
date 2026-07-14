@@ -507,7 +507,7 @@
             {
                 keys: ['khoản 2 Điều 35 NĐ 217/2026/NĐ-CP'],
                 title: 'Nghị định 217/2026/NĐ-CP - Điều 35 khoản 2',
-                content: 'Quy định thành phần hồ sơ trình thẩm định thiết kế xây dựng triển khai sau thiết kế cơ sở, gồm tờ trình, hồ sơ pháp lý, hồ sơ khảo sát, thiết kế, thuyết minh, dự toán và các tài liệu liên quan.'
+                content: 'Quy định thành phần hồ sơ trình thẩm định thiết kế xây dựng triển khai sau khi dự án được phê duyệt, gồm tờ trình, hồ sơ pháp lý, hồ sơ khảo sát, thiết kế, thuyết minh, dự toán và các tài liệu liên quan.'
             },
             {
                 keys: ['điểm h khoản 2 Điều 35 NĐ 217/2026/NĐ-CP'],
@@ -522,12 +522,12 @@
             {
                 keys: ['khoản 1 Điều 41 NĐ 217/2026/NĐ-CP'],
                 title: 'Nghị định 217/2026/NĐ-CP - Điều 41 khoản 1',
-                content: 'Quy định trách nhiệm chủ đầu tư tổ chức thẩm định thiết kế xây dựng triển khai sau thiết kế cơ sở trước khi phê duyệt và lựa chọn nhà thầu thi công hoặc tổng thầu EPC.'
+                content: 'Quy định trách nhiệm chủ đầu tư tổ chức thẩm định thiết kế xây dựng triển khai sau khi dự án được phê duyệt trước khi phê duyệt và lựa chọn nhà thầu thi công hoặc tổng thầu EPC.'
             },
             {
                 keys: ['điểm c khoản 2 Điều 41 NĐ 217/2026/NĐ-CP'],
                 title: 'Nghị định 217/2026/NĐ-CP - Điều 41 khoản 2 điểm c',
-                content: 'Quy định nội dung thẩm định thiết kế xây dựng triển khai sau thiết kế cơ sở, trong đó có việc kiểm tra sự phù hợp của giải pháp thiết kế, an toàn công trình và điều kiện triển khai thi công.'
+                content: 'Quy định nội dung thẩm định thiết kế xây dựng triển khai sau khi dự án được phê duyệt, trong đó có việc kiểm tra sự phù hợp của giải pháp thiết kế, an toàn công trình và điều kiện triển khai thi công.'
             },
             {
                 keys: ['khoản 3, 4 Điều 41 NĐ 217/2026/NĐ-CP'],

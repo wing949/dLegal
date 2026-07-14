@@ -121,7 +121,7 @@ const LEGAL_DOCS = [
     "basis": "Luật Xây dựng 135/2025",
     "issue_date": "19/06/2026",
     "effective_date": "01/07/2026",
-    "summary": "Văn bản cốt lõi quy định chi tiết về lập, thẩm định BCNCKT, thiết kế xây dựng triển khai sau thiết kế cơ sở, miễn giấy phép xây dựng và thẩm quyền cấp GPXD.",
+    "summary": "Văn bản cốt lõi quy định chi tiết về lập, thẩm định BCNCKT, thiết kế xây dựng triển khai sau khi dự án được phê duyệt, miễn giấy phép xây dựng và thẩm quyền cấp GPXD.",
     "issuer": "Chính phủ",
     "signer": "Phạm Gia Túc",
     "published_date": "19/06/2026",
@@ -137,7 +137,7 @@ const LEGAL_DOCS = [
     "basis": "Nghị định 217/2026/NĐ-CP",
     "issue_date": "25/12/2025",
     "effective_date": "01/02/2026",
-    "summary": "Hướng dẫn biểu mẫu hồ sơ BCNCKT, hồ sơ thẩm định thiết kế triển khai sau thiết kế cơ sở và báo cáo kết quả kiểm tra công tác nghiệm thu công trình."
+    "summary": "Hướng dẫn biểu mẫu hồ sơ BCNCKT, hồ sơ thẩm định thiết kế triển khai sau khi dự án được phê duyệt và báo cáo kết quả kiểm tra công tác nghiệm thu công trình."
   },
   {
     "stt": 10,

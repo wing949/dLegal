@@ -736,7 +736,7 @@ const STEPS_DATA = [
     "title": "Thiết kế sau phê duyệt dự án",
     "items": [
       {
-        "text": "Thẩm định thiết kế xây dựng triển khai sau thiết kế cơ sở:",
+        "text": "Thẩm định thiết kế xây dựng triển khai sau khi dự án được phê duyệt:",
         "law_basis": "",
         "context": "both",
         "children": [
@@ -810,21 +810,21 @@ const STEPS_DATA = [
         "context": "both",
         "children": [
           {
-            "text": "Lồng ghép thẩm duyệt PCCC trong thẩm định BCNCKT tại cơ quan chuyên môn về xây dựng",
-            "law_basis": "khoản 1 Điều 6 NĐ 105/2025/NĐ-CP, sửa đổi bởi khoản 1 Điều 74 NĐ 217/2026/NĐ-CP",
+            "text": "Dự án không thuộc Phụ lục III: Chủ đầu tư tự thẩm định thiết kế hệ thống PCCC",
+            "law_basis": "khoản 1 Điều 16 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 2024; khoản 1 Điều 12 Nghị định 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Dự án khác thuộc Phụ lục III: Cơ quan Công an thẩm duyệt thiết kế PCCC",
-            "law_basis": "khoản 1 Điều 9 NĐ 105/2025/NĐ-CP",
+            "text": "Dự án thuộc Phụ lục III: Cơ quan Công an thẩm định thiết kế hệ thống PCCC",
+            "law_basis": "khoản 1 Điều 9 & khoản 1 Điều 6 Nghị định 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           }
         ]
       },
       {
-        "text": "Thời điểm thực hiện: Khi lập thiết kế xây dựng triển khai sau thiết kế cơ sở, có kết quả trước khi thi công các hạng mục PCCC",
+        "text": "Thời điểm thực hiện: Khi lập thiết kế xây dựng triển khai sau khi dự án được phê duyệt, có kết quả trước khi thi công các hạng mục PCCC",
         "law_basis": "điểm a khoản 4 Điều 9 NĐ 105/2025/NĐ-CP",
         "context": "both",
         "children": []
