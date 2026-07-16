@@ -5,7 +5,9 @@
     "build:legal-provisions:partial": "node scripts/build-legal-provisions.js --allow-partial",
     "test:knowledge": "node scripts/test-ai-knowledge.js",
     "test:legal-provisions": "node scripts/test-legal-provisions.js",
-    "test:roadmap-legal": "node scripts/test-roadmap-legal-data.js"
+    "test:roadmap-legal": "node scripts/test-roadmap-legal-data.js",
+    "test:firebase-sync": "node scripts/test-firebase-project-sync.js",
+    "test:firestore-rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project dlegal-7678-c7a28 \"node scripts/test-firestore-auth-rules.js\""
   },
   "devDependencies": {
     "pdfjs-dist": "^4.10.38"

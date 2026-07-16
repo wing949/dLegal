@@ -6,6 +6,7 @@ QuyTrinhDauTu_Du_an_CN.txt
 .agents/
 skills-lock.json
 __codex_visual_probe.html
+firestore-debug.log
 ~$*
 .env
 .env.*

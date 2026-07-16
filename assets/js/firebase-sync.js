@@ -5,7 +5,7 @@
     let app = null;
     let db = null;
     let auth = null;
-    let unsubscribe = null;
+    let projectsUnsubscribe = null;
     let accessMode = 'unknown';
     let syncStatus = 'idle';
     let lastErrorMessage = '';
@@ -14,63 +14,137 @@
         return window.firebase || null;
     }
 
-    function initStore() {
-        const firebase = getFirebase();
-        if (!firebase || !firebase.apps || !firebase.firestore || !firebase.auth) {
-            setCloudError('unavailable', 'Firebase chưa sẵn sàng; chỉ dùng dữ liệu cục bộ.');
-            return false;
-        }
-
-        const config = window.DLEGAL_FIREBASE_CONFIG;
-        if (!config?.apiKey || !config?.projectId) {
-            setCloudError('configuration-error', 'Thiếu cấu hình Firebase hợp lệ.');
-            return false;
-        }
-
-        try {
-            // Use an app owned by DLegal instead of an ambient default app.
-            // This prevents a stale or third-party Firebase initializer from
-            // redirecting project reads to another Firebase project.
-            app = app || firebase.apps.find(item => item.name === CLIENT_APP_NAME)
-                || firebase.initializeApp(config, CLIENT_APP_NAME);
-            db = db || app.firestore();
-            auth = auth || app.auth();
-            syncStatus = 'ready';
-            return true;
-        } catch (error) {
-            setCloudError('initialization-error', error);
-            console.warn('Không thể khởi tạo Firebase cho DLegal.', error);
-            return false;
-        }
-    }
-
-    function setLastError(error) {
-        lastErrorMessage = error?.message || String(error || '');
-    }
-
-    function setCloudError(status, error) {
-        accessMode = 'local';
+    function publishStatus(status, mode = accessMode, error = '') {
         syncStatus = status;
-        setLastError(error);
+        accessMode = mode;
+        lastErrorMessage = error?.message || String(error || '');
         window.dispatchEvent(new CustomEvent('dlegal:cloud-status', {
             detail: { status: syncStatus, accessMode, error: lastErrorMessage }
         }));
     }
 
-    async function ensureCloudAccess() {
-        if (!initStore()) return false;
-
-        if (auth.currentUser && auth.currentUser.isAnonymous !== true) {
-            accessMode = 'auth';
-            syncStatus = 'ready';
-            return true;
+    function initStore() {
+        const firebase = getFirebase();
+        if (!firebase?.apps || !firebase.firestore || !firebase.auth) {
+            publishStatus('unavailable', 'unavailable', 'Firebase chưa sẵn sàng.');
+            return false;
         }
 
-        // Không dùng anonymous auth làm ranh giới quyền cho dữ liệu dự án.
-        // Khi chưa có phiên đăng nhập do ứng dụng/SSO cấp, webapp chỉ dùng
-        // dữ liệu cục bộ và không đọc/ghi workspace trên Firestore.
-        setCloudError('auth-required', 'Cần đăng nhập tài khoản được cấp quyền để đồng bộ Firestore.');
-        return false;
+        const config = window.DLEGAL_FIREBASE_CONFIG;
+        if (!config?.apiKey || !config?.projectId) {
+            publishStatus('configuration-error', 'unavailable', 'Thiếu cấu hình Firebase hợp lệ.');
+            return false;
+        }
+
+        try {
+            app = app || firebase.apps.find(item => item.name === CLIENT_APP_NAME)
+                || firebase.initializeApp(config, CLIENT_APP_NAME);
+            db = db || app.firestore();
+            auth = auth || app.auth();
+            auth.useDeviceLanguage();
+            if (syncStatus === 'idle') publishStatus('checking-auth', 'checking');
+            return true;
+        } catch (error) {
+            publishStatus('initialization-error', 'unavailable', error);
+            console.warn('Không thể khởi tạo Firebase cho DLegal.', error);
+            return false;
+        }
+    }
+
+    function getBootstrapOwnerEmail() {
+        return String(window.DLEGAL_AUTH_CONFIG?.bootstrapOwnerEmail || '').trim().toLowerCase();
+    }
+
+    async function getAccessProfile(user = auth?.currentUser, forceRefresh = false) {
+        if (!user || user.isAnonymous === true) {
+            return {
+                user: null,
+                canRead: false,
+                canEdit: false,
+                isBootstrapOwner: false,
+                reason: 'signed-out'
+            };
+        }
+
+        const tokenResult = await user.getIdTokenResult(forceRefresh);
+        const claims = tokenResult?.claims || {};
+        const email = String(claims.email || user.email || '').trim().toLowerCase();
+        const provider = String(claims.firebase?.sign_in_provider || '');
+        const isBootstrapOwner = Boolean(
+            getBootstrapOwnerEmail()
+            && email === getBootstrapOwnerEmail()
+            && claims.email_verified === true
+            && provider === 'google.com'
+        );
+        const canEdit = isBootstrapOwner || claims.dlegalRiskEditor === true;
+        const canRead = canEdit || claims.dlegalWorkspaceMember === true;
+
+        return {
+            user: {
+                uid: String(user.uid || ''),
+                email: String(user.email || email),
+                displayName: String(user.displayName || ''),
+                photoURL: String(user.photoURL || '')
+            },
+            canRead,
+            canEdit,
+            isBootstrapOwner,
+            reason: canRead ? 'authorized' : 'forbidden'
+        };
+    }
+
+    function subscribeAuthState(onUser, onError) {
+        if (!initStore()) {
+            if (typeof onError === 'function') onError(new Error(lastErrorMessage || 'Firebase chưa sẵn sàng.'));
+            return () => {};
+        }
+        return auth.onAuthStateChanged(
+            user => {
+                publishStatus(user && user.isAnonymous !== true ? 'authenticated' : 'signed-out', user ? 'auth' : 'signed-out');
+                if (typeof onUser === 'function') onUser(user?.isAnonymous === true ? null : user);
+            },
+            error => {
+                publishStatus('auth-error', 'unavailable', error);
+                if (typeof onError === 'function') onError(error);
+            }
+        );
+    }
+
+    async function signInWithGoogle() {
+        if (!initStore()) throw new Error(lastErrorMessage || 'Firebase chưa sẵn sàng.');
+        const firebase = getFirebase();
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        publishStatus('signing-in', 'checking');
+        try {
+            return await auth.signInWithPopup(provider);
+        } catch (error) {
+            publishStatus('sign-in-error', 'signed-out', error);
+            throw error;
+        }
+    }
+
+    async function signOutUser() {
+        if (!initStore()) return;
+        stopProjectsSubscription();
+        await auth.signOut();
+        publishStatus('signed-out', 'signed-out');
+    }
+
+    async function ensureCloudAccess(requiredAccess = 'read') {
+        if (!initStore()) return null;
+        const profile = await getAccessProfile(auth.currentUser);
+        const allowed = requiredAccess === 'write' ? profile.canEdit : profile.canRead;
+        if (!allowed) {
+            const signedOut = profile.reason === 'signed-out';
+            publishStatus(signedOut ? 'auth-required' : 'forbidden', signedOut ? 'signed-out' : 'forbidden',
+                signedOut
+                    ? 'Cần đăng nhập để đồng bộ dữ liệu dự án.'
+                    : 'Tài khoản chưa được cấp quyền truy cập workspace.');
+            return null;
+        }
+        publishStatus('ready', requiredAccess === 'write' ? 'editor' : 'member');
+        return profile;
     }
 
     function getCurrentUserId() {
@@ -90,88 +164,96 @@
     }
 
     async function loadProjects() {
-        if (!await ensureCloudAccess()) {
-            return { ok: false, exists: false, projects: [], reason: 'auth' };
+        const profile = await ensureCloudAccess('read');
+        if (!profile) {
+            return { ok: false, exists: false, projects: [], reason: auth?.currentUser ? 'forbidden' : 'signed-out' };
         }
 
         try {
             const snapshot = await withTimeout(db.doc(STATE_DOC_PATH).get(), undefined);
             if (snapshot === undefined) {
-                setCloudError('read-timeout', 'Hết thời gian chờ khi đọc dữ liệu dự án từ Firestore.');
-                console.warn(lastErrorMessage);
+                publishStatus('read-timeout', 'member', 'Hết thời gian chờ khi đọc dữ liệu dự án từ Firestore.');
                 return { ok: false, exists: false, projects: [], reason: 'timeout' };
             }
-
             if (!snapshot.exists) {
-                lastErrorMessage = '';
-                syncStatus = 'ready';
+                publishStatus('ready', profile.canEdit ? 'editor' : 'member');
                 return { ok: true, exists: false, projects: [] };
             }
 
             const data = snapshot.data() || {};
             if (!Array.isArray(data.projects)) {
-                setCloudError('invalid-data', 'Dữ liệu dự án trên Firestore không đúng định dạng mong đợi.');
-                console.warn(lastErrorMessage);
+                publishStatus('invalid-data', 'member', 'Dữ liệu dự án trên Firestore không đúng định dạng mong đợi.');
                 return { ok: false, exists: true, projects: [], reason: 'invalid-data' };
             }
 
-            if (data.projects.length === 0) {
-                setCloudError('empty-projects', 'Firestore trả về danh sách dự án rỗng; đã giữ nguyên dữ liệu cục bộ.');
-                console.warn(lastErrorMessage);
-                return { ok: false, exists: true, projects: [], reason: 'empty-projects' };
-            }
-
-            lastErrorMessage = '';
-            syncStatus = 'ready';
-            return { ok: true, exists: true, projects: cloneProjects(data.projects) };
+            publishStatus('ready', profile.canEdit ? 'editor' : 'member');
+            return {
+                ok: true,
+                exists: true,
+                projects: cloneProjects(data.projects),
+                revision: Number.isInteger(data.revision) ? data.revision : 0,
+                metadata: data
+            };
         } catch (error) {
-            setCloudError('read-error', error);
+            publishStatus('read-error', 'member', error);
             console.warn('Không thể tải dữ liệu dự án từ Firestore.', error);
-            return { ok: false, exists: false, projects: [], reason: 'read-error' };
+            return { ok: false, exists: false, projects: [], reason: 'read-error', error };
         }
     }
 
-    async function saveProjects(projects) {
-        if (!await ensureCloudAccess()) return false;
+    async function saveProjects(projects, expectedRevision = null) {
+        const profile = await ensureCloudAccess('write');
+        if (!profile) return { ok: false, reason: 'forbidden' };
 
         const firebase = getFirebase();
-        const payload = {
-            schemaVersion: 1,
-            projects: cloneProjects(projects),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        };
+        const documentRef = db.doc(STATE_DOC_PATH);
+        const projectSnapshot = cloneProjects(projects);
 
         try {
-            const saved = await withTimeout(
-                db.doc(STATE_DOC_PATH).set(payload, { merge: true }).then(() => true),
-                false
-            );
-            if (!saved) {
-                setCloudError('write-timeout', 'Hết thời gian chờ khi lưu dữ liệu dự án lên Firestore.');
-            } else {
-                lastErrorMessage = '';
-                syncStatus = 'ready';
-            }
-            return saved;
+            const revision = await db.runTransaction(async transaction => {
+                const snapshot = await transaction.get(documentRef);
+                const serverRevision = snapshot.exists && Number.isInteger(snapshot.data()?.revision)
+                    ? snapshot.data().revision
+                    : 0;
+                if (Number.isInteger(expectedRevision) && serverRevision !== expectedRevision) {
+                    const conflict = new Error('Dữ liệu dự án đã được cập nhật trên thiết bị khác.');
+                    conflict.code = 'dlegal/project-conflict';
+                    throw conflict;
+                }
+
+                const nextRevision = serverRevision + 1;
+                transaction.set(documentRef, {
+                    schemaVersion: 1,
+                    projects: projectSnapshot,
+                    revision: nextRevision,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: false });
+                return nextRevision;
+            });
+            publishStatus('ready', 'editor');
+            return { ok: true, revision };
         } catch (error) {
-            setCloudError('write-error', error);
+            if (error?.code === 'dlegal/project-conflict') {
+                publishStatus('write-conflict', 'editor', error);
+                return { ok: false, reason: 'conflict', error };
+            }
+            publishStatus('write-error', 'editor', error);
             console.warn('Không thể lưu dữ liệu dự án lên Firestore.', error);
-            return false;
+            return { ok: false, reason: 'write-error', error };
         }
     }
 
     async function saveScheduleBaseline(projectId, baseline) {
-        if (!await ensureCloudAccess() || !projectId || !baseline?.id) return false;
+        if (!await ensureCloudAccess('write') || !projectId || !baseline?.id) return false;
         const firebase = getFirebase();
-        const payload = {
-            schemaVersion: 1,
-            projectId: String(projectId),
-            baseline: JSON.parse(JSON.stringify(baseline)),
-            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-            createdBy: auth.currentUser?.uid || ''
-        };
         try {
-            await db.collection('dlegal_schedule_baselines').doc(String(baseline.id)).set(payload, { merge: false });
+            await db.collection('dlegal_schedule_baselines').doc(String(baseline.id)).set({
+                schemaVersion: 1,
+                projectId: String(projectId),
+                baseline: JSON.parse(JSON.stringify(baseline)),
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                createdBy: auth.currentUser?.uid || ''
+            }, { merge: false });
             return true;
         } catch (error) {
             console.warn('Không thể lưu baseline lịch lên Firestore.', error);
@@ -180,17 +262,13 @@
     }
 
     async function loadScheduleBaselines(projectId) {
-        if (!await ensureCloudAccess() || !projectId) return [];
+        if (!await ensureCloudAccess('read') || !projectId) return [];
         try {
             const snapshot = await withTimeout(
                 db.collection('dlegal_schedule_baselines').where('projectId', '==', String(projectId)).get(),
                 null
             );
-            if (!snapshot) {
-                console.warn('Hết thời gian chờ khi tải baseline lịch từ Firestore.');
-                return [];
-            }
-            return snapshot.docs.map(doc => doc.data()?.baseline).filter(Boolean);
+            return snapshot ? snapshot.docs.map(doc => doc.data()?.baseline).filter(Boolean) : [];
         } catch (error) {
             console.warn('Không thể tải baseline lịch từ Firestore.', error);
             return [];
@@ -198,18 +276,17 @@
     }
 
     async function saveSchedulePlan(projectId, plan) {
-        if (!await ensureCloudAccess() || !projectId || !plan?.id || !Number.isInteger(plan.version)) return false;
+        if (!await ensureCloudAccess('write') || !projectId || !plan?.id || !Number.isInteger(plan.version)) return false;
         const firebase = getFirebase();
-        const payload = {
-            schemaVersion: 1,
-            projectId: String(projectId),
-            version: plan.version,
-            plan: JSON.parse(JSON.stringify(plan)),
-            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-            createdBy: auth.currentUser?.uid || ''
-        };
         try {
-            await db.collection('dlegal_schedule_plans').doc(String(plan.id)).set(payload, { merge: false });
+            await db.collection('dlegal_schedule_plans').doc(String(plan.id)).set({
+                schemaVersion: 1,
+                projectId: String(projectId),
+                version: plan.version,
+                plan: JSON.parse(JSON.stringify(plan)),
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                createdBy: auth.currentUser?.uid || ''
+            }, { merge: false });
             return true;
         } catch (error) {
             console.warn('Không thể lưu phiên bản kế hoạch lên Firestore.', error);
@@ -218,10 +295,15 @@
     }
 
     async function loadSchedulePlans(projectId) {
-        if (!await ensureCloudAccess() || !projectId) return [];
+        if (!await ensureCloudAccess('read') || !projectId) return [];
         try {
-            const snapshot = await withTimeout(db.collection('dlegal_schedule_plans').where('projectId', '==', String(projectId)).get(), null);
-            return snapshot ? snapshot.docs.map(doc => doc.data()?.plan).filter(Boolean).sort((a, b) => a.version - b.version) : [];
+            const snapshot = await withTimeout(
+                db.collection('dlegal_schedule_plans').where('projectId', '==', String(projectId)).get(),
+                null
+            );
+            return snapshot
+                ? snapshot.docs.map(doc => doc.data()?.plan).filter(Boolean).sort((a, b) => a.version - b.version)
+                : [];
         } catch (error) {
             console.warn('Không thể tải phiên bản kế hoạch từ Firestore.', error);
             return [];
@@ -233,7 +315,7 @@
     }
 
     async function writeBotQualityLog(entry) {
-        if (!await ensureCloudAccess()) return false;
+        if (!await ensureCloudAccess('read')) return false;
         const firebase = getFirebase();
         const data = entry && typeof entry === 'object' ? entry : {};
         try {
@@ -254,37 +336,37 @@
         }
     }
 
-    function subscribeProjects(onProjects, onError) {
-        if (!initStore()) return () => {};
-        if (unsubscribe) unsubscribe();
+    function stopProjectsSubscription() {
+        if (typeof projectsUnsubscribe === 'function') projectsUnsubscribe();
+        projectsUnsubscribe = null;
+    }
 
-        unsubscribe = db.doc(STATE_DOC_PATH).onSnapshot(snapshot => {
-            if (!snapshot.exists) return;
+    async function subscribeProjects(onProjects, onError) {
+        const profile = await ensureCloudAccess('read');
+        if (!profile) return () => {};
+        stopProjectsSubscription();
+
+        projectsUnsubscribe = db.doc(STATE_DOC_PATH).onSnapshot(snapshot => {
+            if (!snapshot.exists) {
+                if (typeof onProjects === 'function') onProjects([], { exists: false });
+                return;
+            }
             const data = snapshot.data() || {};
             if (Array.isArray(data.projects)) {
-                if (data.projects.length === 0) {
-                    const error = new Error('Firestore trả về danh sách dự án rỗng; đã giữ nguyên dữ liệu cục bộ.');
-                    setCloudError('empty-projects', error);
-                    console.warn(lastErrorMessage);
-                    if (typeof onError === 'function') onError(error);
-                    return;
-                }
-                lastErrorMessage = '';
-                syncStatus = 'ready';
-                onProjects(cloneProjects(data.projects), data);
-            } else {
-                const error = new Error('Dữ liệu dự án trên Firestore không đúng định dạng mong đợi.');
-                setCloudError('invalid-data', error);
-                console.warn(lastErrorMessage);
-                if (typeof onError === 'function') onError(error);
+                publishStatus('ready', profile.canEdit ? 'editor' : 'member');
+                if (typeof onProjects === 'function') onProjects(cloneProjects(data.projects), data);
+                return;
             }
+            const error = new Error('Dữ liệu dự án trên Firestore không đúng định dạng mong đợi.');
+            publishStatus('invalid-data', 'member', error);
+            if (typeof onError === 'function') onError(error);
         }, error => {
-            setCloudError('subscription-error', error);
+            publishStatus('subscription-error', 'member', error);
             console.warn('Không thể đồng bộ dữ liệu dự án từ Firestore.', error);
             if (typeof onError === 'function') onError(error);
         });
 
-        return unsubscribe;
+        return projectsUnsubscribe;
     }
 
     window.dLegalCloudStore = {
@@ -292,6 +374,10 @@
         getAccessMode: () => accessMode,
         getSyncStatus: () => syncStatus,
         getLastError: () => lastErrorMessage,
+        getAccessProfile,
+        subscribeAuthState,
+        signInWithGoogle,
+        signOut: signOutUser,
         loadProjects,
         saveProjects,
         saveScheduleBaseline,
@@ -300,6 +386,7 @@
         loadSchedulePlans,
         writeBotQualityLog,
         getCurrentUserId,
-        subscribeProjects
+        subscribeProjects,
+        stopProjectsSubscription
     };
 })();

@@ -1,4 +1,14 @@
 {
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "DLegal",
+        "supportEmail": "wing949@gmail.com",
+        "authorizedRedirectUris": []
+      }
+    }
+  },
   "firestore": {
     "rules": "firestore.rules"
   }

@@ -1229,7 +1229,7 @@ function renderTracker() {
                             <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}">${getStatusText(status)}</span></td>
                             <td class="tracker-action-cell">
                                 <div class="tracker-row-actions">
-                                    <button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${project.id})"><i class="fa-regular fa-trash-can"></i></button>
+                                    ${canEditProjectWorkspace() ? `<button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${project.id})"><i class="fa-regular fa-trash-can"></i></button>` : ''}
                                 </div>
                             </td>
                         </tr>
@@ -2781,13 +2781,29 @@ function renderFlowBoard(options = {}) {
 }
 
 function showProjectDashboard() {
-    document.getElementById('trackerDashboardView')?.classList.remove('hidden');
+    const dashboard = document.getElementById('trackerDashboardView');
+    if (typeof canAccessProjectWorkspace !== 'function' || !canAccessProjectWorkspace()) {
+        if (dashboard) dashboard.hidden = true;
+        const accessGate = document.getElementById('projectAccessGate');
+        if (accessGate) accessGate.hidden = false;
+        return;
+    }
+    if (dashboard) {
+        dashboard.hidden = false;
+        dashboard.classList.remove('hidden');
+    }
     const detailView = document.getElementById('trackerProjectDetailView');
     if (detailView) {
         detailView.classList.remove('active');
         detailView.innerHTML = '';
     }
     renderTracker();
+}
+
+function requireProjectEditAccess() {
+    if (typeof canEditProjectWorkspace === 'function' && canEditProjectWorkspace()) return true;
+    window.dLegalAuthUI?.openModal?.();
+    return false;
 }
 
 function getStepProgressForProject(project, stepId) {
@@ -3107,6 +3123,7 @@ function focusStepSchedule(projId, stepId) {
 }
 
 function beginStepScheduleAdjustment(projId, stepId) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
     const draft = getScheduleDraft(proj);
@@ -3117,6 +3134,7 @@ function beginStepScheduleAdjustment(projId, stepId) {
 }
 
 function cancelStepScheduleAdjustment(projId, stepId) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
     const draft = getScheduleDraft(proj);
@@ -3159,6 +3177,7 @@ function showTrackerScheduleNotice(title, message) {
 }
 
 function saveStepScheduleDraft(projId, stepId) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
     const draft = getScheduleDraft(proj);
@@ -3180,6 +3199,7 @@ function saveStepScheduleDraft(projId, stepId) {
 }
 
 function selectProject(projId) {
+    if (typeof canAccessProjectWorkspace !== 'function' || !canAccessProjectWorkspace()) return;
     const previousProjectId = currentActiveProjectId;
     currentActiveProjectId = projId;
     const proj = projects.find(p => p.id === projId);
@@ -3240,6 +3260,7 @@ function selectProject(projId) {
 
 // Toggle state of a project step
 function toggleProjectStep(projId, stepId) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
 
@@ -3278,6 +3299,7 @@ function toggleProjectStep(projId, stepId) {
 
 // Update start date of step
 function updateStepStartDate(projId, stepId, dateVal) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
     const parsedDate = parseDateInput(dateVal);
@@ -3301,6 +3323,7 @@ function updateStepStartDate(projId, stepId, dateVal) {
 }
 
 function updateStepDuration(projId, stepId, daysVal) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
     const rawDuration = String(daysVal || '').trim();
@@ -3322,6 +3345,7 @@ function updateStepDuration(projId, stepId, daysVal) {
 
 // Update deadline date of step
 function updateStepDeadline(projId, stepId, dateVal) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
     const parsedDate = parseDateInput(dateVal);
@@ -3346,6 +3370,7 @@ function updateStepDeadline(projId, stepId, dateVal) {
 }
 
 function updateStepAssignee(projId, stepId, value) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
 
@@ -3366,6 +3391,7 @@ function generateProjectCode(nextId) {
 
 // Create new project
 function createNewProject() {
+    if (!requireProjectEditAccess()) return;
     const codeInput = document.getElementById('newProjCode');
     const inputCode = codeInput?.value.trim() || '';
     const name = document.getElementById('newProjName').value.trim();
@@ -3442,6 +3468,7 @@ function createNewProject() {
 
 // Xóa dự án
 function deleteProject(projId) {
+    if (!requireProjectEditAccess()) return;
     projects = projects.filter(p => p.id !== projId);
     saveProjectsState();
 
@@ -3457,6 +3484,7 @@ function deleteProject(projId) {
 }
 
 function toggleChecklistItem(projId, stepId, itemIndex) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
 
@@ -3557,6 +3585,7 @@ function closeChecklistCommentModal() {
 }
 
 function saveChecklistCommentFromModal() {
+    if (!requireProjectEditAccess()) return;
     if (!activeCommentTarget) return;
 
     const { projId, stepId, itemIndex } = activeCommentTarget;
@@ -3586,6 +3615,7 @@ function saveChecklistCommentFromModal() {
 }
 
 function toggleChecklistCommentDone(projId, stepId, itemIndex) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
 
@@ -3606,6 +3636,7 @@ function toggleChecklistCommentDone(projId, stepId, itemIndex) {
 }
 
 function deleteChecklistComment(projId, stepId, itemIndex) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj?.itemComments?.[stepId]) return;
 
@@ -3616,6 +3647,7 @@ function deleteChecklistComment(projId, stepId, itemIndex) {
 }
 
 function updateAppraisalType(projId, type) {
+    if (!requireProjectEditAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
 

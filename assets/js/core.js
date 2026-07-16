@@ -111,6 +111,21 @@
         let lastProjectsCloudFingerprint = '';
         let isApplyingCloudProjects = false;
         let hasVerifiedCloudProjectState = false;
+        let projectsCloudRevision = 0;
+        let isCloudSaveInFlight = false;
+        let inFlightProjectsFingerprint = '';
+        let projectAuthUnsubscribe = null;
+        let projectSubscriptionUnsubscribe = null;
+        let projectSessionGeneration = 0;
+        let currentProjectAuthUser = null;
+        let projectAccessState = {
+            phase: 'checking-auth',
+            canRead: false,
+            canEdit: false,
+            user: null,
+            stale: false,
+            error: ''
+        };
 
         function normalizeProvinceName(province) {
             if (!province) return '';
@@ -147,117 +162,296 @@
             return JSON.stringify(projectList || []);
         }
 
-        function persistProjectsToLocal() {
+        function clearLegacyProjectCaches() {
             try {
-                localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
+                const keysToRemove = [];
+                for (let index = 0; index < localStorage.length; index += 1) {
+                    const key = localStorage.key(index);
+                    if (key === PROJECTS_STORAGE_KEY || key?.startsWith(`${PROJECTS_STORAGE_KEY}:`)) {
+                        keysToRemove.push(key);
+                    }
+                }
+                keysToRemove.forEach(key => localStorage.removeItem(key));
             } catch(e) {
-                console.error("Could not save projects state", e);
+                console.warn('Không thể xóa bộ nhớ đệm dự án cũ.', e);
             }
         }
+
+        function updateProjectAccessState(nextState) {
+            projectAccessState = { ...projectAccessState, ...nextState };
+            window.dLegalAuthUI?.setState(projectAccessState);
+            window.dispatchEvent(new CustomEvent('dlegal:project-access', { detail: { ...projectAccessState } }));
+        }
+
+        function canAccessProjectWorkspace() {
+            return projectAccessState.phase === 'ready' && projectAccessState.canRead;
+        }
+
+        function canEditProjectWorkspace() {
+            return canAccessProjectWorkspace() && projectAccessState.canEdit;
+        }
+
+        window.canAccessProjectWorkspace = canAccessProjectWorkspace;
+        window.canEditProjectWorkspace = canEditProjectWorkspace;
 
         function updateProjectStorageNote(state) {
             return;
         }
 
         function queueCloudProjectsSave() {
-            if (isApplyingCloudProjects || !hasVerifiedCloudProjectState || !window.dLegalCloudStore?.isEnabled()) return;
+            if (
+                isApplyingCloudProjects ||
+                isCloudSaveInFlight ||
+                !hasVerifiedCloudProjectState ||
+                !canEditProjectWorkspace() ||
+                !window.dLegalCloudStore?.isEnabled()
+            ) return;
 
             window.clearTimeout(projectsCloudSaveTimer);
             projectsCloudSaveTimer = window.setTimeout(async () => {
                 const fingerprint = getProjectsFingerprint();
                 if (fingerprint === lastProjectsCloudFingerprint) return;
 
-                const saved = await window.dLegalCloudStore.saveProjects(projects);
-                if (saved) {
+                isCloudSaveInFlight = true;
+                inFlightProjectsFingerprint = fingerprint;
+                const projectSnapshot = JSON.parse(JSON.stringify(projects));
+                const saveResult = await window.dLegalCloudStore.saveProjects(projectSnapshot, projectsCloudRevision);
+                isCloudSaveInFlight = false;
+                inFlightProjectsFingerprint = '';
+                if (saveResult?.ok) {
+                    projectsCloudRevision = saveResult.revision;
                     lastProjectsCloudFingerprint = fingerprint;
                     updateProjectStorageNote('cloud');
+                    if (getProjectsFingerprint() !== fingerprint) queueCloudProjectsSave();
+                } else if (saveResult?.reason === 'conflict') {
+                    updateProjectAccessState({
+                        phase: 'ready',
+                        canEdit: false,
+                        stale: true,
+                        error: 'Dữ liệu đã thay đổi trên thiết bị khác. Hãy tải lại trước khi tiếp tục chỉnh sửa.'
+                    });
                 } else {
+                    updateProjectAccessState({
+                        phase: 'ready',
+                        canEdit: false,
+                        stale: true,
+                        error: 'Chưa thể đồng bộ thay đổi. Quyền chỉnh sửa tạm khóa để bảo vệ dữ liệu.'
+                    });
                     updateProjectStorageNote('local');
                 }
             }, 450);
         }
 
-        async function initProjectCloudSync() {
-            if (!window.dLegalCloudStore?.isEnabled()) {
-                updateProjectStorageNote('local');
+        function stopProjectSubscription() {
+            if (typeof projectSubscriptionUnsubscribe === 'function') projectSubscriptionUnsubscribe();
+            projectSubscriptionUnsubscribe = null;
+            window.dLegalCloudStore?.stopProjectsSubscription?.();
+        }
+
+        function applyProjectsSnapshot(projectList) {
+            isApplyingCloudProjects = true;
+            projects = normalizeProjectData(projectList);
+            lastProjectsCloudFingerprint = getProjectsFingerprint();
+            if (!projects.some(project => project.id === currentActiveProjectId)) {
+                currentActiveProjectId = projects[0]?.id || null;
+            }
+            isApplyingCloudProjects = false;
+        }
+
+        function clearRenderedProjectWorkspace() {
+            const detailView = document.getElementById('trackerProjectDetailView');
+            if (detailView) {
+                detailView.classList.remove('active');
+                detailView.hidden = true;
+                detailView.innerHTML = '';
+            }
+            ['globalSearchResults', 'notificationPanel'].forEach(id => {
+                const element = document.getElementById(id);
+                if (!element) return;
+                element.hidden = true;
+                element.innerHTML = '';
+            });
+            const riskHost = getInternalRiskRegisterHost();
+            if (riskHost) riskHost.innerHTML = '';
+            internalRiskRegisterMountState = null;
+            if (typeof renderTracker === 'function') renderTracker();
+            if (currentTab !== 'tracker' && typeof switchTab === 'function') switchTab('tracker');
+        }
+
+        function renderAuthorizedProjectWorkspace() {
+            if (currentTab !== 'tracker' || typeof renderTracker !== 'function') return;
+            const detailView = document.getElementById('trackerProjectDetailView');
+            if (detailView?.classList.contains('active') && currentActiveProjectId) {
+                selectProject(currentActiveProjectId);
+            } else {
+                showProjectDashboard();
+            }
+        }
+
+        async function applyProjectAuthUser(user) {
+            const generation = ++projectSessionGeneration;
+            currentProjectAuthUser = user || null;
+            window.clearTimeout(projectsCloudSaveTimer);
+            stopProjectSubscription();
+            hasVerifiedCloudProjectState = false;
+            projectsCloudRevision = 0;
+            isCloudSaveInFlight = false;
+            inFlightProjectsFingerprint = '';
+            lastProjectsCloudFingerprint = '';
+
+            if (!user) {
+                clearLegacyProjectCaches();
+                projects = [];
+                currentActiveProjectId = null;
+                updateProjectAccessState({
+                    phase: 'signed-out', canRead: false, canEdit: false,
+                    user: null, stale: false, error: ''
+                });
+                clearRenderedProjectWorkspace();
                 return false;
             }
 
-            updateProjectStorageNote('syncing');
+            updateProjectAccessState({
+                phase: 'loading', canRead: false, canEdit: false,
+                user: { email: user.email || '', displayName: user.displayName || '' },
+                stale: false, error: ''
+            });
 
+            let profile;
+            try {
+                profile = await window.dLegalCloudStore.getAccessProfile(user, true);
+            } catch (error) {
+                if (generation !== projectSessionGeneration) return false;
+                updateProjectAccessState({
+                    phase: 'error', canRead: false, canEdit: false,
+                    error: error?.message || 'Không thể kiểm tra quyền tài khoản.'
+                });
+                return false;
+            }
+
+            if (generation !== projectSessionGeneration) return false;
+            if (!profile.canRead) {
+                clearLegacyProjectCaches();
+                projects = [];
+                currentActiveProjectId = null;
+                updateProjectAccessState({
+                    phase: 'forbidden', canRead: false, canEdit: false,
+                    user: profile.user, stale: false,
+                    error: 'Tài khoản này chưa được cấp quyền xem dữ liệu dự án.'
+                });
+                clearRenderedProjectWorkspace();
+                return false;
+            }
+
+            projectAccessState = { ...projectAccessState, canRead: true, canEdit: profile.canEdit, user: profile.user };
             const remoteState = await window.dLegalCloudStore.loadProjects();
-            let cloudReady = false;
+            if (generation !== projectSessionGeneration) return false;
+
             if (!remoteState?.ok) {
-                // Never replace shared data after a failed, unauthorized, or timed-out read.
-                persistProjectsToLocal();
-                updateProjectStorageNote('local');
+                projects = [];
+                currentActiveProjectId = null;
+                updateProjectAccessState({
+                    phase: 'error', canRead: false, canEdit: false,
+                    user: profile.user, stale: false,
+                    error: window.dLegalCloudStore.getLastError() || 'Không thể tải dữ liệu dự án từ Firestore.'
+                });
+                clearRenderedProjectWorkspace();
                 return false;
             }
 
             hasVerifiedCloudProjectState = true;
-            if (remoteState.exists) {
-                isApplyingCloudProjects = true;
-                projects = normalizeProjectData(remoteState.projects);
-                persistProjectsToLocal();
-                lastProjectsCloudFingerprint = getProjectsFingerprint();
-                if (!projects.some(project => project.id === currentActiveProjectId)) {
-                    currentActiveProjectId = projects[0]?.id || null;
-                }
-                isApplyingCloudProjects = false;
-                cloudReady = true;
-            } else {
-                // A missing document is the only safe case where local data may seed Firestore.
-                if (projects.length) {
-                    cloudReady = await window.dLegalCloudStore.saveProjects(projects);
-                    if (cloudReady) {
-                        lastProjectsCloudFingerprint = getProjectsFingerprint();
-                    }
-                } else {
-                    cloudReady = true;
-                }
-            }
+            projectsCloudRevision = Number.isInteger(remoteState.revision) ? remoteState.revision : 0;
+            applyProjectsSnapshot(remoteState.projects);
+            updateProjectAccessState({
+                phase: 'ready', canRead: true, canEdit: profile.canEdit,
+                user: profile.user, stale: false, error: ''
+            });
+            renderAuthorizedProjectWorkspace();
 
-            if (cloudReady) window.dLegalCloudStore.subscribeProjects(remoteProjectsSnapshot => {
+            const sessionUnsubscribe = await window.dLegalCloudStore.subscribeProjects((remoteProjectsSnapshot, metadata = {}) => {
+                if (generation !== projectSessionGeneration) return;
                 const normalizedProjects = normalizeProjectData(remoteProjectsSnapshot);
                 const remoteFingerprint = getProjectsFingerprint(normalizedProjects);
                 if (remoteFingerprint === lastProjectsCloudFingerprint) return;
-
-                isApplyingCloudProjects = true;
-                projects = normalizedProjects;
-                persistProjectsToLocal();
-                lastProjectsCloudFingerprint = remoteFingerprint;
-                if (!projects.some(project => project.id === currentActiveProjectId)) {
-                    currentActiveProjectId = projects[0]?.id || null;
-                }
-                isApplyingCloudProjects = false;
-
-                if (currentTab === 'tracker') {
-                    renderTracker();
-                    if (document.getElementById('trackerProjectDetailView')?.classList.contains('active') && currentActiveProjectId) {
-                        selectProject(currentActiveProjectId);
+                const remoteRevision = Number.isInteger(metadata.revision) ? metadata.revision : 0;
+                const localFingerprint = getProjectsFingerprint();
+                const hasLocalChanges = localFingerprint !== lastProjectsCloudFingerprint;
+                if (hasLocalChanges || isCloudSaveInFlight) {
+                    if (isCloudSaveInFlight && remoteFingerprint === inFlightProjectsFingerprint) {
+                        projectsCloudRevision = Math.max(projectsCloudRevision, remoteRevision);
+                        return;
                     }
+                    if (remoteRevision > projectsCloudRevision) {
+                        updateProjectAccessState({
+                            phase: 'ready',
+                            canEdit: false,
+                            stale: true,
+                            error: 'Có thay đổi mới từ thiết bị khác trong khi bạn đang chỉnh sửa. Hãy tải lại để tránh ghi đè dữ liệu.'
+                        });
+                    }
+                    return;
                 }
-            }, () => updateProjectStorageNote('local'));
-
-            updateProjectStorageNote(cloudReady ? 'cloud' : 'local');
-            return cloudReady;
-        }
-
-        // Tải trạng thái tiến độ và dự án từ localStorage nếu có
-        try {
-            const savedProjects = localStorage.getItem(PROJECTS_STORAGE_KEY);
-            if (savedProjects) {
-                const parsedProjects = JSON.parse(savedProjects);
-                if (Array.isArray(parsedProjects)) projects = parsedProjects;
+                projectsCloudRevision = remoteRevision;
+                applyProjectsSnapshot(normalizedProjects);
+                renderAuthorizedProjectWorkspace();
+            }, error => {
+                if (generation !== projectSessionGeneration) return;
+                updateProjectAccessState({
+                    phase: 'ready', canEdit: false, stale: true,
+                    error: error?.message || 'Kết nối đồng bộ thời gian thực bị gián đoạn.'
+                });
+            });
+            if (generation !== projectSessionGeneration) {
+                if (typeof sessionUnsubscribe === 'function') sessionUnsubscribe();
+                return false;
             }
-        } catch(e) {
-            console.error("Could not load localStorage state", e);
+            projectSubscriptionUnsubscribe = sessionUnsubscribe;
+            return true;
         }
 
-        projects = normalizeProjectData(projects);
-        if (!projects.some(project => project.id === currentActiveProjectId)) {
-            currentActiveProjectId = projects[0]?.id || null;
+        function initProjectCloudSync() {
+            if (projectAuthUnsubscribe) return Promise.resolve(canAccessProjectWorkspace());
+            if (!window.dLegalCloudStore?.isEnabled()) {
+                updateProjectAccessState({
+                    phase: 'error', canRead: false, canEdit: false,
+                    error: 'Firebase chưa sẵn sàng.'
+                });
+                return Promise.resolve(false);
+            }
+
+            updateProjectAccessState({ phase: 'checking-auth', error: '' });
+            return new Promise(resolve => {
+                let isFirstState = true;
+                projectAuthUnsubscribe = window.dLegalCloudStore.subscribeAuthState(user => {
+                    applyProjectAuthUser(user).finally(() => {
+                        if (isFirstState) {
+                            isFirstState = false;
+                            resolve(canAccessProjectWorkspace());
+                        }
+                    });
+                }, error => {
+                    updateProjectAccessState({
+                        phase: 'error', canRead: false, canEdit: false,
+                        error: error?.message || 'Không thể khôi phục phiên đăng nhập.'
+                    });
+                    if (isFirstState) {
+                        isFirstState = false;
+                        resolve(false);
+                    }
+                });
+            });
         }
+
+        async function retryProjectCloudSync() {
+            return applyProjectAuthUser(currentProjectAuthUser);
+        }
+
+        window.dLegalProjectSync = {
+            retry: retryProjectCloudSync,
+            getState: () => ({ ...projectAccessState })
+        };
+
+        clearLegacyProjectCaches();
 
         // Initialize Theme Settings
         let currentTheme = localStorage.getItem('theme') || 'light';
@@ -404,6 +598,6 @@
         }
 
         function saveProjectsState() {
-            persistProjectsToLocal();
+            if (!canEditProjectWorkspace()) return;
             queueCloudProjectsSave();
         }

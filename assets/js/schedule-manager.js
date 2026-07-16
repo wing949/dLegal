@@ -38,6 +38,16 @@
         return global.dLegalCloudStore?.getCurrentUserId?.() || 'Người dùng nội bộ';
     }
 
+    function canEditWorkspace() {
+        return global.canEditProjectWorkspace?.() === true;
+    }
+
+    function requireEditAccess() {
+        if (canEditWorkspace()) return true;
+        global.dLegalAuthUI?.openModal?.();
+        return false;
+    }
+
     function planningView(project) {
         const draft = project.schedule?.draft || {};
         return {
@@ -169,6 +179,7 @@
     }
 
     function commitPlan(project, Engine, reasonOverride) {
+        if (!requireEditAccess()) return null;
         const currentPlans = legacyPlans(project);
         const version = currentPlans.length;
         let reason = version === 0 ? 'Khởi tạo kế hoạch' : String(reasonOverride || '').trim();
@@ -207,6 +218,7 @@
         const plans = legacyPlans(project);
         const latest = plans.at(-1);
         const draft = hasDraft(project);
+        const editable = canEditWorkspace();
         const allActual = completedFinish(project, schedule.tasks);
         const headerSummary = latest
             ? `Hạn theo ${latest.name}: <strong>${formatDate(latest.projectFinish)}</strong> · ${allActual ? `Thực tế hoàn thành: <strong>${formatDate(allActual)}</strong>` : `Dự báo tạm tính: <strong>${formatDate(schedule.forecastProjectFinish)}</strong>`}`
@@ -215,7 +227,7 @@
         const rows = schedule.tasks.map(task => {
             const actual = project.schedule?.actuals?.[task.id];
             const actualText = actual?.actualFinish ? `${formatDate(actual.actualFinish)}${actual.needsReview ? '<small>Cần rà soát</small>' : ''}` : (project.completedSteps?.includes(Number(task.id)) ? 'Chưa ghi nhận' : 'Đang thực hiện');
-            return `<tr><th scope="row">${escapeHtml(task.name)}<small>${task.isBlocked ? 'Bị chặn' : `${task.durationWorkingDays} ngày làm việc`}</small></th>${plans.map(plan => `<td>${escapeHtml(planCell(plan, task.id))}</td>`).join('')}<td class="plan-actual-cell">${actualText}${actual?.actualFinish ? `<button type="button" class="plan-clear-actual" data-step-id="${escapeHtml(task.id)}">Xóa ngày</button>` : ''}</td></tr>`;
+            return `<tr><th scope="row">${escapeHtml(task.name)}<small>${task.isBlocked ? 'Bị chặn' : `${task.durationWorkingDays} ngày làm việc`}</small></th>${plans.map(plan => `<td>${escapeHtml(planCell(plan, task.id))}</td>`).join('')}<td class="plan-actual-cell">${actualText}${editable && actual?.actualFinish ? `<button type="button" class="plan-clear-actual" data-step-id="${escapeHtml(task.id)}">Xóa ngày</button>` : ''}</td></tr>`;
         }).join('');
         const comparisons = plans.length ? plans.map(plan => {
             const outcome = outcomeFor(plan, schedule, project);
@@ -229,12 +241,13 @@
         const summaryContent = plans.length ? `<div class="plan-summary"><div><span>Hạn mới nhất</span><strong>${formatDate(latest?.projectFinish)}</strong></div><div><span>Kết quả</span><strong>${formatDate(allActual || schedule.forecastProjectFinish)}${allActual ? '' : ' · Dự báo tạm tính'}</strong></div><div class="plan-variance-list"><span>So với kế hoạch</span>${comparisons}</div></div>` : '';
 
         host.innerHTML = `<section class="project-schedule-panel plan-history-panel">
-            <div class="project-schedule-head"><div><h3>Lịch sử kế hoạch &amp; thực tế</h3><p>${headerSummary}</p></div><div class="project-schedule-tools"><span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${draft ? 'Có thay đổi chưa lưu' : (plans.length ? `${plans.length} phiên bản kế hoạch` : 'Chưa chốt kế hoạch')}</span><button type="button" class="action-btn-custom" data-plan-action="discard" ${draft ? '' : 'disabled'}>Hủy thay đổi</button><button type="button" class="action-btn-custom primary" data-plan-action="save" ${draft || !plans.length ? '' : 'disabled'}><i class="fa-solid fa-floppy-disk"></i> ${plans.length ? 'Lưu kế hoạch' : 'Lưu kế hoạch ban đầu'}</button></div></div>
+            <div class="project-schedule-head"><div><h3>Lịch sử kế hoạch &amp; thực tế</h3><p>${headerSummary}</p></div><div class="project-schedule-tools"><span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${draft ? 'Có thay đổi chưa lưu' : (plans.length ? `${plans.length} phiên bản kế hoạch` : 'Chưa chốt kế hoạch')}</span><button type="button" class="action-btn-custom" data-plan-action="discard" ${editable && draft ? '' : 'disabled'}>Hủy thay đổi</button><button type="button" class="action-btn-custom primary" data-plan-action="save" ${editable && (draft || !plans.length) ? '' : 'disabled'}><i class="fa-solid fa-floppy-disk"></i> ${plans.length ? 'Lưu kế hoạch' : 'Lưu kế hoạch ban đầu'}</button></div></div>
             ${summaryContent}
             ${historyContent}
         </section>`;
 
         host.querySelector('[data-plan-action="discard"]')?.addEventListener('click', () => {
+            if (!requireEditAccess()) return;
             project.schedule = project.schedule || {};
             project.schedule.draft = { startDates: {}, deadlines: {}, stepDurations: {}, stepAssignees: {}, adjustingSteps: {} };
             global.selectProject?.(project.id);
@@ -243,6 +256,7 @@
             commitPlan(project, Engine);
         });
         host.querySelectorAll('.plan-clear-actual').forEach(button => button.addEventListener('click', () => {
+            if (!requireEditAccess()) return;
             const stepId = button.dataset.stepId;
             if (!global.confirm('Xóa ngày thực tế của thủ tục này? Lịch sử kế hoạch không bị ảnh hưởng.')) return;
             delete project.schedule.actuals[stepId];
@@ -252,13 +266,24 @@
     }
 
     function recordActualCompletion(project, stepId) {
+        if (!canEditWorkspace()) return;
         project.schedule = project.schedule || {};
         project.schedule.actuals = project.schedule.actuals || {};
-        if (project.schedule.actuals[String(stepId)]?.actualFinish) return;
-        project.schedule.actuals[String(stepId)] = { actualFinish: vietnamToday(), completedAt: new Date().toISOString(), completedBy: actor(), needsReview: false };
+        const id = String(stepId);
+        const existing = project.schedule.actuals[id];
+        if (existing?.actualFinish) {
+            if (existing.needsReview) {
+                existing.needsReview = false;
+                existing.reviewedAt = new Date().toISOString();
+                existing.reviewedBy = actor();
+            }
+            return;
+        }
+        project.schedule.actuals[id] = { actualFinish: vietnamToday(), completedAt: new Date().toISOString(), completedBy: actor(), needsReview: false };
     }
 
     function markStepReopened(project, stepId) {
+        if (!canEditWorkspace()) return;
         const actual = project.schedule?.actuals?.[String(stepId)];
         if (actual?.actualFinish) actual.needsReview = true;
     }
@@ -268,7 +293,7 @@
         if (!Engine || !host || !project) return;
         // Migration một lần: dữ liệu thực tế cũ từng nằm trong tasks.
         project.schedule = project.schedule || {};
-        if (!project.schedule.actuals) {
+        if (!project.schedule.actuals && canEditWorkspace()) {
             project.schedule.actuals = {};
             Object.entries(project.schedule.tasks || {}).forEach(([id, task]) => {
                 if (!task?.actualFinish) return;

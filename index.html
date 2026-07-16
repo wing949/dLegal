@@ -16,13 +16,13 @@
     <!-- FontAwesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="assets/css/00-base.css?v=20260706-18">
+    <link rel="stylesheet" href="assets/css/00-base.css?v=20260716-01">
     <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260715-12">
     <link rel="stylesheet" href="assets/css/20-library.css?v=20260716-02">
     <link rel="stylesheet" href="assets/css/30-roadmap.css">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260706-18">
-    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260707-36">
+    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260716-01">
     <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260708-03">
     <link rel="stylesheet" href="assets/css/80-risk-register.css?v=20260715-01">
 
@@ -63,6 +63,11 @@
                 title="Chuyển dạng xem Tổng quan" onclick="toggleTrackerOverviewMode()">
                 <i class="fa-solid fa-chart-pie" id="trackerOverviewModeIcon"></i>
             </button>
+            <button class="header-account-btn" id="headerAccountBtn" type="button" title="Tài khoản và đồng bộ dữ liệu"
+                aria-haspopup="dialog" aria-controls="authModal">
+                <span class="header-account-avatar"><i class="fa-regular fa-user"></i></span>
+                <span class="header-account-label" id="headerAccountLabel">Đang kiểm tra</span>
+            </button>
             <button class="theme-toggle-btn" id="themeBtn" title="Chuyển chế độ sáng/tối">
                 <i class="fa-solid fa-sun" id="themeIcon"></i>
             </button>
@@ -102,7 +107,7 @@
                         class="fa-solid fa-folder-tree"></i> Dữ liệu nội bộ</button>
             </nav>
 
-            <section class="tracker-create-panel">
+            <section class="tracker-create-panel" id="trackerCreatePanel" hidden>
                 <h3><i class="fa-solid fa-circle-plus"></i> Khởi tạo dự án mới</h3>
                 <input type="text" id="newProjCode" class="tracker-filter-input" placeholder="Mã dự án...">
                 <input type="text" id="newProjName" class="tracker-filter-input" placeholder="Tên nhà máy/tổ hợp...">
@@ -127,7 +132,23 @@
         </aside>
 
         <main class="tracker-main">
-            <div class="tracker-dashboard-view" id="trackerDashboardView">
+            <section class="project-access-gate" id="projectAccessGate" aria-live="polite">
+                <div class="project-access-icon" id="projectAccessIcon"><i class="fa-solid fa-spinner fa-spin"></i></div>
+                <div class="project-access-copy">
+                    <h2 id="projectAccessTitle">Đang kiểm tra phiên đăng nhập</h2>
+                    <p id="projectAccessMessage">Hệ thống đang kết nối an toàn tới dữ liệu dự án trên Firestore.</p>
+                </div>
+                <div class="project-access-actions">
+                    <button class="auth-google-btn" id="projectSignInBtn" type="button" hidden>
+                        <i class="fa-brands fa-google"></i> Đăng nhập bằng Google
+                    </button>
+                    <button class="auth-secondary-btn" id="projectRetryBtn" type="button" hidden>
+                        <i class="fa-solid fa-rotate-right"></i> Thử lại
+                    </button>
+                </div>
+            </section>
+
+            <div class="tracker-dashboard-view" id="trackerDashboardView" hidden>
                 <section class="tracker-kpi-grid">
                     <article class="tracker-kpi-card blue" onclick="filterProjects('all')">
                         <div><span>Tổng số dự án</span><strong id="statTotal">0</strong><small>Dự án</small></div>
@@ -431,6 +452,44 @@
         </main>
     </div>
 
+    <!-- ĐĂNG NHẬP VÀ TRẠNG THÁI ĐỒNG BỘ -->
+    <div class="modal-overlay auth-modal-overlay" id="authModal" aria-hidden="true">
+        <div class="modal-box auth-modal-box" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+            <div class="modal-header auth-modal-header">
+                <div class="auth-modal-heading">
+                    <span class="auth-modal-logo"><i class="fa-solid fa-shield-halved"></i></span>
+                    <div>
+                        <h3 id="authModalTitle">Tài khoản DLegal</h3>
+                        <p>Đăng nhập để đồng bộ dữ liệu dự án trên mọi thiết bị</p>
+                    </div>
+                </div>
+                <button class="modal-close-btn" id="authModalCloseBtn" type="button" aria-label="Đóng">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body auth-modal-body">
+                <div class="auth-account-card" id="authAccountCard" hidden>
+                    <span class="auth-account-avatar"><i class="fa-solid fa-user-shield"></i></span>
+                    <div>
+                        <strong id="authAccountName">Tài khoản đã đăng nhập</strong>
+                        <span id="authAccountEmail"></span>
+                    </div>
+                    <span class="auth-role-badge" id="authRoleBadge">Đang kiểm tra</span>
+                </div>
+                <div class="auth-modal-status" id="authModalStatus">
+                    Dữ liệu dự án chỉ được tải sau khi tài khoản được xác thực.
+                </div>
+                <div class="auth-modal-error" id="authModalError" hidden></div>
+                <button class="auth-google-btn auth-modal-primary" id="authSignInBtn" type="button">
+                    <i class="fa-brands fa-google"></i> Đăng nhập bằng Google
+                </button>
+                <button class="auth-secondary-btn auth-modal-primary" id="authSignOutBtn" type="button" hidden>
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL ĐỌC VĂN BẢN NHANH (DOCUMENT READER) -->
     <div class="modal-overlay" id="docModal">
         <div class="modal-box">
@@ -532,8 +591,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-    <script src="assets/js/firebase-config.js?v=20260713-01"></script>
-    <script src="assets/js/firebase-sync.js?v=20260713-01"></script>
+    <script src="assets/js/firebase-config.js?v=20260716-01"></script>
+    <script src="assets/js/firebase-sync.js?v=20260716-01"></script>
+    <script src="assets/js/auth-ui.js?v=20260716-01"></script>
 
     <script src="assets/js/data/roadmap-steps.js?v=20260716-01"></script>
     <script src="assets/js/data/legal-docs.js?v=20260716-02"></script>
@@ -541,10 +601,10 @@
     <script src="assets/js/data/legal-provisions.js?v=20260716-03"></script>
     <script src="assets/js/legal-basis-resolver.js?v=20260716-02"></script>
     <script src="assets/js/schedule-engine.js?v=20260715-01"></script>
-    <script src="assets/js/schedule-manager.js?v=20260715-10"></script>
+    <script src="assets/js/schedule-manager.js?v=20260716-01"></script>
     <script src="assets/js/risk-register.js?v=20260715-01"></script>
-    <script src="assets/js/core.js?v=20260713-01"></script>
-    <script src="assets/js/tracker.js?v=20260716-02"></script>
+    <script src="assets/js/core.js?v=20260716-01"></script>
+    <script src="assets/js/tracker.js?v=20260716-03"></script>
     <script src="assets/js/roadmap.js?v=20260716-01"></script>
     <script src="assets/js/library.js?v=20260716-03"></script>
     <script src="assets/js/internal-data.js?v=20260706-07"></script>

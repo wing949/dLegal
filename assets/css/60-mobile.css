@@ -219,6 +219,58 @@
         border-radius: 999px;
     }
 
+    .header-account-btn {
+        width: 38px;
+        min-width: 38px;
+        height: 38px;
+        padding: 0;
+        border-radius: 999px;
+        justify-content: center;
+    }
+
+    .header-account-avatar {
+        width: 28px;
+        height: 28px;
+        flex-basis: 28px;
+    }
+
+    .header-account-label {
+        display: none;
+    }
+
+    .project-access-gate {
+        min-height: 320px;
+        padding: 24px 18px;
+    }
+
+    .project-access-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .project-access-actions .auth-google-btn,
+    .project-access-actions .auth-secondary-btn {
+        width: 100%;
+    }
+
+    .auth-modal-overlay {
+        align-items: flex-end;
+        padding: 12px;
+    }
+
+    .auth-modal-box {
+        max-height: calc(100vh - 24px);
+    }
+
+    .auth-account-card {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .auth-role-badge {
+        grid-column: 2;
+        justify-self: start;
+    }
+
     .tracker-chart-view,
     .tracker-chart-dashboard {
         display: grid;

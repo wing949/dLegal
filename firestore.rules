@@ -28,8 +28,9 @@ rules_version = '2';
 // the same atomic transaction or batch.
 //
 // All application access requires Firebase Authentication plus a backend-issued
-// dlegalWorkspaceMember or dlegalRiskEditor custom claim. Writes to project,
-// risk and schedule data require dlegalRiskEditor.
+// dlegalWorkspaceMember or dlegalRiskEditor custom claim. The verified Google
+// account below is the bootstrap owner until custom claims are administered.
+// Writes to project, risk and schedule data require editor access.
 //
 // Collection: dlegal_schedule_baselines
 // Document ID: baseline.id, 1-180 characters. Immutable legacy schedule
@@ -52,13 +53,23 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid is string;
     }
 
+    function isBootstrapOwner() {
+      return isAuthenticated() &&
+        request.auth.token.email is string &&
+        request.auth.token.email == 'wing949@gmail.com' &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
     function isRiskEditor() {
-      return isAuthenticated() && request.auth.token.dlegalRiskEditor == true;
+      return isBootstrapOwner() ||
+        (isAuthenticated() && request.auth.token.dlegalRiskEditor == true);
     }
 
     function isWorkspaceMember() {
-      return isAuthenticated() &&
-        (request.auth.token.dlegalWorkspaceMember == true || isRiskEditor());
+      return isBootstrapOwner() ||
+        (isAuthenticated() &&
+          (request.auth.token.dlegalWorkspaceMember == true || isRiskEditor()));
     }
 
     function validString(value, minLength, maxLength) {
@@ -302,15 +313,28 @@ service cloud.firestore {
     }
 
     function isValidAppState(data) {
-      return data.keys().hasOnly(['schemaVersion', 'projects', 'updatedAt']) &&
+      return data.keys().hasOnly(['schemaVersion', 'projects', 'revision', 'updatedAt']) &&
+        data.keys().hasAll(['schemaVersion', 'projects', 'revision', 'updatedAt']) &&
         data.schemaVersion == 1 &&
         data.projects is list && data.projects.size() <= 200 &&
+        data.revision is int && data.revision >= 1 && data.revision <= 1000000 &&
         data.updatedAt == request.time;
+    }
+
+    function currentAppStateRevision() {
+      return resource.data.keys().hasAll(['revision']) && resource.data.revision is int
+        ? resource.data.revision
+        : 0;
     }
 
     match /dlegal/app_state {
       allow read: if isWorkspaceMember();
-      allow create, update: if isRiskEditor() && isValidAppState(request.resource.data);
+      allow create: if isRiskEditor() &&
+        isValidAppState(request.resource.data) &&
+        request.resource.data.revision == 1;
+      allow update: if isRiskEditor() &&
+        isValidAppState(request.resource.data) &&
+        request.resource.data.revision == currentAppStateRevision() + 1;
       allow delete: if false;
     }
 
