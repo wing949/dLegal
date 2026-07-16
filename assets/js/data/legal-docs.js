@@ -285,12 +285,12 @@ const LEGAL_DOCS = [
     "title": "Nghị định 34/2026/NĐ-CP sửa đổi, bổ sung một số điều của Nghị định 178/2025/NĐ-CP",
     "field": "Đất đai - quy hoạch",
     "basis": "Nghị định 178/2025/NĐ-CP",
-    "issue_date": "19/01/2026",
-    "effective_date": "19/01/2026",
+    "issue_date": "22/01/2026",
+    "effective_date": "22/01/2026",
     "summary": "Sửa đổi, bổ sung một số nội dung hướng dẫn thi hành Luật Quy hoạch đô thị và nông thôn.",
     "issuer": "Chính phủ",
     "signer": "Trần Hồng Hà",
-    "published_date": "19/01/2026",
+    "published_date": "22/01/2026",
     "gazette_no": "Theo Cổng văn bản Chính phủ",
     "status": "Còn hiệu lực"
   },
@@ -1016,6 +1016,54 @@ const LEGAL_DOCS = [
     "published_date": "30/06/2026",
     "gazette_no": "Theo Cổng thông tin Bộ Xây dựng",
     "status": "Chưa có hiệu lực"
+  },
+  {
+    "stt": 65,
+    "id": "71/2024/NĐ-CP",
+    "type": "Nghị định",
+    "title": "Nghị định 71/2024/NĐ-CP quy định về giá đất",
+    "field": "Đất đai - quy hoạch",
+    "basis": "Luật Đất đai 31/2024/QH15",
+    "issue_date": "27/06/2024",
+    "effective_date": "01/08/2024",
+    "summary": "Quy định phương pháp định giá đất; xây dựng, điều chỉnh bảng giá đất; xác định giá đất cụ thể và điều kiện hành nghề tư vấn xác định giá đất.",
+    "issuer": "Chính phủ",
+    "signer": "Trần Hồng Hà",
+    "published_date": "27/06/2024",
+    "gazette_no": "Theo Cổng văn bản Chính phủ",
+    "status": "Hết hiệu lực một phần"
+  },
+  {
+    "stt": 66,
+    "id": "24/2026/TT-BXD",
+    "type": "Thông tư",
+    "title": "Thông tư 24/2026/TT-BXD sửa đổi, bổ sung một số điều của các Thông tư để phân cấp, cắt giảm, đơn giản hóa thủ tục hành chính trong lĩnh vực đăng kiểm, đường bộ, đường sắt, quy hoạch đô thị và nông thôn thuộc phạm vi quản lý của Bộ Xây dựng",
+    "field": "Đất đai - quy hoạch",
+    "basis": "Nghị định 33/2025/NĐ-CP; Nghị quyết 24/2026/NQ-CP",
+    "issue_date": "20/05/2026",
+    "effective_date": "01/06/2026",
+    "summary": "Sửa đổi, bổ sung các thủ tục hành chính thuộc phạm vi quản lý của Bộ Xây dựng; riêng Chương VII và Chương VIII có hiệu lực từ ngày 01/07/2026.",
+    "issuer": "Bộ Xây dựng",
+    "signer": "Nguyễn Xuân Sang",
+    "published_date": "20/05/2026",
+    "gazette_no": "Theo Cổng thông tin Bộ Xây dựng",
+    "status": "Còn hiệu lực"
+  },
+  {
+    "stt": 67,
+    "id": "02/2022/TT-BTNMT",
+    "type": "Thông tư",
+    "title": "Thông tư 02/2022/TT-BTNMT quy định chi tiết thi hành một số điều của Luật Bảo vệ môi trường",
+    "field": "Môi trường",
+    "basis": "Luật Bảo vệ môi trường 72/2020/QH14; Nghị định 08/2022/NĐ-CP",
+    "issue_date": "10/01/2022",
+    "effective_date": "10/01/2022",
+    "summary": "Quy định chi tiết biểu mẫu, quy trình môi trường, vận hành thử nghiệm công trình xử lý chất thải, quan trắc môi trường và quản lý chất thải.",
+    "issuer": "Bộ Tài nguyên và Môi trường",
+    "signer": "Võ Tuấn Nhân",
+    "published_date": "10/01/2022",
+    "gazette_no": "Theo Cổng thông tin Bộ Tài nguyên và Môi trường",
+    "status": "Hết hiệu lực một phần"
   }
 ];
 
@@ -1058,6 +1106,10 @@ const LOCAL_DOC_FILES = {
     {
       "label": "PDF văn bản",
       "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/01_Luat_Nghi_dinh_chung/135_2025_QH15_Luat_Xay_dung_1.pdf"
+    },
+    {
+      "label": "Bản DOCX có lớp chữ",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/01_Luat_Nghi_dinh_chung/135_2025_QH15_675213.docx"
     }
   ],
   "7": [
@@ -1089,7 +1141,12 @@ const LOCAL_DOC_FILES = {
   "10": [
     {
       "label": "PDF văn bản",
-      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/03_Chat_luong_thi_cong_bao_tri/207_2026_ND-CP_1.pdf"
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/03_Chat_luong_thi_cong_bao_tri/207_2026_ND-CP_1.pdf",
+      "extract": false
+    },
+    {
+      "label": "Bản DOCX dùng để trích xuất",
+      "path": "Tai_lieu_phap_ly_du_an/01_Xay_dung/03_Chat_luong_thi_cong_bao_tri/207_2026_ND-CP_701883.docx"
     }
   ],
   "11": [
@@ -1149,17 +1206,27 @@ const LOCAL_DOC_FILES = {
   "18": [
     {
       "label": "PDF văn bản",
-      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/178_2025_ND-CP_QHDTNT_1.pdf"
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/178_2025_ND-CP_QHDTNT_1.pdf",
+      "extract": false
     },
     {
       "label": "Phụ lục/tài liệu kèm",
-      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/178_2025_ND-CP_QHDTNT_2.pdf"
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/178_2025_ND-CP_QHDTNT_2.pdf",
+      "extract": false
+    },
+    {
+      "label": "Bản DOCX dùng để trích xuất",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/178_2025_ND-CP_641752.docx"
     }
   ],
   "19": [
     {
       "label": "PDF văn bản",
       "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/34_2026_ND-CP_Sua_ND178_1.pdf"
+    },
+    {
+      "label": "Bản DOCX có lớp chữ",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/34_2026_ND-CP_690750.docx"
     }
   ],
   "20": [
@@ -1268,16 +1335,26 @@ const LOCAL_DOC_FILES = {
     {
       "label": "PDF văn bản",
       "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/72_2020_QH14_Luat_BVMT_1.pdf"
+    },
+    {
+      "label": "Bản DOCX có lớp chữ",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/72_2020_QH14_431147.docx"
     }
   ],
   "30": [
     {
       "label": "PDF văn bản",
-      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/08_2022_ND-CP_1.pdf"
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/08_2022_ND-CP_1.pdf",
+      "extract": false
     },
     {
       "label": "Phụ lục",
-      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/08_2022_ND-CP_2.pdf"
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/08_2022_ND-CP_2.pdf",
+      "extract": false
+    },
+    {
+      "label": "Bản DOCX dùng để trích xuất",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/08_2022_ND-CP_479457.docx"
     }
   ],
   "31": [
@@ -1290,6 +1367,10 @@ const LOCAL_DOC_FILES = {
     {
       "label": "PDF văn bản",
       "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/48_2026_ND-CP_1.pdf"
+    },
+    {
+      "label": "Bản DOCX có lớp chữ",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/48_2026_ND-CP_692989.docx"
     }
   ],
   "33": [
@@ -1341,7 +1422,12 @@ const LOCAL_DOC_FILES = {
   "38": [
     {
       "label": "PDF văn bản",
-      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/105_2025_ND-CP_1.pdf"
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/105_2025_ND-CP_1.pdf",
+      "extract": false
+    },
+    {
+      "label": "Bản DOCX dùng để trích xuất",
+      "path": "Tai_lieu_phap_ly_du_an/05_PCCC/105_2025_ND-CP_657317.docx"
     }
   ],
   "39": [
@@ -1523,6 +1609,37 @@ const LOCAL_DOC_FILES = {
     {
       "label": "PDF văn bản",
       "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/46_2026_TT-BXD_QCVN_01_2026_BXD.pdf"
+    }
+  ],
+  "65": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/71_2024_ND-CP_599145.pdf",
+      "extract": false
+    },
+    {
+      "label": "Bản DOCX dùng để trích xuất",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/71_2024_ND-CP_599145.docx"
+    }
+  ],
+  "66": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/24_2026_TT-BXD_707066.pdf"
+    },
+    {
+      "label": "Bản DOCX có lớp chữ",
+      "path": "Tai_lieu_phap_ly_du_an/02_Quy_hoach_dat_dai/24_2026_TT-BXD_707066.docx"
+    }
+  ],
+  "67": [
+    {
+      "label": "PDF văn bản",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/02_2022_TT-BTNMT_500694.pdf"
+    },
+    {
+      "label": "Bản DOCX có lớp chữ",
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/02_2022_TT-BTNMT_500694.docx"
     }
   ]
 };

@@ -1,6 +1,8 @@
 // PHÂN HỆ 2: QUY TRÌNH ĐẦU TƯ CHUẨN (TIMELINE ROADMAP LOGIC)
 // -------------------------------------------------------------
 
+const ROADMAP_LEGAL_REVIEWED_AT = '16/07/2026';
+
 function renderRoadmap() {
     showRoadmapOverview(false);
     const flowBoard = document.getElementById('roadmapFlowBoard');
@@ -20,13 +22,13 @@ function getStepOverviewText(step) {
     const taskCount = collectVisibleLegalTasks(step, context).length;
 
     const summaries = {
-        1: "Khảo sát đất đai, cấp IRC đầu tư và ERC thành lập doanh nghiệp.",
-        2: "Chấp thuận Quy hoạch 1/500 hoặc phê duyệt Quy hoạch tổng mặt bằng.",
+        1: "Rà soát đất đai, thủ tục đầu tư và đăng ký doanh nghiệp theo trường hợp áp dụng.",
+        2: "Phê duyệt quy hoạch chi tiết hoặc chấp thuận quy hoạch tổng mặt bằng theo trường hợp áp dụng.",
         3: "Thỏa thuận và đấu nối điện, cấp thoát nước, giao thông, viễn thông.",
-        4: "Thẩm định ĐTM hoặc đăng ký cấp Giấy phép môi trường.",
+        4: "Thẩm định ĐTM, đề nghị cấp Giấy phép môi trường hoặc đăng ký môi trường theo trường hợp áp dụng.",
         5: "Thẩm định thiết kế cơ sở, BCNCKT và phê duyệt dự án.",
-        6: "Thẩm định và phê duyệt bản vẽ thi công, dự toán công trình.",
-        7: "Thẩm duyệt thiết kế PCCC và cấp giấy chứng nhận.",
+        6: "Thẩm định, phê duyệt thiết kế xây dựng triển khai sau thiết kế cơ sở và dự toán (nếu có).",
+        7: "Thẩm định thiết kế về PCCC theo đúng thẩm quyền và trường hợp áp dụng.",
         8: "Cấp Giấy phép xây dựng hoặc xác định trường hợp miễn giấy phép.",
         9: "Theo dõi thi công, nghiệm thu, hoàn công và vận hành."
     };
@@ -152,6 +154,7 @@ function extractMainLegalDocsFromBasis(basis) {
     };
 
     [
+        /Luật\s+[A-ZÀ-ỸĐa-zà-ỹđ,\s]+?\s+\d+\/\d{4}\/QH\d+/giu,
         /(?:Nghị định|NĐ)\s*\d+\/\d{4}\/NĐ-CP/gi,
         /(?:Thông tư|TT)\s*\d+\/\d{4}\/TT-[A-ZĐ]+(?:\/[A-ZĐ]+)?/gi,
         /NQ\s*\d+(?:\.\d+)?\/\d{4}\/NQ-CP/gi,
@@ -159,10 +162,10 @@ function extractMainLegalDocsFromBasis(basis) {
     ].forEach(addRegexMatches);
 
     const knownLaws = [
-        'Luật Xây dựng 2025',
-        'Luật Đất đai 2024',
-        'Luật BVMT 2020',
-        'Luật Bảo vệ môi trường 2020',
+        'Luật Xây dựng',
+        'Luật Đất đai',
+        'Luật BVMT',
+        'Luật Bảo vệ môi trường',
         'Luật Quy hoạch đô thị và nông thôn',
         'Luật Đầu tư công',
         'Luật Đầu tư',
@@ -172,7 +175,11 @@ function extractMainLegalDocsFromBasis(basis) {
     const lowerText = text.toLowerCase();
     knownLaws.forEach(law => {
         const index = lowerText.indexOf(law.toLowerCase());
-        if (index >= 0) candidates.push({ index, value: law });
+        const alreadyCapturedWithCode = candidates.some(candidate => (
+            candidate.index === index
+            && candidate.value.toLowerCase().startsWith(law.toLowerCase())
+        ));
+        if (index >= 0 && !alreadyCapturedWithCode) candidates.push({ index, value: law });
     });
 
     const seen = new Set();
@@ -295,7 +302,7 @@ function selectStep(stepId) {
                     <div class="legal-work-matrix-header">
                         <div>
                             <h4>Bước ${step.id}: ${escapeHtml(stepDisplayTitle)}</h4>
-                            <span>Đầu việc và căn cứ pháp lý - ${escapeHtml(stepOverviewText)}</span>
+                            <span>Đầu việc và căn cứ pháp lý - ${escapeHtml(stepOverviewText)} · Rà soát ngày ${ROADMAP_LEGAL_REVIEWED_AT}</span>
                         </div>
                         <button class="action-btn-custom" onclick="showRoadmapOverview()">
                             <i class="fa-solid fa-arrow-left"></i> Mindmap

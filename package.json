@@ -1,7 +1,11 @@
 {
   "scripts": {
     "build:knowledge": "node scripts/build-ai-knowledge.js",
-    "test:knowledge": "node scripts/test-ai-knowledge.js"
+    "build:legal-provisions": "node scripts/build-legal-provisions.js",
+    "build:legal-provisions:partial": "node scripts/build-legal-provisions.js --allow-partial",
+    "test:knowledge": "node scripts/test-ai-knowledge.js",
+    "test:legal-provisions": "node scripts/test-legal-provisions.js",
+    "test:roadmap-legal": "node scripts/test-roadmap-legal-data.js"
   },
   "devDependencies": {
     "pdfjs-dist": "^4.10.38"

@@ -154,7 +154,7 @@
             `;
         }
 
-        function renderViewerFrame(doc, file, fileIndex) {
+        function renderViewerFrame(doc, file, fileIndex, pageNumber = null) {
             const safePath = getSafeLocalAssetPath(file.path);
             if (!safePath) {
                 return '<div class="viewer-fallback"><div class="viewer-fallback-inner"><p>Không thể mở tệp này.</p></div></div>';
@@ -166,7 +166,10 @@
             const isOnline = /^https?:$/i.test(window.location.protocol);
 
             if (extension === 'pdf') {
-                return `<iframe title="${escapeHtml(file.label)}" src="${encodedPath}"></iframe>`;
+                const pageHash = Number.isInteger(Number(pageNumber)) && Number(pageNumber) > 0
+                    ? `#page=${Number(pageNumber)}`
+                    : '';
+                return `<iframe title="${escapeHtml(file.label)}" src="${encodedPath}${pageHash}"></iframe>`;
             }
 
             if (isOfficeDocument(file.path) && isOnline) {
@@ -187,7 +190,7 @@
             `;
         }
 
-        function openDocViewer(sttId, fileIndex = 0) {
+        function openDocViewer(sttId, fileIndex = 0, pageNumber = null) {
             const doc = LEGAL_DOCS.find(d => d.stt === sttId);
             const files = getLocalDocFiles(doc);
             if (!doc || !files.length) {
@@ -206,8 +209,36 @@
                 </button>
             `).join('');
 
-            document.getElementById('viewerFrameWrap').innerHTML = renderViewerFrame(doc, activeFile, safeIndex);
+            document.getElementById('viewerFrameWrap').innerHTML = renderViewerFrame(doc, activeFile, safeIndex, pageNumber);
             document.getElementById('docViewerModal').style.display = 'flex';
+        }
+
+        function openLegalProvisionSource(docId, sourcePath, pageNumber = null) {
+            const normalizedDocId = typeof normalizeLegalDocId === 'function'
+                ? normalizeLegalDocId(docId)
+                : String(docId || '').toUpperCase().replace(/\s+/g, '');
+            const doc = LEGAL_DOCS.find(item => {
+                const candidateId = typeof normalizeLegalDocId === 'function'
+                    ? normalizeLegalDocId(item.id)
+                    : String(item.id || '').toUpperCase().replace(/\s+/g, '');
+                return candidateId === normalizedDocId;
+            });
+            const normalizedPath = String(sourcePath || '').replace(/\\/g, '/');
+
+            if (doc) {
+                const fileIndex = getLocalDocFiles(doc).findIndex(file => (
+                    String(file?.path || '').replace(/\\/g, '/') === normalizedPath
+                ));
+                if (fileIndex >= 0) {
+                    openDocViewer(doc.stt, fileIndex, pageNumber);
+                    return;
+                }
+            }
+
+            const pageHash = Number.isInteger(Number(pageNumber)) && Number(pageNumber) > 0
+                ? `#page=${Number(pageNumber)}`
+                : '';
+            openSafeLocalAsset(`${normalizedPath}${pageHash}`);
         }
 
         function closeDocViewer() {
@@ -577,12 +608,24 @@
             const generatedDetails = (typeof LEGAL_BASIS_EXTRACTS !== 'undefined' ? LEGAL_BASIS_EXTRACTS : [])
                 .map(item => ({
                     keys: [item.key],
+                    docId: item.docId || '',
+                    article: item.article || '',
                     title: item.title,
                     content: item.content,
+                    sourcePath: item.sourcePath || '',
+                    pageStart: item.pageStart || null,
+                    pageEnd: item.pageEnd || null,
+                    verifiedVerbatim: item.verifiedVerbatim === true,
+                    contentKind: item.verifiedVerbatim === true ? 'verbatim' : 'extract',
                     generated: true
                 }));
 
-            const detailSources = [...generatedDetails, ...LEGAL_BASIS_DETAILS];
+            const manualDetails = LEGAL_BASIS_DETAILS.map(item => ({
+                ...item,
+                verifiedVerbatim: false,
+                contentKind: 'summary'
+            }));
+            const detailSources = [...generatedDetails, ...manualDetails];
             const matched = detailSources
                 .map(item => {
                     const matchedKey = item.keys
@@ -605,10 +648,45 @@
             });
         }
 
-        function getBasisDetailItems(basis) {
-            const segments = splitBasisRefs(basis);
+        function getStructuredBasisDetailItems(basis) {
+            if (typeof resolveLegalBasisReferences !== 'function') return [];
+
+            const provisions = typeof LEGAL_PROVISIONS !== 'undefined' && Array.isArray(LEGAL_PROVISIONS)
+                ? LEGAL_PROVISIONS
+                : [];
+            const resolved = resolveLegalBasisReferences(basis, LEGAL_DOCS, provisions);
+
+            return resolved.map(reference => {
+                const locator = `Điều ${reference.article}${reference.docId ? ` ${reference.docId}` : ''}`;
+                if (!reference.provision) {
+                    return {
+                        title: locator,
+                        content: `Chưa có toàn văn Điều ${reference.article}${reference.docId ? ` của văn bản ${reference.docId}` : ''} trong kho provision đã kiểm chứng. Cần bổ sung bản gốc có thể trích xuất hoặc OCR trước khi hiển thị nguyên văn.`,
+                        requestedBasis: locator,
+                        docId: reference.docId,
+                        article: reference.article,
+                        hasExtract: false,
+                        verifiedVerbatim: false,
+                        contentKind: 'missing'
+                    };
+                }
+
+                return {
+                    ...reference.provision,
+                    requestedBasis: locator,
+                    hasExtract: true,
+                    verifiedVerbatim: reference.provision.verifiedVerbatim === true,
+                    contentKind: reference.provision.verifiedVerbatim === true ? 'verbatim' : 'extract'
+                };
+            });
+        }
+
+        function getLegacyBasisDetailItems(basis, selectedSegments = null) {
+            const segments = Array.isArray(selectedSegments) ? selectedSegments : splitBasisRefs(basis);
             const context = inferBasisContext(basis);
-            const sourceSegments = segments.length ? segments : [basis];
+            const sourceSegments = Array.isArray(selectedSegments)
+                ? segments
+                : segments.length ? segments : [basis];
             const items = [];
 
             sourceSegments.forEach(segment => {
@@ -625,19 +703,60 @@
                     detailMatches.forEach(item => items.push({
                         ...item,
                         requestedBasis: segment,
-                        hasExtract: true
+                        hasExtract: true,
+                        verifiedVerbatim: item.verifiedVerbatim === true,
+                        contentKind: item.contentKind || 'summary'
                     }));
                 } else {
                     items.push({
                         title: segment || 'Căn cứ pháp lý',
-                        content: 'Chưa có nội dung trích dẫn cho căn cứ này trong bộ dữ liệu nội bộ. Cần bổ sung trích dẫn từ văn bản gốc để popup hiển thị nguyên văn.',
+                        content: 'Căn cứ này chưa có locator Điều/Khoản/Mục đủ rõ hoặc chưa có toàn văn tương ứng trong kho provision đã kiểm chứng.',
                         requestedBasis: segment,
-                        hasExtract: false
+                        hasExtract: false,
+                        verifiedVerbatim: false,
+                        contentKind: 'missing'
                     });
                 }
             });
 
             return items;
+        }
+
+        const SUPPLEMENTAL_LOCATOR_PATTERN = /(?:Phụ\s+lục\s+(?:[IVXLCDM]+(?:\.\d+)*(?:[A-Z])?|\d+(?:\.\d+)*(?:[A-Z])?|[A-Z])|Mẫu(?:\s+số)?\s+(?:PC\s*)?[A-Z0-9]+(?:[.-][A-Z0-9]+)*|(?:Mục|Chương|Phần)\s+(?:[IVXLCDM]+(?:\.\d+)*(?:[A-Z])?|\d+(?:\.\d+)*(?:[A-Z])?|[A-Z]))(?![\p{L}\p{N}_])/iu;
+
+        function getSupplementalBasisSegments(basis) {
+            const values = splitBasisRefs(basis).flatMap(segment => {
+                if (!/Điều\s+\d/iu.test(segment)) return [segment];
+                const marker = SUPPLEMENTAL_LOCATOR_PATTERN.exec(segment);
+                if (!marker) return [];
+
+                const prefix = segment.slice(0, marker.index);
+                const connectors = [...prefix.matchAll(/[,;]|\s+(?:và|hoặc)\s+/giu)];
+                const lastConnector = connectors[connectors.length - 1];
+                const start = lastConnector
+                    ? lastConnector.index + lastConnector[0].length
+                    : marker.index;
+                const tail = segment
+                    .slice(start)
+                    .replace(/^\s*các\s+/iu, '')
+                    .trim();
+                return tail ? [tail] : [];
+            });
+
+            return values.filter((value, index, list) => (
+                list.findIndex(other => normalizeBasisKey(other) === normalizeBasisKey(value)) === index
+            ));
+        }
+
+        function getBasisDetailItems(basis) {
+            const structuredItems = getStructuredBasisDetailItems(basis);
+            if (!structuredItems.length) return getLegacyBasisDetailItems(basis);
+
+            const supplementalSegments = getSupplementalBasisSegments(basis);
+            return [
+                ...structuredItems,
+                ...getLegacyBasisDetailItems(basis, supplementalSegments)
+            ];
         }
 
         function trimLegalSegment(value) {
@@ -709,6 +828,86 @@
             return `<p style="font-size:var(--font-size-base); line-height:1.62; margin:0; color:var(--text-secondary);">${escapeHtml(text)}</p>`;
         }
 
+        function formatVerifiedLegalProvisionHtml(item) {
+            const lines = String(item?.content || '')
+                .normalize('NFC')
+                .replace(/\r/g, '')
+                .split('\n')
+                .map(line => line.trim())
+                .filter(Boolean);
+            if (lines.length && normalizeBasisKey(lines[0]) === normalizeBasisKey(item?.title)) {
+                lines.shift();
+            }
+
+            return `<div class="legal-provision-text">${escapeHtml(lines.join('\n'))}</div>`;
+        }
+
+        function getBasisDetailBadge(item) {
+            if (item.verifiedVerbatim) return 'Trích dẫn nguyên văn';
+            if (item.contentKind === 'summary') return 'Tóm tắt nội bộ';
+            if (item.contentKind === 'extract') return 'Trích đoạn chưa xác minh toàn văn';
+            return 'Chưa đủ dữ liệu nguồn';
+        }
+
+        function getBasisSourceLabel(item) {
+            if (!item?.sourcePath) return '';
+            const pageStart = Number(item.pageStart || 0);
+            const pageEnd = Number(item.pageEnd || 0);
+            if (pageStart && pageEnd && pageEnd !== pageStart) return `PDF trang ${pageStart}–${pageEnd}`;
+            if (pageStart) return `PDF trang ${pageStart}`;
+            return 'Tệp văn bản gốc';
+        }
+
+        function renderBasisDetailCard(item) {
+            const sourceLabel = getBasisSourceLabel(item);
+            const contentHtml = item.verifiedVerbatim
+                ? formatVerifiedLegalProvisionHtml(item)
+                : formatLegalExtractHtml(item.content);
+            const hasPdfPage = /\.pdf$/i.test(String(item.sourcePath || '')) && Number(item.pageStart || 0) > 0;
+            const sourceActionLabel = hasPdfPage ? 'Mở đúng trang nguồn' : 'Mở tệp nguồn';
+            const sourceActionIcon = hasPdfPage ? 'fa-file-pdf' : 'fa-file-lines';
+            const sourceAction = item.sourcePath ? `
+                <button
+                    type="button"
+                    class="law-open-btn legal-provision-source-btn"
+                    data-doc-id="${escapeHtml(item.docId || '')}"
+                    data-source-path="${escapeHtml(item.sourcePath)}"
+                    data-page-number="${escapeHtml(item.pageStart || '')}"
+                    onclick="openLegalProvisionSource(this.dataset.docId, this.dataset.sourcePath, Number(this.dataset.pageNumber) || null)"
+                >
+                    <i class="fa-solid ${sourceActionIcon}"></i> ${sourceActionLabel}
+                </button>
+            ` : '';
+
+            return `
+                <article class="legal-citation-card ${item.hasExtract ? '' : 'is-missing'}">
+                    <div class="legal-citation-heading">
+                        <h4>${escapeHtml(formatBasisDetailTitle(item.title))}</h4>
+                        <span class="legal-citation-badge ${item.verifiedVerbatim ? 'is-verified' : ''}">${escapeHtml(getBasisDetailBadge(item))}</span>
+                    </div>
+                    ${contentHtml}
+                    ${(item.docId || sourceLabel || sourceAction) ? `
+                        <div class="legal-citation-source">
+                            <span>${escapeHtml([item.docId, sourceLabel].filter(Boolean).join(' · '))}</span>
+                            ${sourceAction}
+                        </div>
+                    ` : ''}
+                </article>
+            `;
+        }
+
+        function findDocsForBasisExact(basis) {
+            if (typeof findDocumentMentions === 'function') {
+                const docs = findDocumentMentions(basis, LEGAL_DOCS)
+                    .map(mention => mention.doc)
+                    .filter(Boolean);
+                return docs.filter((doc, index, list) => list.findIndex(other => other.stt === doc.stt) === index);
+            }
+
+            const normalizedBasis = normalizeBasisKey(basis).replace(/\s+/g, '');
+            return LEGAL_DOCS.filter(doc => normalizedBasis.includes(normalizeBasisKey(doc.id).replace(/\s+/g, '')));
+        }
+
         function formatBasisDetailTitle(title) {
             return String(title || '')
                 .replace(/,\s*được sửa đổi bởi.+$/i, '')
@@ -717,39 +916,45 @@
 
         function openBasisPopup(encodedBasis) {
             const basis = decodeURIComponent(encodedBasis || '');
-            const doc = findDocForBasis(basis);
+            const relatedDocs = findDocsForBasisExact(basis);
             const detailItems = getBasisDetailItems(basis);
-            const detailHtml = detailItems.map(item => `
-                <div style="border:1px solid ${item.hasExtract ? 'var(--panel-border)' : 'rgba(183,121,31,0.45)'}; border-radius:8px; padding:12px 14px; margin-top:10px; background:var(--card-bg);">
-                    <h4 style="margin:0 0 10px; color:${item.hasExtract ? 'var(--accent-blue)' : 'var(--accent-gold)'};">${escapeHtml(formatBasisDetailTitle(item.title))}</h4>
-                    ${formatLegalExtractHtml(item.content)}
+            const detailHtml = detailItems.map(renderBasisDetailCard).join('');
+            const relatedDocsHtml = relatedDocs.length ? `
+                <h4>Văn bản liên quan</h4>
+                <div class="legal-related-docs">
+                    ${relatedDocs.map(doc => `
+                        <div class="legal-related-doc-card">
+                            <p><strong>${escapeHtml(doc.id)}</strong> - ${escapeHtml(doc.title)}</p>
+                            <p>${escapeHtml(doc.summary)}</p>
+                            <div class="legal-related-doc-actions">
+                                <button class="law-open-btn" onclick="openLocalDoc(${doc.stt})">
+                                    <i class="fa-solid fa-up-right-from-square"></i> Xem hồ sơ online
+                                </button>
+                                <button class="law-open-btn" onclick="openDocModal(${doc.stt})">
+                                    <i class="fa-solid fa-circle-info"></i> Chi tiết văn bản
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
                 </div>
-            `).join('');
+            ` : `
+                <p style="color:var(--text-secondary);">Chưa tìm thấy văn bản tương ứng trong thư viện số hóa.</p>
+            `;
 
             document.getElementById('modalDocId').innerText = 'Căn cứ pháp lý';
-            document.getElementById('modalDocType').innerText = doc
-                ? `${doc.type} — ${doc.id}`
-                : 'Trích dẫn căn cứ trong quy trình';
+            document.getElementById('modalDocType').innerText = relatedDocs.length === 1
+                ? `${relatedDocs[0].type} — ${relatedDocs[0].id}`
+                : relatedDocs.length > 1
+                    ? `${relatedDocs.length} văn bản được dẫn chiếu`
+                    : 'Trích dẫn căn cứ trong quy trình';
 
             document.getElementById('modalDocBody').innerHTML = `
-                <div style="background: rgba(59,130,246,0.06); border: 1px solid var(--panel-border); padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+                <div class="legal-basis-detail-panel">
                     <h4 style="margin:0 0 6px;">Trích dẫn căn cứ</h4>
                     <div style="font-size:var(--font-size-sm); color:var(--text-muted); line-height:1.45;">${escapeHtml(basis || 'Chưa gắn căn cứ riêng')}</div>
                     ${detailHtml}
                 </div>
-                ${doc ? `
-                    <h4>Văn bản liên quan</h4>
-                    <p><strong>${escapeHtml(doc.id)}</strong> - ${escapeHtml(doc.title)}</p>
-                    <p style="color:var(--text-secondary);">${escapeHtml(doc.summary)}</p>
-                    <button class="law-open-btn" onclick="openLocalDoc(${doc.stt})">
-                        <i class="fa-solid fa-up-right-from-square"></i> Xem hồ sơ online
-                    </button>
-                    <button class="law-open-btn" onclick="openDocModal(${doc.stt})">
-                        <i class="fa-solid fa-circle-info"></i> Chi tiết văn bản
-                    </button>
-                ` : `
-                    <p style="color:var(--text-secondary);">Chưa tìm thấy văn bản tương ứng trong thư viện số hóa.</p>
-                `}
+                ${relatedDocsHtml}
             `;
             document.getElementById('docModal').style.display = 'flex';
         }
@@ -775,8 +980,15 @@
 
         // Mở văn bản theo mã số khi bấm vào trích dẫn căn cứ pháp lý
         function openDocById(docId) {
-            // Tìm văn bản khớp với tiền tố mã số
-            const doc = LEGAL_DOCS.find(d => docId.toLowerCase().includes(d.id.split('/')[0].toLowerCase()));
+            const requestedId = typeof normalizeLegalDocId === 'function'
+                ? normalizeLegalDocId(docId)
+                : String(docId || '').toUpperCase().replace(/\s+/g, '');
+            const doc = LEGAL_DOCS.find(item => {
+                const candidateId = typeof normalizeLegalDocId === 'function'
+                    ? normalizeLegalDocId(item.id)
+                    : String(item.id || '').toUpperCase().replace(/\s+/g, '');
+                return candidateId === requestedId;
+            });
             if (doc) {
                 // Chuyển tab trước
                 switchTab('library');

@@ -4,61 +4,67 @@ const STEPS_DATA = [
     "title": "Chuẩn bị đầu tư",
     "items": [
       {
-        "text": "Khảo sát địa điểm, hạ tầng & pháp lý khu đất",
-        "law_basis": "",
+        "text": "Rà soát địa điểm, hiện trạng hạ tầng, quy hoạch và pháp lý khu đất",
+        "law_basis": "Luật Đất đai 31/2024/QH15; Luật Quy hoạch đô thị và nông thôn 47/2024/QH15, sửa đổi bởi Luật 144/2025/QH15; đây là bước rà soát, không phải thủ tục hành chính độc lập",
         "context": "both",
         "children": []
       },
       {
-        "text": "Thủ tục đầu tư/doanh nghiệp:",
-        "law_basis": "",
+        "text": "Thủ tục đầu tư và đăng ký doanh nghiệp:",
+        "law_basis": "Luật Đầu tư 143/2025/QH15; NĐ 96/2026/NĐ-CP; NĐ 168/2025/NĐ-CP",
         "context": "both",
         "children": [
           {
-            "text": "IRC (chấp thuận đầu tư): BQL KCN/KKT cấp (trong khu) hoặc Sở KH&ĐT cấp (ngoài khu)",
-            "law_basis": "",
-            "context": "kcn",
+            "text": "Chấp thuận chủ trương đầu tư: Chỉ thực hiện nếu dự án thuộc trường hợp phải chấp thuận; xác định thẩm quyền theo loại, quy mô và địa điểm dự án",
+            "law_basis": "Điều 24, Điều 25 Luật Đầu tư 143/2025/QH15; NĐ 96/2026/NĐ-CP",
+            "context": "both",
             "children": []
           },
           {
-            "text": "ERC: Đăng ký thành lập pháp nhân dự án",
-            "law_basis": "",
+            "text": "Giấy chứng nhận đăng ký đầu tư (IRC, nếu thuộc diện phải cấp): Ban quản lý KCN/KCX/KCNC/KKT cấp dự án trong khu; Sở Tài chính cấp dự án ngoài khu",
+            "law_basis": "Điều 26, Điều 27 Luật Đầu tư 143/2025/QH15; NĐ 96/2026/NĐ-CP",
+            "context": "both",
+            "children": []
+          },
+          {
+            "text": "Đăng ký doanh nghiệp/tổ chức kinh tế thực hiện dự án (nếu nhà đầu tư lựa chọn hoặc thuộc trường hợp phải thành lập); không mặc nhiên phải lập pháp nhân mới cho mọi dự án",
+            "law_basis": "Điều 19, khoản 3 Điều 20 Luật Đầu tư 143/2025/QH15; NĐ 168/2025/NĐ-CP",
             "context": "both",
             "children": []
           }
         ]
       },
       {
-        "text": "Thủ tục đất đai:",
-        "law_basis": "",
+        "text": "Xác lập quyền sử dụng đất:",
+        "law_basis": "Luật Đất đai 31/2024/QH15",
         "context": "both",
         "children": [
           {
-            "text": "Trong KCN/CCN: Ký HĐ thuê lại đất với CĐT hạ tầng (miễn thủ tục giao/thuê đất từ Nhà nước)",
-            "law_basis": "",
+            "text": "Trong KCN/CCN: Xác lập quyền sử dụng đất theo hợp đồng thuê lại đất với nhà đầu tư hạ tầng nếu khu đất được tổ chức theo phương thức này; không phải là trường hợp miễn thủ tục chung",
+            "law_basis": "Điều 202 Luật Đất đai 31/2024/QH15",
             "context": "kcn",
             "children": []
           },
           {
-            "text": "Ngoài KCN/CCN: Giao/thuê đất, chuyển mục đích sử dụng đất từ Nhà nước",
-            "law_basis": "",
+            "text": "Ngoài KCN/CCN: Xác lập quyền sử dụng đất theo phương thức phù hợp như giao đất, thuê đất, nhận chuyển nhượng, thuê, thuê lại hoặc nhận góp vốn; chỉ chuyển mục đích sử dụng đất khi thuộc trường hợp phải thực hiện",
+            "law_basis": "Điều 28, Điều 206 Luật Đất đai 31/2024/QH15 và quy định liên quan về giao đất, cho thuê đất, chuyển mục đích sử dụng đất",
             "context": "non-kcn",
             "children": []
           },
           {
-            "text": "Cắt giảm thủ tục đất đai:",
-            "law_basis": "",
+            "text": "Cắt giảm thủ tục đất đai có thời hạn theo NQ 66.19/2026/NQ-CP:",
+            "law_basis": "NQ 66.19/2026/NQ-CP có hiệu lực đến hết 28/02/2027 hoặc hết hiệu lực sớm khi văn bản thay thế có hiệu lực",
             "context": "both",
             "children": [
               {
-                "text": "Không cung cấp dữ liệu đất đai",
-                "law_basis": "Phụ lục VI phần A mục I NQ 66.19/2026/NQ-CP; điểm i khoản 1 Điều 223 Luật Đất đai 2024",
+                "text": "Không thực hiện thủ tục hành chính riêng về cung cấp thông tin, dữ liệu đất đai; việc cung cấp vẫn thực hiện theo Luật Tiếp cận thông tin và quy định về phí khai thác dữ liệu đất đai",
+                "law_basis": "Phụ lục VI phần A mục I NQ 66.19/2026/NQ-CP; điểm i khoản 1 Điều 223 Luật Đất đai 31/2024/QH15; TT 56/2024/TT-BTC; hiệu lực từ 18/05/2026 đến hết 28/02/2027",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Không điều kiện dịch vụ xác định giá đất",
-                "law_basis": "Phụ lục VI phần A mục II NQ 66.19/2026/NQ-CP; khoản 3 Điều 162 Luật Đất đai 2024",
+                "text": "Không áp dụng điều kiện kinh doanh dịch vụ xác định giá đất trong thời gian NQ 66.19/2026/NQ-CP có hiệu lực",
+                "law_basis": "Phụ lục VI phần A mục II NQ 66.19/2026/NQ-CP; khoản 3 Điều 162 Luật Đất đai 31/2024/QH15; Điều 36 NĐ 71/2024/NĐ-CP, sửa đổi bởi NĐ 226/2025/NĐ-CP; hiệu lực từ 01/07/2026 đến hết 28/02/2027",
                 "context": "both",
                 "children": []
               }
@@ -73,163 +79,175 @@ const STEPS_DATA = [
     "title": "Quy hoạch làm căn cứ dự án",
     "items": [
       {
-        "text": "Quy hoạch 1/500 hoặc Tổng mặt bằng",
-        "law_basis": "Nghị định 178/2025/NĐ-CP và Thông tư 16/2025/TT-BXD",
+        "text": "Quy hoạch chi tiết 1/500 hoặc quy hoạch tổng mặt bằng",
+        "law_basis": "Luật Quy hoạch đô thị và nông thôn 47/2024/QH15, sửa đổi bởi Luật 144/2025/QH15; NĐ 178/2025/NĐ-CP, sửa đổi bởi NĐ 34/2026/NĐ-CP; TT 16/2025/TT-BXD, sửa đổi bởi TT 43/2025/TT-BXD và TT 24/2026/TT-BXD",
         "context": "both",
         "children": [
           {
-            "text": "Dự án < 10 ha (Lập Quy hoạch tổng mặt bằng)",
-            "law_basis": "",
+            "text": "Quy hoạch chi tiết theo quy trình rút gọn (quy hoạch tổng mặt bằng)",
+            "law_basis": "Khoản 2 Điều 9, Điều 10 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 6, Điều 7 NĐ 34/2026/NĐ-CP",
             "context": "both",
             "children": [
               {
-                "text": "Điều kiện áp dụng",
-                "law_basis": "Khoản 3 Điều 10 Nghị định 178/2025/NĐ-CP",
+                "text": "Phải đồng thời đáp ứng ngưỡng diện tích theo loại dự án và các điều kiện về quy hoạch, chủ thể lập",
+                "law_basis": "Khoản 3 Điều 10 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 7 NĐ 34/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Quy mô đất < 10 ha",
-                "law_basis": "",
+                "text": "Quy mô đất < 2 ha đối với dự án đầu tư xây dựng nhà ở chung cư",
+                "law_basis": "Điểm a khoản 3 Điều 10 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 7 NĐ 34/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Nằm trong khu quy hoạch phân khu hoặc quy hoạch chung",
-                "law_basis": "",
-                "context": "kcn",
-                "children": []
-              },
-              {
-                "text": "Do CĐT hoặc cơ quan nhà nước lập",
-                "law_basis": "",
+                "text": "Quy mô đất < 10 ha đối với nhà máy, xí nghiệp, cơ sở sản xuất công nghiệp, cơ sở giáo dục đào tạo hoặc công trình hạ tầng kỹ thuật không theo tuyến",
+                "law_basis": "Điểm a khoản 3 Điều 10 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 7 NĐ 34/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Trình tự thủ tục:",
-                "law_basis": "",
+                "text": "Quy mô đất < 5 ha đối với các trường hợp còn lại",
+                "law_basis": "Điểm a khoản 3 Điều 10 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 7 NĐ 34/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Bước 1: Lập hồ sơ tổng mặt bằng",
-                "law_basis": "Khoản 4 Điều 10 Nghị định 178/2025/NĐ-CP",
+                "text": "Khu vực đã có quy hoạch phân khu được phê duyệt hoặc đã có quy hoạch chung được phê duyệt nếu không quy định lập quy hoạch phân khu",
+                "law_basis": "Điểm b khoản 3 Điều 10 NĐ 178/2025/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Xác định không gian, kiến trúc, hạ tầng kỹ thuật",
-                "law_basis": "",
+                "text": "Do một chủ đầu tư thực hiện đầu tư xây dựng hoặc do cơ quan nhà nước được giao lập quy hoạch tổng mặt bằng",
+                "law_basis": "Điểm c khoản 3 Điều 10 NĐ 178/2025/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Vị trí công trình, mục đích sử dụng đất",
-                "law_basis": "",
+                "text": "Trình tự chấp thuận quy hoạch tổng mặt bằng:",
+                "law_basis": "Khoản 6 Điều 10 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 7 NĐ 34/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Bước 2: Lấy ý kiến cộng đồng dân cư bị ảnh hưởng",
-                "law_basis": "Khoản 8 Điều 10 Nghị định 178/2025/NĐ-CP; Điều 37 Luật Quy hoạch đô thị và nông thôn",
+                "text": "Bước 1: Lập hồ sơ quy hoạch tổng mặt bằng",
+                "law_basis": "Khoản 4 Điều 10 NĐ 178/2025/NĐ-CP; Điều 21 TT 16/2025/TT-BXD",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Bước 3: Gửi hồ sơ đề nghị chấp thuận đến CQ thẩm quyền",
-                "law_basis": "Khoản 6, 8 Điều 10 Nghị định 178/2025/NĐ-CP",
+                "text": "Xác định yêu cầu tổ chức không gian, kiến trúc cảnh quan, hạ tầng kỹ thuật và các chỉ tiêu sử dụng đất",
+                "law_basis": "Điểm a khoản 4 Điều 10 NĐ 178/2025/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Bước 4: Chấp thuận bằng văn bản trong 15 ngày",
-                "law_basis": "Khoản 9 Điều 10 Nghị định 178/2025/NĐ-CP; không cần hội đồng thẩm định",
+                "text": "Thể hiện vị trí, quy mô công trình và phương án đấu nối hạ tầng kỹ thuật đồng bộ với khu vực",
+                "law_basis": "Điểm b khoản 4 Điều 10 NĐ 178/2025/NĐ-CP",
+                "context": "both",
+                "children": []
+              },
+              {
+                "text": "Bước 2: Lấy ý kiến cộng đồng dân cư có liên quan, nếu có",
+                "law_basis": "Điểm b khoản 6 Điều 10 NĐ 178/2025/NĐ-CP; Điều 37 Luật Quy hoạch đô thị và nông thôn 47/2024/QH15",
+                "context": "both",
+                "children": []
+              },
+              {
+                "text": "Bước 3: Gửi văn bản kèm hồ sơ đề nghị chấp thuận đến cơ quan có thẩm quyền",
+                "law_basis": "Điểm a khoản 6 Điều 10 NĐ 178/2025/NĐ-CP",
+                "context": "both",
+                "children": []
+              },
+              {
+                "text": "Bước 4: Cơ quan có thẩm quyền xem xét, chấp thuận bằng văn bản trong không quá 15 ngày; không tổ chức thẩm định, phê duyệt quy hoạch",
+                "law_basis": "Điểm c khoản 6 Điều 10 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 7 NĐ 34/2026/NĐ-CP; khoản 2 Điều 9 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 6 NĐ 34/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               }
             ]
           },
           {
-            "text": "Dự án >= 10 ha (Lập Quy hoạch chi tiết hoặc Quy hoạch phân khu)",
-            "law_basis": "",
+            "text": "Quy hoạch phân khu hoặc quy hoạch chi tiết theo trình tự thông thường",
+            "law_basis": "Điều 8, Điều 9 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 5, Điều 6 NĐ 34/2026/NĐ-CP",
             "context": "both",
             "children": [
               {
-                "text": "Quy định bắt buộc:",
-                "law_basis": "",
+                "text": "Không áp dụng ngưỡng cố định 200 ha để lựa chọn giữa quy hoạch phân khu và quy hoạch chi tiết",
+                "law_basis": "Điều 5, Điều 6 NĐ 34/2026/NĐ-CP thay thế, sửa đổi Điều 8, Điều 9 NĐ 178/2025/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Phải lập quy hoạch chi tiết nếu < 200 ha",
-                "law_basis": "Điều 9 Nghị định 178/2025/NĐ-CP",
+                "text": "Quy hoạch phân khu: Thực hiện khi khu vực được xác định trong quy hoạch chung, kế hoạch thực hiện quy hoạch hoặc theo yêu cầu quản lý, phát triển do UBND cấp tỉnh xác định",
+                "law_basis": "Điều 8 NĐ 178/2025/NĐ-CP, được thay thế bởi Điều 5 NĐ 34/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Phải lập quy hoạch phân khu nếu >= 200 ha",
-                "law_basis": "Khoản 2 Điều 8 Nghị định 178/2025/NĐ-CP",
+                "text": "Quy hoạch chi tiết: Thực hiện đối với khu vực thuộc trường hợp quy định tại Điều 9; phạm vi khu chức năng do cấp có thẩm quyền xác định, trừ trường hợp đủ điều kiện lập quy hoạch tổng mặt bằng",
+                "law_basis": "Điều 9 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 6 NĐ 34/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Trình tự 7 bước:",
-                "law_basis": "",
+                "text": "Trình tự lập, thẩm định và phê duyệt:",
+                "law_basis": "Điều 11 đến Điều 16 NĐ 178/2025/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "B1: Lập & lấy ý kiến nhiệm vụ quy hoạch",
-                "law_basis": "Khoản 1, 2 Điều 9 Nghị định 178/2025/NĐ-CP",
+                "text": "B1: Lập và lấy ý kiến nhiệm vụ quy hoạch",
+                "law_basis": "Điều 11 NĐ 178/2025/NĐ-CP; Điều 36 Luật Quy hoạch đô thị và nông thôn 47/2024/QH15",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Thuyết minh, bản đồ hiện trạng, mục tiêu quy hoạch",
-                "law_basis": "",
+                "text": "Lập thuyết minh, bản vẽ và xác định mục tiêu, yêu cầu của nhiệm vụ quy hoạch",
+                "law_basis": "Chương II TT 16/2025/TT-BXD, sửa đổi bởi TT 43/2025/TT-BXD",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Lấy ý kiến các bên liên quan, giải trình hoàn thiện",
-                "law_basis": "",
+                "text": "Lấy ý kiến các đối tượng liên quan, tiếp thu, giải trình và hoàn thiện nhiệm vụ quy hoạch",
+                "law_basis": "Khoản 1, khoản 2 Điều 11 NĐ 178/2025/NĐ-CP; Điều 36 Luật Quy hoạch đô thị và nông thôn 47/2024/QH15",
                 "context": "both",
                 "children": []
               },
               {
                 "text": "B2: Thẩm định nhiệm vụ tại HĐ thẩm định",
-                "law_basis": "Điều 13 Nghị định 178/2025/NĐ-CP",
+                "law_basis": "Điều 12 NĐ 178/2025/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
                 "text": "B3: Phê duyệt nhiệm vụ quy hoạch",
-                "law_basis": "Điều 13 Nghị định 178/2025/NĐ-CP",
+                "law_basis": "Điều 13 NĐ 178/2025/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "B4: Lập đồ án quy hoạch chi tiết / phân khu",
-                "law_basis": "Điều 14 Nghị định 178/2025/NĐ-CP",
+                "text": "B4: Lập quy hoạch chi tiết hoặc quy hoạch phân khu và lấy ý kiến theo quy định",
+                "law_basis": "Điều 14 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 9 NĐ 34/2026/NĐ-CP; Điều 37 Luật Quy hoạch đô thị và nông thôn 47/2024/QH15",
                 "context": "both",
                 "children": []
               },
               {
                 "text": "B5: Thẩm định đồ án quy hoạch",
-                "law_basis": "Điều 15 Nghị định 178/2025/NĐ-CP",
+                "law_basis": "Điều 15 NĐ 178/2025/NĐ-CP, sửa đổi bởi Điều 10 NĐ 34/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "B6: Tiếp thu, giải trình ý kiến thẩm định & hoàn thiện hồ sơ quy hoạch",
-                "law_basis": "",
+                "text": "B6: Tiếp thu, giải trình ý kiến thẩm định và hoàn thiện hồ sơ quy hoạch",
+                "law_basis": "Khoản 3, khoản 4 Điều 15 NĐ 178/2025/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
                 "text": "B7: Quyết định phê duyệt đồ án quy hoạch",
-                "law_basis": "Điều 16 Nghị định 178/2025/NĐ-CP",
+                "law_basis": "Điều 16 NĐ 178/2025/NĐ-CP",
                 "context": "both",
                 "children": []
               }
@@ -239,36 +257,36 @@ const STEPS_DATA = [
       },
       {
         "text": "Hồ sơ quy hoạch:",
-        "law_basis": "",
+        "law_basis": "Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD và Điều 22 TT 24/2026/TT-BXD",
         "context": "both",
         "children": [
           {
-            "text": "Đóng dấu xác nhận hồ sơ giấy được duyệt",
-            "law_basis": "khoản 1 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD",
+            "text": "Đóng dấu xác nhận thuyết minh và bản vẽ trong hồ sơ giấy đã được phê duyệt hoặc chấp thuận",
+            "law_basis": "Khoản 1, khoản 6 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD",
             "context": "both",
             "children": []
           },
           {
-            "text": "Hồ sơ điện tử lập đồng thời",
-            "law_basis": "điểm d khoản 2 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD",
+            "text": "Hồ sơ điện tử được xây dựng đồng thời trong quá trình lập, thẩm định và phê duyệt quy hoạch",
+            "law_basis": "Điểm d khoản 2 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD",
             "context": "both",
             "children": []
           },
           {
-            "text": "Hồ sơ trình thẩm định: Tờ trình, hồ sơ giấy & điện tử",
-            "law_basis": "khoản 4 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD",
+            "text": "Hồ sơ trình thẩm định: Tờ trình; thuyết minh và bản vẽ bằng hồ sơ giấy hoặc bản sao điện tử; hồ sơ điện tử theo quy định",
+            "law_basis": "Khoản 4 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD và Điều 22 TT 24/2026/TT-BXD",
             "context": "both",
             "children": []
           },
           {
-            "text": "Hồ sơ trình phê duyệt: Có thêm báo cáo thẩm định",
-            "law_basis": "khoản 5 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD",
+            "text": "Hồ sơ trình phê duyệt: Tờ trình, hồ sơ bản giấy, báo cáo thẩm định và hồ sơ điện tử theo quy định",
+            "law_basis": "Khoản 5 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD",
             "context": "both",
             "children": []
           },
           {
-            "text": "Mẫu biểu quy hoạch dùng Phụ lục III TT 43/2025/TT-BXD",
-            "law_basis": "",
+            "text": "Tờ trình thẩm định, báo cáo thẩm định, tờ trình phê duyệt và quyết định phê duyệt sử dụng Mẫu 01–08 Phụ lục III",
+            "law_basis": "Khoản 7 Điều 2 TT 16/2025/TT-BXD, sửa đổi bởi khoản 1 Điều 1 TT 43/2025/TT-BXD; khoản 6 Điều 1 TT 43/2025/TT-BXD",
             "context": "both",
             "children": []
           }
@@ -276,7 +294,7 @@ const STEPS_DATA = [
       },
       {
         "text": "Cơ sở dữ liệu quy hoạch:",
-        "law_basis": "",
+        "law_basis": "Điều 42, Điều 43 và Phụ lục II TT 16/2025/TT-BXD",
         "context": "both",
         "children": [
           {
@@ -292,7 +310,7 @@ const STEPS_DATA = [
             "children": []
           },
           {
-            "text": "Các lớp dữ liệu phải có mã hồ sơ & mã thông tin",
+            "text": "Các lớp dữ liệu phải có mã hồ sơ và mã thông tin quy hoạch",
             "law_basis": "Phụ lục II Phần 1 mục 6 điểm b TT 16/2025/TT-BXD; NĐ 111/2024/NĐ-CP",
             "context": "both",
             "children": []
@@ -306,27 +324,27 @@ const STEPS_DATA = [
     "title": "Đấu nối hạ tầng",
     "items": [
       {
-        "text": "Thỏa thuận và thực hiện đấu nối tiện ích kỹ thuật (điện, cấp/thoát nước, xử lý nước thải, giao thông, viễn thông)",
-        "law_basis": "",
+        "text": "Rà soát, thỏa thuận và thực hiện đấu nối từng hệ thống hạ tầng kỹ thuật theo yêu cầu của đơn vị sở hữu, quản lý hoặc vận hành tại điểm đấu nối (điện, cấp/thoát nước, xử lý nước thải, giao thông, viễn thông)",
+        "law_basis": "Pháp luật chuyên ngành tương ứng; điểm đ khoản 2 Điều 35 NĐ 217/2026/NĐ-CP về tài liệu trong hồ sơ BCNCKT",
         "context": "both",
         "children": [
           {
-            "text": "Trong KCN/CCN: Ký văn bản thỏa thuận đấu nối trực tiếp với CĐT hạ tầng KCN/CCN tại ranh giới lô đất",
-            "law_basis": "",
+            "text": "Trong KCN/CCN: Xác định đúng đơn vị sở hữu, quản lý hoặc vận hành từng mạng lưới; không mặc định mọi tiện ích đều do chủ đầu tư hạ tầng trực tiếp thỏa thuận",
+            "law_basis": "NĐ 35/2022/NĐ-CP đối với KCN; NĐ 32/2024/NĐ-CP đối với CCN; hợp đồng hạ tầng và pháp luật chuyên ngành tương ứng",
             "context": "kcn",
             "children": []
           },
           {
-            "text": "Ngoài KCN/CCN: Làm việc và thỏa thuận trực tiếp với các đơn vị quản lý chuyên ngành cấp tỉnh (EVN, Cấp nước...)",
-            "law_basis": "",
+            "text": "Ngoài KCN/CCN: Làm việc với đơn vị sở hữu, quản lý hoặc vận hành mạng lưới tại điểm đấu nối; không mặc định là EVN hoặc đơn vị quản lý cấp tỉnh",
+            "law_basis": "TT 05/2025/TT-BCT, sửa đổi bởi TT 46/2025/TT-BCT đối với đấu nối điện; pháp luật chuyên ngành tương ứng đối với các hệ thống khác",
             "context": "non-kcn",
             "children": []
           }
         ]
       },
       {
-        "text": "Yêu cầu hồ sơ: Phải có thỏa thuận/xác nhận đấu nối trong hồ sơ thẩm định BCNCKT",
-        "law_basis": "điểm đ khoản 2 Điều 35 NĐ 217/2026/NĐ-CP",
+        "text": "Hồ sơ BCNCKT: Đính kèm văn bản thỏa thuận/xác nhận đấu nối hạ tầng kỹ thuật của dự án, nếu có",
+        "law_basis": "Điểm đ khoản 2 Điều 35 NĐ 217/2026/NĐ-CP",
         "context": "both",
         "children": []
       }
@@ -338,24 +356,24 @@ const STEPS_DATA = [
     "items": [
       {
         "text": "Phân loại thủ tục:",
-        "law_basis": "Luật BVMT 2020 & NQ 66.19/2026/NQ-CP",
+        "law_basis": "Luật Bảo vệ môi trường 72/2020/QH14; NQ 66.19/2026/NQ-CP",
         "context": "both",
         "children": [
           {
-            "text": "ĐTM: Dự án có nguy cơ ô nhiễm lớn hoặc quy mô lớn",
-            "law_basis": "",
+            "text": "ĐTM: Dự án thuộc một trong các trường hợp phải thực hiện ĐTM tại khoản 1 Mục VI Phần A Phụ lục IX",
+            "law_basis": "khoản 1 Mục VI Phần A Phụ lục IX NQ 66.19/2026/NQ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "GPMT: Dự án có phát sinh chất thải phải xử lý trước khi vận hành",
-            "law_basis": "",
+            "text": "GPMT: Dự án, cơ sở thuộc một trong các trường hợp tại khoản 1 Mục VII Phần A Phụ lục IX, theo loại hình và ngưỡng nước thải/khí thải hoặc hoạt động xử lý chất thải nguy hại, nhập khẩu phế liệu",
+            "law_basis": "khoản 1 Mục VII Phần A Phụ lục IX NQ 66.19/2026/NQ-CP; Điều 39 Luật Bảo vệ môi trường 72/2020/QH14",
             "context": "both",
             "children": []
           },
           {
-            "text": "ĐKMT: Dự án không thuộc diện lập ĐTM và GPMT",
-            "law_basis": "Phụ lục IX phần A mục VI khoản 2 NQ 66.19/2026/NQ-CP; Điều 49 Luật BVMT 2020",
+            "text": "ĐKMT: Dự án không thuộc diện thực hiện ĐTM, đồng thời không thuộc diện phải có GPMT, phải đăng ký trước khi triển khai thi công; trừ trường hợp được miễn theo Điều 49 Luật Bảo vệ môi trường 72/2020/QH14",
+            "law_basis": "Phụ lục IX phần A mục VI khoản 2 NQ 66.19/2026/NQ-CP; Điều 49 Luật Bảo vệ môi trường 72/2020/QH14",
             "context": "both",
             "children": []
           }
@@ -385,18 +403,18 @@ const STEPS_DATA = [
               },
               {
                 "text": "Loại hình sản xuất nguy cơ ô nhiễm công suất lớn chưa có GPMT",
-                "law_basis": "Phụ lục IX phần A mục VI khoản 1 điểm g NQ 66.19/2026/NQ-CP; Điều 28 Luật BVMT 2020",
+                "law_basis": "Phụ lục IX phần A mục VI khoản 1 điểm g NQ 66.19/2026/NQ-CP; Điều 28 Luật Bảo vệ môi trường 72/2020/QH14",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Nằm trong khu vực nhạy cảm: rừng tự nhiên, khu bảo tồn...",
+                "text": "Dự án có sử dụng đất, đất có mặt nước hoặc chuyển mục đích sử dụng từ 0,5 ha trở lên tại khu bảo tồn, vùng lõi di sản thiên nhiên; hoặc từ 0,2 ha trở lên tại vùng đất ngập nước quan trọng, rừng tự nhiên hoặc rừng phòng hộ",
                 "law_basis": "Phụ lục IX phần A mục VI khoản 1 điểm b NQ 66.19/2026/NQ-CP",
-                "context": "kcn",
+                "context": "both",
                 "children": []
               },
               {
-                "text": "Miễn thực hiện ĐTM: Dự án thứ cấp nằm trong KCN/CCN đã có ĐTM/GPMT hạ tầng chung",
+                "text": "Không phải thực hiện ĐTM: Dự án trong KCN/CCN đã được phê duyệt kết quả thẩm định ĐTM hoặc đã được cấp GPMT cho dự án xây dựng và kinh doanh kết cấu hạ tầng khu",
                 "law_basis": "Phụ lục IX phần A mục VI khoản 1 NQ 66.19/2026/NQ-CP",
                 "context": "kcn",
                 "children": []
@@ -415,13 +433,19 @@ const STEPS_DATA = [
                 "children": []
               },
               {
-                "text": "Thẩm quyền: Bộ Nông nghiệp và Môi trường (trung ương) hoặc UBND cấp tỉnh (còn lại)",
-                "law_basis": "Phụ lục IX phần B mục I khoản 1, 2 NQ 66.19/2026/NQ-CP",
+                "text": "Bộ Nông nghiệp và Môi trường thẩm định 04 nhóm: điện hạt nhân; dự án do Quốc hội/Thủ tướng quyết định hoặc chấp thuận chủ trương có chuyển mục đích sử dụng khu vực nhạy cảm; dự án sử dụng từ 300 ha đất, đất có mặt nước hoặc từ 60 ha biển (trừ dự án đầu tư công, dự án thủy điện không thuộc thẩm quyền quyết định/chấp thuận của Quốc hội, Thủ tướng); dự án khai thác khoáng sản nhóm I thuộc thẩm quyền cấp phép của Bộ",
+                "law_basis": "khoản 1 Mục I Phần B Phụ lục IX NQ 66.19/2026/NQ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Thời hạn thẩm định: 30 ngày (Bộ); 20 ngày (UBND tỉnh)",
+                "text": "Chủ tịch UBND cấp tỉnh thẩm định các dự án trên địa bàn không thuộc thẩm quyền của Bộ Nông nghiệp và Môi trường, Bộ Quốc phòng hoặc Bộ Công an; dự án liên tỉnh hoặc trên vùng biển chưa xác định trách nhiệm quản lý thực hiện theo cơ chế phối hợp riêng",
+                "law_basis": "khoản 2, 3 Mục I Phần B Phụ lục IX NQ 66.19/2026/NQ-CP",
+                "context": "both",
+                "children": []
+              },
+              {
+                "text": "Thời hạn thẩm định: không quá 30 ngày thuộc thẩm quyền của Bộ Nông nghiệp và Môi trường, Bộ Quốc phòng hoặc Bộ Công an; 20 ngày thuộc thẩm quyền của Chủ tịch UBND cấp tỉnh; 10 ngày đối với dự án đầu tư công đặc biệt",
                 "law_basis": "Phụ lục IX phần B mục I khoản 5 NQ 66.19/2026/NQ-CP",
                 "context": "both",
                 "children": []
@@ -442,12 +466,12 @@ const STEPS_DATA = [
             "children": [
               {
                 "text": "Loại hình nguy cơ ô nhiễm phát sinh nước thải >= 100 m3/ngày hoặc khí thải >= 100.000 m3/giờ",
-                "law_basis": "Phụ lục IX phần A mục VII khoản 1 điểm a NQ 66.19/2026/NQ-CP; Điều 39 Luật BVMT 2020",
+                "law_basis": "Phụ lục IX phần A mục VII khoản 1 điểm a NQ 66.19/2026/NQ-CP; Điều 39 Luật Bảo vệ môi trường 72/2020/QH14",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Dự án tái chế, xử lý chất thải nguy hại hoặc nhập khẩu phế liệu",
+                "text": "Dự án, cơ sở thực hiện dịch vụ tái chế, xử lý chất thải nguy hại hoặc có hoạt động nhập khẩu phế liệu từ nước ngoài làm nguyên liệu sản xuất",
                 "law_basis": "Phụ lục IX phần A mục VII khoản 1 điểm b NQ 66.19/2026/NQ-CP",
                 "context": "both",
                 "children": []
@@ -455,6 +479,12 @@ const STEPS_DATA = [
               {
                 "text": "Dự án khác phát sinh nước thải >= 150 m3/ngày hoặc khí thải >= 100.000 m3/giờ",
                 "law_basis": "Phụ lục IX phần A mục VII khoản 1 điểm c NQ 66.19/2026/NQ-CP",
+                "context": "both",
+                "children": []
+              },
+              {
+                "text": "Không phải có GPMT nếu là dự án đầu tư công khẩn cấp hoặc thuộc trường hợp được miễn theo luật, nghị quyết của Quốc hội",
+                "law_basis": "khoản 2 Mục VII Phần A Phụ lục IX NQ 66.19/2026/NQ-CP",
                 "context": "both",
                 "children": []
               }
@@ -472,14 +502,20 @@ const STEPS_DATA = [
                 "children": []
               },
               {
-                "text": "Cấp phép đồng thời cả nước thải & khí thải",
+                "text": "GPMT tích hợp nội dung nước thải và khí thải khi dự án phát sinh đồng thời các nội dung thuộc diện cấp phép",
                 "law_basis": "Phụ lục IX phần A mục VII khoản 1 NQ 66.19/2026/NQ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Thẩm quyền cấp: UBND cấp tỉnh cấp (trừ dự án thuộc Bộ trung ương)",
-                "law_basis": "Phụ lục IX phần B mục II khoản 2 NQ 66.19/2026/NQ-CP",
+                "text": "Bộ Nông nghiệp và Môi trường cấp GPMT đối với dịch vụ tái chế, xử lý chất thải nguy hại hoạt động từ 02 tỉnh trở lên và hoạt động nhập khẩu phế liệu làm nguyên liệu sản xuất, trừ trường hợp thuộc bí mật nhà nước về quốc phòng, an ninh",
+                "law_basis": "khoản 1 Mục II Phần B Phụ lục IX NQ 66.19/2026/NQ-CP",
+                "context": "both",
+                "children": []
+              },
+              {
+                "text": "Chủ tịch UBND cấp tỉnh cấp GPMT cho các trường hợp còn lại không thuộc thẩm quyền của Bộ Nông nghiệp và Môi trường, Bộ Quốc phòng hoặc Bộ Công an; dự án liên tỉnh hoặc trên vùng biển chưa xác định trách nhiệm quản lý áp dụng quy tắc tại khoản 2 Mục II",
+                "law_basis": "khoản 2 Mục II Phần B Phụ lục IX NQ 66.19/2026/NQ-CP",
                 "context": "both",
                 "children": []
               }
@@ -493,18 +529,30 @@ const STEPS_DATA = [
         "context": "both",
         "children": [
           {
-            "text": "UBND cấp tỉnh: Nước thải >= 50 m3/ngày hoặc khí thải >= 20.000 m3/giờ",
+            "text": "Đăng ký tại UBND cấp tỉnh: Nước thải phải xử lý >= 50 m3/ngày hoặc bụi, khí thải phải xử lý >= 20.000 m3/giờ",
             "law_basis": "Phụ lục IX phần A mục VII khoản 3 điểm a NQ 66.19/2026/NQ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "UBND cấp xã: Các trường hợp còn lại",
+            "text": "Đăng ký tại UBND cấp xã: Các trường hợp có nước thải, khí thải phải xử lý còn lại",
             "law_basis": "Phụ lục IX phần A mục VII khoản 3 điểm b NQ 66.19/2026/NQ-CP",
+            "context": "both",
+            "children": []
+          },
+          {
+            "text": "Không phải đăng ký môi trường nếu thuộc trường hợp miễn theo Điều 49 Luật Bảo vệ môi trường 72/2020/QH14",
+            "law_basis": "khoản 2 Mục VI Phần A Phụ lục IX NQ 66.19/2026/NQ-CP; Điều 49 Luật Bảo vệ môi trường 72/2020/QH14",
             "context": "both",
             "children": []
           }
         ]
+      },
+      {
+        "text": "Lưu ý hiệu lực: NQ 66.19/2026/NQ-CP áp dụng từ 18/05/2026 đến hết 28/02/2027; riêng Phần B Phụ lục IX áp dụng từ 01/07/2026. Nội dung tương ứng chấm dứt sớm khi văn bản sửa đổi, bổ sung hoặc thay thế có hiệu lực",
+        "law_basis": "Điều 2 NQ 66.19/2026/NQ-CP",
+        "context": "both",
+        "children": []
       }
     ]
   },
@@ -518,7 +566,7 @@ const STEPS_DATA = [
         "context": "both",
         "children": [
           {
-            "text": "Sử dụng Quy hoạch chi tiết hoặc Quy hoạch tổng mặt bằng",
+            "text": "Đối với các dự án còn lại: sử dụng Quy hoạch chi tiết hoặc Quy hoạch tổng mặt bằng làm căn cứ lập BCNCKT",
             "law_basis": "điểm i khoản 1 Điều 26 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
@@ -555,7 +603,7 @@ const STEPS_DATA = [
             "children": []
           },
           {
-            "text": "Báo cáo thẩm tra thiết kế xây dựng",
+            "text": "Báo cáo kết quả thẩm tra thiết kế xây dựng (nếu có)",
             "law_basis": "điểm h khoản 2 Điều 35 NĐ 217/2026/NĐ-CP; Mẫu số 02 Phụ lục I",
             "context": "both",
             "children": []
@@ -568,14 +616,14 @@ const STEPS_DATA = [
         "context": "both",
         "children": [
           {
-            "text": "Cơ quan chuyên môn về xây dựng thẩm định: Dự án công nghiệp quy mô lớn hoặc công trình ảnh hưởng lớn đến an toàn/cộng đồng (công trình cấp II trở lên)",
-            "law_basis": "khoản 1 Điều 27 Luật Xây dựng 2025; khoản 1 Điều 32 NĐ 217/2026/NĐ-CP; Phụ lục IV mục II NĐ 217/2026/NĐ-CP",
+            "text": "Cơ quan chuyên môn về xây dựng thẩm định BCNCKT đối với dự án đầu tư công, dự án PPP, dự án đầu tư kinh doanh quy mô lớn và dự án đầu tư kinh doanh có công trình ảnh hưởng lớn đến an toàn, lợi ích cộng đồng thuộc Phụ lục IV",
+            "law_basis": "khoản 1 Điều 27 Luật Xây dựng 135/2025/QH15; các điểm a, b, c, d khoản 1 Điều 32 NĐ 217/2026/NĐ-CP; Phụ lục IV NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Người quyết định đầu tư/Chủ đầu tư tự thẩm định: Dự án không thuộc diện cơ quan chuyên môn xây dựng thẩm định",
-            "law_basis": "khoản 1 Điều 27 Luật Xây dựng 2025; khoản 1 Điều 32 NĐ 217/2026/NĐ-CP",
+            "text": "Đối với trường hợp còn lại, người quyết định đầu tư giao cơ quan chuyên môn trực thuộc hoặc cơ quan chuyên môn về xây dựng trực thuộc chủ trì thẩm định; nếu không có thì giao tổ chức có nhân sự chuyên môn, kinh nghiệm phù hợp",
+            "law_basis": "khoản 3 Điều 31 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
@@ -585,39 +633,33 @@ const STEPS_DATA = [
             "context": "both",
             "children": [
               {
-                "text": "Trong KCN/KKT: Ban quản lý KCN/KKT chủ trì thẩm định",
-                "law_basis": "khoản 3 Điều 32; khoản 5, 6 Điều 73 NĐ 217/2026/NĐ-CP",
+                "text": "Trong KCN/KCX/KCNC/KKT: Ban quản lý thẩm định dự án thuộc khoản 1 Điều 32 trên địa bàn được giao quản lý, trừ dự án thuộc khoản 2 Điều 32 và trừ khi UBND cấp tỉnh điều chỉnh, phân cấp lại thẩm quyền",
+                "law_basis": "khoản 3 Điều 32; điểm d khoản 5 và điểm a khoản 6 Điều 73 NĐ 217/2026/NĐ-CP",
                 "context": "kcn",
                 "children": []
               },
               {
-                "text": "Ngoài KCN/KKT:",
-                "law_basis": "",
-                "context": "non-kcn",
-                "children": []
-              },
-              {
                 "text": "Sở Xây dựng: Thẩm định dự án công nghiệp nhẹ, vật liệu xây dựng",
-                "law_basis": "điểm a khoản 5 Điều 73 NĐ 217/2026/NĐ-CP",
+                "law_basis": "điểm a khoản 5 và khoản 6 Điều 73 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
                 "text": "Sở Công Thương: Thẩm định dự án cơ khí, năng lượng, hóa chất, dầu khí...",
-                "law_basis": "điểm c khoản 5 Điều 73 NĐ 217/2026/NĐ-CP",
+                "law_basis": "điểm c khoản 5 và khoản 6 Điều 73 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               }
             ]
           },
           {
-            "text": "Cơ quan chuyên môn người quyết định đầu tư chủ trì các dự án còn lại",
-            "law_basis": "khoản 3, 6, 8 Điều 31 NĐ 217/2026/NĐ-CP",
+            "text": "Cơ quan chủ trì thẩm định tổng hợp kết quả của cơ quan chuyên môn về xây dựng, kết quả thẩm định của chủ đầu tư và ý kiến cơ quan liên quan để trình người quyết định đầu tư",
+            "law_basis": "khoản 8 Điều 31 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Chủ đầu tư chỉ thẩm định một số nội dung khi được giao",
+            "text": "Chủ đầu tư chỉ thẩm định khi được người quyết định đầu tư giao đối với dự án lập thiết kế FEED, thiết kế kỹ thuật trong BCNCKT hoặc thiết kế bản vẽ thi công trong BCKTKT, và chỉ trong phạm vi nội dung tại khoản 7 Điều 31",
             "law_basis": "khoản 7 Điều 31 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
@@ -654,14 +696,20 @@ const STEPS_DATA = [
             "children": []
           },
           {
-            "text": "Thiết kế PCCC: Lồng ghép thẩm duyệt PCCC trong thẩm định BCNCKT nếu thuộc Phụ lục III NĐ 105",
+            "text": "Thiết kế về PCCC chỉ được tích hợp, lồng ghép trong thẩm định BCNCKT khi công trình đồng thời thuộc diện cơ quan chuyên môn về xây dựng thẩm định BCNCKT và thuộc Phụ lục III NĐ 105/2025/NĐ-CP",
             "law_basis": "điểm b khoản 4 Điều 38 NĐ 217/2026/NĐ-CP; khoản 1 Điều 6 NĐ 105/2025/NĐ-CP, sửa đổi bởi khoản 1 Điều 74 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Tổng mức đầu tư/dự toán và hiệu quả đầu tư",
-            "law_basis": "khoản 5 Điều 38; điểm d khoản 2 Điều 41 NĐ 217/2026/NĐ-CP",
+            "text": "Đối với dự án đầu tư công, dự án PPP: thẩm định tổng mức đầu tư theo pháp luật về quản lý chi phí đầu tư xây dựng",
+            "law_basis": "khoản 5 Điều 38 NĐ 217/2026/NĐ-CP",
+            "context": "both",
+            "children": []
+          },
+          {
+            "text": "Đối với dự án đầu tư kinh doanh của doanh nghiệp nhà nước: cơ quan chuyên môn thuộc người quyết định đầu tư quyết định việc thẩm định, xác định tổng mức đầu tư, bảo đảm hiệu quả sử dụng vốn đầu tư của doanh nghiệp",
+            "law_basis": "điểm d khoản 6 Điều 31 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
@@ -679,8 +727,14 @@ const STEPS_DATA = [
         "context": "both",
         "children": [
           {
-            "text": "Tiếp nhận hồ sơ: Yêu cầu bổ sung 1 lần hoặc từ chối trong 5 ngày làm việc",
-            "law_basis": "khoản 2, 3 Điều 36 NĐ 217/2026/NĐ-CP",
+            "text": "Bộ phận tiếp nhận kiểm tra và tiếp nhận hoặc từ chối ngay hồ sơ không đúng thẩm quyền, không thuộc đối tượng/nội dung thẩm định hoặc không hợp lệ; văn bản từ chối phải nêu rõ lý do",
+            "law_basis": "khoản 2 Điều 36 NĐ 217/2026/NĐ-CP",
+            "context": "both",
+            "children": []
+          },
+          {
+            "text": "Trong 05 ngày làm việc sau khi tiếp nhận, cơ quan chuyên môn về xây dựng yêu cầu bổ sung thành phần hồ sơ một lần hoặc từ chối thẩm định khi nội dung hồ sơ khác với Tờ trình",
+            "law_basis": "khoản 3 Điều 36 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
@@ -697,7 +751,7 @@ const STEPS_DATA = [
             "children": []
           },
           {
-            "text": "Thời gian thẩm định: Nhóm A (20-25 ngày); Nhóm B (16-20 ngày); Nhóm C (12-15 ngày); QTQG (60 ngày)",
+            "text": "Thời gian thẩm định: dự án quan trọng quốc gia 60 ngày; nhóm A 25 ngày nếu có công trình cấp I trở lên, còn lại 20 ngày; nhóm B tương ứng 20/16 ngày; nhóm C tương ứng 15/12 ngày",
             "law_basis": "khoản 1 Điều 37 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
@@ -741,20 +795,63 @@ const STEPS_DATA = [
         "context": "both",
         "children": [
           {
-            "text": "Chủ đầu tư thẩm định trước khi chọn nhà thầu thi công/EPC",
+            "text": "Chủ đầu tư thẩm định bước thiết kế triển khai ngay trước khi lựa chọn nhà thầu thi công xây dựng, EPC, EC hoặc EP làm cơ sở phê duyệt",
             "law_basis": "khoản 1 Điều 41 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Nội dung thẩm định thiết kế xây dựng triển khai",
-            "law_basis": "điểm c khoản 2 Điều 41 NĐ 217/2026/NĐ-CP; điểm b, c, d khoản 1 Điều 30 Luật Xây dựng 2025",
+            "text": "Nếu pháp luật PPP giao cơ quan có thẩm quyền thẩm định thiết kế xây dựng thì cơ quan đó thẩm định theo nội dung dành cho dự án PPP",
+            "law_basis": "khoản 1 và điểm b khoản 2 Điều 41 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Thuê tư vấn thẩm tra làm cơ sở để thẩm định",
-            "law_basis": "khoản 3, 4 Điều 41 NĐ 217/2026/NĐ-CP",
+            "text": "Nội dung thẩm định được xác định theo loại dự án:",
+            "law_basis": "khoản 2 Điều 41 NĐ 217/2026/NĐ-CP",
+            "context": "both",
+            "children": [
+              {
+                "text": "Công trình thuộc dự án đầu tư công: thẩm định theo khoản 1 Điều 30 Luật Xây dựng 135/2025/QH15",
+                "law_basis": "điểm a khoản 2 Điều 41 NĐ 217/2026/NĐ-CP",
+                "context": "both",
+                "children": []
+              },
+              {
+                "text": "Công trình thuộc dự án PPP: thẩm định theo khoản 1 Điều 30 Luật Xây dựng 135/2025/QH15 và hợp đồng dự án PPP (nếu có)",
+                "law_basis": "điểm b khoản 2 Điều 41 NĐ 217/2026/NĐ-CP",
+                "context": "both",
+                "children": []
+              },
+              {
+                "text": "Công trình thuộc dự án đầu tư kinh doanh: thẩm định các nội dung tại điểm b, c, d khoản 1 Điều 30 Luật Xây dựng 135/2025/QH15 và nội dung khác theo yêu cầu của người quyết định đầu tư (nếu có)",
+                "law_basis": "điểm c khoản 2 Điều 41 NĐ 217/2026/NĐ-CP",
+                "context": "both",
+                "children": []
+              },
+              {
+                "text": "Dự án đầu tư kinh doanh của doanh nghiệp nhà nước: chủ đầu tư tự quyết định việc thẩm định, xác định giá trị dự toán xây dựng bảo đảm hiệu quả sử dụng vốn đầu tư của doanh nghiệp",
+                "law_basis": "điểm d khoản 2 Điều 41 NĐ 217/2026/NĐ-CP",
+                "context": "both",
+                "children": []
+              }
+            ]
+          },
+          {
+            "text": "Khi cần trong quá trình thẩm định, chủ đầu tư hoặc cơ quan có thẩm quyền theo pháp luật PPP được đề nghị/mời cơ quan liên quan góp ý, tham gia thẩm định hoặc thuê tổ chức, cá nhân có chuyên môn phù hợp",
+            "law_basis": "khoản 3 Điều 41 NĐ 217/2026/NĐ-CP",
+            "context": "both",
+            "children": []
+          },
+          {
+            "text": "Bắt buộc thẩm tra thiết kế đối với công trình thuộc khoản 3 Điều 29 Luật Xây dựng 135/2025/QH15; báo cáo theo Mẫu số 11 và bản vẽ thẩm tra đóng dấu theo Mẫu số 14",
+            "law_basis": "khoản 4 Điều 41 NĐ 217/2026/NĐ-CP; khoản 3 Điều 29 Luật Xây dựng 135/2025/QH15; Mẫu số 11, 14 Phụ lục I NĐ 217/2026/NĐ-CP",
+            "context": "both",
+            "children": []
+          },
+          {
+            "text": "Thông báo kết quả thẩm định thiết kế xây dựng triển khai sau khi dự án được phê duyệt",
+            "law_basis": "khoản 5 Điều 41 NĐ 217/2026/NĐ-CP; Mẫu số 12 Phụ lục I",
             "context": "both",
             "children": []
           }
@@ -766,7 +863,7 @@ const STEPS_DATA = [
         "context": "both",
         "children": [
           {
-            "text": "Quyết định phê duyệt thiết kế bản vẽ",
+            "text": "Quyết định phê duyệt thiết kế xây dựng triển khai sau khi dự án được phê duyệt",
             "law_basis": "khoản 2 Điều 42 NĐ 217/2026/NĐ-CP; Mẫu số 13 Phụ lục I",
             "context": "both",
             "children": []
@@ -791,7 +888,7 @@ const STEPS_DATA = [
             "children": []
           },
           {
-            "text": "Chủ đầu tư tự thẩm định và phê duyệt thiết kế điều chỉnh",
+            "text": "Chủ đầu tư thẩm định và phê duyệt thiết kế điều chỉnh đối với bước thiết kế triển khai đã được chính chủ đầu tư thẩm định, phê duyệt; các bước thiết kế còn lại được kiểm soát theo hợp đồng và pháp luật liên quan",
             "law_basis": "khoản 4 Điều 43 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
@@ -802,30 +899,36 @@ const STEPS_DATA = [
   },
   {
     "id": 7,
-    "title": "Thẩm định PCCC",
+    "title": "Thẩm định thiết kế về PCCC",
     "items": [
       {
-        "text": "Xác định đối tượng:",
-        "law_basis": "Phụ lục III NĐ 105/2025/NĐ-CP",
+        "text": "Xác định chủ thể và phạm vi thẩm định thiết kế về PCCC:",
+        "law_basis": "Điều 17 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15; Điều 6, khoản 1 Điều 8 và khoản 1 Điều 9 NĐ 105/2025/NĐ-CP",
         "context": "both",
         "children": [
           {
-            "text": "Dự án không thuộc Phụ lục III: Chủ đầu tư tự thẩm định thiết kế hệ thống PCCC",
-            "law_basis": "khoản 1 Điều 16 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 2024; khoản 1 Điều 12 Nghị định 105/2025/NĐ-CP",
+            "text": "Cơ quan chuyên môn về xây dựng thẩm định các nội dung về PCCC thuộc phạm vi được giao khi thẩm định BCNCKT, BCKTKT hoặc thiết kế xây dựng",
+            "law_basis": "khoản 1 Điều 6 NĐ 105/2025/NĐ-CP được sửa đổi bởi khoản 1 Điều 74 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Dự án thuộc Phụ lục III: Cơ quan Công an thẩm định thiết kế hệ thống PCCC",
-            "law_basis": "khoản 1 Điều 9 & khoản 1 Điều 6 Nghị định 105/2025/NĐ-CP",
+            "text": "Cơ quan Công an thẩm định thiết kế về PCCC đối với dự án, công trình thuộc Phụ lục III trong phạm vi pháp luật giao",
+            "law_basis": "điểm d khoản 1 Điều 17 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15; khoản 1 Điều 9 NĐ 105/2025/NĐ-CP",
+            "context": "both",
+            "children": []
+          },
+          {
+            "text": "Người quyết định đầu tư, chủ đầu tư hoặc chủ sở hữu tự thẩm định các nội dung thuộc trách nhiệm của mình",
+            "law_basis": "điểm a và điểm đ khoản 1 Điều 17 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15; khoản 1 Điều 8 NĐ 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           }
         ]
       },
       {
-        "text": "Thời điểm thực hiện: Khi lập thiết kế xây dựng triển khai sau khi dự án được phê duyệt, có kết quả trước khi thi công các hạng mục PCCC",
-        "law_basis": "điểm a khoản 4 Điều 9 NĐ 105/2025/NĐ-CP",
+        "text": "Thời điểm thực hiện: Thẩm định tại bước thiết kế xây dựng thuộc diện phải thẩm định; đối với thiết kế triển khai sau khi dự án được phê duyệt, phải có kết quả trước khi thi công phần việc PCCC",
+        "law_basis": "Điều 17 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15; Điều 9 NĐ 105/2025/NĐ-CP; khoản 2 Điều 74 NĐ 217/2026/NĐ-CP",
         "context": "both",
         "children": []
       },
@@ -842,43 +945,43 @@ const STEPS_DATA = [
           },
           {
             "text": "Hệ thống chữa cháy, bình chữa cháy, phương tiện chữa cháy cơ giới",
-            "law_basis": "điểm b khoản 2 Điều 9",
+            "law_basis": "điểm b khoản 2 Điều 9 NĐ 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
             "text": "Chiếu sáng sự cố, chỉ dẫn thoát nạn, loa và hướng dẫn thoát nạn",
-            "law_basis": "điểm c khoản 2 Điều 9",
+            "law_basis": "điểm c khoản 2 Điều 9 NĐ 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
             "text": "Phương tiện phá dỡ thô sơ, mặt nạ lọc độc, mặt nạ phòng độc cách ly",
-            "law_basis": "điểm d khoản 2 Điều 9",
+            "law_basis": "điểm d khoản 2 Điều 9 NĐ 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
             "text": "Hệ thống điện PCCC, hút khói, tăng áp, thang máy chữa cháy, ngăn cháy",
-            "law_basis": "điểm đ khoản 2 Điều 9",
+            "law_basis": "điểm đ khoản 2 Điều 9 NĐ 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
             "text": "Thiết kế điều chỉnh/cải tạo: Chỉ xem xét trong phạm vi điều chỉnh, cải tạo",
-            "law_basis": "điểm e khoản 2 Điều 9",
+            "law_basis": "điểm e khoản 2 Điều 9 NĐ 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           }
         ]
       },
       {
-        "text": "Hồ sơ đề nghị thẩm định PCCC:",
-        "law_basis": "",
+        "text": "Hồ sơ đề nghị thẩm định thiết kế về PCCC:",
+        "law_basis": "khoản 4 Điều 9 NĐ 105/2025/NĐ-CP",
         "context": "both",
         "children": [
           {
-            "text": "Văn bản đề nghị thẩm duyệt",
+            "text": "Văn bản đề nghị thẩm định thiết kế về PCCC",
             "law_basis": "điểm a khoản 4 Điều 9 NĐ 105/2025/NĐ-CP; Mẫu PC11",
             "context": "both",
             "children": []
@@ -896,8 +999,8 @@ const STEPS_DATA = [
             "children": []
           },
           {
-            "text": "Không yêu cầu văn bản thẩm định PCCC nội bộ của chủ đầu tư",
-            "law_basis": "khoản 3 Điều 74 NĐ 217/2026/NĐ-CP",
+            "text": "Hồ sơ gửi cơ quan Công an không phải kèm văn bản thẩm định thiết kế về PCCC của chủ đầu tư/chủ sở hữu; nghĩa vụ tự thẩm định trong phạm vi được giao vẫn phải thực hiện",
+            "law_basis": "khoản 3 Điều 74 NĐ 217/2026/NĐ-CP; điểm a và điểm đ khoản 1 Điều 17 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15",
             "context": "both",
             "children": []
           },
@@ -927,33 +1030,33 @@ const STEPS_DATA = [
             "children": []
           },
           {
-            "text": "Kết quả: Văn bản thẩm định thiết kế PCCC và đóng dấu đạt yêu cầu",
-            "law_basis": "điểm c khoản 6 Điều 9; Mẫu PC12 & PC14",
+            "text": "Kết quả: Văn bản thẩm định thiết kế về PCCC và đóng dấu thẩm định",
+            "law_basis": "điểm c khoản 6 Điều 9 NĐ 105/2025/NĐ-CP; Mẫu PC12 và Mẫu PC14",
             "context": "both",
             "children": []
           }
         ]
       },
       {
-        "text": "Nghiệm thu PCCC đặc thù (NQ 66.18/2026/NQ-CP):",
+        "text": "Cơ chế nghiệm thu PCCC tạm thời theo NQ 66.18/2026/NQ-CP:",
         "law_basis": "",
         "context": "both",
         "children": [
           {
-            "text": "Từ 01/07/2026 đến 28/02/2027: Miễn kiểm tra công tác nghiệm thu PCCC của cơ quan Công an",
-            "law_basis": "Phụ lục I.1 phần C mục 2 NQ 66.18/2026/NQ-CP; miễn áp dụng Điều 10 NĐ 105",
+            "text": "Từ 01/07/2026 đến hết 28/02/2027: Cơ quan Công an không thực hiện thủ tục kiểm tra công tác nghiệm thu về PCCC",
+            "law_basis": "Phụ lục I.1 phần C mục 2 NQ 66.18/2026/NQ-CP; điểm c khoản 5 Điều 18 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15; Điều 10 NĐ 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Chủ đầu tư tự nghiệm thu, lập hồ sơ nghiệm thu nội bộ và tự chịu trách nhiệm về an toàn PCCC",
-            "law_basis": "",
+            "text": "Chủ đầu tư vẫn phải tổ chức nghiệm thu về PCCC, lập văn bản nghiệm thu theo Mẫu PC18, lưu hồ sơ và chịu trách nhiệm về kết quả",
+            "law_basis": "khoản 5 Điều 18 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15; khoản 2 Điều 8 NĐ 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Rủi ro hậu kiểm: Cơ quan Công an hậu kiểm đột xuất hoặc kiểm tra sau vận hành",
-            "law_basis": "NĐ 106/2025/NĐ-CP; NĐ 69/2026/NĐ-CP",
+            "text": "Sau khi đưa công trình vào hoạt động, cơ sở vẫn phải tự kiểm tra và có thể được kiểm tra định kỳ hoặc đột xuất về PCCC theo quy định",
+            "law_basis": "Điều 13 và Điều 14 NĐ 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           }
@@ -972,19 +1075,19 @@ const STEPS_DATA = [
         "children": [
           {
             "text": "Áp dụng khi công trình đã được cơ quan chuyên môn xây dựng thẩm định BCNCKT/BCNCKT điều chỉnh và đã phê duyệt dự án",
-            "law_basis": "điểm e khoản 2 Điều 43 Luật Xây dựng 2025",
+            "law_basis": "điểm e khoản 2 Điều 43 Luật Xây dựng 135/2025/QH15",
             "context": "both",
             "children": []
           },
           {
-            "text": "Điều kiện đi kèm: Phải có QH chi tiết hoặc QH tổng mặt bằng làm căn cứ lập BCNCKT/BCKTKT",
+            "text": "Căn cứ quy hoạch để lập BCNCKT/BCKTKT được xác định theo từng trường hợp; QH chi tiết hoặc QH tổng mặt bằng áp dụng đối với các dự án còn lại theo điểm i khoản 1 Điều 26",
             "law_basis": "điểm i khoản 1 Điều 26; điểm d khoản 2 Điều 35; khoản 1 Điều 38 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Trách nhiệm: Gửi thông báo khởi công kèm hồ sơ thiết kế đến CQ quản lý (miễn đơn đề nghị cấp GPXD)",
-            "law_basis": "điểm b khoản 3 Điều 43 Luật Xây dựng 2025",
+            "text": "Trách nhiệm: Gửi thông báo khởi công kèm hồ sơ tương ứng hồ sơ đề nghị cấp GPXD đến cơ quan quản lý, không gồm đơn đề nghị cấp GPXD",
+            "law_basis": "điểm b khoản 3 Điều 43 Luật Xây dựng 135/2025/QH15",
             "context": "both",
             "children": []
           }
@@ -1007,8 +1110,8 @@ const STEPS_DATA = [
                 "children": []
               },
               {
-                "text": "Thiết kế xây dựng hợp lệ",
-                "law_basis": "khoản 2 Điều 50 NĐ 217/2026/NĐ-CP; Luật Xây dựng 2025",
+                "text": "Có thiết kế xây dựng đáp ứng yêu cầu theo quy định",
+                "law_basis": "khoản 2 Điều 50 NĐ 217/2026/NĐ-CP; Luật Xây dựng 135/2025/QH15",
                 "context": "both",
                 "children": []
               },
@@ -1026,25 +1129,19 @@ const STEPS_DATA = [
             "context": "both",
             "children": [
               {
-                "text": "Trong KCN/KKT/KCX/KCNC: Ban quản lý KCN/KKT cấp cho mọi công trình",
+                "text": "Ban quản lý KCN/KKT cấp GPXD cho công trình trong KCN/KKT/KCX/KCNC thuộc phạm vi được giao quản lý",
                 "law_basis": "khoản 2 Điều 53 NĐ 217/2026/NĐ-CP",
                 "context": "kcn",
                 "children": []
               },
               {
-                "text": "Ngoài KCN/KKT:",
-                "law_basis": "",
-                "context": "non-kcn",
-                "children": []
-              },
-              {
-                "text": "Sở Xây dựng: Cấp cho công trình cấp đặc biệt, cấp I, cấp II",
+                "text": "Sở Xây dựng cấp GPXD cho các công trình không thuộc thẩm quyền của UBND cấp xã hoặc Ban quản lý KCN/KKT",
                 "law_basis": "khoản 3 Điều 53 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "UBND cấp xã: Cấp cho công trình cấp III, cấp IV",
+                "text": "UBND cấp xã cấp GPXD cho công trình cấp III, cấp IV và nhà ở riêng lẻ, trừ công trình thuộc phạm vi Ban quản lý KCN/KKT",
                 "law_basis": "khoản 1 Điều 53 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
@@ -1058,19 +1155,19 @@ const STEPS_DATA = [
             "children": [
               {
                 "text": "Cấp mới / di dời: Tối đa 10 ngày làm việc",
-                "law_basis": "",
+                "law_basis": "điểm b khoản 1 Điều 54 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
                 "text": "Điều chỉnh / sửa chữa: Tối đa 09 ngày làm việc",
-                "law_basis": "",
+                "law_basis": "điểm b khoản 1 Điều 54 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
                 "text": "Gia hạn / cấp lại: Tối đa 05 ngày làm việc",
-                "law_basis": "",
+                "law_basis": "điểm b khoản 1 Điều 54 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               }
@@ -1084,6 +1181,12 @@ const STEPS_DATA = [
         "context": "both",
         "children": [
           {
+            "text": "Bắt buộc điều chỉnh khi thay đổi hình thức kiến trúc mặt ngoài của công trình trong khu vực có yêu cầu quản lý kiến trúc",
+            "law_basis": "điểm a khoản 1 Điều 63 NĐ 217/2026/NĐ-CP",
+            "context": "both",
+            "children": []
+          },
+          {
             "text": "Bắt buộc điều chỉnh khi thay đổi vị trí, diện tích xây dựng, số tầng, kết cấu chính",
             "law_basis": "điểm b khoản 1 Điều 63 NĐ 217/2026/NĐ-CP",
             "context": "both",
@@ -1096,7 +1199,7 @@ const STEPS_DATA = [
             "children": []
           },
           {
-            "text": "Miễn điều chỉnh khi thay đổi nhỏ không thuộc các trường hợp trên",
+            "text": "Không phải điều chỉnh GPXD khi thay đổi không thuộc các trường hợp tại điểm a, b và c khoản 1 Điều 63",
             "law_basis": "điểm d khoản 1 Điều 63 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
@@ -1110,8 +1213,8 @@ const STEPS_DATA = [
     "title": "Thi công, nghiệm thu, vận hành",
     "items": [
       {
-        "text": "Khởi công: Đầy đủ mặt bằng, thiết kế duyệt, hợp đồng, GPXD hoặc thông báo khởi công",
-        "law_basis": "Điều 48 Luật Xây dựng 2025",
+        "text": "Khởi công khi có mặt bằng; có GPXD hoặc thuộc diện miễn GPXD; có thiết kế bản vẽ thi công được phê duyệt; có hợp đồng thi công; và đã gửi thông báo khởi công theo quy định",
+        "law_basis": "Điều 48 Luật Xây dựng 135/2025/QH15",
         "context": "both",
         "children": []
       },
@@ -1122,13 +1225,13 @@ const STEPS_DATA = [
         "children": [
           {
             "text": "Công trình có GPXD: Quản lý theo nội dung GPXD đã cấp",
-            "law_basis": "điểm b khoản 1 Điều 67 NĐ 217/2026/NĐ-CP",
+            "law_basis": "điểm b khoản 2 Điều 67 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
             "text": "Công trình miễn GPXD: Kiểm tra điều kiện miễn GPXD, sự phù hợp với quy hoạch và thiết kế đã thẩm định",
-            "law_basis": "điểm c khoản 1 Điều 67 NĐ 217/2026/NĐ-CP; khoản 2 Điều 43 Luật Xây dựng 2025",
+            "law_basis": "điểm c khoản 2 Điều 67 NĐ 217/2026/NĐ-CP; khoản 2 Điều 43 Luật Xây dựng 135/2025/QH15",
             "context": "both",
             "children": []
           }
@@ -1146,19 +1249,19 @@ const STEPS_DATA = [
             "children": [
               {
                 "text": "Thay đổi chỉ tiêu quy hoạch/thông số sử dụng đất trong khu đất",
-                "law_basis": "",
-                "context": "kcn",
+                "law_basis": "điểm a khoản 2 Điều 40 NĐ 217/2026/NĐ-CP",
+                "context": "both",
                 "children": []
               },
               {
-                "text": "Thay đổi mục tiêu, quy mô đầu tư xây dựng dự án",
-                "law_basis": "",
+                "text": "Thay đổi mục tiêu hoặc quy mô đầu tư xây dựng dự án, trừ các trường hợp ngoại lệ được quy định tại điểm b khoản 2 Điều 40",
+                "law_basis": "điểm b khoản 2 Điều 40 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
                 "text": "Thay đổi giải pháp kiến trúc phân khu chức năng chính, kết cấu chính hoặc sơ đồ hệ thống kỹ thuật chính",
-                "law_basis": "",
+                "law_basis": "điểm c khoản 2 Điều 40 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
@@ -1194,8 +1297,8 @@ const STEPS_DATA = [
                 "children": []
               },
               {
-                "text": "Được điều chỉnh trong quá trình thi công để bảo đảm chất lượng, hiệu quả",
-                "law_basis": "khoản 4, 5 Điều 43 NĐ 217/2026/NĐ-CP; điểm b khoản 1, khoản 2 Điều 31 Luật Xây dựng 2025",
+                "text": "Thiết kế điều chỉnh phải được thẩm định, phê duyệt trước khi thi công phần điều chỉnh và phải thẩm tra khi thuộc trường hợp pháp luật yêu cầu",
+                "law_basis": "Điều 31 Luật Xây dựng 135/2025/QH15; khoản 4 và khoản 5 Điều 43 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               }
@@ -1207,14 +1310,14 @@ const STEPS_DATA = [
             "context": "both",
             "children": [
               {
-                "text": "Phải điều chỉnh GPXD trước khi thi công nếu thay đổi kiến trúc ngoài, vị trí, số tầng, kết cấu, chức năng trong",
-                "law_basis": "khoản 1, 2 Điều 63 NĐ 217/2026/NĐ-CP",
+                "text": "Phải điều chỉnh GPXD trước khi thi công nếu thay đổi thuộc khoản 1 Điều 63; thay đổi kiến trúc mặt ngoài chỉ áp dụng với công trình trong khu vực có yêu cầu quản lý kiến trúc",
+                "law_basis": "khoản 1 và khoản 2 Điều 63 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Nếu miễn GPXD: Phải có kết quả thẩm định BCNCKT điều chỉnh trước khi thi công phần thay đổi",
-                "law_basis": "điểm e khoản 2 Điều 43 Luật Xây dựng 2025; Điều 40 NĐ 217/2026/NĐ-CP",
+                "text": "Nếu miễn GPXD: Chỉ phải thẩm định BCNCKT điều chỉnh trước khi thi công phần thay đổi khi nội dung thay đổi thuộc trường hợp phải điều chỉnh, thẩm định theo Điều 40",
+                "law_basis": "điểm e khoản 2 Điều 43 Luật Xây dựng 135/2025/QH15; Điều 40 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               }
@@ -1226,27 +1329,27 @@ const STEPS_DATA = [
             "context": "both",
             "children": [
               {
-                "text": "PCCC: Thẩm duyệt PCCC cải tạo đối với phần thay đổi; nếu lồng ghép thì cập nhật BCNCKT điều chỉnh",
-                "law_basis": "điểm e khoản 2 Điều 9 NĐ 105/2025/NĐ-CP; khoản 1 Điều 6 NĐ 105/2025/NĐ-CP được sửa đổi bởi khoản 1 Điều 74 NĐ 217/2026/NĐ-CP",
+                "text": "PCCC: Thẩm định thiết kế về PCCC đối với phần điều chỉnh, cải tạo thuộc diện phải thẩm định; cơ quan thẩm định chỉ xem xét phạm vi điều chỉnh, cải tạo",
+                "law_basis": "Điều 17 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15; điểm e khoản 2 Điều 9 NĐ 105/2025/NĐ-CP; khoản 1 Điều 74 NĐ 217/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Môi trường: Lập lại/cập nhật ĐTM nếu tăng công suất/tác động xấu; cấp điều chỉnh GPMT trước khi vận hành phần thay đổi",
-                "law_basis": "khoản 4 Điều 37, Điều 44 Luật BVMT 2020; Phụ lục IX phần A mục VII NQ 66.19/2026/NQ-CP",
+                "text": "Môi trường: Đối chiếu tiêu chí để xác định nghĩa vụ ĐTM; nếu thay đổi thuộc diện điều chỉnh GPMT thì phải được cấp điều chỉnh trước khi triển khai nội dung thay đổi",
+                "law_basis": "khoản 4 Điều 37 và Điều 44 Luật Bảo vệ môi trường 72/2020/QH14; Điều 27 và khoản 2 Điều 30 NĐ 08/2022/NĐ-CP được sửa đổi bởi Điều 8 và Điều 10 NĐ 48/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               }
             ]
           },
           {
-            "text": "Nghiệm thu hoàn thành: Thi công đúng thiết kế, kết quả chạy thử đạt yêu cầu, tuân thủ PCCC & môi trường",
+            "text": "Nghiệm thu hoàn thành khi công việc đã thi công theo thiết kế được phê duyệt, kết quả thử nghiệm/chạy thử đạt yêu cầu và đáp ứng quy định về PCCC, môi trường cùng pháp luật liên quan",
             "law_basis": "khoản 1 Điều 24 NĐ 207/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Nếu không đạt chỉ tiêu chủ yếu: Phải làm rõ trách nhiệm, khắc phục hoặc điều chỉnh hợp lệ trước khi nghiệm thu",
+            "text": "Nếu không đạt chỉ tiêu, thông số kỹ thuật chủ yếu thì công trình không đủ điều kiện nghiệm thu; riêng công trình hạ tầng kỹ thuật phục vụ lợi ích công cộng sử dụng vốn đầu tư công thuộc khoản 6 Điều 29 chỉ được xem xét đưa vào khai thác, sử dụng sau khi đánh giá lại và được chấp thuận theo quy định",
             "law_basis": "khoản 6 Điều 29 NĐ 207/2026/NĐ-CP",
             "context": "both",
             "children": []
@@ -1271,8 +1374,8 @@ const STEPS_DATA = [
             "children": []
           },
           {
-            "text": "PCCC: Tự nghiệm thu, lưu hồ sơ nội bộ, sẵn sàng hậu kiểm",
-            "law_basis": "Phụ lục I.1 phần C mục 2 NQ 66.18/2026/NQ-CP",
+            "text": "PCCC: Từ 01/07/2026 đến hết 28/02/2027, chủ đầu tư vẫn tổ chức nghiệm thu, lập Mẫu PC18 và lưu hồ sơ; cơ quan Công an không thực hiện thủ tục kiểm tra công tác nghiệm thu",
+            "law_basis": "khoản 2 Điều 8 NĐ 105/2025/NĐ-CP; Phụ lục I.1 phần C mục 2 NQ 66.18/2026/NQ-CP",
             "context": "both",
             "children": []
           },
@@ -1282,45 +1385,51 @@ const STEPS_DATA = [
             "context": "both",
             "children": [
               {
-                "text": "Phải có GPMT trước khi vận hành thử nghiệm hệ thống xử lý chất thải",
-                "law_basis": "Phụ lục IX phần A mục VII khoản 4 điểm b NQ 66.19/2026/NQ-CP",
+                "text": "Dự án thuộc đối tượng phải có GPMT phải được cấp GPMT trước khi vận hành thử nghiệm công trình xử lý chất thải",
+                "law_basis": "Điều 42 Luật Bảo vệ môi trường 72/2020/QH14; điểm b khoản 4 Mục VII Phần A Phụ lục IX NQ 66.19/2026/NQ-CP đối với trường hợp chuyển tiếp",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Thời hạn nộp hồ sơ GPMT trước vận hành thử nghiệm: Được rút ngắn thời hạn nộp trước giúp doanh nghiệp linh hoạt tiến độ",
-                "law_basis": "Thông tư 09/2026/TT-BNNMT/BTNMT",
+                "text": "Thời gian vận hành thử nghiệm do chủ dự án quyết định; thời điểm kết thúc không quá 06 tháng kể từ ngày bắt đầu và phải được ghi trong GPMT",
+                "law_basis": "khoản 6 Điều 31 NĐ 08/2022/NĐ-CP được sửa đổi bởi khoản 2 Điều 11 NĐ 48/2026/NĐ-CP",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Tần suất quan trắc nước thải khi vận hành thử nghiệm (nếu thuộc diện quan trắc):",
-                "law_basis": "",
+                "text": "Trường hợp thông thường: Quan trắc ít nhất 03 mẫu đơn trong 03 ngày liên tiếp của giai đoạn vận hành ổn định; gồm 01 mẫu nước thải đầu vào và 03 mẫu đầu ra hoặc 03 mẫu bụi, khí thải đầu ra",
+                "law_basis": "khoản 5 Điều 21 TT 02/2022/TT-BTNMT được sửa đổi bởi khoản 8 Điều 1 TT 07/2025/TT-BTNMT",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Giai đoạn điều chỉnh (tối thiểu 75 ngày): Tối thiểu 15 ngày/lần, dùng mẫu tổ hợp (03 mẫu đơn) cả đầu vào & đầu ra",
-                "law_basis": "Thông tư 09/2026/TT-BNNMT/BTNMT",
+                "text": "Hệ thống xử lý nước thải sinh hoạt hoặc hệ thống xử lý nước thải, khí thải chỉ bổ sung công đoạn nâng cao hiệu quả: Quan trắc ít nhất 03 mẫu đơn trong 03 ngày liên tiếp của giai đoạn vận hành ổn định",
+                "law_basis": "điểm b khoản 4 Điều 21 TT 02/2022/TT-BTNMT được sửa đổi bởi khoản 1 Điều 14 TT 09/2026/TT-BNNMT",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Giai đoạn ổn định (tối thiểu 07 ngày liên tiếp): Quan trắc hằng ngày gồm 01 mẫu đầu vào & 07 mẫu đầu ra",
-                "law_basis": "Thông tư 09/2026/TT-BNNMT/BTNMT",
+                "text": "Hệ thống xử lý nước thải có công suất thiết kế dưới 10 m³/ngày: Quan trắc ít nhất 01 mẫu đơn tại đầu ra",
+                "law_basis": "khoản 7 Điều 21 TT 02/2022/TT-BTNMT được sửa đổi bởi khoản 2 Điều 14 TT 09/2026/TT-BNNMT",
                 "context": "both",
                 "children": []
               },
               {
-                "text": "Dự án trong KCN/CCN: Chỉ thực hiện quan trắc khí thải phát sinh (nếu có); được miễn quan trắc nước thải định kỳ ra môi trường ngoài nếu nước thải được thu gom và xử lý tập trung bởi KCN/CCN; được miễn thực hiện đánh giá hiện trạng môi trường nền nơi thực hiện dự án khi làm GPMT",
-                "law_basis": "khoản 2 Điều 97 Nghị định 08/2022/NĐ-CP",
-                "context": "kcn",
+                "text": "Công trình xử lý nước thải có nước sau xử lý đấu nối vào hệ thống thu gom, xử lý tập trung của KCN/CCN, khu đô thị hoặc khu dân cư tập trung không phải vận hành thử nghiệm",
+                "law_basis": "điểm k khoản 1 Điều 31 NĐ 08/2022/NĐ-CP được bổ sung bởi khoản 1 Điều 11 NĐ 48/2026/NĐ-CP",
+                "context": "both",
                 "children": []
               },
               {
-                "text": "Dự án ngoài KCN/CCN: Thực hiện đầy đủ quan trắc định kỳ cả nước thải và khí thải theo GPMT/ĐKMT đã cấp",
-                "law_basis": "Điều 111, 112 Luật BVMT 2020",
-                "context": "non-kcn",
+                "text": "Công trình xử lý bụi, khí thải có công suất dưới 5.000 m³/giờ không phải vận hành thử nghiệm",
+                "law_basis": "điểm l khoản 1 Điều 31 NĐ 08/2022/NĐ-CP được bổ sung bởi khoản 1 Điều 11 NĐ 48/2026/NĐ-CP",
+                "context": "both",
+                "children": []
+              },
+              {
+                "text": "Khi vận hành chính thức, quan trắc nước thải và bụi, khí thải định kỳ hoặc tự động, liên tục theo đúng đối tượng, ngưỡng phát thải và nội dung GPMT; vị trí trong hay ngoài KCN không phải tiêu chí duy nhất",
+                "law_basis": "Điều 111 và Điều 112 Luật Bảo vệ môi trường 72/2020/QH14; Điều 97 và Điều 98 NĐ 08/2022/NĐ-CP được sửa đổi, bổ sung",
+                "context": "both",
                 "children": []
               }
             ]
@@ -1345,26 +1454,26 @@ const STEPS_DATA = [
             "children": []
           },
           {
-            "text": "Cải tạo làm thay đổi kết cấu, công năng, PCCC, môi trường: Lập thiết kế cải tạo, thẩm duyệt & xin GPXD cải tạo",
-            "law_basis": "khoản 3, 4 Điều 50; Điều 51; Điều 61 NĐ 217/2026/NĐ-CP; Điều 43 Luật Xây dựng 2025",
+            "text": "Cải tạo làm thay đổi kết cấu, công năng, yêu cầu PCCC hoặc nội dung môi trường: Xác định nghĩa vụ điều chỉnh dự án, thiết kế, GPXD và thực hiện thủ tục PCCC, môi trường tương ứng trước khi thi công phần thay đổi",
+            "law_basis": "Điều 31 và Điều 43 Luật Xây dựng 135/2025/QH15; Điều 40, Điều 43 và Điều 63 NĐ 217/2026/NĐ-CP; Điều 17 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15; Điều 44 Luật Bảo vệ môi trường 72/2020/QH14",
             "context": "both",
             "children": []
           },
           {
-            "text": "Mở rộng công suất, nâng quy mô hoặc xây thêm hạng mục: Thực hiện các thủ tục như dự án mới",
-            "law_basis": "Điều 28 Luật Xây dựng 2025; Điều 40 NĐ 217/2026/NĐ-CP",
+            "text": "Mở rộng công suất, nâng quy mô hoặc xây thêm hạng mục: Phân loại là điều chỉnh dự án hiện hữu hoặc dự án mới và thực hiện thủ tục tương ứng",
+            "law_basis": "Điều 28 Luật Xây dựng 135/2025/QH15; Điều 40 NĐ 217/2026/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "PCCC sau vận hành: Thẩm duyệt thiết kế PCCC cho phạm vi cải tạo/điều chỉnh trước khi thi công",
-            "law_basis": "điểm e khoản 2 Điều 9 NĐ 105/2025/NĐ-CP; Phụ lục I.1 phần C mục 2 NQ 66.18/2026/NQ-CP",
+            "text": "PCCC sau vận hành: Thẩm định thiết kế về PCCC đối với phạm vi cải tạo, điều chỉnh thuộc diện phải thẩm định trước khi thi công",
+            "law_basis": "Điều 17 Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ 55/2024/QH15; điểm e khoản 2 Điều 9 NĐ 105/2025/NĐ-CP",
             "context": "both",
             "children": []
           },
           {
-            "text": "Môi trường sau vận hành: Cấp điều chỉnh/cấp lại GPMT hoặc đăng ký môi trường trước khi vận hành phần thay đổi",
-            "law_basis": "Điều 44 Luật BVMT 2020; Phụ lục IX phần A mục VII NQ 66.19/2026/NQ-CP",
+            "text": "Môi trường sau vận hành: Điều chỉnh GPMT trước khi thực hiện thay đổi thuộc khoản 2 Điều 30; cấp lại GPMT hoặc đăng ký môi trường khi thuộc trường hợp pháp luật quy định",
+            "law_basis": "Điều 44 Luật Bảo vệ môi trường 72/2020/QH14; Điều 30 NĐ 08/2022/NĐ-CP được sửa đổi bởi Điều 10 NĐ 48/2026/NĐ-CP",
             "context": "both",
             "children": []
           }
