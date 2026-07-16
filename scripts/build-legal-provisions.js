@@ -20,6 +20,24 @@ const PROJECT_ROOT = path.join(__dirname, '..');
 const ROADMAP_PATH = path.join(PROJECT_ROOT, 'assets', 'js', 'data', 'roadmap-steps.js');
 const LEGAL_DOCS_PATH = path.join(PROJECT_ROOT, 'assets', 'js', 'data', 'legal-docs.js');
 const OUTPUT_PATH = path.join(PROJECT_ROOT, 'assets', 'js', 'data', 'legal-provisions.js');
+const REVIEW_MANIFEST_PATH = path.join(
+    PROJECT_ROOT,
+    'assets',
+    'js',
+    'data',
+    'legal-provision-review-manifest.json'
+);
+
+// Một số văn bản sửa đổi đặt ngay nội dung sửa đổi trên cùng dòng với tiêu đề
+// khi trích từ PDF. Chỉ chuẩn hóa trường title; content nguyên văn không bị cắt.
+const PROVISION_TITLE_OVERRIDES = new Map([
+    ['34/2026/NĐ-CP::article::5', 'Điều 5. Sửa đổi, bổ sung Điều 8 như sau:'],
+    ['34/2026/NĐ-CP::article::6', 'Điều 6. Sửa đổi, bổ sung điểm c khoản 1 và khoản 2 Điều 9 như sau:'],
+    ['34/2026/NĐ-CP::article::7', 'Điều 7. Sửa đổi, bổ sung điểm a khoản 3 và điểm c khoản 6 Điều 10 như sau:'],
+    ['34/2026/NĐ-CP::article::9', 'Điều 9. Sửa đổi, bổ sung khoản 1 Điều 14 như sau:'],
+    ['34/2026/NĐ-CP::article::10', 'Điều 10. Sửa đổi, bổ sung khoản 1 Điều 15 như sau:'],
+    ['24/2026/TT-BXD::article::22', 'Điều 22. Sửa đổi điểm b khoản 4 Điều 2']
+]);
 
 function readJavascriptData(filePath, exportExpression) {
     const source = fs.readFileSync(filePath, 'utf8');
@@ -29,6 +47,18 @@ function readJavascriptData(filePath, exportExpression) {
         filename: filePath
     });
     return context.__EXPORTED_DATA__;
+}
+
+function readLegalReviewManifest(filePath = REVIEW_MANIFEST_PATH) {
+    if (!fs.existsSync(filePath)) {
+        return { schemaVersion: 1, documents: {} };
+    }
+
+    const manifest = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+        throw new Error(`Manifest rà soát không hợp lệ: ${path.relative(PROJECT_ROOT, filePath)}`);
+    }
+    return manifest;
 }
 
 function collectLawBases(value, results = []) {
@@ -191,6 +221,128 @@ function normalizeProvisionContent(value) {
     return paragraphs.join('\n').trim();
 }
 
+function extractProvisionTitle(docId, article, content, markerHeading = '') {
+    const key = createLegalProvisionKey(docId, article);
+    const override = PROVISION_TITLE_OVERRIDES.get(key);
+    if (override) return override;
+
+    return String(content || '').split('\n')[0].trim()
+        || String(markerHeading || '').trim();
+}
+
+function hashProvisionContent(content) {
+    return crypto.createHash('sha256').update(String(content || ''), 'utf8').digest('hex');
+}
+
+function validateMachineReadableCandidate(candidate) {
+    if (!candidate || typeof candidate !== 'object') return false;
+    const article = String(candidate.article || '').toLowerCase();
+    const content = String(candidate.content || '');
+    const title = String(candidate.title || '');
+    const expectedKey = createLegalProvisionKey(candidate.docId, article);
+    if (!/^\d+[a-z]?$/iu.test(article)) return false;
+    const headingPattern = new RegExp(`^Điều\\s+${article}\\s*[.:-]`, 'iu');
+
+    return Boolean(
+        article
+        && candidate.key === expectedKey
+        && candidate.sourcePath
+        && content.length >= 40
+        && headingPattern.test(content)
+        && headingPattern.test(title)
+        && !/[\u0000\uFFFD]/u.test(content)
+        && candidate.checksum === hashProvisionContent(content)
+    );
+}
+
+function createDocumentAggregateChecksum(docId, provisions) {
+    const normalizedDocId = normalizeLegalDocId(docId);
+    const rows = (Array.isArray(provisions) ? provisions : [])
+        .filter(item => normalizeLegalDocId(item?.docId) === normalizedDocId)
+        .slice()
+        .sort((a, b) => articleSortValue(a.article) - articleSortValue(b.article))
+        .map(item => `${String(item.article).toLowerCase()}:${String(item.checksum || '')}`);
+    const payload = [normalizedDocId, ...rows].join('\n');
+    return crypto.createHash('sha256').update(payload, 'utf8').digest('hex');
+}
+
+function normalizeArticleList(values) {
+    return [...new Set((Array.isArray(values) ? values : []).map(value => String(value).toLowerCase()))]
+        .sort((a, b) => articleSortValue(a) - articleSortValue(b));
+}
+
+function articleListsMatch(left, right) {
+    const normalizedLeft = normalizeArticleList(left);
+    const normalizedRight = normalizeArticleList(right);
+    return normalizedLeft.length === normalizedRight.length
+        && normalizedLeft.every((article, index) => article === normalizedRight[index]);
+}
+
+function applyLegalReviewManifest(provisions, manifest) {
+    const source = Array.isArray(provisions) ? provisions : [];
+    const documentApprovals = manifest?.documents && typeof manifest.documents === 'object'
+        ? manifest.documents
+        : {};
+    const byDocument = new Map();
+
+    source.forEach(provision => {
+        const docId = normalizeLegalDocId(provision.docId);
+        if (!byDocument.has(docId)) byDocument.set(docId, []);
+        byDocument.get(docId).push(provision);
+    });
+
+    const approvalByDocument = new Map();
+    byDocument.forEach((documentProvisions, docId) => {
+        const approval = documentApprovals[docId];
+        const actualArticles = documentProvisions.map(item => item.article);
+        const aggregateChecksum = createDocumentAggregateChecksum(docId, documentProvisions);
+        const approvalMatched = Boolean(
+            approval
+            && approval.status === 'approved'
+            && approval.aggregateChecksum === aggregateChecksum
+            && articleListsMatch(approval.articles, actualArticles)
+        );
+        approvalByDocument.set(docId, { approval, approvalMatched, aggregateChecksum });
+    });
+
+    return source.map(provision => {
+        const docId = normalizeLegalDocId(provision.docId);
+        const documentReview = approvalByDocument.get(docId) || {};
+        const machineReadable = Boolean(provision.machineReadable);
+        const extractionCandidateValid = validateMachineReadableCandidate(provision);
+        const extractionValidated = Boolean(
+            machineReadable
+            && extractionCandidateValid
+            && documentReview.approvalMatched
+            && documentReview.approval?.extractionValidated === true
+        );
+        const legalReviewed = Boolean(
+            extractionValidated
+            && documentReview.approval?.legalReviewed === true
+        );
+
+        return {
+            ...provision,
+            machineReadable,
+            extractionCandidateValid,
+            extractionValidated,
+            legalReviewed,
+            verifiedVerbatim: legalReviewed,
+            reviewBasis: documentReview.approvalMatched
+                ? String(documentReview.approval?.reviewBasis || '')
+                : '',
+            reviewedBy: documentReview.approvalMatched
+                ? String(documentReview.approval?.reviewedBy || manifest?.reviewedBy || '')
+                : '',
+            reviewedAt: documentReview.approvalMatched
+                ? String(documentReview.approval?.reviewedAt || manifest?.reviewedAt || '')
+                : '',
+            documentAggregateChecksum: documentReview.aggregateChecksum || '',
+            approvalAggregateMatched: Boolean(documentReview.approvalMatched)
+        };
+    });
+}
+
 function findRangeForOffset(ranges, offset) {
     return ranges.find(range => offset >= range.start && offset <= range.end)
         || ranges.find(range => offset < range.start)
@@ -266,9 +418,8 @@ function extractArticleCandidates(pages, docId) {
         const content = normalizeProvisionContent(text.slice(marker.start, end));
         const sourceStart = findRangeForOffset(ranges, marker.start);
         const sourceEnd = findRangeForOffset(ranges, Math.max(marker.start, end - 1));
-        const title = content.split('\n')[0] || marker.heading;
-
-        return {
+        const title = extractProvisionTitle(docId, marker.article, content, marker.heading);
+        const candidate = {
             key: createLegalProvisionKey(docId, marker.article),
             docId,
             locatorType: 'article',
@@ -280,10 +431,16 @@ function extractArticleCandidates(pages, docId) {
             sourceFileIndex: Number.isInteger(sourceStart?.fileIndex) ? sourceStart.fileIndex : null,
             pageStart: sourceStart?.pageNumber || null,
             pageEnd: sourceEnd?.pageNumber || sourceStart?.pageNumber || null,
-            verifiedVerbatim: true,
-            checksum: crypto.createHash('sha256').update(content, 'utf8').digest('hex'),
-            schemaVersion: 1
+            machineReadable: true,
+            extractionCandidateValid: false,
+            extractionValidated: false,
+            legalReviewed: false,
+            verifiedVerbatim: false,
+            checksum: hashProvisionContent(content),
+            schemaVersion: 2
         };
+        candidate.extractionCandidateValid = validateMachineReadableCandidate(candidate);
+        return candidate;
     }).filter(candidate => candidate.content.length >= 40);
 }
 
@@ -358,6 +515,7 @@ async function main() {
     const lawBases = [...new Set(collectLawBases(steps))];
     const requested = uniqueRequestedReferences(lawBases, documents);
     const documentById = new Map(documents.map(doc => [normalizeLegalDocId(doc.id), doc]));
+    const reviewManifest = readLegalReviewManifest();
     const requestedByDoc = new Map();
 
     requested.forEach(reference => {
@@ -392,19 +550,24 @@ async function main() {
         normalizeLegalDocId(a.docId).localeCompare(normalizeLegalDocId(b.docId), 'vi')
         || articleSortValue(a.article) - articleSortValue(b.article)
     ));
+    const reviewedProvisions = applyLegalReviewManifest(provisions, reviewManifest);
+    const extractionValidatedCount = reviewedProvisions.filter(item => item.extractionValidated).length;
+    const legalReviewedCount = reviewedProvisions.filter(item => item.legalReviewed).length;
 
     console.log('\nKẾT QUẢ');
     console.log(`- Căn cứ Điều duy nhất yêu cầu: ${requested.length}`);
-    console.log(`- Toàn văn đã trích: ${provisions.length}`);
+    console.log(`- Nguồn máy đọc được: ${reviewedProvisions.length}`);
+    console.log(`- Trích xuất khớp manifest: ${extractionValidatedCount}`);
+    console.log(`- Đã rà soát pháp lý: ${legalReviewedCount}`);
     console.log(`- Còn thiếu: ${missing.length}`);
     if (missing.length) missing.forEach(item => console.log(`  • ${item}`));
 
     assertPublishableCoverage(missing, allowPartial);
 
     const coverageNote = missing.length
-        ? `// Kho tạm có kiểm soát: ${provisions.length}/${requested.length} Điều; ${missing.length} Điều nguồn ảnh quét/chưa trích xuất được.\n`
+        ? `// Kho tạm có kiểm soát: ${reviewedProvisions.length}/${requested.length} Điều; ${missing.length} Điều nguồn ảnh quét/chưa trích xuất được.\n`
         : '';
-    const output = `// Tệp sinh tự động bởi scripts/build-legal-provisions.js. Không chỉnh tay.\n${coverageNote}const LEGAL_PROVISIONS = ${JSON.stringify(provisions, null, 2)};\n`;
+    const output = `// Tệp sinh tự động bởi scripts/build-legal-provisions.js. Không chỉnh tay.\n${coverageNote}const LEGAL_PROVISIONS = ${JSON.stringify(reviewedProvisions, null, 2)};\n`;
     fs.writeFileSync(OUTPUT_PATH, output, 'utf8');
     console.log(`- Output: ${path.relative(PROJECT_ROOT, OUTPUT_PATH)}`);
 }
@@ -424,6 +587,13 @@ module.exports = {
     isStructuralHeadingLine,
     collectStructuralBoundaries,
     extractArticleCandidates,
+    extractDocumentProvisions,
+    extractProvisionTitle,
+    hashProvisionContent,
+    validateMachineReadableCandidate,
+    createDocumentAggregateChecksum,
+    applyLegalReviewManifest,
+    readLegalReviewManifest,
     uniqueRequestedReferences,
     assertPublishableCoverage
 };

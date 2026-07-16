@@ -582,6 +582,18 @@
                 .filter(Boolean);
         }
 
+        function getLegalContentStatus(item = {}) {
+            const legalReviewed = item.legalReviewed === true || item.verifiedVerbatim === true;
+            const extractionValidated = legalReviewed || item.extractionValidated === true;
+            const machineReadable = extractionValidated || item.machineReadable === true;
+            return {
+                legalReviewed,
+                extractionValidated,
+                machineReadable,
+                verifiedVerbatim: legalReviewed
+            };
+        }
+
         function inferBasisContext(basis) {
             const text = String(basis || '');
             const patterns = [
@@ -606,22 +618,28 @@
             if (!normalized) return [];
 
             const generatedDetails = (typeof LEGAL_BASIS_EXTRACTS !== 'undefined' ? LEGAL_BASIS_EXTRACTS : [])
-                .map(item => ({
-                    keys: [item.key],
-                    docId: item.docId || '',
-                    article: item.article || '',
-                    title: item.title,
-                    content: item.content,
-                    sourcePath: item.sourcePath || '',
-                    pageStart: item.pageStart || null,
-                    pageEnd: item.pageEnd || null,
-                    verifiedVerbatim: item.verifiedVerbatim === true,
-                    contentKind: item.verifiedVerbatim === true ? 'verbatim' : 'extract',
-                    generated: true
-                }));
+                .map(item => {
+                    const status = getLegalContentStatus(item);
+                    return {
+                        keys: [item.key],
+                        docId: item.docId || '',
+                        article: item.article || '',
+                        title: item.title,
+                        content: item.content,
+                        sourcePath: item.sourcePath || '',
+                        pageStart: item.pageStart || null,
+                        pageEnd: item.pageEnd || null,
+                        ...status,
+                        contentKind: status.legalReviewed ? 'verbatim' : 'extract',
+                        generated: true
+                    };
+                });
 
             const manualDetails = LEGAL_BASIS_DETAILS.map(item => ({
                 ...item,
+                legalReviewed: false,
+                extractionValidated: false,
+                machineReadable: false,
                 verifiedVerbatim: false,
                 contentKind: 'summary'
             }));
@@ -651,13 +669,29 @@
         function getStructuredBasisDetailItems(basis) {
             if (typeof resolveLegalBasisReferences !== 'function') return [];
 
-            const provisions = typeof LEGAL_PROVISIONS !== 'undefined' && Array.isArray(LEGAL_PROVISIONS)
+            const provisionAssetLoaded = typeof LEGAL_PROVISIONS !== 'undefined' && Array.isArray(LEGAL_PROVISIONS);
+            const provisions = provisionAssetLoaded
                 ? LEGAL_PROVISIONS
                 : [];
             const resolved = resolveLegalBasisReferences(basis, LEGAL_DOCS, provisions);
 
             return resolved.map(reference => {
                 const locator = `Điều ${reference.article}${reference.docId ? ` ${reference.docId}` : ''}`;
+                if (!provisionAssetLoaded) {
+                    return {
+                        title: locator,
+                        content: 'Kho toàn văn chưa tải. Vui lòng tải lại trang để xem nội dung căn cứ.',
+                        requestedBasis: locator,
+                        docId: reference.docId,
+                        article: reference.article,
+                        hasExtract: false,
+                        legalReviewed: false,
+                        extractionValidated: false,
+                        machineReadable: false,
+                        verifiedVerbatim: false,
+                        contentKind: 'unavailable'
+                    };
+                }
                 if (!reference.provision) {
                     return {
                         title: locator,
@@ -666,17 +700,21 @@
                         docId: reference.docId,
                         article: reference.article,
                         hasExtract: false,
+                        legalReviewed: false,
+                        extractionValidated: false,
+                        machineReadable: false,
                         verifiedVerbatim: false,
                         contentKind: 'missing'
                     };
                 }
 
+                const status = getLegalContentStatus(reference.provision);
                 return {
                     ...reference.provision,
                     requestedBasis: locator,
                     hasExtract: true,
-                    verifiedVerbatim: reference.provision.verifiedVerbatim === true,
-                    contentKind: reference.provision.verifiedVerbatim === true ? 'verbatim' : 'extract'
+                    ...status,
+                    contentKind: status.legalReviewed ? 'verbatim' : 'extract'
                 };
             });
         }
@@ -700,19 +738,25 @@
                     .filter((item, index, arr) => arr.findIndex(other => other.title === item.title) === index);
 
                 if (detailMatches.length) {
-                    detailMatches.forEach(item => items.push({
-                        ...item,
-                        requestedBasis: segment,
-                        hasExtract: true,
-                        verifiedVerbatim: item.verifiedVerbatim === true,
-                        contentKind: item.contentKind || 'summary'
-                    }));
+                    detailMatches.forEach(item => {
+                        const status = getLegalContentStatus(item);
+                        items.push({
+                            ...item,
+                            requestedBasis: segment,
+                            hasExtract: true,
+                            ...status,
+                            contentKind: status.legalReviewed ? 'verbatim' : (item.contentKind || 'summary')
+                        });
+                    });
                 } else {
                     items.push({
                         title: segment || 'Căn cứ pháp lý',
                         content: 'Căn cứ này chưa có locator Điều/Khoản/Mục đủ rõ hoặc chưa có toàn văn tương ứng trong kho provision đã kiểm chứng.',
                         requestedBasis: segment,
                         hasExtract: false,
+                        legalReviewed: false,
+                        extractionValidated: false,
+                        machineReadable: false,
                         verifiedVerbatim: false,
                         contentKind: 'missing'
                     });
@@ -835,15 +879,22 @@
                 .split('\n')
                 .map(line => line.trim())
                 .filter(Boolean);
-            if (lines.length && normalizeBasisKey(lines[0]) === normalizeBasisKey(item?.title)) {
+            const title = String(item?.title || '').trim();
+            if (lines.length && normalizeBasisKey(lines[0]) === normalizeBasisKey(title)) {
                 lines.shift();
+            } else if (lines.length && title && lines[0].startsWith(title)) {
+                lines[0] = lines[0].slice(title.length).trim();
+                if (!lines[0]) lines.shift();
             }
 
             return `<div class="legal-provision-text">${escapeHtml(lines.join('\n'))}</div>`;
         }
 
         function getBasisDetailBadge(item) {
-            if (item.verifiedVerbatim) return 'Trích dẫn nguyên văn';
+            if (item.legalReviewed || item.verifiedVerbatim) return 'Trích dẫn nguyên văn đã rà soát';
+            if (item.extractionValidated) return 'Đã kiểm tra trích xuất';
+            if (item.machineReadable) return 'Đã trích xuất, chờ rà soát';
+            if (item.contentKind === 'unavailable') return 'Kho toàn văn chưa tải';
             if (item.contentKind === 'summary') return 'Tóm tắt nội bộ';
             if (item.contentKind === 'extract') return 'Trích đoạn chưa xác minh toàn văn';
             return 'Chưa đủ dữ liệu nguồn';
@@ -860,7 +911,8 @@
 
         function renderBasisDetailCard(item) {
             const sourceLabel = getBasisSourceLabel(item);
-            const contentHtml = item.verifiedVerbatim
+            const isLegalReviewed = item.legalReviewed === true || item.verifiedVerbatim === true;
+            const contentHtml = isLegalReviewed
                 ? formatVerifiedLegalProvisionHtml(item)
                 : formatLegalExtractHtml(item.content);
             const hasPdfPage = /\.pdf$/i.test(String(item.sourcePath || '')) && Number(item.pageStart || 0) > 0;
@@ -883,7 +935,7 @@
                 <article class="legal-citation-card ${item.hasExtract ? '' : 'is-missing'}">
                     <div class="legal-citation-heading">
                         <h4>${escapeHtml(formatBasisDetailTitle(item.title))}</h4>
-                        <span class="legal-citation-badge ${item.verifiedVerbatim ? 'is-verified' : ''}">${escapeHtml(getBasisDetailBadge(item))}</span>
+                        <span class="legal-citation-badge ${isLegalReviewed ? 'is-verified' : ''}">${escapeHtml(getBasisDetailBadge(item))}</span>
                     </div>
                     ${contentHtml}
                     ${(item.docId || sourceLabel || sourceAction) ? `

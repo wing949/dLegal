@@ -588,14 +588,14 @@ const LEGAL_DOCS = [
     "stt": 38,
     "id": "105/2025/NĐ-CP",
     "type": "Nghị định",
-    "title": "Nghị định số 105/2025/NĐ-CP quy định chi tiết thi hành một số điều của Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ",
+    "title": "Nghị định số 105/2025/NĐ-CP quy định chi tiết một số điều và biện pháp thi hành Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ",
     "field": "Phòng cháy chữa cháy",
     "basis": "Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ",
     "issue_date": "15/05/2025",
     "effective_date": "01/07/2025",
     "summary": "Quy định danh mục dự án, công trình thuộc diện thẩm duyệt thiết kế về PCCC; trình tự, thủ tục kiểm tra nghiệm thu về PCCC.",
     "issuer": "Chính phủ",
-    "signer": "Trần Hồng Hà",
+    "signer": "Phạm Minh Chính",
     "published_date": "15/05/2025",
     "gazette_no": "Theo Cổng văn bản Chính phủ",
     "status": "Còn hiệu lực"
@@ -1635,10 +1635,11 @@ const LOCAL_DOC_FILES = {
   "67": [
     {
       "label": "PDF văn bản",
-      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/02_2022_TT-BTNMT_500694.pdf"
+      "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/02_2022_TT-BTNMT_500694.pdf",
+      "extract": false
     },
     {
-      "label": "Bản DOCX có lớp chữ",
+      "label": "Bản DOCX dùng để trích xuất",
       "path": "Tai_lieu_phap_ly_du_an/04_Moi_truong/02_2022_TT-BTNMT_500694.docx"
     }
   ]

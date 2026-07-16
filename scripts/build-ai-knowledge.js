@@ -1,7 +1,7 @@
 /*
  * Builds the grounded knowledge corpus consumed by /api/chat.
- * Source files remain the legal-library documents; this output only stores
- * searchable text chunks and provenance needed for answer citations.
+ * The output contains searchable passages and provenance only; source files
+ * remain the authoritative legal-library documents.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -23,6 +23,7 @@ const CHUNK_OVERLAP_CHARS = 180;
 
 function normalizeText(value) {
     return String(value || '')
+        .replace(/^\uFEFF/, '')
         .replace(/\r\n/g, '\n')
         .replace(/\r/g, '\n')
         .replace(/[\t ]+/g, ' ')
@@ -30,8 +31,30 @@ function normalizeText(value) {
         .trim();
 }
 
-function toPublicPath(filePath) {
-    return `/${path.relative(PROJECT_ROOT, filePath).split(path.sep).join('/')}`;
+function normalizeLookup(value) {
+    return String(value || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/[^a-z0-9]/g, '');
+}
+
+function toPublicPath(filePath, projectRoot = PROJECT_ROOT) {
+    return `/${path.relative(projectRoot, filePath).split(path.sep).join('/')}`;
+}
+
+function relativeFilePath(filePath, projectRoot = PROJECT_ROOT) {
+    return path.relative(projectRoot, filePath).split(path.sep).join('/');
+}
+
+function normalizePublicPath(value) {
+    const normalized = String(value || '')
+        .trim()
+        .replace(/\\/g, '/')
+        .replace(/^\/+/, '');
+    if (!normalized || /^[a-z]:\//i.test(normalized) || normalized.split('/').includes('..')) return '';
+    return `/${normalized}`;
 }
 
 function hash(value) {
@@ -50,42 +73,63 @@ function getFiles(dir) {
 function inferDocumentId(filePath) {
     const base = path.basename(filePath, path.extname(filePath));
     const cleaned = base.replace(/_\d+$/, '');
-    const match = cleaned.match(/^(\d+)_(\d{4})_([\w-]+)/);
-    if (match) {
-        const type = match[3]
+    const legalCode = cleaned.match(/^(\d+)_(\d{4})_([\w-]+)/);
+    if (legalCode) {
+        const type = legalCode[3]
             .replace(/_.*$/, '')
             .replace('ND-CP', 'NĐ-CP')
             .replace('NQ-CP', 'NQ-CP')
             .replace('TT-BXD', 'TT-BXD')
-            .replace('TT-BNNMT', 'TT-BTNMT')
-            .replace('TT-BTNMT', 'TT-BTNMT')
             .replace('TT-BTC', 'TT-BTC');
-        return `${match[1]}/${match[2]}/${type}`;
+        return `${legalCode[1]}/${legalCode[2]}/${type}`;
     }
     const standard = cleaned.match(/^(QCVN|TCVN)_(.+)/i);
     if (standard) return `${standard[1].toUpperCase()} ${standard[2].replace(/_/g, ' ')}`;
     return cleaned.replace(/_/g, ' ');
 }
 
-function readLegalLibraryMetadata() {
-    const sandbox = {};
-    vm.createContext(sandbox);
-    const source = `${fs.readFileSync(LEGAL_DOCS_PATH, 'utf8')}\n;globalThis.__docs = LEGAL_DOCS; globalThis.__files = LOCAL_DOC_FILES;`;
-    vm.runInContext(source, sandbox, { filename: LEGAL_DOCS_PATH });
-    return { docs: sandbox.__docs || [], files: sandbox.__files || {} };
+function evaluateDataFile(filePath, assignmentSource, fallback) {
+    if (!fs.existsSync(filePath)) return fallback;
+    try {
+        const sandbox = {};
+        vm.createContext(sandbox);
+        const source = `${fs.readFileSync(filePath, 'utf8')}\n${assignmentSource}`;
+        vm.runInContext(source, sandbox, { filename: filePath });
+        return sandbox.__knowledgeData || fallback;
+    } catch (error) {
+        return fallback;
+    }
 }
 
-function readInternalTemplates() {
-    const sandbox = {};
-    vm.createContext(sandbox);
-    const source = `${fs.readFileSync(INTERNAL_TEMPLATES_PATH, 'utf8')}\n;globalThis.__templates = INTERNAL_TEMPLATE_FILES;`;
-    vm.runInContext(source, sandbox, { filename: INTERNAL_TEMPLATES_PATH });
-    return sandbox.__templates || [];
+function readLegalLibraryMetadata(legalDocsPath = LEGAL_DOCS_PATH) {
+    const result = evaluateDataFile(
+        legalDocsPath,
+        ';globalThis.__knowledgeData = { docs: typeof LEGAL_DOCS !== "undefined" ? LEGAL_DOCS : [], files: typeof LOCAL_DOC_FILES !== "undefined" ? LOCAL_DOC_FILES : {} };',
+        { docs: [], files: {} }
+    );
+    return {
+        docs: Array.isArray(result.docs) ? result.docs : [],
+        files: result.files && typeof result.files === 'object' ? result.files : {}
+    };
+}
+
+function readInternalTemplates(templatesPath = INTERNAL_TEMPLATES_PATH) {
+    const result = evaluateDataFile(
+        templatesPath,
+        ';globalThis.__knowledgeData = typeof INTERNAL_TEMPLATE_FILES !== "undefined" ? INTERNAL_TEMPLATE_FILES : [];',
+        []
+    );
+    return Array.isArray(result) ? result : [];
+}
+
+function asArray(value) {
+    return Array.isArray(value) ? value : value ? [value] : [];
 }
 
 function splitIntoChunks(text) {
     const normalized = normalizeText(text);
     if (!normalized) return [];
+
     const semanticBlocks = normalized
         .split(/(?=^(?:Điều|Khoản|Mục|Chương|PHỤ LỤC|Phụ lục|Mẫu số|MẪU SỐ)\s+[^\n]*)/gim)
         .map(block => block.trim())
@@ -93,6 +137,7 @@ function splitIntoChunks(text) {
     const blocks = semanticBlocks.flatMap(block => block.split(/\n\n+/).filter(Boolean));
     const chunks = [];
     let current = '';
+
     for (const block of blocks) {
         const candidate = current ? `${current}\n\n${block}` : block;
         if (candidate.length <= MAX_CHUNK_CHARS) {
@@ -115,8 +160,41 @@ function splitIntoChunks(text) {
 
 function extractHeading(text, fallback) {
     const firstLine = normalizeText(text).split('\n')[0] || fallback;
-    const match = firstLine.match(/((?:Điều|Khoản|Mục|Chương|PHỤ LỤC)\s+[^\n]{0,120})/i);
-    return (match ? match[1] : firstLine).slice(0, 160);
+    const match = firstLine.match(/((?:Điều|Khoản|Mục|Chương|PHỤ LỤC|Phụ lục|Mẫu số|MẪU SỐ)\s+[^\n]{0,160})/i);
+    return normalizeText(match ? match[1] : firstLine).slice(0, 180) || fallback;
+}
+
+function firstMatch(text, expression) {
+    const match = String(text || '').match(expression);
+    return match ? normalizeText(match[0]).slice(0, 80) : '';
+}
+
+function extractStructure(text, heading = '') {
+    const content = normalizeText(text);
+    const structuralHeading = normalizeText(heading || content.split('\n')[0]);
+    const clauseReferences = extractClauseReferences(content);
+    const headingClause = firstMatch(structuralHeading, /Khoản\s+\d+[a-z]?/i);
+    return {
+        article: firstMatch(structuralHeading, /Điều\s+\d+[a-z]?/i),
+        clause: headingClause || (clauseReferences.length === 1 ? clauseReferences[0] : ''),
+        clauseReferences,
+        appendix: firstMatch(structuralHeading, /Phụ\s+lục\s+(?:[IVXLCDM]+|\d+[a-z]?)/i),
+        template: firstMatch(structuralHeading, /Mẫu\s+(?:số\s+)?\d+[a-z]?/i),
+        chapter: firstMatch(structuralHeading, /Chương\s+(?:[IVXLCDM]+|\d+[a-z]?)/i)
+    };
+}
+
+function extractClauseReferences(text) {
+    const normalized = normalizeText(text);
+    if (!normalized) return [];
+
+    const withoutArticleNumbers = normalized.replace(/\bĐiều\s+\d+[a-z]?\.\s*/gi, ' ');
+    const explicitClauses = [...normalized.matchAll(/\bKhoản\s+(\d+[a-z]?)/gi)]
+        .map(match => `Khoản ${match[1]}`);
+    const numberedClauses = [...withoutArticleNumbers.matchAll(/(?:^|\s)(\d{1,3}[a-z]?)\.\s+(?=[A-Za-zÀ-Ỵà-ỵ])/g)]
+        .map(match => `Khoản ${match[1]}`);
+
+    return [...new Set([...explicitClauses, ...numberedClauses])];
 }
 
 async function extractFileText(filePath) {
@@ -125,21 +203,18 @@ async function extractFileText(filePath) {
         const result = await mammoth.extractRawText({ path: filePath });
         return result.value;
     }
-    if (ext === '.xlsx') {
-        return extractXlsxText(filePath);
-    }
+    if (ext === '.xlsx') return extractXlsxText(filePath);
     return fs.readFileSync(filePath, 'utf8');
-}
-
-function asArray(value) {
-    return Array.isArray(value) ? value : value ? [value] : [];
 }
 
 function cellText(cell, sharedStrings) {
     if (!cell) return '';
     const value = cell.v ?? '';
     if (cell['@_t'] === 's') return sharedStrings[Number(value)] || '';
-    if (cell['@_t'] === 'inlineStr') return cell.is?.t || '';
+    if (cell['@_t'] === 'inlineStr') {
+        if (typeof cell.is?.t === 'string') return cell.is.t;
+        return asArray(cell.is?.r).map(run => run.t || '').join('');
+    }
     return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
@@ -163,162 +238,382 @@ function extractXlsxText(filePath) {
         const relationId = sheet['@_r:id'];
         const target = targetByRelationship.get(relationId) || `worksheets/sheet${sheetIndex + 1}.xml`;
         const sheetXml = readXml(`xl/${target.replace(/^\//, '')}`);
-        const rows = asArray(sheetXml?.worksheet?.sheetData?.row).map(row =>
+        const rows = asArray(sheetXml?.worksheet?.sheetData?.row).map(row => (
             asArray(row.c).map(cell => cellText(cell, sharedStrings)).filter(Boolean).join(' | ')
-        ).filter(Boolean);
+        )).filter(Boolean);
         return `Bảng tính: ${sheet['@_name'] || `Sheet ${sheetIndex + 1}`}\n${rows.join('\n')}`;
-    }).join('\n\n');
+    }).filter(Boolean).join('\n\n');
 }
 
-function makeSource(filePath, type, title, status = 'indexed') {
+function metadataForDocument(documentId, docsById) {
+    if (!documentId) return null;
+    return docsById.get(normalizeLookup(documentId)) || null;
+}
+
+function sourceTitle(filePath, metadata, template) {
+    if (template?.code && template?.title) return `${template.code}: ${template.title}`;
+    if (metadata?.title) return metadata.title;
+    return path.basename(filePath, path.extname(filePath));
+}
+
+function makeSource(filePath, type, options = {}) {
+    const projectRoot = options.projectRoot || PROJECT_ROOT;
+    const metadata = options.metadata || null;
+    const template = options.template || null;
     const stat = fs.statSync(filePath);
+    const documentId = template?.code || metadata?.id || inferDocumentId(filePath);
     return {
-        id: hash(toPublicPath(filePath)),
-        path: toPublicPath(filePath),
+        id: hash(toPublicPath(filePath, projectRoot)),
+        path: toPublicPath(filePath, projectRoot),
+        file: relativeFilePath(filePath, projectRoot),
         type,
-        title: title || path.basename(filePath),
-        documentId: inferDocumentId(filePath),
-        status,
+        title: sourceTitle(filePath, metadata, template),
+        documentId,
+        documentCode: documentId,
+        status: type === 'pdf' ? 'needs_ocr' : 'indexed',
+        ocrState: type === 'pdf' ? 'needs_ocr' : 'not_applicable',
         checksum: hash(fs.readFileSync(filePath)),
         bytes: stat.size
     };
 }
 
-async function main() {
-    const files = getFiles(LIBRARY_ROOT);
-    const { docs, files: localDocFiles } = readLegalLibraryMetadata();
-    const templates = readInternalTemplates();
-    const templateByPath = new Map(templates.map(template => [
+function makeVirtualPdfSource(entry, metadata) {
+    const sourcePath = normalizePublicPath(entry.path || entry.sourcePath || entry.file);
+    if (!sourcePath) return null;
+
+    const documentId = String(entry.docId || entry.documentId || entry.code || '').trim()
+        || inferDocumentId(sourcePath);
+    const title = metadata?.title || entry.title || documentId || 'Văn bản PDF';
+    return {
+        id: `pdf-extract-${hash(`${documentId}|${entry.key || ''}|${title}`)}`,
+        path: sourcePath,
+        file: sourcePath.replace(/^\/+/, ''),
+        type: 'pdf',
+        title,
+        documentId,
+        documentCode: documentId,
+        status: 'indexed',
+        ocrState: 'available',
+        checksum: hash(String(entry.content || entry.key || '')),
+        bytes: 0
+    };
+}
+
+function makeChunk(source, content, index, extra = {}) {
+    const normalizedContent = normalizeText(content);
+    const heading = extra.heading || extractHeading(normalizedContent, source.title);
+    const structure = extractStructure(normalizedContent, heading);
+    const page = Number.isFinite(Number(extra.page)) && Number(extra.page) > 0 ? Number(extra.page) : null;
+    return {
+        id: `${source.type}-${hash(`${source.id}|${page || ''}|${index}|${normalizedContent}`)}`,
+        sourceId: source.id,
+        sourcePath: source.path,
+        sourceFile: source.file,
+        documentId: source.documentId,
+        documentCode: source.documentCode || source.documentId,
+        documentTitle: source.title,
+        sourceType: source.type,
+        heading,
+        page,
+        checksum: source.checksum,
+        ocrState: source.ocrState,
+        sourceStatus: source.status,
+        ...structure,
+        content: normalizedContent
+    };
+}
+
+function normalizeSourceRecord(source) {
+    const sourcePath = normalizePublicPath(source?.path);
+    const documentId = String(source?.documentId || source?.documentCode || '').trim();
+    const documentCode = String(source?.documentCode || documentId).trim();
+    const title = String(source?.title || '').trim();
+    const type = String(source?.type || '').trim();
+    const status = String(source?.status || '').trim();
+    const ocrState = String(source?.ocrState || '').trim();
+    const checksum = String(source?.checksum || '').trim();
+    const bytes = Number(source?.bytes);
+
+    if (!source?.id || !sourcePath || !documentId || !documentCode || !title || !type || !status || !ocrState || !checksum) {
+        return null;
+    }
+    if (!Number.isFinite(bytes) || bytes < 0) return null;
+
+    return {
+        ...source,
+        path: sourcePath,
+        file: sourcePath.slice(1),
+        documentId,
+        documentCode,
+        title,
+        type,
+        status,
+        ocrState,
+        checksum,
+        bytes
+    };
+}
+
+function synchronizeChunkSourceMetadata(chunk, source) {
+    const content = normalizeText(chunk?.content);
+    const id = String(chunk?.id || '').trim();
+    if (!id || !content || source.status !== 'indexed' || source.ocrState === 'needs_ocr') return null;
+
+    const clauseReferences = Array.isArray(chunk.clauseReferences)
+        ? [...new Set(chunk.clauseReferences.map(value => normalizeText(value)).filter(Boolean))]
+        : extractClauseReferences(content);
+
+    return {
+        ...chunk,
+        id,
+        sourceId: source.id,
+        sourcePath: source.path,
+        sourceFile: source.file,
+        documentId: source.documentId,
+        documentCode: source.documentCode,
+        documentTitle: source.title,
+        sourceType: source.type,
+        heading: normalizeText(chunk.heading || source.title).slice(0, 180),
+        page: Number.isFinite(Number(chunk.page)) && Number(chunk.page) > 0 ? Number(chunk.page) : null,
+        checksum: source.checksum,
+        ocrState: source.ocrState,
+        sourceStatus: source.status,
+        clause: normalizeText(chunk.clause || (clauseReferences.length === 1 ? clauseReferences[0] : '')).slice(0, 80),
+        clauseReferences,
+        content
+    };
+}
+
+function finalizeKnowledgeCorpus(rawSources, rawChunks) {
+    const sourcesById = new Map();
+    for (const source of rawSources) {
+        const normalizedSource = normalizeSourceRecord(source);
+        if (normalizedSource && !sourcesById.has(normalizedSource.id)) {
+            sourcesById.set(normalizedSource.id, normalizedSource);
+        }
+    }
+
+    const chunksByKey = new Map();
+    for (const chunk of rawChunks) {
+        const source = sourcesById.get(chunk?.sourceId);
+        if (!source) continue;
+
+        const normalizedChunk = synchronizeChunkSourceMetadata(chunk, source);
+        if (!normalizedChunk) continue;
+
+        const key = `${normalizedChunk.sourceId}|${normalizedChunk.page || ''}|${normalizedChunk.heading}|${normalizedChunk.content}`;
+        if (!chunksByKey.has(key)) chunksByKey.set(key, normalizedChunk);
+    }
+
+    return {
+        sources: [...sourcesById.values()].sort((a, b) => (
+            a.path.localeCompare(b.path, 'vi')
+        )),
+        chunks: [...chunksByKey.values()]
+    };
+}
+
+function safeReadJson(filePath, fallback = []) {
+    if (!fs.existsSync(filePath)) return fallback;
+    try {
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        return Array.isArray(parsed) ? parsed : fallback;
+    } catch (error) {
+        return fallback;
+    }
+}
+
+function addSourceKey(map, key, source) {
+    if (!key) return;
+    const normalizedKey = normalizeLookup(key);
+    if (!normalizedKey) return;
+    const matches = map.get(normalizedKey) || [];
+    if (!matches.some(item => item.id === source.id)) matches.push(source);
+    map.set(normalizedKey, matches);
+}
+
+function buildKnowledgeIndex(options = {}) {
+    const projectRoot = options.projectRoot || PROJECT_ROOT;
+    const libraryRoot = options.libraryRoot || path.join(projectRoot, 'Tai_lieu_phap_ly_du_an');
+    const pdfExtractsPath = options.pdfExtractsPath || path.join(projectRoot, 'assets', 'js', 'data', 'legal-basis-extracts-from-pdf.json');
+    const legalDocsPath = options.legalDocsPath || path.join(projectRoot, 'assets', 'js', 'data', 'legal-docs.js');
+    const templatesPath = options.templatesPath || path.join(projectRoot, 'assets', 'js', 'internal-data.js');
+    const outputPath = options.outputPath || path.join(projectRoot, 'assets', 'js', 'data', 'ai-knowledge-index.json');
+    const shouldWrite = options.write !== false;
+    const files = getFiles(libraryRoot);
+    const { docs, files: localDocFiles } = readLegalLibraryMetadata(legalDocsPath);
+    const templates = readInternalTemplates(templatesPath);
+    const docsById = new Map(docs.map(doc => [normalizeLookup(doc.id), doc]));
+    const templatesByPath = new Map(templates.map(template => [
         `/${String(template.path || '').replace(/^\/+/, '')}`,
         template
     ]));
-    const docById = new Map(docs.map(doc => [String(doc.id).toLowerCase(), doc]));
-    const pdfByDocId = new Map();
-    const sources = new Map();
+    const viewOnlyPdfPaths = new Set();
+    const documentsWithPreferredTextSource = new Set();
 
-    for (const filePath of files.filter(file => path.extname(file).toLowerCase() === '.pdf')) {
-        const source = makeSource(filePath, 'pdf', path.basename(filePath));
+    for (const [stt, linkedFiles] of Object.entries(localDocFiles)) {
+        const metadata = docs.find(doc => String(doc.stt) === String(stt)) || null;
+        const linked = Array.isArray(linkedFiles) ? linkedFiles : [];
+        const hasPreferredTextSource = linked.some(file => (
+            file?.extract !== false && /\.docx$/i.test(String(file?.path || ''))
+        ));
+        const hasViewOnlyPdf = linked.some(file => (
+            file?.extract === false && /\.pdf$/i.test(String(file?.path || ''))
+        ));
+
+        linked.filter(file => file?.extract === false && /\.pdf$/i.test(String(file?.path || '')))
+            .forEach(file => {
+                const sourcePath = normalizePublicPath(file.path);
+                if (sourcePath) viewOnlyPdfPaths.add(sourcePath);
+            });
+
+        if (metadata?.id && hasPreferredTextSource && hasViewOnlyPdf) {
+            documentsWithPreferredTextSource.add(normalizeLookup(metadata.id));
+        }
+    }
+    const sources = new Map();
+    const sourceFiles = new Map();
+    const pdfByKey = new Map();
+
+    function registerSource(filePath, template = null, explicitMetadata = null) {
+        if (!filePath || !fs.existsSync(filePath)) return null;
+        const extension = path.extname(filePath).toLowerCase();
+        const type = extension.slice(1);
+        if (extension !== '.pdf' && !SUPPORTED_EXTENSIONS.has(extension)) return null;
+        const publicPath = toPublicPath(filePath, projectRoot);
+        if (sources.has(publicPath)) return sources.get(publicPath);
+        const provisionalId = inferDocumentId(filePath);
+        const metadata = explicitMetadata || metadataForDocument(provisionalId, docsById);
+        const source = makeSource(filePath, type, { projectRoot, metadata, template });
+        const isViewOnlyPdf = type === 'pdf' && viewOnlyPdfPaths.has(publicPath);
+        if (isViewOnlyPdf) {
+            source.status = 'view_only';
+            source.ocrState = 'not_required';
+        }
         sources.set(source.path, source);
-        const key = source.documentId.toLowerCase();
-        const matches = pdfByDocId.get(key) || [];
-        matches.push(source);
-        pdfByDocId.set(key, matches);
+        sourceFiles.set(source.id, filePath);
+        if (type === 'pdf' && !isViewOnlyPdf) {
+            addSourceKey(pdfByKey, source.documentId, source);
+            addSourceKey(pdfByKey, source.documentCode, source);
+        }
+        return source;
     }
 
-    for (const filePath of files.filter(file => SUPPORTED_EXTENSIONS.has(path.extname(file).toLowerCase()))) {
-        const publicPath = toPublicPath(filePath);
-        const template = templateByPath.get(publicPath);
-        const title = template ? `${template.code}: ${template.title}` : path.basename(filePath);
-        const source = makeSource(filePath, path.extname(filePath).slice(1).toLowerCase(), title);
-        sources.set(source.path, source);
+    for (const filePath of files) {
+        const publicPath = toPublicPath(filePath, projectRoot);
+        registerSource(filePath, templatesByPath.get(publicPath) || null);
     }
 
     for (const [stt, linkedFiles] of Object.entries(localDocFiles)) {
-        const doc = docs.find(item => String(item.stt) === String(stt));
+        const metadata = docs.find(doc => String(doc.stt) === String(stt)) || null;
         for (const linked of linkedFiles || []) {
             const publicPath = `/${String(linked.path || '').replace(/^\/+/, '')}`;
-            const absolutePath = path.join(PROJECT_ROOT, publicPath.slice(1));
-            if (!fs.existsSync(absolutePath)) continue;
-            const source = makeSource(absolutePath, path.extname(absolutePath).slice(1).toLowerCase(), doc?.title || linked.label);
-            sources.set(source.path, source);
-            if (doc?.id) {
-                const key = String(doc.id).toLowerCase();
-                const matches = pdfByDocId.get(key) || [];
-                matches.push(source);
-                pdfByDocId.set(key, matches);
-            }
+            const filePath = path.join(projectRoot, publicPath.slice(1));
+            registerSource(filePath, templatesByPath.get(publicPath) || null, metadata);
         }
     }
 
     const chunks = [];
-    const extractedPdf = JSON.parse(fs.readFileSync(PDF_EXTRACTS_PATH, 'utf8'));
-    const indexedPdfPaths = new Set();
+    const indexedPdfIds = new Set();
+    const extractedPdf = safeReadJson(pdfExtractsPath);
     for (const entry of extractedPdf) {
-        const documentId = String(entry.docId || '').trim();
-        const mappedSources = pdfByDocId.get(documentId.toLowerCase()) || [];
-        const mapped = mappedSources[0];
-        const legalDoc = docById.get(documentId.toLowerCase());
-        const source = mapped || {
-            id: `pdf-extract-${hash(documentId || entry.key)}`,
-            path: '',
-            type: 'pdf',
-            title: legalDoc?.title || entry.title || documentId || 'Văn bản PDF',
-            documentId,
-            status: 'indexed',
-            checksum: hash(entry.content || entry.key || ''),
-            bytes: 0
-        };
-        mappedSources.filter(item => item.type === 'pdf').forEach(item => indexedPdfPaths.add(item.path));
-        if (source.path && !sources.has(source.path)) sources.set(source.path, source);
-        splitIntoChunks(entry.content).forEach((content, index) => {
-            chunks.push({
-                id: `pdf-${hash(`${documentId}|${entry.key}|${index}|${content}`)}`,
-                sourceId: source.id,
-                sourcePath: source.path,
-                documentId: source.documentId || documentId,
-                documentTitle: source.title,
-                sourceType: 'pdf',
-                heading: extractHeading(entry.title || entry.key || content, source.title),
-                page: entry.page || null,
-                content
-            });
+        const documentId = String(entry.docId || entry.documentId || entry.code || '').trim();
+        if (documentsWithPreferredTextSource.has(normalizeLookup(documentId))) continue;
+        const metadata = metadataForDocument(documentId, docsById);
+        const mappedSources = pdfByKey.get(normalizeLookup(documentId)) || [];
+        let source = mappedSources.find(item => item.type === 'pdf') || null;
+        if (!source) {
+            source = makeVirtualPdfSource(entry, metadata);
+            if (!source) continue;
+            sources.set(`virtual:${source.id}`, source);
+        }
+        const content = normalizeText(entry.content || entry.text || '');
+        if (!content) continue;
+
+        source.status = 'indexed';
+        source.ocrState = 'available';
+        indexedPdfIds.add(source.id);
+        const chunksForEntry = splitIntoChunks(content);
+        chunksForEntry.forEach((chunk, index) => {
+            chunks.push(makeChunk(source, chunk, index, {
+                heading: extractHeading(entry.heading || entry.title || entry.key || chunk, source.title),
+                page: entry.page
+            }));
         });
     }
 
-    for (const source of sources.values()) {
+    const extractionPromises = [...sources.values()].map(async source => {
         if (source.type === 'pdf') {
-            if (!indexedPdfPaths.has(source.path)) source.status = 'needs_ocr';
-            continue;
+            if (source.ocrState === 'not_required') return;
+            if (!indexedPdfIds.has(source.id)) {
+                source.status = 'needs_ocr';
+                source.ocrState = 'needs_ocr';
+            }
+            return;
         }
-        if (!SUPPORTED_EXTENSIONS.has(`.${source.type}`)) continue;
+        const filePath = sourceFiles.get(source.id);
+        if (!filePath) return;
         try {
-            const content = normalizeText(await extractFileText(path.join(PROJECT_ROOT, source.path.slice(1))));
+            const content = normalizeText(await extractFileText(filePath));
             if (!content) {
                 source.status = 'no_text';
-                continue;
+                return;
             }
             splitIntoChunks(content).forEach((chunk, index) => {
-                chunks.push({
-                    id: `${source.type}-${hash(`${source.path}|${index}|${chunk}`)}`,
-                    sourceId: source.id,
-                    sourcePath: source.path,
-                    documentId: source.documentId,
-                    documentTitle: source.title,
-                    sourceType: source.type,
-                    heading: extractHeading(chunk, source.title),
-                    page: null,
-                    content: chunk
-                });
+                chunks.push(makeChunk(source, chunk, index));
             });
         } catch (error) {
             source.status = 'unreadable';
             source.error = error.message;
         }
-    }
+    });
 
-    const uniqueChunks = [...new Map(chunks.map(chunk => [
-        `${chunk.documentId}|${chunk.heading}|${chunk.content}`,
-        chunk
-    ])).values()];
-    const corpus = {
-        version: 1,
-        generatedAt: new Date().toISOString(),
-        stats: {
-            sourceCount: sources.size,
-            chunkCount: uniqueChunks.length,
-            indexedSources: [...sources.values()].filter(source => source.status === 'indexed').length,
-            needsOcrSources: [...sources.values()].filter(source => source.status === 'needs_ocr').length
-        },
-        sources: [...sources.values()].sort((a, b) => a.path.localeCompare(b.path, 'vi')),
-        chunks: uniqueChunks
-    };
+    return Promise.all(extractionPromises).then(() => {
+        const { sources: sourceList, chunks: uniqueChunks } = finalizeKnowledgeCorpus([...sources.values()], chunks);
+        const corpus = {
+            version: 2,
+            generatedAt: new Date().toISOString(),
+            stats: {
+                sourceCount: sourceList.length,
+                chunkCount: uniqueChunks.length,
+                indexedSources: sourceList.filter(source => source.status === 'indexed').length,
+                needsOcrSources: sourceList.filter(source => source.status === 'needs_ocr').length,
+                legacyPdfExtractCount: extractedPdf.length
+            },
+            sources: sourceList,
+            chunks: uniqueChunks
+        };
 
-    fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(corpus, null, 2)}\n`, 'utf8');
-    console.log(`Knowledge index created: ${corpus.stats.chunkCount} chunks from ${corpus.stats.sourceCount} sources.`);
-    console.log(`Needs OCR: ${corpus.stats.needsOcrSources} PDF sources.`);
+        if (shouldWrite) {
+            fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+            fs.writeFileSync(outputPath, `${JSON.stringify(corpus, null, 2)}\n`, 'utf8');
+        }
+        return corpus;
+    });
 }
 
-main().catch(error => {
-    console.error(error);
-    process.exitCode = 1;
-});
+async function main() {
+    const outputPath = process.env.AI_KNOWLEDGE_OUTPUT_PATH || OUTPUT_PATH;
+    const corpus = await buildKnowledgeIndex({ outputPath, write: true });
+    console.log(`Knowledge index created: ${corpus.stats.chunkCount} chunks from ${corpus.stats.sourceCount} sources.`);
+    console.log(`Needs OCR: ${corpus.stats.needsOcrSources} PDF sources.`);
+    console.log(`Output: ${outputPath}`);
+}
+
+if (require.main === module) {
+    main().catch(error => {
+        console.error(error);
+        process.exitCode = 1;
+    });
+}
+
+module.exports = {
+    buildKnowledgeIndex,
+    extractXlsxText,
+    extractClauseReferences,
+    extractStructure,
+    finalizeKnowledgeCorpus,
+    inferDocumentId,
+    normalizeText,
+    splitIntoChunks
+};

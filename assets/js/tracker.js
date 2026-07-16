@@ -143,16 +143,17 @@ function addWorkingDays(startDate, workingDays) {
     return cursor;
 }
 
-function renderStepDatePicker(projectId, stepId, value, updateFnName, extraClass = '') {
+function renderStepDatePicker(projectId, stepId, value, updateFnName, extraClass = '', disabled = false) {
     const nativeValue = formatDateInputValue(parseDateInput(value));
     const displayValue = formatVietnamDate(value);
     const className = `tracker-date-input step-date-input ${extraClass}`.trim();
+    const disabledAttr = disabled ? ' disabled' : '';
     const openPicker = "const picker = this.parentElement.querySelector('.tracker-date-native-picker'); picker.focus({ preventScroll: true }); if (typeof picker.showPicker === 'function') { picker.showPicker(); } else { picker.click(); }";
     return `
         <div class="tracker-date-picker-wrap">
-            <input type="text" inputmode="numeric" placeholder="dd/mm/yyyy" class="${className}" value="${escapeHtml(displayValue)}" onclick="event.stopPropagation(); ${openPicker}" onchange="event.stopPropagation(); ${updateFnName}(${projectId}, ${stepId}, this.value);">
-            <input type="date" class="tracker-date-native-picker" value="${escapeHtml(nativeValue)}" tabindex="-1" aria-hidden="true" onchange="event.stopPropagation(); ${updateFnName}(${projectId}, ${stepId}, this.value);">
-            <button type="button" class="tracker-date-picker-btn" aria-label="Chọn ngày" onclick="event.stopPropagation(); ${openPicker}">
+            <input type="text" inputmode="numeric" placeholder="dd/mm/yyyy" class="${className}" value="${escapeHtml(displayValue)}"${disabledAttr} onclick="event.stopPropagation(); ${openPicker}" onchange="event.stopPropagation(); ${updateFnName}(${projectId}, ${stepId}, this.value);">
+            <input type="date" class="tracker-date-native-picker" value="${escapeHtml(nativeValue)}"${disabledAttr} tabindex="-1" aria-hidden="true" onchange="event.stopPropagation(); ${updateFnName}(${projectId}, ${stepId}, this.value);">
+            <button type="button" class="tracker-date-picker-btn" aria-label="Chọn ngày"${disabledAttr} onclick="event.stopPropagation(); ${openPicker}">
                 <i class="fa-regular fa-calendar"></i>
             </button>
         </div>
@@ -167,7 +168,7 @@ function getStepDurationValue(project, stepId, startDate, deadline) {
     return countWorkingDaysInclusive(start, end) || '';
 }
 
-function renderStepDurationInput(project, stepId, startDate, deadline) {
+function renderStepDurationInput(project, stepId, startDate, deadline, disabled = false) {
     const value = getStepDurationValue(project, stepId, startDate, deadline);
     return `
         <input
@@ -178,6 +179,7 @@ function renderStepDurationInput(project, stepId, startDate, deadline) {
             class="step-duration-input"
             value="${escapeHtml(String(value || ''))}"
             placeholder="Số ngày"
+            ${disabled ? 'disabled' : ''}
             onclick="event.stopPropagation();"
             onchange="event.stopPropagation(); updateStepDuration(${project.id}, ${stepId}, this.value);"
         >
@@ -230,6 +232,25 @@ function setTrackerGanttGranularity(value) {
     trackerChartGanttGranularity = supportedGranularities.includes(value) ? value : 'day';
     localStorage.setItem('tracker_chart_gantt_granularity', trackerChartGanttGranularity);
     renderTrackerChartView(getTrackerProcedureStats(projects));
+}
+
+// Phần mũi tên là pseudo-element của nhãn, nên chủ động mở select khi bấm
+// vào bất kỳ vùng nào ngoài chính ô select.
+function openTrackerGanttSelect(control, event) {
+    if (event?.target?.tagName === 'SELECT') return;
+    event?.preventDefault();
+    const select = control?.querySelector('select');
+    if (!select) return;
+    select.focus({ preventScroll: true });
+    if (typeof select.showPicker === 'function') {
+        try {
+            select.showPicker();
+            return;
+        } catch (error) {
+            // Một số trình duyệt chỉ cho phép click mặc định trên select.
+        }
+    }
+    select.click();
 }
 
 function resetTrackerChartPaging() {
@@ -1979,7 +2000,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                             <div class="tracker-chart-head">
                                 <span>Tiến độ tổng quan theo thời gian <small>(Gantt Chart)</small></span>
                                 <div class="tracker-chart-gantt-head-tools">
-                                    <label class="tracker-chart-gantt-scale-select">
+                                    <label class="tracker-chart-gantt-scale-select" onclick="openTrackerGanttSelect(this, event)">
                                         <span>Hiển thị:</span>
                                         <select onchange="setTrackerGanttGranularity(this.value)" aria-label="Chọn mức hiển thị timeline">
                                             <option value="day" ${trackerChartGanttGranularity === 'day' ? 'selected' : ''}>Ngày</option>
@@ -1987,7 +2008,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                             <option value="month" ${trackerChartGanttGranularity === 'month' ? 'selected' : ''}>Tháng</option>
                                         </select>
                                     </label>
-                                    ${visibleMatrixRows.length ? `<label class="tracker-chart-gantt-project-select">
+                                    ${visibleMatrixRows.length ? `<label class="tracker-chart-gantt-project-select" onclick="openTrackerGanttSelect(this, event)">
                                         <select onchange="selectTrackerGanttProject(this.value)" aria-label="Chọn dự án hiển thị Gantt Chart">
                                             ${visibleMatrixRows.map(row => `
                                                 <option value="${row.project.id}" ${selectedGanttRow && row.project.id === selectedGanttRow.project.id ? 'selected' : ''}>
@@ -2186,7 +2207,14 @@ function renderTrackerRiskList() {
     const lowProgressProjects = projects.filter(hasLowProjectProgress).length;
     const unstartedProjects = projects.filter(hasUnstartedProject).length;
 
+    const registerRisks = window.projectRiskRegisterController?.getRisks?.() || [];
+    const urgentRisks = registerRisks.filter(risk => risk.status !== 'Đã đóng' && (risk.level === 'critical' || (risk.dueDate && parseDateInput(risk.dueDate) < getLocalToday())));
     const rows = [
+        ...(urgentRisks.length ? [{
+            type: 'red', icon: 'fa-shield-heart', title: `${urgentRisks.length} rủi ro Đỏ/quá hạn`,
+            note: urgentRisks.slice(0, 2).map(risk => `${risk.code}: ${risk.milestone || `Bước ${risk.stepId || '?'}`}`).join(' · '),
+            action: "switchTab('internal')"
+        }] : []),
         {
             type: 'red',
             icon: 'fa-circle-exclamation',
@@ -2497,13 +2525,17 @@ function collectVisibleLegalTasks(step, context = getSimulationContext()) {
 }
 
 function findDocForBasis(basis) {
-    const basisText = String(basis || '').toLowerCase();
+    const basisText = String(basis || '');
     if (!basisText) return null;
-    return LEGAL_DOCS.find(doc => {
-        const fullId = doc.id.toLowerCase();
-        const prefix = doc.id.split('/')[0].toLowerCase();
-        return basisText.includes(fullId) || basisText.includes(prefix);
-    }) || null;
+
+    if (typeof findDocumentMentions === 'function') {
+        return findDocumentMentions(basisText, LEGAL_DOCS)
+            .map(mention => mention.doc)
+            .find(Boolean) || null;
+    }
+
+    const compactBasis = basisText.toUpperCase().replace(/\s+/g, '');
+    return LEGAL_DOCS.find(doc => compactBasis.includes(String(doc.id || '').toUpperCase().replace(/\s+/g, ''))) || null;
 }
 
 function renderBasisCell(basis) {
@@ -2611,7 +2643,10 @@ function renderRoadmapWorkMatrix() {
             .slice(0, 4);
 
         const branchHtml = branchRows.map(row => {
-            const basis = row.basis ? escapeHtml(row.basis) : 'Chưa gắn căn cứ riêng';
+            const summarizedBasis = row.basis || (typeof summarizeRoadmapParentBasis === 'function'
+                ? summarizeRoadmapParentBasis(row, stepRows)
+                : '');
+            const basis = summarizedBasis ? escapeHtml(summarizedBasis) : 'Căn cứ tại các đầu việc chi tiết';
             return `
                         <div class="mindmap-task">
                             <strong>${escapeHtml(row.task)}</strong>
@@ -2938,6 +2973,10 @@ function renderComplianceRoadmap(project, status) {
     const selectedStep = steps.find(step => step.id === selectedStepId) || steps[0];
     currentActiveStepId = selectedStep.id;
     const selectedState = getComplianceStepViewState(project, selectedStep, status);
+    const planVersions = Array.isArray(project.schedule?.planVersions) ? project.schedule.planVersions : [];
+    const hasInitialPlan = planVersions.length > 0 || Array.isArray(project.schedule?.baselines) && project.schedule.baselines.length > 0;
+    const isAdjustingSchedule = Boolean(project.schedule?.draft?.adjustingSteps?.[selectedStep.id]);
+    const planLabel = !hasInitialPlan ? 'Chưa chốt' : (isAdjustingSchedule ? 'Đang sửa' : (planVersions.length > 1 ? `ĐC ${planVersions.length - 1}` : 'KH gốc'));
 
     const timelineHtml = steps.map(step => {
         const state = getComplianceStepViewState(project, step, status);
@@ -2979,7 +3018,7 @@ function renderComplianceRoadmap(project, status) {
                             <div class="step-meta-grid compliance-detail-meta">
                                 <div class="step-meta-row step-meta-assignee">
                                     <span class="step-meta-label">Phụ trách:</span>
-                                    <select class="step-assignee-select" onclick="event.stopPropagation();" onchange="event.stopPropagation(); updateStepAssignee(${project.id}, ${selectedStep.id}, this.value);">
+                                    <select class="step-assignee-select" ${isAdjustingSchedule ? '' : 'disabled'} onclick="event.stopPropagation();" onchange="event.stopPropagation(); updateStepAssignee(${project.id}, ${selectedStep.id}, this.value);">
                                         ${renderAssigneeOptions(selectedState.assignee)}
                                     </select>
                                 </div>
@@ -2991,15 +3030,20 @@ function renderComplianceRoadmap(project, status) {
                                             <span class="step-duration-tooltip">Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ</span>
                                         </span>
                                     </span>
-                                    ${renderStepDurationInput(project, selectedStep.id, selectedState.startDate, selectedState.deadline)}
+                                    ${renderStepDurationInput(project, selectedStep.id, selectedState.startDate, selectedState.deadline, !isAdjustingSchedule)}
                                 </div>
                                 <div class="step-meta-row step-meta-start">
                                     <span class="step-meta-label">Ngày bắt đầu:</span>
-                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedState.startDate, 'updateStepStartDate')}
+                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedState.startDate, 'updateStepStartDate', '', !isAdjustingSchedule)}
                                 </div>
                                 <div class="step-meta-row step-meta-finish">
                                     <span class="step-meta-label">Ngày kết thúc:</span>
-                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedState.deadline, 'updateStepDeadline', 'step-deadline-input')}
+                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedState.deadline, 'updateStepDeadline', 'step-deadline-input', !isAdjustingSchedule)}
+                                </div>
+                                <div class="step-meta-actions" aria-label="Thao tác lịch của thủ tục">
+                                    <span class="step-plan-version ${isAdjustingSchedule ? 'is-adjusting' : ''}">${planLabel}</span>
+                                    <button type="button" class="action-btn-custom step-schedule-adjust-btn" onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${project.id}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${project.id}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa lịch'}</button>
+                                    <button type="button" class="action-btn-custom primary step-schedule-save-btn" onclick="event.stopPropagation(); saveStepScheduleDraft(${project.id}, ${selectedStep.id});"><i class="fa-solid fa-floppy-disk"></i> Lưu</button>
                                 </div>
                             </div>
                         </div>
@@ -3027,6 +3071,114 @@ function selectComplianceStep(projId, stepId) {
     currentActiveStepId = stepId;
     selectProject(projId);
 }
+
+// Thông số lịch được chỉnh trong phần chi tiết chỉ là bản nháp.  Không ghi vào
+// kế hoạch hiện hành cho đến khi người dùng bấm "Lưu kế hoạch".
+function getScheduleDraft(project) {
+    if (!project.schedule) project.schedule = {};
+    if (!project.schedule.draft) {
+        project.schedule.draft = { startDates: {}, deadlines: {}, stepDurations: {}, stepAssignees: {} };
+    }
+    return project.schedule.draft;
+}
+
+function getPlanningView(project) {
+    const draft = project.schedule?.draft || {};
+    return {
+        ...project,
+        startDates: { ...(project.startDates || {}), ...(draft.startDates || {}) },
+        deadlines: { ...(project.deadlines || {}), ...(draft.deadlines || {}) },
+        stepDurations: { ...(project.stepDurations || {}), ...(draft.stepDurations || {}) },
+        stepAssignees: { ...(project.stepAssignees || {}), ...(draft.stepAssignees || {}) }
+    };
+}
+
+function markScheduleDraft(project, field, stepId, value) {
+    const draft = getScheduleDraft(project);
+    if (!draft[field]) draft[field] = {};
+    draft[field][stepId] = value;
+    draft.updatedAt = new Date().toISOString();
+}
+
+function focusStepSchedule(projId, stepId) {
+    const panel = document.querySelector(`.compliance-detail-panel[data-step-id="${stepId}"]`) || document.querySelector('.compliance-detail-panel');
+    const input = panel?.querySelector('.step-meta-start .tracker-date-input');
+    input?.focus({ preventScroll: false });
+}
+
+function beginStepScheduleAdjustment(projId, stepId) {
+    const proj = projects.find(project => project.id === projId);
+    if (!proj) return;
+    const draft = getScheduleDraft(proj);
+    draft.adjustingSteps = draft.adjustingSteps || {};
+    draft.adjustingSteps[stepId] = { startedAt: new Date().toISOString() };
+    selectProject(projId);
+    requestAnimationFrame(() => focusStepSchedule(projId, stepId));
+}
+
+function cancelStepScheduleAdjustment(projId, stepId) {
+    const proj = projects.find(project => project.id === projId);
+    if (!proj) return;
+    const draft = getScheduleDraft(proj);
+    ['startDates', 'deadlines', 'stepDurations', 'stepAssignees'].forEach(field => {
+        if (draft[field]) delete draft[field][stepId];
+    });
+    if (draft.adjustingSteps) delete draft.adjustingSteps[stepId];
+    selectProject(projId);
+}
+
+function ensureTrackerScheduleNotice() {
+    let modal = document.getElementById('trackerScheduleNoticeModal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'trackerScheduleNoticeModal';
+    modal.className = 'comment-modal-overlay hidden';
+    modal.innerHTML = `
+        <div class="comment-modal-box tracker-notice-box" role="dialog" aria-modal="true" aria-labelledby="trackerScheduleNoticeTitle">
+            <div class="comment-modal-head">
+                <div><strong id="trackerScheduleNoticeTitle">Đã lưu bản nháp</strong><span>Tiến độ và kế hoạch dự án</span></div>
+                <button type="button" class="comment-modal-close" aria-label="Đóng thông báo"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="comment-modal-body"><p class="tracker-notice-message"></p></div>
+            <div class="comment-modal-actions"><button type="button" class="comment-primary-btn">Đã hiểu</button></div>
+        </div>`;
+    const close = () => modal.classList.add('hidden');
+    modal.querySelector('.comment-modal-close')?.addEventListener('click', close);
+    modal.querySelector('.comment-primary-btn')?.addEventListener('click', close);
+    modal.addEventListener('click', event => { if (event.target === modal) close(); });
+    document.body.appendChild(modal);
+    return modal;
+}
+
+function showTrackerScheduleNotice(title, message) {
+    const modal = ensureTrackerScheduleNotice();
+    modal.querySelector('#trackerScheduleNoticeTitle').textContent = title;
+    modal.querySelector('.tracker-notice-message').textContent = message;
+    modal.classList.remove('hidden');
+    modal.querySelector('.comment-primary-btn')?.focus();
+}
+
+function saveStepScheduleDraft(projId, stepId) {
+    const proj = projects.find(project => project.id === projId);
+    if (!proj) return;
+    const draft = getScheduleDraft(proj);
+    const fields = ['startDates', 'deadlines', 'stepDurations', 'stepAssignees'];
+    const changed = fields.some(field => Object.prototype.hasOwnProperty.call(draft[field] || {}, stepId));
+    if (!changed) {
+        showTrackerScheduleNotice('Chưa có thay đổi', 'Bạn chưa thay đổi lịch của thủ tục này.');
+        return;
+    }
+    const hasPlan = (proj.schedule?.planVersions?.length || 0) > 0 || (proj.schedule?.baselines?.length || 0) > 0;
+    const stepName = getTrackerStepTitle(STEPS_DATA.find(step => step.id === stepId) || {});
+    const plan = window.ProjectScheduleManager?.saveDraftAsPlan?.(proj, hasPlan ? `Điều chỉnh lịch: ${stepName}` : '');
+    if (!plan) {
+        saveProjectsState();
+        showTrackerScheduleNotice('Đã lưu bản nháp', 'Bản nháp đã được lưu. Bạn có thể chốt kế hoạch chung ở phần Lịch sử kế hoạch & thực tế.');
+        return;
+    }
+    showTrackerScheduleNotice(`Đã tạo ${plan.name}`, hasPlan ? 'Lịch điều chỉnh của bước đã được chốt thành phiên bản mới.' : 'Lịch hiện tại đã được chốt làm kế hoạch ban đầu.');
+}
+
 function selectProject(projId) {
     const previousProjectId = currentActiveProjectId;
     currentActiveProjectId = projId;
@@ -3041,6 +3193,7 @@ function selectProject(projId) {
     dashboard?.classList.add('hidden');
     detailView?.classList.add('active');
 
+    const planningProj = getPlanningView(proj);
     const status = calculateProjectStatus(proj);
     const statusLabel = status === 'overdue' ? 'Trễ hạn' : status === 'warning' ? 'Cảnh báo' : 'Đúng hạn';
     const progress = Math.round((TRACKER_STEP_IDS.filter(stepId => proj.completedSteps.includes(stepId)).length / TRACKER_STEP_IDS.length) * 100);
@@ -3076,11 +3229,13 @@ function selectProject(projId) {
                     <div style="display: flex; flex-direction: column; gap: 12px;">
                         <div style="font-weight: 700; font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Lộ trình tuân thủ pháp lý</div>
                         <div class="compliance-roadmap" style="padding: 0;">
-                            ${renderComplianceRoadmap(proj, status)}
+                            ${renderComplianceRoadmap(planningProj, status)}
                         </div>
                     </div>
                 </div>
+                <div id="projectSchedulePanel"></div>
             `;
+    window.ProjectScheduleManager?.mount(proj, detailView.querySelector('#projectSchedulePanel'));
 }
 
 // Toggle state of a project step
@@ -3098,9 +3253,11 @@ function toggleProjectStep(projId, stepId) {
             proj.checkedItems[stepId] = items.map((_, itemIndex) => itemIndex);
         }
         proj.completedSteps.splice(idx, 1);
+        window.ProjectScheduleManager?.markStepReopened?.(proj, stepId);
     } else {
         proj.completedSteps.push(stepId);
         proj.checkedItems[stepId] = items.map((_, itemIndex) => itemIndex);
+        window.ProjectScheduleManager?.recordActualCompletion?.(proj, stepId);
     }
 
     // Recalculate active step: first uncompleted step
@@ -3131,17 +3288,15 @@ function updateStepStartDate(projId, stepId, dateVal) {
         return;
     }
 
-    if (!proj.startDates) proj.startDates = {};
-    if (!proj.deadlines) proj.deadlines = {};
-    proj.startDates[stepId] = parsedDate ? formatDateInputValue(parsedDate) : '';
-    const duration = Number(proj.stepDurations?.[stepId]);
+    markScheduleDraft(proj, 'startDates', stepId, parsedDate ? formatDateInputValue(parsedDate) : '');
+    const planningProj = getPlanningView(proj);
+    const duration = Number(planningProj.stepDurations?.[stepId]);
     if (parsedDate && Number.isFinite(duration) && duration > 0) {
-        proj.deadlines[stepId] = formatDateInputValue(addWorkingDays(parsedDate, duration));
+        markScheduleDraft(proj, 'deadlines', stepId, formatDateInputValue(addWorkingDays(parsedDate, duration)));
     } else {
-        syncStepDurationFromDates(proj, stepId);
+        const finish = parseDateInput(planningProj.deadlines?.[stepId]);
+        if (parsedDate && finish) markScheduleDraft(proj, 'stepDurations', stepId, Math.max(1, countWorkingDaysInclusive(parsedDate, finish)));
     }
-    saveProjectsState();
-    renderTracker();
     selectProject(projId);
 }
 
@@ -3157,16 +3312,11 @@ function updateStepDuration(projId, stepId, daysVal) {
         return;
     }
 
-    if (!proj.stepDurations) proj.stepDurations = {};
-    if (!proj.deadlines) proj.deadlines = {};
-    proj.stepDurations[stepId] = duration;
-    const start = parseDateInput(proj.startDates?.[stepId]);
+    markScheduleDraft(proj, 'stepDurations', stepId, duration);
+    const start = parseDateInput(getPlanningView(proj).startDates?.[stepId]);
     if (start) {
-        proj.deadlines[stepId] = formatDateInputValue(addWorkingDays(start, duration));
+        markScheduleDraft(proj, 'deadlines', stepId, formatDateInputValue(addWorkingDays(start, duration)));
     }
-
-    saveProjectsState();
-    renderTracker();
     selectProject(projId);
 }
 
@@ -3182,7 +3332,7 @@ function updateStepDeadline(projId, stepId, dateVal) {
         return;
     }
 
-    const startDate = parseDateInput(proj.startDates?.[stepId]);
+    const startDate = parseDateInput(getPlanningView(proj).startDates?.[stepId]);
     if (parsedDate && startDate && parsedDate < startDate) {
         alert('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.');
         renderTracker();
@@ -3190,11 +3340,8 @@ function updateStepDeadline(projId, stepId, dateVal) {
         return;
     }
 
-    if (!proj.deadlines) proj.deadlines = {};
-    proj.deadlines[stepId] = parsedDate ? formatDateInputValue(parsedDate) : '';
-    syncStepDurationFromDates(proj, stepId);
-    saveProjectsState();
-    renderTracker();
+    markScheduleDraft(proj, 'deadlines', stepId, parsedDate ? formatDateInputValue(parsedDate) : '');
+    if (parsedDate && startDate) markScheduleDraft(proj, 'stepDurations', stepId, Math.max(1, countWorkingDaysInclusive(startDate, parsedDate)));
     selectProject(projId);
 }
 
@@ -3202,11 +3349,7 @@ function updateStepAssignee(projId, stepId, value) {
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
 
-    if (!proj.stepAssignees) proj.stepAssignees = {};
-    proj.stepAssignees[stepId] = value;
-
-    saveProjectsState();
-    renderTracker();
+    markScheduleDraft(proj, 'stepAssignees', stepId, value);
     selectProject(projId);
 }
 
@@ -3331,6 +3474,16 @@ function toggleChecklistItem(projId, stepId, itemIndex) {
         proj.checkedItems[stepId].splice(idx, 1);
     } else {
         proj.checkedItems[stepId].push(itemIndex);
+    }
+
+    const requiredItems = STEP_DOCUMENTS[stepId] || [];
+    const allChecked = requiredItems.length > 0 && requiredItems.every((_, index) => proj.checkedItems[stepId].includes(index));
+    if (allChecked) {
+        if (!proj.completedSteps.includes(stepId)) proj.completedSteps.push(stepId);
+        window.ProjectScheduleManager?.recordActualCompletion?.(proj, stepId);
+    } else if (proj.completedSteps.includes(stepId)) {
+        proj.completedSteps = proj.completedSteps.filter(id => id !== stepId);
+        window.ProjectScheduleManager?.markStepReopened?.(proj, stepId);
     }
 
     saveProjectsState();

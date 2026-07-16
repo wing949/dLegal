@@ -1251,7 +1251,7 @@
 
         .compliance-detail-meta {
             margin-left: auto;
-            width: min(100%, 680px);
+            width: min(100%, 720px);
         }
 
         .compliance-detail-progress {
@@ -1560,7 +1560,7 @@
             color: var(--accent-orange);
         }
 
-        @media (max-width: 1100px) {
+        @media (max-width: 760px) {
             .compliance-split-layout {
                 grid-template-columns: 1fr;
             }
@@ -1574,7 +1574,7 @@
             }
         }
 
-        @media (max-width: 768px) {
+        @media (max-width: 560px) {
             .compliance-timeline-list {
                 grid-template-columns: 1fr;
             }
@@ -1684,9 +1684,9 @@
 
         .step-meta-grid {
             display: grid;
-            grid-template-columns: minmax(150px, 1fr) minmax(132px, 0.85fr) minmax(132px, 0.85fr) minmax(150px, 1fr);
-            grid-template-areas: "assignee duration start finish";
-            gap: 10px;
+            grid-template-columns: minmax(96px, .7fr) minmax(112px, .85fr) minmax(108px, .85fr) minmax(108px, .85fr) auto;
+            grid-template-areas: "assignee duration start finish actions";
+            gap: 8px;
             align-items: start;
             flex-shrink: 0;
             padding-top: 4px;
@@ -1718,6 +1718,39 @@
             grid-area: finish;
         }
 
+        .step-meta-actions {
+            grid-area: actions;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-start;
+            gap: 6px;
+            padding-top: 16px;
+            white-space: nowrap;
+        }
+
+        .step-plan-version {
+            display: inline-flex;
+            align-items: center;
+            min-height: 30px;
+            padding: 0 6px;
+            border-radius: 6px;
+            background: rgba(148, 163, 184, .13);
+            color: var(--text-secondary);
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .step-plan-version.is-adjusting {
+            background: rgba(245, 158, 11, .14);
+            color: var(--accent-gold, #b45309);
+        }
+
+        .step-meta-actions .action-btn-custom {
+            min-height: 30px;
+            padding: 0 7px;
+            font-size: 11px;
+        }
+
         .step-meta-grid .step-meta-label {
             color: var(--text-muted);
             font-size: 12px;
@@ -1726,6 +1759,17 @@
             text-align: left;
             white-space: nowrap;
         }
+
+        .step-meta-grid .step-assignee-select:disabled,
+        .step-meta-grid .step-duration-input:disabled,
+        .step-meta-grid .tracker-date-input:disabled {
+            cursor: not-allowed;
+            background: rgba(148, 163, 184, .08);
+            color: var(--text-secondary);
+            opacity: 1;
+        }
+
+        .tracker-date-picker-btn:disabled { cursor: not-allowed; opacity: .55; }
 
         .step-duration-label {
             display: inline-flex;
@@ -1784,7 +1828,7 @@
         }
 
         .step-meta-grid .step-assignee-select {
-            height: 24px !important;
+            height: 30px !important;
             width: 100% !important;
             min-width: 0;
             border: 1px solid var(--panel-border);
@@ -1793,7 +1837,7 @@
             color: var(--text-primary);
             font-size: 12px !important;
             font-weight: 700;
-            line-height: 24px;
+            line-height: 30px;
             padding: 0 22px 0 7px;
             outline: none;
         }
@@ -1801,14 +1845,14 @@
         .step-meta-grid .step-duration-input {
             width: 100% !important;
             min-width: 0;
-            height: 24px !important;
+            height: 30px !important;
             border: 1px solid var(--panel-border);
             border-radius: 6px;
             background: var(--panel-bg);
             color: var(--text-primary);
             font-size: 12px !important;
             font-weight: 700;
-            line-height: 24px;
+            line-height: 30px;
             padding: 0 7px;
             outline: none;
             box-sizing: border-box;
@@ -1818,17 +1862,18 @@
             position: relative;
             width: 100%;
             min-width: 0;
+            height: 30px;
             cursor: pointer;
         }
 
         .step-meta-grid .tracker-date-input.step-date-input {
             width: 100% !important;
             min-width: 0;
-            height: 24px !important;
+            height: 30px !important;
             padding: 0 28px 0 7px;
             font-size: 12px !important;
             font-weight: 700;
-            line-height: 24px;
+            line-height: 30px;
             border-radius: 6px;
             box-sizing: border-box;
         }
@@ -1837,8 +1882,8 @@
             position: absolute;
             right: 0;
             top: 0;
-            width: 24px;
-            height: 24px;
+            width: 30px;
+            height: 30px;
             opacity: 0;
             pointer-events: none;
         }
@@ -1847,8 +1892,8 @@
             position: absolute;
             right: 2px;
             top: 2px;
-            width: 20px;
-            height: 20px;
+            width: 26px;
+            height: 26px;
             border: 0;
             border-radius: 5px;
             background: transparent;
@@ -1866,8 +1911,11 @@
                 grid-template-columns: repeat(2, minmax(0, 1fr));
                 grid-template-areas:
                     "assignee duration"
-                    "start finish";
+                    "start finish"
+                    "actions actions";
             }
+
+            .step-meta-actions { padding-top: 0; }
         }
 
         @media (max-width: 768px) {
@@ -1877,7 +1925,8 @@
                     "assignee"
                     "duration"
                     "start"
-                    "finish";
+                    "finish"
+                    "actions";
             }
         }
 
@@ -2109,6 +2158,10 @@
             color: var(--text-secondary);
             font-size: 12px;
         }
+
+        .tracker-notice-box { width: min(440px, 100%); }
+        .tracker-notice-box .comment-modal-body { padding: 18px; }
+        .tracker-notice-message { margin: 0 !important; font-size: 13px !important; line-height: 1.55; }
 
         .comment-modal-actions {
             display: flex;

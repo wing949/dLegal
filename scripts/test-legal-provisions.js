@@ -7,6 +7,11 @@ const resolver = require('../assets/js/legal-basis-resolver.js');
 const {
     extractArticleCandidates,
     isStructuralHeadingLine,
+    hashProvisionContent,
+    validateMachineReadableCandidate,
+    createDocumentAggregateChecksum,
+    applyLegalReviewManifest,
+    readLegalReviewManifest,
     assertPublishableCoverage
 } = require('./build-legal-provisions.js');
 
@@ -33,16 +38,18 @@ function collectLawBases(value, results = []) {
     return results;
 }
 
-function loadLibraryTestApi(documents, provisions) {
+function loadLibraryTestApi(documents, provisions, options = {}) {
     const context = {
         console,
         LEGAL_DOCS: documents,
-        LEGAL_PROVISIONS: provisions,
         LEGAL_BASIS_EXTRACTS: [],
         URL,
         setTimeout,
         clearTimeout
     };
+    if (options.provisionAssetLoaded !== false) {
+        context.LEGAL_PROVISIONS = provisions;
+    }
     context.window = context;
     context.globalThis = context;
     context.document = { getElementById: () => null };
@@ -52,7 +59,13 @@ function loadLibraryTestApi(documents, provisions) {
     vm.createContext(context);
     vm.runInContext(
         `${fs.readFileSync(path.join(PROJECT_ROOT, 'assets', 'js', 'library.js'), 'utf8')}
-        ;globalThis.__LIBRARY_TEST_API__ = { getBasisDetailItems, findDocsForBasisExact };`,
+        ;globalThis.__LIBRARY_TEST_API__ = {
+            getBasisDetailItems,
+            findDocsForBasisExact,
+            getBasisDetailBadge,
+            getLegalContentStatus,
+            formatVerifiedLegalProvisionHtml
+        };`,
         context,
         { filename: 'assets/js/library.js' }
     );
@@ -67,6 +80,133 @@ function main() {
     const steps = readData(roadmapPath, 'STEPS_DATA');
     const provisions = readData(provisionsPath, 'LEGAL_PROVISIONS');
     const provisionIndex = resolver.buildLegalProvisionIndex(provisions);
+
+    const replacementDocumentIds = new Set([
+        '02/2022/TT-BTNMT',
+        '08/2022/NĐ-CP',
+        '24/2026/TT-BXD',
+        '34/2026/NĐ-CP',
+        '48/2026/NĐ-CP',
+        '71/2024/NĐ-CP',
+        '72/2020/QH14',
+        '105/2025/NĐ-CP',
+        '135/2025/QH15',
+        '178/2025/NĐ-CP',
+        '207/2026/NĐ-CP'
+    ].map(item => resolver.normalizeLegalDocId(item)));
+    const replacementProvisions = provisions.filter(item => (
+        replacementDocumentIds.has(resolver.normalizeLegalDocId(item.docId))
+    ));
+    assert.strictEqual(
+        replacementProvisions.length,
+        54,
+        'Nhóm 11 văn bản thay thế phải bao phủ đúng 54/96 Điều; 56 không phải số Điều còn thiếu.'
+    );
+
+    const reviewManifest = readLegalReviewManifest();
+    assert.strictEqual(reviewManifest.schemaVersion, 1, 'Sai schemaVersion của manifest rà soát.');
+    assert.strictEqual(reviewManifest.checksumAlgorithm, 'sha256', 'Manifest phải công bố thuật toán SHA-256.');
+    assert.strictEqual(
+        reviewManifest.aggregateFormat,
+        'normalizedDocId + LF + sorted(article:contentChecksum)',
+        'Manifest phải công bố đúng cách tính aggregate checksum.'
+    );
+    assert(reviewManifest.documents && typeof reviewManifest.documents === 'object', 'Manifest thiếu approvals cấp văn bản.');
+
+    const provisionsByDocument = new Map();
+    provisions.forEach(provision => {
+        const docId = resolver.normalizeLegalDocId(provision.docId);
+        if (!provisionsByDocument.has(docId)) provisionsByDocument.set(docId, []);
+        provisionsByDocument.get(docId).push(provision);
+    });
+    provisionsByDocument.forEach((documentProvisions, docId) => {
+        const approval = reviewManifest.documents[docId];
+        assert(approval, `Manifest thiếu phê duyệt cho ${docId}.`);
+        assert.strictEqual(approval.status, 'approved', `${docId} chưa có trạng thái approved.`);
+        assert.strictEqual(approval.extractionValidated, true, `${docId} chưa được duyệt trích xuất.`);
+        assert.strictEqual(approval.legalReviewed, true, `${docId} chưa được ghi nhận rà soát pháp lý.`);
+        assert.strictEqual(
+            approval.aggregateChecksum,
+            createDocumentAggregateChecksum(docId, documentProvisions),
+            `${docId} có aggregate checksum không khớp nội dung hiện tại.`
+        );
+    });
+
+    provisions.forEach(provision => {
+        assert.strictEqual(provision.machineReadable, true, `${provision.key} không có nguồn máy đọc được.`);
+        assert.strictEqual(provision.extractionCandidateValid, true, `${provision.key} không qua cổng kiểm tra candidate.`);
+        assert.strictEqual(provision.extractionValidated, true, `${provision.key} chưa khớp manifest trích xuất.`);
+        assert.strictEqual(provision.legalReviewed, true, `${provision.key} chưa được rà soát pháp lý.`);
+        assert.strictEqual(
+            provision.verifiedVerbatim,
+            provision.legalReviewed,
+            `${provision.key} gắn nhãn nguyên văn không đồng bộ với trạng thái rà soát.`
+        );
+        assert.strictEqual(provision.approvalAggregateMatched, true, `${provision.key} không khớp approval aggregate.`);
+        const expectedReviewBasis = replacementDocumentIds.has(resolver.normalizeLegalDocId(provision.docId))
+            ? 'paired-source-crosscheck'
+            : 'legacy-approved-source-review';
+        assert.strictEqual(provision.reviewBasis, expectedReviewBasis, `${provision.key} sai cơ sở rà soát.`);
+    });
+
+    const tamperKey = '08/2022/NĐ-CP::article::30';
+    const tamperedDocumentId = resolver.normalizeLegalDocId('08/2022/NĐ-CP');
+    const tamperedProvisions = provisions.map(provision => {
+        if (provision.key !== tamperKey) return { ...provision };
+        const content = `${provision.content}\nNội dung giả lập không thuộc bản đã duyệt.`;
+        return {
+            ...provision,
+            content,
+            checksum: hashProvisionContent(content)
+        };
+    });
+    const tamperedCandidate = tamperedProvisions.find(item => item.key === tamperKey);
+    assert(validateMachineReadableCandidate(tamperedCandidate), 'Fixture giả lập phải vẫn là candidate máy đọc hợp lệ.');
+    const invalidatedProvisions = applyLegalReviewManifest(tamperedProvisions, reviewManifest);
+    const invalidatedDocument = invalidatedProvisions.filter(item => (
+        resolver.normalizeLegalDocId(item.docId) === tamperedDocumentId
+    ));
+    assert(invalidatedDocument.length > 1, 'Fixture invalidation phải bao gồm toàn bộ các Điều của văn bản.');
+    assert(invalidatedDocument.every(item => item.machineReadable === true), 'Checksum lệch không được hạ trạng thái máy đọc.');
+    assert(
+        invalidatedDocument.every(item => (
+            item.extractionValidated === false
+            && item.legalReviewed === false
+            && item.verifiedVerbatim === false
+            && item.approvalAggregateMatched === false
+        )),
+        'Thay đổi checksum phải hủy phê duyệt cho toàn bộ aggregate của văn bản.'
+    );
+    const untouchedProvision = invalidatedProvisions.find(item => item.key === '105/2025/NĐ-CP::article::9');
+    assert(untouchedProvision?.legalReviewed, 'Sai checksum một văn bản không được làm mất phê duyệt văn bản khác.');
+
+    const decree105 = documents.find(doc => doc.id === '105/2025/NĐ-CP');
+    assert(decree105, 'Thiếu metadata Nghị định 105/2025/NĐ-CP.');
+    assert.strictEqual(
+        decree105.title,
+        'Nghị định số 105/2025/NĐ-CP quy định chi tiết một số điều và biện pháp thi hành Luật Phòng cháy, chữa cháy và cứu nạn, cứu hộ',
+        'Tiêu đề Nghị định 105 phải khớp văn bản gốc, bao gồm cụm “và biện pháp thi hành”.'
+    );
+    assert.strictEqual(decree105.signer, 'Phạm Minh Chính', 'Sai người ký Nghị định 105/2025/NĐ-CP.');
+
+    const expectedAmendingTitles = new Map([
+        ['34/2026/NĐ-CP::article::5', 'Điều 5. Sửa đổi, bổ sung Điều 8 như sau:'],
+        ['34/2026/NĐ-CP::article::6', 'Điều 6. Sửa đổi, bổ sung điểm c khoản 1 và khoản 2 Điều 9 như sau:'],
+        ['34/2026/NĐ-CP::article::7', 'Điều 7. Sửa đổi, bổ sung điểm a khoản 3 và điểm c khoản 6 Điều 10 như sau:'],
+        ['34/2026/NĐ-CP::article::9', 'Điều 9. Sửa đổi, bổ sung khoản 1 Điều 14 như sau:'],
+        ['34/2026/NĐ-CP::article::10', 'Điều 10. Sửa đổi, bổ sung khoản 1 Điều 15 như sau:'],
+        ['24/2026/TT-BXD::article::22', 'Điều 22. Sửa đổi điểm b khoản 4 Điều 2']
+    ]);
+    expectedAmendingTitles.forEach((expectedTitle, key) => {
+        assert.strictEqual(provisionIndex.get(key)?.title, expectedTitle, `${key} bị nuốt nội dung thân Điều vào title.`);
+    });
+
+    const circular21 = provisionIndex.get('02/2022/TT-BTNMT::article::21');
+    assert(circular21, 'Thiếu Điều 21 Thông tư 02/2022/TT-BTNMT.');
+    assert(/\.docx$/iu.test(circular21.sourcePath), 'Điều 21 phải ưu tiên bản DOCX sạch thay cho lớp chữ PDF bị ngắt từ.');
+    assert(circular21.content.includes('ISO 5667-10:1992'), 'Điều 21 phải giữ nguyên mã ISO 5667-10:1992.');
+    assert(!circular21.content.includes('5667- 10:1992'), 'Điều 21 còn khoảng trắng do ngắt dòng PDF trong mã ISO.');
+    assert(!circular21.content.includes('NĐ- CP'), 'Điều 21 còn khoảng trắng do ngắt dòng PDF trong mã NĐ-CP.');
 
     const targetBasis = 'Điều 28, Điều 206 Luật Đất đai 31/2024/QH15 và quy định liên quan về giao đất, cho thuê đất, chuyển mục đích sử dụng đất';
     const targetReferences = resolver.parseLegalBasisReferences(targetBasis, documents);
@@ -220,10 +360,60 @@ function main() {
     const popupItems = libraryApi.getBasisDetailItems(targetBasis);
     assert.strictEqual(popupItems.length, 2, 'Popup phải render riêng Điều 28 và Điều 206.');
     assert(popupItems.every(item => item.verifiedVerbatim && item.contentKind === 'verbatim'));
+    assert.strictEqual(
+        libraryApi.getBasisDetailBadge({ legalReviewed: true }),
+        'Trích dẫn nguyên văn đã rà soát',
+        'Badge phải chỉ gắn nhãn nguyên văn sau rà soát pháp lý.'
+    );
+    assert.strictEqual(
+        libraryApi.getBasisDetailBadge({ extractionValidated: true }),
+        'Đã kiểm tra trích xuất'
+    );
+    assert.strictEqual(
+        libraryApi.getBasisDetailBadge({ machineReadable: true }),
+        'Đã trích xuất, chờ rà soát'
+    );
+    assert.strictEqual(
+        libraryApi.getBasisDetailBadge({ contentKind: 'unavailable' }),
+        'Kho toàn văn chưa tải'
+    );
+    assert.deepStrictEqual(
+        JSON.parse(JSON.stringify(libraryApi.getLegalContentStatus({
+            machineReadable: true,
+            extractionValidated: true,
+            legalReviewed: false,
+            verifiedVerbatim: false
+        }))),
+        {
+            legalReviewed: false,
+            extractionValidated: true,
+            machineReadable: true,
+            verifiedVerbatim: false
+        },
+        'Trạng thái kỹ thuật không được tự nâng thành rà soát pháp lý.'
+    );
+    const amendedProvision = provisionIndex.get('34/2026/NĐ-CP::article::5');
+    const amendedProvisionHtml = libraryApi.formatVerifiedLegalProvisionHtml(amendedProvision);
+    assert(!amendedProvisionHtml.includes(amendedProvision.title), 'Popup không được lặp lại tiêu đề Điều trong phần nội dung.');
+    assert(amendedProvisionHtml.includes('“Điều 8.'), 'Popup phải giữ nguyên phần nội dung sửa đổi sau tiêu đề.');
     assert.deepStrictEqual(
         Array.from(libraryApi.findDocsForBasisExact(targetBasis), doc => doc.id),
         ['31/2024/QH15'],
         'Văn bản liên quan phải match chính xác mã số, không match bare prefix.'
+    );
+
+    const libraryWithoutProvisionAsset = loadLibraryTestApi(documents, undefined, {
+        provisionAssetLoaded: false
+    });
+    const unavailableItems = libraryWithoutProvisionAsset.getBasisDetailItems(targetBasis);
+    assert.strictEqual(unavailableItems.length, 2, 'Fallback asset phải giữ đủ hai locator Điều.');
+    assert(
+        unavailableItems.every(item => (
+            item.contentKind === 'unavailable'
+            && item.verifiedVerbatim === false
+            && item.content.includes('Kho toàn văn chưa tải')
+        )),
+        'Lỗi tải asset phải hiển thị trạng thái tạm thời, không đánh nhầm là thiếu/OCR nguồn.'
     );
 
     const mixedLocatorItems = libraryApi.getBasisDetailItems('Điều 42, Điều 43 và Phụ lục II TT 16/2025/TT-BXD');

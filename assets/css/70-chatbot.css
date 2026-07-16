@@ -678,3 +678,6 @@
 .chat-message-content a.chat-download-link:hover {
     opacity: 0.8;
 }
+.chat-feedback { display: flex; gap: 6px; margin-top: 6px; }
+.chat-feedback button { border: 1px solid var(--panel-border); border-radius: 8px; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 11px; padding: 4px 8px; }
+.chat-feedback button:hover { border-color: var(--accent-blue); color: var(--text-primary); }

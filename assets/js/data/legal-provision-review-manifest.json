@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "checksumAlgorithm": "sha256",
+  "aggregateFormat": "normalizedDocId + LF + sorted(article:contentChecksum)",
+  "approvalPolicy": "Tệp này chỉ được cập nhật sau rà soát nguồn; build không tự sinh hoặc ghi đè phê duyệt.",
+  "reviewedBy": "legal-source-review",
+  "documents": {
+    "02/2022/TT-BTNMT": {
+      "status": "approved",
+      "articles": ["21"],
+      "aggregateChecksum": "3b923ce5564feb451d2617495eae91918b8f9a5e5ea81876ef8a238180e745b2",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "paired-source-crosscheck",
+      "reviewedAt": "2026-07-16"
+    },
+    "07/2025/TT-BTNMT": {
+      "status": "approved",
+      "articles": ["1"],
+      "aggregateChecksum": "1d199cd8bcd334bed45bb8a593b1d5c6190602349a496e505187c1ffb847cde7",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "legacy-approved-source-review",
+      "reviewedAt": "2026-07-16"
+    },
+    "08/2022/NĐ-CP": {
+      "status": "approved",
+      "articles": ["27", "30", "31", "97", "98"],
+      "aggregateChecksum": "ccfe614f8798543822fa4a2d88422e82e4bf0a85487c4a2815a6dc1a22bda3d6",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "paired-source-crosscheck",
+      "reviewedAt": "2026-07-16"
+    },
+    "09/2026/TT-BNNMT": {
+      "status": "approved",
+      "articles": ["14"],
+      "aggregateChecksum": "9e22a2cf07e1908cbd2cc4f40a079b1fd7acbe34f197f8182e8a7b0b5921ef34",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "legacy-approved-source-review",
+      "reviewedAt": "2026-07-16"
+    },
+    "105/2025/NĐ-CP": {
+      "status": "approved",
+      "articles": ["6", "8", "9", "10", "13", "14"],
+      "aggregateChecksum": "cfd267b6e443ab9db289fdf75641e9e7462efd63ad39933296128a0a7abf68ec",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "paired-source-crosscheck",
+      "reviewedAt": "2026-07-16"
+    },
+    "135/2025/QH15": {
+      "status": "approved",
+      "articles": ["27", "28", "29", "31", "43", "48"],
+      "aggregateChecksum": "ccc0fd43068d6e26288564d0c3f4ec30f000adadf3df85913c7a76460457e59a",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "paired-source-crosscheck",
+      "reviewedAt": "2026-07-16"
+    },
+    "143/2025/QH15": {
+      "status": "approved",
+      "articles": ["19", "20", "24", "25", "26", "27"],
+      "aggregateChecksum": "ef0a6e3fe040236cbfca3c8f84b98bc0d1f8f3d7fe8c35932cbe11b3dbb80988",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "legacy-approved-source-review",
+      "reviewedAt": "2026-07-16"
+    },
+    "16/2025/TT-BXD": {
+      "status": "approved",
+      "articles": ["2", "21", "42", "43"],
+      "aggregateChecksum": "d4bf6c48bc9841175a288d3319d0ef6a0554ea162c1339b9e5b5c4a87e967659",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "legacy-approved-source-review",
+      "reviewedAt": "2026-07-16"
+    },
+    "178/2025/NĐ-CP": {
+      "status": "approved",
+      "articles": ["8", "9", "10", "11", "12", "13", "14", "15", "16"],
+      "aggregateChecksum": "cd5a5512ba4fc3500be6e8b61a602981b734940991a9a50e1cb61c3021fede14",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "paired-source-crosscheck",
+      "reviewedAt": "2026-07-16"
+    },
+    "207/2026/NĐ-CP": {
+      "status": "approved",
+      "articles": ["24", "28", "29", "30", "33", "34", "35", "36", "38"],
+      "aggregateChecksum": "48a16f3dca0bc445764c6315e8960726e56669603d2d74f2df96e0bcd636b2cc",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "paired-source-crosscheck",
+      "reviewedAt": "2026-07-16"
+    },
+    "217/2026/NĐ-CP": {
+      "status": "approved",
+      "articles": ["26", "31", "32", "35", "36", "37", "38", "39", "40", "41", "42", "43", "50", "53", "54", "63", "67", "73", "74"],
+      "aggregateChecksum": "114ed9eb768d9fc7e0756aa916b2fa2677b700e716d392700bae7a1c218889c0",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "legacy-approved-source-review",
+      "reviewedAt": "2026-07-16"
+    },
+    "24/2026/TT-BXD": {
+      "status": "approved",
+      "articles": ["22"],
+      "aggregateChecksum": "f5c5afabc82c3dd5aec13f41fc9789beef654204e969fa7ff810124545cd2be1",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "paired-source-crosscheck",
+      "reviewedAt": "2026-07-16"
+    },
+    "31/2024/QH15": {
+      "status": "approved",
+      "articles": ["28", "162", "202", "206", "223"],
+      "aggregateChecksum": "489c616447219059a486db9a28f3b23076b95306a11b0dd7183472606dd6a41b",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "legacy-approved-source-review",
+      "reviewedAt": "2026-07-16"
+    },
+    "34/2026/NĐ-CP": {
+      "status": "approved",
+      "articles": ["5", "6", "7", "9", "10"],
+      "aggregateChecksum": "310aa7acef88cd5e1bf0b77e65444dd4ab9d05284716e86739e73a899b7e3904",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "paired-source-crosscheck",
+      "reviewedAt": "2026-07-16"
+    },
+    "43/2025/TT-BXD": {
+      "status": "approved",
+      "articles": ["1"],
+      "aggregateChecksum": "3dc36366c2f4e03c5be1bec190cecd7094b4f5051b8bfe19784a638ea546713d",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "legacy-approved-source-review",
+      "reviewedAt": "2026-07-16"
+    },
+    "47/2024/QH15": {
+      "status": "approved",
+      "articles": ["36", "37"],
+      "aggregateChecksum": "ea6caf85a2c5c4fe82852b9f6396ec37d474fb2697d98de60c9e7281c79724e0",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "legacy-approved-source-review",
+      "reviewedAt": "2026-07-16"
+    },
+    "48/2026/NĐ-CP": {
+      "status": "approved",
+      "articles": ["8", "10", "11"],
+      "aggregateChecksum": "a6d478449654ca213054441c7f95e0ee887f2f838f8ba5fd46e60fedaa492f66",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "paired-source-crosscheck",
+      "reviewedAt": "2026-07-16"
+    },
+    "55/2024/QH15": {
+      "status": "approved",
+      "articles": ["17", "18"],
+      "aggregateChecksum": "8c8b6b3764c103cfcfe58e545214de05dabf5baa669bd164fe47900323003f71",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "legacy-approved-source-review",
+      "reviewedAt": "2026-07-16"
+    },
+    "66.19/2026/NQ-CP": {
+      "status": "approved",
+      "articles": ["2"],
+      "aggregateChecksum": "573dcfd61009eb0465e8cef58cd3345149bfa305d857d4812836b8a26d9f7812",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "legacy-approved-source-review",
+      "reviewedAt": "2026-07-16"
+    },
+    "71/2024/NĐ-CP": {
+      "status": "approved",
+      "articles": ["36"],
+      "aggregateChecksum": "b601981cd99d420a45e70f5a6325849545b41d429c2a9654157cd0411605b2d9",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "paired-source-crosscheck",
+      "reviewedAt": "2026-07-16"
+    },
+    "72/2020/QH14": {
+      "status": "approved",
+      "articles": ["28", "37", "39", "42", "44", "49", "111", "112"],
+      "aggregateChecksum": "cff69adbc68e5e603c3b7ede5b60e7cb61562b034714304f5e9c301b3890c111",
+      "extractionValidated": true,
+      "legalReviewed": true,
+      "reviewBasis": "paired-source-crosscheck",
+      "reviewedAt": "2026-07-16"
+    }
+  }
+}

@@ -275,13 +275,19 @@
 
     function buildRoadmapContext(query = '') {
         if (typeof STEPS_DATA === 'undefined' || !Array.isArray(STEPS_DATA)) return '';
-        const relevantSteps = rankItems(
-            STEPS_DATA,
-            query,
-            step => `${step.id} ${step.title} ${flattenStepItems(step.items || [], 0, []).join(' ')}`,
-            5,
-            9
-        );
+        const tokens = tokenizeSearch(query);
+        if (!tokens.length) return '';
+        const relevantSteps = STEPS_DATA
+            .map((step, index) => ({
+                step,
+                index,
+                score: scoreSearchText(`${step.id} ${step.title} ${flattenStepItems(step.items || [], 0, []).join(' ')}`, tokens)
+            }))
+            .filter(entry => entry.score > 0)
+            .sort((a, b) => b.score - a.score || a.index - b.index)
+            .slice(0, 2)
+            .map(entry => entry.step);
+        if (!relevantSteps.length) return '';
         return relevantSteps.map(step => {
             const lines = flattenStepItems(step.items || [], 0, []).slice(0, 12);
             return `${step.id}. ${step.title}\n${lines.join('\n')}`;
@@ -388,7 +394,7 @@
             
             // 1. Quét tìm dự án cụ thể được nhắc đến trong câu hỏi
             projects.forEach(p => {
-                const code = String(p.code || p.id).toLowerCase();
+                const code = normalizeSearchText(p.code || p.id);
                 
                 // Khớp theo mã dự án (ví dụ: D2503)
                 if (normalizedQuery.includes(code)) {
@@ -397,31 +403,27 @@
                 }
                 
                 // Khớp theo các từ khóa đặc trưng trong tên dự án (ví dụ: "Relats", "Freete")
+                const normalizedName = normalizeSearchText(p.name);
                 const nameTokens = tokenizeSearch(p.name).filter(t => !COMMON_PROJECT_WORDS.has(t));
-                const hasMatchingToken = nameTokens.some(t => queryTokens.includes(t));
-                if (hasMatchingToken) {
+                const matchingNameTokens = nameTokens.filter(t => queryTokens.includes(t)).length;
+                const hasProjectNameMatch = (normalizedName.length >= 4 && normalizedQuery.includes(normalizedName))
+                    || matchingNameTokens >= Math.min(2, nameTokens.length);
+                if (hasProjectNameMatch) {
                     matchedProjects.push(p);
                 }
             });
             
             const projectIntent = /\b(du an|tien do|ho so|checklist|han|qua han|sap den han|phu trach|buoc|giai doan)\b/.test(normalizedQuery);
 
-            // 2. Với câu hỏi về tiến độ nhưng không gọi tên dự án, dùng dự án đang mở.
-            if (matchedProjects.length === 0 && projectIntent) {
+            // 2. Với câu hỏi về tiến độ trên màn hình dự án, dùng dự án đang mở.
+            const isViewingProject = /du an|tien do|tracker/i.test(normalizeSearchText(getCurrentPageLabel()));
+            if (matchedProjects.length === 0 && projectIntent && isViewingProject) {
                 const activeProject = projects.find(project => project.id === currentActiveProjectId) || projects[0];
                 if (activeProject) matchedProjects.push(activeProject);
             }
             
-            // 3. Tạo bảng tóm tắt danh sách toàn bộ các dự án để AI nắm được tổng quan
-            const summaryList = projects.map(p => {
-                const status = typeof calculateProjectStatus === 'function' ? calculateProjectStatus(p) : 'unknown';
-                const summary = typeof getProjectProcedureSummary === 'function' ? getProjectProcedureSummary(p) : null;
-                const overallProgress = summary ? (summary.progress ?? 0) : 0;
-                return `- Dự án ${p.code}: ${p.name} (Địa phương: ${p.province || 'không rõ'}) - Tiến độ chung: ${overallProgress}% - Trạng thái: ${status}`;
-            }).join('\n');
-            
-            // 4. Lấy chi tiết các bước của (các) dự án được tìm thấy hoặc active
-            const details = matchedProjects.map(proj => {
+            // 3. Chỉ gửi chi tiết dự án được gọi tên hoặc đang được xem, không gửi danh sách toàn bộ dự án.
+            const details = matchedProjects.slice(0, 2).map(proj => {
                 const matrixSteps = typeof getTrackerSteps === 'function' ? getTrackerSteps() : [];
                 
                 const steps = matrixSteps.map(step => {
@@ -503,7 +505,7 @@
                 return `CHI TIẾT TIẾN ĐỘ DỰ ÁN ${proj.code}:\n- Tên dự án: ${proj.name}\n- Địa phương: ${proj.province || ''}\n- Giai đoạn hiện tại: ${activeStepTitle}\n- Tiến độ cụ thể từng bước:\n${steps}`;
             }).join('\n\n');
             
-            return `TÓM TẮT TIẾN ĐỘ TOÀN BỘ CÁC DỰ ÁN TRONG HỆ THỐNG:\n${summaryList}${details ? `\n\n${details}` : ''}`;
+            return details;
         } catch (error) {
             console.error('Lỗi khi xây dựng ngữ cảnh tiến độ dự án:', error);
             return '';
@@ -561,29 +563,99 @@
             .replace(/@@DLEGAL_CHAT_LINK_(\d+)@@/g, (match, index) => links[Number(index)] || '');
     }
 
+    function getDisplayedSources(message) {
+        const sources = Array.isArray(message?.sources) ? message.sources : [];
+        const validation = message?.citationValidation;
+        if (!validation?.valid) return sources;
+
+        const citedIds = new Set([
+            ...(Array.isArray(validation.citedSourceIds) ? validation.citedSourceIds : []),
+            ...sources.filter(source => source?.cited).map(source => source.id)
+        ].filter(Boolean));
+        return sources.filter(source => citedIds.has(source.id));
+    }
+
+    function formatSourceLocator(source) {
+        const parts = [
+            source.citation || (source.id ? '[' + source.id + ']' : ''),
+            source.documentCode || source.documentId || '',
+            source.article || '',
+            source.clause || '',
+            source.appendix || '',
+            source.template || '',
+            source.chapter || '',
+            source.heading || '',
+            source.page ? 'trang ' + source.page : '',
+            source.sourceType ? String(source.sourceType).toUpperCase() : '',
+            source.ocrState || ''
+        ].filter(Boolean);
+        return [...new Set(parts)].join(' · ');
+    }
+
+    function renderCitationValidation(message) {
+        const validation = message?.citationValidation;
+        if (validation?.status === 'validated' && validation.valid) {
+            const citedIds = Array.isArray(validation.citedSourceIds) ? validation.citedSourceIds.join(', ') : '';
+            return '<small class="chat-answer-source-type">Căn cứ đã kiểm chứng' + (citedIds ? ': ' + escapeHtml(citedIds) : '') + '</small>';
+        }
+        if (validation?.status === 'rejected') {
+            return '<small class="chat-answer-source-type">Phản hồi không có trích dẫn hợp lệ đã được chặn.</small>';
+        }
+        if (validation?.status === 'unavailable' || message?.sourceStatus === 'not_found') {
+            return '<small class="chat-answer-source-type">Chưa có nguồn phù hợp để kiểm chứng.</small>';
+        }
+        return '';
+    }
+
+    function renderMessageSources(message) {
+        const validation = message?.citationValidation;
+        const sources = getDisplayedSources(message);
+        const validationCopy = renderCitationValidation(message);
+        if (!sources.length && !validationCopy) return '';
+
+        const title = validation?.valid
+            ? 'Nguồn đã xác thực'
+            : validation?.status === 'rejected'
+                ? 'Nguồn truy xuất để kiểm tra'
+                : 'Nguồn đã dùng';
+        const cards = sources.map(source => {
+            const label = escapeHtml(source.label || source.documentTitle || 'Nguồn tham khảo');
+            const origin = escapeHtml(source.originLabel || (source.type === 'web' ? 'Nguồn web' : 'Thư viện nội bộ'));
+            const locator = formatSourceLocator(source);
+            const excerpt = String(source.excerpt || '').trim();
+            const href = getSafeChatLinkUrl(source.link || source.path || '');
+            const content = '<span class="chat-answer-source-type">' + origin + '</span>'
+                + '<span>' + label + '</span>'
+                + (locator ? '<small>' + escapeHtml(locator) + '</small>' : '')
+                + (excerpt ? '<small class="chat-answer-source-excerpt">' + escapeHtml(excerpt) + '</small>' : '');
+            return href
+                ? '<a class="chat-answer-source" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + content + '<i class="fa-solid fa-arrow-up-right-from-square"></i></a>'
+                : '<div class="chat-answer-source">' + content + '</div>';
+        }).join('');
+
+        return '<section class="chat-answer-sources"><strong><i class="fa-solid fa-book-bookmark"></i> '
+            + title
+            + '</strong>'
+            + validationCopy
+            + (cards ? '<div>' + cards + '</div>' : '')
+            + '</section>';
+    }
+
     function renderMessage(message, index) {
         const roleClass = message.role === 'user' ? 'user-msg' : 'assistant-msg';
         const thinking = message.thinking
             ? `<details class="chat-thinking"><summary><i class="fa-solid fa-brain"></i> Tiến trình suy nghĩ</summary><div>${formatMessageText(message.thinking)}</div></details>`
             : '';
-        const sources = Array.isArray(message.sources) && message.sources.length
-            ? `<section class="chat-answer-sources"><strong><i class="fa-solid fa-book-bookmark"></i> Nguồn đã dùng</strong><div>${message.sources.map(source => {
-                const label = escapeHtml(source.label || source.documentTitle || 'Nguồn tham khảo');
-                const detail = [source.heading, source.page ? `trang ${source.page}` : ''].filter(Boolean).join(' · ');
-                const excerpt = String(source.excerpt || '').trim();
-                const href = getSafeChatLinkUrl(source.path || '');
-                const sourceType = source.type === 'web' ? 'Nguồn web' : 'Thư viện nội bộ';
-                const content = `<span class="chat-answer-source-type">${escapeHtml(sourceType)}</span><span>${label}</span>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}${excerpt ? `<small class="chat-answer-source-excerpt">${escapeHtml(excerpt)}</small>` : ''}`;
-                return href
-                    ? `<a class="chat-answer-source" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${content}<i class="fa-solid fa-arrow-up-right-from-square"></i></a>`
-                    : `<div class="chat-answer-source">${content}</div>`;
-            }).join('')}</div></section>`
+        const sources = renderMessageSources(message);
+        const feedback = message.role === 'assistant' && index > 0
+            ? `<div class="chat-feedback"><button type="button" onclick="window.dLegalBotFeedback(${index}, 'helpful')">Hữu ích</button><button type="button" onclick="window.dLegalBotFeedback(${index}, 'not_helpful')">Chưa đúng</button></div>`
             : '';
         return `
             <article class="chat-message ${roleClass}" data-chat-index="${index}">
                 ${thinking}
                 <div class="chat-message-content"><p>${formatMessageText(message.content)}</p></div>
                 ${sources}
+                ${feedback}
             </article>
         `;
     }
@@ -672,7 +744,19 @@
                 role: 'assistant',
                 content: data.answer || 'Tôi chưa nhận được nội dung trả lời.',
                 thinking: data.thinking || '',
-                sources: Array.isArray(data.sources) ? data.sources : []
+                sources: Array.isArray(data.sources) ? data.sources : [],
+                sourceStatus: typeof data.sourceStatus === 'string' ? data.sourceStatus : '',
+                sourceMetadata: data.sourceMetadata && typeof data.sourceMetadata === 'object' ? data.sourceMetadata : null,
+                citationValidation: data.citationValidation && typeof data.citationValidation === 'object' ? data.citationValidation : null
+            });
+            const activeProject = typeof projects !== 'undefined' && Array.isArray(projects)
+                ? projects.find(project => project.id === currentActiveProjectId)
+                : null;
+            window.dLegalCloudStore?.writeBotQualityLog?.({
+                question,
+                projectId: activeProject?.id || '',
+                sourceIds: (data.sources || []).map(source => source.id).filter(Boolean),
+                evidenceStatus: data.citationValidation?.valid ? 'sufficient' : 'insufficient'
             });
         } catch (error) {
             appendMessage({
@@ -710,6 +794,19 @@
         persistHistory();
         renderChatMessages();
     }
+
+    window.dLegalBotFeedback = function dLegalBotFeedback(index, userFeedback) {
+        const message = chatMessages[Number(index)];
+        const question = chatMessages.slice(0, Number(index)).reverse().find(item => item.role === 'user')?.content || '';
+        if (!message || !question) return;
+        window.dLegalCloudStore?.writeBotQualityLog?.({
+            question,
+            sourceIds: (message.sources || []).map(source => source.id).filter(Boolean),
+            evidenceStatus: message.citationValidation?.valid ? 'sufficient' : 'insufficient',
+            userFeedback
+        });
+        window.alert('Cảm ơn phản hồi của bạn.');
+    };
 
     function handleChatKeydown(event) {
         if (event.key === 'Enter' && !event.shiftKey) {

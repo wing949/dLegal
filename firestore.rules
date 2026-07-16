@@ -7,34 +7,389 @@ rules_version = '2';
 // Collection: dlegal
 // Document ID: app_state
 // Fields:
-//   - schemaVersion: number, required. Current client state schema version.
-//   - projects: list, required, max 200 items. Project tracker payload used by
-//     the static web app. The client normalizes project item fields before use.
+//   - schemaVersion: int, required. Current project-state schema version.
+//   - projects: list, required, max 200 items. Existing tracker payload.
 //   - updatedAt: timestamp, required. Server timestamp for the last save.
 //
-// No other Firestore collections are used by the app.
-// The static dashboard authenticates with Firebase Auth before accessing the
-// shared state. Requests without an authenticated Firebase user are denied.
+// Collection: dlegal_risks
+// Document ID: risk id, 1-120 characters. One document per risk.
+// Fields: schemaVersion (1), id (matches document id), code (1-80),
+// projectId (1-120), stepId (null or <=120), category (1-80), title
+// (1-300), description/cause/mitigation (<=6000), detectedDate/dueDate
+// (empty or YYYY-MM-DD), legalBasis/sourceLinks (up to 8 deeply-validated
+// entries), likelihood/impact (1-5), derived score/level, bounded metadata,
+// immutable createdAt/createdBy, server-controlled updatedAt/updatedBy,
+// closed-state metadata, revision (1-10000), and snapshotId.
+//
+// Subcollection: dlegal_risks/{riskId}/snapshots
+// Document ID: rNNNNNN. Immutable full-risk snapshots. Each snapshot has the
+// risk fields above plus operation, snapshotAt, snapshotBy, and an optional
+// restoredFromRevision. Rules require it to match the risk document written in
+// the same atomic transaction or batch.
+//
+// All application access requires Firebase Authentication plus a backend-issued
+// dlegalWorkspaceMember or dlegalRiskEditor custom claim. Writes to project,
+// risk and schedule data require dlegalRiskEditor.
+//
+// Collection: dlegal_schedule_baselines
+// Document ID: baseline.id, 1-180 characters. Immutable legacy schedule
+// snapshots. Creation is restricted to the editor custom claim.
+//
+// Collection: dlegal_schedule_plans
+// Document ID: plan.id, 1-180 characters. Immutable project-wide plan
+// versions with a bounded task list. Wrapper projectId/version must match the
+// nested plan. Creation is restricted to the editor custom claim.
+//
+// Collection: dlegal_bot_quality_logs
+// Document ID: auto-ID. Immutable redacted quality events with at most 12
+// bounded source IDs and an expiry timestamp approximately 180 days ahead.
+// Authenticated users can create; only editors can read.
 // ===============================================================
 
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() {
-      return request.auth != null;
+      return request.auth != null && request.auth.uid is string;
+    }
+
+    function isRiskEditor() {
+      return isAuthenticated() && request.auth.token.dlegalRiskEditor == true;
+    }
+
+    function isWorkspaceMember() {
+      return isAuthenticated() &&
+        (request.auth.token.dlegalWorkspaceMember == true || isRiskEditor());
+    }
+
+    function validString(value, minLength, maxLength) {
+      return value is string && value.size() >= minLength && value.size() <= maxLength;
+    }
+
+    function validDate(value) {
+      return value is string &&
+        (value == '' || value.matches('^\\d{4}-\\d{2}-\\d{2}$'));
+    }
+
+    function validLink(value) {
+      return validString(value, 0, 2048) &&
+        (value == '' || value.matches('^(https?://|mailto:|/|#).*'));
+    }
+
+    function validLegalBasisItem(item) {
+      return item is map &&
+        item.keys().hasOnly(['document', 'article', 'clause', 'page', 'url']) &&
+        item.keys().hasAll(['document', 'article', 'clause', 'page', 'url']) &&
+        validString(item.document, 0, 300) &&
+        validString(item.article, 0, 80) &&
+        validString(item.clause, 0, 80) &&
+        validString(item.page, 0, 32) &&
+        validLink(item.url) &&
+        (item.document.size() > 0 || item.url.size() > 0);
+    }
+
+    function validLegalBasis(items) {
+      return items is list && items.size() <= 8 &&
+        (items.size() < 1 || validLegalBasisItem(items[0])) &&
+        (items.size() < 2 || validLegalBasisItem(items[1])) &&
+        (items.size() < 3 || validLegalBasisItem(items[2])) &&
+        (items.size() < 4 || validLegalBasisItem(items[3])) &&
+        (items.size() < 5 || validLegalBasisItem(items[4])) &&
+        (items.size() < 6 || validLegalBasisItem(items[5])) &&
+        (items.size() < 7 || validLegalBasisItem(items[6])) &&
+        (items.size() < 8 || validLegalBasisItem(items[7]));
+    }
+
+    function validSourceLinkItem(item) {
+      return item is map &&
+        item.keys().hasOnly(['label', 'url']) &&
+        item.keys().hasAll(['label', 'url']) &&
+        validString(item.label, 1, 300) &&
+        validLink(item.url) && item.url.size() > 0;
+    }
+
+    function validSourceLinks(items) {
+      return items is list && items.size() <= 8 &&
+        (items.size() < 1 || validSourceLinkItem(items[0])) &&
+        (items.size() < 2 || validSourceLinkItem(items[1])) &&
+        (items.size() < 3 || validSourceLinkItem(items[2])) &&
+        (items.size() < 4 || validSourceLinkItem(items[3])) &&
+        (items.size() < 5 || validSourceLinkItem(items[4])) &&
+        (items.size() < 6 || validSourceLinkItem(items[5])) &&
+        (items.size() < 7 || validSourceLinkItem(items[6])) &&
+        (items.size() < 8 || validSourceLinkItem(items[7]));
+    }
+
+    function validRiskLevel(data) {
+      return (data.score >= 1 && data.score <= 4 && data.level == 'low') ||
+        (data.score >= 5 && data.score <= 9 && data.level == 'medium') ||
+        (data.score >= 10 && data.score <= 15 && data.level == 'high') ||
+        (data.score >= 16 && data.score <= 25 && data.level == 'critical');
+    }
+
+    function validClosedFields(data) {
+      return data.status != 'Đã đóng'
+        ? data.closedAt == null && data.closedBy == '' && data.closeReason == ''
+        : data.closedAt is timestamp &&
+          validString(data.closedBy, 1, 128) &&
+          validString(data.closeReason, 1, 2000);
+    }
+
+    function hasValidRiskValues(data, riskId) {
+      return data.schemaVersion == 1 &&
+        data.id == riskId && validString(data.id, 1, 120) &&
+        validString(data.code, 1, 80) &&
+        validString(data.projectId, 1, 120) &&
+        (data.stepId == null || validString(data.stepId, 1, 120)) &&
+        validString(data.category, 1, 80) &&
+        validString(data.title, 1, 300) &&
+        validString(data.description, 0, 6000) &&
+        validDate(data.detectedDate) &&
+        validString(data.cause, 0, 6000) &&
+        validLegalBasis(data.legalBasis) &&
+        data.likelihood is int && data.likelihood >= 1 && data.likelihood <= 5 &&
+        data.impact is int && data.impact >= 1 && data.impact <= 5 &&
+        data.score is int && data.score == data.likelihood * data.impact &&
+        validRiskLevel(data) &&
+        data.scheduleImpactWorkingDays is int &&
+          data.scheduleImpactWorkingDays >= 0 && data.scheduleImpactWorkingDays <= 100000 &&
+        validString(data.milestone, 0, 300) &&
+        validString(data.owner, 0, 160) &&
+        validDate(data.dueDate) &&
+        validString(data.mitigation, 0, 6000) &&
+        data.status in ['Mở', 'Đang xử lý', 'Theo dõi', 'Chấp nhận', 'Đã đóng'] &&
+        validSourceLinks(data.sourceLinks) &&
+        data.createdAt is timestamp && validString(data.createdBy, 1, 128) &&
+        data.updatedAt is timestamp && validString(data.updatedBy, 1, 128) &&
+        validClosedFields(data) &&
+        data.revision is int && data.revision >= 1 && data.revision <= 10000 &&
+        validString(data.snapshotId, 7, 7) && data.snapshotId.matches('^r[0-9]{6}$');
+    }
+
+    function isValidRiskDocument(data, riskId) {
+      return data.keys().hasOnly([
+        'schemaVersion', 'id', 'code', 'projectId', 'stepId', 'category', 'title',
+        'description', 'detectedDate', 'cause', 'legalBasis', 'likelihood', 'impact',
+        'score', 'level', 'scheduleImpactWorkingDays', 'milestone', 'owner', 'dueDate',
+        'mitigation', 'status', 'sourceLinks', 'createdAt', 'createdBy', 'updatedAt',
+        'updatedBy', 'closedAt', 'closedBy', 'closeReason', 'revision', 'snapshotId'
+      ]) && data.keys().hasAll([
+        'schemaVersion', 'id', 'code', 'projectId', 'stepId', 'category', 'title',
+        'description', 'detectedDate', 'cause', 'legalBasis', 'likelihood', 'impact',
+        'score', 'level', 'scheduleImpactWorkingDays', 'milestone', 'owner', 'dueDate',
+        'mitigation', 'status', 'sourceLinks', 'createdAt', 'createdBy', 'updatedAt',
+        'updatedBy', 'closedAt', 'closedBy', 'closeReason', 'revision', 'snapshotId'
+      ]) && hasValidRiskValues(data, riskId);
+    }
+
+    function closedStateTransitionIsValid(data) {
+      return resource.data.status != 'Đã đóng' && data.status == 'Đã đóng'
+        ? data.closedAt == request.time && data.closedBy == request.auth.uid
+        : resource.data.status == 'Đã đóng' && data.status == 'Đã đóng'
+          ? data.closedAt == resource.data.closedAt && data.closedBy == resource.data.closedBy
+          : true;
+    }
+
+    function riskFieldsMatch(left, right) {
+      return left.schemaVersion == right.schemaVersion &&
+        left.id == right.id && left.code == right.code &&
+        left.projectId == right.projectId && left.stepId == right.stepId &&
+        left.category == right.category && left.title == right.title &&
+        left.description == right.description && left.detectedDate == right.detectedDate &&
+        left.cause == right.cause && left.legalBasis == right.legalBasis &&
+        left.likelihood == right.likelihood && left.impact == right.impact &&
+        left.score == right.score && left.level == right.level &&
+        left.scheduleImpactWorkingDays == right.scheduleImpactWorkingDays &&
+        left.milestone == right.milestone && left.owner == right.owner &&
+        left.dueDate == right.dueDate && left.mitigation == right.mitigation &&
+        left.status == right.status && left.sourceLinks == right.sourceLinks &&
+        left.createdAt == right.createdAt && left.createdBy == right.createdBy &&
+        left.updatedAt == right.updatedAt && left.updatedBy == right.updatedBy &&
+        left.closedAt == right.closedAt && left.closedBy == right.closedBy &&
+        left.closeReason == right.closeReason && left.revision == right.revision &&
+        left.snapshotId == right.snapshotId;
+    }
+
+    function matchingSnapshotAfter(riskId, data) {
+      let snapshot = getAfter(/databases/$(database)/documents/dlegal_risks/$(riskId)/snapshots/$(data.snapshotId)).data;
+      return riskFieldsMatch(snapshot, data);
+    }
+
+    function matchingRiskAfter(riskId, data) {
+      let risk = getAfter(/databases/$(database)/documents/dlegal_risks/$(riskId)).data;
+      return riskFieldsMatch(risk, data) &&
+        data.snapshotBy == risk.updatedBy;
+    }
+
+    function isValidSnapshot(data, riskId, snapshotId) {
+      return data.keys().hasOnly([
+        'schemaVersion', 'id', 'code', 'projectId', 'stepId', 'category', 'title',
+        'description', 'detectedDate', 'cause', 'legalBasis', 'likelihood', 'impact',
+        'score', 'level', 'scheduleImpactWorkingDays', 'milestone', 'owner', 'dueDate',
+        'mitigation', 'status', 'sourceLinks', 'createdAt', 'createdBy', 'updatedAt',
+        'updatedBy', 'closedAt', 'closedBy', 'closeReason', 'revision', 'snapshotId',
+        'operation', 'snapshotAt', 'snapshotBy', 'restoredFromRevision'
+      ]) && data.keys().hasAll([
+        'schemaVersion', 'id', 'code', 'projectId', 'stepId', 'category', 'title',
+        'description', 'detectedDate', 'cause', 'legalBasis', 'likelihood', 'impact',
+        'score', 'level', 'scheduleImpactWorkingDays', 'milestone', 'owner', 'dueDate',
+        'mitigation', 'status', 'sourceLinks', 'createdAt', 'createdBy', 'updatedAt',
+        'updatedBy', 'closedAt', 'closedBy', 'closeReason', 'revision', 'snapshotId',
+        'operation', 'snapshotAt', 'snapshotBy', 'restoredFromRevision'
+      ]) && snapshotId == data.snapshotId && snapshotId.matches('^r[0-9]{6}$') &&
+        hasValidRiskValues(data, riskId) &&
+        data.operation in ['create', 'update', 'close', 'rollback', 'migrate'] &&
+        data.snapshotAt == request.time && data.snapshotBy == request.auth.uid &&
+        (data.restoredFromRevision == null ||
+          (data.restoredFromRevision is int && data.restoredFromRevision >= 1 &&
+            data.restoredFromRevision < data.revision)) &&
+        matchingRiskAfter(riskId, data);
+    }
+
+    function isValidScheduleBaseline(data, baselineId) {
+      return data is map &&
+        data.keys().hasOnly([
+          'id', 'name', 'reason', 'actor', 'capturedAt', 'projectStart',
+          'projectFinish', 'tasks'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'name', 'reason', 'actor', 'capturedAt', 'projectStart',
+          'projectFinish', 'tasks'
+        ]) &&
+        data.id == baselineId && validString(data.id, 1, 180) &&
+        validString(data.name, 1, 120) && validString(data.reason, 0, 2000) &&
+        data.actor == request.auth.uid && validString(data.capturedAt, 20, 40) &&
+        validDate(data.projectStart) && validDate(data.projectFinish) &&
+        data.tasks is list && data.tasks.size() <= 200;
+    }
+
+    function isValidSchedulePlan(data, planId, projectId, version) {
+      return data is map &&
+        data.keys().hasOnly([
+          'id', 'schemaVersion', 'projectId', 'version', 'name', 'reason',
+          'createdAt', 'createdBy', 'projectStart', 'projectFinish',
+          'projectDurationWorkingDays', 'tasks'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'schemaVersion', 'projectId', 'version', 'name', 'reason',
+          'createdAt', 'createdBy', 'projectFinish',
+          'projectDurationWorkingDays', 'tasks'
+        ]) &&
+        data.id == planId && validString(data.id, 1, 180) &&
+        data.schemaVersion == 1 && data.projectId == projectId &&
+        validString(data.projectId, 1, 120) && data.version == version &&
+        validString(data.name, 1, 120) && validString(data.reason, 1, 2000) &&
+        validString(data.createdAt, 20, 40) && data.createdBy == request.auth.uid &&
+        (!('projectStart' in data) || validDate(data.projectStart)) &&
+        validDate(data.projectFinish) && data.projectDurationWorkingDays is int &&
+        data.projectDurationWorkingDays >= 0 && data.projectDurationWorkingDays <= 100000 &&
+        data.tasks is list && data.tasks.size() <= 200;
+    }
+
+    function validSourceIds(items) {
+      return items is list && items.size() <= 12 &&
+        (items.size() < 1 || validString(items[0], 1, 180)) &&
+        (items.size() < 2 || validString(items[1], 1, 180)) &&
+        (items.size() < 3 || validString(items[2], 1, 180)) &&
+        (items.size() < 4 || validString(items[3], 1, 180)) &&
+        (items.size() < 5 || validString(items[4], 1, 180)) &&
+        (items.size() < 6 || validString(items[5], 1, 180)) &&
+        (items.size() < 7 || validString(items[6], 1, 180)) &&
+        (items.size() < 8 || validString(items[7], 1, 180)) &&
+        (items.size() < 9 || validString(items[8], 1, 180)) &&
+        (items.size() < 10 || validString(items[9], 1, 180)) &&
+        (items.size() < 11 || validString(items[10], 1, 180)) &&
+        (items.size() < 12 || validString(items[11], 1, 180));
     }
 
     function isValidAppState(data) {
-      return data.keys().hasOnly(['schemaVersion', 'projects', 'updatedAt'])
-        && data.schemaVersion == 1
-        && data.projects is list
-        && data.projects.size() <= 200
-        && data.updatedAt == request.time;
+      return data.keys().hasOnly(['schemaVersion', 'projects', 'updatedAt']) &&
+        data.schemaVersion == 1 &&
+        data.projects is list && data.projects.size() <= 200 &&
+        data.updatedAt == request.time;
     }
 
     match /dlegal/app_state {
-      allow read: if isAuthenticated();
-      allow create, update: if isAuthenticated() && isValidAppState(request.resource.data);
+      allow read: if isWorkspaceMember();
+      allow create, update: if isRiskEditor() && isValidAppState(request.resource.data);
       allow delete: if false;
+    }
+
+    match /dlegal_risks/{riskId} {
+      allow read: if isWorkspaceMember();
+      allow create: if isRiskEditor() &&
+        isValidRiskDocument(request.resource.data, riskId) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.revision == 1 &&
+        (request.resource.data.status != 'Đã đóng' ||
+          (request.resource.data.closedAt == request.time &&
+            request.resource.data.closedBy == request.auth.uid)) &&
+        matchingSnapshotAfter(riskId, request.resource.data);
+      allow update: if isRiskEditor() &&
+        isValidRiskDocument(request.resource.data, riskId) &&
+        request.resource.data.projectId == resource.data.projectId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.revision == resource.data.revision + 1 &&
+        closedStateTransitionIsValid(request.resource.data) &&
+        matchingSnapshotAfter(riskId, request.resource.data);
+      allow delete: if false;
+
+      match /snapshots/{snapshotId} {
+        allow read: if isWorkspaceMember();
+        allow create: if isRiskEditor() &&
+          isValidSnapshot(request.resource.data, riskId, snapshotId);
+        allow update, delete: if false;
+      }
+    }
+
+    match /dlegal_schedule_baselines/{baselineId} {
+      allow read: if isWorkspaceMember();
+      allow create: if isRiskEditor() && validString(baselineId, 1, 180) &&
+        request.resource.data.keys().hasOnly(['schemaVersion', 'projectId', 'baseline', 'createdAt', 'createdBy']) &&
+        request.resource.data.schemaVersion == 1 &&
+        validString(request.resource.data.projectId, 1, 120) &&
+        isValidScheduleBaseline(request.resource.data.baseline, baselineId) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Mỗi phiên bản kế hoạch là một snapshot bất biến, tách khỏi app_state.
+    match /dlegal_schedule_plans/{planId} {
+      allow read: if isWorkspaceMember();
+      allow create: if isRiskEditor() && validString(planId, 1, 180) &&
+        request.resource.data.keys().hasOnly(['schemaVersion', 'projectId', 'version', 'plan', 'createdAt', 'createdBy']) &&
+        request.resource.data.schemaVersion == 1 &&
+        validString(request.resource.data.projectId, 1, 120) &&
+        request.resource.data.version is int && request.resource.data.version >= 0 &&
+        request.resource.data.version <= 10000 &&
+        isValidSchedulePlan(
+          request.resource.data.plan,
+          planId,
+          request.resource.data.projectId,
+          request.resource.data.version
+        ) &&
+        request.resource.data.createdAt == request.time && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /dlegal_bot_quality_logs/{logId} {
+      allow create: if isWorkspaceMember() &&
+        request.resource.data.keys().hasOnly(['schemaVersion', 'question', 'projectId', 'sourceIds', 'evidenceStatus', 'userFeedback', 'createdAt', 'expiresAt']) &&
+        request.resource.data.schemaVersion == 1 && validString(request.resource.data.question, 0, 2000) &&
+        validString(request.resource.data.projectId, 0, 120) && validSourceIds(request.resource.data.sourceIds) &&
+        request.resource.data.evidenceStatus in ['sufficient', 'insufficient'] &&
+        validString(request.resource.data.userFeedback, 0, 1000) && request.resource.data.createdAt == request.time &&
+        request.resource.data.expiresAt is timestamp &&
+        request.resource.data.expiresAt >= request.time + duration.value(179, 'd') &&
+        request.resource.data.expiresAt <= request.time + duration.value(181, 'd');
+      allow read: if isRiskEditor();
+      allow update, delete: if false;
     }
 
     match /{document=**} {

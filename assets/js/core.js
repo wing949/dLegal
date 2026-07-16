@@ -11,6 +11,7 @@
         let currentStageProjectId = null;
         let currentLibFieldFilter = 'all';
         let currentLibTypeFilter = 'all';
+        let internalRiskRegisterMountState = null;
         let isManagerView = true; // Góc nhìn quản lý mặc định ẩn cột căn cứ pháp lý, hiển thị icon i cạnh đầu việc
         let trackerOverviewMode = localStorage.getItem('tracker_overview_mode') || 'chart';
 
@@ -282,6 +283,66 @@
             }
         }
 
+        function getInternalRiskRegisterHost() {
+            const internalTab = document.getElementById('tabInternal');
+            if (!internalTab || typeof internalTab.querySelector !== 'function') return null;
+
+            return internalTab.querySelector(
+                '#internalRiskRegister, #internalRiskRegisterHost, #projectRiskRegister, #projectRiskRegisterHost, #projectRiskRegisterMount, [data-project-risk-register-host], [data-project-risk-register]'
+            );
+        }
+
+        function getInternalRiskRegisterProjectsFingerprint(projectList) {
+            try {
+                return JSON.stringify(projectList);
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function mountInternalRiskRegister() {
+            const riskRegister = window.ProjectRiskRegister;
+            if (!riskRegister || typeof riskRegister.mountInternalData !== 'function') return false;
+
+            const host = getInternalRiskRegisterHost();
+            if (!host) return false;
+
+            const currentProjects = Array.isArray(projects) ? projects : [];
+            const projectsFingerprint = getInternalRiskRegisterProjectsFingerprint(currentProjects);
+            const previousMount = internalRiskRegisterMountState;
+            const hasSameProjects = projectsFingerprint === null
+                ? previousMount?.projects === currentProjects
+                : previousMount?.projectsFingerprint === projectsFingerprint;
+
+            if (
+                previousMount &&
+                previousMount.host === host &&
+                previousMount.riskRegister === riskRegister &&
+                hasSameProjects
+            ) {
+                return true;
+            }
+
+            try {
+                const controller = riskRegister.mountInternalData(host, {
+                    projects: currentProjects,
+                    actor: 'Người dùng nội bộ'
+                });
+                internalRiskRegisterMountState = {
+                    host,
+                    riskRegister,
+                    projects: currentProjects,
+                    projectsFingerprint,
+                    controller
+                };
+                window.projectRiskRegisterController = controller;
+                return true;
+            } catch (error) {
+                console.warn('Không thể khởi tạo sổ đăng ký rủi ro dự án.', error);
+                return false;
+            }
+        }
+
         // Tab Switching Handler
         function switchTab(tabId) {
             currentTab = tabId;
@@ -308,6 +369,7 @@
             } else if (tabId === 'internal') {
                 document.getElementById('tabInternal').classList.add('active-content');
                 renderInternalData();
+                mountInternalRiskRegister();
             }
 
             if (typeof updateTrackerOverviewModeUI === 'function') {

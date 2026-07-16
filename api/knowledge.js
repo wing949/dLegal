@@ -1,15 +1,15 @@
-const corpus = require('../assets/js/data/ai-knowledge-index.json');
+const defaultCorpus = require('../assets/js/data/ai-knowledge-index.json');
 
 const STOP_WORDS = new Set([
-    'la', 'là', 'co', 'có', 'cua', 'của', 'cho', 'toi', 'tôi', 'ban', 'bạn',
-    've', 'về', 'cac', 'các', 'nhung', 'những', 'nao', 'nào', 'thi', 'thì',
-    'sao', 'hay', 'hoac', 'hoặc', 'trong', 'du', 'dự', 'an', 'án', 'phap',
-    'pháp', 'ly', 'lý', 'thong', 'thông', 'tin', 'gi', 'gì', 'nhu', 'như',
-    'van', 'văn', 'ban', 'bản', 'khong', 'không', 'thu', 'thư', 'vien', 'viện',
-    'trong', 'tai', 'tại', 'dang', 'đang', 'duoc', 'được', 'can', 'cần'
+    'la', 'co', 'cua', 'cho', 'toi', 'ban', 've', 'cac', 'nhung', 'nao', 'thi',
+    'sao', 'hay', 'hoac', 'trong', 'du', 'an', 'phap', 'ly', 'thong', 'tin',
+    'gi', 'nhu', 'van', 'ban', 'khong', 'thu', 'vien', 'tai', 'dang', 'duoc', 'can',
+    'mot', 'nhieu', 'voi', 'tu', 'den', 'do', 'nay', 'kia', 'va', 'ho', 'cung'
 ]);
+
 const MAX_SOURCES = 12;
 const MAX_CONTEXT_CHARS = 24000;
+const PASSAGE_REFERENCE_KEYS = ['articles', 'clauses'];
 
 function normalizeSearchText(value) {
     return String(value || '')
@@ -22,10 +22,18 @@ function normalizeSearchText(value) {
         .trim();
 }
 
+function compactSearchText(value) {
+    return normalizeSearchText(value).replace(/[\s.\-/:]/g, '');
+}
+
 function tokenize(value) {
     return normalizeSearchText(value)
         .split(' ')
         .filter(token => token.length >= 2 && !STOP_WORDS.has(token));
+}
+
+function unique(values) {
+    return [...new Set(values.filter(Boolean))];
 }
 
 function countMatches(text, token) {
@@ -33,26 +41,168 @@ function countMatches(text, token) {
     return text.split(token).length - 1;
 }
 
-function compactSearchText(value) {
-    return normalizeSearchText(value).replace(/\s+/g, '');
+function extractLegalReferences(value) {
+    const original = String(value || '');
+    const normalized = normalizeSearchText(original);
+    const documentCodes = unique([
+        ...original.matchAll(/\b(?:qcvn|tcvn)\s*\d{1,3}(?:\s*[:\-/]\s*\d{2,4})?(?:\s*[-/]\s*[a-z]{2,10})?\b/gi),
+        ...original.matchAll(/\b\d{1,4}\s*\/\s*\d{4}\s*\/\s*[\p{L}0-9-]+\b/giu)
+    ].map(match => normalizeSearchText(match[0])));
+    const articles = unique([...normalized.matchAll(/\bdieu\s+(\d+[a-z]?)/g)].map(match => `dieu ${match[1]}`));
+    const clauses = unique([...normalized.matchAll(/\bkhoan\s+(\d+[a-z]?)/g)].map(match => `khoan ${match[1]}`));
+    const appendices = unique([...normalized.matchAll(/\bphu luc\s+([ivxlcdm]+|\d+[a-z]?)/g)].map(match => `phu luc ${match[1]}`));
+    const templates = unique([...normalized.matchAll(/\bmau\s*(?:so\s*)?(\d+[a-z]?)/g)].map(match => `mau ${match[1]}`));
+    const chapters = unique([...normalized.matchAll(/\bchuong\s+([ivxlcdm]+|\d+[a-z]?)/g)].map(match => `chuong ${match[1]}`));
+
+    return {
+        documentCodes,
+        articles,
+        clauses,
+        appendices,
+        templates,
+        chapters,
+        all: unique([...documentCodes, ...articles, ...clauses, ...appendices, ...templates, ...chapters])
+    };
 }
 
-function scoreChunk(chunk, query, tokens) {
+function extractClauseReferences(value) {
+    const normalized = normalizeSearchText(value);
+    if (!normalized) return [];
+
+    const withoutArticleNumbers = normalized.replace(/\bdieu\s+\d+[a-z]?\.\s*/g, ' ');
+    const explicitClauses = [...normalized.matchAll(/\bkhoan\s+(\d+[a-z]?)/g)]
+        .map(match => `khoan ${match[1]}`);
+    const numberedClauses = [...withoutArticleNumbers.matchAll(/(?:^|\s)(\d{1,3}[a-z]?)\.\s+(?=[a-z])/g)]
+        .map(match => `khoan ${match[1]}`);
+
+    return unique([...explicitClauses, ...numberedClauses]);
+}
+
+function getChunkClauseReferences(chunk) {
+    const declared = Array.isArray(chunk?.clauseReferences) ? chunk.clauseReferences : [];
+    return unique([
+        ...declared.map(normalizeSearchText),
+        normalizeSearchText(chunk?.clause),
+        ...extractClauseReferences([chunk?.heading, chunk?.content].filter(Boolean).join('\n'))
+    ].filter(reference => /^khoan\s+\d+[a-z]?$/.test(reference)));
+}
+
+function buildSourceMaps(corpus) {
+    const byId = new Map();
+    const byPath = new Map();
+    for (const source of corpus.sources || []) {
+        if (source?.id) byId.set(source.id, source);
+        if (source?.path) byPath.set(source.path, source);
+    }
+    return { byId, byPath };
+}
+
+function hydrateChunk(chunk, sourceMaps) {
+    const source = sourceMaps.byId.get(chunk.sourceId) || sourceMaps.byPath.get(chunk.sourcePath) || {};
+    return {
+        ...chunk,
+        sourcePath: chunk.sourcePath || source.path || '',
+        sourceFile: chunk.sourceFile || source.file || '',
+        documentId: chunk.documentId || chunk.documentCode || source.documentId || source.documentCode || '',
+        documentCode: chunk.documentCode || chunk.documentId || source.documentCode || source.documentId || '',
+        documentTitle: chunk.documentTitle || source.title || '',
+        sourceType: chunk.sourceType || chunk.type || source.type || '',
+        checksum: chunk.checksum || source.checksum || '',
+        ocrState: chunk.ocrState || source.ocrState || (source.status === 'needs_ocr' ? 'needs_ocr' : ''),
+        sourceStatus: source.status || 'indexed',
+        clauseReferences: getChunkClauseReferences(chunk),
+        source
+    };
+}
+
+function searchableChunkText(chunk) {
+    return normalizeSearchText([
+        chunk.documentId,
+        chunk.documentCode,
+        chunk.documentTitle,
+        chunk.heading,
+        chunk.article,
+        chunk.clause,
+        chunk.appendix,
+        chunk.template,
+        chunk.chapter,
+        chunk.content
+    ].filter(Boolean).join(' '));
+}
+
+function structuredChunkText(chunk) {
+    return normalizeSearchText([
+        chunk.heading,
+        chunk.article,
+        chunk.clause,
+        chunk.appendix,
+        chunk.template,
+        chunk.chapter,
+        chunk.content
+    ].filter(Boolean).join(' '));
+}
+
+function referenceMatchesText(reference, text) {
+    if (!reference || !text) return false;
+
+    const normalizedReference = normalizeSearchText(reference);
+    const compactReference = compactSearchText(reference);
+    const compactText = compactSearchText(text);
+    return text.includes(normalizedReference) || compactText.includes(compactReference);
+}
+
+function referenceMatchesChunk(reference, chunk, options = {}) {
+    const text = options.structuredOnly ? structuredChunkText(chunk) : searchableChunkText(chunk);
+    return referenceMatchesText(reference, text);
+}
+
+function getStructuredReferences(references) {
+    return PASSAGE_REFERENCE_KEYS.flatMap(key => references[key] || []);
+}
+
+function hasDocumentCodeMatch(chunk, documentCodes) {
+    if (!documentCodes.length) return false;
+    const documentText = normalizeSearchText([
+        chunk.documentId,
+        chunk.documentCode,
+        chunk.documentTitle
+    ].filter(Boolean).join(' '));
+    return documentCodes.some(reference => referenceMatchesText(reference, documentText));
+}
+
+function passageReferenceMatches(reference, chunk) {
+    const normalizedReference = normalizeSearchText(reference);
+    if (normalizedReference.startsWith('khoan ')) {
+        return getChunkClauseReferences(chunk).includes(normalizedReference);
+    }
+
+    const field = normalizedReference.startsWith('dieu ') ? chunk.article : '';
+
+    if (field) return referenceMatchesText(reference, normalizeSearchText(field));
+    return referenceMatchesChunk(reference, chunk, { structuredOnly: true });
+}
+
+function scoreChunk(chunk, query, tokens, references) {
     const heading = normalizeSearchText(chunk.heading);
-    const documentId = normalizeSearchText(chunk.documentId);
     const documentTitle = normalizeSearchText(chunk.documentTitle);
     const content = normalizeSearchText(chunk.content);
     const compactContent = compactSearchText(chunk.content);
     let score = 0;
 
-    if (documentId && query.includes(documentId)) score += 120;
     if (heading && query.includes(heading)) score += 80;
     if (documentTitle && query.includes(documentTitle)) score += 70;
-    if (query.includes('qcvn') && documentId.startsWith('qcvn')) score += 180;
-    if (query.includes('tcvn') && documentId.startsWith('tcvn')) score += 180;
+
+    for (const reference of references.all) {
+        const requiresPassageMatch = getStructuredReferences(references).includes(reference);
+        const matchesReference = requiresPassageMatch
+            ? passageReferenceMatches(reference, chunk)
+            : referenceMatchesChunk(reference, chunk);
+        if (!references.documentCodes.includes(reference) && matchesReference) {
+            score += 180;
+        }
+    }
 
     for (const token of tokens) {
-        score += countMatches(documentId, token) * 28;
         score += countMatches(heading, token) * 16;
         score += countMatches(documentTitle, token) * 12;
         score += Math.min(countMatches(content, token), 6) * 3;
@@ -67,92 +217,252 @@ function scoreChunk(chunk, query, tokens) {
 }
 
 function countRelevantTokens(chunk, tokens) {
-    const searchable = [
-        chunk.documentId,
-        chunk.documentTitle,
-        chunk.heading,
-        chunk.content
-    ].map(normalizeSearchText).join(' ');
+    const searchable = searchableChunkText(chunk);
     return tokens.filter(token => searchable.includes(token)).length;
 }
 
-function getExplicitDocumentReference(query) {
-    const match = query.match(/\b(?:qcvn|tcvn)\s*\d{1,3}[:\s/]?\d{4}(?:\s*[-/]?\s*[a-z]{2,6})?|\b\d{1,4}\/\d{4}\/[a-z0-9-]+/i);
-    return match ? normalizeSearchText(match[0]) : '';
+function hasRequiredStructure(chunk, references) {
+    return getStructuredReferences(references).every(reference => (
+        passageReferenceMatches(reference, chunk)
+    ));
 }
 
-function toSource(chunk, index) {
-    const label = [chunk.documentId, chunk.heading].filter(Boolean).join(' - ') || chunk.documentTitle || 'Nguồn trong thư viện';
-    return {
-        id: `S${index + 1}`,
-        type: 'library',
-        documentId: chunk.documentId || '',
-        label,
-        documentTitle: chunk.documentTitle || '',
-        heading: chunk.heading || '',
-        page: chunk.page || null,
-        path: chunk.sourcePath || '',
-        excerpt: String(chunk.content || '').slice(0, 260).trim()
+function describeOcrSource(source) {
+    const title = source.title || source.documentId || 'Tài liệu PDF';
+    return `Tài liệu "${title}" có trong thư viện nhưng đang cần OCR, nên chưa thể dùng làm căn cứ nội dung.`;
+}
+
+function findOcrSource(tokens, references, corpus) {
+    const indexedSources = (corpus.sources || []).filter(source => (
+        source.status === 'indexed' && source.ocrState !== 'needs_ocr'
+    ));
+    const hasIndexedAlternative = source => {
+        const identities = unique([
+            compactSearchText(source.documentId),
+            compactSearchText(source.documentCode)
+        ]);
+        return indexedSources.some(indexed => identities.some(identity => identity && [
+            compactSearchText(indexed.documentId),
+            compactSearchText(indexed.documentCode)
+        ].includes(identity)));
     };
-}
 
-function findOcrSource(tokens) {
     const candidates = (corpus.sources || [])
-        .filter(source => source.status === 'needs_ocr')
+        .filter(source => (
+            (source.status === 'needs_ocr' || source.ocrState === 'needs_ocr')
+            && !hasIndexedAlternative(source)
+        ))
         .map(source => {
-            const searchable = normalizeSearchText(`${source.documentId} ${source.title}`);
-            const score = tokens.reduce((total, token) => total + (searchable.includes(token) ? 1 : 0), 0);
-            return { source, score };
+            const searchable = normalizeSearchText(`${source.documentId || ''} ${source.documentCode || ''} ${source.title || ''}`);
+            const referenceScore = references.documentCodes.reduce((total, reference) => (
+                referenceMatchesChunk(reference, { ...source, content: '' }) ? total + 20 : total
+            ), 0);
+            const tokenScore = tokens.reduce((total, token) => total + (searchable.includes(token) ? 1 : 0), 0);
+            return { source, score: referenceScore + tokenScore };
         })
         .filter(item => item.score > 0)
-        .sort((a, b) => b.score - a.score || a.source.title.localeCompare(b.source.title));
+        .sort((a, b) => b.score - a.score || String(a.source.title || '').localeCompare(String(b.source.title || ''), 'vi'));
     return candidates[0]?.source || null;
 }
 
-function retrieveKnowledge(question) {
-    const normalizedQuestion = normalizeSearchText(question);
-    const tokens = tokenize(question);
-    if (!normalizedQuestion || !tokens.length) {
-        return { context: '', sources: [], matched: false };
-    }
+function sourceStatusFor(ranked, references, tokens) {
+    if (!ranked.length) return 'not_found';
 
-    const explicitDocumentReference = getExplicitDocumentReference(normalizedQuestion);
-    const candidates = explicitDocumentReference
-        ? (corpus.chunks || []).filter(chunk => normalizeSearchText(chunk.documentId).includes(explicitDocumentReference))
-        : (corpus.chunks || []);
-    const ranked = candidates
-        .map(chunk => ({
-            chunk,
-            score: scoreChunk(chunk, normalizedQuestion, tokens),
-            matchedTokens: countRelevantTokens(chunk, tokens)
-        }))
-        .filter(item => item.score > 0 && item.matchedTokens > 0)
-        .sort((a, b) => b.score - a.score || a.chunk.id.localeCompare(b.chunk.id))
-        .slice(0, MAX_SOURCES);
+    const selectedChunks = ranked.map(item => item.chunk);
+    const referencedTerms = references.all;
+    const passageReferences = getStructuredReferences(references);
+    const allReferencesFound = referencedTerms.every(reference => selectedChunks.some(chunk => {
+        if (references.documentCodes.includes(reference)) return hasDocumentCodeMatch(chunk, [reference]);
+        if (passageReferences.includes(reference)) return passageReferenceMatches(reference, chunk);
+        return referenceMatchesChunk(reference, chunk);
+    }));
+    const matchedTokenCount = Math.max(...ranked.map(item => item.matchedTokens), 0);
+    const minimumCoverage = Math.max(1, Math.ceil(tokens.length * 0.6));
 
-    if (!ranked.length) {
-        const ocrSource = findOcrSource(tokens);
+    if (allReferencesFound && matchedTokenCount >= minimumCoverage) return 'grounded';
+    if (!referencedTerms.length && matchedTokenCount >= minimumCoverage) return 'grounded';
+    return 'partial';
+}
+
+function excerptForChunk(chunk, references = {}) {
+    const content = String(chunk.content || '').trim();
+    const clauseReference = (references.clauses || []).find(reference => passageReferenceMatches(reference, chunk));
+    const articleReference = (references.articles || []).find(reference => passageReferenceMatches(reference, chunk));
+    const clauseNumber = clauseReference?.match(/^khoan\s+(\d+[a-z]?)$/)?.[1] || '';
+    const articleNumber = articleReference?.match(/^dieu\s+(\d+[a-z]?)$/)?.[1] || '';
+    const clausePattern = clauseNumber
+        ? new RegExp(`(?:\\b(?:Khoản|Khoan)\\s+${clauseNumber}\\b|(?:^|\\s)${clauseNumber}\\.\\s+)`, 'i')
+        : null;
+    const articlePattern = articleNumber
+        ? new RegExp(`(?:^|\\s)(?:Điều|Dieu)\\s+${articleNumber}\\b`, 'i')
+        : null;
+    const passageMarker = String(chunk.article || chunk.clause || chunk.heading || '').trim();
+    const clauseIndex = clausePattern ? content.search(clausePattern) : -1;
+    const articleIndex = articlePattern ? content.search(articlePattern) : -1;
+    const markerIndex = articleIndex >= 0 && (clauseIndex < 0 || clauseIndex - articleIndex <= 160)
+        ? articleIndex
+        : clauseIndex >= 0
+            ? clauseIndex
+            : content.indexOf(passageMarker);
+    const start = markerIndex >= 0 ? markerIndex : 0;
+    return content.slice(start, start + 260).trim();
+}
+
+function displayLegalReference(reference) {
+    return String(reference || '')
+        .replace(/^dieu\s+/i, 'Điều ')
+        .replace(/^khoan\s+/i, 'Khoản ');
+}
+
+function toSource(chunk, index, references = {}) {
+    const label = [chunk.documentId || chunk.documentCode, chunk.heading].filter(Boolean).join(' - ')
+        || chunk.documentTitle
+        || 'Nguồn trong thư viện';
+    const matchedArticle = (references.articles || []).find(reference => passageReferenceMatches(reference, chunk));
+    const matchedClause = (references.clauses || []).find(reference => passageReferenceMatches(reference, chunk));
+    return {
+        id: `S${index + 1}`,
+        citation: '[S' + (index + 1) + ']',
+        type: 'library',
+        scope: 'internal',
+        sourceScope: 'internal',
+        originLabel: 'Nguồn nội bộ',
+        sourceStatus: chunk.sourceStatus || 'indexed',
+        evidenceStatus: 'retrieved',
+        retrieved: true,
+        sourceId: chunk.sourceId || '',
+        chunkId: chunk.id || '',
+        documentId: chunk.documentId || '',
+        documentCode: chunk.documentCode || chunk.documentId || '',
+        label,
+        documentTitle: chunk.documentTitle || '',
+        heading: chunk.heading || '',
+        article: displayLegalReference(matchedArticle) || chunk.article || '',
+        clause: displayLegalReference(matchedClause) || chunk.clause || '',
+        appendix: chunk.appendix || '',
+        template: chunk.template || '',
+        chapter: chunk.chapter || '',
+        page: chunk.page || null,
+        path: chunk.sourcePath || '',
+        file: chunk.sourceFile || '',
+        sourceType: chunk.sourceType || '',
+        checksum: chunk.checksum || '',
+        ocrState: chunk.ocrState || 'available',
+        excerpt: excerptForChunk(chunk, references),
+        link: chunk.sourcePath || ''
+    };
+}
+
+function createKnowledgeRetriever(corpus = defaultCorpus) {
+    const safeCorpus = corpus && typeof corpus === 'object' ? corpus : { sources: [], chunks: [], stats: {} };
+    const sourceMaps = buildSourceMaps(safeCorpus);
+    const hydratedChunks = (safeCorpus.chunks || [])
+        .map(chunk => hydrateChunk(chunk, sourceMaps))
+        .filter(chunk => chunk.sourceStatus === 'indexed' && chunk.ocrState !== 'needs_ocr' && String(chunk.content || '').trim());
+
+    function retrieveKnowledge(question) {
+        const normalizedQuestion = normalizeSearchText(question);
+        const tokens = tokenize(question);
+        const references = extractLegalReferences(question);
+        if (!normalizedQuestion || (!tokens.length && !references.all.length)) {
+            return {
+                context: '',
+                sources: [],
+                matched: false,
+                sourceStatus: 'not_found',
+                status: 'not_found',
+                warning: 'Chưa tìm thấy câu hỏi đủ rõ để tra cứu trong thư viện nội bộ.'
+            };
+        }
+
+        const structuredReferences = getStructuredReferences(references);
+        let candidates = hydratedChunks;
+        if (references.documentCodes.length) {
+            candidates = hydratedChunks.filter(chunk => hasDocumentCodeMatch(chunk, references.documentCodes));
+        }
+        if (structuredReferences.length) {
+            candidates = candidates.filter(chunk => hasRequiredStructure(chunk, references));
+        }
+
+        const ranked = candidates
+            .map(chunk => ({
+                chunk,
+                score: scoreChunk(chunk, normalizedQuestion, tokens, references),
+                matchedTokens: countRelevantTokens(chunk, tokens)
+            }))
+            .filter(item => {
+                if (item.score <= 0) return false;
+                if (structuredReferences.length) return hasRequiredStructure(item.chunk, references);
+                return item.matchedTokens > 0 || hasDocumentCodeMatch(item.chunk, references.documentCodes);
+            })
+            .sort((a, b) => b.score - a.score || String(a.chunk.id || '').localeCompare(String(b.chunk.id || '')))
+            .slice(0, MAX_SOURCES);
+
+        if (!ranked.length) {
+            const ocrSource = findOcrSource(tokens, references, safeCorpus);
+            const warning = ocrSource
+                ? describeOcrSource(ocrSource)
+                : 'Chưa tìm thấy căn cứ phù hợp trong thư viện nội bộ. Hãy kiểm tra văn bản gốc hoặc bật tra cứu web.';
+            return {
+                context: '',
+                sources: [],
+                matched: false,
+                sourceStatus: 'not_found',
+                status: 'not_found',
+                warning,
+                retrieval: {
+                    query: normalizedQuestion,
+                    references,
+                    selectedChunks: 0
+                }
+            };
+        }
+
+        const status = sourceStatusFor(ranked, references, tokens);
+        const sources = ranked.map(({ chunk }, index) => toSource(chunk, index, references));
+        const context = ranked.map(({ chunk }, index) => {
+            const source = sources[index];
+            return `[${source.id}] ${source.label}\n${chunk.content}`;
+        }).join('\n\n').slice(0, MAX_CONTEXT_CHARS);
+
         return {
-            context: '',
-            sources: [],
-            matched: false,
-            warning: ocrSource
-                ? `Tài liệu \"${ocrSource.title}\" có trong thư viện nhưng đang cần OCR, nên chưa thể dùng làm căn cứ nội dung.`
-                : ''
+            context,
+            sources,
+            matched: true,
+            sourceStatus: status,
+            status,
+            warning: status === 'partial'
+                ? 'Chỉ tìm được một phần căn cứ trong thư viện nội bộ. Không suy đoán các Điều, Khoản hoặc Mẫu chưa có đoạn trích.'
+                : '',
+            retrieval: {
+                query: normalizedQuestion,
+                references,
+                selectedChunks: ranked.length,
+                maxChunks: MAX_SOURCES
+            }
         };
     }
 
-    const sources = ranked.map(({ chunk }, index) => toSource(chunk, index));
-    const context = ranked.map(({ chunk }, index) => {
-        const source = sources[index];
-        return `[${source.id}] ${source.label}\n${chunk.content}`;
-    }).join('\n\n').slice(0, MAX_CONTEXT_CHARS);
+    function getKnowledgeStats() {
+        const stats = safeCorpus.stats || {};
+        return {
+            sourceCount: Number(stats.sourceCount || safeCorpus.sources?.length || 0),
+            chunkCount: Number(stats.chunkCount || safeCorpus.chunks?.length || 0),
+            indexedSources: Number(stats.indexedSources || 0),
+            needsOcrSources: Number(stats.needsOcrSources || 0),
+            legacyPdfExtractCount: Number(stats.legacyPdfExtractCount || 0)
+        };
+    }
 
-    return { context, sources, matched: true };
+    return { retrieveKnowledge, getKnowledgeStats };
 }
 
-function getKnowledgeStats() {
-    return corpus.stats || { sourceCount: 0, chunkCount: 0, indexedSources: 0, needsOcrSources: 0 };
-}
+const defaultRetriever = createKnowledgeRetriever(defaultCorpus);
 
-module.exports = { retrieveKnowledge, getKnowledgeStats, normalizeSearchText };
+module.exports = {
+    retrieveKnowledge: defaultRetriever.retrieveKnowledge,
+    getKnowledgeStats: defaultRetriever.getKnowledgeStats,
+    createKnowledgeRetriever,
+    extractLegalReferences,
+    normalizeSearchText
+};
