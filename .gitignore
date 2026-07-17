@@ -12,3 +12,4 @@ firestore-debug.log
 .env.*
 !.env.example
 /node_modules/
+/.vercel/
