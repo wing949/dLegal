@@ -963,6 +963,30 @@ function publicError(error, id) {
   };
 }
 
+function runtimeDiagnostic(error) {
+  const message = String(error?.message || "").toLowerCase();
+  const errorInfoCode = String(error?.errorInfo?.code || "");
+  let category = "unclassified";
+  if (message.includes("firebase_service_account_json")) {
+    category = "service-account-json";
+  } else if (
+    errorInfoCode === "app/invalid-credential" ||
+    message.includes("private key") ||
+    message.includes("credential")
+  ) {
+    category = "firebase-credential";
+  } else if (message.includes("project_id") || message.includes("project id")) {
+    category = "firebase-project";
+  } else if (message.includes("firestore")) {
+    category = "firestore-initialization";
+  }
+  return {
+    errorName: String(error?.name || "Error").slice(0, 80),
+    errorCode: String(error?.code || errorInfoCode || "unknown").slice(0, 80),
+    category,
+  };
+}
+
 function createDefaultDependencies() {
   const app = getAdminApp();
   const auth = getAuth(app);
@@ -1051,10 +1075,10 @@ function createAuthRpcHandler(overrides = {}) {
         res.setHeader("Retry-After", String(error.details.retryAfterSeconds));
       }
       if (!(error instanceof DomainError)) {
-        console.error(`[auth-rpc:${id}] Request failed`, {
-          errorName: String(error?.name || "Error").slice(0, 80),
-          errorCode: String(error?.code || "unknown").slice(0, 80),
-        });
+        console.error(
+          `[auth-rpc:${id}] Request failed`,
+          runtimeDiagnostic(error),
+        );
       }
       return sendJson(res, statusCode, { error: publicError(error, id) });
     }
