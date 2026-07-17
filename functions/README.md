@@ -4,7 +4,7 @@ Thư mục này giữ lại lõi kiểm tra dữ liệu, RBAC và các bài unit
 
 Kiến trúc đang dùng:
 
-- Firebase Authentication quản lý tài khoản Email/Password và TOTP.
+- Firebase Authentication quản lý tài khoản Email/Password; không yêu cầu Authenticator/MFA.
 - Firestore lưu allowlist, vai trò và nhật ký.
 - `api/auth-rpc.js` chạy trên Vercel thực hiện các thao tác quản trị bằng Firebase Admin SDK.
 - `firebase.json` không khai báo Functions; không chạy `firebase deploy --only functions`.

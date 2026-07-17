@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./assets/vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="./assets/css/auth-portal.css?v=20260717-03">
+    <link rel="stylesheet" href="./assets/css/auth-portal.css?v=20260717-04">
 </head>
 <body class="auth-page">
     <main class="auth-login-shell">
@@ -125,77 +125,10 @@
         </form>
     </dialog>
 
-    <dialog class="auth-dialog" id="mfaChallengeDialog" aria-labelledby="mfaChallengeTitle">
-        <div class="auth-dialog-header">
-            <div>
-                <h2 id="mfaChallengeTitle">Xác minh hai bước</h2>
-                <p>Nhập mã 6 số từ ứng dụng xác thực của bạn.</p>
-            </div>
-            <button class="auth-dialog-close" id="cancelMfaChallenge" type="button" aria-label="Hủy xác minh">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-            </button>
-        </div>
-        <form id="mfaChallengeForm" novalidate>
-            <div class="auth-dialog-body">
-                <div class="auth-field">
-                    <label class="auth-label" for="mfaChallengeCode">Mã xác minh</label>
-                    <input class="auth-input auth-otp-input" id="mfaChallengeCode" type="text"
-                        inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6"
-                        pattern="[0-9]{6}" placeholder="000000" required>
-                </div>
-                <div class="auth-alert" id="mfaChallengeError" role="alert" hidden>
-                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                    <span>Mã xác minh không hợp lệ hoặc đã hết hạn.</span>
-                </div>
-            </div>
-            <div class="auth-dialog-footer">
-                <button class="auth-button auth-button-secondary" id="cancelMfaChallengeFooter" type="button">Hủy</button>
-                <button class="auth-button auth-button-primary" id="mfaChallengeSubmit" type="submit">Xác minh</button>
-            </div>
-        </form>
-    </dialog>
-
-    <dialog class="auth-dialog" id="mfaEnrollmentDialog" aria-labelledby="mfaEnrollmentTitle">
-        <div class="auth-dialog-header">
-            <div>
-                <h2 id="mfaEnrollmentTitle">Bảo vệ tài khoản quản trị</h2>
-                <p>Owner và Admin phải thiết lập xác minh hai bước trước khi tiếp tục.</p>
-            </div>
-        </div>
-        <form id="mfaEnrollmentForm" novalidate>
-            <div class="auth-dialog-body">
-                <div class="auth-mfa-setup">
-                    <div class="auth-alert auth-alert-info">
-                        <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
-                        <span>Mở Microsoft Authenticator, Google Authenticator hoặc ứng dụng TOTP tương thích, rồi thêm tài khoản bằng khóa bên dưới.</span>
-                    </div>
-                    <div class="auth-mfa-secret">
-                        <span class="auth-label">Khóa thiết lập</span>
-                        <code id="mfaSecretKey">Đang tạo…</code>
-                    </div>
-                    <div class="auth-field">
-                        <label class="auth-label" for="mfaEnrollmentCode">Mã xác minh đầu tiên</label>
-                        <input class="auth-input auth-otp-input" id="mfaEnrollmentCode" type="text"
-                            inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6"
-                            pattern="[0-9]{6}" placeholder="000000" required>
-                    </div>
-                    <div class="auth-alert" id="mfaEnrollmentError" role="alert" hidden>
-                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                        <span>Không thể hoàn tất thiết lập. Vui lòng kiểm tra mã và thử lại.</span>
-                    </div>
-                </div>
-            </div>
-            <div class="auth-dialog-footer">
-                <button class="auth-button auth-button-secondary" id="mfaEnrollmentSignOut" type="button">Đăng xuất</button>
-                <button class="auth-button auth-button-primary" id="mfaEnrollmentSubmit" type="submit">Hoàn tất thiết lập</button>
-            </div>
-        </form>
-    </dialog>
-
     <div class="auth-toast-region" id="authToastRegion" aria-live="polite" aria-atomic="true"></div>
 
-    <script src="./assets/js/auth-local-guard.js?v=20260717-03"></script>
-    <script src="./assets/js/firebase-config.js?v=20260717-03"></script>
-    <script type="module" src="./assets/js/auth-landing-entry.mjs?v=20260717-03"></script>
+    <script src="./assets/js/auth-local-guard.js?v=20260717-04"></script>
+    <script src="./assets/js/firebase-config.js?v=20260717-04"></script>
+    <script type="module" src="./assets/js/auth-landing-entry.mjs?v=20260717-04"></script>
 </body>
 </html>

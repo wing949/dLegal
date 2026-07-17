@@ -246,8 +246,8 @@ function member(uid, email, role = "viewer", status = "active", extras = {}) {
     role,
     status,
     emailVerified: status === "active",
-    mfaRequired: role === "owner" || role === "admin",
-    mfaEnrolled: role === "owner" || role === "admin",
+    mfaRequired: false,
+    mfaEnrolled: false,
     createdAt: Timestamp.fromMillis(1_700_000_000_000),
     createdBy: "bootstrap",
     updatedAt: Timestamp.fromMillis(1_700_000_000_000),
@@ -267,7 +267,6 @@ function decodedToken(overrides = {}) {
     auth_time: Math.floor(Date.now() / 1000),
     firebase: {
       sign_in_provider: "password",
-      sign_in_second_factor: "totp",
     },
     ...overrides,
   };
@@ -565,7 +564,7 @@ function workspaceHandler({ db, auth, tokenProvider, ...dependencies }) {
   });
 }
 
-test("manager phải active, đúng role, đăng nhập gần đây và có TOTP", async () => {
+test("manager phải active, đúng role, email xác minh và đăng nhập gần đây", async () => {
   const ownerData = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
   const ownerAuth = new FakeAuth({
     "owner-1": { email: ownerData.email, emailVerified: true },
@@ -615,13 +614,13 @@ test("manager phải active, đúng role, đăng nhập gần đây và có TOTP
     },
     {
       data: ownerData,
-      token: decodedToken({ firebase: { sign_in_provider: "password" } }),
-      status: 412,
-      code: "failed-precondition",
+      token: decodedToken({ email_verified: false }),
+      status: 403,
+      code: "permission-denied",
     },
     {
-      data: ownerData,
-      token: decodedToken({ email_verified: false }),
+      data: { ...ownerData, emailVerified: false },
+      token: decodedToken(),
       status: 403,
       code: "permission-denied",
     },
@@ -765,7 +764,7 @@ test("completeFirstActivation kích hoạt pending một lần và không hồi 
   await handler(request({ body: { action: "completeFirstActivation", data: {} } }), response);
   assert.equal(response.statusCode, 200);
   assert.equal(response.json().data.status, "active");
-  assert.equal(response.json().data.mfaEnrollmentRequired, true);
+  assert.equal(response.json().data.mfaEnrollmentRequired, false);
   assert.equal(db._get(COLLECTIONS.members, "pending-1").status, "active");
   assert.equal((await auth.getUser("pending-1")).emailVerified, true);
   assert.equal((await auth.getUser("pending-1")).customClaims.dlegalStatus, "active");

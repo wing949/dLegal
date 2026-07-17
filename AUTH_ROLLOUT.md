@@ -5,7 +5,7 @@
 Runbook này áp dụng cho DLegal tại `https://legal.dacvn.top` với kiến trúc:
 
 - Firebase Authentication lưu danh tính người dùng và xử lý email/mật khẩu.
-- Firebase Authentication with Identity Platform cung cấp TOTP MFA.
+- Firebase Authentication xác thực bằng email/mật khẩu; không yêu cầu Authenticator/MFA.
 - Cloud Firestore lưu danh sách được cấp quyền, vai trò, trạng thái và nhật ký quản trị.
 - Vercel phục vụ giao diện và API quản trị dùng Firebase Admin SDK.
 - Không dùng và không triển khai Firebase Cloud Functions.
@@ -31,7 +31,7 @@ Không cần quyền quản trị Microsoft 365. DLegal không tạo user trong 
 
 ```text
 Trình duyệt
-  ├─ đăng nhập email/mật khẩu + TOTP ──> Firebase Authentication
+  ├─ đăng nhập email/mật khẩu ─────────> Firebase Authentication
   ├─ đọc/ghi dữ liệu dự án ───────────> Firestore/Storage qua Security Rules
   └─ quản trị user ───────────────────> /api/auth-rpc trên Vercel
                                             │
@@ -44,7 +44,7 @@ Trình duyệt
 
 Các collection chính:
 
-- `dlegal_workspace_members/{uid}`: email chính xác, vai trò, trạng thái, MFA.
+- `dlegal_workspace_members/{uid}`: email chính xác, vai trò và trạng thái.
 - `dlegal_access_audit/{auditId}`: nhật ký thao tác quản trị.
 - `dlegal_user_provision_jobs/{jobId}`: kết quả nhập danh sách và chống gửi trùng.
 
@@ -63,15 +63,12 @@ Trạng thái thành viên:
 
 ## 4. Giới hạn của gói Spark
 
-Việc nâng Firebase Authentication lên **Authentication with Identity Platform** để dùng TOTP không đồng nghĩa với việc phải chuyển toàn bộ dự án sang Blaze.
-
-Theo tài liệu chính thức, dự án dùng Spark sau khi nâng cấp Identity Platform có giới hạn **3.000 Tier 1 daily active users (DAU) mỗi ngày** cho phần lớn nhà cung cấp đăng nhập. Quy mô sử dụng nội bộ hiện tại phù hợp với giới hạn này, nhưng phải theo dõi quota trong Firebase Console.
+Email/Password của Firebase Authentication đáp ứng mô hình người dùng nội bộ hiện tại trên gói Spark. Phải tiếp tục theo dõi quota Authentication, Firestore và Storage trong Firebase Console.
 
 Tài liệu tham chiếu:
 
 - [Firebase Authentication](https://firebase.google.com/docs/auth)
 - [Firebase Authentication limits](https://firebase.google.com/docs/auth/limits)
-- [TOTP MFA cho ứng dụng web](https://firebase.google.com/docs/auth/web/totp-mfa)
 
 Firebase và Vercel có quota độc lập. Spark không loại bỏ giới hạn của Vercel, Firestore, Storage hoặc App Check.
 
@@ -80,15 +77,12 @@ Firebase và Vercel có quota độc lập. Spark không loại bỏ giới hạ
 1. Không có chức năng tự đăng ký.
 2. Không cấp quyền chỉ vì email có đuôi công ty.
 3. Email phải tồn tại trong allowlist chính xác và thuộc một trong hai miền đã nêu.
-4. Owner/Admin bắt buộc:
-   - xác minh email;
-   - đăng ký TOTP;
-   - xác thực gần đây trước thao tác nhạy cảm.
+4. Owner/Admin bắt buộc xác minh email và xác thực gần đây trước thao tác nhạy cảm.
 5. Không đưa service account, API key máy chủ hoặc secret vào JavaScript trình duyệt, Git hoặc Firestore.
 6. API Vercel phải xác minh cả Firebase ID token và trạng thái member ở mỗi yêu cầu.
 7. Tài khoản `suspended` phải bị disable trong Firebase Auth và thu hồi refresh token.
 8. Không được hạ quyền hoặc khóa Owner hoạt động cuối cùng.
-9. Các thao tác cấp quyền, đổi role, khóa user, thu hồi phiên và reset MFA phải có audit.
+9. Các thao tác cấp quyền, đổi role, khóa user và thu hồi phiên phải có audit.
 10. Thao tác nhập hàng loạt phải dùng idempotency key để không tạo trùng user khi gửi lại.
 
 ## 6. Kiểm tra môi trường trước triển khai
@@ -123,14 +117,13 @@ Trong Firebase Console của `dlegal-7678-c7a28`:
 
 1. Mở **Authentication → Sign-in method**.
 2. Bật **Email/Password**.
-3. Nâng Authentication lên **Authentication with Identity Platform**.
-4. Bật **TOTP MFA**.
-5. Trong **Authentication → Settings → Authorized domains**, xác nhận có:
+3. Nếu TOTP MFA đang bật từ cấu hình cũ, chuyển về **Disabled** sau khi đã gỡ factor khỏi các tài khoản hiện hữu.
+4. Trong **Authentication → Settings → Authorized domains**, xác nhận có:
    - `legal.dacvn.top`
    - domain preview Vercel dùng để nghiệm thu, nếu thực sự cần;
    - `localhost` cho phát triển local.
-6. Tùy chỉnh mẫu email đặt lại mật khẩu bằng tên DLegal.
-7. Xác nhận action URL quay về:
+5. Tùy chỉnh mẫu email đặt lại mật khẩu bằng tên DLegal.
+6. Xác nhận action URL quay về:
    - `https://legal.dacvn.top/auth/action`
 
 Không thêm Google Sign-In hoặc Microsoft Sign-In trong đợt triển khai này. DLegal dùng email/mật khẩu riêng; hộp thư Microsoft 365 chỉ nhận link thiết lập và quên mật khẩu.
@@ -141,7 +134,7 @@ Tạo một service account riêng, ví dụ `dlegal-vercel-auth-runtime`. Khôn
 
 Nguyên tắc cấp quyền tối thiểu:
 
-- quyền quản lý Firebase Authentication/Identity Platform user và MFA;
+- quyền quản lý Firebase Authentication user;
 - quyền đọc/ghi dữ liệu Firestore cần cho member, audit và provision job;
 - quyền xác minh App Check nếu runtime yêu cầu;
 - không cấp `Owner`, `Editor`, Storage Admin, Firebase Hosting Admin hoặc Cloud Functions Admin.
@@ -192,7 +185,7 @@ Script chỉ nhận email thuộc `@dacvn.com.vn` hoặc `@dinco.com.vn`, không
 
 ### 10.1. Khuyến nghị: khởi tạo hai Owner
 
-Chọn hai email công ty khác nhau để tránh mất quyền quản trị khi một người mất thiết bị TOTP hoặc nghỉ việc.
+Chọn hai email công ty khác nhau để tránh mất quyền quản trị khi một người nghỉ việc, mất quyền truy cập hộp thư hoặc bị khóa tài khoản.
 
 Dry-run:
 
@@ -242,10 +235,11 @@ Với từng Owner:
 2. Firestore có `dlegal_workspace_members/{uid}` với:
    - `role = owner`;
    - `status = pending` hoặc `active` nếu đã tồn tại;
-   - `mfaRequired = true`.
+   - `mfaRequired = false`;
+   - `mfaEnrolled = false`.
 3. Có audit `workspace_member.bootstrap_owner`.
 4. Người dùng nhận email thiết lập mật khẩu.
-5. Sau khi đặt mật khẩu, người dùng đăng nhập và đăng ký TOTP.
+5. Sau khi đặt mật khẩu, người dùng đăng nhập trực tiếp, không có bước Authenticator.
 6. Sau khi kích hoạt/đổi custom claims, người dùng đăng xuất và đăng nhập lại nếu UI yêu cầu.
 
 Script có tính idempotent theo email. Nếu email gửi thất bại, có thể chạy lại sau khi sửa cấu hình; không tự tạo trùng user. Nếu phát hiện cùng email gắn với UID/member khác, dừng và xử lý migration có kiểm soát, không ép ghi đè.
@@ -298,8 +292,7 @@ Nếu cần cấp `editor`, Owner/Admin thực hiện sau khi kiểm tra danh s�
    - trạng thái;
    - role.
 5. Lần kích hoạt đầu chuyển member từ `pending` sang `active`.
-6. Owner/Admin phải đăng ký TOTP trước khi dùng thao tác quản trị.
-7. Token được làm mới để nhận custom claims mới.
+6. Token được làm mới để nhận custom claims mới.
 
 Nếu không nhận email:
 
@@ -317,14 +310,14 @@ Yêu cầu bảo mật:
 - giao diện luôn trả thông báo chung, không tiết lộ email có tồn tại hay không;
 - giới hạn tần suất gửi;
 - action URL chỉ trỏ về domain hợp lệ;
-- đặt lại mật khẩu không tự xóa TOTP;
-- nếu user mất TOTP, Owner/Admin phải xác minh danh tính nội bộ rồi dùng chức năng reset MFA có lý do và audit.
+- link đặt lại mật khẩu chỉ có hiệu lực trong thời hạn Firebase quy định;
+- sau khi đặt lại mật khẩu, nên thu hồi các phiên đăng nhập cũ nếu có dấu hiệu lộ tài khoản.
 
 Không cần quản trị viên Microsoft 365 để gửi email reset. Chỉ cần hộp thư người dùng nhận được email từ Firebase.
 
 ## 14. Firestore Security Rules
 
-Firebase Admin SDK trong Vercel bỏ qua Security Rules, vì vậy API phải tự kiểm tra ID token, exact allowlist, role, status, TOTP và recent authentication. Security Rules vẫn là lớp bắt buộc cho mọi truy cập trực tiếp từ trình duyệt.
+Firebase Admin SDK trong Vercel bỏ qua Security Rules, vì vậy API phải tự kiểm tra ID token, exact allowlist, role, status và recent authentication. Security Rules vẫn là lớp bắt buộc cho mọi truy cập trực tiếp từ trình duyệt.
 
 Trước deploy:
 
@@ -356,7 +349,7 @@ Sau deploy, kiểm tra:
 1. Deploy preview từ commit cần nghiệm thu.
 2. Cấu hình đầy đủ biến môi trường Preview.
 3. Kiểm thử preview bằng tài khoản Owner thử nghiệm.
-4. Xem log `/api/auth-rpc`; log không được chứa token, mật khẩu, TOTP, service account hoặc toàn bộ body.
+4. Xem log `/api/auth-rpc`; log không được chứa token, mật khẩu, service account hoặc toàn bộ body.
 5. Promote đúng deployment đã nghiệm thu lên Production.
 6. Xác nhận `legal.dacvn.top` trỏ tới deployment Production mới.
 7. Kiểm tra response header bảo mật và `Cache-Control: no-store` cho API.
@@ -424,10 +417,10 @@ Nếu `package.json` đã có script riêng cho RPC, ưu tiên chạy script đ�
 4. Owner thêm một user chỉ bằng email.
 5. Owner nhập CSV email-only, xem được kết quả từng dòng.
 6. User nhận email, đặt mật khẩu và kích hoạt.
-7. Owner/Admin bị yêu cầu TOTP khi thao tác quản trị.
+7. Owner/Admin dùng được thao tác quản trị sau khi xác minh email và xác thực gần đây, không có bước Authenticator.
 8. Viewer không sửa được dữ liệu.
 9. Khóa user làm phiên cũ mất quyền sau khi token bị thu hồi/Rules đánh giá lại.
-10. Reset MFA cần lý do và có audit.
+10. Thu hồi phiên đăng nhập cần lý do và có audit.
 11. Không thể khóa/hạ quyền Owner hoạt động cuối cùng.
 12. Đăng nhập trên máy khác vẫn thấy đúng dữ liệu dự án theo quyền.
 13. Quên mật khẩu trả thông báo không làm lộ email tồn tại.
@@ -439,7 +432,7 @@ Nếu `package.json` đã có script riêng cho RPC, ưu tiên chạy script đ�
 - Số Auth users khớp số member hợp lệ.
 - Không có hai member dùng cùng normalized email.
 - Không có member active trỏ tới Auth user bị disable.
-- Owner/Admin có `mfaRequired = true`.
+- Mọi thành viên có `mfaRequired = false`; tài khoản Auth không còn factor TOTP.
 - Audit có actor, target, action, thời điểm và lý do khi bắt buộc.
 - Không có secret/API key trong Firestore, log Vercel hoặc bundle trình duyệt.
 
@@ -447,8 +440,8 @@ Nếu `package.json` đã có script riêng cho RPC, ưu tiên chạy script đ�
 
 ### Pha A — Chuẩn bị
 
-- bật Email/Password và Identity Platform;
-- cấu hình TOTP;
+- bật Email/Password;
+- tắt TOTP MFA sau khi gỡ factor cũ;
 - tạo service account tối thiểu;
 - đặt env Vercel;
 - deploy Rules;
@@ -459,7 +452,7 @@ Nếu `package.json` đã có script riêng cho RPC, ưu tiên chạy script đ�
 - deploy Vercel preview;
 - chạy toàn bộ kiểm thử tự động;
 - Owner tạo user thử nghiệm;
-- kiểm tra email thiết lập, kích hoạt, TOTP và quyền.
+- kiểm tra email thiết lập, kích hoạt và quyền.
 
 ### Pha C — Production có giám sát
 
@@ -513,12 +506,12 @@ Rollback ứng dụng không được xóa Auth user, member hoặc dữ liệu 
 
 Chỉ nghiệm thu khi tất cả điều kiện sau đạt:
 
-- Production dùng Firebase Auth + Identity Platform/TOTP và Vercel API.
+- Production dùng Firebase Auth Email/Password và Vercel API; không yêu cầu Authenticator.
 - Không có Firebase Cloud Functions nào cần thiết cho luồng đăng nhập/quản trị.
 - Chỉ exact email đã được thêm và thuộc hai miền công ty mới truy cập được.
 - Owner có thể thêm từng email và nhập CSV email-only.
 - User nhận được email thiết lập/quên mật khẩu qua Outlook mà không cần M365 admin.
-- Có ít nhất hai Owner đã kích hoạt và đăng ký TOTP.
+- Có ít nhất hai Owner đã kích hoạt.
 - Firestore/Storage Rules test đạt và đã deploy đúng project.
 - App Check ít nhất đã ở chế độ monitor; kế hoạch enforce được ghi nhận.
 - Đăng nhập trên máy khác hiển thị đúng dữ liệu dự án theo quyền.

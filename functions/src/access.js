@@ -5,7 +5,6 @@ const { normalizeEmail } = require("./validation");
 const {
   assertManagerRole,
   isRecentAuthentication,
-  hasTotpSecondFactor,
 } = require("./policy");
 const { fail } = require("./errors");
 
@@ -16,6 +15,7 @@ function publicMember(uid, data) {
     displayName: data.displayName,
     role: data.role,
     status: data.status,
+    emailVerified: data.emailVerified === true,
   };
 }
 
@@ -32,7 +32,12 @@ async function loadCaller(db, request, options = {}) {
   }
 
   const member = publicMember(uid, snap.data());
-  if (member.email !== tokenEmail || member.status !== "active") {
+  if (
+    member.email !== tokenEmail ||
+    member.status !== "active" ||
+    member.emailVerified !== true ||
+    request.auth.token.email_verified !== true
+  ) {
     fail("permission-denied", "Tài khoản chưa được kích hoạt hoặc đã bị khóa.");
   }
 
@@ -42,9 +47,6 @@ async function loadCaller(db, request, options = {}) {
     if (!isRecentAuthentication(Number(request.auth.token.auth_time), nowSeconds)) {
       fail("failed-precondition", "Vui lòng xác thực lại trước khi thực hiện thao tác quản trị.");
     }
-  }
-  if (options.totp && !hasTotpSecondFactor(request.auth.token)) {
-    fail("failed-precondition", "Cần xác thực TOTP để thực hiện thao tác quản trị.");
   }
   return member;
 }

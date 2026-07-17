@@ -1,13 +1,10 @@
 import { getApp, getApps, initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import {
-    TotpMultiFactorGenerator,
     applyActionCode,
     browserSessionPersistence,
     confirmPasswordReset,
     getAuth,
     getIdToken as getFirebaseIdToken,
-    getMultiFactorResolver,
-    multiFactor,
     onAuthStateChanged,
     sendPasswordResetEmail,
     setPersistence,
@@ -30,8 +27,6 @@ let app = null;
 let auth = null;
 let appCheck = null;
 let persistenceReady = Promise.resolve();
-let pendingMfaResolver = null;
-let pendingTotpSecret = null;
 let currentMember = null;
 
 function initAppCheck(firebaseApp) {
@@ -212,65 +207,9 @@ function subscribeAuthState(onUser, onError) {
 async function signIn(email, password) {
     init();
     await persistenceReady;
-    pendingMfaResolver = null;
     currentMember = null;
-    try {
-        const credential = await signInWithEmailAndPassword(auth, normalizeEmail(email), String(password || ''));
-        return { credential, mfaRequired: false };
-    } catch (error) {
-        if (error?.code !== 'auth/multi-factor-auth-required') throw error;
-        pendingMfaResolver = getMultiFactorResolver(auth, error);
-        return {
-            mfaRequired: true,
-            factors: Array.from(pendingMfaResolver.hints || []).map((hint, index) => ({
-                index,
-                factorId: String(hint.factorId || ''),
-                displayName: String(hint.displayName || 'Ứng dụng xác thực'),
-                supported: String(hint.factorId || '').toLowerCase() === 'totp'
-            }))
-        };
-    }
-}
-
-async function completeTotpSignIn(code, factorIndex = 0) {
-    if (!pendingMfaResolver) throw new Error('Phiên xác minh đã hết hạn.');
-    const hint = pendingMfaResolver.hints?.[factorIndex];
-    if (!hint || String(hint.factorId || '').toLowerCase() !== 'totp') {
-        throw new Error('Phương thức xác minh không được hỗ trợ.');
-    }
-    const assertion = TotpMultiFactorGenerator.assertionForSignIn(hint.uid, String(code || '').trim());
-    const credential = await pendingMfaResolver.resolveSignIn(assertion);
-    pendingMfaResolver = null;
-    return credential;
-}
-
-function clearPendingMfa() {
-    pendingMfaResolver = null;
-}
-
-async function beginTotpEnrollment() {
-    init();
-    await persistenceReady;
-    if (!auth.currentUser) throw new Error('Cần đăng nhập để thiết lập xác minh hai bước.');
-    const session = await multiFactor(auth.currentUser).getSession();
-    pendingTotpSecret = await TotpMultiFactorGenerator.generateSecret(session);
-    return {
-        secretKey: String(pendingTotpSecret.secretKey || ''),
-        qrCodeUrl: pendingTotpSecret.generateQrCodeUrl(String(auth.currentUser.email || 'user'), 'DLegal')
-    };
-}
-
-async function completeTotpEnrollment(code, displayName = 'DLegal Authenticator') {
-    init();
-    if (!auth.currentUser || !pendingTotpSecret) throw new Error('Phiên thiết lập đã hết hạn.');
-    const assertion = TotpMultiFactorGenerator.assertionForEnrollment(pendingTotpSecret, String(code || '').trim());
-    await multiFactor(auth.currentUser).enroll(assertion, String(displayName || 'DLegal Authenticator').slice(0, 50));
-    pendingTotpSecret = null;
-    await getFirebaseIdToken(auth.currentUser, true);
-}
-
-function cancelTotpEnrollment() {
-    pendingTotpSecret = null;
+    const credential = await signInWithEmailAndPassword(auth, normalizeEmail(email), String(password || ''));
+    return { credential };
 }
 
 async function sendPasswordReset(email) {
@@ -284,8 +223,6 @@ async function sendPasswordReset(email) {
 
 async function signOut() {
     init();
-    pendingMfaResolver = null;
-    pendingTotpSecret = null;
     currentMember = null;
     await firebaseSignOut(auth);
 }
@@ -357,11 +294,6 @@ const DLegalAuthClient = Object.freeze({
     validatePassword,
     safeContinuePath,
     signIn,
-    completeTotpSignIn,
-    clearPendingMfa,
-    beginTotpEnrollment,
-    completeTotpEnrollment,
-    cancelTotpEnrollment,
     sendPasswordReset,
     signOut,
     bootstrapSession,

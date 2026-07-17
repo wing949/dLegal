@@ -113,15 +113,14 @@
         const role = String(member.role || '').toLowerCase();
         const status = String(member.status || '').toLowerCase();
         const memberEmail = normalizeEmail(member.normalizedEmail || member.email);
-        const mfaRequired = role === 'owner' || role === 'admin';
+        const mfaRequired = false;
         const mfaVerified = claims.firebase?.sign_in_second_factor === 'totp';
         const identityMatches = member.uid === uid
             && memberEmail === email
             && member.emailVerified === true
             && isAllowedCompanyEmail(memberEmail);
         const active = status === 'active' && ACTIVE_ROLES.has(role) && identityMatches;
-        const mfaAllowed = !mfaRequired || (member.mfaEnrolled === true && mfaVerified);
-        const canRead = active && mfaAllowed;
+        const canRead = active;
         const canEdit = canRead && ['owner', 'admin', 'editor'].includes(role);
         const canAdmin = canRead && ['owner', 'admin'].includes(role);
 
@@ -146,9 +145,7 @@
             canAdmin,
             mfaRequired,
             mfaVerified,
-            reason: canRead
-                ? 'authorized'
-                : (active && mfaRequired ? 'mfa-required' : 'forbidden')
+            reason: canRead ? 'authorized' : 'forbidden'
         };
         return currentAccessProfile;
     }

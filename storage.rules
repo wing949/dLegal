@@ -34,12 +34,6 @@ service firebase.storage {
         value.matches('^[^@ ]{1,128}@(dacvn[.]com[.]vn|dinco[.]com[.]vn)$');
     }
 
-    function signedInWithTotp() {
-      return isAuthenticated() && request.auth.token.firebase is map &&
-        ('sign_in_second_factor' in request.auth.token.firebase) &&
-        request.auth.token.firebase.sign_in_second_factor == 'totp';
-    }
-
     function isActiveWorkspaceMember() {
       let data = memberExists() ? memberData() : null;
       return data != null && data.schemaVersion == 1 &&
@@ -48,10 +42,7 @@ service firebase.storage {
         request.auth.token.email == data.normalizedEmail &&
         request.auth.token.email_verified == true && data.emailVerified == true &&
         data.status == 'active' &&
-        data.role in ['owner', 'admin', 'editor', 'viewer'] &&
-        (data.role in ['owner', 'admin']
-          ? data.mfaRequired == true && data.mfaEnrolled == true && signedInWithTotp()
-          : true);
+        data.role in ['owner', 'admin', 'editor', 'viewer'];
     }
 
     function hasRole(roles) {

@@ -7,7 +7,7 @@ const {
   assertMayManageTarget,
   assertOwnerContinuity,
   isRecentAuthentication,
-  hasTotpSecondFactor,
+  roleRequiresTotp,
   buildDlegalClaims,
 } = require("../src/policy");
 
@@ -30,11 +30,11 @@ test("không được hạ quyền hoặc khóa Owner hoạt động cuối cùn
   assert.doesNotThrow(() => assertOwnerContinuity(owner, "admin", "active", 2));
 });
 
-test("phiên quản trị phải mới trong 10 phút và đã dùng TOTP", () => {
+test("phiên quản trị phải mới trong 10 phút; Authenticator không bắt buộc", () => {
   assert.equal(isRecentAuthentication(1000, 1599), true);
   assert.equal(isRecentAuthentication(1000, 1601), false);
-  assert.equal(hasTotpSecondFactor({ firebase: { sign_in_second_factor: "totp" } }), true);
-  assert.equal(hasTotpSecondFactor({ firebase: { sign_in_second_factor: "phone" } }), false);
+  assert.equal(roleRequiresTotp("owner"), false);
+  assert.equal(roleRequiresTotp("admin"), false);
 });
 
 test("claims luôn mang đủ role và trạng thái", () => {

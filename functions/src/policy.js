@@ -7,8 +7,9 @@ const {
 } = require("./constants");
 const { fail } = require("./errors");
 
-function roleRequiresTotp(role) {
-  return role === "owner" || role === "admin";
+function roleRequiresTotp(_role) {
+  // Authenticator/TOTP is disabled as a mandatory workspace requirement.
+  return false;
 }
 
 function roleCanEditProjects(role) {
@@ -51,10 +52,6 @@ function isRecentAuthentication(authTimeSeconds, nowSeconds, maxAgeSeconds = 600
     nowSeconds - authTimeSeconds >= 0 && nowSeconds - authTimeSeconds <= maxAgeSeconds;
 }
 
-function hasTotpSecondFactor(token) {
-  return token?.firebase?.sign_in_second_factor === "totp";
-}
-
 function buildDlegalClaims(role, status) {
   return {
     dlegalWorkspaceMember: true,
@@ -73,6 +70,5 @@ module.exports = {
   wouldRemoveActiveOwner,
   assertOwnerContinuity,
   isRecentAuthentication,
-  hasTotpSecondFactor,
   buildDlegalClaims,
 };

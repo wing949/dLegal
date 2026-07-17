@@ -64,14 +64,6 @@ function hasValidWorkspaceClaims(decodedToken) {
         && isAllowedCompanyEmail(decodedToken?.email);
 }
 
-function requiresMfa(decodedToken) {
-    return decodedToken?.dlegalRole === 'owner' || decodedToken?.dlegalRole === 'admin';
-}
-
-function hasMfaSession(decodedToken) {
-    return decodedToken?.firebase?.sign_in_second_factor === 'totp';
-}
-
 async function verifyAppCheck(req) {
     const token = getHeader(req, 'x-firebase-appcheck');
     const enforce = String(process.env.FIREBASE_APP_CHECK_ENFORCE || '').toLowerCase() === 'true';
@@ -160,10 +152,6 @@ async function authenticateWorkspaceRequest(req, overrides = {}) {
     }
 
     const member = memberSnapshot.data();
-    if (requiresMfa(decodedToken)
-        && (member.mfaRequired !== true || member.mfaEnrolled !== true || !hasMfaSession(decodedToken))) {
-        throw workspaceAccessError('Tài khoản quản trị phải xác thực hai lớp bằng TOTP.');
-    }
 
     const appCheck = await (overrides.verifyAppCheck || verifyAppCheck)(req);
     return {

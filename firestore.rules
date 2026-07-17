@@ -25,8 +25,8 @@ rules_version = '2';
 //
 // Authorization is sourced from dlegal_workspace_members, never from client
 // data. Active viewer+ may read workspace data; editor/admin/owner may write.
-// Owner/Admin also need a Firebase TOTP second-factor claim. Their own member
-// document remains readable to support enrollment and recovery.
+// Authenticator/TOTP is not required. Authorization relies on the exact
+// allowlist, verified company email, active status and role.
 // ===============================================================
 
 service cloud.firestore {
@@ -118,8 +118,7 @@ service cloud.firestore {
         validString(data.createdBy, 1, 128) && data.updatedAt is timestamp &&
         validString(data.updatedBy, 1, 128) &&
         validNullableTimestamp(data.activatedAt) &&
-        validNullableTimestamp(data.lastSignInAt) &&
-        (data.role in ['owner', 'admin'] ? data.mfaRequired == true : true);
+        validNullableTimestamp(data.lastSignInAt);
     }
 
     function tokenMatchesMember(data) {
@@ -128,23 +127,10 @@ service cloud.firestore {
         request.auth.token.email == data.normalizedEmail && data.emailVerified == true;
     }
 
-    function signedInWithTotp() {
-      return isAuthenticated() && request.auth.token.firebase is map &&
-        ('sign_in_second_factor' in request.auth.token.firebase) &&
-        request.auth.token.firebase.sign_in_second_factor == 'totp';
-    }
-
-    function mfaRequirementSatisfied(data) {
-      return data.role in ['owner', 'admin']
-        ? data.mfaRequired == true && data.mfaEnrolled == true && signedInWithTotp()
-        : true;
-    }
-
     function isActiveWorkspaceMember() {
       let uid = request.auth.uid;
       return memberExists(uid) && isValidWorkspaceMember(memberData(uid), uid) &&
-        memberData(uid).status == 'active' && tokenMatchesMember(memberData(uid)) &&
-        mfaRequirementSatisfied(memberData(uid));
+        memberData(uid).status == 'active' && tokenMatchesMember(memberData(uid));
     }
 
     function hasWorkspaceRole(roles) {

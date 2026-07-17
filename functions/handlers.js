@@ -97,7 +97,7 @@ function callable(options, handler) {
 }
 
 async function manager(request) {
-  return loadCaller(db, request, { manager: true, recentAuth: true, totp: true });
+  return loadCaller(db, request, { manager: true, recentAuth: true });
 }
 
 function normalizeCreateInput(data) {

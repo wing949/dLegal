@@ -5,7 +5,6 @@
     const elements = {};
     let authUnsubscribe = null;
     let handlingAuthenticatedUser = false;
-    let mfaEnrollmentStarted = false;
 
     function byId(id) {
         return document.getElementById(id);
@@ -16,10 +15,7 @@
             'loginForm', 'loginEmail', 'loginPassword', 'toggleLoginPassword', 'loginSubmit',
             'loginError', 'loginErrorMessage', 'forgotPasswordButton', 'forgotPasswordDialog',
             'forgotPasswordForm', 'forgotEmail', 'forgotPasswordFields', 'forgotPasswordSuccess',
-            'forgotPasswordSubmit', 'mfaChallengeDialog', 'mfaChallengeForm', 'mfaChallengeCode',
-            'mfaChallengeError', 'mfaChallengeSubmit', 'cancelMfaChallenge', 'cancelMfaChallengeFooter',
-            'mfaEnrollmentDialog', 'mfaEnrollmentForm', 'mfaSecretKey', 'mfaEnrollmentCode',
-            'mfaEnrollmentError', 'mfaEnrollmentSubmit', 'mfaEnrollmentSignOut', 'authToastRegion'
+            'forgotPasswordSubmit'
         ].forEach(id => { elements[id] = byId(id); });
     }
 
@@ -36,17 +32,6 @@
     function showLoginError(message) {
         elements.loginErrorMessage.textContent = String(message || '');
         elements.loginError.hidden = !message;
-    }
-
-    function showToast(message, type = 'info') {
-        if (!elements.authToastRegion) return;
-        const icons = { success: 'circle-check', error: 'circle-exclamation', info: 'circle-info' };
-        const toast = document.createElement('div');
-        toast.className = `auth-toast auth-toast-${type}`;
-        toast.innerHTML = `<i class="fa-solid fa-${icons[type] || icons.info}" aria-hidden="true"></i><span></span>`;
-        toast.querySelector('span').textContent = String(message || '');
-        elements.authToastRegion.appendChild(toast);
-        window.setTimeout(() => toast.remove(), 5200);
     }
 
     function openDialog(dialog) {
@@ -66,51 +51,18 @@
         return client.safeContinuePath(params.get('continue'));
     }
 
-    function getMember(session) {
-        return session?.member || session?.profile || session?.user || null;
-    }
-
-    function needsMfaEnrollment(session) {
-        const member = getMember(session) || {};
-        const role = String(member.role || session?.role || '').toLowerCase();
-        const isPrivileged = role === 'owner' || role === 'admin';
-        const explicitlyRequired = session?.mfaEnrollmentRequired === true
-            || session?.requiresMfaEnrollment === true
-            || session?.mfa?.enrollmentRequired === true;
-        const enrolled = session?.mfaEnrolled === true
-            || session?.mfa?.enrolled === true
-            || member.mfaEnrolled === true;
-        return explicitlyRequired || (isPrivileged && !enrolled);
-    }
-
     function isActivationRequired(session) {
-        const member = getMember(session) || {};
+        const member = session?.member || session?.profile || session?.user || {};
         return session?.activationRequired === true
             || session?.requiresActivation === true
             || String(member.status || '').toLowerCase() === 'pending';
     }
 
     function isSessionAuthorized(session) {
-        const member = getMember(session) || {};
+        const member = session?.member || session?.profile || session?.user || {};
         const status = String(member.status || session?.status || '').toLowerCase();
         if (session?.authorized === false || session?.allowed === false) return false;
         return !['suspended', 'disabled', 'revoked', 'blocked'].includes(status);
-    }
-
-    async function startMfaEnrollment() {
-        if (mfaEnrollmentStarted) return;
-        mfaEnrollmentStarted = true;
-        elements.mfaEnrollmentError.hidden = true;
-        elements.mfaSecretKey.textContent = 'Đang tạo…';
-        openDialog(elements.mfaEnrollmentDialog);
-        try {
-            const setup = await client.beginTotpEnrollment();
-            elements.mfaSecretKey.textContent = setup.secretKey || 'Không tạo được khóa thiết lập';
-            elements.mfaEnrollmentCode.focus();
-        } catch (error) {
-            elements.mfaEnrollmentError.hidden = false;
-            elements.mfaEnrollmentError.querySelector('span').textContent = client.friendlyAuthError(error);
-        }
     }
 
     async function handleAuthenticatedUser() {
@@ -125,11 +77,6 @@
             if (isActivationRequired(session)) {
                 await client.completeFirstActivation();
                 session = await client.bootstrapSession();
-            }
-
-            if (needsMfaEnrollment(session)) {
-                await startMfaEnrollment();
-                return;
             }
 
             window.location.replace(getContinuePath());
@@ -154,74 +101,12 @@
 
         setButtonBusy(elements.loginSubmit, true, 'Đang đăng nhập…');
         try {
-            const result = await client.signIn(email, password);
-            if (result.mfaRequired) {
-                elements.mfaChallengeCode.value = '';
-                elements.mfaChallengeError.hidden = true;
-                openDialog(elements.mfaChallengeDialog);
-                window.setTimeout(() => elements.mfaChallengeCode.focus(), 50);
-            } else {
-                await handleAuthenticatedUser();
-            }
+            await client.signIn(email, password);
+            await handleAuthenticatedUser();
         } catch (error) {
             showLoginError(client.friendlyAuthError(error));
         } finally {
             setButtonBusy(elements.loginSubmit, false);
-        }
-    }
-
-    async function handleMfaChallengeSubmit(event) {
-        event.preventDefault();
-        const code = elements.mfaChallengeCode.value.replace(/\D/g, '');
-        if (code.length !== 6) {
-            elements.mfaChallengeError.hidden = false;
-            return;
-        }
-        elements.mfaChallengeError.hidden = true;
-        setButtonBusy(elements.mfaChallengeSubmit, true, 'Đang xác minh…');
-        try {
-            await client.completeTotpSignIn(code);
-            closeDialog(elements.mfaChallengeDialog);
-            await handleAuthenticatedUser();
-        } catch (_error) {
-            elements.mfaChallengeError.hidden = false;
-            elements.mfaChallengeCode.select();
-        } finally {
-            setButtonBusy(elements.mfaChallengeSubmit, false);
-        }
-    }
-
-    function cancelMfaChallenge() {
-        client.clearPendingMfa();
-        closeDialog(elements.mfaChallengeDialog);
-        elements.loginPassword.value = '';
-        elements.loginPassword.focus();
-    }
-
-    async function handleMfaEnrollmentSubmit(event) {
-        event.preventDefault();
-        const code = elements.mfaEnrollmentCode.value.replace(/\D/g, '');
-        if (code.length !== 6) {
-            elements.mfaEnrollmentError.hidden = false;
-            return;
-        }
-        elements.mfaEnrollmentError.hidden = true;
-        setButtonBusy(elements.mfaEnrollmentSubmit, true, 'Đang hoàn tất…');
-        try {
-            await client.completeTotpEnrollment(code);
-            await client.bootstrapSession();
-            await client.signOut();
-            closeDialog(elements.mfaEnrollmentDialog);
-            showToast('Đã bật xác minh hai bước. Vui lòng đăng nhập lại để xác nhận TOTP.', 'success');
-            mfaEnrollmentStarted = false;
-            elements.loginPassword.value = '';
-            window.setTimeout(() => elements.loginEmail.focus(), 50);
-        } catch (error) {
-            elements.mfaEnrollmentError.hidden = false;
-            elements.mfaEnrollmentError.querySelector('span').textContent = client.friendlyAuthError(error);
-            elements.mfaEnrollmentCode.select();
-        } finally {
-            setButtonBusy(elements.mfaEnrollmentSubmit, false);
         }
     }
 
@@ -257,17 +142,8 @@
 
     function bindEvents() {
         elements.loginForm.addEventListener('submit', handleLoginSubmit);
-        elements.mfaChallengeForm.addEventListener('submit', handleMfaChallengeSubmit);
-        elements.mfaEnrollmentForm.addEventListener('submit', handleMfaEnrollmentSubmit);
         elements.forgotPasswordForm.addEventListener('submit', handleForgotPasswordSubmit);
         elements.forgotPasswordButton.addEventListener('click', resetForgotPasswordDialog);
-        elements.cancelMfaChallenge.addEventListener('click', cancelMfaChallenge);
-        elements.cancelMfaChallengeFooter.addEventListener('click', cancelMfaChallenge);
-        elements.mfaEnrollmentSignOut.addEventListener('click', async () => {
-            client.cancelTotpEnrollment();
-            await client.signOut().catch(() => {});
-            window.location.reload();
-        });
 
         elements.toggleLoginPassword.addEventListener('click', () => {
             const isPassword = elements.loginPassword.type === 'password';
@@ -281,14 +157,6 @@
             button.addEventListener('click', () => closeDialog(byId(button.dataset.closeDialog)));
         });
 
-        elements.mfaChallengeCode.addEventListener('input', event => {
-            event.target.value = event.target.value.replace(/\D/g, '').slice(0, 6);
-            elements.mfaChallengeError.hidden = true;
-        });
-        elements.mfaEnrollmentCode.addEventListener('input', event => {
-            event.target.value = event.target.value.replace(/\D/g, '').slice(0, 6);
-            elements.mfaEnrollmentError.hidden = true;
-        });
     }
 
     function init() {

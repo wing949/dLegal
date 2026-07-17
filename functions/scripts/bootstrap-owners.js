@@ -84,7 +84,7 @@ async function main() {
     process.stdout.write(`${email}: ${result.status}; email thiết lập: ${setupEmailSent ? "đã gửi" : "chưa gửi"}\n`);
   }
   process.stdout.write(
-    "Đã tạo allowlist Owner ở trạng thái pending. Chỉ tắt tài khoản Google cũ sau khi cả hai Owner đăng nhập, đặt mật khẩu và hoàn tất TOTP trên môi trường live.\n",
+    "Đã tạo allowlist Owner ở trạng thái pending. Chỉ tắt tài khoản Google cũ sau khi cả hai Owner đăng nhập và đặt mật khẩu thành công trên môi trường live.\n",
   );
 }
 

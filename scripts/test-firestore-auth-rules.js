@@ -70,7 +70,7 @@ function memberFields({ uid, email, role, status = 'active', mfaEnrolled = false
         role: { stringValue: role },
         status: { stringValue: status },
         emailVerified: { booleanValue: true },
-        mfaRequired: { booleanValue: role === 'owner' || role === 'admin' },
+        mfaRequired: { booleanValue: false },
         mfaEnrolled: { booleanValue: mfaEnrolled },
         createdAt: timestampValue(now),
         createdBy: { stringValue: 'bootstrap-owner' },
@@ -179,8 +179,8 @@ async function run() {
     const members = [
         { uid: 'viewer', email: 'viewer@dacvn.com.vn', role: 'viewer' },
         { uid: 'editor', email: 'editor@dinco.com.vn', role: 'editor' },
-        { uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin', mfaEnrolled: true },
-        { uid: 'owner-uid', email: 'owner@dinco.com.vn', role: 'owner', mfaEnrolled: true },
+        { uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin' },
+        { uid: 'owner-uid', email: 'owner@dinco.com.vn', role: 'owner' },
         { uid: 'pending', email: 'pending@dacvn.com.vn', role: 'viewer', status: 'pending' },
         { uid: 'suspended', email: 'suspended@dacvn.com.vn', role: 'editor', status: 'suspended' },
         { uid: 'outside', email: 'outside@example.com', role: 'viewer' }
@@ -197,9 +197,13 @@ async function run() {
 
     const viewer = makeToken({ uid: 'viewer', email: 'viewer@dacvn.com.vn' });
     const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn' });
-    const admin = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn', secondFactor: 'totp' });
-    const adminNoMfa = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn' });
-    const owner = makeToken({ uid: 'owner-uid', email: 'owner@dinco.com.vn', secondFactor: 'totp' });
+    const admin = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn' });
+    const adminWithLegacyTotp = makeToken({
+        uid: 'admin',
+        email: 'admin@dacvn.com.vn',
+        secondFactor: 'totp'
+    });
+    const owner = makeToken({ uid: 'owner-uid', email: 'owner@dinco.com.vn' });
     const pending = makeToken({ uid: 'pending', email: 'pending@dacvn.com.vn' });
     const suspended = makeToken({ uid: 'suspended', email: 'suspended@dacvn.com.vn' });
     const outside = makeToken({ uid: 'outside', email: 'outside@example.com' });
@@ -208,9 +212,9 @@ async function run() {
     await expectStatus('Unauthenticated app-state read denied', fetch(documentUrl('dlegal/app_state')), 403);
     await expectStatus('Viewer app-state read allowed', fetch(documentUrl('dlegal/app_state'), { headers: headers(viewer) }), 200);
     await expectStatus('Editor app-state read allowed', fetch(documentUrl('dlegal/app_state'), { headers: headers(editor) }), 200);
-    await expectStatus('Admin with TOTP app-state read allowed', fetch(documentUrl('dlegal/app_state'), { headers: headers(admin) }), 200);
-    await expectStatus('Owner with TOTP app-state read allowed', fetch(documentUrl('dlegal/app_state'), { headers: headers(owner) }), 200);
-    await expectStatus('Admin without TOTP app-state read denied', fetch(documentUrl('dlegal/app_state'), { headers: headers(adminNoMfa) }), 403);
+    await expectStatus('Admin password-only app-state read allowed', fetch(documentUrl('dlegal/app_state'), { headers: headers(admin) }), 200);
+    await expectStatus('Owner password-only app-state read allowed', fetch(documentUrl('dlegal/app_state'), { headers: headers(owner) }), 200);
+    await expectStatus('Legacy TOTP token remains compatible', fetch(documentUrl('dlegal/app_state'), { headers: headers(adminWithLegacyTotp) }), 200);
     await expectStatus('Pending member app-state read denied', fetch(documentUrl('dlegal/app_state'), { headers: headers(pending) }), 403);
     await expectStatus('Suspended member app-state read denied', fetch(documentUrl('dlegal/app_state'), { headers: headers(suspended) }), 403);
     await expectStatus('Outside-domain member app-state read denied', fetch(documentUrl('dlegal/app_state'), { headers: headers(outside) }), 403);
@@ -228,13 +232,13 @@ async function run() {
     await expectStatus('Viewer app-state write denied', commitWith(viewer, appStateCommit(2)), 403);
     await expectStatus('Editor sequential revision allowed', commitWith(editor, appStateCommit(2)), 200);
     await expectStatus('Stale editor revision denied', commitWith(editor, appStateCommit(2)), 403);
-    await expectStatus('Admin without TOTP write denied', commitWith(adminNoMfa, appStateCommit(3)), 403);
-    await expectStatus('Admin with TOTP sequential revision allowed', commitWith(admin, appStateCommit(3)), 200);
-    await expectStatus('Schema pollution denied', commitWith(editor, appStateCommit(4, [{ id: 1 }], {
+    await expectStatus('Admin password-only sequential revision allowed', commitWith(admin, appStateCommit(3)), 200);
+    await expectStatus('Legacy TOTP token sequential revision allowed', commitWith(adminWithLegacyTotp, appStateCommit(4)), 200);
+    await expectStatus('Schema pollution denied', commitWith(editor, appStateCommit(5, [{ id: 1 }], {
         injectedRole: { stringValue: 'owner' }
     })), 403);
-    await expectStatus('Skipped revision denied', commitWith(owner, appStateCommit(5)), 403);
-    await expectStatus('Owner sequential revision allowed', commitWith(owner, appStateCommit(4)), 200);
+    await expectStatus('Skipped revision denied', commitWith(owner, appStateCommit(6)), 403);
+    await expectStatus('Owner password-only sequential revision allowed', commitWith(owner, appStateCommit(5)), 200);
 
     await expectStatus('Viewer schedule plan create denied', commitWith(viewer, schedulePlanCommit('viewer')), 403);
     await expectStatus('Editor schedule plan create allowed', commitWith(editor, schedulePlanCommit('editor')), 200);

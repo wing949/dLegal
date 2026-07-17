@@ -22,7 +22,7 @@
     function cacheElements() {
         [
             'currentUserChip', 'currentUserAvatar', 'currentUserName', 'currentUserRole', 'adminSignOutButton',
-            'adminPrimaryActions', 'totalMemberCount', 'activeMemberCount', 'pendingMemberCount', 'mfaMemberCount',
+            'adminPrimaryActions', 'totalMemberCount', 'activeMemberCount', 'pendingMemberCount',
             'memberSearch', 'memberRoleFilter', 'memberStatusFilter', 'refreshMembersButton', 'memberLoadingState',
             'memberErrorState', 'memberErrorMessage', 'memberErrorRetry', 'memberEmptyState', 'memberTablePanel',
             'memberTableBody', 'memberResultCount', 'openCreateMemberDialog', 'openImportDialog', 'createMemberDialog',
@@ -30,7 +30,7 @@
             'createMemberSubmit', 'importMembersDialog', 'csvFileInput', 'csvDropzone', 'csvFileSummary',
             'downloadCsvTemplate', 'csvImportError', 'csvPreview', 'csvPreviewBody', 'importMembersSubmit',
             'memberActionsDialog', 'memberActionsSubtitle', 'memberActionName', 'saveMemberName', 'memberActionRole',
-            'saveMemberRole', 'resendSetupAction', 'revokeSessionsAction', 'resetMfaAction', 'toggleMemberStatusAction',
+            'saveMemberRole', 'resendSetupAction', 'revokeSessionsAction', 'toggleMemberStatusAction',
             'toggleMemberStatusTitle', 'toggleMemberStatusDescription', 'memberActionError', 'confirmAdminActionDialog',
             'confirmAdminActionTitle', 'confirmAdminActionSubtitle', 'confirmAdminActionMessage',
             'confirmAdminActionReasonField', 'confirmAdminActionReason', 'confirmAdminActionError',
@@ -60,7 +60,6 @@
 
     function normalizeMember(raw) {
         const authInfo = raw?.auth || raw?.authInfo || {};
-        const mfaInfo = raw?.mfa || {};
         return {
             uid: String(raw?.uid || raw?.id || ''),
             displayName: String(raw?.displayName || raw?.name || authInfo.displayName || '').trim(),
@@ -68,8 +67,6 @@
             role: normalizeRole(raw?.role || raw?.workspaceRole),
             status: normalizeStatus(raw?.status || raw?.accessStatus),
             emailVerified: raw?.emailVerified === true || authInfo.emailVerified === true,
-            mfaEnrolled: raw?.mfaEnrolled === true || mfaInfo.enrolled === true
-                || Number(raw?.mfaEnrollmentCount || mfaInfo.enrollmentCount || 0) > 0,
             lastSignInAt: normalizeDate(raw?.lastSignInAt || raw?.lastLoginAt || authInfo.lastSignInTime),
             createdAt: normalizeDate(raw?.createdAt || authInfo.creationTime)
         };
@@ -198,7 +195,6 @@
         elements.totalMemberCount.textContent = String(members.length);
         elements.activeMemberCount.textContent = String(members.filter(item => item.status === 'active').length);
         elements.pendingMemberCount.textContent = String(members.filter(item => item.status === 'pending').length);
-        elements.mfaMemberCount.textContent = String(members.filter(item => item.mfaEnrolled).length);
     }
 
     function getFilteredMembers() {
@@ -254,9 +250,6 @@
             member.emailVerified ? 'admin-badge-success' : 'admin-badge-warning'
         ));
 
-        const mfaCell = document.createElement('td');
-        mfaCell.appendChild(createBadge(member.mfaEnrolled ? 'Đã bật' : 'Chưa bật', member.mfaEnrolled ? 'admin-badge-blue' : ''));
-
         const lastSignInCell = document.createElement('td');
         const lastSignIn = document.createElement('span');
         lastSignIn.className = 'admin-muted';
@@ -277,7 +270,7 @@
         actions.appendChild(actionsButton);
         actionsCell.appendChild(actions);
 
-        row.append(identityCell, roleCell, statusCell, emailCell, mfaCell, lastSignInCell, actionsCell);
+        row.append(identityCell, roleCell, statusCell, emailCell, lastSignInCell, actionsCell);
         return row;
     }
 
@@ -336,21 +329,11 @@
         });
     }
 
-    function requiresMfaEnrollment(session) {
-        return session?.mfaEnrollmentRequired === true
-            || session?.requiresMfaEnrollment === true
-            || session?.mfa?.enrollmentRequired === true;
-    }
-
     async function authorize(user) {
         currentUser = user;
         try {
             const session = await client.bootstrapSession();
             currentMember = memberFromSession(session);
-            if (requiresMfaEnrollment(session)) {
-                window.location.replace(`/?continue=${encodeURIComponent('/app/admin/users')}&setupMfa=1`);
-                return;
-            }
             if (!['owner', 'admin'].includes(currentMember.role) || currentMember.status !== 'active') {
                 window.location.replace('/app');
                 return;
@@ -607,7 +590,6 @@
         elements.saveMemberRole.disabled = !manageable;
         elements.resendSetupAction.disabled = !manageable || member.status !== 'pending';
         elements.revokeSessionsAction.disabled = !manageable;
-        elements.resetMfaAction.disabled = !manageable || !member.mfaEnrolled;
         elements.toggleMemberStatusAction.disabled = !manageable || member.uid === currentUser.uid;
         const willActivate = member.status === 'suspended';
         elements.toggleMemberStatusTitle.textContent = willActivate ? 'Mở khóa tài khoản' : 'Khóa tài khoản';
@@ -720,20 +702,6 @@
                     elements.revokeSessionsAction,
                     () => client.call('revokeMemberSessions', { uid: member.uid, reason }),
                     'Đã thu hồi các phiên đăng nhập.'
-                )
-            });
-        });
-        elements.resetMfaAction.addEventListener('click', () => {
-            const member = selectedMember;
-            askConfirmation({
-                title: 'Đặt lại MFA',
-                subtitle: member.email,
-                message: 'Phương thức TOTP hiện tại sẽ bị xóa. Nếu vai trò yêu cầu MFA, người dùng phải thiết lập lại ở lần đăng nhập tiếp theo.',
-                label: 'Đặt lại MFA',
-                action: reason => runMemberAction(
-                    elements.resetMfaAction,
-                    () => client.call('resetMemberMfa', { uid: member.uid, reason }),
-                    'Đã đặt lại MFA của người dùng.'
                 )
             });
         });

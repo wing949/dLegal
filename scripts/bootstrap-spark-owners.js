@@ -301,7 +301,7 @@ async function provisionOwner({ auth, db, email }) {
     role: "owner",
     status,
     emailVerified: Boolean(existingMember?.emailVerified || authUser.emailVerified),
-    mfaRequired: true,
+    mfaRequired: false,
     mfaEnrolled: Boolean(existingMember?.mfaEnrolled),
     createdAt: existingMember?.createdAt || now,
     createdBy: existingMember?.createdBy || BOOTSTRAP_ACTOR.uid,
@@ -395,7 +395,7 @@ async function main() {
   const sentCount = results.filter((item) => item.setupEmailSent).length;
   process.stdout.write(
     `Hoàn tất ${results.length} Owner, đã gửi ${sentCount} email thiết lập. ` +
-    "Mỗi Owner cần đặt mật khẩu, đăng nhập, hoàn tất TOTP và đăng nhập lại trước khi ngừng cơ chế cũ.\n",
+    "Mỗi Owner cần đặt mật khẩu và đăng nhập trước khi ngừng cơ chế cũ.\n",
   );
 }
 

@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const {
     buildClaims,
     deterministicUid,
@@ -56,5 +57,9 @@ assert.deepEqual(buildClaims({ existingClaim: true }, 'pending'), {
     dlegalStatus: 'pending',
     dlegalRiskEditor: true
 });
+
+const bootstrapSource = fs.readFileSync('scripts/bootstrap-spark-owners.js', 'utf8');
+assert.match(bootstrapSource, /mfaRequired:\s*false/);
+assert.doesNotMatch(bootstrapSource, /mfaRequired:\s*true/);
 
 console.log('Spark Owner bootstrap validation checks passed.');

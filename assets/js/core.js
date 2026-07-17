@@ -355,7 +355,7 @@
                     canAdmin: false, role: profile.role || '',
                     user: profile.user, stale: false,
                     error: profile.reason === 'mfa-required'
-                        ? 'Tài khoản quản trị cần đăng nhập lại bằng mã TOTP.'
+                        ? 'Tài khoản quản trị cần đăng nhập lại để tiếp tục.'
                         : 'Tài khoản này chưa được cấp quyền xem dữ liệu dự án.'
                 });
                 clearRenderedProjectWorkspace();

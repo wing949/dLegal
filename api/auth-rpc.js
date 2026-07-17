@@ -464,7 +464,7 @@ async function manager(identity, dependencies) {
   const actor = await dependencies.loadCaller(
     dependencies.db,
     identity.callableRequest,
-    { manager: true, recentAuth: true, totp: true },
+    { manager: true, recentAuth: true },
   );
   if (identity.token?.email_verified !== true) {
     fail("permission-denied", "Tài khoản quản trị chưa xác minh email.");

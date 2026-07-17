@@ -85,8 +85,7 @@ async function run() {
     const ownerToken = {
         ...validToken,
         email: 'owner@dinco.com.vn',
-        dlegalRole: 'owner',
-        firebase: { sign_in_second_factor: 'totp' }
+        dlegalRole: 'owner'
     };
     const ownerMember = {
         ...validMember,
@@ -94,8 +93,8 @@ async function run() {
         email: 'owner@dinco.com.vn',
         normalizedEmail: 'owner@dinco.com.vn',
         role: 'owner',
-        mfaRequired: true,
-        mfaEnrolled: true
+        mfaRequired: false,
+        mfaEnrolled: false
     };
     const owner = await authenticateWorkspaceRequest(
         { headers: { authorization: 'Bearer owner-token' } },
@@ -111,21 +110,19 @@ async function run() {
     );
     assert.equal(owner.role, 'owner');
 
-    await assert.rejects(
-        () => authenticateWorkspaceRequest(
-            { headers: { authorization: 'Bearer owner-token' } },
-            {
-                auth: { verifyIdToken: async () => ({ ...ownerToken, firebase: {} }) },
-                db: {
-                    collection: () => ({
-                        doc: () => ({ get: async () => ({ exists: true, data: () => ownerMember }) })
-                    })
-                },
-                verifyAppCheck: async () => ({ verified: true })
-            }
-        ),
-        error => error.statusCode === 403 && /TOTP/.test(error.message)
+    const ownerWithoutTotp = await authenticateWorkspaceRequest(
+        { headers: { authorization: 'Bearer owner-token' } },
+        {
+            auth: { verifyIdToken: async () => ({ ...ownerToken, firebase: {} }) },
+            db: {
+                collection: () => ({
+                    doc: () => ({ get: async () => ({ exists: true, data: () => ownerMember }) })
+                })
+            },
+            verifyAppCheck: async () => ({ verified: true })
+        }
     );
+    assert.equal(ownerWithoutTotp.role, 'owner');
 
     console.log('API Firebase auth and Firestore allowlist checks passed.');
 }

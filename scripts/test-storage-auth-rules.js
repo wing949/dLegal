@@ -64,7 +64,7 @@ function memberFields({ uid, email, role, mfaEnrolled = false }) {
         role: { stringValue: role },
         status: { stringValue: 'active' },
         emailVerified: { booleanValue: true },
-        mfaRequired: { booleanValue: role === 'owner' || role === 'admin' },
+        mfaRequired: { booleanValue: false },
         mfaEnrolled: { booleanValue: mfaEnrolled },
         createdAt: timestampValue(now),
         createdBy: { stringValue: 'bootstrap-owner' },
@@ -113,12 +113,16 @@ function objectUrl(name, altMedia = false) {
 async function run() {
     await seedMember({ uid: 'viewer', email: 'viewer@dacvn.com.vn', role: 'viewer' });
     await seedMember({ uid: 'editor', email: 'editor@dinco.com.vn', role: 'editor' });
-    await seedMember({ uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin', mfaEnrolled: true });
+    await seedMember({ uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin' });
 
     const viewer = makeToken({ uid: 'viewer', email: 'viewer@dacvn.com.vn' });
     const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn' });
-    const admin = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn', secondFactor: 'totp' });
-    const adminNoMfa = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn' });
+    const admin = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn' });
+    const adminWithLegacyTotp = makeToken({
+        uid: 'admin',
+        email: 'admin@dacvn.com.vn',
+        secondFactor: 'totp'
+    });
 
     const publicName = 'public/legal/luat-dat-dai-test.pdf';
     await expectStatus('Admin SDK seed public legal asset', multipartUpload({
@@ -156,7 +160,8 @@ async function run() {
     }), 200);
     await expectStatus('Unauthenticated private read denied', fetch(objectUrl(privateName, true)), 403);
     await expectStatus('Active viewer private read allowed', fetch(objectUrl(privateName, true), { headers: authHeaders(viewer) }), 200);
-    await expectStatus('Admin without TOTP private read denied', fetch(objectUrl(privateName, true), { headers: authHeaders(adminNoMfa) }), 403);
+    await expectStatus('Admin password-only private read allowed', fetch(objectUrl(privateName, true), { headers: authHeaders(admin) }), 200);
+    await expectStatus('Legacy TOTP token private read allowed', fetch(objectUrl(privateName, true), { headers: authHeaders(adminWithLegacyTotp) }), 200);
     await expectStatus('Existing private object cannot be overwritten', multipartUpload({
         name: privateName,
         contentType: 'application/pdf',
@@ -168,7 +173,7 @@ async function run() {
         method: 'DELETE',
         headers: authHeaders(editor)
     }), 403);
-    await expectStatus('Admin with TOTP deletes private object', fetch(objectUrl(privateName), {
+    await expectStatus('Admin password-only deletes private object', fetch(objectUrl(privateName), {
         method: 'DELETE',
         headers: authHeaders(admin)
     }), 204);
