@@ -72,7 +72,7 @@ assert.equal(Object.hasOwn(firebaseJson, 'functions'), false);
 
 const rewrites = new Map(vercel.rewrites.map(item => [item.source, item.destination]));
 assert.equal(rewrites.get('/app'), '/app.html');
-assert.equal(rewrites.get('/app/admin/users'), '/admin-users.html');
-assert.equal(rewrites.get('/auth/action'), '/auth-action.html');
+assert.equal(rewrites.get('/app/admin/users'), '/admin-users');
+assert.equal(rewrites.get('/auth/action'), '/auth-action');
 
 console.log('Auth landing, routing and admin UI contract checks passed.');
