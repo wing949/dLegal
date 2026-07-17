@@ -1,6 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+process.env.NODE_ENV = 'test';
 const { buildKnowledgeIndex, finalizeKnowledgeCorpus, inferDocumentId } = require('./build-ai-knowledge');
 const {
     createKnowledgeRetriever,
@@ -19,6 +20,12 @@ const {
     isProjectContextRelevant,
     normalizeContext
 } = chatApi.__test__;
+chatApi.__test__.setRequestAuthenticator(async () => ({
+    uid: 'test-editor',
+    email: 'test-editor@dacvn.com.vn',
+    role: 'editor',
+    appCheck: { enforced: false, verified: false }
+}));
 
 function assert(condition, message) {
     if (!condition) throw new Error(message);

@@ -1,615 +1,201 @@
 <!DOCTYPE html>
 <html lang="vi">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cổng thông tin pháp lý dự án đầu tư</title>
-
-    <!-- Google Fonts -->
+    <meta name="robots" content="noindex, nofollow">
+    <title>Đăng nhập — DLegal</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
-
-    <!-- FontAwesome for Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <link rel="stylesheet" href="assets/css/00-base.css?v=20260716-01">
-    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260715-12">
-    <link rel="stylesheet" href="assets/css/20-library.css?v=20260716-02">
-    <link rel="stylesheet" href="assets/css/30-roadmap.css">
-    <link rel="stylesheet" href="assets/css/40-print-forms.css">
-    <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260706-18">
-    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260716-01">
-    <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260708-03">
-    <link rel="stylesheet" href="assets/css/80-risk-register.css?v=20260715-01">
-
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="./assets/css/auth-portal.css?v=20260717-03">
 </head>
+<body class="auth-page">
+    <main class="auth-login-shell">
+        <section class="auth-intro" aria-labelledby="loginIntroTitle">
+            <a class="auth-brand" href="/" aria-label="DLegal — Trang đăng nhập">
+                <span class="auth-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
+                <span class="auth-brand-copy">
+                    <strong>DLegal</strong>
+                    <span>Quản lý pháp lý dự án đầu tư</span>
+                </span>
+            </a>
 
-<body>
-
-    <header>
-        <div class="header-title-container header-home-link" role="button" tabindex="0" onclick="switchTab('tracker')"
-            onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); switchTab('tracker'); }"
-            title="Về Tổng quan dự án">
-            <div class="header-logo">
-                <i class="fa-solid fa-scale-balanced"></i>
-            </div>
-            <div class="header-title">
-                <h1>Thông tin pháp lý dự án đầu tư xây dựng</h1>
-                <p>Quản lý văn bản, quy trình, tiến độ và cảnh báo pháp lý dự án</p>
-            </div>
-        </div>
-
-        <div class="header-actions">
-            <div class="global-search-wrap">
-                <div class="global-search-box">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="trackerSearchInput" placeholder="Tìm kiếm dự án, thủ tục, văn bản..."
-                        oninput="handleTrackerFilters()" onfocus="renderGlobalSearchResults()">
-                </div>
-                <div class="header-popover search-results-popover" id="globalSearchResults" hidden></div>
-            </div>
-            <div class="header-alert-wrap">
-                <button class="header-alert-btn" title="Xem thông báo" onclick="toggleNotificationPanel()">
-                    <i class="fa-regular fa-bell"></i>
-                    <span id="trackerAlertCount">0</span>
-                </button>
-                <div class="header-popover notification-popover" id="notificationPanel" hidden></div>
-            </div>
-            <button class="tracker-overview-toggle" id="trackerOverviewModeBtn" type="button"
-                title="Chuyển dạng xem Tổng quan" onclick="toggleTrackerOverviewMode()">
-                <i class="fa-solid fa-chart-pie" id="trackerOverviewModeIcon"></i>
-            </button>
-            <button class="header-account-btn" id="headerAccountBtn" type="button" title="Tài khoản và đồng bộ dữ liệu"
-                aria-haspopup="dialog" aria-controls="authModal">
-                <span class="header-account-avatar"><i class="fa-regular fa-user"></i></span>
-                <span class="header-account-label" id="headerAccountLabel">Đang kiểm tra</span>
-            </button>
-            <button class="theme-toggle-btn" id="themeBtn" title="Chuyển chế độ sáng/tối">
-                <i class="fa-solid fa-sun" id="themeIcon"></i>
-            </button>
-        </div>
-    </header>
-
-    <nav class="mobile-bottom-nav" aria-label="Điều hướng nhanh trên mobile">
-        <button class="mobile-bottom-link active" data-main-tab="tracker" onclick="switchTab('tracker')" type="button">
-            <i class="fa-solid fa-house"></i>
-            <span>Tổng quan</span>
-        </button>
-        <button class="mobile-bottom-link" data-main-tab="roadmap" onclick="switchTab('roadmap')" type="button">
-            <i class="fa-solid fa-route"></i>
-            <span>Quy trình</span>
-        </button>
-        <button class="mobile-bottom-link" data-main-tab="library" onclick="switchTab('library')" type="button">
-            <i class="fa-solid fa-book-open-reader"></i>
-            <span>Văn bản</span>
-        </button>
-        <button class="mobile-bottom-link" data-main-tab="internal" onclick="switchTab('internal')" type="button">
-            <i class="fa-solid fa-folder-tree"></i>
-            <span>Dữ liệu</span>
-        </button>
-    </nav>
-
-    <!-- PHÂN HỆ 1: GIÁM SÁT TIẾN ĐỘ DỰ ÁN (PROJECT TRACKER) -->
-    <div class="tab-content active-content app-container-tracker" id="tabTracker">
-        <aside class="tracker-sidebar">
-            <nav class="tracker-side-nav" aria-label="Điều hướng quản lý dự án">
-                <button class="tracker-side-link active" data-main-tab="tracker" onclick="switchTab('tracker')"><i
-                        class="fa-solid fa-house"></i> Tổng quan dự án</button>
-                <button class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i
-                        class="fa-solid fa-route"></i> Quy trình đầu tư</button>
-                <button class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i
-                        class="fa-solid fa-book-open-reader"></i> Thư viện văn bản</button>
-                <button class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i
-                        class="fa-solid fa-folder-tree"></i> Dữ liệu nội bộ</button>
-            </nav>
-
-            <section class="tracker-create-panel" id="trackerCreatePanel" hidden>
-                <h3><i class="fa-solid fa-circle-plus"></i> Khởi tạo dự án mới</h3>
-                <input type="text" id="newProjCode" class="tracker-filter-input" placeholder="Mã dự án...">
-                <input type="text" id="newProjName" class="tracker-filter-input" placeholder="Tên nhà máy/tổ hợp...">
-                <select id="newProjProvince" class="tracker-filter-select" data-province-select>
-                    <option value="">Chọn tỉnh/thành</option>
-                </select>
-                <select id="newProjScale" class="tracker-filter-select">
-                    <option value="nhom-b">Dự án Nhóm B</option>
-                    <option value="nhom-a">Dự án Nhóm A</option>
-                    <option value="nhom-c">Dự án Nhóm C</option>
-                </select>
-                <select id="newProjConstructionLevel" class="tracker-filter-select">
-                    <option value="cap-ii">Cấp công trình II</option>
-                    <option value="cap-i">Cấp công trình I</option>
-                    <option value="cap-iii">Cấp công trình III</option>
-                    <option value="cap-iv">Cấp công trình IV</option>
-                    <option value="cap-v">Cấp công trình V</option>
-                </select>
-                <button class="tracker-primary-btn" onclick="createNewProject()"><i class="fa-solid fa-plus"></i> Thêm
-                    dự án</button>
-            </section>
-        </aside>
-
-        <main class="tracker-main">
-            <section class="project-access-gate" id="projectAccessGate" aria-live="polite">
-                <div class="project-access-icon" id="projectAccessIcon"><i class="fa-solid fa-spinner fa-spin"></i></div>
-                <div class="project-access-copy">
-                    <h2 id="projectAccessTitle">Đang kiểm tra phiên đăng nhập</h2>
-                    <p id="projectAccessMessage">Hệ thống đang kết nối an toàn tới dữ liệu dự án trên Firestore.</p>
-                </div>
-                <div class="project-access-actions">
-                    <button class="auth-google-btn" id="projectSignInBtn" type="button" hidden>
-                        <i class="fa-brands fa-google"></i> Đăng nhập bằng Google
-                    </button>
-                    <button class="auth-secondary-btn" id="projectRetryBtn" type="button" hidden>
-                        <i class="fa-solid fa-rotate-right"></i> Thử lại
-                    </button>
-                </div>
-            </section>
-
-            <div class="tracker-dashboard-view" id="trackerDashboardView" hidden>
-                <section class="tracker-kpi-grid">
-                    <article class="tracker-kpi-card blue" onclick="filterProjects('all')">
-                        <div><span>Tổng số dự án</span><strong id="statTotal">0</strong><small>Dự án</small></div>
-                        <i class="fa-regular fa-building"></i>
-                    </article>
-                    <article class="tracker-kpi-card indigo">
-                        <div><span>Tổng thủ tục</span><strong id="statProcedureTotal">0</strong><small>Thủ tục</small>
-                        </div>
-                        <i class="fa-regular fa-file-lines"></i>
-                    </article>
-                    <article class="tracker-kpi-card green" onclick="filterProjects('on-track')">
-                        <div><span>Đã hoàn thành</span><strong id="statDoneProcedures">0</strong><small
-                                id="statDonePercent">0%</small></div>
-                        <i class="fa-regular fa-circle-check"></i>
-                    </article>
-                    <article class="tracker-kpi-card orange" onclick="filterProjects('warning')">
-                        <div><span>Đang thực hiện</span><strong id="statInProgressProcedures">0</strong><small
-                                id="statInProgressPercent">0%</small></div>
-                        <i class="fa-regular fa-clock"></i>
-                    </article>
-                    <article class="tracker-kpi-card red" onclick="filterProjects('overdue')">
-                        <div><span>Quá hạn</span><strong id="statOverdueProcedures">0</strong><small
-                                id="statOverduePercent">0%</small></div>
-                        <i class="fa-solid fa-triangle-exclamation"></i>
-                    </article>
-                    <article class="tracker-kpi-card purple">
-                        <div><span>Sắp đến hạn (7 ngày)</span><strong id="statDueSoonProcedures">0</strong><small
-                                id="statDueSoonPercent">0%</small></div>
-                        <i class="fa-regular fa-calendar"></i>
-                    </article>
-                    <span id="statOnTrack" hidden>0</span>
-                    <span id="statWarning" hidden>0</span>
-                    <span id="statOverdue" hidden>0</span>
-                </section>
-
-                <section class="tracker-chart-view hidden" id="trackerChartView" aria-label="Tổng quan dạng biểu đồ">
-                </section>
-
-                <section class="tracker-analytics-grid">
-                    <article class="tracker-panel tracker-stage-panel">
-                        <h3>Tình trạng pháp lý dự án</h3>
-                        <div class="tracker-stage-progress-list" id="trackerStageProgressList"></div>
-                    </article>
-
-                    <article class="tracker-panel">
-                        <div class="tracker-panel-head">
-                            <h3>Lịch sắp tới</h3><button onclick="filterProjects('warning')">Xem tất cả</button>
-                        </div>
-                        <div class="tracker-upcoming-list" id="trackerUpcomingList"></div>
-                    </article>
-
-                    <article class="tracker-panel">
-                        <div class="tracker-panel-head">
-                            <h3>Điểm nghẽn dự án</h3><button onclick="filterProjectBottleneck('all')">Xem tất
-                                cả</button>
-                        </div>
-                        <div class="tracker-risk-list" id="trackerRiskList"></div>
-                    </article>
-                </section>
-
-                <section class="tracker-project-section">
-                    <div class="tracker-section-head">
-                        <h3>Danh sách dự án và tình trạng thủ tục</h3>
-                        <div class="tracker-table-actions">
-                            <div class="tracker-table-search"><i class="fa-solid fa-magnifying-glass"></i><input
-                                    type="text" id="trackerTableSearchInput" placeholder="Tìm kiếm dự án..."
-                                    oninput="handleTrackerFilters()"></div>
-                            <div class="tracker-inline-filters" aria-label="Bộ lọc dự án">
-                                <select id="trackerStatusFilter" onchange="handleTrackerFilters()"
-                                    class="tracker-filter-select" aria-label="Trạng thái dự án">
-                                    <option value="all">Tất cả trạng thái</option>
-                                    <option value="on-track">Đúng tiến độ</option>
-                                    <option value="warning">Sắp đến hạn</option>
-                                    <option value="overdue">Quá hạn</option>
-                                </select>
-                                <select id="trackerLocationFilter" onchange="handleTrackerFilters()"
-                                    class="tracker-filter-select" aria-label="Tỉnh thành dự án" data-province-filter>
-                                    <option value="all">Tất cả tỉnh/thành</option>
-                                </select>
-                                <select id="trackerScaleFilter" onchange="handleTrackerFilters()"
-                                    class="tracker-filter-select" aria-label="Cấp công trình">
-                                    <option value="all">Tất cả cấp công trình</option>
-                                    <option value="cap-i">Cấp I</option>
-                                    <option value="cap-ii">Cấp II</option>
-                                    <option value="cap-iii">Cấp III</option>
-                                    <option value="cap-iv">Cấp IV</option>
-                                    <option value="cap-v">Cấp V</option>
-                                </select>
-                                <button class="tracker-clear-filter" onclick="resetTrackerFilters()">Xóa lọc</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="tracker-table-wrap">
-                        <table class="tracker-project-table" id="projectsTable">
-                            <thead>
-                                <tr>
-                                    <th>Mã</th>
-                                    <th>Dự án</th>
-                                    <th>Cấp công trình</th>
-                                    <th>Tổng thủ tục</th>
-                                    <th>Đã hoàn thành</th>
-                                    <th>Đang thực hiện</th>
-                                    <th>Quá hạn</th>
-                                    <th>Sắp đến hạn</th>
-                                    <th>Tiến độ chung</th>
-                                    <th>Trạng thái dự án</th>
-                                    <th>Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody id="projectsTableBody"></tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <section class="legal-work-matrix tracker-priority-section">
-                    <div class="legal-work-matrix-header">
-                        <div>
-                            <h4>Trung tâm việc ưu tiên</h4>
-                            <span id="prioritySummary">Các đầu việc cần xử lý theo hạn pháp lý</span>
-                        </div>
-                    </div>
-                    <div class="legal-matrix-scroll">
-                        <table class="legal-matrix-table priority-table">
-                            <thead>
-                                <tr>
-                                    <th style="width: 120px;">Tình trạng</th>
-                                    <th style="width: 260px;">Dự án</th>
-                                    <th>Việc cần xử lý</th>
-                                    <th style="width: 120px;">Hạn xử lý</th>
-                                    <th style="width: 280px;">Căn cứ</th>
-                                </tr>
-                            </thead>
-                            <tbody id="priorityActionBody"></tbody>
-                        </table>
-                    </div>
-                </section>
+            <div class="auth-intro-content">
+                <p class="auth-eyebrow">Không gian làm việc nội bộ</p>
+                <h1 id="loginIntroTitle">Thông tin pháp lý dự án, tập trung và an toàn.</h1>
+                <p class="auth-intro-description">
+                    Theo dõi quy trình đầu tư, tiến độ thủ tục, căn cứ pháp lý và rủi ro dự án trên một hệ thống thống nhất.
+                </p>
+                <ul class="auth-feature-list" aria-label="Tính năng chính">
+                    <li><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> Theo dõi tiến độ và lịch sử kế hoạch</li>
+                    <li><i class="fa-solid fa-book-open" aria-hidden="true"></i> Tra cứu căn cứ pháp lý có kiểm chứng</li>
+                    <li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Phân quyền truy cập theo vai trò</li>
+                </ul>
             </div>
 
-            <div class="tracker-page-detail" id="trackerProjectDetailView"></div>
-        </main>
-    </div>
+            <p class="auth-intro-footer">Chỉ dành cho người dùng đã được Owner hoặc Admin cấp quyền.</p>
+        </section>
 
-    <!-- PHÂN HỆ 2: QUY TRÌNH ĐẦU TƯ CHUẨN (STANDARD ROADMAP) -->
-    <div class="tab-content app-container-roadmap" id="tabRoadmap">
-        <aside class="tracker-sidebar">
-            <nav class="tracker-side-nav" aria-label="Điều hướng chính">
-                <button class="tracker-side-link" data-main-tab="tracker" onclick="switchTab('tracker')"><i
-                        class="fa-solid fa-house"></i> Tổng quan dự án</button>
-                <button class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i
-                        class="fa-solid fa-route"></i> Quy trình đầu tư</button>
-                <button class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i
-                        class="fa-solid fa-book-open-reader"></i> Thư viện văn bản</button>
-                <button class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i
-                        class="fa-solid fa-folder-tree"></i> Dữ liệu nội bộ</button>
-            </nav>
-        </aside>
-        <main class="roadmap-workspace">
-            <section class="module-hero roadmap-hero">
-                <div class="roadmap-hero-summary">
-                    <h2 id="roadmapHeroTitle">Quy trình pháp lý đầu tư xây dựng công nghiệp</h2>
-                    <p id="roadmapHeroDescription">Sơ đồ pháp lý chung cho một dự án đầu tư xây dựng công nghiệp, dùng
-                        làm chuẩn tham chiếu cho tiến độ ở mục Pháp lý dự án.</p>
-                </div>
-                <div id="roadmapFlowBoard"></div>
-            </section>
-
-            <div id="progressHiddenContainer" style="display:none;">
-                <span id="progressPercent">0%</span>
-                <span id="progressChecked">0</span>
-                <span id="progressTotal">0</span>
-                <div id="progressBar"></div>
-            </div>
-
-            <div class="roadmap-view" id="roadmapOverviewView">
-                <div id="roadmapWorkMatrix"></div>
-            </div>
-
-            <div class="roadmap-view roadmap-step-page-view hidden" id="roadmapStepPageView"></div>
-        </main>
-    </div>
-
-    <!-- PHÂN HỆ 3: THƯ VIỆN VĂN BẢN PHÁP LÝ (LEGAL LIBRARY) -->
-    <div class="tab-content app-container-library" id="tabLibrary">
-        <!-- Sidebar trái: Điều hướng chính -->
-        <aside class="sidebar-panel">
-            <nav class="tracker-side-nav" aria-label="Điều hướng chính">
-                <button class="tracker-side-link" data-main-tab="tracker" onclick="switchTab('tracker')"><i
-                        class="fa-solid fa-house"></i> Tổng quan dự án</button>
-                <button class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i
-                        class="fa-solid fa-route"></i> Quy trình đầu tư</button>
-                <button class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i
-                        class="fa-solid fa-book-open-reader"></i> Thư viện văn bản</button>
-                <button class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i
-                        class="fa-solid fa-folder-tree"></i> Dữ liệu nội bộ</button>
-            </nav>
-        </aside>
-
-        <!-- Main giữa: Bảng tra cứu giống hệt ảnh đính kèm -->
-        <main class="main-content-panel">
-            <section class="module-hero">
-                <div>
-                    <h2>Thư viện văn bản pháp lý dự án</h2>
-                    <p>Tra cứu nhanh văn bản theo số hiệu, lĩnh vực, hiệu lực và phần căn cứ đang được dùng trong quy
-                        trình nội bộ.</p>
-                </div>
-                <div class="library-hero-filters" aria-label="Bộ lọc thư viện văn bản">
-                    <div class="library-filter-control library-filter-search">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="libSearchInput" placeholder="Tìm số hiệu, từ khóa..."
-                            oninput="handleLibSearch()">
-                    </div>
-                    <select id="libFieldSelect" class="library-filter-control" onchange="filterLibraryField(this.value)"
-                        aria-label="Lọc theo lĩnh vực">
-                        <option value="all">Tất cả lĩnh vực</option>
-                    </select>
-                    <select id="libTypeSelect" class="library-filter-control" onchange="filterLibraryType(this.value)"
-                        aria-label="Lọc theo loại văn bản">
-                        <option value="all">Tất cả loại văn bản</option>
-                        <option value="Luật">Luật</option>
-                        <option value="Nghị định">Nghị định</option>
-                        <option value="Nghị quyết">Nghị quyết</option>
-                        <option value="Thông tư">Thông tư</option>
-                        <option value="Văn bản hợp nhất">Văn bản hợp nhất</option>
-                        <option value="TCVN">TCVN</option>
-                        <option value="QCVN">QCVN</option>
-                    </select>
-                </div>
-            </section>
-
-            <div class="table-wrapper">
-                <table class="custom-table" id="libraryTable">
-                    <thead>
-                        <tr>
-                            <th style="width: 40px;">STT</th>
-                            <th style="width: 110px; white-space: nowrap;">Số hiệu</th>
-                            <th style="width: 80px; white-space: nowrap;">Loại</th>
-                            <th style="min-width: 200px; max-width: 380px;">Tên văn bản</th>
-                            <th style="width: 110px; white-space: nowrap;">Lĩnh vực</th>
-                            <th style="width: 150px; white-space: nowrap;">Căn cứ</th>
-                            <th style="width: 85px; white-space: nowrap;">Ban hành</th>
-                            <th style="width: 85px; white-space: nowrap;">Hiệu lực</th>
-                            <th style="width: 95px; text-align: center; white-space: nowrap;">Tra cứu</th>
-                        </tr>
-                    </thead>
-                    <tbody id="libraryTableBody">
-                        <!-- Dynamically populated -->
-                    </tbody>
-                </table>
-            </div>
-        </main>
-    </div>
-
-    <!-- PHÂN HỆ 4: DỮ LIỆU NỘI BỘ (INTERNAL DATA) -->
-    <div class="tab-content app-container-library app-container-internal" id="tabInternal">
-        <aside class="sidebar-panel">
-            <nav class="tracker-side-nav" aria-label="Điều hướng chính">
-                <button class="tracker-side-link" data-main-tab="tracker" onclick="switchTab('tracker')"><i
-                        class="fa-solid fa-house"></i> Tổng quan dự án</button>
-                <button class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i
-                        class="fa-solid fa-route"></i> Quy trình đầu tư</button>
-                <button class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i
-                        class="fa-solid fa-book-open-reader"></i> Thư viện văn bản</button>
-                <button class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i
-                        class="fa-solid fa-folder-tree"></i> Dữ liệu nội bộ</button>
-            </nav>
-        </aside>
-
-        <main class="main-content-panel">
-            <section class="module-hero internal-hero">
-                <div>
-                    <h2>Dữ liệu nội bộ</h2>
-                    <p>Tập hợp biểu mẫu phụ lục thường dùng trong hồ sơ pháp lý dự án.</p>
-                </div>
-                <div class="library-hero-filters" aria-label="Bộ lọc dữ liệu nội bộ">
-                    <div class="library-filter-control library-filter-search">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="internalSearchInput" placeholder="Tìm mẫu, phụ lục..."
-                            oninput="renderInternalData()">
-                    </div>
-                    <select id="internalGroupFilter" class="library-filter-control" onchange="renderInternalData()"
-                        aria-label="Lọc theo phụ lục">
-                        <option value="all">Tất cả phụ lục</option>
-                        <option value="Phụ lục I">Phụ lục I</option>
-                        <option value="Phụ lục II">Phụ lục II</option>
-                        <option value="Phụ lục III">Phụ lục III</option>
-                    </select>
-                </div>
-            </section>
-
-            <section id="internalRiskRegister" aria-label="Sổ đăng ký rủi ro dự án"></section>
-
-            <section class="internal-template-panel">
-                <div class="internal-template-head">
-                    <div>
-                        <h3>Biểu mẫu tờ trình, văn bản đề nghị</h3>
-                        <span id="internalTemplateCount">0 biểu mẫu</span>
-                    </div>
-                </div>
-                <div class="internal-template-grid" id="internalTemplateGrid"></div>
-            </section>
-        </main>
-    </div>
-
-    <!-- ĐĂNG NHẬP VÀ TRẠNG THÁI ĐỒNG BỘ -->
-    <div class="modal-overlay auth-modal-overlay" id="authModal" aria-hidden="true">
-        <div class="modal-box auth-modal-box" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
-            <div class="modal-header auth-modal-header">
-                <div class="auth-modal-heading">
-                    <span class="auth-modal-logo"><i class="fa-solid fa-shield-halved"></i></span>
-                    <div>
-                        <h3 id="authModalTitle">Tài khoản DLegal</h3>
-                        <p>Đăng nhập để đồng bộ dữ liệu dự án trên mọi thiết bị</p>
-                    </div>
-                </div>
-                <button class="modal-close-btn" id="authModalCloseBtn" type="button" aria-label="Đóng">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <div class="modal-body auth-modal-body">
-                <div class="auth-account-card" id="authAccountCard" hidden>
-                    <span class="auth-account-avatar"><i class="fa-solid fa-user-shield"></i></span>
-                    <div>
-                        <strong id="authAccountName">Tài khoản đã đăng nhập</strong>
-                        <span id="authAccountEmail"></span>
-                    </div>
-                    <span class="auth-role-badge" id="authRoleBadge">Đang kiểm tra</span>
-                </div>
-                <div class="auth-modal-status" id="authModalStatus">
-                    Dữ liệu dự án chỉ được tải sau khi tài khoản được xác thực.
-                </div>
-                <div class="auth-modal-error" id="authModalError" hidden></div>
-                <button class="auth-google-btn auth-modal-primary" id="authSignInBtn" type="button">
-                    <i class="fa-brands fa-google"></i> Đăng nhập bằng Google
-                </button>
-                <button class="auth-secondary-btn auth-modal-primary" id="authSignOutBtn" type="button" hidden>
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL ĐỌC VĂN BẢN NHANH (DOCUMENT READER) -->
-    <div class="modal-overlay" id="docModal">
-        <div class="modal-box">
-            <div class="modal-header">
-                <div class="header-title-container">
-                    <div class="header-logo" style="background: var(--accent-blue);">
-                        <i class="fa-solid fa-file-lines"></i>
-                    </div>
-                    <div class="header-title">
-                        <h3 id="modalDocId">Nghị định 217/2026/NĐ-CP</h3>
-                        <p id="modalDocType">Nghị định của Chính phủ</p>
-                    </div>
-                </div>
-                <button class="modal-close-btn" onclick="closeDocModal()"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div class="modal-body" id="modalDocBody">
-                <!-- Content injected via JS -->
-            </div>
-        </div>
-    </div>
-
-    <!-- VIEWER HỒ SƠ ONLINE -->
-    <div class="modal-overlay document-viewer-modal" id="docViewerModal">
-        <div class="modal-box document-viewer-box">
-            <div class="modal-header">
-                <div class="header-title-container">
-                    <div class="header-logo" style="background: var(--accent-blue);">
-                        <i class="fa-solid fa-file-pdf"></i>
-                    </div>
-                    <div class="header-title">
-                        <h3 id="viewerDocTitle">Xem hồ sơ online</h3>
-                        <p id="viewerDocSubtitle">Tài liệu pháp lý đã tải</p>
-                    </div>
-                </div>
-                <button class="modal-close-btn" onclick="closeDocViewer()"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div class="modal-body document-viewer-body">
-                <div class="viewer-file-tabs" id="viewerFileTabs"></div>
-                <div class="viewer-frame-wrap" id="viewerFrameWrap"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- TRỢ LÝ AI PHÁP LÝ -->
-    <button id="legalChatBubble" class="legal-chat-bubble" type="button" title="Trò chuyện với Trợ lý AI pháp lý">
-        <span class="ai-bot-icon" aria-hidden="true">
-            <span class="ai-bot-antenna"></span>
-            <span class="ai-bot-head">
-                <span class="ai-bot-eye"></span>
-                <span class="ai-bot-eye"></span>
-            </span>
-            <span class="ai-bot-shadow"></span>
-        </span>
-        <span class="legal-chat-tooltip">Trợ lý AI pháp lý</span>
-    </button>
-
-    <section id="legalChatWindow" class="legal-chat-window" aria-label="Trợ lý AI pháp lý" hidden>
-        <div class="legal-chat-header">
-            <div class="legal-chat-heading">
-                <div class="legal-chat-avatar">
-                    <span class="ai-bot-icon ai-bot-icon-small" aria-hidden="true">
-                        <span class="ai-bot-antenna"></span>
-                        <span class="ai-bot-head">
-                            <span class="ai-bot-eye"></span>
-                            <span class="ai-bot-eye"></span>
+        <section class="auth-form-pane" aria-labelledby="loginTitle">
+            <div class="auth-form-wrap">
+                <div class="auth-brand-wrapper">
+                    <a class="auth-brand" href="/" aria-label="DLegal — Trang đăng nhập">
+                        <span class="auth-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
+                        <span class="auth-brand-copy">
+                            <strong>DLegal</strong>
+                            <span>Quản lý pháp lý dự án đầu tư</span>
                         </span>
-                        <span class="ai-bot-shadow"></span>
+                    </a>
+                </div>
+                <h2 id="loginTitle" class="sr-only">Đăng nhập</h2>
+
+                <form class="auth-form" id="loginForm" novalidate>
+                    <div class="auth-field">
+                        <label class="auth-label" for="loginEmail">Email công ty</label>
+                        <input class="auth-input" id="loginEmail" name="email" type="email"
+                            inputmode="email" autocomplete="username" maxlength="254"
+                            placeholder="ten@dacvn.com.vn" required>
+                    </div>
+
+                    <div class="auth-field">
+                        <div class="auth-field-row">
+                            <label class="auth-label" for="loginPassword">Mật khẩu</label>
+                            <button class="auth-link-button" id="forgotPasswordButton" type="button">Quên mật khẩu?</button>
+                        </div>
+                        <div class="auth-input-wrap">
+                            <input class="auth-input has-trailing-button" id="loginPassword" name="password"
+                                type="password" autocomplete="current-password" maxlength="128"
+                                placeholder="Nhập mật khẩu" required>
+                            <button class="auth-input-icon-button" id="toggleLoginPassword" type="button"
+                                aria-label="Hiện mật khẩu" aria-pressed="false">
+                                <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="auth-alert" id="loginError" role="alert" hidden>
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        <span id="loginErrorMessage"></span>
+                    </div>
+
+                    <button class="auth-button auth-button-primary auth-button-block" id="loginSubmit" type="submit">
+                        <span class="auth-button-label">Đăng nhập</span>
+                    </button>
+                </form>
+            </div>
+
+                <div class="auth-alert auth-alert-warning" id="localFileWarning" role="alert" hidden>
+                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    <span>
+                        Trang đang được mở trực tiếp từ file nên chức năng đăng nhập không thể hoạt động.
+                        Hãy chạy <code>npm run dev</code> và mở <strong>http://localhost:4173</strong>.
                     </span>
                 </div>
-                <div>
-                    <h4 class="legal-chat-title">Trợ lý AI pháp lý</h4>
-                    <div class="legal-chat-meta">
-                        <span class="legal-chat-status"><span class="legal-chat-status-dot"></span>Sẵn sàng hỗ trợ</span>
-                        <label class="legal-chat-web-toggle" title="Bật tra cứu internet khi cần thông tin ngoài dữ liệu repo">
-                            <input id="legalChatWebSearchToggle" type="checkbox">
-                            <span>Tra cứu web</span>
-                        </label>
+        </section>
+    </main>
+
+    <dialog class="auth-dialog" id="forgotPasswordDialog" aria-labelledby="forgotPasswordTitle">
+        <div class="auth-dialog-header">
+            <div>
+                <h2 id="forgotPasswordTitle">Đặt lại mật khẩu</h2>
+                <p>Hướng dẫn sẽ được gửi đến hộp thư Outlook của bạn.</p>
+            </div>
+            <button class="auth-dialog-close" type="button" data-close-dialog="forgotPasswordDialog" aria-label="Đóng">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form id="forgotPasswordForm" novalidate>
+            <div class="auth-dialog-body">
+                <div class="auth-field" id="forgotPasswordFields">
+                    <label class="auth-label" for="forgotEmail">Email công ty</label>
+                    <input class="auth-input" id="forgotEmail" type="email" inputmode="email"
+                        autocomplete="username" maxlength="254" placeholder="ten@dacvn.com.vn" required>
+                </div>
+                <div class="auth-alert auth-alert-success" id="forgotPasswordSuccess" role="status" hidden>
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                    <span>Nếu email hợp lệ và đã được cấp quyền, bạn sẽ nhận được hướng dẫn đặt lại mật khẩu.</span>
+                </div>
+            </div>
+            <div class="auth-dialog-footer">
+                <button class="auth-button auth-button-secondary" type="button" data-close-dialog="forgotPasswordDialog">Đóng</button>
+                <button class="auth-button auth-button-primary" id="forgotPasswordSubmit" type="submit">Gửi hướng dẫn</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="auth-dialog" id="mfaChallengeDialog" aria-labelledby="mfaChallengeTitle">
+        <div class="auth-dialog-header">
+            <div>
+                <h2 id="mfaChallengeTitle">Xác minh hai bước</h2>
+                <p>Nhập mã 6 số từ ứng dụng xác thực của bạn.</p>
+            </div>
+            <button class="auth-dialog-close" id="cancelMfaChallenge" type="button" aria-label="Hủy xác minh">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form id="mfaChallengeForm" novalidate>
+            <div class="auth-dialog-body">
+                <div class="auth-field">
+                    <label class="auth-label" for="mfaChallengeCode">Mã xác minh</label>
+                    <input class="auth-input auth-otp-input" id="mfaChallengeCode" type="text"
+                        inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6"
+                        pattern="[0-9]{6}" placeholder="000000" required>
+                </div>
+                <div class="auth-alert" id="mfaChallengeError" role="alert" hidden>
+                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                    <span>Mã xác minh không hợp lệ hoặc đã hết hạn.</span>
+                </div>
+            </div>
+            <div class="auth-dialog-footer">
+                <button class="auth-button auth-button-secondary" id="cancelMfaChallengeFooter" type="button">Hủy</button>
+                <button class="auth-button auth-button-primary" id="mfaChallengeSubmit" type="submit">Xác minh</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="auth-dialog" id="mfaEnrollmentDialog" aria-labelledby="mfaEnrollmentTitle">
+        <div class="auth-dialog-header">
+            <div>
+                <h2 id="mfaEnrollmentTitle">Bảo vệ tài khoản quản trị</h2>
+                <p>Owner và Admin phải thiết lập xác minh hai bước trước khi tiếp tục.</p>
+            </div>
+        </div>
+        <form id="mfaEnrollmentForm" novalidate>
+            <div class="auth-dialog-body">
+                <div class="auth-mfa-setup">
+                    <div class="auth-alert auth-alert-info">
+                        <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+                        <span>Mở Microsoft Authenticator, Google Authenticator hoặc ứng dụng TOTP tương thích, rồi thêm tài khoản bằng khóa bên dưới.</span>
+                    </div>
+                    <div class="auth-mfa-secret">
+                        <span class="auth-label">Khóa thiết lập</span>
+                        <code id="mfaSecretKey">Đang tạo…</code>
+                    </div>
+                    <div class="auth-field">
+                        <label class="auth-label" for="mfaEnrollmentCode">Mã xác minh đầu tiên</label>
+                        <input class="auth-input auth-otp-input" id="mfaEnrollmentCode" type="text"
+                            inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6"
+                            pattern="[0-9]{6}" placeholder="000000" required>
+                    </div>
+                    <div class="auth-alert" id="mfaEnrollmentError" role="alert" hidden>
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        <span>Không thể hoàn tất thiết lập. Vui lòng kiểm tra mã và thử lại.</span>
                     </div>
                 </div>
             </div>
-            <div class="legal-chat-actions">
-                <button id="legalChatClearBtn" class="legal-chat-icon-btn" type="button" title="Xóa lịch sử chat">
-                    <i class="fa-solid fa-trash-can"></i>
-                </button>
-                <button id="legalChatCloseBtn" class="legal-chat-icon-btn" type="button" title="Đóng chatbot">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+            <div class="auth-dialog-footer">
+                <button class="auth-button auth-button-secondary" id="mfaEnrollmentSignOut" type="button">Đăng xuất</button>
+                <button class="auth-button auth-button-primary" id="mfaEnrollmentSubmit" type="submit">Hoàn tất thiết lập</button>
             </div>
-        </div>
-        <div id="legalChatMessages" class="legal-chat-messages" aria-live="polite"></div>
-        <div class="legal-chat-input-area">
-            <textarea id="legalChatInput" rows="1" placeholder="Nhập câu hỏi pháp lý..."></textarea>
-            <button id="legalChatSendBtn" class="legal-chat-send-btn" type="button" title="Gửi câu hỏi">
-                <i class="fa-solid fa-paper-plane"></i>
-            </button>
-        </div>
-    </section>
+        </form>
+    </dialog>
 
-    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-    <script src="assets/js/firebase-config.js?v=20260716-01"></script>
-    <script src="assets/js/firebase-sync.js?v=20260716-01"></script>
-    <script src="assets/js/auth-ui.js?v=20260716-01"></script>
+    <div class="auth-toast-region" id="authToastRegion" aria-live="polite" aria-atomic="true"></div>
 
-    <script src="assets/js/data/roadmap-steps.js?v=20260716-01"></script>
-    <script src="assets/js/data/legal-docs.js?v=20260716-02"></script>
-    <script src="assets/js/data/legal-basis-extracts.js"></script>
-    <script src="assets/js/data/legal-provisions.js?v=20260716-03"></script>
-    <script src="assets/js/legal-basis-resolver.js?v=20260716-02"></script>
-    <script src="assets/js/schedule-engine.js?v=20260715-01"></script>
-    <script src="assets/js/schedule-manager.js?v=20260716-01"></script>
-    <script src="assets/js/risk-register.js?v=20260715-01"></script>
-    <script src="assets/js/core.js?v=20260716-01"></script>
-    <script src="assets/js/tracker.js?v=20260716-03"></script>
-    <script src="assets/js/roadmap.js?v=20260716-01"></script>
-    <script src="assets/js/library.js?v=20260716-03"></script>
-    <script src="assets/js/internal-data.js?v=20260706-07"></script>
-    <script src="assets/js/chatbot.js?v=20260709-02"></script>
-
+    <script src="./assets/js/auth-local-guard.js?v=20260717-03"></script>
+    <script src="./assets/js/firebase-config.js?v=20260717-03"></script>
+    <script type="module" src="./assets/js/auth-landing-entry.mjs?v=20260717-03"></script>
 </body>
-
 </html>

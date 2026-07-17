@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Xử lý tài khoản — DLegal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260717-02">
+</head>
+<body class="auth-page">
+    <main class="auth-action-shell">
+        <section class="auth-action-card" aria-labelledby="authActionTitle">
+            <a class="auth-brand" href="/" aria-label="Về trang đăng nhập DLegal">
+                <span class="auth-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
+                <span class="auth-brand-copy">
+                    <strong>DLegal</strong>
+                    <span>Quản lý pháp lý dự án đầu tư</span>
+                </span>
+            </a>
+
+            <div id="authActionLoading">
+                <span class="auth-action-icon"><span class="auth-spinner" aria-hidden="true"></span></span>
+                <h1 id="authActionTitle">Đang kiểm tra liên kết</h1>
+                <p class="auth-action-description">Vui lòng chờ trong giây lát.</p>
+            </div>
+
+            <div id="authActionInvalid" hidden>
+                <span class="auth-action-icon"><i class="fa-solid fa-link-slash" aria-hidden="true"></i></span>
+                <h1>Liên kết không còn hiệu lực</h1>
+                <p class="auth-action-description" id="authActionInvalidMessage">
+                    Liên kết có thể đã hết hạn hoặc đã được sử dụng. Vui lòng yêu cầu gửi lại email mới.
+                </p>
+                <a class="auth-button auth-button-primary auth-button-block" href="/">Về trang đăng nhập</a>
+            </div>
+
+            <div id="resetPasswordPanel" hidden>
+                <span class="auth-action-icon"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
+                <h1>Thiết lập mật khẩu DLegal</h1>
+                <p class="auth-action-description">
+                    Tạo mật khẩu mới cho <strong id="resetPasswordEmail"></strong>. Mật khẩu này độc lập với mật khẩu Microsoft 365.
+                </p>
+                <form class="auth-form" id="resetPasswordForm" novalidate>
+                    <div class="auth-field">
+                        <label class="auth-label" for="newPassword">Mật khẩu mới</label>
+                        <div class="auth-input-wrap">
+                            <input class="auth-input has-trailing-button" id="newPassword" type="password"
+                                autocomplete="new-password" minlength="12" maxlength="128" required>
+                            <button class="auth-input-icon-button" id="toggleNewPassword" type="button"
+                                aria-label="Hiện mật khẩu" aria-pressed="false">
+                                <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="auth-field">
+                        <label class="auth-label" for="confirmPassword">Nhập lại mật khẩu</label>
+                        <input class="auth-input" id="confirmPassword" type="password"
+                            autocomplete="new-password" minlength="12" maxlength="128" required>
+                    </div>
+                    <ul class="auth-password-rules" aria-label="Yêu cầu mật khẩu">
+                        <li data-password-rule="length">Từ 12 đến 128 ký tự</li>
+                        <li data-password-rule="lowercase">Có chữ thường</li>
+                        <li data-password-rule="uppercase">Có chữ hoa</li>
+                        <li data-password-rule="number">Có chữ số</li>
+                        <li data-password-rule="special">Có ký tự đặc biệt</li>
+                        <li data-password-rule="match">Hai mật khẩu trùng nhau</li>
+                    </ul>
+                    <div class="auth-alert" id="resetPasswordError" role="alert" hidden>
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        <span></span>
+                    </div>
+                    <button class="auth-button auth-button-primary auth-button-block" id="resetPasswordSubmit" type="submit" disabled>
+                        Lưu mật khẩu mới
+                    </button>
+                </form>
+            </div>
+
+            <div id="authActionSuccess" hidden>
+                <span class="auth-action-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+                <h1 id="authActionSuccessTitle">Đã hoàn tất</h1>
+                <p class="auth-action-description" id="authActionSuccessMessage">Bạn có thể đăng nhập DLegal ngay bây giờ.</p>
+                <a class="auth-button auth-button-primary auth-button-block" id="authActionContinue" href="/">Đăng nhập DLegal</a>
+            </div>
+        </section>
+    </main>
+
+    <script src="/assets/js/firebase-config.js?v=20260717-02"></script>
+    <script type="module" src="/assets/js/auth-action-entry.mjs?v=20260717-02"></script>
+</body>
+</html>

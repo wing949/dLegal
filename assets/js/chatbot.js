@@ -725,9 +725,18 @@
                 .slice(-8)
                 .map(message => ({ role: message.role, content: message.content }));
 
+            const idToken = await window.DLegalAuthClient?.getIdToken?.();
+            if (!idToken) throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+            const appCheckToken = await window.DLegalAuthClient?.getAppCheckToken?.();
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`
+            };
+            if (appCheckToken) headers['X-Firebase-AppCheck'] = appCheckToken;
+
             const response = await fetch('/api/chat', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers,
                 body: JSON.stringify({
                     messages: history,
                     context: buildContextPayload(question),

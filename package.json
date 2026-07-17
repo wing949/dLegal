@@ -1,5 +1,9 @@
 {
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
+    "dev": "node scripts/dev-server.js",
     "build:knowledge": "node scripts/build-ai-knowledge.js",
     "build:legal-provisions": "node scripts/build-legal-provisions.js",
     "build:legal-provisions:partial": "node scripts/build-legal-provisions.js --allow-partial",
@@ -7,7 +11,18 @@
     "test:legal-provisions": "node scripts/test-legal-provisions.js",
     "test:roadmap-legal": "node scripts/test-roadmap-legal-data.js",
     "test:firebase-sync": "node scripts/test-firebase-project-sync.js",
-    "test:firestore-rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project dlegal-7678-c7a28 \"node scripts/test-firestore-auth-rules.js\""
+    "test:api-auth": "node scripts/test-api-auth.js",
+    "test:auth-rpc": "node scripts/test-auth-rpc.js",
+    "test:auth-bootstrap": "node scripts/test-bootstrap-spark-owners.js",
+    "test:auth-ui": "node scripts/test-auth-ui-contract.js",
+    "test:auth-assets": "node scripts/test-auth-assets.js",
+    "test:auth-core": "npm --prefix functions test",
+    "check:auth-core": "npm --prefix functions run check",
+    "test:functions": "npm --prefix functions test",
+    "check:functions": "npm --prefix functions run check",
+    "test:firestore-rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project dlegal-7678-c7a28 \"node scripts/test-firestore-auth-rules.js\"",
+    "test:storage-rules": "npx -y firebase-tools@latest emulators:exec --only firestore,storage --project dlegal-7678-c7a28 \"node scripts/test-storage-auth-rules.js\"",
+    "test:auth-security": "npm run test:auth-assets && npm run test:auth-ui && npm run test:api-auth && npm run test:auth-rpc && npm run test:auth-bootstrap && npm run test:auth-core && npm run check:auth-core && npm run test:firestore-rules && npm run test:storage-rules"
   },
   "devDependencies": {
     "pdfjs-dist": "^4.10.38"
@@ -15,6 +30,10 @@
   "dependencies": {
     "adm-zip": "^0.6.0",
     "fast-xml-parser": "^5.9.3",
+    "firebase-admin": "^14.2.0",
     "mammoth": "^1.12.0"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
   }
 }

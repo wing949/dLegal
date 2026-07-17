@@ -1,0 +1,971 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { Timestamp } = require("firebase-admin/firestore");
+const { DomainError } = require("../functions/src/errors");
+const { COLLECTIONS } = require("../functions/src/constants");
+const { __test__: rpc } = require("../api/auth-rpc");
+
+const tests = [];
+
+function test(name, fn) {
+  tests.push({ name, fn });
+}
+
+class MockResponse {
+  constructor() {
+    this.statusCode = 200;
+    this.headers = new Map();
+    this.body = "";
+  }
+
+  setHeader(name, value) {
+    this.headers.set(String(name).toLowerCase(), String(value));
+  }
+
+  getHeader(name) {
+    return this.headers.get(String(name).toLowerCase());
+  }
+
+  end(value = "") {
+    this.body = String(value);
+  }
+
+  json() {
+    return JSON.parse(this.body);
+  }
+}
+
+class FakeDocumentSnapshot {
+  constructor(ref, value) {
+    this.ref = ref;
+    this.id = ref.id;
+    this.exists = value !== undefined;
+    this._value = value;
+  }
+
+  data() {
+    return this.exists ? { ...this._value } : undefined;
+  }
+}
+
+class FakeDocumentReference {
+  constructor(db, collectionName, id) {
+    this.db = db;
+    this.collectionName = collectionName;
+    this.id = id;
+  }
+
+  async get() {
+    return new FakeDocumentSnapshot(this, this.db._get(this.collectionName, this.id));
+  }
+
+  async create(value) {
+    if (this.db._get(this.collectionName, this.id) !== undefined) {
+      const error = new Error("already exists");
+      error.code = 6;
+      throw error;
+    }
+    this.db._set(this.collectionName, this.id, { ...value });
+  }
+
+  async update(patch) {
+    const current = this.db._get(this.collectionName, this.id);
+    if (current === undefined) throw new Error("missing document");
+    this.db._set(this.collectionName, this.id, { ...current, ...patch });
+  }
+
+  async delete() {
+    this.db._collection(this.collectionName).delete(this.id);
+  }
+}
+
+class FakeQuery {
+  constructor(db, collectionName, state = {}) {
+    this.db = db;
+    this.collectionName = collectionName;
+    this.filters = state.filters || [];
+    this.orderField = state.orderField || null;
+    this.limitCount = state.limitCount || null;
+    this.cursor = state.cursor || null;
+  }
+
+  _copy(patch) {
+    return new FakeQuery(this.db, this.collectionName, {
+      filters: this.filters,
+      orderField: this.orderField,
+      limitCount: this.limitCount,
+      cursor: this.cursor,
+      ...patch,
+    });
+  }
+
+  where(field, operator, value) {
+    assert.equal(operator, "==");
+    return this._copy({ filters: [...this.filters, { field, value }] });
+  }
+
+  orderBy(field) {
+    return this._copy({ orderField: field });
+  }
+
+  limit(value) {
+    return this._copy({ limitCount: value });
+  }
+
+  startAfter(value) {
+    return this._copy({ cursor: value });
+  }
+
+  async get() {
+    let rows = [...this.db._collection(this.collectionName).entries()]
+      .map(([id, value]) => ({ id, value }));
+    for (const filter of this.filters) {
+      rows = rows.filter((row) => row.value?.[filter.field] === filter.value);
+    }
+    if (this.orderField) {
+      rows.sort((a, b) => String(a.value?.[this.orderField] || "")
+        .localeCompare(String(b.value?.[this.orderField] || "")));
+    }
+    if (this.cursor !== null && this.orderField) {
+      rows = rows.filter((row) => String(row.value?.[this.orderField] || "") > this.cursor);
+    }
+    if (Number.isInteger(this.limitCount)) rows = rows.slice(0, this.limitCount);
+    return {
+      docs: rows.map((row) => new FakeDocumentSnapshot(
+        new FakeDocumentReference(this.db, this.collectionName, row.id),
+        row.value,
+      )),
+    };
+  }
+}
+
+class FakeCollectionReference extends FakeQuery {
+  doc(id) {
+    return new FakeDocumentReference(this.db, this.collectionName, id);
+  }
+
+  async add(value) {
+    const id = `auto_${this.db.autoId += 1}`;
+    const ref = this.doc(id);
+    await ref.create(value);
+    return ref;
+  }
+}
+
+class FakeFirestore {
+  constructor(seed = {}) {
+    this.collections = new Map();
+    this.autoId = 0;
+    for (const [collectionName, docs] of Object.entries(seed)) {
+      this.collections.set(collectionName, new Map(
+        Object.entries(docs).map(([id, value]) => [id, { ...value }]),
+      ));
+    }
+  }
+
+  _collection(name) {
+    if (!this.collections.has(name)) this.collections.set(name, new Map());
+    return this.collections.get(name);
+  }
+
+  _get(collectionName, id) {
+    return this._collection(collectionName).get(id);
+  }
+
+  _set(collectionName, id, value) {
+    this._collection(collectionName).set(id, value);
+  }
+
+  collection(name) {
+    return new FakeCollectionReference(this, name);
+  }
+
+  async runTransaction(worker) {
+    const transaction = {
+      get: (target) => target.get(),
+      create: (ref, value) => ref.create(value),
+      update: (ref, patch) => ref.update(patch),
+    };
+    return worker(transaction);
+  }
+}
+
+class FakeAuth {
+  constructor(users = {}) {
+    this.users = new Map(Object.entries(users).map(([uid, user]) => [uid, {
+      uid,
+      emailVerified: false,
+      disabled: false,
+      customClaims: {},
+      metadata: {},
+      multiFactor: { enrolledFactors: [] },
+      ...user,
+    }]));
+    this.calls = [];
+  }
+
+  async getUser(uid) {
+    const user = this.users.get(uid);
+    if (!user) throw new Error(`unknown user ${uid}`);
+    return user;
+  }
+
+  async getUsers(identifiers) {
+    return {
+      users: identifiers.map(({ uid }) => this.users.get(uid)).filter(Boolean),
+    };
+  }
+
+  async updateUser(uid, patch) {
+    const user = await this.getUser(uid);
+    Object.assign(user, patch);
+    this.calls.push({ method: "updateUser", uid, patch });
+    return user;
+  }
+
+  async setCustomUserClaims(uid, claims) {
+    const user = await this.getUser(uid);
+    user.customClaims = { ...claims };
+    this.calls.push({ method: "setCustomUserClaims", uid, claims: { ...claims } });
+  }
+
+  async revokeRefreshTokens(uid) {
+    await this.getUser(uid);
+    this.calls.push({ method: "revokeRefreshTokens", uid });
+  }
+}
+
+function member(uid, email, role = "viewer", status = "active", extras = {}) {
+  return {
+    schemaVersion: 1,
+    uid,
+    email,
+    normalizedEmail: email,
+    displayName: email.split("@", 1)[0],
+    role,
+    status,
+    emailVerified: status === "active",
+    mfaRequired: role === "owner" || role === "admin",
+    mfaEnrolled: role === "owner" || role === "admin",
+    createdAt: Timestamp.fromMillis(1_700_000_000_000),
+    createdBy: "bootstrap",
+    updatedAt: Timestamp.fromMillis(1_700_000_000_000),
+    updatedBy: "bootstrap",
+    activatedAt: status === "active" ? Timestamp.fromMillis(1_700_000_000_000) : null,
+    lastSignInAt: null,
+    ...extras,
+  };
+}
+
+function decodedToken(overrides = {}) {
+  return {
+    uid: "owner-1",
+    sub: "owner-1",
+    email: "owner@dacvn.com.vn",
+    email_verified: true,
+    auth_time: Math.floor(Date.now() / 1000),
+    firebase: {
+      sign_in_provider: "password",
+      sign_in_second_factor: "totp",
+    },
+    ...overrides,
+  };
+}
+
+function request(overrides = {}) {
+  const headers = {
+    authorization: "Bearer valid-token",
+    "content-type": "application/json; charset=utf-8",
+    origin: "https://legal.dacvn.top",
+    "x-forwarded-host": "legal.dacvn.top",
+    "sec-fetch-site": "same-origin",
+    "x-forwarded-for": "203.0.113.10",
+    ...(overrides.headers || {}),
+  };
+  for (const [key, value] of Object.entries(headers)) {
+    if (value === null || value === undefined) delete headers[key];
+  }
+  return {
+    method: overrides.method || "POST",
+    headers,
+    body: overrides.body === undefined
+      ? { action: "bootstrapSession", data: {} }
+      : overrides.body,
+    socket: { remoteAddress: "203.0.113.10" },
+  };
+}
+
+function assertErrorShape(response, statusCode, code) {
+  assert.equal(response.statusCode, statusCode);
+  const body = response.json();
+  assert.deepEqual(Object.keys(body), ["error"]);
+  assert.deepEqual(Object.keys(body.error).sort(), ["code", "details", "message"]);
+  assert.equal(body.error.code, code);
+  assert.equal(typeof body.error.message, "string");
+  assert.ok(body.error.message.length > 0);
+  assert.ok(body.error.details === null || typeof body.error.details === "object");
+  return body.error;
+}
+
+function baseHandler(overrides = {}) {
+  const tokenProvider = overrides.tokenProvider || (() => decodedToken());
+  return rpc.createAuthRpcHandler({
+    db: overrides.db || {},
+    auth: overrides.auth || {},
+    verifyIdToken: overrides.verifyIdToken || (async () => tokenProvider()),
+    verifyAppCheck: overrides.verifyAppCheck || (async () => ({ verified: true })),
+    consumeActorRateLimit: overrides.consumeActorRateLimit || (async () => undefined),
+    consumePreauthRateLimit: overrides.consumePreauthRateLimit || (() => ({
+      allowed: true,
+      retryAfterSeconds: 0,
+    })),
+    executeAction: overrides.executeAction || (async (_action, _data, identity) => ({
+      uid: identity.uid,
+      email: identity.email,
+    })),
+    ...overrides.dependencies,
+  });
+}
+
+test("method và origin bị chặn trước khi khởi tạo Firebase Admin", async () => {
+  const handler = baseHandler();
+  const methodResponse = new MockResponse();
+  await handler(request({ method: "GET" }), methodResponse);
+  assertErrorShape(methodResponse, 405, "method-not-allowed");
+  assert.equal(methodResponse.getHeader("allow"), "POST");
+
+  const originResponse = new MockResponse();
+  await handler(request({
+    headers: {
+      origin: "https://evil.example",
+      "x-forwarded-host": "legal.dacvn.top",
+      "sec-fetch-site": "cross-site",
+    },
+  }), originResponse);
+  assertErrorShape(originResponse, 403, "permission-denied");
+
+  const nullOriginResponse = new MockResponse();
+  await handler(request({ headers: { origin: "null" } }), nullOriginResponse);
+  assertErrorShape(nullOriginResponse, 403, "permission-denied");
+});
+
+test("origin được cấu hình rõ ràng hoạt động cả với CORS cross-site", () => {
+  const previous = process.env.DLEGAL_ALLOWED_ORIGINS;
+  process.env.DLEGAL_ALLOWED_ORIGINS = "https://portal.dacvn.com.vn";
+  try {
+    assert.equal(rpc.isAllowedOrigin(request({
+      headers: {
+        origin: "https://portal.dacvn.com.vn",
+        "sec-fetch-site": "cross-site",
+      },
+    })), true);
+    assert.equal(rpc.isAllowedOrigin(request({
+      headers: {
+        origin: null,
+        "sec-fetch-site": "cross-site",
+      },
+    })), false);
+  } finally {
+    if (previous === undefined) delete process.env.DLEGAL_ALLOWED_ORIGINS;
+    else process.env.DLEGAL_ALLOWED_ORIGINS = previous;
+  }
+});
+
+test("payload và action có schema chặt chẽ", async () => {
+  const handler = baseHandler();
+  const cases = [
+    {
+      req: request({ headers: { "content-type": null } }),
+      status: 400,
+      code: "invalid-argument",
+    },
+    {
+      req: request({ body: "{not-json" }),
+      status: 400,
+      code: "invalid-argument",
+    },
+    {
+      req: request({ body: { action: "bootstrapSession", data: {}, unexpected: true } }),
+      status: 400,
+      code: "invalid-argument",
+    },
+    {
+      req: request({ body: { action: "bootstrapSession", data: { role: "owner" } } }),
+      status: 400,
+      code: "invalid-argument",
+    },
+    {
+      req: request({ body: {
+        action: "importWorkspaceMembers",
+        data: { rows: [], members: [], idempotencyKey: "same" },
+      } }),
+      status: 400,
+      code: "invalid-argument",
+    },
+    {
+      req: request({ body: { action: "doesNotExist", data: {} } }),
+      status: 404,
+      code: "not-found",
+    },
+    {
+      req: request({
+        headers: { "content-length": String(rpc.MAX_BODY_BYTES + 1) },
+      }),
+      status: 413,
+      code: "payload-too-large",
+    },
+  ];
+
+  for (const item of cases) {
+    const response = new MockResponse();
+    await handler(item.req, response);
+    assertErrorShape(response, item.status, item.code);
+  }
+});
+
+test("Bearer, password provider và App Check được xác thực", async () => {
+  const noBearerResponse = new MockResponse();
+  await baseHandler()(request({ headers: { authorization: null } }), noBearerResponse);
+  assertErrorShape(noBearerResponse, 401, "unauthenticated");
+
+  const invalidBearerResponse = new MockResponse();
+  await baseHandler({
+    verifyIdToken: async () => {
+      throw new Error("invalid token");
+    },
+  })(request(), invalidBearerResponse);
+  assertErrorShape(invalidBearerResponse, 401, "unauthenticated");
+
+  const googleResponse = new MockResponse();
+  await baseHandler({
+    tokenProvider: () => decodedToken({
+      firebase: { sign_in_provider: "google.com" },
+    }),
+  })(request(), googleResponse);
+  assertErrorShape(googleResponse, 403, "permission-denied");
+
+  const appCheckResponse = new MockResponse();
+  await baseHandler({
+    verifyAppCheck: async () => {
+      const error = new Error("missing app check");
+      error.statusCode = 401;
+      throw error;
+    },
+  })(request(), appCheckResponse);
+  assertErrorShape(appCheckResponse, 401, "unauthenticated");
+});
+
+test("chỉ chấp nhận chính xác hai miền email công ty", async () => {
+  for (const email of ["USER@DACVN.COM.VN", "user@dinco.com.vn"]) {
+    const response = new MockResponse();
+    await baseHandler({ tokenProvider: () => decodedToken({ email }) })(request(), response);
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(Object.keys(response.json()), ["data"]);
+    assert.equal(response.json().data.email, email.toLowerCase());
+  }
+
+  for (const email of ["user@sub.dacvn.com.vn", "user@gmail.com", ""]) {
+    const response = new MockResponse();
+    await baseHandler({ tokenProvider: () => decodedToken({ email }) })(request(), response);
+    assertErrorShape(response, 403, "permission-denied");
+  }
+});
+
+test("mọi phản hồi thành công/lỗi giữ đúng envelope công khai", async () => {
+  const successResponse = new MockResponse();
+  await baseHandler({ executeAction: async () => ({ ok: true }) })(request(), successResponse);
+  assert.equal(successResponse.statusCode, 200);
+  assert.deepEqual(successResponse.json(), { data: { ok: true } });
+
+  const domainResponse = new MockResponse();
+  await baseHandler({
+    executeAction: async () => {
+      throw new DomainError("failed-precondition", "Chưa đủ điều kiện.");
+    },
+  })(request(), domainResponse);
+  const domainError = assertErrorShape(domainResponse, 412, "failed-precondition");
+  assert.equal(domainError.details, null);
+
+  const internalResponse = new MockResponse();
+  const originalConsoleError = console.error;
+  console.error = () => undefined;
+  try {
+    await baseHandler({
+      executeAction: async () => {
+        throw new Error("secret backend detail");
+      },
+    })(request(), internalResponse);
+  } finally {
+    console.error = originalConsoleError;
+  }
+  const internalError = assertErrorShape(internalResponse, 500, "internal");
+  assert.match(internalError.details.requestId, /^[A-Za-z0-9_-]+$/);
+  assert.equal(internalResponse.body.includes("secret backend detail"), false);
+});
+
+test("rate limit pre-auth và theo actor trả Retry-After chuẩn", async () => {
+  rpc.resetPreauthRateStore();
+  const sameIpRequest = request({ headers: { "x-forwarded-for": "198.51.100.20" } });
+  for (let index = 0; index < 120; index += 1) {
+    assert.equal(rpc.consumePreauthRateLimit(sameIpRequest, 1_000).allowed, true);
+  }
+  const denied = rpc.consumePreauthRateLimit(sameIpRequest, 1_000);
+  assert.equal(denied.allowed, false);
+  assert.ok(denied.retryAfterSeconds > 0);
+
+  const preauthResponse = new MockResponse();
+  await baseHandler({
+    consumePreauthRateLimit: () => ({ allowed: false, retryAfterSeconds: 42 }),
+  })(request(), preauthResponse);
+  const preauthError = assertErrorShape(preauthResponse, 429, "resource-exhausted");
+  assert.equal(preauthResponse.getHeader("retry-after"), "42");
+  assert.equal(preauthError.details.retryAfterSeconds, 42);
+
+  const actorResponse = new MockResponse();
+  await baseHandler({
+    consumeActorRateLimit: async () => {
+      throw new DomainError(
+        "resource-exhausted",
+        "Bạn đã gửi quá nhiều yêu cầu.",
+        { retryAfterSeconds: 12 },
+      );
+    },
+  })(request(), actorResponse);
+  assertErrorShape(actorResponse, 429, "resource-exhausted");
+  assert.equal(actorResponse.getHeader("retry-after"), "12");
+});
+
+test("distributed actor rate limit dùng ngưỡng thấp cho email nhạy cảm", async () => {
+  const db = new FakeFirestore();
+  const identity = { uid: "owner-1" };
+  const now = 1_700_000_000_000;
+  assert.deepEqual(rpc.ratePolicy("resendSetupEmail"), {
+    windowMs: 10 * 60 * 1000,
+    maximum: 5,
+  });
+  for (let index = 0; index < 5; index += 1) {
+    await rpc.consumeActorRateLimit(db, identity, "resendSetupEmail", now);
+  }
+  await assert.rejects(
+    () => rpc.consumeActorRateLimit(db, identity, "resendSetupEmail", now),
+    (error) => error instanceof DomainError && error.code === "resource-exhausted",
+  );
+});
+
+function workspaceHandler({ db, auth, tokenProvider, ...dependencies }) {
+  return rpc.createAuthRpcHandler({
+    db,
+    auth,
+    verifyIdToken: async () => tokenProvider(),
+    verifyAppCheck: async () => ({ verified: true }),
+    consumePreauthRateLimit: () => ({ allowed: true, retryAfterSeconds: 0 }),
+    consumeActorRateLimit: async () => undefined,
+    ...dependencies,
+  });
+}
+
+test("manager phải active, đúng role, đăng nhập gần đây và có TOTP", async () => {
+  const ownerData = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
+  const ownerAuth = new FakeAuth({
+    "owner-1": { email: ownerData.email, emailVerified: true },
+  });
+  let provisionedInput;
+  const goodHandler = workspaceHandler({
+    db: new FakeFirestore({ [COLLECTIONS.members]: { "owner-1": ownerData } }),
+    auth: ownerAuth,
+    tokenProvider: () => decodedToken(),
+    provisionMember: async ({ input }) => {
+      provisionedInput = input;
+      return {
+        uid: "new-viewer",
+        email: input.email,
+        status: "created",
+        setupEmailSent: true,
+      };
+    },
+    writeAudit: async () => undefined,
+  });
+  const goodResponse = new MockResponse();
+  await goodHandler(request({
+    body: {
+      action: "createWorkspaceMember",
+      data: { email: "new.person@dacvn.com.vn" },
+    },
+  }), goodResponse);
+  assert.equal(goodResponse.statusCode, 200);
+  assert.deepEqual(provisionedInput, {
+    email: "new.person@dacvn.com.vn",
+    displayName: "New Person",
+    role: "viewer",
+  });
+
+  const rejectedCases = [
+    {
+      data: member("editor-1", "editor@dacvn.com.vn", "editor", "active"),
+      token: decodedToken({ uid: "editor-1", sub: "editor-1", email: "editor@dacvn.com.vn" }),
+      status: 403,
+      code: "permission-denied",
+    },
+    {
+      data: ownerData,
+      token: decodedToken({ auth_time: Math.floor(Date.now() / 1000) - 601 }),
+      status: 412,
+      code: "failed-precondition",
+    },
+    {
+      data: ownerData,
+      token: decodedToken({ firebase: { sign_in_provider: "password" } }),
+      status: 412,
+      code: "failed-precondition",
+    },
+    {
+      data: ownerData,
+      token: decodedToken({ email_verified: false }),
+      status: 403,
+      code: "permission-denied",
+    },
+  ];
+  for (const item of rejectedCases) {
+    const response = new MockResponse();
+    const handler = workspaceHandler({
+      db: new FakeFirestore({ [COLLECTIONS.members]: { [item.data.uid]: item.data } }),
+      auth: new FakeAuth({ [item.data.uid]: { email: item.data.email, emailVerified: true } }),
+      tokenProvider: () => item.token,
+      provisionMember: async () => {
+        throw new Error("must not provision");
+      },
+      writeAudit: async () => undefined,
+    });
+    await handler(request({
+      body: {
+        action: "createWorkspaceMember",
+        data: { email: "blocked@dinco.com.vn" },
+      },
+    }), response);
+    assertErrorShape(response, item.status, item.code);
+  }
+});
+
+test("import chỉ cần danh sách email, mặc định viewer và chống replay sai payload", async () => {
+  const ownerData = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
+  const db = new FakeFirestore({ [COLLECTIONS.members]: { "owner-1": ownerData } });
+  const auth = new FakeAuth({
+    "owner-1": { email: ownerData.email, emailVerified: true },
+  });
+  const provisioned = [];
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken(),
+    provisionMember: async ({ input }) => {
+      provisioned.push(input);
+      return {
+        uid: `uid-${provisioned.length}`,
+        email: input.email,
+        status: "created",
+        setupEmailSent: true,
+      };
+    },
+    writeAudit: async () => undefined,
+  });
+  const body = {
+    action: "importWorkspaceMembers",
+    data: {
+      rows: ["an.nguyen@dacvn.com.vn", { email: "bao@dinco.com.vn" }],
+      idempotencyKey: "email-list-20260717",
+    },
+  };
+  const firstResponse = new MockResponse();
+  await handler(request({ body }), firstResponse);
+  assert.equal(firstResponse.statusCode, 200);
+  assert.equal(firstResponse.json().data.summary.created, 2);
+  assert.deepEqual(provisioned, [
+    { rowNumber: 1, email: "an.nguyen@dacvn.com.vn", displayName: "An Nguyen", role: "viewer" },
+    { rowNumber: 2, email: "bao@dinco.com.vn", displayName: "Bao", role: "viewer" },
+  ]);
+
+  const replayResponse = new MockResponse();
+  await handler(request({ body }), replayResponse);
+  assert.equal(replayResponse.statusCode, 200);
+  assert.equal(replayResponse.json().data.idempotentReplay, true);
+  assert.equal(provisioned.length, 2);
+
+  const mismatchResponse = new MockResponse();
+  await handler(request({
+    body: {
+      action: "importWorkspaceMembers",
+      data: {
+        rows: ["khac@dacvn.com.vn"],
+        idempotencyKey: "email-list-20260717",
+      },
+    },
+  }), mismatchResponse);
+  assertErrorShape(mismatchResponse, 400, "invalid-argument");
+
+  assert.throws(
+    () => rpc.normalizeImportRowsWithDefaults(["outsider@gmail.com"]),
+    (error) => error instanceof DomainError && error.code === "permission-denied",
+  );
+});
+
+test("bootstrapSession cho pending không tự cấp active hoặc custom claims", async () => {
+  const pending = member("pending-1", "pending@dinco.com.vn", "viewer", "pending");
+  const db = new FakeFirestore({ [COLLECTIONS.members]: { "pending-1": pending } });
+  const auth = new FakeAuth({
+    "pending-1": {
+      email: pending.email,
+      emailVerified: false,
+      multiFactor: { enrolledFactors: [] },
+    },
+  });
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      uid: "pending-1",
+      sub: "pending-1",
+      email: pending.email,
+      email_verified: false,
+      firebase: { sign_in_provider: "password" },
+    }),
+    writeAudit: async () => undefined,
+  });
+  const response = new MockResponse();
+  await handler(request(), response);
+  assert.equal(response.statusCode, 200);
+  const result = response.json().data;
+  assert.equal(result.member.status, "pending");
+  assert.equal(result.activationRequired, true);
+  assert.equal(result.mfaEnrollmentRequired, false);
+  assert.equal(db._get(COLLECTIONS.members, "pending-1").status, "pending");
+  assert.equal(auth.calls.some((call) => call.method === "setCustomUserClaims"), false);
+});
+
+test("completeFirstActivation kích hoạt pending một lần và không hồi sinh suspended", async () => {
+  const pending = member("pending-1", "pending@dacvn.com.vn", "admin", "pending");
+  const db = new FakeFirestore({ [COLLECTIONS.members]: { "pending-1": pending } });
+  const auth = new FakeAuth({
+    "pending-1": { email: pending.email, emailVerified: false },
+  });
+  const audit = [];
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      uid: "pending-1",
+      sub: "pending-1",
+      email: pending.email,
+      email_verified: false,
+      firebase: { sign_in_provider: "password" },
+    }),
+    writeAudit: async (...args) => audit.push(args),
+  });
+  const response = new MockResponse();
+  await handler(request({ body: { action: "completeFirstActivation", data: {} } }), response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().data.status, "active");
+  assert.equal(response.json().data.mfaEnrollmentRequired, true);
+  assert.equal(db._get(COLLECTIONS.members, "pending-1").status, "active");
+  assert.equal((await auth.getUser("pending-1")).emailVerified, true);
+  assert.equal((await auth.getUser("pending-1")).customClaims.dlegalStatus, "active");
+  assert.equal(audit.length, 1);
+
+  const suspendedDb = new FakeFirestore({
+    [COLLECTIONS.members]: {
+      "pending-2": member("pending-2", "pending2@dacvn.com.vn", "viewer", "suspended"),
+    },
+  });
+  const suspendedAuth = new FakeAuth({
+    "pending-2": { email: "pending2@dacvn.com.vn", emailVerified: false, disabled: true },
+  });
+  const suspendedRef = suspendedDb.collection(COLLECTIONS.members).doc("pending-2");
+  const stalePending = {
+    ref: suspendedRef,
+    ...member("pending-2", "pending2@dacvn.com.vn", "viewer", "pending"),
+  };
+  const raceHandler = workspaceHandler({
+    db: suspendedDb,
+    auth: suspendedAuth,
+    tokenProvider: () => decodedToken({
+      uid: "pending-2",
+      sub: "pending-2",
+      email: "pending2@dacvn.com.vn",
+      email_verified: false,
+      firebase: { sign_in_provider: "password" },
+    }),
+    loadMember: async () => stalePending,
+    writeAudit: async () => undefined,
+  });
+  const raceResponse = new MockResponse();
+  await raceHandler(request({
+    body: { action: "completeFirstActivation", data: {} },
+  }), raceResponse);
+  assertErrorShape(raceResponse, 403, "permission-denied");
+  assert.equal(suspendedDb._get(COLLECTIONS.members, "pending-2").status, "suspended");
+});
+
+test("updateMemberRole dùng trạng thái trong transaction và bảo vệ Owner cuối cùng", async () => {
+  const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
+  const target = member("editor-1", "editor@dinco.com.vn", "editor", "active");
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "owner-1": owner, "editor-1": target },
+  });
+  const auth = new FakeAuth({
+    "owner-1": { email: owner.email, emailVerified: true },
+    "editor-1": { email: target.email, emailVerified: true },
+  });
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken(),
+    writeAudit: async () => undefined,
+  });
+  const response = new MockResponse();
+  await handler(request({
+    body: {
+      action: "updateMemberRole",
+      data: { uid: "editor-1", role: "viewer", reason: "Điều chỉnh phân quyền" },
+    },
+  }), response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(db._get(COLLECTIONS.members, "editor-1").role, "viewer");
+  assert.equal((await auth.getUser("editor-1")).customClaims.dlegalRole, "viewer");
+  assert.equal((await auth.getUser("editor-1")).customClaims.dlegalStatus, "active");
+  assert.ok(auth.calls.some((call) =>
+    call.method === "revokeRefreshTokens" && call.uid === "editor-1"));
+
+  const onlyOwnerDb = new FakeFirestore({
+    [COLLECTIONS.members]: { "owner-1": owner },
+  });
+  const continuityHandler = workspaceHandler({
+    db: onlyOwnerDb,
+    auth: new FakeAuth({ "owner-1": { email: owner.email, emailVerified: true } }),
+    tokenProvider: () => decodedToken(),
+    writeAudit: async () => undefined,
+  });
+  const continuityResponse = new MockResponse();
+  await continuityHandler(request({
+    body: {
+      action: "updateMemberRole",
+      data: { uid: "owner-1", role: "viewer", reason: "Thử bỏ Owner cuối" },
+    },
+  }), continuityResponse);
+  assertErrorShape(continuityResponse, 412, "failed-precondition");
+  assert.equal(onlyOwnerDb._get(COLLECTIONS.members, "owner-1").role, "owner");
+});
+
+test("setMemberStatus đồng bộ Firestore, claims, revoke và disabled theo thứ tự an toàn", async () => {
+  const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
+  const target = member("viewer-1", "viewer@dacvn.com.vn", "viewer", "active");
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "owner-1": owner, "viewer-1": target },
+  });
+  const auth = new FakeAuth({
+    "owner-1": { email: owner.email, emailVerified: true },
+    "viewer-1": { email: target.email, emailVerified: true },
+  });
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken(),
+    writeAudit: async () => undefined,
+  });
+  const suspendResponse = new MockResponse();
+  await handler(request({
+    body: {
+      action: "setMemberStatus",
+      data: { uid: "viewer-1", status: "suspended", reason: "Tạm khóa theo yêu cầu" },
+    },
+  }), suspendResponse);
+  assert.equal(suspendResponse.statusCode, 200);
+  assert.equal(db._get(COLLECTIONS.members, "viewer-1").status, "suspended");
+  assert.equal((await auth.getUser("viewer-1")).customClaims.dlegalStatus, "suspended");
+  assert.equal((await auth.getUser("viewer-1")).disabled, true);
+  const suspendCalls = auth.calls.filter((call) => call.uid === "viewer-1");
+  assert.deepEqual(suspendCalls.map((call) => call.method), [
+    "setCustomUserClaims",
+    "revokeRefreshTokens",
+    "updateUser",
+  ]);
+
+  auth.calls.length = 0;
+  const activateResponse = new MockResponse();
+  await handler(request({
+    body: {
+      action: "setMemberStatus",
+      data: { uid: "viewer-1", status: "active", reason: "Khôi phục quyền truy cập" },
+    },
+  }), activateResponse);
+  assert.equal(activateResponse.statusCode, 200);
+  assert.equal(db._get(COLLECTIONS.members, "viewer-1").status, "active");
+  assert.equal((await auth.getUser("viewer-1")).disabled, false);
+  assert.deepEqual(
+    auth.calls.filter((call) => call.uid === "viewer-1").map((call) => call.method),
+    ["setCustomUserClaims", "updateUser"],
+  );
+});
+
+test("listWorkspaceMembers chỉ trả trang giới hạn qua backend", async () => {
+  const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
+  const viewer = member("viewer-1", "viewer@dinco.com.vn", "viewer", "active");
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "owner-1": owner, "viewer-1": viewer },
+  });
+  const auth = new FakeAuth({
+    "owner-1": { email: owner.email, emailVerified: true },
+    "viewer-1": { email: viewer.email, emailVerified: true },
+  });
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken(),
+    writeAudit: async () => undefined,
+  });
+  const response = new MockResponse();
+  await handler(request({
+    body: { action: "listWorkspaceMembers", data: { pageSize: 1 } },
+  }), response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().data.members.length, 1);
+  assert.equal(response.json().data.nextCursor, "owner@dacvn.com.vn");
+});
+
+test("authSettings đọc đúng alias FIREBASE_AUTH_CONTINUE_URL", () => {
+  const keys = ["AUTH_CONTINUE_URL", "FIREBASE_AUTH_CONTINUE_URL", "DLEGAL_AUTH_CONTINUE_URL"];
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  try {
+    delete process.env.AUTH_CONTINUE_URL;
+    delete process.env.DLEGAL_AUTH_CONTINUE_URL;
+    process.env.FIREBASE_AUTH_CONTINUE_URL = "https://legal.dacvn.top/auth/action";
+    assert.equal(
+      rpc.authSettings().continueUrl,
+      "https://legal.dacvn.top/auth/action",
+    );
+  } finally {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
+
+async function main() {
+  let passed = 0;
+  for (const item of tests) {
+    try {
+      await item.fn();
+      passed += 1;
+      console.log(`✓ ${item.name}`);
+    } catch (error) {
+      console.error(`✗ ${item.name}`);
+      throw error;
+    }
+  }
+  console.log(`Auth RPC security tests passed: ${passed}/${tests.length}.`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

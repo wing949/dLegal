@@ -1,0 +1,78 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+function read(file) {
+    return fs.readFileSync(file, 'utf8');
+}
+
+const landing = read('index.html');
+const application = read('app.html');
+const admin = read('admin-users.html');
+const action = read('auth-action.html');
+const authClient = read('assets/js/auth-client.mjs');
+const adminClient = read('assets/js/admin-users.js');
+const chatbot = read('assets/js/chatbot.js');
+const firebaseConfig = read('assets/js/firebase-config.js');
+const firebaseJson = JSON.parse(read('firebase.json'));
+const vercel = JSON.parse(read('vercel.json'));
+
+assert.match(landing, /auth-landing-entry[.]mjs/);
+assert.match(landing, /[.]\/assets\/css\/auth-portal[.]css/);
+assert.match(landing, /id="localFileWarning"/);
+assert.match(landing, /auth-local-guard[.]js/);
+assert.match(landing, /id="loginIntroTitle"/);
+assert.equal(fs.existsSync('scripts/dev-server.js'), true);
+assert.match(action, /auth-action-entry[.]mjs/);
+assert.match(admin, /admin-users-entry[.]mjs/);
+for (const html of [landing, action, admin]) {
+    assert.doesNotMatch(html, /firebase-auth-compat/);
+    assert.doesNotMatch(html, /auth-client[.]js/);
+}
+
+assert.match(application, /<html[^>]+dlegal-auth-pending/);
+assert.match(application, /app-session-entry[.]mjs/);
+assert.match(application, /id="authAdminUsersLink"/);
+
+assert.match(authClient, /browserSessionPersistence/);
+assert.doesNotMatch(authClient, /browserLocalPersistence/);
+assert.match(authClient, /TotpMultiFactorGenerator/);
+assert.doesNotMatch(authClient, /firebase-functions/);
+assert.doesNotMatch(authClient, /\b(?:getFunctions|httpsCallable)\b/);
+assert.match(authClient, /AUTH_RPC_ENDPOINT\s*=\s*['"]\/api\/auth-rpc['"]/);
+assert.match(authClient, /getFirebaseIdToken\(auth[.]currentUser,\s*true\)/);
+assert.match(authClient, /Authorization:\s*`Bearer \$\{idToken\}`/);
+assert.match(authClient, /headers\[['"]X-Firebase-AppCheck['"]\]\s*=\s*appCheckToken/);
+assert.match(authClient, /credentials:\s*['"]same-origin['"]/);
+assert.match(authClient, /action:\s*String\(name/);
+assert.match(authClient, /data:\s*payload/);
+assert.match(firebaseConfig, /dacvn[.]com[.]vn/);
+assert.match(firebaseConfig, /dinco[.]com[.]vn/);
+assert.doesNotMatch(firebaseConfig, /bootstrapOwnerEmail/);
+
+assert.match(admin, /id="confirmAdminActionReason"/);
+assert.match(admin, /Chỉ bắt buộc cột email/);
+assert.doesNotMatch(admin, /id="createMemberName"[^>]+required/);
+assert.match(adminClient, /reason\s*}\)/);
+assert.doesNotMatch(adminClient, /functions\//);
+assert.match(adminClient, /api\/permission-denied/);
+assert.match(adminClient, /pageSize:\s*100/);
+assert.match(adminClient, /rows:\s*validRows/);
+assert.match(adminClient, /function displayNameFromEmail/);
+assert.match(adminClient, /suppliedName \|\| displayNameFromEmail\(email\)/);
+assert.match(adminClient, /suppliedRole \|\| 'viewer'/);
+assert.match(adminClient, /CSV phải có cột email/);
+assert.match(chatbot, /Authorization.*Bearer/);
+assert.match(chatbot, /X-Firebase-AppCheck/);
+
+assert.equal(firebaseJson.auth.providers.emailPassword, true);
+assert.equal(Object.hasOwn(firebaseJson.auth.providers, 'googleSignIn'), false);
+assert.equal(firebaseJson.firestore.rules, 'firestore.rules');
+assert.equal(firebaseJson.storage.rules, 'storage.rules');
+assert.equal(Object.hasOwn(firebaseJson, 'functions'), false);
+
+const rewrites = new Map(vercel.rewrites.map(item => [item.source, item.destination]));
+assert.equal(rewrites.get('/app'), '/app.html');
+assert.equal(rewrites.get('/app/admin/users'), '/admin-users.html');
+assert.equal(rewrites.get('/auth/action'), '/auth-action.html');
+
+console.log('Auth landing, routing and admin UI contract checks passed.');

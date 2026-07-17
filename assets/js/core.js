@@ -122,6 +122,8 @@
             phase: 'checking-auth',
             canRead: false,
             canEdit: false,
+            canAdmin: false,
+            role: '',
             user: null,
             stale: false,
             error: ''
@@ -179,8 +181,18 @@
 
         function updateProjectAccessState(nextState) {
             projectAccessState = { ...projectAccessState, ...nextState };
+            if (projectAccessState.canRead) {
+                document.documentElement.classList.remove('dlegal-auth-pending');
+            }
             window.dLegalAuthUI?.setState(projectAccessState);
             window.dispatchEvent(new CustomEvent('dlegal:project-access', { detail: { ...projectAccessState } }));
+        }
+
+        function redirectToLogin(reason = 'auth-required') {
+            const target = new URL('/', window.location.origin);
+            target.searchParams.set('reason', reason);
+            target.searchParams.set('continue', '/app');
+            window.location.replace(target.href);
         }
 
         function canAccessProjectWorkspace() {
@@ -305,9 +317,11 @@
                 currentActiveProjectId = null;
                 updateProjectAccessState({
                     phase: 'signed-out', canRead: false, canEdit: false,
+                    canAdmin: false, role: '',
                     user: null, stale: false, error: ''
                 });
                 clearRenderedProjectWorkspace();
+                redirectToLogin('auth-required');
                 return false;
             }
 
@@ -326,6 +340,8 @@
                     phase: 'error', canRead: false, canEdit: false,
                     error: error?.message || 'Không thể kiểm tra quyền tài khoản.'
                 });
+                await window.dLegalCloudStore?.signOut?.().catch(() => {});
+                redirectToLogin('access-check-failed');
                 return false;
             }
 
@@ -336,14 +352,27 @@
                 currentActiveProjectId = null;
                 updateProjectAccessState({
                     phase: 'forbidden', canRead: false, canEdit: false,
+                    canAdmin: false, role: profile.role || '',
                     user: profile.user, stale: false,
-                    error: 'Tài khoản này chưa được cấp quyền xem dữ liệu dự án.'
+                    error: profile.reason === 'mfa-required'
+                        ? 'Tài khoản quản trị cần đăng nhập lại bằng mã TOTP.'
+                        : 'Tài khoản này chưa được cấp quyền xem dữ liệu dự án.'
                 });
                 clearRenderedProjectWorkspace();
+                await window.dLegalCloudStore?.signOut?.().catch(() => {});
+                redirectToLogin(profile.reason === 'mfa-required' ? 'mfa-required' : 'access-denied');
                 return false;
             }
 
-            projectAccessState = { ...projectAccessState, canRead: true, canEdit: profile.canEdit, user: profile.user };
+            projectAccessState = {
+                ...projectAccessState,
+                canRead: true,
+                canEdit: profile.canEdit,
+                canAdmin: profile.canAdmin,
+                role: profile.role,
+                user: profile.user
+            };
+            document.documentElement.classList.remove('dlegal-auth-pending');
             const remoteState = await window.dLegalCloudStore.loadProjects();
             if (generation !== projectSessionGeneration) return false;
 
@@ -364,6 +393,7 @@
             applyProjectsSnapshot(remoteState.projects);
             updateProjectAccessState({
                 phase: 'ready', canRead: true, canEdit: profile.canEdit,
+                canAdmin: profile.canAdmin, role: profile.role,
                 user: profile.user, stale: false, error: ''
             });
             renderAuthorizedProjectWorkspace();

@@ -1,0 +1,1099 @@
+"use strict";
+
+const crypto = require("node:crypto");
+const { getAuth } = require("firebase-admin/auth");
+const { getFirestore, Timestamp } = require("firebase-admin/firestore");
+const {
+  getAdminApp,
+  getBearerToken,
+  normalizeEmail: normalizeLooseEmail,
+  verifyAppCheck,
+} = require("./_firebase-auth");
+const {
+  COLLECTIONS,
+  LIMITS,
+  TTL_DAYS,
+} = require("../functions/src/constants");
+const { DomainError, fail } = require("../functions/src/errors");
+const {
+  asObject,
+  normalizeEmail,
+  normalizeDisplayName,
+  normalizeRole,
+  normalizeStatus,
+  normalizeTargetUid,
+  normalizeReason,
+  normalizeCursor,
+  normalizePageSize,
+  normalizeIdempotencyKey,
+  normalizeImportRows,
+} = require("../functions/src/validation");
+const {
+  roleRequiresTotp,
+  assertMayAssignRole,
+  assertMayManageTarget,
+  assertOwnerContinuity,
+  buildDlegalClaims,
+} = require("../functions/src/policy");
+const {
+  loadCaller,
+  loadMember,
+  assertTokenMatchesMember,
+} = require("../functions/src/access");
+const {
+  ttlFromNow,
+  writeAudit,
+} = require("../functions/src/audit");
+const {
+  provisionMember,
+  dispatchPasswordSetupEmail,
+} = require("../functions/src/provisioning");
+
+const MAX_BODY_BYTES = 512 * 1024;
+const PREAUTH_WINDOW_MS = 60 * 1000;
+const PREAUTH_MAX_REQUESTS = 120;
+const RATE_LIMIT_COLLECTION = "dlegal_auth_rpc_rate_limits";
+const ACTIONS = new Set([
+  "createWorkspaceMember",
+  "importWorkspaceMembers",
+  "resendSetupEmail",
+  "listWorkspaceMembers",
+  "updateMemberProfile",
+  "updateMemberRole",
+  "setMemberStatus",
+  "revokeMemberSessions",
+  "resetMemberMfa",
+  "completeFirstActivation",
+  "bootstrapSession",
+]);
+const ADMIN_ACTIONS = new Set([
+  "createWorkspaceMember",
+  "importWorkspaceMembers",
+  "resendSetupEmail",
+  "listWorkspaceMembers",
+  "updateMemberProfile",
+  "updateMemberRole",
+  "setMemberStatus",
+  "revokeMemberSessions",
+  "resetMemberMfa",
+]);
+const ACTION_DATA_FIELDS = Object.freeze({
+  createWorkspaceMember: ["email", "displayName", "role", "password"],
+  importWorkspaceMembers: ["rows", "members", "idempotencyKey"],
+  resendSetupEmail: ["uid"],
+  listWorkspaceMembers: ["pageSize", "limit", "cursor"],
+  updateMemberProfile: ["uid", "displayName", "email"],
+  updateMemberRole: ["uid", "role", "reason"],
+  setMemberStatus: ["uid", "status", "reason"],
+  revokeMemberSessions: ["uid", "reason"],
+  resetMemberMfa: ["uid", "reason"],
+  completeFirstActivation: [],
+  bootstrapSession: [],
+});
+const preauthRateStore = new Map();
+
+function getHeader(req, name) {
+  const value = req?.headers?.[String(name).toLowerCase()];
+  return Array.isArray(value) ? String(value[0] || "").trim() : String(value || "").trim();
+}
+
+function sendJson(res, statusCode, payload) {
+  res.statusCode = statusCode;
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.end(JSON.stringify(payload));
+}
+
+function errorPayload(code, message, details = null) {
+  return {
+    error: {
+      code,
+      message,
+      details: details === undefined ? null : details,
+    },
+  };
+}
+
+function requestId() {
+  return crypto.randomBytes(9).toString("base64url");
+}
+
+function getClientIp(req) {
+  const forwarded = getHeader(req, "x-forwarded-for").split(",")[0].trim();
+  return forwarded || req?.socket?.remoteAddress || "unknown";
+}
+
+function consumePreauthRateLimit(req, now = Date.now()) {
+  const key = crypto.createHash("sha256").update(getClientIp(req), "utf8").digest("hex").slice(0, 24);
+  if (preauthRateStore.size > 5000) {
+    for (const [itemKey, value] of preauthRateStore.entries()) {
+      if (now - value.startedAt >= PREAUTH_WINDOW_MS) preauthRateStore.delete(itemKey);
+    }
+  }
+  const current = preauthRateStore.get(key);
+  if (!current || now - current.startedAt >= PREAUTH_WINDOW_MS) {
+    preauthRateStore.set(key, { startedAt: now, count: 1 });
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+  if (current.count >= PREAUTH_MAX_REQUESTS) {
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.max(1, Math.ceil((PREAUTH_WINDOW_MS - (now - current.startedAt)) / 1000)),
+    };
+  }
+  current.count += 1;
+  return { allowed: true, retryAfterSeconds: 0 };
+}
+
+function parseAllowedOrigins() {
+  return new Set(
+    String(process.env.DLEGAL_ALLOWED_ORIGINS || "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean),
+  );
+}
+
+function requestHost(req) {
+  return getHeader(req, "x-forwarded-host").split(",")[0].trim() || getHeader(req, "host");
+}
+
+function isAllowedOrigin(req) {
+  const origin = getHeader(req, "origin");
+  const fetchSite = getHeader(req, "sec-fetch-site").toLowerCase();
+  if (!origin) return fetchSite !== "cross-site";
+  if (origin === "null") return false;
+
+  const configured = parseAllowedOrigins();
+  if (configured.has(origin)) return true;
+  if (fetchSite === "cross-site") return false;
+
+  try {
+    const parsed = new URL(origin);
+    const host = requestHost(req).toLowerCase();
+    if (!host || parsed.host.toLowerCase() !== host) return false;
+    if (parsed.protocol === "https:") return true;
+    return parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "[::1]");
+  } catch (_error) {
+    return false;
+  }
+}
+
+function applyCorsHeaders(req, res) {
+  const origin = getHeader(req, "origin");
+  if (origin && isAllowedOrigin(req)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Methods", "POST");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Firebase-AppCheck");
+}
+
+function parseBody(req) {
+  const contentType = getHeader(req, "content-type").split(";", 1)[0].trim().toLowerCase();
+  if (contentType !== "application/json") {
+    fail("invalid-argument", "Content-Type phải là application/json.");
+  }
+  const declaredSize = Number(getHeader(req, "content-length") || 0);
+  if (Number.isFinite(declaredSize) && declaredSize > MAX_BODY_BYTES) {
+    fail("payload-too-large", "Nội dung yêu cầu vượt quá giới hạn cho phép.");
+  }
+
+  let body = req?.body;
+  if (typeof body === "string") {
+    if (Buffer.byteLength(body, "utf8") > MAX_BODY_BYTES) {
+      fail("payload-too-large", "Nội dung yêu cầu vượt quá giới hạn cho phép.");
+    }
+    try {
+      body = JSON.parse(body);
+    } catch (_error) {
+      fail("invalid-argument", "Body JSON không hợp lệ.");
+    }
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    fail("invalid-argument", "Body JSON không hợp lệ.");
+  }
+  if (Buffer.byteLength(JSON.stringify(body), "utf8") > MAX_BODY_BYTES) {
+    fail("payload-too-large", "Nội dung yêu cầu vượt quá giới hạn cho phép.");
+  }
+
+  const keys = Object.keys(body);
+  if (keys.some((key) => key !== "action" && key !== "data")) {
+    fail("invalid-argument", "Yêu cầu chứa trường không được hỗ trợ.");
+  }
+  if (typeof body.action !== "string" || !ACTIONS.has(body.action)) {
+    fail("not-found", "Thao tác quản trị không tồn tại.");
+  }
+  const data = body.data === undefined || body.data === null ? {} : asObject(body.data);
+  const allowedFields = ACTION_DATA_FIELDS[body.action] || [];
+  const unsupportedFields = Object.keys(data).filter((key) => !allowedFields.includes(key));
+  if (unsupportedFields.length > 0) {
+    fail("invalid-argument", "Dữ liệu chứa trường không được hỗ trợ.", {
+      fields: unsupportedFields.slice(0, 10),
+    });
+  }
+  if (body.action === "importWorkspaceMembers") {
+    const hasRows = Object.prototype.hasOwnProperty.call(data, "rows");
+    const hasMembers = Object.prototype.hasOwnProperty.call(data, "members");
+    if (hasRows === hasMembers) {
+      fail("invalid-argument", "Chỉ cung cấp một trường rows hoặc members.");
+    }
+  }
+  return { action: body.action, data };
+}
+
+function assertPasswordSession(token) {
+  if (token?.firebase?.sign_in_provider !== "password") {
+    fail("permission-denied", "DLegal chỉ chấp nhận đăng nhập bằng email và mật khẩu.");
+  }
+}
+
+async function authenticateRequest(req, dependencies) {
+  const idToken = getBearerToken(req);
+  if (!idToken) fail("unauthenticated", "Bạn cần đăng nhập để tiếp tục.");
+
+  let decodedToken;
+  try {
+    decodedToken = await dependencies.verifyIdToken(idToken);
+  } catch (_error) {
+    fail("unauthenticated", "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.");
+  }
+  const uid = String(decodedToken?.uid || decodedToken?.sub || "").trim();
+  if (!uid) fail("unauthenticated", "Phiên đăng nhập không hợp lệ.");
+
+  let email;
+  try {
+    // normalizeEmail kiểm tra chính xác hai miền dacvn.com.vn và dinco.com.vn.
+    email = normalizeEmail(decodedToken?.email || "");
+  } catch (_error) {
+    fail("permission-denied", "Tài khoản không thuộc danh sách email công ty được phép.");
+  }
+  assertPasswordSession(decodedToken);
+  try {
+    await dependencies.verifyAppCheck(req);
+  } catch (_error) {
+    fail("unauthenticated", "App Check token không hợp lệ hoặc bị thiếu.");
+  }
+  return {
+    uid,
+    email,
+    token: decodedToken,
+    callableRequest: {
+      auth: {
+        uid,
+        token: decodedToken,
+      },
+    },
+  };
+}
+
+function ratePolicy(action) {
+  if (action === "importWorkspaceMembers" || action === "resendSetupEmail") {
+    return { windowMs: 10 * 60 * 1000, maximum: 5 };
+  }
+  if (action === "createWorkspaceMember") {
+    return { windowMs: 10 * 60 * 1000, maximum: 30 };
+  }
+  if (action === "revokeMemberSessions" || action === "resetMemberMfa") {
+    return { windowMs: 60 * 1000, maximum: 10 };
+  }
+  if (ADMIN_ACTIONS.has(action)) {
+    return { windowMs: 60 * 1000, maximum: 60 };
+  }
+  return { windowMs: 60 * 1000, maximum: 90 };
+}
+
+async function consumeActorRateLimit(db, identity, action, nowMs = Date.now()) {
+  const policy = ratePolicy(action);
+  const windowStart = Math.floor(nowMs / policy.windowMs) * policy.windowMs;
+  const hash = crypto.createHash("sha256")
+    .update(`${identity.uid}:${action}:${windowStart}`, "utf8")
+    .digest("hex")
+    .slice(0, 48);
+  const ref = db.collection(RATE_LIMIT_COLLECTION).doc(`rpc_${hash}`);
+
+  let retryAfterSeconds = 0;
+  await db.runTransaction(async (transaction) => {
+    const snap = await transaction.get(ref);
+    const count = snap.exists ? Number(snap.data()?.count || 0) : 0;
+    if (count >= policy.maximum) {
+      retryAfterSeconds = Math.max(1, Math.ceil((windowStart + policy.windowMs - nowMs) / 1000));
+      return;
+    }
+    const payload = {
+      uidHash: crypto.createHash("sha256").update(identity.uid, "utf8").digest("hex").slice(0, 32),
+      action,
+      windowStart: Timestamp.fromMillis(windowStart),
+      count: count + 1,
+      updatedAt: Timestamp.fromMillis(nowMs),
+      expiresAt: Timestamp.fromMillis(windowStart + policy.windowMs + 24 * 60 * 60 * 1000),
+      schemaVersion: 1,
+    };
+    if (snap.exists) transaction.update(ref, payload);
+    else transaction.create(ref, payload);
+  });
+  if (retryAfterSeconds > 0) {
+    fail(
+      "resource-exhausted",
+      "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
+      { retryAfterSeconds },
+    );
+  }
+}
+
+function normalizeCreateInput(data) {
+  const input = asObject(data);
+  if (Object.prototype.hasOwnProperty.call(input, "password")) {
+    fail("invalid-argument", "Backend không nhận hoặc lưu mật khẩu tạm.");
+  }
+  const email = normalizeEmail(input.email);
+  return {
+    email,
+    displayName: normalizeDisplayName(
+      input.displayName === undefined || input.displayName === null || input.displayName === ""
+        ? deriveDisplayNameFromEmail(email)
+        : input.displayName,
+    ),
+    role: normalizeRole(
+      input.role === undefined || input.role === null || input.role === ""
+        ? "viewer"
+        : input.role,
+    ),
+  };
+}
+
+function deriveDisplayNameFromEmail(email) {
+  const localPart = String(email).slice(0, String(email).lastIndexOf("@"));
+  const words = localPart
+    .replace(/[._+\-]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+  const title = words.replace(/(^|\s)([a-z])/g, (_match, prefix, letter) =>
+    `${prefix}${letter.toUpperCase()}`,
+  );
+  return (title || localPart).slice(0, LIMITS.displayName).trim();
+}
+
+function normalizeImportRowsWithDefaults(value) {
+  if (!Array.isArray(value)) return normalizeImportRows(value);
+  const prepared = value.map((rawRow, index) => {
+    const row = typeof rawRow === "string"
+      ? { email: rawRow }
+      : asObject(rawRow, `Dòng ${index + 1}`);
+    const unsupportedFields = Object.keys(row).filter(
+      (key) => !["email", "displayName", "role"].includes(key),
+    );
+    if (unsupportedFields.length > 0) {
+      fail("invalid-argument", `Dòng ${index + 1} chứa trường không được hỗ trợ.`, {
+        fields: unsupportedFields.slice(0, 10),
+      });
+    }
+    const email = normalizeEmail(row.email);
+    return {
+      email,
+      displayName:
+        row.displayName === undefined || row.displayName === null || row.displayName === ""
+          ? deriveDisplayNameFromEmail(email)
+          : row.displayName,
+      role:
+        row.role === undefined || row.role === null || row.role === ""
+          ? "viewer"
+          : row.role,
+    };
+  });
+  return normalizeImportRows(prepared);
+}
+
+function safeTarget(member) {
+  return { uid: member.uid, email: member.email };
+}
+
+function isoTimestamp(value) {
+  if (!value) return null;
+  if (typeof value.toDate === "function") return value.toDate().toISOString();
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function memberResult(uid, data, authUser) {
+  const factors = authUser?.multiFactor?.enrolledFactors || [];
+  return {
+    uid,
+    email: data.normalizedEmail,
+    displayName: data.displayName,
+    role: data.role,
+    status: data.status,
+    emailVerified: Boolean(authUser?.emailVerified || data.emailVerified),
+    mfaRequired: Boolean(data.mfaRequired),
+    mfaEnrolled: factors.some((factor) => factor.factorId === "totp"),
+    createdAt: isoTimestamp(data.createdAt),
+    activatedAt: isoTimestamp(data.activatedAt),
+    lastSignInAt: authUser?.metadata?.lastSignInTime || isoTimestamp(data.lastSignInAt),
+  };
+}
+
+async function countActiveOwners(db, transaction) {
+  const ownerQuery = db.collection(COLLECTIONS.members).where("role", "==", "owner");
+  const ownerSnaps = await transaction.get(ownerQuery);
+  return ownerSnaps.docs.filter((snap) => snap.data().status === "active").length;
+}
+
+async function mapConcurrent(items, concurrency, worker) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function run() {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await worker(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, run));
+  return results;
+}
+
+function importRowsDigest(rows) {
+  return crypto.createHash("sha256")
+    .update(JSON.stringify(rows), "utf8")
+    .digest("hex");
+}
+
+async function manager(identity, dependencies) {
+  const actor = await dependencies.loadCaller(
+    dependencies.db,
+    identity.callableRequest,
+    { manager: true, recentAuth: true, totp: true },
+  );
+  if (identity.token?.email_verified !== true) {
+    fail("permission-denied", "Tài khoản quản trị chưa xác minh email.");
+  }
+  return actor;
+}
+
+function authSettings() {
+  return {
+    apiKey: String(process.env.AUTH_WEB_API_KEY || process.env.FIREBASE_WEB_API_KEY || "").trim(),
+    continueUrl: String(
+      process.env.AUTH_CONTINUE_URL ||
+      process.env.FIREBASE_AUTH_CONTINUE_URL ||
+      process.env.DLEGAL_AUTH_CONTINUE_URL ||
+      "https://legal.dacvn.top/auth/action",
+    ).trim(),
+  };
+}
+
+function createActionExecutor(overrides = {}) {
+  const dependencies = {
+    db: overrides.db,
+    auth: overrides.auth,
+    loadCaller: overrides.loadCaller || loadCaller,
+    loadMember: overrides.loadMember || loadMember,
+    provisionMember: overrides.provisionMember || provisionMember,
+    dispatchPasswordSetupEmail: overrides.dispatchPasswordSetupEmail || dispatchPasswordSetupEmail,
+    writeAudit: overrides.writeAudit || writeAudit,
+  };
+
+  return async function executeAction(action, data, identity) {
+    if (action === "createWorkspaceMember") {
+      const actor = await manager(identity, dependencies);
+      const input = normalizeCreateInput(data);
+      assertMayAssignRole(actor.role, input.role);
+      const result = await dependencies.provisionMember({
+        db: dependencies.db,
+        auth: dependencies.auth,
+        actor,
+        input,
+        ...authSettings(),
+      });
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "workspace_member.create",
+        result,
+        {
+          role: input.role,
+          outcome: result.status,
+          setupEmailSent: result.setupEmailSent,
+        },
+      );
+      return result;
+    }
+
+    if (action === "importWorkspaceMembers") {
+      const actor = await manager(identity, dependencies);
+      const rawRows = Object.prototype.hasOwnProperty.call(data, "rows")
+        ? data.rows
+        : data.members;
+      const rows = normalizeImportRowsWithDefaults(rawRows);
+      const idempotencyKey = normalizeIdempotencyKey(data.idempotencyKey);
+      for (const row of rows) assertMayAssignRole(actor.role, row.role);
+      const inputDigest = importRowsDigest(rows);
+
+      const jobHash = crypto.createHash("sha256")
+        .update(`${actor.uid}:${idempotencyKey}`, "utf8")
+        .digest("hex")
+        .slice(0, 48);
+      const jobId = `import_${jobHash}`;
+      const jobRef = dependencies.db.collection(COLLECTIONS.provisionJobs).doc(jobId);
+      const existing = await jobRef.get();
+      if (existing.exists) {
+        const saved = existing.data() || {};
+        if (saved.inputDigest && saved.inputDigest !== inputDigest) {
+          fail("invalid-argument", "Khóa chống gửi trùng đã được dùng cho danh sách khác.");
+        }
+        return {
+          jobId,
+          status: saved.status || "processing",
+          summary: saved.summary || null,
+          results: saved.results || [],
+          idempotentReplay: true,
+        };
+      }
+
+      const startedAt = Timestamp.now();
+      try {
+        await jobRef.create({
+          schemaVersion: 1,
+          jobId,
+          status: "processing",
+          actorUid: actor.uid,
+          inputDigest,
+          totalRows: rows.length,
+          createdAt: startedAt,
+          updatedAt: startedAt,
+          expiresAt: ttlFromNow(TTL_DAYS.provisionJob),
+        });
+      } catch (error) {
+        if (error?.code === 6 || error?.code === "already-exists") {
+          const replay = await jobRef.get();
+          const saved = replay.data() || {};
+          if (saved.inputDigest && saved.inputDigest !== inputDigest) {
+            fail("invalid-argument", "Khóa chống gửi trùng đã được dùng cho danh sách khác.");
+          }
+          return {
+            jobId,
+            status: saved.status || "processing",
+            summary: saved.summary || null,
+            results: saved.results || [],
+            idempotentReplay: true,
+          };
+        }
+        throw error;
+      }
+
+      const results = await mapConcurrent(rows, 5, async (row) => {
+        try {
+          const result = await dependencies.provisionMember({
+            db: dependencies.db,
+            auth: dependencies.auth,
+            actor,
+            input: row,
+            ...authSettings(),
+          });
+          return { rowNumber: row.rowNumber, ...result };
+        } catch (error) {
+          return {
+            rowNumber: row.rowNumber,
+            email: row.email,
+            status: "failed",
+            errorCode: error instanceof DomainError ? error.code : "internal",
+          };
+        }
+      });
+      const summary = {
+        total: results.length,
+        created: results.filter((item) => item.status === "created").length,
+        existing: results.filter((item) => item.status === "existing").length,
+        failed: results.filter((item) => item.status === "failed").length,
+        emailFailed: results.filter(
+          (item) => item.setupEmailSent === false && item.status === "created",
+        ).length,
+      };
+      await jobRef.update({
+        status: "completed",
+        summary,
+        results,
+        completedAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+      });
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "workspace_member.import",
+        null,
+        { jobId, ...summary },
+      );
+      return { jobId, status: "completed", summary, results, idempotentReplay: false };
+    }
+
+    if (action === "resendSetupEmail") {
+      const actor = await manager(identity, dependencies);
+      const target = await dependencies.loadMember(
+        dependencies.db,
+        normalizeTargetUid(data.uid),
+      );
+      assertMayManageTarget(actor.role, target.role);
+      if (target.status !== "pending") {
+        fail("failed-precondition", "Chỉ gửi lại email thiết lập cho tài khoản đang chờ kích hoạt.");
+      }
+      await dependencies.dispatchPasswordSetupEmail({
+        ...authSettings(),
+        email: target.email,
+      });
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "workspace_member.setup_email_resend",
+        safeTarget(target),
+      );
+      return { uid: target.uid, sent: true };
+    }
+
+    if (action === "listWorkspaceMembers") {
+      await manager(identity, dependencies);
+      const requestedPageSize = data.pageSize === undefined && Number.isInteger(data.limit)
+        ? Math.min(data.limit, 100)
+        : data.pageSize;
+      const pageSize = normalizePageSize(requestedPageSize);
+      const cursor = normalizeCursor(data.cursor);
+      let query = dependencies.db.collection(COLLECTIONS.members)
+        .orderBy("normalizedEmail")
+        .limit(pageSize + 1);
+      if (cursor) query = query.startAfter(cursor);
+      const snapshot = await query.get();
+      const pageDocs = snapshot.docs.slice(0, pageSize);
+      const authResult = pageDocs.length
+        ? await dependencies.auth.getUsers(pageDocs.map((doc) => ({ uid: doc.id })))
+        : { users: [] };
+      const authByUid = new Map(authResult.users.map((user) => [user.uid, user]));
+      const members = pageDocs.map(
+        (doc) => memberResult(doc.id, doc.data(), authByUid.get(doc.id)),
+      );
+      return {
+        members,
+        nextCursor: snapshot.docs.length > pageSize ? members.at(-1)?.email || null : null,
+      };
+    }
+
+    if (action === "updateMemberProfile") {
+      const actor = await manager(identity, dependencies);
+      if (Object.prototype.hasOwnProperty.call(data, "email")) {
+        fail("invalid-argument", "Không hỗ trợ thay đổi email ở phiên bản này.");
+      }
+      const target = await dependencies.loadMember(
+        dependencies.db,
+        normalizeTargetUid(data.uid),
+      );
+      assertMayManageTarget(actor.role, target.role);
+      const displayName = normalizeDisplayName(data.displayName);
+      await dependencies.auth.updateUser(target.uid, { displayName });
+      await target.ref.update({
+        displayName,
+        updatedAt: Timestamp.now(),
+        updatedBy: actor.uid,
+      });
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "workspace_member.profile_update",
+        safeTarget(target),
+      );
+      return { uid: target.uid, displayName };
+    }
+
+    if (action === "updateMemberRole") {
+      const actor = await manager(identity, dependencies);
+      const uid = normalizeTargetUid(data.uid);
+      const role = normalizeRole(data.role);
+      const reason = normalizeReason(data.reason);
+      const initialTarget = await dependencies.loadMember(dependencies.db, uid);
+      assertMayManageTarget(actor.role, initialTarget.role);
+      assertMayAssignRole(actor.role, role);
+
+      let committedTarget;
+      await dependencies.db.runTransaction(async (transaction) => {
+        const snap = await transaction.get(initialTarget.ref);
+        if (!snap.exists) fail("not-found", "Không tìm thấy người dùng.");
+        const current = { uid, ...snap.data() };
+        assertMayManageTarget(actor.role, current.role);
+        const activeOwnerCount = await countActiveOwners(dependencies.db, transaction);
+        assertOwnerContinuity(current, role, current.status, activeOwnerCount);
+        transaction.update(snap.ref, {
+          role,
+          mfaRequired: roleRequiresTotp(role),
+          updatedAt: Timestamp.now(),
+          updatedBy: actor.uid,
+        });
+        committedTarget = current;
+      });
+      await dependencies.auth.setCustomUserClaims(
+        uid,
+        buildDlegalClaims(role, committedTarget.status),
+      );
+      await dependencies.auth.revokeRefreshTokens(uid);
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "workspace_member.role_update",
+        safeTarget(committedTarget),
+        { fromRole: committedTarget.role, toRole: role, reason },
+      );
+      return { uid, role, sessionsRevoked: true };
+    }
+
+    if (action === "setMemberStatus") {
+      const actor = await manager(identity, dependencies);
+      const uid = normalizeTargetUid(data.uid);
+      const status = normalizeStatus(data.status);
+      const reason = normalizeReason(data.reason);
+      if (status === "pending") {
+        fail("invalid-argument", "Không thể chuyển thủ công về trạng thái chờ kích hoạt.");
+      }
+      const initialTarget = await dependencies.loadMember(dependencies.db, uid);
+      assertMayManageTarget(actor.role, initialTarget.role);
+      let committedTarget;
+      await dependencies.db.runTransaction(async (transaction) => {
+        const snap = await transaction.get(initialTarget.ref);
+        if (!snap.exists) fail("not-found", "Không tìm thấy người dùng.");
+        const current = { uid, ...snap.data() };
+        assertMayManageTarget(actor.role, current.role);
+        const activeOwnerCount = await countActiveOwners(dependencies.db, transaction);
+        assertOwnerContinuity(current, current.role, status, activeOwnerCount);
+        transaction.update(snap.ref, {
+          status,
+          updatedAt: Timestamp.now(),
+          updatedBy: actor.uid,
+        });
+        committedTarget = current;
+      });
+      await dependencies.auth.setCustomUserClaims(
+        uid,
+        buildDlegalClaims(committedTarget.role, status),
+      );
+      if (status === "active") {
+        await dependencies.auth.updateUser(uid, { disabled: false });
+      } else {
+        await dependencies.auth.revokeRefreshTokens(uid);
+        await dependencies.auth.updateUser(uid, { disabled: true });
+      }
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "workspace_member.status_update",
+        safeTarget(committedTarget),
+        { fromStatus: committedTarget.status, toStatus: status, reason },
+      );
+      return { uid, status, sessionsRevoked: status === "suspended" };
+    }
+
+    if (action === "revokeMemberSessions") {
+      const actor = await manager(identity, dependencies);
+      const target = await dependencies.loadMember(
+        dependencies.db,
+        normalizeTargetUid(data.uid),
+      );
+      assertMayManageTarget(actor.role, target.role);
+      const reason = normalizeReason(data.reason);
+      await dependencies.auth.revokeRefreshTokens(target.uid);
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "workspace_member.sessions_revoke",
+        safeTarget(target),
+        { reason },
+      );
+      return { uid: target.uid, revoked: true };
+    }
+
+    if (action === "resetMemberMfa") {
+      const actor = await manager(identity, dependencies);
+      const target = await dependencies.loadMember(
+        dependencies.db,
+        normalizeTargetUid(data.uid),
+      );
+      assertMayManageTarget(actor.role, target.role);
+      const reason = normalizeReason(data.reason);
+      await dependencies.auth.updateUser(
+        target.uid,
+        { multiFactor: { enrolledFactors: [] } },
+      );
+      await dependencies.auth.revokeRefreshTokens(target.uid);
+      await target.ref.update({
+        mfaEnrolled: false,
+        updatedAt: Timestamp.now(),
+        updatedBy: actor.uid,
+      });
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "workspace_member.mfa_reset",
+        safeTarget(target),
+        { reason },
+      );
+      return { uid: target.uid, reset: true, sessionsRevoked: true };
+    }
+
+    if (action === "completeFirstActivation") {
+      const target = await dependencies.loadMember(dependencies.db, identity.uid);
+      assertTokenMatchesMember(identity.token, target);
+      if (target.status === "active") {
+        return { uid: target.uid, status: "active", alreadyActivated: true };
+      }
+      const now = Timestamp.now();
+      await dependencies.auth.updateUser(
+        target.uid,
+        { emailVerified: true, disabled: false },
+      );
+      let activatedTarget;
+      await dependencies.db.runTransaction(async (transaction) => {
+        const snap = await transaction.get(target.ref);
+        if (!snap.exists) fail("not-found", "Không tìm thấy người dùng.");
+        const current = {
+          uid: target.uid,
+          ref: snap.ref,
+          ...snap.data(),
+          email: snap.data().normalizedEmail,
+        };
+        assertTokenMatchesMember(identity.token, current);
+        if (current.status !== "pending") {
+          fail("failed-precondition", "Tài khoản không còn ở trạng thái chờ kích hoạt.");
+        }
+        transaction.update(snap.ref, {
+          status: "active",
+          emailVerified: true,
+          activatedAt: now,
+          lastSignInAt: now,
+          updatedAt: now,
+          updatedBy: target.uid,
+        });
+        activatedTarget = current;
+      });
+      await dependencies.auth.setCustomUserClaims(
+        target.uid,
+        buildDlegalClaims(activatedTarget.role, "active"),
+      );
+      const selfActor = {
+        uid: target.uid,
+        email: activatedTarget.email,
+        role: activatedTarget.role,
+      };
+      await dependencies.writeAudit(
+        dependencies.db,
+        selfActor,
+        "workspace_member.first_activation",
+        safeTarget(activatedTarget),
+      );
+      return {
+        uid: target.uid,
+        status: "active",
+        refreshTokenRequired: true,
+        mfaEnrollmentRequired: roleRequiresTotp(activatedTarget.role),
+      };
+    }
+
+    if (action === "bootstrapSession") {
+      const target = await dependencies.loadMember(dependencies.db, identity.uid);
+      assertTokenMatchesMember(identity.token, target);
+      const authUser = await dependencies.auth.getUser(target.uid);
+      const mfaEnrolled = (authUser.multiFactor?.enrolledFactors || [])
+        .some((factor) => factor.factorId === "totp");
+      const now = Timestamp.now();
+      await target.ref.update({
+        emailVerified: Boolean(authUser.emailVerified),
+        mfaEnrolled,
+        lastSignInAt: now,
+        updatedAt: now,
+        updatedBy: target.uid,
+      });
+      if (target.status === "active") {
+        await dependencies.auth.setCustomUserClaims(
+          target.uid,
+          buildDlegalClaims(target.role, target.status),
+        );
+      }
+      return {
+        member: {
+          uid: target.uid,
+          email: target.email,
+          displayName: target.raw.displayName,
+          role: target.role,
+          status: target.status,
+          emailVerified: Boolean(authUser.emailVerified),
+          mfaRequired: roleRequiresTotp(target.role),
+          mfaEnrolled,
+        },
+        activationRequired: target.status === "pending",
+        mfaEnrollmentRequired:
+          target.status === "active" && roleRequiresTotp(target.role) && !mfaEnrolled,
+      };
+    }
+
+    fail("not-found", "Thao tác quản trị không tồn tại.");
+  };
+}
+
+function statusForError(error) {
+  const code = String(error?.code || "");
+  if (code === "payload-too-large") return 413;
+  if (code === "invalid-argument") return 400;
+  if (code === "unauthenticated") return 401;
+  if (code === "permission-denied") return 403;
+  if (code === "not-found") return 404;
+  if (code === "already-exists") return 409;
+  if (code === "failed-precondition") return 412;
+  if (code === "resource-exhausted") return 429;
+  if (code === "unavailable") return 503;
+  return 500;
+}
+
+function publicError(error, id) {
+  if (error instanceof DomainError) {
+    return {
+      code: error.code,
+      message: error.message,
+      details: error.details === undefined ? null : error.details,
+    };
+  }
+  return {
+    code: "internal",
+    message: "Không thể hoàn tất yêu cầu lúc này.",
+    details: { requestId: id },
+  };
+}
+
+function createDefaultDependencies() {
+  const app = getAdminApp();
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  return {
+    auth,
+    db,
+    // Luôn kiểm tra token đã bị thu hồi; Vercel dùng service account, còn ADC vẫn hỗ trợ cờ này.
+    verifyIdToken: (token) => auth.verifyIdToken(token, true),
+    verifyAppCheck,
+    consumeActorRateLimit: (identity, action) =>
+      consumeActorRateLimit(db, identity, action),
+  };
+}
+
+function createAuthRpcHandler(overrides = {}) {
+  let defaults;
+  function dependencies() {
+    const hasInjectedRuntime = Boolean(
+      overrides.db &&
+      overrides.auth &&
+      (overrides.authenticateRequest || (overrides.verifyIdToken && overrides.verifyAppCheck)),
+    );
+    if (!defaults) defaults = hasInjectedRuntime ? {} : createDefaultDependencies();
+    const db = overrides.db || defaults.db;
+    const auth = overrides.auth || defaults.auth;
+    return {
+      ...defaults,
+      ...overrides,
+      db,
+      auth,
+      verifyIdToken: overrides.verifyIdToken || defaults.verifyIdToken,
+      verifyAppCheck: overrides.verifyAppCheck || defaults.verifyAppCheck,
+      consumeActorRateLimit:
+        overrides.consumeActorRateLimit ||
+        ((identity, action) => consumeActorRateLimit(db, identity, action)),
+    };
+  }
+
+  return async function handler(req, res) {
+    applyCorsHeaders(req, res);
+    if (!isAllowedOrigin(req)) {
+      return sendJson(
+        res,
+        403,
+        errorPayload("permission-denied", "Origin không được phép."),
+      );
+    }
+    if (req.method !== "POST") {
+      res.setHeader("Allow", "POST");
+      return sendJson(
+        res,
+        405,
+        errorPayload("method-not-allowed", "Chỉ hỗ trợ phương thức POST."),
+      );
+    }
+
+    const burst = (overrides.consumePreauthRateLimit || consumePreauthRateLimit)(req);
+    if (!burst.allowed) {
+      res.setHeader("Retry-After", String(burst.retryAfterSeconds));
+      return sendJson(
+        res,
+        429,
+        errorPayload(
+          "resource-exhausted",
+          "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
+          { retryAfterSeconds: burst.retryAfterSeconds },
+        ),
+      );
+    }
+
+    const id = requestId();
+    try {
+      const parsed = parseBody(req);
+      const deps = dependencies();
+      const identity = overrides.authenticateRequest
+        ? await overrides.authenticateRequest(req, deps)
+        : await authenticateRequest(req, deps);
+      await deps.consumeActorRateLimit(identity, parsed.action);
+      const execute = overrides.executeAction || createActionExecutor(deps);
+      const data = await execute(parsed.action, parsed.data, identity);
+      return sendJson(res, 200, { data });
+    } catch (error) {
+      const statusCode = statusForError(error);
+      if (statusCode === 429 && Number(error?.details?.retryAfterSeconds) > 0) {
+        res.setHeader("Retry-After", String(error.details.retryAfterSeconds));
+      }
+      if (!(error instanceof DomainError)) {
+        console.error(`[auth-rpc:${id}] Request failed`, {
+          errorName: String(error?.name || "Error").slice(0, 80),
+          errorCode: String(error?.code || "unknown").slice(0, 80),
+        });
+      }
+      return sendJson(res, statusCode, { error: publicError(error, id) });
+    }
+  };
+}
+
+const handler = createAuthRpcHandler();
+
+module.exports = handler;
+module.exports.config = {
+  api: {
+    bodyParser: {
+      sizeLimit: "512kb",
+    },
+  },
+};
+module.exports.__test__ = {
+  ACTIONS,
+  ADMIN_ACTIONS,
+  ACTION_DATA_FIELDS,
+  MAX_BODY_BYTES,
+  applyCorsHeaders,
+  authenticateRequest,
+  authSettings,
+  consumeActorRateLimit,
+  consumePreauthRateLimit,
+  createActionExecutor,
+  createAuthRpcHandler,
+  deriveDisplayNameFromEmail,
+  errorPayload,
+  importRowsDigest,
+  isAllowedOrigin,
+  normalizeCreateInput,
+  normalizeImportRowsWithDefaults,
+  parseBody,
+  ratePolicy,
+  statusForError,
+  resetPreauthRateStore() {
+    preauthRateStore.clear();
+  },
+  normalizeLooseEmail,
+};

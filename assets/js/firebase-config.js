@@ -6,12 +6,15 @@
         storageBucket: "dlegal-7678-c7a28.firebasestorage.app",
         messagingSenderId: "6864291925",
         appId: "1:6864291925:web:e01e3c8299996324bfecdc",
-        measurementId: "G-H187FJ7MK0"
+        measurementId: "G-H187FJ7MK0",
+        // Điền site key reCAPTCHA Enterprise sau khi đăng ký Web App trong App Check.
+        recaptchaEnterpriseSiteKey: ""
     };
 
-    // Tài khoản chủ sở hữu dùng để khởi tạo workspace lần đầu. Quyền truy cập
-    // thực tế vẫn được Firestore Rules kiểm tra ở phía máy chủ.
     window.DLEGAL_AUTH_CONFIG = {
-        bootstrapOwnerEmail: "wing949@gmail.com"
+        allowedEmailDomains: ["dacvn.com.vn", "dinco.com.vn"],
+        authApiEndpoint: "/api/auth-rpc",
+        idleTimeoutMinutes: 30,
+        absoluteSessionHours: 8
     };
 })();

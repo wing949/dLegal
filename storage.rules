@@ -1,0 +1,128 @@
+rules_version = '2';
+
+// Firebase Storage prototype for DLegal.
+// - Public legal materials are read-only to clients and published by Admin SDK/CLI.
+// - Internal legal/project files require an active exact-allowlist member.
+// - Only editor/admin/owner may upload; files are immutable after creation.
+// - Only owner/admin may delete. All other paths are denied.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid is string &&
+        request.auth.uid.size() >= 1 && request.auth.uid.size() <= 128;
+    }
+
+    function validString(value, minLength, maxLength) {
+      return value is string && value.size() >= minLength && value.size() <= maxLength;
+    }
+
+    function memberPath() {
+      return /databases/(default)/documents/dlegal_workspace_members/$(request.auth.uid);
+    }
+
+    function memberExists() {
+      return isAuthenticated() && firestore.exists(memberPath());
+    }
+
+    function memberData() {
+      return firestore.get(memberPath()).data;
+    }
+
+    function validCompanyEmail(value) {
+      return validString(value, 6, 254) &&
+        value.matches('^[^@ ]{1,128}@(dacvn[.]com[.]vn|dinco[.]com[.]vn)$');
+    }
+
+    function signedInWithTotp() {
+      return isAuthenticated() && request.auth.token.firebase is map &&
+        ('sign_in_second_factor' in request.auth.token.firebase) &&
+        request.auth.token.firebase.sign_in_second_factor == 'totp';
+    }
+
+    function isActiveWorkspaceMember() {
+      let data = memberExists() ? memberData() : null;
+      return data != null && data.schemaVersion == 1 &&
+        data.uid == request.auth.uid && validCompanyEmail(data.normalizedEmail) &&
+        request.auth.token.email is string &&
+        request.auth.token.email == data.normalizedEmail &&
+        request.auth.token.email_verified == true && data.emailVerified == true &&
+        data.status == 'active' &&
+        data.role in ['owner', 'admin', 'editor', 'viewer'] &&
+        (data.role in ['owner', 'admin']
+          ? data.mfaRequired == true && data.mfaEnrolled == true && signedInWithTotp()
+          : true);
+    }
+
+    function hasRole(roles) {
+      return isActiveWorkspaceMember() && memberData().role in roles;
+    }
+
+    function canUpload() {
+      return hasRole(['owner', 'admin', 'editor']);
+    }
+
+    function canDelete() {
+      return hasRole(['owner', 'admin']);
+    }
+
+    function validFileEnvelope(maxBytes) {
+      return request.resource != null && request.resource.size > 0 &&
+        request.resource.size <= maxBytes &&
+        request.resource.contentType is string &&
+        request.resource.contentType.matches(
+          '^(application/pdf|application/msword|application/vnd[.]openxmlformats-officedocument[.](wordprocessingml[.]document|spreadsheetml[.]sheet)|application/vnd[.]ms-excel|image/(png|jpeg)|text/plain)$'
+        );
+    }
+
+    function validInternalLegalMetadata() {
+      return request.resource.metadata is map &&
+        request.resource.metadata.keys().hasOnly([
+          'originalName', 'uploaderUid', 'classification', 'sourceDocumentCode'
+        ]) && request.resource.metadata.keys().hasAll([
+          'originalName', 'uploaderUid', 'classification', 'sourceDocumentCode'
+        ]) && validString(request.resource.metadata.originalName, 1, 240) &&
+        request.resource.metadata.uploaderUid == request.auth.uid &&
+        request.resource.metadata.classification in ['internal', 'restricted'] &&
+        validString(request.resource.metadata.sourceDocumentCode, 0, 120);
+    }
+
+    function validProjectMetadata(projectId) {
+      return request.resource.metadata is map &&
+        request.resource.metadata.keys().hasOnly([
+          'projectId', 'originalName', 'uploaderUid', 'classification'
+        ]) && request.resource.metadata.keys().hasAll([
+          'projectId', 'originalName', 'uploaderUid', 'classification'
+        ]) && request.resource.metadata.projectId == projectId &&
+        validString(projectId, 1, 120) &&
+        validString(request.resource.metadata.originalName, 1, 240) &&
+        request.resource.metadata.uploaderUid == request.auth.uid &&
+        request.resource.metadata.classification in ['internal', 'restricted'];
+    }
+
+    match /public/legal/{filePath=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /private/legal/{fileId} {
+      allow read: if isActiveWorkspaceMember();
+      allow create: if resource == null && canUpload() && validString(fileId, 1, 240) &&
+        validFileEnvelope(50 * 1024 * 1024) && validInternalLegalMetadata();
+      allow update: if false;
+      allow delete: if canDelete();
+    }
+
+    match /private/projects/{projectId}/{fileId} {
+      allow read: if isActiveWorkspaceMember();
+      allow create: if resource == null && canUpload() && validString(fileId, 1, 240) &&
+        validFileEnvelope(50 * 1024 * 1024) && validProjectMetadata(projectId);
+      allow update: if false;
+      allow delete: if canDelete();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

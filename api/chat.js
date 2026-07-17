@@ -2,6 +2,8 @@ const DEFAULT_ZAI_ENDPOINT = 'https://api.z.ai/api/paas/v4/chat/completions';
 const DEFAULT_MODEL = 'glm-5.2';
 const DEFAULT_WEB_SEARCH_ENDPOINT = 'https://api.tavily.com/search';
 const { retrieveKnowledge, getKnowledgeStats } = require('./knowledge');
+const { authenticateWorkspaceRequest } = require('./_firebase-auth');
+let requestAuthenticator = authenticateWorkspaceRequest;
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_LENGTH = 6000;
 const MAX_CONTEXT_LENGTH = 32000;
@@ -49,7 +51,7 @@ function applyCorsHeaders(req, res) {
         res.setHeader('Vary', 'Origin');
     }
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Firebase-AppCheck');
 }
 
 function consumeRateLimit(req) {
@@ -583,6 +585,14 @@ async function handler(req, res) {
         return sendJson(res, 405, { error: 'Method not allowed' });
     }
 
+    try {
+        req.dlegalUser = await requestAuthenticator(req);
+    } catch (error) {
+        return sendJson(res, Number(error?.statusCode || 401), {
+            error: error?.message || 'Phiên đăng nhập không hợp lệ.'
+        });
+    }
+
     const rateLimit = consumeRateLimit(req);
     if (!rateLimit.allowed) {
         res.setHeader('Retry-After', String(rateLimit.retryAfterSeconds));
@@ -779,5 +789,11 @@ module.exports.__test__ = {
     normalizeResponseSource,
     normalizeSourcePage,
     normalizeContext,
-    isProjectContextRelevant
+    isProjectContextRelevant,
+    setRequestAuthenticator(authenticator) {
+        if (process.env.NODE_ENV !== 'test' || typeof authenticator !== 'function') {
+            throw new Error('Chỉ được thay bộ xác thực trong môi trường kiểm thử.');
+        }
+        requestAuthenticator = authenticator;
+    }
 };

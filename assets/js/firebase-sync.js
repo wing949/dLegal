@@ -1,10 +1,14 @@
 (function () {
     const STATE_DOC_PATH = 'dlegal/app_state';
+    const MEMBER_COLLECTION = 'dlegal_workspace_members';
     const CLOUD_TIMEOUT_MS = 15000;
     const CLIENT_APP_NAME = 'dlegal-client';
+    const ALLOWED_DOMAINS = new Set(['dacvn.com.vn', 'dinco.com.vn']);
+    const ACTIVE_ROLES = new Set(['owner', 'admin', 'editor', 'viewer']);
     let app = null;
     let db = null;
     let auth = null;
+    let currentAccessProfile = null;
     let projectsUnsubscribe = null;
     let accessMode = 'unknown';
     let syncStatus = 'idle';
@@ -51,46 +55,102 @@
         }
     }
 
-    function getBootstrapOwnerEmail() {
-        return String(window.DLEGAL_AUTH_CONFIG?.bootstrapOwnerEmail || '').trim().toLowerCase();
+    function normalizeEmail(value) {
+        return String(value || '').trim().toLowerCase();
+    }
+
+    function isAllowedCompanyEmail(value) {
+        const parts = normalizeEmail(value).split('@');
+        return parts.length === 2 && Boolean(parts[0]) && ALLOWED_DOMAINS.has(parts[1]);
+    }
+
+    function emptyAccessProfile(reason, user = null) {
+        return {
+            user,
+            member: null,
+            role: '',
+            status: '',
+            canRead: false,
+            canEdit: false,
+            canAdmin: false,
+            mfaRequired: false,
+            mfaVerified: false,
+            reason
+        };
     }
 
     async function getAccessProfile(user = auth?.currentUser, forceRefresh = false) {
         if (!user || user.isAnonymous === true) {
-            return {
-                user: null,
-                canRead: false,
-                canEdit: false,
-                isBootstrapOwner: false,
-                reason: 'signed-out'
-            };
+            currentAccessProfile = null;
+            return emptyAccessProfile('signed-out');
+        }
+        if (!forceRefresh && currentAccessProfile?.user?.uid === String(user.uid || '')) {
+            return currentAccessProfile;
         }
 
         const tokenResult = await user.getIdTokenResult(forceRefresh);
         const claims = tokenResult?.claims || {};
-        const email = String(claims.email || user.email || '').trim().toLowerCase();
-        const provider = String(claims.firebase?.sign_in_provider || '');
-        const isBootstrapOwner = Boolean(
-            getBootstrapOwnerEmail()
-            && email === getBootstrapOwnerEmail()
-            && claims.email_verified === true
-            && provider === 'google.com'
-        );
-        const canEdit = isBootstrapOwner || claims.dlegalRiskEditor === true;
-        const canRead = canEdit || claims.dlegalWorkspaceMember === true;
+        const uid = String(user.uid || '');
+        const email = normalizeEmail(claims.email || user.email);
+        const userInfo = {
+            uid,
+            email,
+            displayName: String(user.displayName || ''),
+            photoURL: String(user.photoURL || '')
+        };
+        if (!uid || !isAllowedCompanyEmail(email) || claims.email_verified !== true) {
+            currentAccessProfile = emptyAccessProfile('invalid-email', userInfo);
+            return currentAccessProfile;
+        }
 
-        return {
+        const snapshot = await db.collection(MEMBER_COLLECTION).doc(uid).get();
+        if (!snapshot.exists) {
+            currentAccessProfile = emptyAccessProfile('not-allowlisted', userInfo);
+            return currentAccessProfile;
+        }
+
+        const member = snapshot.data() || {};
+        const role = String(member.role || '').toLowerCase();
+        const status = String(member.status || '').toLowerCase();
+        const memberEmail = normalizeEmail(member.normalizedEmail || member.email);
+        const mfaRequired = role === 'owner' || role === 'admin';
+        const mfaVerified = claims.firebase?.sign_in_second_factor === 'totp';
+        const identityMatches = member.uid === uid
+            && memberEmail === email
+            && member.emailVerified === true
+            && isAllowedCompanyEmail(memberEmail);
+        const active = status === 'active' && ACTIVE_ROLES.has(role) && identityMatches;
+        const mfaAllowed = !mfaRequired || (member.mfaEnrolled === true && mfaVerified);
+        const canRead = active && mfaAllowed;
+        const canEdit = canRead && ['owner', 'admin', 'editor'].includes(role);
+        const canAdmin = canRead && ['owner', 'admin'].includes(role);
+
+        currentAccessProfile = {
             user: {
-                uid: String(user.uid || ''),
-                email: String(user.email || email),
-                displayName: String(user.displayName || ''),
-                photoURL: String(user.photoURL || '')
+                ...userInfo,
+                displayName: String(member.displayName || userInfo.displayName)
             },
+            member: {
+                uid,
+                email: memberEmail,
+                displayName: String(member.displayName || ''),
+                role,
+                status,
+                mfaRequired,
+                mfaEnrolled: member.mfaEnrolled === true
+            },
+            role,
+            status,
             canRead,
             canEdit,
-            isBootstrapOwner,
-            reason: canRead ? 'authorized' : 'forbidden'
+            canAdmin,
+            mfaRequired,
+            mfaVerified,
+            reason: canRead
+                ? 'authorized'
+                : (active && mfaRequired ? 'mfa-required' : 'forbidden')
         };
+        return currentAccessProfile;
     }
 
     function subscribeAuthState(onUser, onError) {
@@ -100,6 +160,7 @@
         }
         return auth.onAuthStateChanged(
             user => {
+                currentAccessProfile = null;
                 publishStatus(user && user.isAnonymous !== true ? 'authenticated' : 'signed-out', user ? 'auth' : 'signed-out');
                 if (typeof onUser === 'function') onUser(user?.isAnonymous === true ? null : user);
             },
@@ -110,23 +171,11 @@
         );
     }
 
-    async function signInWithGoogle() {
-        if (!initStore()) throw new Error(lastErrorMessage || 'Firebase chưa sẵn sàng.');
-        const firebase = getFirebase();
-        const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: 'select_account' });
-        publishStatus('signing-in', 'checking');
-        try {
-            return await auth.signInWithPopup(provider);
-        } catch (error) {
-            publishStatus('sign-in-error', 'signed-out', error);
-            throw error;
-        }
-    }
-
     async function signOutUser() {
         if (!initStore()) return;
         stopProjectsSubscription();
+        currentAccessProfile = null;
+        window.DLegalSessionSecurity?.clearSensitiveCaches?.();
         await auth.signOut();
         publishStatus('signed-out', 'signed-out');
     }
@@ -143,7 +192,7 @@
                     : 'Tài khoản chưa được cấp quyền truy cập workspace.');
             return null;
         }
-        publishStatus('ready', requiredAccess === 'write' ? 'editor' : 'member');
+        publishStatus('ready', profile.role || (requiredAccess === 'write' ? 'editor' : 'member'));
         return profile;
     }
 
@@ -376,7 +425,6 @@
         getLastError: () => lastErrorMessage,
         getAccessProfile,
         subscribeAuthState,
-        signInWithGoogle,
         signOut: signOutUser,
         loadProjects,
         saveProjects,

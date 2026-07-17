@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Quản trị người dùng — DLegal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260717-02">
+</head>
+<body class="auth-page admin-page">
+    <header class="admin-topbar">
+        <a class="auth-brand" href="/app" aria-label="Về ứng dụng DLegal">
+            <span class="auth-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
+            <span class="auth-brand-copy">
+                <strong>DLegal</strong>
+                <span>Quản trị người dùng</span>
+            </span>
+        </a>
+        <div class="admin-topbar-actions">
+            <a class="auth-button auth-button-secondary auth-button-small" href="/app">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Về ứng dụng
+            </a>
+            <div class="admin-user-chip" id="currentUserChip" hidden>
+                <span class="admin-user-avatar" id="currentUserAvatar">U</span>
+                <span class="admin-user-copy">
+                    <strong id="currentUserName">Người dùng</strong>
+                    <span id="currentUserRole">—</span>
+                </span>
+            </div>
+            <button class="admin-icon-button" id="adminSignOutButton" type="button" title="Đăng xuất" aria-label="Đăng xuất">
+                <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="admin-main">
+        <div class="admin-heading-row">
+            <div class="admin-heading">
+                <h1>Quản trị người dùng</h1>
+                <p>Chỉ các email đã được thêm vào danh sách cho phép mới có thể đăng nhập workspace.</p>
+            </div>
+            <div class="admin-primary-actions" id="adminPrimaryActions" hidden>
+                <button class="auth-button auth-button-secondary" id="openImportDialog" type="button">
+                    <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Nhập CSV
+                </button>
+                <button class="auth-button auth-button-primary" id="openCreateMemberDialog" type="button">
+                    <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Thêm người dùng
+                </button>
+            </div>
+        </div>
+
+        <section class="admin-stats" aria-label="Thống kê người dùng">
+            <article class="admin-stat">
+                <span class="admin-stat-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+                <span class="admin-stat-copy"><span>Tổng người dùng</span><strong id="totalMemberCount">—</strong></span>
+            </article>
+            <article class="admin-stat">
+                <span class="admin-stat-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+                <span class="admin-stat-copy"><span>Đang hoạt động</span><strong id="activeMemberCount">—</strong></span>
+            </article>
+            <article class="admin-stat">
+                <span class="admin-stat-icon"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span>
+                <span class="admin-stat-copy"><span>Chờ kích hoạt</span><strong id="pendingMemberCount">—</strong></span>
+            </article>
+            <article class="admin-stat">
+                <span class="admin-stat-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+                <span class="admin-stat-copy"><span>Đã bật MFA</span><strong id="mfaMemberCount">—</strong></span>
+            </article>
+        </section>
+
+        <section class="admin-card" aria-labelledby="memberListTitle">
+            <div class="admin-toolbar">
+                <div class="admin-toolbar-group">
+                    <div class="admin-search">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        <input class="auth-input" id="memberSearch" type="search" maxlength="100"
+                            placeholder="Tìm theo tên hoặc email…" aria-label="Tìm người dùng">
+                    </div>
+                    <select class="auth-select admin-filter" id="memberRoleFilter" aria-label="Lọc theo vai trò">
+                        <option value="">Tất cả vai trò</option>
+                        <option value="owner">Owner</option>
+                        <option value="admin">Admin</option>
+                        <option value="editor">Editor</option>
+                        <option value="viewer">Viewer</option>
+                    </select>
+                    <select class="auth-select admin-filter" id="memberStatusFilter" aria-label="Lọc theo trạng thái">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="active">Hoạt động</option>
+                        <option value="pending">Chờ kích hoạt</option>
+                        <option value="suspended">Đã khóa</option>
+                    </select>
+                </div>
+                <button class="auth-button auth-button-secondary auth-button-small" id="refreshMembersButton" type="button">
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i> Làm mới
+                </button>
+            </div>
+
+            <div class="admin-loading" id="memberLoadingState">
+                <div class="admin-state-content">
+                    <span class="admin-state-icon"><span class="auth-spinner" aria-hidden="true"></span></span>
+                    <h3>Đang tải danh sách</h3>
+                    <p>Hệ thống đang kiểm tra quyền quản trị và tải dữ liệu người dùng.</p>
+                </div>
+            </div>
+
+            <div class="admin-error-state" id="memberErrorState" hidden>
+                <div class="admin-state-content">
+                    <span class="admin-state-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+                    <h3>Không thể tải danh sách</h3>
+                    <p id="memberErrorMessage">Vui lòng kiểm tra kết nối và thử lại.</p>
+                    <button class="auth-button auth-button-primary auth-button-small" id="memberErrorRetry" type="button">Thử lại</button>
+                </div>
+            </div>
+
+            <div class="admin-empty" id="memberEmptyState" hidden>
+                <div class="admin-state-content">
+                    <span class="admin-state-icon"><i class="fa-solid fa-user-group" aria-hidden="true"></i></span>
+                    <h3>Không tìm thấy người dùng</h3>
+                    <p>Thử thay đổi bộ lọc hoặc thêm người dùng mới vào workspace.</p>
+                </div>
+            </div>
+
+            <div id="memberTablePanel" hidden>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th id="memberListTitle">Người dùng</th>
+                                <th>Vai trò</th>
+                                <th>Trạng thái</th>
+                                <th>Email</th>
+                                <th>MFA</th>
+                                <th>Đăng nhập gần nhất</th>
+                                <th><span class="sr-only">Thao tác</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="memberTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="admin-table-footer">
+                    <span id="memberResultCount">0 người dùng</span>
+                    <span>Email không thể thay đổi sau khi tạo tài khoản.</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <dialog class="auth-dialog" id="createMemberDialog" aria-labelledby="createMemberTitle">
+        <div class="auth-dialog-header">
+            <div>
+                <h2 id="createMemberTitle">Thêm người dùng</h2>
+                <p>Chỉ cần nhập email công ty. Người dùng sẽ nhận email thiết lập mật khẩu DLegal.</p>
+            </div>
+            <button class="auth-dialog-close" type="button" data-close-dialog="createMemberDialog" aria-label="Đóng">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form id="createMemberForm" novalidate>
+            <div class="auth-dialog-body">
+                <div class="auth-field">
+                    <label class="auth-label" for="createMemberEmail">Email công ty</label>
+                    <input class="auth-input" id="createMemberEmail" type="email" inputmode="email"
+                        autocomplete="off" maxlength="254" placeholder="ten@dacvn.com.vn" required>
+                    <span class="admin-muted">Chấp nhận @dacvn.com.vn và @dinco.com.vn.</span>
+                </div>
+                <div class="auth-field">
+                    <label class="auth-label" for="createMemberName">Họ và tên <span class="admin-muted">(không bắt buộc)</span></label>
+                    <input class="auth-input" id="createMemberName" type="text" autocomplete="name"
+                        maxlength="120" placeholder="Nguyễn Văn A">
+                    <span class="admin-muted">Để trống, hệ thống sẽ tạo tên hiển thị từ email.</span>
+                </div>
+                <div class="auth-field">
+                    <label class="auth-label" for="createMemberRole">Vai trò</label>
+                    <select class="auth-select" id="createMemberRole" required></select>
+                    <span class="admin-muted">Mặc định là Viewer; Owner hoặc Admin có thể đổi quyền sau.</span>
+                </div>
+                <div class="auth-alert" id="createMemberError" role="alert" hidden>
+                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
+                </div>
+            </div>
+            <div class="auth-dialog-footer">
+                <button class="auth-button auth-button-secondary" type="button" data-close-dialog="createMemberDialog">Hủy</button>
+                <button class="auth-button auth-button-primary" id="createMemberSubmit" type="submit">Thêm và gửi email</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="auth-dialog auth-dialog-wide" id="importMembersDialog" aria-labelledby="importMembersTitle">
+        <div class="auth-dialog-header">
+            <div>
+                <h2 id="importMembersTitle">Nhập danh sách từ CSV</h2>
+                <p>Tối đa 500 dòng mỗi lần. Hệ thống sẽ kiểm tra dữ liệu trước khi tạo tài khoản.</p>
+            </div>
+            <button class="auth-dialog-close" type="button" data-close-dialog="importMembersDialog" aria-label="Đóng">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="auth-dialog-body">
+            <input id="csvFileInput" type="file" accept=".csv,text/csv" hidden>
+            <label class="admin-csv-dropzone" id="csvDropzone" for="csvFileInput">
+                <span>
+                    <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                    <strong>Chọn hoặc thả tệp CSV vào đây</strong><br>
+                    Chỉ bắt buộc cột email; displayName/name và role là tùy chọn
+                </span>
+            </label>
+            <div class="auth-field-row">
+                <span class="admin-muted" id="csvFileSummary">Chưa chọn tệp.</span>
+                <button class="auth-link-button" id="downloadCsvTemplate" type="button">Tải file mẫu</button>
+            </div>
+            <div class="auth-alert" id="csvImportError" role="alert" hidden>
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
+            </div>
+            <div class="admin-csv-preview" id="csvPreview" hidden>
+                <table>
+                    <thead><tr><th>Dòng</th><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Kiểm tra</th></tr></thead>
+                    <tbody id="csvPreviewBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="auth-dialog-footer">
+            <button class="auth-button auth-button-secondary" type="button" data-close-dialog="importMembersDialog">Hủy</button>
+            <button class="auth-button auth-button-primary" id="importMembersSubmit" type="button" disabled>Nhập người dùng hợp lệ</button>
+        </div>
+    </dialog>
+
+    <dialog class="auth-dialog" id="memberActionsDialog" aria-labelledby="memberActionsTitle">
+        <div class="auth-dialog-header">
+            <div>
+                <h2 id="memberActionsTitle">Quản lý người dùng</h2>
+                <p id="memberActionsSubtitle">—</p>
+            </div>
+            <button class="auth-dialog-close" type="button" data-close-dialog="memberActionsDialog" aria-label="Đóng">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="auth-dialog-body">
+            <div class="auth-field">
+                <label class="auth-label" for="memberActionName">Họ và tên</label>
+                <div class="auth-field-row">
+                    <input class="auth-input" id="memberActionName" type="text" maxlength="120">
+                    <button class="auth-button auth-button-secondary" id="saveMemberName" type="button">Lưu tên</button>
+                </div>
+            </div>
+            <div class="auth-field">
+                <label class="auth-label" for="memberActionRole">Vai trò</label>
+                <div class="auth-field-row">
+                    <select class="auth-select" id="memberActionRole"></select>
+                    <button class="auth-button auth-button-secondary" id="saveMemberRole" type="button">Lưu quyền</button>
+                </div>
+            </div>
+            <div class="admin-actions-list">
+                <button class="admin-action-item" id="resendSetupAction" type="button">
+                    <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                    <span><strong>Gửi email đặt lại mật khẩu</strong><span>Gửi liên kết mới đến email công ty.</span></span>
+                </button>
+                <button class="admin-action-item" id="revokeSessionsAction" type="button">
+                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                    <span><strong>Thu hồi các phiên đăng nhập</strong><span>Yêu cầu người dùng đăng nhập lại trên mọi thiết bị.</span></span>
+                </button>
+                <button class="admin-action-item" id="resetMfaAction" type="button">
+                    <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+                    <span><strong>Đặt lại MFA</strong><span>Xóa phương thức TOTP để người dùng thiết lập lại.</span></span>
+                </button>
+                <button class="admin-action-item" id="toggleMemberStatusAction" type="button">
+                    <i class="fa-solid fa-user-lock" aria-hidden="true"></i>
+                    <span><strong id="toggleMemberStatusTitle">Khóa tài khoản</strong><span id="toggleMemberStatusDescription">Ngăn đăng nhập và thu hồi phiên hiện tại.</span></span>
+                </button>
+            </div>
+            <div class="auth-alert" id="memberActionError" role="alert" hidden>
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
+            </div>
+        </div>
+        <div class="auth-dialog-footer">
+            <button class="auth-button auth-button-secondary" type="button" data-close-dialog="memberActionsDialog">Đóng</button>
+        </div>
+    </dialog>
+
+    <dialog class="auth-dialog" id="confirmAdminActionDialog" aria-labelledby="confirmAdminActionTitle">
+        <div class="auth-dialog-header">
+            <div>
+                <h2 id="confirmAdminActionTitle">Xác nhận thao tác</h2>
+                <p id="confirmAdminActionSubtitle">Vui lòng kiểm tra trước khi tiếp tục.</p>
+            </div>
+            <button class="auth-dialog-close" type="button" data-close-dialog="confirmAdminActionDialog" aria-label="Đóng">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="auth-dialog-body">
+            <p class="admin-muted" id="confirmAdminActionMessage"></p>
+            <div class="auth-field" id="confirmAdminActionReasonField">
+                <label class="auth-label" for="confirmAdminActionReason">Lý do thực hiện</label>
+                <textarea class="auth-input auth-textarea" id="confirmAdminActionReason" rows="3"
+                    minlength="5" maxlength="500" required
+                    placeholder="Nhập lý do để lưu vào nhật ký bảo mật…"></textarea>
+                <span class="admin-muted">Tối thiểu 5 ký tự, tối đa 500 ký tự.</span>
+            </div>
+            <div class="auth-alert" id="confirmAdminActionError" role="alert" hidden>
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
+            </div>
+        </div>
+        <div class="auth-dialog-footer">
+            <button class="auth-button auth-button-secondary" type="button" data-close-dialog="confirmAdminActionDialog">Hủy</button>
+            <button class="auth-button auth-button-danger" id="confirmAdminActionSubmit" type="button">Xác nhận</button>
+        </div>
+    </dialog>
+
+    <div class="auth-toast-region" id="authToastRegion" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="/assets/js/firebase-config.js?v=20260717-02"></script>
+    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260717-02"></script>
+</body>
+</html>

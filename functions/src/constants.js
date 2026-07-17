@@ -1,0 +1,48 @@
+"use strict";
+
+const REGION = "asia-southeast1";
+
+const COLLECTIONS = Object.freeze({
+  members: "dlegal_workspace_members",
+  provisionJobs: "dlegal_user_provision_jobs",
+  audit: "dlegal_access_audit",
+});
+
+const ALLOWED_DOMAINS = Object.freeze([
+  "dacvn.com.vn",
+  "dinco.com.vn",
+]);
+
+const ROLES = Object.freeze(["owner", "admin", "editor", "viewer"]);
+const MEMBER_STATUSES = Object.freeze(["pending", "active", "suspended"]);
+const MANAGER_ROLES = Object.freeze(["owner", "admin"]);
+const EDITOR_ROLES = Object.freeze(["owner", "admin", "editor"]);
+const ADMIN_ASSIGNABLE_ROLES = Object.freeze(["editor", "viewer"]);
+
+const TTL_DAYS = Object.freeze({
+  provisionJob: 30,
+  audit: 365,
+});
+
+const LIMITS = Object.freeze({
+  displayName: 120,
+  email: 254,
+  reasonMin: 5,
+  reasonMax: 500,
+  importRows: 500,
+  listPage: 100,
+  idempotencyKey: 128,
+});
+
+module.exports = {
+  REGION,
+  COLLECTIONS,
+  ALLOWED_DOMAINS,
+  ROLES,
+  MEMBER_STATUSES,
+  MANAGER_ROLES,
+  EDITOR_ROLES,
+  ADMIN_ASSIGNABLE_ROLES,
+  TTL_DAYS,
+  LIMITS,
+};

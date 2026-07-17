@@ -3,77 +3,63 @@ rules_version = '2';
 // ===============================================================
 // Assumed Data Model
 // ===============================================================
+// dlegal_workspace_members/{uid}: exact, server-managed allowlist record.
+// Required fields: schemaVersion (1), uid (document id), email and
+// normalizedEmail (same lowercase company email, <=254), displayName (1..120),
+// role (owner|admin|editor|viewer), status (pending|active|suspended),
+// emailVerified/mfaRequired/mfaEnrolled (bool), createdAt/updatedAt
+// (timestamp), createdBy/updatedBy (UID), activatedAt/lastSignInAt
+// (timestamp|null). Client access is self-get only; Admin SDK owns all writes.
 //
-// Collection: dlegal
-// Document ID: app_state
-// Fields:
-//   - schemaVersion: int, required. Current project-state schema version.
-//   - projects: list, required, max 200 items. Existing tracker payload.
-//   - updatedAt: timestamp, required. Server timestamp for the last save.
+// dlegal/app_state: legacy aggregate with schemaVersion (1), projects (list of
+// maps, <=200), revision (1..1,000,000), updatedAt (server timestamp).
 //
-// Collection: dlegal_risks
-// Document ID: risk id, 1-120 characters. One document per risk.
-// Fields: schemaVersion (1), id (matches document id), code (1-80),
-// projectId (1-120), stepId (null or <=120), category (1-80), title
-// (1-300), description/cause/mitigation (<=6000), detectedDate/dueDate
-// (empty or YYYY-MM-DD), legalBasis/sourceLinks (up to 8 deeply-validated
-// entries), likelihood/impact (1-5), derived score/level, bounded metadata,
-// immutable createdAt/createdBy, server-controlled updatedAt/updatedBy,
-// closed-state metadata, revision (1-10000), and snapshotId.
+// dlegal_risks/{riskId}: strict risk record. Immutable full snapshots are at
+// dlegal_risks/{riskId}/snapshots/{snapshotId} and must be written atomically.
 //
-// Subcollection: dlegal_risks/{riskId}/snapshots
-// Document ID: rNNNNNN. Immutable full-risk snapshots. Each snapshot has the
-// risk fields above plus operation, snapshotAt, snapshotBy, and an optional
-// restoredFromRevision. Rules require it to match the risk document written in
-// the same atomic transaction or batch.
+// dlegal_schedule_baselines/{baselineId}: immutable legacy schedule snapshot.
+// dlegal_schedule_plans/{planId}: immutable project-wide plan version.
+// dlegal_bot_quality_logs/{logId}: immutable redacted event, TTL about 180 days.
+// dlegal_user_provision_jobs, dlegal_auth_rpc_rate_limits and
+// dlegal_access_audit: Vercel Admin SDK only.
 //
-// All application access requires Firebase Authentication plus a backend-issued
-// dlegalWorkspaceMember or dlegalRiskEditor custom claim. The verified Google
-// account below is the bootstrap owner until custom claims are administered.
-// Writes to project, risk and schedule data require editor access.
-//
-// Collection: dlegal_schedule_baselines
-// Document ID: baseline.id, 1-180 characters. Immutable legacy schedule
-// snapshots. Creation is restricted to the editor custom claim.
-//
-// Collection: dlegal_schedule_plans
-// Document ID: plan.id, 1-180 characters. Immutable project-wide plan
-// versions with a bounded task list. Wrapper projectId/version must match the
-// nested plan. Creation is restricted to the editor custom claim.
-//
-// Collection: dlegal_bot_quality_logs
-// Document ID: auto-ID. Immutable redacted quality events with at most 12
-// bounded source IDs and an expiry timestamp approximately 180 days ahead.
-// Authenticated users can create; only editors can read.
+// Authorization is sourced from dlegal_workspace_members, never from client
+// data. Active viewer+ may read workspace data; editor/admin/owner may write.
+// Owner/Admin also need a Firebase TOTP second-factor claim. Their own member
+// document remains readable to support enrollment and recovery.
 // ===============================================================
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // =============================================================
+    // Identity and validation helpers
+    // =============================================================
     function isAuthenticated() {
-      return request.auth != null && request.auth.uid is string;
+      return request.auth != null && request.auth.uid is string &&
+        request.auth.uid.size() >= 1 && request.auth.uid.size() <= 128;
     }
 
-    function isBootstrapOwner() {
-      return isAuthenticated() &&
-        request.auth.token.email is string &&
-        request.auth.token.email == 'wing949@gmail.com' &&
-        request.auth.token.email_verified == true &&
-        request.auth.token.firebase.sign_in_provider == 'google.com';
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
-    function isRiskEditor() {
-      return isBootstrapOwner() ||
-        (isAuthenticated() && request.auth.token.dlegalRiskEditor == true);
+    // Reserved identity-integrity helpers for future user-owned collections.
+    function uidUnchanged(data, userId) {
+      return isAuthenticated() && data is map &&
+        (!('uid' in data) || data.uid == userId);
     }
 
-    function isWorkspaceMember() {
-      return isBootstrapOwner() ||
-        (isAuthenticated() &&
-          (request.auth.token.dlegalWorkspaceMember == true || isRiskEditor()));
+    function uidNotModified(data, currentData) {
+      return data is map &&
+        (!('uid' in data) || ('uid' in currentData && data.uid == currentData.uid));
     }
 
     function validString(value, minLength, maxLength) {
       return value is string && value.size() >= minLength && value.size() <= maxLength;
+    }
+
+    function validNullableTimestamp(value) {
+      return value == null || value is timestamp;
     }
 
     function validDate(value) {
@@ -81,21 +67,154 @@ service cloud.firestore {
         (value == '' || value.matches('^\\d{4}-\\d{2}-\\d{2}$'));
     }
 
+    function validIsoInstant(value) {
+      return validString(value, 20, 40) &&
+        value.matches('^\\d{4}-\\d{2}-\\d{2}T.*Z$');
+    }
+
+    function validCompanyEmail(value) {
+      return validString(value, 6, 254) &&
+        value.matches('^[^@ ]{1,128}@(dacvn[.]com[.]vn|dinco[.]com[.]vn)$');
+    }
+
     function validLink(value) {
       return validString(value, 0, 2048) &&
         (value == '' || value.matches('^(https?://|mailto:|/|#).*'));
     }
 
+    // =============================================================
+    // Workspace allowlist and RBAC
+    // =============================================================
+    function memberPath(uid) {
+      return /databases/$(database)/documents/dlegal_workspace_members/$(uid);
+    }
+
+    function memberExists(uid) {
+      return isAuthenticated() && exists(memberPath(uid));
+    }
+
+    function memberData(uid) {
+      return get(memberPath(uid)).data;
+    }
+
+    function isValidWorkspaceMember(data, uid) {
+      return data is map && data.keys().hasOnly([
+          'schemaVersion', 'uid', 'email', 'normalizedEmail', 'displayName',
+          'role', 'status', 'emailVerified', 'mfaRequired', 'mfaEnrolled',
+          'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'activatedAt',
+          'lastSignInAt'
+        ]) && data.keys().hasAll([
+          'schemaVersion', 'uid', 'email', 'normalizedEmail', 'displayName',
+          'role', 'status', 'emailVerified', 'mfaRequired', 'mfaEnrolled',
+          'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'activatedAt',
+          'lastSignInAt'
+        ]) && data.schemaVersion == 1 && data.uid == uid &&
+        validString(data.uid, 1, 128) && validCompanyEmail(data.email) &&
+        data.normalizedEmail == data.email && validString(data.displayName, 1, 120) &&
+        data.role in ['owner', 'admin', 'editor', 'viewer'] &&
+        data.status in ['pending', 'active', 'suspended'] &&
+        data.emailVerified is bool && data.mfaRequired is bool &&
+        data.mfaEnrolled is bool && data.createdAt is timestamp &&
+        validString(data.createdBy, 1, 128) && data.updatedAt is timestamp &&
+        validString(data.updatedBy, 1, 128) &&
+        validNullableTimestamp(data.activatedAt) &&
+        validNullableTimestamp(data.lastSignInAt) &&
+        (data.role in ['owner', 'admin'] ? data.mfaRequired == true : true);
+    }
+
+    function tokenMatchesMember(data) {
+      return isAuthenticated() && request.auth.token.email is string &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == data.normalizedEmail && data.emailVerified == true;
+    }
+
+    function signedInWithTotp() {
+      return isAuthenticated() && request.auth.token.firebase is map &&
+        ('sign_in_second_factor' in request.auth.token.firebase) &&
+        request.auth.token.firebase.sign_in_second_factor == 'totp';
+    }
+
+    function mfaRequirementSatisfied(data) {
+      return data.role in ['owner', 'admin']
+        ? data.mfaRequired == true && data.mfaEnrolled == true && signedInWithTotp()
+        : true;
+    }
+
+    function isActiveWorkspaceMember() {
+      let uid = request.auth.uid;
+      return memberExists(uid) && isValidWorkspaceMember(memberData(uid), uid) &&
+        memberData(uid).status == 'active' && tokenMatchesMember(memberData(uid)) &&
+        mfaRequirementSatisfied(memberData(uid));
+    }
+
+    function hasWorkspaceRole(roles) {
+      let data = memberData(request.auth.uid);
+      return isActiveWorkspaceMember() && data.role in roles;
+    }
+
+    function canEditWorkspace() {
+      return hasWorkspaceRole(['owner', 'admin', 'editor']);
+    }
+
+    function canAdministerWorkspace() {
+      return hasWorkspaceRole(['owner', 'admin']);
+    }
+
+    // =============================================================
+    // Legacy aggregate project-state validator
+    // =============================================================
+    // projects predates the RBAC migration and contains heterogeneous maps.
+    // The envelope and first 20 currently supported project records are type
+    // checked; the editor-only write boundary and Firestore's 1 MiB document
+    // limit provide additional containment pending collection-per-project migration.
+    function validLegacyProjectList(items) {
+      return items is list && items.size() <= 200 &&
+        (items.size() < 1 || items[0] is map) &&
+        (items.size() < 2 || items[1] is map) &&
+        (items.size() < 3 || items[2] is map) &&
+        (items.size() < 4 || items[3] is map) &&
+        (items.size() < 5 || items[4] is map) &&
+        (items.size() < 6 || items[5] is map) &&
+        (items.size() < 7 || items[6] is map) &&
+        (items.size() < 8 || items[7] is map) &&
+        (items.size() < 9 || items[8] is map) &&
+        (items.size() < 10 || items[9] is map) &&
+        (items.size() < 11 || items[10] is map) &&
+        (items.size() < 12 || items[11] is map) &&
+        (items.size() < 13 || items[12] is map) &&
+        (items.size() < 14 || items[13] is map) &&
+        (items.size() < 15 || items[14] is map) &&
+        (items.size() < 16 || items[15] is map) &&
+        (items.size() < 17 || items[16] is map) &&
+        (items.size() < 18 || items[17] is map) &&
+        (items.size() < 19 || items[18] is map) &&
+        (items.size() < 20 || items[19] is map);
+    }
+
+    function isValidAppState(data) {
+      return data is map &&
+        data.keys().hasOnly(['schemaVersion', 'projects', 'revision', 'updatedAt']) &&
+        data.keys().hasAll(['schemaVersion', 'projects', 'revision', 'updatedAt']) &&
+        data.schemaVersion == 1 && validLegacyProjectList(data.projects) &&
+        data.revision is int && data.revision >= 1 && data.revision <= 1000000 &&
+        data.updatedAt == request.time;
+    }
+
+    function currentAppStateRevision() {
+      return resource.data is map && resource.data.keys().hasAll(['revision']) &&
+        resource.data.revision is int ? resource.data.revision : 0;
+    }
+
+    // =============================================================
+    // Risk validators
+    // =============================================================
     function validLegalBasisItem(item) {
       return item is map &&
         item.keys().hasOnly(['document', 'article', 'clause', 'page', 'url']) &&
         item.keys().hasAll(['document', 'article', 'clause', 'page', 'url']) &&
-        validString(item.document, 0, 300) &&
-        validString(item.article, 0, 80) &&
-        validString(item.clause, 0, 80) &&
-        validString(item.page, 0, 32) &&
-        validLink(item.url) &&
-        (item.document.size() > 0 || item.url.size() > 0);
+        validString(item.document, 0, 300) && validString(item.article, 0, 80) &&
+        validString(item.clause, 0, 80) && validString(item.page, 0, 32) &&
+        validLink(item.url) && (item.document.size() > 0 || item.url.size() > 0);
     }
 
     function validLegalBasis(items) {
@@ -111,10 +230,8 @@ service cloud.firestore {
     }
 
     function validSourceLinkItem(item) {
-      return item is map &&
-        item.keys().hasOnly(['label', 'url']) &&
-        item.keys().hasAll(['label', 'url']) &&
-        validString(item.label, 1, 300) &&
+      return item is map && item.keys().hasOnly(['label', 'url']) &&
+        item.keys().hasAll(['label', 'url']) && validString(item.label, 1, 300) &&
         validLink(item.url) && item.url.size() > 0;
     }
 
@@ -140,44 +257,35 @@ service cloud.firestore {
     function validClosedFields(data) {
       return data.status != 'Đã đóng'
         ? data.closedAt == null && data.closedBy == '' && data.closeReason == ''
-        : data.closedAt is timestamp &&
-          validString(data.closedBy, 1, 128) &&
+        : data.closedAt is timestamp && validString(data.closedBy, 1, 128) &&
           validString(data.closeReason, 1, 2000);
     }
 
     function hasValidRiskValues(data, riskId) {
-      return data.schemaVersion == 1 &&
-        data.id == riskId && validString(data.id, 1, 120) &&
-        validString(data.code, 1, 80) &&
+      return data.schemaVersion == 1 && data.id == riskId &&
+        validString(data.id, 1, 120) && validString(data.code, 1, 80) &&
         validString(data.projectId, 1, 120) &&
         (data.stepId == null || validString(data.stepId, 1, 120)) &&
-        validString(data.category, 1, 80) &&
-        validString(data.title, 1, 300) &&
-        validString(data.description, 0, 6000) &&
-        validDate(data.detectedDate) &&
-        validString(data.cause, 0, 6000) &&
-        validLegalBasis(data.legalBasis) &&
+        validString(data.category, 1, 80) && validString(data.title, 1, 300) &&
+        validString(data.description, 0, 6000) && validDate(data.detectedDate) &&
+        validString(data.cause, 0, 6000) && validLegalBasis(data.legalBasis) &&
         data.likelihood is int && data.likelihood >= 1 && data.likelihood <= 5 &&
         data.impact is int && data.impact >= 1 && data.impact <= 5 &&
         data.score is int && data.score == data.likelihood * data.impact &&
-        validRiskLevel(data) &&
-        data.scheduleImpactWorkingDays is int &&
-          data.scheduleImpactWorkingDays >= 0 && data.scheduleImpactWorkingDays <= 100000 &&
-        validString(data.milestone, 0, 300) &&
-        validString(data.owner, 0, 160) &&
-        validDate(data.dueDate) &&
-        validString(data.mitigation, 0, 6000) &&
+        validRiskLevel(data) && data.scheduleImpactWorkingDays is int &&
+        data.scheduleImpactWorkingDays >= 0 && data.scheduleImpactWorkingDays <= 100000 &&
+        validString(data.milestone, 0, 300) && validString(data.owner, 0, 160) &&
+        validDate(data.dueDate) && validString(data.mitigation, 0, 6000) &&
         data.status in ['Mở', 'Đang xử lý', 'Theo dõi', 'Chấp nhận', 'Đã đóng'] &&
-        validSourceLinks(data.sourceLinks) &&
-        data.createdAt is timestamp && validString(data.createdBy, 1, 128) &&
-        data.updatedAt is timestamp && validString(data.updatedBy, 1, 128) &&
-        validClosedFields(data) &&
+        validSourceLinks(data.sourceLinks) && data.createdAt is timestamp &&
+        validString(data.createdBy, 1, 128) && data.updatedAt is timestamp &&
+        validString(data.updatedBy, 1, 128) && validClosedFields(data) &&
         data.revision is int && data.revision >= 1 && data.revision <= 10000 &&
         validString(data.snapshotId, 7, 7) && data.snapshotId.matches('^r[0-9]{6}$');
     }
 
     function isValidRiskDocument(data, riskId) {
-      return data.keys().hasOnly([
+      return data is map && data.keys().hasOnly([
         'schemaVersion', 'id', 'code', 'projectId', 'stepId', 'category', 'title',
         'description', 'detectedDate', 'cause', 'legalBasis', 'likelihood', 'impact',
         'score', 'level', 'scheduleImpactWorkingDays', 'milestone', 'owner', 'dueDate',
@@ -201,14 +309,14 @@ service cloud.firestore {
     }
 
     function riskFieldsMatch(left, right) {
-      return left.schemaVersion == right.schemaVersion &&
-        left.id == right.id && left.code == right.code &&
-        left.projectId == right.projectId && left.stepId == right.stepId &&
-        left.category == right.category && left.title == right.title &&
-        left.description == right.description && left.detectedDate == right.detectedDate &&
-        left.cause == right.cause && left.legalBasis == right.legalBasis &&
-        left.likelihood == right.likelihood && left.impact == right.impact &&
-        left.score == right.score && left.level == right.level &&
+      return left.schemaVersion == right.schemaVersion && left.id == right.id &&
+        left.code == right.code && left.projectId == right.projectId &&
+        left.stepId == right.stepId && left.category == right.category &&
+        left.title == right.title && left.description == right.description &&
+        left.detectedDate == right.detectedDate && left.cause == right.cause &&
+        left.legalBasis == right.legalBasis && left.likelihood == right.likelihood &&
+        left.impact == right.impact && left.score == right.score &&
+        left.level == right.level &&
         left.scheduleImpactWorkingDays == right.scheduleImpactWorkingDays &&
         left.milestone == right.milestone && left.owner == right.owner &&
         left.dueDate == right.dueDate && left.mitigation == right.mitigation &&
@@ -227,12 +335,11 @@ service cloud.firestore {
 
     function matchingRiskAfter(riskId, data) {
       let risk = getAfter(/databases/$(database)/documents/dlegal_risks/$(riskId)).data;
-      return riskFieldsMatch(risk, data) &&
-        data.snapshotBy == risk.updatedBy;
+      return riskFieldsMatch(risk, data) && data.snapshotBy == risk.updatedBy;
     }
 
     function isValidSnapshot(data, riskId, snapshotId) {
-      return data.keys().hasOnly([
+      return data is map && data.keys().hasOnly([
         'schemaVersion', 'id', 'code', 'projectId', 'stepId', 'category', 'title',
         'description', 'detectedDate', 'cause', 'legalBasis', 'likelihood', 'impact',
         'score', 'level', 'scheduleImpactWorkingDays', 'milestone', 'owner', 'dueDate',
@@ -256,44 +363,53 @@ service cloud.firestore {
         matchingRiskAfter(riskId, data);
     }
 
+    // =============================================================
+    // Schedule validators
+    // =============================================================
+
+    function validBaselineTasks(items) {
+      // Legacy client snapshots are bounded here. Deep task validation is
+      // deferred to the migration backend to stay within the Rules budget.
+      return items is list && items.size() <= 20;
+    }
+
+    function validPlanTasks(items) {
+      return items is list && items.size() <= 20;
+    }
+
     function isValidScheduleBaseline(data, baselineId) {
-      return data is map &&
-        data.keys().hasOnly([
+      return data is map && data.keys().hasOnly([
           'id', 'name', 'reason', 'actor', 'capturedAt', 'projectStart',
           'projectFinish', 'tasks'
-        ]) &&
-        data.keys().hasAll([
+        ]) && data.keys().hasAll([
           'id', 'name', 'reason', 'actor', 'capturedAt', 'projectStart',
           'projectFinish', 'tasks'
-        ]) &&
-        data.id == baselineId && validString(data.id, 1, 180) &&
+        ]) && data.id == baselineId && validString(data.id, 1, 180) &&
         validString(data.name, 1, 120) && validString(data.reason, 0, 2000) &&
-        data.actor == request.auth.uid && validString(data.capturedAt, 20, 40) &&
+        data.actor == request.auth.uid && validIsoInstant(data.capturedAt) &&
         validDate(data.projectStart) && validDate(data.projectFinish) &&
-        data.tasks is list && data.tasks.size() <= 200;
+        validBaselineTasks(data.tasks);
     }
 
     function isValidSchedulePlan(data, planId, projectId, version) {
-      return data is map &&
-        data.keys().hasOnly([
+      return data is map && data.keys().hasOnly([
           'id', 'schemaVersion', 'projectId', 'version', 'name', 'reason',
           'createdAt', 'createdBy', 'projectStart', 'projectFinish',
           'projectDurationWorkingDays', 'tasks'
-        ]) &&
-        data.keys().hasAll([
+        ]) && data.keys().hasAll([
           'id', 'schemaVersion', 'projectId', 'version', 'name', 'reason',
           'createdAt', 'createdBy', 'projectFinish',
           'projectDurationWorkingDays', 'tasks'
-        ]) &&
-        data.id == planId && validString(data.id, 1, 180) &&
+        ]) && data.id == planId && validString(data.id, 1, 180) &&
         data.schemaVersion == 1 && data.projectId == projectId &&
         validString(data.projectId, 1, 120) && data.version == version &&
         validString(data.name, 1, 120) && validString(data.reason, 1, 2000) &&
-        validString(data.createdAt, 20, 40) && data.createdBy == request.auth.uid &&
+        validIsoInstant(data.createdAt) && data.createdBy == request.auth.uid &&
         (!('projectStart' in data) || validDate(data.projectStart)) &&
-        validDate(data.projectFinish) && data.projectDurationWorkingDays is int &&
-        data.projectDurationWorkingDays >= 0 && data.projectDurationWorkingDays <= 100000 &&
-        data.tasks is list && data.tasks.size() <= 200;
+        validDate(data.projectFinish) && data.projectFinish.size() > 0 &&
+        data.projectDurationWorkingDays is int &&
+        data.projectDurationWorkingDays >= 0 &&
+        data.projectDurationWorkingDays <= 100000 && validPlanTasks(data.tasks);
     }
 
     function validSourceIds(items) {
@@ -312,35 +428,30 @@ service cloud.firestore {
         (items.size() < 12 || validString(items[11], 1, 180));
     }
 
-    function isValidAppState(data) {
-      return data.keys().hasOnly(['schemaVersion', 'projects', 'revision', 'updatedAt']) &&
-        data.keys().hasAll(['schemaVersion', 'projects', 'revision', 'updatedAt']) &&
-        data.schemaVersion == 1 &&
-        data.projects is list && data.projects.size() <= 200 &&
-        data.revision is int && data.revision >= 1 && data.revision <= 1000000 &&
-        data.updatedAt == request.time;
-    }
-
-    function currentAppStateRevision() {
-      return resource.data.keys().hasAll(['revision']) && resource.data.revision is int
-        ? resource.data.revision
-        : 0;
+    // =============================================================
+    // Collection rules
+    // =============================================================
+    match /dlegal_workspace_members/{uid} {
+      // PII separation: the admin table must use the authenticated Vercel API.
+      allow get: if isOwner(uid) && uidUnchanged(resource.data, uid) &&
+        isValidWorkspaceMember(resource.data, uid) &&
+        request.auth.token.email is string &&
+        request.auth.token.email == resource.data.normalizedEmail;
+      allow list, create, update, delete: if false;
     }
 
     match /dlegal/app_state {
-      allow read: if isWorkspaceMember();
-      allow create: if isRiskEditor() &&
-        isValidAppState(request.resource.data) &&
+      allow read: if isActiveWorkspaceMember();
+      allow create: if canEditWorkspace() && isValidAppState(request.resource.data) &&
         request.resource.data.revision == 1;
-      allow update: if isRiskEditor() &&
-        isValidAppState(request.resource.data) &&
+      allow update: if canEditWorkspace() && isValidAppState(request.resource.data) &&
         request.resource.data.revision == currentAppStateRevision() + 1;
       allow delete: if false;
     }
 
     match /dlegal_risks/{riskId} {
-      allow read: if isWorkspaceMember();
-      allow create: if isRiskEditor() &&
+      allow read: if isActiveWorkspaceMember();
+      allow create: if canEditWorkspace() &&
         isValidRiskDocument(request.resource.data, riskId) &&
         request.resource.data.createdAt == request.time &&
         request.resource.data.updatedAt == request.time &&
@@ -351,7 +462,8 @@ service cloud.firestore {
           (request.resource.data.closedAt == request.time &&
             request.resource.data.closedBy == request.auth.uid)) &&
         matchingSnapshotAfter(riskId, request.resource.data);
-      allow update: if isRiskEditor() &&
+      allow update: if canEditWorkspace() &&
+        uidNotModified(request.resource.data, resource.data) &&
         isValidRiskDocument(request.resource.data, riskId) &&
         request.resource.data.projectId == resource.data.projectId &&
         request.resource.data.createdAt == resource.data.createdAt &&
@@ -364,18 +476,21 @@ service cloud.firestore {
       allow delete: if false;
 
       match /snapshots/{snapshotId} {
-        allow read: if isWorkspaceMember();
-        allow create: if isRiskEditor() &&
+        allow read: if isActiveWorkspaceMember();
+        allow create: if canEditWorkspace() &&
           isValidSnapshot(request.resource.data, riskId, snapshotId);
         allow update, delete: if false;
       }
     }
 
     match /dlegal_schedule_baselines/{baselineId} {
-      allow read: if isWorkspaceMember();
-      allow create: if isRiskEditor() && validString(baselineId, 1, 180) &&
-        request.resource.data.keys().hasOnly(['schemaVersion', 'projectId', 'baseline', 'createdAt', 'createdBy']) &&
-        request.resource.data.schemaVersion == 1 &&
+      allow read: if isActiveWorkspaceMember();
+      allow create: if canEditWorkspace() && validString(baselineId, 1, 180) &&
+        request.resource.data is map && request.resource.data.keys().hasOnly([
+          'schemaVersion', 'projectId', 'baseline', 'createdAt', 'createdBy'
+        ]) && request.resource.data.keys().hasAll([
+          'schemaVersion', 'projectId', 'baseline', 'createdAt', 'createdBy'
+        ]) && request.resource.data.schemaVersion == 1 &&
         validString(request.resource.data.projectId, 1, 120) &&
         isValidScheduleBaseline(request.resource.data.baseline, baselineId) &&
         request.resource.data.createdAt == request.time &&
@@ -383,12 +498,14 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Mỗi phiên bản kế hoạch là một snapshot bất biến, tách khỏi app_state.
     match /dlegal_schedule_plans/{planId} {
-      allow read: if isWorkspaceMember();
-      allow create: if isRiskEditor() && validString(planId, 1, 180) &&
-        request.resource.data.keys().hasOnly(['schemaVersion', 'projectId', 'version', 'plan', 'createdAt', 'createdBy']) &&
-        request.resource.data.schemaVersion == 1 &&
+      allow read: if isActiveWorkspaceMember();
+      allow create: if canEditWorkspace() && validString(planId, 1, 180) &&
+        request.resource.data is map && request.resource.data.keys().hasOnly([
+          'schemaVersion', 'projectId', 'version', 'plan', 'createdAt', 'createdBy'
+        ]) && request.resource.data.keys().hasAll([
+          'schemaVersion', 'projectId', 'version', 'plan', 'createdAt', 'createdBy'
+        ]) && request.resource.data.schemaVersion == 1 &&
         validString(request.resource.data.projectId, 1, 120) &&
         request.resource.data.version is int && request.resource.data.version >= 0 &&
         request.resource.data.version <= 10000 &&
@@ -397,23 +514,43 @@ service cloud.firestore {
           planId,
           request.resource.data.projectId,
           request.resource.data.version
-        ) &&
-        request.resource.data.createdAt == request.time && request.resource.data.createdBy == request.auth.uid;
+        ) && request.resource.data.createdAt == request.time &&
+        request.resource.data.createdBy == request.auth.uid;
       allow update, delete: if false;
     }
 
     match /dlegal_bot_quality_logs/{logId} {
-      allow create: if isWorkspaceMember() &&
-        request.resource.data.keys().hasOnly(['schemaVersion', 'question', 'projectId', 'sourceIds', 'evidenceStatus', 'userFeedback', 'createdAt', 'expiresAt']) &&
-        request.resource.data.schemaVersion == 1 && validString(request.resource.data.question, 0, 2000) &&
-        validString(request.resource.data.projectId, 0, 120) && validSourceIds(request.resource.data.sourceIds) &&
+      allow create: if isActiveWorkspaceMember() && request.resource.data is map &&
+        request.resource.data.keys().hasOnly([
+          'schemaVersion', 'question', 'projectId', 'sourceIds',
+          'evidenceStatus', 'userFeedback', 'createdAt', 'expiresAt'
+        ]) && request.resource.data.keys().hasAll([
+          'schemaVersion', 'question', 'projectId', 'sourceIds',
+          'evidenceStatus', 'userFeedback', 'createdAt', 'expiresAt'
+        ]) && request.resource.data.schemaVersion == 1 &&
+        validString(request.resource.data.question, 0, 2000) &&
+        validString(request.resource.data.projectId, 0, 120) &&
+        validSourceIds(request.resource.data.sourceIds) &&
         request.resource.data.evidenceStatus in ['sufficient', 'insufficient'] &&
-        validString(request.resource.data.userFeedback, 0, 1000) && request.resource.data.createdAt == request.time &&
+        validString(request.resource.data.userFeedback, 0, 1000) &&
+        request.resource.data.createdAt == request.time &&
         request.resource.data.expiresAt is timestamp &&
         request.resource.data.expiresAt >= request.time + duration.value(179, 'd') &&
         request.resource.data.expiresAt <= request.time + duration.value(181, 'd');
-      allow read: if isRiskEditor();
+      allow read: if canAdministerWorkspace();
       allow update, delete: if false;
+    }
+
+    match /dlegal_user_provision_jobs/{jobId} {
+      allow read, write: if false;
+    }
+
+    match /dlegal_auth_rpc_rate_limits/{limitId} {
+      allow read, write: if false;
+    }
+
+    match /dlegal_access_audit/{eventId} {
+      allow read, write: if false;
     }
 
     match /{document=**} {

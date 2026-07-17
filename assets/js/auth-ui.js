@@ -3,12 +3,20 @@
         phase: 'checking-auth',
         canRead: false,
         canEdit: false,
+        canAdmin: false,
+        role: '',
         user: null,
         stale: false,
         error: ''
     };
 
     const byId = id => document.getElementById(id);
+    const ROLE_LABELS = Object.freeze({
+        owner: 'Owner',
+        admin: 'Admin',
+        editor: 'Editor',
+        viewer: 'Viewer'
+    });
 
     function getAuthErrorMessage(error) {
         const code = String(error?.code || '');
@@ -63,17 +71,8 @@
         byId('headerAccountBtn')?.focus();
     }
 
-    async function signIn() {
-        setBusy(true);
-        setModalError('');
-        try {
-            await window.dLegalCloudStore?.signInWithGoogle();
-        } catch (error) {
-            setModalError(getAuthErrorMessage(error));
-            openModal();
-        } finally {
-            setBusy(false);
-        }
+    function signIn() {
+        window.location.assign('/?continue=/app');
     }
 
     async function signOut() {
@@ -83,6 +82,7 @@
         try {
             await window.dLegalCloudStore?.signOut();
             closeModal();
+            window.location.replace('/');
         } catch (error) {
             setModalError(error?.message || 'Không thể đăng xuất. Vui lòng thử lại.');
         } finally {
@@ -105,8 +105,8 @@
             return {
                 icon: 'fa-solid fa-lock',
                 title: 'Đăng nhập để xem dữ liệu dự án',
-                message: 'Dùng tài khoản Google được cấp quyền để mở các dự án và đồng bộ trên mọi thiết bị.',
-                showSignIn: true,
+                message: 'Dùng email công ty đã được Owner hoặc Admin cấp quyền.',
+                showSignIn: false,
                 showRetry: false
             };
         }
@@ -114,8 +114,8 @@
             return {
                 icon: 'fa-solid fa-user-lock',
                 title: 'Tài khoản chưa được cấp quyền',
-                message: `${state.user?.email || 'Tài khoản hiện tại'} chưa có quyền truy cập workspace DLegal. Bạn có thể chọn tài khoản Google khác.`,
-                showSignIn: true,
+                message: `${state.user?.email || 'Tài khoản hiện tại'} chưa có quyền truy cập workspace DLegal.`,
+                showSignIn: false,
                 showRetry: false
             };
         }
@@ -151,6 +151,7 @@
         const accountCard = byId('authAccountCard');
         const signInButton = byId('authSignInBtn');
         const signOutButton = byId('authSignOutBtn');
+        const adminUsersLink = byId('authAdminUsersLink');
         document.body.classList.toggle('dlegal-workspace-readonly', isReady && !currentState.canEdit);
 
         if (gate) gate.hidden = isReady;
@@ -184,12 +185,13 @@
             const name = byId('authAccountName');
             const email = byId('authAccountEmail');
             const role = byId('authRoleBadge');
-            if (name) name.textContent = currentState.user.displayName || 'Tài khoản Google';
+            if (name) name.textContent = currentState.user.displayName || 'Tài khoản DLegal';
             if (email) email.textContent = currentState.user.email || '';
-            if (role) role.textContent = currentState.canEdit ? 'Chủ sở hữu' : (currentState.canRead ? 'Chỉ xem' : 'Chưa cấp quyền');
+            if (role) role.textContent = ROLE_LABELS[currentState.role] || 'Chưa cấp quyền';
         }
         if (signInButton) signInButton.hidden = Boolean(currentState.user);
         if (signOutButton) signOutButton.hidden = !currentState.user;
+        if (adminUsersLink) adminUsersLink.hidden = !isReady || !currentState.canAdmin;
 
         const modalStatus = byId('authModalStatus');
         if (modalStatus) {

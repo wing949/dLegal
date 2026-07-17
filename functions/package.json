@@ -1,0 +1,21 @@
+{
+  "name": "dlegal-firebase-functions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend xác thực, allowlist và quản trị người dùng DLegal.",
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "scripts": {
+    "test": "node test/policy.test.js && node test/validation.test.js && node test/provisioning.test.js",
+    "check": "node scripts/check-syntax.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.2.0",
+    "firebase-functions": "^7.3.0"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  }
+}
