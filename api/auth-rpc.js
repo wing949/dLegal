@@ -964,8 +964,9 @@ function publicError(error, id) {
 }
 
 function runtimeDiagnostic(error) {
-  const message = String(error?.message || "").toLowerCase();
-  const errorInfoCode = String(error?.errorInfo?.code || "");
+  const cause = error?.cause || error;
+  const message = String(cause?.message || "").toLowerCase();
+  const errorInfoCode = String(cause?.errorInfo?.code || "");
   let category = "unclassified";
   if (message.includes("firebase_service_account_json")) {
     category = "service-account-json";
@@ -982,15 +983,28 @@ function runtimeDiagnostic(error) {
   }
   return {
     errorName: String(error?.name || "Error").slice(0, 80),
-    errorCode: String(error?.code || errorInfoCode || "unknown").slice(0, 80),
+    errorCode: String(cause?.code || errorInfoCode || "unknown").slice(0, 80),
     category,
+    stage: String(error?.runtimeStage || "request").slice(0, 40),
   };
 }
 
+function initializeRuntimePart(stage, factory) {
+  try {
+    return factory();
+  } catch (cause) {
+    const error = new Error(`Auth runtime initialization failed at ${stage}.`, {
+      cause,
+    });
+    error.runtimeStage = stage;
+    throw error;
+  }
+}
+
 function createDefaultDependencies() {
-  const app = getAdminApp();
-  const auth = getAuth(app);
-  const db = getFirestore(app);
+  const app = initializeRuntimePart("admin-app", getAdminApp);
+  const auth = initializeRuntimePart("firebase-auth", () => getAuth(app));
+  const db = initializeRuntimePart("firestore", () => getFirestore(app));
   return {
     auth,
     db,
