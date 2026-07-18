@@ -335,6 +335,10 @@ test("method và origin bị chặn trước khi khởi tạo Firebase Admin", a
   assertErrorShape(methodResponse, 405, "method-not-allowed");
   assert.equal(methodResponse.getHeader("allow"), "POST");
   assert.match(methodResponse.getHeader("server-timing"), /auth;dur=0.*total;dur=/);
+  assert.equal(
+    methodResponse.getHeader("x-dlegal-timing"),
+    methodResponse.getHeader("server-timing"),
+  );
   assert.ok(methodResponse.getHeader("x-dlegal-request-id"));
   assert.ok(methodResponse.getHeader("x-dlegal-region"));
 

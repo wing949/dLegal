@@ -1061,7 +1061,9 @@ function createAuthRpcHandler(overrides = {}) {
     };
     const respond = (statusCode, payload) => {
       const totalMs = Date.now() - startedAt;
-      res.setHeader("Server-Timing", serverTimingValue(timings, totalMs));
+      const timingHeader = serverTimingValue(timings, totalMs);
+      res.setHeader("Server-Timing", timingHeader);
+      res.setHeader("X-DLegal-Timing", timingHeader);
       if (overrides.logTiming !== false) {
         console.info(`[auth-rpc:${id}] Request timing`, {
           action,
