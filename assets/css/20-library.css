@@ -935,6 +935,8 @@
         .compliance-roadmap {
             display: block;
             padding: 12px;
+            container-type: inline-size;
+            container-name: compliance-roadmap;
         }
 
         @media (max-width: 768px) {
@@ -1184,6 +1186,8 @@
             display: flex;
             flex-direction: column;
             min-width: 0;
+            container-type: inline-size;
+            container-name: compliance-detail;
             box-shadow: inset 4px 0 0 rgba(47, 109, 246, 0.45);
         }
 
@@ -1229,8 +1233,13 @@
 
         .compliance-detail-title-group {
             display: flex;
+            flex: 1 1 220px;
             gap: 10px;
             align-items: flex-start;
+            min-width: 0;
+        }
+
+        .compliance-detail-title-group > div {
             min-width: 0;
         }
 
@@ -1927,6 +1936,76 @@
                     "start"
                     "finish"
                     "actions";
+            }
+        }
+
+        @container compliance-roadmap (max-width: 1250px) {
+            .compliance-split-layout {
+                grid-template-columns: minmax(300px, 330px) minmax(0, 1fr);
+            }
+        }
+
+        @container compliance-roadmap (max-width: 900px) {
+            .compliance-split-layout {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .compliance-timeline-list {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @container compliance-roadmap (max-width: 560px) {
+            .compliance-timeline-list {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        @container compliance-detail (max-width: 960px) {
+            .compliance-detail-head {
+                flex-direction: column;
+                flex-wrap: nowrap;
+            }
+
+            .compliance-detail-title-group {
+                flex-basis: auto;
+                width: 100%;
+            }
+
+            .compliance-detail-meta {
+                width: 100%;
+                max-width: none;
+                margin-left: 0;
+            }
+        }
+
+        @container compliance-detail (max-width: 720px) {
+            .step-meta-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-areas:
+                    "assignee duration"
+                    "start finish"
+                    "actions actions";
+            }
+
+            .step-meta-actions {
+                padding-top: 0;
+            }
+        }
+
+        @container compliance-detail (max-width: 460px) {
+            .step-meta-grid {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-areas:
+                    "assignee"
+                    "duration"
+                    "start"
+                    "finish"
+                    "actions";
+            }
+
+            .step-meta-actions {
+                flex-wrap: wrap;
             }
         }
 
