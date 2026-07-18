@@ -29,15 +29,17 @@ async function main() {
 
     const localAssets = [...landing.matchAll(/(?:href|src)="([.][/]assets\/[^"?]+)(?:[?][^"]*)?"/g)]
         .map(match => match[1].slice(1));
-    assert.ok(localAssets.length >= 5, 'Landing phải khai báo đủ CSS, font và JavaScript nội bộ.');
+    assert.ok(localAssets.length >= 5, 'Landing phải khai báo đủ CSS, font, ảnh và JavaScript nội bộ.');
 
+    const assetTypes = {
+        css: /^text\/css/,
+        webp: /^image\/webp/,
+        woff2: /^font\/woff2/
+    };
     for (const assetPath of localAssets) {
         const extension = assetPath.split('.').pop();
-        const expectedType = extension === 'css'
-            ? /^text\/css/
-            : extension === 'woff2'
-                ? /^font\/woff2/
-                : /^(text\/javascript|application\/javascript|font\/|text\/css)/;
+        const expectedType = assetTypes[extension]
+            || /^(text\/javascript|application\/javascript|font\/|text\/css)/;
         await get(assetPath, expectedType);
     }
 
