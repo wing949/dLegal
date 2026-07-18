@@ -333,7 +333,9 @@
 
             let profile;
             try {
-                profile = await window.dLegalCloudStore.getAccessProfile(user, true);
+                const forceProfileRefresh = !window.DLegalAuthClient
+                    ?.consumeRecentBootstrap?.(user.uid);
+                profile = await window.dLegalCloudStore.getAccessProfile(user, forceProfileRefresh);
             } catch (error) {
                 if (generation !== projectSessionGeneration) return false;
                 updateProjectAccessState({

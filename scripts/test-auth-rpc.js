@@ -319,6 +319,7 @@ function baseHandler(overrides = {}) {
       allowed: true,
       retryAfterSeconds: 0,
     })),
+    logTiming: false,
     executeAction: overrides.executeAction || (async (_action, _data, identity) => ({
       uid: identity.uid,
       email: identity.email,
@@ -333,6 +334,9 @@ test("method và origin bị chặn trước khi khởi tạo Firebase Admin", a
   await handler(request({ method: "GET" }), methodResponse);
   assertErrorShape(methodResponse, 405, "method-not-allowed");
   assert.equal(methodResponse.getHeader("allow"), "POST");
+  assert.match(methodResponse.getHeader("server-timing"), /auth;dur=0.*total;dur=/);
+  assert.ok(methodResponse.getHeader("x-dlegal-request-id"));
+  assert.ok(methodResponse.getHeader("x-dlegal-region"));
 
   const originResponse = new MockResponse();
   await handler(request({
@@ -560,6 +564,7 @@ function workspaceHandler({ db, auth, tokenProvider, ...dependencies }) {
     verifyAppCheck: async () => ({ verified: true }),
     consumePreauthRateLimit: () => ({ allowed: true, retryAfterSeconds: 0 }),
     consumeActorRateLimit: async () => undefined,
+    logTiming: false,
     ...dependencies,
   });
 }
@@ -708,6 +713,136 @@ test("import chỉ cần danh sách email, mặc định viewer và chống repl
   );
 });
 
+test("bootstrapSession active dùng fast path không đọc/ghi lặp", async () => {
+  const active = member("editor-1", "editor@dinco.com.vn", "editor", "active", {
+    mfaEnrolled: true,
+  });
+  const db = new FakeFirestore({ [COLLECTIONS.members]: { "editor-1": active } });
+  const originalDocument = db._get(COLLECTIONS.members, "editor-1");
+  const auth = new FakeAuth({
+    "editor-1": {
+      email: active.email,
+      emailVerified: true,
+      customClaims: {
+        dlegalWorkspaceMember: true,
+        dlegalRole: "editor",
+        dlegalStatus: "active",
+        dlegalRiskEditor: true,
+      },
+    },
+  });
+  auth.getUser = async () => {
+    throw new Error("Fast path không được gọi Firebase Auth getUser.");
+  };
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      uid: "editor-1",
+      sub: "editor-1",
+      email: active.email,
+      dlegalWorkspaceMember: true,
+      dlegalRole: "editor",
+      dlegalStatus: "active",
+      dlegalRiskEditor: true,
+    }),
+    writeAudit: async () => undefined,
+  });
+  const response = new MockResponse();
+  await handler(request(), response);
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json().data, {
+    member: {
+      uid: "editor-1",
+      email: active.email,
+      displayName: "editor",
+      role: "editor",
+      status: "active",
+      emailVerified: true,
+      mfaRequired: false,
+      mfaEnrolled: false,
+    },
+    activationRequired: false,
+    refreshTokenRequired: false,
+    mfaEnrollmentRequired: false,
+  });
+  assert.strictEqual(db._get(COLLECTIONS.members, "editor-1"), originalDocument);
+  assert.equal(auth.calls.length, 0);
+  assert.match(response.getHeader("server-timing"), /auth;dur=\d+, rate_limit;dur=\d+, action;dur=\d+, total;dur=\d+/);
+});
+
+test("bootstrapSession chỉ đồng bộ claims khi token bị lệch", async () => {
+  const active = member("editor-1", "editor@dinco.com.vn", "editor", "active");
+  const db = new FakeFirestore({ [COLLECTIONS.members]: { "editor-1": active } });
+  const auth = new FakeAuth({
+    "editor-1": {
+      email: active.email,
+      emailVerified: true,
+      customClaims: {
+        dlegalWorkspaceMember: true,
+        dlegalRole: "editor",
+        dlegalStatus: "active",
+        dlegalRiskEditor: true,
+        unrelatedClaim: "preserved",
+      },
+    },
+  });
+  let getUserCount = 0;
+  const originalGetUser = auth.getUser.bind(auth);
+  auth.getUser = async (uid) => {
+    getUserCount += 1;
+    return originalGetUser(uid);
+  };
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      uid: "editor-1",
+      sub: "editor-1",
+      email: active.email,
+      dlegalWorkspaceMember: true,
+      dlegalRole: "viewer",
+      dlegalStatus: "active",
+      dlegalRiskEditor: false,
+    }),
+    writeAudit: async () => undefined,
+  });
+  const response = new MockResponse();
+  await handler(request(), response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().data.refreshTokenRequired, true);
+  assert.equal(getUserCount, 1);
+  assert.equal(auth.calls.some((call) => call.method === "setCustomUserClaims"), false);
+});
+
+test("bootstrapSession chặn active chưa xác minh ở token hoặc member", async () => {
+  const cases = [
+    {
+      data: member("editor-1", "editor@dinco.com.vn", "editor", "active"),
+      token: decodedToken({
+        uid: "editor-1", sub: "editor-1", email: "editor@dinco.com.vn", email_verified: false,
+      }),
+    },
+    {
+      data: member("editor-1", "editor@dinco.com.vn", "editor", "active", { emailVerified: false }),
+      token: decodedToken({
+        uid: "editor-1", sub: "editor-1", email: "editor@dinco.com.vn", email_verified: true,
+      }),
+    },
+  ];
+  for (const item of cases) {
+    const db = new FakeFirestore({ [COLLECTIONS.members]: { "editor-1": item.data } });
+    const response = new MockResponse();
+    await workspaceHandler({
+      db,
+      auth: new FakeAuth({ "editor-1": { email: item.data.email, emailVerified: true } }),
+      tokenProvider: () => item.token,
+      writeAudit: async () => undefined,
+    })(request(), response);
+    assertErrorShape(response, 403, "permission-denied");
+  }
+});
+
 test("bootstrapSession cho pending không tự cấp active hoặc custom claims", async () => {
   const pending = member("pending-1", "pending@dinco.com.vn", "viewer", "pending");
   const db = new FakeFirestore({ [COLLECTIONS.members]: { "pending-1": pending } });
@@ -718,6 +853,7 @@ test("bootstrapSession cho pending không tự cấp active hoặc custom claims
       multiFactor: { enrolledFactors: [] },
     },
   });
+  const originalDocument = db._get(COLLECTIONS.members, "pending-1");
   const handler = workspaceHandler({
     db,
     auth,
@@ -736,8 +872,10 @@ test("bootstrapSession cho pending không tự cấp active hoặc custom claims
   const result = response.json().data;
   assert.equal(result.member.status, "pending");
   assert.equal(result.activationRequired, true);
+  assert.equal(result.refreshTokenRequired, false);
+  assert.equal(result.member.mfaEnrolled, false);
   assert.equal(result.mfaEnrollmentRequired, false);
-  assert.equal(db._get(COLLECTIONS.members, "pending-1").status, "pending");
+  assert.strictEqual(db._get(COLLECTIONS.members, "pending-1"), originalDocument);
   assert.equal(auth.calls.some((call) => call.method === "setCustomUserClaims"), false);
 });
 

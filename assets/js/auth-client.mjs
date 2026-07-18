@@ -23,6 +23,8 @@ const CLIENT_APP_NAME = 'dlegal-client';
 const AUTH_RPC_ENDPOINT = '/api/auth-rpc';
 const ALLOWED_DOMAINS = Object.freeze(['dacvn.com.vn', 'dinco.com.vn']);
 const DEFAULT_AFTER_LOGIN = '/app';
+const RECENT_BOOTSTRAP_KEY = 'dlegal:recent-bootstrap';
+const RECENT_BOOTSTRAP_MAX_AGE_MS = 60 * 1000;
 let app = null;
 let auth = null;
 let appCheck = null;
@@ -169,8 +171,10 @@ async function call(name, payload = {}) {
         throw createRpcError({ code: 'unauthenticated', message: 'Phiên đăng nhập không còn hiệu lực.' }, 401);
     }
 
-    const idToken = await getFirebaseIdToken(auth.currentUser, true);
-    const appCheckToken = await getAppCheckToken(false);
+    const [idToken, appCheckToken] = await Promise.all([
+        getFirebaseIdToken(auth.currentUser, false),
+        getAppCheckToken(false)
+    ]);
     const headers = {
         Accept: 'application/json',
         Authorization: `Bearer ${idToken}`,
@@ -208,6 +212,7 @@ async function signIn(email, password) {
     init();
     await persistenceReady;
     currentMember = null;
+    clearRecentBootstrap();
     const credential = await signInWithEmailAndPassword(auth, normalizeEmail(email), String(password || ''));
     return { credential };
 }
@@ -224,7 +229,45 @@ async function sendPasswordReset(email) {
 async function signOut() {
     init();
     currentMember = null;
+    clearRecentBootstrap();
     await firebaseSignOut(auth);
+}
+
+function clearRecentBootstrap() {
+    try {
+        window.sessionStorage.removeItem(RECENT_BOOTSTRAP_KEY);
+    } catch (_error) {
+        // Trình duyệt có thể chặn sessionStorage; khi đó /app vẫn dùng nhánh kiểm tra đầy đủ.
+    }
+}
+
+function markRecentBootstrap(uid) {
+    const normalizedUid = String(uid || '').trim();
+    if (!normalizedUid) return;
+    try {
+        window.sessionStorage.setItem(RECENT_BOOTSTRAP_KEY, JSON.stringify({
+            uid: normalizedUid,
+            verifiedAt: Date.now()
+        }));
+    } catch (_error) {
+        // Không lưu dữ liệu thành viên hay token; marker này chỉ là tối ưu một lần chuyển trang.
+    }
+}
+
+function consumeRecentBootstrap(uid) {
+    const normalizedUid = String(uid || '').trim();
+    if (!normalizedUid) return false;
+    try {
+        const raw = window.sessionStorage.getItem(RECENT_BOOTSTRAP_KEY);
+        window.sessionStorage.removeItem(RECENT_BOOTSTRAP_KEY);
+        if (!raw) return false;
+        const marker = JSON.parse(raw);
+        const age = Date.now() - Number(marker?.verifiedAt || 0);
+        return marker?.uid === normalizedUid && age >= 0 && age <= RECENT_BOOTSTRAP_MAX_AGE_MS;
+    } catch (_error) {
+        clearRecentBootstrap();
+        return false;
+    }
 }
 
 function cacheMemberFromSession(session) {
@@ -233,7 +276,12 @@ function cacheMemberFromSession(session) {
 }
 
 async function bootstrapSession() {
-    return cacheMemberFromSession(await call('bootstrapSession', {}));
+    const session = await call('bootstrapSession', {});
+    if (session?.refreshTokenRequired === true && auth.currentUser) {
+        await getFirebaseIdToken(auth.currentUser, true);
+    }
+    markRecentBootstrap(auth.currentUser?.uid);
+    return cacheMemberFromSession(session);
 }
 
 async function completeFirstActivation() {
@@ -300,6 +348,7 @@ const DLegalAuthClient = Object.freeze({
     completeFirstActivation,
     getCurrentUser,
     getCurrentMember,
+    consumeRecentBootstrap,
     getIdToken,
     getAppCheckToken,
     friendlyAuthError

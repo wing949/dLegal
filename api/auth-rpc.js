@@ -48,6 +48,7 @@ const {
   provisionMember,
   dispatchPasswordSetupEmail,
 } = require("../functions/src/provisioning");
+const { ensureDlegalClaims } = require("../functions/src/session");
 
 const MAX_BODY_BYTES = 512 * 1024;
 const PREAUTH_WINDOW_MS = 60 * 1000;
@@ -117,6 +118,19 @@ function errorPayload(code, message, details = null) {
 
 function requestId() {
   return crypto.randomBytes(9).toString("base64url");
+}
+
+function runtimeRegion() {
+  return String(process.env.VERCEL_REGION || process.env.FUNCTION_REGION || "local").trim();
+}
+
+function serverTimingValue(timings, totalMs) {
+  return [
+    `auth;dur=${timings.auth}`,
+    `rate_limit;dur=${timings.rateLimit}`,
+    `action;dur=${timings.action}`,
+    `total;dur=${totalMs}`,
+  ].join(", ");
 }
 
 function getClientIp(req) {
@@ -896,23 +910,15 @@ function createActionExecutor(overrides = {}) {
     if (action === "bootstrapSession") {
       const target = await dependencies.loadMember(dependencies.db, identity.uid);
       assertTokenMatchesMember(identity.token, target);
-      const authUser = await dependencies.auth.getUser(target.uid);
-      const mfaEnrolled = (authUser.multiFactor?.enrolledFactors || [])
-        .some((factor) => factor.factorId === "totp");
-      const now = Timestamp.now();
-      await target.ref.update({
-        emailVerified: Boolean(authUser.emailVerified),
-        mfaEnrolled,
-        lastSignInAt: now,
-        updatedAt: now,
-        updatedBy: target.uid,
-      });
-      if (target.status === "active") {
-        await dependencies.auth.setCustomUserClaims(
-          target.uid,
-          buildDlegalClaims(target.role, target.status),
-        );
+      const emailVerified = identity.token?.email_verified === true;
+      if (target.status === "active" && (!emailVerified || target.raw.emailVerified !== true)) {
+        fail("permission-denied", "Tài khoản chưa xác minh email hoặc chưa được kích hoạt.");
       }
+      const claimsState = await ensureDlegalClaims(
+        dependencies.auth,
+        target,
+        identity.token,
+      );
       return {
         member: {
           uid: target.uid,
@@ -920,13 +926,13 @@ function createActionExecutor(overrides = {}) {
           displayName: target.raw.displayName,
           role: target.role,
           status: target.status,
-          emailVerified: Boolean(authUser.emailVerified),
+          emailVerified,
           mfaRequired: roleRequiresTotp(target.role),
-          mfaEnrolled,
+          mfaEnrolled: false,
         },
         activationRequired: target.status === "pending",
-        mfaEnrollmentRequired:
-          target.status === "active" && roleRequiresTotp(target.role) && !mfaEnrolled,
+        refreshTokenRequired: claimsState.refreshTokenRequired,
+        mfaEnrollmentRequired: false,
       };
     }
 
@@ -1041,18 +1047,47 @@ function createAuthRpcHandler(overrides = {}) {
   }
 
   return async function handler(req, res) {
+    const id = requestId();
+    const startedAt = Date.now();
+    const timings = { auth: 0, rateLimit: 0, action: 0 };
+    let action = "unknown";
+    const timed = async (name, worker) => {
+      const stageStartedAt = Date.now();
+      try {
+        return await worker();
+      } finally {
+        timings[name] = Date.now() - stageStartedAt;
+      }
+    };
+    const respond = (statusCode, payload) => {
+      const totalMs = Date.now() - startedAt;
+      res.setHeader("Server-Timing", serverTimingValue(timings, totalMs));
+      if (overrides.logTiming !== false) {
+        console.info(`[auth-rpc:${id}] Request timing`, {
+          action,
+          statusCode,
+          region: runtimeRegion(),
+          authMs: timings.auth,
+          rateLimitMs: timings.rateLimit,
+          actionMs: timings.action,
+          totalMs,
+        });
+      }
+      return sendJson(res, statusCode, payload);
+    };
+
+    res.setHeader("X-DLegal-Request-Id", id);
+    res.setHeader("X-DLegal-Region", runtimeRegion());
     applyCorsHeaders(req, res);
     if (!isAllowedOrigin(req)) {
-      return sendJson(
-        res,
+      return respond(
         403,
         errorPayload("permission-denied", "Origin không được phép."),
       );
     }
     if (req.method !== "POST") {
       res.setHeader("Allow", "POST");
-      return sendJson(
-        res,
+      return respond(
         405,
         errorPayload("method-not-allowed", "Chỉ hỗ trợ phương thức POST."),
       );
@@ -1061,8 +1096,7 @@ function createAuthRpcHandler(overrides = {}) {
     const burst = (overrides.consumePreauthRateLimit || consumePreauthRateLimit)(req);
     if (!burst.allowed) {
       res.setHeader("Retry-After", String(burst.retryAfterSeconds));
-      return sendJson(
-        res,
+      return respond(
         429,
         errorPayload(
           "resource-exhausted",
@@ -1072,17 +1106,19 @@ function createAuthRpcHandler(overrides = {}) {
       );
     }
 
-    const id = requestId();
     try {
       const parsed = parseBody(req);
+      action = parsed.action;
       const deps = dependencies();
-      const identity = overrides.authenticateRequest
-        ? await overrides.authenticateRequest(req, deps)
-        : await authenticateRequest(req, deps);
-      await deps.consumeActorRateLimit(identity, parsed.action);
+      const identity = await timed("auth", () => (
+        overrides.authenticateRequest
+          ? overrides.authenticateRequest(req, deps)
+          : authenticateRequest(req, deps)
+      ));
+      await timed("rateLimit", () => deps.consumeActorRateLimit(identity, parsed.action));
       const execute = overrides.executeAction || createActionExecutor(deps);
-      const data = await execute(parsed.action, parsed.data, identity);
-      return sendJson(res, 200, { data });
+      const data = await timed("action", () => execute(parsed.action, parsed.data, identity));
+      return respond(200, { data });
     } catch (error) {
       const statusCode = statusForError(error);
       if (statusCode === 429 && Number(error?.details?.retryAfterSeconds) > 0) {
@@ -1091,10 +1127,10 @@ function createAuthRpcHandler(overrides = {}) {
       if (!(error instanceof DomainError)) {
         console.error(
           `[auth-rpc:${id}] Request failed`,
-          runtimeDiagnostic(error),
+          { ...runtimeDiagnostic(error), action },
         );
       }
-      return sendJson(res, statusCode, { error: publicError(error, id) });
+      return respond(statusCode, { error: publicError(error, id) });
     }
   };
 }

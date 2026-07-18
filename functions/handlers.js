@@ -48,6 +48,7 @@ const {
   provisionMember,
   dispatchPasswordSetupEmail,
 } = require("./src/provisioning");
+const { ensureDlegalClaims } = require("./src/session");
 
 const AUTH_WEB_API_KEY = defineString("AUTH_WEB_API_KEY");
 const AUTH_CONTINUE_URL = defineString("AUTH_CONTINUE_URL", {
@@ -474,20 +475,11 @@ exports.bootstrapSession = callable(USER_OPTIONS, async (request) => {
   assertPasswordSession(request.auth.token);
   const target = await loadMember(db, request.auth.uid);
   assertTokenMatchesMember(request.auth.token, target);
-  const authUser = await auth.getUser(target.uid);
-  const mfaEnrolled = (authUser.multiFactor?.enrolledFactors || [])
-    .some((factor) => factor.factorId === "totp");
-  const now = Timestamp.now();
-  await target.ref.update({
-    emailVerified: Boolean(authUser.emailVerified),
-    mfaEnrolled,
-    lastSignInAt: now,
-    updatedAt: now,
-    updatedBy: target.uid,
-  });
-  if (target.status === "active") {
-    await auth.setCustomUserClaims(target.uid, buildDlegalClaims(target.role, target.status));
+  const emailVerified = request.auth.token.email_verified === true;
+  if (target.status === "active" && (!emailVerified || target.raw.emailVerified !== true)) {
+    fail("permission-denied", "Tài khoản chưa xác minh email hoặc chưa được kích hoạt.");
   }
+  const claimsState = await ensureDlegalClaims(auth, target, request.auth.token);
   return {
     member: {
       uid: target.uid,
@@ -495,12 +487,13 @@ exports.bootstrapSession = callable(USER_OPTIONS, async (request) => {
       displayName: target.raw.displayName,
       role: target.role,
       status: target.status,
-      emailVerified: Boolean(authUser.emailVerified),
+      emailVerified,
       mfaRequired: roleRequiresTotp(target.role),
-      mfaEnrolled,
+      mfaEnrolled: false,
     },
     activationRequired: target.status === "pending",
-    mfaEnrollmentRequired: target.status === "active" && roleRequiresTotp(target.role) && !mfaEnrolled,
+    refreshTokenRequired: claimsState.refreshTokenRequired,
+    mfaEnrollmentRequired: false,
   };
 });
 

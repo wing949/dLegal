@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
+  "regions": [
+    "sin1"
+  ],
   "functions": {
     "api/auth-rpc.js": {
       "maxDuration": 60

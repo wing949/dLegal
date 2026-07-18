@@ -11,6 +11,9 @@ const admin = read('admin-users.html');
 const action = read('auth-action.html');
 const authClient = read('assets/js/auth-client.mjs');
 const authLanding = read('assets/js/auth-landing.js');
+const authActionEntry = read('assets/js/auth-action-entry.mjs');
+const adminUsersEntry = read('assets/js/admin-users-entry.mjs');
+const core = read('assets/js/core.js');
 const adminClient = read('assets/js/admin-users.js');
 const chatbot = read('assets/js/chatbot.js');
 const firebaseConfig = read('assets/js/firebase-config.js');
@@ -33,6 +36,9 @@ for (const html of [landing, action, admin]) {
 assert.match(application, /<html[^>]+dlegal-auth-pending/);
 assert.match(application, /app-session-entry[.]mjs/);
 assert.match(application, /id="authAdminUsersLink"/);
+for (const entry of [authActionEntry, adminUsersEntry]) {
+    assert.match(entry, /auth-client[.]mjs[?]v=20260718-02/);
+}
 
 assert.match(authClient, /browserSessionPersistence/);
 assert.doesNotMatch(authClient, /browserLocalPersistence/);
@@ -45,7 +51,14 @@ assert.doesNotMatch(authClient, /completeTotpEnrollment/);
 assert.doesNotMatch(authClient, /firebase-functions/);
 assert.doesNotMatch(authClient, /\b(?:getFunctions|httpsCallable)\b/);
 assert.match(authClient, /AUTH_RPC_ENDPOINT\s*=\s*['"]\/api\/auth-rpc['"]/);
+assert.match(authClient, /Promise[.]all\(\[\s*getFirebaseIdToken\(auth[.]currentUser,\s*false\)/);
+assert.match(authClient, /session[?][.]refreshTokenRequired\s*===\s*true/);
 assert.match(authClient, /getFirebaseIdToken\(auth[.]currentUser,\s*true\)/);
+assert.match(authClient, /RECENT_BOOTSTRAP_MAX_AGE_MS\s*=\s*60\s*\*\s*1000/);
+assert.match(authClient, /sessionStorage[.]setItem\(RECENT_BOOTSTRAP_KEY/);
+assert.match(authClient, /sessionStorage[.]removeItem\(RECENT_BOOTSTRAP_KEY/);
+assert.match(core, /consumeRecentBootstrap[?][.]\(user[.]uid\)/);
+assert.match(core, /getAccessProfile\(user,\s*forceProfileRefresh\)/);
 assert.match(authClient, /Authorization:\s*`Bearer \$\{idToken\}`/);
 assert.match(authClient, /headers\[['"]X-Firebase-AppCheck['"]\]\s*=\s*appCheckToken/);
 assert.match(authClient, /credentials:\s*['"]same-origin['"]/);
@@ -80,6 +93,7 @@ assert.equal(Object.hasOwn(firebaseJson.auth.providers, 'googleSignIn'), false);
 assert.equal(firebaseJson.firestore.rules, 'firestore.rules');
 assert.equal(firebaseJson.storage.rules, 'storage.rules');
 assert.equal(Object.hasOwn(firebaseJson, 'functions'), false);
+assert.deepEqual(vercel.regions, ['sin1']);
 
 const rewrites = new Map(vercel.rewrites.map(item => [item.source, item.destination]));
 assert.equal(rewrites.get('/app'), '/app.html');
