@@ -44,6 +44,7 @@ async function main() {
     }
 
     await get('/assets/js/auth-client.mjs', /^text\/javascript/);
+    await get('/assets/js/profile-avatar.mjs', /^text\/javascript/);
     assert.match(await get('/app', /^text\/html/), /dlegal-auth-pending/);
     assert.match(await get('/app/admin/users', /^text\/html/), /Quản trị người dùng/);
     assert.match(await get('/auth/action', /^text\/html/), /DLegal/);

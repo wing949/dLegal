@@ -97,8 +97,8 @@ function callable(options, handler) {
   });
 }
 
-async function manager(request) {
-  return loadCaller(db, request, { manager: true, recentAuth: true });
+async function manager(request, { recentAuth = true } = {}) {
+  return loadCaller(db, request, { manager: true, recentAuth });
 }
 
 function normalizeCreateInput(data) {
@@ -291,7 +291,8 @@ exports.resendSetupEmail = callable(ADMIN_OPTIONS, async (request) => {
 });
 
 exports.listWorkspaceMembers = callable(ADMIN_OPTIONS, async (request) => {
-  await manager(request);
+  // Listing is read-only. Keep step-up/recent-authentication for mutations.
+  await manager(request, { recentAuth: false });
   const data = request.data === undefined || request.data === null ? {} : asObject(request.data);
   const requestedPageSize = data.pageSize === undefined && Number.isInteger(data.limit)
     ? Math.min(data.limit, 100)

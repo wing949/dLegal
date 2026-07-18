@@ -474,11 +474,11 @@ function importRowsDigest(rows) {
     .digest("hex");
 }
 
-async function manager(identity, dependencies) {
+async function manager(identity, dependencies, { recentAuth = true } = {}) {
   const actor = await dependencies.loadCaller(
     dependencies.db,
     identity.callableRequest,
-    { manager: true, recentAuth: true },
+    { manager: true, recentAuth },
   );
   if (identity.token?.email_verified !== true) {
     fail("permission-denied", "Tài khoản quản trị chưa xác minh email.");
@@ -666,7 +666,9 @@ function createActionExecutor(overrides = {}) {
     }
 
     if (action === "listWorkspaceMembers") {
-      await manager(identity, dependencies);
+      // Reading the allowlist still requires an active Owner/Admin, but it must
+      // not expire after the 10-minute step-up window used for mutations.
+      await manager(identity, dependencies, { recentAuth: false });
       const requestedPageSize = data.pageSize === undefined && Number.isInteger(data.limit)
         ? Math.min(data.limit, 100)
         : data.pageSize;

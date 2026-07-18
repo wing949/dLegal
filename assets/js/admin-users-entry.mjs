@@ -1,2 +1,3 @@
 import './auth-client.mjs?v=20260718-02';
-import './admin-users.js?v=20260717-04';
+import './profile-avatar.mjs?v=20260718-01';
+import './admin-users.js?v=20260718-01';

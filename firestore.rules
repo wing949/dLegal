@@ -20,6 +20,9 @@ rules_version = '2';
 // dlegal_schedule_baselines/{baselineId}: immutable legacy schedule snapshot.
 // dlegal_schedule_plans/{planId}: immutable project-wide plan version.
 // dlegal_bot_quality_logs/{logId}: immutable redacted event, TTL about 180 days.
+// dlegal_user_avatars/{uid}: self-owned WebP avatar separated from member PII
+// and project state. Required fields: schemaVersion (1), uid (document id),
+// imageData (WebP data URL, <=90,000 characters), updatedAt (request time).
 // dlegal_user_provision_jobs, dlegal_auth_rpc_rate_limits and
 // dlegal_access_audit: Vercel Admin SDK only.
 //
@@ -144,6 +147,18 @@ service cloud.firestore {
 
     function canAdministerWorkspace() {
       return hasWorkspaceRole(['owner', 'admin']);
+    }
+
+    function isValidUserAvatar(data, uid) {
+      return data is map && data.keys().hasOnly([
+          'schemaVersion', 'uid', 'imageData', 'updatedAt'
+        ]) && data.keys().hasAll([
+          'schemaVersion', 'uid', 'imageData', 'updatedAt'
+        ]) && data.schemaVersion == 1 && data.uid == uid &&
+        validString(data.uid, 1, 128) &&
+        validString(data.imageData, 30, 90000) &&
+        data.imageData.matches('^data:image/webp;base64,[A-Za-z0-9+/]+={0,2}$') &&
+        data.updatedAt is timestamp;
     }
 
     // =============================================================
@@ -424,6 +439,24 @@ service cloud.firestore {
         request.auth.token.email is string &&
         request.auth.token.email == resource.data.normalizedEmail;
       allow list, create, update, delete: if false;
+    }
+
+    match /dlegal_user_avatars/{uid} {
+      // Avatar documents contain no email/role/project data. Even so, reads
+      // stay private to the exact active member and collection listing is off.
+      allow get: if isOwner(uid) && isActiveWorkspaceMember() &&
+        isValidUserAvatar(resource.data, uid);
+      allow list: if false;
+      allow create: if isOwner(uid) && isActiveWorkspaceMember() &&
+        uidUnchanged(request.resource.data, uid) &&
+        isValidUserAvatar(request.resource.data, uid) &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(uid) && isActiveWorkspaceMember() &&
+        uidNotModified(request.resource.data, resource.data) &&
+        isValidUserAvatar(request.resource.data, uid) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(uid) && isActiveWorkspaceMember() &&
+        isValidUserAvatar(resource.data, uid);
     }
 
     match /dlegal/app_state {

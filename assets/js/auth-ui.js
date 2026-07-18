@@ -9,6 +9,9 @@
         stale: false,
         error: ''
     };
+    let avatarLoadedUid = '';
+    let avatarLoadingUid = '';
+    let avatarLoadSequence = 0;
 
     const byId = id => document.getElementById(id);
     const ROLE_LABELS = Object.freeze({
@@ -37,6 +40,133 @@
         element.hidden = !message;
     }
 
+    function initials(user) {
+        const source = String(user?.displayName || user?.email?.split('@')[0] || 'U').trim();
+        const parts = source.split(/\s+/).filter(Boolean);
+        const selected = parts.length > 1 ? [parts[0], parts.at(-1)] : parts;
+        return selected.map(part => part.charAt(0).toLocaleUpperCase('vi')).join('').slice(0, 2) || 'U';
+    }
+
+    function setAvatarStatus(message = '', type = '') {
+        const status = byId('authAvatarStatus');
+        if (!status) return;
+        status.textContent = message;
+        status.classList.toggle('is-error', type === 'error');
+        status.classList.toggle('is-success', type === 'success');
+    }
+
+    function setAvatarVisual(imageData = '', user = currentState.user) {
+        const hasImage = Boolean(imageData);
+        ['headerAccountAvatarImage', 'authAccountAvatarImage'].forEach(id => {
+            const image = byId(id);
+            if (!image) return;
+            if (hasImage) image.src = imageData;
+            else image.removeAttribute('src');
+            image.hidden = !hasImage;
+        });
+        ['headerAccountAvatarFallback', 'authAccountAvatarFallback'].forEach(id => {
+            const fallback = byId(id);
+            if (!fallback) return;
+            fallback.textContent = user ? initials(user) : '';
+            fallback.hidden = hasImage;
+        });
+        const removeButton = byId('authAvatarRemoveBtn');
+        if (removeButton) removeButton.hidden = !hasImage;
+    }
+
+    function setAvatarBusy(isBusy) {
+        const uploadButton = byId('authAvatarUploadBtn');
+        const removeButton = byId('authAvatarRemoveBtn');
+        const input = byId('authAvatarInput');
+        if (uploadButton) {
+            uploadButton.disabled = Boolean(isBusy);
+            uploadButton.innerHTML = isBusy
+                ? '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu'
+                : '<i class="fa-solid fa-camera"></i> Chọn ảnh';
+        }
+        if (removeButton) removeButton.disabled = Boolean(isBusy);
+        if (input) input.disabled = Boolean(isBusy);
+    }
+
+    async function loadAvatar(user) {
+        const uid = String(user?.uid || '');
+        if (!uid) {
+            avatarLoadSequence += 1;
+            avatarLoadedUid = '';
+            avatarLoadingUid = '';
+            setAvatarVisual('', user);
+            setAvatarStatus('');
+            return;
+        }
+        if (avatarLoadedUid === uid) {
+            ['headerAccountAvatarFallback', 'authAccountAvatarFallback'].forEach(id => {
+                const fallback = byId(id);
+                if (fallback) fallback.textContent = initials(user);
+            });
+            return;
+        }
+        if (avatarLoadingUid === uid) return;
+        const sequence = ++avatarLoadSequence;
+        avatarLoadingUid = uid;
+        setAvatarVisual('', user);
+        setAvatarStatus('');
+        try {
+            const imageData = await window.DLegalProfileAvatar?.loadOwnAvatar?.(uid);
+            if (sequence !== avatarLoadSequence || uid !== String(currentState.user?.uid || '')) return;
+            setAvatarVisual(imageData || '', user);
+            avatarLoadedUid = uid;
+        } catch (error) {
+            if (sequence !== avatarLoadSequence) return;
+            avatarLoadedUid = '';
+            console.warn('Không thể tải ảnh đại diện.', error);
+            setAvatarStatus('Chưa thể tải ảnh đại diện. Bạn có thể thử chọn ảnh mới.', 'error');
+        } finally {
+            if (sequence === avatarLoadSequence) avatarLoadingUid = '';
+        }
+    }
+
+    async function uploadAvatar(file) {
+        if (!file || !currentState.user) return;
+        const expectedUid = String(currentState.user.uid || '');
+        setAvatarBusy(true);
+        setAvatarStatus('Đang xử lý ảnh…');
+        try {
+            const imageData = await window.DLegalProfileAvatar.prepareImage(file);
+            if (expectedUid !== String(currentState.user?.uid || '')) return;
+            setAvatarStatus('Đang lưu ảnh đại diện…');
+            await window.DLegalProfileAvatar.saveOwnAvatar(imageData, expectedUid);
+            if (expectedUid !== String(currentState.user?.uid || '')) return;
+            avatarLoadedUid = String(currentState.user.uid || '');
+            setAvatarVisual(imageData, currentState.user);
+            setAvatarStatus('Đã cập nhật ảnh đại diện.', 'success');
+        } catch (error) {
+            if (expectedUid !== String(currentState.user?.uid || '')) return;
+            setAvatarStatus(error?.message || 'Không thể cập nhật ảnh đại diện.', 'error');
+        } finally {
+            const input = byId('authAvatarInput');
+            if (input) input.value = '';
+            setAvatarBusy(false);
+        }
+    }
+
+    async function removeAvatar() {
+        if (!currentState.user) return;
+        const expectedUid = String(currentState.user.uid || '');
+        setAvatarBusy(true);
+        setAvatarStatus('Đang xóa ảnh đại diện…');
+        try {
+            await window.DLegalProfileAvatar.removeOwnAvatar(expectedUid);
+            if (expectedUid !== String(currentState.user?.uid || '')) return;
+            setAvatarVisual('', currentState.user);
+            setAvatarStatus('Đã xóa ảnh đại diện.', 'success');
+        } catch (error) {
+            if (expectedUid !== String(currentState.user?.uid || '')) return;
+            setAvatarStatus(error?.message || 'Không thể xóa ảnh đại diện.', 'error');
+        } finally {
+            setAvatarBusy(false);
+        }
+    }
+
     function setBusy(isBusy) {
         [byId('authSignInBtn'), byId('projectSignInBtn'), byId('projectRetryBtn')]
             .filter(Boolean)
@@ -57,6 +187,9 @@
         setModalError('');
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
+        if (currentState.phase === 'ready' && currentState.canRead) {
+            void loadAvatar(currentState.user);
+        }
         window.setTimeout(() => {
             const target = currentState.user ? byId('authSignOutBtn') : byId('authSignInBtn');
             target?.focus();
@@ -152,6 +285,7 @@
         const signInButton = byId('authSignInBtn');
         const signOutButton = byId('authSignOutBtn');
         const adminUsersLink = byId('authAdminUsersLink');
+        const avatarEditor = byId('authAvatarEditor');
         document.body.classList.toggle('dlegal-workspace-readonly', isReady && !currentState.canEdit);
 
         if (gate) gate.hidden = isReady;
@@ -178,6 +312,16 @@
             accountButton.title = currentState.user
                 ? `${currentState.user.email || userLabel} · Tài khoản và đồng bộ`
                 : 'Đăng nhập để đồng bộ dữ liệu dự án';
+        }
+        if (avatarEditor) avatarEditor.hidden = !isReady;
+        if (isReady) {
+            void loadAvatar(currentState.user);
+        } else {
+            avatarLoadSequence += 1;
+            avatarLoadedUid = '';
+            avatarLoadingUid = '';
+            setAvatarVisual('', currentState.user);
+            setAvatarStatus('');
         }
 
         if (accountCard) accountCard.hidden = !currentState.user;
@@ -225,6 +369,9 @@
         byId('projectSignInBtn')?.addEventListener('click', signIn);
         byId('authSignOutBtn')?.addEventListener('click', signOut);
         byId('projectRetryBtn')?.addEventListener('click', retry);
+        byId('authAvatarUploadBtn')?.addEventListener('click', () => byId('authAvatarInput')?.click());
+        byId('authAvatarInput')?.addEventListener('change', event => uploadAvatar(event.target.files?.[0]));
+        byId('authAvatarRemoveBtn')?.addEventListener('click', removeAvatar);
         byId('authModal')?.addEventListener('click', event => {
             if (event.target === event.currentTarget) closeModal();
         });

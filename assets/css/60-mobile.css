@@ -1,4 +1,4 @@
-﻿/* Mobile shell polish. Desktop/Windows layout remains controlled by the existing module styles. */
+/* Mobile shell polish. Desktop/Windows layout remains controlled by the existing module styles. */
 .mobile-bottom-nav {
     display: none;
 }
@@ -264,6 +264,18 @@
 
     .auth-account-card {
         grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .auth-avatar-editor {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-avatar-editor-actions {
+        width: 100%;
+    }
+
+    .auth-avatar-button {
+        flex: 1;
     }
 
     .auth-role-badge {

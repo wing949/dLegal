@@ -48,7 +48,7 @@ body.auth-page {
         radial-gradient(circle at 12% 16%, rgba(47, 109, 246, 0.11), transparent 31rem),
         radial-gradient(circle at 88% 86%, rgba(15, 138, 95, 0.08), transparent 28rem),
         var(--auth-page);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
     font-size: 14px;
     line-height: 1.5;
 }
@@ -115,7 +115,7 @@ textarea:focus-visible,
 }
 
 .auth-brand-copy strong {
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
     font-size: 18px;
     line-height: 1.15;
 }
@@ -207,7 +207,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .auth-intro h1 {
     max-width: 480px;
     margin: 0;
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
     font-size: clamp(32px, 4vw, 48px);
     font-weight: 700;
     line-height: 1.08;
@@ -274,7 +274,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .auth-form-heading h2 {
     margin: 0;
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
     font-size: clamp(27px, 3vw, 34px);
     line-height: 1.2;
     letter-spacing: -0.025em;
@@ -590,7 +590,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .auth-dialog-header h2,
 .auth-dialog-header h3 {
     margin: 0;
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
     font-size: 20px;
 }
 
@@ -696,7 +696,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .auth-action-card h1 {
     margin: 0;
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
     font-size: 27px;
 }
 
@@ -779,6 +779,21 @@ body.auth-page.auth-landing-page .auth-login-shell {
     color: #fff;
     background: var(--auth-blue);
     font-weight: 700;
+    overflow: hidden;
+}
+
+.admin-user-avatar img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.admin-user-avatar > span {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
 }
 
 .admin-user-copy {
@@ -795,12 +810,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-user-copy strong {
-    font-size: 11px;
+    font-size: 13px;
 }
 
 .admin-user-copy span {
     color: var(--auth-muted);
-    font-size: 10px;
+    font-size: 12px;
 }
 
 .admin-main {
@@ -819,7 +834,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-heading h1 {
     margin: 0;
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
     font-size: 28px;
     letter-spacing: -0.025em;
 }
@@ -871,7 +886,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-stat-copy span {
     color: var(--auth-muted);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -879,7 +894,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-stat-copy strong {
     margin-top: 2px;
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
     font-size: 22px;
 }
 
@@ -952,8 +967,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     top: 0;
     color: #5a6b82;
     background: #f8fafd;
-    font-size: 10px;
-    font-weight: 800;
+    font-size: 11px;
+    font-weight: 700;
     letter-spacing: 0.045em;
     text-transform: uppercase;
 }
@@ -983,7 +998,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     color: #1f55d5;
     background: #eaf1ff;
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .admin-member-copy strong,
@@ -993,14 +1008,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-member-copy strong {
     color: var(--auth-ink);
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .admin-member-copy span {
     max-width: 260px;
     overflow: hidden;
     color: var(--auth-muted);
-    font-size: 11px;
+    font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -1014,7 +1029,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-radius: 999px;
     color: #46566c;
     background: #eef2f7;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
 }
@@ -1040,14 +1055,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-role {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     text-transform: capitalize;
 }
 
 .admin-muted {
     color: var(--auth-muted);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .admin-row-actions {
@@ -1102,7 +1117,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-state-content h3 {
     margin: 0;
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
     font-size: 17px;
 }
 
@@ -1193,7 +1208,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-action-item span {
     margin-top: 1px;
     color: var(--auth-muted);
-    font-size: 10px;
+    font-size: 11px;
 }
 
 .admin-csv-dropzone {
@@ -1248,13 +1263,13 @@ body.auth-page.auth-landing-page .auth-login-shell {
     position: sticky;
     top: 0;
     background: #f7f9fc;
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
 }
 
 .admin-csv-error {
     color: var(--auth-danger);
-    font-size: 10px;
+    font-size: 11px;
 }
 
 .auth-toast-region {
@@ -1357,9 +1372,13 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-topbar .auth-brand-copy,
-    .admin-user-copy,
     .admin-topbar-actions > .auth-button-secondary {
         display: none;
+    }
+
+    .admin-user-copy strong,
+    .admin-user-copy span {
+        max-width: 120px;
     }
 
     .admin-main {

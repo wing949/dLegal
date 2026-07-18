@@ -262,7 +262,7 @@
         .header-account-btn {
             height: 38px;
             min-width: 38px;
-            max-width: 160px;
+            max-width: 200px;
             border: 1px solid var(--panel-border);
             border-radius: 8px;
             background: var(--card-bg);
@@ -292,6 +292,25 @@
             align-items: center;
             justify-content: center;
             font-size: var(--font-size-xs);
+            overflow: hidden;
+        }
+
+        .header-account-avatar img,
+        .auth-account-avatar img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+        }
+
+        .header-account-avatar > span,
+        .auth-account-avatar > span {
+            width: 100%;
+            height: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: var(--font-weight-bold);
         }
 
         .header-account-btn.is-authenticated .header-account-avatar {
@@ -474,11 +493,88 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            overflow: hidden;
+        }
+
+        .auth-avatar-editor {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 8px 12px;
+            padding: 12px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: color-mix(in srgb, var(--card-bg) 92%, var(--accent-blue) 8%);
+        }
+
+        .auth-avatar-editor-copy strong,
+        .auth-avatar-editor-copy span {
+            display: block;
+        }
+
+        .auth-avatar-editor-copy strong {
+            color: var(--text-primary);
+            font-size: var(--font-size-sm);
+        }
+
+        .auth-avatar-editor-copy span,
+        .auth-avatar-status {
+            margin-top: 2px;
+            color: var(--text-secondary);
+            font-size: var(--font-size-xs);
+            line-height: 1.45;
+        }
+
+        .auth-avatar-editor-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .auth-avatar-button {
+            min-height: 34px;
+            padding: 0 10px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-semibold);
+            white-space: nowrap;
+        }
+
+        .auth-avatar-button-primary {
+            border-color: color-mix(in srgb, var(--accent-blue) 55%, var(--panel-border));
+            color: var(--accent-blue);
+        }
+
+        .auth-avatar-button:disabled {
+            cursor: wait;
+            opacity: 0.58;
+        }
+
+        .auth-avatar-status {
+            grid-column: 1 / -1;
+            min-height: 17px;
+            margin: 0;
+        }
+
+        .auth-avatar-status.is-error {
+            color: var(--accent-red);
+        }
+
+        .auth-avatar-status.is-success {
+            color: var(--accent-green);
         }
 
         .auth-account-card strong,
         .auth-account-card span {
             display: block;
+        }
+
+        .auth-account-card .auth-account-avatar,
+        .auth-account-card .auth-account-avatar > span {
+            display: inline-flex;
         }
 
         .auth-account-card strong {

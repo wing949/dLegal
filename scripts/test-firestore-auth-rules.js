@@ -175,6 +175,35 @@ function schedulePlanCommit(uid) {
     };
 }
 
+function avatarCommit({
+    pathUid,
+    dataUid = pathUid,
+    imageData = 'data:image/webp;base64,UklGRg==',
+    exists = false,
+    extraFields = {},
+    useServerTimestamp = true
+}) {
+    const fields = {
+        schemaVersion: { integerValue: '1' },
+        uid: { stringValue: dataUid },
+        imageData: { stringValue: imageData },
+        ...extraFields
+    };
+    if (!useServerTimestamp) fields.updatedAt = timestampValue('2026-01-01T00:00:00.000Z');
+    const write = {
+        update: {
+            name: `${databasePath}/documents/dlegal_user_avatars/${pathUid}`,
+            fields
+        },
+        updateMask: { fieldPaths: Object.keys(fields) },
+        currentDocument: { exists }
+    };
+    if (useServerTimestamp) {
+        write.updateTransforms = [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }];
+    }
+    return { writes: [write] };
+}
+
 async function run() {
     const members = [
         { uid: 'viewer', email: 'viewer@dacvn.com.vn', role: 'viewer' },
@@ -228,6 +257,79 @@ async function run() {
         headers: headers(viewer),
         body: JSON.stringify({ fields: memberFields(members[0]) })
     }), 403);
+
+    await expectStatus('Active member creates own valid avatar', commitWith(viewer, avatarCommit({
+        pathUid: 'viewer'
+    })), 200);
+    await expectStatus('Unauthenticated avatar create denied', commitWith('', avatarCommit({
+        pathUid: 'editor'
+    })), 403);
+    await expectStatus('Member gets own avatar', fetch(documentUrl('dlegal_user_avatars/viewer'), {
+        headers: headers(viewer)
+    }), 200);
+    await expectStatus('Other member cannot get avatar', fetch(documentUrl('dlegal_user_avatars/viewer'), {
+        headers: headers(editor)
+    }), 403);
+    await expectStatus('Manager cannot list avatar collection', fetch(documentUrl('dlegal_user_avatars'), {
+        headers: headers(admin)
+    }), 403);
+    await expectStatus('Cross-user avatar create denied', commitWith(viewer, avatarCommit({
+        pathUid: 'editor'
+    })), 403);
+    await expectStatus('Pending member avatar create denied', commitWith(pending, avatarCommit({
+        pathUid: 'pending'
+    })), 403);
+    await expectStatus('Suspended member avatar create denied', commitWith(suspended, avatarCommit({
+        pathUid: 'suspended'
+    })), 403);
+    await expectStatus('Mismatched token email avatar create denied', commitWith(spoofed, avatarCommit({
+        pathUid: 'viewer',
+        exists: true
+    })), 403);
+    await expectStatus('Avatar MIME spoof denied', commitWith(editor, avatarCommit({
+        pathUid: 'editor',
+        imageData: 'data:image/png;base64,UklGRg=='
+    })), 403);
+    await expectStatus('Malformed avatar base64 denied', commitWith(editor, avatarCommit({
+        pathUid: 'editor',
+        imageData: 'data:image/webp;base64,not-valid_*'
+    })), 403);
+    await expectStatus('Avatar schema pollution denied on create', commitWith(editor, avatarCommit({
+        pathUid: 'editor',
+        extraFields: { role: { stringValue: 'owner' } }
+    })), 403);
+    await expectStatus('Oversized avatar denied', commitWith(editor, avatarCommit({
+        pathUid: 'editor',
+        imageData: `data:image/webp;base64,${'A'.repeat(90000)}`
+    })), 403);
+    await expectStatus('Avatar UID hijack denied', commitWith(viewer, avatarCommit({
+        pathUid: 'viewer',
+        dataUid: 'editor',
+        exists: true
+    })), 403);
+    await expectStatus('Avatar schema pollution denied on update', commitWith(viewer, avatarCommit({
+        pathUid: 'viewer',
+        exists: true,
+        extraFields: { role: { stringValue: 'owner' } }
+    })), 403);
+    await expectStatus('Client-controlled avatar timestamp denied', commitWith(viewer, avatarCommit({
+        pathUid: 'viewer',
+        exists: true,
+        useServerTimestamp: false
+    })), 403);
+    await expectStatus('Valid own avatar update allowed', commitWith(viewer, avatarCommit({
+        pathUid: 'viewer',
+        exists: true,
+        imageData: 'data:image/webp;base64,UklGRlZQOA=='
+    })), 200);
+    await expectStatus('Other member cannot delete avatar', fetch(documentUrl('dlegal_user_avatars/viewer'), {
+        method: 'DELETE',
+        headers: headers(editor)
+    }), 403);
+    await expectStatus('Member deletes own avatar', fetch(documentUrl('dlegal_user_avatars/viewer'), {
+        method: 'DELETE',
+        headers: headers(viewer)
+    }), 200);
 
     await expectStatus('Viewer app-state write denied', commitWith(viewer, appStateCommit(2)), 403);
     await expectStatus('Editor sequential revision allowed', commitWith(editor, appStateCommit(2)), 200);

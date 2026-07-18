@@ -17,13 +17,13 @@
     <!-- FontAwesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="assets/css/00-base.css?v=20260716-01">
+    <link rel="stylesheet" href="assets/css/00-base.css?v=20260718-01">
     <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260715-12">
     <link rel="stylesheet" href="assets/css/20-library.css?v=20260718-01">
     <link rel="stylesheet" href="assets/css/30-roadmap.css">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260706-18">
-    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260716-01">
+    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260718-01">
     <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260708-03">
     <link rel="stylesheet" href="assets/css/80-risk-register.css?v=20260715-01">
     <link rel="stylesheet" href="assets/css/app-auth-gate.css?v=20260717-01">
@@ -77,7 +77,10 @@
             </button>
             <button class="header-account-btn" id="headerAccountBtn" type="button" title="Tài khoản và đồng bộ dữ liệu"
                 aria-haspopup="dialog" aria-controls="authModal">
-                <span class="header-account-avatar"><i class="fa-regular fa-user"></i></span>
+                <span class="header-account-avatar" id="headerAccountAvatar">
+                    <img id="headerAccountAvatarImage" alt="Ảnh đại diện người dùng" hidden>
+                    <span id="headerAccountAvatarFallback" aria-hidden="true"><i class="fa-regular fa-user"></i></span>
+                </span>
                 <span class="header-account-label" id="headerAccountLabel">Đang kiểm tra</span>
             </button>
             <button class="theme-toggle-btn" id="themeBtn" title="Chuyển chế độ sáng/tối">
@@ -478,12 +481,31 @@
             </div>
             <div class="modal-body auth-modal-body">
                 <div class="auth-account-card" id="authAccountCard" hidden>
-                    <span class="auth-account-avatar"><i class="fa-solid fa-user-shield"></i></span>
+                    <span class="auth-account-avatar" id="authAccountAvatar">
+                        <img id="authAccountAvatarImage" alt="Ảnh đại diện người dùng" hidden>
+                        <span id="authAccountAvatarFallback" aria-hidden="true"><i class="fa-solid fa-user-shield"></i></span>
+                    </span>
                     <div>
                         <strong id="authAccountName">Tài khoản đã đăng nhập</strong>
                         <span id="authAccountEmail"></span>
                     </div>
                     <span class="auth-role-badge" id="authRoleBadge">Đang kiểm tra</span>
+                </div>
+                <div class="auth-avatar-editor" id="authAvatarEditor" hidden>
+                    <div class="auth-avatar-editor-copy">
+                        <strong>Ảnh đại diện</strong>
+                        <span>Ảnh được cắt vuông, thu nhỏ và lưu riêng khỏi dữ liệu dự án.</span>
+                    </div>
+                    <input id="authAvatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                    <div class="auth-avatar-editor-actions">
+                        <button class="auth-avatar-button auth-avatar-button-primary" id="authAvatarUploadBtn" type="button">
+                            <i class="fa-solid fa-camera"></i> Chọn ảnh
+                        </button>
+                        <button class="auth-avatar-button" id="authAvatarRemoveBtn" type="button" hidden>
+                            <i class="fa-regular fa-trash-can"></i> Xóa ảnh
+                        </button>
+                    </div>
+                    <span class="auth-avatar-status" id="authAvatarStatus" role="status" aria-live="polite"></span>
                 </div>
                 <div class="auth-modal-status" id="authModalStatus">
                     Dữ liệu dự án chỉ được tải sau khi tài khoản được xác thực.
@@ -602,9 +624,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
     <script src="assets/js/firebase-config.js?v=20260717-02"></script>
-    <script type="module" src="assets/js/app-session-entry.mjs?v=20260718-02"></script>
+    <script type="module" src="assets/js/app-session-entry.mjs?v=20260718-03"></script>
     <script src="assets/js/firebase-sync.js?v=20260717-04"></script>
-    <script src="assets/js/auth-ui.js?v=20260717-02"></script>
+    <script src="assets/js/auth-ui.js?v=20260718-01"></script>
 
     <script src="assets/js/data/roadmap-steps.js?v=20260716-01"></script>
     <script src="assets/js/data/legal-docs.js?v=20260716-02"></script>

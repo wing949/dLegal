@@ -1047,7 +1047,7 @@ test("setMemberStatus đồng bộ Firestore, claims, revoke và disabled theo t
   );
 });
 
-test("listWorkspaceMembers chỉ trả trang giới hạn qua backend", async () => {
+test("listWorkspaceMembers cho phép phiên manager cũ và chỉ trả trang giới hạn", async () => {
   const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
   const viewer = member("viewer-1", "viewer@dinco.com.vn", "viewer", "active");
   const db = new FakeFirestore({
@@ -1060,7 +1060,9 @@ test("listWorkspaceMembers chỉ trả trang giới hạn qua backend", async ()
   const handler = workspaceHandler({
     db,
     auth,
-    tokenProvider: () => decodedToken(),
+    tokenProvider: () => decodedToken({
+      auth_time: Math.floor(Date.now() / 1000) - 3600,
+    }),
     writeAudit: async () => undefined,
   });
   const response = new MockResponse();

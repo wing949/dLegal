@@ -10,11 +10,13 @@ const application = read('app.html');
 const admin = read('admin-users.html');
 const action = read('auth-action.html');
 const authClient = read('assets/js/auth-client.mjs');
+const profileAvatar = read('assets/js/profile-avatar.mjs');
 const authLanding = read('assets/js/auth-landing.js');
 const authActionEntry = read('assets/js/auth-action-entry.mjs');
 const adminUsersEntry = read('assets/js/admin-users-entry.mjs');
 const core = read('assets/js/core.js');
 const adminClient = read('assets/js/admin-users.js');
+const authUi = read('assets/js/auth-ui.js');
 const chatbot = read('assets/js/chatbot.js');
 const firebaseConfig = read('assets/js/firebase-config.js');
 const firebaseJson = JSON.parse(read('firebase.json'));
@@ -36,6 +38,13 @@ for (const html of [landing, action, admin]) {
 assert.match(application, /<html[^>]+dlegal-auth-pending/);
 assert.match(application, /app-session-entry[.]mjs/);
 assert.match(application, /id="authAdminUsersLink"/);
+assert.match(application, /id="headerAccountAvatarImage"/);
+assert.match(application, /id="authAccountAvatarImage"/);
+assert.match(application, /id="authAvatarInput"/);
+assert.match(application, /id="authAvatarUploadBtn"/);
+assert.match(application, /id="authAvatarRemoveBtn"/);
+assert.match(read('assets/js/app-session-entry.mjs'), /profile-avatar[.]mjs/);
+assert.match(adminUsersEntry, /profile-avatar[.]mjs/);
 for (const entry of [authActionEntry, adminUsersEntry]) {
     assert.match(entry, /auth-client[.]mjs[?]v=20260718-02/);
 }
@@ -71,7 +80,24 @@ assert.doesNotMatch(landing, /id="mfaChallengeDialog"/);
 assert.doesNotMatch(landing, /id="mfaEnrollmentDialog"/);
 assert.doesNotMatch(authLanding, /Mfa|mfa/);
 
+assert.match(profileAvatar, /AVATAR_COLLECTION\s*=\s*['"]dlegal_user_avatars['"]/);
+assert.match(profileAvatar, /MAX_IMAGE_DATA_CHARS\s*=\s*90_000/);
+assert.match(profileAvatar, /MAX_SOURCE_BYTES\s*=\s*5\s*\*\s*1024\s*\*\s*1024/);
+assert.match(profileAvatar, /serverTimestamp\(\)/);
+assert.match(profileAvatar, /data:image\\?\/webp;base64/);
+assert.match(profileAvatar, /getContext\(expectedUid/);
+assert.match(profileAvatar, /user[.]uid\s*!==\s*expectedUid/);
+assert.doesNotMatch(profileAvatar, /dlegal\/app_state/);
+assert.match(authUi, /saveOwnAvatar\(imageData,\s*expectedUid\)/);
+assert.match(authUi, /removeOwnAvatar\(expectedUid\)/);
+assert.match(authUi, /avatarLoadingUid\s*===\s*uid/);
+assert.match(authUi, /avatarLoadedUid\s*=\s*uid/);
+assert.match(authUi, /avatarEditor[.]hidden\s*=\s*!isReady/);
+assert.match(adminClient, /loadOwnAvatar[?][.]\(expectedUid\)/);
+
 assert.match(admin, /id="confirmAdminActionReason"/);
+assert.match(admin, /assets\/vendor\/fontawesome\/css\/all[.]min[.]css/);
+assert.match(admin, /id="currentUserAvatarImage"/);
 assert.match(admin, /Chỉ bắt buộc cột email/);
 assert.doesNotMatch(admin, /id="createMemberName"[^>]+required/);
 assert.match(adminClient, /reason\s*}\)/);

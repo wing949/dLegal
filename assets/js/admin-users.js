@@ -21,7 +21,8 @@
 
     function cacheElements() {
         [
-            'currentUserChip', 'currentUserAvatar', 'currentUserName', 'currentUserRole', 'adminSignOutButton',
+            'currentUserChip', 'currentUserAvatar', 'currentUserAvatarImage', 'currentUserAvatarFallback',
+            'currentUserName', 'currentUserRole', 'adminSignOutButton',
             'adminPrimaryActions', 'totalMemberCount', 'activeMemberCount', 'pendingMemberCount',
             'memberSearch', 'memberRoleFilter', 'memberStatusFilter', 'refreshMembersButton', 'memberLoadingState',
             'memberErrorState', 'memberErrorMessage', 'memberErrorRetry', 'memberEmptyState', 'memberTablePanel',
@@ -74,7 +75,9 @@
 
     function initials(name, email) {
         const source = String(name || email?.split('@')[0] || 'U').trim();
-        return source.split(/\s+/).slice(-2).map(part => part.charAt(0).toUpperCase()).join('').slice(0, 2) || 'U';
+        const parts = source.split(/\s+/).filter(Boolean);
+        const selected = parts.length > 1 ? [parts[0], parts.at(-1)] : parts;
+        return selected.map(part => part.charAt(0).toLocaleUpperCase('vi')).join('').slice(0, 2) || 'U';
     }
 
     function displayNameFromEmail(email) {
@@ -185,10 +188,27 @@
     function renderCurrentUser() {
         elements.currentUserName.textContent = currentMember.displayName || currentUser.displayName || currentMember.email;
         elements.currentUserRole.textContent = ROLE_LABELS[currentMember.role] || currentMember.role;
-        elements.currentUserAvatar.textContent = initials(currentMember.displayName, currentMember.email);
+        elements.currentUserAvatarFallback.textContent = initials(currentMember.displayName, currentMember.email);
         elements.currentUserChip.hidden = false;
         elements.adminPrimaryActions.hidden = false;
         populateRoleSelect(elements.createMemberRole, 'viewer');
+        void loadCurrentUserAvatar();
+    }
+
+    async function loadCurrentUserAvatar() {
+        const expectedUid = String(currentUser?.uid || '');
+        elements.currentUserAvatarImage.hidden = true;
+        elements.currentUserAvatarImage.removeAttribute('src');
+        elements.currentUserAvatarFallback.hidden = false;
+        try {
+            const imageData = await window.DLegalProfileAvatar?.loadOwnAvatar?.(expectedUid);
+            if (!imageData || expectedUid !== String(currentUser?.uid || '')) return;
+            elements.currentUserAvatarImage.src = imageData;
+            elements.currentUserAvatarImage.hidden = false;
+            elements.currentUserAvatarFallback.hidden = true;
+        } catch (error) {
+            console.warn('Không thể tải ảnh đại diện trên trang quản trị.', error);
+        }
     }
 
     function renderStats() {
