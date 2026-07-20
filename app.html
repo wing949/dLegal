@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260718-01">
-    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260715-12">
+    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260720-01">
     <link rel="stylesheet" href="assets/css/20-library.css?v=20260718-01">
     <link rel="stylesheet" href="assets/css/30-roadmap.css">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
@@ -124,23 +124,57 @@
 
             <section class="tracker-create-panel" id="trackerCreatePanel" hidden>
                 <h3><i class="fa-solid fa-circle-plus"></i> Khởi tạo dự án mới</h3>
-                <input type="text" id="newProjCode" class="tracker-filter-input" placeholder="Mã dự án...">
-                <input type="text" id="newProjName" class="tracker-filter-input" placeholder="Tên nhà máy/tổ hợp...">
-                <select id="newProjProvince" class="tracker-filter-select" data-province-select>
-                    <option value="">Chọn tỉnh/thành</option>
-                </select>
-                <select id="newProjScale" class="tracker-filter-select">
-                    <option value="nhom-b">Dự án Nhóm B</option>
-                    <option value="nhom-a">Dự án Nhóm A</option>
-                    <option value="nhom-c">Dự án Nhóm C</option>
-                </select>
-                <select id="newProjConstructionLevel" class="tracker-filter-select">
-                    <option value="cap-ii">Cấp công trình II</option>
-                    <option value="cap-i">Cấp công trình I</option>
-                    <option value="cap-iii">Cấp công trình III</option>
-                    <option value="cap-iv">Cấp công trình IV</option>
-                    <option value="cap-v">Cấp công trình V</option>
-                </select>
+                <div class="tracker-create-fields">
+                    <label class="tracker-create-field">
+                        <span>Mã dự án</span>
+                        <input type="text" id="newProjCode" class="tracker-filter-input" placeholder="Tự động nếu để trống">
+                    </label>
+                    <label class="tracker-create-field">
+                        <span>Tên dự án</span>
+                        <input type="text" id="newProjName" class="tracker-filter-input" placeholder="Tên nhà máy/tổ hợp">
+                    </label>
+                    <label class="tracker-create-field">
+                        <span>Chủ đầu tư</span>
+                        <input type="text" id="newProjInvestor" class="tracker-filter-input" placeholder="Tên chủ đầu tư">
+                    </label>
+                    <label class="tracker-create-field">
+                        <span>Khu công nghiệp</span>
+                        <input type="text" id="newProjIndustrialPark" class="tracker-filter-input" placeholder="Tên KCN/CCN hoặc để trống">
+                    </label>
+                    <label class="tracker-create-field">
+                        <span>Quy mô</span>
+                        <input type="text" id="newProjScaleDescription" class="tracker-filter-input" placeholder="Ví dụ: 12 ha, 2 nhà xưởng">
+                    </label>
+                    <label class="tracker-create-field">
+                        <span>Tỉnh/thành</span>
+                        <select id="newProjProvince" class="tracker-filter-select" data-province-select>
+                            <option value="">Chọn tỉnh/thành</option>
+                        </select>
+                    </label>
+                    <label class="tracker-create-field">
+                        <span>Nhóm dự án</span>
+                        <select id="newProjScale" class="tracker-filter-select">
+                            <option value="nhom-b">Dự án Nhóm B</option>
+                            <option value="nhom-a">Dự án Nhóm A</option>
+                            <option value="nhom-c">Dự án Nhóm C</option>
+                        </select>
+                    </label>
+                    <label class="tracker-create-field">
+                        <span>Cấp công trình</span>
+                        <select id="newProjConstructionLevel" class="tracker-filter-select">
+                            <option value="cap-ii">Cấp công trình II</option>
+                            <option value="cap-i">Cấp công trình I</option>
+                            <option value="cap-iii">Cấp công trình III</option>
+                            <option value="cap-iv">Cấp công trình IV</option>
+                            <option value="cap-v">Cấp công trình V</option>
+                        </select>
+                    </label>
+                    <label class="tracker-create-field tracker-rendering-upload">
+                        <span>Ảnh phối cảnh</span>
+                        <input type="file" id="newProjRenderings" accept="image/png,image/jpeg" multiple>
+                        <small>PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
+                    </label>
+                </div>
                 <button class="tracker-primary-btn" onclick="createNewProject()"><i class="fa-solid fa-plus"></i> Thêm
                     dự án</button>
             </section>
@@ -623,9 +657,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
     <script src="assets/js/firebase-config.js?v=20260717-02"></script>
     <script type="module" src="assets/js/app-session-entry.mjs?v=20260718-03"></script>
-    <script src="assets/js/firebase-sync.js?v=20260717-04"></script>
+    <script src="assets/js/firebase-sync.js?v=20260720-01"></script>
     <script src="assets/js/auth-ui.js?v=20260718-01"></script>
 
     <script src="assets/js/data/roadmap-steps.js?v=20260716-01"></script>
@@ -637,7 +672,7 @@
     <script src="assets/js/schedule-manager.js?v=20260716-01"></script>
     <script src="assets/js/risk-register.js?v=20260715-01"></script>
     <script src="assets/js/core.js?v=20260718-02"></script>
-    <script src="assets/js/tracker.js?v=20260716-03"></script>
+    <script src="assets/js/tracker.js?v=20260720-01"></script>
     <script src="assets/js/roadmap.js?v=20260716-01"></script>
     <script src="assets/js/library.js?v=20260716-03"></script>
     <script src="assets/js/internal-data.js?v=20260706-07"></script>

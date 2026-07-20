@@ -289,6 +289,55 @@
         }
     }
 
+    async function uploadProjectRendering(projectId, file) {
+        const profile = await ensureCloudAccess('write');
+        const normalizedProjectId = String(projectId || '').trim();
+        if (!profile || !normalizedProjectId || !file) {
+            throw new Error('Không đủ thông tin để tải ảnh phối cảnh.');
+        }
+        if (!['image/png', 'image/jpeg'].includes(file.type) || file.size <= 0 || file.size > 10 * 1024 * 1024) {
+            throw new Error('Ảnh phối cảnh phải là PNG/JPEG và không vượt quá 10 MB.');
+        }
+        if (!getFirebase()?.storage) {
+            throw new Error('Firebase Storage chưa sẵn sàng.');
+        }
+
+        const safeName = String(file.name || 'phoi-canh')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-zA-Z0-9._-]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 160) || 'phoi-canh';
+        const fileId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${safeName}`;
+        const storagePath = `private/projects/${normalizedProjectId}/${fileId}`;
+        const ref = app.storage().ref(storagePath);
+        await ref.put(file, {
+            contentType: file.type,
+            customMetadata: {
+                projectId: normalizedProjectId,
+                originalName: String(file.name || safeName).slice(0, 240),
+                uploaderUid: auth.currentUser?.uid || '',
+                classification: 'internal'
+            }
+        });
+        return {
+            name: String(file.name || safeName).slice(0, 240),
+            storagePath,
+            contentType: file.type,
+            uploadedAt: new Date().toISOString()
+        };
+    }
+
+    async function getProjectRenderingUrl(storagePath) {
+        if (!await ensureCloudAccess('read') || !storagePath || !getFirebase()?.storage) return '';
+        try {
+            return await app.storage().ref(String(storagePath)).getDownloadURL();
+        } catch (error) {
+            console.warn('Không thể tải ảnh phối cảnh dự án.', error);
+            return '';
+        }
+    }
+
     async function saveScheduleBaseline(projectId, baseline) {
         if (!await ensureCloudAccess('write') || !projectId || !baseline?.id) return false;
         const firebase = getFirebase();
@@ -425,6 +474,8 @@
         signOut: signOutUser,
         loadProjects,
         saveProjects,
+        uploadProjectRendering,
+        getProjectRenderingUrl,
         saveScheduleBaseline,
         loadScheduleBaselines,
         saveSchedulePlan,

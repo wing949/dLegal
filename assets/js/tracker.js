@@ -683,6 +683,7 @@ function formatPercent(value, total) {
 }
 
 function getProjectOwner(project) {
+    if (String(project?.investor || '').trim()) return String(project.investor).trim();
     const owners = {
         1: 'Công ty CP Alpha',
         2: 'Công ty TNHH Beta',
@@ -693,6 +694,43 @@ function getProjectOwner(project) {
 
 function getLocationLabel(location) {
     return location === 'kcn' ? 'KCN/CCN tập trung' : 'Đất riêng lẻ';
+}
+
+function renderProjectRenderings(project) {
+    const renderings = Array.isArray(project?.renderings) ? project.renderings.filter(item => item?.storagePath) : [];
+    if (!renderings.length) return '';
+    return `
+        <section class="project-rendering-section" aria-labelledby="projectRenderingTitle">
+            <div class="project-detail-section-title" id="projectRenderingTitle">Phối cảnh dự án</div>
+            <div class="project-rendering-grid">
+                ${renderings.map((item, index) => `
+                    <figure class="project-rendering-card">
+                        <div class="project-rendering-placeholder" data-rendering-path="${escapeHtml(item.storagePath)}">
+                            <i class="fa-regular fa-image" aria-hidden="true"></i>
+                            <span>Đang tải ảnh…</span>
+                        </div>
+                        <figcaption>${escapeHtml(item.name || `Phối cảnh ${index + 1}`)}</figcaption>
+                    </figure>
+                `).join('')}
+            </div>
+        </section>
+    `;
+}
+
+async function hydrateProjectRenderings(container) {
+    const placeholders = Array.from(container?.querySelectorAll?.('[data-rendering-path]') || []);
+    await Promise.all(placeholders.map(async placeholder => {
+        const url = await window.dLegalCloudStore?.getProjectRenderingUrl?.(placeholder.dataset.renderingPath);
+        if (!url || !placeholder.isConnected) {
+            if (placeholder.isConnected) placeholder.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><span>Không tải được ảnh</span>';
+            return;
+        }
+        const image = document.createElement('img');
+        image.src = url;
+        image.alt = placeholder.closest('figure')?.querySelector('figcaption')?.textContent || 'Phối cảnh dự án';
+        image.loading = 'lazy';
+        placeholder.replaceWith(image);
+    }));
 }
 
 function getConstructionLevelLabel(level) {
@@ -1100,9 +1138,7 @@ function openProjectDeleteConfirm(project) {
             </button>
             <div class="project-delete-icon"><i class="fa-solid fa-shield-halved"></i></div>
             <h3 id="projectDeleteTitle">Xác nhận xóa dự án</h3>
-            <p>Thao tác này sẽ xóa dự án khỏi danh sách đang theo dõi. Vui lòng nhập mã xác nhận để tiếp tục.</p>
-            <input type="password" id="projectDeletePassword" autocomplete="off" placeholder="Nhập mã xác nhận" aria-label="Mã xác nhận xóa dự án">
-            <small id="projectDeleteError" hidden>Mã xác nhận không đúng.</small>
+            <p>Bạn có chắc muốn xóa dự án <strong>${escapeHtml(project.name)}</strong> khỏi danh sách đang theo dõi?</p>
             <div class="project-delete-actions">
                 <button type="button" class="project-delete-cancel" onclick="closeProjectDeleteConfirm()">Hủy</button>
                 <button type="button" class="project-delete-submit" onclick="confirmProjectDelete(${project.id})">
@@ -1117,27 +1153,16 @@ function openProjectDeleteConfirm(project) {
     });
     document.body.appendChild(modal);
 
-    const input = document.getElementById('projectDeletePassword');
-    input?.focus();
-    input?.addEventListener('keydown', event => {
-        if (event.key === 'Enter') confirmProjectDelete(project.id);
+    const submitButton = modal.querySelector('.project-delete-submit');
+    submitButton?.focus();
+    modal.addEventListener('keydown', event => {
         if (event.key === 'Escape') closeProjectDeleteConfirm();
     });
 }
 
 function confirmProjectDelete(projId) {
     const project = projects.find(item => item.id === projId);
-    const input = document.getElementById('projectDeletePassword');
-    const error = document.getElementById('projectDeleteError');
-    const enteredCode = input?.value.trim().toUpperCase() || '';
-    const expectedCode = String(project?.code || '').trim().toUpperCase();
-
-    if (!project || !expectedCode || enteredCode !== expectedCode) {
-        if (error) error.hidden = false;
-        input?.focus();
-        input?.select();
-        return;
-    }
+    if (!project) return;
 
     closeProjectDeleteConfirm();
     deleteProject(projId);
@@ -3236,6 +3261,7 @@ function selectProject(projId) {
                         <span class="module-kicker" style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.1em; display: block; margin-bottom: 4px;">Chi tiết dự án</span>
                         <h2 style="font-size: 22px; font-weight: 850; color: var(--text-primary); margin: 0; line-height: 1.25;">${escapeHtml(proj.name)}</h2>
                         <p style="font-size: 12px; color: var(--text-secondary); margin: 4px 0 0 0;">${escapeHtml(getProjectProvince(proj))} · Giai đoạn hiện tại: <strong>${escapeHtml(activeStepTitle)}</strong></p>
+                        <p style="font-size: 12px; color: var(--text-secondary); margin: 4px 0 0 0;">Chủ đầu tư: <strong>${escapeHtml(getProjectOwner(proj))}</strong>${proj.industrialPark ? ` · KCN/CCN: <strong>${escapeHtml(proj.industrialPark)}</strong>` : ''}${proj.scaleDescription ? ` · Quy mô: <strong>${escapeHtml(proj.scaleDescription)}</strong>` : ''}</p>
                     </div>
                     <div>
                         <span class="status-badge ${getStatusBadgeClass(status)}">${statusLabel}</span>
@@ -3253,8 +3279,10 @@ function selectProject(projId) {
                         </div>
                     </div>
                 </div>
+                ${renderProjectRenderings(proj)}
                 <div id="projectSchedulePanel"></div>
             `;
+    hydrateProjectRenderings(detailView);
     window.ProjectScheduleManager?.mount(proj, detailView.querySelector('#projectSchedulePanel'));
 }
 
@@ -3390,14 +3418,19 @@ function generateProjectCode(nextId) {
 }
 
 // Create new project
-function createNewProject() {
+async function createNewProject() {
     if (!requireProjectEditAccess()) return;
     const codeInput = document.getElementById('newProjCode');
     const inputCode = codeInput?.value.trim() || '';
     const name = document.getElementById('newProjName').value.trim();
+    const investor = document.getElementById('newProjInvestor')?.value.trim() || '';
+    const industrialPark = document.getElementById('newProjIndustrialPark')?.value.trim() || '';
+    const scaleDescription = document.getElementById('newProjScaleDescription')?.value.trim() || '';
     const province = document.getElementById('newProjProvince')?.value || '';
     const scale = document.getElementById('newProjScale').value;
     const constructionLevel = document.getElementById('newProjConstructionLevel')?.value || 'cap-ii';
+    const renderingInput = document.getElementById('newProjRenderings');
+    const renderingFiles = Array.from(renderingInput?.files || []);
 
     if (!name) {
         alert("Vui lòng nhập tên dự án!");
@@ -3405,6 +3438,10 @@ function createNewProject() {
     }
     if (!province) {
         alert("Vui lòng chọn tỉnh/thành của dự án!");
+        return;
+    }
+    if (renderingFiles.some(file => !['image/png', 'image/jpeg'].includes(file.type) || file.size <= 0 || file.size > 10 * 1024 * 1024)) {
+        alert("Ảnh phối cảnh phải là PNG/JPEG và không vượt quá 10 MB mỗi ảnh.");
         return;
     }
 
@@ -3435,8 +3472,11 @@ function createNewProject() {
         id: newId,
         code: newCode,
         name: name,
+        investor: investor,
+        industrialPark: industrialPark,
+        scaleDescription: scaleDescription,
         province: province,
-        location: 'non-kcn',
+        location: industrialPark ? 'kcn' : 'non-kcn',
         scale: scale,
         constructionLevel: constructionLevel,
         activeStep: 1,
@@ -3448,8 +3488,20 @@ function createNewProject() {
         deadlines: deadlines,
         stepDurations: stepDurations,
         stepAssignees: {},
-        itemComments: {}
+        itemComments: {},
+        renderings: []
     };
+
+    if (renderingFiles.length) {
+        try {
+            newProj.renderings = await Promise.all(renderingFiles.map(file =>
+                window.dLegalCloudStore.uploadProjectRendering(String(newId), file)
+            ));
+        } catch (error) {
+            alert(error?.message || 'Không thể tải ảnh phối cảnh. Dự án chưa được tạo.');
+            return;
+        }
+    }
 
     projects.push(newProj);
     saveProjectsState();
@@ -3457,6 +3509,10 @@ function createNewProject() {
     // Reset input
     if (codeInput) codeInput.value = '';
     document.getElementById('newProjName').value = '';
+    document.getElementById('newProjInvestor').value = '';
+    document.getElementById('newProjIndustrialPark').value = '';
+    document.getElementById('newProjScaleDescription').value = '';
+    if (renderingInput) renderingInput.value = '';
     const provinceSelect = document.getElementById('newProjProvince');
     if (provinceSelect) provinceSelect.value = '';
     const constructionLevelSelect = document.getElementById('newProjConstructionLevel');

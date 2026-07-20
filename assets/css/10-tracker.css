@@ -682,7 +682,89 @@
         .tracker-create-panel {
             padding: 16px;
             display: grid;
-            gap: 10px;
+            gap: 12px;
+        }
+
+        .tracker-create-fields {
+            display: grid;
+            gap: 8px;
+        }
+
+        .tracker-create-field {
+            display: grid;
+            gap: 5px;
+        }
+
+        .tracker-create-field > span,
+        .project-detail-section-title {
+            color: var(--text-secondary);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .tracker-rendering-upload input {
+            width: 100%;
+            padding: 8px;
+            border: 1px dashed var(--panel-border);
+            border-radius: 8px;
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .tracker-rendering-upload small {
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
+        .project-rendering-section {
+            padding: 16px;
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            background: var(--panel-bg);
+        }
+
+        .project-rendering-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .project-rendering-card {
+            min-width: 0;
+            margin: 0;
+            overflow: hidden;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--card-bg);
+        }
+
+        .project-rendering-card img,
+        .project-rendering-placeholder {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+
+        .project-rendering-placeholder {
+            display: grid;
+            place-content: center;
+            gap: 8px;
+            color: var(--text-muted);
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .project-rendering-card figcaption {
+            padding: 8px;
+            overflow: hidden;
+            color: var(--text-secondary);
+            font-size: 11px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .tracker-storage-note {
