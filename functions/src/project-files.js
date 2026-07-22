@@ -284,6 +284,46 @@ async function finalizeStoredWorkItemFile({ bucket, descriptor, projectId, actor
   };
 }
 
+async function discardFinalizedWorkItemFiles({ bucket, files }) {
+  if (!bucket?.file) return;
+  await Promise.allSettled((Array.isArray(files) ? files : []).map(async file => {
+    const generation = Number(file?.generation);
+    if (!file?.storagePath || !Number.isSafeInteger(generation) || generation < 1) return;
+    await bucket.file(file.storagePath).delete({ ifGenerationMatch: generation });
+  }));
+}
+
+function storedFileIdentity(file) {
+  const storagePath = String(file?.storagePath || "").trim();
+  const generation = String(file?.generation || "").trim();
+  return storagePath && generation ? `${storagePath}\u0000${generation}` : "";
+}
+
+async function discardUnreferencedFinalizedWorkItemFiles({ bucket, files, recordRef }) {
+  if (!bucket?.file || !recordRef?.get) return;
+  let snapshot;
+  try {
+    snapshot = await recordRef.get();
+  } catch {
+    // Dọn mồ côi là best-effort. Nếu không xác minh được hồ sơ bất biến,
+    // ưu tiên giữ tệp để sweeper xử lý thay vì mạo hiểm xóa dữ liệu đã commit.
+    return;
+  }
+  if (!snapshot.exists) {
+    // Không có reservation xuyên Firestore/Storage nên một request đồng thời
+    // vẫn có thể đang chuẩn bị commit cùng record. Giữ lại để sweeper dọn sau.
+    return;
+  }
+  const referenced = new Set(
+    (Array.isArray(snapshot.data()?.files) ? snapshot.data().files : [])
+      .map(storedFileIdentity)
+      .filter(Boolean),
+  );
+  const unreferenced = (Array.isArray(files) ? files : [])
+    .filter(file => !referenced.has(storedFileIdentity(file)));
+  await discardFinalizedWorkItemFiles({ bucket, files: unreferenced });
+}
+
 async function finalizeWorkItemUpload({ db, bucket, actor, input }) {
   if (!db?.collection) fail("failed-precondition", "Firestore chưa sẵn sàng.");
   const normalized = normalizeFinalizeWorkItemUploadRequest(input);
@@ -383,6 +423,8 @@ async function createWorkItemDownloadUrl({ db, bucket, input, nowMs = Date.now()
 module.exports = {
   DOWNLOAD_TTL_MS,
   createWorkItemDownloadUrl,
+  discardFinalizedWorkItemFiles,
+  discardUnreferencedFinalizedWorkItemFiles,
   encodeRfc5987,
   expectedWorkItemStoragePath,
   finalizeStoredWorkItemFile,

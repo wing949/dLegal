@@ -1,0 +1,359 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { checkInWorkItem, QUICK_CHECK_IN_NOTE } = require("../src/work-item-checkins");
+const { projectMarkerIdForProject } = require("../src/deleted-projects");
+
+class Ref {
+  constructor(db, path) {
+    this.db = db;
+    this.path = path;
+    this.id = path.split("/").at(-1);
+  }
+  collection(name) {
+    return new Collection(this.db, `${this.path}/${name}`);
+  }
+  async get() {
+    return this.db.snapshot(this);
+  }
+}
+
+class Collection {
+  constructor(db, path) {
+    this.db = db;
+    this.path = path;
+  }
+  doc(id) {
+    return new Ref(this.db, `${this.path}/${id}`);
+  }
+}
+
+class Db {
+  constructor(seed) {
+    this.docs = new Map(Object.entries(seed));
+  }
+  collection(name) {
+    return new Collection(this, name);
+  }
+  snapshot(ref) {
+    return {
+      id: ref.id,
+      exists: this.docs.has(ref.path),
+      data: () => this.docs.get(ref.path),
+    };
+  }
+  async runTransaction(worker) {
+    const writes = [];
+    const transaction = {
+      get: async ref => this.snapshot(ref),
+      create: (ref, data) => writes.push({ type: "create", ref, data }),
+      update: (ref, data) => writes.push({ type: "update", ref, data }),
+    };
+    const result = await worker(transaction);
+    for (const write of writes) {
+      if (write.type === "create" && this.docs.has(write.ref.path)) throw new Error("duplicate");
+      const previous = this.docs.get(write.ref.path) || {};
+      this.docs.set(write.ref.path, write.type === "update" ? { ...previous, ...write.data } : write.data);
+    }
+    return result;
+  }
+}
+
+const workItemId = "project-1__s2__submission";
+const workItemPath = `dlegal_project_work_items/${workItemId}`;
+const markerId = projectMarkerIdForProject("project-1");
+const now = new Date("2026-07-22T12:00:00.000Z");
+const actor = {
+  uid: "editor-1",
+  role: "editor",
+  displayName: "Trần Dũng",
+  email: "editor@dacvn.com.vn",
+};
+
+function workItem(overrides = {}) {
+  return {
+    schemaVersion: 1,
+    id: workItemId,
+    projectId: "project-1",
+    projectMarkerId: markerId,
+    stepId: 2,
+    itemKey: "submission",
+    status: "in_progress",
+    latestRevision: 0,
+    latestRevisionId: "",
+    stateRevision: 2,
+    assigneeUid: actor.uid,
+    assigneeName: actor.displayName,
+    completedAt: null,
+    completedBy: "",
+    reopenedAt: null,
+    reopenedBy: "",
+    reopenReason: "",
+    ...overrides,
+  };
+}
+
+function seed(overrides = {}) {
+  return {
+    [workItemPath]: workItem(overrides.workItem),
+    [`dlegal_active_projects/${markerId}`]: {
+      schemaVersion: 1,
+      id: markerId,
+      projectId: "project-1",
+      status: "active",
+      activatedAt: now,
+      activatedBy: "owner-1",
+      sourceStateRevision: 1,
+    },
+  };
+}
+
+function fileInput(overrides = {}) {
+  const { revisionId = "rev_file", ...fileOverrides } = overrides;
+  return {
+    id: "file_first",
+    name: "to-trinh.pdf",
+    storagePath: `private/projects/project-1/work-items/${workItemId}/revision/${revisionId}/file_first`,
+    contentType: "application/pdf",
+    size: 1024,
+    uploadedAt: "2026-07-22T11:59:00.000Z",
+    uploaderUid: actor.uid,
+    generation: "1789000000000001",
+    md5Hash: "MDEyMzQ1Njc4OWFiY2RlZg==",
+    ...fileOverrides,
+  };
+}
+
+function input(overrides = {}) {
+  const revisionId = overrides.revisionId || "rev_first";
+  return {
+    workItemId,
+    revisionId,
+    mode: "standard",
+    note: "Đã cập nhật hồ sơ quy hoạch.",
+    files: [],
+    expectedStateRevision: 2,
+    ...overrides,
+  };
+}
+
+function bucketFor(inputValue, overrides = {}) {
+  const descriptor = inputValue.files[0];
+  const calls = { setMetadata: [], delete: [] };
+  if (!descriptor) return { calls, file() { throw new Error("Không được truy cập Storage"); } };
+  const state = {
+    name: descriptor.storagePath,
+    contentType: descriptor.contentType,
+    size: String(descriptor.size),
+    generation: descriptor.generation,
+    metageneration: "3",
+    md5Hash: descriptor.md5Hash,
+    timeCreated: descriptor.uploadedAt,
+    metadata: {
+      projectId: "project-1",
+      projectMarkerId: markerId,
+      workItemId,
+      recordType: "revision",
+      recordId: inputValue.revisionId,
+      fileId: descriptor.id,
+      originalName: descriptor.name,
+      uploaderUid: actor.uid,
+      classification: "internal",
+      firebaseStorageDownloadTokens: "persistent-token",
+    },
+  };
+  return {
+    calls,
+    state,
+    file(path) {
+      assert.equal(path, descriptor.storagePath);
+      return {
+        async getMetadata() {
+          if (overrides.missing) throw Object.assign(new Error("missing"), { code: 404 });
+          return [{ ...state, metadata: { ...state.metadata } }];
+        },
+        async setMetadata(patch, preconditions) {
+          calls.setMetadata.push({ patch, preconditions });
+          state.metadata = Object.fromEntries(Object.entries(patch.metadata || {})
+            .filter(([, value]) => value !== null));
+          state.metageneration = String(Number(state.metageneration) + 1);
+          await overrides.afterFinalize?.();
+        },
+        async delete(options) {
+          calls.delete.push(options);
+          state.deleted = true;
+        },
+      };
+    },
+  };
+}
+
+test("backend check-in nhanh tạo revision bất biến và chờ kết quả", async () => {
+  const db = new Db(seed());
+  const result = await checkInWorkItem({
+    db,
+    actor,
+    input: input({ mode: "quick_no_change", note: "Nội dung giả" }),
+    now,
+    eventIdFactory: () => "evt_quick",
+  });
+  assert.equal(result.status, "awaiting_result");
+  assert.equal(result.revision.note, QUICK_CHECK_IN_NOTE);
+  assert.equal(result.revision.revisionNo, 1);
+  assert.deepEqual(result.revision.files, []);
+  assert.equal(db.docs.get(workItemPath).completedAt, null);
+  assert.equal(db.docs.get(`${workItemPath}/events/evt_quick`).toStatus, "awaiting_result");
+});
+
+test("đầu việc thông thường hoàn thành ngay sau check-in backend", async () => {
+  const db = new Db(seed({ workItem: { stepId: 3, itemKey: "technical_report" } }));
+  const result = await checkInWorkItem({
+    db,
+    actor,
+    input: input(),
+    now,
+    eventIdFactory: () => "evt_regular",
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(db.docs.get(workItemPath).completedAt, now);
+  assert.equal(db.docs.get(workItemPath).completedBy, actor.uid);
+});
+
+test("backend xác minh Storage trước khi commit descriptor revision", async () => {
+  const checkedInput = input({ revisionId: "rev_file" });
+  checkedInput.files = [fileInput({ revisionId: "rev_file" })];
+  const db = new Db(seed());
+  const bucket = bucketFor(checkedInput);
+  const result = await checkInWorkItem({
+    db,
+    bucket,
+    actor,
+    input: checkedInput,
+    now,
+    eventIdFactory: () => "evt_file",
+  });
+  assert.equal(result.revision.files[0].storagePath, checkedInput.files[0].storagePath);
+  assert.equal(bucket.state.metadata.finalized, "true");
+  assert.equal("firebaseStorageDownloadTokens" in bucket.state.metadata, false);
+  assert.equal(bucket.calls.setMetadata.length, 1);
+  assert.equal(db.docs.get(`${workItemPath}/revisions/rev_file`).files.length, 1);
+});
+
+test("descriptor giả hoặc object không tồn tại không thể tạo revision", async () => {
+  const checkedInput = input({ revisionId: "rev_missing" });
+  checkedInput.files = [fileInput({
+    revisionId: "rev_missing",
+    storagePath: `private/projects/project-1/work-items/${workItemId}/revision/rev_missing/file_first`,
+  })];
+  const db = new Db(seed());
+  await assert.rejects(
+    checkInWorkItem({ db, bucket: bucketFor(checkedInput, { missing: true }), actor, input: checkedInput, now }),
+    error => error.code === "not-found",
+  );
+  assert.equal(db.docs.has(`${workItemPath}/revisions/rev_missing`), false);
+});
+
+test("transaction thua tranh chấp giữ tệp cho sweeper khi chưa thể chứng minh mồ côi", async () => {
+  const checkedInput = input({ revisionId: "rev_race" });
+  checkedInput.files = [fileInput({
+    revisionId: "rev_race",
+    storagePath: `private/projects/project-1/work-items/${workItemId}/revision/rev_race/file_first`,
+  })];
+  const db = new Db(seed());
+  const bucket = bucketFor(checkedInput, {
+    afterFinalize: async () => {
+      db.docs.set(workItemPath, workItem({ stateRevision: 3 }));
+    },
+  });
+  await assert.rejects(
+    checkInWorkItem({ db, bucket, actor, input: checkedInput, now }),
+    error => error.code === "failed-precondition" && /thiết bị khác/.test(error.message),
+  );
+  assert.deepEqual(bucket.calls.delete, []);
+  assert.equal(db.docs.has(`${workItemPath}/revisions/rev_race`), false);
+});
+
+test("retry dùng revision đã commit không thể xóa tệp của revision bất biến", async () => {
+  const checkedInput = input({ revisionId: "rev_existing" });
+  checkedInput.files = [fileInput({
+    revisionId: "rev_existing",
+    storagePath: `private/projects/project-1/work-items/${workItemId}/revision/rev_existing/file_first`,
+  })];
+  const data = seed();
+  data[`${workItemPath}/revisions/rev_existing`] = {
+    id: "rev_existing",
+    workItemId,
+    projectId: "project-1",
+    revisionNo: 1,
+    files: [{
+      storagePath: checkedInput.files[0].storagePath,
+      generation: checkedInput.files[0].generation,
+    }],
+  };
+  const bucket = bucketFor(checkedInput);
+  await assert.rejects(
+    checkInWorkItem({ db: new Db(data), bucket, actor, input: checkedInput, now }),
+    error => error.code === "already-exists",
+  );
+  assert.deepEqual(bucket.calls.delete, []);
+  assert.notEqual(bucket.state.deleted, true);
+});
+
+test("editor khác không thể check-in và không được chạm Storage", async () => {
+  const checkedInput = input({ revisionId: "rev_denied" });
+  checkedInput.files = [fileInput({
+    revisionId: "rev_denied",
+    storagePath: `private/projects/project-1/work-items/${workItemId}/revision/rev_denied/file_first`,
+  })];
+  const bucket = bucketFor(checkedInput);
+  await assert.rejects(
+    checkInWorkItem({
+      db: new Db(seed()),
+      bucket,
+      actor: { ...actor, uid: "editor-2" },
+      input: checkedInput,
+      now,
+    }),
+    error => error.code === "permission-denied",
+  );
+  assert.equal(bucket.calls.setMetadata.length, 0);
+});
+
+test("revision cần sửa không được đi đường check-in nhanh", async () => {
+  await assert.rejects(
+    checkInWorkItem({
+      db: new Db(seed({ workItem: {
+        status: "revision_required",
+        latestRevision: 1,
+        latestRevisionId: "rev_old",
+        reopenReason: "Cần sửa theo góp ý.",
+      } })),
+      actor,
+      input: input({ mode: "quick_no_change" }),
+      now,
+    }),
+    error => error.code === "failed-precondition" && /check-in đầy đủ/.test(error.message),
+  );
+});
+
+test("schema check-in chặn quá một tệp và field thừa", async () => {
+  await assert.rejects(
+    checkInWorkItem({
+      db: new Db(seed()),
+      actor,
+      input: input({ files: [fileInput(), fileInput({ id: "file_second" })] }),
+      now,
+    }),
+    error => error.code === "invalid-argument" && /tối đa một tệp/.test(error.message),
+  );
+  await assert.rejects(
+    checkInWorkItem({
+      db: new Db(seed()),
+      actor,
+      input: { ...input(), status: "completed" },
+      now,
+    }),
+    error => error.code === "invalid-argument" && /trường không được hỗ trợ/.test(error.message),
+  );
+});

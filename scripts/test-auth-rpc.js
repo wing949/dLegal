@@ -1328,6 +1328,64 @@ test("saveOrganization và archiveOrganization truyền actor đã xác thực v
   assert.deepEqual(archivedCall.input, archiveInput);
 });
 
+test("checkInWorkItem truyền actor và descriptor sang backend, đồng thời ghi audit không lộ ID", async () => {
+  const editorRecord = member("editor-1", "editor@dacvn.com.vn", "editor", "active", {
+    displayName: "Biên tập viên",
+  });
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "editor-1": editorRecord },
+  });
+  const auth = new FakeAuth({
+    "editor-1": { email: editorRecord.email, emailVerified: true },
+  });
+  const input = {
+    workItemId: "project-1__s2__submission",
+    revisionId: "rev_rpc_1",
+    mode: "quick_no_change",
+    note: "",
+    files: [],
+    expectedStateRevision: 2,
+  };
+  let backendCall;
+  const audit = [];
+  const handler = workspaceHandler({
+    db,
+    auth,
+    bucket: { name: "bucket-test" },
+    tokenProvider: () => decodedToken({ uid: "editor-1", email: editorRecord.email }),
+    checkInWorkItem: async (call) => {
+      backendCall = call;
+      return {
+        ok: true,
+        workItemId: input.workItemId,
+        revision: { id: input.revisionId, revisionNo: 1 },
+        status: "awaiting_result",
+        stateRevision: 3,
+      };
+    },
+    writeAudit: async (...args) => audit.push(args),
+  });
+  const response = new MockResponse();
+  await handler(request({
+    body: { action: "checkInWorkItem", data: input },
+    tokenUid: "editor-1",
+  }), response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(backendCall.actor.uid, "editor-1");
+  assert.equal(backendCall.actor.role, "editor");
+  assert.deepEqual(backendCall.input, input);
+  assert.equal(backendCall.db, db);
+  assert.equal(backendCall.bucket.name, "bucket-test");
+  assert.equal(backendCall.now instanceof Timestamp, true);
+  assert.equal(audit.length, 1);
+  assert.equal(audit[0][2], "project_work_item.checkin");
+  assert.equal(audit[0][4].revisionNo, 1);
+  assert.equal(audit[0][4].status, "awaiting_result");
+  assert.equal(JSON.stringify(audit[0][4]).includes(input.workItemId), false);
+  assert.equal(JSON.stringify(audit[0][4]).includes(input.revisionId), false);
+});
+
 test("getWorkItemDownloadUrl không trả URL nếu audit bắt buộc ghi thất bại", async () => {
   const viewerRecord = member("viewer-1", "viewer@dacvn.com.vn", "viewer", "active");
   const db = new FakeFirestore({

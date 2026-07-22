@@ -1,8 +1,11 @@
 "use strict";
 
 const crypto = require("node:crypto");
-const { fail } = require("./errors");
-const { finalizeStoredWorkItemFile } = require("./project-files");
+const { DomainError, fail } = require("./errors");
+const {
+  discardUnreferencedFinalizedWorkItemFiles,
+  finalizeStoredWorkItemFile,
+} = require("./project-files");
 const {
   assertProjectActive,
   projectMarkerIdForProject,
@@ -131,6 +134,9 @@ function normalizeDocument(value, context, actorUid) {
   if (!PURPOSES.has(purpose) || !DIRECTIONS.has(direction)) {
     fail("invalid-argument", "Loại hồ sơ hoặc hướng văn bản không hợp lệ.");
   }
+  if (purpose === "final_result" && direction !== "incoming") {
+    fail("invalid-argument", "Kết quả cuối cùng phải được ghi nhận là văn bản đến.");
+  }
   if (!Array.isArray(value.files) || value.files.length < 1 || value.files.length > 10) {
     fail("invalid-argument", "Văn bản phải có từ 1 đến 10 tệp.");
   }
@@ -142,6 +148,10 @@ function normalizeDocument(value, context, actorUid) {
     const normalized = text(input, 360);
     return normalized ? pathId(normalized, label) : "";
   };
+  const relatedRevisionId = optionalPathId(value.relatedRevisionId, "Mã revision liên quan");
+  if (purpose === "final_result" && !relatedRevisionId) {
+    fail("invalid-argument", "Kết quả cuối cùng phải liên kết với một revision đã check-in.");
+  }
   return {
     schemaVersion: 1,
     id: context.documentId,
@@ -156,7 +166,7 @@ function normalizeDocument(value, context, actorUid) {
     counterpartyOrganizationId: optionalPathId(value.counterpartyOrganizationId, "Mã tổ chức"),
     counterpartyName: text(value.counterpartyName, 300),
     repliesToDocumentId: optionalPathId(value.repliesToDocumentId, "Mã văn bản phản hồi"),
-    relatedRevisionId: optionalPathId(value.relatedRevisionId, "Mã revision liên quan"),
+    relatedRevisionId,
     note: text(value.note, 2000),
     files,
   };
@@ -172,6 +182,11 @@ function assertMayWork(actor, workItem) {
     fail("permission-denied", "Bạn không phải người phụ trách đầu việc này.");
   }
   return { uid, role, displayName: text(actor.displayName || actor.email || uid, 120, { required: true }) };
+}
+
+function workItemRequiresFinalResult(workItem) {
+  return (Number(workItem?.stepId) === 2 && String(workItem?.itemKey || "") === "submission") ||
+    (Number(workItem?.stepId) === 3 && String(workItem?.itemKey || "") === "infra_submission");
 }
 
 function nextEventId() {
@@ -228,8 +243,8 @@ async function saveWorkItemDocument({
     });
   }
   const reopenForRevision = input.reopenForRevision === true;
-  if (reopenForRevision && preliminary.status !== "completed") {
-    fail("failed-precondition", "Chỉ có thể mở lại đầu việc đã hoàn thành.");
+  if (reopenForRevision && !["awaiting_result", "completed"].includes(preliminary.status)) {
+    fail("failed-precondition", "Chỉ có thể mở lại đầu việc đã check-in.");
   }
   const document = normalizeDocument(input.document, {
     projectId: storageProjectId(preliminary.projectId),
@@ -239,29 +254,47 @@ async function saveWorkItemDocument({
   if (reopenForRevision && document.direction !== "incoming") {
     fail("invalid-argument", "Chỉ văn bản đến mới có thể mở lại đầu việc.");
   }
-  const verifiedFiles = await Promise.all(document.files.map(async file => {
-    const verified = await finalizeStoredWorkItemFile({
-      bucket,
-      descriptor: {
-        workItemId,
-        recordType: "document",
-        recordId: documentId,
-        fileId: file.id,
-        name: file.name,
-        contentType: file.contentType,
-        size: file.size,
-        generation: file.generation,
-        md5Hash: file.md5Hash,
-      },
-      projectId: preliminary.projectId,
-      actorUid: preliminaryActor.uid,
-    });
-    const { recordId: _recordId, ...descriptor } = verified;
-    return descriptor;
-  }));
-  document.files = verifiedFiles;
-
-  return db.runTransaction(async transaction => {
+  if (reopenForRevision && document.purpose === "final_result") {
+    fail("invalid-argument", "Kết quả cuối cùng không thể đồng thời mở lại đầu việc.");
+  }
+  if (document.purpose === "final_result") {
+    if (!["awaiting_result", "completed"].includes(preliminary.status) || !preliminary.latestRevisionId) {
+      fail("failed-precondition", "Hãy check-in revision trước khi lưu kết quả cuối cùng.");
+    }
+    if (document.relatedRevisionId !== preliminary.latestRevisionId) {
+      fail("failed-precondition", "Kết quả cuối cùng phải liên kết với revision hiện hành.");
+    }
+    if (
+      preliminary.latestResultDocumentId &&
+      preliminary.latestResultRevisionId === preliminary.latestRevisionId
+    ) {
+      fail("already-exists", "Revision hiện hành đã có kết quả được xác nhận.");
+    }
+  }
+  const verifiedFiles = [];
+  try {
+    for (const file of document.files) {
+      const verified = await finalizeStoredWorkItemFile({
+        bucket,
+        descriptor: {
+          workItemId,
+          recordType: "document",
+          recordId: documentId,
+          fileId: file.id,
+          name: file.name,
+          contentType: file.contentType,
+          size: file.size,
+          generation: file.generation,
+          md5Hash: file.md5Hash,
+        },
+        projectId: preliminary.projectId,
+        actorUid: preliminaryActor.uid,
+      });
+      const { recordId: _recordId, ...descriptor } = verified;
+      verifiedFiles.push(descriptor);
+    }
+    document.files = verifiedFiles;
+    return await db.runTransaction(async transaction => {
     const [workItemSnapshot, existingDocument] = await Promise.all([
       transaction.get(workItemRef),
       transaction.get(documentRef),
@@ -285,8 +318,8 @@ async function saveWorkItemDocument({
         actualRevision: current.stateRevision,
       });
     }
-    if (reopenForRevision && current.status !== "completed") {
-      fail("failed-precondition", "Chỉ có thể mở lại đầu việc đã hoàn thành.");
+    if (reopenForRevision && !["awaiting_result", "completed"].includes(current.status)) {
+      fail("failed-precondition", "Chỉ có thể mở lại đầu việc đã check-in.");
     }
 
     if (document.counterpartyOrganizationId) {
@@ -310,18 +343,42 @@ async function saveWorkItemDocument({
         fail("failed-precondition", "Văn bản được phản hồi không thuộc cùng đầu việc.");
       }
     }
+    let linkedRevision = null;
     if (document.relatedRevisionId) {
       const linked = await transaction.get(
         workItemRef.collection("revisions").doc(document.relatedRevisionId),
       );
-      if (!linked.exists || linked.data()?.workItemId !== workItemId) {
+      const linkedData = linked.exists ? linked.data() || {} : null;
+      if (
+        !linkedData || linkedData.id !== document.relatedRevisionId ||
+        linked.id !== document.relatedRevisionId || linkedData.workItemId !== workItemId ||
+        linkedData.projectId !== current.projectId ||
+        !Number.isInteger(linkedData.revisionNo) || linkedData.revisionNo < 1
+      ) {
         fail("failed-precondition", "Revision liên kết không thuộc cùng đầu việc.");
+      }
+      linkedRevision = linkedData;
+    }
+    if (document.purpose === "final_result") {
+      if (!["awaiting_result", "completed"].includes(current.status) || !current.latestRevisionId) {
+        fail("failed-precondition", "Hãy check-in revision trước khi lưu kết quả cuối cùng.");
+      }
+      if (
+        document.relatedRevisionId !== current.latestRevisionId ||
+        Number(linkedRevision?.revisionNo || 0) !== Number(current.latestRevision || 0)
+      ) {
+        fail("failed-precondition", "Kết quả cuối cùng phải liên kết với revision hiện hành.");
+      }
+      if (current.latestResultDocumentId && current.latestResultRevisionId === current.latestRevisionId) {
+        fail("already-exists", "Revision hiện hành đã có kết quả được xác nhận.");
       }
     }
 
     const eventId = pathId(eventIdFactory(), "Mã sự kiện");
     const nextStateRevision = current.stateRevision + 1;
-    const nextStatus = reopenForRevision ? "revision_required" : current.status;
+    const nextStatus = document.purpose === "final_result"
+      ? "completed"
+      : reopenForRevision ? "revision_required" : current.status;
     const note = document.note || document.subject;
     const savedDocument = { ...document, createdAt: now, createdBy: normalizedActor.uid };
     const update = {
@@ -330,6 +387,18 @@ async function saveWorkItemDocument({
       updatedBy: normalizedActor.uid,
       lastEventId: eventId,
     };
+    if (document.purpose === "final_result") Object.assign(update, {
+      status: "completed",
+      latestResultDocumentId: documentId,
+      latestResultRevisionId: document.relatedRevisionId,
+      latestResultSubject: document.subject,
+      latestResultAt: now,
+      latestResultBy: normalizedActor.uid,
+      ...(current.status === "awaiting_result" || workItemRequiresFinalResult(current) ? {
+        completedAt: now,
+        completedBy: normalizedActor.uid,
+      } : {}),
+    });
     if (reopenForRevision) Object.assign(update, {
       status: nextStatus,
       completedAt: null,
@@ -345,7 +414,7 @@ async function saveWorkItemDocument({
       id: eventId,
       workItemId,
       projectId: current.projectId,
-      type: "document",
+      type: document.purpose === "final_result" ? "result" : "document",
       actorUid: normalizedActor.uid,
       actorName: normalizedActor.displayName,
       at: now,
@@ -353,8 +422,8 @@ async function saveWorkItemDocument({
       toStatus: nextStatus,
       assigneeUid: String(current.assigneeUid || ""),
       assigneeName: String(current.assigneeName || ""),
-      revisionId: "",
-      revisionNo: 0,
+      revisionId: document.relatedRevisionId || "",
+      revisionNo: Number(linkedRevision?.revisionNo || 0),
       documentId,
       note,
     });
@@ -362,9 +431,27 @@ async function saveWorkItemDocument({
       ok: true,
       workItemId,
       document: { ...savedDocument, createdAt: serializeTimestamp(now) },
+      resultSummary: document.purpose === "final_result" ? {
+        documentId,
+        revisionId: document.relatedRevisionId,
+        subject: document.subject,
+        at: serializeTimestamp(now),
+        by: normalizedActor.uid,
+      } : null,
+      status: nextStatus,
       stateRevision: nextStateRevision,
     };
-  });
+    });
+  } catch (error) {
+    if (error instanceof DomainError) {
+      await discardUnreferencedFinalizedWorkItemFiles({
+        bucket,
+        files: verifiedFiles,
+        recordRef: documentRef,
+      });
+    }
+    throw error;
+  }
 }
 
 module.exports = {

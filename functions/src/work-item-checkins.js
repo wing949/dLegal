@@ -1,0 +1,293 @@
+"use strict";
+
+const crypto = require("node:crypto");
+const { DomainError, fail } = require("./errors");
+const {
+  discardUnreferencedFinalizedWorkItemFiles,
+  finalizeStoredWorkItemFile,
+} = require("./project-files");
+const {
+  assertProjectActive,
+  projectMarkerIdForProject,
+} = require("./deleted-projects");
+
+const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
+const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
+const QUICK_CHECK_IN_NOTE = "Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.";
+const INPUT_FIELDS = new Set([
+  "workItemId", "revisionId", "mode", "note", "files", "expectedStateRevision",
+]);
+const FILE_FIELDS = new Set([
+  "id", "name", "storagePath", "contentType", "size", "uploadedAt", "uploaderUid",
+  "generation", "md5Hash",
+]);
+
+function text(value, maximum, { required = false } = {}) {
+  const normalized = String(value ?? "").trim().replace(/\s+/g, " ").normalize("NFC");
+  if ((required && !normalized) || normalized.length > maximum || /[\u0000-\u001F\u007F]/.test(normalized)) {
+    fail("invalid-argument", "Thông tin check-in không hợp lệ.");
+  }
+  return normalized;
+}
+
+function pathId(value, label, maximum = 360) {
+  const normalized = text(value, maximum, { required: true });
+  if (
+    !PATH_ID_PATTERN.test(normalized) || normalized === "." || normalized === ".." ||
+    /%(?![0-9A-Fa-f]{2})/.test(normalized)
+  ) {
+    fail("invalid-argument", `${label} không hợp lệ.`);
+  }
+  return normalized;
+}
+
+function storageProjectId(value) {
+  const normalized = text(value, 120, { required: true });
+  if (/[\/\u0000-\u001F\u007F]/.test(normalized)) {
+    fail("invalid-argument", "Mã dự án không hợp lệ.");
+  }
+  return normalized;
+}
+
+function normalizeCheckInFile(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    fail("invalid-argument", "Descriptor tệp check-in không hợp lệ.");
+  }
+  if (Object.keys(value).some(key => !FILE_FIELDS.has(key))) {
+    fail("invalid-argument", "Descriptor tệp check-in chứa trường không được hỗ trợ.");
+  }
+  return {
+    id: pathId(value.id, "Mã tệp"),
+    name: text(value.name, 240, { required: true }),
+    contentType: text(value.contentType, 160, { required: true }).toLowerCase(),
+    size: value.size,
+    generation: value.generation,
+    md5Hash: value.md5Hash,
+  };
+}
+
+function normalizeCheckInInput(input, revisionIdFactory) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    fail("invalid-argument", "Yêu cầu check-in không hợp lệ.");
+  }
+  if (Object.keys(input).some(key => !INPUT_FIELDS.has(key))) {
+    fail("invalid-argument", "Yêu cầu check-in chứa trường không được hỗ trợ.");
+  }
+  const mode = text(input.mode || "standard", 30, { required: true });
+  if (!["standard", "quick_no_change"].includes(mode)) {
+    fail("invalid-argument", "Chế độ check-in không hợp lệ.");
+  }
+  if (!Array.isArray(input.files) || input.files.length > 1) {
+    fail("invalid-argument", "Mỗi revision chỉ được đính kèm tối đa một tệp.");
+  }
+  const files = input.files.map(normalizeCheckInFile);
+  if (mode === "quick_no_change" && files.length) {
+    fail("invalid-argument", "Check-in nhanh không được kèm tệp thay đổi.");
+  }
+  if (!Number.isInteger(input.expectedStateRevision) || input.expectedStateRevision < 1) {
+    fail("invalid-argument", "Revision trạng thái đầu việc không hợp lệ.");
+  }
+  return {
+    workItemId: pathId(input.workItemId, "Mã đầu việc"),
+    revisionId: pathId(input.revisionId || revisionIdFactory(), "Mã revision"),
+    mode,
+    note: mode === "quick_no_change"
+      ? QUICK_CHECK_IN_NOTE
+      : text(input.note, 2000, { required: true }),
+    files,
+    expectedStateRevision: input.expectedStateRevision,
+  };
+}
+
+function assertMayCheckIn(actor, workItem) {
+  const uid = String(actor?.uid || "").trim();
+  const role = String(actor?.role || "").trim();
+  if (!uid || !["owner", "admin", "editor"].includes(role)) {
+    fail("permission-denied", "Tài khoản không có quyền check-in đầu việc.");
+  }
+  if (!["owner", "admin"].includes(role) && String(workItem.assigneeUid || "") !== uid) {
+    fail("permission-denied", "Bạn không phải người phụ trách đầu việc này.");
+  }
+  return {
+    uid,
+    displayName: text(actor.displayName || actor.email || uid, 120, { required: true }),
+  };
+}
+
+function workItemRequiresFinalResult(workItem) {
+  return (Number(workItem?.stepId) === 2 && String(workItem?.itemKey || "") === "submission") ||
+    (Number(workItem?.stepId) === 3 && String(workItem?.itemKey || "") === "infra_submission");
+}
+
+function assertCheckInState(current, normalized) {
+  if (Number(current.stateRevision) !== normalized.expectedStateRevision) {
+    fail("failed-precondition", "Đầu việc đã thay đổi trên thiết bị khác.", {
+      expectedRevision: normalized.expectedStateRevision,
+      actualRevision: Number(current.stateRevision || 0),
+    });
+  }
+  if (!current.assigneeUid) fail("failed-precondition", "Đầu việc chưa có người phụ trách.");
+  if (!["not_started", "in_progress", "revision_required"].includes(current.status)) {
+    fail("failed-precondition", "Đầu việc đã check-in; cần mở lại trước khi tạo revision mới.");
+  }
+  if (
+    normalized.mode === "quick_no_change" &&
+    (!["not_started", "in_progress"].includes(current.status) || String(current.reopenReason || "").trim())
+  ) {
+    fail("failed-precondition", "Revision phát sinh từ yêu cầu chỉnh sửa phải được check-in đầy đủ.");
+  }
+}
+
+function nextId(prefix) {
+  return `${prefix}_${Date.now().toString(36)}_${crypto.randomBytes(8).toString("hex")}`;
+}
+
+function serializeTimestamp(value) {
+  if (value?.toDate instanceof Function) return value.toDate().toISOString();
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+async function checkInWorkItem({
+  db,
+  bucket,
+  actor,
+  input,
+  now = new Date(),
+  revisionIdFactory = () => nextId("rev"),
+  eventIdFactory = () => nextId("evt"),
+}) {
+  if (!db?.runTransaction || !db?.collection) fail("failed-precondition", "Firestore chưa sẵn sàng.");
+  const normalized = normalizeCheckInInput(input, revisionIdFactory);
+  const workItemRef = db.collection(WORK_ITEM_COLLECTION).doc(normalized.workItemId);
+  const revisionRef = workItemRef.collection("revisions").doc(normalized.revisionId);
+
+  const preliminarySnapshot = await workItemRef.get();
+  if (!preliminarySnapshot.exists) fail("not-found", "Không tìm thấy đầu việc.");
+  const preliminary = { id: preliminarySnapshot.id, ...(preliminarySnapshot.data() || {}) };
+  const preliminaryActor = assertMayCheckIn(actor, preliminary);
+  assertCheckInState(preliminary, normalized);
+  const expectedMarkerId = projectMarkerIdForProject(preliminary.projectId);
+  if (String(preliminary.projectMarkerId || "") !== expectedMarkerId) {
+    fail("failed-precondition", "Marker hoạt động của đầu việc không khớp dự án.");
+  }
+  await assertProjectActive({
+    db,
+    projectId: preliminary.projectId,
+    projectMarkerId: expectedMarkerId,
+  });
+  if (normalized.files.length && !bucket?.file) {
+    fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+  }
+
+  const verifiedFiles = [];
+  try {
+    for (const file of normalized.files) {
+      verifiedFiles.push(await finalizeStoredWorkItemFile({
+        bucket,
+        descriptor: {
+          workItemId: normalized.workItemId,
+          recordType: "revision",
+          recordId: normalized.revisionId,
+          fileId: file.id,
+          name: file.name,
+          contentType: file.contentType,
+          size: file.size,
+          generation: file.generation,
+          md5Hash: file.md5Hash,
+        },
+        projectId: storageProjectId(preliminary.projectId),
+        actorUid: preliminaryActor.uid,
+      }));
+    }
+
+    const eventId = pathId(eventIdFactory(), "Mã sự kiện");
+    return await db.runTransaction(async transaction => {
+      const currentSnapshot = await transaction.get(workItemRef);
+      if (!currentSnapshot.exists) fail("not-found", "Không tìm thấy đầu việc.");
+      const existingRevision = await transaction.get(revisionRef);
+      if (existingRevision.exists) fail("already-exists", "Mã revision đã tồn tại.");
+      const current = { id: currentSnapshot.id, ...(currentSnapshot.data() || {}) };
+      const currentActor = assertMayCheckIn(actor, current);
+      assertCheckInState(current, normalized);
+      if (String(current.projectId || "") !== String(preliminary.projectId || "")) {
+        fail("failed-precondition", "Dự án của đầu việc đã thay đổi.");
+      }
+      await assertProjectActive({
+        db,
+        projectId: current.projectId,
+        projectMarkerId: current.projectMarkerId,
+        transaction,
+      });
+
+      const revisionNo = Number(current.latestRevision || 0) + 1;
+      const nextStateRevision = Number(current.stateRevision || 0) + 1;
+      const status = workItemRequiresFinalResult(current) ? "awaiting_result" : "completed";
+      const savedRevision = {
+        schemaVersion: 1,
+        id: normalized.revisionId,
+        workItemId: current.id,
+        projectId: current.projectId,
+        revisionNo,
+        mode: normalized.mode,
+        note: normalized.note,
+        files: verifiedFiles,
+        createdAt: now,
+        createdBy: currentActor.uid,
+      };
+      transaction.create(revisionRef, savedRevision);
+      transaction.update(workItemRef, {
+        status,
+        latestRevision: revisionNo,
+        latestRevisionId: normalized.revisionId,
+        stateRevision: nextStateRevision,
+        completedAt: status === "completed" ? now : null,
+        completedBy: status === "completed" ? currentActor.uid : "",
+        updatedAt: now,
+        updatedBy: currentActor.uid,
+        lastEventId: eventId,
+      });
+      transaction.create(workItemRef.collection("events").doc(eventId), {
+        schemaVersion: 1,
+        id: eventId,
+        workItemId: current.id,
+        projectId: current.projectId,
+        type: "checkin",
+        actorUid: currentActor.uid,
+        actorName: currentActor.displayName,
+        at: now,
+        fromStatus: current.status,
+        toStatus: status,
+        assigneeUid: String(current.assigneeUid || ""),
+        assigneeName: String(current.assigneeName || ""),
+        revisionId: normalized.revisionId,
+        revisionNo,
+        documentId: "",
+        note: normalized.note,
+      });
+      return {
+        ok: true,
+        workItemId: current.id,
+        revision: { ...savedRevision, createdAt: serializeTimestamp(now) },
+        status,
+        stateRevision: nextStateRevision,
+      };
+    });
+  } catch (error) {
+    if (error instanceof DomainError) {
+      await discardUnreferencedFinalizedWorkItemFiles({
+        bucket,
+        files: verifiedFiles,
+        recordRef: revisionRef,
+      });
+    }
+    throw error;
+  }
+}
+
+module.exports = {
+  QUICK_CHECK_IN_NOTE,
+  checkInWorkItem,
+  normalizeCheckInInput,
+  workItemRequiresFinalResult,
+};

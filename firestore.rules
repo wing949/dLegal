@@ -257,6 +257,11 @@ service cloud.firestore {
         (role == 'editor' && data.assigneeUid == request.auth.uid);
     }
 
+    function workItemRequiresFinalResult(data) {
+      return (data.stepId == 2 && data.itemKey == 'submission') ||
+        (data.stepId == 3 && data.itemKey == 'infra_submission');
+    }
+
     function validInitialWorkItem(data, workItemId) {
       return data is map && data.keys().hasOnly([
           'schemaVersion', 'id', 'projectId', 'projectMarkerId', 'stepId', 'itemKey', 'title',
@@ -348,7 +353,10 @@ service cloud.firestore {
         validString(data.note, 1, 2000) &&
         (data.mode == 'standard' || (
           data.files.size() == 0 &&
-          data.note == 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.' &&
+          data.note in [
+            'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.',
+            'Check-in nhanh, không có nội dung hoặc tệp thay đổi.'
+          ] &&
           workItemBefore(workItemId).status in ['not_started', 'in_progress'] &&
           workItemBefore(workItemId).reopenReason == ''
         )) &&
@@ -396,15 +404,22 @@ service cloud.firestore {
     function validCheckinUpdate(data, workItemId) {
       let revision = revisionAfter(workItemId, data.latestRevisionId);
       let event = eventAfter(workItemId, data.lastEventId);
+      let resultRequired = workItemRequiresFinalResult(resource.data);
+      let validAwaitingResult = resultRequired && data.status == 'awaiting_result' &&
+        data.completedAt == null && data.completedBy == '';
+      // Cho phép client cũ tiếp tục gửi completed trong giai đoạn rollout.
+      let validCompleted = data.status == 'completed' &&
+        data.completedAt == request.time && data.completedBy == request.auth.uid;
       return !resource.data.isAutoLinked && resource.data.assigneeUid != '' &&
         mayWorkOnItem(resource.data) &&
         resource.data.status in ['not_started', 'in_progress', 'revision_required'] &&
         data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'latestRevision', 'latestRevisionId', 'stateRevision',
           'completedAt', 'completedBy', 'updatedAt', 'updatedBy', 'lastEventId'
-        ]) && data.status == 'completed' &&
+        ]) && (validAwaitingResult || validCompleted) &&
+        (!resultRequired || data.status in ['awaiting_result', 'completed']) &&
+        (resultRequired || data.status == 'completed') &&
         data.latestRevision == resource.data.latestRevision + 1 &&
-        data.completedAt == request.time && data.completedBy == request.auth.uid &&
         data.reopenedAt == resource.data.reopenedAt && data.reopenedBy == resource.data.reopenedBy &&
         data.reopenReason == resource.data.reopenReason && revision.id == data.latestRevisionId &&
         revision.revisionNo == data.latestRevision && event.fromStatus == resource.data.status &&
@@ -430,7 +445,7 @@ service cloud.firestore {
     function validReopenUpdate(data, workItemId) {
       let event = eventAfter(workItemId, data.lastEventId);
       return !resource.data.isAutoLinked && mayWorkOnItem(resource.data) &&
-        resource.data.status == 'completed' &&
+        resource.data.status in ['awaiting_result', 'completed'] &&
         data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'stateRevision', 'completedAt', 'completedBy', 'reopenedAt',
           'reopenedBy', 'reopenReason', 'updatedAt', 'updatedBy', 'lastEventId'

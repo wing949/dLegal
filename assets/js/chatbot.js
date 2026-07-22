@@ -450,7 +450,7 @@
                     const hasStartedWorkItem = applicableItems.some(({ item, index }) => {
                         if (typeof getProjectWorkItemRecord !== 'function') return false;
                         const status = getProjectWorkItemRecord(proj, step.id, index, item).status;
-                        return status === 'in_progress' || status === 'revision_required' || status === 'completed';
+                        return status === 'in_progress' || status === 'awaiting_result' || status === 'revision_required' || status === 'completed';
                     });
                     const isStarted = done > 0 || checkedItems.length > 0 || hasStartedWorkItem;
                     

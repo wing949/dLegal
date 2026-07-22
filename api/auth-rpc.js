@@ -67,6 +67,7 @@ const {
   finalizeWorkItemUpload: finalizeWorkItemUploadRecord,
 } = require("../functions/src/project-files");
 const { saveWorkItemDocument: saveWorkItemDocumentRecord } = require("../functions/src/work-item-documents");
+const { checkInWorkItem: checkInWorkItemRecord } = require("../functions/src/work-item-checkins");
 
 const MAX_BODY_BYTES = 512 * 1024;
 const PREAUTH_WINDOW_MS = 60 * 1000;
@@ -86,6 +87,7 @@ const ACTIONS = new Set([
   "finalizeWorkItemUpload",
   "getWorkItemDownloadUrl",
   "saveWorkItemDocument",
+  "checkInWorkItem",
   "updateMemberProfile",
   "updateMemberRole",
   "setMemberStatus",
@@ -127,6 +129,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   ],
   getWorkItemDownloadUrl: ["workItemId", "recordType", "recordId", "fileId"],
   saveWorkItemDocument: ["workItemId", "document", "reopenForRevision", "expectedStateRevision"],
+  checkInWorkItem: ["workItemId", "revisionId", "mode", "note", "files", "expectedStateRevision"],
   updateMemberProfile: ["uid", "displayName", "email"],
   updateMemberRole: ["uid", "role", "reason"],
   setMemberStatus: ["uid", "status", "reason"],
@@ -578,6 +581,8 @@ function createActionExecutor(overrides = {}) {
       overrides.finalizeWorkItemUpload || finalizeWorkItemUploadRecord,
     saveWorkItemDocument:
       overrides.saveWorkItemDocument || saveWorkItemDocumentRecord,
+    checkInWorkItem:
+      overrides.checkInWorkItem || checkInWorkItemRecord,
     bucket: overrides.bucket,
   };
 
@@ -927,6 +932,33 @@ function createActionExecutor(overrides = {}) {
           fileRef: hashIdentifier(`${data.workItemId}:${data.recordType}:${data.recordId}:${data.fileId}`),
           recordType: data.recordType,
           expiresAt: result.expiresAt,
+        },
+      );
+      return result;
+    }
+
+    if (action === "checkInWorkItem") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.checkInWorkItem({
+        db: dependencies.db,
+        bucket: dependencies.bucket,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "project_work_item.checkin",
+        {
+          workItemRef: hashIdentifier(data.workItemId),
+          revisionRef: hashIdentifier(result.revision?.id),
+          revisionNo: result.revision?.revisionNo,
+          status: result.status,
         },
       );
       return result;
