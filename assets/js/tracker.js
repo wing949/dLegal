@@ -3383,11 +3383,6 @@ function getComplianceStepViewState(project, step, status) {
     return { isDone: isComplete, isActive, isOverdue, progress, startDate, deadline, items, assignment, cardClass, badgeText, statusTone };
 }
 
-function renderChecklistTemplateMeta(item) {
-    const parts = [item.templateRef, item.legalRef, item.note].filter(Boolean);
-    return parts.length ? `<span class="checklist-template-meta">(${escapeHtml(parts.join(' - '))})</span>` : '';
-}
-
 function openChecklistTemplateFile(stepId, itemIndex, fileIndex = 0) {
     const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
     const files = item?.templateFiles || [];
@@ -3511,13 +3506,13 @@ function renderComplianceStepChecklist(project, step, state) {
                 ? '<div class="pwi-sync-notice" role="status"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>Đang hiển thị dữ liệu lịch sử; chức năng check-in chưa sẵn sàng.</span></div>'
                 : '';
 
-    const itemsListHtml = items.map((item, idx) => {
+    const rowsHtml = items.map((item, idx) => {
         const record = getProjectWorkItemRecord(project, step.id, idx, item);
         const statusMeta = getProjectWorkItemStatusMeta(record.status);
         const revisionNo = getProjectWorkItemLatestRevisionNo(record);
-        const comment = getChecklistComment(project, step.id, idx);
         const isLocked = item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE;
         const lastUpdated = record.updatedAt || record.completedAt || record.reopenedAt;
+        const lastUpdatedDate = projectWorkflowTimestampToDate(lastUpdated);
         const note = item.isAutoFromStep1
             ? '<span class="checklist-note-inline">Tự động liên kết từ Bước 1</span>'
             : record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
@@ -3525,25 +3520,34 @@ function renderComplianceStepChecklist(project, step, state) {
                 : '';
 
         return `
-            <article class="pwi-row pwi-row--${statusMeta.tone} ${isLocked ? 'pwi-row--locked' : ''}" data-work-item-id="${escapeHtml(record.id)}">
-                <button type="button" class="pwi-row-open" onclick="event.stopPropagation(); openProjectWorkItemDrawer(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});" aria-label="Mở đầu việc: ${escapeHtml(item.text)}">
-                    <span class="pwi-status-icon pwi-status-icon--${statusMeta.tone}" aria-hidden="true"><i class="fa-solid ${statusMeta.icon}"></i></span>
-                    <span class="pwi-row-content">
-                        <span class="pwi-row-title">${escapeHtml(item.text)}</span>
-                        ${renderChecklistTemplateMeta(item)}
+            <tr class="pwi-work-row pwi-work-row--${statusMeta.tone} ${isLocked ? 'pwi-work-row--locked' : ''}" data-work-item-id="${escapeHtml(record.id)}">
+                <td class="pwi-work-index-cell"><span>${idx + 1}</span></td>
+                <th scope="row" class="pwi-work-title-cell">
+                    <button type="button" class="pwi-work-title-button" onclick="event.stopPropagation(); openProjectWorkItemDrawer(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});" aria-label="Mở chi tiết đầu việc: ${escapeHtml(item.text)}">
+                        <strong>${escapeHtml(item.text)}</strong>
                         ${note}
-                    </span>
-                    <span class="pwi-row-chevron" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
-                </button>
-                <div class="pwi-row-metadata">
+                    </button>
+                </th>
+                <td class="pwi-work-assignee-cell">
                     ${renderProjectWorkItemAssigneeControl(project, step, item, idx, record)}
+                </td>
+                <td class="pwi-work-status-cell">
                     <span class="pwi-status-badge pwi-status-badge--${statusMeta.tone}">${escapeHtml(statusMeta.label)}</span>
+                </td>
+                <td class="pwi-work-revision-cell">
                     <span class="pwi-revision-badge" title="Phiên bản check-in mới nhất">${revisionNo ? `R${revisionNo}` : 'Chưa có R'}</span>
-                    <time datetime="${escapeHtml(projectWorkflowTimestampToDate(lastUpdated)?.toISOString?.() || '')}">${escapeHtml(formatProjectWorkflowDateTime(lastUpdated))}</time>
-                </div>
-                ${renderChecklistTemplateActions(step.id, idx, item)}
-                ${comment?.text ? `<div class="pwi-legacy-comment"><i class="fa-regular fa-note-sticky" aria-hidden="true"></i><span><strong>Ghi chú cũ:</strong> ${escapeHtml(comment.text)}</span></div>` : ''}
-            </article>
+                </td>
+                <td class="pwi-work-updated-cell">
+                    ${lastUpdatedDate
+                        ? `<time datetime="${escapeHtml(lastUpdatedDate.toISOString())}">${escapeHtml(formatProjectWorkflowDateTime(lastUpdated))}</time>`
+                        : '<span class="pwi-work-empty">Chưa cập nhật</span>'}
+                </td>
+                <td class="pwi-work-action-cell">
+                    <button type="button" class="pwi-work-open-button" onclick="event.stopPropagation(); openProjectWorkItemDrawer(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});" aria-label="Mở chi tiết đầu việc: ${escapeHtml(item.text)}" title="Mở chi tiết">
+                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+                </td>
+            </tr>
         `;
     }).join('');
 
@@ -3583,8 +3587,31 @@ function renderComplianceStepChecklist(project, step, state) {
     return `
                 ${extraOptionsHtml}
                 ${syncNotice}
-                <div class="checklist-table-card compliance-detail-checklist pwi-list">
-                    ${itemsListHtml}
+                <div class="checklist-table-card compliance-detail-checklist pwi-work-table-wrap" role="region" tabindex="0" aria-label="Bảng danh sách đầu việc">
+                    <table class="pwi-work-table">
+                        <caption class="pwi-visually-hidden">Danh sách đầu việc: ${escapeHtml(getTrackerStepTitle(step))}</caption>
+                        <colgroup>
+                            <col class="pwi-work-col-index">
+                            <col class="pwi-work-col-title">
+                            <col class="pwi-work-col-assignee">
+                            <col class="pwi-work-col-status">
+                            <col class="pwi-work-col-revision">
+                            <col class="pwi-work-col-updated">
+                            <col class="pwi-work-col-action">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th scope="col">STT</th>
+                                <th scope="col">Đầu việc</th>
+                                <th scope="col">Người phụ trách</th>
+                                <th scope="col">Trạng thái</th>
+                                <th scope="col">Revision</th>
+                                <th scope="col">Cập nhật</th>
+                                <th scope="col">Chi tiết</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
                 </div>
             `;
 }
@@ -3638,7 +3665,7 @@ function renderComplianceRoadmap(project, status) {
                                 <span class="compliance-detail-number">${selectedStep.id}</span>
                                 <div>
                                     <h3>${escapeHtml(getTrackerStepTitle(selectedStep))}</h3>
-                                    <p>${selectedState.items.length} hồ sơ · ${selectedState.badgeText} (${selectedState.progress}%)</p>
+                                    <p>${selectedState.items.length} hồ sơ</p>
                                 </div>
                             </div>
                             <div class="step-meta-grid compliance-detail-meta">
@@ -3680,7 +3707,6 @@ function renderComplianceRoadmap(project, status) {
                         <div class="pending-docs-panel compliance-detail-docs">
                             <div class="pending-docs-head">
                                 <span>Danh sách đầu việc (${selectedState.items.length})</span>
-                                <small>${selectedState.assignment.assigned}/${selectedState.assignment.total} đầu việc đã có người phụ trách</small>
                             </div>
                             ${renderComplianceStepChecklist(project, selectedStep, selectedState)}
                         </div>
@@ -4514,9 +4540,32 @@ function renderProjectWorkItemDrawer() {
     content.innerHTML = `<section id="projectWorkItemPanel" class="pwi-tab-panel" role="tabpanel" aria-labelledby="projectWorkItemTab_${escapeHtml(state.tab)}">${panelHtml}</section>`;
 }
 
+function renderProjectWorkItemReferencePanel(target, comment) {
+    const references = [
+        ['Biểu mẫu', target.item.templateRef],
+        ['Căn cứ', target.item.legalRef],
+        ['Ghi chú', target.item.note]
+    ].filter(([, value]) => value);
+    const templateActions = renderChecklistTemplateActions(target.stepId, target.itemIndex, target.item);
+    if (!references.length && !templateActions && !comment?.text) return '';
+
+    return `
+        <section class="pwi-reference-panel">
+            <div class="pwi-reference-heading">
+                <span>Hồ sơ tham chiếu</span>
+                <h3>Căn cứ &amp; biểu mẫu</h3>
+            </div>
+            ${references.length ? `<dl class="pwi-reference-list">${references.map(([label, value]) => `
+                <div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>
+            `).join('')}</dl>` : ''}
+            ${templateActions}
+            ${comment?.text ? `<p class="pwi-reference-note"><i class="fa-regular fa-note-sticky" aria-hidden="true"></i><span><strong>Ghi chú cũ:</strong> ${escapeHtml(comment.text)}</span></p>` : ''}
+        </section>
+    `;
+}
+
 function renderProjectWorkItemOverview(target, record, history) {
     const revisionNo = getProjectWorkItemLatestRevisionNo(record);
-    const statusMeta = getProjectWorkItemStatusMeta(record.status);
     const comment = getChecklistComment(target.project, target.stepId, target.itemIndex);
     const legacyWarning = record.isLegacyFallback || record.schemaVersion === 0
         ? `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>Dữ liệu lịch sử</strong><span>${record.legacyAssigneeLabel ? `Tên phụ trách cũ “${escapeHtml(record.legacyAssigneeLabel)}” chưa được ánh xạ sang tài khoản.` : 'Đầu việc này chưa có bản ghi nghiệp vụ mới.'}</span></div>`
@@ -4526,41 +4575,25 @@ function renderProjectWorkItemOverview(target, record, history) {
         : '';
 
     return `
-        <div class="pwi-summary-grid">
-            <div><span>Trạng thái</span><strong class="pwi-text-${statusMeta.tone}">${escapeHtml(statusMeta.label)}</strong></div>
-            <div><span>Người phụ trách</span><strong>${escapeHtml(getProjectWorkItemAssigneeLabel(record))}</strong></div>
-            <div><span>Revision mới nhất</span><strong>${revisionNo ? `R${revisionNo}` : 'Chưa check-in'}</strong></div>
-            <div><span>Cập nhật gần nhất</span><strong>${escapeHtml(formatProjectWorkflowDateTime(record.updatedAt || record.completedAt || record.reopenedAt))}</strong></div>
-        </div>
-        ${renderProjectWorkItemAssignmentPanel(target, record)}
+        <dl class="pwi-overview-meta">
+            <div><dt>Revision mới nhất</dt><dd>${revisionNo ? `R${revisionNo}` : 'Chưa check-in'}</dd></div>
+            <div><dt>Cập nhật gần nhất</dt><dd>${escapeHtml(formatProjectWorkflowDateTime(record.updatedAt || record.completedAt || record.reopenedAt))}</dd></div>
+        </dl>
         ${legacyWarning}
         ${autoNotice}
         ${record.status === PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED && record.reopenReason ? `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>Lý do cần chỉnh sửa</strong><span>${escapeHtml(record.reopenReason)}</span></div>` : ''}
-        ${comment?.text ? `<div class="pwi-inline-notice"><strong>Ghi chú cũ</strong><span>${escapeHtml(comment.text)}</span></div>` : ''}
-        ${renderProjectWorkItemActionForms(target, record, false)}
-        <section class="pwi-section">
-            <div class="pwi-section-heading"><div><span>Audit log</span><h3>Lịch sử thao tác</h3></div><small>${history.events.length} sự kiện</small></div>
-            ${renderProjectWorkItemAudit(history.events)}
-        </section>
+        ${renderProjectWorkItemReferencePanel(target, comment)}
+        <details class="pwi-disclosure">
+            <summary>
+                <span><small>Audit log</small><strong>Lịch sử thao tác</strong></span>
+                <span class="pwi-disclosure-count">${history.events.length} sự kiện <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+            </summary>
+            <div class="pwi-disclosure-body">${renderProjectWorkItemAudit(history.events)}</div>
+        </details>
     `;
 }
 
-function renderProjectWorkItemAssignmentPanel(target, record) {
-    if (!canManageProjectWorkItems() || target.item.isAutoFromStep1) return '';
-    if (!projectWorkflowState.membersLoaded) {
-        return `<section class="pwi-section pwi-assignment-panel"><div class="pwi-section-heading"><div><span>Phân công</span><h3>Người chịu trách nhiệm</h3></div></div>
-            ${projectWorkflowState.membersError ? `<p class="pwi-form-error">${escapeHtml(projectWorkflowState.membersError)}</p>` : ''}
-            <button type="button" class="pwi-button pwi-button--secondary" onclick="ensureProjectAssignableMembers()" ${projectWorkflowState.membersLoading ? 'disabled' : ''}>
-                <i class="fa-solid ${projectWorkflowState.membersLoading ? 'fa-spinner fa-spin' : 'fa-users'}" aria-hidden="true"></i>${projectWorkflowState.membersLoading ? 'Đang tải thành viên' : 'Tải danh sách thành viên'}
-            </button></section>`;
-    }
-    return `<section class="pwi-section pwi-assignment-panel"><div class="pwi-section-heading"><div><span>Phân công</span><h3>Người chịu trách nhiệm</h3></div></div>
-        <label class="pwi-field"><span>Thành viên</span>
-            <select onchange="assignProjectWorkItem(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex}, this)">${renderProjectWorkItemAssigneeOptions(record)}</select>
-        </label></section>`;
-}
-
-function renderProjectWorkItemActionForms(target, record, revisionTab) {
+function renderProjectWorkItemActionForms(target, record) {
     if (target.item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return '';
     if (!record.assigneeUid) {
         return canManageProjectWorkItems()
@@ -4574,7 +4607,7 @@ function renderProjectWorkItemActionForms(target, record, revisionTab) {
     const canCheckIn = record.status !== PROJECT_WORK_ITEM_STATUS.COMPLETED;
     const canReopen = record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED;
     return `
-        ${canCheckIn ? `<section class="pwi-section"><div class="pwi-section-heading"><div><span>${revisionTab ? 'Revision mới' : 'Hoàn thành đầu việc'}</span><h3>Check-in ${getProjectWorkItemLatestRevisionNo(record) ? `R${getProjectWorkItemLatestRevisionNo(record) + 1}` : 'R1'}</h3></div></div>
+        ${canCheckIn ? `<section class="pwi-section"><div class="pwi-section-heading"><div><span>Revision mới</span><h3>Check-in ${getProjectWorkItemLatestRevisionNo(record) ? `R${getProjectWorkItemLatestRevisionNo(record) + 1}` : 'R1'}</h3></div></div>
             <form class="pwi-form" onsubmit="submitProjectWorkItemCheckIn(event)">
                 <label class="pwi-field"><span>Nội dung cập nhật <em>*</em></span><textarea name="note" required maxlength="2000" rows="4" placeholder="Mô tả nội dung đã hoàn thành hoặc thay đổi trong revision này"></textarea></label>
                 <label class="pwi-field"><span>File hoàn thành (nếu có)</span><input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Tối đa 50 MB mỗi file. Hỗ trợ PDF, Office, ảnh, TXT, DWG, DXF và ZIP.</small></label>
@@ -4616,7 +4649,7 @@ function renderProjectWorkItemRevisions(target, record, history) {
             })}
         </article>
     `).join('')}</div>` : '<div class="pwi-empty"><i class="fa-solid fa-code-branch" aria-hidden="true"></i><p>Đầu việc chưa có revision check-in.</p></div>';
-    return `${renderProjectWorkItemActionForms(target, record, true)}<section class="pwi-section"><div class="pwi-section-heading"><div><span>Lịch sử bất biến</span><h3>Các phiên bản đã check-in</h3></div><small>${revisions.length} revision</small></div>${cards}</section>`;
+    return `${renderProjectWorkItemActionForms(target, record)}<section class="pwi-section"><div class="pwi-section-heading"><div><span>Lịch sử bất biến</span><h3>Các phiên bản đã check-in</h3></div><small>${revisions.length} revision</small></div>${cards}</section>`;
 }
 
 function getProjectWorkItemDocumentPurposeMeta(purpose) {
@@ -4635,6 +4668,27 @@ function getProjectWorkItemDocumentDirectionMeta(direction) {
         outgoing: { label: 'Văn bản đi', tone: 'info' }
     };
     return values[direction] || values.none;
+}
+
+function getProjectWorkItemDocumentClassification(mode, requestedPurpose, requestedDirection) {
+    const allowedPurposes = ['input', 'final_result', 'other'];
+    const allowedDirections = ['none', 'incoming', 'outgoing'];
+    const normalizedMode = String(mode || '');
+    const normalizedPurpose = String(requestedPurpose || 'other');
+    const normalizedDirection = String(requestedDirection || 'none');
+    const purpose = normalizedMode === 'input'
+        ? 'input'
+        : normalizedMode === 'result'
+            ? 'final_result'
+            : normalizedMode === 'correspondence' && allowedPurposes.includes(normalizedPurpose)
+                ? normalizedPurpose
+                : '';
+    const direction = normalizedMode === 'correspondence'
+        ? (['incoming', 'outgoing'].includes(normalizedDirection) ? normalizedDirection : '')
+        : ['input', 'result'].includes(normalizedMode) && allowedDirections.includes(normalizedDirection)
+            ? normalizedDirection
+            : '';
+    return purpose && direction ? { purpose, direction } : null;
 }
 
 function getProjectOrganizationsForPicker() {
@@ -4695,23 +4749,24 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
     const organizations = getProjectOrganizationsForPicker();
     const revisions = history.revisions || [];
     const documents = history.documents || [];
-    const title = mode === 'input' ? 'Thêm hồ sơ đầu vào' : mode === 'result' ? 'Thêm kết quả cuối cùng' : 'Ghi nhận văn bản đến/đi';
+    const purposeField = mode === 'correspondence'
+        ? `<label class="pwi-field"><span>Mục đích hồ sơ <em>*</em></span><select name="purpose" required>
+                <option value="other" selected>Khác</option>
+                <option value="input">Đầu vào</option>
+                <option value="final_result">Kết quả cuối cùng</option>
+            </select></label>`
+        : `<input type="hidden" name="purpose" value="${defaults.purpose}">`;
+    const directionField = `<label class="pwi-field"><span>Loại luân chuyển <em>*</em></span><select name="direction" required onchange="updateProjectWorkItemDocumentDirection(this.form)">
+        ${mode === 'correspondence' ? '' : '<option value="none" selected>Không phải công văn</option>'}
+        <option value="incoming" ${mode === 'correspondence' ? 'selected' : ''}>Văn bản đến</option>
+        <option value="outgoing">Văn bản đi</option>
+    </select></label>`;
 
     return `
-        <section class="pwi-section">
-            <div class="pwi-section-heading"><div><span>Cập nhật hồ sơ</span><h3>${escapeHtml(title)}</h3></div></div>
-            <form class="pwi-form" onsubmit="submitProjectWorkItemDocument(event)">
-                <div class="pwi-form-grid">
-                    <label class="pwi-field"><span>Mục đích <em>*</em></span><select name="purpose" required>
-                        <option value="input" ${defaults.purpose === 'input' ? 'selected' : ''}>Đầu vào</option>
-                        <option value="final_result" ${defaults.purpose === 'final_result' ? 'selected' : ''}>Kết quả cuối cùng</option>
-                        <option value="other" ${defaults.purpose === 'other' ? 'selected' : ''}>Khác</option>
-                    </select></label>
-                    <label class="pwi-field"><span>Loại luân chuyển <em>*</em></span><select name="direction" required onchange="updateProjectWorkItemDocumentDirection(this.form)">
-                        <option value="none" ${defaults.direction === 'none' ? 'selected' : ''}>Không phải công văn</option>
-                        <option value="incoming" ${defaults.direction === 'incoming' ? 'selected' : ''}>Văn bản đến</option>
-                        <option value="outgoing" ${defaults.direction === 'outgoing' ? 'selected' : ''}>Văn bản đi</option>
-                    </select></label>
+        <form class="pwi-form" onsubmit="submitProjectWorkItemDocument(event)">
+            <div class="pwi-form-grid">
+                    ${purposeField}
+                    ${directionField}
                     <label class="pwi-field pwi-field--wide"><span>Tiêu đề / trích yếu <em>*</em></span><input name="subject" required maxlength="300" placeholder="Ví dụ: Ý kiến góp ý hồ sơ Quy hoạch 1/500"></label>
                     <label class="pwi-field"><span>Số, ký hiệu văn bản</span><input name="number" maxlength="120" placeholder="Ví dụ: 123/CV-SXD"></label>
                     <label class="pwi-field"><span>Ngày ban hành</span><input name="issueDate" type="date"></label>
@@ -4725,11 +4780,10 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                     <label class="pwi-field"><span>Liên quan revision</span><select name="relatedRevisionId"><option value="">Không liên kết</option>${revisions.map(revision => `<option value="${escapeHtml(revision.id || '')}">R${Number(revision.revisionNo || 0) || '?'}</option>`).join('')}</select></label>
                     <label class="pwi-field pwi-field--wide"><span>Ghi chú</span><textarea name="note" maxlength="2000" rows="3" placeholder="Thông tin theo dõi nội bộ"></textarea></label>
                     <label class="pwi-field pwi-field--wide"><span>File đính kèm <em>*</em></span><input name="files" type="file" required multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Tối đa 10 file, 50 MB mỗi file.</small></label>
-                </div>
-                <label class="pwi-check-option pwi-reopen-option" ${defaults.direction === 'incoming' && record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED ? '' : 'hidden'}><input type="checkbox" name="reopenForRevision" ${record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED ? '' : 'disabled'}><span>Văn bản này yêu cầu chỉnh sửa và mở lại đầu việc</span></label>
-                <button type="submit" class="pwi-button pwi-button--primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu tài liệu</button>
-            </form>
-        </section>
+            </div>
+            <label class="pwi-check-option pwi-reopen-option" ${defaults.direction === 'incoming' && record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED ? '' : 'hidden'}><input type="checkbox" name="reopenForRevision" ${record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED ? '' : 'disabled'}><span>Văn bản này yêu cầu chỉnh sửa và mở lại đầu việc</span></label>
+            <button type="submit" class="pwi-button pwi-button--primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu tài liệu</button>
+        </form>
     `;
 }
 
@@ -4784,7 +4838,18 @@ function renderProjectWorkItemDocuments(target, record, history, mode) {
     const list = filtered.length
         ? `<div class="pwi-card-list">${filtered.map(documentItem => renderProjectWorkItemDocumentCard(documentItem, history, record.id)).join('')}</div>`
         : `<div class="pwi-empty"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><p>${escapeHtml(empty)}</p></div>`;
-    return `${renderProjectWorkItemDocumentForm(target, record, history, mode)}<section class="pwi-section"><div class="pwi-section-heading"><div><span>Hồ sơ đã lưu</span><h3>${escapeHtml(heading)}</h3></div><small>${filtered.length} mục</small></div>${list}</section>`;
+    const form = renderProjectWorkItemDocumentForm(target, record, history, mode);
+    const formTitle = mode === 'input' ? 'Thêm hồ sơ đầu vào' : mode === 'result' ? 'Thêm kết quả cuối cùng' : 'Ghi nhận văn bản đến/đi';
+    return `
+        <section class="pwi-section"><div class="pwi-section-heading"><div><span>Hồ sơ đã lưu</span><h3>${escapeHtml(heading)}</h3></div><small>${filtered.length} mục</small></div>${list}</section>
+        ${form ? `<details class="pwi-disclosure pwi-disclosure--form">
+            <summary>
+                <span><small>Cập nhật hồ sơ</small><strong>${escapeHtml(formTitle)}</strong></span>
+                <span class="pwi-disclosure-count">Mở biểu mẫu <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+            </summary>
+            <div class="pwi-disclosure-body">${form}</div>
+        </details>` : ''}
+    `;
 }
 
 function syncProjectWorkItemCounterparty(selectElement) {
@@ -5065,6 +5130,17 @@ async function submitProjectWorkItemDocument(event) {
         form.elements.subject?.focus();
         return;
     }
+    const documentMode = String(projectWorkflowState.drawer.tab || '');
+    const classification = getProjectWorkItemDocumentClassification(
+        documentMode,
+        data.get('purpose'),
+        data.get('direction')
+    );
+    if (!classification) {
+        showProjectWorkflowToast('Phân loại hồ sơ không hợp lệ.', 'error');
+        return;
+    }
+    const { purpose, direction } = classification;
     let files;
     try {
         files = validateProjectWorkItemFiles(form.elements.files?.files);
@@ -5082,10 +5158,9 @@ async function submitProjectWorkItemDocument(event) {
     let uploadResult = { files: [], recordId: '' };
     try {
         uploadResult = await uploadProjectWorkItemFiles({ ...target, record }, 'document', files);
-        const direction = String(data.get('direction') || 'none');
         const documentPayload = {
             ...(uploadResult.recordId ? { id: uploadResult.recordId } : {}),
-            purpose: String(data.get('purpose') || 'other'),
+            purpose,
             direction,
             subject,
             files: uploadResult.files
