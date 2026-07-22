@@ -158,51 +158,6 @@ service cloud.firestore {
     }
 
     // =============================================================
-    // Legacy aggregate project-state validator
-    // =============================================================
-    // projects predates the RBAC migration and contains heterogeneous maps.
-    // The envelope and first 20 currently supported project records are type
-    // checked; the editor-only write boundary and Firestore's 1 MiB document
-    // limit provide additional containment pending collection-per-project migration.
-    function validLegacyProjectList(items) {
-      return items is list && items.size() <= 200 &&
-        (items.size() < 1 || items[0] is map) &&
-        (items.size() < 2 || items[1] is map) &&
-        (items.size() < 3 || items[2] is map) &&
-        (items.size() < 4 || items[3] is map) &&
-        (items.size() < 5 || items[4] is map) &&
-        (items.size() < 6 || items[5] is map) &&
-        (items.size() < 7 || items[6] is map) &&
-        (items.size() < 8 || items[7] is map) &&
-        (items.size() < 9 || items[8] is map) &&
-        (items.size() < 10 || items[9] is map) &&
-        (items.size() < 11 || items[10] is map) &&
-        (items.size() < 12 || items[11] is map) &&
-        (items.size() < 13 || items[12] is map) &&
-        (items.size() < 14 || items[13] is map) &&
-        (items.size() < 15 || items[14] is map) &&
-        (items.size() < 16 || items[15] is map) &&
-        (items.size() < 17 || items[16] is map) &&
-        (items.size() < 18 || items[17] is map) &&
-        (items.size() < 19 || items[18] is map) &&
-        (items.size() < 20 || items[19] is map);
-    }
-
-    function isValidAppState(data) {
-      return data is map &&
-        data.keys().hasOnly(['schemaVersion', 'projects', 'revision', 'updatedAt']) &&
-        data.keys().hasAll(['schemaVersion', 'projects', 'revision', 'updatedAt']) &&
-        data.schemaVersion == 1 && validLegacyProjectList(data.projects) &&
-        data.revision is int && data.revision >= 1 && data.revision <= 1000000 &&
-        data.updatedAt == request.time;
-    }
-
-    function currentAppStateRevision() {
-      return resource.data is map && resource.data.keys().hasAll(['revision']) &&
-        resource.data.revision is int ? resource.data.revision : 0;
-    }
-
-    // =============================================================
     // Project work-item validators
     // =============================================================
 
@@ -250,13 +205,17 @@ service cloud.firestore {
         : workItemAfter(workItemId).stateRevision == 1;
     }
 
+    function validAssigneeMember(uid, name) {
+      let data = memberData(uid);
+      return data is map && data.uid == uid && data.schemaVersion == 1 &&
+        data.status == 'active' && data.emailVerified == true &&
+        data.role in ['owner', 'admin', 'editor'] && validString(data.displayName, 1, 120) &&
+        data.displayName == name;
+    }
+
     function validAssigneeIdentity(uid, name) {
-      let data = uid == '' ? null : memberData(uid);
       return (uid == '' && name == '') ||
-        (uid != '' && memberExists(uid) && data is map && data.uid == uid &&
-          data.schemaVersion == 1 && data.status == 'active' && data.emailVerified == true &&
-          data.role in ['owner', 'admin', 'editor'] && validString(data.displayName, 1, 120) &&
-          data.displayName == name);
+        (uid != '' && memberExists(uid) && validAssigneeMember(uid, name));
     }
 
     function hasVerifiedWorkspaceRole(roles) {
@@ -270,10 +229,6 @@ service cloud.firestore {
 
     function mayAdministerWorkItems() {
       return hasVerifiedWorkspaceRole(['owner', 'admin']);
-    }
-
-    function mayEditWorkItems() {
-      return hasVerifiedWorkspaceRole(['owner', 'admin', 'editor']);
     }
 
     function mayWorkOnItem(data) {
