@@ -38,6 +38,13 @@ function includes(text, expected, label) {
     assert.equal(text.includes(expected), true, label);
 }
 
+function getCssRuleBody(css, selector) {
+    const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = css.match(new RegExp(`${escapedSelector}\\s*\\{([^}]*)\\}`));
+    assert.ok(match, `Không tìm thấy CSS rule ${selector}`);
+    return match[1];
+}
+
 function getHtmlClassTokens(html) {
     return Array.from(html.matchAll(/\bclass="([^"]*)"/g))
         .flatMap(match => match[1].split(/\s+/).filter(Boolean));
@@ -72,7 +79,7 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260722-02',
+        'assets/css/90-project-workflow.css?v=20260722-03',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260722-02',
         'assets/js/schedule-manager.js?v=20260721-01',
@@ -114,6 +121,14 @@ function testContracts() {
     includes(workflowCss, '.pwi-work-table', 'CSS thiếu layout bảng đầu việc');
     includes(workflowCss, '.pwi-disclosure', 'CSS thiếu disclosure dùng chung trong drawer đầu việc');
     includes(workflowCss, '@container compliance-roadmap (max-width: 1180px)', 'Layout phải xếp dọc sớm để bảng có đủ chiều rộng');
+    const workListShellRule = getCssRuleBody(workflowCss, '.pending-docs-panel.compliance-detail-docs');
+    assert.match(workListShellRule, /flex:\s*0\s+1\s+auto\s*;/, 'Khung danh sách không được kéo giãn tạo khoảng trắng đáy');
+    assert.match(workListShellRule, /border-radius:\s*8px\s*;/, 'Khung danh sách phải sở hữu bo góc duy nhất');
+    assert.match(workListShellRule, /overflow:\s*hidden\s*;/, 'Khung danh sách phải cắt nội dung theo bo góc');
+    const workTableShellRule = getCssRuleBody(workflowCss, '.pwi-work-table-wrap.compliance-detail-checklist');
+    assert.match(workTableShellRule, /flex:\s*0\s+1\s+auto\s*;/, 'Bảng con không được kéo giãn tạo khoảng trắng đáy');
+    assert.match(workTableShellRule, /border:\s*0\s*;/, 'Bảng con không được tạo viền kép');
+    assert.match(workTableShellRule, /border-radius:\s*0\s*;/, 'Bảng con không được tạo bo góc kép');
     includes(tracker, 'getProjectWorkItemDocumentClassification(', 'Submit phải chuẩn hóa hai trục Mục đích và Luân chuyển độc lập');
     includes(app, 'Dự án đã xóa', 'Thiếu giao diện tra cứu dự án đã xóa');
     assert.equal(/onclick="[^"]*toggleChecklistItem\(/.test(tracker), false, 'Không được render checkbox hoàn thành legacy');

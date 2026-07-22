@@ -22,7 +22,19 @@
     font-size: var(--font-size-xs);
 }
 
-.compliance-detail-docs { min-width: 0; }
+.pending-docs-panel.compliance-detail-docs {
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--card-bg);
+}
+
+.pwi-work-table-wrap.compliance-detail-checklist {
+    flex: 0 1 auto;
+    border: 0;
+    border-radius: 0;
+}
 
 .pwi-sync-notice,
 .pwi-inline-notice {
