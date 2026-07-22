@@ -4,10 +4,17 @@
     const WORK_ITEM_COLLECTION = 'dlegal_project_work_items';
     const ORGANIZATION_COLLECTION = 'dlegal_organizations';
     const MAX_WORK_ITEM_FILE_BYTES = 50 * 1024 * 1024;
+    const QUICK_CHECK_IN_NOTE = 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.';
     const CLOUD_TIMEOUT_MS = 15000;
     const CLIENT_APP_NAME = 'dlegal-client';
     const ALLOWED_DOMAINS = new Set(['dacvn.com.vn', 'dinco.com.vn']);
     const ACTIVE_ROLES = new Set(['owner', 'admin', 'editor', 'viewer']);
+    const MEMBER_RECORD_KEYS = Object.freeze([
+        'schemaVersion', 'uid', 'email', 'normalizedEmail', 'displayName',
+        'role', 'status', 'emailVerified', 'mfaRequired', 'mfaEnrolled',
+        'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'activatedAt',
+        'lastSignInAt'
+    ]);
     let app = null;
     let db = null;
     let auth = null;
@@ -67,6 +74,31 @@
         return parts.length === 2 && Boolean(parts[0]) && ALLOWED_DOMAINS.has(parts[1]);
     }
 
+    function isTimestampLike(value) {
+        return Boolean(value && typeof value.toDate === 'function');
+    }
+
+    function isCanonicalWorkspaceMemberRecord(data, uid) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+        const keys = Object.keys(data);
+        if (keys.length !== MEMBER_RECORD_KEYS.length || MEMBER_RECORD_KEYS.some(key => !keys.includes(key))) {
+            return false;
+        }
+        const email = normalizeEmail(data.email);
+        return data.schemaVersion === 1 && data.uid === uid && uid.length >= 1 && uid.length <= 128 &&
+            data.email === email && data.normalizedEmail === email && isAllowedCompanyEmail(email) &&
+            typeof data.displayName === 'string' && data.displayName.length >= 1 &&
+            data.displayName.length <= 120 && data.displayName.trim() === data.displayName &&
+            ACTIVE_ROLES.has(data.role) && ['pending', 'active', 'suspended'].includes(data.status) &&
+            typeof data.emailVerified === 'boolean' && typeof data.mfaRequired === 'boolean' &&
+            typeof data.mfaEnrolled === 'boolean' && isTimestampLike(data.createdAt) &&
+            isTimestampLike(data.updatedAt) && typeof data.createdBy === 'string' &&
+            data.createdBy.length >= 1 && data.createdBy.length <= 128 &&
+            typeof data.updatedBy === 'string' && data.updatedBy.length >= 1 &&
+            data.updatedBy.length <= 128 && (data.activatedAt === null || isTimestampLike(data.activatedAt)) &&
+            (data.lastSignInAt === null || isTimestampLike(data.lastSignInAt));
+    }
+
     function emptyAccessProfile(reason, user = null) {
         return {
             user,
@@ -116,13 +148,13 @@
         const member = snapshot.data() || {};
         const role = String(member.role || '').toLowerCase();
         const status = String(member.status || '').toLowerCase();
-        const memberEmail = normalizeEmail(member.normalizedEmail || member.email);
+        const memberEmail = normalizeEmail(member.normalizedEmail);
+        const memberDisplayName = String(member.displayName || '');
         const mfaRequired = false;
         const mfaVerified = claims.firebase?.sign_in_second_factor === 'totp';
-        const identityMatches = member.uid === uid
+        const identityMatches = isCanonicalWorkspaceMemberRecord(member, uid)
             && memberEmail === email
-            && member.emailVerified === true
-            && isAllowedCompanyEmail(memberEmail);
+            && member.emailVerified === true;
         const active = status === 'active' && ACTIVE_ROLES.has(role) && identityMatches;
         const canRead = active;
         const canEdit = canRead && ['owner', 'admin', 'editor'].includes(role);
@@ -131,12 +163,12 @@
         currentAccessProfile = {
             user: {
                 ...userInfo,
-                displayName: String(member.displayName || userInfo.displayName)
+                displayName: String(memberDisplayName || userInfo.displayName)
             },
             member: {
                 uid,
                 email: memberEmail,
-                displayName: String(member.displayName || ''),
+                displayName: memberDisplayName,
                 role,
                 status,
                 mfaRequired,
@@ -181,9 +213,9 @@
         publishStatus('signed-out', 'signed-out');
     }
 
-    async function ensureCloudAccess(requiredAccess = 'read') {
+    async function ensureCloudAccess(requiredAccess = 'read', forceRefresh = false) {
         if (!initStore()) return null;
-        const profile = await getAccessProfile(auth.currentUser);
+        const profile = await getAccessProfile(auth.currentUser, forceRefresh);
         const allowed = requiredAccess === 'write' ? profile.canEdit : profile.canRead;
         if (!allowed) {
             const signedOut = profile.reason === 'signed-out';
@@ -195,6 +227,12 @@
         }
         publishStatus('ready', profile.role || (requiredAccess === 'write' ? 'editor' : 'member'));
         return profile;
+    }
+
+    async function refreshAccessProfile() {
+        if (!initStore()) return emptyAccessProfile('unavailable');
+        currentAccessProfile = null;
+        return getAccessProfile(auth.currentUser, true);
     }
 
     function getCurrentUserId() {
@@ -508,7 +546,7 @@
                     toStatus: workItem.status,
                     assigneeUid,
                     assigneeName,
-                    note: legacyAssigneeLabel
+                    note: assigneeUid ? `Giao cho ${assigneeName}.` : 'Chưa phân công.'
                 }), { merge: false });
                 return;
             }
@@ -522,6 +560,14 @@
                 throw new Error('Marker hoạt động của đầu việc không khớp dự án.');
             }
             nextStateRevision = Number(current.stateRevision || 0) + 1;
+            const previousAssigneeName = boundedText(current.assigneeName, 120);
+            const assignmentNote = assigneeUid
+                ? previousAssigneeName
+                    ? `Chuyển từ ${previousAssigneeName} sang ${assigneeName}.`
+                    : `Giao cho ${assigneeName}.`
+                : previousAssigneeName
+                    ? `Bỏ phân công của ${previousAssigneeName}.`
+                    : 'Chưa phân công.';
             const updated = {
                 ...current,
                 projectMarkerId,
@@ -545,10 +591,58 @@
                 toStatus: current.status,
                 assigneeUid,
                 assigneeName,
-                note: legacyAssigneeLabel
+                note: assignmentNote
             }), { merge: false });
         });
         return { ok: true, workItemId, stateRevision: nextStateRevision };
+    }
+
+    async function startWorkItem(input = {}) {
+        const profile = await ensureCloudAccess('write');
+        if (!profile) throw new Error('Bạn không có quyền bắt đầu đầu việc.');
+        const firebase = getFirebase();
+        const ref = workItemReference(input.workItemId);
+        const eventId = makeRecordId('evt');
+        let nextStateRevision;
+        let activeRevisionNo;
+
+        await db.runTransaction(async transaction => {
+            const snapshot = await transaction.get(ref);
+            if (!snapshot.exists) throw new Error('Không tìm thấy đầu việc.');
+            const current = { id: snapshot.id, ...(snapshot.data() || {}) };
+            assertExpectedRevision(input.expectedStateRevision, current.stateRevision);
+            if (!current.assigneeUid) throw new Error('Đầu việc chưa có người phụ trách.');
+            if (!['not_started', 'revision_required'].includes(current.status)) {
+                throw new Error('Chỉ đầu việc chưa bắt đầu hoặc đang cần chỉnh sửa mới có thể chuyển sang thực hiện.');
+            }
+            nextStateRevision = Number(current.stateRevision || 0) + 1;
+            activeRevisionNo = Number(current.latestRevision || 0) + 1;
+            const now = firebase.firestore.FieldValue.serverTimestamp();
+            const note = current.status === 'revision_required'
+                ? `Bắt đầu chỉnh sửa R${activeRevisionNo}.`
+                : `Bắt đầu thực hiện R${activeRevisionNo}.`;
+            transaction.update(ref, {
+                status: 'in_progress',
+                stateRevision: nextStateRevision,
+                updatedAt: now,
+                updatedBy: profile.user.uid,
+                lastEventId: eventId
+            });
+            transaction.set(ref.collection('events').doc(eventId), buildWorkItemEvent({
+                id: eventId,
+                workItem: current,
+                type: 'start',
+                actorUid: profile.user.uid,
+                actorName: profile.member?.displayName || profile.user.displayName,
+                fromStatus: current.status,
+                toStatus: 'in_progress',
+                assigneeUid: current.assigneeUid,
+                assigneeName: current.assigneeName,
+                revisionNo: activeRevisionNo,
+                note
+            }), { merge: false });
+        });
+        return { ok: true, workItemId: ref.id, revisionNo: activeRevisionNo, stateRevision: nextStateRevision };
     }
 
     function preferredContentType(file) {
@@ -707,8 +801,17 @@
             ? pathSegment(input.revisionId, 'Mã revision')
             : makeRecordId('rev');
         const eventId = makeRecordId('evt');
-        const note = boundedText(input.note, 2000, { required: true });
-        const files = normalizeFileDescriptors(input.files || []);
+        const mode = String(input.mode || 'standard');
+        if (!['standard', 'quick_no_change'].includes(mode)) {
+            throw new Error('Chế độ check-in không hợp lệ.');
+        }
+        const files = normalizeFileDescriptors(input.files || [], { maximum: 1 });
+        if (mode === 'quick_no_change' && files.length) {
+            throw new Error('Hoàn thành nhanh không được kèm tệp thay đổi.');
+        }
+        const note = mode === 'quick_no_change'
+            ? QUICK_CHECK_IN_NOTE
+            : boundedText(input.note, 2000, { required: true });
         let savedRevision;
         let nextStateRevision;
 
@@ -717,8 +820,13 @@
             if (!snapshot.exists) throw new Error('Không tìm thấy đầu việc.');
             const current = { id: snapshot.id, ...(snapshot.data() || {}) };
             assertExpectedRevision(input.expectedStateRevision, current.stateRevision);
+            if (!current.assigneeUid) throw new Error('Đầu việc chưa có người phụ trách.');
             if (!['not_started', 'in_progress', 'revision_required'].includes(current.status)) {
                 throw new Error('Đầu việc đã hoàn thành; cần mở lại trước khi check-in revision mới.');
+            }
+            if (mode === 'quick_no_change'
+                && (!['not_started', 'in_progress'].includes(current.status) || String(current.reopenReason || '').trim())) {
+                throw new Error('Revision phát sinh từ yêu cầu chỉnh sửa phải được check-in đầy đủ.');
             }
             const revisionNo = Number(current.latestRevision || 0) + 1;
             nextStateRevision = Number(current.stateRevision || 0) + 1;
@@ -729,6 +837,7 @@
                 workItemId: current.id,
                 projectId: current.projectId,
                 revisionNo,
+                mode,
                 note,
                 files,
                 createdAt: now,
@@ -1141,6 +1250,7 @@
         assignWorkItem,
         uploadWorkItemFile,
         discardWorkItemDraftFiles,
+        startWorkItem,
         checkInWorkItem,
         reopenWorkItem,
         saveWorkItemDocument,
@@ -1151,6 +1261,7 @@
         saveOrganization,
         archiveOrganization,
         getCurrentUserId,
+        refreshAccessProfile,
         subscribeProjects,
         stopProjectsSubscription
     };
