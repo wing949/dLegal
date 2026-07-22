@@ -19,6 +19,10 @@ rules_version = '2';
 //
 // dlegal_schedule_baselines/{baselineId}: immutable legacy schedule snapshot.
 // dlegal_schedule_plans/{planId}: immutable project-wide plan version.
+// dlegal_project_work_items/{workItemId}: one assignee and lifecycle per task.
+// Immutable revisions/documents/events are stored in its subcollections.
+// dlegal_organizations/{organizationId}: workspace organization directory with
+// immutable full snapshots in /snapshots/{snapshotId}.
 // dlegal_bot_quality_logs/{logId}: immutable redacted event, TTL about 180 days.
 // dlegal_user_avatars/{uid}: self-owned WebP avatar separated from member PII
 // and project state. Required fields: schemaVersion (1), uid (document id),
@@ -365,6 +369,468 @@ service cloud.firestore {
     }
 
     // =============================================================
+    // Project work-item validators
+    // =============================================================
+
+    function validPathId(value) {
+      return validString(value, 1, 360) && value.matches('^[A-Za-z0-9._%~-]+$');
+    }
+
+    function validStorageProjectId(value) {
+      return validString(value, 1, 120) &&
+        value.matches('^[^/\\x00-\\x1F\\x7F]{1,120}$');
+    }
+
+    function workItemPath(workItemId) {
+      return /databases/$(database)/documents/dlegal_project_work_items/$(workItemId);
+    }
+
+    function workItemBefore(workItemId) {
+      return get(workItemPath(workItemId)).data;
+    }
+
+    function workItemAfter(workItemId) {
+      return getAfter(workItemPath(workItemId)).data;
+    }
+
+    function isAssignableMember(uid) {
+      let data = uid == '' ? null : memberData(uid);
+      return uid == '' || (memberExists(uid) && data is map && data.uid == uid &&
+        data.schemaVersion == 1 && data.status == 'active' && data.emailVerified == true &&
+        data.role in ['owner', 'admin', 'editor']);
+    }
+
+    function hasVerifiedWorkspaceRole(roles) {
+      let data = memberData(request.auth.uid);
+      return memberExists(request.auth.uid) && data is map && data.schemaVersion == 1 &&
+        data.uid == request.auth.uid && data.status == 'active' && data.emailVerified == true &&
+        data.role in roles && request.auth.token.email_verified == true &&
+        request.auth.token.email is string && request.auth.token.email == data.normalizedEmail &&
+        validCompanyEmail(data.normalizedEmail);
+    }
+
+    function mayAdministerWorkItems() {
+      return hasVerifiedWorkspaceRole(['owner', 'admin']);
+    }
+
+    function mayEditWorkItems() {
+      return hasVerifiedWorkspaceRole(['owner', 'admin', 'editor']);
+    }
+
+    function mayWorkOnItem(data) {
+      return mayAdministerWorkItems() ||
+        (hasVerifiedWorkspaceRole(['editor']) && data.assigneeUid == request.auth.uid);
+    }
+
+    function validWorkItemStatus(value) {
+      return value in [
+        'not_started', 'in_progress', 'completed', 'revision_required', 'not_applicable'
+      ];
+    }
+
+    function validWorkItem(data, workItemId) {
+      return data is map && data.keys().hasOnly([
+          'schemaVersion', 'id', 'projectId', 'stepId', 'itemKey', 'title',
+          'assigneeUid', 'assigneeName', 'legacyAssigneeLabel', 'legacyComment',
+          'isAutoLinked', 'sourceWorkItemIds', 'status',
+          'latestRevision', 'latestRevisionId', 'stateRevision', 'completedAt',
+          'completedBy', 'reopenedAt', 'reopenedBy', 'reopenReason', 'createdAt',
+          'createdBy', 'updatedAt', 'updatedBy', 'lastEventId'
+        ]) && data.schemaVersion == 1 && data.id == workItemId && validPathId(data.id) &&
+        validStorageProjectId(data.projectId) && data.stepId is int &&
+        data.stepId >= 1 && data.stepId <= 1000 && validString(data.itemKey, 1, 120) &&
+        validString(data.title, 1, 500) && validString(data.assigneeUid, 0, 128) &&
+        validString(data.assigneeName, 0, 120) &&
+        ((data.assigneeUid == '' && data.assigneeName == '') ||
+          (data.assigneeUid != '' && data.assigneeName != '')) &&
+        isAssignableMember(data.assigneeUid) && data.legacyAssigneeLabel is string &&
+        data.legacyComment is string && data.isAutoLinked is bool &&
+        data.sourceWorkItemIds is list && data.sourceWorkItemIds.size() <= 3 &&
+        (data.sourceWorkItemIds.size() < 1 || validPathId(data.sourceWorkItemIds[0])) &&
+        (data.sourceWorkItemIds.size() < 2 || validPathId(data.sourceWorkItemIds[1])) &&
+        (data.sourceWorkItemIds.size() < 3 || validPathId(data.sourceWorkItemIds[2])) &&
+        (!data.isAutoLinked || (data.assigneeUid == '' && data.sourceWorkItemIds.size() >= 1)) &&
+        validWorkItemStatus(data.status) && data.latestRevision is int &&
+        data.latestRevision >= 0 && data.latestRevision <= 1000000 &&
+        validString(data.latestRevisionId, 0, 360) && data.stateRevision is int &&
+        data.stateRevision >= 1 && data.stateRevision <= 1000000 &&
+        validNullableTimestamp(data.completedAt) && data.completedBy is string &&
+        validNullableTimestamp(data.reopenedAt) && data.reopenedBy is string &&
+        data.reopenReason is string && data.createdAt is timestamp &&
+        data.createdBy is string && data.updatedAt is timestamp &&
+        data.updatedBy is string && validPathId(data.lastEventId);
+    }
+
+    function validWorkItemUpdateEnvelope(data, workItemId) {
+      return data is map && data.schemaVersion == 1 && data.id == workItemId &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'assigneeUid', 'assigneeName', 'legacyAssigneeLabel', 'status',
+          'latestRevision', 'latestRevisionId', 'stateRevision', 'completedAt',
+          'completedBy', 'reopenedAt', 'reopenedBy', 'reopenReason',
+          'updatedAt', 'updatedBy', 'lastEventId'
+        ]) && data.stateRevision == resource.data.stateRevision + 1 &&
+        data.updatedAt == request.time && data.updatedBy == request.auth.uid &&
+        data.lastEventId != resource.data.lastEventId;
+    }
+
+    function eventAfter(workItemId, eventId) {
+      return getAfter(/databases/$(database)/documents/dlegal_project_work_items/$(workItemId)/events/$(eventId)).data;
+    }
+
+    function revisionAfter(workItemId, revisionId) {
+      return getAfter(/databases/$(database)/documents/dlegal_project_work_items/$(workItemId)/revisions/$(revisionId)).data;
+    }
+
+    function documentAfter(workItemId, documentId) {
+      return getAfter(/databases/$(database)/documents/dlegal_project_work_items/$(workItemId)/documents/$(documentId)).data;
+    }
+
+    function matchingWorkItemEvent(data, workItemId, type) {
+      let event = eventAfter(workItemId, data.lastEventId);
+      return event is map && event.type == type && event.id == data.lastEventId &&
+        event.workItemId == workItemId && event.projectId == data.projectId &&
+        event.actorUid == request.auth.uid && event.at == request.time &&
+        event.toStatus == data.status && event.assigneeUid == data.assigneeUid &&
+        event.assigneeName == data.assigneeName;
+    }
+
+    function validArtifactFile(file, projectId, workItemId, recordType, recordId) {
+      return file is map && file.keys().hasOnly([
+          'id', 'name', 'storagePath', 'contentType', 'size', 'uploadedAt', 'uploaderUid'
+        ]) && file.keys().hasAll([
+          'id', 'name', 'storagePath', 'contentType', 'size', 'uploadedAt', 'uploaderUid'
+        ]) && validPathId(file.id) && validString(file.name, 1, 240) &&
+        validString(file.storagePath, 1, 900) && file.storagePath ==
+          'private/projects/' + projectId + '/work-items/' + workItemId + '/' +
+          recordType + '/' + recordId + '/' + file.id &&
+        validString(file.contentType, 1, 160) && file.size is int &&
+        file.size >= 1 && file.size <= 50 * 1024 * 1024 &&
+        validIsoInstant(file.uploadedAt) && file.uploaderUid == request.auth.uid;
+    }
+
+    function validArtifactFiles(files, projectId, workItemId, recordType, recordId, allowEmpty) {
+      let count = files is list ? files.size() : 0;
+      return files is list && count <= 10 && (allowEmpty || count >= 1) &&
+        (count < 1 || validArtifactFile(files[0], projectId, workItemId, recordType, recordId)) &&
+        (count < 2 || validArtifactFile(files[1], projectId, workItemId, recordType, recordId)) &&
+        (count < 3 || validArtifactFile(files[2], projectId, workItemId, recordType, recordId)) &&
+        (count < 4 || validArtifactFile(files[3], projectId, workItemId, recordType, recordId)) &&
+        (count < 5 || validArtifactFile(files[4], projectId, workItemId, recordType, recordId)) &&
+        (count < 6 || validArtifactFile(files[5], projectId, workItemId, recordType, recordId)) &&
+        (count < 7 || validArtifactFile(files[6], projectId, workItemId, recordType, recordId)) &&
+        (count < 8 || validArtifactFile(files[7], projectId, workItemId, recordType, recordId)) &&
+        (count < 9 || validArtifactFile(files[8], projectId, workItemId, recordType, recordId)) &&
+        (count < 10 || validArtifactFile(files[9], projectId, workItemId, recordType, recordId));
+    }
+
+    function validWorkItemRevision(data, workItemId, revisionId) {
+      let parent = workItemAfter(workItemId);
+      return data is map && data.keys().hasOnly([
+          'schemaVersion', 'id', 'workItemId', 'projectId', 'revisionNo', 'note',
+          'files', 'createdAt', 'createdBy'
+        ]) && data.keys().hasAll([
+          'schemaVersion', 'id', 'workItemId', 'projectId', 'revisionNo', 'note',
+          'files', 'createdAt', 'createdBy'
+        ]) && data.schemaVersion == 1 && data.id == revisionId && validPathId(revisionId) &&
+        data.workItemId == workItemId && data.projectId == parent.projectId &&
+        data.revisionNo is int && data.revisionNo >= 1 && data.revisionNo <= 1000000 &&
+        validString(data.note, 1, 2000) &&
+        validArtifactFiles(data.files, data.projectId, workItemId, 'revision', revisionId, true) &&
+        data.createdAt == request.time && data.createdBy == request.auth.uid &&
+        parent.latestRevision == data.revisionNo && parent.latestRevisionId == revisionId;
+    }
+
+    function validWorkItemDocument(data, workItemId, documentId) {
+      let parent = workItemAfter(workItemId);
+      return data is map && data.keys().hasOnly([
+          'schemaVersion', 'id', 'workItemId', 'projectId', 'purpose', 'direction',
+          'number', 'issueDate', 'receivedDate', 'subject', 'counterpartyOrganizationId',
+          'counterpartyName', 'repliesToDocumentId', 'relatedRevisionId', 'note',
+          'files', 'createdAt', 'createdBy'
+        ]) && data.keys().hasAll([
+          'schemaVersion', 'id', 'workItemId', 'projectId', 'purpose', 'direction',
+          'number', 'issueDate', 'receivedDate', 'subject', 'counterpartyOrganizationId',
+          'counterpartyName', 'repliesToDocumentId', 'relatedRevisionId', 'note',
+          'files', 'createdAt', 'createdBy'
+        ]) && data.schemaVersion == 1 && data.id == documentId && validPathId(documentId) &&
+        data.workItemId == workItemId && data.projectId == parent.projectId &&
+        data.purpose in ['input', 'final_result', 'other'] &&
+        data.direction in ['none', 'incoming', 'outgoing'] &&
+        validString(data.number, 0, 120) && validDate(data.issueDate) &&
+        validDate(data.receivedDate) && validString(data.subject, 1, 500) &&
+        validString(data.counterpartyOrganizationId, 0, 360) &&
+        validString(data.counterpartyName, 0, 300) &&
+        validString(data.repliesToDocumentId, 0, 360) &&
+        validString(data.relatedRevisionId, 0, 360) && validString(data.note, 0, 2000) &&
+        validArtifactFiles(data.files, data.projectId, workItemId, 'document', documentId, false) &&
+        data.createdAt == request.time && data.createdBy == request.auth.uid &&
+        eventAfter(workItemId, parent.lastEventId).documentId == documentId;
+    }
+
+    function validWorkItemEvent(data, workItemId, eventId) {
+      let parent = workItemAfter(workItemId);
+      return data is map && data.keys().hasOnly([
+          'schemaVersion', 'id', 'workItemId', 'projectId', 'type', 'actorUid', 'actorName', 'at',
+          'fromStatus', 'toStatus', 'assigneeUid', 'assigneeName', 'revisionId',
+          'revisionNo', 'documentId', 'note'
+        ]) && data.schemaVersion == 1 && data.id == eventId && validPathId(eventId) &&
+        data.workItemId == workItemId && data.projectId == parent.projectId &&
+        data.type in ['assignment', 'checkin', 'reopen', 'document', 'migration'] &&
+        data.actorUid == request.auth.uid &&
+        data.actorName == memberData(request.auth.uid).displayName && data.at == request.time &&
+        data.fromStatus is string && data.toStatus is string &&
+        data.assigneeUid is string && data.assigneeName is string &&
+        data.revisionId is string && data.revisionNo is int &&
+        data.revisionNo >= 0 && data.revisionNo <= 1000000 &&
+        data.documentId is string && data.note is string &&
+        parent.lastEventId == eventId;
+    }
+
+    function validAssignmentUpdate(data, workItemId) {
+      let event = eventAfter(workItemId, data.lastEventId);
+      return !resource.data.isAutoLinked && mayAdministerWorkItems() &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'assigneeUid', 'assigneeName', 'legacyAssigneeLabel', 'stateRevision',
+          'updatedAt', 'updatedBy', 'lastEventId'
+        ]) && validString(data.assigneeUid, 0, 128) &&
+        validString(data.assigneeName, 0, 120) &&
+        ((data.assigneeUid == '' && data.assigneeName == '') ||
+          (data.assigneeUid != '' && data.assigneeName != '')) &&
+        isAssignableMember(data.assigneeUid) && validString(data.legacyAssigneeLabel, 0, 120) &&
+        event.fromStatus == resource.data.status &&
+        matchingWorkItemEvent(data, workItemId, 'assignment');
+    }
+
+    function validCheckinUpdate(data, workItemId) {
+      let revision = revisionAfter(workItemId, data.latestRevisionId);
+      let event = eventAfter(workItemId, data.lastEventId);
+      return !resource.data.isAutoLinked && mayWorkOnItem(resource.data) &&
+        resource.data.status in ['not_started', 'in_progress', 'revision_required'] &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'latestRevision', 'latestRevisionId', 'stateRevision',
+          'completedAt', 'completedBy', 'updatedAt', 'updatedBy', 'lastEventId'
+        ]) && data.status == 'completed' &&
+        data.latestRevision == resource.data.latestRevision + 1 &&
+        data.completedAt == request.time && data.completedBy == request.auth.uid &&
+        data.reopenedAt == resource.data.reopenedAt && data.reopenedBy == resource.data.reopenedBy &&
+        data.reopenReason == resource.data.reopenReason && revision.id == data.latestRevisionId &&
+        revision.revisionNo == data.latestRevision && event.fromStatus == resource.data.status &&
+        event.revisionId == data.latestRevisionId && event.revisionNo == data.latestRevision &&
+        matchingWorkItemEvent(data, workItemId, 'checkin');
+    }
+
+    function validReopenUpdate(data, workItemId) {
+      let event = eventAfter(workItemId, data.lastEventId);
+      return !resource.data.isAutoLinked && mayWorkOnItem(resource.data) &&
+        resource.data.status == 'completed' &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'stateRevision', 'completedAt', 'completedBy', 'reopenedAt',
+          'reopenedBy', 'reopenReason', 'updatedAt', 'updatedBy', 'lastEventId'
+        ]) && data.status == 'revision_required' &&
+        data.completedAt == null && data.completedBy == '' && data.reopenedAt == request.time &&
+        data.reopenedBy == request.auth.uid && validString(data.reopenReason, 1, 2000) &&
+        event.fromStatus == resource.data.status && event.note == data.reopenReason &&
+        matchingWorkItemEvent(data, workItemId, 'reopen');
+    }
+
+    function validDocumentUpdate(data, workItemId) {
+      let event = eventAfter(workItemId, data.lastEventId);
+      let document = documentAfter(workItemId, event.documentId);
+      let unchangedStatus = data.status == resource.data.status &&
+        data.completedAt == resource.data.completedAt && data.completedBy == resource.data.completedBy &&
+        data.reopenedAt == resource.data.reopenedAt && data.reopenedBy == resource.data.reopenedBy &&
+        data.reopenReason == resource.data.reopenReason;
+      let reopened = resource.data.status == 'completed' &&
+        data.status == 'revision_required' && data.completedAt == null &&
+        data.completedBy == '' && data.reopenedAt == request.time &&
+        data.reopenedBy == request.auth.uid && validString(data.reopenReason, 1, 2000);
+      return !resource.data.isAutoLinked && mayWorkOnItem(resource.data) &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'stateRevision', 'completedAt', 'completedBy', 'reopenedAt',
+          'reopenedBy', 'reopenReason', 'updatedAt', 'updatedBy', 'lastEventId'
+        ]) && (unchangedStatus || reopened) &&
+        document.id == event.documentId && event.fromStatus == resource.data.status &&
+        matchingWorkItemEvent(data, workItemId, 'document');
+    }
+
+    function validWorkItemMutation(data, workItemId) {
+      let type = eventAfter(workItemId, data.lastEventId).type;
+      return type == 'assignment'
+        ? validAssignmentUpdate(data, workItemId)
+        : type == 'checkin'
+          ? validCheckinUpdate(data, workItemId)
+          : type == 'reopen'
+            ? validReopenUpdate(data, workItemId)
+            : type == 'document' && validDocumentUpdate(data, workItemId);
+    }
+
+    // =============================================================
+    // Organization directory validators
+    // =============================================================
+
+    function validOrganizationStringList(items) {
+      let serialized = items is list ? items.join('\u001f') : '';
+      return items is list && items.size() <= 20 &&
+        (items.size() == 0 || serialized.matches(
+          '^[^\u001f]{1,120}(\u001f[^\u001f]{1,120})*$'
+        ));
+    }
+
+    function validOrganizationContacts(items, primaryContactId) {
+      return items is list && items.size() <= 10;
+    }
+
+    function validPrimaryOrganizationContact(items, primaryContactId) {
+      let count = items.size();
+      return count == 0
+        ? primaryContactId == ''
+        : validPathId(primaryContactId) &&
+          ((items.size() > 0 && items[0].id == primaryContactId && items[0].isPrimary) ||
+            (items.size() > 1 && items[1].id == primaryContactId && items[1].isPrimary) ||
+            (items.size() > 2 && items[2].id == primaryContactId && items[2].isPrimary) ||
+            (items.size() > 3 && items[3].id == primaryContactId && items[3].isPrimary) ||
+            (items.size() > 4 && items[4].id == primaryContactId && items[4].isPrimary) ||
+            (items.size() > 5 && items[5].id == primaryContactId && items[5].isPrimary) ||
+            (items.size() > 6 && items[6].id == primaryContactId && items[6].isPrimary) ||
+            (items.size() > 7 && items[7].id == primaryContactId && items[7].isPrimary) ||
+            (items.size() > 8 && items[8].id == primaryContactId && items[8].isPrimary) ||
+            (items.size() > 9 && items[9].id == primaryContactId && items[9].isPrimary));
+    }
+
+    function validOrganizationTextFields(data) {
+      return validString(data.name, 1, 300) && validString(data.shortName, 0, 120) &&
+        data.type in ['partner', 'subcontractor', 'government', 'consultant', 'supplier', 'other'] &&
+        validString(data.taxCode, 0, 40) && validString(data.province, 0, 120) &&
+        validString(data.address, 0, 500) && validString(data.website, 0, 500) &&
+        validOrganizationStringList(data.specialties) &&
+        validOrganizationStringList(data.projectIds) && validString(data.notes, 0, 4000);
+    }
+
+    function validOrganizationContactFields(data) {
+      return data is map &&
+        validOrganizationContacts(data.contacts, data.primaryContactId) &&
+        validPrimaryOrganizationContact(data.contacts, data.primaryContactId);
+    }
+
+    function validOrganizationArchive(data) {
+      return data.status == 'archived'
+        ? data.archivedAt is timestamp && validString(data.archivedBy, 1, 128) &&
+          validString(data.archiveReason, 1, 1000)
+        : data.archivedAt == null && data.archivedBy == '' && data.archiveReason == '';
+    }
+
+    function validOrganization(data, organizationId) {
+      return data is map && data.keys().hasOnly([
+          'schemaVersion', 'id', 'name', 'shortName', 'type', 'status', 'taxCode',
+          'province', 'address', 'website', 'specialties', 'projectIds', 'contacts', 'primaryContactId',
+          'notes', 'revision', 'snapshotId', 'archivedAt', 'archivedBy',
+          'archiveReason', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ]) && data.schemaVersion == 1 && data.id == organizationId && validPathId(data.id) &&
+        validOrganizationTextFields(data) && validOrganizationContactFields(data) &&
+        data.status in ['active', 'archived'] &&
+        data.revision is int && data.revision >= 1 && data.revision <= 1000000 &&
+        data.snapshotId.matches('^r[0-9]{6}$') && validOrganizationArchive(data) &&
+        data.createdAt is timestamp && validString(data.createdBy, 1, 128) &&
+        data.updatedAt is timestamp && validString(data.updatedBy, 1, 128);
+    }
+
+    function matchingOrganizationSnapshot(data, organizationId) {
+      let snapshot = getAfter(/databases/$(database)/documents/dlegal_organizations/$(organizationId)/snapshots/$(data.snapshotId)).data;
+      return snapshot is map && snapshot.keys().hasOnly([
+          'schemaVersion', 'id', 'organizationId', 'revision', 'operation',
+          'operationReason', 'snapshotAt', 'snapshotBy', 'data'
+        ]) && snapshot.schemaVersion == 1 && snapshot.id == data.snapshotId &&
+        snapshot.organizationId == organizationId && snapshot.revision == data.revision &&
+        organizationSnapshotDataMatches(snapshot.data, data) &&
+        snapshot.snapshotAt == request.time && snapshot.snapshotBy == request.auth.uid &&
+        snapshot.operation in ['create', 'update', 'archive', 'restore'] &&
+        validString(snapshot.operationReason, 0, 1000) &&
+        validOrganizationOperation(snapshot, organizationId);
+    }
+
+    function organizationPath(organizationId) {
+      return /databases/$(database)/documents/dlegal_organizations/$(organizationId);
+    }
+
+    function organizationSnapshotDataMatches(snapshot, data) {
+      return snapshot is map && snapshot.keys().hasOnly([
+          'schemaVersion', 'id', 'name', 'shortName', 'type', 'status', 'taxCode',
+          'province', 'address', 'website', 'specialties', 'projectIds', 'contacts',
+          'primaryContactId', 'notes', 'revision', 'snapshotId', 'archivedBy',
+          'archiveReason', 'createdBy', 'updatedBy'
+        ]) && snapshot.diff(data).affectedKeys().hasOnly([
+          'createdAt', 'updatedAt', 'archivedAt'
+        ]);
+    }
+
+    function validOrganizationOperation(data, organizationId) {
+      let existed = exists(organizationPath(organizationId));
+      let before = existed ? get(organizationPath(organizationId)).data : null;
+      let after = getAfter(organizationPath(organizationId)).data;
+      return data.operation == 'create'
+        ? !existed && after.status == 'active' && data.operationReason == ''
+        : data.operation == 'update'
+          ? existed && before.status == 'active' && after.status == 'active' &&
+            data.operationReason == ''
+          : data.operation == 'archive'
+            ? existed && before.status == 'active' && after.status == 'archived' &&
+              data.operationReason.size() >= 1
+            : data.operation == 'restore' && existed && before.status == 'archived' &&
+              after.status == 'active' && data.operationReason.size() >= 1;
+    }
+
+    function validOrganizationSnapshotParentLink(data, organizationId, snapshotId) {
+      let organization = getAfter(/databases/$(database)/documents/dlegal_organizations/$(organizationId)).data;
+      return isAuthenticated() && data is map && snapshotId == data.id &&
+        organization.snapshotId == snapshotId && organization.id == organizationId &&
+        organization.updatedBy == request.auth.uid && data.snapshotBy == request.auth.uid;
+    }
+
+    function validOrganizationUpdateEnvelope(data, organizationId) {
+      return data is map && data.schemaVersion == 1 && data.id == organizationId &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'shortName', 'type', 'status', 'taxCode', 'province', 'address',
+          'website', 'specialties', 'projectIds', 'contacts', 'primaryContactId',
+          'notes', 'revision', 'snapshotId', 'archivedAt', 'archivedBy',
+          'archiveReason', 'updatedAt', 'updatedBy'
+        ]) && data.revision == resource.data.revision + 1 &&
+        data.snapshotId != resource.data.snapshotId && data.updatedAt == request.time &&
+        data.updatedBy == request.auth.uid && matchingOrganizationSnapshot(data, organizationId);
+    }
+
+    function validOrganizationProfileUpdate(data) {
+      return mayEditWorkItems() && resource.data.status == 'active' && data.status == 'active' &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'shortName', 'type', 'taxCode', 'province', 'address', 'website',
+          'specialties', 'projectIds', 'contacts', 'primaryContactId', 'notes',
+          'revision', 'snapshotId', 'updatedAt', 'updatedBy'
+        ]) && validOrganizationTextFields(data) && validOrganizationContactFields(data);
+    }
+
+    function validOrganizationArchiveTransition(data, operation) {
+      return mayAdministerWorkItems() &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'revision', 'snapshotId', 'archivedAt', 'archivedBy',
+          'archiveReason', 'updatedAt', 'updatedBy'
+        ]) && (operation == 'archive'
+          ? resource.data.status == 'active' && data.status == 'archived' &&
+            data.archivedAt == request.time && data.archivedBy == request.auth.uid &&
+            validString(data.archiveReason, 1, 1000)
+          : operation == 'restore' && resource.data.status == 'archived' &&
+            data.status == 'active' && data.archivedAt == null &&
+            data.archivedBy == '' && data.archiveReason == '');
+    }
+
+    function validOrganizationMutation(data, organizationId) {
+      let operation = getAfter(
+        /databases/$(database)/documents/dlegal_organizations/$(organizationId)/snapshots/$(data.snapshotId)
+      ).data.operation;
+      return operation == 'update'
+        ? validOrganizationProfileUpdate(data)
+        : validOrganizationArchiveTransition(data, operation);
+    }
+
+    // =============================================================
     // Schedule validators
     // =============================================================
 
@@ -466,6 +932,79 @@ service cloud.firestore {
       allow update: if canEditWorkspace() && isValidAppState(request.resource.data) &&
         request.resource.data.revision == currentAppStateRevision() + 1;
       allow delete: if false;
+    }
+
+    match /dlegal_project_work_items/{workItemId} {
+      allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+      allow create: if mayAdministerWorkItems() &&
+        validWorkItem(request.resource.data, workItemId) &&
+        request.resource.data.status == 'not_started' &&
+        request.resource.data.isAutoLinked == false &&
+        request.resource.data.sourceWorkItemIds.size() == 0 &&
+        request.resource.data.latestRevision == 0 &&
+        request.resource.data.latestRevisionId == '' &&
+        request.resource.data.stateRevision == 1 &&
+        request.resource.data.completedAt == null &&
+        request.resource.data.completedBy == '' &&
+        request.resource.data.reopenedAt == null &&
+        request.resource.data.reopenedBy == '' &&
+        request.resource.data.reopenReason == '' &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        matchingWorkItemEvent(request.resource.data, workItemId, 'assignment');
+      allow update: if validWorkItemUpdateEnvelope(request.resource.data, workItemId) &&
+        validWorkItemMutation(request.resource.data, workItemId);
+      allow delete: if false;
+
+      match /revisions/{revisionId} {
+        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        allow create: if mayWorkOnItem(workItemBefore(workItemId)) &&
+          validWorkItemRevision(request.resource.data, workItemId, revisionId);
+        allow update, delete: if false;
+      }
+
+      match /documents/{documentId} {
+        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        allow create: if mayWorkOnItem(workItemBefore(workItemId)) &&
+          validWorkItemDocument(request.resource.data, workItemId, documentId);
+        allow update, delete: if false;
+      }
+
+      match /events/{eventId} {
+        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        allow create: if isAuthenticated() &&
+          validWorkItemEvent(request.resource.data, workItemId, eventId);
+        allow update, delete: if false;
+      }
+    }
+
+    match /dlegal_organizations/{organizationId} {
+      allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+      allow create: if mayEditWorkItems() &&
+        validOrganization(request.resource.data, organizationId) &&
+        request.resource.data.status == 'active' &&
+        request.resource.data.revision == 1 &&
+        request.resource.data.snapshotId == 'r000001' &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        matchingOrganizationSnapshot(request.resource.data, organizationId);
+      allow update: if validOrganizationUpdateEnvelope(request.resource.data, organizationId) &&
+        validOrganizationMutation(request.resource.data, organizationId);
+      allow delete: if false;
+
+      match /snapshots/{snapshotId} {
+        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        // The parent must be created or advance its snapshot revision in this
+        // atomic request; the parent rule owns RBAC and full snapshot matching.
+        allow create: if validOrganizationSnapshotParentLink(
+          request.resource.data, organizationId, snapshotId
+        );
+        allow update, delete: if false;
+      }
     }
 
     match /dlegal_risks/{riskId} {

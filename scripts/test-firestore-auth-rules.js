@@ -204,10 +204,778 @@ function avatarCommit({
     return { writes: [write] };
 }
 
+function firestoreWrite(path, data, { exists = false, serverTimestamps = [] } = {}) {
+    const plainFields = Object.fromEntries(
+        Object.entries(data).filter(([key]) => !serverTimestamps.includes(key))
+            .map(([key, value]) => [key, encodeValue(value)])
+    );
+    const write = {
+        update: { name: `${databasePath}/documents/${path}`, fields: plainFields },
+        updateMask: { fieldPaths: Object.keys(plainFields) },
+        currentDocument: { exists }
+    };
+    if (serverTimestamps.length) {
+        write.updateTransforms = serverTimestamps.map(fieldPath => ({
+            fieldPath,
+            setToServerValue: 'REQUEST_TIME'
+        }));
+    }
+    return write;
+}
+
+function workItemBase({ actor = 'admin', assigneeUid = 'editor', stateRevision = 1 } = {}) {
+    return {
+        schemaVersion: 1,
+        id: 'project-1__s2__submission',
+        projectId: 'project-1',
+        stepId: 2,
+        itemKey: 'submission',
+        title: 'Tờ trình quy hoạch 1/500',
+        assigneeUid,
+        assigneeName: assigneeUid ? `User ${assigneeUid}` : '',
+        legacyAssigneeLabel: '',
+        legacyComment: '',
+        isAutoLinked: false,
+        sourceWorkItemIds: [],
+        status: 'not_started',
+        latestRevision: 0,
+        latestRevisionId: '',
+        stateRevision,
+        completedAt: null,
+        completedBy: '',
+        reopenedAt: null,
+        reopenedBy: '',
+        reopenReason: '',
+        createdBy: actor,
+        updatedBy: actor,
+        lastEventId: 'evt_assign'
+    };
+}
+
+function eventData({
+    id, actor, actorName = `User ${actor}`, type, fromStatus, toStatus,
+    revisionId = '', revisionNo = 0, documentId = '', note = ''
+}) {
+    return {
+        schemaVersion: 1,
+        id,
+        workItemId: 'project-1__s2__submission',
+        projectId: 'project-1',
+        type,
+        actorUid: actor,
+        actorName,
+        fromStatus,
+        toStatus,
+        assigneeUid: 'editor',
+        assigneeName: 'User editor',
+        revisionId,
+        revisionNo,
+        documentId,
+        note
+    };
+}
+
+function createWorkItemCommit(actor = 'admin', actorName = `User ${actor}`) {
+    const item = workItemBase({ actor });
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${item.id}`, item, {
+            serverTimestamps: ['createdAt', 'updatedAt']
+        }),
+        firestoreWrite(`dlegal_project_work_items/${item.id}/events/evt_assign`, eventData({
+            id: 'evt_assign', actor, actorName, type: 'assignment', fromStatus: '', toStatus: 'not_started'
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function reassignWorkItemCommit(actor, eventId) {
+    const workItemId = 'project-1__s2__submission';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            assigneeUid: 'editor',
+            assigneeName: 'User editor',
+            stateRevision: 2,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
+            id: eventId,
+            actor,
+            type: 'assignment',
+            fromStatus: 'not_started',
+            toStatus: 'not_started'
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function checkinWorkItemCommit(actor = 'editor', eventId = 'evt_checkin') {
+    const workItemId = 'project-1__s2__submission';
+    const revisionId = 'rev_first';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'completed',
+            latestRevision: 1,
+            latestRevisionId: revisionId,
+            stateRevision: 3,
+            completedBy: actor,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['completedAt', 'updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/revisions/${revisionId}`, {
+            schemaVersion: 1,
+            id: revisionId,
+            workItemId,
+            projectId: 'project-1',
+            revisionNo: 1,
+            note: 'Hoàn thành lần 1',
+            files: [],
+            createdBy: actor
+        }, { serverTimestamps: ['createdAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
+            id: eventId,
+            actor,
+            type: 'checkin',
+            fromStatus: 'not_started',
+            toStatus: 'completed',
+            revisionId,
+            revisionNo: 1,
+            note: 'Hoàn thành lần 1'
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function reopenNotStartedWorkItemCommit(actor = 'editor') {
+    const workItemId = 'project-1__s2__submission';
+    const eventId = 'evt_invalid_reopen_not_started';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'revision_required',
+            stateRevision: 3,
+            completedAt: null,
+            completedBy: '',
+            reopenedBy: actor,
+            reopenReason: 'Mở lại sai trạng thái',
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['reopenedAt', 'updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
+            id: eventId,
+            actor,
+            type: 'reopen',
+            fromStatus: 'not_started',
+            toStatus: 'revision_required',
+            note: 'Mở lại sai trạng thái'
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function checkinCompletedWorkItemCommit(actor = 'editor') {
+    const workItemId = 'project-1__s2__submission';
+    const revisionId = 'rev_invalid_second';
+    const eventId = 'evt_invalid_checkin_completed';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'completed',
+            latestRevision: 2,
+            latestRevisionId: revisionId,
+            stateRevision: 4,
+            completedBy: actor,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['completedAt', 'updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/revisions/${revisionId}`, {
+            schemaVersion: 1,
+            id: revisionId,
+            workItemId,
+            projectId: 'project-1',
+            revisionNo: 2,
+            note: 'Check-in khi chưa mở lại',
+            files: [],
+            createdBy: actor
+        }, { serverTimestamps: ['createdAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
+            id: eventId,
+            actor,
+            type: 'checkin',
+            fromStatus: 'completed',
+            toStatus: 'completed',
+            revisionId,
+            revisionNo: 2,
+            note: 'Check-in khi chưa mở lại'
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function reopenWorkItemCommit(actor = 'admin') {
+    const workItemId = 'project-1__s2__submission';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'revision_required',
+            stateRevision: 4,
+            completedAt: null,
+            completedBy: '',
+            reopenedBy: actor,
+            reopenReason: 'Cơ quan chuyên môn yêu cầu sửa',
+            updatedBy: actor,
+            lastEventId: 'evt_reopen'
+        }, { exists: true, serverTimestamps: ['reopenedAt', 'updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/evt_reopen`, eventData({
+            id: 'evt_reopen',
+            actor,
+            type: 'reopen',
+            fromStatus: 'completed',
+            toStatus: 'revision_required',
+            note: 'Cơ quan chuyên môn yêu cầu sửa'
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function saveDocumentCommit(actor = 'editor') {
+    const workItemId = 'project-1__s2__submission';
+    const documentId = 'doc_feedback';
+    const fileId = 'file_feedback';
+    const file = {
+        id: fileId,
+        name: 'gop-y.pdf',
+        storagePath: `private/projects/project-1/work-items/${workItemId}/document/${documentId}/${fileId}`,
+        contentType: 'application/pdf',
+        size: 1024,
+        uploadedAt: '2026-07-21T00:00:00.000Z',
+        uploaderUid: actor
+    };
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            stateRevision: 5,
+            updatedBy: actor,
+            lastEventId: 'evt_document'
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/documents/${documentId}`, {
+            schemaVersion: 1,
+            id: documentId,
+            workItemId,
+            projectId: 'project-1',
+            purpose: 'other',
+            direction: 'incoming',
+            number: '01/CV',
+            issueDate: '2026-07-20',
+            receivedDate: '2026-07-21',
+            subject: 'Ý kiến góp ý quy hoạch',
+            counterpartyOrganizationId: '',
+            counterpartyName: 'Sở Xây dựng',
+            repliesToDocumentId: '',
+            relatedRevisionId: 'rev_first',
+            note: '',
+            files: [file],
+            createdBy: actor
+        }, { serverTimestamps: ['createdAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/evt_document`, eventData({
+            id: 'evt_document',
+            actor,
+            type: 'document',
+            fromStatus: 'revision_required',
+            toStatus: 'revision_required',
+            documentId,
+            note: 'Ý kiến góp ý quy hoạch'
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function orphanDocumentCommit(actor = 'editor') {
+    const payload = saveDocumentCommit(actor);
+    return { writes: [payload.writes[1]] };
+}
+
+function reopenRevisionRequiredWithDocumentCommit(actor = 'editor') {
+    const workItemId = 'project-1__s2__submission';
+    const documentId = 'doc_invalid_reopen_again';
+    const fileId = 'file_invalid_reopen_again';
+    const eventId = 'evt_invalid_document_reopen';
+    const file = {
+        id: fileId,
+        name: 'yeu-cau-sua.pdf',
+        storagePath: `private/projects/project-1/work-items/${workItemId}/document/${documentId}/${fileId}`,
+        contentType: 'application/pdf',
+        size: 1024,
+        uploadedAt: '2026-07-21T00:00:00.000Z',
+        uploaderUid: actor
+    };
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'revision_required',
+            stateRevision: 5,
+            completedAt: null,
+            completedBy: '',
+            reopenedBy: actor,
+            reopenReason: 'Thử mở lại lần nữa',
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['reopenedAt', 'updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/documents/${documentId}`, {
+            schemaVersion: 1,
+            id: documentId,
+            workItemId,
+            projectId: 'project-1',
+            purpose: 'other',
+            direction: 'incoming',
+            number: '02/CV',
+            issueDate: '2026-07-21',
+            receivedDate: '2026-07-22',
+            subject: 'Yêu cầu chỉnh sửa tiếp',
+            counterpartyOrganizationId: '',
+            counterpartyName: 'Sở Xây dựng',
+            repliesToDocumentId: '',
+            relatedRevisionId: 'rev_first',
+            note: 'Thử mở lại lần nữa',
+            files: [file],
+            createdBy: actor
+        }, { serverTimestamps: ['createdAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
+            id: eventId,
+            actor,
+            type: 'document',
+            fromStatus: 'revision_required',
+            toStatus: 'revision_required',
+            documentId,
+            note: 'Thử mở lại lần nữa'
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function createRegexMetaProjectWorkItemCommit(actor = 'admin') {
+    const workItemId = 'A%2BB__s2__submission';
+    const projectId = 'A+B';
+    const item = {
+        ...workItemBase({ actor }),
+        id: workItemId,
+        projectId,
+        lastEventId: 'evt_assign_meta'
+    };
+    const event = {
+        ...eventData({
+            id: 'evt_assign_meta', actor, type: 'assignment', fromStatus: '', toStatus: 'not_started'
+        }),
+        workItemId,
+        projectId
+    };
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, item, {
+            serverTimestamps: ['createdAt', 'updatedAt']
+        }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/evt_assign_meta`, event, {
+            serverTimestamps: ['at']
+        })
+    ] };
+}
+
+function createStorageUnsafeProjectWorkItemCommit(actor = 'admin') {
+    const workItemId = 'A%2FB__s2__submission';
+    const projectId = 'A/B';
+    const eventId = 'evt_assign_unsafe_project';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            ...workItemBase({ actor }),
+            id: workItemId,
+            projectId,
+            lastEventId: eventId
+        }, { serverTimestamps: ['createdAt', 'updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, {
+            ...eventData({
+                id: eventId, actor, type: 'assignment', fromStatus: '', toStatus: 'not_started'
+            }),
+            workItemId,
+            projectId
+        }, { serverTimestamps: ['at'] })
+    ] };
+}
+
+function regexMetaProjectWrongStoragePathCommit(actor = 'editor') {
+    const workItemId = 'A%2BB__s2__submission';
+    const projectId = 'A+B';
+    const documentId = 'doc_meta_path';
+    const fileId = 'file_meta_path';
+    const eventId = 'evt_meta_path';
+    const event = {
+        ...eventData({
+            id: eventId,
+            actor,
+            type: 'document',
+            fromStatus: 'not_started',
+            toStatus: 'not_started',
+            documentId,
+            note: 'Kiểm thử đường dẫn'
+        }),
+        workItemId,
+        projectId
+    };
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            stateRevision: 2,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/documents/${documentId}`, {
+            schemaVersion: 1,
+            id: documentId,
+            workItemId,
+            projectId,
+            purpose: 'input',
+            direction: 'none',
+            number: '',
+            issueDate: '',
+            receivedDate: '',
+            subject: 'Kiểm thử project ID có ký tự regex',
+            counterpartyOrganizationId: '',
+            counterpartyName: '',
+            repliesToDocumentId: '',
+            relatedRevisionId: '',
+            note: '',
+            files: [{
+                id: fileId,
+                name: 'input.pdf',
+                storagePath: `private/projects/AB/work-items/${workItemId}/document/${documentId}/${fileId}`,
+                contentType: 'application/pdf',
+                size: 1024,
+                uploadedAt: '2026-07-21T00:00:00.000Z',
+                uploaderUid: actor
+            }],
+            createdBy: actor
+        }, { serverTimestamps: ['createdAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, event, {
+            serverTimestamps: ['at']
+        })
+    ] };
+}
+
+function organizationCreateCommit(actor = 'editor', id = 'org_so_xay_dung') {
+    const organization = {
+        schemaVersion: 1,
+        id,
+        name: 'Sở Xây dựng',
+        shortName: 'SXD',
+        type: 'government',
+        status: 'active',
+        taxCode: '',
+        province: 'Đà Nẵng',
+        address: '',
+        website: '',
+        specialties: ['Quy hoạch'],
+        projectIds: ['project-1'],
+        contacts: [{
+            id: 'contact_1', name: 'Nguyễn An', title: 'Chuyên viên',
+            phone: '', email: '', isPrimary: true
+        }],
+        primaryContactId: 'contact_1',
+        notes: '',
+        revision: 1,
+        snapshotId: 'r000001',
+        archivedAt: null,
+        archivedBy: '',
+        archiveReason: '',
+        createdBy: actor,
+        updatedBy: actor
+    };
+    const snapshotData = { ...organization };
+    delete snapshotData.archivedAt;
+    return { writes: [
+        firestoreWrite(`dlegal_organizations/${id}`, organization, {
+            serverTimestamps: ['createdAt', 'updatedAt']
+        }),
+        firestoreWrite(`dlegal_organizations/${id}/snapshots/r000001`, {
+            schemaVersion: 1,
+            id: 'r000001',
+            organizationId: id,
+            revision: 1,
+            operation: 'create',
+            operationReason: '',
+            snapshotBy: actor,
+            data: snapshotData
+        }, { serverTimestamps: ['snapshotAt'] })
+    ] };
+}
+
+function organizationWithInvalidPrimaryCommit() {
+    const payload = organizationCreateCommit('editor', 'org_invalid_primary');
+    const parentFields = payload.writes[0].update.fields;
+    const snapshotFields = payload.writes[1].update.fields.data.mapValue.fields;
+    parentFields.contacts.arrayValue.values[0].mapValue.fields.isPrimary = { booleanValue: false };
+    parentFields.primaryContactId = { stringValue: '' };
+    snapshotFields.contacts.arrayValue.values[0].mapValue.fields.isPrimary = { booleanValue: false };
+    snapshotFields.primaryContactId = { stringValue: '' };
+    return payload;
+}
+
+function organizationOverLimitCommit() {
+    const payload = organizationCreateCommit('editor', 'org_over_limit');
+    const projects = Array.from({ length: 21 }, (_item, index) => ({ stringValue: `project-${index + 1}` }));
+    payload.writes[0].update.fields.projectIds = { arrayValue: { values: projects } };
+    payload.writes[1].update.fields.data.mapValue.fields.projectIds = { arrayValue: { values: projects } };
+    return payload;
+}
+
+function organizationTooManyContactsCommit() {
+    const payload = organizationCreateCommit('editor', 'org_too_many_contacts');
+    const contacts = Array.from({ length: 11 }, (_item, index) => encodeValue({
+        id: `contact_${index + 1}`,
+        name: `Người liên hệ ${index + 1}`,
+        title: '',
+        phone: '',
+        email: '',
+        isPrimary: index === 0
+    }));
+    payload.writes[0].update.fields.contacts = { arrayValue: { values: contacts } };
+    payload.writes[1].update.fields.data.mapValue.fields.contacts = { arrayValue: { values: contacts } };
+    return payload;
+}
+
+function organizationMutatedCommit(id, mutate) {
+    const payload = organizationCreateCommit('editor', id);
+    const parentFields = payload.writes[0].update.fields;
+    const snapshotFields = payload.writes[1].update.fields.data.mapValue.fields;
+    mutate(parentFields, snapshotFields);
+    return payload;
+}
+
+function setOrganizationField(parentFields, snapshotFields, field, value) {
+    parentFields[field] = encodeValue(value);
+    snapshotFields[field] = encodeValue(value);
+}
+
+function setOrganizationContacts(parentFields, snapshotFields, contacts, primaryContactId) {
+    setOrganizationField(parentFields, snapshotFields, 'contacts', contacts);
+    setOrganizationField(parentFields, snapshotFields, 'primaryContactId', primaryContactId);
+}
+
+function organizationWithExtraFieldCommit() {
+    return organizationMutatedCommit('org_extra_field', (parentFields, snapshotFields) => {
+        parentFields.injectedRole = { stringValue: 'owner' };
+        snapshotFields.injectedRole = { stringValue: 'owner' };
+    });
+}
+
+function organizationWithSnapshotExtraFieldCommit() {
+    return organizationMutatedCommit('org_snapshot_extra', (_parentFields, snapshotFields) => {
+        snapshotFields.injectedRole = { stringValue: 'owner' };
+    });
+}
+
+function organizationWithMismatchedSnapshotCommit() {
+    return organizationMutatedCommit('org_snapshot_mismatch', (_parentFields, snapshotFields) => {
+        snapshotFields.name = { stringValue: 'Tên snapshot không khớp' };
+    });
+}
+
+function organizationWithExtraContactFieldCommit() {
+    return organizationMutatedCommit('org_contact_extra', (parentFields, snapshotFields) => {
+        parentFields.contacts.arrayValue.values[0].mapValue.fields.internalRole = { stringValue: 'owner' };
+        snapshotFields.contacts.arrayValue.values[0].mapValue.fields.internalRole = { stringValue: 'owner' };
+    });
+}
+
+function organizationWithMissingContactFieldCommit() {
+    return organizationMutatedCommit('org_contact_missing_field', (parentFields, snapshotFields) => {
+        delete parentFields.contacts.arrayValue.values[0].mapValue.fields.phone;
+        delete snapshotFields.contacts.arrayValue.values[0].mapValue.fields.phone;
+    });
+}
+
+function organizationWithOversizedProfileFieldCommit() {
+    return organizationMutatedCommit('org_profile_oversized', (parentFields, snapshotFields) => {
+        setOrganizationField(parentFields, snapshotFields, 'address', 'Đ'.repeat(501));
+    });
+}
+
+function organizationWithInvalidListItemCommit(value, id) {
+    return organizationMutatedCommit(id, (parentFields, snapshotFields) => {
+        setOrganizationField(parentFields, snapshotFields, 'specialties', [value]);
+    });
+}
+
+function organizationWithInvalidContactCommit(id, changes) {
+    return organizationMutatedCommit(id, (parentFields, snapshotFields) => {
+        const contact = {
+            id: 'contact_1',
+            name: 'Nguyễn An',
+            title: 'Chuyên viên',
+            phone: '0905123456',
+            email: 'nguyen.an@example.com',
+            isPrimary: true,
+            ...changes
+        };
+        setOrganizationContacts(parentFields, snapshotFields, [contact], contact.id);
+    });
+}
+
+function organizationWithDuplicateContactIdsCommit() {
+    return organizationMutatedCommit('org_duplicate_contacts', (parentFields, snapshotFields) => {
+        setOrganizationContacts(parentFields, snapshotFields, [
+            {
+                id: 'contact_primary', name: 'Liên hệ chính', title: '',
+                phone: '', email: '', isPrimary: true
+            },
+            {
+                id: 'contact_duplicate', name: 'Liên hệ phụ 1', title: '',
+                phone: '', email: '', isPrimary: false
+            },
+            {
+                id: 'contact_duplicate', name: 'Liên hệ phụ 2', title: '',
+                phone: '', email: '', isPrimary: false
+            }
+        ], 'contact_primary');
+    });
+}
+
+function organizationWithUnknownPrimaryCommit() {
+    return organizationMutatedCommit('org_unknown_primary', (parentFields, snapshotFields) => {
+        setOrganizationContacts(parentFields, snapshotFields, [
+            {
+                id: 'contact_1', name: 'Nguyễn An', title: '',
+                phone: '', email: '', isPrimary: false
+            }
+        ], 'contact_missing');
+    });
+}
+
+function organizationWithoutContactsCommit() {
+    return organizationMutatedCommit('org_without_contacts', (parentFields, snapshotFields) => {
+        setOrganizationContacts(parentFields, snapshotFields, [], '');
+    });
+}
+
+function organizationAtValidationLimitsCommit(section) {
+    return organizationMutatedCommit(`org_validation_limits_${section}`, (parentFields, snapshotFields) => {
+        if (section === 'lists') {
+            setOrganizationField(parentFields, snapshotFields, 'specialties', Array.from(
+                { length: 20 },
+                (_item, index) => `Chuyên môn ${index + 1}`
+            ));
+            setOrganizationField(parentFields, snapshotFields, 'projectIds', Array.from(
+                { length: 20 },
+                (_item, index) => `project-${index + 1}`
+            ));
+        }
+        if (section === 'contacts') {
+            const contacts = Array.from({ length: 10 }, (_item, index) => ({
+                id: `contact_${index + 1}`,
+                name: `Liên hệ ${index + 1}`,
+                title: 'Chuyên viên',
+                phone: `09050000${String(index).padStart(2, '0')}`,
+                email: `contact${index + 1}@example.com`,
+                isPrimary: index === 0
+            }));
+            setOrganizationContacts(parentFields, snapshotFields, contacts, 'contact_1');
+        }
+    });
+}
+
+function organizationArchiveCommit(existingFields, actor = 'admin') {
+    const id = 'org_so_xay_dung';
+    const updatedRawFields = {
+        status: { stringValue: 'archived' },
+        revision: { integerValue: '2' },
+        snapshotId: { stringValue: 'r000002' },
+        archivedBy: { stringValue: actor },
+        archiveReason: { stringValue: 'Không còn sử dụng' },
+        updatedBy: { stringValue: actor }
+    };
+    const snapshotDataFields = {
+        ...existingFields,
+        ...updatedRawFields
+    };
+    delete snapshotDataFields.createdAt;
+    delete snapshotDataFields.updatedAt;
+    delete snapshotDataFields.archivedAt;
+    const snapshotFields = {
+        schemaVersion: { integerValue: '1' },
+        id: { stringValue: 'r000002' },
+        organizationId: { stringValue: id },
+        revision: { integerValue: '2' },
+        operation: { stringValue: 'archive' },
+        operationReason: { stringValue: 'Không còn sử dụng' },
+        snapshotBy: { stringValue: actor },
+        data: { mapValue: { fields: snapshotDataFields } }
+    };
+    const parentWrite = {
+        update: {
+            name: `${databasePath}/documents/dlegal_organizations/${id}`,
+            fields: updatedRawFields
+        },
+        updateMask: { fieldPaths: Object.keys(updatedRawFields) },
+        updateTransforms: [
+            { fieldPath: 'archivedAt', setToServerValue: 'REQUEST_TIME' },
+            { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }
+        ],
+        currentDocument: { exists: true }
+    };
+    const snapshotWrite = {
+        update: {
+            name: `${databasePath}/documents/dlegal_organizations/${id}/snapshots/r000002`,
+            fields: snapshotFields
+        },
+        updateMask: { fieldPaths: Object.keys(snapshotFields) },
+        updateTransforms: [
+            { fieldPath: 'snapshotAt', setToServerValue: 'REQUEST_TIME' }
+        ],
+        currentDocument: { exists: false }
+    };
+    return { writes: [parentWrite, snapshotWrite] };
+}
+
+function organizationRestoreCommit(existingFields, actor = 'admin', operation = 'restore') {
+    const id = 'org_so_xay_dung';
+    const updatedRawFields = {
+        status: { stringValue: 'active' },
+        revision: { integerValue: '3' },
+        snapshotId: { stringValue: 'r000003' },
+        archivedAt: { nullValue: null },
+        archivedBy: { stringValue: '' },
+        archiveReason: { stringValue: '' },
+        updatedBy: { stringValue: actor }
+    };
+    const snapshotDataFields = { ...existingFields, ...updatedRawFields };
+    delete snapshotDataFields.createdAt;
+    delete snapshotDataFields.updatedAt;
+    delete snapshotDataFields.archivedAt;
+    const operationReason = operation === 'restore' ? 'Khôi phục để tiếp tục sử dụng' : '';
+    return { writes: [
+        {
+            update: {
+                name: `${databasePath}/documents/dlegal_organizations/${id}`,
+                fields: updatedRawFields
+            },
+            updateMask: { fieldPaths: Object.keys(updatedRawFields) },
+            updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }],
+            currentDocument: { exists: true }
+        },
+        {
+            update: {
+                name: `${databasePath}/documents/dlegal_organizations/${id}/snapshots/r000003`,
+                fields: {
+                    schemaVersion: { integerValue: '1' },
+                    id: { stringValue: 'r000003' },
+                    organizationId: { stringValue: id },
+                    revision: { integerValue: '3' },
+                    operation: { stringValue: operation },
+                    operationReason: { stringValue: operationReason },
+                    snapshotBy: { stringValue: actor },
+                    data: { mapValue: { fields: snapshotDataFields } }
+                }
+            },
+            updateMask: {
+                fieldPaths: [
+                    'schemaVersion', 'id', 'organizationId', 'revision', 'operation',
+                    'operationReason', 'snapshotBy', 'data'
+                ]
+            },
+            updateTransforms: [{ fieldPath: 'snapshotAt', setToServerValue: 'REQUEST_TIME' }],
+            currentDocument: { exists: false }
+        }
+    ] };
+}
+
 async function run() {
     const members = [
         { uid: 'viewer', email: 'viewer@dacvn.com.vn', role: 'viewer' },
         { uid: 'editor', email: 'editor@dinco.com.vn', role: 'editor' },
+        { uid: 'editor-2', email: 'editor-2@dacvn.com.vn', role: 'editor' },
         { uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin' },
         { uid: 'owner-uid', email: 'owner@dinco.com.vn', role: 'owner' },
         { uid: 'pending', email: 'pending@dacvn.com.vn', role: 'viewer', status: 'pending' },
@@ -226,6 +994,7 @@ async function run() {
 
     const viewer = makeToken({ uid: 'viewer', email: 'viewer@dacvn.com.vn' });
     const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn' });
+    const editor2 = makeToken({ uid: 'editor-2', email: 'editor-2@dacvn.com.vn' });
     const admin = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn' });
     const adminWithLegacyTotp = makeToken({
         uid: 'admin',
@@ -344,6 +1113,158 @@ async function run() {
 
     await expectStatus('Viewer schedule plan create denied', commitWith(viewer, schedulePlanCommit('viewer')), 403);
     await expectStatus('Editor schedule plan create allowed', commitWith(editor, schedulePlanCommit('editor')), 200);
+
+    await expectStatus('Editor cannot create and self-assign a work item', commitWith(editor, createWorkItemCommit('editor')), 403);
+    await expectStatus('Audit actor name cannot be spoofed', commitWith(
+        admin,
+        createWorkItemCommit('admin', 'Tên quản trị giả mạo')
+    ), 403);
+    await expectStatus('Admin atomically creates assignment and immutable audit event', commitWith(admin, createWorkItemCommit('admin')), 200);
+    await expectStatus('Editor cannot reassign an existing work item', commitWith(
+        editor,
+        reassignWorkItemCommit('editor', 'evt_editor_reassign')
+    ), 403);
+    await expectStatus('Admin can reassign an existing work item with audit event', commitWith(
+        admin,
+        reassignWorkItemCommit('admin', 'evt_admin_reassign')
+    ), 200);
+    await expectStatus('Not-started work item cannot be reopened', commitWith(
+        editor,
+        reopenNotStartedWorkItemCommit('editor')
+    ), 403);
+    await expectStatus('Viewer reads project work item', fetch(documentUrl(
+        'dlegal_project_work_items/project-1__s2__submission'
+    ), { headers: headers(viewer) }), 200);
+    await expectStatus('Viewer lists all project work items for dashboard', fetch(documentUrl(
+        'dlegal_project_work_items'
+    ), { headers: headers(viewer) }), 200);
+    await expectStatus('Viewer cannot check in assigned work item', commitWith(viewer, checkinWorkItemCommit('viewer', 'evt_viewer')), 403);
+    await expectStatus('Unassigned editor cannot check in work item', commitWith(
+        editor2,
+        checkinWorkItemCommit('editor-2', 'evt_unassigned_checkin')
+    ), 403);
+    await expectStatus('Assigned editor atomically checks in revision 1', commitWith(editor, checkinWorkItemCommit('editor')), 200);
+    await expectStatus('Completed work item cannot be checked in again before reopen', commitWith(
+        editor,
+        checkinCompletedWorkItemCommit('editor')
+    ), 403);
+    await expectStatus('Revision history is immutable', fetch(documentUrl(
+        'dlegal_project_work_items/project-1__s2__submission/revisions/rev_first'
+    ), {
+        method: 'PATCH',
+        headers: headers(admin),
+        body: JSON.stringify({ fields: { note: { stringValue: 'Ghi đè trái phép' } } })
+    }), 403);
+    await expectStatus('Admin reopens completed work item with audit reason', commitWith(admin, reopenWorkItemCommit('admin')), 200);
+    await expectStatus('Revision-required work item cannot be reopened again by a document', commitWith(
+        editor,
+        reopenRevisionRequiredWithDocumentCommit('editor')
+    ), 403);
+    await expectStatus('Viewer cannot attach incoming correspondence', commitWith(viewer, saveDocumentCommit('viewer')), 403);
+    await expectStatus('Unassigned editor cannot attach incoming correspondence', commitWith(
+        editor2,
+        saveDocumentCommit('editor-2')
+    ), 403);
+    await expectStatus('Document requires atomic parent revision and audit event', commitWith(
+        editor,
+        orphanDocumentCommit('editor')
+    ), 403);
+    await expectStatus('Assigned editor atomically saves incoming correspondence', commitWith(editor, saveDocumentCommit('editor')), 200);
+    await expectStatus('Work item cannot be deleted', fetch(documentUrl(
+        'dlegal_project_work_items/project-1__s2__submission'
+    ), { method: 'DELETE', headers: headers(admin) }), 403);
+    await expectStatus('Admin creates work item for project ID containing regex metacharacter', commitWith(
+        admin,
+        createRegexMetaProjectWorkItemCommit('admin')
+    ), 200);
+    await expectStatus('Work item rejects project ID that cannot be used as a Storage path segment', commitWith(
+        admin,
+        createStorageUnsafeProjectWorkItemCommit('admin')
+    ), 403);
+    await expectStatus('Artifact path must exactly match project ID rather than regex semantics', commitWith(
+        editor,
+        regexMetaProjectWrongStoragePathCommit('editor')
+    ), 403);
+
+    await expectStatus('Viewer cannot create organization directory record', commitWith(viewer, organizationCreateCommit('viewer')), 403);
+    await expectStatus('Organization rejects extra top-level fields', commitWith(
+        editor,
+        organizationWithExtraFieldCommit()
+    ), 403);
+    await expectStatus('Organization snapshot rejects extra data fields', commitWith(
+        editor,
+        organizationWithSnapshotExtraFieldCommit()
+    ), 403);
+    await expectStatus('Organization snapshot must faithfully match its parent record', commitWith(
+        editor,
+        organizationWithMismatchedSnapshotCommit()
+    ), 403);
+    await expectStatus('Organization profile strings enforce client length limits', commitWith(
+        editor,
+        organizationWithOversizedProfileFieldCommit()
+    ), 403);
+    await expectStatus('Organization list items enforce the 120-character limit', commitWith(
+        editor,
+        organizationWithInvalidListItemCommit('Q'.repeat(121), 'org_list_item_oversized')
+    ), 403);
+    await expectStatus('Organization contact ID must be a valid path identifier', commitWith(
+        editor,
+        organizationWithInvalidContactCommit('org_contact_id', { id: 'contact invalid' })
+    ), 403);
+    await expectStatus('Organization primary contact must reference an existing contact', commitWith(
+        editor,
+        organizationWithUnknownPrimaryCommit()
+    ), 403);
+    await expectStatus('Organization with contacts requires exactly one primary contact', commitWith(
+        editor,
+        organizationWithInvalidPrimaryCommit()
+    ), 403);
+    await expectStatus('Organization project links are bounded to 20', commitWith(
+        editor,
+        organizationOverLimitCommit()
+    ), 403);
+    await expectStatus('Organization contacts are bounded to 10', commitWith(
+        editor,
+        organizationTooManyContactsCommit()
+    ), 403);
+    await expectStatus('Organization accepts exactly 20 specialties and project links', commitWith(
+        editor,
+        organizationAtValidationLimitsCommit('lists')
+    ), 200);
+    await expectStatus('Organization accepts exactly 10 contacts within the Rules budget', commitWith(
+        editor,
+        organizationAtValidationLimitsCommit('contacts')
+    ), 200);
+    await expectStatus('Editor creates organization and immutable snapshot atomically', commitWith(editor, organizationCreateCommit('editor')), 200);
+    const organizationResponse = await expectStatus('Viewer reads organization directory', fetch(documentUrl(
+        'dlegal_organizations/org_so_xay_dung'
+    ), { headers: headers(viewer) }), 200);
+    await expectStatus('Editor cannot archive organization', commitWith(
+        editor,
+        organizationArchiveCommit(organizationResponse.fields, 'editor')
+    ), 403);
+    await expectStatus('Admin archives organization with reason and snapshot', commitWith(
+        admin,
+        organizationArchiveCommit(organizationResponse.fields, 'admin')
+    ), 200);
+    const archivedOrganization = await expectStatus('Archived organization remains readable', fetch(documentUrl(
+        'dlegal_organizations/org_so_xay_dung'
+    ), { headers: headers(viewer) }), 200);
+    await expectStatus('Snapshot operation cannot be mislabeled to bypass restore audit', commitWith(
+        admin,
+        organizationRestoreCommit(archivedOrganization.fields, 'admin', 'update')
+    ), 403);
+    await expectStatus('Admin restores organization with explicit audit reason', commitWith(
+        admin,
+        organizationRestoreCommit(archivedOrganization.fields, 'admin', 'restore')
+    ), 200);
+    await expectStatus('Organization snapshot is immutable', fetch(documentUrl(
+        'dlegal_organizations/org_so_xay_dung/snapshots/r000002'
+    ), {
+        method: 'PATCH',
+        headers: headers(admin),
+        body: JSON.stringify({ fields: { notes: { stringValue: 'Ghi đè trái phép' } } })
+    }), 403);
 
     await expectStatus('Provision jobs are backend-only', fetch(documentUrl('dlegal_user_provision_jobs/job-1'), { headers: headers(admin) }), 403);
     await expectStatus('RPC rate limits are backend-only', fetch(documentUrl('dlegal_auth_rpc_rate_limits/limit-1'), { headers: headers(owner) }), 403);

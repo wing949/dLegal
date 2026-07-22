@@ -59,6 +59,7 @@ const ACTIONS = new Set([
   "importWorkspaceMembers",
   "resendSetupEmail",
   "listWorkspaceMembers",
+  "listAssignableMembers",
   "updateMemberProfile",
   "updateMemberRole",
   "setMemberStatus",
@@ -72,6 +73,7 @@ const ADMIN_ACTIONS = new Set([
   "importWorkspaceMembers",
   "resendSetupEmail",
   "listWorkspaceMembers",
+  "listAssignableMembers",
   "updateMemberProfile",
   "updateMemberRole",
   "setMemberStatus",
@@ -83,6 +85,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   importWorkspaceMembers: ["rows", "members", "idempotencyKey"],
   resendSetupEmail: ["uid"],
   listWorkspaceMembers: ["pageSize", "limit", "cursor"],
+  listAssignableMembers: [],
   updateMemberProfile: ["uid", "displayName", "email"],
   updateMemberRole: ["uid", "role", "reason"],
   setMemberStatus: ["uid", "status", "reason"],
@@ -691,6 +694,27 @@ function createActionExecutor(overrides = {}) {
         members,
         nextCursor: snapshot.docs.length > pageSize ? members.at(-1)?.email || null : null,
       };
+    }
+
+    if (action === "listAssignableMembers") {
+      // The assignment picker must not receive email addresses or the rest of
+      // the allowlist record. Owner/Admin access is enforced by manager().
+      await manager(identity, dependencies, { recentAuth: false });
+      const snapshot = await dependencies.db.collection(COLLECTIONS.members)
+        .where("status", "==", "active")
+        .limit(250)
+        .get();
+      const members = snapshot.docs
+        .map((doc) => ({ uid: doc.id, ...(doc.data() || {}) }))
+        .filter((member) => member.emailVerified === true && ["owner", "admin", "editor"].includes(member.role))
+        .map((member) => ({
+          uid: member.uid,
+          displayName: String(member.displayName || "").trim(),
+          role: member.role,
+        }))
+        .filter((member) => member.uid && member.displayName)
+        .sort((left, right) => left.displayName.localeCompare(right.displayName, "vi"));
+      return { members };
     }
 
     if (action === "updateMemberProfile") {

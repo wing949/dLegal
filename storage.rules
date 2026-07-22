@@ -3,8 +3,10 @@ rules_version = '2';
 // Firebase Storage prototype for DLegal.
 // - Public legal materials are read-only to clients and published by Admin SDK/CLI.
 // - Internal legal/project files require an active exact-allowlist member.
-// - Only editor/admin/owner may upload; files are immutable after creation.
-// - Only owner/admin may delete. All other paths are denied.
+// - Only editor/admin/owner may upload.
+// - A work-item draft may be removed by its uploader or an admin until its
+//   revision/document record is committed. Finalized work-item files are immutable.
+// - Only owner/admin may delete other private files. All other paths are denied.
 
 service firebase.storage {
   match /b/{bucket}/o {
@@ -91,6 +93,96 @@ service firebase.storage {
         request.resource.metadata.classification in ['internal', 'restricted'];
     }
 
+    function workItemPath(workItemId) {
+      return /databases/(default)/documents/dlegal_project_work_items/$(workItemId);
+    }
+
+    function workItemExists(workItemId) {
+      return firestore.exists(workItemPath(workItemId));
+    }
+
+    function workItemData(workItemId) {
+      return firestore.get(workItemPath(workItemId)).data;
+    }
+
+    function mayWriteWorkItem(projectId, workItemId) {
+      let item = workItemExists(workItemId) ? workItemData(workItemId) : null;
+      return item != null && item.projectId == projectId &&
+        (hasRole(['owner', 'admin']) ||
+          (hasRole(['editor']) && item.assigneeUid == request.auth.uid));
+    }
+
+    function workItemRevisionPath(workItemId, recordId) {
+      return /databases/(default)/documents/dlegal_project_work_items/$(workItemId)/revisions/$(recordId);
+    }
+
+    function workItemDocumentPath(workItemId, recordId) {
+      return /databases/(default)/documents/dlegal_project_work_items/$(workItemId)/documents/$(recordId);
+    }
+
+    function workItemRecordDoesNotExist(workItemId, recordType, recordId) {
+      return (recordType == 'revision' && !firestore.exists(workItemRevisionPath(workItemId, recordId))) ||
+        (recordType == 'document' && !firestore.exists(workItemDocumentPath(workItemId, recordId)));
+    }
+
+    function mayDeleteWorkItemDraft(projectId, workItemId, recordType, recordId, fileId) {
+      return resource != null && resource.metadata is map &&
+        resource.metadata.projectId == projectId &&
+        resource.metadata.workItemId == workItemId &&
+        resource.metadata.recordType == recordType &&
+        resource.metadata.recordId == recordId &&
+        resource.metadata.fileId == fileId &&
+        recordType in ['revision', 'document'] && isActiveWorkspaceMember() &&
+        (hasRole(['owner', 'admin']) || resource.metadata.uploaderUid == request.auth.uid) &&
+        workItemRecordDoesNotExist(workItemId, recordType, recordId);
+    }
+
+    function validWorkItemFileEnvelope() {
+      let name = request.resource.metadata.originalName;
+      let type = request.resource.contentType;
+      return request.resource != null && request.resource.size > 0 &&
+        request.resource.size <= 50 * 1024 * 1024 && type is string &&
+        ((type == 'application/pdf' && name.matches('^.*[.][pP][dD][fF]$')) ||
+          (type == 'application/msword' && name.matches('^.*[.][dD][oO][cC]$')) ||
+          (type == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' &&
+            name.matches('^.*[.][dD][oO][cC][xX]$')) ||
+          (type == 'application/vnd.ms-excel' && name.matches('^.*[.][xX][lL][sS]$')) ||
+          (type == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' &&
+            name.matches('^.*[.][xX][lL][sS][xX]$')) ||
+          (type == 'image/png' && name.matches('^.*[.][pP][nN][gG]$')) ||
+          (type == 'image/jpeg' && name.matches('^.*[.][jJ][pP]([eE])?[gG]$')) ||
+          (type == 'text/plain' && name.matches('^.*[.][tT][xX][tT]$')) ||
+          (type in ['application/zip', 'application/x-zip-compressed'] &&
+            name.matches('^.*[.][zZ][iI][pP]$')) ||
+          (type in [
+              'application/octet-stream', 'application/acad', 'application/x-acad',
+              'application/autocad', 'application/dwg', 'image/vnd.dwg'
+            ] && name.matches('^.*[.][dD][wW][gG]$')) ||
+          (type in ['application/octet-stream', 'application/dxf', 'image/vnd.dxf'] &&
+            name.matches('^.*[.][dD][xX][fF]$')));
+    }
+
+    function validWorkItemMetadata(projectId, workItemId, recordType, recordId, fileId) {
+      return request.resource.metadata is map &&
+        request.resource.metadata.keys().hasOnly([
+          'projectId', 'workItemId', 'recordType', 'recordId', 'fileId',
+          'originalName', 'uploaderUid', 'classification'
+        ]) && request.resource.metadata.keys().hasAll([
+          'projectId', 'workItemId', 'recordType', 'recordId', 'fileId',
+          'originalName', 'uploaderUid', 'classification'
+        ]) && request.resource.metadata.projectId == projectId &&
+        request.resource.metadata.workItemId == workItemId &&
+        request.resource.metadata.recordType == recordType &&
+        request.resource.metadata.recordId == recordId &&
+        request.resource.metadata.fileId == fileId &&
+        recordType in ['revision', 'document'] &&
+        validString(projectId, 1, 120) && validString(workItemId, 1, 360) &&
+        validString(recordId, 1, 360) && validString(fileId, 1, 360) &&
+        validString(request.resource.metadata.originalName, 1, 240) &&
+        request.resource.metadata.uploaderUid == request.auth.uid &&
+        request.resource.metadata.classification in ['internal', 'restricted'];
+    }
+
     match /public/legal/{filePath=**} {
       allow read: if true;
       allow write: if false;
@@ -110,6 +202,16 @@ service firebase.storage {
         validFileEnvelope(50 * 1024 * 1024) && validProjectMetadata(projectId);
       allow update: if false;
       allow delete: if canDelete();
+    }
+
+    match /private/projects/{projectId}/work-items/{workItemId}/{recordType}/{recordId}/{fileId} {
+      allow read: if isActiveWorkspaceMember();
+      allow create: if resource == null && mayWriteWorkItem(projectId, workItemId) &&
+        workItemRecordDoesNotExist(workItemId, recordType, recordId) &&
+        validWorkItemFileEnvelope() &&
+        validWorkItemMetadata(projectId, workItemId, recordType, recordId, fileId);
+      allow update: if false;
+      allow delete: if mayDeleteWorkItemDraft(projectId, workItemId, recordType, recordId, fileId);
     }
 
     match /{allPaths=**} {

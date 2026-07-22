@@ -1074,6 +1074,58 @@ test("listWorkspaceMembers cho phép phiên manager cũ và chỉ trả trang gi
   assert.equal(response.json().data.nextCursor, "owner@dacvn.com.vn");
 });
 
+test("listAssignableMembers chỉ trả UID, tên và role của người có thể được giao việc", async () => {
+  const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active", {
+    displayName: "Chủ tài khoản",
+  });
+  const editor = member("editor-1", "editor@dinco.com.vn", "editor", "active", {
+    displayName: "Nguyễn An",
+  });
+  const viewer = member("viewer-1", "viewer@dinco.com.vn", "viewer", "active", {
+    displayName: "Người chỉ xem",
+  });
+  const suspended = member("editor-2", "suspended@dacvn.com.vn", "editor", "suspended", {
+    displayName: "Đã tạm khóa",
+  });
+  const unverified = member("editor-3", "unverified@dacvn.com.vn", "editor", "active", {
+    displayName: "Chưa xác minh",
+    emailVerified: false,
+  });
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: {
+      "owner-1": owner,
+      "editor-1": editor,
+      "viewer-1": viewer,
+      "editor-2": suspended,
+      "editor-3": unverified,
+    },
+  });
+  const auth = new FakeAuth({
+    "owner-1": { email: owner.email, emailVerified: true },
+  });
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      auth_time: Math.floor(Date.now() / 1000) - 3600,
+    }),
+    writeAudit: async () => undefined,
+  });
+  const response = new MockResponse();
+  await handler(request({
+    body: { action: "listAssignableMembers", data: {} },
+  }), response);
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json().data, {
+    members: [
+      { uid: "owner-1", displayName: "Chủ tài khoản", role: "owner" },
+      { uid: "editor-1", displayName: "Nguyễn An", role: "editor" },
+    ],
+  });
+  assert.equal(response.body.includes("@dacvn.com.vn"), false);
+  assert.equal(response.body.includes("status"), false);
+});
+
 test("authSettings đọc đúng alias FIREBASE_AUTH_CONTINUE_URL", () => {
   const keys = ["AUTH_CONTINUE_URL", "FIREBASE_AUTH_CONTINUE_URL", "DLEGAL_AUTH_CONTINUE_URL"];
   const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
