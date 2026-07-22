@@ -38,10 +38,24 @@ function includes(text, expected, label) {
     assert.equal(text.includes(expected), true, label);
 }
 
+function getHtmlClassTokens(html) {
+    return Array.from(html.matchAll(/\bclass="([^"]*)"/g))
+        .flatMap(match => match[1].split(/\s+/).filter(Boolean));
+}
+
+function normalizeHtmlText(html) {
+    return String(html || '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 function testContracts() {
     const sources = Object.fromEntries(featureFiles.map(file => [file, readUtf8(file)]));
     const app = sources['app.html'];
     const tracker = sources['assets/js/tracker.js'];
+    const workflowCss = sources['assets/css/90-project-workflow.css'];
     const directory = sources['assets/js/internal-data.js'];
     const sync = sources['assets/js/firebase-sync.js'];
     const schedule = sources['assets/js/schedule-manager.js'];
@@ -58,12 +72,12 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260721-01',
+        'assets/css/90-project-workflow.css?v=20260722-02',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260722-02',
         'assets/js/schedule-manager.js?v=20260721-01',
         'assets/js/core.js?v=20260721-01',
-        'assets/js/tracker.js?v=20260722-02',
+        'assets/js/tracker.js?v=20260722-03',
         'assets/js/internal-data.js?v=20260722-01',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -92,6 +106,15 @@ function testContracts() {
     includes(tracker, 'Phản hồi:', 'Thẻ văn bản phải hiển thị liên kết văn bản phản hồi');
     includes(tracker, 'Liên quan:', 'Thẻ văn bản phải hiển thị revision liên quan');
     includes(tracker, 'data-work-item-id=', 'Nút tải file không được nhận raw Storage path');
+    includes(tracker, '<table class="pwi-work-table">', 'Danh sách đầu việc phải dùng bảng semantic riêng theo cột');
+    includes(tracker, '<thead>', 'Bảng đầu việc phải có hàng tiêu đề semantic');
+    includes(tracker, 'Căn cứ &amp; biểu mẫu', 'Tổng quan đầu việc phải gom căn cứ và biểu mẫu vào một mục');
+    includes(tracker, 'pwi-disclosure', 'Các nội dung phụ của đầu việc phải dùng disclosure thu gọn');
+    includes(workflowCss, '.pwi-work-table-wrap', 'CSS thiếu vùng cuộn an toàn cho bảng đầu việc');
+    includes(workflowCss, '.pwi-work-table', 'CSS thiếu layout bảng đầu việc');
+    includes(workflowCss, '.pwi-disclosure', 'CSS thiếu disclosure dùng chung trong drawer đầu việc');
+    includes(workflowCss, '@container compliance-roadmap (max-width: 1180px)', 'Layout phải xếp dọc sớm để bảng có đủ chiều rộng');
+    includes(tracker, 'getProjectWorkItemDocumentClassification(', 'Submit phải chuẩn hóa hai trục Mục đích và Luân chuyển độc lập');
     includes(app, 'Dự án đã xóa', 'Thiếu giao diện tra cứu dự án đã xóa');
     assert.equal(/onclick="[^"]*toggleChecklistItem\(/.test(tracker), false, 'Không được render checkbox hoàn thành legacy');
 
@@ -331,6 +354,136 @@ function testProjectionBehavior() {
     assert.equal(project.id, 'Dự án KCN 1');
 }
 
+function testWorkItemPresentationBehavior() {
+    const { context } = createTrackerContext();
+    const rendered = vm.runInContext(`(() => {
+        projectWorkflowState.membersLoaded = true;
+        projectWorkflowState.members = [{
+            uid: 'editor-1',
+            displayName: 'Nguyễn An',
+            role: 'editor'
+        }];
+
+        const step = STEPS_DATA.find(candidate => candidate.id === 2);
+        const items = STEP_DOCUMENTS[2].slice(0, 3);
+        const item = items[0];
+        const record = {
+            id: getProjectWorkItemId(projects[0].id, 2, item.key),
+            projectId: String(projects[0].id),
+            stepId: 2,
+            itemKey: item.key,
+            status: PROJECT_WORK_ITEM_STATUS.NOT_STARTED,
+            latestRevision: 0,
+            assigneeUid: 'editor-1',
+            assigneeName: 'Nguyễn An',
+            updatedAt: '2026-07-22T03:15:00.000Z',
+            stateRevision: 1
+        };
+        getProjectWorkItemMap(projects[0].id).set(record.id, record);
+
+        const target = {
+            project: projects[0],
+            stepId: 2,
+            itemIndex: 0,
+            item,
+            record
+        };
+        const history = {
+            workItem: record,
+            revisions: [],
+            documents: [],
+            events: [{
+                type: 'assigned',
+                actorUid: 'editor-1',
+                actorName: 'Nguyễn An',
+                createdAt: '2026-07-22T03:15:00.000Z'
+            }]
+        };
+
+        return {
+            itemCount: items.length,
+            table: renderComplianceStepChecklist(projects[0], step, { items }),
+            overview: renderProjectWorkItemOverview(target, record, history),
+            revisions: renderProjectWorkItemRevisions(target, record, history),
+            inputDocuments: renderProjectWorkItemDocuments(target, record, history, 'input'),
+            resultDocuments: renderProjectWorkItemDocuments(target, record, history, 'result'),
+            correspondenceDocuments: renderProjectWorkItemDocuments(target, record, history, 'correspondence'),
+            classificationJson: JSON.stringify([
+                getProjectWorkItemDocumentClassification('input', 'other', 'incoming'),
+                getProjectWorkItemDocumentClassification('result', 'input', 'incoming'),
+                getProjectWorkItemDocumentClassification('correspondence', 'final_result', 'incoming'),
+                getProjectWorkItemDocumentClassification('correspondence', 'other', 'none')
+            ])
+        };
+    })()`, context);
+
+    const tableTags = rendered.table.match(/<table\b[^>]*class="[^"]*\bpwi-work-table\b[^"]*"[^>]*>/gi) || [];
+    assert.equal(tableTags.length, 1, 'Mỗi danh sách đầu việc phải render đúng một bảng semantic');
+    includes(rendered.table, 'role="region"', 'Vùng cuộn bảng phải có role truy cập phù hợp');
+    includes(rendered.table, '<caption class="pwi-visually-hidden">', 'Bảng đầu việc phải có caption cho trình đọc màn hình');
+    assert.equal(rendered.table.includes('datetime=""'), false, 'Đầu việc chưa cập nhật không được render datetime rỗng');
+
+    const thead = rendered.table.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/i);
+    assert.notEqual(thead, null, 'Bảng đầu việc phải có thead');
+    const headers = Array.from(thead[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi), match => normalizeHtmlText(match[1]));
+    assert.deepEqual(headers, ['STT', 'Đầu việc', 'Người phụ trách', 'Trạng thái', 'Revision', 'Cập nhật', 'Chi tiết']);
+
+    const tableClasses = getHtmlClassTokens(rendered.table);
+    assert.equal(
+        tableClasses.filter(className => className === 'pwi-work-row').length,
+        rendered.itemCount,
+        'Mỗi đầu việc phải tương ứng đúng một hàng dữ liệu'
+    );
+    assert.equal(
+        (rendered.table.match(/<th scope="row" class="pwi-work-title-cell">/g) || []).length,
+        rendered.itemCount,
+        'Mỗi hàng phải dùng tên đầu việc làm row header semantic'
+    );
+    includes(tableClasses, 'pwi-work-title-button', 'Tên đầu việc phải mở được drawer mà không cần cuộn đến cột cuối');
+    includes(tableClasses, 'pwi-assignee-select', 'Owner/Admin vẫn phải giao người phụ trách ngay trong cột riêng');
+    for (const removedClass of ['pwi-row', 'checklist-template-actions', 'pwi-legacy-comment']) {
+        assert.equal(tableClasses.includes(removedClass), false, `Bảng đầu việc không được render class cũ ${removedClass}`);
+    }
+
+    const overviewText = normalizeHtmlText(rendered.overview);
+    includes(overviewText, 'Căn cứ & biểu mẫu', 'Tổng quan phải có mục Căn cứ & biểu mẫu');
+    includes(rendered.overview, 'openChecklistTemplateFile(2, 0, 0)', 'Tổng quan phải giữ thao tác mở biểu mẫu');
+    includes(rendered.overview, 'download', 'Tổng quan phải giữ thao tác tải biểu mẫu');
+
+    const overviewClasses = getHtmlClassTokens(rendered.overview);
+    assert.equal(overviewClasses.includes('pwi-summary-grid'), false, 'Tổng quan không được lặp lại summary grid');
+    assert.equal(rendered.overview.includes('submitProjectWorkItemCheckIn'), false, 'Form check-in không được lặp trong tab Tổng quan');
+
+    const disclosures = Array.from(rendered.overview.matchAll(/<details\b[^>]*class="[^"]*\bpwi-disclosure\b[^"]*"[^>]*>[\s\S]*?<\/details>/gi), match => match[0]);
+    assert.equal(disclosures.length > 0, true, 'Tổng quan phải dùng disclosure để giảm section trùng lặp');
+    assert.equal(
+        disclosures.some(disclosure => /Audit log|Lịch sử thao tác/i.test(normalizeHtmlText(disclosure))),
+        true,
+        'Audit log phải nằm trong disclosure thu gọn'
+    );
+    includes(rendered.revisions, 'submitProjectWorkItemCheckIn', 'Form check-in phải tiếp tục nằm trong tab Phiên bản');
+
+    for (const [mode, html] of [
+        ['Đầu vào', rendered.inputDocuments],
+        ['Kết quả', rendered.resultDocuments],
+        ['Văn bản đến/đi', rendered.correspondenceDocuments]
+    ]) {
+        includes(getHtmlClassTokens(html), 'pwi-disclosure--form', `${mode} phải thu gọn form cập nhật trong disclosure`);
+    }
+    includes(rendered.inputDocuments, '<input type="hidden" name="purpose" value="input">', 'Đầu vào phải mặc định đúng mục đích');
+    includes(rendered.resultDocuments, '<input type="hidden" name="purpose" value="final_result">', 'Kết quả phải mặc định đúng mục đích');
+    includes(rendered.inputDocuments, '<select name="direction" required', 'Đầu vào vẫn phải có thể đồng thời là văn bản đến/đi');
+    includes(rendered.resultDocuments, '<select name="direction" required', 'Kết quả vẫn phải có thể đồng thời là văn bản đến/đi');
+    includes(rendered.correspondenceDocuments, '<select name="purpose" required', 'Văn bản đến/đi vẫn phải phân loại được là đầu vào hoặc kết quả');
+    includes(rendered.correspondenceDocuments, '<select name="direction" required', 'Tab Văn bản đến/đi phải cho chọn chiều văn bản');
+    assert.deepEqual(JSON.parse(rendered.classificationJson), [
+        { purpose: 'input', direction: 'incoming' },
+        { purpose: 'final_result', direction: 'incoming' },
+        { purpose: 'final_result', direction: 'incoming' },
+        null
+    ], 'Phân loại phải giữ được hồ sơ vừa là Đầu vào/Kết quả vừa là Văn bản đến/đi');
+}
+
 function testDeletedProjectsPurgeBehavior() {
     const { context, elements, windowEvents } = createTrackerContext();
     const list = {
@@ -419,5 +572,6 @@ function testDeletedProjectsPurgeBehavior() {
 
 testContracts();
 testProjectionBehavior();
+testWorkItemPresentationBehavior();
 testDeletedProjectsPurgeBehavior();
 console.log('Project overview workflow contracts and projection behavior passed.');
