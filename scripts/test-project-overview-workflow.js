@@ -1,0 +1,423 @@
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const featureFiles = [
+    'app.html',
+    'api/auth-rpc.js',
+    'assets/js/core.js',
+    'assets/js/chatbot.js',
+    'assets/js/firebase-sync.js',
+    'assets/js/tracker.js',
+    'assets/js/internal-data.js',
+    'assets/js/schedule-manager.js',
+    'assets/css/90-project-workflow.css',
+    'assets/css/90-internal-directory.css',
+    'functions/src/organizations.js',
+    'functions/src/project-files.js',
+    'functions/src/work-item-documents.js',
+    'functions/src/projects.js',
+    'functions/src/deleted-projects.js',
+    'api/_project-file-maintenance.js',
+    'firestore.rules',
+    'storage.rules',
+    'scripts/migrate-project-work-items.js'
+];
+
+function readUtf8(relativePath) {
+    const bytes = fs.readFileSync(path.join(root, relativePath));
+    assert.notEqual(bytes[0], 0xef, `${relativePath} không được có UTF-8 BOM`);
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    assert.equal(text.includes('\uFFFD'), false, `${relativePath} chứa ký tự thay thế do lỗi encoding`);
+    return text;
+}
+
+function includes(text, expected, label) {
+    assert.equal(text.includes(expected), true, label);
+}
+
+function testContracts() {
+    const sources = Object.fromEntries(featureFiles.map(file => [file, readUtf8(file)]));
+    const app = sources['app.html'];
+    const tracker = sources['assets/js/tracker.js'];
+    const directory = sources['assets/js/internal-data.js'];
+    const sync = sources['assets/js/firebase-sync.js'];
+    const schedule = sources['assets/js/schedule-manager.js'];
+    const authRpc = sources['api/auth-rpc.js'];
+    const organizationBackend = sources['functions/src/organizations.js'];
+    const projectFilesBackend = sources['functions/src/project-files.js'];
+    const workItemDocumentsBackend = sources['functions/src/work-item-documents.js'];
+    const projectsBackend = sources['functions/src/projects.js'];
+    const deletedProjectsBackend = sources['functions/src/deleted-projects.js'];
+    const maintenanceBackend = sources['api/_project-file-maintenance.js'];
+    const chatbot = sources['assets/js/chatbot.js'];
+    const firestoreRules = sources['firestore.rules'];
+    const storageRules = sources['storage.rules'];
+
+    for (const asset of [
+        'assets/css/10-tracker.css?v=20260722-02',
+        'assets/css/90-project-workflow.css?v=20260721-01',
+        'assets/css/90-internal-directory.css?v=20260721-01',
+        'assets/js/firebase-sync.js?v=20260722-02',
+        'assets/js/schedule-manager.js?v=20260721-01',
+        'assets/js/core.js?v=20260721-01',
+        'assets/js/tracker.js?v=20260722-02',
+        'assets/js/internal-data.js?v=20260722-01',
+        'assets/js/chatbot.js?v=20260721-01'
+    ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
+    assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
+    assert.equal(app.includes('80-risk-register.css'), false, 'Ứng dụng không được tải CSS Sổ đăng ký rủi ro đã loại bỏ');
+    assert.equal(app.includes('internalRiskRegister'), false, 'Dữ liệu nội bộ không được giữ host Sổ đăng ký rủi ro');
+
+    for (const tab of ['overview', 'input', 'revisions', 'result', 'correspondence']) {
+        includes(tracker, `{ id: '${tab}'`, `Thiếu tab đầu việc ${tab}`);
+    }
+    includes(tracker, 'subscribeAllProjectWorkItems', 'Dashboard phải subscribe đầu việc toàn portfolio');
+    includes(tracker, 'discardProjectWorkItemDraftFiles(uploadResult.files)', 'Lỗi finalize phải dọn file nháp');
+    includes(tracker, "TRACKER_STEP_IDS.find(stepId => !completedSteps.includes(stepId)) || 9", 'Projection hoàn tất phải chuyển sang bước 9');
+    includes(tracker, 'getStepActual: getDerivedProjectStepActual', 'Projection phải cung cấp ngày thực tế cho lịch');
+    includes(tracker, 'const newId = generateUniqueProjectId()', 'Dự án mới phải dùng ID không tái sử dụng');
+    includes(tracker, 'Bạn có thay đổi chưa lưu. Chuyển mục', 'Đổi tab phải cảnh báo draft chưa lưu');
+    includes(tracker, 'Đầu việc cũ đã hoàn thành phải được migration trước khi giao người phụ trách', 'Không được giao legacy item hoàn thành trước migration');
+    includes(tracker, 'payload.legacyComment = target.record.legacyComment', 'Giao legacy item phải giữ ghi chú cũ');
+    includes(sync, "status: 'not_started'", 'Cloud Store chỉ được tạo đầu việc ở trạng thái chưa bắt đầu');
+    assert.equal(sync.includes('input.initialStatus'), false, 'Client không được điều khiển trạng thái khởi tạo đầu việc');
+    includes(tracker, 'setProjectWorkItemAssignmentBusy(true)', 'Giao việc phải khóa drawer để tránh tranh chấp với check-in');
+    includes(tracker, "closeProjectWorkItemDrawer({ force: true, restoreFocus: false })", 'Mất quyền phải đóng drawer mà không hỏi lại');
+    includes(tracker, 'trackerProjectActiveStepLabel', 'Header chi tiết phải cập nhật theo trạng thái đầu việc realtime');
+    includes(tracker, "ProjectScheduleManager?.mount(project, detailView.querySelector('#projectSchedulePanel'))", 'Lịch dự án phải làm mới theo đầu việc realtime');
+    includes(tracker, 'formatProjectWorkflowDate(dateOnly)', 'Ngày văn bản dạng date-only không được hiển thị giờ giả');
+    includes(tracker, 'Phản hồi:', 'Thẻ văn bản phải hiển thị liên kết văn bản phản hồi');
+    includes(tracker, 'Liên quan:', 'Thẻ văn bản phải hiển thị revision liên quan');
+    includes(tracker, 'data-work-item-id=', 'Nút tải file không được nhận raw Storage path');
+    includes(app, 'Dự án đã xóa', 'Thiếu giao diện tra cứu dự án đã xóa');
+    assert.equal(/onclick="[^"]*toggleChecklistItem\(/.test(tracker), false, 'Không được render checkbox hoàn thành legacy');
+
+    includes(directory, 'Đối tác &amp; cơ quan', 'Thiếu tab danh bạ nội bộ');
+    includes(directory, '<span>Biểu mẫu</span>', 'Tab tài nguyên nội bộ phải chỉ còn Biểu mẫu');
+    assert.equal(directory.includes('riskRegister'), false, 'Dữ liệu nội bộ không được phụ thuộc Sổ đăng ký rủi ro');
+    includes(directory, 'const INTERNAL_MAX_CONTACTS = 10', 'UI phải giới hạn 10 liên hệ');
+    includes(directory, 'const INTERNAL_MAX_PROJECT_LINKS = 20', 'UI phải giới hạn 20 dự án liên kết');
+    includes(directory, 'setProjectWorkItemDialogSuspended(true)', 'Modal danh bạ lồng nhau phải suspend dialog đầu việc');
+    includes(directory, 'drawerGeneration === operationGeneration', 'Callback save không được đóng nhầm drawer mới');
+    includes(directory, 'formMutationToken === operationToken', 'Callback cũ không được mở khóa drawer mới');
+
+    for (const method of [
+        'subscribeAllProjectWorkItems', 'assignWorkItem', 'uploadWorkItemFile',
+        'discardWorkItemDraftFiles', 'checkInWorkItem', 'reopenWorkItem',
+        'saveWorkItemDocument', 'loadWorkItemHistory', 'listAssignableMembers',
+        'subscribeOrganizations', 'saveOrganization', 'archiveOrganization'
+    ]) includes(sync, method, `Cloud Store thiếu ${method}`);
+    includes(sync, 'storageProjectPathSegment(input.projectId)', 'Upload phải dùng project ID Unicode/khoảng trắng an toàn');
+    includes(sync, 'projectMarkerIdForProject(projectId)', 'Upload và đầu việc phải bind marker ASCII của dự án');
+    includes(sync, "DLegalAuthClient.call('saveOrganization', input)", 'Cloud Store phải ghi danh bạ qua RPC tin cậy');
+    includes(sync, "DLegalAuthClient.call('archiveOrganization', input)", 'Cloud Store phải archive danh bạ qua RPC tin cậy');
+    includes(sync, "DLegalAuthClient.call('listAssignableMembers', {", 'Cloud Store phải lấy từng trang người được giao việc');
+    includes(sync, "DLegalAuthClient.call('saveProjects', {", 'Dữ liệu dự án phải ghi qua RPC tin cậy');
+    includes(sync, "DLegalAuthClient.call('saveWorkItemDocument', { ...input, document })", 'Văn bản đầu việc phải ghi qua RPC tin cậy');
+    includes(sync, "DLegalAuthClient.call('finalizeWorkItemUpload', {", 'Mọi upload đầu việc phải được backend chốt metadata');
+    includes(sync, "DLegalAuthClient.call('getWorkItemDownloadUrl', input)", 'Tệp đầu việc phải dùng signed URL backend');
+    includes(sync, 'seenCursors.has(nextCursor)', 'Cloud Store phải chặn vòng lặp cursor phân trang');
+    includes(organizationBackend, 'function normalizeOrganizationContacts', 'Backend phải kiểm tra sâu từng liên hệ');
+    includes(organizationBackend, 'Mã người liên hệ không được trùng nhau', 'Backend phải chặn mã liên hệ trùng');
+    includes(organizationBackend, 'Tổ chức phải có đúng một người liên hệ chính', 'Backend phải khóa liên hệ chính');
+    includes(organizationBackend, 'transaction.create(', 'Backend phải tạo snapshot bất biến');
+    includes(projectFilesBackend, 'DOWNLOAD_TTL_MS = 2 * 60 * 1000', 'Signed URL phải sống tối đa 2 phút');
+    includes(projectFilesBackend, 'queryParams: { generation }', 'Signed URL phải khóa đúng generation');
+    includes(projectFilesBackend, 'firebaseStorageDownloadTokens: null', 'Backend phải thu hồi token tải xuống tồn tại lâu');
+    includes(projectFilesBackend, 'ifMetagenerationMatch', 'Chốt metadata phải khóa metageneration');
+    includes(projectFilesBackend, 'assertProjectActive({', 'Chốt upload phải kiểm tra marker dự án còn hoạt động');
+    includes(projectFilesBackend, 'record.projectId !== workItem.projectId', 'Tải file phải bind hồ sơ vào đầu việc đang hoạt động');
+    includes(tracker, 'purgeDeletedProjectsViewState();', 'Thu hồi quyền phải xóa lịch sử dự án khỏi state và DOM');
+    includes(workItemDocumentsBackend, 'Tổ chức liên kết không tồn tại hoặc đã lưu trữ', 'Backend phải kiểm tra organization liên kết');
+    includes(workItemDocumentsBackend, 'Văn bản được phản hồi không thuộc cùng đầu việc', 'Backend phải kiểm tra văn bản cùng đầu việc');
+    includes(workItemDocumentsBackend, 'Revision liên kết không thuộc cùng đầu việc', 'Backend phải kiểm tra revision cùng đầu việc');
+    includes(projectsBackend, 'Không được xóa dự án qua thao tác lưu chung', 'RPC save phải chặn xóa vòng qua tombstone');
+    includes(deletedProjectsBackend, 'transaction.create(tombstoneRef', 'Xóa dự án phải tạo tombstone nguyên tử');
+    includes(maintenanceBackend, 'ORPHAN_MIN_AGE_MS = 72 * 60 * 60 * 1000', 'Sweeper chỉ xét draft quá 72 giờ');
+    includes(schedule, 'global.dLegalProjectWorkflowProjection?.getStepActual', 'Lịch phải đọc ngày check-in đầu việc');
+    includes(chatbot, "status === 'in_progress' || status === 'revision_required'", 'BOT phải nhận biết đầu việc đã bắt đầu hoặc cần sửa');
+    includes(authRpc, 'member.emailVerified === true', 'Picker không được trả thành viên chưa xác minh');
+    includes(authRpc, 'nextCursor: snapshot.docs.length > pageSize', 'Picker phải trả cursor để phân trang toàn bộ workspace');
+    includes(authRpc, '"saveOrganization"', 'Auth RPC thiếu action lưu danh bạ');
+    includes(authRpc, '"archiveOrganization"', 'Auth RPC thiếu action archive danh bạ');
+    includes(authRpc, '"saveProjects"', 'Auth RPC thiếu action lưu aggregate dự án');
+    includes(authRpc, '"deleteProjectWithHistory"', 'Auth RPC thiếu action xóa có lịch sử');
+    includes(authRpc, '"getWorkItemDownloadUrl"', 'Auth RPC thiếu action signed URL');
+    includes(authRpc, '"finalizeWorkItemUpload"', 'Auth RPC thiếu action chốt upload an toàn');
+    includes(authRpc, '"saveWorkItemDocument"', 'Auth RPC thiếu action lưu văn bản tin cậy');
+    includes(firestoreRules, 'match /dlegal_project_work_items/{workItemId}', 'Thiếu Rules đầu việc');
+    includes(firestoreRules, 'match /dlegal_organizations/{organizationId}', 'Thiếu Rules danh bạ');
+    includes(firestoreRules, "resource.data.status in ['not_started', 'in_progress', 'revision_required']", 'Rules phải khóa nguồn trạng thái check-in');
+    includes(firestoreRules, "resource.data.status == 'completed'", 'Rules phải khóa nguồn trạng thái mở lại');
+    includes(firestoreRules, 'function validAssigneeIdentity(uid, name)', 'Rules phải xác thực danh tính người được giao');
+    assert.equal(
+        (firestoreRules.match(/validAssigneeIdentity\(data\.assigneeUid, data\.assigneeName\)/g) || []).length >= 2,
+        true,
+        'Tạo mới và cập nhật phải khóa assigneeName theo hồ sơ thành viên'
+    );
+    includes(
+        firestoreRules,
+        'data.assigneeUid == parent.assigneeUid && data.assigneeName == parent.assigneeName',
+        'Audit event phải khóa danh tính người phụ trách theo parent đã xác thực'
+    );
+    assert.equal(firestoreRules.includes('function validDocumentUpdate'), false, 'Client không được chuyển trạng thái bằng document');
+    const workItemDocumentRules = firestoreRules.slice(
+        firestoreRules.indexOf('match /documents/{documentId}'),
+        firestoreRules.indexOf('match /events/{eventId}')
+    );
+    includes(workItemDocumentRules, 'allow create, update, delete: if false;', 'Văn bản đầu việc chỉ được ghi qua backend RPC');
+    const organizationRules = firestoreRules.slice(
+        firestoreRules.indexOf('match /dlegal_organizations/{organizationId}'),
+        firestoreRules.indexOf('match /dlegal_schedule_baselines/{baselineId}')
+    );
+    includes(organizationRules, 'allow create, update, delete: if false;', 'Client phải bị chặn mọi mutation danh bạ');
+    const appStateRules = firestoreRules.slice(
+        firestoreRules.indexOf('match /dlegal/app_state'),
+        firestoreRules.indexOf('match /dlegal_project_work_items/{workItemId}')
+    );
+    includes(appStateRules, 'allow create, update, delete: if false;', 'Client không được ghi aggregate dự án trực tiếp');
+    assert.equal(firestoreRules.includes('function validOrganizationContacts'), false, 'Validation danh bạ phải chuyển khỏi Rules sang backend');
+    includes(storageRules, '/work-items/{workItemId}/{recordType}/{recordId}/{fileId}', 'Thiếu Rules file đầu việc');
+    includes(storageRules, 'workItemRecordDoesNotExist(workItemId, recordType, recordId)', 'Không được upload sau khi hồ sơ đã chốt');
+    const workItemStorageRules = storageRules.slice(
+        storageRules.indexOf('match /private/projects/{projectId}/work-items/'),
+        storageRules.indexOf('match /{allPaths=**}')
+    );
+    includes(workItemStorageRules, 'allow read: if false;', 'Client không được tạo bearer download URL cho artifact');
+}
+
+function createTrackerContext() {
+    const project = {
+        id: 'Dự án KCN 1',
+        code: 'DA-TEST',
+        name: 'Dự án kiểm thử',
+        completedSteps: [],
+        checkedItems: {},
+        stepAssignees: {},
+        deadlines: {},
+        appraisalType: 'cdt'
+    };
+    const elements = new Map();
+    const windowEvents = new Map();
+    const window = {
+        addEventListener(type, handler) {
+            const handlers = windowEvents.get(type) || [];
+            handlers.push(handler);
+            windowEvents.set(type, handlers);
+        },
+        setTimeout,
+        clearTimeout,
+        dLegalCloudStore: {
+            makeWorkItemId(projectId, stepId, itemKey) {
+                return `${encodeURIComponent(projectId)}__s${stepId}__${encodeURIComponent(itemKey)}`;
+            },
+            getCurrentUserId() { return 'editor-1'; }
+        }
+    };
+    const context = vm.createContext({
+        window,
+        document: {
+            addEventListener() {},
+            getElementById(id) { return elements.get(id) || null; },
+            querySelector() { return null; },
+            querySelectorAll() { return []; },
+            body: { appendChild() {}, classList: { add() {}, remove() {} } }
+        },
+        localStorage: { getItem() { return null; }, setItem() {} },
+        console,
+        setTimeout,
+        clearTimeout,
+        requestAnimationFrame(callback) { callback(); },
+        CustomEvent: function CustomEvent(type, options) { this.type = type; this.detail = options?.detail; },
+        projects: [project],
+        projectAccessState: { canRead: true, canEdit: true, canAdmin: true, user: { displayName: 'Quản trị' } },
+        currentActiveProjectId: project.id,
+        currentActiveStepId: 1,
+        currentProjFilter: 'all',
+        STEPS_DATA: Array.from({ length: 9 }, (_, index) => ({ id: index + 1, title: `Bước ${index + 1}` })),
+        LEGAL_DOCS: [],
+        escapeHtml(value) {
+            return String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+    });
+    vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
+    return { context, project, elements, windowEvents };
+}
+
+function testProjectionBehavior() {
+    const { context, project } = createTrackerContext();
+    vm.runInContext(`
+        TRACKER_STEP_IDS.forEach(stepId => {
+            (STEP_DOCUMENTS[stepId] || []).forEach((item, itemIndex) => {
+                const id = getProjectWorkItemId(projects[0].id, stepId, item.key);
+                getProjectWorkItemMap(projects[0].id).set(id, {
+                    id,
+                    projectId: String(projects[0].id),
+                    stepId,
+                    itemKey: item.key,
+                    status: 'completed',
+                    latestRevision: 1,
+                    latestRevisionId: 'rev-1',
+                    completedAt: itemIndex === 0 ? '2026-07-20T02:00:00.000Z' : '2026-07-21T02:00:00.000Z',
+                    stateRevision: 1,
+                    assigneeUid: 'editor-1',
+                    assigneeName: 'Nguyễn An'
+                });
+            });
+        });
+    `, context);
+
+    const complete = vm.runInContext('getDerivedProjectWorkflowProjection(projects[0])', context);
+    assert.equal(complete.activeStep, 9);
+    assert.equal(complete.progress, 100);
+    assert.deepEqual(Array.from(complete.completedSteps), [1, 2, 3, 4, 5, 6, 7, 8]);
+
+    const actual = vm.runInContext('getDerivedProjectStepActual(projects[0], 3)', context);
+    assert.equal(actual.isComplete, true);
+    assert.equal(actual.actualFinish, '2026-07-21');
+    assert.equal(actual.source, 'work-items');
+
+    vm.runInContext(`
+        const migratedItem = STEP_DOCUMENTS[3][0];
+        const migratedId = getProjectWorkItemId(projects[0].id, 3, migratedItem.key);
+        const migratedRecord = getProjectWorkItemMap(projects[0].id).get(migratedId);
+        getProjectWorkItemMap(projects[0].id).set(migratedId, {
+            ...migratedRecord,
+            latestRevision: 0,
+            latestRevisionId: '',
+            completedAt: '2026-07-21T02:00:00.000Z'
+        });
+    `, context);
+    const mixedActual = vm.runInContext('getDerivedProjectStepActual(projects[0], 3)', context);
+    assert.equal(mixedActual.actualFinish, '2026-07-21', 'Các check-in thật khác vẫn quyết định ngày hoàn thành bước');
+
+    vm.runInContext(`
+        (STEP_DOCUMENTS[3] || []).forEach(item => {
+            const id = getProjectWorkItemId(projects[0].id, 3, item.key);
+            const record = getProjectWorkItemMap(projects[0].id).get(id);
+            getProjectWorkItemMap(projects[0].id).set(id, {
+                ...record,
+                latestRevision: 0,
+                latestRevisionId: '',
+                completedAt: '2026-07-21T02:00:00.000Z'
+            });
+        });
+    `, context);
+    const migrationOnlyActual = vm.runInContext('getDerivedProjectStepActual(projects[0], 3)', context);
+    assert.equal(migrationOnlyActual.isComplete, true);
+    assert.equal(migrationOnlyActual.actualFinish, '', 'Ngày migration không được giả làm ngày check-in');
+
+    vm.runInContext(`
+        const pendingItem = STEP_DOCUMENTS[3][0];
+        const pendingId = getProjectWorkItemId(projects[0].id, 3, pendingItem.key);
+        const pendingRecord = getProjectWorkItemMap(projects[0].id).get(pendingId);
+        getProjectWorkItemMap(projects[0].id).set(pendingId, { ...pendingRecord, status: 'revision_required' });
+    `, context);
+    const reopened = vm.runInContext('getDerivedProjectWorkflowProjection(projects[0])', context);
+    assert.equal(reopened.activeStep, 3);
+    assert.equal(reopened.progress < 100, true);
+
+    const inlineLiteral = vm.runInContext("getInlineJavaScriptLiteral('project-legacy 1')", context);
+    assert.equal(inlineLiteral, '&quot;project-legacy 1&quot;');
+    const freshProjectId = vm.runInContext(`
+        projects.splice(0, projects.length, { id: 1, code: 'DA-0001' }, { id: 2, code: 'DA-0002' });
+        projects.pop();
+        generateUniqueProjectId();
+    `, context);
+    assert.notEqual(freshProjectId, 2, 'Xóa ID cao nhất rồi tạo mới không được tái sử dụng ID cũ');
+    assert.equal(project.id, 'Dự án KCN 1');
+}
+
+function testDeletedProjectsPurgeBehavior() {
+    const { context, elements, windowEvents } = createTrackerContext();
+    const list = {
+        replaced: false,
+        replaceChildren() { this.replaced = true; }
+    };
+    const state = {
+        textContent: 'Thông tin nhạy cảm',
+        classList: { remove(name) { this.removed = name; } }
+    };
+    const count = { textContent: '2 dự án đã tải' };
+    const loadMore = { hidden: false, disabled: false };
+    elements.set('deletedProjectsList', list);
+    elements.set('deletedProjectsState', state);
+    elements.set('deletedProjectsCount', count);
+    elements.set('deletedProjectsLoadMore', loadMore);
+
+    vm.runInContext(`
+        deletedProjectsViewState.projects = [{ projectId: 'secret-project' }];
+        deletedProjectsViewState.nextCursor = 'secret-cursor';
+        deletedProjectsViewState.loading = true;
+        deletedProjectsViewState.error = 'secret-error';
+        deletedProjectsViewState.returnFocus = {};
+        purgeDeletedProjectsViewState();
+    `, context);
+
+    const purged = vm.runInContext(`({
+        projects: deletedProjectsViewState.projects,
+        nextCursor: deletedProjectsViewState.nextCursor,
+        loading: deletedProjectsViewState.loading,
+        error: deletedProjectsViewState.error,
+        returnFocus: deletedProjectsViewState.returnFocus,
+        requestToken: deletedProjectsViewState.requestToken
+    })`, context);
+    assert.equal(Array.from(purged.projects).length, 0);
+    assert.equal(purged.nextCursor, null);
+    assert.equal(purged.loading, false);
+    assert.equal(purged.error, '');
+    assert.equal(purged.returnFocus, null);
+    assert.equal(purged.requestToken > 0, true, 'Purge phải vô hiệu callback tải trang đang chạy');
+    assert.equal(list.replaced, true, 'Purge phải xóa metadata khỏi DOM');
+    assert.equal(state.textContent, '');
+    assert.equal(state.classList.removed, 'is-error');
+    assert.equal(count.textContent, '0 dự án đã tải');
+    assert.equal(loadMore.hidden, true);
+    assert.equal(loadMore.disabled, true);
+
+    const modal = {
+        hidden: false,
+        setAttribute(name, value) { this[name] = value; }
+    };
+    const button = { hidden: false };
+    elements.set('deletedProjectsModal', modal);
+    elements.set('trackerDeletedProjectsButton', button);
+    list.replaced = false;
+    vm.runInContext(`
+        projectAccessState = { canRead: true, canEdit: true, canAdmin: false };
+        projects.splice(0, projects.length);
+        deletedProjectsViewState.projects = [{ projectId: 'admin-only-project' }];
+        deletedProjectsViewState.nextCursor = 'admin-only-cursor';
+        projectWorkflowState.members = [{ uid: 'editor-1', displayName: 'Nguyễn An' }];
+        projectWorkflowState.membersLoaded = true;
+        projectWorkflowState.membersLoading = true;
+    `, context);
+    const accessHandlers = windowEvents.get('dlegal:project-access') || [];
+    assert.equal(accessHandlers.length > 0, true, 'Phải đăng ký handler thay đổi quyền dự án');
+    accessHandlers.forEach(handler => handler({ detail: { canRead: true, canAdmin: false } }));
+    const revoked = vm.runInContext(`({
+        projects: deletedProjectsViewState.projects,
+        cursor: deletedProjectsViewState.nextCursor,
+        members: projectWorkflowState.members,
+        membersLoaded: projectWorkflowState.membersLoaded,
+        membersLoading: projectWorkflowState.membersLoading,
+        membersRequestToken: projectWorkflowState.membersRequestToken
+    })`, context);
+    assert.equal(modal.hidden, true, 'Mất quyền Admin phải đóng modal lịch sử');
+    assert.equal(button.hidden, true);
+    assert.equal(list.replaced, true, 'Mất quyền Admin phải xóa lịch sử khỏi DOM');
+    assert.equal(Array.from(revoked.projects).length, 0);
+    assert.equal(revoked.cursor, null);
+    assert.equal(Array.from(revoked.members).length, 0, 'Mất quyền Admin phải xóa cache người được giao việc');
+    assert.equal(revoked.membersLoaded, false);
+    assert.equal(revoked.membersLoading, false);
+    assert.equal(revoked.membersRequestToken > 0, true, 'Mất quyền Admin phải vô hiệu yêu cầu thành viên đang chạy');
+}
+
+testContracts();
+testProjectionBehavior();
+testDeletedProjectsPurgeBehavior();
+console.log('Project overview workflow contracts and projection behavior passed.');

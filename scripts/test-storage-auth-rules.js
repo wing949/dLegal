@@ -6,6 +6,7 @@ const storageHost = process.env.FIREBASE_STORAGE_EMULATOR_HOST || '127.0.0.1:919
 const bucket = `${projectId}.appspot.com`;
 const databasePath = `projects/${projectId}/databases/(default)`;
 const documentsBase = `http://${firestoreHost}/v1/${databasePath}/documents`;
+const commitUrl = `http://${firestoreHost}/v1/${databasePath}/documents:commit`;
 const storageBase = `http://${storageHost}/v0/b/${bucket}/o`;
 
 function base64Url(value) {
@@ -53,6 +54,10 @@ function timestampValue(value = new Date().toISOString()) {
     return { timestampValue: value };
 }
 
+function projectMarkerIdForProject(value) {
+    return `active_${Buffer.from(String(value).normalize('NFC'), 'utf8').toString('base64url')}`;
+}
+
 function memberFields({ uid, email, role, mfaEnrolled = false }) {
     const now = new Date().toISOString();
     return {
@@ -83,6 +88,66 @@ async function seedMember(member) {
     }), 200);
 }
 
+async function seedActiveProject(targetProjectId) {
+    const now = new Date().toISOString();
+    const markerDocumentId = projectMarkerIdForProject(targetProjectId);
+    return expectStatus(`Seed active project ${targetProjectId}`, fetch(
+        commitUrl,
+        {
+            method: 'POST',
+            headers: authHeaders('owner', { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ writes: [{ update: {
+                name: `${databasePath}/documents/dlegal_active_projects/${markerDocumentId}`,
+                fields: {
+                    schemaVersion: { integerValue: '1' },
+                    id: { stringValue: markerDocumentId },
+                    projectId: { stringValue: targetProjectId },
+                    status: { stringValue: 'active' },
+                    activatedAt: timestampValue(now),
+                    activatedBy: { stringValue: 'migration-v1' },
+                    sourceStateRevision: { integerValue: '1' }
+                }
+            }, currentDocument: { exists: false } }] })
+        }
+    ), 200);
+}
+
+async function deleteActiveProjectMarker(targetProjectId) {
+    const markerDocumentId = projectMarkerIdForProject(targetProjectId);
+    return expectStatus(`Delete active project marker ${targetProjectId}`, fetch(
+        `${documentsBase}/dlegal_active_projects/${encodeURIComponent(markerDocumentId)}`,
+        { method: 'DELETE', headers: authHeaders('owner') }
+    ), 200);
+}
+
+async function seedWorkItem({ id, projectId: targetProjectId, assigneeUid }) {
+    return expectStatus(`Seed work item ${id}`, fetch(`${documentsBase}/dlegal_project_work_items/${id}`, {
+        method: 'PATCH',
+        headers: authHeaders('owner', { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ fields: {
+            id: { stringValue: id },
+            projectId: { stringValue: targetProjectId },
+            projectMarkerId: { stringValue: projectMarkerIdForProject(targetProjectId) },
+            assigneeUid: { stringValue: assigneeUid }
+        } })
+    }), 200);
+}
+
+async function seedWorkItemRecord({ workItemId, recordType, recordId }) {
+    const collection = recordType === 'revision' ? 'revisions' : 'documents';
+    return expectStatus(`Seed finalized ${recordType} ${recordId}`, fetch(
+        `${documentsBase}/dlegal_project_work_items/${workItemId}/${collection}/${recordId}`,
+        {
+            method: 'PATCH',
+            headers: authHeaders('owner', { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ fields: {
+                id: { stringValue: recordId },
+                workItemId: { stringValue: workItemId }
+            } })
+        }
+    ), 200);
+}
+
 function multipartUpload({ name, contentType, metadata, token, content = '%PDF-1.7\nDLegal test' }) {
     const boundary = `dlegal-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const descriptor = JSON.stringify({ name, contentType, metadata });
@@ -107,17 +172,30 @@ function multipartUpload({ name, contentType, metadata, token, content = '%PDF-1
 }
 
 function objectUrl(name, altMedia = false) {
-    return `${storageBase}/${encodeURIComponent(name)}${altMedia ? '?alt=media' : ''}`;
+    // The Storage Emulator decodes literal percent signs in object names twice.
+    // Preserve RFC3986-encoded work-item IDs (for example "%E1...") while
+    // keeping the REST path compatible with ordinary object names.
+    const encodedName = encodeURIComponent(name).replace(/%25/g, '%2525');
+    return `${storageBase}/${encodedName}${altMedia ? '?alt=media' : ''}`;
 }
 
 async function run() {
     await seedMember({ uid: 'viewer', email: 'viewer@dacvn.com.vn', role: 'viewer' });
     await seedMember({ uid: 'editor', email: 'editor@dinco.com.vn', role: 'editor' });
     await seedMember({ uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin' });
+    await seedMember({ uid: 'editor-2', email: 'editor2@dinco.com.vn', role: 'editor' });
+    const workItemId = 'project-1__s2__submission';
+    await seedActiveProject('project-1');
+    await seedWorkItem({ id: workItemId, projectId: 'project-1', assigneeUid: 'editor' });
+    const unicodeProjectId = 'Dự án KCN 1';
+    const unicodeWorkItemId = 'D%E1%BB%B1%20%C3%A1n%20KCN%201__s2__submission';
+    await seedActiveProject(unicodeProjectId);
+    await seedWorkItem({ id: unicodeWorkItemId, projectId: unicodeProjectId, assigneeUid: 'editor' });
 
     const viewer = makeToken({ uid: 'viewer', email: 'viewer@dacvn.com.vn' });
     const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn' });
     const admin = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn' });
+    const editor2 = makeToken({ uid: 'editor-2', email: 'editor2@dinco.com.vn' });
     const adminWithLegacyTotp = makeToken({
         uid: 'admin',
         email: 'admin@dacvn.com.vn',
@@ -195,9 +273,243 @@ async function run() {
         contentType: 'application/pdf',
         metadata: {
             projectId: 'project-2',
+            projectMarkerId: projectMarkerIdForProject('project-2'),
             originalName: 'evidence.pdf',
             uploaderUid: 'editor',
             classification: 'restricted'
+        },
+        token: editor
+    }), 403);
+
+    const revisionPath = `private/projects/project-1/work-items/${workItemId}/revision/rev_finalized/file_first`;
+    const revisionMetadata = {
+        projectId: 'project-1',
+        projectMarkerId: projectMarkerIdForProject('project-1'),
+        workItemId,
+        recordType: 'revision',
+        recordId: 'rev_finalized',
+        fileId: 'file_first',
+        originalName: 'to-trinh.pdf',
+        uploaderUid: 'editor',
+        classification: 'internal'
+    };
+    await expectStatus('Viewer cannot upload work-item file', multipartUpload({
+        name: revisionPath,
+        contentType: 'application/pdf',
+        metadata: { ...revisionMetadata, uploaderUid: 'viewer' },
+        token: viewer
+    }), 403);
+    await expectStatus('Unassigned editor cannot upload work-item file', multipartUpload({
+        name: revisionPath,
+        contentType: 'application/pdf',
+        metadata: { ...revisionMetadata, uploaderUid: 'editor-2' },
+        token: editor2
+    }), 403);
+    await expectStatus('Assigned editor uploads immutable work-item file', multipartUpload({
+        name: revisionPath,
+        contentType: 'application/pdf',
+        metadata: revisionMetadata,
+        token: editor
+    }), 200);
+    await expectStatus('Work-item file cannot be overwritten', multipartUpload({
+        name: revisionPath,
+        contentType: 'application/pdf',
+        metadata: revisionMetadata,
+        token: editor,
+        content: '%PDF-1.7\nreplacement'
+    }), 403);
+    await seedWorkItemRecord({ workItemId, recordType: 'revision', recordId: 'rev_finalized' });
+    await expectStatus('Uploader cannot delete finalized work-item file', fetch(objectUrl(revisionPath), {
+        method: 'DELETE',
+        headers: authHeaders(editor)
+    }), 403);
+    await expectStatus('Admin cannot delete finalized work-item file', fetch(objectUrl(revisionPath), {
+        method: 'DELETE',
+        headers: authHeaders(admin)
+    }), 403);
+    const lateFinalizedPath = `private/projects/project-1/work-items/${workItemId}/revision/rev_finalized/file_late`;
+    await expectStatus('Cannot upload another file after a work-item revision is finalized', multipartUpload({
+        name: lateFinalizedPath,
+        contentType: 'application/pdf',
+        metadata: {
+            ...revisionMetadata,
+            fileId: 'file_late',
+            originalName: 'bo-sung-sau-khi-chot.pdf'
+        },
+        token: editor
+    }), 403);
+
+    const draftPath = `private/projects/project-1/work-items/${workItemId}/revision/rev_draft/file_draft`;
+    await expectStatus('Assigned editor uploads work-item draft', multipartUpload({
+        name: draftPath,
+        contentType: 'application/pdf',
+        metadata: {
+            ...revisionMetadata,
+            recordId: 'rev_draft',
+            fileId: 'file_draft'
+        },
+        token: editor
+    }), 200);
+    await expectStatus('Another editor cannot discard draft', fetch(objectUrl(draftPath), {
+        method: 'DELETE',
+        headers: authHeaders(editor2)
+    }), 403);
+    await expectStatus('Uploader can discard uncommitted draft', fetch(objectUrl(draftPath), {
+        method: 'DELETE',
+        headers: authHeaders(editor)
+    }), 204);
+
+    const adminDraftPath = `private/projects/project-1/work-items/${workItemId}/document/doc_draft/file_admin_cleanup`;
+    await expectStatus('Assigned editor uploads document draft', multipartUpload({
+        name: adminDraftPath,
+        contentType: 'application/pdf',
+        metadata: {
+            ...revisionMetadata,
+            recordType: 'document',
+            recordId: 'doc_draft',
+            fileId: 'file_admin_cleanup'
+        },
+        token: editor
+    }), 200);
+    await expectStatus('Admin can discard uncommitted draft', fetch(objectUrl(adminDraftPath), {
+        method: 'DELETE',
+        headers: authHeaders(admin)
+    }), 204);
+
+    const unicodeDraftPath = `private/projects/${unicodeProjectId}/work-items/${unicodeWorkItemId}/revision/rev_unicode/file_unicode`;
+    const unicodeUpload = JSON.parse(await expectStatus('Assigned editor uploads draft for Unicode project ID', multipartUpload({
+        name: unicodeDraftPath,
+        contentType: 'application/pdf',
+        metadata: {
+            projectId: unicodeProjectId,
+            projectMarkerId: projectMarkerIdForProject(unicodeProjectId),
+            workItemId: unicodeWorkItemId,
+            recordType: 'revision',
+            recordId: 'rev_unicode',
+            fileId: 'file_unicode',
+            originalName: 'to-trinh.pdf',
+            uploaderUid: 'editor',
+            classification: 'internal'
+        },
+        token: editor
+    }), 200));
+    assert.equal(unicodeUpload.name, unicodeDraftPath);
+    await expectStatus(
+        'Client cannot read work-item artifact metadata directly',
+        fetch(objectUrl(unicodeUpload.name), { headers: authHeaders(editor) }),
+        403
+    );
+    assert.equal(unicodeUpload.metadata.projectId, unicodeProjectId);
+    assert.equal(unicodeUpload.metadata.workItemId, unicodeWorkItemId);
+    await expectStatus('Uploader discards Unicode project draft', fetch(objectUrl(unicodeUpload.name), {
+        method: 'DELETE',
+        headers: authHeaders(editor)
+    }), 204);
+
+    const cadPath = `private/projects/project-1/work-items/${workItemId}/document/doc_cad/file_cad`;
+    await expectStatus('Assigned editor uploads DWG as octet-stream', multipartUpload({
+        name: cadPath,
+        contentType: 'application/octet-stream',
+        metadata: {
+            projectId: 'project-1',
+            projectMarkerId: projectMarkerIdForProject('project-1'),
+            workItemId,
+            recordType: 'document',
+            recordId: 'doc_cad',
+            fileId: 'file_cad',
+            originalName: 'mat-bang.dwg',
+            uploaderUid: 'editor',
+            classification: 'restricted'
+        },
+        token: editor,
+        content: 'AC1027'
+    }), 200);
+    await seedWorkItemRecord({ workItemId, recordType: 'document', recordId: 'doc_cad' });
+    await expectStatus('Uploader cannot delete finalized document file', fetch(objectUrl(cadPath), {
+        method: 'DELETE',
+        headers: authHeaders(editor)
+    }), 403);
+    await expectStatus('Octet-stream executable extension is denied', multipartUpload({
+        name: `private/projects/project-1/work-items/${workItemId}/document/doc_exe/file_exe`,
+        contentType: 'application/octet-stream',
+        metadata: {
+            projectId: 'project-1',
+            projectMarkerId: projectMarkerIdForProject('project-1'),
+            workItemId,
+            recordType: 'document',
+            recordId: 'doc_exe',
+            fileId: 'file_exe',
+            originalName: 'malware.exe',
+            uploaderUid: 'editor',
+            classification: 'restricted'
+        },
+        token: editor,
+        content: 'MZ'
+    }), 403);
+    await expectStatus('Work-item metadata must match every path segment', multipartUpload({
+        name: `private/projects/project-1/work-items/${workItemId}/document/doc_wrong/file_wrong`,
+        contentType: 'application/pdf',
+        metadata: {
+            ...revisionMetadata,
+            recordType: 'document',
+            recordId: 'doc_other',
+            fileId: 'file_wrong'
+        },
+        token: editor
+    }), 403);
+
+    const finalizedPath = `private/projects/project-1/work-items/${workItemId}/revision/rev_server_finalized/file_server_finalized`;
+    await expectStatus('Admin SDK seeds server-finalized work-item file', multipartUpload({
+        name: finalizedPath,
+        contentType: 'application/pdf',
+        metadata: {
+            ...revisionMetadata,
+            recordId: 'rev_server_finalized',
+            fileId: 'file_server_finalized',
+            finalized: 'true'
+        },
+        token: 'owner'
+    }), 200);
+    await expectStatus('Client cannot delete a server-finalized artifact', fetch(objectUrl(finalizedPath), {
+        method: 'DELETE',
+        headers: authHeaders(editor)
+    }), 403);
+
+    const deletedProjectDraftPath = `private/projects/project-1/work-items/${workItemId}/revision/rev_deleted_project/file_deleted_project`;
+    await expectStatus('Assigned editor uploads draft before project deletion', multipartUpload({
+        name: deletedProjectDraftPath,
+        contentType: 'application/pdf',
+        metadata: {
+            ...revisionMetadata,
+            recordId: 'rev_deleted_project',
+            fileId: 'file_deleted_project'
+        },
+        token: editor
+    }), 200);
+    await deleteActiveProjectMarker('project-1');
+    await expectStatus('Deleted project rejects new work-item upload', multipartUpload({
+        name: `private/projects/project-1/work-items/${workItemId}/revision/rev_after_delete/file_after_delete`,
+        contentType: 'application/pdf',
+        metadata: {
+            ...revisionMetadata,
+            recordId: 'rev_after_delete',
+            fileId: 'file_after_delete'
+        },
+        token: editor
+    }), 403);
+    await expectStatus('Deleted project rejects client draft mutation', fetch(objectUrl(deletedProjectDraftPath), {
+        method: 'DELETE',
+        headers: authHeaders(editor)
+    }), 403);
+    await expectStatus('Deleted project rejects generic project upload', multipartUpload({
+        name: 'private/projects/project-1/after-delete.pdf',
+        contentType: 'application/pdf',
+        metadata: {
+            projectId: 'project-1',
+            projectMarkerId: projectMarkerIdForProject('project-1'),
+            originalName: 'after-delete.pdf',
+            uploaderUid: 'editor',
+            classification: 'internal'
         },
         token: editor
     }), 403);

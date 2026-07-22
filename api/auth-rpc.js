@@ -3,6 +3,7 @@
 const crypto = require("node:crypto");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
+const { getStorage } = require("firebase-admin/storage");
 const {
   getAdminApp,
   getBearerToken,
@@ -49,6 +50,22 @@ const {
   dispatchPasswordSetupEmail,
 } = require("../functions/src/provisioning");
 const { ensureDlegalClaims } = require("../functions/src/session");
+const {
+  SAVE_FIELDS: ORGANIZATION_SAVE_FIELDS,
+  ARCHIVE_FIELDS: ORGANIZATION_ARCHIVE_FIELDS,
+  saveOrganization: saveOrganizationRecord,
+  archiveOrganization: archiveOrganizationRecord,
+} = require("../functions/src/organizations");
+const {
+  deleteProjectWithHistory: deleteProjectWithHistoryRecord,
+  listDeletedProjects: listDeletedProjectsRecord,
+} = require("../functions/src/deleted-projects");
+const { saveProjectsAggregate } = require("../functions/src/projects");
+const {
+  createWorkItemDownloadUrl,
+  finalizeWorkItemUpload: finalizeWorkItemUploadRecord,
+} = require("../functions/src/project-files");
+const { saveWorkItemDocument: saveWorkItemDocumentRecord } = require("../functions/src/work-item-documents");
 
 const MAX_BODY_BYTES = 512 * 1024;
 const PREAUTH_WINDOW_MS = 60 * 1000;
@@ -59,6 +76,15 @@ const ACTIONS = new Set([
   "importWorkspaceMembers",
   "resendSetupEmail",
   "listWorkspaceMembers",
+  "listAssignableMembers",
+  "saveOrganization",
+  "archiveOrganization",
+  "saveProjects",
+  "deleteProjectWithHistory",
+  "listDeletedProjects",
+  "finalizeWorkItemUpload",
+  "getWorkItemDownloadUrl",
+  "saveWorkItemDocument",
   "updateMemberProfile",
   "updateMemberRole",
   "setMemberStatus",
@@ -72,6 +98,11 @@ const ADMIN_ACTIONS = new Set([
   "importWorkspaceMembers",
   "resendSetupEmail",
   "listWorkspaceMembers",
+  "listAssignableMembers",
+  "saveOrganization",
+  "archiveOrganization",
+  "deleteProjectWithHistory",
+  "listDeletedProjects",
   "updateMemberProfile",
   "updateMemberRole",
   "setMemberStatus",
@@ -83,6 +114,18 @@ const ACTION_DATA_FIELDS = Object.freeze({
   importWorkspaceMembers: ["rows", "members", "idempotencyKey"],
   resendSetupEmail: ["uid"],
   listWorkspaceMembers: ["pageSize", "limit", "cursor"],
+  listAssignableMembers: ["pageSize", "cursor"],
+  saveOrganization: ORGANIZATION_SAVE_FIELDS,
+  archiveOrganization: ORGANIZATION_ARCHIVE_FIELDS,
+  saveProjects: ["projects", "expectedRevision"],
+  deleteProjectWithHistory: ["projectId", "expectedRevision"],
+  listDeletedProjects: ["pageSize", "cursor"],
+  finalizeWorkItemUpload: [
+    "workItemId", "recordType", "recordId", "fileId", "name", "contentType",
+    "size", "generation", "md5Hash",
+  ],
+  getWorkItemDownloadUrl: ["workItemId", "recordType", "recordId", "fileId"],
+  saveWorkItemDocument: ["workItemId", "document", "reopenForRevision", "expectedStateRevision"],
   updateMemberProfile: ["uid", "displayName", "email"],
   updateMemberRole: ["uid", "role", "reason"],
   setMemberStatus: ["uid", "status", "reason"],
@@ -474,6 +517,21 @@ function importRowsDigest(rows) {
     .digest("hex");
 }
 
+function hashIdentifier(value) {
+  return crypto.createHash("sha256").update(String(value || ""), "utf8").digest("hex").slice(0, 24);
+}
+
+async function writeOperationalAudit(dependencies, actor, action, metadata) {
+  try {
+    await dependencies.writeAudit(dependencies.db, actor, action, null, metadata);
+  } catch (error) {
+    console.error("[auth-rpc] Operational audit write failed", {
+      action,
+      errorCode: String(error?.code || error?.name || "unknown").slice(0, 80),
+    });
+  }
+}
+
 async function manager(identity, dependencies, { recentAuth = true } = {}) {
   const actor = await dependencies.loadCaller(
     dependencies.db,
@@ -507,6 +565,19 @@ function createActionExecutor(overrides = {}) {
     provisionMember: overrides.provisionMember || provisionMember,
     dispatchPasswordSetupEmail: overrides.dispatchPasswordSetupEmail || dispatchPasswordSetupEmail,
     writeAudit: overrides.writeAudit || writeAudit,
+    saveOrganization: overrides.saveOrganization || saveOrganizationRecord,
+    archiveOrganization: overrides.archiveOrganization || archiveOrganizationRecord,
+    saveProjects: overrides.saveProjects || saveProjectsAggregate,
+    deleteProjectWithHistory:
+      overrides.deleteProjectWithHistory || deleteProjectWithHistoryRecord,
+    listDeletedProjects: overrides.listDeletedProjects || listDeletedProjectsRecord,
+    createWorkItemDownloadUrl:
+      overrides.createWorkItemDownloadUrl || createWorkItemDownloadUrl,
+    finalizeWorkItemUpload:
+      overrides.finalizeWorkItemUpload || finalizeWorkItemUploadRecord,
+    saveWorkItemDocument:
+      overrides.saveWorkItemDocument || saveWorkItemDocumentRecord,
+    bucket: overrides.bucket,
   };
 
   return async function executeAction(action, data, identity) {
@@ -691,6 +762,198 @@ function createActionExecutor(overrides = {}) {
         members,
         nextCursor: snapshot.docs.length > pageSize ? members.at(-1)?.email || null : null,
       };
+    }
+
+    if (action === "listAssignableMembers") {
+      // The assignment picker must not receive email addresses or the rest of
+      // the allowlist record. Cursor is a UID, never an email address.
+      await manager(identity, dependencies, { recentAuth: false });
+      const pageSize = normalizePageSize(data.pageSize === undefined ? 100 : data.pageSize);
+      const cursor = data.cursor === undefined || data.cursor === null || data.cursor === ""
+        ? null
+        : normalizeTargetUid(data.cursor);
+      let query = dependencies.db.collection(COLLECTIONS.members)
+        .orderBy("uid")
+        .limit(pageSize + 1);
+      if (cursor) query = query.startAfter(cursor);
+      const snapshot = await query.get();
+      const pageDocs = snapshot.docs.slice(0, pageSize);
+      const members = pageDocs
+        .map((doc) => ({ uid: doc.id, ...(doc.data() || {}) }))
+        .filter((member) => (
+          member.status === "active" && member.emailVerified === true &&
+          ["owner", "admin", "editor"].includes(member.role)
+        ))
+        .map((member) => ({
+          uid: member.uid,
+          displayName: String(member.displayName || "").trim(),
+          role: member.role,
+        }))
+        .filter((member) => member.uid && member.displayName)
+        .sort((left, right) => left.displayName.localeCompare(right.displayName, "vi"));
+      return {
+        members,
+        nextCursor: snapshot.docs.length > pageSize ? pageDocs.at(-1)?.id || null : null,
+      };
+    }
+
+    if (action === "saveOrganization") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.saveOrganization({
+        db: dependencies.db,
+        actor,
+        input: data,
+      });
+    }
+
+    if (action === "archiveOrganization") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.archiveOrganization({
+        db: dependencies.db,
+        actor,
+        input: data,
+      });
+    }
+
+    if (action === "saveProjects") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.saveProjects({
+        db: dependencies.db,
+        actor,
+        projects: data.projects,
+        expectedRevision: data.expectedRevision,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "project.aggregate_save",
+        {
+          revision: result.revision,
+          projectCount: Array.isArray(data.projects) ? data.projects.length : 0,
+        },
+      );
+      return result;
+    }
+
+    if (action === "deleteProjectWithHistory") {
+      const actor = await manager(identity, dependencies);
+      const result = await dependencies.deleteProjectWithHistory({
+        db: dependencies.db,
+        actor,
+        projectId: data.projectId,
+        expectedRevision: data.expectedRevision,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "project.delete",
+        {
+          projectRef: hashIdentifier(result.projectId),
+          revision: result.revision,
+        },
+      );
+      return result;
+    }
+
+    if (action === "listDeletedProjects") {
+      const actor = await manager(identity, dependencies, { recentAuth: false });
+      return dependencies.listDeletedProjects({
+        db: dependencies.db,
+        actor,
+        pageSize: data.pageSize,
+        cursor: data.cursor,
+      });
+    }
+
+    if (action === "finalizeWorkItemUpload") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      if (!dependencies.bucket) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+      const result = await dependencies.finalizeWorkItemUpload({
+        db: dependencies.db,
+        bucket: dependencies.bucket,
+        actor,
+        input: data,
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "project_file.upload_finalize",
+        {
+          fileRef: hashIdentifier(`${data.workItemId}:${data.recordType}:${data.recordId}:${data.fileId}`),
+          recordType: data.recordType,
+        },
+      );
+      return result;
+    }
+
+    if (action === "getWorkItemDownloadUrl") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      if (!dependencies.bucket) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+      const result = await dependencies.createWorkItemDownloadUrl({
+        db: dependencies.db,
+        bucket: dependencies.bucket,
+        input: data,
+      });
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "project_file.download_url_issue",
+        null,
+        {
+          fileRef: hashIdentifier(`${data.workItemId}:${data.recordType}:${data.recordId}:${data.fileId}`),
+          recordType: data.recordType,
+          expiresAt: result.expiresAt,
+        },
+      );
+      return result;
+    }
+
+    if (action === "saveWorkItemDocument") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.saveWorkItemDocument({
+        db: dependencies.db,
+        bucket: dependencies.bucket,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "project_work_item.document_save",
+        {
+          workItemRef: hashIdentifier(data.workItemId),
+          documentRef: hashIdentifier(data.document?.id),
+          reopenForRevision: data.reopenForRevision === true,
+        },
+      );
+      return result;
     }
 
     if (action === "updateMemberProfile") {
@@ -1013,9 +1276,15 @@ function createDefaultDependencies() {
   const app = initializeRuntimePart("admin-app", getAdminApp);
   const auth = initializeRuntimePart("firebase-auth", () => getAuth(app));
   const db = initializeRuntimePart("firestore", () => getFirestore(app));
+  const projectId = String(process.env.FIREBASE_PROJECT_ID || "dlegal-7678-c7a28").trim();
+  const bucketName = String(
+    process.env.FIREBASE_STORAGE_BUCKET || `${projectId}.firebasestorage.app`,
+  ).trim();
+  const bucket = initializeRuntimePart("storage", () => getStorage(app).bucket(bucketName));
   return {
     auth,
     db,
+    bucket,
     // Luôn kiểm tra token đã bị thu hồi; Vercel dùng service account, còn ADC vẫn hỗ trợ cờ này.
     verifyIdToken: (token) => auth.verifyIdToken(token, true),
     verifyAppCheck,
@@ -1164,6 +1433,8 @@ module.exports.__test__ = {
   deriveDisplayNameFromEmail,
   errorPayload,
   importRowsDigest,
+  hashIdentifier,
+  writeOperationalAudit,
   isAllowedOrigin,
   normalizeCreateInput,
   normalizeImportRowsWithDefaults,

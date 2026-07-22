@@ -10,7 +10,6 @@ const expectedEditorClaims = {
   dlegalWorkspaceMember: true,
   dlegalRole: "editor",
   dlegalStatus: "active",
-  dlegalRiskEditor: true,
 };
 
 function member(status = "active") {
@@ -33,7 +32,7 @@ function fakeAuth(customClaims = {}) {
 
 async function run() {
   assert.equal(hasMatchingDlegalClaims(expectedEditorClaims, "editor", "active"), true);
-  assert.equal(hasMatchingDlegalClaims({ ...expectedEditorClaims, dlegalRiskEditor: false }, "editor", "active"), false);
+  assert.equal(hasMatchingDlegalClaims({ ...expectedEditorClaims, dlegalRiskEditor: true }, "editor", "active"), false);
 
   const fastPathAuth = fakeAuth();
   assert.deepEqual(
@@ -56,7 +55,8 @@ async function run() {
     dlegalWorkspaceMember: true,
     dlegalRole: "viewer",
     dlegalStatus: "active",
-    dlegalRiskEditor: false,
+    dlegalRiskEditor: true,
+    dlegalFutureFlag: "preserved",
     unrelatedClaim: "preserved",
   });
   assert.deepEqual(
@@ -69,6 +69,7 @@ async function run() {
   ]);
   assert.deepEqual(staleClaimsAuth.calls[1].claims, {
     ...expectedEditorClaims,
+    dlegalFutureFlag: "preserved",
     unrelatedClaim: "preserved",
   });
 

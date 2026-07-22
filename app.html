@@ -18,14 +18,15 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260718-01">
-    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260720-02">
+    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260722-02">
     <link rel="stylesheet" href="assets/css/20-library.css?v=20260718-01">
     <link rel="stylesheet" href="assets/css/30-roadmap.css">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260706-18">
     <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260718-01">
     <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260708-03">
-    <link rel="stylesheet" href="assets/css/80-risk-register.css?v=20260715-01">
+    <link rel="stylesheet" href="assets/css/90-project-workflow.css?v=20260721-01">
+    <link rel="stylesheet" href="assets/css/90-internal-directory.css?v=20260721-01">
     <link rel="stylesheet" href="assets/css/app-auth-gate.css?v=20260717-01">
 
 </head>
@@ -259,6 +260,11 @@
                     <div class="tracker-section-head">
                         <h3>Danh sách dự án và tình trạng thủ tục</h3>
                         <div class="tracker-table-actions">
+                            <button class="tracker-deleted-projects-btn" id="trackerDeletedProjectsButton" type="button"
+                                onclick="openDeletedProjectsModal()" aria-haspopup="dialog"
+                                aria-controls="deletedProjectsModal" hidden>
+                                <i class="fa-solid fa-box-archive"></i> Dự án đã xóa
+                            </button>
                             <div class="tracker-table-search"><i class="fa-solid fa-magnifying-glass"></i><input
                                     type="text" id="trackerTableSearchInput" placeholder="Tìm kiếm dự án..."
                                     oninput="handleTrackerFilters()"></div>
@@ -335,6 +341,33 @@
 
             <div class="tracker-page-detail" id="trackerProjectDetailView"></div>
         </main>
+    </div>
+
+    <div class="deleted-projects-modal" id="deletedProjectsModal" hidden aria-hidden="true"
+        onclick="if (event.target === this) closeDeletedProjectsModal()">
+        <section class="deleted-projects-dialog" role="dialog" aria-modal="true"
+            aria-labelledby="deletedProjectsTitle" aria-describedby="deletedProjectsDescription" tabindex="-1">
+            <header class="deleted-projects-header">
+                <span class="deleted-projects-icon" aria-hidden="true"><i class="fa-solid fa-box-archive"></i></span>
+                <div>
+                    <span>Lịch sử chỉ đọc</span>
+                    <h2 id="deletedProjectsTitle">Dự án đã xóa</h2>
+                    <p id="deletedProjectsDescription">Tra cứu metadata dự án; hồ sơ đầu việc và tệp đã chốt vẫn được bảo toàn.</p>
+                </div>
+                <button class="deleted-projects-close" type="button" onclick="closeDeletedProjectsModal()"
+                    aria-label="Đóng danh sách dự án đã xóa"><i class="fa-solid fa-xmark"></i></button>
+            </header>
+            <div class="deleted-projects-body">
+                <div class="deleted-projects-state" id="deletedProjectsState" role="status" aria-live="polite"></div>
+                <div class="deleted-projects-list" id="deletedProjectsList"></div>
+            </div>
+            <footer class="deleted-projects-footer">
+                <span id="deletedProjectsCount">0 dự án</span>
+                <button id="deletedProjectsLoadMore" type="button" onclick="loadMoreDeletedProjects()" hidden>
+                    <i class="fa-solid fa-chevron-down"></i> Tải thêm
+                </button>
+            </footer>
+        </section>
     </div>
 
     <!-- PHÂN HỆ 2: QUY TRÌNH ĐẦU TƯ CHUẨN (STANDARD ROADMAP) -->
@@ -483,8 +516,6 @@
                     </select>
                 </div>
             </section>
-
-            <section id="internalRiskRegister" aria-label="Sổ đăng ký rủi ro dự án"></section>
 
             <section class="internal-template-panel">
                 <div class="internal-template-head">
@@ -660,7 +691,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
     <script src="assets/js/firebase-config.js?v=20260717-02"></script>
     <script type="module" src="assets/js/app-session-entry.mjs?v=20260718-03"></script>
-    <script src="assets/js/firebase-sync.js?v=20260720-01"></script>
+    <script src="assets/js/firebase-sync.js?v=20260722-02"></script>
     <script src="assets/js/auth-ui.js?v=20260718-01"></script>
 
     <script src="assets/js/data/roadmap-steps.js?v=20260716-01"></script>
@@ -669,14 +700,13 @@
     <script src="assets/js/data/legal-provisions.js?v=20260716-03"></script>
     <script src="assets/js/legal-basis-resolver.js?v=20260716-02"></script>
     <script src="assets/js/schedule-engine.js?v=20260715-01"></script>
-    <script src="assets/js/schedule-manager.js?v=20260716-01"></script>
-    <script src="assets/js/risk-register.js?v=20260715-01"></script>
-    <script src="assets/js/core.js?v=20260718-02"></script>
-    <script src="assets/js/tracker.js?v=20260720-01"></script>
+    <script src="assets/js/schedule-manager.js?v=20260721-01"></script>
+    <script src="assets/js/core.js?v=20260721-01"></script>
+    <script src="assets/js/tracker.js?v=20260722-02"></script>
     <script src="assets/js/roadmap.js?v=20260716-01"></script>
     <script src="assets/js/library.js?v=20260716-03"></script>
-    <script src="assets/js/internal-data.js?v=20260706-07"></script>
-    <script src="assets/js/chatbot.js?v=20260717-02"></script>
+    <script src="assets/js/internal-data.js?v=20260722-01"></script>
+    <script src="assets/js/chatbot.js?v=20260721-01"></script>
 
 </body>
 

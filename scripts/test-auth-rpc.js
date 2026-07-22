@@ -78,6 +78,10 @@ class FakeDocumentReference {
   async delete() {
     this.db._collection(this.collectionName).delete(this.id);
   }
+
+  collection(name) {
+    return new FakeCollectionReference(this.db, `${this.collectionName}/${this.id}/${name}`);
+  }
 }
 
 class FakeQuery {
@@ -185,6 +189,7 @@ class FakeFirestore {
     const transaction = {
       get: (target) => target.get(),
       create: (ref, value) => ref.create(value),
+      set: (ref, value) => this._set(ref.collectionName, ref.id, { ...value }),
       update: (ref, patch) => ref.update(patch),
     };
     return worker(transaction);
@@ -399,6 +404,16 @@ test("payload và action có schema chặt chẽ", async () => {
     },
     {
       req: request({ body: { action: "bootstrapSession", data: { role: "owner" } } }),
+      status: 400,
+      code: "invalid-argument",
+    },
+    {
+      req: request({
+        body: {
+          action: "saveOrganization",
+          data: { name: "Tổ chức thử nghiệm", createdBy: "attacker" },
+        },
+      }),
       status: 400,
       code: "invalid-argument",
     },
@@ -731,7 +746,6 @@ test("bootstrapSession active dùng fast path không đọc/ghi lặp", async ()
         dlegalWorkspaceMember: true,
         dlegalRole: "editor",
         dlegalStatus: "active",
-        dlegalRiskEditor: true,
       },
     },
   });
@@ -748,7 +762,6 @@ test("bootstrapSession active dùng fast path không đọc/ghi lặp", async ()
       dlegalWorkspaceMember: true,
       dlegalRole: "editor",
       dlegalStatus: "active",
-      dlegalRiskEditor: true,
     }),
     writeAudit: async () => undefined,
   });
@@ -786,7 +799,6 @@ test("bootstrapSession chỉ đồng bộ claims khi token bị lệch", async (
         dlegalWorkspaceMember: true,
         dlegalRole: "editor",
         dlegalStatus: "active",
-        dlegalRiskEditor: true,
         unrelatedClaim: "preserved",
       },
     },
@@ -807,7 +819,6 @@ test("bootstrapSession chỉ đồng bộ claims khi token bị lệch", async (
       dlegalWorkspaceMember: true,
       dlegalRole: "viewer",
       dlegalStatus: "active",
-      dlegalRiskEditor: false,
     }),
     writeAudit: async () => undefined,
   });
@@ -817,6 +828,47 @@ test("bootstrapSession chỉ đồng bộ claims khi token bị lệch", async (
   assert.equal(response.json().data.refreshTokenRequired, true);
   assert.equal(getUserCount, 1);
   assert.equal(auth.calls.some((call) => call.method === "setCustomUserClaims"), false);
+
+  const legacyAuth = new FakeAuth({
+    "editor-1": {
+      email: active.email,
+      emailVerified: true,
+      customClaims: {
+        dlegalWorkspaceMember: true,
+        dlegalRole: "editor",
+        dlegalStatus: "active",
+        dlegalRiskEditor: true,
+        unrelatedClaim: "preserved",
+      },
+    },
+  });
+  const legacyHandler = workspaceHandler({
+    db,
+    auth: legacyAuth,
+    tokenProvider: () => decodedToken({
+      uid: "editor-1",
+      sub: "editor-1",
+      email: active.email,
+      dlegalWorkspaceMember: true,
+      dlegalRole: "editor",
+      dlegalStatus: "active",
+      dlegalRiskEditor: true,
+    }),
+    writeAudit: async () => undefined,
+  });
+  const legacyResponse = new MockResponse();
+  await legacyHandler(request(), legacyResponse);
+  assert.equal(legacyResponse.statusCode, 200);
+  assert.equal(legacyResponse.json().data.refreshTokenRequired, true);
+  assert.deepEqual(
+    legacyAuth.calls.find((call) => call.method === "setCustomUserClaims")?.claims,
+    {
+      dlegalWorkspaceMember: true,
+      dlegalRole: "editor",
+      dlegalStatus: "active",
+      unrelatedClaim: "preserved",
+    },
+  );
 });
 
 test("bootstrapSession chặn active chưa xác minh ở token hoặc member", async () => {
@@ -1072,6 +1124,312 @@ test("listWorkspaceMembers cho phép phiên manager cũ và chỉ trả trang gi
   assert.equal(response.statusCode, 200);
   assert.equal(response.json().data.members.length, 1);
   assert.equal(response.json().data.nextCursor, "owner@dacvn.com.vn");
+});
+
+test("listAssignableMembers chỉ trả UID, tên và role của người có thể được giao việc", async () => {
+  const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active", {
+    displayName: "Chủ tài khoản",
+  });
+  const editor = member("editor-1", "editor@dinco.com.vn", "editor", "active", {
+    displayName: "Nguyễn An",
+  });
+  const viewer = member("viewer-1", "viewer@dinco.com.vn", "viewer", "active", {
+    displayName: "Người chỉ xem",
+  });
+  const suspended = member("editor-2", "suspended@dacvn.com.vn", "editor", "suspended", {
+    displayName: "Đã tạm khóa",
+  });
+  const unverified = member("editor-3", "unverified@dacvn.com.vn", "editor", "active", {
+    displayName: "Chưa xác minh",
+    emailVerified: false,
+  });
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: {
+      "owner-1": owner,
+      "editor-1": editor,
+      "viewer-1": viewer,
+      "editor-2": suspended,
+      "editor-3": unverified,
+    },
+  });
+  const auth = new FakeAuth({
+    "owner-1": { email: owner.email, emailVerified: true },
+  });
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      auth_time: Math.floor(Date.now() / 1000) - 3600,
+    }),
+    writeAudit: async () => undefined,
+  });
+  const response = new MockResponse();
+  await handler(request({
+    body: { action: "listAssignableMembers", data: {} },
+  }), response);
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json().data, {
+    members: [
+      { uid: "owner-1", displayName: "Chủ tài khoản", role: "owner" },
+      { uid: "editor-1", displayName: "Nguyễn An", role: "editor" },
+    ],
+    nextCursor: null,
+  });
+  assert.equal(response.body.includes("@dacvn.com.vn"), false);
+  assert.equal(response.body.includes("status"), false);
+});
+
+test("listAssignableMembers phân trang theo UID và không bỏ sót sau bản ghi không đủ điều kiện", async () => {
+  const records = {
+    "a-viewer": member("a-viewer", "viewer@dacvn.com.vn", "viewer", "active", {
+      displayName: "Không thể giao",
+    }),
+    "b-editor": member("b-editor", "editor@dacvn.com.vn", "editor", "active", {
+      displayName: "Bùi An",
+    }),
+    "c-owner": member("c-owner", "owner@dacvn.com.vn", "owner", "active", {
+      displayName: "Chủ tài khoản",
+    }),
+  };
+  const db = new FakeFirestore({ [COLLECTIONS.members]: records });
+  const auth = new FakeAuth({
+    "c-owner": { email: records["c-owner"].email, emailVerified: true },
+  });
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({ uid: "c-owner", email: records["c-owner"].email }),
+    writeAudit: async () => undefined,
+  });
+
+  const first = new MockResponse();
+  await handler(request({
+    body: { action: "listAssignableMembers", data: { pageSize: 2 } },
+    tokenUid: "c-owner",
+  }), first);
+  assert.equal(first.statusCode, 200);
+  assert.deepEqual(first.json().data, {
+    members: [{ uid: "b-editor", displayName: "Bùi An", role: "editor" }],
+    nextCursor: "b-editor",
+  });
+  assert.equal(first.body.includes("@dacvn.com.vn"), false);
+
+  const second = new MockResponse();
+  await handler(request({
+    body: {
+      action: "listAssignableMembers",
+      data: { pageSize: 2, cursor: first.json().data.nextCursor },
+    },
+    tokenUid: "c-owner",
+  }), second);
+  assert.equal(second.statusCode, 200);
+  assert.deepEqual(second.json().data, {
+    members: [{ uid: "c-owner", displayName: "Chủ tài khoản", role: "owner" }],
+    nextCursor: null,
+  });
+});
+
+test("saveOrganization và archiveOrganization truyền actor đã xác thực vào backend tin cậy", async () => {
+  const editorRecord = member("editor-1", "editor@dacvn.com.vn", "editor", "active", {
+    displayName: "Biên tập viên",
+  });
+  const ownerRecord = member("owner-1", "owner@dacvn.com.vn", "owner", "active", {
+    displayName: "Chủ tài khoản",
+  });
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "editor-1": editorRecord, "owner-1": ownerRecord },
+  });
+  const auth = new FakeAuth({
+    "editor-1": { email: editorRecord.email, emailVerified: true },
+    "owner-1": { email: ownerRecord.email, emailVerified: true },
+  });
+  let savedCall;
+  const saveHandler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({ uid: "editor-1", email: editorRecord.email }),
+    saveOrganization: async (input) => {
+      savedCall = input;
+      return { operation: "create", organization: { id: "org_rpc", revision: 1 } };
+    },
+  });
+  const saveResponse = new MockResponse();
+  const saveInput = {
+    id: "org_rpc",
+    expectedRevision: 0,
+    name: "Đơn vị RPC",
+    shortName: "RPC",
+    type: "partner",
+    taxCode: "",
+    province: "Đà Nẵng",
+    address: "",
+    website: "",
+    specialties: [],
+    projectIds: [],
+    contacts: [],
+    notes: "",
+  };
+  await saveHandler(request({
+    body: { action: "saveOrganization", data: saveInput },
+  }), saveResponse);
+  assert.equal(saveResponse.statusCode, 200);
+  assert.equal(savedCall.actor.uid, "editor-1");
+  assert.equal(savedCall.actor.role, "editor");
+  assert.deepEqual(savedCall.input, saveInput);
+
+  let archivedCall;
+  const archiveHandler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({ uid: "owner-1", email: ownerRecord.email }),
+    archiveOrganization: async (input) => {
+      archivedCall = input;
+      return { operation: "archive", organization: { id: "org_rpc", revision: 2 } };
+    },
+  });
+  const archiveResponse = new MockResponse();
+  const archiveInput = {
+    id: "org_rpc",
+    archived: true,
+    expectedRevision: 1,
+    reason: "Không còn hợp tác.",
+  };
+  await archiveHandler(request({
+    body: { action: "archiveOrganization", data: archiveInput },
+  }), archiveResponse);
+  assert.equal(archiveResponse.statusCode, 200);
+  assert.equal(archivedCall.actor.uid, "owner-1");
+  assert.equal(archivedCall.actor.role, "owner");
+  assert.deepEqual(archivedCall.input, archiveInput);
+});
+
+test("getWorkItemDownloadUrl không trả URL nếu audit bắt buộc ghi thất bại", async () => {
+  const viewerRecord = member("viewer-1", "viewer@dacvn.com.vn", "viewer", "active");
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "viewer-1": viewerRecord },
+  });
+  const auth = new FakeAuth({
+    "viewer-1": { email: viewerRecord.email, emailVerified: true },
+  });
+  let signedUrlCalls = 0;
+  let auditCalls = 0;
+  const handler = workspaceHandler({
+    db,
+    auth,
+    bucket: {},
+    tokenProvider: () => decodedToken({
+      uid: "viewer-1",
+      sub: "viewer-1",
+      email: viewerRecord.email,
+    }),
+    createWorkItemDownloadUrl: async () => {
+      signedUrlCalls += 1;
+      return {
+        url: "https://storage.example/secret-signed-url",
+        fileName: "Tờ trình.pdf",
+        expiresAt: "2026-07-22T10:02:00.000Z",
+      };
+    },
+    writeAudit: async () => {
+      auditCalls += 1;
+      throw new Error("audit unavailable");
+    },
+  });
+  const response = new MockResponse();
+  await handler(request({
+    body: {
+      action: "getWorkItemDownloadUrl",
+      data: {
+        workItemId: "work-item-1",
+        recordType: "revision",
+        recordId: "revision-1",
+        fileId: "file-1",
+      },
+    },
+  }), response);
+
+  assertErrorShape(response, 500, "internal");
+  assert.equal(signedUrlCalls, 1);
+  assert.equal(auditCalls, 1);
+  assert.equal(response.body.includes("secret-signed-url"), false);
+});
+
+test("Auth RPC ghi parent và snapshot danh bạ bằng module backend thật", async () => {
+  const editorRecord = member("editor-1", "editor@dacvn.com.vn", "editor", "active");
+  const ownerRecord = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "editor-1": editorRecord, "owner-1": ownerRecord },
+  });
+  const auth = new FakeAuth({
+    "editor-1": { email: editorRecord.email, emailVerified: true },
+    "owner-1": { email: ownerRecord.email, emailVerified: true },
+  });
+  const saveHandler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({ uid: "editor-1", email: editorRecord.email }),
+  });
+  const saveResponse = new MockResponse();
+  await saveHandler(request({
+    body: {
+      action: "saveOrganization",
+      data: {
+        id: "org_backend_real",
+        expectedRevision: 0,
+        name: "Đơn vị backend thật",
+        shortName: "Backend",
+        type: "partner",
+        taxCode: "",
+        province: "Đà Nẵng",
+        address: "",
+        website: "https://example.vn",
+        specialties: ["Pháp lý"],
+        projectIds: ["project-1"],
+        contacts: [{
+          id: "contact_1",
+          name: "Nguyễn An",
+          title: "Chuyên viên",
+          phone: "",
+          email: "nguyen.an@example.vn",
+          isPrimary: true,
+        }],
+        notes: "",
+      },
+    },
+  }), saveResponse);
+  assert.equal(saveResponse.statusCode, 200);
+  assert.equal(
+    db._get("dlegal_organizations", "org_backend_real").revision,
+    1,
+  );
+  assert.equal(
+    db._get("dlegal_organizations/org_backend_real/snapshots", "r000001").operation,
+    "create",
+  );
+
+  const archiveHandler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({ uid: "owner-1", email: ownerRecord.email }),
+  });
+  const archiveResponse = new MockResponse();
+  await archiveHandler(request({
+    body: {
+      action: "archiveOrganization",
+      data: {
+        id: "org_backend_real",
+        archived: true,
+        expectedRevision: 1,
+        reason: "Lưu trữ theo yêu cầu quản trị.",
+      },
+    },
+  }), archiveResponse);
+  assert.equal(archiveResponse.statusCode, 200);
+  assert.equal(db._get("dlegal_organizations", "org_backend_real").status, "archived");
+  assert.equal(
+    db._get("dlegal_organizations/org_backend_real/snapshots", "r000002").operation,
+    "archive",
+  );
 });
 
 test("authSettings đọc đúng alias FIREBASE_AUTH_CONTINUE_URL", () => {

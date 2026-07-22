@@ -3,8 +3,10 @@ rules_version = '2';
 // Firebase Storage prototype for DLegal.
 // - Public legal materials are read-only to clients and published by Admin SDK/CLI.
 // - Internal legal/project files require an active exact-allowlist member.
-// - Only editor/admin/owner may upload; files are immutable after creation.
-// - Only owner/admin may delete. All other paths are denied.
+// - Only editor/admin/owner may upload.
+// - A work-item draft may be removed by its uploader or an admin until its
+//   revision/document record is committed. Finalized work-item files are immutable.
+// - Only owner/admin may delete other private files. All other paths are denied.
 
 service firebase.storage {
   match /b/{bucket}/o {
@@ -81,11 +83,119 @@ service firebase.storage {
     function validProjectMetadata(projectId) {
       return request.resource.metadata is map &&
         request.resource.metadata.keys().hasOnly([
-          'projectId', 'originalName', 'uploaderUid', 'classification'
+          'projectId', 'projectMarkerId', 'originalName', 'uploaderUid', 'classification'
         ]) && request.resource.metadata.keys().hasAll([
-          'projectId', 'originalName', 'uploaderUid', 'classification'
+          'projectId', 'projectMarkerId', 'originalName', 'uploaderUid', 'classification'
         ]) && request.resource.metadata.projectId == projectId &&
+        validString(request.resource.metadata.projectMarkerId, 8, 1500) &&
         validString(projectId, 1, 120) &&
+        validString(request.resource.metadata.originalName, 1, 240) &&
+        request.resource.metadata.uploaderUid == request.auth.uid &&
+        request.resource.metadata.classification in ['internal', 'restricted'];
+    }
+
+    function workItemPath(workItemId) {
+      return /databases/(default)/documents/dlegal_project_work_items/$(workItemId);
+    }
+
+    function activeProjectPath(projectMarkerId) {
+      return /databases/(default)/documents/dlegal_active_projects/$(projectMarkerId);
+    }
+
+    function isProjectActive(projectId, projectMarkerId) {
+      let markerPath = activeProjectPath(projectMarkerId);
+      let marker = validString(projectMarkerId, 8, 1500) && firestore.exists(markerPath)
+        ? firestore.get(markerPath).data
+        : null;
+      return marker != null && marker.projectId == projectId && marker.status == 'active';
+    }
+
+    function workItemExists(workItemId) {
+      return firestore.exists(workItemPath(workItemId));
+    }
+
+    function workItemData(workItemId) {
+      return firestore.get(workItemPath(workItemId)).data;
+    }
+
+    function mayWriteWorkItem(projectId, projectMarkerId, workItemId) {
+      let item = workItemExists(workItemId) ? workItemData(workItemId) : null;
+      return isProjectActive(projectId, projectMarkerId) && item != null &&
+        item.projectId == projectId && item.projectMarkerId == projectMarkerId &&
+        (hasRole(['owner', 'admin']) ||
+          (hasRole(['editor']) && item.assigneeUid == request.auth.uid));
+    }
+
+    function workItemRevisionPath(workItemId, recordId) {
+      return /databases/(default)/documents/dlegal_project_work_items/$(workItemId)/revisions/$(recordId);
+    }
+
+    function workItemDocumentPath(workItemId, recordId) {
+      return /databases/(default)/documents/dlegal_project_work_items/$(workItemId)/documents/$(recordId);
+    }
+
+    function workItemRecordDoesNotExist(workItemId, recordType, recordId) {
+      return (recordType == 'revision' && !firestore.exists(workItemRevisionPath(workItemId, recordId))) ||
+        (recordType == 'document' && !firestore.exists(workItemDocumentPath(workItemId, recordId)));
+    }
+
+    function mayDeleteWorkItemDraft(projectId, workItemId, recordType, recordId, fileId) {
+      return resource != null && resource.metadata is map &&
+        resource.metadata.projectId == projectId &&
+        resource.metadata.workItemId == workItemId &&
+        resource.metadata.recordType == recordType &&
+        resource.metadata.recordId == recordId &&
+        resource.metadata.fileId == fileId &&
+        validString(resource.metadata.projectMarkerId, 8, 1500) &&
+        recordType in ['revision', 'document'] && isActiveWorkspaceMember() &&
+        isProjectActive(projectId, resource.metadata.projectMarkerId) &&
+        (!('finalized' in resource.metadata) || resource.metadata.finalized != 'true') &&
+        (hasRole(['owner', 'admin']) || resource.metadata.uploaderUid == request.auth.uid) &&
+        workItemRecordDoesNotExist(workItemId, recordType, recordId);
+    }
+
+    function validWorkItemFileEnvelope() {
+      let name = request.resource.metadata.originalName;
+      let type = request.resource.contentType;
+      return request.resource != null && request.resource.size > 0 &&
+        request.resource.size <= 50 * 1024 * 1024 && type is string &&
+        ((type == 'application/pdf' && name.matches('^.*[.][pP][dD][fF]$')) ||
+          (type == 'application/msword' && name.matches('^.*[.][dD][oO][cC]$')) ||
+          (type == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' &&
+            name.matches('^.*[.][dD][oO][cC][xX]$')) ||
+          (type == 'application/vnd.ms-excel' && name.matches('^.*[.][xX][lL][sS]$')) ||
+          (type == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' &&
+            name.matches('^.*[.][xX][lL][sS][xX]$')) ||
+          (type == 'image/png' && name.matches('^.*[.][pP][nN][gG]$')) ||
+          (type == 'image/jpeg' && name.matches('^.*[.][jJ][pP]([eE])?[gG]$')) ||
+          (type == 'text/plain' && name.matches('^.*[.][tT][xX][tT]$')) ||
+          (type in ['application/zip', 'application/x-zip-compressed'] &&
+            name.matches('^.*[.][zZ][iI][pP]$')) ||
+          (type in [
+              'application/octet-stream', 'application/acad', 'application/x-acad',
+              'application/autocad', 'application/dwg', 'image/vnd.dwg'
+            ] && name.matches('^.*[.][dD][wW][gG]$')) ||
+          (type in ['application/octet-stream', 'application/dxf', 'image/vnd.dxf'] &&
+            name.matches('^.*[.][dD][xX][fF]$')));
+    }
+
+    function validWorkItemMetadata(projectId, workItemId, recordType, recordId, fileId) {
+      return request.resource.metadata is map &&
+        request.resource.metadata.keys().hasOnly([
+          'projectId', 'projectMarkerId', 'workItemId', 'recordType', 'recordId', 'fileId',
+          'originalName', 'uploaderUid', 'classification'
+        ]) && request.resource.metadata.keys().hasAll([
+          'projectId', 'projectMarkerId', 'workItemId', 'recordType', 'recordId', 'fileId',
+          'originalName', 'uploaderUid', 'classification'
+        ]) && request.resource.metadata.projectId == projectId &&
+        request.resource.metadata.workItemId == workItemId &&
+        request.resource.metadata.recordType == recordType &&
+        request.resource.metadata.recordId == recordId &&
+        request.resource.metadata.fileId == fileId &&
+        recordType in ['revision', 'document'] &&
+        validString(request.resource.metadata.projectMarkerId, 8, 1500) &&
+        validString(projectId, 1, 120) && validString(workItemId, 1, 360) &&
+        validString(recordId, 1, 360) && validString(fileId, 1, 360) &&
         validString(request.resource.metadata.originalName, 1, 240) &&
         request.resource.metadata.uploaderUid == request.auth.uid &&
         request.resource.metadata.classification in ['internal', 'restricted'];
@@ -106,10 +216,28 @@ service firebase.storage {
 
     match /private/projects/{projectId}/{fileId} {
       allow read: if isActiveWorkspaceMember();
-      allow create: if resource == null && canUpload() && validString(fileId, 1, 240) &&
+      allow create: if resource == null &&
+        isProjectActive(projectId, request.resource.metadata.projectMarkerId) &&
+        canUpload() && validString(fileId, 1, 240) &&
         validFileEnvelope(50 * 1024 * 1024) && validProjectMetadata(projectId);
       allow update: if false;
       allow delete: if canDelete();
+    }
+
+    match /private/projects/{projectId}/work-items/{workItemId}/{recordType}/{recordId}/{fileId} {
+      // Artifact reads đi qua Vercel RPC để cấp signed URL sống 2 phút;
+      // client không thể tự tạo Firebase bearer download token lâu dài.
+      allow read: if false;
+      allow create: if resource == null && mayWriteWorkItem(
+          projectId,
+          request.resource.metadata.projectMarkerId,
+          workItemId
+        ) &&
+        workItemRecordDoesNotExist(workItemId, recordType, recordId) &&
+        validWorkItemFileEnvelope() &&
+        validWorkItemMetadata(projectId, workItemId, recordType, recordId, fileId);
+      allow update: if false;
+      allow delete: if mayDeleteWorkItemDraft(projectId, workItemId, recordType, recordId, fileId);
     }
 
     match /{allPaths=**} {

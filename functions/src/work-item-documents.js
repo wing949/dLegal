@@ -1,0 +1,377 @@
+"use strict";
+
+const crypto = require("node:crypto");
+const { fail } = require("./errors");
+const { finalizeStoredWorkItemFile } = require("./project-files");
+const {
+  assertProjectActive,
+  projectMarkerIdForProject,
+} = require("./deleted-projects");
+
+const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
+const ORGANIZATION_COLLECTION = "dlegal_organizations";
+const PURPOSES = new Set(["input", "final_result", "other"]);
+const DIRECTIONS = new Set(["none", "incoming", "outgoing"]);
+const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
+const FILE_FIELDS = new Set([
+  "id", "name", "storagePath", "contentType", "size", "uploadedAt", "uploaderUid",
+  "generation", "md5Hash",
+]);
+const DOCUMENT_FIELDS = new Set([
+  "id", "purpose", "direction", "number", "issueDate", "receivedDate", "subject",
+  "counterpartyOrganizationId", "counterpartyName", "repliesToDocumentId",
+  "relatedRevisionId", "note", "files",
+]);
+
+function text(value, maximum, { required = false } = {}) {
+  const normalized = String(value ?? "").trim().replace(/\s+/g, " ").normalize("NFC");
+  if ((required && !normalized) || normalized.length > maximum || /[\u0000-\u001F\u007F]/.test(normalized)) {
+    fail("invalid-argument", "Thông tin văn bản không hợp lệ.");
+  }
+  return normalized;
+}
+
+function fileText(value, maximum) {
+  const normalized = String(value ?? "").trim().normalize("NFC");
+  if (!normalized || normalized.length > maximum || /[\u0000-\u001F\u007F]/.test(normalized)) {
+    fail("invalid-argument", "Tên tệp không hợp lệ.");
+  }
+  return normalized;
+}
+
+function pathId(value, label, maximum = 360) {
+  const normalized = text(value, maximum, { required: true });
+  if (
+    !PATH_ID_PATTERN.test(normalized) || normalized === "." || normalized === ".." ||
+    /%(?![0-9A-Fa-f]{2})/.test(normalized)
+  ) {
+    fail("invalid-argument", `${label} không hợp lệ.`);
+  }
+  return normalized;
+}
+
+function storageProjectId(value) {
+  const normalized = text(value, 120, { required: true });
+  if (/[\/\u0000-\u001F\u007F]/.test(normalized)) {
+    fail("invalid-argument", "Mã dự án không hợp lệ.");
+  }
+  return normalized;
+}
+
+function dateOnly(value) {
+  const normalized = text(value, 10);
+  if (normalized && !/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
+    fail("invalid-argument", "Ngày văn bản không hợp lệ.");
+  }
+  return normalized;
+}
+
+function isoInstant(value) {
+  const normalized = text(value, 40, { required: true });
+  const date = new Date(normalized);
+  if (!/^\d{4}-\d{2}-\d{2}T.*Z$/.test(normalized) || Number.isNaN(date.getTime())) {
+    fail("invalid-argument", "Thời điểm tải tệp không hợp lệ.");
+  }
+  return normalized;
+}
+
+function normalizeFile(file, context, actorUid) {
+  if (!file || typeof file !== "object" || Array.isArray(file)) {
+    fail("invalid-argument", "Descriptor tệp không hợp lệ.");
+  }
+  if (Object.keys(file).some(key => !FILE_FIELDS.has(key))) {
+    fail("invalid-argument", "Descriptor tệp chứa trường không được hỗ trợ.");
+  }
+  const id = pathId(file.id, "Mã tệp");
+  if (file.generation === undefined || file.generation === null || file.generation === "") {
+    fail("invalid-argument", "Phiên bản tệp không hợp lệ.");
+  }
+  const generation = text(file.generation, 40, { required: true });
+  if (!/^[1-9][0-9]{0,39}$/.test(generation)) {
+    fail("invalid-argument", "Phiên bản tệp không hợp lệ.");
+  }
+  if (file.md5Hash === undefined || file.md5Hash === null || file.md5Hash === "") {
+    fail("invalid-argument", "Checksum tệp không hợp lệ.");
+  }
+  const md5Hash = text(file.md5Hash, 100, { required: true });
+  if (!/^[A-Za-z0-9+/]{22}==$/.test(md5Hash)) fail("invalid-argument", "Checksum tệp không hợp lệ.");
+  const size = Number(file.size);
+  if (!Number.isInteger(size) || size < 1 || size > 50 * 1024 * 1024) {
+    fail("invalid-argument", "Dung lượng tệp không hợp lệ.");
+  }
+  const expectedPath = [
+    "private", "projects", context.projectId, "work-items", context.workItemId,
+    "document", context.documentId, id,
+  ].join("/");
+  if (String(file.storagePath || "") !== expectedPath || String(file.uploaderUid || "") !== actorUid) {
+    fail("failed-precondition", "Đường dẫn hoặc người tải tệp không khớp hồ sơ.");
+  }
+  return {
+    id,
+    name: fileText(file.name, 240),
+    storagePath: expectedPath,
+    contentType: text(file.contentType, 160, { required: true }).toLowerCase(),
+    size,
+    uploadedAt: isoInstant(file.uploadedAt),
+    uploaderUid: actorUid,
+    generation,
+    md5Hash,
+  };
+}
+
+function normalizeDocument(value, context, actorUid) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    fail("invalid-argument", "Thông tin văn bản không hợp lệ.");
+  }
+  if (Object.keys(value).some(key => !DOCUMENT_FIELDS.has(key))) {
+    fail("invalid-argument", "Văn bản chứa trường không được hỗ trợ.");
+  }
+  const purpose = text(value.purpose || "other", 20, { required: true });
+  const direction = text(value.direction || "none", 20, { required: true });
+  if (!PURPOSES.has(purpose) || !DIRECTIONS.has(direction)) {
+    fail("invalid-argument", "Loại hồ sơ hoặc hướng văn bản không hợp lệ.");
+  }
+  if (!Array.isArray(value.files) || value.files.length < 1 || value.files.length > 10) {
+    fail("invalid-argument", "Văn bản phải có từ 1 đến 10 tệp.");
+  }
+  const files = value.files.map(file => normalizeFile(file, context, actorUid));
+  if (new Set(files.map(file => file.id)).size !== files.length) {
+    fail("invalid-argument", "Danh sách tệp chứa mã bị trùng.");
+  }
+  const optionalPathId = (input, label) => {
+    const normalized = text(input, 360);
+    return normalized ? pathId(normalized, label) : "";
+  };
+  return {
+    schemaVersion: 1,
+    id: context.documentId,
+    workItemId: context.workItemId,
+    projectId: context.projectId,
+    purpose,
+    direction,
+    number: text(value.number, 120),
+    issueDate: dateOnly(value.issueDate),
+    receivedDate: dateOnly(value.receivedDate),
+    subject: text(value.subject, 500, { required: true }),
+    counterpartyOrganizationId: optionalPathId(value.counterpartyOrganizationId, "Mã tổ chức"),
+    counterpartyName: text(value.counterpartyName, 300),
+    repliesToDocumentId: optionalPathId(value.repliesToDocumentId, "Mã văn bản phản hồi"),
+    relatedRevisionId: optionalPathId(value.relatedRevisionId, "Mã revision liên quan"),
+    note: text(value.note, 2000),
+    files,
+  };
+}
+
+function assertMayWork(actor, workItem) {
+  const uid = String(actor?.uid || "").trim();
+  const role = String(actor?.role || "").trim();
+  if (!uid || !["owner", "admin", "editor"].includes(role)) {
+    fail("permission-denied", "Tài khoản không có quyền cập nhật đầu việc.");
+  }
+  if (!["owner", "admin"].includes(role) && String(workItem.assigneeUid || "") !== uid) {
+    fail("permission-denied", "Bạn không phải người phụ trách đầu việc này.");
+  }
+  return { uid, role, displayName: text(actor.displayName || actor.email || uid, 120, { required: true }) };
+}
+
+function nextEventId() {
+  return `evt_${Date.now().toString(36)}_${crypto.randomBytes(8).toString("hex")}`;
+}
+
+function serializeTimestamp(value) {
+  if (value?.toDate instanceof Function) return value.toDate().toISOString();
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+async function saveWorkItemDocument({
+  db,
+  bucket,
+  actor,
+  input,
+  now = new Date(),
+  eventIdFactory = nextEventId,
+}) {
+  if (!db?.runTransaction || !db?.collection) fail("failed-precondition", "Firestore chưa sẵn sàng.");
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    fail("invalid-argument", "Yêu cầu lưu văn bản không hợp lệ.");
+  }
+  const allowedInput = new Set(["workItemId", "document", "reopenForRevision", "expectedStateRevision"]);
+  if (Object.keys(input).some(key => !allowedInput.has(key))) {
+    fail("invalid-argument", "Yêu cầu lưu văn bản chứa trường không được hỗ trợ.");
+  }
+  const workItemId = pathId(input.workItemId, "Mã đầu việc");
+  const documentId = pathId(input.document?.id, "Mã văn bản");
+  if (!Number.isInteger(input.expectedStateRevision) || input.expectedStateRevision < 1) {
+    fail("invalid-argument", "Revision đầu việc không hợp lệ.");
+  }
+  const workItemRef = db.collection(WORK_ITEM_COLLECTION).doc(workItemId);
+  const documentRef = workItemRef.collection("documents").doc(documentId);
+
+  const preliminarySnapshot = await workItemRef.get();
+  if (!preliminarySnapshot.exists) fail("not-found", "Không tìm thấy đầu việc.");
+  const preliminary = { id: preliminarySnapshot.id, ...(preliminarySnapshot.data() || {}) };
+  const preliminaryActor = assertMayWork(actor, preliminary);
+  const expectedMarkerId = projectMarkerIdForProject(preliminary.projectId);
+  if (String(preliminary.projectMarkerId || "") !== expectedMarkerId) {
+    fail("failed-precondition", "Marker hoạt động của đầu việc không khớp dự án.");
+  }
+  await assertProjectActive({
+    db,
+    projectId: preliminary.projectId,
+    projectMarkerId: expectedMarkerId,
+  });
+  if (preliminary.stateRevision !== input.expectedStateRevision) {
+    fail("failed-precondition", "Đầu việc đã thay đổi trên thiết bị khác.", {
+      expectedRevision: input.expectedStateRevision,
+      actualRevision: preliminary.stateRevision,
+    });
+  }
+  const reopenForRevision = input.reopenForRevision === true;
+  if (reopenForRevision && preliminary.status !== "completed") {
+    fail("failed-precondition", "Chỉ có thể mở lại đầu việc đã hoàn thành.");
+  }
+  const document = normalizeDocument(input.document, {
+    projectId: storageProjectId(preliminary.projectId),
+    workItemId,
+    documentId,
+  }, preliminaryActor.uid);
+  if (reopenForRevision && document.direction !== "incoming") {
+    fail("invalid-argument", "Chỉ văn bản đến mới có thể mở lại đầu việc.");
+  }
+  const verifiedFiles = await Promise.all(document.files.map(async file => {
+    const verified = await finalizeStoredWorkItemFile({
+      bucket,
+      descriptor: {
+        workItemId,
+        recordType: "document",
+        recordId: documentId,
+        fileId: file.id,
+        name: file.name,
+        contentType: file.contentType,
+        size: file.size,
+        generation: file.generation,
+        md5Hash: file.md5Hash,
+      },
+      projectId: preliminary.projectId,
+      actorUid: preliminaryActor.uid,
+    });
+    const { recordId: _recordId, ...descriptor } = verified;
+    return descriptor;
+  }));
+  document.files = verifiedFiles;
+
+  return db.runTransaction(async transaction => {
+    const [workItemSnapshot, existingDocument] = await Promise.all([
+      transaction.get(workItemRef),
+      transaction.get(documentRef),
+    ]);
+    if (!workItemSnapshot.exists) fail("not-found", "Không tìm thấy đầu việc.");
+    if (existingDocument.exists) fail("already-exists", "Mã văn bản đã tồn tại.");
+    const current = { id: workItemSnapshot.id, ...(workItemSnapshot.data() || {}) };
+    const normalizedActor = assertMayWork(actor, current);
+    if (String(current.projectId || "") !== document.projectId) {
+      fail("failed-precondition", "Dự án của đầu việc đã thay đổi.");
+    }
+    await assertProjectActive({
+      db,
+      projectId: current.projectId,
+      projectMarkerId: current.projectMarkerId,
+      transaction,
+    });
+    if (current.stateRevision !== input.expectedStateRevision) {
+      fail("failed-precondition", "Đầu việc đã thay đổi trên thiết bị khác.", {
+        expectedRevision: input.expectedStateRevision,
+        actualRevision: current.stateRevision,
+      });
+    }
+    if (reopenForRevision && current.status !== "completed") {
+      fail("failed-precondition", "Chỉ có thể mở lại đầu việc đã hoàn thành.");
+    }
+
+    if (document.counterpartyOrganizationId) {
+      const organizationRef = db.collection(ORGANIZATION_COLLECTION)
+        .doc(document.counterpartyOrganizationId);
+      const organizationSnapshot = await transaction.get(organizationRef);
+      const organization = organizationSnapshot.exists ? organizationSnapshot.data() || {} : null;
+      if (!organization || organization.id !== document.counterpartyOrganizationId || organization.status !== "active") {
+        fail("failed-precondition", "Tổ chức liên kết không tồn tại hoặc đã lưu trữ.");
+      }
+      document.counterpartyName = text(organization.name, 300, { required: true });
+    }
+    if (document.repliesToDocumentId) {
+      if (document.repliesToDocumentId === documentId) {
+        fail("invalid-argument", "Văn bản không thể phản hồi chính nó.");
+      }
+      const linked = await transaction.get(
+        workItemRef.collection("documents").doc(document.repliesToDocumentId),
+      );
+      if (!linked.exists || linked.data()?.workItemId !== workItemId) {
+        fail("failed-precondition", "Văn bản được phản hồi không thuộc cùng đầu việc.");
+      }
+    }
+    if (document.relatedRevisionId) {
+      const linked = await transaction.get(
+        workItemRef.collection("revisions").doc(document.relatedRevisionId),
+      );
+      if (!linked.exists || linked.data()?.workItemId !== workItemId) {
+        fail("failed-precondition", "Revision liên kết không thuộc cùng đầu việc.");
+      }
+    }
+
+    const eventId = pathId(eventIdFactory(), "Mã sự kiện");
+    const nextStateRevision = current.stateRevision + 1;
+    const nextStatus = reopenForRevision ? "revision_required" : current.status;
+    const note = document.note || document.subject;
+    const savedDocument = { ...document, createdAt: now, createdBy: normalizedActor.uid };
+    const update = {
+      stateRevision: nextStateRevision,
+      updatedAt: now,
+      updatedBy: normalizedActor.uid,
+      lastEventId: eventId,
+    };
+    if (reopenForRevision) Object.assign(update, {
+      status: nextStatus,
+      completedAt: null,
+      completedBy: "",
+      reopenedAt: now,
+      reopenedBy: normalizedActor.uid,
+      reopenReason: note,
+    });
+    transaction.create(documentRef, savedDocument);
+    transaction.update(workItemRef, update);
+    transaction.create(workItemRef.collection("events").doc(eventId), {
+      schemaVersion: 1,
+      id: eventId,
+      workItemId,
+      projectId: current.projectId,
+      type: "document",
+      actorUid: normalizedActor.uid,
+      actorName: normalizedActor.displayName,
+      at: now,
+      fromStatus: current.status,
+      toStatus: nextStatus,
+      assigneeUid: String(current.assigneeUid || ""),
+      assigneeName: String(current.assigneeName || ""),
+      revisionId: "",
+      revisionNo: 0,
+      documentId,
+      note,
+    });
+    return {
+      ok: true,
+      workItemId,
+      document: { ...savedDocument, createdAt: serializeTimestamp(now) },
+      stateRevision: nextStateRevision,
+    };
+  });
+}
+
+module.exports = {
+  dateOnly,
+  normalizeDocument,
+  normalizeFile,
+  pathId,
+  saveWorkItemDocument,
+  storageProjectId,
+};

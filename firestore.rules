@@ -14,11 +14,12 @@ rules_version = '2';
 // dlegal/app_state: legacy aggregate with schemaVersion (1), projects (list of
 // maps, <=200), revision (1..1,000,000), updatedAt (server timestamp).
 //
-// dlegal_risks/{riskId}: strict risk record. Immutable full snapshots are at
-// dlegal_risks/{riskId}/snapshots/{snapshotId} and must be written atomically.
-//
 // dlegal_schedule_baselines/{baselineId}: immutable legacy schedule snapshot.
 // dlegal_schedule_plans/{planId}: immutable project-wide plan version.
+// dlegal_project_work_items/{workItemId}: one assignee and lifecycle per task.
+// Immutable revisions/documents/events are stored in its subcollections.
+// dlegal_organizations/{organizationId}: client-readable workspace directory.
+// Vercel Admin SDK owns all writes and immutable snapshots in /snapshots/{snapshotId}.
 // dlegal_bot_quality_logs/{logId}: immutable redacted event, TTL about 180 days.
 // dlegal_user_avatars/{uid}: self-owned WebP avatar separated from member PII
 // and project state. Required fields: schemaVersion (1), uid (document id),
@@ -78,11 +79,6 @@ service cloud.firestore {
     function validCompanyEmail(value) {
       return validString(value, 6, 254) &&
         value.matches('^[^@ ]{1,128}@(dacvn[.]com[.]vn|dinco[.]com[.]vn)$');
-    }
-
-    function validLink(value) {
-      return validString(value, 0, 2048) &&
-        (value == '' || value.matches('^(https?://|mailto:|/|#).*'));
     }
 
     // =============================================================
@@ -207,161 +203,274 @@ service cloud.firestore {
     }
 
     // =============================================================
-    // Risk validators
+    // Project work-item validators
     // =============================================================
-    function validLegalBasisItem(item) {
-      return item is map &&
-        item.keys().hasOnly(['document', 'article', 'clause', 'page', 'url']) &&
-        item.keys().hasAll(['document', 'article', 'clause', 'page', 'url']) &&
-        validString(item.document, 0, 300) && validString(item.article, 0, 80) &&
-        validString(item.clause, 0, 80) && validString(item.page, 0, 32) &&
-        validLink(item.url) && (item.document.size() > 0 || item.url.size() > 0);
+
+    function validPathId(value) {
+      return validString(value, 1, 360) && value.matches('^[A-Za-z0-9._%~-]+$');
     }
 
-    function validLegalBasis(items) {
-      return items is list && items.size() <= 8 &&
-        (items.size() < 1 || validLegalBasisItem(items[0])) &&
-        (items.size() < 2 || validLegalBasisItem(items[1])) &&
-        (items.size() < 3 || validLegalBasisItem(items[2])) &&
-        (items.size() < 4 || validLegalBasisItem(items[3])) &&
-        (items.size() < 5 || validLegalBasisItem(items[4])) &&
-        (items.size() < 6 || validLegalBasisItem(items[5])) &&
-        (items.size() < 7 || validLegalBasisItem(items[6])) &&
-        (items.size() < 8 || validLegalBasisItem(items[7]));
+    function validStorageProjectId(value) {
+      return validString(value, 1, 120) &&
+        value.matches('^[^/\\x00-\\x1F\\x7F]{1,120}$');
     }
 
-    function validSourceLinkItem(item) {
-      return item is map && item.keys().hasOnly(['label', 'url']) &&
-        item.keys().hasAll(['label', 'url']) && validString(item.label, 1, 300) &&
-        validLink(item.url) && item.url.size() > 0;
+    function activeProjectPath(projectMarkerId) {
+      return /databases/$(database)/documents/dlegal_active_projects/$(projectMarkerId);
     }
 
-    function validSourceLinks(items) {
-      return items is list && items.size() <= 8 &&
-        (items.size() < 1 || validSourceLinkItem(items[0])) &&
-        (items.size() < 2 || validSourceLinkItem(items[1])) &&
-        (items.size() < 3 || validSourceLinkItem(items[2])) &&
-        (items.size() < 4 || validSourceLinkItem(items[3])) &&
-        (items.size() < 5 || validSourceLinkItem(items[4])) &&
-        (items.size() < 6 || validSourceLinkItem(items[5])) &&
-        (items.size() < 7 || validSourceLinkItem(items[6])) &&
-        (items.size() < 8 || validSourceLinkItem(items[7]));
+    function isProjectActive(projectId, projectMarkerId) {
+      let markerPath = activeProjectPath(projectMarkerId);
+      // ASCII marker IDs avoid cross-service path ambiguity for Unicode project
+      // IDs. Admin SDK owns this collection; marker data binds it to projectId.
+      // Deletion removes the marker atomically, so existence represents active.
+      return exists(markerPath) && get(markerPath).data.projectId == projectId;
     }
 
-    function validRiskLevel(data) {
-      return (data.score >= 1 && data.score <= 4 && data.level == 'low') ||
-        (data.score >= 5 && data.score <= 9 && data.level == 'medium') ||
-        (data.score >= 10 && data.score <= 15 && data.level == 'high') ||
-        (data.score >= 16 && data.score <= 25 && data.level == 'critical');
+    function workItemPath(workItemId) {
+      return /databases/$(database)/documents/dlegal_project_work_items/$(workItemId);
     }
 
-    function validClosedFields(data) {
-      return data.status != 'Đã đóng'
-        ? data.closedAt == null && data.closedBy == '' && data.closeReason == ''
-        : data.closedAt is timestamp && validString(data.closedBy, 1, 128) &&
-          validString(data.closeReason, 1, 2000);
+    function workItemBefore(workItemId) {
+      return get(workItemPath(workItemId)).data;
     }
 
-    function hasValidRiskValues(data, riskId) {
-      return data.schemaVersion == 1 && data.id == riskId &&
-        validString(data.id, 1, 120) && validString(data.code, 1, 80) &&
-        validString(data.projectId, 1, 120) &&
-        (data.stepId == null || validString(data.stepId, 1, 120)) &&
-        validString(data.category, 1, 80) && validString(data.title, 1, 300) &&
-        validString(data.description, 0, 6000) && validDate(data.detectedDate) &&
-        validString(data.cause, 0, 6000) && validLegalBasis(data.legalBasis) &&
-        data.likelihood is int && data.likelihood >= 1 && data.likelihood <= 5 &&
-        data.impact is int && data.impact >= 1 && data.impact <= 5 &&
-        data.score is int && data.score == data.likelihood * data.impact &&
-        validRiskLevel(data) && data.scheduleImpactWorkingDays is int &&
-        data.scheduleImpactWorkingDays >= 0 && data.scheduleImpactWorkingDays <= 100000 &&
-        validString(data.milestone, 0, 300) && validString(data.owner, 0, 160) &&
-        validDate(data.dueDate) && validString(data.mitigation, 0, 6000) &&
-        data.status in ['Mở', 'Đang xử lý', 'Theo dõi', 'Chấp nhận', 'Đã đóng'] &&
-        validSourceLinks(data.sourceLinks) && data.createdAt is timestamp &&
-        validString(data.createdBy, 1, 128) && data.updatedAt is timestamp &&
-        validString(data.updatedBy, 1, 128) && validClosedFields(data) &&
-        data.revision is int && data.revision >= 1 && data.revision <= 10000 &&
-        validString(data.snapshotId, 7, 7) && data.snapshotId.matches('^r[0-9]{6}$');
+    function workItemAfter(workItemId) {
+      return getAfter(workItemPath(workItemId)).data;
     }
 
-    function isValidRiskDocument(data, riskId) {
+    function parentWorkItemAdvanced(workItemId) {
+      return exists(workItemPath(workItemId)) &&
+        workItemAfter(workItemId).stateRevision == workItemBefore(workItemId).stateRevision + 1;
+    }
+
+    function parentWorkItemCreatedOrAdvanced(workItemId) {
+      return exists(workItemPath(workItemId))
+        ? workItemAfter(workItemId).stateRevision == workItemBefore(workItemId).stateRevision + 1
+        : workItemAfter(workItemId).stateRevision == 1;
+    }
+
+    function validAssigneeIdentity(uid, name) {
+      let data = uid == '' ? null : memberData(uid);
+      return (uid == '' && name == '') ||
+        (uid != '' && memberExists(uid) && data is map && data.uid == uid &&
+          data.schemaVersion == 1 && data.status == 'active' && data.emailVerified == true &&
+          data.role in ['owner', 'admin', 'editor'] && validString(data.displayName, 1, 120) &&
+          data.displayName == name);
+    }
+
+    function hasVerifiedWorkspaceRole(roles) {
+      let data = memberData(request.auth.uid);
+      return memberExists(request.auth.uid) && data is map && data.schemaVersion == 1 &&
+        data.uid == request.auth.uid && data.status == 'active' && data.emailVerified == true &&
+        data.role in roles && request.auth.token.email_verified == true &&
+        request.auth.token.email is string && request.auth.token.email == data.normalizedEmail &&
+        validCompanyEmail(data.normalizedEmail);
+    }
+
+    function mayAdministerWorkItems() {
+      return hasVerifiedWorkspaceRole(['owner', 'admin']);
+    }
+
+    function mayEditWorkItems() {
+      return hasVerifiedWorkspaceRole(['owner', 'admin', 'editor']);
+    }
+
+    function mayWorkOnItem(data) {
+      return mayAdministerWorkItems() ||
+        (hasVerifiedWorkspaceRole(['editor']) && data.assigneeUid == request.auth.uid);
+    }
+
+    function validWorkItemStatus(value) {
+      return value in [
+        'not_started', 'in_progress', 'completed', 'revision_required', 'not_applicable'
+      ];
+    }
+
+    function validWorkItem(data, workItemId) {
       return data is map && data.keys().hasOnly([
-        'schemaVersion', 'id', 'code', 'projectId', 'stepId', 'category', 'title',
-        'description', 'detectedDate', 'cause', 'legalBasis', 'likelihood', 'impact',
-        'score', 'level', 'scheduleImpactWorkingDays', 'milestone', 'owner', 'dueDate',
-        'mitigation', 'status', 'sourceLinks', 'createdAt', 'createdBy', 'updatedAt',
-        'updatedBy', 'closedAt', 'closedBy', 'closeReason', 'revision', 'snapshotId'
-      ]) && data.keys().hasAll([
-        'schemaVersion', 'id', 'code', 'projectId', 'stepId', 'category', 'title',
-        'description', 'detectedDate', 'cause', 'legalBasis', 'likelihood', 'impact',
-        'score', 'level', 'scheduleImpactWorkingDays', 'milestone', 'owner', 'dueDate',
-        'mitigation', 'status', 'sourceLinks', 'createdAt', 'createdBy', 'updatedAt',
-        'updatedBy', 'closedAt', 'closedBy', 'closeReason', 'revision', 'snapshotId'
-      ]) && hasValidRiskValues(data, riskId);
+          'schemaVersion', 'id', 'projectId', 'projectMarkerId', 'stepId', 'itemKey', 'title',
+          'assigneeUid', 'assigneeName', 'legacyAssigneeLabel', 'legacyComment',
+          'isAutoLinked', 'sourceWorkItemIds', 'status',
+          'latestRevision', 'latestRevisionId', 'stateRevision', 'completedAt',
+          'completedBy', 'reopenedAt', 'reopenedBy', 'reopenReason', 'createdAt',
+          'createdBy', 'updatedAt', 'updatedBy', 'lastEventId'
+        ]) && data.schemaVersion == 1 && data.id == workItemId && validPathId(data.id) &&
+        validStorageProjectId(data.projectId) && data.stepId is int &&
+        data.stepId >= 1 && data.stepId <= 1000 && validString(data.itemKey, 1, 120) &&
+        validString(data.title, 1, 500) && validString(data.assigneeUid, 0, 128) &&
+        validString(data.assigneeName, 0, 120) &&
+        data.legacyAssigneeLabel is string &&
+        data.legacyComment is string && data.isAutoLinked is bool &&
+        data.sourceWorkItemIds is list && data.sourceWorkItemIds.size() <= 3 &&
+        (data.sourceWorkItemIds.size() < 1 || validPathId(data.sourceWorkItemIds[0])) &&
+        (data.sourceWorkItemIds.size() < 2 || validPathId(data.sourceWorkItemIds[1])) &&
+        (data.sourceWorkItemIds.size() < 3 || validPathId(data.sourceWorkItemIds[2])) &&
+        (!data.isAutoLinked || (data.assigneeUid == '' && data.sourceWorkItemIds.size() >= 1)) &&
+        validWorkItemStatus(data.status) && data.latestRevision is int &&
+        data.latestRevision >= 0 && data.latestRevision <= 1000000 &&
+        validString(data.latestRevisionId, 0, 360) && data.stateRevision is int &&
+        data.stateRevision >= 1 && data.stateRevision <= 1000000 &&
+        validNullableTimestamp(data.completedAt) && data.completedBy is string &&
+        validNullableTimestamp(data.reopenedAt) && data.reopenedBy is string &&
+        data.reopenReason is string && data.createdAt is timestamp &&
+        data.createdBy is string && data.updatedAt is timestamp &&
+        data.updatedBy is string && validPathId(data.lastEventId);
     }
 
-    function closedStateTransitionIsValid(data) {
-      return resource.data.status != 'Đã đóng' && data.status == 'Đã đóng'
-        ? data.closedAt == request.time && data.closedBy == request.auth.uid
-        : resource.data.status == 'Đã đóng' && data.status == 'Đã đóng'
-          ? data.closedAt == resource.data.closedAt && data.closedBy == resource.data.closedBy
-          : true;
+    function validWorkItemUpdateEnvelope(data, workItemId) {
+      return data is map && data.schemaVersion == 1 && data.id == workItemId &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'assigneeUid', 'assigneeName', 'legacyAssigneeLabel', 'status',
+          'latestRevision', 'latestRevisionId', 'stateRevision', 'completedAt',
+          'completedBy', 'reopenedAt', 'reopenedBy', 'reopenReason',
+          'updatedAt', 'updatedBy', 'lastEventId'
+        ]) && data.stateRevision == resource.data.stateRevision + 1 &&
+        data.updatedAt == request.time && data.updatedBy == request.auth.uid &&
+        data.lastEventId != resource.data.lastEventId;
     }
 
-    function riskFieldsMatch(left, right) {
-      return left.schemaVersion == right.schemaVersion && left.id == right.id &&
-        left.code == right.code && left.projectId == right.projectId &&
-        left.stepId == right.stepId && left.category == right.category &&
-        left.title == right.title && left.description == right.description &&
-        left.detectedDate == right.detectedDate && left.cause == right.cause &&
-        left.legalBasis == right.legalBasis && left.likelihood == right.likelihood &&
-        left.impact == right.impact && left.score == right.score &&
-        left.level == right.level &&
-        left.scheduleImpactWorkingDays == right.scheduleImpactWorkingDays &&
-        left.milestone == right.milestone && left.owner == right.owner &&
-        left.dueDate == right.dueDate && left.mitigation == right.mitigation &&
-        left.status == right.status && left.sourceLinks == right.sourceLinks &&
-        left.createdAt == right.createdAt && left.createdBy == right.createdBy &&
-        left.updatedAt == right.updatedAt && left.updatedBy == right.updatedBy &&
-        left.closedAt == right.closedAt && left.closedBy == right.closedBy &&
-        left.closeReason == right.closeReason && left.revision == right.revision &&
-        left.snapshotId == right.snapshotId;
+    function eventAfter(workItemId, eventId) {
+      return getAfter(/databases/$(database)/documents/dlegal_project_work_items/$(workItemId)/events/$(eventId)).data;
     }
 
-    function matchingSnapshotAfter(riskId, data) {
-      let snapshot = getAfter(/databases/$(database)/documents/dlegal_risks/$(riskId)/snapshots/$(data.snapshotId)).data;
-      return riskFieldsMatch(snapshot, data);
+    function revisionAfter(workItemId, revisionId) {
+      return getAfter(/databases/$(database)/documents/dlegal_project_work_items/$(workItemId)/revisions/$(revisionId)).data;
     }
 
-    function matchingRiskAfter(riskId, data) {
-      let risk = getAfter(/databases/$(database)/documents/dlegal_risks/$(riskId)).data;
-      return riskFieldsMatch(risk, data) && data.snapshotBy == risk.updatedBy;
+    function matchingWorkItemEvent(data, workItemId, type) {
+      let event = eventAfter(workItemId, data.lastEventId);
+      return event is map && event.type == type && event.id == data.lastEventId &&
+        event.workItemId == workItemId && event.projectId == data.projectId &&
+        event.actorUid == request.auth.uid && event.at == request.time &&
+        event.toStatus == data.status && event.assigneeUid == data.assigneeUid &&
+        event.assigneeName == data.assigneeName;
     }
 
-    function isValidSnapshot(data, riskId, snapshotId) {
+    function validArtifactFile(file, projectId, workItemId, recordType, recordId) {
+      return file is map && file.keys().hasOnly([
+          'id', 'name', 'storagePath', 'contentType', 'size', 'uploadedAt', 'uploaderUid',
+          'generation', 'md5Hash'
+        ]) && file.keys().hasAll([
+          'id', 'name', 'storagePath', 'contentType', 'size', 'uploadedAt', 'uploaderUid'
+        ]) && validPathId(file.id) && validString(file.name, 1, 240) &&
+        validString(file.storagePath, 1, 900) && file.storagePath ==
+          'private/projects/' + projectId + '/work-items/' + workItemId + '/' +
+          recordType + '/' + recordId + '/' + file.id &&
+        validString(file.contentType, 1, 160) && file.size is int &&
+        file.size >= 1 && file.size <= 50 * 1024 * 1024 &&
+        validIsoInstant(file.uploadedAt) && file.uploaderUid == request.auth.uid &&
+        (!('generation' in file) || (
+          validString(file.generation, 1, 40) && file.generation.matches('^[1-9][0-9]{0,39}$')
+        )) &&
+        (!('md5Hash' in file) || validString(file.md5Hash, 20, 100));
+    }
+
+    function validArtifactFiles(files, projectId, workItemId, recordType, recordId, allowEmpty) {
+      let count = files is list ? files.size() : 0;
+      return files is list && count <= 10 && (allowEmpty || count >= 1) &&
+        (count < 1 || validArtifactFile(files[0], projectId, workItemId, recordType, recordId)) &&
+        (count < 2 || validArtifactFile(files[1], projectId, workItemId, recordType, recordId)) &&
+        (count < 3 || validArtifactFile(files[2], projectId, workItemId, recordType, recordId)) &&
+        (count < 4 || validArtifactFile(files[3], projectId, workItemId, recordType, recordId)) &&
+        (count < 5 || validArtifactFile(files[4], projectId, workItemId, recordType, recordId)) &&
+        (count < 6 || validArtifactFile(files[5], projectId, workItemId, recordType, recordId)) &&
+        (count < 7 || validArtifactFile(files[6], projectId, workItemId, recordType, recordId)) &&
+        (count < 8 || validArtifactFile(files[7], projectId, workItemId, recordType, recordId)) &&
+        (count < 9 || validArtifactFile(files[8], projectId, workItemId, recordType, recordId)) &&
+        (count < 10 || validArtifactFile(files[9], projectId, workItemId, recordType, recordId));
+    }
+
+    function validWorkItemRevision(data, workItemId, revisionId) {
+      let parent = workItemAfter(workItemId);
       return data is map && data.keys().hasOnly([
-        'schemaVersion', 'id', 'code', 'projectId', 'stepId', 'category', 'title',
-        'description', 'detectedDate', 'cause', 'legalBasis', 'likelihood', 'impact',
-        'score', 'level', 'scheduleImpactWorkingDays', 'milestone', 'owner', 'dueDate',
-        'mitigation', 'status', 'sourceLinks', 'createdAt', 'createdBy', 'updatedAt',
-        'updatedBy', 'closedAt', 'closedBy', 'closeReason', 'revision', 'snapshotId',
-        'operation', 'snapshotAt', 'snapshotBy', 'restoredFromRevision'
-      ]) && data.keys().hasAll([
-        'schemaVersion', 'id', 'code', 'projectId', 'stepId', 'category', 'title',
-        'description', 'detectedDate', 'cause', 'legalBasis', 'likelihood', 'impact',
-        'score', 'level', 'scheduleImpactWorkingDays', 'milestone', 'owner', 'dueDate',
-        'mitigation', 'status', 'sourceLinks', 'createdAt', 'createdBy', 'updatedAt',
-        'updatedBy', 'closedAt', 'closedBy', 'closeReason', 'revision', 'snapshotId',
-        'operation', 'snapshotAt', 'snapshotBy', 'restoredFromRevision'
-      ]) && snapshotId == data.snapshotId && snapshotId.matches('^r[0-9]{6}$') &&
-        hasValidRiskValues(data, riskId) &&
-        data.operation in ['create', 'update', 'close', 'rollback', 'migrate'] &&
-        data.snapshotAt == request.time && data.snapshotBy == request.auth.uid &&
-        (data.restoredFromRevision == null ||
-          (data.restoredFromRevision is int && data.restoredFromRevision >= 1 &&
-            data.restoredFromRevision < data.revision)) &&
-        matchingRiskAfter(riskId, data);
+          'schemaVersion', 'id', 'workItemId', 'projectId', 'revisionNo', 'note',
+          'files', 'createdAt', 'createdBy'
+        ]) && data.keys().hasAll([
+          'schemaVersion', 'id', 'workItemId', 'projectId', 'revisionNo', 'note',
+          'files', 'createdAt', 'createdBy'
+        ]) && data.schemaVersion == 1 && data.id == revisionId && validPathId(revisionId) &&
+        data.workItemId == workItemId && data.projectId == parent.projectId &&
+        data.revisionNo is int && data.revisionNo >= 1 && data.revisionNo <= 1000000 &&
+        validString(data.note, 1, 2000) &&
+        validArtifactFiles(data.files, data.projectId, workItemId, 'revision', revisionId, true) &&
+        data.createdAt == request.time && data.createdBy == request.auth.uid &&
+        parent.latestRevision == data.revisionNo && parent.latestRevisionId == revisionId;
+    }
+
+    function validWorkItemEvent(data, workItemId, eventId) {
+      let parent = workItemAfter(workItemId);
+      return data is map && data.keys().hasOnly([
+          'schemaVersion', 'id', 'workItemId', 'projectId', 'type', 'actorUid', 'actorName', 'at',
+          'fromStatus', 'toStatus', 'assigneeUid', 'assigneeName', 'revisionId',
+          'revisionNo', 'documentId', 'note'
+        ]) && data.schemaVersion == 1 && data.id == eventId && validPathId(eventId) &&
+        data.workItemId == workItemId && data.projectId == parent.projectId &&
+        data.type in ['assignment', 'checkin', 'reopen', 'migration'] &&
+        data.actorUid == request.auth.uid &&
+        data.actorName == memberData(request.auth.uid).displayName && data.at == request.time &&
+        data.fromStatus is string && data.toStatus is string &&
+        data.assigneeUid == parent.assigneeUid && data.assigneeName == parent.assigneeName &&
+        validAssigneeIdentity(data.assigneeUid, data.assigneeName) &&
+        data.revisionId is string && data.revisionNo is int &&
+        data.revisionNo >= 0 && data.revisionNo <= 1000000 &&
+        data.documentId is string && data.note is string &&
+        parent.lastEventId == eventId;
+    }
+
+    function validAssignmentUpdate(data, workItemId) {
+      let event = eventAfter(workItemId, data.lastEventId);
+      return !resource.data.isAutoLinked && mayAdministerWorkItems() &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'assigneeUid', 'assigneeName', 'legacyAssigneeLabel', 'stateRevision',
+          'updatedAt', 'updatedBy', 'lastEventId'
+        ]) && validString(data.assigneeUid, 0, 128) &&
+        validString(data.assigneeName, 0, 120) &&
+        validAssigneeIdentity(data.assigneeUid, data.assigneeName) &&
+        validString(data.legacyAssigneeLabel, 0, 120) &&
+        event.fromStatus == resource.data.status &&
+        matchingWorkItemEvent(data, workItemId, 'assignment');
+    }
+
+    function validCheckinUpdate(data, workItemId) {
+      let revision = revisionAfter(workItemId, data.latestRevisionId);
+      let event = eventAfter(workItemId, data.lastEventId);
+      return !resource.data.isAutoLinked && mayWorkOnItem(resource.data) &&
+        resource.data.status in ['not_started', 'in_progress', 'revision_required'] &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'latestRevision', 'latestRevisionId', 'stateRevision',
+          'completedAt', 'completedBy', 'updatedAt', 'updatedBy', 'lastEventId'
+        ]) && data.status == 'completed' &&
+        data.latestRevision == resource.data.latestRevision + 1 &&
+        data.completedAt == request.time && data.completedBy == request.auth.uid &&
+        data.reopenedAt == resource.data.reopenedAt && data.reopenedBy == resource.data.reopenedBy &&
+        data.reopenReason == resource.data.reopenReason && revision.id == data.latestRevisionId &&
+        revision.revisionNo == data.latestRevision && event.fromStatus == resource.data.status &&
+        event.revisionId == data.latestRevisionId && event.revisionNo == data.latestRevision &&
+        matchingWorkItemEvent(data, workItemId, 'checkin');
+    }
+
+    function validReopenUpdate(data, workItemId) {
+      let event = eventAfter(workItemId, data.lastEventId);
+      return !resource.data.isAutoLinked && mayWorkOnItem(resource.data) &&
+        resource.data.status == 'completed' &&
+        data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'stateRevision', 'completedAt', 'completedBy', 'reopenedAt',
+          'reopenedBy', 'reopenReason', 'updatedAt', 'updatedBy', 'lastEventId'
+        ]) && data.status == 'revision_required' &&
+        data.completedAt == null && data.completedBy == '' && data.reopenedAt == request.time &&
+        data.reopenedBy == request.auth.uid && validString(data.reopenReason, 1, 2000) &&
+        event.fromStatus == resource.data.status && event.note == data.reopenReason &&
+        matchingWorkItemEvent(data, workItemId, 'reopen');
+    }
+
+    function validWorkItemMutation(data, workItemId) {
+      let type = eventAfter(workItemId, data.lastEventId).type;
+      return type == 'assignment'
+        ? validAssignmentUpdate(data, workItemId)
+        : type == 'checkin'
+          ? validCheckinUpdate(data, workItemId)
+          : type == 'reopen' && validReopenUpdate(data, workItemId);
     }
 
     // =============================================================
@@ -461,44 +570,74 @@ service cloud.firestore {
 
     match /dlegal/app_state {
       allow read: if isActiveWorkspaceMember();
-      allow create: if canEditWorkspace() && isValidAppState(request.resource.data) &&
-        request.resource.data.revision == 1;
-      allow update: if canEditWorkspace() && isValidAppState(request.resource.data) &&
-        request.resource.data.revision == currentAppStateRevision() + 1;
-      allow delete: if false;
+      // Aggregate writes go through the trusted Vercel RPC so project removal
+      // cannot bypass tombstone creation or reuse a deleted project ID.
+      allow create, update, delete: if false;
     }
 
-    match /dlegal_risks/{riskId} {
-      allow read: if isActiveWorkspaceMember();
-      allow create: if canEditWorkspace() &&
-        isValidRiskDocument(request.resource.data, riskId) &&
+    match /dlegal_project_work_items/{workItemId} {
+      allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+      allow create: if mayAdministerWorkItems() &&
+        isProjectActive(
+          request.resource.data.projectId,
+          request.resource.data.projectMarkerId
+        ) &&
+        validWorkItem(request.resource.data, workItemId) &&
+        request.resource.data.status == 'not_started' &&
+        request.resource.data.isAutoLinked == false &&
+        request.resource.data.sourceWorkItemIds.size() == 0 &&
+        request.resource.data.latestRevision == 0 &&
+        request.resource.data.latestRevisionId == '' &&
+        request.resource.data.stateRevision == 1 &&
+        request.resource.data.completedAt == null &&
+        request.resource.data.completedBy == '' &&
+        request.resource.data.reopenedAt == null &&
+        request.resource.data.reopenedBy == '' &&
+        request.resource.data.reopenReason == '' &&
         request.resource.data.createdAt == request.time &&
-        request.resource.data.updatedAt == request.time &&
         request.resource.data.createdBy == request.auth.uid &&
-        request.resource.data.updatedBy == request.auth.uid &&
-        request.resource.data.revision == 1 &&
-        (request.resource.data.status != 'Đã đóng' ||
-          (request.resource.data.closedAt == request.time &&
-            request.resource.data.closedBy == request.auth.uid)) &&
-        matchingSnapshotAfter(riskId, request.resource.data);
-      allow update: if canEditWorkspace() &&
-        uidNotModified(request.resource.data, resource.data) &&
-        isValidRiskDocument(request.resource.data, riskId) &&
-        request.resource.data.projectId == resource.data.projectId &&
-        request.resource.data.createdAt == resource.data.createdAt &&
-        request.resource.data.createdBy == resource.data.createdBy &&
         request.resource.data.updatedAt == request.time &&
         request.resource.data.updatedBy == request.auth.uid &&
-        request.resource.data.revision == resource.data.revision + 1 &&
-        closedStateTransitionIsValid(request.resource.data) &&
-        matchingSnapshotAfter(riskId, request.resource.data);
+        matchingWorkItemEvent(request.resource.data, workItemId, 'assignment');
+      allow update: if isProjectActive(resource.data.projectId, resource.data.projectMarkerId) &&
+        validWorkItemUpdateEnvelope(request.resource.data, workItemId) &&
+        validWorkItemMutation(request.resource.data, workItemId);
       allow delete: if false;
 
-      match /snapshots/{snapshotId} {
-        allow read: if isActiveWorkspaceMember();
-        allow create: if canEditWorkspace() &&
-          isValidSnapshot(request.resource.data, riskId, snapshotId);
+      match /revisions/{revisionId} {
+        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        // Parent mutation is mandatory in the same atomic request; the parent
+        // rule owns the active-project marker check.
+        allow create: if parentWorkItemAdvanced(workItemId) &&
+          mayWorkOnItem(workItemBefore(workItemId)) &&
+          validWorkItemRevision(request.resource.data, workItemId, revisionId);
         allow update, delete: if false;
+      }
+
+      match /documents/{documentId} {
+        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        // Backend RPC validates organization/document/revision references and
+        // commits parent, document and audit event atomically.
+        allow create, update, delete: if false;
+      }
+
+      match /events/{eventId} {
+        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        allow create: if parentWorkItemCreatedOrAdvanced(workItemId) &&
+          isAuthenticated() &&
+          validWorkItemEvent(request.resource.data, workItemId, eventId);
+        allow update, delete: if false;
+      }
+    }
+
+    match /dlegal_organizations/{organizationId} {
+      allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+      // Tất cả mutation đi qua Vercel RPC dùng Admin SDK. Client chỉ được đọc.
+      allow create, update, delete: if false;
+
+      match /snapshots/{snapshotId} {
+        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        allow create, update, delete: if false;
       }
     }
 
@@ -569,6 +708,23 @@ service cloud.firestore {
     }
 
     match /dlegal_access_audit/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /dlegal_deleted_projects/{projectId} {
+      allow read, write: if false;
+    }
+
+    match /dlegal_active_projects/{projectId} {
+      // Trusted marker used by Firestore/Storage Rules. Admin SDK owns it.
+      allow read, write: if false;
+    }
+
+    match /dlegal_file_integrity_findings/{findingId} {
+      allow read, write: if false;
+    }
+
+    match /dlegal_maintenance_state/{stateId} {
       allow read, write: if false;
     }
 

@@ -42,6 +42,5 @@ test("claims luôn mang đủ role và trạng thái", () => {
     dlegalWorkspaceMember: true,
     dlegalRole: "editor",
     dlegalStatus: "active",
-    dlegalRiskEditor: true,
   });
 });

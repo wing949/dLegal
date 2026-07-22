@@ -425,26 +425,47 @@
             // 3. Chỉ gửi chi tiết dự án được gọi tên hoặc đang được xem, không gửi danh sách toàn bộ dự án.
             const details = matchedProjects.slice(0, 2).map(proj => {
                 const matrixSteps = typeof getTrackerSteps === 'function' ? getTrackerSteps() : [];
+                const workflowProjection = window.dLegalProjectWorkflowProjection?.getProjectProjection?.(proj) || {
+                    completedSteps: Array.isArray(proj.completedSteps) ? proj.completedSteps : [],
+                    activeStep: Number(proj.activeStep) || 1
+                };
+                const completedStepIds = new Set((workflowProjection.completedSteps || []).map(Number));
+                const activeStepId = Number(workflowProjection.activeStep) || 1;
                 
                 const steps = matrixSteps.map(step => {
                     const items = (typeof STEP_DOCUMENTS !== 'undefined' && STEP_DOCUMENTS[step.id]) || [];
                     const checkedItems = proj.checkedItems?.[step.id] || [];
-                    
-                    const done = items.reduce((sum, item, index) => {
+                    const applicableItems = items
+                        .map((item, index) => ({ item, index }))
+                        .filter(({ item, index }) => typeof isItemNotApplicable !== 'function' || !isItemNotApplicable(proj, step.id, index, item));
+                    const done = applicableItems.reduce((sum, { item, index }) => {
                         const isCompleted = typeof isItemCompleted === 'function' ? isItemCompleted(proj, step.id, index, item) : false;
                         return sum + (isCompleted ? 1 : 0);
                     }, 0);
                     
-                    const total = items.length;
+                    const total = applicableItems.length;
                     const pct = total ? Math.round((done / total) * 100) : 0;
-                    const isComplete = pct >= 100 || (proj.completedSteps || []).map(Number).includes(Number(step.id));
-                    const isActive = Number(proj.activeStep) === Number(step.id);
-                    const isStarted = done > 0 || checkedItems.length > 0;
+                    const isComplete = completedStepIds.has(Number(step.id));
+                    const isActive = activeStepId === Number(step.id);
+                    const hasStartedWorkItem = applicableItems.some(({ item, index }) => {
+                        if (typeof getProjectWorkItemRecord !== 'function') return false;
+                        const status = getProjectWorkItemRecord(proj, step.id, index, item).status;
+                        return status === 'in_progress' || status === 'revision_required' || status === 'completed';
+                    });
+                    const isStarted = done > 0 || checkedItems.length > 0 || hasStartedWorkItem;
                     
                     const startDate = proj.startDates?.[step.id] || '';
                     const deadline = proj.deadlines?.[step.id] || '';
                     const duration = Number(proj.stepDurations?.[step.id]) || '';
-                    const assignee = proj.assignees?.[step.id] || proj.assignees?.[String(step.id)] || 'Chưa phân công';
+                    const workItemAssignees = applicableItems.map(({ item, index }) => {
+                        if (typeof getProjectWorkItemRecord !== 'function') return '';
+                        const record = getProjectWorkItemRecord(proj, step.id, index, item);
+                        return record.assigneeName || record.legacyAssigneeLabel || '';
+                    }).filter(Boolean);
+                    const assignee = [...new Set(workItemAssignees)].join(', ')
+                        || proj.assignees?.[step.id]
+                        || proj.assignees?.[String(step.id)]
+                        || 'Chưa phân công';
                     let stateLabel = 'Chưa chạy';
                     
                     if (isComplete) {
@@ -481,7 +502,7 @@
                     // Thu thập các thủ tục chưa hoàn thành trong bước này
                     let pendingDocs = [];
                     if (!isComplete && items.length > 0) {
-                        items.forEach((item, idx) => {
+                        applicableItems.forEach(({ item, index: idx }) => {
                             const isCompleted = typeof isItemCompleted === 'function' ? isItemCompleted(proj, step.id, idx, item) : false;
                             if (!isCompleted) {
                                 pendingDocs.push(item.text);
@@ -499,8 +520,10 @@
                     return `+ Bước ${step.id}. ${step.title}: Đạt ${pct}% (Hoàn thành ${done}/${total} hồ sơ) - Trạng thái: ${stateLabel}${scheduleText ? ` - ${scheduleText}` : ''}${pendingText}`;
                 }).join('\n');
                 
-                const activeStepObj = typeof STEPS_DATA !== 'undefined' ? STEPS_DATA.find(s => s.id === Number(proj.activeStep)) : null;
-                const activeStepTitle = activeStepObj ? activeStepObj.title : `Bước ${proj.activeStep}`;
+                const activeStepObj = typeof STEPS_DATA !== 'undefined' ? STEPS_DATA.find(s => s.id === activeStepId) : null;
+                const activeStepTitle = activeStepId >= 9
+                    ? 'Đã hoàn thành toàn bộ thủ tục'
+                    : activeStepObj ? activeStepObj.title : `Bước ${activeStepId}`;
                 
                 return `CHI TIẾT TIẾN ĐỘ DỰ ÁN ${proj.code}:\n- Tên dự án: ${proj.name}\n- Địa phương: ${proj.province || ''}\n- Giai đoạn hiện tại: ${activeStepTitle}\n- Tiến độ cụ thể từng bước:\n${steps}`;
             }).join('\n\n');

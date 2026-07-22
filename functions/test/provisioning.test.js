@@ -143,7 +143,11 @@ test("liên kết email đã có trong Firebase Authentication bằng UID hiện
     async getUserByEmail() {
       return {
         uid: "firebase-existing-uid",
-        customClaims: { unrelatedClaim: "preserved" },
+        customClaims: {
+          unrelatedClaim: "preserved",
+          dlegalFutureFlag: "preserved",
+          dlegalRiskEditor: false,
+        },
       };
     },
     async createUser() {
@@ -178,10 +182,10 @@ test("liên kết email đã có trong Firebase Authentication bằng UID hiện
       uid: "firebase-existing-uid",
       claims: {
         unrelatedClaim: "preserved",
+        dlegalFutureFlag: "preserved",
         dlegalWorkspaceMember: true,
         dlegalRole: "viewer",
         dlegalStatus: "pending",
-        dlegalRiskEditor: false,
       },
     }]);
   } finally {

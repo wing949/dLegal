@@ -59,6 +59,25 @@
         };
     }
 
+    function workflowStepActual(project, stepId) {
+        const stored = project.schedule?.actuals?.[String(stepId)] || {};
+        const getStepActual = global.dLegalProjectWorkflowProjection?.getStepActual;
+        if (typeof getStepActual !== 'function') return stored;
+        const derived = getStepActual(project, stepId);
+        if (!derived || derived.source !== 'work-items') return stored;
+        if (!derived.isComplete) {
+            return stored.actualFinish ? { ...stored, actualFinish: '', needsReview: true, isWorkflowDerived: true } : { needsReview: true, isWorkflowDerived: true };
+        }
+        const hasDerivedActual = Boolean(derived.actualFinish);
+        return {
+            ...stored,
+            actualFinish: derived.actualFinish || stored.actualFinish || '',
+            completedAt: derived.completedAt || stored.completedAt || '',
+            needsReview: false,
+            isWorkflowDerived: hasDerivedActual
+        };
+    }
+
     function toTasks(project, useDraft) {
         const source = useDraft ? planningView(project) : project;
         const steps = typeof global.getTrackerSteps === 'function' ? global.getTrackerSteps() : [];
@@ -67,7 +86,7 @@
             const saved = project.schedule?.tasks?.[id] || {};
             // actuals là nguồn dữ liệu thực tế duy nhất. Không fallback về tasks
             // để thao tác "Xóa ngày" không bị ngày cũ tự xuất hiện trở lại.
-            const actual = project.schedule?.actuals?.[id] || {};
+            const actual = workflowStepActual(project, id);
             const isReopened = actual.needsReview === true;
             const start = source.startDates?.[id] || source.startDate;
             const finish = source.deadlines?.[id] || '';
@@ -155,9 +174,9 @@
     }
 
     function completedFinish(project, tasks) {
-        const actuals = project.schedule?.actuals || {};
-        if (!tasks.length || !tasks.every(task => actuals[task.id]?.actualFinish && !actuals[task.id]?.needsReview)) return '';
-        return tasks.map(task => actuals[task.id].actualFinish).sort().at(-1);
+        const actuals = tasks.map(task => workflowStepActual(project, task.id));
+        if (!tasks.length || !actuals.every(actual => actual.actualFinish && !actual.needsReview)) return '';
+        return actuals.map(actual => actual.actualFinish).sort().at(-1);
     }
 
     function workingDaysBetween(calendar, start, end, Engine) {
@@ -225,9 +244,14 @@
             : `Chưa có kế hoạch đã lưu · Dự báo tạm tính: <strong>${formatDate(schedule.forecastProjectFinish)}</strong>`;
         const versionHeaders = plans.map(plan => `<th title="${escapeHtml(plan.reason || 'Không nêu lý do điều chỉnh')}">${escapeHtml(plan.version === 0 ? 'KH gốc' : `ĐC ${plan.version}`)}<small>${escapeHtml(formatDateTimeLocal(plan.createdAt))}</small></th>`).join('');
         const rows = schedule.tasks.map(task => {
-            const actual = project.schedule?.actuals?.[task.id];
-            const actualText = actual?.actualFinish ? `${formatDate(actual.actualFinish)}${actual.needsReview ? '<small>Cần rà soát</small>' : ''}` : (project.completedSteps?.includes(Number(task.id)) ? 'Chưa ghi nhận' : 'Đang thực hiện');
-            return `<tr><th scope="row">${escapeHtml(task.name)}<small>${task.isBlocked ? 'Bị chặn' : `${task.durationWorkingDays} ngày làm việc`}</small></th>${plans.map(plan => `<td>${escapeHtml(planCell(plan, task.id))}</td>`).join('')}<td class="plan-actual-cell">${actualText}${editable && actual?.actualFinish ? `<button type="button" class="plan-clear-actual" data-step-id="${escapeHtml(task.id)}">Xóa ngày</button>` : ''}</td></tr>`;
+            const actual = workflowStepActual(project, task.id);
+            const derivedStep = global.dLegalProjectWorkflowProjection?.getStepActual?.(project, task.id);
+            const stepComplete = derivedStep?.isComplete === true || (project.completedSteps || []).includes(Number(task.id));
+            const actualText = actual?.actualFinish
+                ? `${formatDate(actual.actualFinish)}${actual.isWorkflowDerived ? '<small>Từ check-in đầu việc</small>' : actual.needsReview ? '<small>Cần rà soát</small>' : ''}`
+                : (stepComplete ? 'Chưa ghi nhận' : 'Đang thực hiện');
+            const canClearActual = editable && actual?.actualFinish && !actual.isWorkflowDerived && project.schedule?.actuals?.[task.id]?.actualFinish;
+            return `<tr><th scope="row">${escapeHtml(task.name)}<small>${task.isBlocked ? 'Bị chặn' : `${task.durationWorkingDays} ngày làm việc`}</small></th>${plans.map(plan => `<td>${escapeHtml(planCell(plan, task.id))}</td>`).join('')}<td class="plan-actual-cell">${actualText}${canClearActual ? `<button type="button" class="plan-clear-actual" data-step-id="${escapeHtml(task.id)}">Xóa ngày</button>` : ''}</td></tr>`;
         }).join('');
         const comparisons = plans.length ? plans.map(plan => {
             const outcome = outcomeFor(plan, schedule, project);

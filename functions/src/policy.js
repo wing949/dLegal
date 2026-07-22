@@ -3,17 +3,12 @@
 const {
   MANAGER_ROLES,
   ADMIN_ASSIGNABLE_ROLES,
-  EDITOR_ROLES,
 } = require("./constants");
 const { fail } = require("./errors");
 
 function roleRequiresTotp(_role) {
   // Authenticator/TOTP is disabled as a mandatory workspace requirement.
   return false;
-}
-
-function roleCanEditProjects(role) {
-  return EDITOR_ROLES.includes(role);
 }
 
 function assertManagerRole(role) {
@@ -57,13 +52,11 @@ function buildDlegalClaims(role, status) {
     dlegalWorkspaceMember: true,
     dlegalRole: role,
     dlegalStatus: status,
-    dlegalRiskEditor: roleCanEditProjects(role),
   };
 }
 
 module.exports = {
   roleRequiresTotp,
-  roleCanEditProjects,
   assertManagerRole,
   assertMayAssignRole,
   assertMayManageTarget,
