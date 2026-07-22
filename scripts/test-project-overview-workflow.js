@@ -86,8 +86,8 @@ function testContracts() {
         'assets/js/firebase-sync.js?v=20260722-04',
         'assets/js/schedule-manager.js?v=20260721-01',
         'assets/js/core.js?v=20260721-01',
-        'assets/js/tracker.js?v=20260722-06',
-        'assets/js/internal-data.js?v=20260722-01',
+        'assets/js/tracker.js?v=20260722-07',
+        'assets/js/internal-data.js?v=20260722-02',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
     assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
@@ -195,6 +195,10 @@ function testContracts() {
     includes(directory, 'setProjectWorkItemDialogSuspended(true)', 'Modal danh bạ lồng nhau phải suspend dialog đầu việc');
     includes(directory, 'drawerGeneration === operationGeneration', 'Callback save không được đóng nhầm drawer mới');
     includes(directory, 'formMutationToken === operationToken', 'Callback cũ không được mở khóa drawer mới');
+    includes(directory, 'createSavedCallback(savedOrganization)', 'Danh bạ phải trả tổ chức vừa tạo về biểu mẫu gọi');
+    includes(tracker, 'onSaved: organization =>', 'Biểu mẫu đầu việc phải nhận tổ chức vừa thêm mới');
+    includes(tracker, 'select.value = organizationId', 'Tổ chức vừa thêm phải được tự động chọn trong biểu mẫu');
+    includes(tracker, 'if (opened === false)', 'Nút thêm mới phải báo rõ khi Danh bạ không thể mở');
 
     for (const method of [
         'subscribeAllProjectWorkItems', 'assignWorkItem', 'uploadWorkItemFile',
@@ -864,7 +868,32 @@ function testWorkItemPresentationBehavior() {
     includes(rendered.resultDocumentsWithoutRevision, 'Chưa có revision', 'Kết quả phải hướng dẫn check-in trước khi tải lên');
     assert.equal(rendered.resultDocumentsWithoutRevision.includes('onsubmit="submitProjectWorkItemDocument(event)"'), false, 'Không được hiện form kết quả khi chưa có revision');
     includes(rendered.inputDocuments, '<select name="direction" required', 'Đầu vào vẫn phải có thể đồng thời là văn bản đến/đi');
+    assert.match(
+        rendered.inputDocuments,
+        /<select name="direction"[\s\S]*?<\/label>\s*<label class="pwi-field"><span>Tiêu đề \/ trích yếu/s,
+        'Loại luân chuyển và Tiêu đề / trích yếu phải nằm liền nhau trong cùng hàng lưới'
+    );
+    assert.match(
+        rendered.inputDocuments,
+        /<span>Ngày nhận<\/span>[\s\S]*?<\/label>\s*<label class="pwi-field"><span>Ngày ban hành<\/span>/s,
+        'Ngày nhận và Ngày ban hành phải nằm liền nhau trong cùng hàng lưới'
+    );
+    assert.equal(
+        (rendered.inputDocuments.match(/>Cơ quan\/đối tác<\/span>/g) || []).length,
+        1,
+        'Biểu mẫu chỉ được có một trường Cơ quan/đối tác'
+    );
+    assert.equal(rendered.inputDocuments.includes('Tên cơ quan/đối tác'), false, 'Không được lặp trường tên cơ quan/đối tác');
+    includes(rendered.inputDocuments, 'role="group" aria-labelledby="pwiCounterpartyLabel_input"', 'Trường gộp phải có nhãn truy cập chung cho select và nút thêm mới');
+    includes(rendered.inputDocuments, 'title="Thêm mới vào danh bạ"', 'Trường Cơ quan/đối tác phải cho thêm mới ngay tại chỗ');
+    includes(rendered.inputDocuments, '<option value="">Chọn từ danh bạ</option>', 'Trường Cơ quan/đối tác phải cho chọn từ danh bạ');
     assert.equal(rendered.resultDocuments.includes('<select name="direction"'), false, 'Form Kết quả không được bắt người dùng chọn lại loại luân chuyển');
+    assert.match(
+        rendered.resultDocuments,
+        /<span>Ngày nhận<\/span>[\s\S]*?<\/label>\s*<label class="pwi-field"><span>Ngày ban hành<\/span>/s,
+        'Thông tin kết quả cũng phải đặt hai ngày trên cùng một hàng'
+    );
+    assert.equal(rendered.resultDocuments.includes('Tên cơ quan/đối tác'), false, 'Thông tin kết quả không được lặp trường cơ quan/đối tác');
     includes(rendered.correspondenceDocuments, '<select name="purpose" required', 'Văn bản đến/đi vẫn phải phân loại được là đầu vào hoặc khác');
     assert.equal(rendered.correspondenceDocuments.includes('<option value="final_result">'), false, 'Kết quả chỉ được tạo trong Hồ sơ → Kết quả để tránh hai luồng trùng nhau');
     includes(rendered.correspondenceDocuments, '<select name="direction" required', 'Tab Văn bản đến/đi phải cho chọn chiều văn bản');
@@ -879,6 +908,37 @@ function testWorkItemPresentationBehavior() {
         null,
         null
     ], 'Kết quả chỉ được tạo từ Hồ sơ nhưng vẫn tự động xuất hiện như Văn bản đến');
+
+    const createdOrganizationSelection = JSON.parse(vm.runInContext(`(() => {
+        let onSaved = null;
+        const select = {
+            value: '',
+            isConnected: true,
+            options: [{ value: 'org-new' }],
+            appendChild() {}
+        };
+        const form = { elements: { counterpartyOrganizationId: select } };
+        select.form = form;
+        window.dLegalOrganizationDirectory = {
+            openCreate(input) {
+                onSaved = input.onSaved;
+                return true;
+            }
+        };
+        projectWorkflowState.drawer.draftDirty = false;
+        openProjectWorkItemOrganizationCreate(form);
+        onSaved({ id: 'org-new', name: 'Cơ quan mới' });
+        return JSON.stringify({
+            hasCallback: typeof onSaved === 'function',
+            selectedId: select.value,
+            draftDirty: projectWorkflowState.drawer.draftDirty
+        });
+    })()`, context));
+    assert.deepEqual(createdOrganizationSelection, {
+        hasCallback: true,
+        selectedId: 'org-new',
+        draftDirty: true
+    }, 'Tổ chức vừa thêm mới phải được chọn lại và giữ trạng thái draft của biểu mẫu');
 }
 
 async function testWorkItemUnassignmentBehavior() {

@@ -199,5 +199,7 @@ Trong lần chạy đầu, Emulator phát hiện việc lặp kiểm tra toàn b
 - Revision đã có kết quả hiện hành không thể mở lại biểu mẫu tạo kết quả trùng. Mở lại đầu việc tạo revision mới và tách kết quả cũ thành lịch sử.
 - Thẻ kết quả có accessible name từ tiêu đề; cuộn và focus tôn trọng `prefers-reduced-motion`.
 - Bản ghi `completed` phát sinh trong cửa sổ rollout nhưng chưa có summary kết quả vẫn có CTA để hoàn tất dữ liệu, không bị kẹt giữa hai phiên bản client.
+- Biểu mẫu hồ sơ chỉ còn một trường `Cơ quan/đối tác`: chọn trực tiếp từ Danh bạ hoặc mở thao tác thêm mới ngay bên cạnh; không còn lặp thêm trường tên tự do. Tổ chức vừa lưu được tự động chọn lại trong biểu mẫu đang mở.
+- Trên desktop, `Loại luân chuyển` nằm cùng hàng với `Tiêu đề / trích yếu`; `Ngày nhận` nằm cùng hàng với `Ngày ban hành`. Trên màn hình nhỏ, lưới tự chuyển về một cột để giữ vùng chạm và khả năng đọc.
 
-Kiểm thử bổ sung đã đạt: contract giao diện, Functions 9/9 cho check-in và 19/19 cho lưu văn bản/kết quả, Firestore Emulator Rules tương thích, Storage Emulator khóa tệp đã commit. Commit, PR, deployment ID và live smoke production được bổ sung ở checkpoint phát hành cuối.
+Kiểm thử bổ sung đã đạt: contract giao diện gồm thứ tự hàng và trường Danh bạ gộp, Functions 9/9 cho check-in và 19/19 cho lưu văn bản/kết quả, Firestore Emulator Rules tương thích, Storage Emulator khóa tệp đã commit. Commit, PR, deployment ID và live smoke production được bổ sung ở checkpoint phát hành cuối.

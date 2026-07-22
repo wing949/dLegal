@@ -5240,7 +5240,7 @@ function refreshProjectWorkItemOrganizationPickers(organizationRows) {
         const freeName = String(select.form?.elements?.counterpartyName?.value || '').trim();
         const placeholder = document.createElement('option');
         placeholder.value = '';
-        placeholder.textContent = 'Không chọn từ danh bạ';
+        placeholder.textContent = 'Chọn từ danh bạ';
         const options = organizations.map(organization => {
             const option = document.createElement('option');
             option.value = organization.id;
@@ -5285,6 +5285,16 @@ function renderProjectWorkItemOrganizationOptions(organizations) {
     return organizations.map(organization => `<option value="${escapeHtml(organization.id)}" data-org-name="${escapeHtml(organization.name)}">${escapeHtml(organization.name)}${organization.type ? ` · ${escapeHtml(organization.type)}` : ''}</option>`).join('');
 }
 
+function renderProjectWorkItemCounterpartyField(organizationOptions, mode) {
+    const labelId = `pwiCounterpartyLabel_${String(mode || 'document').replace(/[^A-Za-z0-9_-]/g, '_')}`;
+    return `<div class="pwi-field" role="group" aria-labelledby="${labelId}"><span id="${labelId}">Cơ quan/đối tác</span><span class="pwi-input-with-action">
+        <select name="counterpartyOrganizationId" onchange="syncProjectWorkItemCounterparty(this)" aria-labelledby="${labelId}">
+            <option value="">Chọn từ danh bạ</option>${organizationOptions}
+        </select>
+        <button type="button" class="pwi-icon-button" onclick="openProjectWorkItemOrganizationCreate(this.form)" title="Thêm mới vào danh bạ" aria-label="Thêm mới cơ quan hoặc đối tác vào danh bạ"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+    </span></div>`;
+}
+
 function renderProjectWorkItemDocumentForm(target, record, history, mode) {
     if (!canUpdateProjectWorkItem(record, target.item)) return '';
     const defaults = mode === 'input'
@@ -5292,6 +5302,7 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
         : { purpose: 'other', direction: 'incoming' };
     const organizations = getProjectOrganizationsForPicker();
     const organizationOptions = renderProjectWorkItemOrganizationOptions(organizations);
+    const counterpartyField = renderProjectWorkItemCounterpartyField(organizationOptions, mode);
     const revisions = history.revisions || [];
     const documents = history.documents || [];
 
@@ -5317,11 +5328,10 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                     <summary><span>Thông tin văn bản</span><small>Không bắt buộc</small></summary>
                     <div class="pwi-form-grid">
                         <label class="pwi-field"><span>Số, ký hiệu</span><input name="number" maxlength="120" placeholder="Ví dụ: 123/QĐ-UBND"></label>
-                        <label class="pwi-field"><span>Ngày ban hành</span><input name="issueDate" type="date"></label>
+                        ${counterpartyField}
                         <label class="pwi-field"><span>Ngày nhận</span><input name="receivedDate" type="date"></label>
-                        <label class="pwi-field"><span>Cơ quan/đối tác trong danh bạ</span><select name="counterpartyOrganizationId" onchange="syncProjectWorkItemCounterparty(this)"><option value="">Không chọn từ danh bạ</option>${organizationOptions}</select></label>
-                        <label class="pwi-field"><span>Tên cơ quan/đối tác</span><span class="pwi-input-with-action"><input name="counterpartyName" maxlength="200" placeholder="Có thể nhập tự do"><button type="button" class="pwi-icon-button" onclick="openProjectWorkItemOrganizationCreate(this.form)" title="Thêm nhanh vào danh bạ" aria-label="Thêm nhanh cơ quan hoặc đối tác"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></span></label>
-                        <label class="pwi-field"><span>Phản hồi văn bản</span><select name="repliesToDocumentId"><option value="">Không liên kết</option>${documents.filter(documentItem => documentItem.direction !== 'none').map(documentItem => `<option value="${escapeHtml(documentItem.id || '')}">${escapeHtml(documentItem.number || documentItem.subject || 'Văn bản')}</option>`).join('')}</select></label>
+                        <label class="pwi-field"><span>Ngày ban hành</span><input name="issueDate" type="date"></label>
+                        <label class="pwi-field pwi-field--wide"><span>Phản hồi văn bản</span><select name="repliesToDocumentId"><option value="">Không liên kết</option>${documents.filter(documentItem => documentItem.direction !== 'none').map(documentItem => `<option value="${escapeHtml(documentItem.id || '')}">${escapeHtml(documentItem.number || documentItem.subject || 'Văn bản')}</option>`).join('')}</select></label>
                         <label class="pwi-field pwi-field--wide"><span>Ghi chú</span><textarea name="note" maxlength="2000" rows="3" placeholder="Thông tin theo dõi nội bộ"></textarea></label>
                     </div>
                 </details>
@@ -5331,7 +5341,7 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
     }
 
     const purposeField = mode === 'correspondence'
-        ? `<label class="pwi-field"><span>Mục đích hồ sơ <em>*</em></span><select name="purpose" required>
+        ? `<label class="pwi-field pwi-field--wide"><span>Mục đích hồ sơ <em>*</em></span><select name="purpose" required>
                 <option value="other" selected>Khác</option>
                 <option value="input">Đầu vào</option>
             </select></label>`
@@ -5348,14 +5358,11 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
             <div class="pwi-form-grid">
                     ${purposeField}
                     ${directionField}
-                    <label class="pwi-field pwi-field--wide"><span>Tiêu đề / trích yếu <em>*</em></span><input name="subject" required maxlength="300" placeholder="Ví dụ: Ý kiến góp ý hồ sơ Quy hoạch 1/500"></label>
+                    <label class="pwi-field"><span>Tiêu đề / trích yếu <em>*</em></span><input name="subject" required maxlength="300" placeholder="Ví dụ: Ý kiến góp ý hồ sơ Quy hoạch 1/500"></label>
                     <label class="pwi-field"><span>Số, ký hiệu văn bản</span><input name="number" maxlength="120" placeholder="Ví dụ: 123/CV-SXD"></label>
-                    <label class="pwi-field"><span>Ngày ban hành</span><input name="issueDate" type="date"></label>
+                    ${counterpartyField}
                     <label class="pwi-field"><span>Ngày nhận</span><input name="receivedDate" type="date"></label>
-                    <label class="pwi-field"><span>Cơ quan/đối tác trong danh bạ</span><select name="counterpartyOrganizationId" onchange="syncProjectWorkItemCounterparty(this)">
-                        <option value="">Không chọn từ danh bạ</option>${organizationOptions}
-                    </select></label>
-                    <label class="pwi-field"><span>Tên cơ quan/đối tác</span><span class="pwi-input-with-action"><input name="counterpartyName" maxlength="200" placeholder="Có thể nhập tự do"><button type="button" class="pwi-icon-button" onclick="openProjectWorkItemOrganizationCreate(this.form)" title="Thêm nhanh vào danh bạ" aria-label="Thêm nhanh cơ quan hoặc đối tác"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></span></label>
+                    <label class="pwi-field"><span>Ngày ban hành</span><input name="issueDate" type="date"></label>
                     <label class="pwi-field"><span>Phản hồi văn bản</span><select name="repliesToDocumentId"><option value="">Không liên kết</option>${documents.filter(documentItem => documentItem.direction !== 'none').map(documentItem => `<option value="${escapeHtml(documentItem.id || '')}">${escapeHtml(documentItem.number || documentItem.subject || 'Văn bản')}</option>`).join('')}</select></label>
                     <label class="pwi-field"><span>Liên quan revision</span><select name="relatedRevisionId"><option value="">Không liên kết</option>${revisions.map(revision => `<option value="${escapeHtml(revision.id || '')}">R${Number(revision.revisionNo || 0) || '?'}</option>`).join('')}</select></label>
                     <label class="pwi-field pwi-field--wide"><span>Ghi chú</span><textarea name="note" maxlength="2000" rows="3" placeholder="Thông tin theo dõi nội bộ"></textarea></label>
@@ -5495,7 +5502,28 @@ function openProjectWorkItemOrganizationCreate(form) {
         showProjectWorkflowToast('Danh bạ tổ chức chưa sẵn sàng.', 'warning');
         return;
     }
-    openCreate({ name: String(form?.elements?.counterpartyName?.value || '').trim() });
+    const select = form?.elements?.counterpartyOrganizationId;
+    const opened = openCreate({
+        name: String(form?.elements?.counterpartyName?.value || '').trim(),
+        onSaved: organization => {
+            const organizationId = String(organization?.id || '').trim();
+            if (!select || !organizationId || !select.isConnected) return;
+            let option = Array.from(select.options).find(item => item.value === organizationId);
+            if (!option) {
+                option = document.createElement('option');
+                option.value = organizationId;
+                option.dataset.orgName = String(organization?.name || 'Tổ chức mới');
+                option.textContent = String(organization?.name || 'Tổ chức mới');
+                select.appendChild(option);
+            }
+            select.value = organizationId;
+            syncProjectWorkItemCounterparty(select);
+            projectWorkflowState.drawer.draftDirty = true;
+        }
+    });
+    if (opened === false) {
+        showProjectWorkflowToast('Không thể mở biểu mẫu thêm mới. Danh bạ đang bận hoặc bạn không có quyền cập nhật.', 'warning');
+    }
 }
 
 function updateProjectWorkItemDocumentDirection(form) {

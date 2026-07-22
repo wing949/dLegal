@@ -276,7 +276,8 @@ const internalDirectoryState = {
     formDirty: false,
     formBusy: false,
     drawerGeneration: 0,
-    formMutationToken: 0
+    formMutationToken: 0,
+    createSavedCallback: null
 };
 
 function internalEscapeHtml(value) {
@@ -647,6 +648,7 @@ function clearInternalDirectorySession() {
     internalDirectoryState.error = '';
     internalDirectoryState.editingOrganizationId = '';
     internalDirectoryState.formContacts = [];
+    internalDirectoryState.createSavedCallback = null;
     internalDirectoryState.formMutationToken += 1;
     closeInternalOrganizationDrawer({ restoreFocus: false, force: true });
     clearInternalOrganizationDrawerData();
@@ -1299,11 +1301,12 @@ function openInternalOrganizationDrawer(organizationId = '') {
     createInternalDataShell();
     if (internalDirectoryState.formBusy) return false;
     const organization = internalDirectoryState.organizations.find(item => item.id === String(organizationId));
-    if (!organization && !internalDirectoryState.access.canEdit) return;
+    if (!organization && !internalDirectoryState.access.canEdit) return false;
 
     const drawer = document.getElementById('internalOrganizationDrawer');
-    if (!drawer) return;
+    if (!drawer) return false;
     internalDirectoryState.editingOrganizationId = organization?.id || '';
+    internalDirectoryState.createSavedCallback = null;
     internalDirectoryState.drawerGeneration += 1;
     internalDirectoryState.restoreFocusTo = document.activeElement;
     internalDirectoryState.formContacts = organization?.contacts?.map(contact => ({ ...contact })) || [];
@@ -1347,23 +1350,26 @@ function openInternalOrganizationDrawer(organizationId = '') {
         if (nameField && !nameField.disabled) nameField.focus();
         else drawer.querySelector('[data-drawer-close]')?.focus();
     });
+    return true;
 }
 
 function openInternalOrganizationCreate(prefill = {}) {
     createInternalDataShell();
     if (!internalDirectoryState.access.canEdit) return false;
-    openInternalOrganizationDrawer();
-    if (prefill && typeof prefill === 'object') {
-        setInternalOrganizationFormValue('internalOrganizationName', prefill.name || prefill.organizationName || '');
-        setInternalOrganizationFormValue('internalOrganizationShortName', prefill.shortName || '');
-        setInternalOrganizationFormValue(
-            'internalOrganizationType',
-            Object.prototype.hasOwnProperty.call(INTERNAL_ORGANIZATION_TYPES, prefill.type) ? prefill.type : 'partner'
-        );
-        setInternalOrganizationFormValue('internalOrganizationProvince', prefill.province || '');
-        setInternalOrganizationFormValue('internalOrganizationAddress', prefill.address || '');
-        if (Array.isArray(prefill.projectIds)) renderInternalProjectPicker(prefill.projectIds.map(String));
-    }
+    const normalizedPrefill = prefill && typeof prefill === 'object' ? prefill : {};
+    if (!openInternalOrganizationDrawer()) return false;
+    internalDirectoryState.createSavedCallback = typeof normalizedPrefill.onSaved === 'function'
+        ? normalizedPrefill.onSaved
+        : null;
+    setInternalOrganizationFormValue('internalOrganizationName', normalizedPrefill.name || normalizedPrefill.organizationName || '');
+    setInternalOrganizationFormValue('internalOrganizationShortName', normalizedPrefill.shortName || '');
+    setInternalOrganizationFormValue(
+        'internalOrganizationType',
+        Object.prototype.hasOwnProperty.call(INTERNAL_ORGANIZATION_TYPES, normalizedPrefill.type) ? normalizedPrefill.type : 'partner'
+    );
+    setInternalOrganizationFormValue('internalOrganizationProvince', normalizedPrefill.province || '');
+    setInternalOrganizationFormValue('internalOrganizationAddress', normalizedPrefill.address || '');
+    if (Array.isArray(normalizedPrefill.projectIds)) renderInternalProjectPicker(normalizedPrefill.projectIds.map(String));
     return true;
 }
 
@@ -1386,6 +1392,7 @@ function closeInternalOrganizationDrawer(options = {}) {
     internalDirectoryState.restoreFocusTo = null;
     internalDirectoryState.formDirty = false;
     internalDirectoryState.formBusy = false;
+    internalDirectoryState.createSavedCallback = null;
     internalDirectoryState.drawerGeneration += 1;
     internalDirectoryState.formMutationToken += 1;
     return true;
@@ -1508,9 +1515,20 @@ async function saveInternalOrganization(event) {
     setInternalOrganizationFormBusy(true);
     setInternalOrganizationFormStatus('Đang lưu thay đổi...');
     try {
-        await save(payload);
+        const savedOrganization = await save(payload);
         if (internalDirectoryState.drawerGeneration !== operationGeneration
             || internalDirectoryState.editingOrganizationId !== operationOrganizationId) return;
+        const createSavedCallback = operationOrganizationId
+            ? null
+            : internalDirectoryState.createSavedCallback;
+        internalDirectoryState.createSavedCallback = null;
+        if (typeof createSavedCallback === 'function') {
+            try {
+                createSavedCallback(savedOrganization);
+            } catch (callbackError) {
+                console.warn('Không thể chọn tổ chức vừa tạo trong biểu mẫu đầu việc.', callbackError);
+            }
+        }
         setInternalOrganizationFormStatus('Đã lưu tổ chức thành công.', 'success');
         internalDirectoryState.formDirty = false;
         window.setTimeout(() => {
