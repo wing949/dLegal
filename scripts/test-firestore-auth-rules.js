@@ -46,6 +46,11 @@ function headers(token) {
 async function expectStatus(label, promise, expected) {
     const response = await promise;
     const body = await response.text();
+    assert.doesNotMatch(
+        body,
+        /maximum of 1000 expressions/i,
+        `${label}: Firestore Rules cạn ngân sách biểu thức thay vì đánh giá đúng invariant`
+    );
     assert.equal(response.status, expected, `${label}: expected ${expected}, received ${response.status}: ${body}`);
     return body ? JSON.parse(body) : null;
 }
@@ -293,10 +298,10 @@ function workItemBase({
     };
 }
 
-async function seedWorkItemWithSpoofedAssignee() {
+async function seedWorkItemWithHistoricalAssigneeName() {
     const workItemId = 'project-1__s3__event_guard';
     const item = {
-        ...workItemBase({ actor: 'backend-rpc', assigneeName: 'Tên người phụ trách giả mạo' }),
+        ...workItemBase({ actor: 'backend-rpc', assigneeName: 'Tên cũ của User editor' }),
         id: workItemId,
         stepId: 3,
         itemKey: 'event_guard',
@@ -311,11 +316,11 @@ async function seedWorkItemWithSpoofedAssignee() {
     });
 }
 
-function checkinSeededSpoofedAssigneeCommit(actor = 'editor') {
+function checkinSeededHistoricalAssigneeCommit(actor = 'editor') {
     const workItemId = 'project-1__s3__event_guard';
     const revisionId = 'rev_event_guard';
     const eventId = 'evt_event_guard';
-    const assigneeName = 'Tên người phụ trách giả mạo';
+    const assigneeName = 'Tên cũ của User editor';
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
             status: 'completed',
@@ -332,7 +337,8 @@ function checkinSeededSpoofedAssigneeCommit(actor = 'editor') {
             workItemId,
             projectId: 'project-1',
             revisionNo: 1,
-            note: 'Kiểm tra tên người phụ trách trong audit event',
+            mode: 'standard',
+            note: 'Giữ tên người phụ trách tại thời điểm phân công',
             files: [],
             createdBy: actor
         }, { serverTimestamps: ['createdAt'] }),
@@ -351,7 +357,7 @@ function checkinSeededSpoofedAssigneeCommit(actor = 'editor') {
             revisionId,
             revisionNo: 1,
             documentId: '',
-            note: 'Kiểm tra tên người phụ trách trong audit event'
+            note: 'Giữ tên người phụ trách tại thời điểm phân công'
         }, { serverTimestamps: ['at'] })
     ] };
 }
@@ -397,11 +403,11 @@ function createWorkItemCommit(
     ] };
 }
 
-function reassignWorkItemCommit(actor, eventId, assigneeName = 'User editor') {
+function reassignWorkItemCommit(actor, eventId, assigneeUid = 'editor-2', assigneeName = `User ${assigneeUid}`) {
     const workItemId = 'project-1__s2__submission';
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
-            assigneeUid: 'editor',
+            assigneeUid,
             assigneeName,
             stateRevision: 2,
             updatedBy: actor,
@@ -410,6 +416,7 @@ function reassignWorkItemCommit(actor, eventId, assigneeName = 'User editor') {
         firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
             id: eventId,
             actor,
+            assigneeUid,
             assigneeName,
             type: 'assignment',
             fromStatus: 'not_started',
@@ -424,29 +431,72 @@ function reassignReopenedWorkItemCommit(actor, eventId) {
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
             assigneeUid: 'editor',
             assigneeName: 'User editor',
-            stateRevision: 5,
+            stateRevision: 8,
             updatedBy: actor,
             lastEventId: eventId
         }, { exists: true, serverTimestamps: ['updatedAt'] }),
         firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
             id: eventId,
             actor,
+            assigneeUid: 'editor',
+            assigneeName: 'User editor',
             type: 'assignment',
-            fromStatus: 'revision_required',
-            toStatus: 'revision_required'
+            fromStatus: 'completed',
+            toStatus: 'completed'
         }), { serverTimestamps: ['at'] })
     ] };
 }
 
-function checkinWorkItemCommit(actor = 'editor', eventId = 'evt_checkin') {
+function startWorkItemCommit(actor = 'editor-2', eventId = 'evt_start', {
+    fromStatus = 'not_started',
+    stateRevision = 3,
+    revisionNo = 1
+} = {}) {
+    const workItemId = 'project-1__s2__submission';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'in_progress',
+            stateRevision,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
+            id: eventId,
+            actor,
+            type: 'start',
+            fromStatus,
+            toStatus: 'in_progress',
+            assigneeUid: 'editor-2',
+            assigneeName: 'User editor-2',
+            revisionNo,
+            note: fromStatus === 'revision_required' ? `Bắt đầu chỉnh sửa R${revisionNo}.` : `Bắt đầu thực hiện R${revisionNo}.`
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function checkinWorkItemCommit(actor = 'editor-2', eventId = 'evt_checkin', fileCount = 1) {
     const workItemId = 'project-1__s2__submission';
     const revisionId = 'rev_first';
+    const files = Array.from({ length: fileCount }, (_item, index) => {
+        const fileId = `file_${index + 1}`;
+        return {
+            id: fileId,
+            name: `Ho so ${index + 1}.pdf`,
+            storagePath: `private/projects/project-1/work-items/${workItemId}/revision/${revisionId}/${fileId}`,
+            contentType: 'application/pdf',
+            size: 1024 + index,
+            uploadedAt: '2026-07-22T07:00:00.000Z',
+            uploaderUid: actor,
+            generation: String(1000 + index),
+            md5Hash: 'MDEyMzQ1Njc4OWFiY2RlZg=='
+        };
+    });
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
             status: 'completed',
             latestRevision: 1,
             latestRevisionId: revisionId,
-            stateRevision: 3,
+            stateRevision: 4,
             completedBy: actor,
             updatedBy: actor,
             lastEventId: eventId
@@ -457,16 +507,19 @@ function checkinWorkItemCommit(actor = 'editor', eventId = 'evt_checkin') {
             workItemId,
             projectId: 'project-1',
             revisionNo: 1,
+            mode: 'standard',
             note: 'Hoàn thành lần 1',
-            files: [],
+            files,
             createdBy: actor
         }, { serverTimestamps: ['createdAt'] }),
         firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
             id: eventId,
             actor,
             type: 'checkin',
-            fromStatus: 'not_started',
+            fromStatus: 'in_progress',
             toStatus: 'completed',
+            assigneeUid: 'editor-2',
+            assigneeName: 'User editor-2',
             revisionId,
             revisionNo: 1,
             note: 'Hoàn thành lần 1'
@@ -474,7 +527,7 @@ function checkinWorkItemCommit(actor = 'editor', eventId = 'evt_checkin') {
     ] };
 }
 
-function reopenNotStartedWorkItemCommit(actor = 'editor') {
+function reopenNotStartedWorkItemCommit(actor = 'editor-2') {
     const workItemId = 'project-1__s2__submission';
     const eventId = 'evt_invalid_reopen_not_started';
     return { writes: [
@@ -494,12 +547,14 @@ function reopenNotStartedWorkItemCommit(actor = 'editor') {
             type: 'reopen',
             fromStatus: 'not_started',
             toStatus: 'revision_required',
+            assigneeUid: 'editor-2',
+            assigneeName: 'User editor-2',
             note: 'Mở lại sai trạng thái'
         }), { serverTimestamps: ['at'] })
     ] };
 }
 
-function checkinCompletedWorkItemCommit(actor = 'editor') {
+function checkinCompletedWorkItemCommit(actor = 'editor-2') {
     const workItemId = 'project-1__s2__submission';
     const revisionId = 'rev_invalid_second';
     const eventId = 'evt_invalid_checkin_completed';
@@ -508,7 +563,7 @@ function checkinCompletedWorkItemCommit(actor = 'editor') {
             status: 'completed',
             latestRevision: 2,
             latestRevisionId: revisionId,
-            stateRevision: 4,
+            stateRevision: 5,
             completedBy: actor,
             updatedBy: actor,
             lastEventId: eventId
@@ -519,6 +574,7 @@ function checkinCompletedWorkItemCommit(actor = 'editor') {
             workItemId,
             projectId: 'project-1',
             revisionNo: 2,
+            mode: 'standard',
             note: 'Check-in khi chưa mở lại',
             files: [],
             createdBy: actor
@@ -529,6 +585,8 @@ function checkinCompletedWorkItemCommit(actor = 'editor') {
             type: 'checkin',
             fromStatus: 'completed',
             toStatus: 'completed',
+            assigneeUid: 'editor-2',
+            assigneeName: 'User editor-2',
             revisionId,
             revisionNo: 2,
             note: 'Check-in khi chưa mở lại'
@@ -541,7 +599,7 @@ function reopenWorkItemCommit(actor = 'admin') {
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
             status: 'revision_required',
-            stateRevision: 4,
+            stateRevision: 5,
             completedAt: null,
             completedBy: '',
             reopenedBy: actor,
@@ -555,12 +613,282 @@ function reopenWorkItemCommit(actor = 'admin') {
             type: 'reopen',
             fromStatus: 'completed',
             toStatus: 'revision_required',
+            assigneeUid: 'editor-2',
+            assigneeName: 'User editor-2',
             note: 'Cơ quan chuyên môn yêu cầu sửa'
         }), { serverTimestamps: ['at'] })
     ] };
 }
 
-function saveDocumentCommit(actor = 'editor') {
+function quickCheckinActiveRevisionCommit(actor = 'editor-2') {
+    const workItemId = 'project-1__s2__submission';
+    const revisionId = 'rev_invalid_quick_r2';
+    const eventId = 'evt_invalid_quick_r2';
+    const note = 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'completed',
+            latestRevision: 2,
+            latestRevisionId: revisionId,
+            stateRevision: 7,
+            completedBy: actor,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['completedAt', 'updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/revisions/${revisionId}`, {
+            schemaVersion: 1,
+            id: revisionId,
+            workItemId,
+            projectId: 'project-1',
+            revisionNo: 2,
+            mode: 'quick_no_change',
+            note,
+            files: [],
+            createdBy: actor
+        }, { serverTimestamps: ['createdAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
+            id: eventId,
+            actor,
+            type: 'checkin',
+            fromStatus: 'in_progress',
+            toStatus: 'completed',
+            assigneeUid: 'editor-2',
+            assigneeName: 'User editor-2',
+            revisionId,
+            revisionNo: 2,
+            note
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function completeSecondRevisionCommit(actor = 'editor-2') {
+    const workItemId = 'project-1__s2__submission';
+    const revisionId = 'rev_second';
+    const eventId = 'evt_checkin_second';
+    const note = 'Hoàn thành nội dung chỉnh sửa theo góp ý chuyên môn';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'completed',
+            latestRevision: 2,
+            latestRevisionId: revisionId,
+            stateRevision: 7,
+            completedBy: actor,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['completedAt', 'updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/revisions/${revisionId}`, {
+            schemaVersion: 1,
+            id: revisionId,
+            workItemId,
+            projectId: 'project-1',
+            revisionNo: 2,
+            mode: 'standard',
+            note,
+            files: [],
+            createdBy: actor
+        }, { serverTimestamps: ['createdAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
+            id: eventId,
+            actor,
+            type: 'checkin',
+            fromStatus: 'in_progress',
+            toStatus: 'completed',
+            assigneeUid: 'editor-2',
+            assigneeName: 'User editor-2',
+            revisionId,
+            revisionNo: 2,
+            note
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function createQuickWorkItemCommit(actor = 'admin') {
+    const workItemId = 'project-1__s3__quick_completion';
+    const eventId = 'evt_assign_quick';
+    const item = {
+        ...workItemBase({ actor }),
+        id: workItemId,
+        stepId: 3,
+        itemKey: 'quick_completion',
+        title: 'Đầu việc hoàn thành nhanh',
+        lastEventId: eventId
+    };
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, item, {
+            serverTimestamps: ['createdAt', 'updatedAt']
+        }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, {
+            ...eventData({
+                id: eventId,
+                actor,
+                type: 'assignment',
+                fromStatus: '',
+                toStatus: 'not_started'
+            }),
+            workItemId
+        }, { serverTimestamps: ['at'] })
+    ] };
+}
+
+function startQuickWorkItemCommit(actor = 'editor') {
+    const workItemId = 'project-1__s3__quick_completion';
+    const eventId = 'evt_start_quick_r1';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'in_progress',
+            stateRevision: 2,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, {
+            ...eventData({
+                id: eventId,
+                actor,
+                type: 'start',
+                fromStatus: 'not_started',
+                toStatus: 'in_progress',
+                revisionNo: 1,
+                note: 'Bắt đầu thực hiện R1.'
+            }),
+            workItemId
+        }, { serverTimestamps: ['at'] })
+    ] };
+}
+
+function quickCheckinFreshWorkItemCommit({
+    actor = 'editor',
+    eventId = 'evt_quick_checkin',
+    revisionId = 'rev_quick_first',
+    note = 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.',
+    eventNote = note
+} = {}) {
+    const workItemId = 'project-1__s3__quick_completion';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'completed',
+            latestRevision: 1,
+            latestRevisionId: revisionId,
+            stateRevision: 3,
+            completedBy: actor,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['completedAt', 'updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/revisions/${revisionId}`, {
+            schemaVersion: 1,
+            id: revisionId,
+            workItemId,
+            projectId: 'project-1',
+            revisionNo: 1,
+            mode: 'quick_no_change',
+            note,
+            files: [],
+            createdBy: actor
+        }, { serverTimestamps: ['createdAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, {
+            ...eventData({
+                id: eventId,
+                actor,
+                type: 'checkin',
+                fromStatus: 'in_progress',
+                toStatus: 'completed',
+                revisionId,
+                revisionNo: 1,
+                note: eventNote
+            }),
+            workItemId
+        }, { serverTimestamps: ['at'] })
+    ] };
+}
+
+function createAssignmentLifecycleWorkItemCommit(actor = 'admin') {
+    const workItemId = 'project-1__s3__assignment_lifecycle';
+    const eventId = 'evt_assignment_lifecycle_create';
+    const item = {
+        ...workItemBase({ actor }),
+        id: workItemId,
+        stepId: 3,
+        itemKey: 'assignment_lifecycle',
+        title: 'Kiểm tra đổi và bỏ người phụ trách',
+        lastEventId: eventId
+    };
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, item, {
+            serverTimestamps: ['createdAt', 'updatedAt']
+        }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, {
+            ...eventData({
+                id: eventId,
+                actor,
+                type: 'assignment',
+                fromStatus: '',
+                toStatus: 'not_started'
+            }),
+            workItemId
+        }, { serverTimestamps: ['at'] })
+    ] };
+}
+
+function startAssignmentLifecycleWorkItemCommit(actor = 'editor') {
+    const workItemId = 'project-1__s3__assignment_lifecycle';
+    const eventId = 'evt_assignment_lifecycle_start';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'in_progress',
+            stateRevision: 2,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, {
+            ...eventData({
+                id: eventId,
+                actor,
+                type: 'start',
+                fromStatus: 'not_started',
+                toStatus: 'in_progress',
+                revisionNo: 1,
+                note: 'Bắt đầu thực hiện R1.'
+            }),
+            workItemId
+        }, { serverTimestamps: ['at'] })
+    ] };
+}
+
+function updateAssignmentLifecycleWorkItemCommit({
+    eventId,
+    stateRevision,
+    assigneeUid,
+    assigneeName,
+    previousAssigneeName
+}) {
+    const workItemId = 'project-1__s3__assignment_lifecycle';
+    const note = assigneeUid
+        ? `Chuyển từ ${previousAssigneeName} sang ${assigneeName}.`
+        : `Bỏ phân công của ${previousAssigneeName}.`;
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            assigneeUid,
+            assigneeName,
+            stateRevision,
+            updatedBy: 'admin',
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, {
+            ...eventData({
+                id: eventId,
+                actor: 'admin',
+                type: 'assignment',
+                fromStatus: 'in_progress',
+                toStatus: 'in_progress',
+                assigneeUid,
+                assigneeName,
+                note
+            }),
+            workItemId
+        }, { serverTimestamps: ['at'] })
+    ] };
+}
+
+function saveDocumentCommit(actor = 'editor-2') {
     const workItemId = 'project-1__s2__submission';
     const documentId = 'doc_feedback';
     const fileId = 'file_feedback';
@@ -604,18 +932,20 @@ function saveDocumentCommit(actor = 'editor') {
             type: 'document',
             fromStatus: 'revision_required',
             toStatus: 'revision_required',
+            assigneeUid: 'editor-2',
+            assigneeName: 'User editor-2',
             documentId,
             note: 'Ý kiến góp ý quy hoạch'
         }), { serverTimestamps: ['at'] })
     ] };
 }
 
-function orphanDocumentCommit(actor = 'editor') {
+function orphanDocumentCommit(actor = 'editor-2') {
     const payload = saveDocumentCommit(actor);
     return { writes: [payload.writes[1]] };
 }
 
-function reopenRevisionRequiredWithDocumentCommit(actor = 'editor') {
+function reopenRevisionRequiredWithDocumentCommit(actor = 'editor-2') {
     const workItemId = 'project-1__s2__submission';
     const documentId = 'doc_invalid_reopen_again';
     const fileId = 'file_invalid_reopen_again';
@@ -665,6 +995,8 @@ function reopenRevisionRequiredWithDocumentCommit(actor = 'editor') {
             type: 'document',
             fromStatus: 'revision_required',
             toStatus: 'revision_required',
+            assigneeUid: 'editor-2',
+            assigneeName: 'User editor-2',
             documentId,
             note: 'Thử mở lại lần nữa'
         }), { serverTimestamps: ['at'] })
@@ -1135,6 +1467,14 @@ async function run() {
     for (const member of members) {
         await seedDocument(`dlegal_workspace_members/${member.uid}`, memberFields(member));
     }
+    await seedDocument('dlegal_workspace_members/malformed-admin', {
+        ...memberFields({
+            uid: 'malformed-admin',
+            email: 'malformed-admin@dacvn.com.vn',
+            role: 'admin'
+        }),
+        injectedRole: { stringValue: 'owner' }
+    });
     await seedDocument('dlegal/app_state', {
         schemaVersion: { integerValue: '1' },
         projects: encodeValue([{ id: 1, name: 'Dự án kiểm thử' }]),
@@ -1149,7 +1489,7 @@ async function run() {
         `dlegal_active_projects/${projectMarkerIdForProject('A+B')}`,
         activeProjectFields('A+B')
     );
-    await seedWorkItemWithSpoofedAssignee();
+    await seedWorkItemWithHistoricalAssigneeName();
 
     const viewer = makeToken({ uid: 'viewer', email: 'viewer@dacvn.com.vn' });
     const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn' });
@@ -1169,6 +1509,10 @@ async function run() {
     const pending = makeToken({ uid: 'pending', email: 'pending@dacvn.com.vn' });
     const suspended = makeToken({ uid: 'suspended', email: 'suspended@dacvn.com.vn' });
     const outside = makeToken({ uid: 'outside', email: 'outside@example.com' });
+    const malformedAdmin = makeToken({
+        uid: 'malformed-admin',
+        email: 'malformed-admin@dacvn.com.vn'
+    });
     const spoofed = makeToken({ uid: 'viewer', email: 'attacker@dacvn.com.vn' });
 
     await expectStatus('Unauthenticated app-state read denied', fetch(documentUrl('dlegal/app_state')), 403);
@@ -1181,14 +1525,18 @@ async function run() {
     await expectStatus('Suspended member app-state read denied', fetch(documentUrl('dlegal/app_state'), { headers: headers(suspended) }), 403);
     await expectStatus('Outside-domain member app-state read denied', fetch(documentUrl('dlegal/app_state'), { headers: headers(outside) }), 403);
     await expectStatus('Token/member email mismatch denied', fetch(documentUrl('dlegal/app_state'), { headers: headers(spoofed) }), 403);
+    await expectStatus('Noncanonical member envelope cannot read project work items', fetch(
+        documentUrl('dlegal_project_work_items'),
+        { headers: headers(malformedAdmin) }
+    ), 403);
     await expectStatus('Active-project marker is backend-only', fetch(
         documentUrl(`dlegal_active_projects/${encodeURIComponent(projectMarkerIdForProject('project-1'))}`),
         { headers: headers(owner) }
     ), 403);
-    await expectStatus('Audit event cannot preserve a spoofed assignee display name', commitWith(
+    await expectStatus('Assigned editor can continue after the member display name changes', commitWith(
         editor,
-        checkinSeededSpoofedAssigneeCommit('editor')
-    ), 403);
+        checkinSeededHistoricalAssigneeCommit('editor')
+    ), 200);
 
     await expectStatus('Member may get own profile', fetch(documentUrl('dlegal_workspace_members/viewer'), { headers: headers(viewer) }), 200);
     await expectStatus('Member cannot get another profile', fetch(documentUrl('dlegal_workspace_members/editor'), { headers: headers(viewer) }), 403);
@@ -1286,6 +1634,10 @@ async function run() {
     await expectStatus('Editor schedule plan create allowed', commitWith(editor, schedulePlanCommit('editor')), 200);
 
     await expectStatus('Editor cannot create and self-assign a work item', commitWith(editor, createWorkItemCommit('editor')), 403);
+    await expectStatus('Noncanonical admin envelope cannot mutate project work items', commitWith(
+        malformedAdmin,
+        createWorkItemCommit('malformed-admin')
+    ), 403);
     await expectStatus('Audit actor name cannot be spoofed', commitWith(
         admin,
         createWorkItemCommit('admin', 'Tên quản trị giả mạo')
@@ -1301,15 +1653,15 @@ async function run() {
     ), 403);
     await expectStatus('Reassignment cannot spoof assignee display name', commitWith(
         admin,
-        reassignWorkItemCommit('admin', 'evt_spoofed_assignee', 'Tên người phụ trách giả mạo')
+        reassignWorkItemCommit('admin', 'evt_spoofed_assignee', 'editor-2', 'Tên người phụ trách giả mạo')
     ), 403);
-    await expectStatus('Admin can reassign an existing work item with audit event', commitWith(
+    await expectStatus('Admin can reassign an existing work item from editor to editor-2 with audit event', commitWith(
         admin,
         reassignWorkItemCommit('admin', 'evt_admin_reassign')
     ), 200);
     await expectStatus('Not-started work item cannot be reopened', commitWith(
-        editor,
-        reopenNotStartedWorkItemCommit('editor')
+        editor2,
+        reopenNotStartedWorkItemCommit('editor-2')
     ), 403);
     await expectStatus('Viewer reads project work item', fetch(documentUrl(
         'dlegal_project_work_items/project-1__s2__submission'
@@ -1317,15 +1669,37 @@ async function run() {
     await expectStatus('Viewer lists all project work items for dashboard', fetch(documentUrl(
         'dlegal_project_work_items'
     ), { headers: headers(viewer) }), 200);
+    await expectStatus('Viewer cannot start an assigned work item', commitWith(
+        viewer,
+        startWorkItemCommit('viewer', 'evt_viewer_start')
+    ), 403);
+    await expectStatus('Unassigned editor cannot start another member work item', commitWith(
+        editor,
+        startWorkItemCommit('editor', 'evt_unassigned_start')
+    ), 403);
+    await expectStatus('Assigned editor starts R1 with immutable audit event', commitWith(
+        editor2,
+        startWorkItemCommit('editor-2', 'evt_start_r1')
+    ), 200);
+    await expectStatus('In-progress work item cannot be started twice', commitWith(
+        editor2,
+        startWorkItemCommit('editor-2', 'evt_duplicate_start', {
+            fromStatus: 'in_progress', stateRevision: 4, revisionNo: 1
+        })
+    ), 403);
     await expectStatus('Viewer cannot check in assigned work item', commitWith(viewer, checkinWorkItemCommit('viewer', 'evt_viewer')), 403);
     await expectStatus('Unassigned editor cannot check in work item', commitWith(
-        editor2,
-        checkinWorkItemCommit('editor-2', 'evt_unassigned_checkin')
-    ), 403);
-    await expectStatus('Assigned editor atomically checks in revision 1', commitWith(editor, checkinWorkItemCommit('editor')), 200);
-    await expectStatus('Completed work item cannot be checked in again before reopen', commitWith(
         editor,
-        checkinCompletedWorkItemCommit('editor')
+        checkinWorkItemCommit('editor', 'evt_unassigned_checkin')
+    ), 403);
+    await expectStatus('Revision rejects more than one attached file', commitWith(
+        editor2,
+        checkinWorkItemCommit('editor-2', 'evt_too_many_revision_files', 2)
+    ), 403);
+    await expectStatus('Assigned editor atomically checks in revision 1', commitWith(editor2, checkinWorkItemCommit('editor-2')), 200);
+    await expectStatus('Completed work item cannot be checked in again before reopen', commitWith(
+        editor2,
+        checkinCompletedWorkItemCommit('editor-2')
     ), 403);
     await expectStatus('Revision history is immutable', fetch(documentUrl(
         'dlegal_project_work_items/project-1__s2__submission/revisions/rev_first'
@@ -1336,19 +1710,105 @@ async function run() {
     }), 403);
     await expectStatus('Admin reopens completed work item with audit reason', commitWith(admin, reopenWorkItemCommit('admin')), 200);
     await expectStatus('Revision-required work item cannot be reopened again by a document', commitWith(
-        editor,
-        reopenRevisionRequiredWithDocumentCommit('editor')
+        editor2,
+        reopenRevisionRequiredWithDocumentCommit('editor-2')
     ), 403);
     await expectStatus('Viewer cannot attach incoming correspondence', commitWith(viewer, saveDocumentCommit('viewer')), 403);
     await expectStatus('Unassigned editor cannot attach incoming correspondence', commitWith(
-        editor2,
-        saveDocumentCommit('editor-2')
+        editor,
+        saveDocumentCommit('editor')
     ), 403);
     await expectStatus('Document requires atomic parent revision and audit event', commitWith(
-        editor,
-        orphanDocumentCommit('editor')
+        editor2,
+        orphanDocumentCommit('editor-2')
     ), 403);
-    await expectStatus('Assigned editor cannot bypass trusted document RPC', commitWith(editor, saveDocumentCommit('editor')), 403);
+    await expectStatus('Assigned editor cannot bypass trusted document RPC', commitWith(editor2, saveDocumentCommit('editor-2')), 403);
+    await expectStatus('Assigned editor starts R2 after revision request', commitWith(
+        editor2,
+        startWorkItemCommit('editor-2', 'evt_start_r2', {
+            fromStatus: 'revision_required', stateRevision: 6, revisionNo: 2
+        })
+    ), 200);
+    await expectStatus('Quick completion is denied for active R2 that still has a revision request', commitWith(
+        editor2,
+        quickCheckinActiveRevisionCommit('editor-2')
+    ), 403);
+    await expectStatus('Assigned editor completes corrective R2 with a standard immutable revision', commitWith(
+        editor2,
+        completeSecondRevisionCommit('editor-2')
+    ), 200);
+    await expectStatus('Corrective R2 remains immutable after completion', fetch(documentUrl(
+        'dlegal_project_work_items/project-1__s2__submission/revisions/rev_second'
+    ), {
+        method: 'PATCH',
+        headers: headers(admin),
+        body: JSON.stringify({ fields: { note: { stringValue: 'Ghi đè R2 trái phép' } } })
+    }), 403);
+    await expectStatus('Admin creates a dedicated work item for assignment lifecycle tests', commitWith(
+        admin,
+        createAssignmentLifecycleWorkItemCommit('admin')
+    ), 200);
+    await expectStatus('Assigned editor starts the dedicated work item before reassignment', commitWith(
+        editor,
+        startAssignmentLifecycleWorkItemCommit('editor')
+    ), 200);
+    await expectStatus('Admin reassigns an in-progress work item from editor to editor-2', commitWith(
+        admin,
+        updateAssignmentLifecycleWorkItemCommit({
+            eventId: 'evt_assignment_lifecycle_transfer',
+            stateRevision: 3,
+            assigneeUid: 'editor-2',
+            assigneeName: 'User editor-2',
+            previousAssigneeName: 'User editor'
+        })
+    ), 200);
+    await expectStatus('Admin unassigns the in-progress work item without losing its lifecycle', commitWith(
+        admin,
+        updateAssignmentLifecycleWorkItemCommit({
+            eventId: 'evt_assignment_lifecycle_unassign',
+            stateRevision: 4,
+            assigneeUid: '',
+            assigneeName: '',
+            previousAssigneeName: 'User editor-2'
+        })
+    ), 200);
+    const unassignedLifecycle = await expectStatus('Unassigned work item keeps in-progress state and revision counters', fetch(
+        documentUrl('dlegal_project_work_items/project-1__s3__assignment_lifecycle'),
+        { headers: headers(admin) }
+    ), 200);
+    assert.equal(unassignedLifecycle.fields.assigneeUid.stringValue, '');
+    assert.equal(unassignedLifecycle.fields.assigneeName.stringValue, '');
+    assert.equal(unassignedLifecycle.fields.status.stringValue, 'in_progress');
+    assert.equal(unassignedLifecycle.fields.latestRevision.integerValue, '0');
+    assert.equal(unassignedLifecycle.fields.stateRevision.integerValue, '4');
+    await expectStatus('Admin creates a separate work item for the quick completion path', commitWith(
+        admin,
+        createQuickWorkItemCommit('admin')
+    ), 200);
+    await expectStatus('Assigned editor starts the quick-completion R1', commitWith(
+        editor,
+        startQuickWorkItemCommit('editor')
+    ), 200);
+    await expectStatus('Quick completion rejects any non-canonical audit note', commitWith(
+        editor,
+        quickCheckinFreshWorkItemCommit({
+            eventId: 'evt_quick_wrong_note',
+            revisionId: 'rev_quick_wrong_note',
+            note: 'Hoàn thành nhanh nhưng sửa nội dung audit'
+        })
+    ), 403);
+    await expectStatus('Quick completion rejects an audit event note that differs from the revision', commitWith(
+        editor,
+        quickCheckinFreshWorkItemCommit({
+            eventId: 'evt_quick_mismatched_audit',
+            revisionId: 'rev_quick_mismatched_audit',
+            eventNote: 'Nội dung audit gây hiểu sai'
+        })
+    ), 403);
+    await expectStatus('Assigned editor completes R1 quickly with an immutable revision and audit event', commitWith(
+        editor,
+        quickCheckinFreshWorkItemCommit()
+    ), 200);
     await expectStatus('Work item cannot be deleted', fetch(documentUrl(
         'dlegal_project_work_items/project-1__s2__submission'
     ), { method: 'DELETE', headers: headers(admin) }), 403);

@@ -533,6 +533,9 @@ const PROJECT_WORK_ITEM_FILE_RULES = Object.freeze({
     maxBytes: 50 * 1024 * 1024,
     extensions: new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg', 'txt', 'dwg', 'dxf', 'zip'])
 });
+const PROJECT_WORK_ITEM_QUICK_CHECK_IN_NOTE = 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.';
+const PROJECT_ASSIGNABLE_MEMBERS_TTL_MS = 60 * 1000;
+const PROJECT_ASSIGNABLE_MEMBERS_REFRESH_VALUE = '__refresh_members__';
 
 const projectWorkflowState = {
     activeProjectId: '',
@@ -548,6 +551,7 @@ const projectWorkflowState = {
     members: [],
     membersLoading: false,
     membersLoaded: false,
+    membersLoadedAt: 0,
     membersError: '',
     membersRequestToken: 0,
     organizationsRefreshPending: false,
@@ -889,6 +893,7 @@ function getChecklistComment(project, stepId, itemIndex) {
 
 function renderProjectWorkItemAssigneeOptions(record) {
     const currentUid = String(record.assigneeUid || '');
+    const hasAlternative = projectWorkflowState.members.some(member => String(member.uid) !== currentUid);
     const options = projectWorkflowState.members.map(member => `
         <option value="${escapeHtml(member.uid)}" ${String(member.uid) === currentUid ? 'selected' : ''}>
             ${escapeHtml(member.displayName || 'Người dùng')} · ${escapeHtml(getProjectMemberRoleLabel(member.role))}
@@ -897,7 +902,12 @@ function renderProjectWorkItemAssigneeOptions(record) {
     const currentFallback = currentUid && !projectWorkflowState.members.some(member => String(member.uid) === currentUid)
         ? `<option value="${escapeHtml(currentUid)}" selected>${escapeHtml(record.assigneeName || 'Người phụ trách hiện tại')}</option>`
         : '';
-    return `<option value="">Chọn người phụ trách</option>${currentFallback}${options}`;
+    const emptyLabel = currentUid ? 'Bỏ phân công' : 'Chọn người phụ trách';
+    const availabilityHint = currentUid && !hasAlternative
+        ? '<option value="__no_alternative__" disabled>Chưa có thành viên khác đủ điều kiện</option>'
+        : '';
+    const refreshOption = `<option value="${PROJECT_ASSIGNABLE_MEMBERS_REFRESH_VALUE}">↻ Làm mới danh sách</option>`;
+    return `<option value="">${emptyLabel}</option>${currentFallback}${options}${availabilityHint}${refreshOption}`;
 }
 
 function getProjectMemberRoleLabel(role) {
@@ -3456,8 +3466,104 @@ function getProjectWorkItemLatestRevisionNo(record) {
     return Number.isInteger(value) && value > 0 ? value : 0;
 }
 
+function getProjectWorkItemRevisionCycle(record) {
+    const latestRevisionNo = getProjectWorkItemLatestRevisionNo(record);
+    const latestRevisionId = String(record?.latestRevisionId || '');
+    const status = String(record?.status || PROJECT_WORK_ITEM_STATUS.NOT_STARTED);
+    const nextRevisionNo = latestRevisionNo + 1;
+
+    if (status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) {
+        return {
+            revisionNo: 0,
+            shortLabel: '—',
+            stateLabel: 'Không áp dụng',
+            label: 'Không áp dụng',
+            tone: 'muted',
+            isVerifiedComplete: false,
+            isLegacyComplete: false
+        };
+    }
+    if (status === PROJECT_WORK_ITEM_STATUS.COMPLETED) {
+        if (record?.isAutoLinked) {
+            return {
+                revisionNo: latestRevisionNo,
+                shortLabel: latestRevisionNo ? `R${latestRevisionNo}` : 'Liên kết',
+                stateLabel: 'Đã xong',
+                label: latestRevisionNo ? `R${latestRevisionNo} đã hoàn thành` : 'Hoàn thành từ đầu việc liên kết',
+                tone: 'success',
+                isVerifiedComplete: Boolean(latestRevisionNo && latestRevisionId),
+                isLegacyComplete: false
+            };
+        }
+        if (latestRevisionNo && latestRevisionId) {
+            return {
+                revisionNo: latestRevisionNo,
+                shortLabel: `R${latestRevisionNo}`,
+                stateLabel: 'Đã hoàn thành',
+                label: `R${latestRevisionNo} đã hoàn thành`,
+                tone: 'success',
+                isVerifiedComplete: true,
+                isLegacyComplete: false
+            };
+        }
+        if (latestRevisionNo) {
+            return {
+                revisionNo: latestRevisionNo,
+                shortLabel: `R${latestRevisionNo}`,
+                stateLabel: 'Cần kiểm tra',
+                label: `R${latestRevisionNo} thiếu liên kết xác minh`,
+                tone: 'warning',
+                isVerifiedComplete: false,
+                isLegacyComplete: false
+            };
+        }
+        return {
+            revisionNo: 0,
+            shortLabel: 'Dữ liệu cũ',
+            stateLabel: 'Đã xong',
+            label: 'Hoàn thành lịch sử — chưa có revision',
+            tone: 'success',
+            isVerifiedComplete: false,
+            isLegacyComplete: true
+        };
+    }
+    if (status === PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED) {
+        return {
+            revisionNo: nextRevisionNo,
+            shortLabel: `R${nextRevisionNo}`,
+            stateLabel: 'Cần chỉnh sửa',
+            label: `R${nextRevisionNo} cần chỉnh sửa`,
+            tone: 'warning',
+            isVerifiedComplete: false,
+            isLegacyComplete: false
+        };
+    }
+    if (status === PROJECT_WORK_ITEM_STATUS.IN_PROGRESS) {
+        return {
+            revisionNo: nextRevisionNo,
+            shortLabel: `R${nextRevisionNo}`,
+            stateLabel: 'Đang thực hiện',
+            label: `R${nextRevisionNo} đang thực hiện`,
+            tone: 'info',
+            isVerifiedComplete: false,
+            isLegacyComplete: false
+        };
+    }
+    return {
+        revisionNo: nextRevisionNo,
+        shortLabel: `R${nextRevisionNo}`,
+        stateLabel: 'Dự kiến',
+        label: `R${nextRevisionNo} dự kiến`,
+        tone: 'neutral',
+        isVerifiedComplete: false,
+        isLegacyComplete: false
+    };
+}
+
 function getProjectWorkItemAssigneeLabel(record) {
-    return String(record?.assigneeName || record?.legacyAssigneeLabel || 'Chưa phân công');
+    if (record?.assigneeUid) return String(record.assigneeName || 'Người phụ trách');
+    if (record?.isLegacyFallback && record?.legacyAssigneeLabel) return String(record.legacyAssigneeLabel);
+    return 'Chưa phân công';
 }
 
 function renderProjectWorkItemAssigneeControl(project, step, item, itemIndex, record) {
@@ -3479,8 +3585,12 @@ function renderProjectWorkItemAssigneeControl(project, step, item, itemIndex, re
         `;
     }
 
+    const hasAlternative = projectWorkflowState.members.some(member => String(member.uid) !== String(record.assigneeUid || ''));
+    const pickerTitle = record.assigneeUid && !hasAlternative
+        ? 'Có thể bỏ phân công. Chưa có thành viên Owner/Admin/Editor khác đang hoạt động để chuyển giao.'
+        : 'Chọn hoặc đổi người phụ trách';
     return `
-        <label class="pwi-assignee-select-wrap" onclick="event.stopPropagation();">
+        <label class="pwi-assignee-select-wrap" onclick="event.stopPropagation();" title="${escapeHtml(pickerTitle)}">
             <span class="pwi-visually-hidden">Người phụ trách ${escapeHtml(item.text)}</span>
             <select class="pwi-assignee-select"
                     aria-label="Người phụ trách: ${escapeHtml(item.text)}"
@@ -3509,7 +3619,7 @@ function renderComplianceStepChecklist(project, step, state) {
     const rowsHtml = items.map((item, idx) => {
         const record = getProjectWorkItemRecord(project, step.id, idx, item);
         const statusMeta = getProjectWorkItemStatusMeta(record.status);
-        const revisionNo = getProjectWorkItemLatestRevisionNo(record);
+        const revisionCycle = getProjectWorkItemRevisionCycle(record);
         const isLocked = item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE;
         const lastUpdated = record.updatedAt || record.completedAt || record.reopenedAt;
         const lastUpdatedDate = projectWorkflowTimestampToDate(lastUpdated);
@@ -3535,7 +3645,10 @@ function renderComplianceStepChecklist(project, step, state) {
                     <span class="pwi-status-badge pwi-status-badge--${statusMeta.tone}">${escapeHtml(statusMeta.label)}</span>
                 </td>
                 <td class="pwi-work-revision-cell">
-                    <span class="pwi-revision-badge" title="Phiên bản check-in mới nhất">${revisionNo ? `R${revisionNo}` : 'Chưa có R'}</span>
+                    <span class="pwi-revision-stack" title="${escapeHtml(revisionCycle.label)}">
+                        <span class="pwi-revision-badge pwi-revision-badge--${escapeHtml(revisionCycle.tone)}">${escapeHtml(revisionCycle.shortLabel)}</span>
+                        <small class="pwi-revision-state pwi-revision-state--${escapeHtml(revisionCycle.tone)}">${escapeHtml(revisionCycle.stateLabel.toLocaleLowerCase('vi-VN'))}</small>
+                    </span>
                 </td>
                 <td class="pwi-work-updated-cell">
                     ${lastUpdatedDate
@@ -4032,8 +4145,10 @@ function isProjectOrganizationDrawerOpen() {
         && organizationDrawer.getAttribute('aria-hidden') !== 'true');
 }
 
-async function ensureProjectAssignableMembers() {
-    if (!canManageProjectWorkItems() || projectWorkflowState.membersLoading || projectWorkflowState.membersLoaded) return;
+async function ensureProjectAssignableMembers({ force = false } = {}) {
+    const membersAreFresh = projectWorkflowState.membersLoaded &&
+        Date.now() - Number(projectWorkflowState.membersLoadedAt || 0) < PROJECT_ASSIGNABLE_MEMBERS_TTL_MS;
+    if (!canManageProjectWorkItems() || projectWorkflowState.membersLoading || (!force && membersAreFresh)) return;
     const listMembers = window.dLegalCloudStore?.listAssignableMembers;
     if (typeof listMembers !== 'function') {
         projectWorkflowState.membersError = 'Chức năng tải danh sách thành viên chưa sẵn sàng.';
@@ -4053,8 +4168,10 @@ async function ensureProjectAssignableMembers() {
             .map(member => ({ uid: String(member.uid), displayName: String(member.displayName || 'Người dùng'), role: String(member.role) }))
             .sort((left, right) => left.displayName.localeCompare(right.displayName, 'vi'));
         projectWorkflowState.membersLoaded = true;
+        projectWorkflowState.membersLoadedAt = Date.now();
     } catch (error) {
         if (requestToken !== projectWorkflowState.membersRequestToken) return;
+        projectWorkflowState.membersLoadedAt = 0;
         projectWorkflowState.membersError = error?.message || 'Không thể tải danh sách người phụ trách.';
         showProjectWorkflowToast(projectWorkflowState.membersError, 'error');
     } finally {
@@ -4063,6 +4180,26 @@ async function ensureProjectAssignableMembers() {
             refreshProjectWorkflowView(projectWorkflowState.activeProjectId);
         }
     }
+}
+
+async function refreshProjectAssignmentAccessAfterError(error) {
+    if (isProjectWorkItemConflictError(error)) return;
+    projectWorkflowState.membersRequestToken += 1;
+    projectWorkflowState.members = [];
+    projectWorkflowState.membersLoading = false;
+    projectWorkflowState.membersLoaded = false;
+    projectWorkflowState.membersLoadedAt = 0;
+    projectWorkflowState.membersError = '';
+    try {
+        const profile = await window.dLegalCloudStore?.refreshAccessProfile?.();
+        if (profile && profile.canAdmin !== true) {
+            await window.dLegalProjectSync?.retry?.();
+            return;
+        }
+    } catch (refreshError) {
+        console.warn('Không thể làm mới quyền phân công đầu việc.', refreshError);
+    }
+    await ensureProjectAssignableMembers({ force: true });
 }
 
 function getProjectWorkItemTarget(projectId, stepId, itemIndex) {
@@ -4078,6 +4215,41 @@ function getProjectWorkItemTarget(projectId, stepId, itemIndex) {
     };
 }
 
+function isProjectWorkItemConflictError(error) {
+    const code = String(error?.code || '').toLowerCase();
+    const message = String(error?.message || '').toLowerCase();
+    return code === 'conflict' || message.includes('đã được cập nhật trên thiết bị khác');
+}
+
+async function reloadProjectWorkItemAfterConflict(target, { renderDrawer = true } = {}) {
+    const loadHistory = window.dLegalCloudStore?.loadWorkItemHistory;
+    if (!target || typeof loadHistory !== 'function' || target.record.isLegacyFallback) return null;
+    try {
+        const history = await loadHistory(target.record.id);
+        const latest = history?.workItem;
+        if (!latest?.id) return null;
+        getProjectWorkItemMap(target.project.id).set(String(latest.id), { ...latest, isLegacyFallback: false });
+        const drawerTargetsItem = projectWorkflowState.drawer.open
+            && projectWorkflowState.drawer.projectId === String(target.project.id)
+            && projectWorkflowState.drawer.stepId === target.stepId
+            && projectWorkflowState.drawer.itemIndex === target.itemIndex;
+        if (drawerTargetsItem) {
+            projectWorkflowState.drawer.history = {
+                workItem: latest,
+                revisions: Array.isArray(history?.revisions) ? history.revisions : [],
+                documents: Array.isArray(history?.documents) ? history.documents : [],
+                events: Array.isArray(history?.events) ? history.events : []
+            };
+        }
+        refreshProjectWorkflowView(String(target.project.id));
+        if (drawerTargetsItem && renderDrawer) renderProjectWorkItemDrawer();
+        return latest;
+    } catch (reloadError) {
+        console.warn('Không thể tải lại đầu việc sau xung đột.', reloadError);
+        return null;
+    }
+}
+
 async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement) {
     if (!canManageProjectWorkItems()) {
         showProjectWorkflowToast('Chỉ Chủ sở hữu hoặc Quản trị viên được giao đầu việc.', 'error');
@@ -4085,12 +4257,31 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement
         return;
     }
     const target = getProjectWorkItemTarget(projectId, stepId, itemIndex);
-    const assigneeUid = String(selectElement?.value || '');
-    const member = projectWorkflowState.members.find(candidate => candidate.uid === assigneeUid);
-    if (!target || !assigneeUid || !member || target.item.isAutoFromStep1) {
+    if (!target || target.item.isAutoFromStep1) {
         refreshProjectWorkflowView(String(projectId));
         return;
     }
+    const assigneeUid = String(selectElement?.value || '');
+    if (assigneeUid === PROJECT_ASSIGNABLE_MEMBERS_REFRESH_VALUE) {
+        if (selectElement) selectElement.value = String(target.record.assigneeUid || '');
+        projectWorkflowState.membersLoadedAt = 0;
+        await ensureProjectAssignableMembers({ force: true });
+        showProjectWorkflowToast(
+            projectWorkflowState.membersError || 'Đã làm mới danh sách người phụ trách.',
+            projectWorkflowState.membersError ? 'error' : 'success'
+        );
+        return;
+    }
+    const member = assigneeUid
+        ? projectWorkflowState.members.find(candidate => candidate.uid === assigneeUid)
+        : null;
+    if (assigneeUid && !member) {
+        refreshProjectWorkflowView(String(projectId));
+        return;
+    }
+    const previousAssigneeUid = String(target.record.assigneeUid || '');
+    const previousAssigneeName = getProjectWorkItemAssigneeLabel(target.record);
+    if (assigneeUid === previousAssigneeUid) return;
 
     if (target.record.isLegacyFallback && target.record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED) {
         if (selectElement) selectElement.value = String(target.record.assigneeUid || '');
@@ -4116,6 +4307,15 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement
         if (selectElement) selectElement.value = String(target.record.assigneeUid || '');
         return;
     }
+    const confirmation = assigneeUid
+        ? previousAssigneeUid
+            ? `Chuyển đầu việc từ ${previousAssigneeName} sang ${member.displayName}? Thao tác sẽ được ghi vào lịch sử.`
+            : `Giao đầu việc cho ${member.displayName}?`
+        : `Bỏ phân công của ${previousAssigneeName}? Đầu việc sẽ tạm thời không thể cập nhật.`;
+    if (!window.confirm(confirmation)) {
+        if (selectElement) selectElement.value = previousAssigneeUid;
+        return;
+    }
 
     const assign = window.dLegalCloudStore?.assignWorkItem;
     if (typeof assign !== 'function') {
@@ -4137,8 +4337,8 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement
             stepId: target.stepId,
             itemKey: target.item.key,
             title: target.item.text,
-            assigneeUid: member.uid,
-            assigneeName: member.displayName
+            assigneeUid: member?.uid || '',
+            assigneeName: member?.displayName || ''
         };
         if (target.record.legacyAssigneeLabel) payload.legacyAssigneeLabel = target.record.legacyAssigneeLabel;
         if (target.record.isLegacyFallback) {
@@ -4150,14 +4350,19 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement
         const result = await assign(payload);
         const record = {
             ...target.record,
-            assigneeUid: member.uid,
-            assigneeName: member.displayName,
+            assigneeUid: member?.uid || '',
+            assigneeName: member?.displayName || '',
             status: target.record.status,
             stateRevision: Number.isInteger(result?.stateRevision) ? result.stateRevision : target.record.stateRevision,
             isLegacyFallback: false
         };
         getProjectWorkItemMap(target.project.id).set(record.id, record);
-        showProjectWorkflowToast(`Đã giao đầu việc cho ${member.displayName}.`, 'success');
+        const successMessage = member
+            ? previousAssigneeUid
+                ? `Đã chuyển đầu việc cho ${member.displayName}.`
+                : `Đã giao đầu việc cho ${member.displayName}.`
+            : 'Đã bỏ phân công đầu việc.';
+        showProjectWorkflowToast(successMessage, 'success');
         refreshProjectWorkflowView(String(target.project.id));
         if (discardsOpenDraft) projectWorkflowState.drawer.draftDirty = false;
         if (ownsDrawerLock) {
@@ -4172,8 +4377,21 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement
             await loadProjectWorkItemDrawerHistory(true);
         }
     } catch (error) {
-        if (selectElement?.isConnected) selectElement.value = String(target.record.assigneeUid || '');
-        showProjectWorkflowToast(error?.message || 'Không thể giao đầu việc.', 'error');
+        let latest = null;
+        if (isProjectWorkItemConflictError(error)) {
+            latest = await reloadProjectWorkItemAfterConflict(target);
+        } else {
+            await refreshProjectAssignmentAccessAfterError(error);
+        }
+        if (selectElement?.isConnected) {
+            selectElement.value = latest
+                ? String(latest.assigneeUid || '')
+                : String(target.record.assigneeUid || '');
+        }
+        const message = isProjectWorkItemConflictError(error)
+            ? `Đầu việc vừa thay đổi ở nơi khác${latest ? `; hiện đang giao cho ${getProjectWorkItemAssigneeLabel(latest)}` : ''}. Vui lòng kiểm tra và chọn lại.`
+            : error?.message || 'Không thể giao đầu việc.';
+        showProjectWorkflowToast(message, isProjectWorkItemConflictError(error) ? 'warning' : 'error');
         refreshProjectWorkflowView(String(projectId));
     } finally {
         if (ownsDrawerLock) setProjectWorkItemAssignmentBusy(false);
@@ -4453,7 +4671,7 @@ function getProjectWorkItemActorLabel(entry) {
 function getProjectWorkItemEventLabel(entry) {
     const action = String(entry?.type || entry?.action || entry?.eventType || '').toLowerCase();
     const labels = {
-        created: 'Khởi tạo đầu việc', assignment: 'Giao hoặc đổi người phụ trách', assigned: 'Giao người phụ trách', reassigned: 'Đổi người phụ trách',
+        created: 'Khởi tạo đầu việc', assignment: 'Giao hoặc đổi người phụ trách', assigned: 'Giao người phụ trách', reassigned: 'Đổi người phụ trách', start: 'Bắt đầu revision',
         checked_in: 'Check-in phiên bản', checkin: 'Check-in phiên bản', reopen: 'Yêu cầu chỉnh sửa', reopened: 'Yêu cầu chỉnh sửa',
         revision_required: 'Yêu cầu chỉnh sửa', document: 'Thêm tài liệu', document_added: 'Thêm tài liệu', document_created: 'Thêm tài liệu',
         document_updated: 'Cập nhật tài liệu', status_changed: 'Đổi trạng thái'
@@ -4498,6 +4716,7 @@ function renderProjectWorkItemDrawer() {
     const record = history.workItem || target.record;
     const step = STEPS_DATA.find(candidate => candidate.id === target.stepId);
     const statusMeta = getProjectWorkItemStatusMeta(record.status);
+    const revisionCycle = getProjectWorkItemRevisionCycle(record);
     const title = drawer.querySelector('#projectWorkItemDrawerTitle');
     const subtitle = drawer.querySelector('#projectWorkItemDrawerSubtitle');
     if (title) title.textContent = target.item.text;
@@ -4507,7 +4726,7 @@ function renderProjectWorkItemDrawer() {
     if (stateHolder) {
         stateHolder.innerHTML = state.notice
             ? `<div class="pwi-inline-notice pwi-inline-notice--${escapeHtml(state.notice.type || 'info')}" role="${state.notice.type === 'error' ? 'alert' : 'status'}">${escapeHtml(state.notice.text)}</div>`
-            : `<span class="pwi-status-badge pwi-status-badge--${statusMeta.tone}">${escapeHtml(statusMeta.label)}</span><span>${escapeHtml(getProjectWorkItemAssigneeLabel(record))}</span>`;
+            : `<span class="pwi-status-badge pwi-status-badge--${statusMeta.tone}">${escapeHtml(statusMeta.label)}</span><span class="pwi-revision-badge" title="${escapeHtml(revisionCycle.label)}">${escapeHtml(revisionCycle.label)}</span><span>${escapeHtml(getProjectWorkItemAssigneeLabel(record))}</span>`;
     }
 
     const tabsHolder = drawer.querySelector('#projectWorkItemTabs');
@@ -4565,7 +4784,7 @@ function renderProjectWorkItemReferencePanel(target, comment) {
 }
 
 function renderProjectWorkItemOverview(target, record, history) {
-    const revisionNo = getProjectWorkItemLatestRevisionNo(record);
+    const revisionCycle = getProjectWorkItemRevisionCycle(record);
     const comment = getChecklistComment(target.project, target.stepId, target.itemIndex);
     const legacyWarning = record.isLegacyFallback || record.schemaVersion === 0
         ? `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>Dữ liệu lịch sử</strong><span>${record.legacyAssigneeLabel ? `Tên phụ trách cũ “${escapeHtml(record.legacyAssigneeLabel)}” chưa được ánh xạ sang tài khoản.` : 'Đầu việc này chưa có bản ghi nghiệp vụ mới.'}</span></div>`
@@ -4573,15 +4792,25 @@ function renderProjectWorkItemOverview(target, record, history) {
     const autoNotice = target.item.isAutoFromStep1
         ? '<div class="pwi-inline-notice"><strong>Đầu việc liên kết</strong><span>Trạng thái được đồng bộ từ hồ sơ pháp lý tại Bước 1; không giao việc hoặc check-in trùng ở đây.</span></div>'
         : '';
+    const completionAssessment = revisionCycle.isVerifiedComplete
+        ? 'Đã hoàn thành có check-in'
+        : target.item.isAutoFromStep1 && record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED
+            ? 'Đã hoàn thành từ Bước 1'
+        : revisionCycle.isLegacyComplete
+            ? 'Hoàn thành dữ liệu cũ'
+            : record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED
+                ? 'Cần kiểm tra liên kết revision'
+                : 'Chưa hoàn thành';
 
     return `
         <dl class="pwi-overview-meta">
-            <div><dt>Revision mới nhất</dt><dd>${revisionNo ? `R${revisionNo}` : 'Chưa check-in'}</dd></div>
+            <div><dt>Revision hiện hành</dt><dd>${escapeHtml(revisionCycle.label)}</dd></div>
+            <div><dt>Đánh giá đầu việc</dt><dd>${escapeHtml(completionAssessment)}</dd></div>
             <div><dt>Cập nhật gần nhất</dt><dd>${escapeHtml(formatProjectWorkflowDateTime(record.updatedAt || record.completedAt || record.reopenedAt))}</dd></div>
         </dl>
         ${legacyWarning}
         ${autoNotice}
-        ${record.status === PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED && record.reopenReason ? `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>Lý do cần chỉnh sửa</strong><span>${escapeHtml(record.reopenReason)}</span></div>` : ''}
+        ${[PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status) && record.reopenReason ? `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>Lý do cần chỉnh sửa</strong><span>${escapeHtml(record.reopenReason)}</span></div>` : ''}
         ${renderProjectWorkItemReferencePanel(target, comment)}
         <details class="pwi-disclosure">
             <summary>
@@ -4604,20 +4833,58 @@ function renderProjectWorkItemActionForms(target, record) {
         return '<div class="pwi-inline-notice"><strong>Quyền chỉ xem</strong><span>Chỉ người được giao hoặc Owner/Admin mới có thể cập nhật đầu việc này.</span></div>';
     }
 
+    const revisionCycle = getProjectWorkItemRevisionCycle(record);
+    const revisionLabel = `R${revisionCycle.revisionNo || getProjectWorkItemLatestRevisionNo(record) + 1}`;
     const canCheckIn = record.status !== PROJECT_WORK_ITEM_STATUS.COMPLETED;
     const canReopen = record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED;
+    const canStart = [PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED].includes(record.status);
+    const canQuickComplete = [PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)
+        && !String(record.reopenReason || '').trim();
+    const requiresFullCheckIn = record.status === PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED
+        || (record.status === PROJECT_WORK_ITEM_STATUS.IN_PROGRESS && Boolean(String(record.reopenReason || '').trim()));
+    const quickConfirmId = `pwiQuickConfirm_${String(record.id || 'workItem').replace(/[^A-Za-z0-9_-]/g, '_')}`;
+    const quickDescriptionId = `${quickConfirmId}_description`;
     return `
-        ${canCheckIn ? `<section class="pwi-section"><div class="pwi-section-heading"><div><span>Revision mới</span><h3>Check-in ${getProjectWorkItemLatestRevisionNo(record) ? `R${getProjectWorkItemLatestRevisionNo(record) + 1}` : 'R1'}</h3></div></div>
-            <form class="pwi-form" onsubmit="submitProjectWorkItemCheckIn(event)">
-                <label class="pwi-field"><span>Nội dung cập nhật <em>*</em></span><textarea name="note" required maxlength="2000" rows="4" placeholder="Mô tả nội dung đã hoàn thành hoặc thay đổi trong revision này"></textarea></label>
-                <label class="pwi-field"><span>File hoàn thành (nếu có)</span><input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Tối đa 50 MB mỗi file. Hỗ trợ PDF, Office, ảnh, TXT, DWG, DXF và ZIP.</small></label>
-                <button type="submit" class="pwi-button pwi-button--primary"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Check-in phiên bản</button>
-            </form></section>` : ''}
-        ${canReopen ? `<section class="pwi-section"><div class="pwi-section-heading"><div><span>Phản hồi chỉnh sửa</span><h3>Mở lại đầu việc</h3></div></div>
+        ${canCheckIn ? `<section class="pwi-current-revision pwi-current-revision--${escapeHtml(revisionCycle.tone)}">
+            <div class="pwi-current-revision-main">
+                <div class="pwi-current-revision-heading">
+                    <span class="pwi-current-revision-kicker">Revision hiện hành</span>
+                    <h3>${escapeHtml(revisionCycle.label)}</h3>
+                    <p>${requiresFullCheckIn
+                        ? 'Revision này phát sinh từ yêu cầu chỉnh sửa; cần ghi rõ nội dung cập nhật khi check-in.'
+                        : 'Khi hoàn thành, hệ thống sẽ lưu một revision bất biến để xác minh đầu việc.'}</p>
+                </div>
+                <div class="pwi-current-revision-actions">
+                    ${canStart ? `<button type="button" class="pwi-button pwi-button--secondary" onclick="startProjectWorkItem(this)"><i class="fa-solid fa-play" aria-hidden="true"></i> Bắt đầu ${escapeHtml(revisionLabel)}</button>` : ''}
+                    ${canQuickComplete ? `<button type="button" class="pwi-button pwi-button--primary" aria-expanded="false" aria-controls="${escapeHtml(quickConfirmId)}" onclick="toggleProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-check" aria-hidden="true"></i> Hoàn thành nhanh ${escapeHtml(revisionLabel)}</button>` : ''}
+                </div>
+            </div>
+            ${canQuickComplete ? `<div id="${escapeHtml(quickConfirmId)}" class="pwi-quick-confirm" role="status" aria-live="polite" hidden>
+                <p id="${escapeHtml(quickDescriptionId)}"><strong>Không có nội dung hoặc file thay đổi?</strong><span>Hệ thống vẫn tạo ${escapeHtml(revisionLabel)} và ghi đầy đủ người thực hiện, thời gian trong audit log.</span></p>
+                <div>
+                    <button type="button" class="pwi-button pwi-button--ghost" onclick="toggleProjectWorkItemQuickCheckIn(this.closest('.pwi-current-revision').querySelector('[aria-expanded]'))">Hủy</button>
+                    <button type="button" class="pwi-button pwi-button--primary" aria-describedby="${escapeHtml(quickDescriptionId)}" onclick="confirmProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Xác nhận hoàn thành ${escapeHtml(revisionLabel)}</button>
+                </div>
+            </div>` : ''}
+            <details class="pwi-disclosure pwi-disclosure--form pwi-revision-form-details" ${requiresFullCheckIn ? 'open' : ''}>
+                <summary>
+                    <span><small>Check-in đầy đủ</small><strong>Ghi chú và file (nếu có)</strong></span>
+                    <span class="pwi-disclosure-count">${requiresFullCheckIn ? 'Biểu mẫu đang mở' : 'Mở biểu mẫu'} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+                </summary>
+                <div class="pwi-disclosure-body">
+                    <form class="pwi-form" onsubmit="submitProjectWorkItemCheckIn(event)">
+                        <label class="pwi-field"><span>Nội dung cập nhật <em>*</em></span><textarea name="note" required maxlength="2000" rows="4" placeholder="Mô tả nội dung đã hoàn thành hoặc thay đổi trong ${escapeHtml(revisionLabel)}"></textarea></label>
+                        <label class="pwi-field"><span>File hoàn thành (nếu có)</span><input name="files" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Một file, tối đa 50 MB. Nếu có nhiều tài liệu, có thể gộp thành tệp ZIP.</small></label>
+                        <button type="submit" class="pwi-button pwi-button--primary"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Check-in ${escapeHtml(revisionLabel)}</button>
+                    </form>
+                </div>
+            </details>
+        </section>` : ''}
+        ${canReopen ? `<details class="pwi-disclosure pwi-disclosure--form pwi-reopen-disclosure"><summary><span><small>Phản hồi chỉnh sửa</small><strong>Mở lại đầu việc</strong></span><span class="pwi-disclosure-count">Tạo revision tiếp theo <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span></summary><div class="pwi-disclosure-body">
             <form class="pwi-form" onsubmit="submitProjectWorkItemReopen(event)">
                 <label class="pwi-field"><span>Lý do yêu cầu sửa <em>*</em></span><textarea name="reason" required maxlength="2000" rows="3" placeholder="Ví dụ: Cơ quan chuyên môn yêu cầu cập nhật bản vẽ..."></textarea></label>
                 <button type="submit" class="pwi-button pwi-button--warning"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Yêu cầu chỉnh sửa</button>
-            </form></section>` : ''}
+            </form></div></details>` : ''}
     `;
 }
 
@@ -4640,7 +4907,8 @@ function renderProjectWorkItemRevisions(target, record, history) {
     const revisions = history.revisions || [];
     const cards = revisions.length ? `<div class="pwi-card-list">${revisions.map(revision => `
         <article class="pwi-record-card pwi-revision-card">
-            <div class="pwi-record-card-heading"><div><span class="pwi-revision-label">R${Number(revision.revisionNo || 0) || '?'}</span><h3>${escapeHtml(revision.note || 'Check-in phiên bản')}</h3></div><time>${escapeHtml(formatProjectWorkflowDateTime(revision.checkedInAt || revision.createdAt))}</time></div>
+            <div class="pwi-record-card-heading"><div><span class="pwi-revision-label">R${Number(revision.revisionNo || 0) || '?'} · Đã xong</span><h3>${escapeHtml(revision.note || 'Check-in phiên bản')}</h3></div><time>${escapeHtml(formatProjectWorkflowDateTime(revision.checkedInAt || revision.createdAt))}</time></div>
+            ${revision.mode === 'quick_no_change' ? '<span class="pwi-status-badge pwi-status-badge--success pwi-quick-revision-badge">Hoàn thành nhanh · Không kèm file</span>' : ''}
             <p class="pwi-record-meta">${escapeHtml(getProjectWorkItemActorLabel(revision))}</p>
             ${renderProjectWorkItemFiles(revision.files, {
                 workItemId: record.id,
@@ -4876,9 +5144,9 @@ function updateProjectWorkItemDocumentDirection(form) {
     if (direction !== 'incoming' && form.elements.reopenForRevision) form.elements.reopenForRevision.checked = false;
 }
 
-function validateProjectWorkItemFiles(fileList) {
+function validateProjectWorkItemFiles(fileList, maximum = 10) {
     const files = Array.from(fileList || []);
-    if (files.length > 10) throw new Error('Mỗi lần cập nhật chỉ được tải tối đa 10 file.');
+    if (files.length > maximum) throw new Error(`Mỗi lần cập nhật chỉ được tải tối đa ${maximum} file.`);
     for (const file of files) {
         const extension = String(file.name || '').split('.').pop().toLowerCase();
         if (!file.size || file.size > PROJECT_WORK_ITEM_FILE_RULES.maxBytes) {
@@ -4993,6 +5261,130 @@ function updateCachedProjectWorkItem(target, values) {
     return next;
 }
 
+function toggleProjectWorkItemQuickCheckIn(button) {
+    const panel = button?.closest?.('.pwi-current-revision');
+    const confirmation = panel?.querySelector('.pwi-quick-confirm');
+    const trigger = panel?.querySelector('[aria-expanded]');
+    if (!confirmation || !trigger || projectWorkflowState.drawer.busy) return;
+    const willOpen = confirmation.hidden;
+    confirmation.hidden = !willOpen;
+    trigger.setAttribute('aria-expanded', String(willOpen));
+    trigger.hidden = willOpen;
+    if (willOpen) confirmation.querySelector('.pwi-button--primary')?.focus({ preventScroll: false });
+    else trigger.focus({ preventScroll: true });
+}
+
+async function startProjectWorkItem(button) {
+    const target = getOpenProjectWorkItemTarget();
+    if (!target || projectWorkflowState.drawer.busy) return;
+    const record = projectWorkflowState.drawer.history?.workItem || target.record;
+    const discardsDraft = projectWorkflowState.drawer.draftDirty;
+    if (discardsDraft && !window.confirm('Bạn đang có nội dung hoặc file chưa check-in. Bắt đầu revision và bỏ các thay đổi đang nhập?')) {
+        return;
+    }
+    if (!canUpdateProjectWorkItem(record, target.item)
+        || ![PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED].includes(record.status)) {
+        showProjectWorkflowToast('Đầu việc không còn ở trạng thái có thể bắt đầu.', 'warning');
+        return;
+    }
+    const start = window.dLegalCloudStore?.startWorkItem;
+    if (typeof start !== 'function') {
+        showProjectWorkflowToast('Chức năng bắt đầu revision chưa sẵn sàng.', 'error');
+        return;
+    }
+
+    setProjectWorkItemAssignmentBusy(true);
+    let succeeded = false;
+    try {
+        const expectedStateRevision = getExpectedProjectWorkItemStateRevision(record);
+        const result = await start({
+            workItemId: record.id,
+            ...(expectedStateRevision === undefined ? {} : { expectedStateRevision })
+        });
+        const revisionNo = Number(result?.revisionNo || getProjectWorkItemLatestRevisionNo(record) + 1);
+        updateCachedProjectWorkItem(target, {
+            status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS,
+            stateRevision: Number.isInteger(result?.stateRevision) ? result.stateRevision : record.stateRevision
+        });
+        projectWorkflowState.drawer.notice = { type: 'success', text: `Đã bắt đầu R${revisionNo}.` };
+        projectWorkflowState.drawer.draftDirty = false;
+        showProjectWorkflowToast(`R${revisionNo} đang được thực hiện.`, 'success');
+        succeeded = true;
+    } catch (error) {
+        const conflicted = isProjectWorkItemConflictError(error);
+        const latest = conflicted ? await reloadProjectWorkItemAfterConflict(target) : null;
+        const message = conflicted
+            ? `Đầu việc vừa thay đổi ở nơi khác${latest ? `; trạng thái hiện tại là ${getProjectWorkItemRevisionCycle(latest).label}` : ''}. Vui lòng kiểm tra lại.`
+            : error?.message || 'Không thể bắt đầu revision.';
+        announceProjectWorkItemDrawerNotice(conflicted ? 'warning' : 'error', message);
+        showProjectWorkflowToast(message, conflicted ? 'warning' : 'error');
+    } finally {
+        setProjectWorkItemAssignmentBusy(false);
+        if (succeeded) await loadProjectWorkItemDrawerHistory(true);
+        else button?.focus?.({ preventScroll: true });
+    }
+}
+
+async function confirmProjectWorkItemQuickCheckIn(button) {
+    const target = getOpenProjectWorkItemTarget();
+    if (!target || projectWorkflowState.drawer.busy) return;
+    const record = projectWorkflowState.drawer.history?.workItem || target.record;
+    if (projectWorkflowState.drawer.draftDirty
+        && !window.confirm('Bạn đang có nội dung hoặc file chưa check-in. Hoàn thành nhanh và bỏ các thay đổi đang nhập?')) {
+        return;
+    }
+    const quickAllowed = [PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)
+        && !String(record.reopenReason || '').trim();
+    if (!canUpdateProjectWorkItem(record, target.item) || !quickAllowed) {
+        showProjectWorkflowToast('Revision này cần check-in đầy đủ kèm nội dung cập nhật.', 'warning');
+        return;
+    }
+    const checkIn = window.dLegalCloudStore?.checkInWorkItem;
+    if (typeof checkIn !== 'function') {
+        showProjectWorkflowToast('Chức năng hoàn thành nhanh chưa sẵn sàng.', 'error');
+        return;
+    }
+
+    setProjectWorkItemAssignmentBusy(true);
+    let succeeded = false;
+    try {
+        const expectedStateRevision = getExpectedProjectWorkItemStateRevision(record);
+        const result = await checkIn({
+            workItemId: record.id,
+            mode: 'quick_no_change',
+            note: PROJECT_WORK_ITEM_QUICK_CHECK_IN_NOTE,
+            files: [],
+            ...(expectedStateRevision === undefined ? {} : { expectedStateRevision })
+        });
+        const revisionNo = Number(result?.revision?.revisionNo || getProjectWorkItemLatestRevisionNo(record) + 1);
+        updateCachedProjectWorkItem(target, {
+            status: PROJECT_WORK_ITEM_STATUS.COMPLETED,
+            latestRevision: revisionNo,
+            latestRevisionId: result?.revision?.id || '',
+            stateRevision: Number.isInteger(result?.stateRevision) ? result.stateRevision : record.stateRevision
+        });
+        projectWorkflowState.drawer.notice = { type: 'success', text: `Đã hoàn thành nhanh R${revisionNo}; revision và audit log đã được lưu.` };
+        showProjectWorkflowToast(`Đã hoàn thành nhanh R${revisionNo}.`, 'success');
+        succeeded = true;
+    } catch (error) {
+        const conflicted = isProjectWorkItemConflictError(error);
+        const latest = conflicted ? await reloadProjectWorkItemAfterConflict(target) : null;
+        const message = conflicted
+            ? `Đầu việc vừa thay đổi ở nơi khác${latest ? `; trạng thái hiện tại là ${getProjectWorkItemRevisionCycle(latest).label}` : ''}. Vui lòng kiểm tra lại.`
+            : error?.message || 'Không thể hoàn thành nhanh đầu việc.';
+        announceProjectWorkItemDrawerNotice(conflicted ? 'warning' : 'error', message);
+        showProjectWorkflowToast(message, conflicted ? 'warning' : 'error');
+    } finally {
+        setProjectWorkItemAssignmentBusy(false);
+        if (succeeded) {
+            projectWorkflowState.drawer.draftDirty = false;
+            await loadProjectWorkItemDrawerHistory(true);
+        } else {
+            button?.focus?.({ preventScroll: true });
+        }
+    }
+}
+
 async function submitProjectWorkItemCheckIn(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -5010,7 +5402,7 @@ async function submitProjectWorkItemCheckIn(event) {
     }
     let files;
     try {
-        files = validateProjectWorkItemFiles(form.elements.files?.files);
+        files = validateProjectWorkItemFiles(form.elements.files?.files, 1);
     } catch (error) {
         showProjectWorkflowToast(error.message, 'error');
         return;
@@ -5030,6 +5422,7 @@ async function submitProjectWorkItemCheckIn(event) {
         const result = await checkIn({
             workItemId: record.id,
             ...(uploadResult.recordId ? { revisionId: uploadResult.recordId } : {}),
+            mode: 'standard',
             note,
             files: uploadResult.files,
             ...(expectedStateRevision === undefined ? {} : { expectedStateRevision })
@@ -5046,9 +5439,15 @@ async function submitProjectWorkItemCheckIn(event) {
         succeeded = true;
     } catch (error) {
         await discardProjectWorkItemDraftFiles(uploadResult.files);
-        const message = error?.message || 'Không thể check-in đầu việc.';
-        announceProjectWorkItemDrawerNotice('error', message);
-        showProjectWorkflowToast(message, 'error');
+        const conflicted = isProjectWorkItemConflictError(error);
+        const latest = conflicted
+            ? await reloadProjectWorkItemAfterConflict(target, { renderDrawer: false })
+            : null;
+        const message = conflicted
+            ? `Đầu việc vừa thay đổi ở nơi khác${latest ? `; trạng thái hiện tại là ${getProjectWorkItemRevisionCycle(latest).label}` : ''}. Nội dung đang nhập vẫn được giữ để bạn kiểm tra và gửi lại.`
+            : error?.message || 'Không thể check-in đầu việc.';
+        announceProjectWorkItemDrawerNotice(conflicted ? 'warning' : 'error', message);
+        showProjectWorkflowToast(message, conflicted ? 'warning' : 'error');
     } finally {
         setProjectWorkItemFormBusy(form, false);
         if (succeeded) {
@@ -5099,9 +5498,15 @@ async function submitProjectWorkItemReopen(event) {
         showProjectWorkflowToast(projectWorkflowState.drawer.notice.text, 'success');
         succeeded = true;
     } catch (error) {
-        const message = error?.message || 'Không thể mở lại đầu việc.';
-        announceProjectWorkItemDrawerNotice('error', message);
-        showProjectWorkflowToast(message, 'error');
+        const conflicted = isProjectWorkItemConflictError(error);
+        const latest = conflicted
+            ? await reloadProjectWorkItemAfterConflict(target, { renderDrawer: false })
+            : null;
+        const message = conflicted
+            ? `Đầu việc vừa thay đổi ở nơi khác${latest ? `; trạng thái hiện tại là ${getProjectWorkItemRevisionCycle(latest).label}` : ''}. Lý do đang nhập vẫn được giữ để bạn kiểm tra và gửi lại.`
+            : error?.message || 'Không thể mở lại đầu việc.';
+        announceProjectWorkItemDrawerNotice(conflicted ? 'warning' : 'error', message);
+        showProjectWorkflowToast(message, conflicted ? 'warning' : 'error');
     } finally {
         setProjectWorkItemFormBusy(form, false);
         if (succeeded) {
@@ -5275,6 +5680,7 @@ window.addEventListener('dlegal:project-access', event => {
         }
         projectWorkflowState.members = [];
         projectWorkflowState.membersLoaded = false;
+        projectWorkflowState.membersLoadedAt = 0;
         return;
     }
     if (!access.canAdmin) {
@@ -5285,6 +5691,7 @@ window.addEventListener('dlegal:project-access', event => {
         projectWorkflowState.members = [];
         projectWorkflowState.membersLoading = false;
         projectWorkflowState.membersLoaded = false;
+        projectWorkflowState.membersLoadedAt = 0;
         projectWorkflowState.membersError = '';
     }
     const initialProjectId = currentActiveProjectId || projects[0]?.id || '';

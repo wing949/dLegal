@@ -79,12 +79,12 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260722-03',
+        'assets/css/90-project-workflow.css?v=20260722-04',
         'assets/css/90-internal-directory.css?v=20260721-01',
-        'assets/js/firebase-sync.js?v=20260722-02',
+        'assets/js/firebase-sync.js?v=20260722-03',
         'assets/js/schedule-manager.js?v=20260721-01',
         'assets/js/core.js?v=20260721-01',
-        'assets/js/tracker.js?v=20260722-03',
+        'assets/js/tracker.js?v=20260722-04',
         'assets/js/internal-data.js?v=20260722-01',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -105,6 +105,23 @@ function testContracts() {
     includes(tracker, 'payload.legacyComment = target.record.legacyComment', 'Giao legacy item phải giữ ghi chú cũ');
     includes(sync, "status: 'not_started'", 'Cloud Store chỉ được tạo đầu việc ở trạng thái chưa bắt đầu');
     assert.equal(sync.includes('input.initialStatus'), false, 'Client không được điều khiển trạng thái khởi tạo đầu việc');
+    includes(sync, 'async function startWorkItem(', 'Cloud Store phải có transition bắt đầu revision');
+    includes(tracker, 'function getProjectWorkItemRevisionCycle(', 'UI phải dùng một helper duy nhất để diễn giải vòng đời revision');
+    includes(tracker, 'Hoàn thành nhanh ${', 'Tab Phiên bản phải có thao tác hoàn thành nhanh theo đúng revision');
+    includes(tracker, 'Xác nhận hoàn thành ${', 'Hoàn thành nhanh phải xác nhận inline trước khi ghi');
+    includes(tracker, 'pwi-revision-form-details', 'Form check-in đầy đủ phải được thu gọn trong disclosure');
+    includes(tracker, 'Bỏ phân công', 'Picker người phụ trách phải cho phép bỏ phân công');
+    includes(tracker, 'PROJECT_ASSIGNABLE_MEMBERS_TTL_MS', 'Danh sách người phụ trách không được cache vô thời hạn');
+    includes(tracker, 'refreshProjectAssignmentAccessAfterError', 'Lỗi phân công phải làm mới quyền và danh sách thành viên');
+    includes(tracker, '{ renderDrawer: false }', 'Xung đột check-in phải làm mới metadata mà vẫn giữ form đang nhập');
+    includes(sync, "quick_no_change", 'Check-in nhanh phải có mode nghiệp vụ riêng');
+    includes(sync, '{ maximum: 1 }', 'Revision trực tiếp chỉ nhận một tệp để không vượt ngân sách Firestore Rules');
+    includes(tracker, "mode: 'quick_no_change'", 'UI hoàn thành nhanh phải gửi đúng mode nghiệp vụ');
+    includes(
+        `${tracker}\n${sync}`,
+        'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.',
+        'Check-in nhanh phải dùng ghi chú chuẩn thống nhất'
+    );
     includes(tracker, 'setProjectWorkItemAssignmentBusy(true)', 'Giao việc phải khóa drawer để tránh tranh chấp với check-in');
     includes(tracker, "closeProjectWorkItemDrawer({ force: true, restoreFocus: false })", 'Mất quyền phải đóng drawer mà không hỏi lại');
     includes(tracker, 'trackerProjectActiveStepLabel', 'Header chi tiết phải cập nhật theo trạng thái đầu việc realtime');
@@ -144,7 +161,7 @@ function testContracts() {
 
     for (const method of [
         'subscribeAllProjectWorkItems', 'assignWorkItem', 'uploadWorkItemFile',
-        'discardWorkItemDraftFiles', 'checkInWorkItem', 'reopenWorkItem',
+        'discardWorkItemDraftFiles', 'startWorkItem', 'checkInWorkItem', 'reopenWorkItem',
         'saveWorkItemDocument', 'loadWorkItemHistory', 'listAssignableMembers',
         'subscribeOrganizations', 'saveOrganization', 'archiveOrganization'
     ]) includes(sync, method, `Cloud Store thiếu ${method}`);
@@ -188,7 +205,9 @@ function testContracts() {
     includes(authRpc, '"saveWorkItemDocument"', 'Auth RPC thiếu action lưu văn bản tin cậy');
     includes(firestoreRules, 'match /dlegal_project_work_items/{workItemId}', 'Thiếu Rules đầu việc');
     includes(firestoreRules, 'match /dlegal_organizations/{organizationId}', 'Thiếu Rules danh bạ');
-    includes(firestoreRules, "resource.data.status in ['not_started', 'in_progress', 'revision_required']", 'Rules phải khóa nguồn trạng thái check-in');
+    includes(firestoreRules, 'function validCheckinUpdate', 'Rules phải xác thực transition check-in revision');
+    includes(firestoreRules, "'quick_no_change'", 'Rules phải xác thực mode hoàn thành nhanh');
+    includes(firestoreRules, 'function validStartUpdate', 'Rules phải xác thực transition bắt đầu revision');
     includes(firestoreRules, "resource.data.status == 'completed'", 'Rules phải khóa nguồn trạng thái mở lại');
     includes(firestoreRules, 'function validAssigneeIdentity(uid, name)', 'Rules phải xác thực danh tính người được giao');
     assert.equal(
@@ -198,8 +217,8 @@ function testContracts() {
     );
     includes(
         firestoreRules,
-        'data.assigneeUid == parent.assigneeUid && data.assigneeName == parent.assigneeName',
-        'Audit event phải khóa danh tính người phụ trách theo parent đã xác thực'
+        'event.assigneeUid == data.assigneeUid &&',
+        'Parent transition phải khóa danh tính người phụ trách trong audit event'
     );
     assert.equal(firestoreRules.includes('function validDocumentUpdate'), false, 'Client không được chuyển trạng thái bằng document');
     const workItemDocumentRules = firestoreRules.slice(
@@ -415,6 +434,64 @@ function testWorkItemPresentationBehavior() {
             }]
         };
 
+        const revisionRecords = {
+            planned: {
+                ...record,
+                status: PROJECT_WORK_ITEM_STATUS.NOT_STARTED,
+                latestRevision: 0,
+                latestRevisionId: '',
+                stateRevision: 41
+            },
+            required: {
+                ...record,
+                status: PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED,
+                latestRevision: 1,
+                latestRevisionId: 'rev-1',
+                reopenReason: 'Cơ quan chuyên môn yêu cầu chỉnh sửa.',
+                stateRevision: 42
+            },
+            active: {
+                ...record,
+                status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS,
+                latestRevision: 1,
+                latestRevisionId: 'rev-1',
+                reopenReason: 'Cơ quan chuyên môn yêu cầu chỉnh sửa.',
+                stateRevision: 43
+            },
+            quickActive: {
+                ...record,
+                status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS,
+                latestRevision: 0,
+                latestRevisionId: '',
+                reopenReason: '',
+                stateRevision: 45
+            },
+            completed: {
+                ...record,
+                status: PROJECT_WORK_ITEM_STATUS.COMPLETED,
+                latestRevision: 2,
+                latestRevisionId: 'rev-2',
+                stateRevision: 44
+            }
+        };
+        const revisionCycles = Object.fromEntries(Object.entries(revisionRecords).map(([key, value]) => [
+            key,
+            getProjectWorkItemRevisionCycle(value)
+        ]));
+        const revisionTables = Object.fromEntries(Object.entries(revisionRecords).map(([key, value]) => {
+            getProjectWorkItemMap(projects[0].id).set(record.id, value);
+            return [key, renderComplianceStepChecklist(projects[0], step, { items: [item] })];
+        }));
+        const revisionPanels = Object.fromEntries(Object.entries(revisionRecords).map(([key, value]) => [
+            key,
+            renderProjectWorkItemRevisions(
+                { ...target, record: value },
+                value,
+                { ...history, workItem: value }
+            )
+        ]));
+        getProjectWorkItemMap(projects[0].id).set(record.id, record);
+
         return {
             itemCount: items.length,
             table: renderComplianceStepChecklist(projects[0], step, { items }),
@@ -423,6 +500,10 @@ function testWorkItemPresentationBehavior() {
             inputDocuments: renderProjectWorkItemDocuments(target, record, history, 'input'),
             resultDocuments: renderProjectWorkItemDocuments(target, record, history, 'result'),
             correspondenceDocuments: renderProjectWorkItemDocuments(target, record, history, 'correspondence'),
+            revisionCyclesJson: JSON.stringify(revisionCycles),
+            revisionTables,
+            revisionPanels,
+            assignedOptions: renderProjectWorkItemAssigneeOptions(record),
             classificationJson: JSON.stringify([
                 getProjectWorkItemDocumentClassification('input', 'other', 'incoming'),
                 getProjectWorkItemDocumentClassification('result', 'input', 'incoming'),
@@ -459,6 +540,51 @@ function testWorkItemPresentationBehavior() {
     for (const removedClass of ['pwi-row', 'checklist-template-actions', 'pwi-legacy-comment']) {
         assert.equal(tableClasses.includes(removedClass), false, `Bảng đầu việc không được render class cũ ${removedClass}`);
     }
+
+    const revisionCycles = JSON.parse(rendered.revisionCyclesJson);
+    const expectedRevisionLabels = {
+        planned: 'R1 dự kiến',
+        required: 'R2 cần chỉnh sửa',
+        active: 'R2 đang thực hiện',
+        completed: 'R2 đã hoàn thành'
+    };
+    const stateRevisionCounters = { planned: 41, required: 42, active: 43, completed: 44 };
+    for (const [state, expectedLabel] of Object.entries(expectedRevisionLabels)) {
+        assert.equal(revisionCycles[state].label, expectedLabel, `Helper revision sai nhãn cho trạng thái ${state}`);
+        includes(
+            normalizeHtmlText(rendered.revisionTables[state]),
+            expectedLabel,
+            `Bảng đầu việc phải hiển thị ${expectedLabel}`
+        );
+        assert.equal(
+            normalizeHtmlText(rendered.revisionTables[state]).includes(`R${stateRevisionCounters[state]}`),
+            false,
+            'stateRevision không được hiển thị như số revision nghiệp vụ'
+        );
+    }
+    assert.match(rendered.assignedOptions, /<option\s+value=""[^>]*>\s*Bỏ phân công\s*<\/option>/, 'Đầu việc đã giao phải có lựa chọn bỏ phân công');
+
+    const plannedRevisionPanel = rendered.revisionPanels.planned;
+    includes(normalizeHtmlText(plannedRevisionPanel), 'Hoàn thành nhanh R1', 'Revision dự kiến phải có nút hoàn thành nhanh');
+    includes(normalizeHtmlText(plannedRevisionPanel), 'Xác nhận hoàn thành R1', 'Xác nhận hoàn thành nhanh phải nằm inline trong panel');
+    const fullCheckinDisclosure = plannedRevisionPanel.match(/<details\b[^>]*class="[^"]*\bpwi-revision-form-details\b[^"]*"[^>]*>[\s\S]*?submitProjectWorkItemCheckIn[\s\S]*?<\/details>/i);
+    assert.notEqual(fullCheckinDisclosure, null, 'Form cập nhật đầy đủ phải nằm trong disclosure riêng');
+    includes(normalizeHtmlText(rendered.revisionPanels.quickActive), 'Hoàn thành nhanh R1', 'R1 đang thực hiện và không có yêu cầu sửa vẫn được hoàn thành nhanh');
+    assert.equal(
+        normalizeHtmlText(rendered.revisionPanels.required).includes('Hoàn thành nhanh R2'),
+        false,
+        'Revision cần chỉnh sửa phải dùng form đầy đủ, không được hoàn thành nhanh'
+    );
+    assert.equal(
+        normalizeHtmlText(rendered.revisionPanels.active).includes('Hoàn thành nhanh R2'),
+        false,
+        'R2 bắt nguồn từ yêu cầu chỉnh sửa vẫn phải dùng form đầy đủ sau khi bắt đầu'
+    );
+    assert.equal(
+        normalizeHtmlText(rendered.revisionPanels.completed).includes('Hoàn thành nhanh R2'),
+        false,
+        'Revision đã hoàn thành không được tiếp tục hiện thao tác hoàn thành nhanh'
+    );
 
     const overviewText = normalizeHtmlText(rendered.overview);
     includes(overviewText, 'Căn cứ & biểu mẫu', 'Tổng quan phải có mục Căn cứ & biểu mẫu');
@@ -497,6 +623,142 @@ function testWorkItemPresentationBehavior() {
         { purpose: 'final_result', direction: 'incoming' },
         null
     ], 'Phân loại phải giữ được hồ sơ vừa là Đầu vào/Kết quả vừa là Văn bản đến/đi');
+}
+
+async function testWorkItemUnassignmentBehavior() {
+    const { context } = createTrackerContext();
+    const resultJson = await vm.runInContext(`(async () => {
+        const item = STEP_DOCUMENTS[2][0];
+        const id = getProjectWorkItemId(projects[0].id, 2, item.key);
+        const record = {
+            id,
+            schemaVersion: 1,
+            projectId: String(projects[0].id),
+            stepId: 2,
+            itemKey: item.key,
+            title: item.text,
+            status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS,
+            latestRevision: 1,
+            latestRevisionId: 'rev-1',
+            stateRevision: 7,
+            assigneeUid: 'editor-1',
+            assigneeName: 'Nguyễn An',
+            legacyAssigneeLabel: '',
+            isLegacyFallback: false
+        };
+        getProjectWorkItemMap(projects[0].id).set(id, record);
+        projectWorkflowState.membersLoaded = true;
+        projectWorkflowState.members = [{ uid: 'editor-1', displayName: 'Nguyễn An', role: 'editor' }];
+
+        window.__assignmentPayload = null;
+        window.dLegalCloudStore.assignWorkItem = async payload => {
+            window.__assignmentPayload = payload;
+            return { ok: true, stateRevision: 8 };
+        };
+        window.confirm = () => true;
+        showProjectWorkflowToast = () => {};
+        refreshProjectWorkflowView = () => {};
+
+        const select = { value: '', disabled: false, isConnected: true };
+        await assignProjectWorkItem(projects[0].id, 2, 0, select);
+        const cached = getProjectWorkItemMap(projects[0].id).get(id);
+        return JSON.stringify({
+            payload: window.__assignmentPayload,
+            cached: {
+                assigneeUid: cached.assigneeUid,
+                assigneeName: cached.assigneeName,
+                status: cached.status,
+                latestRevision: cached.latestRevision,
+                stateRevision: cached.stateRevision
+            },
+            selectDisabled: select.disabled
+        });
+    })()`, context);
+    const result = JSON.parse(resultJson);
+    assert.notEqual(result.payload, null, 'Chọn Bỏ phân công phải gọi Cloud Store');
+    assert.equal(result.payload.assigneeUid, '');
+    assert.equal(result.payload.assigneeName, '');
+    assert.equal(result.payload.expectedStateRevision, 7, 'Bỏ phân công phải giữ optimistic concurrency');
+    assert.deepEqual(result.cached, {
+        assigneeUid: '',
+        assigneeName: '',
+        status: 'in_progress',
+        latestRevision: 1,
+        stateRevision: 8
+    }, 'Bỏ phân công chỉ được đổi assignee, không làm mất trạng thái hoặc revision');
+    assert.equal(result.selectDisabled, false, 'Picker phải được mở khóa sau khi bỏ phân công');
+}
+
+async function testWorkItemReassignmentBehavior() {
+    const { context } = createTrackerContext();
+    const resultJson = await vm.runInContext(`(async () => {
+        const item = STEP_DOCUMENTS[2][0];
+        const id = getProjectWorkItemId(projects[0].id, 2, item.key);
+        const record = {
+            id,
+            schemaVersion: 1,
+            projectId: String(projects[0].id),
+            stepId: 2,
+            itemKey: item.key,
+            title: item.text,
+            status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS,
+            latestRevision: 1,
+            latestRevisionId: 'rev-1',
+            stateRevision: 7,
+            assigneeUid: 'editor-1',
+            assigneeName: 'Nguyễn An',
+            legacyAssigneeLabel: '',
+            isLegacyFallback: false
+        };
+        getProjectWorkItemMap(projects[0].id).set(id, record);
+        projectWorkflowState.membersLoaded = true;
+        projectWorkflowState.members = [
+            { uid: 'editor-1', displayName: 'Nguyễn An', role: 'editor' },
+            { uid: 'editor-2', displayName: 'Trần Bình', role: 'editor' }
+        ];
+
+        window.__assignmentPayload = null;
+        window.__confirmation = '';
+        window.dLegalCloudStore.assignWorkItem = async payload => {
+            window.__assignmentPayload = payload;
+            return { ok: true, stateRevision: 8 };
+        };
+        window.confirm = message => {
+            window.__confirmation = message;
+            return true;
+        };
+        showProjectWorkflowToast = () => {};
+        refreshProjectWorkflowView = () => {};
+
+        const select = { value: 'editor-2', disabled: false, isConnected: true };
+        await assignProjectWorkItem(projects[0].id, 2, 0, select);
+        const cached = getProjectWorkItemMap(projects[0].id).get(id);
+        return JSON.stringify({
+            payload: window.__assignmentPayload,
+            confirmation: window.__confirmation,
+            cached: {
+                assigneeUid: cached.assigneeUid,
+                assigneeName: cached.assigneeName,
+                status: cached.status,
+                latestRevision: cached.latestRevision,
+                stateRevision: cached.stateRevision
+            },
+            selectDisabled: select.disabled
+        });
+    })()`, context);
+    const result = JSON.parse(resultJson);
+    assert.match(result.confirmation, /Chuyển đầu việc từ Nguyễn An sang Trần Bình/);
+    assert.equal(result.payload.assigneeUid, 'editor-2');
+    assert.equal(result.payload.assigneeName, 'Trần Bình');
+    assert.equal(result.payload.expectedStateRevision, 7, 'Đổi người phụ trách phải dùng optimistic concurrency');
+    assert.deepEqual(result.cached, {
+        assigneeUid: 'editor-2',
+        assigneeName: 'Trần Bình',
+        status: 'in_progress',
+        latestRevision: 1,
+        stateRevision: 8
+    }, 'Đổi người phụ trách không được làm mất trạng thái hoặc lịch sử revision');
+    assert.equal(result.selectDisabled, false, 'Picker phải được mở khóa sau khi đổi người phụ trách');
 }
 
 function testDeletedProjectsPurgeBehavior() {
@@ -585,8 +847,17 @@ function testDeletedProjectsPurgeBehavior() {
     assert.equal(revoked.membersRequestToken > 0, true, 'Mất quyền Admin phải vô hiệu yêu cầu thành viên đang chạy');
 }
 
-testContracts();
-testProjectionBehavior();
-testWorkItemPresentationBehavior();
-testDeletedProjectsPurgeBehavior();
-console.log('Project overview workflow contracts and projection behavior passed.');
+async function run() {
+    testContracts();
+    testProjectionBehavior();
+    testWorkItemPresentationBehavior();
+    await testWorkItemUnassignmentBehavior();
+    await testWorkItemReassignmentBehavior();
+    testDeletedProjectsPurgeBehavior();
+    console.log('Project overview workflow contracts and projection behavior passed.');
+}
+
+run().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});

@@ -39,6 +39,7 @@ const {
 const {
   loadCaller,
   loadMember,
+  isCanonicalMemberRecord,
   assertTokenMatchesMember,
 } = require("../functions/src/access");
 const {
@@ -779,17 +780,18 @@ function createActionExecutor(overrides = {}) {
       const snapshot = await query.get();
       const pageDocs = snapshot.docs.slice(0, pageSize);
       const members = pageDocs
-        .map((doc) => ({ uid: doc.id, ...(doc.data() || {}) }))
-        .filter((member) => (
+        .map((doc) => ({ docId: doc.id, data: doc.data() || {} }))
+        .filter(({ docId, data: member }) => (
+          isCanonicalMemberRecord(docId, member) &&
           member.status === "active" && member.emailVerified === true &&
-          ["owner", "admin", "editor"].includes(member.role)
+          ["owner", "admin", "editor"].includes(member.role) &&
+          member.displayName.length <= LIMITS.displayName
         ))
-        .map((member) => ({
-          uid: member.uid,
-          displayName: String(member.displayName || "").trim(),
+        .map(({ docId, data: member }) => ({
+          uid: docId,
+          displayName: member.displayName,
           role: member.role,
         }))
-        .filter((member) => member.uid && member.displayName)
         .sort((left, right) => left.displayName.localeCompare(right.displayName, "vi"));
       return {
         members,

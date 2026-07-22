@@ -6,7 +6,7 @@ Phạm vi: đầu việc theo thủ tục, phân công trách nhiệm, check-in/
 ## 1. Kết quả triển khai
 
 - Mỗi đầu việc có người phụ trách riêng; chỉ Owner/Admin được phân công.
-- Người được phân công có thể check-in nhiều lần. Mỗi lần tạo một revision bất biến, có ghi chú và tối đa 10 tệp.
+- Người được phân công có thể check-in nhiều lần. Mỗi lần tạo một revision bất biến, có ghi chú và một tệp; hồ sơ đầu vào/kết quả qua backend hỗ trợ tối đa 10 tệp.
 - Đầu việc hoàn thành có thể mở lại để xử lý revision mới; trạng thái chỉ đi theo luồng hợp lệ.
 - Mỗi đầu việc quản lý riêng tài liệu đầu vào, kết quả cuối cùng và văn bản đến/đi; có thể liên kết văn bản phản hồi và revision liên quan.
 - Lịch sử sự kiện ghi nhận phân công, check-in, mở lại và thêm tài liệu.
@@ -145,3 +145,40 @@ Sau apply marker, dry-run idempotent trả `missing = 0`, `verifiedExisting = 59
 6. Sau khi chủ dự án bật Blaze và tạo bucket tại `asia-southeast1`: cấu hình `FIREBASE_STORAGE_BUCKET`, deploy Storage Rules, chạy token dry-run/apply, bật TTL findings, đặt `DLEGAL_MAINTENANCE_ENABLED=true`, chạy maintenance report-only tối thiểu một vòng rồi mới cân nhắc `DLEGAL_MAINTENANCE_APPLY=true`.
 
 Rollback giao diện/rules có thể thực hiện bằng phiên bản Git trước đó. Migration không sửa/xóa aggregate dự án cũ; ngoài collection mới, nó chỉ thêm `projectMarkerId` vào 594 đầu việc đã migration. Không nên xóa dữ liệu migration khi chưa có bản đối soát và kế hoạch rollback riêng.
+
+## 8. Bổ sung UX phân công và vòng đời Revision
+
+Phạm vi bổ sung được kiểm tra ngày 22/07/2026:
+
+- Owner/Admin có thể chuyển một đầu việc đang thực hiện từ người A sang người B mà không làm mất trạng thái, số revision hoặc lịch sử; thao tác chuyển giao tạo audit event riêng.
+- Owner/Admin có thể chọn **Bỏ phân công**. Đầu việc giữ nguyên dữ liệu nhưng bị khóa check-in cho đến khi được giao lại.
+- Nếu workspace chưa có thành viên Owner/Admin/Editor khác đang hoạt động, picker nói rõ chưa có người khác đủ điều kiện thay vì tạo cảm giác giao diện bị lỗi.
+- Danh sách người có thể nhận việc tự hết hạn sau 60 giây, có lựa chọn **Làm mới danh sách** và tự làm mới quyền/danh sách sau lỗi phân công; không còn bắt buộc tải lại toàn trang khi vừa thêm hoặc đổi trạng thái thành viên.
+- Nếu họ tên hiển thị của người đang được giao thay đổi, đầu việc vẫn có thể bắt đầu/check-in/mở lại; tên trong sự kiện cũ được giữ làm snapshot lịch sử, còn lần giao mới dùng tên hiện hành.
+- Đầu việc chưa phát sinh thay đổi có luồng **Hoàn thành nhanh Rn** ngay trong revision hiện hành. Người dùng xác nhận inline; hệ thống vẫn tạo revision bất biến và audit event, nhưng không yêu cầu ghi chú hoặc tệp.
+- Revision phát sinh từ phản hồi chỉnh sửa bắt buộc dùng check-in đầy đủ, không được đi đường hoàn thành nhanh.
+- Bảng đầu việc và drawer cùng dùng một cách diễn giải: `Rn dự kiến`, `Rn đang thực hiện`, `Rn cần chỉnh sửa`, `Rn đã hoàn thành`. Trường **Đánh giá đầu việc** chỉ xác nhận hoàn thành có kiểm chứng khi parent trỏ tới revision đã check-in.
+- Mỗi lần bắt đầu, check-in, mở lại, giao lại hoặc bỏ phân công đều dùng `stateRevision` để phát hiện thay đổi đồng thời.
+- Khi check-in đầy đủ hoặc mở lại gặp xung đột, metadata mới được nạp vào drawer nhưng nội dung người dùng đang nhập vẫn được giữ để sửa/gửi lại.
+
+Kiểm thử bổ sung:
+
+| Tình huống | Kết quả |
+|---|---:|
+| UI đổi người phụ trách A → B, giữ trạng thái/revision | Đạt |
+| UI bỏ phân công, giữ trạng thái/revision | Đạt |
+| Hoàn thành nhanh R1 từ dự kiến/đang thực hiện | Đạt |
+| Chặn hoàn thành nhanh khi R2 phát sinh từ yêu cầu sửa | Đạt |
+| Bắt đầu R1/R2 và hiển thị revision đang thực hiện | Đạt |
+| Check-in đầy đủ R2 và xác minh revision đã hoàn thành | Đạt |
+| Chặn event có ghi chú khác revision | Đạt |
+| Chặn Editor giao lại; cho Admin giao A → B | Đạt |
+| Chặn bắt đầu/check-in khi chưa phân công | Đạt |
+| Check-in chuẩn với giới hạn một tệp/revision | Đạt |
+| Chặn cả client và Firestore Rules khi revision có hai tệp | Đạt |
+| Thành viên đổi tên vẫn tiếp tục lifecycle | Đạt |
+| Member có envelope thừa/không canonical bị chặn đọc và mutation | Đạt |
+| Firestore Emulator sau tối ưu ngân sách Rules | Đạt |
+| Storage Emulator kiểm tra hồi quy quyền tệp | Đạt |
+
+Trong lần chạy đầu, Emulator phát hiện việc lặp kiểm tra toàn bộ hồ sơ thành viên và tối đa 10 descriptor tệp trong cùng atomic write vượt giới hạn 1.000 biểu thức của Firestore Rules, có thể làm giao việc/check-in hợp lệ bị trả 403 hoặc khiến test âm pass sai nguyên nhân. Rules đã được tối ưu theo ba lớp: actor phải có envelope đúng chính xác 16 khóa cùng các trường danh tính/quyền hợp lệ; target assignee dùng các trường bất biến trên collection chỉ Admin SDK được ghi; đường đọc hồ sơ và backend tiếp tục kiểm tra schema đầy đủ. Revision trực tiếp giới hạn một tệp (có thể dùng ZIP nếu cần gộp), còn hồ sơ đầu vào/kết quả qua backend vẫn tối đa 10 tệp. Test runner hiện từ chối cả pass lẫn fail nếu phản hồi chứa lỗi `maximum of 1000 expressions`; vòng Emulator cuối đạt toàn bộ allowlist/RBAC và không còn pass giả do cạn ngân sách.

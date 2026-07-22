@@ -201,8 +201,173 @@ function createStore({
     };
 }
 
-function workspaceMember(user, role = 'viewer', status = 'active') {
+function createWorkItemTransitionStore(initialWorkItem) {
+    const user = makeUser({ email: 'editor@dacvn.com.vn', provider: 'password' });
+    const member = workspaceMember(user, 'editor');
+    const docs = new Map([[`dlegal_project_work_items/${initialWorkItem.id}`, JSON.parse(JSON.stringify(initialWorkItem))]]);
+    let recordSequence = 0;
+
+    function clone(value) {
+        return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+    }
+
+    function makeSnapshot(reference) {
+        const value = docs.get(reference.path);
+        return {
+            id: reference.id,
+            exists: value !== undefined,
+            data: () => clone(value)
+        };
+    }
+
+    function makeReference(referencePath) {
+        const normalizedPath = String(referencePath).replace(/^\/+|\/+$/g, '');
+        return {
+            path: normalizedPath,
+            id: normalizedPath.split('/').pop(),
+            collection(name) {
+                return {
+                    doc(id) {
+                        return makeReference(`${normalizedPath}/${name}/${id}`);
+                    },
+                    orderBy() {
+                        return { get: async () => ({ docs: [] }) };
+                    }
+                };
+            },
+            async get() {
+                return makeSnapshot(this);
+            },
+            onSnapshot() {
+                return () => {};
+            }
+        };
+    }
+
+    const db = {
+        collection(name) {
+            return {
+                doc(id) {
+                    if (name === 'dlegal_workspace_members' && id === member.uid) {
+                        const reference = makeReference(`${name}/${id}`);
+                        reference.get = async () => ({
+                            id,
+                            exists: true,
+                            data: () => ({ ...member })
+                        });
+                        return reference;
+                    }
+                    return makeReference(`${name}/${id}`);
+                },
+                where() {
+                    return { get: async () => ({ docs: [] }) };
+                }
+            };
+        },
+        async runTransaction(callback) {
+            const pending = [];
+            const transaction = {
+                async get(reference) {
+                    return makeSnapshot(reference);
+                },
+                set(reference, value) {
+                    pending.push({ type: 'set', reference, value: clone(value) });
+                },
+                update(reference, patch) {
+                    pending.push({ type: 'update', reference, value: clone(patch) });
+                }
+            };
+            const result = await callback(transaction);
+            pending.forEach(write => {
+                if (write.type === 'set') {
+                    docs.set(write.reference.path, write.value);
+                    return;
+                }
+                const current = docs.get(write.reference.path);
+                if (current === undefined) throw new Error(`Missing document: ${write.reference.path}`);
+                docs.set(write.reference.path, { ...current, ...write.value });
+            });
+            return result;
+        }
+    };
+    const auth = {
+        currentUser: user,
+        useDeviceLanguage() {},
+        onAuthStateChanged(next) {
+            Promise.resolve().then(() => next(this.currentUser));
+            return () => {};
+        },
+        async signOut() {
+            this.currentUser = null;
+        }
+    };
+    const storage = { ref() { return {}; } };
+    const app = { name: 'dlegal-client', auth: () => auth, firestore: () => db, storage: () => storage };
+    function authFactory() { return auth; }
+    authFactory.GoogleAuthProvider = function GoogleAuthProvider() {
+        this.setCustomParameters = () => {};
+    };
+    function firestoreFactory() { return db; }
+    firestoreFactory.FieldValue = { serverTimestamp: () => 'SERVER_TIME' };
+    firestoreFactory.Timestamp = { fromMillis: value => value };
+    function storageFactory() { return storage; }
+    const firebase = {
+        apps: [],
+        auth: authFactory,
+        firestore: firestoreFactory,
+        storage: storageFactory,
+        initializeApp() {
+            this.apps.push(app);
+            return app;
+        }
+    };
+    const window = {
+        firebase,
+        crypto: {
+            randomUUID() {
+                recordSequence += 1;
+                return `00000000-0000-4000-8000-${String(recordSequence).padStart(12, '0')}`;
+            }
+        },
+        DLEGAL_FIREBASE_CONFIG: { apiKey: 'test', projectId: 'test' },
+        DLEGAL_AUTH_CONFIG: { bootstrapOwnerEmail: 'wing949@gmail.com' },
+        dispatchEvent() {},
+        setTimeout(callback, delay) {
+            const timer = setTimeout(callback, delay);
+            timer.unref?.();
+            return timer;
+        },
+        clearTimeout
+    };
+    const context = vm.createContext({
+        window,
+        console,
+        CustomEvent: function CustomEvent(type, options) { this.type = type; this.detail = options?.detail; },
+        TextEncoder,
+        btoa: value => Buffer.from(String(value), 'binary').toString('base64'),
+        setTimeout: window.setTimeout,
+        clearTimeout
+    });
+    vm.runInContext(syncSource, context, { filename: 'firebase-sync.js' });
     return {
+        store: window.dLegalCloudStore,
+        getDocument(relativePath = '') {
+            const basePath = `dlegal_project_work_items/${initialWorkItem.id}`;
+            return clone(docs.get(relativePath ? `${basePath}/${relativePath}` : basePath));
+        },
+        listDocuments(relativeCollection) {
+            const prefix = `dlegal_project_work_items/${initialWorkItem.id}/${relativeCollection}/`;
+            return [...docs.entries()]
+                .filter(([documentPath]) => documentPath.startsWith(prefix))
+                .map(([, value]) => clone(value));
+        }
+    };
+}
+
+function workspaceMember(user, role = 'viewer', status = 'active') {
+    const timestamp = { toDate: () => new Date('2026-07-22T00:00:00.000Z') };
+    return {
+        schemaVersion: 1,
         uid: user.uid,
         email: user.email,
         normalizedEmail: user.email,
@@ -210,7 +375,14 @@ function workspaceMember(user, role = 'viewer', status = 'active') {
         role,
         status,
         emailVerified: true,
-        mfaEnrolled: false
+        mfaRequired: false,
+        mfaEnrolled: false,
+        createdAt: timestamp,
+        createdBy: 'system-test',
+        updatedAt: timestamp,
+        updatedBy: 'system-test',
+        activatedAt: timestamp,
+        lastSignInAt: timestamp
     };
 }
 
@@ -223,13 +395,20 @@ async function run() {
     for (const method of [
         'makeWorkItemId', 'subscribeProjectWorkItems', 'subscribeAllProjectWorkItems',
         'assignWorkItem', 'uploadWorkItemFile', 'discardWorkItemDraftFiles',
-        'checkInWorkItem', 'reopenWorkItem', 'saveWorkItemDocument', 'loadWorkItemHistory',
+        'startWorkItem', 'checkInWorkItem', 'reopenWorkItem', 'saveWorkItemDocument', 'loadWorkItemHistory',
         'getWorkItemFileUrl', 'listAssignableMembers', 'subscribeOrganizations',
         'saveOrganization', 'archiveOrganization', 'deleteProjectWithHistory',
         'listDeletedProjects'
     ]) {
         assert.equal(typeof signedOut.store[method], 'function', `Thiếu cloud-store contract ${method}`);
     }
+    assert.equal(syncSource.includes('async function startWorkItem('), true, 'Cloud Store thiếu transaction bắt đầu revision');
+    assert.equal(syncSource.includes("quick_no_change"), true, 'Cloud Store thiếu mode hoàn thành nhanh');
+    assert.equal(
+        syncSource.includes('Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.'),
+        true,
+        'Cloud Store thiếu ghi chú chuẩn cho hoàn thành nhanh'
+    );
     assert.equal(
         signedOut.store.makeWorkItemId('project 1', 2, 'submission'),
         'project%201__s2__submission',
@@ -240,6 +419,141 @@ async function run() {
         false,
         'Work-item ID phải RFC3986-encode mọi ký tự ngoài allowlist'
     );
+
+    const initialWorkItem = {
+        schemaVersion: 1,
+        id: 'work-cycle-1',
+        projectId: 'project-1',
+        stepId: 2,
+        itemKey: 'submission',
+        title: 'Tờ trình quy hoạch 1/500',
+        assigneeUid: 'uid-editor@dacvn.com.vn',
+        assigneeName: 'editor',
+        legacyAssigneeLabel: '',
+        legacyComment: '',
+        isAutoLinked: false,
+        sourceWorkItemIds: [],
+        status: 'not_started',
+        latestRevision: 0,
+        latestRevisionId: '',
+        stateRevision: 1,
+        completedAt: null,
+        completedBy: '',
+        reopenedAt: null,
+        reopenedBy: '',
+        reopenReason: '',
+        createdAt: 'SERVER_TIME',
+        createdBy: 'admin-1',
+        updatedAt: 'SERVER_TIME',
+        updatedBy: 'admin-1',
+        lastEventId: 'evt-assignment'
+    };
+    const transitionStore = createWorkItemTransitionStore(initialWorkItem);
+    const started = await transitionStore.store.startWorkItem({
+        workItemId: 'work-cycle-1',
+        expectedStateRevision: 1
+    });
+    assert.equal(started.stateRevision, 2);
+    assert.deepEqual(
+        {
+            status: transitionStore.getDocument().status,
+            latestRevision: transitionStore.getDocument().latestRevision,
+            latestRevisionId: transitionStore.getDocument().latestRevisionId,
+            stateRevision: transitionStore.getDocument().stateRevision
+        },
+        { status: 'in_progress', latestRevision: 0, latestRevisionId: '', stateRevision: 2 },
+        'Bắt đầu R1 chỉ được đổi trạng thái, không được tạo revision hoàn thành giả'
+    );
+    const startEvents = transitionStore.listDocuments('events');
+    assert.equal(startEvents.length, 1);
+    assert.equal(startEvents[0].type, 'start');
+    assert.equal(startEvents[0].revisionNo, 1, 'Audit bắt đầu phải ghi đúng revision đang thực hiện');
+
+    const quickResult = await transitionStore.store.checkInWorkItem({
+        workItemId: 'work-cycle-1',
+        expectedStateRevision: 2,
+        mode: 'quick_no_change',
+        note: 'Không được phép thay thế ghi chú chuẩn'
+    });
+    const completedWorkItem = transitionStore.getDocument();
+    assert.equal(completedWorkItem.status, 'completed');
+    assert.equal(completedWorkItem.latestRevision, 1);
+    assert.equal(completedWorkItem.latestRevisionId, quickResult.revision.id);
+    assert.equal(completedWorkItem.stateRevision, 3);
+    const quickRevision = transitionStore.getDocument(`revisions/${quickResult.revision.id}`);
+    assert.equal(quickRevision.mode, 'quick_no_change');
+    assert.equal(quickRevision.note, 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.');
+    assert.deepEqual(quickRevision.files, [], 'Hoàn thành nhanh không được đính kèm tệp ngầm');
+    const quickEvent = transitionStore.listDocuments('events').find(event => event.type === 'checkin');
+    assert.equal(quickEvent.revisionNo, 1);
+    assert.equal(quickEvent.note, 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.');
+
+    const plannedQuickStore = createWorkItemTransitionStore({
+        ...initialWorkItem,
+        id: 'work-quick-planned'
+    });
+    const plannedQuickResult = await plannedQuickStore.store.checkInWorkItem({
+        workItemId: 'work-quick-planned',
+        expectedStateRevision: 1,
+        mode: 'quick_no_change'
+    });
+    assert.equal(plannedQuickResult.revision.revisionNo, 1, 'R1 chưa bắt đầu phải được hoàn thành nhanh trực tiếp');
+    assert.equal(plannedQuickStore.getDocument().status, 'completed');
+
+    const excessiveRevisionFilesStore = createWorkItemTransitionStore({
+        ...initialWorkItem,
+        id: 'work-too-many-revision-files'
+    });
+    await assert.rejects(
+        excessiveRevisionFilesStore.store.checkInWorkItem({
+            workItemId: 'work-too-many-revision-files',
+            expectedStateRevision: 1,
+            mode: 'standard',
+            note: 'Không được tạo revision với quá nhiều tệp.',
+            files: [{}, {}]
+        }),
+        /tối đa 1 tệp/,
+        'Client phải chặn revision có nhiều hơn một tệp trước khi ghi transaction'
+    );
+    assert.equal(
+        excessiveRevisionFilesStore.listDocuments('revisions').length,
+        0,
+        'Revision vượt giới hạn tệp không được tạo dữ liệu rác'
+    );
+
+    for (const blocked of [
+        {
+            id: 'work-quick-required',
+            status: 'revision_required',
+            latestRevision: 1,
+            latestRevisionId: 'rev-1',
+            reopenReason: 'Cần sửa theo ý kiến chuyên môn.'
+        },
+        {
+            id: 'work-quick-rework-active',
+            status: 'in_progress',
+            latestRevision: 1,
+            latestRevisionId: 'rev-1',
+            reopenReason: 'Cần sửa theo ý kiến chuyên môn.'
+        }
+    ]) {
+        const blockedStore = createWorkItemTransitionStore({
+            ...initialWorkItem,
+            ...blocked,
+            stateRevision: 5
+        });
+        await assert.rejects(
+            blockedStore.store.checkInWorkItem({
+                workItemId: blocked.id,
+                expectedStateRevision: 5,
+                mode: 'quick_no_change'
+            }),
+            undefined,
+            `${blocked.status} có yêu cầu sửa không được hoàn thành nhanh`
+        );
+        assert.equal(blockedStore.getDocument().status, blocked.status, 'Quick bị chặn không được mutation parent');
+        assert.equal(blockedStore.listDocuments('revisions').length, 0, 'Quick bị chặn không được tạo revision rác');
+    }
 
     const ownerUser = makeUser({ email: 'owner@dacvn.com.vn', provider: 'password' });
     const owner = createStore({

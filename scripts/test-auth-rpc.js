@@ -648,6 +648,18 @@ test("manager phải active, đúng role, email xác minh và đăng nhập gầ
       status: 403,
       code: "permission-denied",
     },
+    {
+      data: { ...ownerData, schemaVersion: 0 },
+      token: decodedToken(),
+      status: 403,
+      code: "permission-denied",
+    },
+    {
+      data: { ...ownerData, displayName: " Chủ tài khoản " },
+      token: decodedToken(),
+      status: 403,
+      code: "permission-denied",
+    },
   ];
   for (const item of rejectedCases) {
     const response = new MockResponse();
@@ -1143,6 +1155,16 @@ test("listAssignableMembers chỉ trả UID, tên và role của người có th
     displayName: "Chưa xác minh",
     emailVerified: false,
   });
+  const legacySchema = member("editor-4", "legacy@dacvn.com.vn", "editor", "active", {
+    displayName: "Hồ sơ cũ",
+    schemaVersion: 0,
+  });
+  const mismatchedUid = member("different-uid", "mismatch@dacvn.com.vn", "editor", "active", {
+    displayName: "Sai UID",
+  });
+  const paddedDisplayName = member("editor-6", "padded@dacvn.com.vn", "editor", "active", {
+    displayName: " Tên có khoảng trắng ",
+  });
   const db = new FakeFirestore({
     [COLLECTIONS.members]: {
       "owner-1": owner,
@@ -1150,6 +1172,9 @@ test("listAssignableMembers chỉ trả UID, tên và role của người có th
       "viewer-1": viewer,
       "editor-2": suspended,
       "editor-3": unverified,
+      "editor-4": legacySchema,
+      "editor-5": mismatchedUid,
+      "editor-6": paddedDisplayName,
     },
   });
   const auth = new FakeAuth({
