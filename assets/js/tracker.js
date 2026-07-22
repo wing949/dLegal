@@ -549,6 +549,7 @@ const projectWorkflowState = {
     membersLoading: false,
     membersLoaded: false,
     membersError: '',
+    membersRequestToken: 0,
     organizationsRefreshPending: false,
     drawer: {
         open: false,
@@ -564,6 +565,15 @@ const projectWorkflowState = {
         history: null,
         returnFocus: null
     }
+};
+
+const deletedProjectsViewState = {
+    projects: [],
+    nextCursor: null,
+    loading: false,
+    error: '',
+    requestToken: 0,
+    returnFocus: null
 };
 
 function getTrackerSteps() {
@@ -585,6 +595,11 @@ function getProjectWorkflowAccessState() {
 
 function canManageProjectWorkItems() {
     return getProjectWorkflowAccessState().canAdmin === true;
+}
+
+function canDeleteTrackedProject() {
+    return canManageProjectWorkItems() &&
+        typeof canEditProjectWorkspace === 'function' && canEditProjectWorkspace();
 }
 
 function getProjectWorkflowCurrentUserId() {
@@ -1404,7 +1419,182 @@ function showTrackerHelp() {
     alert('Dashboard Tổng quan dự án cho phép lọc dự án theo trạng thái, vị trí, quy mô; bấm từng dòng dự án để mở hồ sơ chi tiết; dùng form bên trái để khởi tạo dự án mới.');
 }
 
+function formatDeletedProjectTimestamp(value) {
+    const date = value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return 'Không rõ thời điểm';
+    return new Intl.DateTimeFormat('vi-VN', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+    }).format(date);
+}
+
+function renderDeletedProjectsModal() {
+    const stateElement = document.getElementById('deletedProjectsState');
+    const listElement = document.getElementById('deletedProjectsList');
+    const countElement = document.getElementById('deletedProjectsCount');
+    const loadMoreButton = document.getElementById('deletedProjectsLoadMore');
+    if (!stateElement || !listElement || !countElement || !loadMoreButton) return;
+
+    stateElement.classList.toggle('is-error', Boolean(deletedProjectsViewState.error));
+    stateElement.textContent = deletedProjectsViewState.error || (
+        deletedProjectsViewState.loading && !deletedProjectsViewState.projects.length
+            ? 'Đang tải lịch sử dự án đã xóa...'
+            : ''
+    );
+    if (deletedProjectsViewState.projects.length) {
+        listElement.innerHTML = deletedProjectsViewState.projects.map(project => {
+            const projectCode = project.code || `DA-${project.projectId || '?'}`;
+            const projectLocation = [project.province, project.industrialPark].filter(Boolean).join(' · ');
+            return `
+                <article class="deleted-project-card">
+                    <div>
+                        <span>${escapeHtml(projectCode)}</span>
+                        <strong title="${escapeHtml(project.name || '')}">${escapeHtml(project.name || 'Dự án không có tên')}</strong>
+                        <small>${escapeHtml(projectLocation || 'Chưa có thông tin vị trí')}</small>
+                    </div>
+                    <div>
+                        <span>Chủ đầu tư</span>
+                        <strong title="${escapeHtml(project.investor || '')}">${escapeHtml(project.investor || 'Chưa cập nhật')}</strong>
+                        <small>${escapeHtml(project.scaleDescription || getConstructionLevelLabel(project.constructionLevel) || 'Chưa cập nhật quy mô')}</small>
+                    </div>
+                    <div>
+                        <span>Đã xóa</span>
+                        <strong>${escapeHtml(formatDeletedProjectTimestamp(project.deletedAt))}</strong>
+                        <small>Bởi ${escapeHtml(project.deletedByName || 'Người dùng nội bộ')}</small>
+                    </div>
+                </article>
+            `;
+        }).join('');
+    } else if (!deletedProjectsViewState.loading && !deletedProjectsViewState.error) {
+        listElement.innerHTML = `
+            <div class="deleted-projects-empty">
+                <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+                <p>Chưa có dự án nào trong lịch sử đã xóa.</p>
+            </div>
+        `;
+    } else {
+        listElement.innerHTML = '';
+    }
+
+    countElement.textContent = `${deletedProjectsViewState.projects.length} dự án đã tải`;
+    loadMoreButton.hidden = !deletedProjectsViewState.nextCursor;
+    loadMoreButton.disabled = deletedProjectsViewState.loading;
+    loadMoreButton.innerHTML = deletedProjectsViewState.loading
+        ? '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang tải'
+        : '<i class="fa-solid fa-chevron-down" aria-hidden="true"></i> Tải thêm';
+}
+
+async function loadDeletedProjectsPage({ append = false } = {}) {
+    if (deletedProjectsViewState.loading) return;
+    const listDeletedProjects = window.dLegalCloudStore?.listDeletedProjects;
+    if (typeof listDeletedProjects !== 'function') {
+        deletedProjectsViewState.error = 'Chức năng tra cứu dự án đã xóa chưa sẵn sàng.';
+        renderDeletedProjectsModal();
+        return;
+    }
+    const cursor = append ? deletedProjectsViewState.nextCursor : null;
+    const requestToken = ++deletedProjectsViewState.requestToken;
+    deletedProjectsViewState.loading = true;
+    deletedProjectsViewState.error = '';
+    if (!append) {
+        deletedProjectsViewState.projects = [];
+        deletedProjectsViewState.nextCursor = null;
+    }
+    renderDeletedProjectsModal();
+    try {
+        const result = await listDeletedProjects({
+            pageSize: 25,
+            ...(cursor ? { cursor } : {})
+        });
+        if (requestToken !== deletedProjectsViewState.requestToken) return;
+        const received = Array.isArray(result?.projects) ? result.projects : [];
+        const combined = append ? [...deletedProjectsViewState.projects, ...received] : received;
+        const unique = new Map(combined
+            .filter(project => project && (project.id || project.projectId))
+            .map(project => [String(project.id || project.projectId), project]));
+        deletedProjectsViewState.projects = [...unique.values()];
+        deletedProjectsViewState.nextCursor = result?.nextCursor ? String(result.nextCursor) : null;
+    } catch (error) {
+        if (requestToken !== deletedProjectsViewState.requestToken) return;
+        deletedProjectsViewState.error = error?.message || 'Không thể tải lịch sử dự án đã xóa.';
+    } finally {
+        if (requestToken === deletedProjectsViewState.requestToken) {
+            deletedProjectsViewState.loading = false;
+            renderDeletedProjectsModal();
+        }
+    }
+}
+
+function openDeletedProjectsModal() {
+    if (!canDeleteTrackedProject()) return;
+    const modal = document.getElementById('deletedProjectsModal');
+    if (!modal) return;
+    deletedProjectsViewState.returnFocus = document.activeElement;
+    deletedProjectsViewState.requestToken += 1;
+    deletedProjectsViewState.projects = [];
+    deletedProjectsViewState.nextCursor = null;
+    deletedProjectsViewState.loading = false;
+    deletedProjectsViewState.error = '';
+    modal.hidden = false;
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('deleted-projects-modal-open');
+    if (!modal.dataset.keyboardBound) {
+        modal.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeDeletedProjectsModal();
+        });
+        modal.dataset.keyboardBound = 'true';
+    }
+    renderDeletedProjectsModal();
+    modal.querySelector('.deleted-projects-dialog')?.focus({ preventScroll: true });
+    loadDeletedProjectsPage();
+}
+
+function closeDeletedProjectsModal() {
+    const modal = document.getElementById('deletedProjectsModal');
+    if (!modal || modal.hidden) return;
+    deletedProjectsViewState.requestToken += 1;
+    deletedProjectsViewState.loading = false;
+    modal.hidden = true;
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('deleted-projects-modal-open');
+    if (deletedProjectsViewState.returnFocus?.isConnected) {
+        deletedProjectsViewState.returnFocus.focus({ preventScroll: true });
+    }
+    deletedProjectsViewState.returnFocus = null;
+}
+
+function purgeDeletedProjectsViewState() {
+    deletedProjectsViewState.requestToken += 1;
+    deletedProjectsViewState.projects = [];
+    deletedProjectsViewState.nextCursor = null;
+    deletedProjectsViewState.loading = false;
+    deletedProjectsViewState.error = '';
+    deletedProjectsViewState.returnFocus = null;
+    document.getElementById('deletedProjectsList')?.replaceChildren();
+    const stateElement = document.getElementById('deletedProjectsState');
+    if (stateElement) {
+        stateElement.textContent = '';
+        stateElement.classList.remove('is-error');
+    }
+    const countElement = document.getElementById('deletedProjectsCount');
+    if (countElement) countElement.textContent = '0 dự án đã tải';
+    const loadMoreButton = document.getElementById('deletedProjectsLoadMore');
+    if (loadMoreButton) {
+        loadMoreButton.hidden = true;
+        loadMoreButton.disabled = true;
+    }
+}
+
+function loadMoreDeletedProjects() {
+    if (!deletedProjectsViewState.nextCursor || deletedProjectsViewState.loading) return;
+    loadDeletedProjectsPage({ append: true });
+}
+
 function openProjectActions(projId) {
+    if (!canDeleteTrackedProject()) {
+        showProjectWorkflowToast('Chỉ Owner/Admin được xóa dự án.', 'error');
+        return;
+    }
     const project = projects.find(item => item.id === projId);
     if (!project) return;
 
@@ -1429,6 +1619,7 @@ function openProjectDeleteConfirm(project) {
             <div class="project-delete-icon"><i class="fa-solid fa-shield-halved"></i></div>
             <h3 id="projectDeleteTitle">Xác nhận xóa khỏi danh sách</h3>
             <p>Bạn có chắc muốn xóa dự án <strong>${escapeHtml(project.name)}</strong> khỏi danh sách đang theo dõi? Hồ sơ đầu việc và file đã chốt vẫn được lưu để bảo toàn lịch sử.</p>
+            <div class="project-delete-error" role="alert" hidden></div>
             <div class="project-delete-actions">
                 <button type="button" class="project-delete-cancel" onclick="closeProjectDeleteConfirm()">Hủy</button>
                 <button type="button" class="project-delete-submit" onclick="confirmProjectDelete(${getInlineJavaScriptLiteral(project.id)})">
@@ -1446,16 +1637,45 @@ function openProjectDeleteConfirm(project) {
     const submitButton = modal.querySelector('.project-delete-submit');
     submitButton?.focus();
     modal.addEventListener('keydown', event => {
-        if (event.key === 'Escape') closeProjectDeleteConfirm();
+        if (event.key === 'Escape' && modal.querySelector('.project-delete-dialog')?.getAttribute('aria-busy') !== 'true') {
+            closeProjectDeleteConfirm();
+        }
     });
 }
 
-function confirmProjectDelete(projId) {
+async function confirmProjectDelete(projId) {
     const project = projects.find(item => item.id === projId);
     if (!project) return;
-
-    closeProjectDeleteConfirm();
-    deleteProject(projId);
+    const modal = document.getElementById('projectDeleteConfirmModal');
+    const dialog = modal?.querySelector('.project-delete-dialog');
+    const submitButton = modal?.querySelector('.project-delete-submit');
+    const errorElement = modal?.querySelector('.project-delete-error');
+    const controls = modal?.querySelectorAll('button') || [];
+    if (!modal || !dialog || !submitButton || dialog.getAttribute('aria-busy') === 'true') return;
+    dialog.setAttribute('aria-busy', 'true');
+    controls.forEach(button => { button.disabled = true; });
+    if (errorElement) {
+        errorElement.hidden = true;
+        errorElement.textContent = '';
+    }
+    const originalHtml = submitButton.innerHTML;
+    submitButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang xóa...';
+    try {
+        const deleted = await deleteProject(projId);
+        if (!deleted) throw new Error('Không thể xóa dự án lúc này.');
+        dialog.setAttribute('aria-busy', 'false');
+        closeProjectDeleteConfirm();
+    } catch (error) {
+        dialog.setAttribute('aria-busy', 'false');
+        controls.forEach(button => { button.disabled = false; });
+        submitButton.innerHTML = originalHtml;
+        if (errorElement) {
+            errorElement.textContent = error?.message || 'Không thể xóa dự án.';
+            errorElement.hidden = false;
+        }
+        showProjectWorkflowToast(error?.message || 'Không thể xóa dự án.', 'error');
+        submitButton.focus();
+    }
 }
 
 function renderTracker() {
@@ -1548,7 +1768,7 @@ function renderTracker() {
                             <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}">${getStatusText(status)}</span></td>
                             <td class="tracker-action-cell">
                                 <div class="tracker-row-actions">
-                                    ${canEditProjectWorkspace() ? `<button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-regular fa-trash-can"></i></button>` : ''}
+                                    ${canDeleteTrackedProject() ? `<button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-regular fa-trash-can"></i></button>` : ''}
                                 </div>
                             </td>
                         </tr>
@@ -3795,22 +4015,27 @@ async function ensureProjectAssignableMembers() {
         return;
     }
 
+    const requestToken = ++projectWorkflowState.membersRequestToken;
     projectWorkflowState.membersLoading = true;
     projectWorkflowState.membersError = '';
     refreshProjectWorkflowView(projectWorkflowState.activeProjectId);
     try {
         const members = await listMembers();
+        if (requestToken !== projectWorkflowState.membersRequestToken || !canManageProjectWorkItems()) return;
         projectWorkflowState.members = (Array.isArray(members) ? members : [])
             .filter(member => member?.uid && ['owner', 'admin', 'editor'].includes(member.role))
             .map(member => ({ uid: String(member.uid), displayName: String(member.displayName || 'Người dùng'), role: String(member.role) }))
             .sort((left, right) => left.displayName.localeCompare(right.displayName, 'vi'));
         projectWorkflowState.membersLoaded = true;
     } catch (error) {
+        if (requestToken !== projectWorkflowState.membersRequestToken) return;
         projectWorkflowState.membersError = error?.message || 'Không thể tải danh sách người phụ trách.';
         showProjectWorkflowToast(projectWorkflowState.membersError, 'error');
     } finally {
-        projectWorkflowState.membersLoading = false;
-        refreshProjectWorkflowView(projectWorkflowState.activeProjectId);
+        if (requestToken === projectWorkflowState.membersRequestToken) {
+            projectWorkflowState.membersLoading = false;
+            refreshProjectWorkflowView(projectWorkflowState.activeProjectId);
+        }
     }
 }
 
@@ -3957,7 +4182,7 @@ function selectProject(projId) {
                     <button class="action-btn-custom" onclick="showProjectDashboard()">
                         <i class="fa-solid fa-arrow-left"></i> Quay lại tổng quan
                     </button>
-                    ${canEditProjectWorkspace() ? `<button class="action-btn-custom" onclick="openProjectActions(${getInlineJavaScriptLiteral(proj.id)})" style="border-color:#ffb4ae; color:var(--accent-red);">
+                    ${canDeleteTrackedProject() ? `<button class="action-btn-custom" onclick="openProjectActions(${getInlineJavaScriptLiteral(proj.id)})" style="border-color:#ffb4ae; color:var(--accent-red);">
                         <i class="fa-solid fa-trash"></i> Xóa dự án
                     </button>` : ''}
                 </div>
@@ -4370,11 +4595,11 @@ function formatProjectWorkItemFileSize(size) {
     return `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
 }
 
-function renderProjectWorkItemFiles(files) {
+function renderProjectWorkItemFiles(files, context = {}) {
     if (!Array.isArray(files) || !files.length) return '<span class="pwi-no-files">Không có file đính kèm</span>';
     return `<ul class="pwi-file-list">${files.map(file => `
         <li><span class="pwi-file-icon" aria-hidden="true"><i class="fa-regular fa-file"></i></span><span><strong>${escapeHtml(file.name || 'Tệp đính kèm')}</strong><small>${escapeHtml(formatProjectWorkItemFileSize(file.size))}</small></span>
-            <button type="button" class="pwi-icon-button" title="Tải file" aria-label="Tải ${escapeHtml(file.name || 'tệp đính kèm')}" data-storage-path="${escapeHtml(file.storagePath || '')}" data-file-name="${escapeHtml(file.name || '')}" onclick="downloadProjectWorkItemFile(this)"><i class="fa-solid fa-download" aria-hidden="true"></i></button></li>
+            <button type="button" class="pwi-icon-button" title="Tải file" aria-label="Tải ${escapeHtml(file.name || 'tệp đính kèm')}" data-work-item-id="${escapeHtml(context.workItemId || '')}" data-record-type="${escapeHtml(context.recordType || '')}" data-record-id="${escapeHtml(context.recordId || '')}" data-file-id="${escapeHtml(file.id || '')}" data-file-name="${escapeHtml(file.name || '')}" onclick="downloadProjectWorkItemFile(this)"><i class="fa-solid fa-download" aria-hidden="true"></i></button></li>
     `).join('')}</ul>`;
 }
 
@@ -4384,7 +4609,11 @@ function renderProjectWorkItemRevisions(target, record, history) {
         <article class="pwi-record-card pwi-revision-card">
             <div class="pwi-record-card-heading"><div><span class="pwi-revision-label">R${Number(revision.revisionNo || 0) || '?'}</span><h3>${escapeHtml(revision.note || 'Check-in phiên bản')}</h3></div><time>${escapeHtml(formatProjectWorkflowDateTime(revision.checkedInAt || revision.createdAt))}</time></div>
             <p class="pwi-record-meta">${escapeHtml(getProjectWorkItemActorLabel(revision))}</p>
-            ${renderProjectWorkItemFiles(revision.files)}
+            ${renderProjectWorkItemFiles(revision.files, {
+                workItemId: record.id,
+                recordType: 'revision',
+                recordId: revision.id
+            })}
         </article>
     `).join('')}</div>` : '<div class="pwi-empty"><i class="fa-solid fa-code-branch" aria-hidden="true"></i><p>Đầu việc chưa có revision check-in.</p></div>';
     return `${renderProjectWorkItemActionForms(target, record, true)}<section class="pwi-section"><div class="pwi-section-heading"><div><span>Lịch sử bất biến</span><h3>Các phiên bản đã check-in</h3></div><small>${revisions.length} revision</small></div>${cards}</section>`;
@@ -4504,7 +4733,7 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
     `;
 }
 
-function renderProjectWorkItemDocumentCard(documentItem, history) {
+function renderProjectWorkItemDocumentCard(documentItem, history, workItemId) {
     const purpose = getProjectWorkItemDocumentPurposeMeta(documentItem.purpose);
     const direction = getProjectWorkItemDocumentDirectionMeta(documentItem.direction);
     const dateOnly = documentItem.receivedDate || documentItem.issueDate;
@@ -4534,7 +4763,11 @@ function renderProjectWorkItemDocumentCard(documentItem, history) {
             ${documentItem.repliesToDocumentId ? `<p class="pwi-record-meta"><i class="fa-solid fa-reply" aria-hidden="true"></i> Phản hồi: ${escapeHtml(repliedDocumentLabel || 'Văn bản đã liên kết')}</p>` : ''}
             ${documentItem.relatedRevisionId ? `<p class="pwi-record-meta"><i class="fa-solid fa-code-branch" aria-hidden="true"></i> Liên quan: ${escapeHtml(relatedRevisionLabel || 'Revision đã liên kết')}</p>` : ''}
             ${documentItem.note ? `<p class="pwi-record-note">${escapeHtml(documentItem.note)}</p>` : ''}
-            ${renderProjectWorkItemFiles(documentItem.files)}
+            ${renderProjectWorkItemFiles(documentItem.files, {
+                workItemId,
+                recordType: 'document',
+                recordId: documentItem.id
+            })}
         </article>
     `;
 }
@@ -4549,7 +4782,7 @@ function renderProjectWorkItemDocuments(target, record, history, mode) {
     const heading = mode === 'input' ? 'Hồ sơ đầu vào' : mode === 'result' ? 'Kết quả cuối cùng' : 'Văn bản đến và đi';
     const empty = mode === 'input' ? 'Chưa có hồ sơ đầu vào.' : mode === 'result' ? 'Chưa có kết quả cuối cùng.' : 'Chưa có văn bản đến hoặc đi.';
     const list = filtered.length
-        ? `<div class="pwi-card-list">${filtered.map(documentItem => renderProjectWorkItemDocumentCard(documentItem, history)).join('')}</div>`
+        ? `<div class="pwi-card-list">${filtered.map(documentItem => renderProjectWorkItemDocumentCard(documentItem, history, record.id)).join('')}</div>`
         : `<div class="pwi-empty"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><p>${escapeHtml(empty)}</p></div>`;
     return `${renderProjectWorkItemDocumentForm(target, record, history, mode)}<section class="pwi-section"><div class="pwi-section-heading"><div><span>Hồ sơ đã lưu</span><h3>${escapeHtml(heading)}</h3></div><small>${filtered.length} mục</small></div>${list}</section>`;
 }
@@ -4899,9 +5132,14 @@ async function submitProjectWorkItemDocument(event) {
 }
 
 async function downloadProjectWorkItemFile(button) {
-    const storagePath = String(button?.dataset?.storagePath || '');
-    if (!storagePath) {
-        showProjectWorkflowToast('Không tìm thấy đường dẫn file.', 'error');
+    const input = {
+        workItemId: String(button?.dataset?.workItemId || ''),
+        recordType: String(button?.dataset?.recordType || ''),
+        recordId: String(button?.dataset?.recordId || ''),
+        fileId: String(button?.dataset?.fileId || '')
+    };
+    if (Object.values(input).some(value => !value)) {
+        showProjectWorkflowToast('Không đủ thông tin để tải file.', 'error');
         return;
     }
     const getUrl = window.dLegalCloudStore?.getWorkItemFileUrl;
@@ -4911,7 +5149,7 @@ async function downloadProjectWorkItemFile(button) {
     }
     button.disabled = true;
     try {
-        const url = await getUrl(storagePath);
+        const url = await getUrl(input);
         if (!url) throw new Error('Không tạo được liên kết tải file.');
         const anchor = document.createElement('a');
         anchor.href = String(url);
@@ -4930,7 +5168,12 @@ async function downloadProjectWorkItemFile(button) {
 
 window.addEventListener('dlegal:project-access', event => {
     const access = event.detail || {};
+    const deletedProjectsButton = document.getElementById('trackerDeletedProjectsButton');
+    if (deletedProjectsButton) deletedProjectsButton.hidden = access.canAdmin !== true;
     if (!access.canRead) {
+        closeDeletedProjectsModal();
+        purgeDeletedProjectsViewState();
+        closeProjectDeleteConfirm();
         stopProjectWorkItemsSubscription();
         projectWorkflowState.itemsByProject.clear();
         projectWorkflowState.projectStatus.clear();
@@ -4958,6 +5201,16 @@ window.addEventListener('dlegal:project-access', event => {
         projectWorkflowState.members = [];
         projectWorkflowState.membersLoaded = false;
         return;
+    }
+    if (!access.canAdmin) {
+        closeDeletedProjectsModal();
+        purgeDeletedProjectsViewState();
+        closeProjectDeleteConfirm();
+        projectWorkflowState.membersRequestToken += 1;
+        projectWorkflowState.members = [];
+        projectWorkflowState.membersLoading = false;
+        projectWorkflowState.membersLoaded = false;
+        projectWorkflowState.membersError = '';
     }
     const initialProjectId = currentActiveProjectId || projects[0]?.id || '';
     if (initialProjectId) ensureProjectWorkItemsSubscription(initialProjectId);
@@ -5190,20 +5443,43 @@ async function createNewProject() {
 }
 
 // Xóa dự án
-function deleteProject(projId) {
-    if (!requireProjectEditAccess()) return;
-    projects = projects.filter(p => p.id !== projId);
-    saveProjectsState();
-
-    // Select another project
-    currentActiveProjectId = projects.length > 0 ? projects[0].id : null;
-
-    renderTracker();
-    if (currentActiveProjectId) {
-        showProjectDashboard();
-    } else {
-        showProjectDashboard();
+async function deleteProject(projId) {
+    if (!canDeleteTrackedProject()) {
+        throw new Error('Chỉ Owner/Admin được xóa dự án.');
     }
+    const project = projects.find(item => String(item.id) === String(projId));
+    if (!project) throw new Error('Không tìm thấy dự án cần xóa.');
+    if (isCloudSaveInFlight || getProjectsFingerprint() !== lastProjectsCloudFingerprint) {
+        throw new Error('Dữ liệu dự án đang được đồng bộ. Vui lòng chờ hoàn tất rồi thử lại.');
+    }
+    const deleteWithHistory = window.dLegalCloudStore?.deleteProjectWithHistory;
+    if (typeof deleteWithHistory !== 'function') {
+        throw new Error('Dịch vụ xóa dự án có lưu lịch sử chưa sẵn sàng.');
+    }
+
+    const result = await deleteWithHistory({
+        projectId: String(project.id),
+        expectedRevision: projectsCloudRevision
+    });
+    if (!result?.ok) {
+        throw new Error(result?.error?.message || result?.message || 'Backend chưa xác nhận xóa dự án.');
+    }
+
+    projects = projects.filter(item => String(item.id) !== String(project.id));
+    if (Number.isInteger(result.revision)) projectsCloudRevision = result.revision;
+    lastProjectsCloudFingerprint = getProjectsFingerprint();
+    projectWorkflowState.itemsByProject.delete(String(project.id));
+    projectWorkflowState.projectStatus.delete(String(project.id));
+    projectWorkflowState.pendingRefreshProjectIds.delete(String(project.id));
+    if (projectWorkflowState.drawer.projectId === String(project.id)) {
+        projectWorkflowState.drawer.draftDirty = false;
+        closeProjectWorkItemDrawer({ force: true, restoreFocus: false });
+    }
+    currentActiveProjectId = projects[0]?.id || null;
+    currentActiveStepId = null;
+    showProjectDashboard();
+    showProjectWorkflowToast(`Đã xóa dự án ${project.name} và lưu metadata lịch sử.`, 'success');
+    return true;
 }
 
 function toggleChecklistItem(projId, stepId, itemIndex) {

@@ -58,6 +58,10 @@ function timestampValue(value = new Date().toISOString()) {
     return { timestampValue: value };
 }
 
+function projectMarkerIdForProject(value) {
+    return `active_${Buffer.from(String(value).normalize('NFC'), 'utf8').toString('base64url')}`;
+}
+
 function memberFields({ uid, email, role, status = 'active', mfaEnrolled = false }) {
     const now = new Date().toISOString();
     const active = status === 'active';
@@ -86,6 +90,24 @@ async function seedDocument(path, fields) {
         method: 'PATCH',
         headers: headers('owner'),
         body: JSON.stringify({ fields })
+    }), 200);
+}
+
+async function seedDocumentByCommit(path, fields) {
+    return expectStatus(`Seed ${path} by commit`, fetch(commitUrl, {
+        method: 'POST',
+        headers: headers('owner'),
+        body: JSON.stringify({ writes: [{
+            update: { name: `${databasePath}/documents/${path}`, fields },
+            currentDocument: { exists: false }
+        }] })
+    }), 200);
+}
+
+async function deleteSeedDocument(path) {
+    return expectStatus(`Delete seed ${path}`, fetch(documentUrl(path), {
+        method: 'DELETE',
+        headers: headers('owner')
     }), 200);
 }
 
@@ -204,6 +226,19 @@ function avatarCommit({
     return { writes: [write] };
 }
 
+function activeProjectFields(targetProjectId, sourceStateRevision = 1) {
+    const markerId = projectMarkerIdForProject(targetProjectId);
+    return {
+        schemaVersion: { integerValue: '1' },
+        id: { stringValue: markerId },
+        projectId: { stringValue: targetProjectId },
+        status: { stringValue: 'active' },
+        activatedAt: timestampValue(),
+        activatedBy: { stringValue: 'migration-v1' },
+        sourceStateRevision: { integerValue: String(sourceStateRevision) }
+    };
+}
+
 function firestoreWrite(path, data, { exists = false, serverTimestamps = [] } = {}) {
     const plainFields = Object.fromEntries(
         Object.entries(data).filter(([key]) => !serverTimestamps.includes(key))
@@ -223,16 +258,22 @@ function firestoreWrite(path, data, { exists = false, serverTimestamps = [] } = 
     return write;
 }
 
-function workItemBase({ actor = 'admin', assigneeUid = 'editor', stateRevision = 1 } = {}) {
+function workItemBase({
+    actor = 'admin',
+    assigneeUid = 'editor',
+    assigneeName = assigneeUid ? `User ${assigneeUid}` : '',
+    stateRevision = 1
+} = {}) {
     return {
         schemaVersion: 1,
         id: 'project-1__s2__submission',
         projectId: 'project-1',
+        projectMarkerId: projectMarkerIdForProject('project-1'),
         stepId: 2,
         itemKey: 'submission',
         title: 'Tờ trình quy hoạch 1/500',
         assigneeUid,
-        assigneeName: assigneeUid ? `User ${assigneeUid}` : '',
+        assigneeName,
         legacyAssigneeLabel: '',
         legacyComment: '',
         isAutoLinked: false,
@@ -252,8 +293,72 @@ function workItemBase({ actor = 'admin', assigneeUid = 'editor', stateRevision =
     };
 }
 
+async function seedWorkItemWithSpoofedAssignee() {
+    const workItemId = 'project-1__s3__event_guard';
+    const item = {
+        ...workItemBase({ actor: 'backend-rpc', assigneeName: 'Tên người phụ trách giả mạo' }),
+        id: workItemId,
+        stepId: 3,
+        itemKey: 'event_guard',
+        title: 'Kiểm tra tính toàn vẹn audit event',
+        lastEventId: 'evt_backend_seed'
+    };
+    const now = timestampValue();
+    await seedDocument(`dlegal_project_work_items/${workItemId}`, {
+        ...Object.fromEntries(Object.entries(item).map(([key, value]) => [key, encodeValue(value)])),
+        createdAt: now,
+        updatedAt: now
+    });
+}
+
+function checkinSeededSpoofedAssigneeCommit(actor = 'editor') {
+    const workItemId = 'project-1__s3__event_guard';
+    const revisionId = 'rev_event_guard';
+    const eventId = 'evt_event_guard';
+    const assigneeName = 'Tên người phụ trách giả mạo';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            status: 'completed',
+            latestRevision: 1,
+            latestRevisionId: revisionId,
+            stateRevision: 2,
+            completedBy: actor,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['completedAt', 'updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/revisions/${revisionId}`, {
+            schemaVersion: 1,
+            id: revisionId,
+            workItemId,
+            projectId: 'project-1',
+            revisionNo: 1,
+            note: 'Kiểm tra tên người phụ trách trong audit event',
+            files: [],
+            createdBy: actor
+        }, { serverTimestamps: ['createdAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, {
+            schemaVersion: 1,
+            id: eventId,
+            workItemId,
+            projectId: 'project-1',
+            type: 'checkin',
+            actorUid: actor,
+            actorName: `User ${actor}`,
+            fromStatus: 'not_started',
+            toStatus: 'completed',
+            assigneeUid: 'editor',
+            assigneeName,
+            revisionId,
+            revisionNo: 1,
+            documentId: '',
+            note: 'Kiểm tra tên người phụ trách trong audit event'
+        }, { serverTimestamps: ['at'] })
+    ] };
+}
+
 function eventData({
     id, actor, actorName = `User ${actor}`, type, fromStatus, toStatus,
+    assigneeUid = 'editor', assigneeName = `User ${assigneeUid}`,
     revisionId = '', revisionNo = 0, documentId = '', note = ''
 }) {
     return {
@@ -266,8 +371,8 @@ function eventData({
         actorName,
         fromStatus,
         toStatus,
-        assigneeUid: 'editor',
-        assigneeName: 'User editor',
+        assigneeUid,
+        assigneeName,
         revisionId,
         revisionNo,
         documentId,
@@ -275,24 +380,29 @@ function eventData({
     };
 }
 
-function createWorkItemCommit(actor = 'admin', actorName = `User ${actor}`) {
-    const item = workItemBase({ actor });
+function createWorkItemCommit(
+    actor = 'admin',
+    actorName = `User ${actor}`,
+    assigneeName = 'User editor'
+) {
+    const item = workItemBase({ actor, assigneeName });
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${item.id}`, item, {
             serverTimestamps: ['createdAt', 'updatedAt']
         }),
         firestoreWrite(`dlegal_project_work_items/${item.id}/events/evt_assign`, eventData({
-            id: 'evt_assign', actor, actorName, type: 'assignment', fromStatus: '', toStatus: 'not_started'
+            id: 'evt_assign', actor, actorName, assigneeName,
+            type: 'assignment', fromStatus: '', toStatus: 'not_started'
         }), { serverTimestamps: ['at'] })
     ] };
 }
 
-function reassignWorkItemCommit(actor, eventId) {
+function reassignWorkItemCommit(actor, eventId, assigneeName = 'User editor') {
     const workItemId = 'project-1__s2__submission';
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
             assigneeUid: 'editor',
-            assigneeName: 'User editor',
+            assigneeName,
             stateRevision: 2,
             updatedBy: actor,
             lastEventId: eventId
@@ -300,9 +410,30 @@ function reassignWorkItemCommit(actor, eventId) {
         firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
             id: eventId,
             actor,
+            assigneeName,
             type: 'assignment',
             fromStatus: 'not_started',
             toStatus: 'not_started'
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
+function reassignReopenedWorkItemCommit(actor, eventId) {
+    const workItemId = 'project-1__s2__submission';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            assigneeUid: 'editor',
+            assigneeName: 'User editor',
+            stateRevision: 5,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
+            id: eventId,
+            actor,
+            type: 'assignment',
+            fromStatus: 'revision_required',
+            toStatus: 'revision_required'
         }), { serverTimestamps: ['at'] })
     ] };
 }
@@ -547,6 +678,7 @@ function createRegexMetaProjectWorkItemCommit(actor = 'admin') {
         ...workItemBase({ actor }),
         id: workItemId,
         projectId,
+        projectMarkerId: projectMarkerIdForProject(projectId),
         lastEventId: 'evt_assign_meta'
     };
     const event = {
@@ -575,6 +707,7 @@ function createStorageUnsafeProjectWorkItemCommit(actor = 'admin') {
             ...workItemBase({ actor }),
             id: workItemId,
             projectId,
+            projectMarkerId: projectMarkerIdForProject(projectId),
             lastEventId: eventId
         }, { serverTimestamps: ['createdAt', 'updatedAt'] }),
         firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, {
@@ -690,6 +823,23 @@ function organizationCreateCommit(actor = 'editor', id = 'org_so_xay_dung') {
             data: snapshotData
         }, { serverTimestamps: ['snapshotAt'] })
     ] };
+}
+
+async function seedOrganizationDirectory(id = 'org_so_xay_dung') {
+    const payload = organizationCreateCommit('backend-rpc', id);
+    const now = timestampValue();
+    const parentFields = {
+        ...payload.writes[0].update.fields,
+        createdAt: now,
+        updatedAt: now
+    };
+    const snapshotFields = {
+        ...payload.writes[1].update.fields,
+        snapshotAt: now
+    };
+    await seedDocument(`dlegal_organizations/${id}`, parentFields);
+    await seedDocument(`dlegal_organizations/${id}/snapshots/r000001`, snapshotFields);
+    return parentFields;
 }
 
 function organizationWithInvalidPrimaryCommit() {
@@ -991,6 +1141,15 @@ async function run() {
         revision: { integerValue: '1' },
         updatedAt: timestampValue()
     });
+    await seedDocumentByCommit(
+        `dlegal_active_projects/${projectMarkerIdForProject('project-1')}`,
+        activeProjectFields('project-1')
+    );
+    await seedDocumentByCommit(
+        `dlegal_active_projects/${projectMarkerIdForProject('A+B')}`,
+        activeProjectFields('A+B')
+    );
+    await seedWorkItemWithSpoofedAssignee();
 
     const viewer = makeToken({ uid: 'viewer', email: 'viewer@dacvn.com.vn' });
     const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn' });
@@ -1022,6 +1181,14 @@ async function run() {
     await expectStatus('Suspended member app-state read denied', fetch(documentUrl('dlegal/app_state'), { headers: headers(suspended) }), 403);
     await expectStatus('Outside-domain member app-state read denied', fetch(documentUrl('dlegal/app_state'), { headers: headers(outside) }), 403);
     await expectStatus('Token/member email mismatch denied', fetch(documentUrl('dlegal/app_state'), { headers: headers(spoofed) }), 403);
+    await expectStatus('Active-project marker is backend-only', fetch(
+        documentUrl(`dlegal_active_projects/${encodeURIComponent(projectMarkerIdForProject('project-1'))}`),
+        { headers: headers(owner) }
+    ), 403);
+    await expectStatus('Audit event cannot preserve a spoofed assignee display name', commitWith(
+        editor,
+        checkinSeededSpoofedAssigneeCommit('editor')
+    ), 403);
 
     await expectStatus('Member may get own profile', fetch(documentUrl('dlegal_workspace_members/viewer'), { headers: headers(viewer) }), 200);
     await expectStatus('Member cannot get another profile', fetch(documentUrl('dlegal_workspace_members/editor'), { headers: headers(viewer) }), 403);
@@ -1106,15 +1273,14 @@ async function run() {
     }), 200);
 
     await expectStatus('Viewer app-state write denied', commitWith(viewer, appStateCommit(2)), 403);
-    await expectStatus('Editor sequential revision allowed', commitWith(editor, appStateCommit(2)), 200);
-    await expectStatus('Stale editor revision denied', commitWith(editor, appStateCommit(2)), 403);
-    await expectStatus('Admin password-only sequential revision allowed', commitWith(admin, appStateCommit(3)), 200);
-    await expectStatus('Legacy TOTP token sequential revision allowed', commitWith(adminWithLegacyTotp, appStateCommit(4)), 200);
+    await expectStatus('Editor app-state write denied in favor of trusted RPC', commitWith(editor, appStateCommit(2)), 403);
+    await expectStatus('Admin app-state write denied in favor of trusted RPC', commitWith(admin, appStateCommit(2)), 403);
+    await expectStatus('Legacy TOTP app-state write denied in favor of trusted RPC', commitWith(adminWithLegacyTotp, appStateCommit(2)), 403);
     await expectStatus('Schema pollution denied', commitWith(editor, appStateCommit(5, [{ id: 1 }], {
         injectedRole: { stringValue: 'owner' }
     })), 403);
     await expectStatus('Skipped revision denied', commitWith(owner, appStateCommit(6)), 403);
-    await expectStatus('Owner password-only sequential revision allowed', commitWith(owner, appStateCommit(5)), 200);
+    await expectStatus('Owner app-state write denied in favor of trusted RPC', commitWith(owner, appStateCommit(2)), 403);
 
     await expectStatus('Viewer schedule plan create denied', commitWith(viewer, schedulePlanCommit('viewer')), 403);
     await expectStatus('Editor schedule plan create allowed', commitWith(editor, schedulePlanCommit('editor')), 200);
@@ -1124,10 +1290,18 @@ async function run() {
         admin,
         createWorkItemCommit('admin', 'Tên quản trị giả mạo')
     ), 403);
+    await expectStatus('Assignment cannot spoof assignee display name', commitWith(
+        admin,
+        createWorkItemCommit('admin', 'User admin', 'Tên người phụ trách giả mạo')
+    ), 403);
     await expectStatus('Admin atomically creates assignment and immutable audit event', commitWith(admin, createWorkItemCommit('admin')), 200);
     await expectStatus('Editor cannot reassign an existing work item', commitWith(
         editor,
         reassignWorkItemCommit('editor', 'evt_editor_reassign')
+    ), 403);
+    await expectStatus('Reassignment cannot spoof assignee display name', commitWith(
+        admin,
+        reassignWorkItemCommit('admin', 'evt_spoofed_assignee', 'Tên người phụ trách giả mạo')
     ), 403);
     await expectStatus('Admin can reassign an existing work item with audit event', commitWith(
         admin,
@@ -1174,7 +1348,7 @@ async function run() {
         editor,
         orphanDocumentCommit('editor')
     ), 403);
-    await expectStatus('Assigned editor atomically saves incoming correspondence', commitWith(editor, saveDocumentCommit('editor')), 200);
+    await expectStatus('Assigned editor cannot bypass trusted document RPC', commitWith(editor, saveDocumentCommit('editor')), 403);
     await expectStatus('Work item cannot be deleted', fetch(documentUrl(
         'dlegal_project_work_items/project-1__s2__submission'
     ), { method: 'DELETE', headers: headers(admin) }), 403);
@@ -1190,85 +1364,63 @@ async function run() {
         editor,
         regexMetaProjectWrongStoragePathCommit('editor')
     ), 403);
+    await deleteSeedDocument(
+        `dlegal_active_projects/${encodeURIComponent(projectMarkerIdForProject('project-1'))}`
+    );
+    await expectStatus('Deleted project rejects an otherwise valid work-item mutation', commitWith(
+        admin,
+        reassignReopenedWorkItemCommit('admin', 'evt_after_project_delete')
+    ), 403);
 
-    await expectStatus('Viewer cannot create organization directory record', commitWith(viewer, organizationCreateCommit('viewer')), 403);
-    await expectStatus('Organization rejects extra top-level fields', commitWith(
-        editor,
-        organizationWithExtraFieldCommit()
+    await expectStatus('Viewer cannot create organization directory record', commitWith(
+        viewer,
+        organizationCreateCommit('viewer')
     ), 403);
-    await expectStatus('Organization snapshot rejects extra data fields', commitWith(
+    await expectStatus('Editor cannot create organization because writes are RPC-only', commitWith(
         editor,
-        organizationWithSnapshotExtraFieldCommit()
+        organizationCreateCommit('editor')
     ), 403);
-    await expectStatus('Organization snapshot must faithfully match its parent record', commitWith(
-        editor,
-        organizationWithMismatchedSnapshotCommit()
+    await expectStatus('Admin cannot create organization directly from client', commitWith(
+        admin,
+        organizationCreateCommit('admin')
     ), 403);
-    await expectStatus('Organization profile strings enforce client length limits', commitWith(
-        editor,
-        organizationWithOversizedProfileFieldCommit()
-    ), 403);
-    await expectStatus('Organization list items enforce the 120-character limit', commitWith(
-        editor,
-        organizationWithInvalidListItemCommit('Q'.repeat(121), 'org_list_item_oversized')
-    ), 403);
-    await expectStatus('Organization contact ID must be a valid path identifier', commitWith(
-        editor,
-        organizationWithInvalidContactCommit('org_contact_id', { id: 'contact invalid' })
-    ), 403);
-    await expectStatus('Organization primary contact must reference an existing contact', commitWith(
-        editor,
-        organizationWithUnknownPrimaryCommit()
-    ), 403);
-    await expectStatus('Organization with contacts requires exactly one primary contact', commitWith(
-        editor,
-        organizationWithInvalidPrimaryCommit()
-    ), 403);
-    await expectStatus('Organization project links are bounded to 20', commitWith(
-        editor,
-        organizationOverLimitCommit()
-    ), 403);
-    await expectStatus('Organization contacts are bounded to 10', commitWith(
-        editor,
-        organizationTooManyContactsCommit()
-    ), 403);
-    await expectStatus('Organization accepts exactly 20 specialties and project links', commitWith(
-        editor,
-        organizationAtValidationLimitsCommit('lists')
-    ), 200);
-    await expectStatus('Organization accepts exactly 10 contacts within the Rules budget', commitWith(
-        editor,
-        organizationAtValidationLimitsCommit('contacts')
-    ), 200);
-    await expectStatus('Editor creates organization and immutable snapshot atomically', commitWith(editor, organizationCreateCommit('editor')), 200);
-    const organizationResponse = await expectStatus('Viewer reads organization directory', fetch(documentUrl(
+    const seededOrganizationFields = await seedOrganizationDirectory();
+    await expectStatus('Viewer reads organization directory seeded by backend', fetch(documentUrl(
         'dlegal_organizations/org_so_xay_dung'
     ), { headers: headers(viewer) }), 200);
-    await expectStatus('Editor cannot archive organization', commitWith(
-        editor,
-        organizationArchiveCommit(organizationResponse.fields, 'editor')
-    ), 403);
-    await expectStatus('Admin archives organization with reason and snapshot', commitWith(
-        admin,
-        organizationArchiveCommit(organizationResponse.fields, 'admin')
-    ), 200);
-    const archivedOrganization = await expectStatus('Archived organization remains readable', fetch(documentUrl(
-        'dlegal_organizations/org_so_xay_dung'
+    await expectStatus('Viewer reads immutable organization snapshot', fetch(documentUrl(
+        'dlegal_organizations/org_so_xay_dung/snapshots/r000001'
     ), { headers: headers(viewer) }), 200);
-    await expectStatus('Snapshot operation cannot be mislabeled to bypass restore audit', commitWith(
+    await expectStatus('Editor cannot update organization directly', fetch(documentUrl(
+        'dlegal_organizations/org_so_xay_dung'
+    ), {
+        method: 'PATCH',
+        headers: headers(editor),
+        body: JSON.stringify({ fields: { notes: { stringValue: 'Ghi trực tiếp trái phép' } } })
+    }), 403);
+    await expectStatus('Admin cannot archive organization directly', commitWith(
         admin,
-        organizationRestoreCommit(archivedOrganization.fields, 'admin', 'update')
+        organizationArchiveCommit(seededOrganizationFields, 'admin')
     ), 403);
-    await expectStatus('Admin restores organization with explicit audit reason', commitWith(
-        admin,
-        organizationRestoreCommit(archivedOrganization.fields, 'admin', 'restore')
-    ), 200);
-    await expectStatus('Organization snapshot is immutable', fetch(documentUrl(
+    await expectStatus('Client cannot create a new organization snapshot', fetch(documentUrl(
         'dlegal_organizations/org_so_xay_dung/snapshots/r000002'
     ), {
         method: 'PATCH',
         headers: headers(admin),
+        body: JSON.stringify({ fields: { id: { stringValue: 'r000002' } } })
+    }), 403);
+    await expectStatus('Organization snapshot is immutable', fetch(documentUrl(
+        'dlegal_organizations/org_so_xay_dung/snapshots/r000001'
+    ), {
+        method: 'PATCH',
+        headers: headers(admin),
         body: JSON.stringify({ fields: { notes: { stringValue: 'Ghi đè trái phép' } } })
+    }), 403);
+    await expectStatus('Client cannot delete organization directory record', fetch(documentUrl(
+        'dlegal_organizations/org_so_xay_dung'
+    ), {
+        method: 'DELETE',
+        headers: headers(owner)
     }), 403);
 
     await expectStatus('Provision jobs are backend-only', fetch(documentUrl('dlegal_user_provision_jobs/job-1'), { headers: headers(admin) }), 403);

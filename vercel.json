@@ -10,8 +10,17 @@
     },
     "api/chat.js": {
       "maxDuration": 60
+    },
+    "api/project-file-maintenance.js": {
+      "maxDuration": 60
     }
   },
+  "crons": [
+    {
+      "path": "/api/project-file-maintenance",
+      "schedule": "0 19 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/app",

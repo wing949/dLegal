@@ -3,11 +3,6 @@
     const MEMBER_COLLECTION = 'dlegal_workspace_members';
     const WORK_ITEM_COLLECTION = 'dlegal_project_work_items';
     const ORGANIZATION_COLLECTION = 'dlegal_organizations';
-    const DOCUMENT_PURPOSES = new Set(['input', 'final_result', 'other']);
-    const DOCUMENT_DIRECTIONS = new Set(['none', 'incoming', 'outgoing']);
-    const ORGANIZATION_TYPES = new Set([
-        'partner', 'subcontractor', 'government', 'consultant', 'supplier', 'other'
-    ]);
     const MAX_WORK_ITEM_FILE_BYTES = 50 * 1024 * 1024;
     const CLOUD_TIMEOUT_MS = 15000;
     const CLIENT_APP_NAME = 'dlegal-client';
@@ -259,36 +254,18 @@
     async function saveProjects(projects, expectedRevision = null) {
         const profile = await ensureCloudAccess('write');
         if (!profile) return { ok: false, reason: 'forbidden' };
-
-        const firebase = getFirebase();
-        const documentRef = db.doc(STATE_DOC_PATH);
-        const projectSnapshot = cloneProjects(projects);
-
+        if (!window.DLegalAuthClient?.call) {
+            return { ok: false, reason: 'unavailable', error: new Error('Dịch vụ lưu dự án chưa sẵn sàng.') };
+        }
         try {
-            const revision = await db.runTransaction(async transaction => {
-                const snapshot = await transaction.get(documentRef);
-                const serverRevision = snapshot.exists && Number.isInteger(snapshot.data()?.revision)
-                    ? snapshot.data().revision
-                    : 0;
-                if (Number.isInteger(expectedRevision) && serverRevision !== expectedRevision) {
-                    const conflict = new Error('Dữ liệu dự án đã được cập nhật trên thiết bị khác.');
-                    conflict.code = 'dlegal/project-conflict';
-                    throw conflict;
-                }
-
-                const nextRevision = serverRevision + 1;
-                transaction.set(documentRef, {
-                    schemaVersion: 1,
-                    projects: projectSnapshot,
-                    revision: nextRevision,
-                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: false });
-                return nextRevision;
+            const result = await window.DLegalAuthClient.call('saveProjects', {
+                projects: cloneProjects(projects),
+                expectedRevision
             });
             publishStatus('ready', 'editor');
-            return { ok: true, revision };
+            return result;
         } catch (error) {
-            if (error?.code === 'dlegal/project-conflict') {
+            if (['failed-precondition', 'already-exists'].includes(String(error?.code || ''))) {
                 publishStatus('write-conflict', 'editor', error);
                 return { ok: false, reason: 'conflict', error };
             }
@@ -317,7 +294,7 @@
     }
 
     function storageProjectPathSegment(value) {
-        const normalized = boundedText(value, 120, { required: true });
+        const normalized = boundedText(value, 120, { required: true }).normalize('NFC');
         if (/[\/\u0000-\u001F\u007F]/.test(normalized)) {
             throw new Error('Mã dự án chứa ký tự không hợp lệ cho đường dẫn tệp.');
         }
@@ -330,8 +307,22 @@
         ));
     }
 
+    function projectMarkerIdForProject(value) {
+        const projectId = storageProjectPathSegment(value).normalize('NFC');
+        const utf8Bytes = new TextEncoder().encode(projectId);
+        const base64Url = btoa(String.fromCharCode(...utf8Bytes))
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_')
+            .replace(/=+$/g, '');
+        const markerId = `active_${base64Url}`;
+        if (markerId.length > 500 || !/^active_[A-Za-z0-9_-]+$/.test(markerId)) {
+            throw new Error('Marker hoạt động của dự án không hợp lệ.');
+        }
+        return markerId;
+    }
+
     function makeWorkItemId(projectId, stepId, itemKey) {
-        const normalizedProjectId = boundedText(projectId, 120, { required: true });
+        const normalizedProjectId = storageProjectPathSegment(projectId);
         const normalizedStepId = Number(stepId);
         const normalizedItemKey = boundedText(itemKey, 120, { required: true });
         if (!Number.isInteger(normalizedStepId) || normalizedStepId < 1 || normalizedStepId > 1000) {
@@ -366,15 +357,21 @@
         if (!Array.isArray(files) || files.length > maximum) {
             throw new Error(`Mỗi lần cập nhật tối đa ${maximum} tệp.`);
         }
-        return files.map(file => ({
-            id: pathSegment(file?.id, 'Mã tệp'),
-            name: boundedText(file?.name, 240, { required: true }),
-            storagePath: boundedText(file?.storagePath, 900, { required: true }),
-            contentType: boundedText(file?.contentType, 160, { required: true }),
-            size: Number(file?.size),
-            uploadedAt: boundedText(file?.uploadedAt, 40, { required: true }),
-            uploaderUid: boundedText(file?.uploaderUid, 128, { required: true })
-        })).map(file => {
+        return files.map(file => {
+            const generation = boundedText(file?.generation, 40);
+            const md5Hash = boundedText(file?.md5Hash, 100);
+            return {
+                id: pathSegment(file?.id, 'Mã tệp'),
+                name: boundedText(file?.name, 240, { required: true }),
+                storagePath: boundedText(file?.storagePath, 900, { required: true }),
+                contentType: boundedText(file?.contentType, 160, { required: true }),
+                size: Number(file?.size),
+                uploadedAt: boundedText(file?.uploadedAt, 40, { required: true }),
+                uploaderUid: boundedText(file?.uploaderUid, 128, { required: true }),
+                ...(generation ? { generation } : {}),
+                ...(md5Hash ? { md5Hash } : {})
+            };
+        }).map(file => {
             if (!Number.isInteger(file.size) || file.size < 1 || file.size > MAX_WORK_ITEM_FILE_BYTES) {
                 throw new Error('Kích thước tệp đính kèm không hợp lệ.');
             }
@@ -448,7 +445,8 @@
         const profile = await ensureCloudAccess('write');
         if (!profile?.canAdmin) throw new Error('Chỉ Owner/Admin được giao đầu việc.');
         const firebase = getFirebase();
-        const projectId = boundedText(input.projectId, 120, { required: true });
+        const projectId = storageProjectPathSegment(input.projectId);
+        const projectMarkerId = projectMarkerIdForProject(projectId);
         const stepId = Number(input.stepId);
         const itemKey = boundedText(input.itemKey, 120, { required: true });
         const title = boundedText(input.title, 500, { required: true });
@@ -475,6 +473,7 @@
                     schemaVersion: 1,
                     id: workItemId,
                     projectId,
+                    projectMarkerId,
                     stepId,
                     itemKey,
                     title,
@@ -519,9 +518,13 @@
             if (current.projectId !== projectId || Number(current.stepId) !== stepId || current.itemKey !== itemKey) {
                 throw new Error('Định danh đầu việc không khớp dữ liệu hiện tại.');
             }
+            if (current.projectMarkerId && current.projectMarkerId !== projectMarkerId) {
+                throw new Error('Marker hoạt động của đầu việc không khớp dự án.');
+            }
             nextStateRevision = Number(current.stateRevision || 0) + 1;
             const updated = {
                 ...current,
+                projectMarkerId,
                 assigneeUid,
                 assigneeName,
                 legacyAssigneeLabel,
@@ -581,6 +584,7 @@
         const profile = await ensureCloudAccess('write');
         if (!profile || !getFirebase()?.storage) throw new Error('Firebase Storage chưa sẵn sàng.');
         const projectId = storageProjectPathSegment(input.projectId);
+        const projectMarkerId = projectMarkerIdForProject(projectId);
         const workItemId = pathSegment(input.workItemId, 'Mã đầu việc');
         const recordType = String(input.recordType || '');
         const recordId = input.recordId
@@ -602,10 +606,12 @@
             .slice(0, 160) || 'tep-dinh-kem';
         const fileId = makeRecordId('file');
         const storagePath = `private/projects/${projectId}/work-items/${workItemId}/${recordType}/${recordId}/${fileId}`;
-        await app.storage().ref(storagePath).put(file, {
+        const storageRef = app.storage().ref(storagePath);
+        const uploadSnapshot = await storageRef.put(file, {
             contentType,
             customMetadata: {
                 projectId,
+                projectMarkerId,
                 workItemId,
                 recordType,
                 recordId,
@@ -615,16 +621,36 @@
                 classification: 'internal'
             }
         });
-        return {
-            id: fileId,
-            recordId,
-            name: originalName || safeName,
-            storagePath,
-            contentType,
-            size: file.size,
-            uploadedAt: new Date().toISOString(),
-            uploaderUid: profile.user.uid
-        };
+        const generation = String(uploadSnapshot?.metadata?.generation || '').trim();
+        const md5Hash = String(uploadSnapshot?.metadata?.md5Hash || '').trim();
+        if (!window.DLegalAuthClient?.call || !generation || !md5Hash) {
+            await storageRef.delete().catch(() => {});
+            throw new Error('Không thể xác nhận an toàn tệp vừa tải lên.');
+        }
+        try {
+            const result = await window.DLegalAuthClient.call('finalizeWorkItemUpload', {
+                workItemId,
+                recordType,
+                recordId,
+                fileId,
+                name: originalName || safeName,
+                contentType,
+                size: file.size,
+                generation,
+                md5Hash
+            });
+            const descriptor = result?.file;
+            if (
+                !descriptor || descriptor.id !== fileId || descriptor.recordId !== recordId ||
+                descriptor.storagePath !== storagePath
+            ) {
+                throw new Error('Dịch vụ xác nhận tệp trả về dữ liệu không hợp lệ.');
+            }
+            return descriptor;
+        } catch (error) {
+            await storageRef.delete().catch(() => {});
+            throw error;
+        }
     }
 
     async function discardWorkItemDraftFiles(files = []) {
@@ -794,96 +820,14 @@
         return { ok: true, workItemId: ref.id, stateRevision: nextStateRevision };
     }
 
-    function normalizeWorkItemDocument(input, actorUid, workItem, documentId) {
-        const document = input && typeof input === 'object' ? input : {};
-        const purpose = String(document.purpose || 'other');
-        const direction = String(document.direction || 'none');
-        if (!DOCUMENT_PURPOSES.has(purpose) || !DOCUMENT_DIRECTIONS.has(direction)) {
-            throw new Error('Loại hồ sơ hoặc hướng văn bản không hợp lệ.');
-        }
-        const files = normalizeFileDescriptors(document.files || []);
-        if (!files.length) throw new Error('Văn bản hoặc hồ sơ phải có ít nhất một tệp.');
-        return {
-            schemaVersion: 1,
-            id: documentId,
-            workItemId: workItem.id,
-            projectId: workItem.projectId,
-            purpose,
-            direction,
-            number: boundedText(document.number, 120),
-            issueDate: boundedText(document.issueDate, 10),
-            receivedDate: boundedText(document.receivedDate, 10),
-            subject: boundedText(document.subject, 500, { required: true }),
-            counterpartyOrganizationId: boundedText(document.counterpartyOrganizationId, 360),
-            counterpartyName: boundedText(document.counterpartyName, 300),
-            repliesToDocumentId: boundedText(document.repliesToDocumentId, 360),
-            relatedRevisionId: boundedText(document.relatedRevisionId, 360),
-            note: boundedText(document.note, 2000),
-            files,
-            createdAt: getFirebase().firestore.FieldValue.serverTimestamp(),
-            createdBy: actorUid
-        };
-    }
-
     async function saveWorkItemDocument(input = {}) {
         const profile = await ensureCloudAccess('write');
         if (!profile) throw new Error('Bạn không có quyền cập nhật hồ sơ đầu việc.');
-        const firebase = getFirebase();
-        const ref = workItemReference(input.workItemId);
-        const documentId = input.document?.id
-            ? pathSegment(input.document.id, 'Mã văn bản')
-            : makeRecordId('doc');
-        const eventId = makeRecordId('evt');
-        const reopenForRevision = input.reopenForRevision === true;
-        let savedDocument;
-        let nextStateRevision;
-        await db.runTransaction(async transaction => {
-            const snapshot = await transaction.get(ref);
-            if (!snapshot.exists) throw new Error('Không tìm thấy đầu việc.');
-            const current = { id: snapshot.id, ...(snapshot.data() || {}) };
-            assertExpectedRevision(input.expectedStateRevision, current.stateRevision);
-            if (reopenForRevision && current.status !== 'completed') {
-                throw new Error('Chỉ có thể mở lại đầu việc đã hoàn thành từ văn bản đến.');
-            }
-            savedDocument = normalizeWorkItemDocument(input.document, profile.user.uid, current, documentId);
-            nextStateRevision = Number(current.stateRevision || 0) + 1;
-            const now = firebase.firestore.FieldValue.serverTimestamp();
-            transaction.set(ref.collection('documents').doc(documentId), savedDocument, { merge: false });
-            const update = {
-                stateRevision: nextStateRevision,
-                updatedAt: now,
-                updatedBy: profile.user.uid,
-                lastEventId: eventId
-            };
-            if (reopenForRevision) {
-                update.status = 'revision_required';
-                update.completedAt = null;
-                update.completedBy = '';
-                update.reopenedAt = now;
-                update.reopenedBy = profile.user.uid;
-                update.reopenReason = savedDocument.note || savedDocument.subject;
-            }
-            transaction.update(ref, update);
-            transaction.set(ref.collection('events').doc(eventId), buildWorkItemEvent({
-                id: eventId,
-                workItem: current,
-                type: 'document',
-                actorUid: profile.user.uid,
-                actorName: profile.member?.displayName || profile.user.displayName,
-                fromStatus: current.status,
-                toStatus: reopenForRevision ? 'revision_required' : current.status,
-                assigneeUid: current.assigneeUid,
-                assigneeName: current.assigneeName,
-                documentId,
-                note: savedDocument.note || savedDocument.subject
-            }), { merge: false });
-        });
-        return {
-            ok: true,
-            workItemId: ref.id,
-            document: { ...savedDocument, createdAt: new Date().toISOString() },
-            stateRevision: nextStateRevision
-        };
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ lưu văn bản chưa sẵn sàng.');
+        const document = input.document && typeof input.document === 'object'
+            ? { ...input.document, files: normalizeFileDescriptors(input.document.files || []) }
+            : input.document;
+        return window.DLegalAuthClient.call('saveWorkItemDocument', { ...input, document });
     }
 
     async function loadWorkItemHistory(workItemId) {
@@ -905,111 +849,62 @@
         };
     }
 
-    async function getWorkItemFileUrl(storagePath) {
-        if (!await ensureCloudAccess('read') || !getFirebase()?.storage) return '';
-        const normalizedPath = boundedText(storagePath, 900, { required: true });
-        if (!normalizedPath.startsWith('private/projects/') || !normalizedPath.includes('/work-items/')) {
-            throw new Error('Đường dẫn tệp đầu việc không hợp lệ.');
-        }
-        return app.storage().ref(normalizedPath).getDownloadURL();
+    async function getWorkItemFileUrl(input = {}) {
+        if (!await ensureCloudAccess('read')) return '';
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ tải tệp chưa sẵn sàng.');
+        const result = await window.DLegalAuthClient.call('getWorkItemDownloadUrl', input);
+        return String(result?.url || '');
+    }
+
+    async function deleteProjectWithHistory(input = {}) {
+        const profile = await ensureCloudAccess('write');
+        if (!profile?.canAdmin) throw new Error('Chỉ Owner/Admin được xóa dự án.');
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ xóa dự án chưa sẵn sàng.');
+        return window.DLegalAuthClient.call('deleteProjectWithHistory', input);
+    }
+
+    async function listDeletedProjects(input = {}) {
+        const profile = await ensureCloudAccess('read');
+        if (!profile?.canAdmin) throw new Error('Chỉ Owner/Admin được xem lịch sử dự án đã xóa.');
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ lịch sử dự án chưa sẵn sàng.');
+        return window.DLegalAuthClient.call('listDeletedProjects', input);
     }
 
     async function listAssignableMembers() {
         const profile = await ensureCloudAccess('read');
         if (!profile?.canAdmin) throw new Error('Chỉ Owner/Admin được xem danh sách giao việc.');
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ quản trị người dùng chưa sẵn sàng.');
-        const result = await window.DLegalAuthClient.call('listAssignableMembers', {});
-        return Array.isArray(result?.members) ? result.members : [];
-    }
-
-    function normalizeStringList(values, maximum, itemLength) {
-        if (!Array.isArray(values) || values.length > maximum) {
-            throw new Error(`Danh sách chỉ được có tối đa ${maximum} mục.`);
-        }
-        return [...new Set(values.map(value => boundedText(value, itemLength)).filter(Boolean))];
-    }
-
-    function normalizeOrganizationContacts(values) {
-        if (!Array.isArray(values) || values.length > 10) {
-            throw new Error('Mỗi tổ chức có tối đa 10 người liên hệ.');
-        }
-        let primaryCount = 0;
-        const contacts = values.map(contact => {
-            const normalized = {
-                id: contact?.id ? pathSegment(contact.id, 'Mã liên hệ') : makeRecordId('contact'),
-                name: boundedText(contact?.name, 120, { required: true }),
-                title: boundedText(contact?.title, 120),
-                phone: boundedText(contact?.phone, 40),
-                email: boundedText(contact?.email, 254).toLowerCase(),
-                isPrimary: contact?.isPrimary === true
-            };
-            if (normalized.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalized.email)) {
-                throw new Error('Email người liên hệ không hợp lệ.');
+        const membersByUid = new Map();
+        const seenCursors = new Set();
+        let cursor = '';
+        for (let page = 0; page < 1000; page += 1) {
+            const result = await window.DLegalAuthClient.call('listAssignableMembers', {
+                pageSize: 100,
+                ...(cursor ? { cursor } : {})
+            });
+            if (!Array.isArray(result?.members)) {
+                throw new Error('Dịch vụ phân công trả về dữ liệu không hợp lệ.');
             }
-            if (normalized.isPrimary) primaryCount += 1;
-            return normalized;
-        });
-        if (contacts.length > 0 && primaryCount !== 1) {
-            throw new Error('Tổ chức phải có đúng một người liên hệ chính.');
+            result.members.forEach(member => {
+                const uid = String(member?.uid || '').trim();
+                const displayName = String(member?.displayName || '').trim();
+                const role = String(member?.role || '');
+                if (uid && displayName && ['owner', 'admin', 'editor'].includes(role)) {
+                    membersByUid.set(uid, { uid, displayName, role });
+                }
+            });
+            const nextCursor = String(result?.nextCursor || '').trim();
+            if (!nextCursor) break;
+            if (nextCursor === cursor || seenCursors.has(nextCursor)) {
+                throw new Error('Dịch vụ phân công trả về con trỏ lặp.');
+            }
+            seenCursors.add(nextCursor);
+            cursor = nextCursor;
+            if (page === 999) throw new Error('Danh sách phân công vượt quá giới hạn an toàn.');
         }
-        if (new Set(contacts.map(contact => contact.id)).size !== contacts.length) {
-            throw new Error('Mã người liên hệ không được trùng nhau.');
-        }
-        return contacts;
-    }
-
-    function normalizeOrganizationInput(input, id, actorUid, current = null) {
-        const type = String(input.type || 'other');
-        if (!ORGANIZATION_TYPES.has(type)) throw new Error('Loại tổ chức không hợp lệ.');
-        const firebase = getFirebase();
-        const now = firebase.firestore.FieldValue.serverTimestamp();
-        const contacts = normalizeOrganizationContacts(input.contacts || []);
-        return {
-            schemaVersion: 1,
-            id,
-            name: boundedText(input.name, 300, { required: true }),
-            shortName: boundedText(input.shortName, 120),
-            type,
-            status: current?.status || 'active',
-            taxCode: boundedText(input.taxCode, 40),
-            province: boundedText(input.province, 120),
-            address: boundedText(input.address, 500),
-            website: boundedText(input.website, 500),
-            specialties: normalizeStringList(input.specialties || [], 20, 120),
-            projectIds: normalizeStringList(input.projectIds || [], 20, 120),
-            contacts,
-            primaryContactId: contacts.find(contact => contact.isPrimary)?.id || '',
-            notes: boundedText(input.notes, 4000),
-            revision: Number(current?.revision || 0) + 1,
-            snapshotId: `r${String(Number(current?.revision || 0) + 1).padStart(6, '0')}`,
-            archivedAt: current?.archivedAt || null,
-            archivedBy: current?.archivedBy || '',
-            archiveReason: current?.archiveReason || '',
-            createdAt: current?.createdAt || now,
-            createdBy: current?.createdBy || actorUid,
-            updatedAt: now,
-            updatedBy: actorUid
-        };
-    }
-
-    function organizationSnapshot(organization, operation, actorUid, operationReason = '') {
-        const {
-            createdAt: _createdAt,
-            updatedAt: _updatedAt,
-            archivedAt: _archivedAt,
-            ...snapshotData
-        } = organization;
-        return {
-            schemaVersion: 1,
-            id: organization.snapshotId,
-            organizationId: organization.id,
-            revision: organization.revision,
-            operation,
-            operationReason: boundedText(operationReason, 1000),
-            snapshotAt: getFirebase().firestore.FieldValue.serverTimestamp(),
-            snapshotBy: actorUid,
-            data: snapshotData
-        };
+        return [...membersByUid.values()].sort((left, right) => (
+            left.displayName.localeCompare(right.displayName, 'vi') || left.uid.localeCompare(right.uid)
+        ));
     }
 
     async function subscribeOrganizations(onItems, onError) {
@@ -1028,27 +923,9 @@
     async function saveOrganization(input = {}) {
         const profile = await ensureCloudAccess('write');
         if (!profile) throw new Error('Bạn không có quyền cập nhật danh bạ.');
-        const organizationId = input.id
-            ? pathSegment(input.id, 'Mã tổ chức')
-            : makeRecordId('org');
-        const ref = db.collection(ORGANIZATION_COLLECTION).doc(organizationId);
-        let saved;
-        await db.runTransaction(async transaction => {
-            const snapshot = await transaction.get(ref);
-            const current = snapshot.exists ? { id: snapshot.id, ...(snapshot.data() || {}) } : null;
-            assertExpectedRevision(input.expectedRevision, current?.revision || 0, 'Tổ chức');
-            if (current?.status === 'archived') {
-                throw new Error('Hãy khôi phục tổ chức trước khi chỉnh sửa.');
-            }
-            saved = normalizeOrganizationInput(input, organizationId, profile.user.uid, current);
-            transaction.set(ref, saved, { merge: false });
-            transaction.set(
-                ref.collection('snapshots').doc(saved.snapshotId),
-                organizationSnapshot(saved, current ? 'update' : 'create', profile.user.uid),
-                { merge: false }
-            );
-        });
-        return { ...saved, archived: false, stateRevision: saved.revision };
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ danh bạ chưa sẵn sàng.');
+        const result = await window.DLegalAuthClient.call('saveOrganization', input);
+        return result?.organization || result;
     }
 
     async function archiveOrganization(idOrInput, archived = true, expectedRevision = null, reason = '') {
@@ -1057,54 +934,14 @@
             : { id: idOrInput, archived, expectedRevision, reason };
         const profile = await ensureCloudAccess('write');
         if (!profile?.canAdmin) throw new Error('Chỉ Owner/Admin được lưu trữ hoặc khôi phục tổ chức.');
-        const organizationId = pathSegment(input.id, 'Mã tổ chức');
-        const shouldArchive = input.archived !== false;
-        const archiveReason = boundedText(input.reason, 1000);
-        if (!archiveReason) {
-            throw new Error(shouldArchive
-                ? 'Cần nhập lý do lưu trữ tổ chức.'
-                : 'Cần nhập lý do khôi phục tổ chức.');
-        }
-        const ref = db.collection(ORGANIZATION_COLLECTION).doc(organizationId);
-        let saved;
-        await db.runTransaction(async transaction => {
-            const snapshot = await transaction.get(ref);
-            if (!snapshot.exists) throw new Error('Không tìm thấy tổ chức.');
-            const current = { id: snapshot.id, ...(snapshot.data() || {}) };
-            assertExpectedRevision(input.expectedRevision, current.revision, 'Tổ chức');
-            const nextRevision = Number(current.revision || 0) + 1;
-            const now = getFirebase().firestore.FieldValue.serverTimestamp();
-            saved = {
-                ...current,
-                status: shouldArchive ? 'archived' : 'active',
-                revision: nextRevision,
-                snapshotId: `r${String(nextRevision).padStart(6, '0')}`,
-                archivedAt: shouldArchive ? now : null,
-                archivedBy: shouldArchive ? profile.user.uid : '',
-                archiveReason: shouldArchive ? archiveReason : '',
-                updatedAt: now,
-                updatedBy: profile.user.uid
-            };
-            delete saved.archived;
-            delete saved.stateRevision;
-            transaction.set(ref, saved, { merge: false });
-            transaction.set(
-                ref.collection('snapshots').doc(saved.snapshotId),
-                organizationSnapshot(
-                    saved,
-                    shouldArchive ? 'archive' : 'restore',
-                    profile.user.uid,
-                    archiveReason
-                ),
-                { merge: false }
-            );
-        });
-        return { ...saved, archived: shouldArchive, stateRevision: saved.revision };
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ danh bạ chưa sẵn sàng.');
+        const result = await window.DLegalAuthClient.call('archiveOrganization', input);
+        return result?.organization || result;
     }
 
     async function uploadProjectRendering(projectId, file) {
         const profile = await ensureCloudAccess('write');
-        const normalizedProjectId = String(projectId || '').trim();
+        const normalizedProjectId = storageProjectPathSegment(projectId).normalize('NFC');
         if (!profile || !normalizedProjectId || !file) {
             throw new Error('Không đủ thông tin để tải ảnh phối cảnh.');
         }
@@ -1123,11 +960,13 @@
             .slice(0, 160) || 'phoi-canh';
         const fileId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${safeName}`;
         const storagePath = `private/projects/${normalizedProjectId}/${fileId}`;
+        const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
         const ref = app.storage().ref(storagePath);
         await ref.put(file, {
             contentType: file.type,
             customMetadata: {
                 projectId: normalizedProjectId,
+                projectMarkerId,
                 originalName: String(file.name || safeName).slice(0, 240),
                 uploaderUid: auth.currentUser?.uid || '',
                 classification: 'internal'
@@ -1287,6 +1126,8 @@
         signOut: signOutUser,
         loadProjects,
         saveProjects,
+        deleteProjectWithHistory,
+        listDeletedProjects,
         uploadProjectRendering,
         getProjectRenderingUrl,
         saveScheduleBaseline,

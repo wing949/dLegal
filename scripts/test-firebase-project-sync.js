@@ -5,6 +5,10 @@ const vm = require('vm');
 
 const syncSource = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'firebase-sync.js'), 'utf8');
 
+function markerId(projectId) {
+    return `active_${Buffer.from(String(projectId).normalize('NFC'), 'utf8').toString('base64url')}`;
+}
+
 function makeUser({ email, provider = 'google.com', verified = true, claims = {} }) {
     return {
         uid: `uid-${email || 'anonymous'}`,
@@ -25,10 +29,18 @@ function makeUser({ email, provider = 'google.com', verified = true, claims = {}
     };
 }
 
-function createStore({ user = null, member = null, projects = [{ id: 1 }], exists = true, revision = 0 } = {}) {
+function createStore({
+    user = null,
+    member = null,
+    projects = [{ id: 1 }],
+    exists = true,
+    revision = 0,
+    rpcHandler = null
+} = {}) {
     let readCount = 0;
     let writeCount = 0;
     const storageWrites = [];
+    const rpcCalls = [];
     const listeners = [];
     let documentState = {
         schemaVersion: 1,
@@ -103,6 +115,15 @@ function createStore({ user = null, member = null, projects = [{ id: 1 }], exist
             return {
                 async put(file, metadata) {
                     storageWrites.push({ storagePath, file, metadata });
+                    return {
+                        metadata: {
+                            generation: '1789000000000001',
+                            md5Hash: 'MDEyMzQ1Njc4OWFiY2RlZg=='
+                        }
+                    };
+                },
+                async delete() {
+                    return undefined;
                 }
             };
         }
@@ -126,10 +147,31 @@ function createStore({ user = null, member = null, projects = [{ id: 1 }], exist
             return app;
         }
     };
+    const effectiveRpcHandler = rpcHandler || (async (action, data) => {
+        if (action !== 'saveProjects') throw new Error(`Unexpected RPC action: ${action}`);
+        if (data.expectedRevision !== documentState.revision) {
+            const error = new Error('Dữ liệu dự án đã thay đổi trên thiết bị khác.');
+            error.code = 'failed-precondition';
+            throw error;
+        }
+        documentState = {
+            schemaVersion: 1,
+            projects: JSON.parse(JSON.stringify(data.projects)),
+            revision: documentState.revision + 1
+        };
+        writeCount += 1;
+        return { ok: true, revision: documentState.revision };
+    });
     const window = {
         firebase,
         DLEGAL_FIREBASE_CONFIG: { apiKey: 'test', projectId: 'test' },
         DLEGAL_AUTH_CONFIG: { bootstrapOwnerEmail: 'wing949@gmail.com' },
+        DLegalAuthClient: {
+            async call(action, data) {
+                rpcCalls.push({ action, data });
+                return effectiveRpcHandler(action, data);
+            }
+        },
         dispatchEvent() {},
         setTimeout(callback, delay) {
             const timer = setTimeout(callback, delay);
@@ -142,6 +184,8 @@ function createStore({ user = null, member = null, projects = [{ id: 1 }], exist
         window,
         console,
         CustomEvent: function CustomEvent(type, options) { this.type = type; this.detail = options?.detail; },
+        TextEncoder,
+        btoa: value => Buffer.from(String(value), 'binary').toString('base64'),
         setTimeout: window.setTimeout,
         clearTimeout
     });
@@ -152,6 +196,7 @@ function createStore({ user = null, member = null, projects = [{ id: 1 }], exist
         getReadCount: () => readCount,
         getWriteCount: () => writeCount,
         getStorageWrites: () => storageWrites.slice(),
+        getRpcCalls: () => rpcCalls.map(call => ({ ...call })),
         getDocumentState: () => JSON.parse(JSON.stringify(documentState))
     };
 }
@@ -180,7 +225,8 @@ async function run() {
         'assignWorkItem', 'uploadWorkItemFile', 'discardWorkItemDraftFiles',
         'checkInWorkItem', 'reopenWorkItem', 'saveWorkItemDocument', 'loadWorkItemHistory',
         'getWorkItemFileUrl', 'listAssignableMembers', 'subscribeOrganizations',
-        'saveOrganization', 'archiveOrganization'
+        'saveOrganization', 'archiveOrganization', 'deleteProjectWithHistory',
+        'listDeletedProjects'
     ]) {
         assert.equal(typeof signedOut.store[method], 'function', `Thiếu cloud-store contract ${method}`);
     }
@@ -200,12 +246,95 @@ async function run() {
         user: ownerUser,
         member: workspaceMember(ownerUser, 'owner'),
         projects: Array.from({ length: 11 }, (_, index) => ({ id: index + 1 })),
-        revision: 4
+        revision: 4,
+        rpcHandler: async (action, data) => {
+            if (action === 'listAssignableMembers') {
+                return data.cursor
+                    ? {
+                        members: [{ uid: 'admin-1', displayName: 'An Bình', role: 'admin' }],
+                        nextCursor: null
+                    }
+                    : {
+                        members: [{ uid: 'editor-1', displayName: 'Trần Dũng', role: 'editor' }],
+                        nextCursor: 'cursor-page-2'
+                    };
+            }
+            if (action === 'saveOrganization') {
+                return { organization: { id: 'org-rpc', revision: 1, name: data.name } };
+            }
+            if (action === 'archiveOrganization') {
+                return { organization: { id: data.id, revision: 2, archived: data.archived } };
+            }
+            if (action === 'getWorkItemDownloadUrl') {
+                return { url: 'https://storage.example/signed', expiresAt: '2026-07-22T10:02:00.000Z' };
+            }
+            if (action === 'listDeletedProjects') {
+                return { projects: [], nextCursor: null };
+            }
+            if (action === 'saveWorkItemDocument') {
+                return { ok: true, workItemId: data.workItemId, stateRevision: 2 };
+            }
+            if (action === 'finalizeWorkItemUpload') {
+                const storagePath = owner.getStorageWrites().at(-1)?.storagePath;
+                return {
+                    ok: true,
+                    file: {
+                        id: data.fileId,
+                        recordId: data.recordId,
+                        name: data.name,
+                        storagePath,
+                        contentType: data.contentType,
+                        size: data.size,
+                        uploadedAt: '2026-07-22T09:59:00.000Z',
+                        uploaderUid: ownerUser.uid,
+                        generation: data.generation,
+                        md5Hash: data.md5Hash
+                    }
+                };
+            }
+            throw new Error(`Unexpected RPC action: ${action}`);
+        }
     });
     const ownerProfile = await owner.store.getAccessProfile(ownerUser, true);
     assert.equal(ownerProfile.canRead, true);
     assert.equal(ownerProfile.canEdit, true);
     assert.equal(ownerProfile.canAdmin, true);
+    const assignable = await owner.store.listAssignableMembers();
+    assert.deepEqual(JSON.parse(JSON.stringify(assignable)), [
+        { uid: 'admin-1', displayName: 'An Bình', role: 'admin' },
+        { uid: 'editor-1', displayName: 'Trần Dũng', role: 'editor' }
+    ], 'Cloud Store phải lặp qua mọi trang và sắp xếp toàn bộ danh sách phân công');
+    const savedOrganization = await owner.store.saveOrganization({
+        id: '',
+        expectedRevision: 0,
+        name: 'Đơn vị RPC',
+        type: 'partner',
+        contacts: []
+    });
+    assert.equal(savedOrganization.id, 'org-rpc');
+    const archivedOrganization = await owner.store.archiveOrganization(
+        'org-rpc', true, 1, 'Không còn hợp tác.'
+    );
+    assert.equal(archivedOrganization.archived, true);
+    assert.equal(await owner.store.getWorkItemFileUrl({
+        workItemId: 'work-1', recordType: 'revision', recordId: 'rev-1', fileId: 'file-1'
+    }), 'https://storage.example/signed');
+    assert.deepEqual(await owner.store.listDeletedProjects({ pageSize: 25 }), {
+        projects: [], nextCursor: null
+    });
+    assert.equal((await owner.store.saveWorkItemDocument({
+        workItemId: 'work-1', document: { id: 'doc-1' }, expectedStateRevision: 1
+    })).stateRevision, 2);
+    assert.deepEqual(owner.getRpcCalls().map(call => call.action), [
+        'listAssignableMembers',
+        'listAssignableMembers',
+        'saveOrganization',
+        'archiveOrganization',
+        'getWorkItemDownloadUrl',
+        'listDeletedProjects',
+        'saveWorkItemDocument'
+    ]);
+    assert.equal(owner.getWriteCount(), 0, 'Ghi danh bạ không được dùng Firestore client transaction');
     const unicodeProjectId = 'Dự án KCN 1';
     const unicodeWorkItemId = owner.store.makeWorkItemId(unicodeProjectId, 2, 'submission');
     const uploaded = await owner.store.uploadWorkItemFile({
@@ -221,6 +350,22 @@ async function run() {
         'Đường dẫn upload phải hỗ trợ mã dự án Unicode/khoảng trắng nhưng vẫn giữ đúng metadata Rules'
     );
     assert.equal(uploaded.storagePath, owner.getStorageWrites()[0].storagePath);
+    assert.equal(
+        owner.getStorageWrites()[0].metadata.customMetadata.projectMarkerId,
+        markerId(unicodeProjectId),
+        'Upload phải bind marker ASCII xác định của dự án'
+    );
+    assert.equal(uploaded.generation, '1789000000000001');
+    assert.equal(uploaded.md5Hash, 'MDEyMzQ1Njc4OWFiY2RlZg==');
+    assert.equal(owner.getRpcCalls().at(-1).action, 'finalizeWorkItemUpload');
+    await owner.store.uploadProjectRendering(unicodeProjectId, {
+        name: 'phoi-canh.jpg', size: 1024, type: 'image/jpeg'
+    });
+    assert.equal(
+        owner.getStorageWrites()[1].metadata.customMetadata.projectMarkerId,
+        markerId(unicodeProjectId),
+        'Ảnh phối cảnh phải bind cùng marker ASCII của dự án'
+    );
     await assert.rejects(
         owner.store.uploadWorkItemFile({
             projectId: 'du-an/khong-hop-le',

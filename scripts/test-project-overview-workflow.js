@@ -15,6 +15,12 @@ const featureFiles = [
     'assets/js/schedule-manager.js',
     'assets/css/90-project-workflow.css',
     'assets/css/90-internal-directory.css',
+    'functions/src/organizations.js',
+    'functions/src/project-files.js',
+    'functions/src/work-item-documents.js',
+    'functions/src/projects.js',
+    'functions/src/deleted-projects.js',
+    'api/_project-file-maintenance.js',
     'firestore.rules',
     'storage.rules',
     'scripts/migrate-project-work-items.js'
@@ -40,17 +46,24 @@ function testContracts() {
     const sync = sources['assets/js/firebase-sync.js'];
     const schedule = sources['assets/js/schedule-manager.js'];
     const authRpc = sources['api/auth-rpc.js'];
+    const organizationBackend = sources['functions/src/organizations.js'];
+    const projectFilesBackend = sources['functions/src/project-files.js'];
+    const workItemDocumentsBackend = sources['functions/src/work-item-documents.js'];
+    const projectsBackend = sources['functions/src/projects.js'];
+    const deletedProjectsBackend = sources['functions/src/deleted-projects.js'];
+    const maintenanceBackend = sources['api/_project-file-maintenance.js'];
     const chatbot = sources['assets/js/chatbot.js'];
     const firestoreRules = sources['firestore.rules'];
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
+        'assets/css/10-tracker.css?v=20260722-02',
         'assets/css/90-project-workflow.css?v=20260721-01',
         'assets/css/90-internal-directory.css?v=20260721-01',
-        'assets/js/firebase-sync.js?v=20260722-01',
+        'assets/js/firebase-sync.js?v=20260722-02',
         'assets/js/schedule-manager.js?v=20260721-01',
         'assets/js/core.js?v=20260721-01',
-        'assets/js/tracker.js?v=20260722-01',
+        'assets/js/tracker.js?v=20260722-02',
         'assets/js/internal-data.js?v=20260722-01',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -78,6 +91,8 @@ function testContracts() {
     includes(tracker, 'formatProjectWorkflowDate(dateOnly)', 'Ngày văn bản dạng date-only không được hiển thị giờ giả');
     includes(tracker, 'Phản hồi:', 'Thẻ văn bản phải hiển thị liên kết văn bản phản hồi');
     includes(tracker, 'Liên quan:', 'Thẻ văn bản phải hiển thị revision liên quan');
+    includes(tracker, 'data-work-item-id=', 'Nút tải file không được nhận raw Storage path');
+    includes(app, 'Dự án đã xóa', 'Thiếu giao diện tra cứu dự án đã xóa');
     assert.equal(/onclick="[^"]*toggleChecklistItem\(/.test(tracker), false, 'Không được render checkbox hoàn thành legacy');
 
     includes(directory, 'Đối tác &amp; cơ quan', 'Thiếu tab danh bạ nội bộ');
@@ -96,20 +111,82 @@ function testContracts() {
         'subscribeOrganizations', 'saveOrganization', 'archiveOrganization'
     ]) includes(sync, method, `Cloud Store thiếu ${method}`);
     includes(sync, 'storageProjectPathSegment(input.projectId)', 'Upload phải dùng project ID Unicode/khoảng trắng an toàn');
-    includes(sync, 'new Set(contacts.map(contact => contact.id)).size !== contacts.length', 'Cloud Store phải chặn mã liên hệ trùng');
-    includes(sync, "boundedText(contact?.name, 120, { required: true })", 'Cloud Store phải yêu cầu tên liên hệ');
-    includes(sync, "if (normalized.email && !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(normalized.email))", 'Cloud Store phải kiểm tra email liên hệ');
+    includes(sync, 'projectMarkerIdForProject(projectId)', 'Upload và đầu việc phải bind marker ASCII của dự án');
+    includes(sync, "DLegalAuthClient.call('saveOrganization', input)", 'Cloud Store phải ghi danh bạ qua RPC tin cậy');
+    includes(sync, "DLegalAuthClient.call('archiveOrganization', input)", 'Cloud Store phải archive danh bạ qua RPC tin cậy');
+    includes(sync, "DLegalAuthClient.call('listAssignableMembers', {", 'Cloud Store phải lấy từng trang người được giao việc');
+    includes(sync, "DLegalAuthClient.call('saveProjects', {", 'Dữ liệu dự án phải ghi qua RPC tin cậy');
+    includes(sync, "DLegalAuthClient.call('saveWorkItemDocument', { ...input, document })", 'Văn bản đầu việc phải ghi qua RPC tin cậy');
+    includes(sync, "DLegalAuthClient.call('finalizeWorkItemUpload', {", 'Mọi upload đầu việc phải được backend chốt metadata');
+    includes(sync, "DLegalAuthClient.call('getWorkItemDownloadUrl', input)", 'Tệp đầu việc phải dùng signed URL backend');
+    includes(sync, 'seenCursors.has(nextCursor)', 'Cloud Store phải chặn vòng lặp cursor phân trang');
+    includes(organizationBackend, 'function normalizeOrganizationContacts', 'Backend phải kiểm tra sâu từng liên hệ');
+    includes(organizationBackend, 'Mã người liên hệ không được trùng nhau', 'Backend phải chặn mã liên hệ trùng');
+    includes(organizationBackend, 'Tổ chức phải có đúng một người liên hệ chính', 'Backend phải khóa liên hệ chính');
+    includes(organizationBackend, 'transaction.create(', 'Backend phải tạo snapshot bất biến');
+    includes(projectFilesBackend, 'DOWNLOAD_TTL_MS = 2 * 60 * 1000', 'Signed URL phải sống tối đa 2 phút');
+    includes(projectFilesBackend, 'queryParams: { generation }', 'Signed URL phải khóa đúng generation');
+    includes(projectFilesBackend, 'firebaseStorageDownloadTokens: null', 'Backend phải thu hồi token tải xuống tồn tại lâu');
+    includes(projectFilesBackend, 'ifMetagenerationMatch', 'Chốt metadata phải khóa metageneration');
+    includes(projectFilesBackend, 'assertProjectActive({', 'Chốt upload phải kiểm tra marker dự án còn hoạt động');
+    includes(projectFilesBackend, 'record.projectId !== workItem.projectId', 'Tải file phải bind hồ sơ vào đầu việc đang hoạt động');
+    includes(tracker, 'purgeDeletedProjectsViewState();', 'Thu hồi quyền phải xóa lịch sử dự án khỏi state và DOM');
+    includes(workItemDocumentsBackend, 'Tổ chức liên kết không tồn tại hoặc đã lưu trữ', 'Backend phải kiểm tra organization liên kết');
+    includes(workItemDocumentsBackend, 'Văn bản được phản hồi không thuộc cùng đầu việc', 'Backend phải kiểm tra văn bản cùng đầu việc');
+    includes(workItemDocumentsBackend, 'Revision liên kết không thuộc cùng đầu việc', 'Backend phải kiểm tra revision cùng đầu việc');
+    includes(projectsBackend, 'Không được xóa dự án qua thao tác lưu chung', 'RPC save phải chặn xóa vòng qua tombstone');
+    includes(deletedProjectsBackend, 'transaction.create(tombstoneRef', 'Xóa dự án phải tạo tombstone nguyên tử');
+    includes(maintenanceBackend, 'ORPHAN_MIN_AGE_MS = 72 * 60 * 60 * 1000', 'Sweeper chỉ xét draft quá 72 giờ');
     includes(schedule, 'global.dLegalProjectWorkflowProjection?.getStepActual', 'Lịch phải đọc ngày check-in đầu việc');
     includes(chatbot, "status === 'in_progress' || status === 'revision_required'", 'BOT phải nhận biết đầu việc đã bắt đầu hoặc cần sửa');
     includes(authRpc, 'member.emailVerified === true', 'Picker không được trả thành viên chưa xác minh');
+    includes(authRpc, 'nextCursor: snapshot.docs.length > pageSize', 'Picker phải trả cursor để phân trang toàn bộ workspace');
+    includes(authRpc, '"saveOrganization"', 'Auth RPC thiếu action lưu danh bạ');
+    includes(authRpc, '"archiveOrganization"', 'Auth RPC thiếu action archive danh bạ');
+    includes(authRpc, '"saveProjects"', 'Auth RPC thiếu action lưu aggregate dự án');
+    includes(authRpc, '"deleteProjectWithHistory"', 'Auth RPC thiếu action xóa có lịch sử');
+    includes(authRpc, '"getWorkItemDownloadUrl"', 'Auth RPC thiếu action signed URL');
+    includes(authRpc, '"finalizeWorkItemUpload"', 'Auth RPC thiếu action chốt upload an toàn');
+    includes(authRpc, '"saveWorkItemDocument"', 'Auth RPC thiếu action lưu văn bản tin cậy');
     includes(firestoreRules, 'match /dlegal_project_work_items/{workItemId}', 'Thiếu Rules đầu việc');
     includes(firestoreRules, 'match /dlegal_organizations/{organizationId}', 'Thiếu Rules danh bạ');
     includes(firestoreRules, "resource.data.status in ['not_started', 'in_progress', 'revision_required']", 'Rules phải khóa nguồn trạng thái check-in');
     includes(firestoreRules, "resource.data.status == 'completed'", 'Rules phải khóa nguồn trạng thái mở lại');
-    includes(firestoreRules, 'eventAfter(workItemId, parent.lastEventId).documentId == documentId', 'Văn bản phải gắn với audit event của parent');
-    includes(firestoreRules, "snapshot.diff(data).affectedKeys().hasOnly([", 'Snapshot danh bạ phải khớp đầy đủ parent');
+    includes(firestoreRules, 'function validAssigneeIdentity(uid, name)', 'Rules phải xác thực danh tính người được giao');
+    assert.equal(
+        (firestoreRules.match(/validAssigneeIdentity\(data\.assigneeUid, data\.assigneeName\)/g) || []).length >= 2,
+        true,
+        'Tạo mới và cập nhật phải khóa assigneeName theo hồ sơ thành viên'
+    );
+    includes(
+        firestoreRules,
+        'data.assigneeUid == parent.assigneeUid && data.assigneeName == parent.assigneeName',
+        'Audit event phải khóa danh tính người phụ trách theo parent đã xác thực'
+    );
+    assert.equal(firestoreRules.includes('function validDocumentUpdate'), false, 'Client không được chuyển trạng thái bằng document');
+    const workItemDocumentRules = firestoreRules.slice(
+        firestoreRules.indexOf('match /documents/{documentId}'),
+        firestoreRules.indexOf('match /events/{eventId}')
+    );
+    includes(workItemDocumentRules, 'allow create, update, delete: if false;', 'Văn bản đầu việc chỉ được ghi qua backend RPC');
+    const organizationRules = firestoreRules.slice(
+        firestoreRules.indexOf('match /dlegal_organizations/{organizationId}'),
+        firestoreRules.indexOf('match /dlegal_schedule_baselines/{baselineId}')
+    );
+    includes(organizationRules, 'allow create, update, delete: if false;', 'Client phải bị chặn mọi mutation danh bạ');
+    const appStateRules = firestoreRules.slice(
+        firestoreRules.indexOf('match /dlegal/app_state'),
+        firestoreRules.indexOf('match /dlegal_project_work_items/{workItemId}')
+    );
+    includes(appStateRules, 'allow create, update, delete: if false;', 'Client không được ghi aggregate dự án trực tiếp');
+    assert.equal(firestoreRules.includes('function validOrganizationContacts'), false, 'Validation danh bạ phải chuyển khỏi Rules sang backend');
     includes(storageRules, '/work-items/{workItemId}/{recordType}/{recordId}/{fileId}', 'Thiếu Rules file đầu việc');
     includes(storageRules, 'workItemRecordDoesNotExist(workItemId, recordType, recordId)', 'Không được upload sau khi hồ sơ đã chốt');
+    const workItemStorageRules = storageRules.slice(
+        storageRules.indexOf('match /private/projects/{projectId}/work-items/'),
+        storageRules.indexOf('match /{allPaths=**}')
+    );
+    includes(workItemStorageRules, 'allow read: if false;', 'Client không được tạo bearer download URL cho artifact');
 }
 
 function createTrackerContext() {
@@ -123,8 +200,14 @@ function createTrackerContext() {
         deadlines: {},
         appraisalType: 'cdt'
     };
+    const elements = new Map();
+    const windowEvents = new Map();
     const window = {
-        addEventListener() {},
+        addEventListener(type, handler) {
+            const handlers = windowEvents.get(type) || [];
+            handlers.push(handler);
+            windowEvents.set(type, handlers);
+        },
         setTimeout,
         clearTimeout,
         dLegalCloudStore: {
@@ -138,7 +221,7 @@ function createTrackerContext() {
         window,
         document: {
             addEventListener() {},
-            getElementById() { return null; },
+            getElementById(id) { return elements.get(id) || null; },
             querySelector() { return null; },
             querySelectorAll() { return []; },
             body: { appendChild() {}, classList: { add() {}, remove() {} } }
@@ -161,7 +244,7 @@ function createTrackerContext() {
         }
     });
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
-    return { context, project };
+    return { context, project, elements, windowEvents };
 }
 
 function testProjectionBehavior() {
@@ -248,6 +331,93 @@ function testProjectionBehavior() {
     assert.equal(project.id, 'Dự án KCN 1');
 }
 
+function testDeletedProjectsPurgeBehavior() {
+    const { context, elements, windowEvents } = createTrackerContext();
+    const list = {
+        replaced: false,
+        replaceChildren() { this.replaced = true; }
+    };
+    const state = {
+        textContent: 'Thông tin nhạy cảm',
+        classList: { remove(name) { this.removed = name; } }
+    };
+    const count = { textContent: '2 dự án đã tải' };
+    const loadMore = { hidden: false, disabled: false };
+    elements.set('deletedProjectsList', list);
+    elements.set('deletedProjectsState', state);
+    elements.set('deletedProjectsCount', count);
+    elements.set('deletedProjectsLoadMore', loadMore);
+
+    vm.runInContext(`
+        deletedProjectsViewState.projects = [{ projectId: 'secret-project' }];
+        deletedProjectsViewState.nextCursor = 'secret-cursor';
+        deletedProjectsViewState.loading = true;
+        deletedProjectsViewState.error = 'secret-error';
+        deletedProjectsViewState.returnFocus = {};
+        purgeDeletedProjectsViewState();
+    `, context);
+
+    const purged = vm.runInContext(`({
+        projects: deletedProjectsViewState.projects,
+        nextCursor: deletedProjectsViewState.nextCursor,
+        loading: deletedProjectsViewState.loading,
+        error: deletedProjectsViewState.error,
+        returnFocus: deletedProjectsViewState.returnFocus,
+        requestToken: deletedProjectsViewState.requestToken
+    })`, context);
+    assert.equal(Array.from(purged.projects).length, 0);
+    assert.equal(purged.nextCursor, null);
+    assert.equal(purged.loading, false);
+    assert.equal(purged.error, '');
+    assert.equal(purged.returnFocus, null);
+    assert.equal(purged.requestToken > 0, true, 'Purge phải vô hiệu callback tải trang đang chạy');
+    assert.equal(list.replaced, true, 'Purge phải xóa metadata khỏi DOM');
+    assert.equal(state.textContent, '');
+    assert.equal(state.classList.removed, 'is-error');
+    assert.equal(count.textContent, '0 dự án đã tải');
+    assert.equal(loadMore.hidden, true);
+    assert.equal(loadMore.disabled, true);
+
+    const modal = {
+        hidden: false,
+        setAttribute(name, value) { this[name] = value; }
+    };
+    const button = { hidden: false };
+    elements.set('deletedProjectsModal', modal);
+    elements.set('trackerDeletedProjectsButton', button);
+    list.replaced = false;
+    vm.runInContext(`
+        projectAccessState = { canRead: true, canEdit: true, canAdmin: false };
+        projects.splice(0, projects.length);
+        deletedProjectsViewState.projects = [{ projectId: 'admin-only-project' }];
+        deletedProjectsViewState.nextCursor = 'admin-only-cursor';
+        projectWorkflowState.members = [{ uid: 'editor-1', displayName: 'Nguyễn An' }];
+        projectWorkflowState.membersLoaded = true;
+        projectWorkflowState.membersLoading = true;
+    `, context);
+    const accessHandlers = windowEvents.get('dlegal:project-access') || [];
+    assert.equal(accessHandlers.length > 0, true, 'Phải đăng ký handler thay đổi quyền dự án');
+    accessHandlers.forEach(handler => handler({ detail: { canRead: true, canAdmin: false } }));
+    const revoked = vm.runInContext(`({
+        projects: deletedProjectsViewState.projects,
+        cursor: deletedProjectsViewState.nextCursor,
+        members: projectWorkflowState.members,
+        membersLoaded: projectWorkflowState.membersLoaded,
+        membersLoading: projectWorkflowState.membersLoading,
+        membersRequestToken: projectWorkflowState.membersRequestToken
+    })`, context);
+    assert.equal(modal.hidden, true, 'Mất quyền Admin phải đóng modal lịch sử');
+    assert.equal(button.hidden, true);
+    assert.equal(list.replaced, true, 'Mất quyền Admin phải xóa lịch sử khỏi DOM');
+    assert.equal(Array.from(revoked.projects).length, 0);
+    assert.equal(revoked.cursor, null);
+    assert.equal(Array.from(revoked.members).length, 0, 'Mất quyền Admin phải xóa cache người được giao việc');
+    assert.equal(revoked.membersLoaded, false);
+    assert.equal(revoked.membersLoading, false);
+    assert.equal(revoked.membersRequestToken > 0, true, 'Mất quyền Admin phải vô hiệu yêu cầu thành viên đang chạy');
+}
+
 testContracts();
 testProjectionBehavior();
+testDeletedProjectsPurgeBehavior();
 console.log('Project overview workflow contracts and projection behavior passed.');
