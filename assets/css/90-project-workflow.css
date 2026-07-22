@@ -169,8 +169,15 @@
 }
 
 .pwi-work-assignee-cell { min-width: 0; }
-.pwi-work-assignee-cell .pwi-assignee,
-.pwi-work-assignee-cell .pwi-assignee-select-wrap { max-width: 100%; }
+.pwi-work-assignee-cell > .pwi-assignee,
+.pwi-work-assignee-cell > .pwi-assignee-select-wrap,
+.pwi-work-status-cell > .pwi-status-badge,
+.pwi-work-revision-cell > .pwi-revision-stack,
+.pwi-work-revision-cell .pwi-revision-badge {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
 .pwi-work-assignee-cell .pwi-assignee { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pwi-work-status-cell,
 .pwi-work-revision-cell { white-space: nowrap; }
