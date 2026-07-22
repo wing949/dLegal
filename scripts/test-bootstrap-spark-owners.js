@@ -50,12 +50,16 @@ assert.throws(
     /bị lặp/
 );
 
-assert.deepEqual(buildClaims({ existingClaim: true }, 'pending'), {
+assert.deepEqual(buildClaims({
     existingClaim: true,
+    dlegalFutureFlag: 'preserved',
+    dlegalRiskEditor: true
+}, 'pending'), {
+    existingClaim: true,
+    dlegalFutureFlag: 'preserved',
     dlegalWorkspaceMember: true,
     dlegalRole: 'owner',
-    dlegalStatus: 'pending',
-    dlegalRiskEditor: true
+    dlegalStatus: 'pending'
 });
 
 const bootstrapSource = fs.readFileSync('scripts/bootstrap-spark-owners.js', 'utf8');

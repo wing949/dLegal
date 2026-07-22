@@ -43,14 +43,13 @@ Phạm vi: đầu việc theo thủ tục, phân công trách nhiệm, check-in/
 | Migration đầu việc dự án | Đạt |
 | Contract và projection Tổng quan dự án | Đạt |
 | Schedule engine | Đạt |
-| Risk Register | Đạt |
 | Kiểm tra cú pháp JavaScript | Đạt |
 | Kiểm tra UTF-8 nghiêm ngặt, không BOM | Đạt |
 | Kiểm tra whitespace của diff | Đạt |
 
 ### Firebase Emulator
 
-- Firestore Rules: 91 tình huống đạt, gồm xác thực miền/tài khoản, RBAC, tạo và phân công đầu việc, check-in, mở lại, tài liệu, sự kiện, bất biến, đường dẫn tệp chính xác, biên tối đa của danh bạ/snapshot và default-deny.
+- Firestore Rules: 94 tình huống đạt, gồm xác thực miền/tài khoản, RBAC, tạo và phân công đầu việc, check-in, mở lại, tài liệu, sự kiện, bất biến, đường dẫn tệp chính xác, biên tối đa của danh bạ/snapshot, khóa collection đã ngừng sử dụng và default-deny.
 - Storage Rules: 34 tình huống đạt, gồm quyền upload/đọc/xóa bản nháp, cấm upload thêm hoặc xóa tệp sau khi hồ sơ đã chốt, metadata/đường dẫn chính xác, Unicode, định dạng được phép và chặn tệp thực thi.
 
 ### Live smoke trên giao diện

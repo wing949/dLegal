@@ -2527,14 +2527,7 @@ function renderTrackerRiskList() {
     const lowProgressProjects = projects.filter(hasLowProjectProgress).length;
     const unstartedProjects = projects.filter(hasUnstartedProject).length;
 
-    const registerRisks = window.projectRiskRegisterController?.getRisks?.() || [];
-    const urgentRisks = registerRisks.filter(risk => risk.status !== 'Đã đóng' && (risk.level === 'critical' || (risk.dueDate && parseDateInput(risk.dueDate) < getLocalToday())));
     const rows = [
-        ...(urgentRisks.length ? [{
-            type: 'red', icon: 'fa-shield-heart', title: `${urgentRisks.length} rủi ro Đỏ/quá hạn`,
-            note: urgentRisks.slice(0, 2).map(risk => `${risk.code}: ${risk.milestone || `Bước ${risk.stepId || '?'}`}`).join(' · '),
-            action: "switchTab('internal')"
-        }] : []),
         {
             type: 'red',
             icon: 'fa-circle-exclamation',

@@ -1001,6 +1001,11 @@ async function run() {
         email: 'admin@dacvn.com.vn',
         secondFactor: 'totp'
     });
+    const adminWithRetiredRiskClaim = makeToken({
+        uid: 'admin',
+        email: 'admin@dacvn.com.vn',
+        claims: { dlegalRiskEditor: true }
+    });
     const owner = makeToken({ uid: 'owner-uid', email: 'owner@dinco.com.vn' });
     const pending = makeToken({ uid: 'pending', email: 'pending@dacvn.com.vn' });
     const suspended = makeToken({ uid: 'suspended', email: 'suspended@dacvn.com.vn' });
@@ -1269,6 +1274,19 @@ async function run() {
     await expectStatus('Provision jobs are backend-only', fetch(documentUrl('dlegal_user_provision_jobs/job-1'), { headers: headers(admin) }), 403);
     await expectStatus('RPC rate limits are backend-only', fetch(documentUrl('dlegal_auth_rpc_rate_limits/limit-1'), { headers: headers(owner) }), 403);
     await expectStatus('Access audit is backend-only', fetch(documentUrl('dlegal_access_audit/event-1'), { headers: headers(owner) }), 403);
+    await expectStatus('Retired risk claim cannot read retired risk-register records', fetch(documentUrl(
+        'dlegal_risks/retired-risk'
+    ), { headers: headers(adminWithRetiredRiskClaim) }), 403);
+    await expectStatus('Retired risk claim cannot write retired risk-register records', fetch(documentUrl(
+        'dlegal_risks/retired-risk'
+    ), {
+        method: 'PATCH',
+        headers: headers(adminWithRetiredRiskClaim),
+        body: JSON.stringify({ fields: { title: { stringValue: 'Không còn sử dụng' } } })
+    }), 403);
+    await expectStatus('Retired risk claim cannot read retired risk snapshots', fetch(documentUrl(
+        'dlegal_risks/retired-risk/snapshots/revision-1'
+    ), { headers: headers(adminWithRetiredRiskClaim) }), 403);
     await expectStatus('Unknown collections default-deny', fetch(documentUrl('unexpected/doc-1'), { headers: headers(owner) }), 403);
 
     console.log('Firestore allowlist and RBAC rules tests passed.');

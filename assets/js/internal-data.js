@@ -387,9 +387,8 @@ function createInternalDataShell() {
     if (tab.dataset.internalDirectoryReady === 'true') return tab;
 
     const hero = main.querySelector('.internal-hero');
-    const riskRegister = document.getElementById('internalRiskRegister');
     const templatePanel = main.querySelector('.internal-template-panel');
-    if (!hero || !riskRegister || !templatePanel) return null;
+    if (!hero || !templatePanel) return null;
 
     const tabList = document.createElement('nav');
     tabList.id = 'internalDataSubtabs';
@@ -400,8 +399,8 @@ function createInternalDataShell() {
         <button type="button" class="internal-data-subtab is-active" role="tab"
             id="internalResourcesTab" aria-controls="internalResourcesView" aria-selected="true"
             data-internal-view="resources">
-            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-            <span>Rủi ro &amp; Biểu mẫu</span>
+            <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+            <span>Biểu mẫu</span>
         </button>
         <button type="button" class="internal-data-subtab" role="tab"
             id="internalDirectoryTab" aria-controls="internalDirectoryView" aria-selected="false" tabindex="-1"
@@ -418,7 +417,7 @@ function createInternalDataShell() {
     resourceView.setAttribute('role', 'tabpanel');
     resourceView.setAttribute('aria-labelledby', 'internalResourcesTab');
     tabList.insertAdjacentElement('afterend', resourceView);
-    resourceView.append(riskRegister, templatePanel);
+    resourceView.append(templatePanel);
 
     const directoryView = document.createElement('section');
     directoryView.id = 'internalDirectoryView';

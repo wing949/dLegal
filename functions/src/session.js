@@ -5,7 +5,9 @@ const { buildDlegalClaims } = require("./policy");
 function hasMatchingDlegalClaims(source, role, status) {
   const claims = source && typeof source === "object" ? source : {};
   const expected = buildDlegalClaims(role, status);
-  return Object.entries(expected).every(([key, value]) => claims[key] === value);
+  const hasRetiredRiskClaim = Object.prototype.hasOwnProperty.call(claims, "dlegalRiskEditor");
+  return !hasRetiredRiskClaim &&
+    Object.entries(expected).every(([key, value]) => claims[key] === value);
 }
 
 async function ensureDlegalClaims(auth, member, token) {
@@ -20,8 +22,11 @@ async function ensureDlegalClaims(auth, member, token) {
     : {};
   const claimsUpdated = !hasMatchingDlegalClaims(persistedClaims, member.role, member.status);
   if (claimsUpdated) {
+    const claimsWithoutRetiredRisk = Object.fromEntries(
+      Object.entries(persistedClaims).filter(([key]) => key !== "dlegalRiskEditor"),
+    );
     await auth.setCustomUserClaims(member.uid, {
-      ...persistedClaims,
+      ...claimsWithoutRetiredRisk,
       ...expected,
     });
   }

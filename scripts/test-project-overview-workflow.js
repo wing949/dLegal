@@ -54,6 +54,9 @@ function testContracts() {
         'assets/js/internal-data.js?v=20260722-01',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
+    assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
+    assert.equal(app.includes('80-risk-register.css'), false, 'Ứng dụng không được tải CSS Sổ đăng ký rủi ro đã loại bỏ');
+    assert.equal(app.includes('internalRiskRegister'), false, 'Dữ liệu nội bộ không được giữ host Sổ đăng ký rủi ro');
 
     for (const tab of ['overview', 'input', 'revisions', 'result', 'correspondence']) {
         includes(tracker, `{ id: '${tab}'`, `Thiếu tab đầu việc ${tab}`);
@@ -78,6 +81,8 @@ function testContracts() {
     assert.equal(/onclick="[^"]*toggleChecklistItem\(/.test(tracker), false, 'Không được render checkbox hoàn thành legacy');
 
     includes(directory, 'Đối tác &amp; cơ quan', 'Thiếu tab danh bạ nội bộ');
+    includes(directory, '<span>Biểu mẫu</span>', 'Tab tài nguyên nội bộ phải chỉ còn Biểu mẫu');
+    assert.equal(directory.includes('riskRegister'), false, 'Dữ liệu nội bộ không được phụ thuộc Sổ đăng ký rủi ro');
     includes(directory, 'const INTERNAL_MAX_CONTACTS = 10', 'UI phải giới hạn 10 liên hệ');
     includes(directory, 'const INTERNAL_MAX_PROJECT_LINKS = 20', 'UI phải giới hạn 20 dự án liên kết');
     includes(directory, 'setProjectWorkItemDialogSuspended(true)', 'Modal danh bạ lồng nhau phải suspend dialog đầu việc');

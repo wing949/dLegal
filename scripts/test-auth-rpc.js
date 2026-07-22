@@ -731,7 +731,6 @@ test("bootstrapSession active dùng fast path không đọc/ghi lặp", async ()
         dlegalWorkspaceMember: true,
         dlegalRole: "editor",
         dlegalStatus: "active",
-        dlegalRiskEditor: true,
       },
     },
   });
@@ -748,7 +747,6 @@ test("bootstrapSession active dùng fast path không đọc/ghi lặp", async ()
       dlegalWorkspaceMember: true,
       dlegalRole: "editor",
       dlegalStatus: "active",
-      dlegalRiskEditor: true,
     }),
     writeAudit: async () => undefined,
   });
@@ -786,7 +784,6 @@ test("bootstrapSession chỉ đồng bộ claims khi token bị lệch", async (
         dlegalWorkspaceMember: true,
         dlegalRole: "editor",
         dlegalStatus: "active",
-        dlegalRiskEditor: true,
         unrelatedClaim: "preserved",
       },
     },
@@ -807,7 +804,6 @@ test("bootstrapSession chỉ đồng bộ claims khi token bị lệch", async (
       dlegalWorkspaceMember: true,
       dlegalRole: "viewer",
       dlegalStatus: "active",
-      dlegalRiskEditor: false,
     }),
     writeAudit: async () => undefined,
   });
@@ -817,6 +813,47 @@ test("bootstrapSession chỉ đồng bộ claims khi token bị lệch", async (
   assert.equal(response.json().data.refreshTokenRequired, true);
   assert.equal(getUserCount, 1);
   assert.equal(auth.calls.some((call) => call.method === "setCustomUserClaims"), false);
+
+  const legacyAuth = new FakeAuth({
+    "editor-1": {
+      email: active.email,
+      emailVerified: true,
+      customClaims: {
+        dlegalWorkspaceMember: true,
+        dlegalRole: "editor",
+        dlegalStatus: "active",
+        dlegalRiskEditor: true,
+        unrelatedClaim: "preserved",
+      },
+    },
+  });
+  const legacyHandler = workspaceHandler({
+    db,
+    auth: legacyAuth,
+    tokenProvider: () => decodedToken({
+      uid: "editor-1",
+      sub: "editor-1",
+      email: active.email,
+      dlegalWorkspaceMember: true,
+      dlegalRole: "editor",
+      dlegalStatus: "active",
+      dlegalRiskEditor: true,
+    }),
+    writeAudit: async () => undefined,
+  });
+  const legacyResponse = new MockResponse();
+  await legacyHandler(request(), legacyResponse);
+  assert.equal(legacyResponse.statusCode, 200);
+  assert.equal(legacyResponse.json().data.refreshTokenRequired, true);
+  assert.deepEqual(
+    legacyAuth.calls.find((call) => call.method === "setCustomUserClaims")?.claims,
+    {
+      dlegalWorkspaceMember: true,
+      dlegalRole: "editor",
+      dlegalStatus: "active",
+      unrelatedClaim: "preserved",
+    },
+  );
 });
 
 test("bootstrapSession chặn active chưa xác minh ở token hoặc member", async () => {

@@ -169,12 +169,14 @@ async function findAuthUser(auth, email) {
 }
 
 function buildClaims(existingClaims, status) {
+  const claimsWithoutRetiredRisk = Object.fromEntries(
+    Object.entries(existingClaims || {}).filter(([key]) => key !== "dlegalRiskEditor"),
+  );
   return {
-    ...(existingClaims || {}),
+    ...claimsWithoutRetiredRisk,
     dlegalWorkspaceMember: true,
     dlegalRole: "owner",
     dlegalStatus: status,
-    dlegalRiskEditor: true,
   };
 }
 

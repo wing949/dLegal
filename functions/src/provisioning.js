@@ -113,8 +113,12 @@ async function provisionMember({ db, auth, actor, input, apiKey, continueUrl }) 
         password: undisclosedPassword(),
       });
     }
+    const claimsWithoutRetiredRisk = Object.fromEntries(
+      Object.entries(existingAuth?.customClaims || {})
+        .filter(([key]) => key !== "dlegalRiskEditor"),
+    );
     await auth.setCustomUserClaims(uid, {
-      ...(existingAuth?.customClaims || {}),
+      ...claimsWithoutRetiredRisk,
       ...buildDlegalClaims(input.role, "pending"),
     });
   } catch (error) {
