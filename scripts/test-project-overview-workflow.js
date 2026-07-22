@@ -79,7 +79,7 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260722-04',
+        'assets/css/90-project-workflow.css?v=20260722-05',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260722-03',
         'assets/js/schedule-manager.js?v=20260721-01',
@@ -138,6 +138,16 @@ function testContracts() {
     includes(workflowCss, '.pwi-work-table', 'CSS thiếu layout bảng đầu việc');
     includes(workflowCss, '.pwi-disclosure', 'CSS thiếu disclosure dùng chung trong drawer đầu việc');
     includes(workflowCss, '@container compliance-roadmap (max-width: 1180px)', 'Layout phải xếp dọc sớm để bảng có đủ chiều rộng');
+    const equalWidthControlSelector = [
+        '.pwi-work-assignee-cell > .pwi-assignee',
+        '.pwi-work-assignee-cell > .pwi-assignee-select-wrap',
+        '.pwi-work-status-cell > .pwi-status-badge',
+        '.pwi-work-revision-cell > .pwi-revision-stack',
+        '.pwi-work-revision-cell .pwi-revision-badge'
+    ].join(',\n');
+    const equalWidthControlRule = getCssRuleBody(workflowCss, equalWidthControlSelector);
+    assert.match(equalWidthControlRule, /width:\s*100%\s*;/, 'Thẻ trong cùng cột phải dùng toàn bộ độ rộng khả dụng');
+    assert.match(equalWidthControlRule, /box-sizing:\s*border-box\s*;/, 'Độ rộng thẻ phải bao gồm padding và border');
     const workListShellRule = getCssRuleBody(workflowCss, '.pending-docs-panel.compliance-detail-docs');
     assert.match(workListShellRule, /flex:\s*0\s+1\s+auto\s*;/, 'Khung danh sách không được kéo giãn tạo khoảng trắng đáy');
     assert.match(workListShellRule, /border-radius:\s*8px\s*;/, 'Khung danh sách phải sở hữu bo góc duy nhất');
