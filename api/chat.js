@@ -21,7 +21,6 @@ const CITATION_BLOCK_PATTERN = /^(?:[SW]\d+)(?:\s*,\s*[SW]\d+)*$/i;
 const MAX_BODY_BYTES = 512 * 1024;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 60;
-const ALLOWED_ORIGIN = 'https://legal.dacvn.top';
 const rateLimitStore = new Map();
 const PROJECT_CONTEXT_STOP_WORDS = new Set([
     'la', 'co', 'cua', 'cho', 'toi', 'ban', 've', 'cac', 'nhung', 'nao', 'thi',
@@ -45,20 +44,28 @@ function getClientIp(req) {
 
 function isAllowedOrigin(req) {
     const origin = String(req.headers.origin || '').trim();
-    if (!origin) return true;
+    const fetchSite = String(req.headers['sec-fetch-site'] || '').trim().toLowerCase();
+    if (!origin) return fetchSite !== 'cross-site';
+    if (origin === 'null') return false;
 
-    const configuredOrigins = String(process.env.DLEGAL_ALLOWED_ORIGINS || ALLOWED_ORIGIN)
+    const configuredOrigins = new Set(String(process.env.DLEGAL_ALLOWED_ORIGINS || '')
         .split(',')
         .map(value => value.trim())
-        .filter(Boolean);
+        .filter(Boolean));
+    if (configuredOrigins.has(origin)) return true;
+    if (fetchSite === 'cross-site') return false;
 
-    const localDevelopmentOrigin = origin.startsWith('http://localhost:')
-        || origin.startsWith('http://127.0.0.1:');
-    if (process.env.VERCEL_ENV !== 'production' && localDevelopmentOrigin) {
-        return true;
+    try {
+        const parsed = new URL(origin);
+        const forwardedHost = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim();
+        const host = (forwardedHost || String(req.headers.host || '')).trim().toLowerCase();
+        if (!host || parsed.host.toLowerCase() !== host) return false;
+        if (parsed.protocol === 'https:') return true;
+        return parsed.protocol === 'http:'
+            && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]');
+    } catch (_error) {
+        return false;
     }
-
-    return configuredOrigins.includes(origin);
 }
 
 function applyCorsHeaders(req, res) {
@@ -647,6 +654,52 @@ function extractAssistantPayload(data) {
     };
 }
 
+function parseNvidiaSsePayload(rawPayload) {
+    const message = { content: '', reasoning_content: '' };
+    let model = null;
+    let usage = null;
+
+    for (const block of String(rawPayload || '').split(/\r?\n\r?\n/)) {
+        const dataLines = block
+            .split(/\r?\n/)
+            .filter(line => line.startsWith('data:'))
+            .map(line => line.slice(5).trim())
+            .filter(Boolean);
+        for (const dataLine of dataLines) {
+            if (dataLine === '[DONE]') continue;
+            let event;
+            try {
+                event = JSON.parse(dataLine);
+            } catch (_error) {
+                continue;
+            }
+            model = event?.model || model;
+            usage = event?.usage || usage;
+            const choice = event?.choices?.[0] || {};
+            const delta = choice.delta || choice.message || {};
+            message.content += String(delta.content || '');
+            message.reasoning_content += String(
+                delta.reasoning_content || delta.reasoningContent || delta.thinking || ''
+            );
+        }
+    }
+
+    return { choices: [{ message }], model, usage };
+}
+
+async function readNvidiaResponse(response) {
+    const contentType = String(response.headers?.get?.('content-type') || '').toLowerCase();
+    const rawText = await response.text();
+    if (contentType.includes('text/event-stream')) {
+        return parseNvidiaSsePayload(rawText);
+    }
+    try {
+        return rawText ? JSON.parse(rawText) : {};
+    } catch (_error) {
+        return { raw: rawText };
+    }
+}
+
 async function handler(req, res) {
     if (!isAllowedOrigin(req)) {
         return sendJson(res, 403, { error: 'Origin không được phép.' });
@@ -782,11 +835,12 @@ async function handler(req, res) {
             headers: {
                 'Authorization': `Bearer ${apiKey}`,
                 'Content-Type': 'application/json',
+                'Accept': 'text/event-stream',
                 'Accept-Language': 'vi-VN,vi;q=0.9,en;q=0.8'
             },
             body: JSON.stringify({
                 model,
-                stream: false,
+                stream: true,
                 temperature: 0.1,
                 max_tokens: MAX_AI_OUTPUT_TOKENS,
                 messages: [
@@ -803,13 +857,7 @@ async function handler(req, res) {
 
         clearTimeout(timeout);
 
-        const rawText = await upstreamResponse.text();
-        let upstreamData = {};
-        try {
-            upstreamData = rawText ? JSON.parse(rawText) : {};
-        } catch (error) {
-            upstreamData = { raw: rawText };
-        }
+        const upstreamData = await readNvidiaResponse(upstreamResponse);
 
         if (!upstreamResponse.ok) {
             const requestId = createRequestId();
@@ -871,6 +919,7 @@ module.exports.__test__ = {
     normalizeContext,
     isProjectContextRelevant,
     compactKnowledgeForModel,
+    parseNvidiaSsePayload,
     resolveNvidiaEndpoint,
     resolveNvidiaModel,
     setRequestAuthenticator(authenticator) {

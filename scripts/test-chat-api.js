@@ -48,6 +48,8 @@ function invokeChatApi(origin, options = {}) {
             method: 'POST',
             headers: {
                 origin,
+                host: options.host || 'legal.dacvn.top',
+                'sec-fetch-site': options.fetchSite || 'same-origin',
                 'content-length': String(Buffer.byteLength(payload, 'utf8')),
                 'x-forwarded-for': '127.0.0.21'
             },
@@ -105,6 +107,8 @@ async function run() {
         assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
         assert.equal(upstreamRequest.body.model, 'z-ai/glm-5.2');
         assert.equal(upstreamRequest.body.max_tokens, 1536);
+        assert.equal(upstreamRequest.body.stream, true);
+        assert.equal(upstreamRequest.headers.Accept, 'text/event-stream');
         assert.match(upstreamRequest.headers['Accept-Language'], /^vi-VN/);
         assert.equal(upstreamRequest.headers.Authorization, 'Bearer test-key');
         assert.equal(response.body.citationValidation.valid, true);
@@ -141,9 +145,26 @@ async function run() {
         assert.deepEqual(compactedKnowledge.sources.map(source => source.id), ['S1']);
         assert.equal(compactedKnowledge.retrieval.selectedChunks, 1);
 
+        const streamedPayload = chatApi.__test__.parseNvidiaSsePayload([
+            'data: {"model":"z-ai/glm-5.2","choices":[{"delta":{"reasoning_content":"Lý do. "}}]}',
+            '',
+            'data: {"choices":[{"delta":{"content":"Kết luận: Có căn cứ. [S1]"}}]}',
+            '',
+            'data: [DONE]'
+        ].join('\n'));
+        assert.equal(streamedPayload.model, 'z-ai/glm-5.2');
+        assert.equal(streamedPayload.choices[0].message.reasoning_content, 'Lý do. ');
+        assert.equal(streamedPayload.choices[0].message.content, 'Kết luận: Có căn cứ. [S1]');
+
         const rejected = await invokeChatApi('https://evil.example');
         assert.equal(rejected.statusCode, 403);
         assert.equal(rejected.body.error, 'Origin không được phép.');
+
+        const configuredOrigins = process.env.DLEGAL_ALLOWED_ORIGINS;
+        delete process.env.DLEGAL_ALLOWED_ORIGINS;
+        const dynamicDomainResponse = await invokeChatApi('https://legal.dacvn.top');
+        assert.equal(dynamicDomainResponse.statusCode, 200);
+        process.env.DLEGAL_ALLOWED_ORIGINS = configuredOrigins;
 
         process.env.VERCEL_ENV = 'production';
         const rejectedLocalOrigin = await invokeChatApi('http://localhost:4173');
