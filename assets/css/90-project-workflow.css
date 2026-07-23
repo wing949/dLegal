@@ -122,7 +122,7 @@
     border: 1px solid var(--panel-border);
     border-radius: 12px;
     background: var(--card-bg);
-    scrollbar-gutter: stable;
+    scrollbar-gutter: auto;
 }
 
 .pwi-work-table {

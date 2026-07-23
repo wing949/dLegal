@@ -82,7 +82,7 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-13',
+        'assets/css/90-project-workflow.css?v=20260723-14',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
@@ -149,6 +149,11 @@ function testContracts() {
     includes(tracker, 'Căn cứ &amp; biểu mẫu', 'Tổng quan đầu việc phải gom căn cứ và biểu mẫu vào một mục');
     includes(tracker, 'pwi-disclosure', 'Các nội dung phụ của đầu việc phải dùng disclosure thu gọn');
     includes(workflowCss, '.pwi-work-table-wrap', 'CSS thiếu vùng cuộn an toàn cho bảng đầu việc');
+    includes(
+        getCssRuleBody(workflowCss, '.pwi-work-table-wrap'),
+        'scrollbar-gutter: auto;',
+        'Bảng không được chừa dải scrollbar cố định làm mép phải lệch mép trái'
+    );
     includes(workflowCss, '.pwi-work-table', 'CSS thiếu layout bảng đầu việc');
     includes(workflowCss, '.pwi-disclosure', 'CSS thiếu disclosure dùng chung trong drawer đầu việc');
     includes(workflowCss, '.pwi-document-switch', 'CSS thiếu bộ chuyển Đầu vào/Kết quả');
