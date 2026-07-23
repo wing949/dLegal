@@ -638,8 +638,8 @@ async function saveWorkItemSchedulePlan({
       }
     });
     const blockingConflicts = conflicts.filter(item => item.type === "outside_procedure");
-    if (blockingConflicts.length && !normalized.acceptDeadlineConflicts) {
-      fail("failed-precondition", "Có deadline đầu việc nằm ngoài khung thời gian thủ tục.", {
+    if (blockingConflicts.length) {
+      fail("failed-precondition", "Deadline đầu việc phải nằm trong khung thời gian thủ tục. Hãy sửa lịch thủ tục trước nếu cần chọn ngày ngoài khoảng này.", {
         conflicts: blockingConflicts.slice(0, 20),
       });
     }
