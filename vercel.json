@@ -9,7 +9,7 @@
       "maxDuration": 60
     },
     "api/chat.js": {
-      "maxDuration": 60
+      "maxDuration": 300
     },
     "api/project-file-maintenance.js": {
       "maxDuration": 60
