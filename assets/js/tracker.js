@@ -143,6 +143,45 @@ function addWorkingDays(startDate, workingDays) {
     return cursor;
 }
 
+function getProjectCalendarHolidayDates(project) {
+    const holidays = new Set();
+    const customHolidays = Array.isArray(project?.schedule?.calendarHolidays)
+        ? project.schedule.calendarHolidays.slice(0, 1000)
+        : [];
+    customHolidays.forEach(item => {
+        const value = typeof item === 'string' ? item : item?.date;
+        const date = parseDateInput(value);
+        if (date) holidays.add(getDateKey(date));
+    });
+    return holidays;
+}
+
+function isProjectNonWorkingDay(project, date, customHolidays = getProjectCalendarHolidayDates(project)) {
+    return isVietnamNonWorkingDay(date) || customHolidays.has(getDateKey(date));
+}
+
+function countProjectWorkingDaysInclusive(project, startDate, endDate) {
+    if (!startDate || !endDate || endDate < startDate) return 0;
+    const customHolidays = getProjectCalendarHolidayDates(project);
+    let count = 0;
+    for (let cursor = new Date(startDate); cursor <= endDate; cursor = addCalendarDays(cursor, 1)) {
+        if (!isProjectNonWorkingDay(project, cursor, customHolidays)) count += 1;
+    }
+    return count;
+}
+
+function addProjectWorkingDays(project, startDate, workingDays) {
+    const total = Math.max(1, Number(workingDays) || 1);
+    const customHolidays = getProjectCalendarHolidayDates(project);
+    let cursor = new Date(startDate);
+    let counted = isProjectNonWorkingDay(project, cursor, customHolidays) ? 0 : 1;
+    while (counted < total) {
+        cursor = addCalendarDays(cursor, 1);
+        if (!isProjectNonWorkingDay(project, cursor, customHolidays)) counted += 1;
+    }
+    return cursor;
+}
+
 function getInlineJavaScriptLiteral(value) {
     const serialized = JSON.stringify(value);
     return escapeHtml(serialized === undefined ? 'null' : serialized);
@@ -170,7 +209,7 @@ function getStepDurationValue(project, stepId, startDate, deadline) {
     if (Number.isFinite(savedDuration) && savedDuration > 0) return savedDuration;
     const start = parseDateInput(startDate);
     const end = parseDateInput(deadline);
-    return countWorkingDaysInclusive(start, end) || '';
+    return countProjectWorkingDaysInclusive(project, start, end) || '';
 }
 
 function renderStepDurationInput(project, stepId, startDate, deadline, disabled = false) {
@@ -199,7 +238,7 @@ function syncStepDurationFromDates(project, stepId) {
         delete project.stepDurations[stepId];
         return;
     }
-    const duration = countWorkingDaysInclusive(start, end);
+    const duration = countProjectWorkingDaysInclusive(project, start, end);
     if (duration > 0) {
         project.stepDurations[stepId] = duration;
     } else {
@@ -524,6 +563,18 @@ const PROJECT_WORK_ITEM_STATUS = Object.freeze({
     NOT_APPLICABLE: 'not_applicable'
 });
 
+const PROJECT_WORK_ITEM_SCHEDULE_MODE = Object.freeze({
+    INHERIT: 'follow_procedure',
+    RELATIVE: 'follow_schedule',
+    FIXED: 'fixed'
+});
+
+const PROJECT_WORK_ITEM_SCHEDULE_MODE_LABELS = Object.freeze({
+    [PROJECT_WORK_ITEM_SCHEDULE_MODE.INHERIT]: 'Theo thủ tục',
+    [PROJECT_WORK_ITEM_SCHEDULE_MODE.RELATIVE]: 'Theo tiến độ',
+    [PROJECT_WORK_ITEM_SCHEDULE_MODE.FIXED]: 'Mốc cố định'
+});
+
 // Chỉ các đầu việc nộp hồ sơ mà kết quả không có một dòng checklist riêng mới
 // phải chờ tài liệu kết quả. Các đầu việc như yêu cầu PCCC/giấy phép xây dựng
 // đã có dòng kết quả riêng, vì vậy không nhân đôi việc quản lý ở đây.
@@ -559,6 +610,10 @@ const projectWorkflowState = {
     pendingRefreshProjectIds: new Set(),
     projectStatus: new Map(),
     itemsByProject: new Map(),
+    scheduleHydrationByProject: new Map(),
+    scheduleSubscriptionProjectId: '',
+    scheduleSubscriptionPending: false,
+    scheduleUnsubscribe: null,
     members: [],
     membersLoading: false,
     membersLoaded: false,
@@ -584,6 +639,27 @@ const projectWorkflowState = {
         returnFocus: null
     }
 };
+
+function getProjectWorkItemScheduleHydrationState(projectId) {
+    const normalizedProjectId = String(projectId || '');
+    const state = projectWorkflowState.scheduleHydrationByProject.get(normalizedProjectId) || 'idle';
+    if (state === 'error') return 'error';
+    const hasRealtimeSchedule = typeof window.dLegalCloudStore?.subscribeProjectWorkItemSchedule === 'function';
+    if (
+        hasRealtimeSchedule
+        && (
+            projectWorkflowState.scheduleSubscriptionProjectId !== normalizedProjectId
+            || projectWorkflowState.scheduleSubscriptionPending
+        )
+    ) {
+        return 'loading';
+    }
+    return state;
+}
+
+function isProjectWorkItemScheduleHydrationReady(projectId) {
+    return getProjectWorkItemScheduleHydrationState(projectId) === 'ready';
+}
 
 const deletedProjectsViewState = {
     projects: [],
@@ -3734,6 +3810,232 @@ function renderProjectWorkItemStatusControl(project, step, item, itemIndex, reco
     `;
 }
 
+function normalizeProjectWorkItemScheduleMode(value) {
+    const normalized = String(value || '').trim().toLowerCase();
+    return Object.values(PROJECT_WORK_ITEM_SCHEDULE_MODE).includes(normalized)
+        ? normalized
+        : PROJECT_WORK_ITEM_SCHEDULE_MODE.INHERIT;
+}
+
+function getProjectWorkItemStoredScheduleTarget(project, stepId, record, includeDraft = true) {
+    const workItemId = String(record?.id || '');
+    const stored = project.schedule?.workItemTargets?.[workItemId] || {};
+    const cloud = record && Object.prototype.hasOwnProperty.call(record, 'scheduleMode')
+        ? {
+            mode: record.scheduleMode,
+            plannedStartDate: record.plannedStartDate,
+            plannedDurationWorkingDays: record.plannedDurationWorkingDays,
+            plannedDeadlineDate: record.plannedDeadlineDate,
+            predecessorWorkItemId: record.predecessorWorkItemId,
+            lagWorkingDays: record.lagWorkingDays,
+            scheduleRevision: record.scheduleRevision
+        }
+        : {};
+    const draft = includeDraft ? project.schedule?.draft?.workItemTargets?.[workItemId] || {} : {};
+    const storedRevision = Math.max(0, Number(stored.scheduleRevision) || 0);
+    const cloudRevision = Math.max(0, Number(cloud.scheduleRevision) || 0);
+    const persisted = storedRevision >= cloudRevision ? { ...cloud, ...stored } : { ...stored, ...cloud };
+    const target = { ...persisted, ...draft };
+    return {
+        workItemId,
+        stepId: Number(stepId),
+        mode: normalizeProjectWorkItemScheduleMode(target.mode),
+        plannedStartDate: String(target.plannedStartDate || ''),
+        plannedDurationWorkingDays: Math.max(0, Number(target.plannedDurationWorkingDays) || 0),
+        plannedDeadlineDate: String(target.plannedDeadlineDate || ''),
+        predecessorWorkItemId: String(target.predecessorWorkItemId || ''),
+        lagWorkingDays: Math.max(0, Number(target.lagWorkingDays) || 0),
+        scheduleRevision: Math.max(0, Number(target.scheduleRevision) || 0)
+    };
+}
+
+function getProjectWorkItemEffectiveScheduleTarget(project, stepId, record, includeDraft = true) {
+    const isCompleted = isProjectWorkItemCompletionConfirmed(record, null);
+    const target = getProjectWorkItemStoredScheduleTarget(project, stepId, record, isCompleted ? false : includeDraft);
+    const planningProject = includeDraft ? getPlanningView(project) : project;
+    const procedureStart = String(planningProject.startDates?.[stepId] || '');
+    const procedureDeadline = String(planningProject.deadlines?.[stepId] || '');
+    const procedureDuration = Number(planningProject.stepDurations?.[stepId])
+        || countProjectWorkingDaysInclusive(project, parseDateInput(procedureStart), parseDateInput(procedureDeadline));
+    const hasCanonicalSnapshot = Boolean(
+        target.scheduleRevision > 0
+        && target.plannedStartDate
+        && target.plannedDurationWorkingDays > 0
+        && target.plannedDeadlineDate
+    );
+
+    if (target.mode === PROJECT_WORK_ITEM_SCHEDULE_MODE.INHERIT && !(isCompleted && hasCanonicalSnapshot)) {
+        return {
+            ...target,
+            plannedStartDate: procedureStart,
+            plannedDurationWorkingDays: Math.max(0, Number(procedureDuration) || 0),
+            plannedDeadlineDate: procedureDeadline,
+            isInherited: true
+        };
+    }
+
+    return {
+        ...target,
+        plannedStartDate: target.plannedStartDate,
+        plannedDurationWorkingDays: target.plannedDurationWorkingDays
+            || countProjectWorkingDaysInclusive(
+                project,
+                parseDateInput(target.plannedStartDate),
+                parseDateInput(target.plannedDeadlineDate)
+            ),
+        plannedDeadlineDate: target.plannedDeadlineDate,
+        isInherited: target.mode === PROJECT_WORK_ITEM_SCHEDULE_MODE.INHERIT,
+        isHistoricalSnapshot: Boolean(isCompleted && hasCanonicalSnapshot)
+    };
+}
+
+function getWorkingDayDelta(project, fromDate, toDate) {
+    const from = parseDateInput(fromDate);
+    const to = parseDateInput(toDate);
+    if (!from || !to || from.getTime() === to.getTime()) return 0;
+    const direction = to > from ? 1 : -1;
+    const customHolidays = getProjectCalendarHolidayDates(project);
+    let count = 0;
+    for (let cursor = addCalendarDays(from, direction); direction > 0 ? cursor <= to : cursor >= to; cursor = addCalendarDays(cursor, direction)) {
+        if (!isProjectNonWorkingDay(project, cursor, customHolidays)) count += direction;
+    }
+    return count;
+}
+
+function shiftProjectWorkItemWorkingDate(project, value, workingDayDelta) {
+    const date = parseDateInput(value);
+    const delta = Number(workingDayDelta) || 0;
+    if (!date || delta === 0) return value || '';
+    const direction = delta > 0 ? 1 : -1;
+    const customHolidays = getProjectCalendarHolidayDates(project);
+    let remaining = Math.abs(delta);
+    let cursor = new Date(date);
+    while (remaining > 0) {
+        cursor = addCalendarDays(cursor, direction);
+        if (!isProjectNonWorkingDay(project, cursor, customHolidays)) remaining -= 1;
+    }
+    return formatDateInputValue(cursor);
+}
+
+function getProjectWorkItemActualFinish(record, item) {
+    if (!isProjectWorkItemCompletionConfirmed(record, item)) return '';
+    const value = record.latestResultAt || record.completedAt || (record.isLegacyFallback ? record.updatedAt : '') || '';
+    const date = projectWorkflowTimestampToDate(value);
+    return date ? formatDateInputValue(date) : value;
+}
+
+function getProjectWorkItemDeadlineMeta(project, stepId, item, record, includeDraft = true) {
+    const target = getProjectWorkItemEffectiveScheduleTarget(project, stepId, record, includeDraft);
+    const start = parseDateInput(target.plannedStartDate);
+    const deadline = parseDateInput(target.plannedDeadlineDate);
+    const planningProject = includeDraft ? getPlanningView(project) : project;
+    const procedureStart = parseDateInput(planningProject.startDates?.[stepId]);
+    const procedureDeadline = parseDateInput(planningProject.deadlines?.[stepId]);
+    const modeLabel = item.isAutoFromStep1
+        ? 'Theo đầu việc nguồn'
+        : PROJECT_WORK_ITEM_SCHEDULE_MODE_LABELS[target.mode];
+    const conflict = Boolean(
+        (start && procedureStart && start < procedureStart)
+        || (deadline && procedureDeadline && deadline > procedureDeadline)
+    );
+
+    if (record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) {
+        return { target, deadline: null, dateLabel: '—', statusLabel: 'Không áp dụng', tone: 'muted', modeLabel, conflict: false };
+    }
+    if (!deadline) {
+        return { target, deadline: null, dateLabel: 'Chưa đặt', statusLabel: modeLabel, tone: 'neutral', modeLabel, conflict: false };
+    }
+
+    const actualFinish = parseDateInput(getProjectWorkItemActualFinish(record, item));
+    if (actualFinish) {
+        const variance = getWorkingDayDelta(project, deadline, actualFinish);
+        const statusLabel = variance > 0
+            ? `Xong trễ ${variance} ngày`
+            : variance < 0
+                ? `Xong sớm ${Math.abs(variance)} ngày`
+                : 'Xong đúng hạn';
+        return {
+            target,
+            deadline,
+            dateLabel: formatProjectWorkflowDate(target.plannedDeadlineDate, 'Chưa đặt'),
+            statusLabel,
+            tone: variance > 0 ? 'danger' : 'success',
+            modeLabel,
+            conflict
+        };
+    }
+
+    const today = getLocalToday();
+    const days = getWorkingDayDelta(project, today, deadline);
+    const statusLabel = deadline < today
+        ? days < 0 ? `Trễ ${Math.abs(days)} ngày` : 'Đã quá hạn'
+        : deadline.getTime() === today.getTime()
+            ? 'Đến hạn hôm nay'
+            : days <= 2
+                ? `Sắp hạn · Còn ${Math.max(0, days)} ngày`
+                : `Còn ${days} ngày`;
+    return {
+        target,
+        deadline,
+        dateLabel: formatProjectWorkflowDate(target.plannedDeadlineDate, 'Chưa đặt'),
+        statusLabel,
+        tone: deadline < today ? 'danger' : days <= 2 ? 'warning' : 'info',
+        modeLabel,
+        conflict
+    };
+}
+
+function renderProjectWorkItemDeadlineDisplay(project, step, item, record, extraClass = '') {
+    const meta = getProjectWorkItemDeadlineMeta(project, step.id, item, record, true);
+    const titleParts = [meta.modeLabel, meta.deadline ? `Deadline ${meta.dateLabel}` : meta.dateLabel, meta.statusLabel];
+    if (meta.conflict) titleParts.push('Ngoài khung thủ tục');
+    return `
+        <span class="pwi-deadline-display pwi-deadline-display--${escapeHtml(meta.tone)} ${escapeHtml(extraClass)}" title="${escapeHtml(titleParts.join(' · '))}">
+            ${meta.deadline
+                ? `<time datetime="${escapeHtml(meta.target.plannedDeadlineDate)}">${escapeHtml(meta.dateLabel)}</time>`
+                : `<span class="pwi-deadline-empty">${escapeHtml(meta.dateLabel)}</span>`}
+            <small>${escapeHtml(meta.statusLabel)}</small>
+            ${meta.conflict ? '<em><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Ngoài khung thủ tục</em>' : ''}
+        </span>
+    `;
+}
+
+function renderProjectWorkItemDeadlineEditor(project, step, item, itemIndex, record) {
+    const meta = getProjectWorkItemDeadlineMeta(project, step.id, item, record, true);
+    const target = meta.target;
+    const locked = item.isAutoFromStep1
+        || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
+        || isProjectWorkItemCompletionConfirmed(record, item)
+        || !canManageProjectWorkItems();
+    const dateDisabled = locked || target.mode === PROJECT_WORK_ITEM_SCHEDULE_MODE.INHERIT;
+    const modeOptions = Object.entries(PROJECT_WORK_ITEM_SCHEDULE_MODE_LABELS).map(([value, label]) => (
+        `<option value="${escapeHtml(value)}" ${target.mode === value ? 'selected' : ''}>${escapeHtml(label)}</option>`
+    )).join('');
+    return `
+        <div class="pwi-deadline-editor ${meta.conflict ? 'has-conflict' : ''}">
+            <label>
+                <span class="pwi-visually-hidden">Kiểu deadline: ${escapeHtml(item.text)}</span>
+                <select class="pwi-deadline-mode-select"
+                        aria-label="Kiểu deadline: ${escapeHtml(item.text)}"
+                        ${locked ? 'disabled' : ''}
+                        onchange="event.stopPropagation(); updateProjectWorkItemScheduleMode(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex}, this.value);">
+                    ${modeOptions}
+                </select>
+            </label>
+            <label>
+                <span class="pwi-visually-hidden">Deadline: ${escapeHtml(item.text)}</span>
+                <input type="date"
+                       class="pwi-deadline-date-input"
+                       aria-label="Deadline: ${escapeHtml(item.text)}"
+                       value="${escapeHtml(target.plannedDeadlineDate)}"
+                       ${dateDisabled ? 'disabled' : ''}
+                       onchange="event.stopPropagation(); updateProjectWorkItemDeadline(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex}, this.value);">
+            </label>
+            ${meta.conflict ? '<small class="pwi-deadline-conflict"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Ngoài khung thủ tục</small>' : ''}
+        </div>
+    `;
+}
+
 function renderComplianceStepChecklist(project, step, state) {
     const items = state.items || [];
     if (items.length === 0) {
@@ -3749,13 +4051,12 @@ function renderComplianceStepChecklist(project, step, state) {
                 ? '<div class="pwi-sync-notice" role="status"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>Đang hiển thị dữ liệu lịch sử; chức năng check-in chưa sẵn sàng.</span></div>'
                 : '';
 
+    const isAdjustingSchedule = Boolean(project.schedule?.draft?.adjustingSteps?.[step.id]);
     const rowsHtml = items.map((item, idx) => {
         const record = getProjectWorkItemRecord(project, step.id, idx, item);
         const statusMeta = getProjectWorkItemDisplayStatus(record, item);
         const revisionCycle = getProjectWorkItemRevisionCycle(record);
         const isLocked = item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE;
-        const lastUpdated = record.updatedAt || record.completedAt || record.reopenedAt;
-        const lastUpdatedDate = projectWorkflowTimestampToDate(lastUpdated);
         const note = item.isAutoFromStep1
             ? '<span class="checklist-note-inline">Tự động liên kết từ Bước 1</span>'
             : record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
@@ -3769,6 +4070,7 @@ function renderComplianceStepChecklist(project, step, state) {
                     <button type="button" class="pwi-work-title-button" onclick="event.stopPropagation(); openProjectWorkItemDrawer(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});" aria-label="Mở chi tiết đầu việc: ${escapeHtml(item.text)}">
                         <strong>${escapeHtml(item.text)}</strong>
                         ${note}
+                        ${renderProjectWorkItemDeadlineDisplay(project, step, item, record, 'pwi-mobile-deadline')}
                     </button>
                 </th>
                 <td class="pwi-work-assignee-cell">
@@ -3780,10 +4082,10 @@ function renderComplianceStepChecklist(project, step, state) {
                 <td class="pwi-work-revision-cell">
                     <span class="pwi-revision-badge" title="${escapeHtml(revisionCycle.label)}">${escapeHtml(getProjectWorkItemRevisionTableLabel(revisionCycle))}</span>
                 </td>
-                <td class="pwi-work-updated-cell">
-                    ${lastUpdatedDate
-                        ? `<time datetime="${escapeHtml(lastUpdatedDate.toISOString())}">${escapeHtml(formatProjectWorkflowDateTime(lastUpdated))}</time>`
-                        : '<span class="pwi-work-empty">Chưa cập nhật</span>'}
+                <td class="pwi-work-deadline-cell">
+                    ${isAdjustingSchedule
+                        ? renderProjectWorkItemDeadlineEditor(project, step, item, idx, record)
+                        : renderProjectWorkItemDeadlineDisplay(project, step, item, record)}
                 </td>
                 <td class="pwi-work-action-cell">
                     <button type="button" class="pwi-work-open-button" onclick="event.stopPropagation(); openProjectWorkItemDrawer(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});" aria-label="Mở chi tiết đầu việc: ${escapeHtml(item.text)}" title="Mở chi tiết">
@@ -3831,7 +4133,7 @@ function renderComplianceStepChecklist(project, step, state) {
                 ${extraOptionsHtml}
                 ${syncNotice}
                 <div class="checklist-table-card compliance-detail-checklist pwi-work-table-wrap" role="region" tabindex="0" aria-label="Bảng danh sách đầu việc">
-                    <table class="pwi-work-table">
+                    <table class="pwi-work-table ${isAdjustingSchedule ? 'is-schedule-editing' : ''}">
                         <caption class="pwi-visually-hidden">Danh sách đầu việc: ${escapeHtml(getTrackerStepTitle(step))}</caption>
                         <colgroup>
                             <col class="pwi-work-col-index">
@@ -3839,7 +4141,7 @@ function renderComplianceStepChecklist(project, step, state) {
                             <col class="pwi-work-col-assignee">
                             <col class="pwi-work-col-status">
                             <col class="pwi-work-col-revision">
-                            <col class="pwi-work-col-updated">
+                            <col class="pwi-work-col-deadline">
                             <col class="pwi-work-col-action">
                         </colgroup>
                         <thead>
@@ -3849,7 +4151,7 @@ function renderComplianceStepChecklist(project, step, state) {
                                 <th scope="col">Người phụ trách</th>
                                 <th scope="col">Trạng thái</th>
                                 <th scope="col">Revision</th>
-                                <th scope="col">Cập nhật</th>
+                                <th scope="col">Deadline</th>
                                 <th scope="col">Chi tiết</th>
                             </tr>
                         </thead>
@@ -3870,9 +4172,34 @@ function renderComplianceRoadmap(project, status) {
     currentActiveStepId = selectedStep.id;
     const selectedState = getComplianceStepViewState(project, selectedStep, status);
     const planVersions = Array.isArray(project.schedule?.planVersions) ? project.schedule.planVersions : [];
-    const hasInitialPlan = planVersions.length > 0 || Array.isArray(project.schedule?.baselines) && project.schedule.baselines.length > 0;
+    const workItemPlanVersion = Math.max(0, Number(project.schedule?.workItemPlanVersion) || 0);
+    const hasInitialPlan = planVersions.length > 0
+        || Number(project.schedule?.workItemScheduleRevision) > 0
+        || workItemPlanVersion > 0
+        || Array.isArray(project.schedule?.baselines) && project.schedule.baselines.length > 0;
     const isAdjustingSchedule = Boolean(project.schedule?.draft?.adjustingSteps?.[selectedStep.id]);
-    const planLabel = !hasInitialPlan ? 'Chưa chốt' : (isAdjustingSchedule ? 'Đang sửa' : (planVersions.length > 1 ? `ĐC ${planVersions.length - 1}` : 'KH gốc'));
+    const canManageSchedule = canManageProjectWorkItems();
+    const scheduleHydrationState = getProjectWorkItemScheduleHydrationState(project.id);
+    const scheduleHydrationReady = scheduleHydrationState === 'ready';
+    const latestPlanVersion = Math.max(workItemPlanVersion, Math.max(0, planVersions.length - 1));
+    const planLabel = !scheduleHydrationReady
+        ? scheduleHydrationState === 'error' ? 'Lỗi đồng bộ' : 'Đang đồng bộ'
+        : !hasInitialPlan
+            ? 'Chưa chốt'
+            : isAdjustingSchedule
+                ? 'Đang sửa'
+                : latestPlanVersion > 0 ? `ĐC ${latestPlanVersion}` : 'KH gốc';
+    const planStatusControl = scheduleHydrationState === 'error'
+        ? `<button type="button" class="step-plan-version is-error" title="Thử đồng bộ lại kế hoạch deadline" onclick="event.stopPropagation(); retryProjectWorkItemScheduleHydration(${getInlineJavaScriptLiteral(project.id)});"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Thử lại</button>`
+        : `<span class="step-plan-version ${isAdjustingSchedule ? 'is-adjusting' : ''}">${planLabel}</span>`;
+    const scheduleActionDisabledTitle = !canManageSchedule
+        ? 'Chỉ Owner/Admin có thể sửa kế hoạch'
+        : scheduleHydrationState === 'error'
+            ? 'Hãy thử đồng bộ lại kế hoạch deadline'
+            : 'Đang đồng bộ kế hoạch deadline';
+    const planningProject = getPlanningView(project);
+    const selectedPlanningStartDate = planningProject.startDates?.[selectedStep.id] || selectedState.startDate;
+    const selectedPlanningDeadline = planningProject.deadlines?.[selectedStep.id] || selectedState.deadline;
 
     const timelineHtml = steps.map(step => {
         const state = getComplianceStepViewState(project, step, status);
@@ -3902,7 +4229,7 @@ function renderComplianceRoadmap(project, status) {
                         </div>
                     </aside>
 
-                    <article class="compliance-detail-panel ${selectedState.cardClass}">
+                    <article class="compliance-detail-panel ${selectedState.cardClass}" data-step-id="${selectedStep.id}">
                         <div class="compliance-detail-head">
                             <div class="compliance-detail-title-group">
                                 <span class="compliance-detail-number">${selectedStep.id}</span>
@@ -3918,26 +4245,30 @@ function renderComplianceRoadmap(project, status) {
                                 </div>
                                 <div class="step-meta-row step-meta-duration">
                                     <span class="step-meta-label step-duration-label">
-                                        Số ngày thực hiện:
+                                        Thời lượng thủ tục:
                                         <span class="step-duration-help" tabindex="0" aria-label="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ">
                                             i
                                             <span class="step-duration-tooltip">Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ</span>
                                         </span>
                                     </span>
-                                    ${renderStepDurationInput(project, selectedStep.id, selectedState.startDate, selectedState.deadline, !isAdjustingSchedule)}
+                                    ${renderStepDurationInput(planningProject, selectedStep.id, selectedPlanningStartDate, selectedPlanningDeadline, !isAdjustingSchedule || !canManageSchedule)}
                                 </div>
                                 <div class="step-meta-row step-meta-start">
-                                    <span class="step-meta-label">Ngày bắt đầu:</span>
-                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedState.startDate, 'updateStepStartDate', '', !isAdjustingSchedule)}
+                                    <span class="step-meta-label">Bắt đầu:</span>
+                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedPlanningStartDate, 'updateStepStartDate', '', !isAdjustingSchedule || !canManageSchedule)}
                                 </div>
                                 <div class="step-meta-row step-meta-finish">
-                                    <span class="step-meta-label">Ngày kết thúc:</span>
-                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedState.deadline, 'updateStepDeadline', 'step-deadline-input', !isAdjustingSchedule)}
+                                    <span class="step-meta-label">Deadline thủ tục:</span>
+                                    ${renderStepDatePicker(project.id, selectedStep.id, selectedPlanningDeadline, 'updateStepDeadline', 'step-deadline-input', !isAdjustingSchedule || !canManageSchedule)}
                                 </div>
                                 <div class="step-meta-actions" aria-label="Thao tác lịch của thủ tục">
-                                    <span class="step-plan-version ${isAdjustingSchedule ? 'is-adjusting' : ''}">${planLabel}</span>
-                                    <button type="button" class="action-btn-custom step-schedule-adjust-btn" onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa lịch'}</button>
-                                    <button type="button" class="action-btn-custom primary step-schedule-save-btn" onclick="event.stopPropagation(); saveStepScheduleDraft(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id});"><i class="fa-solid fa-floppy-disk"></i> Lưu</button>
+                                    ${planStatusControl}
+                                    <button type="button" class="action-btn-custom step-schedule-adjust-btn" ${
+                                        canManageSchedule && (isAdjustingSchedule || scheduleHydrationReady)
+                                            ? ''
+                                            : `disabled title="${scheduleActionDisabledTitle}"`
+                                    } onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa kế hoạch'}</button>
+                                    <button type="button" class="action-btn-custom primary step-schedule-save-btn" ${isAdjustingSchedule && canManageSchedule && scheduleHydrationReady ? '' : 'disabled'} onclick="event.stopPropagation(); saveStepScheduleDraft(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id});"><i class="fa-solid fa-floppy-disk"></i> Lưu lịch</button>
                                 </div>
                             </div>
                         </div>
@@ -3968,8 +4299,10 @@ function selectComplianceStep(projId, stepId) {
 function getScheduleDraft(project) {
     if (!project.schedule) project.schedule = {};
     if (!project.schedule.draft) {
-        project.schedule.draft = { startDates: {}, deadlines: {}, stepDurations: {}, stepAssignees: {} };
+        project.schedule.draft = { startDates: {}, deadlines: {}, stepDurations: {}, stepAssignees: {}, workItemTargets: {}, adjustingSteps: {} };
     }
+    if (!project.schedule.draft.workItemTargets) project.schedule.draft.workItemTargets = {};
+    if (!project.schedule.draft.adjustingSteps) project.schedule.draft.adjustingSteps = {};
     return project.schedule.draft;
 }
 
@@ -3991,6 +4324,71 @@ function markScheduleDraft(project, field, stepId, value) {
     draft.updatedAt = new Date().toISOString();
 }
 
+function getProjectWorkItemScheduleEntries(project, stepId) {
+    return (STEP_DOCUMENTS[stepId] || []).map((item, itemIndex) => ({
+        item,
+        itemIndex,
+        record: getProjectWorkItemRecord(project, stepId, itemIndex, item)
+    }));
+}
+
+function markProjectWorkItemScheduleDraft(project, stepId, record, patch) {
+    const draft = getScheduleDraft(project);
+    const workItemId = String(record.id);
+    const current = draft.workItemTargets[workItemId] || {};
+    draft.workItemTargets[workItemId] = {
+        ...current,
+        ...patch,
+        workItemId,
+        stepId: Number(stepId)
+    };
+    draft.updatedAt = new Date().toISOString();
+}
+
+function hasProjectWorkItemStepScheduleDraftChanges(project, stepId) {
+    const normalizedStepId = Number(stepId);
+    const draft = project.schedule?.draft || {};
+    const hasStepFieldChange = ['startDates', 'deadlines', 'stepDurations', 'stepAssignees']
+        .some(field => Object.prototype.hasOwnProperty.call(draft[field] || {}, stepId));
+    if (hasStepFieldChange) return true;
+    return Object.values(draft.workItemTargets || {})
+        .some(target => Number(target?.stepId) === normalizedStepId);
+}
+
+function captureRelativeProjectWorkItemSchedules(project, stepId) {
+    return getProjectWorkItemScheduleEntries(project, stepId)
+        .filter(({ item, record }) => (
+            !item.isAutoFromStep1
+            && !isProjectWorkItemCompletionConfirmed(record, item)
+            && getProjectWorkItemStoredScheduleTarget(project, stepId, record, true).mode === PROJECT_WORK_ITEM_SCHEDULE_MODE.RELATIVE
+        ))
+        .map(entry => ({
+            ...entry,
+            target: getProjectWorkItemEffectiveScheduleTarget(project, stepId, entry.record, true)
+        }));
+}
+
+function shiftRelativeProjectWorkItemSchedules(project, stepId, snapshots, oldProcedureDeadline, newProcedureDeadline) {
+    const delta = getWorkingDayDelta(project, oldProcedureDeadline, newProcedureDeadline);
+    if (!delta) return;
+    snapshots.forEach(({ record, target }) => {
+        const plannedStartDate = shiftProjectWorkItemWorkingDate(project, target.plannedStartDate, delta);
+        const plannedDeadlineDate = shiftProjectWorkItemWorkingDate(project, target.plannedDeadlineDate, delta);
+        markProjectWorkItemScheduleDraft(project, stepId, record, {
+            mode: PROJECT_WORK_ITEM_SCHEDULE_MODE.RELATIVE,
+            plannedStartDate,
+            plannedDurationWorkingDays: target.plannedDurationWorkingDays,
+            plannedDeadlineDate
+        });
+    });
+}
+
+function requireProjectScheduleManageAccess() {
+    if (canManageProjectWorkItems()) return true;
+    showProjectWorkflowToast('Chỉ Owner/Admin có thể sửa và lưu kế hoạch deadline.', 'warning');
+    return false;
+}
+
 function focusStepSchedule(projId, stepId) {
     const panel = document.querySelector(`.compliance-detail-panel[data-step-id="${stepId}"]`) || document.querySelector('.compliance-detail-panel');
     const input = panel?.querySelector('.step-meta-start .tracker-date-input');
@@ -3998,26 +4396,115 @@ function focusStepSchedule(projId, stepId) {
 }
 
 function beginStepScheduleAdjustment(projId, stepId) {
-    if (!requireProjectEditAccess()) return;
+    if (!requireProjectScheduleManageAccess()) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
+    if (!isProjectWorkItemScheduleHydrationReady(proj.id)) {
+        ensureProjectWorkItemScheduleHydrated(proj.id).catch(() => {});
+        showProjectWorkflowToast('Đang đồng bộ kế hoạch deadline. Vui lòng thử lại sau giây lát.', 'warning');
+        return;
+    }
     const draft = getScheduleDraft(proj);
     draft.adjustingSteps = draft.adjustingSteps || {};
-    draft.adjustingSteps[stepId] = { startedAt: new Date().toISOString() };
+    draft.adjustingSteps[stepId] = {
+        startedAt: new Date().toISOString(),
+        expectedScheduleRevision: getProjectWorkItemScheduleExpectedRevision(proj, stepId)
+    };
     selectProject(projId);
     requestAnimationFrame(() => focusStepSchedule(projId, stepId));
 }
 
 function cancelStepScheduleAdjustment(projId, stepId) {
-    if (!requireProjectEditAccess()) return;
+    if (!requireProjectScheduleManageAccess()) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
     const draft = getScheduleDraft(proj);
     ['startDates', 'deadlines', 'stepDurations', 'stepAssignees'].forEach(field => {
         if (draft[field]) delete draft[field][stepId];
     });
+    getProjectWorkItemScheduleEntries(proj, stepId).forEach(({ record }) => {
+        delete draft.workItemTargets?.[String(record.id)];
+    });
     if (draft.adjustingSteps) delete draft.adjustingSteps[stepId];
     selectProject(projId);
+}
+
+function updateProjectWorkItemScheduleMode(projId, stepId, itemIndex, modeValue) {
+    if (!requireProjectScheduleManageAccess()) return;
+    const project = projects.find(candidate => candidate.id === projId);
+    const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
+    if (!project || !item || !project.schedule?.draft?.adjustingSteps?.[stepId]) return;
+    const record = getProjectWorkItemRecord(project, stepId, itemIndex, item);
+    if (item.isAutoFromStep1 || isProjectWorkItemCompletionConfirmed(record, item)) return;
+    const mode = normalizeProjectWorkItemScheduleMode(modeValue);
+    const current = getProjectWorkItemEffectiveScheduleTarget(project, stepId, record, true);
+    markProjectWorkItemScheduleDraft(project, stepId, record, mode === PROJECT_WORK_ITEM_SCHEDULE_MODE.INHERIT
+        ? {
+            mode,
+            plannedStartDate: '',
+            plannedDurationWorkingDays: 0,
+            plannedDeadlineDate: ''
+        }
+        : {
+            mode,
+            plannedStartDate: current.plannedStartDate,
+            plannedDurationWorkingDays: current.plannedDurationWorkingDays,
+            plannedDeadlineDate: current.plannedDeadlineDate
+        });
+    selectProject(projId);
+}
+
+function updateProjectWorkItemDeadline(projId, stepId, itemIndex, value) {
+    if (!requireProjectScheduleManageAccess()) return;
+    const project = projects.find(candidate => candidate.id === projId);
+    const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
+    if (!project || !item || !project.schedule?.draft?.adjustingSteps?.[stepId]) return;
+    const record = getProjectWorkItemRecord(project, stepId, itemIndex, item);
+    if (item.isAutoFromStep1 || isProjectWorkItemCompletionConfirmed(record, item)) return;
+    const parsedDeadline = parseDateInput(value);
+    if (value && !parsedDeadline) {
+        showProjectWorkflowToast('Deadline không hợp lệ. Hãy chọn lại ngày.', 'error');
+        selectProject(projId);
+        return;
+    }
+    const current = getProjectWorkItemEffectiveScheduleTarget(project, stepId, record, true);
+    const plannedStartDate = current.plannedStartDate || getPlanningView(project).startDates?.[stepId] || '';
+    const parsedStart = parseDateInput(plannedStartDate);
+    if (parsedDeadline && parsedStart && parsedDeadline < parsedStart) {
+        showProjectWorkflowToast('Deadline đầu việc phải sau hoặc bằng ngày bắt đầu.', 'error');
+        selectProject(projId);
+        return;
+    }
+    const plannedDeadlineDate = parsedDeadline ? formatDateInputValue(parsedDeadline) : '';
+    const plannedDurationWorkingDays = parsedStart && parsedDeadline
+        ? countProjectWorkingDaysInclusive(project, parsedStart, parsedDeadline)
+        : 0;
+    markProjectWorkItemScheduleDraft(project, stepId, record, {
+        mode: current.mode === PROJECT_WORK_ITEM_SCHEDULE_MODE.INHERIT
+            ? PROJECT_WORK_ITEM_SCHEDULE_MODE.RELATIVE
+            : current.mode,
+        plannedStartDate,
+        plannedDurationWorkingDays,
+        plannedDeadlineDate
+    });
+    selectProject(projId);
+}
+
+function editProjectWorkItemScheduleFromDrawer(projId, stepId, itemIndex) {
+    if (!requireProjectScheduleManageAccess()) return;
+    closeProjectWorkItemDrawer({ force: true, restoreFocus: false });
+    beginStepScheduleAdjustment(projId, stepId);
+    window.requestAnimationFrame(() => {
+        const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
+        if (!item) return;
+        const project = projects.find(candidate => candidate.id === projId);
+        const record = project ? getProjectWorkItemRecord(project, stepId, itemIndex, item) : null;
+        const row = record
+            ? Array.from(document.querySelectorAll('[data-work-item-id]')).find(candidate => candidate.dataset.workItemId === String(record.id))
+            : null;
+        row?.scrollIntoView({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth' });
+        row?.querySelector('.pwi-deadline-mode-select:not(:disabled), .pwi-deadline-date-input:not(:disabled)')?.focus({ preventScroll: true });
+    });
 }
 
 function ensureTrackerScheduleNotice() {
@@ -4051,26 +4538,223 @@ function showTrackerScheduleNotice(title, message) {
     modal.querySelector('.comment-primary-btn')?.focus();
 }
 
-function saveStepScheduleDraft(projId, stepId) {
-    if (!requireProjectEditAccess()) return;
+function getProjectWorkItemScheduleExpectedRevision(project, stepId) {
+    const capturedRevision = Number(project.schedule?.draft?.adjustingSteps?.[stepId]?.expectedScheduleRevision);
+    if (Number.isInteger(capturedRevision) && capturedRevision >= 0) return capturedRevision;
+    return Math.max(
+        0,
+        Number(project.schedule?.workItemScheduleRevision) || 0,
+        ...getProjectWorkItemScheduleEntries(project, stepId).map(({ record }) => Number(record.scheduleRevision) || 0)
+    );
+}
+
+function hasProjectWorkItemStepSchedulePlan(project, stepId) {
+    const storedStep = project.schedule?.workItemStepSchedules?.[String(stepId)]
+        || project.schedule?.workItemStepSchedules?.[stepId];
+    if (storedStep && Number(storedStep.scheduleRevision) > 0) return true;
+    return getProjectWorkItemScheduleEntries(project, stepId).some(({ record }) => {
+        const target = getProjectWorkItemStoredScheduleTarget(project, stepId, record, false);
+        return target.scheduleRevision > 0
+            && Boolean(target.plannedStartDate)
+            && target.plannedDurationWorkingDays > 0
+            && Boolean(target.plannedDeadlineDate);
+    });
+}
+
+function buildProjectWorkItemSchedulePayload(project, stepId, reason) {
+    const planningProject = getPlanningView(project);
+    const plannedStartDate = String(planningProject.startDates?.[stepId] || '');
+    const plannedDeadlineDate = String(planningProject.deadlines?.[stepId] || '');
+    const plannedDurationWorkingDays = Number(planningProject.stepDurations?.[stepId])
+        || countProjectWorkingDaysInclusive(project, parseDateInput(plannedStartDate), parseDateInput(plannedDeadlineDate));
+    return {
+        expectedScheduleRevision: getProjectWorkItemScheduleExpectedRevision(project, stepId),
+        reason,
+        stepId: Number(stepId),
+        stepSchedule: {
+            plannedStartDate,
+            plannedDurationWorkingDays: Math.max(0, Number(plannedDurationWorkingDays) || 0),
+            plannedDeadlineDate
+        },
+        workItems: getProjectWorkItemScheduleEntries(project, stepId).map(({ record }) => {
+            const target = getProjectWorkItemEffectiveScheduleTarget(project, stepId, record, true);
+            return {
+                workItemId: String(record.id),
+                scheduleMode: target.mode,
+                plannedStartDate: target.plannedStartDate,
+                plannedDurationWorkingDays: Math.max(0, Number(target.plannedDurationWorkingDays) || 0),
+                plannedDeadlineDate: target.plannedDeadlineDate,
+                predecessorWorkItemId: target.predecessorWorkItemId,
+                lagWorkingDays: target.lagWorkingDays
+            };
+        })
+    };
+}
+
+function applyProjectWorkItemScheduleResult(project, stepId, payload, result = {}) {
+    project.schedule = project.schedule || {};
+    project.schedule.workItemTargets = project.schedule.workItemTargets || {};
+    project.schedule.workItemStepSchedules = project.schedule.workItemStepSchedules || {};
+    const committedScheduleRevision = Math.max(
+        0,
+        Number(result.scheduleRevision) || Number(payload.expectedScheduleRevision) + 1
+    );
+    project.startDates = { ...(project.startDates || {}), [stepId]: payload.stepSchedule.plannedStartDate };
+    project.stepDurations = { ...(project.stepDurations || {}), [stepId]: payload.stepSchedule.plannedDurationWorkingDays };
+    project.deadlines = { ...(project.deadlines || {}), [stepId]: payload.stepSchedule.plannedDeadlineDate };
+    project.schedule.workItemStepSchedules[String(stepId)] = {
+        stepId: Number(stepId),
+        ...payload.stepSchedule,
+        scheduleRevision: committedScheduleRevision
+    };
+
+    const returnedItems = Array.isArray(result.updatedWorkItems)
+        ? result.updatedWorkItems
+        : Array.isArray(result.canonicalSchedule?.workItems)
+            ? result.canonicalSchedule.workItems
+            : [];
+    const returnedById = new Map(returnedItems.map(item => [String(item.workItemId || item.id || ''), item]));
+    payload.workItems.forEach(item => {
+        const returned = returnedById.get(String(item.workItemId)) || {};
+        const canonical = {
+            workItemId: String(item.workItemId),
+            stepId: Number(stepId),
+            mode: normalizeProjectWorkItemScheduleMode(returned.scheduleMode || returned.mode || item.scheduleMode),
+            plannedStartDate: String(returned.plannedStartDate ?? item.plannedStartDate ?? ''),
+            plannedDurationWorkingDays: Math.max(0, Number(returned.plannedDurationWorkingDays ?? item.plannedDurationWorkingDays) || 0),
+            plannedDeadlineDate: String(returned.plannedDeadlineDate ?? item.plannedDeadlineDate ?? ''),
+            predecessorWorkItemId: String(returned.predecessorWorkItemId ?? item.predecessorWorkItemId ?? ''),
+            lagWorkingDays: Math.max(0, Number(returned.lagWorkingDays ?? item.lagWorkingDays) || 0),
+            scheduleRevision: Math.max(0, Number(returned.scheduleRevision) || committedScheduleRevision)
+        };
+        project.schedule.workItemTargets[item.workItemId] = canonical;
+        const record = getProjectWorkItemMap(project.id).get(String(item.workItemId));
+        if (record) {
+            getProjectWorkItemMap(project.id).set(String(item.workItemId), {
+                ...record,
+                scheduleMode: canonical.mode,
+                plannedStartDate: canonical.plannedStartDate,
+                plannedDurationWorkingDays: canonical.plannedDurationWorkingDays,
+                plannedDeadlineDate: canonical.plannedDeadlineDate,
+                predecessorWorkItemId: canonical.predecessorWorkItemId,
+                lagWorkingDays: canonical.lagWorkingDays,
+                scheduleRevision: canonical.scheduleRevision
+            });
+        }
+    });
+    project.schedule.workItemScheduleRevision = committedScheduleRevision;
+    if (Number.isFinite(Number(result.version))) project.schedule.workItemPlanVersion = Math.max(0, Number(result.version));
+    const draft = getScheduleDraft(project);
+    ['startDates', 'deadlines', 'stepDurations', 'stepAssignees'].forEach(field => {
+        if (draft[field]) delete draft[field][stepId];
+    });
+    payload.workItems.forEach(item => delete draft.workItemTargets?.[String(item.workItemId)]);
+    delete draft.adjustingSteps?.[stepId];
+    Object.entries(draft.adjustingSteps || {}).forEach(([draftStepId, adjustment]) => {
+        if (
+            String(draftStepId) === String(stepId)
+            || Number(adjustment?.expectedScheduleRevision) !== Number(payload.expectedScheduleRevision)
+        ) return;
+        draft.adjustingSteps[draftStepId] = {
+            ...adjustment,
+            expectedScheduleRevision: committedScheduleRevision,
+            rebasedAt: new Date().toISOString()
+        };
+    });
+}
+
+async function saveStepScheduleDraft(projId, stepId) {
+    if (!requireProjectScheduleManageAccess()) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
     const draft = getScheduleDraft(proj);
     const fields = ['startDates', 'deadlines', 'stepDurations', 'stepAssignees'];
-    const changed = fields.some(field => Object.prototype.hasOwnProperty.call(draft[field] || {}, stepId));
-    if (!changed) {
+    const workItemIds = new Set(getProjectWorkItemScheduleEntries(proj, stepId).map(({ record }) => String(record.id)));
+    const changedWorkItemCount = Object.keys(draft.workItemTargets || {}).filter(id => workItemIds.has(id)).length;
+    const changed = fields.some(field => Object.prototype.hasOwnProperty.call(draft[field] || {}, stepId)) || changedWorkItemCount > 0;
+    const hasPlan = hasProjectWorkItemStepSchedulePlan(proj, stepId);
+    if (!changed && hasPlan) {
         showTrackerScheduleNotice('Chưa có thay đổi', 'Bạn chưa thay đổi lịch của thủ tục này.');
         return;
     }
-    const hasPlan = (proj.schedule?.planVersions?.length || 0) > 0 || (proj.schedule?.baselines?.length || 0) > 0;
     const stepName = getTrackerStepTitle(STEPS_DATA.find(step => step.id === stepId) || {});
-    const plan = window.ProjectScheduleManager?.saveDraftAsPlan?.(proj, hasPlan ? `Điều chỉnh lịch: ${stepName}` : '');
-    if (!plan) {
-        saveProjectsState();
-        showTrackerScheduleNotice('Đã lưu bản nháp', 'Bản nháp đã được lưu. Bạn có thể chốt kế hoạch chung ở phần Lịch sử kế hoạch & thực tế.');
+    const reason = hasPlan
+        ? String(window.prompt('Lý do điều chỉnh kế hoạch:', `Điều chỉnh lịch: ${stepName}`) || '').trim()
+        : 'Khởi tạo kế hoạch';
+    if (!reason) return;
+    const payload = buildProjectWorkItemSchedulePayload(proj, stepId, reason);
+    const hasIncompleteStepSchedule = !payload.stepSchedule.plannedStartDate
+        || !payload.stepSchedule.plannedDeadlineDate
+        || !payload.stepSchedule.plannedDurationWorkingDays;
+    const stepStartDate = parseDateInput(payload.stepSchedule.plannedStartDate);
+    const stepDeadlineDate = parseDateInput(payload.stepSchedule.plannedDeadlineDate);
+    const hasInvalidStepCalendar = !hasIncompleteStepSchedule && (
+        isProjectNonWorkingDay(proj, stepStartDate)
+        || isProjectNonWorkingDay(proj, stepDeadlineDate)
+        || countProjectWorkingDaysInclusive(proj, stepStartDate, stepDeadlineDate) !== payload.stepSchedule.plannedDurationWorkingDays
+    );
+    const invalidTarget = payload.workItems.find(item => {
+        const startDate = parseDateInput(item.plannedStartDate);
+        const deadlineDate = parseDateInput(item.plannedDeadlineDate);
+        return !startDate
+            || !deadlineDate
+            || !item.plannedDurationWorkingDays
+            || isProjectNonWorkingDay(proj, startDate)
+            || isProjectNonWorkingDay(proj, deadlineDate)
+            || countProjectWorkingDaysInclusive(proj, startDate, deadlineDate) !== item.plannedDurationWorkingDays;
+    });
+    if (hasIncompleteStepSchedule || hasInvalidStepCalendar || invalidTarget) {
+        showTrackerScheduleNotice(
+            'Kế hoạch chưa đủ thông tin',
+            hasIncompleteStepSchedule
+                ? 'Lịch thủ tục cần có đủ ngày bắt đầu, thời lượng và deadline.'
+                : hasInvalidStepCalendar
+                    ? 'Ngày bắt đầu, thời lượng và deadline thủ tục phải khớp lịch ngày làm việc của dự án.'
+                    : 'Mỗi đầu việc cần có ngày bắt đầu, thời lượng và deadline khớp lịch ngày làm việc của dự án.'
+        );
         return;
     }
-    showTrackerScheduleNotice(`Đã tạo ${plan.name}`, hasPlan ? 'Lịch điều chỉnh của bước đã được chốt thành phiên bản mới.' : 'Lịch hiện tại đã được chốt làm kế hoạch ban đầu.');
+    const conflicts = payload.workItems.filter(item => (
+        (item.plannedStartDate
+            && payload.stepSchedule.plannedStartDate
+            && parseDateInput(item.plannedStartDate) < parseDateInput(payload.stepSchedule.plannedStartDate))
+        || (item.plannedDeadlineDate
+            && payload.stepSchedule.plannedDeadlineDate
+            && parseDateInput(item.plannedDeadlineDate) > parseDateInput(payload.stepSchedule.plannedDeadlineDate))
+    )).length;
+    payload.acceptDeadlineConflicts = conflicts > 0;
+    const procedureDeadlineChanged = Object.prototype.hasOwnProperty.call(draft.deadlines || {}, stepId);
+    const affectedDeadlineCount = Math.min(
+        payload.workItems.length,
+        changedWorkItemCount + (procedureDeadlineChanged
+            ? payload.workItems.filter(item => item.scheduleMode === PROJECT_WORK_ITEM_SCHEDULE_MODE.INHERIT).length
+            : 0)
+    );
+    const preview = [
+        `${affectedDeadlineCount} deadline đầu việc thay đổi`,
+        conflicts ? `${conflicts} đầu việc nằm ngoài khung thủ tục` : 'Không có xung đột deadline',
+        `Deadline thủ tục: ${formatProjectWorkflowDate(payload.stepSchedule.plannedDeadlineDate, 'Chưa đặt')}`
+    ].join('\n');
+    if (!window.confirm(`Xem trước thay đổi\n\n${preview}\n\nXác nhận lưu kế hoạch?`)) return;
+
+    const saveSchedule = window.dLegalCloudStore?.saveWorkItemSchedulePlan;
+    if (typeof saveSchedule !== 'function') {
+        showTrackerScheduleNotice('Chưa thể lưu kế hoạch', 'Dịch vụ lưu kế hoạch chưa sẵn sàng. Bản nháp vẫn được giữ trên màn hình và chưa thay đổi dữ liệu chính thức.');
+        return;
+    }
+    try {
+        const result = await saveSchedule(String(proj.id), payload);
+        if (!result || result.ok === false) throw new Error(result?.message || 'Máy chủ không xác nhận kế hoạch.');
+        applyProjectWorkItemScheduleResult(proj, stepId, payload, result);
+        selectProject(projId);
+        showTrackerScheduleNotice(
+            hasPlan ? `Đã lưu điều chỉnh ${Math.max(1, Number(result.version) || 1)}` : 'Đã lưu kế hoạch ban đầu',
+            `${payload.workItems.length} deadline đầu việc đã được liên kết với lịch thủ tục.`
+        );
+    } catch (error) {
+        console.error('Không thể lưu kế hoạch deadline đầu việc.', error);
+        showTrackerScheduleNotice('Không thể lưu kế hoạch', error?.message || 'Vui lòng tải lại dữ liệu và thử lại.');
+    }
 }
 
 function ensureProjectWorkflowToastRegion() {
@@ -4118,9 +4802,191 @@ function stopProjectWorkItemsSubscription() {
     projectWorkflowState.unsubscribe = null;
 }
 
+function stopProjectWorkItemScheduleSubscription() {
+    if (typeof projectWorkflowState.scheduleUnsubscribe === 'function') {
+        try {
+            projectWorkflowState.scheduleUnsubscribe();
+        } catch (error) {
+            console.warn('Không thể dừng theo dõi kế hoạch deadline.', error);
+        }
+    }
+    projectWorkflowState.scheduleUnsubscribe = null;
+    projectWorkflowState.scheduleSubscriptionProjectId = '';
+    projectWorkflowState.scheduleSubscriptionPending = false;
+}
+
+async function retryProjectWorkItemScheduleHydration(projectId) {
+    const normalizedProjectId = String(projectId || '');
+    if (!normalizedProjectId) return;
+    stopProjectWorkItemScheduleSubscription();
+    projectWorkflowState.scheduleHydrationByProject.set(normalizedProjectId, 'loading');
+    refreshProjectWorkflowView(normalizedProjectId);
+    await ensureProjectWorkItemScheduleHydrated(normalizedProjectId, { force: true });
+}
+
+function hydrateProjectWorkItemSchedule(project, response) {
+    const canonical = response?.canonicalSchedule || response?.schedule || response;
+    if (!project || !canonical || typeof canonical !== 'object') return;
+    project.schedule = project.schedule || {};
+    const incomingScheduleRevision = Math.max(
+        0,
+        Number(canonical.scheduleRevision || response?.scheduleRevision) || 0
+    );
+    const currentScheduleRevision = Math.max(0, Number(project.schedule.workItemScheduleRevision) || 0);
+    if (incomingScheduleRevision < currentScheduleRevision) {
+        projectWorkflowState.scheduleHydrationByProject.set(String(project.id), 'ready');
+        return;
+    }
+    project.schedule.workItemTargets = project.schedule.workItemTargets || {};
+    project.schedule.workItemStepSchedules = project.schedule.workItemStepSchedules || {};
+    const workItems = Array.isArray(canonical.workItems)
+        ? canonical.workItems
+        : canonical.workItemTargets && typeof canonical.workItemTargets === 'object'
+            ? Object.values(canonical.workItemTargets)
+            : Array.isArray(response?.updatedWorkItems)
+                ? response.updatedWorkItems
+                : [];
+    workItems.forEach(item => {
+        const workItemId = String(item.workItemId || item.id || '');
+        if (!workItemId) return;
+        project.schedule.workItemTargets[workItemId] = {
+            workItemId,
+            stepId: Math.max(0, Number(item.stepId) || 0),
+            mode: normalizeProjectWorkItemScheduleMode(item.scheduleMode || item.mode),
+            plannedStartDate: String(item.plannedStartDate || ''),
+            plannedDurationWorkingDays: Math.max(0, Number(item.plannedDurationWorkingDays) || 0),
+            plannedDeadlineDate: String(item.plannedDeadlineDate || ''),
+            predecessorWorkItemId: String(item.predecessorWorkItemId || ''),
+            lagWorkingDays: Math.max(0, Number(item.lagWorkingDays) || 0),
+            scheduleRevision: Math.max(0, Number(item.scheduleRevision || canonical.scheduleRevision) || 0)
+        };
+    });
+    project.schedule.workItemScheduleRevision = incomingScheduleRevision;
+    const canonicalVersion = canonical.latestVersion ?? canonical.version ?? response?.latestVersion ?? response?.version;
+    if (Number.isFinite(Number(canonicalVersion))) {
+        project.schedule.workItemPlanVersion = Math.max(0, Number(canonicalVersion));
+    }
+    const stepSchedules = Array.isArray(canonical.steps)
+        ? canonical.steps
+        : canonical.stepSchedules && typeof canonical.stepSchedules === 'object'
+            ? Object.values(canonical.stepSchedules)
+            : canonical.stepSchedule && canonical.stepId
+                ? [{ ...canonical.stepSchedule, stepId: canonical.stepId }]
+                : [];
+    stepSchedules.forEach(step => {
+        const stepId = Number(step.stepId || step.id);
+        if (!stepId) return;
+        project.schedule.workItemStepSchedules[String(stepId)] = {
+            ...step,
+            stepId,
+            scheduleRevision: Math.max(0, Number(step.scheduleRevision || canonical.scheduleRevision) || 0)
+        };
+        project.startDates = { ...(project.startDates || {}), [stepId]: String(step.plannedStartDate || '') };
+        project.stepDurations = { ...(project.stepDurations || {}), [stepId]: Math.max(0, Number(step.plannedDurationWorkingDays) || 0) };
+        project.deadlines = { ...(project.deadlines || {}), [stepId]: String(step.plannedDeadlineDate || '') };
+    });
+    const draft = getScheduleDraft(project);
+    Object.entries(draft.adjustingSteps || {}).forEach(([draftStepId, adjustment]) => {
+        if (
+            hasProjectWorkItemStepScheduleDraftChanges(project, draftStepId)
+            || Number(adjustment?.expectedScheduleRevision) >= incomingScheduleRevision
+        ) return;
+        draft.adjustingSteps[draftStepId] = {
+            ...adjustment,
+            expectedScheduleRevision: incomingScheduleRevision,
+            rebasedAt: new Date().toISOString()
+        };
+    });
+    projectWorkflowState.scheduleHydrationByProject.set(String(project.id), 'ready');
+}
+
+async function ensureProjectWorkItemScheduleHydrated(projectId, { force = false } = {}) {
+    const normalizedProjectId = String(projectId);
+    const state = projectWorkflowState.scheduleHydrationByProject.get(normalizedProjectId);
+    const subscribeSchedule = window.dLegalCloudStore?.subscribeProjectWorkItemSchedule;
+    if (typeof subscribeSchedule === 'function') {
+        if (!force
+            && projectWorkflowState.scheduleSubscriptionProjectId === normalizedProjectId
+            && (projectWorkflowState.scheduleSubscriptionPending || typeof projectWorkflowState.scheduleUnsubscribe === 'function')) return;
+        if (typeof projectWorkflowState.scheduleUnsubscribe === 'function') {
+            try {
+                projectWorkflowState.scheduleUnsubscribe();
+            } catch (error) {
+                console.warn('Không thể dừng theo dõi kế hoạch deadline cũ.', error);
+            }
+        }
+        projectWorkflowState.scheduleUnsubscribe = null;
+        projectWorkflowState.scheduleSubscriptionProjectId = normalizedProjectId;
+        projectWorkflowState.scheduleSubscriptionPending = true;
+        projectWorkflowState.scheduleHydrationByProject.set(normalizedProjectId, 'loading');
+        try {
+            const unsubscribe = await subscribeSchedule(normalizedProjectId, canonical => {
+                if (projectWorkflowState.scheduleSubscriptionProjectId !== normalizedProjectId) return;
+                const project = projects.find(candidate => String(candidate.id) === normalizedProjectId);
+                if (project && canonical) {
+                    hydrateProjectWorkItemSchedule(project, canonical);
+                } else if (project && canonical === null) {
+                    project.schedule = project.schedule || {};
+                    project.schedule.workItemTargets = {};
+                    project.schedule.workItemStepSchedules = {};
+                    project.schedule.workItemScheduleRevision = 0;
+                    project.schedule.workItemPlanVersion = 0;
+                }
+                projectWorkflowState.scheduleHydrationByProject.set(normalizedProjectId, 'ready');
+                refreshProjectWorkflowView(normalizedProjectId);
+            }, error => {
+                if (projectWorkflowState.scheduleSubscriptionProjectId !== normalizedProjectId) return;
+                projectWorkflowState.scheduleSubscriptionPending = false;
+                if (typeof projectWorkflowState.scheduleUnsubscribe === 'function') {
+                    try {
+                        projectWorkflowState.scheduleUnsubscribe();
+                    } catch (unsubscribeError) {
+                        console.warn('Không thể dừng theo dõi deadline sau lỗi.', unsubscribeError);
+                    }
+                }
+                projectWorkflowState.scheduleUnsubscribe = null;
+                projectWorkflowState.scheduleSubscriptionProjectId = '';
+                projectWorkflowState.scheduleHydrationByProject.set(normalizedProjectId, 'error');
+                refreshProjectWorkflowView(normalizedProjectId);
+                console.warn('Không thể theo dõi kế hoạch deadline đầu việc.', error);
+            });
+            if (projectWorkflowState.scheduleSubscriptionProjectId !== normalizedProjectId) {
+                if (typeof unsubscribe === 'function') unsubscribe();
+                return;
+            }
+            projectWorkflowState.scheduleUnsubscribe = typeof unsubscribe === 'function' ? unsubscribe : null;
+            projectWorkflowState.scheduleSubscriptionPending = false;
+            return;
+        } catch (error) {
+            projectWorkflowState.scheduleSubscriptionPending = false;
+            projectWorkflowState.scheduleUnsubscribe = null;
+            projectWorkflowState.scheduleSubscriptionProjectId = '';
+            projectWorkflowState.scheduleHydrationByProject.set(normalizedProjectId, 'error');
+            refreshProjectWorkflowView(normalizedProjectId);
+            console.warn('Không thể khởi tạo theo dõi kế hoạch deadline.', error);
+        }
+    }
+    if (!force && ['loading', 'ready'].includes(state)) return;
+    const loadSchedule = window.dLegalCloudStore?.loadProjectWorkItemSchedule;
+    if (typeof loadSchedule !== 'function') return;
+    projectWorkflowState.scheduleHydrationByProject.set(normalizedProjectId, 'loading');
+    try {
+        const response = await loadSchedule(normalizedProjectId);
+        const project = projects.find(candidate => String(candidate.id) === normalizedProjectId);
+        if (project && response) hydrateProjectWorkItemSchedule(project, response);
+        projectWorkflowState.scheduleHydrationByProject.set(normalizedProjectId, 'ready');
+        refreshProjectWorkflowView(normalizedProjectId);
+    } catch (error) {
+        projectWorkflowState.scheduleHydrationByProject.set(normalizedProjectId, 'error');
+        refreshProjectWorkflowView(normalizedProjectId);
+        console.warn('Không thể tải kế hoạch deadline đầu việc.', error);
+    }
+}
+
 async function ensureProjectWorkItemsSubscription(projectId) {
     const normalizedProjectId = String(projectId);
     projectWorkflowState.activeProjectId = normalizedProjectId;
+    ensureProjectWorkItemScheduleHydrated(normalizedProjectId).catch(() => {});
     const subscribeAll = window.dLegalCloudStore?.subscribeAllProjectWorkItems;
     const subscribeOne = window.dLegalCloudStore?.subscribeProjectWorkItems;
     const usePortfolioSubscription = typeof subscribeAll === 'function';
@@ -5020,6 +5886,30 @@ function renderProjectWorkItemReferencePanel(target, comment) {
     `;
 }
 
+function renderProjectWorkItemScheduleSummary(target, record) {
+    const meta = getProjectWorkItemDeadlineMeta(target.project, target.stepId, target.item, record, true);
+    const schedule = meta.target;
+    const canEditSchedule = canManageProjectWorkItems()
+        && !target.item.isAutoFromStep1
+        && record.status !== PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
+        && !isProjectWorkItemCompletionConfirmed(record, target.item);
+    return `
+        <section class="pwi-schedule-summary pwi-schedule-summary--${escapeHtml(meta.tone)}" aria-label="Tiến độ đầu việc">
+            <div class="pwi-schedule-summary-heading">
+                <span><small>Tiến độ</small><strong>Kế hoạch đầu việc</strong></span>
+                <span class="pwi-schedule-state">${escapeHtml(meta.statusLabel)}</span>
+            </div>
+            <dl>
+                <div><dt>Kiểu deadline</dt><dd>${escapeHtml(meta.modeLabel)}</dd></div>
+                <div><dt>Bắt đầu</dt><dd>${escapeHtml(formatProjectWorkflowDate(schedule.plannedStartDate, 'Chưa đặt'))}</dd></div>
+                <div><dt>Thời lượng</dt><dd>${schedule.plannedDurationWorkingDays ? `${schedule.plannedDurationWorkingDays} ngày` : 'Chưa đặt'}</dd></div>
+                <div class="${meta.conflict ? 'has-conflict' : ''}"><dt>Deadline</dt><dd>${escapeHtml(meta.dateLabel)}${meta.conflict ? ' · Ngoài khung thủ tục' : ''}</dd></div>
+            </dl>
+            ${canEditSchedule ? `<button type="button" class="pwi-schedule-edit-link" onclick="editProjectWorkItemScheduleFromDrawer(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex})"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Sửa trong kế hoạch</button>` : ''}
+        </section>
+    `;
+}
+
 function renderProjectWorkItemOverview(target, record, history) {
     const revisionCycle = getProjectWorkItemRevisionCycle(record);
     const comment = getChecklistComment(target.project, target.stepId, target.itemIndex);
@@ -5050,6 +5940,7 @@ function renderProjectWorkItemOverview(target, record, history) {
             <div><dt>Đánh giá đầu việc</dt><dd>${escapeHtml(completionAssessment)}</dd></div>
             <div><dt>Cập nhật gần nhất</dt><dd>${escapeHtml(formatProjectWorkflowDateTime(record.updatedAt || record.completedAt || record.reopenedAt))}</dd></div>
         </dl>
+        ${renderProjectWorkItemScheduleSummary(target, record)}
         ${legacyWarning}
         ${autoNotice}
         ${[PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status) && record.reopenReason ? `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>Lý do cần chỉnh sửa</strong><span>${escapeHtml(record.reopenReason)}</span></div>` : ''}
@@ -6098,6 +6989,7 @@ window.addEventListener('dlegal:project-access', event => {
         purgeDeletedProjectsViewState();
         closeProjectDeleteConfirm();
         stopProjectWorkItemsSubscription();
+        stopProjectWorkItemScheduleSubscription();
         projectWorkflowState.itemsByProject.clear();
         projectWorkflowState.projectStatus.clear();
         projectWorkflowState.activeProjectId = '';
@@ -6143,7 +7035,12 @@ window.addEventListener('dlegal:project-access', event => {
 });
 
 window.addEventListener('beforeunload', event => {
-    if (!projectWorkflowState.drawer.draftDirty) return;
+    const hasScheduleDraft = projects.some(project => {
+        const draft = project.schedule?.draft || {};
+        return ['startDates', 'deadlines', 'stepDurations', 'stepAssignees'].some(field => Object.keys(draft[field] || {}).length > 0)
+            || Object.keys(draft.workItemTargets || {}).length > 0;
+    });
+    if (!projectWorkflowState.drawer.draftDirty && !hasScheduleDraft) return;
     event.preventDefault();
     event.returnValue = '';
 });
@@ -6169,9 +7066,11 @@ function toggleProjectStep(projId, stepId) {
 
 // Update start date of step
 function updateStepStartDate(projId, stepId, dateVal) {
-    if (!requireProjectEditAccess()) return;
+    if (!requireProjectScheduleManageAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
+    const oldProcedureDeadline = getPlanningView(proj).deadlines?.[stepId] || '';
+    const relativeSnapshots = captureRelativeProjectWorkItemSchedules(proj, stepId);
     const parsedDate = parseDateInput(dateVal);
     if (dateVal && !parsedDate) {
         alert('Vui lòng nhập ngày theo định dạng Ngày/Tháng/Năm, ví dụ 09/07/2026.');
@@ -6184,18 +7083,27 @@ function updateStepStartDate(projId, stepId, dateVal) {
     const planningProj = getPlanningView(proj);
     const duration = Number(planningProj.stepDurations?.[stepId]);
     if (parsedDate && Number.isFinite(duration) && duration > 0) {
-        markScheduleDraft(proj, 'deadlines', stepId, formatDateInputValue(addWorkingDays(parsedDate, duration)));
+        markScheduleDraft(proj, 'deadlines', stepId, formatDateInputValue(addProjectWorkingDays(proj, parsedDate, duration)));
     } else {
         const finish = parseDateInput(planningProj.deadlines?.[stepId]);
-        if (parsedDate && finish) markScheduleDraft(proj, 'stepDurations', stepId, Math.max(1, countWorkingDaysInclusive(parsedDate, finish)));
+        if (parsedDate && finish) markScheduleDraft(proj, 'stepDurations', stepId, Math.max(1, countProjectWorkingDaysInclusive(proj, parsedDate, finish)));
     }
+    shiftRelativeProjectWorkItemSchedules(
+        proj,
+        stepId,
+        relativeSnapshots,
+        oldProcedureDeadline,
+        getPlanningView(proj).deadlines?.[stepId] || ''
+    );
     selectProject(projId);
 }
 
 function updateStepDuration(projId, stepId, daysVal) {
-    if (!requireProjectEditAccess()) return;
+    if (!requireProjectScheduleManageAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
+    const oldProcedureDeadline = getPlanningView(proj).deadlines?.[stepId] || '';
+    const relativeSnapshots = captureRelativeProjectWorkItemSchedules(proj, stepId);
     const rawDuration = String(daysVal || '').trim();
     const duration = Number(rawDuration);
     if (!/^\d+$/.test(rawDuration) || !Number.isInteger(duration) || duration < 1 || duration > 365) {
@@ -6208,16 +7116,25 @@ function updateStepDuration(projId, stepId, daysVal) {
     markScheduleDraft(proj, 'stepDurations', stepId, duration);
     const start = parseDateInput(getPlanningView(proj).startDates?.[stepId]);
     if (start) {
-        markScheduleDraft(proj, 'deadlines', stepId, formatDateInputValue(addWorkingDays(start, duration)));
+        markScheduleDraft(proj, 'deadlines', stepId, formatDateInputValue(addProjectWorkingDays(proj, start, duration)));
     }
+    shiftRelativeProjectWorkItemSchedules(
+        proj,
+        stepId,
+        relativeSnapshots,
+        oldProcedureDeadline,
+        getPlanningView(proj).deadlines?.[stepId] || ''
+    );
     selectProject(projId);
 }
 
 // Update deadline date of step
 function updateStepDeadline(projId, stepId, dateVal) {
-    if (!requireProjectEditAccess()) return;
+    if (!requireProjectScheduleManageAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
+    const oldProcedureDeadline = getPlanningView(proj).deadlines?.[stepId] || '';
+    const relativeSnapshots = captureRelativeProjectWorkItemSchedules(proj, stepId);
     const parsedDate = parseDateInput(dateVal);
     if (dateVal && !parsedDate) {
         alert('Vui lòng nhập ngày theo định dạng Ngày/Tháng/Năm, ví dụ 09/07/2026.');
@@ -6228,14 +7145,21 @@ function updateStepDeadline(projId, stepId, dateVal) {
 
     const startDate = parseDateInput(getPlanningView(proj).startDates?.[stepId]);
     if (parsedDate && startDate && parsedDate < startDate) {
-        alert('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.');
+        alert('Deadline thủ tục phải sau hoặc bằng ngày bắt đầu.');
         renderTracker();
         selectProject(projId);
         return;
     }
 
     markScheduleDraft(proj, 'deadlines', stepId, parsedDate ? formatDateInputValue(parsedDate) : '');
-    if (parsedDate && startDate) markScheduleDraft(proj, 'stepDurations', stepId, Math.max(1, countWorkingDaysInclusive(startDate, parsedDate)));
+    if (parsedDate && startDate) markScheduleDraft(proj, 'stepDurations', stepId, Math.max(1, countProjectWorkingDaysInclusive(proj, startDate, parsedDate)));
+    shiftRelativeProjectWorkItemSchedules(
+        proj,
+        stepId,
+        relativeSnapshots,
+        oldProcedureDeadline,
+        getPlanningView(proj).deadlines?.[stepId] || ''
+    );
     selectProject(projId);
 }
 

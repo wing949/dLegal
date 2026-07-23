@@ -1386,6 +1386,104 @@ test("checkInWorkItem truyền actor và descriptor sang backend, đồng thời
   assert.equal(JSON.stringify(audit[0][4]).includes(input.revisionId), false);
 });
 
+test("saveWorkItemSchedulePlan chỉ cho quản trị và giữ đúng contract canonical", async () => {
+  const ownerRecord = member("owner-1", "owner@dacvn.com.vn", "owner", "active", {
+    displayName: "Chủ workspace",
+  });
+  const editorRecord = member("editor-1", "editor@dacvn.com.vn", "editor", "active", {
+    displayName: "Biên tập viên",
+  });
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "owner-1": ownerRecord, "editor-1": editorRecord },
+  });
+  const auth = new FakeAuth({
+    "owner-1": { email: ownerRecord.email, emailVerified: true },
+    "editor-1": { email: editorRecord.email, emailVerified: true },
+  });
+  const input = {
+    projectId: "project-1",
+    expectedScheduleRevision: 0,
+    reason: "Khởi tạo kế hoạch deadline.",
+    stepId: 2,
+    stepSchedule: {
+      plannedStartDate: "2026-07-10",
+      plannedDurationWorkingDays: 24,
+      plannedDeadlineDate: "2026-08-12",
+    },
+    workItems: [{
+      workItemId: "project-1__s2__submission",
+      scheduleMode: "follow_procedure",
+      plannedStartDate: "2026-07-10",
+      plannedDurationWorkingDays: 24,
+      plannedDeadlineDate: "2026-08-12",
+    }],
+  };
+  let backendCall;
+  const audit = [];
+  const ownerHandler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({ uid: "owner-1", email: ownerRecord.email }),
+    saveWorkItemSchedulePlan: async call => {
+      backendCall = call;
+      return {
+        ok: true,
+        projectId: input.projectId,
+        stepId: input.stepId,
+        scheduleRevision: 1,
+        version: 0,
+        planId: "workitem_plan_1",
+        updatedWorkItems: input.workItems,
+        conflicts: [],
+        canonicalSchedule: { scheduleRevision: 1 },
+        plan: { id: "workitem_plan_1", version: 0 },
+      };
+    },
+    writeAudit: async (...args) => audit.push(args),
+  });
+  const response = new MockResponse();
+  await ownerHandler(request({
+    body: { action: "saveWorkItemSchedulePlan", data: input },
+  }), response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(backendCall.actor.uid, "owner-1");
+  assert.equal(backendCall.actor.role, "owner");
+  assert.equal(backendCall.projectId, input.projectId);
+  assert.deepEqual(backendCall.input, {
+    expectedScheduleRevision: input.expectedScheduleRevision,
+    reason: input.reason,
+    stepId: input.stepId,
+    stepSchedule: input.stepSchedule,
+    workItems: input.workItems,
+    acceptDeadlineConflicts: false,
+  });
+  assert.equal(backendCall.now instanceof Timestamp, true);
+  assert.equal(response.json().data.version, 0);
+  assert.equal(response.json().data.scheduleRevision, 1);
+  assert.equal(audit.length, 1);
+  assert.equal(audit[0][2], "project_work_item.schedule_save");
+  assert.equal(audit[0][4].workItemCount, 1);
+  assert.equal(JSON.stringify(audit[0][4]).includes(input.projectId), false);
+
+  let editorBackendCalled = false;
+  const editorHandler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({ uid: "editor-1", email: editorRecord.email }),
+    saveWorkItemSchedulePlan: async () => {
+      editorBackendCalled = true;
+    },
+    writeAudit: async () => undefined,
+  });
+  const denied = new MockResponse();
+  await editorHandler(request({
+    body: { action: "saveWorkItemSchedulePlan", data: input },
+  }), denied);
+  assertErrorShape(denied, 403, "permission-denied");
+  assert.equal(editorBackendCalled, false);
+});
+
 test("getWorkItemDownloadUrl không trả URL nếu audit bắt buộc ghi thất bại", async () => {
   const viewerRecord = member("viewer-1", "viewer@dacvn.com.vn", "viewer", "active");
   const db = new FakeFirestore({

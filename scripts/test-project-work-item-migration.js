@@ -9,6 +9,7 @@ const {
   migrationRecord,
   readServiceAccount,
 } = require("./migrate-project-work-items");
+const { WORK_ITEM_CATALOG } = require("../functions/src/work-item-catalog");
 
 class FakeReference {
   constructor(db, path) {
@@ -112,6 +113,28 @@ async function run() {
   );
 
   const stepDocuments = loadStepDocuments();
+  const trackerCatalogIdentity = Object.fromEntries(
+    Object.entries(stepDocuments)
+      .filter(([stepId]) => Number(stepId) <= 8)
+      .map(([stepId, items]) => [stepId, Array.from(items, (item, itemIndex) => ({
+        stepId: Number(stepId),
+        itemKey: item.key,
+        itemIndex,
+        isAutoFromStep1: item.isAutoFromStep1 === true,
+        isConditionalPermit: item.isConditionalPermit === true,
+      }))]),
+  );
+  const backendCatalogIdentity = Object.fromEntries(
+    Object.entries(WORK_ITEM_CATALOG).map(([stepId, items]) => [
+      stepId,
+      items.map(item => ({ ...item })),
+    ]),
+  );
+  assert.deepEqual(
+    backendCatalogIdentity,
+    trackerCatalogIdentity,
+    "Catalog backend phải khớp chính xác key, thứ tự và cờ nghiệp vụ của STEP_DOCUMENTS",
+  );
   const total = Object.entries(stepDocuments)
     .filter(([stepId]) => Number(stepId) <= 8)
     .reduce((sum, [, items]) => sum + items.length, 0);

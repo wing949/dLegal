@@ -68,6 +68,9 @@ const {
 } = require("../functions/src/project-files");
 const { saveWorkItemDocument: saveWorkItemDocumentRecord } = require("../functions/src/work-item-documents");
 const { checkInWorkItem: checkInWorkItemRecord } = require("../functions/src/work-item-checkins");
+const {
+  saveWorkItemSchedulePlan: saveWorkItemSchedulePlanRecord,
+} = require("../functions/src/work-item-schedules");
 
 const MAX_BODY_BYTES = 512 * 1024;
 const PREAUTH_WINDOW_MS = 60 * 1000;
@@ -88,6 +91,7 @@ const ACTIONS = new Set([
   "getWorkItemDownloadUrl",
   "saveWorkItemDocument",
   "checkInWorkItem",
+  "saveWorkItemSchedulePlan",
   "updateMemberProfile",
   "updateMemberRole",
   "setMemberStatus",
@@ -106,6 +110,7 @@ const ADMIN_ACTIONS = new Set([
   "archiveOrganization",
   "deleteProjectWithHistory",
   "listDeletedProjects",
+  "saveWorkItemSchedulePlan",
   "updateMemberProfile",
   "updateMemberRole",
   "setMemberStatus",
@@ -130,6 +135,10 @@ const ACTION_DATA_FIELDS = Object.freeze({
   getWorkItemDownloadUrl: ["workItemId", "recordType", "recordId", "fileId"],
   saveWorkItemDocument: ["workItemId", "document", "reopenForRevision", "expectedStateRevision"],
   checkInWorkItem: ["workItemId", "revisionId", "mode", "note", "files", "expectedStateRevision"],
+  saveWorkItemSchedulePlan: [
+    "projectId", "expectedScheduleRevision", "reason", "stepId", "stepSchedule",
+    "workItems", "acceptDeadlineConflicts",
+  ],
   updateMemberProfile: ["uid", "displayName", "email"],
   updateMemberRole: ["uid", "role", "reason"],
   setMemberStatus: ["uid", "status", "reason"],
@@ -583,6 +592,8 @@ function createActionExecutor(overrides = {}) {
       overrides.saveWorkItemDocument || saveWorkItemDocumentRecord,
     checkInWorkItem:
       overrides.checkInWorkItem || checkInWorkItemRecord,
+    saveWorkItemSchedulePlan:
+      overrides.saveWorkItemSchedulePlan || saveWorkItemSchedulePlanRecord,
     bucket: overrides.bucket,
   };
 
@@ -985,6 +996,38 @@ function createActionExecutor(overrides = {}) {
           workItemRef: hashIdentifier(data.workItemId),
           documentRef: hashIdentifier(data.document?.id),
           reopenForRevision: data.reopenForRevision === true,
+        },
+      );
+      return result;
+    }
+
+    if (action === "saveWorkItemSchedulePlan") {
+      const actor = await manager(identity, dependencies, { recentAuth: false });
+      const result = await dependencies.saveWorkItemSchedulePlan({
+        db: dependencies.db,
+        actor,
+        projectId: data.projectId,
+        input: {
+          expectedScheduleRevision: data.expectedScheduleRevision,
+          reason: data.reason,
+          stepId: data.stepId,
+          stepSchedule: data.stepSchedule,
+          workItems: data.workItems,
+          acceptDeadlineConflicts: data.acceptDeadlineConflicts === true,
+        },
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "project_work_item.schedule_save",
+        {
+          projectRef: hashIdentifier(result.projectId),
+          planRef: hashIdentifier(result.planId),
+          stepId: result.stepId,
+          scheduleRevision: result.scheduleRevision,
+          workItemCount: result.updatedWorkItems?.length || 0,
+          conflictCount: result.conflicts?.length || 0,
         },
       );
       return result;

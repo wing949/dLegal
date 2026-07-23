@@ -16,6 +16,10 @@ rules_version = '2';
 //
 // dlegal_schedule_baselines/{baselineId}: immutable legacy schedule snapshot.
 // dlegal_schedule_plans/{planId}: immutable project-wide plan version.
+// dlegal_work_item_schedule_plans/{planId}: immutable per-work-item schedule
+// snapshot written only by the trusted backend.
+// dlegal_project_schedules/{projectMarkerId}: server-managed canonical schedule
+// and immutable /events audit records for work-item deadlines.
 // dlegal_project_work_items/{workItemId}: one assignee and lifecycle per task.
 // Immutable revisions/documents/events are stored in its subcollections.
 // dlegal_organizations/{organizationId}: client-readable workspace directory.
@@ -196,6 +200,19 @@ service cloud.firestore {
       return get(workItemPath(workItemId)).data;
     }
 
+    function isReadableActiveWorkItem(data) {
+      return data is map &&
+        validStorageProjectId(data.projectId) &&
+        validString(data.projectMarkerId, 1, 360) &&
+        data.projectMarkerId.matches('^[A-Za-z0-9._%~-]+$') &&
+        isProjectActive(data.projectId, data.projectMarkerId);
+    }
+
+    function isReadableActiveWorkItemChild(workItemId) {
+      return exists(workItemPath(workItemId)) &&
+        isReadableActiveWorkItem(workItemBefore(workItemId));
+    }
+
     function workItemAfter(workItemId) {
       return getAfter(workItemPath(workItemId)).data;
     }
@@ -288,8 +305,20 @@ service cloud.firestore {
         validAssigneeIdentity(data.assigneeUid, data.assigneeName);
     }
 
+    function workItemScheduleProjectionUnchanged(data) {
+      // Deadline projection do RPC/Admin SDK sở hữu. Các transaction lifecycle
+      // từ client vẫn chạy khi projection đã tồn tại nhưng tuyệt đối không được
+      // thêm, sửa hoặc xóa bất kỳ trường lịch nào.
+      return !data.diff(resource.data).affectedKeys().hasAny([
+        'scheduleMode', 'plannedStartDate', 'plannedDurationWorkingDays',
+        'plannedDeadlineDate', 'predecessorWorkItemId', 'lagWorkingDays',
+        'scheduleRevision', 'scheduleUpdatedAt', 'scheduleUpdatedBy'
+      ]);
+    }
+
     function validWorkItemUpdateEnvelope(data, workItemId) {
       return data is map && data.schemaVersion == 1 && data.id == workItemId &&
+        workItemScheduleProjectionUnchanged(data) &&
         data.diff(resource.data).affectedKeys().hasOnly([
           'assigneeUid', 'assigneeName', 'legacyAssigneeLabel', 'status',
           'latestRevision', 'latestRevisionId', 'stateRevision', 'completedAt',
@@ -517,6 +546,16 @@ service cloud.firestore {
         data.projectDurationWorkingDays <= 100000 && validPlanTasks(data.tasks);
     }
 
+    function isReadableActiveWorkItemSchedulePlan(data) {
+      return data is map &&
+        validString(data.projectId, 1, 120) &&
+        data.plan is map && data.plan.schemaVersion == 2 &&
+        data.plan.scope == 'work_item_step' &&
+        validString(data.plan.projectMarkerId, 1, 360) &&
+        data.plan.projectMarkerId.matches('^[A-Za-z0-9._%~-]+$') &&
+        isProjectActive(data.projectId, data.plan.projectMarkerId);
+    }
+
     function validSourceIds(items) {
       return items is list && items.size() <= 12 &&
         (items.size() < 1 || validString(items[0], 1, 180)) &&
@@ -571,7 +610,8 @@ service cloud.firestore {
     }
 
     match /dlegal_project_work_items/{workItemId} {
-      allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+      allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']) &&
+        isReadableActiveWorkItem(resource.data);
       allow create: if mayAdministerWorkItems() &&
         isProjectActive(
           request.resource.data.projectId,
@@ -585,7 +625,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /revisions/{revisionId} {
-        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']) &&
+          isReadableActiveWorkItemChild(workItemId);
         // Parent mutation is mandatory in the same atomic request; the parent
         // rule owns the active-project marker check.
         allow create: if parentWorkItemAdvanced(workItemId) &&
@@ -595,14 +636,16 @@ service cloud.firestore {
       }
 
       match /documents/{documentId} {
-        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']) &&
+          isReadableActiveWorkItemChild(workItemId);
         // Backend RPC validates organization/document/revision references and
         // commits parent, document and audit event atomically.
         allow create, update, delete: if false;
       }
 
       match /events/{eventId} {
-        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']) &&
+          isReadableActiveWorkItemChild(workItemId);
         allow create: if parentWorkItemCreatedOrAdvanced(workItemId) &&
           isAuthenticated() &&
           validWorkItemEvent(request.resource.data, workItemId, eventId);
@@ -623,7 +666,7 @@ service cloud.firestore {
 
     match /dlegal_schedule_baselines/{baselineId} {
       allow read: if isActiveWorkspaceMember();
-      allow create: if canEditWorkspace() && validString(baselineId, 1, 180) &&
+      allow create: if canAdministerWorkspace() && validString(baselineId, 1, 180) &&
         request.resource.data is map && request.resource.data.keys().hasOnly([
           'schemaVersion', 'projectId', 'baseline', 'createdAt', 'createdBy'
         ]) && request.resource.data.keys().hasAll([
@@ -637,13 +680,20 @@ service cloud.firestore {
     }
 
     match /dlegal_schedule_plans/{planId} {
+      // Tương thích có chủ đích với lịch sử kế hoạch dự án schema v1.
+      // Snapshot deadline đầu việc nằm ở collection tách biệt bên dưới.
       allow read: if isActiveWorkspaceMember();
-      allow create: if canEditWorkspace() && validString(planId, 1, 180) &&
+      // Client chỉ được tạo snapshot schema v1 cũ trong giai đoạn chuyển đổi.
+      // Snapshot deadline schema v2 do RPC tin cậy ghi cùng transaction với
+      // canonical schedule, work-item projections và audit event.
+      allow create: if canAdministerWorkspace() && validString(planId, 1, 180) &&
         request.resource.data is map && request.resource.data.keys().hasOnly([
           'schemaVersion', 'projectId', 'version', 'plan', 'createdAt', 'createdBy'
         ]) && request.resource.data.keys().hasAll([
           'schemaVersion', 'projectId', 'version', 'plan', 'createdAt', 'createdBy'
         ]) && request.resource.data.schemaVersion == 1 &&
+        request.resource.data.plan.schemaVersion == 1 &&
+        !('scope' in request.resource.data.plan) &&
         validString(request.resource.data.projectId, 1, 120) &&
         request.resource.data.version is int && request.resource.data.version >= 0 &&
         request.resource.data.version <= 10000 &&
@@ -655,6 +705,34 @@ service cloud.firestore {
         ) && request.resource.data.createdAt == request.time &&
         request.resource.data.createdBy == request.auth.uid;
       allow update, delete: if false;
+    }
+
+    match /dlegal_work_item_schedule_plans/{planId} {
+      allow get, list: if isActiveWorkspaceMember() &&
+        isReadableActiveWorkItemSchedulePlan(resource.data);
+      // Mọi snapshot deadline đầu việc được Admin SDK tạo cùng transaction
+      // với canonical schedule, projection và audit event.
+      allow create, update, delete: if false;
+    }
+
+    match /dlegal_project_schedules/{projectMarkerId} {
+      allow read: if isActiveWorkspaceMember() && resource.data is map &&
+        resource.data.id == projectMarkerId &&
+        resource.data.projectMarkerId == projectMarkerId &&
+        isProjectActive(resource.data.projectId, projectMarkerId);
+      // Mọi mutation deadline đi qua saveWorkItemSchedulePlan. Admin SDK ghi
+      // canonical document và snapshot/audit nguyên tử; client không được
+      // thay scheduleRevision hoặc deadline trực tiếp, kể cả Owner/Admin.
+      allow create, update, delete: if false;
+
+      match /events/{eventId} {
+        allow read: if isActiveWorkspaceMember() &&
+          isProjectActive(
+            get(/databases/$(database)/documents/dlegal_project_schedules/$(projectMarkerId)).data.projectId,
+            projectMarkerId
+          );
+        allow create, update, delete: if false;
+      }
     }
 
     match /dlegal_bot_quality_logs/{logId} {

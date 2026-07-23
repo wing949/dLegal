@@ -2,6 +2,7 @@
     const STATE_DOC_PATH = 'dlegal/app_state';
     const MEMBER_COLLECTION = 'dlegal_workspace_members';
     const WORK_ITEM_COLLECTION = 'dlegal_project_work_items';
+    const PROJECT_SCHEDULE_COLLECTION = 'dlegal_project_schedules';
     const ORGANIZATION_COLLECTION = 'dlegal_organizations';
     const MAX_WORK_ITEM_FILE_BYTES = 50 * 1024 * 1024;
     // Giữ nguyên giá trị wire cũ trong giai đoạn rollout; UI diễn giải thành
@@ -448,12 +449,19 @@
         return snapshot.docs.map(doc => ({ id: doc.id, ...(doc.data() || {}) }));
     }
 
+    function activeProjectWorkItemsQuery(projectId) {
+        const normalizedProjectId = boundedText(projectId, 120, { required: true });
+        const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
+        return db.collection(WORK_ITEM_COLLECTION)
+            .where('projectId', '==', normalizedProjectId)
+            .where('projectMarkerId', '==', projectMarkerId);
+    }
+
     async function subscribeProjectWorkItems(projectId, onItems, onError) {
         const profile = await ensureCloudAccess('read');
         const normalizedProjectId = boundedText(projectId, 120, { required: true });
         if (!profile) return () => {};
-        return db.collection(WORK_ITEM_COLLECTION)
-            .where('projectId', '==', normalizedProjectId)
+        return activeProjectWorkItemsQuery(normalizedProjectId)
             .onSnapshot(snapshot => {
                 const items = snapshotRows(snapshot).sort((left, right) =>
                     Number(left.stepId || 0) - Number(right.stepId || 0)
@@ -468,17 +476,76 @@
     async function subscribeAllProjectWorkItems(onItems, onError) {
         const profile = await ensureCloudAccess('read');
         if (!profile) return () => {};
-        return db.collection(WORK_ITEM_COLLECTION)
-            .onSnapshot(snapshot => {
-                const items = snapshotRows(snapshot).sort((left, right) =>
-                    String(left.projectId || '').localeCompare(String(right.projectId || ''), 'vi')
-                    || Number(left.stepId || 0) - Number(right.stepId || 0)
-                    || String(left.itemKey || '').localeCompare(String(right.itemKey || ''), 'vi'));
-                if (typeof onItems === 'function') onItems(items);
-            }, error => {
-                console.warn('Không thể đồng bộ toàn bộ đầu việc dự án.', error);
+        let closed = false;
+        let stateUnsubscribe = null;
+        const projectUnsubscribes = new Map();
+        const itemsByProject = new Map();
+
+        const emitItems = () => {
+            if (closed || typeof onItems !== 'function') return;
+            const items = [...itemsByProject.values()].flat().sort((left, right) =>
+                String(left.projectId || '').localeCompare(String(right.projectId || ''), 'vi')
+                || Number(left.stepId || 0) - Number(right.stepId || 0)
+                || String(left.itemKey || '').localeCompare(String(right.itemKey || ''), 'vi'));
+            onItems(items);
+        };
+        const stopProject = projectId => {
+            const unsubscribe = projectUnsubscribes.get(projectId);
+            if (typeof unsubscribe === 'function') {
+                try {
+                    unsubscribe();
+                } catch (error) {
+                    console.warn('Không thể dừng theo dõi đầu việc dự án.', error);
+                }
+            }
+            projectUnsubscribes.delete(projectId);
+            itemsByProject.delete(projectId);
+        };
+        const subscribeProject = projectId => {
+            try {
+                const unsubscribe = activeProjectWorkItemsQuery(projectId).onSnapshot(snapshot => {
+                    if (closed) return;
+                    itemsByProject.set(projectId, snapshotRows(snapshot));
+                    emitItems();
+                }, error => {
+                    if (closed) return;
+                    stopProject(projectId);
+                    emitItems();
+                    console.warn(`Không thể đồng bộ đầu việc dự án ${projectId}.`, error);
+                    if (typeof onError === 'function') onError(error);
+                });
+                projectUnsubscribes.set(projectId, unsubscribe);
+            } catch (error) {
+                console.warn(`Không thể khởi tạo theo dõi đầu việc dự án ${projectId}.`, error);
                 if (typeof onError === 'function') onError(error);
+            }
+        };
+        const reconcileProjects = snapshot => {
+            if (closed) return;
+            const projectIds = new Set(
+                (Array.isArray(snapshot.data()?.projects) ? snapshot.data().projects : [])
+                    .map(project => String(project?.id || '').normalize('NFC').trim())
+                    .filter(Boolean)
+            );
+            [...projectUnsubscribes.keys()]
+                .filter(projectId => !projectIds.has(projectId))
+                .forEach(stopProject);
+            projectIds.forEach(projectId => {
+                if (!projectUnsubscribes.has(projectId)) subscribeProject(projectId);
             });
+            emitItems();
+        };
+
+        stateUnsubscribe = db.doc(STATE_DOC_PATH).onSnapshot(reconcileProjects, error => {
+            if (closed) return;
+            console.warn('Không thể đọc danh sách dự án để đồng bộ đầu việc.', error);
+            if (typeof onError === 'function') onError(error);
+        });
+        return () => {
+            closed = true;
+            if (typeof stateUnsubscribe === 'function') stateUnsubscribe();
+            [...projectUnsubscribes.keys()].forEach(stopProject);
+        };
     }
 
     async function assignWorkItem(input = {}) {
@@ -1086,12 +1153,84 @@
                 null
             );
             return snapshot
-                ? snapshot.docs.map(doc => doc.data()?.plan).filter(Boolean).sort((a, b) => a.version - b.version)
+                ? snapshot.docs.map(doc => doc.data()?.plan)
+                    .filter(plan => plan && plan.scope !== 'work_item_step')
+                    .sort((a, b) => a.version - b.version)
                 : [];
         } catch (error) {
             console.warn('Không thể tải phiên bản kế hoạch từ Firestore.', error);
             return [];
         }
+    }
+
+    async function saveWorkItemSchedulePlan(projectId, input = {}) {
+        const profile = await ensureCloudAccess('write');
+        if (!profile?.canAdmin) {
+            throw new Error('Chỉ Owner/Admin được thay đổi deadline đầu việc.');
+        }
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ lưu kế hoạch deadline chưa sẵn sàng.');
+        }
+        const normalizedProjectId = storageProjectPathSegment(projectId);
+        return window.DLegalAuthClient.call('saveWorkItemSchedulePlan', {
+            projectId: normalizedProjectId,
+            expectedScheduleRevision: input.expectedScheduleRevision,
+            reason: boundedText(input.reason, 500, { required: true }),
+            stepId: input.stepId,
+            stepSchedule: input.stepSchedule,
+            workItems: input.workItems,
+            ...(input.acceptDeadlineConflicts === true ? { acceptDeadlineConflicts: true } : {})
+        });
+    }
+
+    async function loadProjectWorkItemSchedule(projectId) {
+        if (!await ensureCloudAccess('read')) return null;
+        const normalizedProjectId = storageProjectPathSegment(projectId);
+        const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
+        try {
+            const snapshot = await withTimeout(
+                db.collection(PROJECT_SCHEDULE_COLLECTION).doc(projectMarkerId).get(),
+                undefined
+            );
+            if (snapshot === undefined) throw new Error('Hết thời gian chờ tải lịch deadline.');
+            if (!snapshot.exists) return null;
+            const schedule = snapshot.data() || {};
+            if (
+                schedule.id !== projectMarkerId || schedule.projectMarkerId !== projectMarkerId ||
+                schedule.projectId !== normalizedProjectId
+            ) {
+                throw new Error('Lịch deadline không khớp dự án.');
+            }
+            return { ...schedule };
+        } catch (error) {
+            console.warn('Không thể tải lịch deadline đầu việc.', error);
+            throw error;
+        }
+    }
+
+    async function subscribeProjectWorkItemSchedule(projectId, onSchedule, onError) {
+        if (!await ensureCloudAccess('read')) return () => {};
+        const normalizedProjectId = storageProjectPathSegment(projectId);
+        const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
+        return db.collection(PROJECT_SCHEDULE_COLLECTION).doc(projectMarkerId).onSnapshot(snapshot => {
+            if (!snapshot.exists) {
+                if (typeof onSchedule === 'function') onSchedule(null);
+                return;
+            }
+            const schedule = snapshot.data() || {};
+            if (
+                schedule.id !== projectMarkerId || schedule.projectMarkerId !== projectMarkerId ||
+                schedule.projectId !== normalizedProjectId
+            ) {
+                const error = new Error('Lịch deadline không khớp dự án.');
+                if (typeof onError === 'function') onError(error);
+                return;
+            }
+            if (typeof onSchedule === 'function') onSchedule({ ...schedule });
+        }, error => {
+            console.warn('Không thể theo dõi lịch deadline đầu việc.', error);
+            if (typeof onError === 'function') onError(error);
+        });
     }
 
     function redactQualityQuestion(value) {
@@ -1171,6 +1310,9 @@
         loadScheduleBaselines,
         saveSchedulePlan,
         loadSchedulePlans,
+        saveWorkItemSchedulePlan,
+        loadProjectWorkItemSchedule,
+        subscribeProjectWorkItemSchedule,
         writeBotQualityLog,
         makeWorkItemId,
         subscribeProjectWorkItems,
