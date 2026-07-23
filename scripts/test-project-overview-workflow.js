@@ -82,7 +82,7 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-10',
+        'assets/css/90-project-workflow.css?v=20260723-11',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
@@ -166,8 +166,8 @@ function testContracts() {
     includes(workflowCss, '.pwi-deadline-display', 'CSS thiếu hiển thị deadline hai dòng gọn');
     includes(
         getCssRuleBody(workflowCss, '.pwi-work-col-deadline'),
-        'width: 145px;',
-        'Cột Deadline phải gọn để dành không gian cho tên đầu việc'
+        'width: 112px;',
+        'Cột Deadline phải có độ rộng bằng cột Revision'
     );
     includes(tracker, 'pwi-work-row--has-comment', 'Đầu việc có Comment phải dùng cùng một hàng tích hợp');
     assert.equal(
@@ -216,6 +216,7 @@ function testContracts() {
     assert.match(equalHeightControlRule, /min-height:\s*30px\s*;/, 'Chiều cao điều khiển không được co theo nội dung');
     const workListShellRule = getCssRuleBody(workflowCss, '.pending-docs-panel.compliance-detail-docs');
     assert.match(workListShellRule, /flex:\s*0\s+1\s+auto\s*;/, 'Khung danh sách không được kéo giãn tạo khoảng trắng đáy');
+    assert.match(workListShellRule, /margin:\s*12px\s+0\s+0\s*;/, 'Khung danh sách phải chạm hai mép ngang của section');
     assert.match(workListShellRule, /border-radius:\s*12px\s*;/, 'Khung danh sách phải dùng bo góc đồng bộ Thư viện văn bản');
     assert.match(workListShellRule, /overflow:\s*hidden\s*;/, 'Khung danh sách phải cắt nội dung theo bo góc');
     assert.match(workListShellRule, /box-shadow:/, 'Khung danh sách phải có độ nổi đồng bộ Thư viện văn bản');
