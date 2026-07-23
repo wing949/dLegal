@@ -10,7 +10,8 @@ const MAX_MESSAGE_LENGTH = 6000;
 const MAX_CONTEXT_LENGTH = 32000;
 const MAX_AI_KNOWLEDGE_CONTEXT_CHARS = 12000;
 const MAX_AI_OUTPUT_TOKENS = 1536;
-const AI_UPSTREAM_TIMEOUT_MS = 50 * 1000;
+// GLM-5.2 là model suy luận lớn; cho phép đủ thời gian nhưng vẫn dừng trước giới hạn Vercel.
+const AI_UPSTREAM_TIMEOUT_MS = 270 * 1000;
 const MAX_WEB_RESULTS = 5;
 const MAX_SOURCE_LABEL_LENGTH = 320;
 const MAX_SOURCE_EXCERPT_LENGTH = 600;

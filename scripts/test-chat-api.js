@@ -1,4 +1,10 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+function readRepoFile(relativePath) {
+    return fs.readFileSync(path.resolve(__dirname, relativePath), 'utf8');
+}
 
 process.env.NODE_ENV = 'test';
 process.env.NVIDIA_API_KEY = 'test-key';
@@ -109,6 +115,8 @@ async function run() {
         assert.equal(upstreamRequest.body.max_tokens, 1536);
         assert.equal(upstreamRequest.body.stream, true);
         assert.equal(upstreamRequest.headers.Accept, 'text/event-stream');
+        assert.match(readRepoFile('../api/chat.js'), /AI_UPSTREAM_TIMEOUT_MS\s*=\s*270\s*\*\s*1000/);
+        assert.match(readRepoFile('../vercel.json'), /"api\/chat\.js"\s*:\s*\{\s*"maxDuration"\s*:\s*300\s*\}/);
         assert.match(upstreamRequest.headers['Accept-Language'], /^vi-VN/);
         assert.equal(upstreamRequest.headers.Authorization, 'Bearer test-key');
         assert.equal(response.body.citationValidation.valid, true);
