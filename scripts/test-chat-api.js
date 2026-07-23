@@ -68,7 +68,7 @@ async function run() {
             ok: true,
             status: 200,
             text: async () => JSON.stringify({
-                model: 'glm-5.2',
+                model: 'GLM-5.2',
                 choices: [{
                     message: {
                         content: 'Kết luận: Nội dung phải được đối chiếu theo nguồn đã truy xuất. [S1]'
@@ -82,8 +82,8 @@ async function run() {
         const response = await invokeChatApi('https://portal.dacvn.com.vn');
         assert.equal(response.statusCode, 200);
         assert.equal(response.headers['access-control-allow-origin'], 'https://portal.dacvn.com.vn');
-        assert.equal(upstreamRequest.url, 'https://api.z.ai/api/paas/v4/chat/completions');
-        assert.equal(upstreamRequest.body.model, 'glm-5.2');
+        assert.equal(upstreamRequest.url, 'https://api.z.ai/api/coding/paas/v4/chat/completions');
+        assert.equal(upstreamRequest.body.model, 'GLM-5.2');
         assert.match(upstreamRequest.headers['Accept-Language'], /^vi-VN/);
         assert.equal(response.body.citationValidation.valid, true);
 
@@ -91,8 +91,8 @@ async function run() {
         process.env.Z_AI_MODEL = '"legacy-model"';
         const staleConfigResponse = await invokeChatApi('https://legal.dacvn.top');
         assert.equal(staleConfigResponse.statusCode, 200);
-        assert.equal(upstreamRequest.url, 'https://api.z.ai/api/paas/v4/chat/completions');
-        assert.equal(upstreamRequest.body.model, 'glm-5.2');
+        assert.equal(upstreamRequest.url, 'https://api.z.ai/api/coding/paas/v4/chat/completions');
+        assert.equal(upstreamRequest.body.model, 'GLM-5.2');
 
         const rejected = await invokeChatApi('https://evil.example');
         assert.equal(rejected.statusCode, 403);
