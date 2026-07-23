@@ -1,8 +1,8 @@
-# Kế hoạch Tích hợp Chatbot AI (Z.ai Coding Plan / GLM-5.2) - Phương án Vercel Serverless
+# Kế hoạch Tích hợp Chatbot AI (NVIDIA NIM / z-ai/glm-5.2) - Phương án Vercel Serverless
 
 > Trạng thái cập nhật: đã rà soát theo cấu trúc repo hiện tại và đã triển khai các file nền tảng. UI chính vẫn host bằng Vercel; Firebase tiếp tục chỉ giữ Firestore/Auth cho dữ liệu người dùng.
 
-Tài liệu này phác thảo kế hoạch chi tiết để tích hợp AI Chatbot sử dụng mô hình **GLM-5.2** của **Z.ai Coding Plan** vào Cổng thông tin pháp lý dự án đầu tư. Vì dự án đã được deploy UI sẵn qua liên kết GitHub & Vercel, chúng ta sẽ áp dụng **Vercel Serverless Functions** làm phương thức chính thức. Phương án này giúp bảo mật API Key tuyệt đối ở phía server.
+Tài liệu này phác thảo kế hoạch chi tiết để tích hợp AI Chatbot sử dụng mô hình **z-ai/glm-5.2** qua **NVIDIA NIM** vào Cổng thông tin pháp lý dự án đầu tư. Vì dự án đã được deploy UI sẵn qua liên kết GitHub & Vercel, chúng ta sẽ áp dụng **Vercel Serverless Functions** làm phương thức chính thức. Phương án này giúp bảo mật API Key tuyệt đối ở phía server.
 
 ---
 
@@ -15,10 +15,10 @@ sequenceDiagram
     participant User as Trình duyệt (Client)
     participant Vercel as Vercel Serverless (api/chat.js)
     participant env as Vercel Env (Bảo mật)
-    participant ZAI as Z.ai API Service
+    participant NIM as NVIDIA NIM API Service
 
     User->>Vercel: POST /api/chat (Gửi câu hỏi + Ngữ cảnh)
-    Vercel->>env: Lấy biến môi trường Z_AI_API_KEY
+    Vercel->>env: Lấy biến môi trường NVIDIA_API_KEY
     env-->>Vercel: Trả về API Key bí mật
     Vercel->>ZAI: POST /api/coding/paas/v4/chat/completions (Đính kèm API Key Coding Plan)
     ZAI-->>Vercel: Trả về kết quả JSON (Text + Thinking)
@@ -29,12 +29,13 @@ sequenceDiagram
 1. Truy cập trang quản lý dự án này trên Vercel Dashboard.
 2. Vào mục **Settings** -> **Environment Variables**.
 3. Thêm các biến sau:
-   *   **Key**: `Z_AI_API_KEY`
-   *   **Value**: *Dán chuỗi API Key của Z.ai vào đây*
-   *   **Key tùy chọn**: `Z_AI_MODEL`
-   *   **Value mặc định**: `GLM-5.2`
-   *   **Key tùy chọn**: `Z_AI_API_URL`
-   *   **Value mặc định**: `https://api.z.ai/api/coding/paas/v4/chat/completions`
+   *   **Key**: `NVIDIA_API_KEY`
+   *   **Value**: *Dán chuỗi API Key của NVIDIA NIM vào đây*
+   *   **Key tùy chọn**: `NVIDIA_AI_MODEL`
+   *   **Value mặc định**: `z-ai/glm-5.2`
+   *   **Key tùy chọn**: `NVIDIA_API_URL`
+   *   **Value mặc định**: `https://integrate.api.nvidia.com/v1/chat/completions`
+   *   **Tương thích cấu hình cũ**: nếu production đang có `Z_AI_API_KEY` chứa NVIDIA NIM key, hệ thống vẫn dùng được biến này trong giai đoạn chuyển đổi. `NVIDIA_API_KEY` được ưu tiên khi cả hai cùng tồn tại.
 4. Bấm **Save**. Giá trị này sẽ được bảo mật và tự động nạp vào hàm `api/chat.js` khi chạy.
 
 ---
@@ -90,8 +91,9 @@ Toàn bộ event được gắn trong `assets/js/chatbot.js`, không dùng inlin
 ### 1. Serverless Backend (Vercel API)
 #### [NEW] [api/chat.js](file:///c:/Users/Mr.Chuong/Desktop/AI/Legal/api/chat.js)
 *   Hàm Node.js xử lý yêu cầu `POST /api/chat`.
-*   Đọc API Key bí mật từ `process.env.Z_AI_API_KEY`.
-*   Gọi API của Z.ai và trả kết quả sạch về cho trình duyệt.
+*   Đọc API Key bí mật từ `process.env.NVIDIA_API_KEY`.
+*   Gọi API NVIDIA NIM và trả kết quả sạch về cho trình duyệt.
+*   Khi người dùng bật **Tra cứu web**, gọi Tavily qua `WEB_SEARCH_API_KEY` hoặc `TAVILY_API_KEY`. Đây là luồng độc lập với NVIDIA NIM và không dùng chung API key.
 
 ### 2. Giao diện và Phong cách (CSS)
 #### [NEW] [assets/css/70-chatbot.css](file:///c:/Users/Mr.Chuong/Desktop/AI/Legal/assets/css/70-chatbot.css)
@@ -114,7 +116,7 @@ Toàn bộ event được gắn trong `assets/js/chatbot.js`, không dùng inlin
 ### Kiểm thử cục bộ & Triển khai
 1.  Chạy kiểm tra cú pháp JavaScript: `node --check api/chat.js` và `node --check assets/js/chatbot.js`.
 2.  Truy cập local qua HTTP server để kiểm tra UI mở/đóng chatbot.
-3.  Trên Vercel, cấu hình `Z_AI_API_KEY` rồi deploy qua GitHub.
+3.  Trên Vercel, cấu hình `NVIDIA_API_KEY` rồi deploy qua GitHub.
 4.  Truy cập trang web Vercel, mở chatbot, gửi câu hỏi thử nghiệm để xác nhận AI trả lời chuẩn.
 5.  Nếu model trả về trường suy nghĩ (`reasoning_content`, `reasoningContent` hoặc `thinking`), UI sẽ hiển thị trong khối co giãn "Tiến trình suy nghĩ".
 
