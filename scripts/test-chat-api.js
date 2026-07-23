@@ -104,6 +104,7 @@ async function run() {
         assert.equal(response.headers['access-control-allow-origin'], 'https://portal.dacvn.com.vn');
         assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
         assert.equal(upstreamRequest.body.model, 'z-ai/glm-5.2');
+        assert.equal(upstreamRequest.body.max_tokens, 1536);
         assert.match(upstreamRequest.headers['Accept-Language'], /^vi-VN/);
         assert.equal(upstreamRequest.headers.Authorization, 'Bearer test-key');
         assert.equal(response.body.citationValidation.valid, true);
@@ -130,6 +131,15 @@ async function run() {
         assert.equal(staleConfigResponse.statusCode, 200);
         assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
         assert.equal(upstreamRequest.body.model, 'z-ai/glm-5.2');
+
+        const compactedKnowledge = chatApi.__test__.compactKnowledgeForModel({
+            context: '[S1] Nguồn một\n' + 'a'.repeat(12_100) + '\n\n[S2] Nguồn hai\nNội dung hai',
+            sources: [{ id: 'S1' }, { id: 'S2' }],
+            retrieval: { selectedChunks: 2 }
+        });
+        assert.equal(compactedKnowledge.context.length, 12_000);
+        assert.deepEqual(compactedKnowledge.sources.map(source => source.id), ['S1']);
+        assert.equal(compactedKnowledge.retrieval.selectedChunks, 1);
 
         const rejected = await invokeChatApi('https://evil.example');
         assert.equal(rejected.statusCode, 403);
