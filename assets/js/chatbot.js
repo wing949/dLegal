@@ -693,7 +693,7 @@
                             <span></span>
                         </span>
                     </span>
-                    <span class="chat-typing-copy">Vui lòng đợi trong giây lát, tôi sẽ trả lời bạn ngay</span>
+                    <span class="chat-typing-copy">Đang suy nghĩ…</span>
                     <span class="chat-typing-dots" aria-hidden="true">
                         <span></span>
                         <span></span>
