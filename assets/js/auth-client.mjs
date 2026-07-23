@@ -1,7 +1,7 @@
 import { getApp, getApps, initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import {
     applyActionCode,
-    browserSessionPersistence,
+    browserLocalPersistence,
     confirmPasswordReset,
     getAuth,
     getIdToken as getFirebaseIdToken,
@@ -64,8 +64,9 @@ function init() {
     auth = auth || getAuth(app);
     if (!auth.__dlegalPersistenceRequested) {
         auth.__dlegalPersistenceRequested = true;
-        persistenceReady = setPersistence(auth, browserSessionPersistence).catch(error => {
-            console.warn('Không thể bật lưu phiên đăng nhập trên trình duyệt.', error);
+        // Giữ phiên trên thiết bị cho đến khi người dùng đăng xuất hoặc xóa Cookies/site data.
+        persistenceReady = setPersistence(auth, browserLocalPersistence).catch(error => {
+            console.warn('Không thể bật lưu phiên đăng nhập lâu dài trên trình duyệt.', error);
         });
         useDeviceLanguage(auth);
     }

@@ -46,11 +46,11 @@ assert.match(application, /id="authAvatarRemoveBtn"/);
 assert.match(read('assets/js/app-session-entry.mjs'), /profile-avatar[.]mjs/);
 assert.match(adminUsersEntry, /profile-avatar[.]mjs/);
 for (const entry of [authActionEntry, adminUsersEntry]) {
-    assert.match(entry, /auth-client[.]mjs[?]v=20260718-02/);
+    assert.match(entry, /auth-client[.]mjs[?]v=20260723-02/);
 }
 
-assert.match(authClient, /browserSessionPersistence/);
-assert.doesNotMatch(authClient, /browserLocalPersistence/);
+assert.match(authClient, /browserLocalPersistence/);
+assert.doesNotMatch(authClient, /browserSessionPersistence/);
 assert.doesNotMatch(authClient, /TotpMultiFactorGenerator/);
 assert.doesNotMatch(authClient, /auth\/multi-factor-auth-required/);
 assert.doesNotMatch(authClient, /getMultiFactorResolver/);

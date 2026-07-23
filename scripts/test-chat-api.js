@@ -1,10 +1,11 @@
 const assert = require('node:assert/strict');
 
 process.env.NODE_ENV = 'test';
-process.env.Z_AI_API_KEY = 'test-key';
+process.env.NVIDIA_API_KEY = 'test-key';
+process.env.Z_AI_API_KEY = 'legacy-nvidia-test-key';
 process.env.DLEGAL_ALLOWED_ORIGINS = 'https://legal.dacvn.top,https://portal.dacvn.com.vn';
-delete process.env.Z_AI_MODEL;
-delete process.env.Z_AI_API_URL;
+delete process.env.NVIDIA_AI_MODEL;
+delete process.env.NVIDIA_API_URL;
 
 const chatApi = require('../api/chat');
 chatApi.__test__.setRequestAuthenticator(async () => ({
@@ -13,12 +14,13 @@ chatApi.__test__.setRequestAuthenticator(async () => ({
     role: 'editor'
 }));
 
-function invokeChatApi(origin) {
+function invokeChatApi(origin, options = {}) {
     const body = {
         messages: [{
             role: 'user',
             content: 'Đối tượng áp dụng Luật Đầu tư 143/2025/QH15'
-        }]
+        }],
+        webSearch: options.webSearch === true
     };
     const payload = JSON.stringify(body);
     const headers = {};
@@ -57,18 +59,36 @@ function invokeChatApi(origin) {
 
 async function run() {
     let upstreamRequest = null;
+    let webSearchRequest = null;
     const originalFetch = global.fetch;
     global.fetch = async (url, options) => {
-        upstreamRequest = {
+        const request = {
             url,
             headers: options.headers,
             body: JSON.parse(options.body)
         };
+
+        if (url === 'https://api.tavily.com/search') {
+            webSearchRequest = request;
+            return {
+                ok: true,
+                status: 200,
+                text: async () => JSON.stringify({
+                    results: [{
+                        title: 'Nguồn thử nghiệm',
+                        url: 'https://example.test/legal-source',
+                        content: 'Nội dung nguồn thử nghiệm có thể kiểm chứng.'
+                    }]
+                })
+            };
+        }
+
+        upstreamRequest = request;
         return {
             ok: true,
             status: 200,
             text: async () => JSON.stringify({
-                model: 'GLM-5.2',
+                model: 'z-ai/glm-5.2',
                 choices: [{
                     message: {
                         content: 'Kết luận: Nội dung phải được đối chiếu theo nguồn đã truy xuất. [S1]'
@@ -82,17 +102,34 @@ async function run() {
         const response = await invokeChatApi('https://portal.dacvn.com.vn');
         assert.equal(response.statusCode, 200);
         assert.equal(response.headers['access-control-allow-origin'], 'https://portal.dacvn.com.vn');
-        assert.equal(upstreamRequest.url, 'https://api.z.ai/api/coding/paas/v4/chat/completions');
-        assert.equal(upstreamRequest.body.model, 'GLM-5.2');
+        assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
+        assert.equal(upstreamRequest.body.model, 'z-ai/glm-5.2');
         assert.match(upstreamRequest.headers['Accept-Language'], /^vi-VN/);
+        assert.equal(upstreamRequest.headers.Authorization, 'Bearer test-key');
         assert.equal(response.body.citationValidation.valid, true);
 
-        process.env.Z_AI_API_URL = 'https://stale.example.invalid/chat';
-        process.env.Z_AI_MODEL = '"legacy-model"';
+        process.env.TAVILY_API_KEY = 'tavily-test-key';
+        const webResearchResponse = await invokeChatApi('https://legal.dacvn.top', { webSearch: true });
+        assert.equal(webResearchResponse.statusCode, 200);
+        assert.equal(webSearchRequest.url, 'https://api.tavily.com/search');
+        assert.equal(webSearchRequest.headers.Authorization, 'Bearer tavily-test-key');
+        assert.equal(webSearchRequest.body.query, 'Đối tượng áp dụng Luật Đầu tư 143/2025/QH15');
+        assert.equal(webSearchRequest.body.max_results, 5);
+        assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
+        delete process.env.TAVILY_API_KEY;
+
+        delete process.env.NVIDIA_API_KEY;
+        const legacyKeyResponse = await invokeChatApi('https://legal.dacvn.top');
+        assert.equal(legacyKeyResponse.statusCode, 200);
+        assert.equal(upstreamRequest.headers.Authorization, 'Bearer legacy-nvidia-test-key');
+        process.env.NVIDIA_API_KEY = 'test-key';
+
+        process.env.NVIDIA_API_URL = 'https://stale.example.invalid/chat';
+        process.env.NVIDIA_AI_MODEL = '"legacy-model"';
         const staleConfigResponse = await invokeChatApi('https://legal.dacvn.top');
         assert.equal(staleConfigResponse.statusCode, 200);
-        assert.equal(upstreamRequest.url, 'https://api.z.ai/api/coding/paas/v4/chat/completions');
-        assert.equal(upstreamRequest.body.model, 'GLM-5.2');
+        assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
+        assert.equal(upstreamRequest.body.model, 'z-ai/glm-5.2');
 
         const rejected = await invokeChatApi('https://evil.example');
         assert.equal(rejected.statusCode, 403);
@@ -104,8 +141,11 @@ async function run() {
         delete process.env.VERCEL_ENV;
     } finally {
         delete process.env.VERCEL_ENV;
-        delete process.env.Z_AI_API_URL;
-        delete process.env.Z_AI_MODEL;
+        delete process.env.NVIDIA_API_URL;
+        delete process.env.NVIDIA_AI_MODEL;
+        delete process.env.NVIDIA_API_KEY;
+        delete process.env.Z_AI_API_KEY;
+        delete process.env.TAVILY_API_KEY;
         global.fetch = originalFetch;
     }
 

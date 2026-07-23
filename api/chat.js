@@ -1,6 +1,6 @@
-// Khóa đang dùng thuộc GLM Coding Plan, nên phải đi qua endpoint Coding riêng.
-const DEFAULT_ZAI_ENDPOINT = 'https://api.z.ai/api/coding/paas/v4/chat/completions';
-const DEFAULT_MODEL = 'GLM-5.2';
+// GLM-5.2 được cung cấp qua NVIDIA NIM theo chuẩn OpenAI-compatible.
+const DEFAULT_NVIDIA_ENDPOINT = 'https://integrate.api.nvidia.com/v1/chat/completions';
+const DEFAULT_MODEL = 'z-ai/glm-5.2';
 const DEFAULT_WEB_SEARCH_ENDPOINT = 'https://api.tavily.com/search';
 const { retrieveKnowledge, getKnowledgeStats } = require('./knowledge');
 const { authenticateWorkspaceRequest } = require('./_firebase-auth');
@@ -111,30 +111,30 @@ function normalizeEnvironmentValue(value) {
     return normalized;
 }
 
-function resolveZaiEndpoint() {
-    const configuredEndpoint = normalizeEnvironmentValue(process.env.Z_AI_API_URL);
-    if (!configuredEndpoint) return DEFAULT_ZAI_ENDPOINT;
+function resolveNvidiaEndpoint() {
+    const configuredEndpoint = normalizeEnvironmentValue(process.env.NVIDIA_API_URL);
+    if (!configuredEndpoint) return DEFAULT_NVIDIA_ENDPOINT;
 
     try {
         const url = new URL(configuredEndpoint);
         const normalizedEndpoint = `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
-        if (url.protocol === 'https:' && normalizedEndpoint === DEFAULT_ZAI_ENDPOINT && !url.search && !url.hash) {
-            return DEFAULT_ZAI_ENDPOINT;
+        if (url.protocol === 'https:' && normalizedEndpoint === DEFAULT_NVIDIA_ENDPOINT && !url.search && !url.hash) {
+            return DEFAULT_NVIDIA_ENDPOINT;
         }
     } catch (_error) {
         // Cấu hình không hợp lệ được xử lý bằng endpoint chuẩn bên dưới.
     }
 
-    console.warn('Chat API ignored an unsupported Z.ai endpoint override.');
-    return DEFAULT_ZAI_ENDPOINT;
+    console.warn('Chat API ignored an unsupported NVIDIA NIM endpoint override.');
+    return DEFAULT_NVIDIA_ENDPOINT;
 }
 
-function resolveZaiModel() {
-    const configuredModel = normalizeEnvironmentValue(process.env.Z_AI_MODEL);
+function resolveNvidiaModel() {
+    const configuredModel = normalizeEnvironmentValue(process.env.NVIDIA_AI_MODEL);
     if (!configuredModel) return DEFAULT_MODEL;
     if (configuredModel.toLowerCase() === DEFAULT_MODEL.toLowerCase()) return DEFAULT_MODEL;
 
-    console.warn('Chat API ignored an unsupported Z.ai model override.');
+    console.warn('Chat API ignored an unsupported NVIDIA NIM model override.');
     return DEFAULT_MODEL;
 }
 
@@ -740,14 +740,15 @@ async function handler(req, res) {
         contextText ? `Ngữ cảnh ứng dụng:\n${contextText}` : ''
     ].filter(Boolean).join('\n\n');
 
-    const apiKey = process.env.Z_AI_API_KEY;
+    // Giữ tương thích biến cũ: các bản production trước đã lưu NVIDIA NIM key dưới tên Z_AI_API_KEY.
+    const apiKey = normalizeEnvironmentValue(process.env.NVIDIA_API_KEY || process.env.Z_AI_API_KEY);
     if (!apiKey) {
-        console.error('Chat API is missing its server-side API key.');
+        console.error('Chat API is missing its NVIDIA NIM API key (NVIDIA_API_KEY or legacy Z_AI_API_KEY).');
         return sendJson(res, 503, { error: 'Trợ lý AI hiện chưa sẵn sàng. Vui lòng thử lại sau.' });
     }
 
-    const endpoint = resolveZaiEndpoint();
-    const model = resolveZaiModel();
+    const endpoint = resolveNvidiaEndpoint();
+    const model = resolveNvidiaModel();
 
     try {
         const controller = new AbortController();
@@ -788,14 +789,14 @@ async function handler(req, res) {
 
         if (!upstreamResponse.ok) {
             const requestId = createRequestId();
-            console.error(`[chat:${requestId}] Z.ai returned HTTP ${upstreamResponse.status} for ${model}.`);
+            console.error(`[chat:${requestId}] NVIDIA NIM returned HTTP ${upstreamResponse.status} for ${model}.`);
             return sendJson(res, 502, { error: 'Dịch vụ AI đang tạm thời không khả dụng. Vui lòng thử lại sau.', requestId });
         }
 
         const payload = extractAssistantPayload(upstreamData);
         if (!payload.answer) {
             const requestId = createRequestId();
-            console.error(`[chat:${requestId}] Z.ai returned an empty answer.`);
+            console.error(`[chat:${requestId}] NVIDIA NIM returned an empty answer.`);
             return sendJson(res, 502, { error: 'Dịch vụ AI chưa trả về nội dung hợp lệ. Vui lòng thử lại sau.', requestId });
         }
 
@@ -845,8 +846,8 @@ module.exports.__test__ = {
     normalizeSourcePage,
     normalizeContext,
     isProjectContextRelevant,
-    resolveZaiEndpoint,
-    resolveZaiModel,
+    resolveNvidiaEndpoint,
+    resolveNvidiaModel,
     setRequestAuthenticator(authenticator) {
         if (process.env.NODE_ENV !== 'test' || typeof authenticator !== 'function') {
             throw new Error('Chỉ được thay bộ xác thực trong môi trường kiểm thử.');

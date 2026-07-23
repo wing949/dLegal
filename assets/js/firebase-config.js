@@ -14,7 +14,6 @@
     window.DLEGAL_AUTH_CONFIG = {
         allowedEmailDomains: ["dacvn.com.vn", "dinco.com.vn"],
         authApiEndpoint: "/api/auth-rpc",
-        idleTimeoutMinutes: 30,
-        absoluteSessionHours: 8
+        persistence: "local"
     };
 })();
