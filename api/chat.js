@@ -40,14 +40,27 @@ function getClientIp(req) {
 }
 
 function isAllowedOrigin(req) {
-    const origin = req.headers.origin;
-    return origin === ALLOWED_ORIGIN;
+    const origin = String(req.headers.origin || '').trim();
+    if (!origin) return true;
+
+    const configuredOrigins = String(process.env.DLEGAL_ALLOWED_ORIGINS || ALLOWED_ORIGIN)
+        .split(',')
+        .map(value => value.trim())
+        .filter(Boolean);
+
+    const localDevelopmentOrigin = origin.startsWith('http://localhost:')
+        || origin.startsWith('http://127.0.0.1:');
+    if (process.env.VERCEL_ENV !== 'production' && localDevelopmentOrigin) {
+        return true;
+    }
+
+    return configuredOrigins.includes(origin);
 }
 
 function applyCorsHeaders(req, res) {
-    const origin = req.headers.origin;
-    if (origin === ALLOWED_ORIGIN) {
-        res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
+    const origin = String(req.headers.origin || '').trim();
+    if (isAllowedOrigin(req) && origin) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Vary', 'Origin');
     }
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -82,6 +95,46 @@ function consumeRateLimit(req) {
 
 function createRequestId() {
     return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function normalizeEnvironmentValue(value) {
+    const normalized = String(value || '').trim();
+    if (normalized.length >= 2) {
+        const firstCharacter = normalized[0];
+        const lastCharacter = normalized[normalized.length - 1];
+        if ((firstCharacter === '"' && lastCharacter === '"')
+            || (firstCharacter === '\'' && lastCharacter === '\'')) {
+            return normalized.slice(1, -1).trim();
+        }
+    }
+    return normalized;
+}
+
+function resolveZaiEndpoint() {
+    const configuredEndpoint = normalizeEnvironmentValue(process.env.Z_AI_API_URL);
+    if (!configuredEndpoint) return DEFAULT_ZAI_ENDPOINT;
+
+    try {
+        const url = new URL(configuredEndpoint);
+        const normalizedEndpoint = `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+        if (url.protocol === 'https:' && normalizedEndpoint === DEFAULT_ZAI_ENDPOINT && !url.search && !url.hash) {
+            return DEFAULT_ZAI_ENDPOINT;
+        }
+    } catch (_error) {
+        // Cấu hình không hợp lệ được xử lý bằng endpoint chuẩn bên dưới.
+    }
+
+    console.warn('Chat API ignored an unsupported Z.ai endpoint override.');
+    return DEFAULT_ZAI_ENDPOINT;
+}
+
+function resolveZaiModel() {
+    const configuredModel = normalizeEnvironmentValue(process.env.Z_AI_MODEL);
+    if (!configuredModel) return DEFAULT_MODEL;
+    if (configuredModel.toLowerCase() === DEFAULT_MODEL) return DEFAULT_MODEL;
+
+    console.warn('Chat API ignored an unsupported Z.ai model override.');
+    return DEFAULT_MODEL;
 }
 
 function normalizeMessages(messages) {
@@ -692,8 +745,8 @@ async function handler(req, res) {
         return sendJson(res, 503, { error: 'Trợ lý AI hiện chưa sẵn sàng. Vui lòng thử lại sau.' });
     }
 
-    const endpoint = process.env.Z_AI_API_URL || DEFAULT_ZAI_ENDPOINT;
-    const model = process.env.Z_AI_MODEL || DEFAULT_MODEL;
+    const endpoint = resolveZaiEndpoint();
+    const model = resolveZaiModel();
 
     try {
         const controller = new AbortController();
@@ -703,7 +756,8 @@ async function handler(req, res) {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${apiKey}`,
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'Accept-Language': 'vi-VN,vi;q=0.9,en;q=0.8'
             },
             body: JSON.stringify({
                 model,
@@ -733,7 +787,7 @@ async function handler(req, res) {
 
         if (!upstreamResponse.ok) {
             const requestId = createRequestId();
-            console.error(`[chat:${requestId}] Z.ai returned HTTP ${upstreamResponse.status}.`);
+            console.error(`[chat:${requestId}] Z.ai returned HTTP ${upstreamResponse.status} for ${model}.`);
             return sendJson(res, 502, { error: 'Dịch vụ AI đang tạm thời không khả dụng. Vui lòng thử lại sau.', requestId });
         }
 
@@ -790,6 +844,8 @@ module.exports.__test__ = {
     normalizeSourcePage,
     normalizeContext,
     isProjectContextRelevant,
+    resolveZaiEndpoint,
+    resolveZaiModel,
     setRequestAuthenticator(authenticator) {
         if (process.env.NODE_ENV !== 'test' || typeof authenticator !== 'function') {
             throw new Error('Chỉ được thay bộ xác thực trong môi trường kiểm thử.');

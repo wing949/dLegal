@@ -731,6 +731,32 @@
         renderChatMessages();
     }
 
+    async function requestChatCompletion(payload, forceRefresh = false) {
+        if (!window.DLegalAuthClient?.getIdToken) {
+            throw new Error('Dịch vụ xác thực chưa sẵn sàng. Vui lòng thử lại sau giây lát.');
+        }
+
+        const idToken = await window.DLegalAuthClient.getIdToken(forceRefresh);
+        if (!idToken) {
+            throw new Error('Phiên đăng nhập đã hết hạn hoặc không khả dụng. Vui lòng đăng nhập lại.');
+        }
+
+        const appCheckToken = await window.DLegalAuthClient?.getAppCheckToken?.(forceRefresh);
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`
+        };
+        if (appCheckToken) headers['X-Firebase-AppCheck'] = appCheckToken;
+
+        return fetch('/api/chat', {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers,
+            body: JSON.stringify(payload)
+        });
+    }
+
     async function sendChatMessage() {
         if (isSending) return;
         const input = getElement('legalChatInput');
@@ -748,24 +774,15 @@
                 .slice(-8)
                 .map(message => ({ role: message.role, content: message.content }));
 
-            const idToken = await window.DLegalAuthClient?.getIdToken?.();
-            if (!idToken) throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
-            const appCheckToken = await window.DLegalAuthClient?.getAppCheckToken?.();
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${idToken}`
+            const requestPayload = {
+                messages: history,
+                context: buildContextPayload(question),
+                webSearch: Boolean(getElement('legalChatWebSearchToggle')?.checked)
             };
-            if (appCheckToken) headers['X-Firebase-AppCheck'] = appCheckToken;
-
-            const response = await fetch('/api/chat', {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({
-                    messages: history,
-                    context: buildContextPayload(question),
-                    webSearch: Boolean(getElement('legalChatWebSearchToggle')?.checked)
-                })
-            });
+            let response = await requestChatCompletion(requestPayload);
+            if (response.status === 401) {
+                response = await requestChatCompletion(requestPayload, true);
+            }
 
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {

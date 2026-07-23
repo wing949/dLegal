@@ -113,6 +113,9 @@ assert.doesNotMatch(adminClient, /setupMfa|requiresMfaEnrollment/);
 assert.doesNotMatch(admin, /mfaMemberCount|resetMfaAction|>MFA</);
 assert.match(chatbot, /Authorization.*Bearer/);
 assert.match(chatbot, /X-Firebase-AppCheck/);
+assert.match(chatbot, /response[.]status\s*===\s*401/);
+assert.match(chatbot, /requestChatCompletion\(requestPayload,\s*true\)/);
+assert.match(authClient, /await persistenceReady;\s*if \(typeof auth[?][.]authStateReady/);
 
 assert.equal(firebaseJson.auth.providers.emailPassword, true);
 assert.equal(Object.hasOwn(firebaseJson.auth.providers, 'googleSignIn'), false);

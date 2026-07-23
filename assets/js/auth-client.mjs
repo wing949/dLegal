@@ -301,7 +301,11 @@ function getCurrentMember() {
 
 async function getIdToken(forceRefresh = false) {
     init();
-    if (!auth.currentUser) return '';
+    await persistenceReady;
+    if (typeof auth?.authStateReady === 'function') {
+        await auth.authStateReady();
+    }
+    if (!auth?.currentUser) return '';
     return getFirebaseIdToken(auth.currentUser, Boolean(forceRefresh));
 }
 
