@@ -82,12 +82,12 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-06',
+        'assets/css/90-project-workflow.css?v=20260723-07',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260723-02',
-        'assets/js/tracker.js?v=20260723-06',
+        'assets/js/tracker.js?v=20260723-07',
         'assets/js/internal-data.js?v=20260722-02',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -164,11 +164,11 @@ function testContracts() {
         'width: 145px;',
         'Cột Deadline phải gọn để dành không gian cho tên đầu việc'
     );
-    includes(tracker, '<td class="pwi-work-comment-cell">', 'Comment phải nằm riêng trong ô Đầu việc');
+    includes(tracker, 'pwi-work-row--has-comment', 'Đầu việc có Comment phải dùng cùng một hàng tích hợp');
     assert.equal(
-        tracker.includes('class="pwi-work-comment-cell" colspan='),
+        tracker.includes('class="pwi-work-comment-row'),
         false,
-        'Comment không được tràn sang các cột Người phụ trách, Trạng thái, Revision và Deadline'
+        'Comment không được tạo hàng phụ gây khoảng trống dưới các cột còn lại'
     );
     includes(tracker, 'window.dLegalProjectSync?.saveComment', 'Comment phải dùng cập nhật nguyên tử riêng');
     includes(sync, "call('saveProjectComment'", 'Cloud Store phải gọi RPC Comment riêng');
@@ -892,12 +892,9 @@ function testWorkItemPresentationBehavior() {
         rendered.itemCount,
         'Mỗi đầu việc phải có nút Comment riêng'
     );
-    includes(tableClasses, 'pwi-work-comment-row', 'Comment đã lưu phải hiển thị thành dòng gọn ngay dưới đầu việc');
-    assert.equal(
-        tableClasses.filter(className => className === 'pwi-work-comment-spacer').length,
-        4,
-        'Comment phải chừa đúng bốn ô trống để không lấn sang các cột còn lại'
-    );
+    includes(tableClasses, 'pwi-work-row--has-comment', 'Comment đã lưu phải nằm trong chính hàng đầu việc');
+    assert.equal(tableClasses.includes('pwi-work-comment-row'), false, 'Không được tạo hàng Comment riêng');
+    assert.equal(tableClasses.includes('pwi-work-comment-spacer'), false, 'Không được tạo các ô trống giả cho Comment');
     includes(tableClasses, 'comment-check-btn', 'Comment phải khôi phục thao tác đánh dấu đã xử lý');
     includes(tableClasses, 'comment-edit-btn', 'Comment phải khôi phục thao tác sửa');
     includes(tableClasses, 'comment-delete-btn', 'Comment phải khôi phục thao tác xóa');
