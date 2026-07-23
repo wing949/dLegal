@@ -82,12 +82,12 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-04',
+        'assets/css/90-project-workflow.css?v=20260723-05',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260723-01',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260721-01',
-        'assets/js/tracker.js?v=20260723-04',
+        'assets/js/tracker.js?v=20260723-05',
         'assets/js/internal-data.js?v=20260722-02',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -160,7 +160,7 @@ function testContracts() {
     includes(tracker, 'hydrateProjectWorkItemSchedule(', 'UI phải hydrate canonical deadline sau reload');
     includes(workflowCss, '.pwi-deadline-display', 'CSS thiếu hiển thị deadline hai dòng gọn');
     const deadlineEditorRule = getCssRuleBody(workflowCss, '.pwi-deadline-editor');
-    includes(deadlineEditorRule, 'grid-template-columns: minmax(112px, 1fr) minmax(124px, 1fr);', 'Trình sửa deadline phải giữ hai điều khiển trên cùng một hàng');
+    includes(deadlineEditorRule, 'grid-template-columns: minmax(0, 1fr);', 'Trình sửa deadline chỉ được có một trường ngày gọn');
     includes(deadlineEditorRule, 'min-height: 30px;', 'Trình sửa deadline phải giữ chiều cao ổn định khi bật sửa lịch');
     const tableCellRule = getCssRuleBody(workflowCss, '.pwi-work-table tbody td,\n.pwi-work-table tbody th');
     includes(tableCellRule, 'height: 58px;', 'Hàng đầu việc phải giữ chiều cao nền ổn định khi bật sửa lịch');
@@ -518,6 +518,17 @@ function testWorkItemPresentationBehavior() {
             displayName: 'Nguyễn An',
             role: 'editor'
         }];
+        projects[0].startDates = { 2: '2026-07-09' };
+        projects[0].stepDurations = { 2: 23 };
+        projects[0].deadlines = { 2: '2026-08-10' };
+        projects[0].itemComments = {
+            2: {
+                0: {
+                    text: 'Đã gửi cơ quan chuyên môn, đang chờ phản hồi.',
+                    done: false
+                }
+            }
+        };
 
         const step = STEPS_DATA.find(candidate => candidate.id === 2);
         const items = STEP_DOCUMENTS[2].slice(0, 3);
@@ -786,6 +797,15 @@ function testWorkItemPresentationBehavior() {
         'Mỗi hàng phải dùng tên đầu việc làm row header semantic'
     );
     includes(tableClasses, 'pwi-work-title-button', 'Tên đầu việc phải mở được drawer mà không cần cuộn đến cột cuối');
+    assert.equal(
+        tableClasses.filter(className => className === 'pwi-work-comment-trigger').length,
+        rendered.itemCount,
+        'Mỗi đầu việc phải có nút Comment riêng'
+    );
+    includes(tableClasses, 'pwi-work-comment-row', 'Comment đã lưu phải hiển thị thành dòng gọn ngay dưới đầu việc');
+    includes(tableClasses, 'comment-check-btn', 'Comment phải khôi phục thao tác đánh dấu đã xử lý');
+    includes(tableClasses, 'comment-edit-btn', 'Comment phải khôi phục thao tác sửa');
+    includes(tableClasses, 'comment-delete-btn', 'Comment phải khôi phục thao tác xóa');
     assert.equal(tableClasses.includes('pwi-work-open-button'), false, 'Không được lặp nút mở ở cột Chi tiết');
     includes(tableClasses, 'pwi-assignee-select', 'Owner/Admin vẫn phải giao người phụ trách ngay trong cột riêng');
     assert.equal(tableClasses.includes('pwi-revision-state'), false, 'Revision trong bảng phải hiển thị một dòng, không dùng trạng thái phụ bên dưới');
@@ -805,8 +825,10 @@ function testWorkItemPresentationBehavior() {
         /pwi-schedule-heading-actions[\s\S]*?pwi-schedule-edit-link[\s\S]*?pwi-schedule-state/,
         'Trong drawer, Sửa kế hoạch phải cùng hàng và đứng cạnh trạng thái còn ngày'
     );
-    includes(rendered.overviewScheduleEditing, 'class="pwi-deadline-mode-select"', 'Tab Tổng quan phải cho sửa trực tiếp kiểu deadline');
+    assert.equal(rendered.overviewScheduleEditing.includes('pwi-deadline-mode-select'), false, 'Tab Tổng quan không được buộc người dùng chọn kiểu deadline');
     includes(rendered.overviewScheduleEditing, 'class="pwi-deadline-date-input"', 'Tab Tổng quan phải cho sửa trực tiếp ngày deadline');
+    includes(rendered.overviewScheduleEditing, 'min="', 'Ngày deadline phải có cận dưới theo lịch thủ tục');
+    includes(rendered.overviewScheduleEditing, 'max="', 'Ngày deadline phải có cận trên theo lịch thủ tục');
     includes(rendered.overviewScheduleEditing, 'class="pwi-schedule-inline-editor"', 'Tab Tổng quan phải có thao tác lưu kế hoạch trực tiếp');
 
     const revisionCycles = JSON.parse(rendered.revisionCyclesJson);

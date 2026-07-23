@@ -202,6 +202,11 @@ async function run() {
     "scheduleMode: target.mode",
     "Payload UI phải gửi đúng field scheduleMode cho backend",
   );
+  assert.equal(
+    tracker.includes("payload.acceptDeadlineConflicts"),
+    false,
+    "Client không được gửi cờ bỏ qua deadline vượt khung thủ tục",
+  );
   includes(tracker, "predecessorWorkItemId: target.predecessorWorkItemId", "Payload không được làm mất đầu việc tiền nhiệm");
   includes(tracker, "lagWorkingDays: target.lagWorkingDays", "Payload không được làm mất độ trễ phụ thuộc");
   includes(sync, "DLegalAuthClient.call('saveWorkItemSchedulePlan'", "Cloud adapter phải gọi RPC deadline tin cậy");
@@ -326,7 +331,7 @@ async function run() {
     });
   })()`, presentation.context));
   assert.equal(deadlineStates.inherited.date, "07/08/2026");
-  assert.equal(deadlineStates.inherited.mode, "Theo thủ tục");
+  assert.equal(deadlineStates.inherited.mode, "Trong khung thủ tục");
   assert.match(deadlineStates.inherited.state, /Còn 5 ngày/);
   assert.equal(deadlineStates.conflict.conflict, true);
   assert.match(deadlineStates.awaiting.state, /Trễ 2 ngày/);
@@ -633,18 +638,35 @@ async function run() {
       updatedWorkItems: payload.workItems.map(item => ({ ...item, scheduleRevision: 1 })),
     };
   };
-  flow.window.confirm = () => false;
+  flow.window.confirm = () => {
+    throw new Error("Deadline vượt khung phải bị chặn trước bước xác nhận");
+  };
   await vm.runInContext("saveStepScheduleDraft(projects[0].id, 2)", flow.context);
-  assert.equal(rpcCalls, 0, "Từ chối preview phải ngăn RPC và accept conflict");
-  assert.equal(flow.getSaveProjectsCalls(), 0, "Từ chối preview không được lưu aggregate cục bộ");
+  assert.equal(rpcCalls, 0, "Deadline vượt khung thủ tục phải bị chặn trước RPC");
+  assert.match(
+    flow.context.window.__scheduleNotices.at(-1)?.message || "",
+    /ngoài thời gian|sửa lịch thủ tục trước/i,
+    "Thông báo phải hướng dẫn sửa deadline hoặc lịch thủ tục",
+  );
+  assert.equal(flow.getSaveProjectsCalls(), 0, "Deadline không hợp lệ không được lưu aggregate cục bộ");
 
+  vm.runInContext(`(() => {
+    const firstItem = STEP_DOCUMENTS[2][0];
+    const firstId = getProjectWorkItemId(projects[0].id, 2, firstItem.key);
+    projects[0].schedule.draft.workItemTargets[firstId] = {
+      ...projects[0].schedule.draft.workItemTargets[firstId],
+      plannedDurationWorkingDays: 10,
+      plannedDeadlineDate: '2026-08-07'
+    };
+  })()`, flow.context);
   flow.window.confirm = message => {
-    assert.match(message, /ngoài khung thủ tục|deadline vượt hạn thủ tục/i, "Preview phải nói rõ xung đột deadline");
+    assert.match(message, /Tất cả deadline đầu việc nằm trong khung thủ tục/i, "Preview phải xác nhận kế hoạch không còn xung đột");
     return true;
   };
   await vm.runInContext("saveStepScheduleDraft(projects[0].id, 2)", flow.context);
   assert.equal(rpcCalls, 1);
-  assert.equal(capturedPayload.acceptDeadlineConflicts, true, "Chỉ sau xác nhận mới gửi chấp nhận xung đột");
+  assert.equal(Object.prototype.hasOwnProperty.call(capturedPayload, "acceptDeadlineConflicts"), false);
+  assert.equal(capturedPayload.workItems[0].scheduleMode, "fixed");
   assert.equal(capturedPayload.workItems[1].scheduleMode, "follow_schedule");
   assert.equal(Boolean(capturedPayload.workItems[1].predecessorWorkItemId), true);
   assert.equal(flow.getSaveProjectsCalls(), 0, "Lưu RPC deadline không được gọi saveProjectsState");

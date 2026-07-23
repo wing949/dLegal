@@ -613,7 +613,7 @@ test("chặn deadline trước ngày bắt đầu và thời lượng không kh�
   );
 });
 
-test("deadline vượt thủ tục cần xác nhận rõ ràng", async () => {
+test("deadline vượt thủ tục luôn bị chặn, kể cả client gửi xác nhận cũ", async () => {
   const overflow = {
     workItems: [
       scheduleInput().workItems[0],
@@ -629,10 +629,12 @@ test("deadline vượt thủ tục cần xác nhận rõ ràng", async () => {
     save(new Db(seed()), overflow),
     error => error.code === "failed-precondition" && /deadline|hạn/i.test(error.message),
   );
-  const accepted = await save(new Db(seed()), { ...overflow, acceptDeadlineConflicts: true }, {
-    planId: "plan_conflict_accepted",
-  });
-  assert.equal(accepted.conflicts.length, 1);
+  await assert.rejects(
+    save(new Db(seed()), { ...overflow, acceptDeadlineConflicts: true }, {
+      planId: "plan_conflict_rejected",
+    }),
+    error => error.code === "failed-precondition" && /deadline|thủ tục/i.test(error.message),
+  );
 });
 
 test("đầu việc đã hoàn thành không bị âm thầm đổi deadline", async () => {

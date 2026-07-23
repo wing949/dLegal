@@ -137,7 +137,7 @@
 .pwi-work-col-assignee { width: 190px; }
 .pwi-work-col-status { width: 112px; }
 .pwi-work-col-revision { width: 112px; }
-.pwi-work-col-deadline { width: 260px; }
+.pwi-work-col-deadline { width: 180px; }
 
 .pwi-work-table thead th {
     position: sticky;
@@ -196,7 +196,8 @@
 }
 
 .pwi-work-title-button {
-    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
     display: block;
     padding: 0;
     border: 0;
@@ -208,6 +209,37 @@
 }
 
 .pwi-work-title-button:hover strong { color: var(--accent-blue); }
+
+.pwi-work-title-main {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pwi-work-comment-trigger {
+    flex: 0 0 auto;
+    min-height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 8px;
+    border: 1px solid color-mix(in srgb, var(--accent-blue) 28%, var(--panel-border));
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--accent-blue) 6%, transparent);
+    color: var(--accent-blue);
+    font: inherit;
+    font-size: 10px;
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pwi-work-comment-trigger:hover {
+    border-color: color-mix(in srgb, var(--accent-blue) 52%, var(--panel-border));
+    background: color-mix(in srgb, var(--accent-blue) 11%, transparent);
+}
 
 .pwi-work-title-cell .checklist-note-inline {
     display: block;
@@ -235,6 +267,37 @@
 .pwi-work-status-cell,
 .pwi-work-revision-cell { white-space: nowrap; }
 .pwi-work-deadline-cell { min-width: 0; }
+
+.pwi-work-comment-row > td {
+    height: auto !important;
+    padding-top: 0 !important;
+    padding-bottom: 8px !important;
+    background: color-mix(in srgb, var(--accent-blue) 2%, var(--card-bg)) !important;
+}
+
+.pwi-work-comment-row .pwi-work-comment-index {
+    border-left: 3px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
+}
+
+.pwi-work-comment-row.is-done > td {
+    background: color-mix(in srgb, var(--accent-green) 2%, var(--card-bg)) !important;
+}
+
+.pwi-work-comment-note.checklist-comment-child {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    box-sizing: border-box;
+    border-radius: 8px;
+}
+
+.pwi-work-comment-status {
+    width: 18px;
+    height: 18px;
+    display: inline-grid;
+    place-items: center;
+    color: var(--accent-blue);
+}
 
 .pwi-deadline-display {
     width: 100%;
@@ -290,7 +353,7 @@
     width: 100%;
     min-width: 0;
     display: grid;
-    grid-template-columns: minmax(112px, 1fr) minmax(124px, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: 6px;
     min-height: 30px;
@@ -299,7 +362,6 @@
 
 .pwi-deadline-editor > label { min-width: 0; }
 
-.pwi-deadline-mode-select,
 .pwi-deadline-date-input {
     width: 100%;
     min-width: 0;
@@ -314,11 +376,8 @@
     outline: none;
 }
 
-.pwi-deadline-mode-select { padding: 0 24px 0 7px; }
 .pwi-deadline-date-input { padding: 0 5px; font-variant-numeric: tabular-nums; }
-.pwi-deadline-mode-select:focus,
 .pwi-deadline-date-input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 14%, transparent); }
-.pwi-deadline-mode-select:disabled,
 .pwi-deadline-date-input:disabled { cursor: not-allowed; background: color-mix(in srgb, var(--text-muted) 8%, var(--card-bg)); color: var(--text-muted); opacity: 1; }
 .pwi-deadline-editor.has-conflict .pwi-deadline-date-input { border-color: color-mix(in srgb, var(--accent-red) 55%, var(--panel-border)); }
 .pwi-deadline-editor.has-conflict { padding-right: 18px; }
@@ -584,7 +643,7 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-schedule-summary dl {
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
 }
 
@@ -604,7 +663,6 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-schedule-summary dl > .has-conflict dd { color: var(--accent-red); }
 .pwi-schedule-summary dl.is-editing > div { min-height: 68px; }
 .pwi-schedule-summary dl.is-editing dd { display: flex; align-items: center; min-height: 30px; }
-.pwi-schedule-summary dl.is-editing .pwi-deadline-mode-select,
 .pwi-schedule-summary dl.is-editing .pwi-deadline-date-input { width: 100%; }
 
 .pwi-schedule-edit-link {
@@ -1003,7 +1061,7 @@ body.pwi-drawer-open { overflow: hidden; }
     .pwi-quick-confirm > div { width: 100%; flex-direction: column; }
     .pwi-record-card-heading { flex-direction: column; gap: 4px; }
     .pwi-work-table { min-width: 650px; }
-    .pwi-work-table.is-schedule-editing { min-width: 900px; }
+    .pwi-work-table.is-schedule-editing { min-width: 650px; }
     .pwi-work-table:not(.is-schedule-editing) .pwi-work-col-deadline,
     .pwi-work-table:not(.is-schedule-editing) thead th:nth-child(6),
     .pwi-work-table:not(.is-schedule-editing) tbody td:nth-child(6) { display: none; }
@@ -1016,6 +1074,8 @@ body.pwi-drawer-open { overflow: hidden; }
     .pwi-button { width: 100%; min-height: 44px; }
     .pwi-schedule-inline-editor { align-items: stretch; flex-direction: column; }
     .pwi-schedule-inline-editor .pwi-button { width: 100%; }
+    .pwi-work-comment-trigger span { display: none; }
+    .pwi-work-comment-trigger { width: 40px; height: 40px; padding: 0; }
 }
 
 @media (max-width: 430px) {
