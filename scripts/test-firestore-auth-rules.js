@@ -1731,6 +1731,10 @@ async function run() {
         activeProjectFields('A+B')
     );
     await seedDocumentByCommit(
+        `dlegal_active_projects/${projectMarkerIdForProject('empty-project')}`,
+        activeProjectFields('empty-project')
+    );
+    await seedDocumentByCommit(
         `dlegal_project_schedules/${projectMarkerIdForProject('project-1')}`,
         canonicalScheduleFields('project-1')
     );
@@ -1984,6 +1988,10 @@ async function run() {
     await expectStatus('Viewer reads active canonical project schedule', fetch(documentUrl(
         `dlegal_project_schedules/${encodeURIComponent(projectMarkerIdForProject('project-1'))}`
     ), { headers: headers(viewer) }), 200);
+    await expectStatus('Active project without canonical schedule returns not found, not permission denied', fetch(
+        documentUrl(`dlegal_project_schedules/${encodeURIComponent(projectMarkerIdForProject('empty-project'))}`),
+        { headers: headers(viewer) }
+    ), 404);
     await expectStatus('Deleted project canonical schedule is not readable without active marker', fetch(documentUrl(
         `dlegal_project_schedules/${encodeURIComponent(projectMarkerIdForProject('deleted-project'))}`
     ), { headers: headers(viewer) }), 403);

@@ -147,10 +147,6 @@ service cloud.firestore {
       return isActiveWorkspaceMember() && data.role in roles;
     }
 
-    function canEditWorkspace() {
-      return hasWorkspaceRole(['owner', 'admin', 'editor']);
-    }
-
     function canAdministerWorkspace() {
       return hasWorkspaceRole(['owner', 'admin']);
     }
@@ -182,6 +178,10 @@ service cloud.firestore {
 
     function activeProjectPath(projectMarkerId) {
       return /databases/$(database)/documents/dlegal_active_projects/$(projectMarkerId);
+    }
+
+    function projectSchedulePath(projectMarkerId) {
+      return /databases/$(database)/documents/dlegal_project_schedules/$(projectMarkerId);
     }
 
     function isProjectActive(projectId, projectMarkerId) {
@@ -716,7 +716,18 @@ service cloud.firestore {
     }
 
     match /dlegal_project_schedules/{projectMarkerId} {
-      allow read: if isActiveWorkspaceMember() && resource.data is map &&
+      allow get: if isActiveWorkspaceMember() &&
+        exists(activeProjectPath(projectMarkerId)) &&
+        (
+          !exists(projectSchedulePath(projectMarkerId)) ||
+          (
+            resource.data is map &&
+            resource.data.id == projectMarkerId &&
+            resource.data.projectMarkerId == projectMarkerId &&
+            isProjectActive(resource.data.projectId, projectMarkerId)
+          )
+        );
+      allow list: if isActiveWorkspaceMember() && resource.data is map &&
         resource.data.id == projectMarkerId &&
         resource.data.projectMarkerId == projectMarkerId &&
         isProjectActive(resource.data.projectId, projectMarkerId);

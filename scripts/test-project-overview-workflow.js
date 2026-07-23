@@ -87,7 +87,7 @@ function testContracts() {
         'assets/js/firebase-sync.js?v=20260723-01',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260721-01',
-        'assets/js/tracker.js?v=20260723-01',
+        'assets/js/tracker.js?v=20260723-02',
         'assets/js/internal-data.js?v=20260722-02',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);

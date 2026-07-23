@@ -526,6 +526,15 @@ async function run() {
     true,
     "Giao diện lỗi phải có nút Thử lại",
   );
+  await vm.runInContext(
+    "ensureProjectWorkItemScheduleHydrated(projects[0].id)",
+    realtimeRetry.context,
+  );
+  assert.equal(
+    scheduleSubscriptions.length,
+    1,
+    "Render lại sau lỗi không được tự tạo vòng lặp đăng ký listener",
+  );
 
   await vm.runInContext(
     "retryProjectWorkItemScheduleHydration(projects[0].id)",
