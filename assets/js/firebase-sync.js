@@ -316,6 +316,31 @@
         }
     }
 
+    async function saveProjectComment(projectId, stepId, itemIndex, comment) {
+        const profile = await ensureCloudAccess('write');
+        if (!profile) return { ok: false, reason: 'forbidden' };
+        if (!window.DLegalAuthClient?.call) {
+            return { ok: false, reason: 'unavailable', error: new Error('Dịch vụ lưu Comment chưa sẵn sàng.') };
+        }
+        try {
+            const result = await window.DLegalAuthClient.call('saveProjectComment', {
+                projectId,
+                stepId,
+                itemIndex,
+                comment: comment === null ? null : {
+                    text: String(comment?.text || '').trim(),
+                    done: comment?.done === true
+                }
+            });
+            publishStatus('ready', 'editor');
+            return result;
+        } catch (error) {
+            publishStatus('write-error', 'editor', error);
+            console.warn('Không thể lưu Comment đầu việc.', error);
+            return { ok: false, reason: 'write-error', error };
+        }
+    }
+
     function boundedText(value, maxLength, { required = false } = {}) {
         const normalized = String(value || '').trim();
         if ((required && !normalized) || normalized.length > maxLength) {
@@ -1302,6 +1327,7 @@
         signOut: signOutUser,
         loadProjects,
         saveProjects,
+        saveProjectComment,
         deleteProjectWithHistory,
         listDeletedProjects,
         uploadProjectRendering,

@@ -172,6 +172,25 @@ function createStore({
         }
     };
     const effectiveRpcHandler = rpcHandler || (async (action, data) => {
+        if (action === 'saveProjectComment') {
+            const project = documentState.projects.find(item => String(item.id) === String(data.projectId));
+            if (!project) throw new Error('Dự án không tồn tại.');
+            project.itemComments = project.itemComments || {};
+            const stepKey = String(data.stepId);
+            const itemKey = String(data.itemIndex);
+            project.itemComments[stepKey] = project.itemComments[stepKey] || {};
+            if (data.comment === null) {
+                delete project.itemComments[stepKey][itemKey];
+                if (Object.keys(project.itemComments[stepKey]).length === 0) {
+                    delete project.itemComments[stepKey];
+                }
+            } else {
+                project.itemComments[stepKey][itemKey] = JSON.parse(JSON.stringify(data.comment));
+            }
+            documentState.revision += 1;
+            writeCount += 1;
+            return { ok: true, revision: documentState.revision, comment: data.comment };
+        }
         if (action !== 'saveProjects') throw new Error(`Unexpected RPC action: ${action}`);
         if (data.expectedRevision !== documentState.revision) {
             const error = new Error('Dữ liệu dự án đã thay đổi trên thiết bị khác.');
@@ -917,6 +936,27 @@ async function run() {
     assert.equal(editor.getWriteCount(), 1);
     assert.equal(editor.getDocumentState().revision, 3);
     assert.equal(editor.getDocumentState().projects.length, 2);
+    const commentSave = await editor.store.saveProjectComment(
+        1,
+        2,
+        0,
+        { text: 'Cần cập nhật hồ sơ', done: false }
+    );
+    assert.equal(commentSave.ok, true);
+    assert.equal(commentSave.revision, 4);
+    assert.deepEqual(
+        editor.getDocumentState().projects[0].itemComments["2"]["0"],
+        { text: 'Cần cập nhật hồ sơ', done: false }
+    );
+    assert.deepEqual(editor.getRpcCalls().at(-1), {
+        action: 'saveProjectComment',
+        data: {
+            projectId: 1,
+            stepId: 2,
+            itemIndex: 0,
+            comment: { text: 'Cần cập nhật hồ sơ', done: false }
+        }
+    });
 
     const conflict = createStore({ user: editorUser, member: editorMember, revision: 5 });
     const conflictSave = await conflict.store.saveProjects([{ id: 1 }], 4);
@@ -934,6 +974,9 @@ async function run() {
     assert(!coreSource.includes('localStorage.setItem(PROJECTS_STORAGE_KEY'), 'Không được lưu dữ liệu dự án dùng chung vào localStorage');
     assert(coreSource.includes('clearLegacyProjectCaches()'), 'Phải xóa cache dự án cũ khi khởi tạo và đổi phiên');
     assert(coreSource.includes('!canEditProjectWorkspace()'), 'Ghi Firestore phải bị chặn ở client khi không có quyền sửa');
+    assert(coreSource.includes('saveProjectCommentState'), 'Core phải điều phối cập nhật Comment riêng');
+    assert(coreSource.includes('if (isCloudSaveInFlight) {'), 'Snapshot của chính thao tác đang lưu phải được nhận diện');
+    assert(coreSource.includes('deferredProjectsSnapshot'), 'Snapshot đến trong lúc lưu phải được trì hoãn thay vì khóa giao diện');
 
     console.log('Firebase project sync tests passed.');
 }

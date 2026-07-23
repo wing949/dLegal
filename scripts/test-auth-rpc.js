@@ -333,6 +333,56 @@ function baseHandler(overrides = {}) {
   });
 }
 
+test("RPC Comment dùng quyền Editor, schema hẹp và audit riêng", async () => {
+  assert.equal(rpc.ACTIONS.has("saveProjectComment"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("saveProjectComment"), false);
+  assert.deepEqual(
+    rpc.ACTION_DATA_FIELDS.saveProjectComment,
+    ["projectId", "stepId", "itemIndex", "comment"],
+  );
+
+  const calls = [];
+  const audits = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    loadCaller: async () => ({ uid: "editor-1", role: "editor" }),
+    saveProjectComment: async payload => {
+      calls.push(payload);
+      return {
+        ok: true,
+        revision: 9,
+        comment: payload.input.comment,
+      };
+    },
+    writeAudit: async (_db, _actor, action, _target, metadata) => {
+      audits.push({ action, metadata });
+    },
+  });
+  const result = await execute(
+    "saveProjectComment",
+    {
+      projectId: 1,
+      stepId: 2,
+      itemIndex: 0,
+      comment: { text: "Cần bổ sung", done: false },
+    },
+    { callableRequest: { auth: { uid: "editor-1" } } },
+  );
+
+  assert.equal(result.revision, 9);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].input, {
+    projectId: 1,
+    stepId: 2,
+    itemIndex: 0,
+    comment: { text: "Cần bổ sung", done: false },
+  });
+  assert.equal(typeof calls[0].now?.toMillis, "function");
+  assert.equal(audits[0].action, "project.comment_save");
+  assert.equal(audits[0].metadata.deleted, false);
+  assert.equal(audits[0].metadata.revision, 9);
+});
+
 test("method và origin bị chặn trước khi khởi tạo Firebase Admin", async () => {
   const handler = baseHandler();
   const methodResponse = new MockResponse();
