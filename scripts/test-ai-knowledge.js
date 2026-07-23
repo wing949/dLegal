@@ -438,11 +438,14 @@ function assertCitationValidationGuard() {
     assert(!unavailableFallback.answer.includes('Hồ sơ phải được kiểm tra'), 'The citation fallback leaked an unverified answer.');
     assert(unavailableFallback.citedSourceIds.length === 0, 'The no-source citation fallback invented a source id.');
 
-    const verifiedFallback = createCitationFallback(sources);
+    const verifiedFallback = createCitationFallback(sources, 'Hồ sơ phải được kiểm tra trước khi tiếp nhận');
     const verifiedFallbackValidation = validateAnswerCitations(verifiedFallback.answer, sources);
     assert(verifiedFallback.mode === 'verified-source-excerpt', 'The citation fallback did not select a verified source excerpt.');
     assert(verifiedFallbackValidation.valid, 'The verified-source citation fallback is not independently citable.');
     assert(verifiedFallback.citedSourceIds.join(',') === 'S1', 'The citation fallback selected an unexpected source.');
+
+    const irrelevantFallback = createCitationFallback(sources, 'Gửi tôi tờ trình quy hoạch tổng mặt bằng');
+    assert(irrelevantFallback.mode === 'citation-fallback-unavailable', 'The citation fallback used an unrelated source.');
 }
 
 async function invokeChatApi(body) {

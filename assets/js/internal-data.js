@@ -1648,31 +1648,35 @@ function getInternalOrganizationSnapshots(options = {}) {
         }));
 }
 
-window.dLegalOrganizationDirectory = Object.freeze({
-    ensureLoaded: async () => {
-        createInternalDataShell();
-        await ensureInternalOrganizationsSubscription();
-        return getInternalOrganizationSnapshots();
-    },
-    getOrganizations: getInternalOrganizationSnapshots,
-    openCreate: openInternalOrganizationCreate,
-    isDrawerOpen: () => document.getElementById('internalOrganizationDrawer')?.dataset.state === 'open',
-    destroy: () => {
-        internalDirectoryState.access = { canRead: false, canEdit: false, canAdmin: false, role: '' };
-        clearInternalDirectorySession();
-    }
-});
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { INTERNAL_TEMPLATE_FILES };
+} else if (typeof window !== 'undefined') {
+    window.dLegalOrganizationDirectory = Object.freeze({
+        ensureLoaded: async () => {
+            createInternalDataShell();
+            await ensureInternalOrganizationsSubscription();
+            return getInternalOrganizationSnapshots();
+        },
+        getOrganizations: getInternalOrganizationSnapshots,
+        openCreate: openInternalOrganizationCreate,
+        isDrawerOpen: () => document.getElementById('internalOrganizationDrawer')?.dataset.state === 'open',
+        destroy: () => {
+            internalDirectoryState.access = { canRead: false, canEdit: false, canAdmin: false, role: '' };
+            clearInternalDirectorySession();
+        }
+    });
 
-window.addEventListener('beforeunload', event => {
-    if (!internalDirectoryState.formDirty) return;
-    event.preventDefault();
-    event.returnValue = '';
-});
+    window.addEventListener('beforeunload', event => {
+        if (!internalDirectoryState.formDirty) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
 
-window.initInternalDataTabs = initInternalDataTabs;
-window.renderInternalData = renderInternalData;
-window.renderInternalDirectory = renderInternalDirectory;
-window.switchInternalDataView = switchInternalDataView;
-window.openInternalOrganizationDrawer = openInternalOrganizationDrawer;
-window.closeInternalOrganizationDrawer = closeInternalOrganizationDrawer;
-window.retryInternalOrganizationsSubscription = retryInternalOrganizationsSubscription;
+    window.initInternalDataTabs = initInternalDataTabs;
+    window.renderInternalData = renderInternalData;
+    window.renderInternalDirectory = renderInternalDirectory;
+    window.switchInternalDataView = switchInternalDataView;
+    window.openInternalOrganizationDrawer = openInternalOrganizationDrawer;
+    window.closeInternalOrganizationDrawer = closeInternalOrganizationDrawer;
+    window.retryInternalOrganizationsSubscription = retryInternalOrganizationsSubscription;
+}

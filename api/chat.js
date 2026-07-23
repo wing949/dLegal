@@ -3,6 +3,7 @@ const DEFAULT_NVIDIA_ENDPOINT = 'https://integrate.api.nvidia.com/v1/chat/comple
 const DEFAULT_MODEL = 'z-ai/glm-5.2';
 const DEFAULT_WEB_SEARCH_ENDPOINT = 'https://api.tavily.com/search';
 const { retrieveKnowledge, getKnowledgeStats } = require('./knowledge');
+const { findTemplateMatches, createTemplateAnswer } = require('./template-catalog');
 const { authenticateWorkspaceRequest } = require('./_firebase-auth');
 let requestAuthenticator = authenticateWorkspaceRequest;
 const MAX_MESSAGES = 16;
@@ -28,6 +29,10 @@ const PROJECT_CONTEXT_STOP_WORDS = new Set([
     'sao', 'hay', 'hoac', 'trong', 'du', 'an', 'phap', 'ly', 'thong', 'tin',
     'gi', 'nhu', 'van', 'ban', 'khong', 'thu', 'vien', 'tai', 'dang', 'duoc',
     'can', 'mot', 'nhieu', 'voi', 'tu', 'den', 'do', 'nay', 'kia', 'va', 'ho'
+]);
+const FALLBACK_SOURCE_STOP_WORDS = new Set([
+    'nguoi', 'dung', 'trong', 'theo', 'cho', 'voi', 'cua', 'nhung', 'hoac', 'van',
+    'ban', 'phap', 'luat', 'thong', 'tin', 'duoc', 'nhu', 'gi', 'nao', 'gui', 'tai'
 ]);
 
 function sendJson(res, statusCode, payload) {
@@ -474,19 +479,81 @@ function createNoSourceAnswer(warning, wantsWebSearch) {
         + (detail ? ' ' + detail : '');
 }
 
-function createCitationFallback(sources) {
-    const source = (Array.isArray(sources) ? sources : []).find(candidate => (
+function createTemplateCatalogResponse(question) {
+    const templates = findTemplateMatches(question);
+    if (!templates.length) return null;
+
+    const answer = createTemplateAnswer(templates);
+    return {
+        answer,
+        thinking: '',
+        usage: null,
+        model: null,
+        sources: [],
+        sourceStatus: 'template_catalog',
+        evidenceStatus: 'sufficient_evidence',
+        citationValidation: {
+            status: 'trusted-template-catalog',
+            valid: true,
+            required: false,
+            availableSourceIds: [],
+            citedSourceIds: [],
+            invalidCitationIds: [],
+            malformedCitationBlocks: [],
+            uncitedSegmentCount: 0,
+            message: 'Danh mục biểu mẫu được lấy trực tiếp từ dữ liệu tin cậy của hệ thống.'
+        },
+        sourceMetadata: {
+            policy: 'server-template-catalog',
+            sourceStatus: 'template_catalog',
+            sourceCount: 0,
+            internalSourceCount: 0,
+            externalSourceCount: 0,
+            availableSourceIds: [],
+            citedSourceIds: [],
+            citedSourceCount: 0,
+            matchedTemplates: templates.map(template => template.code)
+        },
+        response: normalizeStructuredResponse(answer, []),
+        knowledge: {
+            ...getKnowledgeStats(),
+            status: 'template_catalog',
+            sourceStatus: 'template_catalog',
+            matched: true,
+            warning: '',
+            retrieval: { query: String(question || ''), selectedChunks: 0, source: 'template_catalog' }
+        }
+    };
+}
+
+function isFallbackSourceRelevant(source, question) {
+    const queryTokens = [...new Set(normalizeComparisonText(question)
+        .split(' ')
+        .filter(token => token.length >= 3 && !FALLBACK_SOURCE_STOP_WORDS.has(token)))];
+    if (!queryTokens.length) return false;
+
+    const sourceText = normalizeComparisonText([
+        source?.documentCode,
+        source?.documentId,
+        source?.documentTitle,
+        source?.label,
+        source?.heading,
+        source?.excerpt
+    ].filter(Boolean).join(' '));
+    const matchedCount = queryTokens.filter(token => sourceText.includes(token)).length;
+    const requiredCount = queryTokens.length <= 2 ? 1 : Math.max(2, Math.ceil(queryTokens.length * 0.5));
+    return matchedCount >= requiredCount;
+}
+
+function createCitationFallback(sources, question) {
+    const relevantSources = (Array.isArray(sources) ? sources : []).filter(candidate => (
         candidate?.retrieved === true
         && candidate?.id
         && candidate?.citation
         && candidate?.excerpt
-        && candidate.scope === 'internal'
-    )) || (Array.isArray(sources) ? sources : []).find(candidate => (
-        candidate?.retrieved === true
-        && candidate?.id
-        && candidate?.citation
-        && candidate?.excerpt
+        && isFallbackSourceRelevant(candidate, question)
     ));
+    const source = relevantSources.find(candidate => candidate.scope === 'internal') || relevantSources[0];
 
     if (!source) {
         return {
@@ -786,6 +853,11 @@ async function handler(req, res) {
         return sendJson(res, 400, { error: 'Thiếu nội dung hội thoại.' });
     }
 
+    const templateCatalogResponse = createTemplateCatalogResponse(latestQuestion);
+    if (templateCatalogResponse) {
+        return sendJson(res, 200, templateCatalogResponse);
+    }
+
     const knowledge = compactKnowledgeForModel(retrieveKnowledge(latestQuestion));
     const webSearch = wantsWebSearch ? await fetchWebSearchContext(latestQuestion) : {};
     const applicationContext = normalizeContext(body.context, latestQuestion);
@@ -909,7 +981,7 @@ async function handler(req, res) {
                 citedSourceIds: modelCitationValidation.citedSourceIds,
                 mode: 'model-answer'
             }
-            : createCitationFallback(sources);
+            : createCitationFallback(sources, latestQuestion);
         const citationValidation = validateAnswerCitations(answerResult.answer, sources);
         const responseSources = markCitedSources(sources, answerResult.citedSourceIds);
         return sendJson(res, 200, {
@@ -953,7 +1025,9 @@ module.exports.__test__ = {
     markCitedSources,
     buildSourceMetadata,
     createNoSourceAnswer,
+    createTemplateCatalogResponse,
     createCitationFallback,
+    isFallbackSourceRelevant,
     normalizeStructuredResponse,
     normalizeResponseSource,
     normalizeSourcePage,
