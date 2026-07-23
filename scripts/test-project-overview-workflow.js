@@ -82,12 +82,12 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-02',
+        'assets/css/90-project-workflow.css?v=20260723-03',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260723-01',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260721-01',
-        'assets/js/tracker.js?v=20260723-02',
+        'assets/js/tracker.js?v=20260723-03',
         'assets/js/internal-data.js?v=20260722-02',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -159,6 +159,12 @@ function testContracts() {
     includes(tracker, 'scheduleMode: target.mode', 'Payload deadline phải gửi đúng scheduleMode');
     includes(tracker, 'hydrateProjectWorkItemSchedule(', 'UI phải hydrate canonical deadline sau reload');
     includes(workflowCss, '.pwi-deadline-display', 'CSS thiếu hiển thị deadline hai dòng gọn');
+    const deadlineEditorRule = getCssRuleBody(workflowCss, '.pwi-deadline-editor');
+    includes(deadlineEditorRule, 'grid-template-columns: minmax(112px, 1fr) minmax(124px, 1fr);', 'Trình sửa deadline phải giữ hai điều khiển trên cùng một hàng');
+    includes(deadlineEditorRule, 'min-height: 30px;', 'Trình sửa deadline phải giữ chiều cao ổn định khi bật sửa lịch');
+    const tableCellRule = getCssRuleBody(workflowCss, '.pwi-work-table tbody td,\n.pwi-work-table tbody th');
+    includes(tableCellRule, 'height: 58px;', 'Hàng đầu việc phải giữ chiều cao nền ổn định khi bật sửa lịch');
+    assert.equal(tracker.includes('class="pwi-work-action-cell"'), false, 'Tên đầu việc đã mở drawer nên không được giữ cột Chi tiết dư thừa');
     const overviewMetaRule = getCssRuleBody(workflowCss, '.pwi-overview-meta');
     includes(overviewMetaRule, 'grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.2fr);', 'Thanh tóm tắt phải dành đủ chiều rộng để giữ ba nhóm trên một hàng');
     const overviewMetaItemRule = getCssRuleBody(workflowCss, '.pwi-overview-meta > div');
@@ -698,7 +704,20 @@ function testWorkItemPresentationBehavior() {
         return {
             itemCount: items.length,
             table: renderComplianceStepChecklist(projects[0], step, { items }),
+            roadmap: renderComplianceRoadmap(projects[0], 'on-track'),
             overview: renderProjectWorkItemOverview(target, record, history),
+            overviewScheduleEditing: (() => {
+                const scheduleDraft = getScheduleDraft(projects[0]);
+                const previousAdjustment = scheduleDraft.adjustingSteps?.[step.id];
+                scheduleDraft.adjustingSteps[step.id] = {
+                    startedAt: '2026-07-23T02:00:00.000Z',
+                    expectedScheduleRevision: 0
+                };
+                const html = renderProjectWorkItemOverview(target, record, history);
+                if (previousAdjustment) scheduleDraft.adjustingSteps[step.id] = previousAdjustment;
+                else delete scheduleDraft.adjustingSteps[step.id];
+                return html;
+            })(),
             revisions: renderProjectWorkItemRevisions(target, record, history),
             inputDocuments: renderProjectWorkItemDocuments(target, record, documentHistory, 'input'),
             resultDocuments: renderProjectWorkItemDocuments({ ...target, record: checkedInRecord }, checkedInRecord, checkedInDocumentHistory, 'result'),
@@ -753,7 +772,7 @@ function testWorkItemPresentationBehavior() {
     const thead = rendered.table.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/i);
     assert.notEqual(thead, null, 'Bảng đầu việc phải có thead');
     const headers = Array.from(thead[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi), match => normalizeHtmlText(match[1]));
-    assert.deepEqual(headers, ['STT', 'Đầu việc', 'Người phụ trách', 'Trạng thái', 'Revision', 'Deadline', 'Chi tiết']);
+    assert.deepEqual(headers, ['STT', 'Đầu việc', 'Người phụ trách', 'Trạng thái', 'Revision', 'Deadline']);
 
     const tableClasses = getHtmlClassTokens(rendered.table);
     assert.equal(
@@ -767,11 +786,18 @@ function testWorkItemPresentationBehavior() {
         'Mỗi hàng phải dùng tên đầu việc làm row header semantic'
     );
     includes(tableClasses, 'pwi-work-title-button', 'Tên đầu việc phải mở được drawer mà không cần cuộn đến cột cuối');
+    assert.equal(tableClasses.includes('pwi-work-open-button'), false, 'Không được lặp nút mở ở cột Chi tiết');
     includes(tableClasses, 'pwi-assignee-select', 'Owner/Admin vẫn phải giao người phụ trách ngay trong cột riêng');
     assert.equal(tableClasses.includes('pwi-revision-state'), false, 'Revision trong bảng phải hiển thị một dòng, không dùng trạng thái phụ bên dưới');
     for (const removedClass of ['pwi-row', 'checklist-template-actions', 'pwi-legacy-comment']) {
         assert.equal(tableClasses.includes(removedClass), false, `Bảng đầu việc không được render class cũ ${removedClass}`);
     }
+    includes(rendered.roadmap, 'class="compliance-detail-summary"', 'Số hồ sơ và số đầu việc đã giao phải dùng cùng một dòng tóm tắt');
+    includes(rendered.roadmap, 'Đã giao <strong>', 'Dòng tóm tắt phải hiển thị tỷ lệ đã giao đầu việc');
+    includes(rendered.roadmap, 'class="step-duration-control"', 'Nút Sửa kế hoạch phải nằm cùng nhóm với số ngày thực hiện');
+    includes(rendered.overviewScheduleEditing, 'class="pwi-deadline-mode-select"', 'Tab Tổng quan phải cho sửa trực tiếp kiểu deadline');
+    includes(rendered.overviewScheduleEditing, 'class="pwi-deadline-date-input"', 'Tab Tổng quan phải cho sửa trực tiếp ngày deadline');
+    includes(rendered.overviewScheduleEditing, 'class="pwi-schedule-inline-editor"', 'Tab Tổng quan phải có thao tác lưu kế hoạch trực tiếp');
 
     const revisionCycles = JSON.parse(rendered.revisionCyclesJson);
     assert.deepEqual(JSON.parse(rendered.finalResultPolicyJson), [
