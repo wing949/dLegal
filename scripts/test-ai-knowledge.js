@@ -437,6 +437,8 @@ function assertCitationValidationGuard() {
     const unavailableFallback = createCitationFallback();
     assert(!unavailableFallback.answer.includes('Hồ sơ phải được kiểm tra'), 'The citation fallback leaked an unverified answer.');
     assert(unavailableFallback.citedSourceIds.length === 0, 'The no-source citation fallback invented a source id.');
+    assert(unavailableFallback.answer.includes('Kết luận: Chưa có căn cứ kiểm chứng'), 'The no-source fallback did not state its evidence limit.');
+    assert(unavailableFallback.answer.includes('[Giả định]'), 'The no-source fallback did not request the missing legal context safely.');
 
     const verifiedFallback = createCitationFallback(sources, 'Hồ sơ phải được kiểm tra trước khi tiếp nhận');
     const verifiedFallbackValidation = validateAnswerCitations(verifiedFallback.answer, sources);
