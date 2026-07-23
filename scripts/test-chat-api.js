@@ -24,7 +24,7 @@ function invokeChatApi(origin, options = {}) {
     const body = {
         messages: [{
             role: 'user',
-            content: 'Đối tượng áp dụng Luật Đầu tư 143/2025/QH15'
+            content: options.question || 'Đối tượng áp dụng Luật Đầu tư 143/2025/QH15'
         }],
         webSearch: options.webSearch === true
     };
@@ -121,6 +121,18 @@ async function run() {
         assert.match(upstreamRequest.headers['Accept-Language'], /^vi-VN/);
         assert.equal(upstreamRequest.headers.Authorization, 'Bearer test-key');
         assert.equal(response.body.citationValidation.valid, true);
+
+        upstreamRequest = null;
+        const templateResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'Gửi tôi tờ trình quy hoạch tổng mặt bằng'
+        });
+        assert.equal(templateResponse.statusCode, 200);
+        assert.equal(upstreamRequest, null, 'A trusted template request must not wait for the AI provider.');
+        assert.equal(templateResponse.body.sourceStatus, 'template_catalog');
+        assert.equal(templateResponse.body.citationValidation.status, 'trusted-template-catalog');
+        assert.match(templateResponse.body.answer, /Mẫu 05 - Phụ lục III/);
+        assert.match(templateResponse.body.answer, /Mẫu 07 - Phụ lục III/);
+        assert.match(templateResponse.body.answer, /Tải Mẫu 05 - Phụ lục III/);
 
         modelAnswer = 'Kết luận này không có trích dẫn nguồn.';
         const fallbackResponse = await invokeChatApi('https://legal.dacvn.top');
