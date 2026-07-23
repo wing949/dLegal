@@ -71,6 +71,7 @@
 .pending-docs-panel.compliance-detail-docs {
     min-width: 0;
     flex: 0 1 auto;
+    margin: 12px 0 0;
     overflow: hidden;
     border-radius: 12px;
     background: var(--card-bg);
@@ -139,7 +140,7 @@
 .pwi-work-col-assignee { width: 190px; }
 .pwi-work-col-status { width: 112px; }
 .pwi-work-col-revision { width: 112px; }
-.pwi-work-col-deadline { width: 145px; }
+.pwi-work-col-deadline { width: 112px; }
 
 .pwi-work-table thead th {
     position: sticky;
