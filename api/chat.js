@@ -1,5 +1,6 @@
-const DEFAULT_ZAI_ENDPOINT = 'https://api.z.ai/api/paas/v4/chat/completions';
-const DEFAULT_MODEL = 'glm-5.2';
+// Khóa đang dùng thuộc GLM Coding Plan, nên phải đi qua endpoint Coding riêng.
+const DEFAULT_ZAI_ENDPOINT = 'https://api.z.ai/api/coding/paas/v4/chat/completions';
+const DEFAULT_MODEL = 'GLM-5.2';
 const DEFAULT_WEB_SEARCH_ENDPOINT = 'https://api.tavily.com/search';
 const { retrieveKnowledge, getKnowledgeStats } = require('./knowledge');
 const { authenticateWorkspaceRequest } = require('./_firebase-auth');
@@ -131,7 +132,7 @@ function resolveZaiEndpoint() {
 function resolveZaiModel() {
     const configuredModel = normalizeEnvironmentValue(process.env.Z_AI_MODEL);
     if (!configuredModel) return DEFAULT_MODEL;
-    if (configuredModel.toLowerCase() === DEFAULT_MODEL) return DEFAULT_MODEL;
+    if (configuredModel.toLowerCase() === DEFAULT_MODEL.toLowerCase()) return DEFAULT_MODEL;
 
     console.warn('Chat API ignored an unsupported Z.ai model override.');
     return DEFAULT_MODEL;

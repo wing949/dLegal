@@ -1,8 +1,8 @@
-# Kế hoạch Tích hợp Chatbot AI (z-ai/glm-5.2) - Phương án Vercel Serverless
+# Kế hoạch Tích hợp Chatbot AI (Z.ai Coding Plan / GLM-5.2) - Phương án Vercel Serverless
 
 > Trạng thái cập nhật: đã rà soát theo cấu trúc repo hiện tại và đã triển khai các file nền tảng. UI chính vẫn host bằng Vercel; Firebase tiếp tục chỉ giữ Firestore/Auth cho dữ liệu người dùng.
 
-Tài liệu này phác thảo kế hoạch chi tiết để tích hợp AI Chatbot sử dụng mô hình **z-ai/glm-5.2** vào Cổng thông tin pháp lý dự án đầu tư. Vì dự án đã được deploy UI sẵn qua liên kết GitHub & Vercel, chúng ta sẽ áp dụng **Vercel Serverless Functions** làm phương thức chính thức. Phương án này giúp bảo mật API Key tuyệt đối ở phía server và hoàn toàn miễn phí 100%.
+Tài liệu này phác thảo kế hoạch chi tiết để tích hợp AI Chatbot sử dụng mô hình **GLM-5.2** của **Z.ai Coding Plan** vào Cổng thông tin pháp lý dự án đầu tư. Vì dự án đã được deploy UI sẵn qua liên kết GitHub & Vercel, chúng ta sẽ áp dụng **Vercel Serverless Functions** làm phương thức chính thức. Phương án này giúp bảo mật API Key tuyệt đối ở phía server.
 
 ---
 
@@ -20,7 +20,7 @@ sequenceDiagram
     User->>Vercel: POST /api/chat (Gửi câu hỏi + Ngữ cảnh)
     Vercel->>env: Lấy biến môi trường Z_AI_API_KEY
     env-->>Vercel: Trả về API Key bí mật
-    Vercel->>ZAI: POST /api/paas/v4/chat/completions (Đính kèm API Key)
+    Vercel->>ZAI: POST /api/coding/paas/v4/chat/completions (Đính kèm API Key Coding Plan)
     ZAI-->>Vercel: Trả về kết quả JSON (Text + Thinking)
     Vercel-->>User: Trả dữ liệu sạch về trình duyệt (Không lộ API Key)
 ```
@@ -32,9 +32,9 @@ sequenceDiagram
    *   **Key**: `Z_AI_API_KEY`
    *   **Value**: *Dán chuỗi API Key của Z.ai vào đây*
    *   **Key tùy chọn**: `Z_AI_MODEL`
-   *   **Value mặc định**: `glm-5.2`
+   *   **Value mặc định**: `GLM-5.2`
    *   **Key tùy chọn**: `Z_AI_API_URL`
-   *   **Value mặc định**: `https://api.z.ai/api/paas/v4/chat/completions`
+   *   **Value mặc định**: `https://api.z.ai/api/coding/paas/v4/chat/completions`
 4. Bấm **Save**. Giá trị này sẽ được bảo mật và tự động nạp vào hàm `api/chat.js` khi chạy.
 
 ---
