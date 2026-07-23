@@ -128,7 +128,8 @@
 
     function hasDraft(project) {
         const draft = project.schedule?.draft || {};
-        return ['startDates', 'deadlines', 'stepDurations', 'stepAssignees'].some(field => Object.keys(draft[field] || {}).length > 0);
+        return ['startDates', 'deadlines', 'stepDurations', 'stepAssignees', 'workItemTargets']
+            .some(field => Object.keys(draft[field] || {}).length > 0);
     }
 
     function legacyPlans(project) {
@@ -238,10 +239,14 @@
         const latest = plans.at(-1);
         const draft = hasDraft(project);
         const editable = canEditWorkspace();
+        const workflowManaged = typeof global.saveStepScheduleDraft === 'function';
+        const hasWorkItemPlan = Number(project.schedule?.workItemScheduleRevision || 0) > 0;
         const allActual = completedFinish(project, schedule.tasks);
         const headerSummary = latest
             ? `Hạn theo ${latest.name}: <strong>${formatDate(latest.projectFinish)}</strong> · ${allActual ? `Thực tế hoàn thành: <strong>${formatDate(allActual)}</strong>` : `Dự báo tạm tính: <strong>${formatDate(schedule.forecastProjectFinish)}</strong>`}`
-            : `Chưa có kế hoạch đã lưu · Dự báo tạm tính: <strong>${formatDate(schedule.forecastProjectFinish)}</strong>`;
+            : hasWorkItemPlan
+                ? `Kế hoạch deadline đang được quản lý tại từng thủ tục · Dự báo tạm tính: <strong>${formatDate(schedule.forecastProjectFinish)}</strong>`
+                : `Chưa có kế hoạch đã lưu · Dự báo tạm tính: <strong>${formatDate(schedule.forecastProjectFinish)}</strong>`;
         const versionHeaders = plans.map(plan => `<th title="${escapeHtml(plan.reason || 'Không nêu lý do điều chỉnh')}">${escapeHtml(plan.version === 0 ? 'KH gốc' : `ĐC ${plan.version}`)}<small>${escapeHtml(formatDateTimeLocal(plan.createdAt))}</small></th>`).join('');
         const rows = schedule.tasks.map(task => {
             const actual = workflowStepActual(project, task.id);
@@ -261,11 +266,11 @@
         }).join('') : '<span class="plan-variance">Lưu kế hoạch ban đầu để bắt đầu so sánh.</span>';
         const historyContent = plans.length
             ? `<div class="plan-history-scroll"><table class="plan-history-table" style="--plan-version-count:${Math.max(1, plans.length)}"><thead><tr><th>Thủ tục</th>${versionHeaders}<th>Thực tế hoàn thành</th></tr></thead><tbody>${rows || '<tr><td colspan="3">Chưa có thủ tục để hiển thị.</td></tr>'}</tbody></table></div>`
-            : `<div class="plan-empty-state"><i class="fa-regular fa-calendar-plus"></i><div><strong>Chưa có kế hoạch được chốt</strong><p>Chốt lịch hiện tại thành <b>Kế hoạch ban đầu</b> để theo dõi các lần điều chỉnh và kết quả thực tế.</p></div></div>`;
+            : `<div class="plan-empty-state"><i class="fa-regular fa-calendar-plus"></i><div><strong>${hasWorkItemPlan ? 'Kế hoạch deadline đã được chốt' : 'Chưa có kế hoạch được chốt'}</strong><p>${workflowManaged ? 'Dùng <b>Sửa kế hoạch</b> và <b>Lưu lịch</b> tại thủ tục đang mở để quản lý đồng thời lịch thủ tục và deadline từng đầu việc.' : 'Chốt lịch hiện tại thành <b>Kế hoạch ban đầu</b> để theo dõi các lần điều chỉnh và kết quả thực tế.'}</p></div></div>`;
         const summaryContent = plans.length ? `<div class="plan-summary"><div><span>Hạn mới nhất</span><strong>${formatDate(latest?.projectFinish)}</strong></div><div><span>Kết quả</span><strong>${formatDate(allActual || schedule.forecastProjectFinish)}${allActual ? '' : ' · Dự báo tạm tính'}</strong></div><div class="plan-variance-list"><span>So với kế hoạch</span>${comparisons}</div></div>` : '';
 
         host.innerHTML = `<section class="project-schedule-panel plan-history-panel">
-            <div class="project-schedule-head"><div><h3>Lịch sử kế hoạch &amp; thực tế</h3><p>${headerSummary}</p></div><div class="project-schedule-tools"><span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${draft ? 'Có thay đổi chưa lưu' : (plans.length ? `${plans.length} phiên bản kế hoạch` : 'Chưa chốt kế hoạch')}</span><button type="button" class="action-btn-custom" data-plan-action="discard" ${editable && draft ? '' : 'disabled'}>Hủy thay đổi</button><button type="button" class="action-btn-custom primary" data-plan-action="save" ${editable && (draft || !plans.length) ? '' : 'disabled'}><i class="fa-solid fa-floppy-disk"></i> ${plans.length ? 'Lưu kế hoạch' : 'Lưu kế hoạch ban đầu'}</button></div></div>
+            <div class="project-schedule-head"><div><h3>Lịch sử kế hoạch &amp; thực tế</h3><p>${headerSummary}</p></div><div class="project-schedule-tools"><span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${draft ? 'Có thay đổi chưa lưu' : (plans.length ? `${plans.length} phiên bản kế hoạch` : hasWorkItemPlan ? 'Đã chốt deadline' : 'Chưa chốt kế hoạch')}</span>${workflowManaged ? '<span class="plan-draft-status">Lưu tại thủ tục phía trên</span>' : `<button type="button" class="action-btn-custom" data-plan-action="discard" ${editable && draft ? '' : 'disabled'}>Hủy thay đổi</button><button type="button" class="action-btn-custom primary" data-plan-action="save" ${editable && (draft || !plans.length) ? '' : 'disabled'}><i class="fa-solid fa-floppy-disk"></i> ${plans.length ? 'Lưu kế hoạch' : 'Lưu kế hoạch ban đầu'}</button>`}</div></div>
             ${summaryContent}
             ${historyContent}
         </section>`;
@@ -273,7 +278,7 @@
         host.querySelector('[data-plan-action="discard"]')?.addEventListener('click', () => {
             if (!requireEditAccess()) return;
             project.schedule = project.schedule || {};
-            project.schedule.draft = { startDates: {}, deadlines: {}, stepDurations: {}, stepAssignees: {}, adjustingSteps: {} };
+            project.schedule.draft = { startDates: {}, deadlines: {}, stepDurations: {}, stepAssignees: {}, workItemTargets: {}, adjustingSteps: {} };
             global.selectProject?.(project.id);
         });
         host.querySelector('[data-plan-action="save"]')?.addEventListener('click', async () => {

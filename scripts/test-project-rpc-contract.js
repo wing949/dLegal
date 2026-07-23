@@ -69,6 +69,19 @@ function dependencies(overrides = {}) {
         calls.push({ type: "saveDocument", input });
         return { ok: true, workItemId: "work-1", stateRevision: 3 };
       },
+      saveWorkItemSchedulePlan: async input => {
+        calls.push({ type: "saveWorkItemSchedulePlan", input });
+        return {
+          ok: true,
+          projectId: "project-1",
+          stepId: 2,
+          scheduleRevision: 3,
+          version: 2,
+          planId: "plan-deadline-3",
+          updatedWorkItems: [{ workItemId: "work-1" }],
+          conflicts: [],
+        };
+      },
       ...overrides,
     }),
   };
@@ -82,6 +95,7 @@ async function run() {
     "finalizeWorkItemUpload",
     "getWorkItemDownloadUrl",
     "saveWorkItemDocument",
+    "saveWorkItemSchedulePlan",
   ]) {
     assert.equal(ACTIONS.has(action), true, `Thiếu action ${action}`);
     assert.equal(Array.isArray(ACTION_DATA_FIELDS[action]), true, `Thiếu schema ${action}`);
@@ -153,6 +167,46 @@ async function run() {
   assert.equal(document.calls[1].type, "saveDocument");
   assert.equal(document.calls[1].input.bucket.name, "bucket.example");
   assert.equal(document.calls[2].action, "project_work_item.document_save");
+
+  const schedule = dependencies();
+  const scheduleInput = {
+    projectId: "project-1",
+    expectedScheduleRevision: 2,
+    reason: "Điều chỉnh deadline theo tiến độ thực tế.",
+    stepId: 2,
+    stepSchedule: {
+      plannedStartDate: "2026-07-27",
+      plannedDurationWorkingDays: 10,
+      plannedDeadlineDate: "2026-08-07",
+    },
+    workItems: [{
+      workItemId: "work-1",
+      scheduleMode: "fixed",
+      plannedStartDate: "2026-07-27",
+      plannedDurationWorkingDays: 5,
+      plannedDeadlineDate: "2026-07-31",
+    }],
+    acceptDeadlineConflicts: false,
+  };
+  const scheduleResult = await schedule.executor(
+    "saveWorkItemSchedulePlan",
+    scheduleInput,
+    identity,
+  );
+  assert.equal(scheduleResult.scheduleRevision, 3);
+  assert.deepEqual(schedule.calls[0].options, { manager: true, recentAuth: false });
+  assert.equal(schedule.calls[1].type, "saveWorkItemSchedulePlan");
+  assert.equal(schedule.calls[1].input.projectId, "project-1");
+  assert.deepEqual(schedule.calls[1].input.input, {
+    expectedScheduleRevision: 2,
+    reason: scheduleInput.reason,
+    stepId: 2,
+    stepSchedule: scheduleInput.stepSchedule,
+    workItems: scheduleInput.workItems,
+    acceptDeadlineConflicts: false,
+  });
+  assert.equal(schedule.calls[2].action, "project_work_item.schedule_save");
+  assert.equal(schedule.calls[2].metadata.scheduleRevision, 3);
 
   let signedBeforeAuditFailure = false;
   const auditFailure = dependencies({

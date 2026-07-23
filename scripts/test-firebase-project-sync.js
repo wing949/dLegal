@@ -35,7 +35,8 @@ function createStore({
     projects = [{ id: 1 }],
     exists = true,
     revision = 0,
-    rpcHandler = null
+    rpcHandler = null,
+    projectSchedule = null
 } = {}) {
     let readCount = 0;
     let writeCount = 0;
@@ -100,10 +101,33 @@ function createStore({
             doc: uid => ({
                 set: async () => {},
                 async get() {
+                    if (
+                        collectionName === 'dlegal_project_schedules' && projectSchedule &&
+                        projectSchedule.id === uid
+                    ) {
+                        return {
+                            exists: true,
+                            data: () => JSON.parse(JSON.stringify(projectSchedule))
+                        };
+                    }
                     if (collectionName !== 'dlegal_workspace_members' || !member || member.uid !== uid) {
                         return { exists: false, data: () => undefined };
                     }
                     return { exists: true, data: () => ({ ...member }) };
+                },
+                onSnapshot(next) {
+                    if (
+                        collectionName === 'dlegal_project_schedules' && projectSchedule &&
+                        projectSchedule.id === uid
+                    ) {
+                        next({
+                            exists: true,
+                            data: () => JSON.parse(JSON.stringify(projectSchedule))
+                        });
+                    } else {
+                        next({ exists: false, data: () => undefined });
+                    }
+                    return () => {};
                 }
             }),
             where: () => ({ get: async () => ({ docs: [] }) }),
@@ -470,12 +494,29 @@ async function run() {
         'startWorkItem', 'checkInWorkItem', 'reopenWorkItem', 'saveWorkItemDocument', 'loadWorkItemHistory',
         'getWorkItemFileUrl', 'listAssignableMembers', 'subscribeOrganizations',
         'saveOrganization', 'archiveOrganization', 'deleteProjectWithHistory',
-        'listDeletedProjects'
+        'listDeletedProjects', 'saveWorkItemSchedulePlan',
+        'loadProjectWorkItemSchedule', 'subscribeProjectWorkItemSchedule'
     ]) {
         assert.equal(typeof signedOut.store[method], 'function', `Thiếu cloud-store contract ${method}`);
     }
     assert.equal(syncSource.includes('async function startWorkItem('), true, 'Cloud Store thiếu transaction bắt đầu revision');
     assert.equal(syncSource.includes("DLegalAuthClient.call('checkInWorkItem'"), true, 'Check-in phải đi qua backend RPC tin cậy');
+    assert.equal(syncSource.includes("DLegalAuthClient.call('saveWorkItemSchedulePlan'"), true, 'Deadline phải ghi qua backend RPC tin cậy');
+    assert.equal(
+        syncSource.includes(".where('projectMarkerId', '==', projectMarkerId)"),
+        true,
+        'Listener đầu việc phải khóa cả active-project marker'
+    );
+    assert.equal(
+        syncSource.includes('db.doc(STATE_DOC_PATH).onSnapshot(reconcileProjects'),
+        true,
+        'Listener portfolio phải fan-out theo danh sách dự án đang hoạt động'
+    );
+    assert.doesNotMatch(
+        syncSource,
+        /db\.collection\(WORK_ITEM_COLLECTION\)\s*\.onSnapshot\(/,
+        'Không được query toàn bộ work-item collection vì có thể gồm dự án đã xóa'
+    );
     assert.equal(syncSource.includes("transaction.set(ref.collection('revisions')"), false, 'Client không được tự ghi revision từ descriptor chưa xác minh');
     assert.equal(syncSource.includes("quick_no_change"), true, 'Cloud Store thiếu mode check-in nhanh');
     assert.equal(
@@ -775,6 +816,74 @@ async function run() {
     assert.equal(ownerLoad.ok, true);
     assert.equal(ownerLoad.projects.length, 11);
     assert.equal(ownerLoad.revision, 4);
+
+    const scheduleProjectId = 'project-1';
+    const scheduleMarkerId = markerId(scheduleProjectId);
+    const canonicalSchedule = {
+        schemaVersion: 1,
+        id: scheduleMarkerId,
+        projectId: scheduleProjectId,
+        projectMarkerId: scheduleMarkerId,
+        scheduleRevision: 1,
+        activePlanId: 'workitem_plan_1',
+        stepSchedules: {},
+        workItemTargets: {}
+    };
+    const scheduleRpcCalls = [];
+    const scheduleOwner = createStore({
+        user: ownerUser,
+        member: workspaceMember(ownerUser, 'owner'),
+        projectSchedule: canonicalSchedule,
+        rpcHandler: async (action, data) => {
+            scheduleRpcCalls.push({ action, data });
+            if (action !== 'saveWorkItemSchedulePlan') throw new Error(`Unexpected action: ${action}`);
+            return {
+                ok: true,
+                scheduleRevision: 1,
+                version: 0,
+                canonicalSchedule,
+                plan: { id: 'workitem_plan_1', version: 0 }
+            };
+        }
+    });
+    const scheduleInput = {
+        expectedScheduleRevision: 0,
+        reason: 'Khởi tạo kế hoạch deadline.',
+        stepId: 2,
+        stepSchedule: {
+            plannedStartDate: '2026-07-10',
+            plannedDurationWorkingDays: 24,
+            plannedDeadlineDate: '2026-08-12'
+        },
+        workItems: [{
+            workItemId: 'project-1__s2__submission',
+            scheduleMode: 'follow_procedure',
+            plannedStartDate: '2026-07-10',
+            plannedDurationWorkingDays: 24,
+            plannedDeadlineDate: '2026-08-12'
+        }]
+    };
+    const scheduleSaved = await scheduleOwner.store.saveWorkItemSchedulePlan(
+        scheduleProjectId,
+        scheduleInput
+    );
+    assert.equal(scheduleSaved.version, 0);
+    assert.equal(scheduleSaved.scheduleRevision, 1);
+    assert.equal(scheduleRpcCalls.length, 1);
+    assert.equal(scheduleRpcCalls[0].action, 'saveWorkItemSchedulePlan');
+    assert.equal(scheduleRpcCalls[0].data.projectId, scheduleProjectId);
+    assert.deepEqual(scheduleRpcCalls[0].data.workItems, scheduleInput.workItems);
+    assert.deepEqual(
+        await scheduleOwner.store.loadProjectWorkItemSchedule(scheduleProjectId),
+        canonicalSchedule
+    );
+    let subscribedSchedule;
+    const unsubscribeSchedule = await scheduleOwner.store.subscribeProjectWorkItemSchedule(
+        scheduleProjectId,
+        value => { subscribedSchedule = value; }
+    );
+    assert.equal(typeof unsubscribeSchedule, 'function');
+    assert.deepEqual(subscribedSchedule, canonicalSchedule);
 
     const unverified = makeUser({ email: 'user@dacvn.com.vn', provider: 'password', verified: false });
     const unverifiedStore = createStore({

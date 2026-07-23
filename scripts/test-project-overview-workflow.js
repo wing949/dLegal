@@ -19,6 +19,7 @@ const featureFiles = [
     'functions/src/project-files.js',
     'functions/src/work-item-checkins.js',
     'functions/src/work-item-documents.js',
+    'functions/src/work-item-schedules.js',
     'functions/src/projects.js',
     'functions/src/deleted-projects.js',
     'api/_project-file-maintenance.js',
@@ -81,12 +82,12 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-01',
+        'assets/css/90-project-workflow.css?v=20260723-02',
         'assets/css/90-internal-directory.css?v=20260721-01',
-        'assets/js/firebase-sync.js?v=20260722-04',
-        'assets/js/schedule-manager.js?v=20260721-01',
+        'assets/js/firebase-sync.js?v=20260723-01',
+        'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260721-01',
-        'assets/js/tracker.js?v=20260722-07',
+        'assets/js/tracker.js?v=20260723-01',
         'assets/js/internal-data.js?v=20260722-02',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -143,7 +144,7 @@ function testContracts() {
     includes(tracker, 'Phản hồi:', 'Thẻ văn bản phải hiển thị liên kết văn bản phản hồi');
     includes(tracker, 'Liên quan:', 'Thẻ văn bản phải hiển thị revision liên quan');
     includes(tracker, 'data-work-item-id=', 'Nút tải file không được nhận raw Storage path');
-    includes(tracker, '<table class="pwi-work-table">', 'Danh sách đầu việc phải dùng bảng semantic riêng theo cột');
+    includes(tracker, '<table class="pwi-work-table ', 'Danh sách đầu việc phải dùng bảng semantic riêng theo cột');
     includes(tracker, '<thead>', 'Bảng đầu việc phải có hàng tiêu đề semantic');
     includes(tracker, 'Căn cứ &amp; biểu mẫu', 'Tổng quan đầu việc phải gom căn cứ và biểu mẫu vào một mục');
     includes(tracker, 'pwi-disclosure', 'Các nội dung phụ của đầu việc phải dùng disclosure thu gọn');
@@ -153,6 +154,11 @@ function testContracts() {
     includes(workflowCss, '.pwi-document-switch', 'CSS thiếu bộ chuyển Đầu vào/Kết quả');
     includes(workflowCss, '.pwi-result-link', 'CSS thiếu liên kết kết quả trong bảng');
     includes(workflowCss, '.pwi-result-next-step', 'CSS thiếu bước tiếp theo gọn sau khi check-in');
+    includes(tracker, "INHERIT: 'follow_procedure'", 'Wire mode Theo thủ tục phải khớp backend');
+    includes(tracker, "RELATIVE: 'follow_schedule'", 'Wire mode Theo tiến độ phải khớp backend');
+    includes(tracker, 'scheduleMode: target.mode', 'Payload deadline phải gửi đúng scheduleMode');
+    includes(tracker, 'hydrateProjectWorkItemSchedule(', 'UI phải hydrate canonical deadline sau reload');
+    includes(workflowCss, '.pwi-deadline-display', 'CSS thiếu hiển thị deadline hai dòng gọn');
     const overviewMetaRule = getCssRuleBody(workflowCss, '.pwi-overview-meta');
     includes(overviewMetaRule, 'grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.2fr);', 'Thanh tóm tắt phải dành đủ chiều rộng để giữ ba nhóm trên một hàng');
     const overviewMetaItemRule = getCssRuleBody(workflowCss, '.pwi-overview-meta > div');
@@ -254,6 +260,9 @@ function testContracts() {
     includes(deletedProjectsBackend, 'transaction.create(tombstoneRef', 'Xóa dự án phải tạo tombstone nguyên tử');
     includes(maintenanceBackend, 'ORPHAN_MIN_AGE_MS = 72 * 60 * 60 * 1000', 'Sweeper chỉ xét draft quá 72 giờ');
     includes(schedule, 'global.dLegalProjectWorkflowProjection?.getStepActual', 'Lịch phải đọc ngày check-in đầu việc');
+    includes(schedule, "'workItemTargets'", 'Lịch sử phải nhận biết deadline đầu việc trong bản nháp');
+    includes(schedule, "typeof global.saveStepScheduleDraft === 'function'", 'Lịch sử phải nhường thao tác lưu cho lịch thủ tục và deadline đầu việc');
+    includes(schedule, 'Lưu tại thủ tục phía trên', 'Không được hiển thị hai nút lưu kế hoạch cạnh tranh nhau');
     includes(chatbot, "status === 'in_progress' || status === 'awaiting_result' || status === 'revision_required'", 'BOT phải nhận biết đầu việc đã bắt đầu, chờ kết quả hoặc cần sửa');
     includes(authRpc, 'member.emailVerified === true', 'Picker không được trả thành viên chưa xác minh');
     includes(authRpc, 'nextCursor: snapshot.docs.length > pageSize', 'Picker phải trả cursor để phân trang toàn bộ workspace');
@@ -744,7 +753,7 @@ function testWorkItemPresentationBehavior() {
     const thead = rendered.table.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/i);
     assert.notEqual(thead, null, 'Bảng đầu việc phải có thead');
     const headers = Array.from(thead[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi), match => normalizeHtmlText(match[1]));
-    assert.deepEqual(headers, ['STT', 'Đầu việc', 'Người phụ trách', 'Trạng thái', 'Revision', 'Cập nhật', 'Chi tiết']);
+    assert.deepEqual(headers, ['STT', 'Đầu việc', 'Người phụ trách', 'Trạng thái', 'Revision', 'Deadline', 'Chi tiết']);
 
     const tableClasses = getHtmlClassTokens(rendered.table);
     assert.equal(

@@ -5,6 +5,7 @@ const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080';
 const databasePath = `projects/${projectId}/databases/(default)`;
 const documentsBase = `http://${emulatorHost}/v1/${databasePath}/documents`;
 const commitUrl = `http://${emulatorHost}/v1/${databasePath}/documents:commit`;
+const runQueryUrl = `http://${emulatorHost}/v1/${databasePath}/documents:runQuery`;
 
 function base64Url(value) {
     return Buffer.from(JSON.stringify(value))
@@ -158,13 +159,43 @@ async function commitWith(token, payload) {
     });
 }
 
-function schedulePlanCommit(uid) {
-    const planId = 'project-1_v0';
+function querySchedulePlans(token, {
+    collectionId = 'dlegal_schedule_plans',
+    filters = []
+} = {}) {
+    const structuredQuery = {
+        from: [{ collectionId }]
+    };
+    const normalizedFilters = filters.map(({ fieldPath, value }) => ({
+        fieldFilter: {
+            field: { fieldPath },
+            op: 'EQUAL',
+            value: encodeValue(value)
+        }
+    }));
+    if (normalizedFilters.length === 1) {
+        structuredQuery.where = normalizedFilters[0];
+    } else if (normalizedFilters.length > 1) {
+        structuredQuery.where = {
+            compositeFilter: {
+                op: 'AND',
+                filters: normalizedFilters
+            }
+        };
+    }
+    return fetch(runQueryUrl, {
+        method: 'POST',
+        headers: headers(token),
+        body: JSON.stringify({ structuredQuery })
+    });
+}
+
+function schedulePlanCommit(uid, planId = 'project-1_v0', version = 0) {
     const plan = {
         id: planId,
         schemaVersion: 1,
         projectId: 'project-1',
-        version: 0,
+        version,
         name: 'Kế hoạch ban đầu',
         reason: 'Khởi tạo kế hoạch',
         createdAt: new Date().toISOString(),
@@ -188,7 +219,7 @@ function schedulePlanCommit(uid) {
                 fields: {
                     schemaVersion: { integerValue: '1' },
                     projectId: { stringValue: 'project-1' },
-                    version: { integerValue: '0' },
+                    version: { integerValue: String(version) },
                     plan: encodeValue(plan),
                     createdBy: { stringValue: uid }
                 }
@@ -229,6 +260,119 @@ function avatarCommit({
         write.updateTransforms = [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }];
     }
     return { writes: [write] };
+}
+
+function scheduleBaselineCommit(uid, baselineId = 'project-1_baseline-0') {
+    const baseline = {
+        id: baselineId,
+        name: 'Kế hoạch gốc',
+        reason: 'Khởi tạo baseline',
+        actor: uid,
+        capturedAt: new Date().toISOString(),
+        projectStart: '2026-07-01',
+        projectFinish: '2026-07-31',
+        tasks: []
+    };
+    return { writes: [{
+        update: {
+            name: `${databasePath}/documents/dlegal_schedule_baselines/${baselineId}`,
+            fields: {
+                schemaVersion: { integerValue: '1' },
+                projectId: { stringValue: 'project-1' },
+                baseline: encodeValue(baseline),
+                createdBy: { stringValue: uid }
+            }
+        },
+        updateMask: {
+            fieldPaths: ['schemaVersion', 'projectId', 'baseline', 'createdBy']
+        },
+        updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+        currentDocument: { exists: false }
+    }] };
+}
+
+function workItemSchedulePlanCommit(uid) {
+    const planId = 'workitem_project-1_r1_direct';
+    const plan = {
+        id: planId,
+        schemaVersion: 2,
+        scope: 'work_item_step',
+        projectId: 'project-1',
+        projectMarkerId: projectMarkerIdForProject('project-1'),
+        version: 0,
+        scheduleRevision: 1,
+        name: 'Kế hoạch deadline ban đầu',
+        reason: 'Client không được tự tạo snapshot này',
+        createdAt: new Date().toISOString(),
+        createdBy: uid,
+        projectStart: '2026-07-01',
+        projectFinish: '2026-07-31',
+        projectDurationWorkingDays: 23,
+        tasks: []
+    };
+    return { writes: [{
+        update: {
+            name: `${databasePath}/documents/dlegal_work_item_schedule_plans/${planId}`,
+            fields: {
+                schemaVersion: { integerValue: '1' },
+                projectId: { stringValue: 'project-1' },
+                version: { integerValue: '0' },
+                plan: encodeValue(plan),
+                createdBy: { stringValue: uid }
+            }
+        },
+        updateMask: {
+            fieldPaths: ['schemaVersion', 'projectId', 'version', 'plan', 'createdBy']
+        },
+        updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+        currentDocument: { exists: false }
+    }] };
+}
+
+function workItemSchedulePlanFields(targetProjectId, planId) {
+    const projectMarkerId = projectMarkerIdForProject(targetProjectId);
+    const plan = {
+        id: planId,
+        schemaVersion: 2,
+        scope: 'work_item_step',
+        projectId: targetProjectId,
+        projectMarkerId,
+        version: 0,
+        scheduleRevision: 1,
+        name: 'Kế hoạch deadline ban đầu',
+        reason: 'Snapshot do backend tin cậy tạo',
+        createdAt: new Date().toISOString(),
+        createdBy: 'backend-rpc',
+        projectStart: '2026-07-01',
+        projectFinish: '2026-07-31',
+        projectDurationWorkingDays: 23,
+        tasks: []
+    };
+    return {
+        schemaVersion: { integerValue: '1' },
+        projectId: { stringValue: targetProjectId },
+        version: { integerValue: '0' },
+        plan: encodeValue(plan),
+        createdAt: timestampValue(),
+        createdBy: { stringValue: 'backend-rpc' }
+    };
+}
+
+function canonicalScheduleFields(projectId) {
+    const markerId = projectMarkerIdForProject(projectId);
+    return {
+        schemaVersion: { integerValue: '1' },
+        id: { stringValue: markerId },
+        projectId: { stringValue: projectId },
+        projectMarkerId: { stringValue: markerId },
+        scheduleRevision: { integerValue: '1' },
+        activePlanId: { stringValue: 'workitem_plan_seed' },
+        latestVersion: { integerValue: '0' },
+        stepSchedules: encodeValue({}),
+        workItemTargets: encodeValue({}),
+        updatedAt: timestampValue(),
+        updatedBy: { stringValue: 'backend-rpc' }
+    };
 }
 
 function activeProjectFields(targetProjectId, sourceStateRevision = 1) {
@@ -295,6 +439,35 @@ function workItemBase({
         createdBy: actor,
         updatedBy: actor,
         lastEventId: 'evt_assign'
+    };
+}
+
+function workItemFieldsForProject(targetProjectId, workItemId) {
+    const now = timestampValue();
+    const item = {
+        ...workItemBase({
+            actor: 'backend-rpc',
+            assigneeUid: '',
+            assigneeName: ''
+        }),
+        id: workItemId,
+        projectId: targetProjectId,
+        projectMarkerId: projectMarkerIdForProject(targetProjectId),
+        lastEventId: 'evt_backend_seed',
+        scheduleMode: 'fixed',
+        plannedStartDate: '2026-07-10',
+        plannedDurationWorkingDays: 5,
+        plannedDeadlineDate: '2026-07-16',
+        predecessorWorkItemId: '',
+        lagWorkingDays: 0,
+        scheduleRevision: 1,
+        scheduleUpdatedBy: 'backend-rpc'
+    };
+    return {
+        ...Object.fromEntries(Object.entries(item).map(([key, value]) => [key, encodeValue(value)])),
+        createdAt: now,
+        updatedAt: now,
+        scheduleUpdatedAt: now
     };
 }
 
@@ -403,7 +576,13 @@ function createWorkItemCommit(
     ] };
 }
 
-function reassignWorkItemCommit(actor, eventId, assigneeUid = 'editor-2', assigneeName = `User ${assigneeUid}`) {
+function reassignWorkItemCommit(
+    actor,
+    eventId,
+    assigneeUid = 'editor-2',
+    assigneeName = `User ${assigneeUid}`,
+    extraFields = {}
+) {
     const workItemId = 'project-1__s2__submission';
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
@@ -411,7 +590,8 @@ function reassignWorkItemCommit(actor, eventId, assigneeUid = 'editor-2', assign
             assigneeName,
             stateRevision: 2,
             updatedBy: actor,
-            lastEventId: eventId
+            lastEventId: eventId,
+            ...extraFields
         }, { exists: true, serverTimestamps: ['updatedAt'] }),
         firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
             id: eventId,
@@ -423,6 +603,33 @@ function reassignWorkItemCommit(actor, eventId, assigneeUid = 'editor-2', assign
             toStatus: 'not_started'
         }), { serverTimestamps: ['at'] })
     ] };
+}
+
+async function seedWorkItemScheduleProjection() {
+    const workItemId = 'project-1__s2__submission';
+    const fields = {
+        scheduleMode: { stringValue: 'follow_schedule' },
+        plannedStartDate: { stringValue: '2026-07-10' },
+        plannedDurationWorkingDays: { integerValue: '5' },
+        plannedDeadlineDate: { stringValue: '2026-07-16' },
+        predecessorWorkItemId: { stringValue: '' },
+        lagWorkingDays: { integerValue: '0' },
+        scheduleRevision: { integerValue: '1' },
+        scheduleUpdatedAt: timestampValue(),
+        scheduleUpdatedBy: { stringValue: 'backend-rpc' }
+    };
+    return expectStatus('Seed work-item schedule projection', fetch(commitUrl, {
+        method: 'POST',
+        headers: headers('owner'),
+        body: JSON.stringify({ writes: [{
+            update: {
+                name: `${databasePath}/documents/dlegal_project_work_items/${workItemId}`,
+                fields
+            },
+            updateMask: { fieldPaths: Object.keys(fields) },
+            currentDocument: { exists: true }
+        }] })
+    }), 200);
 }
 
 function forgeWorkItemResultSummaryCommit(actor = 'admin') {
@@ -1523,7 +1730,43 @@ async function run() {
         `dlegal_active_projects/${projectMarkerIdForProject('A+B')}`,
         activeProjectFields('A+B')
     );
+    await seedDocumentByCommit(
+        `dlegal_project_schedules/${projectMarkerIdForProject('project-1')}`,
+        canonicalScheduleFields('project-1')
+    );
+    await seedDocumentByCommit(
+        `dlegal_project_schedules/${projectMarkerIdForProject('deleted-project')}`,
+        canonicalScheduleFields('deleted-project')
+    );
+    await seedDocumentByCommit(
+        'dlegal_work_item_schedule_plans/workitem_plan_active_seed',
+        workItemSchedulePlanFields('project-1', 'workitem_plan_active_seed')
+    );
+    await seedDocumentByCommit(
+        'dlegal_work_item_schedule_plans/workitem_plan_deleted_seed',
+        workItemSchedulePlanFields('deleted-project', 'workitem_plan_deleted_seed')
+    );
     await seedWorkItemWithHistoricalAssigneeName();
+    const deletedWorkItemId = 'deleted-project__s2__submission';
+    await seedDocumentByCommit(
+        `dlegal_project_work_items/${deletedWorkItemId}`,
+        workItemFieldsForProject('deleted-project', deletedWorkItemId)
+    );
+    await seedDocumentByCommit(
+        `dlegal_project_work_items/${deletedWorkItemId}/revisions/rev_deleted_seed`,
+        {
+            schemaVersion: { integerValue: '1' },
+            id: { stringValue: 'rev_deleted_seed' },
+            workItemId: { stringValue: deletedWorkItemId },
+            projectId: { stringValue: 'deleted-project' },
+            revisionNo: { integerValue: '1' },
+            mode: { stringValue: 'standard' },
+            note: { stringValue: 'Dữ liệu lịch sử dự án đã xóa' },
+            files: encodeValue([]),
+            createdAt: timestampValue(),
+            createdBy: { stringValue: 'backend-rpc' }
+        }
+    );
 
     const viewer = makeToken({ uid: 'viewer', email: 'viewer@dacvn.com.vn' });
     const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn' });
@@ -1665,7 +1908,92 @@ async function run() {
     await expectStatus('Owner app-state write denied in favor of trusted RPC', commitWith(owner, appStateCommit(2)), 403);
 
     await expectStatus('Viewer schedule plan create denied', commitWith(viewer, schedulePlanCommit('viewer')), 403);
-    await expectStatus('Editor schedule plan create allowed', commitWith(editor, schedulePlanCommit('editor')), 200);
+    await expectStatus('Editor schedule plan create denied', commitWith(editor, schedulePlanCommit('editor')), 403);
+    await expectStatus('Admin legacy schedule baseline create allowed', commitWith(
+        admin,
+        scheduleBaselineCommit('admin')
+    ), 200);
+    await expectStatus('Admin schedule plan create allowed', commitWith(
+        admin,
+        schedulePlanCommit('admin', 'project-1_v0', 0)
+    ), 200);
+    await expectStatus('Owner schedule plan create allowed', commitWith(
+        owner,
+        schedulePlanCommit('owner-uid', 'project-1_v1', 1)
+    ), 200);
+    await expectStatus('Owner cannot directly create work-item schedule schema v2 snapshot', commitWith(
+        owner,
+        workItemSchedulePlanCommit('owner-uid')
+    ), 403);
+    await expectStatus('Viewer keeps legacy schema v1 schedule plan compatibility', fetch(documentUrl(
+        'dlegal_schedule_plans/project-1_v0'
+    ), { headers: headers(viewer) }), 200);
+    await expectStatus('Legacy schema v1 schedule plan query remains compatible', querySchedulePlans(
+        viewer,
+        {
+            filters: [{ fieldPath: 'projectId', value: 'project-1' }]
+        }
+    ), 200);
+    await expectStatus('Viewer reads schema v2 schedule plan for active project', fetch(documentUrl(
+        'dlegal_work_item_schedule_plans/workitem_plan_active_seed'
+    ), { headers: headers(viewer) }), 200);
+    await expectStatus('Deleted project schema v2 schedule plan is unreadable', fetch(documentUrl(
+        'dlegal_work_item_schedule_plans/workitem_plan_deleted_seed'
+    ), { headers: headers(viewer) }), 403);
+    await expectStatus('Active project schema v2 schedule plan query is allowed', querySchedulePlans(
+        viewer,
+        {
+            collectionId: 'dlegal_work_item_schedule_plans',
+            filters: [
+                { fieldPath: 'projectId', value: 'project-1' },
+                { fieldPath: 'plan.schemaVersion', value: 2 },
+                { fieldPath: 'plan.scope', value: 'work_item_step' },
+                {
+                    fieldPath: 'plan.projectMarkerId',
+                    value: projectMarkerIdForProject('project-1')
+                }
+            ]
+        }
+    ), 200);
+    await expectStatus('Deleted project schema v2 schedule plan query fails closed', querySchedulePlans(
+        viewer,
+        {
+            collectionId: 'dlegal_work_item_schedule_plans',
+            filters: [
+                { fieldPath: 'projectId', value: 'deleted-project' },
+                { fieldPath: 'plan.schemaVersion', value: 2 },
+                { fieldPath: 'plan.scope', value: 'work_item_step' },
+                {
+                    fieldPath: 'plan.projectMarkerId',
+                    value: projectMarkerIdForProject('deleted-project')
+                }
+            ]
+        }
+    ), 403);
+    await expectStatus('Global schema v2 schedule plan query fails closed', querySchedulePlans(
+        viewer,
+        {
+            collectionId: 'dlegal_work_item_schedule_plans',
+            filters: [{ fieldPath: 'plan.schemaVersion', value: 2 }]
+        }
+    ), 403);
+    await expectStatus('Unscoped schedule plan query cannot leak deleted schema v2 plans', querySchedulePlans(
+        viewer,
+        { collectionId: 'dlegal_work_item_schedule_plans' }
+    ), 403);
+    await expectStatus('Viewer reads active canonical project schedule', fetch(documentUrl(
+        `dlegal_project_schedules/${encodeURIComponent(projectMarkerIdForProject('project-1'))}`
+    ), { headers: headers(viewer) }), 200);
+    await expectStatus('Deleted project canonical schedule is not readable without active marker', fetch(documentUrl(
+        `dlegal_project_schedules/${encodeURIComponent(projectMarkerIdForProject('deleted-project'))}`
+    ), { headers: headers(viewer) }), 403);
+    await expectStatus('Owner cannot directly update canonical project schedule', fetch(documentUrl(
+        `dlegal_project_schedules/${encodeURIComponent(projectMarkerIdForProject('project-1'))}`
+    ), {
+        method: 'PATCH',
+        headers: headers(owner),
+        body: JSON.stringify({ fields: { scheduleRevision: { integerValue: '999' } } })
+    }), 403);
 
     await expectStatus('Editor cannot create and self-assign a work item', commitWith(editor, createWorkItemCommit('editor')), 403);
     await expectStatus('Noncanonical admin envelope cannot mutate project work items', commitWith(
@@ -1681,6 +2009,7 @@ async function run() {
         createWorkItemCommit('admin', 'User admin', 'Tên người phụ trách giả mạo')
     ), 403);
     await expectStatus('Admin atomically creates assignment and immutable audit event', commitWith(admin, createWorkItemCommit('admin')), 200);
+    await seedWorkItemScheduleProjection();
     await expectStatus('Editor cannot reassign an existing work item', commitWith(
         editor,
         reassignWorkItemCommit('editor', 'evt_editor_reassign')
@@ -1688,6 +2017,16 @@ async function run() {
     await expectStatus('Reassignment cannot spoof assignee display name', commitWith(
         admin,
         reassignWorkItemCommit('admin', 'evt_spoofed_assignee', 'editor-2', 'Tên người phụ trách giả mạo')
+    ), 403);
+    await expectStatus('Owner cannot change deadline projection through assignment transaction', commitWith(
+        owner,
+        reassignWorkItemCommit(
+            'owner-uid',
+            'evt_deadline_tamper',
+            'editor-2',
+            'User editor-2',
+            { plannedDeadlineDate: '2026-12-31' }
+        )
     ), 403);
     await expectStatus('Admin can reassign an existing work item from editor to editor-2 with audit event', commitWith(
         admin,
@@ -1704,9 +2043,41 @@ async function run() {
     await expectStatus('Viewer reads project work item', fetch(documentUrl(
         'dlegal_project_work_items/project-1__s2__submission'
     ), { headers: headers(viewer) }), 200);
-    await expectStatus('Viewer lists all project work items for dashboard', fetch(documentUrl(
+    await expectStatus('Unscoped work-item collection read is denied', fetch(documentUrl(
         'dlegal_project_work_items'
-    ), { headers: headers(viewer) }), 200);
+    ), { headers: headers(viewer) }), 403);
+    await expectStatus('Viewer queries work items for one active project and marker', querySchedulePlans(
+        viewer,
+        {
+            collectionId: 'dlegal_project_work_items',
+            filters: [
+                { fieldPath: 'projectId', value: 'project-1' },
+                {
+                    fieldPath: 'projectMarkerId',
+                    value: projectMarkerIdForProject('project-1')
+                }
+            ]
+        }
+    ), 200);
+    await expectStatus('Deleted-project work-item query is denied', querySchedulePlans(
+        viewer,
+        {
+            collectionId: 'dlegal_project_work_items',
+            filters: [
+                { fieldPath: 'projectId', value: 'deleted-project' },
+                {
+                    fieldPath: 'projectMarkerId',
+                    value: projectMarkerIdForProject('deleted-project')
+                }
+            ]
+        }
+    ), 403);
+    await expectStatus('Deleted-project work-item document is unreadable', fetch(documentUrl(
+        'dlegal_project_work_items/deleted-project__s2__submission'
+    ), { headers: headers(viewer) }), 403);
+    await expectStatus('Deleted-project work-item revision is unreadable', fetch(documentUrl(
+        'dlegal_project_work_items/deleted-project__s2__submission/revisions/rev_deleted_seed'
+    ), { headers: headers(viewer) }), 403);
     await expectStatus('Viewer cannot start an assigned work item', commitWith(
         viewer,
         startWorkItemCommit('viewer', 'evt_viewer_start')
