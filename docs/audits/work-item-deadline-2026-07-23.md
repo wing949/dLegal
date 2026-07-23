@@ -63,7 +63,7 @@ Phạm vi: liên kết lịch thủ tục với deadline từng đầu việc tr
 | Kiểm tra whitespace | Đạt |
 | UTF-8 nghiêm ngặt, không BOM/mojibake trên 19 tệp thay đổi | 19/19 đạt |
 
-Các regression riêng đã khóa mười lỗi phát hiện trong audit:
+Các regression riêng đã khóa mười một lỗi phát hiện trong audit và live-test:
 
 1. Đầu việc hoàn thành ở chế độ `Theo thủ tục` dùng deadline canonical lịch sử, không dùng deadline thủ tục mới.
 2. Ngày nghỉ riêng của dự án được tính giống nhau giữa UI và backend.
@@ -75,6 +75,7 @@ Các regression riêng đã khóa mười lỗi phát hiện trong audit:
 8. Nút sửa/lưu bị khóa đến khi canonical hydration hoàn tất; snapshot đến chậm không ghi đè nháp đã sửa.
 9. Parent đầu việc và revision/document/event của dự án đã xóa không thể đọc; query toàn cục cũng bị chặn.
 10. Lỗi realtime tạm thời dọn listener cũ, hiển thị `Thử lại` và phục hồi trạng thái sửa lịch sau khi kết nối lại.
+11. Dự án đang hoạt động nhưng chưa có canonical schedule nhận kết quả “chưa có dữ liệu” thay vì lỗi quyền; trạng thái lỗi không tự đăng ký listener lặp vô hạn.
 
 ## 6. Rủi ro còn lại và khuyến nghị
 

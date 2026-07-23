@@ -4903,6 +4903,7 @@ function hydrateProjectWorkItemSchedule(project, response) {
 async function ensureProjectWorkItemScheduleHydrated(projectId, { force = false } = {}) {
     const normalizedProjectId = String(projectId);
     const state = projectWorkflowState.scheduleHydrationByProject.get(normalizedProjectId);
+    if (!force && state === 'error') return;
     const subscribeSchedule = window.dLegalCloudStore?.subscribeProjectWorkItemSchedule;
     if (typeof subscribeSchedule === 'function') {
         if (!force
