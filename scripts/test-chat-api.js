@@ -68,6 +68,7 @@ function invokeChatApi(origin, options = {}) {
 async function run() {
     let upstreamRequest = null;
     let webSearchRequest = null;
+    let modelAnswer = 'Kết luận: Nội dung phải được đối chiếu theo nguồn đã truy xuất. [S1]';
     const originalFetch = global.fetch;
     global.fetch = async (url, options) => {
         const request = {
@@ -99,7 +100,7 @@ async function run() {
                 model: 'z-ai/glm-5.2',
                 choices: [{
                     message: {
-                        content: 'Kết luận: Nội dung phải được đối chiếu theo nguồn đã truy xuất. [S1]'
+                        content: modelAnswer
                     }
                 }]
             })
@@ -120,6 +121,18 @@ async function run() {
         assert.match(upstreamRequest.headers['Accept-Language'], /^vi-VN/);
         assert.equal(upstreamRequest.headers.Authorization, 'Bearer test-key');
         assert.equal(response.body.citationValidation.valid, true);
+
+        modelAnswer = 'Kết luận này không có trích dẫn nguồn.';
+        const fallbackResponse = await invokeChatApi('https://legal.dacvn.top');
+        assert.equal(fallbackResponse.statusCode, 200);
+        assert.equal(fallbackResponse.body.citationValidation.valid, true);
+        assert.equal(fallbackResponse.body.evidenceStatus, 'sufficient_evidence');
+        assert.equal(fallbackResponse.body.sourceMetadata.answerMode, 'verified-source-excerpt');
+        assert.equal(fallbackResponse.body.sourceMetadata.modelCitationValidation.valid, false);
+        assert.match(fallbackResponse.body.answer, /trích đoạn từ nguồn nội bộ đã kiểm chứng/i);
+        assert.match(fallbackResponse.body.answer, /\[S1\]/);
+        assert.deepEqual(fallbackResponse.body.sources.filter(source => source.cited).map(source => source.id), ['S1']);
+        modelAnswer = 'Kết luận: Nội dung phải được đối chiếu theo nguồn đã truy xuất. [S1]';
 
         process.env.TAVILY_API_KEY = 'tavily-test-key';
         const webResearchResponse = await invokeChatApi('https://legal.dacvn.top', { webSearch: true });
