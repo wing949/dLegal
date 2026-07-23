@@ -474,9 +474,38 @@ function createNoSourceAnswer(warning, wantsWebSearch) {
         + (detail ? ' ' + detail : '');
 }
 
-function createCitationFallback() {
-    return 'Tôi không thể xuất phản hồi đó vì chưa có trích dẫn nguồn hợp lệ cho mọi nhận định. '
-        + 'Bạn có thể kiểm tra các nguồn truy xuất bên dưới hoặc hỏi hẹp hơn.';
+function createCitationFallback(sources) {
+    const source = (Array.isArray(sources) ? sources : []).find(candidate => (
+        candidate?.retrieved === true
+        && candidate?.id
+        && candidate?.citation
+        && candidate?.excerpt
+        && candidate.scope === 'internal'
+    )) || (Array.isArray(sources) ? sources : []).find(candidate => (
+        candidate?.retrieved === true
+        && candidate?.id
+        && candidate?.citation
+        && candidate?.excerpt
+    ));
+
+    if (!source) {
+        return {
+            answer: 'Tôi không thể xuất phản hồi đó vì chưa có trích dẫn nguồn hợp lệ cho mọi nhận định. '
+                + 'Bạn có thể kiểm tra các nguồn truy xuất bên dưới hoặc hỏi hẹp hơn.',
+            citedSourceIds: [],
+            mode: 'citation-fallback-unavailable'
+        };
+    }
+
+    const origin = source.scope === 'internal' ? 'nguồn nội bộ đã kiểm chứng' : 'nguồn đã truy xuất';
+    const excerpt = cleanSourceText(source.excerpt, MAX_SOURCE_EXCERPT_LENGTH);
+    return {
+        answer: 'Phần tổng hợp của AI chưa đạt quy tắc trích dẫn. Dưới đây là trích đoạn từ '
+            + origin + ' để bạn đối chiếu. ' + source.citation
+            + '\n\n' + excerpt + ' ' + source.citation,
+        citedSourceIds: [source.id],
+        mode: 'verified-source-excerpt'
+    };
 }
 
 function normalizeStructuredResponse(answer, sources) {
@@ -873,19 +902,30 @@ async function handler(req, res) {
             return sendJson(res, 502, { error: 'Dịch vụ AI chưa trả về nội dung hợp lệ. Vui lòng thử lại sau.', requestId });
         }
 
-        const citationValidation = validateAnswerCitations(payload.answer, sources);
-        const answer = citationValidation.valid ? payload.answer : createCitationFallback();
-        const responseSources = markCitedSources(sources, citationValidation.citedSourceIds);
+        const modelCitationValidation = validateAnswerCitations(payload.answer, sources);
+        const answerResult = modelCitationValidation.valid
+            ? {
+                answer: payload.answer,
+                citedSourceIds: modelCitationValidation.citedSourceIds,
+                mode: 'model-answer'
+            }
+            : createCitationFallback(sources);
+        const citationValidation = validateAnswerCitations(answerResult.answer, sources);
+        const responseSources = markCitedSources(sources, answerResult.citedSourceIds);
         return sendJson(res, 200, {
             ...payload,
-            answer,
+            answer: answerResult.answer,
             thinking: '',
             sources: responseSources,
             sourceStatus,
             evidenceStatus: citationValidation.valid ? 'sufficient_evidence' : 'insufficient_evidence',
             citationValidation,
-            sourceMetadata: buildSourceMetadata(responseSources, citationValidation, sourceStatus),
-            response: normalizeStructuredResponse(answer, responseSources),
+            sourceMetadata: {
+                ...buildSourceMetadata(responseSources, citationValidation, sourceStatus),
+                answerMode: answerResult.mode,
+                modelCitationValidation
+            },
+            response: normalizeStructuredResponse(answerResult.answer, responseSources),
             knowledge: buildKnowledgeResponse(knowledge, sourceStatus)
         });
     } catch (error) {
