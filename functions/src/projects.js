@@ -15,6 +15,7 @@ const MAX_PROJECTS = 200;
 const MAX_AGGREGATE_BYTES = 450 * 1024;
 const MAX_TREE_DEPTH = 12;
 const MAX_TREE_NODES = 20000;
+const MAX_COMMENT_LENGTH = 2000;
 
 function normalizeExpectedRevision(value) {
   if (!Number.isInteger(value) || value < 0 || value > 1000000) {
@@ -102,6 +103,97 @@ function currentState(snapshot) {
   return data;
 }
 
+function normalizeProjectCommentInput(value) {
+  if (value === null) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    fail("invalid-argument", "Comment đầu việc không hợp lệ.");
+  }
+  const unsupportedFields = Object.keys(value).filter(key => !["text", "done"].includes(key));
+  if (unsupportedFields.length) {
+    fail("invalid-argument", "Comment đầu việc chứa trường không được hỗ trợ.");
+  }
+  const text = String(value.text || "").trim().normalize("NFC");
+  if (!text || text.length > MAX_COMMENT_LENGTH || /\u0000/.test(text)) {
+    fail(
+      "invalid-argument",
+      `Comment đầu việc phải có từ 1 đến ${MAX_COMMENT_LENGTH} ký tự.`,
+    );
+  }
+  if (typeof value.done !== "boolean") {
+    fail("invalid-argument", "Trạng thái Comment đầu việc không hợp lệ.");
+  }
+  return { text, done: value.done };
+}
+
+async function saveProjectComment({ db, actor, input, now = new Date() }) {
+  if (!db?.runTransaction || !db?.doc) {
+    fail("failed-precondition", "Firestore chưa sẵn sàng.");
+  }
+  const normalizedActor = assertEditor(actor);
+  const projectId = normalizeProjectId(input?.projectId);
+  const stepId = input?.stepId;
+  const itemIndex = input?.itemIndex;
+  if (!Number.isInteger(stepId) || stepId < 1 || stepId > 1000) {
+    fail("invalid-argument", "Mã thủ tục của Comment không hợp lệ.");
+  }
+  if (!Number.isInteger(itemIndex) || itemIndex < 0 || itemIndex > 5000) {
+    fail("invalid-argument", "Vị trí đầu việc của Comment không hợp lệ.");
+  }
+  const comment = normalizeProjectCommentInput(input?.comment);
+  const stateRef = db.doc(APP_STATE_PATH);
+
+  return db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(stateRef);
+    const state = currentState(snapshot);
+    const normalized = normalizeProjects(state.projects);
+    const project = normalized.projects.find(
+      item => normalizeProjectId(item?.id) === projectId,
+    );
+    if (!project) {
+      fail("not-found", "Dự án không còn tồn tại.");
+    }
+
+    const stepKey = String(stepId);
+    const itemKey = String(itemIndex);
+    const existing = project.itemComments?.[stepKey]?.[itemKey] || null;
+    if (
+      (comment === null && existing === null) ||
+      (
+        comment !== null &&
+        existing?.text === comment.text &&
+        existing?.done === comment.done
+      )
+    ) {
+      return { ok: true, revision: state.revision, comment };
+    }
+
+    const itemComments = cloneSafeJson(project.itemComments || {});
+    if (comment === null) {
+      if (itemComments[stepKey]) {
+        delete itemComments[stepKey][itemKey];
+        if (Object.keys(itemComments[stepKey]).length === 0) delete itemComments[stepKey];
+      }
+    } else {
+      itemComments[stepKey] = {
+        ...(itemComments[stepKey] || {}),
+        [itemKey]: comment,
+      };
+    }
+    project.itemComments = itemComments;
+
+    const nextProjects = normalizeProjects(normalized.projects).projects;
+    const nextRevision = state.revision + 1;
+    transaction.set(stateRef, {
+      schemaVersion: 1,
+      projects: nextProjects,
+      revision: nextRevision,
+      updatedAt: now,
+      updatedBy: normalizedActor.uid,
+    }, { merge: false });
+    return { ok: true, revision: nextRevision, comment };
+  });
+}
+
 async function saveProjectsAggregate({ db, actor, projects, expectedRevision, now = new Date() }) {
   if (!db?.runTransaction || !db?.doc || !db?.collection) {
     fail("failed-precondition", "Firestore chưa sẵn sàng.");
@@ -177,9 +269,12 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
 
 module.exports = {
   MAX_AGGREGATE_BYTES,
+  MAX_COMMENT_LENGTH,
   MAX_PROJECTS,
   cloneSafeJson,
   normalizeExpectedRevision,
+  normalizeProjectCommentInput,
   normalizeProjects,
+  saveProjectComment,
   saveProjectsAggregate,
 };

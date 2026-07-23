@@ -61,7 +61,10 @@ const {
   deleteProjectWithHistory: deleteProjectWithHistoryRecord,
   listDeletedProjects: listDeletedProjectsRecord,
 } = require("../functions/src/deleted-projects");
-const { saveProjectsAggregate } = require("../functions/src/projects");
+const {
+  saveProjectComment: saveProjectCommentRecord,
+  saveProjectsAggregate,
+} = require("../functions/src/projects");
 const {
   createWorkItemDownloadUrl,
   finalizeWorkItemUpload: finalizeWorkItemUploadRecord,
@@ -85,6 +88,7 @@ const ACTIONS = new Set([
   "saveOrganization",
   "archiveOrganization",
   "saveProjects",
+  "saveProjectComment",
   "deleteProjectWithHistory",
   "listDeletedProjects",
   "finalizeWorkItemUpload",
@@ -126,6 +130,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   saveOrganization: ORGANIZATION_SAVE_FIELDS,
   archiveOrganization: ORGANIZATION_ARCHIVE_FIELDS,
   saveProjects: ["projects", "expectedRevision"],
+  saveProjectComment: ["projectId", "stepId", "itemIndex", "comment"],
   deleteProjectWithHistory: ["projectId", "expectedRevision"],
   listDeletedProjects: ["pageSize", "cursor"],
   finalizeWorkItemUpload: [
@@ -581,6 +586,7 @@ function createActionExecutor(overrides = {}) {
     saveOrganization: overrides.saveOrganization || saveOrganizationRecord,
     archiveOrganization: overrides.archiveOrganization || archiveOrganizationRecord,
     saveProjects: overrides.saveProjects || saveProjectsAggregate,
+    saveProjectComment: overrides.saveProjectComment || saveProjectCommentRecord,
     deleteProjectWithHistory:
       overrides.deleteProjectWithHistory || deleteProjectWithHistoryRecord,
     listDeletedProjects: overrides.listDeletedProjects || listDeletedProjectsRecord,
@@ -861,6 +867,33 @@ function createActionExecutor(overrides = {}) {
         {
           revision: result.revision,
           projectCount: Array.isArray(data.projects) ? data.projects.length : 0,
+        },
+      );
+      return result;
+    }
+
+    if (action === "saveProjectComment") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.saveProjectComment({
+        db: dependencies.db,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "project.comment_save",
+        {
+          projectRef: hashIdentifier(data.projectId),
+          stepId: data.stepId,
+          itemIndex: data.itemIndex,
+          deleted: data.comment === null,
+          revision: result.revision,
         },
       );
       return result;

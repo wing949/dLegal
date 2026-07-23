@@ -82,12 +82,12 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-05',
+        'assets/css/90-project-workflow.css?v=20260723-06',
         'assets/css/90-internal-directory.css?v=20260721-01',
-        'assets/js/firebase-sync.js?v=20260723-01',
+        'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
-        'assets/js/core.js?v=20260721-01',
-        'assets/js/tracker.js?v=20260723-05',
+        'assets/js/core.js?v=20260723-02',
+        'assets/js/tracker.js?v=20260723-06',
         'assets/js/internal-data.js?v=20260722-02',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -159,6 +159,20 @@ function testContracts() {
     includes(tracker, 'scheduleMode: target.mode', 'Payload deadline phải gửi đúng scheduleMode');
     includes(tracker, 'hydrateProjectWorkItemSchedule(', 'UI phải hydrate canonical deadline sau reload');
     includes(workflowCss, '.pwi-deadline-display', 'CSS thiếu hiển thị deadline hai dòng gọn');
+    includes(
+        getCssRuleBody(workflowCss, '.pwi-work-col-deadline'),
+        'width: 145px;',
+        'Cột Deadline phải gọn để dành không gian cho tên đầu việc'
+    );
+    includes(tracker, '<td class="pwi-work-comment-cell">', 'Comment phải nằm riêng trong ô Đầu việc');
+    assert.equal(
+        tracker.includes('class="pwi-work-comment-cell" colspan='),
+        false,
+        'Comment không được tràn sang các cột Người phụ trách, Trạng thái, Revision và Deadline'
+    );
+    includes(tracker, 'window.dLegalProjectSync?.saveComment', 'Comment phải dùng cập nhật nguyên tử riêng');
+    includes(sync, "call('saveProjectComment'", 'Cloud Store phải gọi RPC Comment riêng');
+    includes(authRpc, '"saveProjectComment"', 'Auth RPC thiếu action lưu Comment nguyên tử');
     const deadlineEditorRule = getCssRuleBody(workflowCss, '.pwi-deadline-editor');
     includes(deadlineEditorRule, 'grid-template-columns: minmax(0, 1fr);', 'Trình sửa deadline chỉ được có một trường ngày gọn');
     includes(deadlineEditorRule, 'min-height: 30px;', 'Trình sửa deadline phải giữ chiều cao ổn định khi bật sửa lịch');
@@ -381,6 +395,82 @@ function createTrackerContext() {
     });
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
     return { context, project, elements, windowEvents };
+}
+
+async function testChecklistCommentPersistenceBehavior() {
+    const { context } = createTrackerContext();
+    const result = await vm.runInContext(`(async () => {
+        let aggregateSaveCount = 0;
+        let renderCount = 0;
+        let selectCount = 0;
+        const rpcCalls = [];
+        globalThis.saveProjectsState = () => { aggregateSaveCount += 1; };
+        renderTracker = () => { renderCount += 1; };
+        selectProject = () => { selectCount += 1; };
+        showProjectWorkflowToast = () => {};
+        window.dLegalProjectSync = {
+            async saveComment(...args) {
+                rpcCalls.push(args);
+                return { ok: true, revision: 8 };
+            }
+        };
+
+        const project = projects[0];
+        const savedComment = { text: 'Cần bổ sung bản vẽ', done: false };
+        setChecklistCommentValue(project, 2, 1, savedComment);
+        const saved = await persistChecklistCommentChange(
+            project,
+            2,
+            1,
+            null,
+            savedComment,
+            'Đã lưu Comment.'
+        );
+
+        const previousComment = cloneChecklistComment(project.itemComments[2][1]);
+        const rejectedComment = { text: 'Nội dung sẽ hoàn tác', done: true };
+        setChecklistCommentValue(project, 2, 1, rejectedComment);
+        window.dLegalProjectSync.saveComment = async () => ({
+            ok: false,
+            reason: 'write-error',
+            error: new Error('Lỗi kiểm thử')
+        });
+        const rejected = await persistChecklistCommentChange(
+            project,
+            2,
+            1,
+            previousComment,
+            rejectedComment,
+            'Không được hiển thị'
+        );
+
+        return JSON.stringify({
+            saved,
+            rejected,
+            aggregateSaveCount,
+            renderCount,
+            selectCount,
+            rpcCalls,
+            finalComment: project.itemComments[2][1]
+        });
+    })()`, context);
+    const parsed = JSON.parse(result);
+    assert.equal(parsed.saved, true, 'Comment hợp lệ phải được lưu thành công');
+    assert.equal(parsed.rejected, false, 'Comment lỗi phải báo thất bại');
+    assert.equal(parsed.aggregateSaveCount, 0, 'Comment không được gọi lưu toàn bộ aggregate dự án');
+    assert.equal(parsed.rpcCalls.length, 1, 'Comment phải gọi đúng một RPC riêng');
+    assert.deepEqual(parsed.rpcCalls[0], [
+        'Dự án KCN 1',
+        2,
+        1,
+        { text: 'Cần bổ sung bản vẽ', done: false }
+    ]);
+    assert.deepEqual(parsed.finalComment, {
+        text: 'Cần bổ sung bản vẽ',
+        done: false
+    }, 'Lỗi RPC phải hoàn tác Comment tại chỗ, không cần reload');
+    assert.equal(parsed.renderCount >= 1, true, 'Hoàn tác phải render lại giao diện ngay');
+    assert.equal(parsed.selectCount >= 1, true, 'Hoàn tác phải giữ người dùng tại đúng dự án');
 }
 
 function testProjectionBehavior() {
@@ -803,6 +893,11 @@ function testWorkItemPresentationBehavior() {
         'Mỗi đầu việc phải có nút Comment riêng'
     );
     includes(tableClasses, 'pwi-work-comment-row', 'Comment đã lưu phải hiển thị thành dòng gọn ngay dưới đầu việc');
+    assert.equal(
+        tableClasses.filter(className => className === 'pwi-work-comment-spacer').length,
+        4,
+        'Comment phải chừa đúng bốn ô trống để không lấn sang các cột còn lại'
+    );
     includes(tableClasses, 'comment-check-btn', 'Comment phải khôi phục thao tác đánh dấu đã xử lý');
     includes(tableClasses, 'comment-edit-btn', 'Comment phải khôi phục thao tác sửa');
     includes(tableClasses, 'comment-delete-btn', 'Comment phải khôi phục thao tác xóa');
@@ -1244,6 +1339,7 @@ async function run() {
     testWorkItemPresentationBehavior();
     await testWorkItemUnassignmentBehavior();
     await testWorkItemReassignmentBehavior();
+    await testChecklistCommentPersistenceBehavior();
     testDeletedProjectsPurgeBehavior();
     console.log('Project overview workflow contracts and projection behavior passed.');
 }

@@ -9,7 +9,12 @@ const {
   projectMarkerIdForProject,
   tombstoneIdForProject,
 } = require("../src/deleted-projects");
-const { normalizeProjects, saveProjectsAggregate } = require("../src/projects");
+const {
+  normalizeProjectCommentInput,
+  normalizeProjects,
+  saveProjectComment,
+  saveProjectsAggregate,
+} = require("../src/projects");
 
 class Ref {
   constructor(db, path) {
@@ -123,4 +128,93 @@ test("validation chặn ID trùng, prototype key và payload không phải danh 
   assert.throws(() => normalizeProjects(null), /Danh sách dự án/);
   const unsafe = JSON.parse('{"id":1,"__proto__":{"polluted":true}}');
   assert.throws(() => normalizeProjects([unsafe]), /tên trường không hợp lệ/);
+});
+
+test("Comment được cập nhật nguyên tử mà không ghi đè dữ liệu dự án khác", async () => {
+  const db = new Db({
+    [APP_STATE_PATH]: state([
+      {
+        id: 1,
+        name: "Dự án giữ nguyên",
+        itemComments: { 2: { 1: { text: "Comment cũ", done: false } } },
+      },
+      { id: 2, name: "Dự án song song", scale: "12 ha" },
+    ]),
+  });
+  const now = new Date("2026-07-23T08:30:00.000Z");
+  const result = await saveProjectComment({
+    db,
+    actor,
+    input: {
+      projectId: 1,
+      stepId: 2,
+      itemIndex: 1,
+      comment: { text: "  Đã bổ sung hồ sơ tiếng Việt  ", done: true },
+    },
+    now,
+  });
+
+  assert.deepEqual(result, {
+    ok: true,
+    revision: 5,
+    comment: { text: "Đã bổ sung hồ sơ tiếng Việt", done: true },
+  });
+  const saved = db.docs.get(APP_STATE_PATH);
+  assert.equal(saved.projects[0].name, "Dự án giữ nguyên");
+  assert.deepEqual(saved.projects[0].itemComments["2"]["1"], {
+    text: "Đã bổ sung hồ sơ tiếng Việt",
+    done: true,
+  });
+  assert.deepEqual(saved.projects[1], { id: 2, name: "Dự án song song", scale: "12 ha" });
+  assert.equal(saved.updatedBy, "editor-1");
+  assert.equal(saved.updatedAt, now);
+});
+
+test("Comment có thể xóa và Viewer không thể cập nhật", async () => {
+  const db = new Db({
+    [APP_STATE_PATH]: state([{
+      id: 1,
+      itemComments: { 2: { 0: { text: "Cần xử lý", done: false } } },
+    }]),
+  });
+  const deleted = await saveProjectComment({
+    db,
+    actor,
+    input: { projectId: 1, stepId: 2, itemIndex: 0, comment: null },
+  });
+  assert.equal(deleted.revision, 5);
+  assert.deepEqual(db.docs.get(APP_STATE_PATH).projects[0].itemComments, {});
+
+  await assert.rejects(
+    saveProjectComment({
+      db,
+      actor: { uid: "viewer-1", role: "viewer" },
+      input: {
+        projectId: 1,
+        stepId: 2,
+        itemIndex: 0,
+        comment: { text: "Không được lưu", done: false },
+      },
+    }),
+    error => error.code === "permission-denied",
+  );
+});
+
+test("validation Comment chặn schema và nội dung không hợp lệ", () => {
+  assert.deepEqual(normalizeProjectCommentInput({ text: "  Hợp lệ  ", done: false }), {
+    text: "Hợp lệ",
+    done: false,
+  });
+  assert.throws(
+    () => normalizeProjectCommentInput({ text: "", done: false }),
+    /phải có từ 1 đến/,
+  );
+  assert.throws(
+    () => normalizeProjectCommentInput({ text: "Nội dung", done: false, role: "owner" }),
+    /trường không được hỗ trợ/,
+  );
+  assert.throws(
+    () => normalizeProjectCommentInput({ text: "Nội dung", done: "false" }),
+    /Trạng thái Comment/,
+  );
 });

@@ -4096,7 +4096,7 @@ function renderComplianceStepChecklist(project, step, state) {
             ${comment?.text ? `
                 <tr class="pwi-work-comment-row ${comment.done ? 'is-done' : ''}" data-comment-for="${escapeHtml(record.id)}">
                     <td class="pwi-work-comment-index" aria-hidden="true"></td>
-                    <td class="pwi-work-comment-cell" colspan="5">
+                    <td class="pwi-work-comment-cell">
                         <div class="checklist-comment-child pwi-work-comment-note ${comment.done ? 'done' : ''}">
                             ${canComment ? `
                                 <button type="button" class="comment-check-btn" title="${comment.done ? 'Mở lại comment' : 'Đánh dấu đã xử lý'}" aria-label="${comment.done ? 'Mở lại' : 'Đánh dấu đã xử lý'} comment đầu việc" onclick="event.stopPropagation(); toggleChecklistCommentDone(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});">
@@ -4114,6 +4114,10 @@ function renderComplianceStepChecklist(project, step, state) {
                             ` : ''}
                         </div>
                     </td>
+                    <td class="pwi-work-comment-spacer" aria-hidden="true"></td>
+                    <td class="pwi-work-comment-spacer" aria-hidden="true"></td>
+                    <td class="pwi-work-comment-spacer" aria-hidden="true"></td>
+                    <td class="pwi-work-comment-spacer" aria-hidden="true"></td>
                 </tr>
             ` : ''}
         `;
@@ -7392,7 +7396,62 @@ function closeChecklistCommentModal() {
     activeCommentTarget = null;
 }
 
-function saveChecklistCommentFromModal() {
+function cloneChecklistComment(comment) {
+    return comment?.text
+        ? { text: String(comment.text), done: comment.done === true }
+        : null;
+}
+
+function setChecklistCommentValue(project, stepId, itemIndex, comment) {
+    if (!project.itemComments) project.itemComments = {};
+    if (comment) {
+        if (!project.itemComments[stepId]) project.itemComments[stepId] = {};
+        project.itemComments[stepId][itemIndex] = cloneChecklistComment(comment);
+        return;
+    }
+    if (!project.itemComments[stepId]) return;
+    delete project.itemComments[stepId][itemIndex];
+    if (Object.keys(project.itemComments[stepId]).length === 0) {
+        delete project.itemComments[stepId];
+    }
+}
+
+function refreshChecklistCommentView(projId) {
+    renderTracker();
+    selectProject(projId);
+}
+
+async function persistChecklistCommentChange(
+    project,
+    stepId,
+    itemIndex,
+    previousComment,
+    nextComment,
+    successMessage
+) {
+    const saveComment = window.dLegalProjectSync?.saveComment;
+    if (typeof saveComment !== 'function') {
+        setChecklistCommentValue(project, stepId, itemIndex, previousComment);
+        refreshChecklistCommentView(project.id);
+        showProjectWorkflowToast('Chức năng lưu Comment chưa sẵn sàng.', 'error');
+        return false;
+    }
+
+    const result = await saveComment(project.id, stepId, itemIndex, nextComment);
+    if (!result?.ok) {
+        setChecklistCommentValue(project, stepId, itemIndex, previousComment);
+        refreshChecklistCommentView(project.id);
+        showProjectWorkflowToast(
+            result?.error?.message || 'Không thể lưu Comment. Thay đổi đã được hoàn tác.',
+            result?.reason === 'busy' ? 'warning' : 'error'
+        );
+        return false;
+    }
+    showProjectWorkflowToast(successMessage, 'success');
+    return true;
+}
+
+async function saveChecklistCommentFromModal() {
     if (!requireProjectEditAccess()) return;
     if (!activeCommentTarget) return;
 
@@ -7402,56 +7461,65 @@ function saveChecklistCommentFromModal() {
     if (!proj || !input) return;
 
     const normalized = input.value.trim();
-    const existing = getChecklistComment(proj, stepId, itemIndex);
+    const existing = cloneChecklistComment(getChecklistComment(proj, stepId, itemIndex));
+    const nextComment = normalized
+        ? { text: normalized, done: existing?.done || false }
+        : null;
 
-    if (!proj.itemComments) proj.itemComments = {};
-    if (!proj.itemComments[stepId]) proj.itemComments[stepId] = {};
-
-    if (normalized) {
-        proj.itemComments[stepId][itemIndex] = {
-            text: normalized,
-            done: existing?.done || false
-        };
-    } else {
-        delete proj.itemComments[stepId][itemIndex];
-    }
-
+    setChecklistCommentValue(proj, stepId, itemIndex, nextComment);
     closeChecklistCommentModal();
-    saveProjectsState();
-    renderTracker();
-    selectProject(projId);
+    refreshChecklistCommentView(projId);
+    await persistChecklistCommentChange(
+        proj,
+        stepId,
+        itemIndex,
+        existing,
+        nextComment,
+        nextComment ? 'Đã lưu Comment.' : 'Đã xóa Comment.'
+    );
 }
 
-function toggleChecklistCommentDone(projId, stepId, itemIndex) {
+async function toggleChecklistCommentDone(projId, stepId, itemIndex) {
     if (!requireProjectEditAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
 
-    const comment = getChecklistComment(proj, stepId, itemIndex);
+    const comment = cloneChecklistComment(getChecklistComment(proj, stepId, itemIndex));
     if (!comment?.text) return;
-
-    if (!proj.itemComments) proj.itemComments = {};
-    if (!proj.itemComments[stepId]) proj.itemComments[stepId] = {};
-
-    proj.itemComments[stepId][itemIndex] = {
+    const nextComment = {
         text: comment.text,
         done: !comment.done
     };
 
-    saveProjectsState();
-    renderTracker();
-    selectProject(projId);
+    setChecklistCommentValue(proj, stepId, itemIndex, nextComment);
+    refreshChecklistCommentView(projId);
+    await persistChecklistCommentChange(
+        proj,
+        stepId,
+        itemIndex,
+        comment,
+        nextComment,
+        nextComment.done ? 'Đã đánh dấu Comment được xử lý.' : 'Đã mở lại Comment.'
+    );
 }
 
-function deleteChecklistComment(projId, stepId, itemIndex) {
+async function deleteChecklistComment(projId, stepId, itemIndex) {
     if (!requireProjectEditAccess()) return;
     const proj = projects.find(p => p.id === projId);
     if (!proj?.itemComments?.[stepId]) return;
 
-    delete proj.itemComments[stepId][itemIndex];
-    saveProjectsState();
-    renderTracker();
-    selectProject(projId);
+    const previousComment = cloneChecklistComment(getChecklistComment(proj, stepId, itemIndex));
+    if (!previousComment) return;
+    setChecklistCommentValue(proj, stepId, itemIndex, null);
+    refreshChecklistCommentView(projId);
+    await persistChecklistCommentChange(
+        proj,
+        stepId,
+        itemIndex,
+        previousComment,
+        null,
+        'Đã xóa Comment.'
+    );
 }
 
 function updateAppraisalType(projId, type) {

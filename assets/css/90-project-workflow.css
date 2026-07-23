@@ -137,7 +137,7 @@
 .pwi-work-col-assignee { width: 190px; }
 .pwi-work-col-status { width: 112px; }
 .pwi-work-col-revision { width: 112px; }
-.pwi-work-col-deadline { width: 180px; }
+.pwi-work-col-deadline { width: 145px; }
 
 .pwi-work-table thead th {
     position: sticky;
@@ -270,18 +270,20 @@
 
 .pwi-work-comment-row > td {
     height: auto !important;
-    padding-top: 0 !important;
-    padding-bottom: 8px !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+.pwi-work-comment-row .pwi-work-comment-cell {
+    padding: 0 8px 8px !important;
     background: color-mix(in srgb, var(--accent-blue) 2%, var(--card-bg)) !important;
 }
 
-.pwi-work-comment-row .pwi-work-comment-index {
-    border-left: 3px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
-}
-
-.pwi-work-comment-row.is-done > td {
+.pwi-work-comment-row.is-done .pwi-work-comment-cell {
     background: color-mix(in srgb, var(--accent-green) 2%, var(--card-bg)) !important;
 }
+
+.pwi-work-comment-spacer { pointer-events: none; }
 
 .pwi-work-comment-note.checklist-comment-child {
     width: 100%;

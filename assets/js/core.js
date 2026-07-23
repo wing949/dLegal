@@ -113,6 +113,7 @@
         let projectsCloudRevision = 0;
         let isCloudSaveInFlight = false;
         let inFlightProjectsFingerprint = '';
+        let deferredProjectsSnapshot = null;
         let projectAuthUnsubscribe = null;
         let projectSubscriptionUnsubscribe = null;
         let projectSessionGeneration = 0;
@@ -209,6 +210,40 @@
             return;
         }
 
+        function restoreTrustedProjectEditAccess() {
+            const role = String(projectAccessState.role || '');
+            updateProjectAccessState({
+                phase: 'ready',
+                canRead: true,
+                canEdit: ['owner', 'admin', 'editor'].includes(role),
+                canAdmin: ['owner', 'admin'].includes(role),
+                stale: false,
+                error: ''
+            });
+        }
+
+        function finalizeSuccessfulProjectWrite(saveResult, fingerprint) {
+            projectsCloudRevision = Number.isInteger(saveResult?.revision)
+                ? Math.max(projectsCloudRevision, saveResult.revision)
+                : projectsCloudRevision;
+
+            const deferred = deferredProjectsSnapshot;
+            deferredProjectsSnapshot = null;
+            if (deferred && deferred.revision >= projectsCloudRevision) {
+                projectsCloudRevision = deferred.revision;
+                const remoteFingerprint = getProjectsFingerprint(deferred.projects);
+                if (remoteFingerprint !== fingerprint) {
+                    applyProjectsSnapshot(deferred.projects);
+                    renderAuthorizedProjectWorkspace();
+                    restoreTrustedProjectEditAccess();
+                    return;
+                }
+            }
+
+            lastProjectsCloudFingerprint = fingerprint;
+            restoreTrustedProjectEditAccess();
+        }
+
         function queueCloudProjectsSave() {
             if (
                 isApplyingCloudProjects ||
@@ -220,9 +255,11 @@
 
             window.clearTimeout(projectsCloudSaveTimer);
             projectsCloudSaveTimer = window.setTimeout(async () => {
+                projectsCloudSaveTimer = null;
                 const fingerprint = getProjectsFingerprint();
                 if (fingerprint === lastProjectsCloudFingerprint) return;
 
+                deferredProjectsSnapshot = null;
                 isCloudSaveInFlight = true;
                 inFlightProjectsFingerprint = fingerprint;
                 const projectSnapshot = JSON.parse(JSON.stringify(projects));
@@ -230,10 +267,9 @@
                 isCloudSaveInFlight = false;
                 inFlightProjectsFingerprint = '';
                 if (saveResult?.ok) {
-                    projectsCloudRevision = saveResult.revision;
-                    lastProjectsCloudFingerprint = fingerprint;
+                    finalizeSuccessfulProjectWrite(saveResult, fingerprint);
                     updateProjectStorageNote('cloud');
-                    if (getProjectsFingerprint() !== fingerprint) queueCloudProjectsSave();
+                    if (getProjectsFingerprint() !== lastProjectsCloudFingerprint) queueCloudProjectsSave();
                 } else if (saveResult?.reason === 'conflict') {
                     updateProjectAccessState({
                         phase: 'ready',
@@ -251,6 +287,52 @@
                     updateProjectStorageNote('local');
                 }
             }, 450);
+        }
+
+        async function saveProjectCommentState(projectId, stepId, itemIndex, comment) {
+            if (
+                isApplyingCloudProjects ||
+                isCloudSaveInFlight ||
+                projectsCloudSaveTimer !== null ||
+                !hasVerifiedCloudProjectState ||
+                !canEditProjectWorkspace() ||
+                !window.dLegalCloudStore?.isEnabled() ||
+                typeof window.dLegalCloudStore?.saveProjectComment !== 'function'
+            ) {
+                return {
+                    ok: false,
+                    reason: 'busy',
+                    error: new Error('Dữ liệu đang được đồng bộ. Vui lòng thử lại sau giây lát.')
+                };
+            }
+
+            const fingerprint = getProjectsFingerprint();
+            deferredProjectsSnapshot = null;
+            isCloudSaveInFlight = true;
+            inFlightProjectsFingerprint = fingerprint;
+            let saveResult;
+            try {
+                saveResult = await window.dLegalCloudStore.saveProjectComment(
+                    projectId,
+                    stepId,
+                    itemIndex,
+                    comment
+                );
+            } catch (error) {
+                saveResult = { ok: false, reason: 'write-error', error };
+            } finally {
+                isCloudSaveInFlight = false;
+                inFlightProjectsFingerprint = '';
+            }
+
+            if (!saveResult?.ok) {
+                deferredProjectsSnapshot = null;
+                return saveResult;
+            }
+            finalizeSuccessfulProjectWrite(saveResult, fingerprint);
+            updateProjectStorageNote('cloud');
+            if (getProjectsFingerprint() !== lastProjectsCloudFingerprint) queueCloudProjectsSave();
+            return saveResult;
         }
 
         function stopProjectSubscription() {
@@ -300,11 +382,13 @@
             const generation = ++projectSessionGeneration;
             currentProjectAuthUser = user || null;
             window.clearTimeout(projectsCloudSaveTimer);
+            projectsCloudSaveTimer = null;
             stopProjectSubscription();
             hasVerifiedCloudProjectState = false;
             projectsCloudRevision = 0;
             isCloudSaveInFlight = false;
             inFlightProjectsFingerprint = '';
+            deferredProjectsSnapshot = null;
             lastProjectsCloudFingerprint = '';
 
             if (!user) {
@@ -404,11 +488,17 @@
                 const remoteRevision = Number.isInteger(metadata.revision) ? metadata.revision : 0;
                 const localFingerprint = getProjectsFingerprint();
                 const hasLocalChanges = localFingerprint !== lastProjectsCloudFingerprint;
-                if (hasLocalChanges || isCloudSaveInFlight) {
-                    if (isCloudSaveInFlight && remoteFingerprint === inFlightProjectsFingerprint) {
+                if (isCloudSaveInFlight) {
+                    deferredProjectsSnapshot = {
+                        projects: normalizedProjects,
+                        revision: remoteRevision
+                    };
+                    if (remoteFingerprint === inFlightProjectsFingerprint) {
                         projectsCloudRevision = Math.max(projectsCloudRevision, remoteRevision);
-                        return;
                     }
+                    return;
+                }
+                if (hasLocalChanges) {
                     if (remoteRevision > projectsCloudRevision) {
                         updateProjectAccessState({
                             phase: 'ready',
@@ -476,6 +566,7 @@
 
         window.dLegalProjectSync = {
             retry: retryProjectCloudSync,
+            saveComment: saveProjectCommentState,
             getState: () => ({ ...projectAccessState })
         };
 
