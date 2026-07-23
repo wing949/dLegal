@@ -4055,9 +4055,27 @@ function renderComplianceStepChecklist(project, step, state) {
             : record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
                 ? '<span class="checklist-note-inline">Miễn cấp phép theo lựa chọn thẩm định</span>'
                 : '';
+        const commentHtml = comment?.text ? `
+            <div class="checklist-comment-child pwi-work-comment-note ${comment.done ? 'done' : ''}" role="note">
+                ${canComment ? `
+                    <button type="button" class="comment-check-btn" title="${comment.done ? 'Mở lại comment' : 'Đánh dấu đã xử lý'}" aria-label="${comment.done ? 'Mở lại' : 'Đánh dấu đã xử lý'} comment đầu việc" onclick="event.stopPropagation(); toggleChecklistCommentDone(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});">
+                        <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    </button>
+                ` : '<span class="pwi-work-comment-status" aria-hidden="true"><i class="fa-regular fa-note-sticky"></i></span>'}
+                <span>${escapeHtml(comment.text)}</span>
+                ${canComment ? `
+                    <button type="button" class="comment-edit-btn" title="Sửa comment" aria-label="Sửa comment đầu việc" onclick="event.stopPropagation(); openChecklistCommentModal(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});">
+                        <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="comment-delete-btn" title="Xóa comment" aria-label="Xóa comment đầu việc" onclick="event.stopPropagation(); deleteChecklistComment(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});">
+                        <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                    </button>
+                ` : ''}
+            </div>
+        ` : '';
 
         return `
-            <tr class="pwi-work-row pwi-work-row--${statusMeta.tone} ${isLocked ? 'pwi-work-row--locked' : ''}" data-work-item-id="${escapeHtml(record.id)}">
+            <tr class="pwi-work-row pwi-work-row--${statusMeta.tone} ${isLocked ? 'pwi-work-row--locked' : ''} ${comment?.text ? 'pwi-work-row--has-comment' : ''}" data-work-item-id="${escapeHtml(record.id)}">
                 <td class="pwi-work-index-cell"><span>${idx + 1}</span></td>
                 <th scope="row" class="pwi-work-title-cell">
                     <div class="pwi-work-title-main">
@@ -4077,6 +4095,7 @@ function renderComplianceStepChecklist(project, step, state) {
                             </button>
                         ` : ''}
                     </div>
+                    ${commentHtml}
                 </th>
                 <td class="pwi-work-assignee-cell">
                     ${renderProjectWorkItemAssigneeControl(project, step, item, idx, record)}
@@ -4093,33 +4112,6 @@ function renderComplianceStepChecklist(project, step, state) {
                         : renderProjectWorkItemDeadlineDisplay(project, step, item, record)}
                 </td>
             </tr>
-            ${comment?.text ? `
-                <tr class="pwi-work-comment-row ${comment.done ? 'is-done' : ''}" data-comment-for="${escapeHtml(record.id)}">
-                    <td class="pwi-work-comment-index" aria-hidden="true"></td>
-                    <td class="pwi-work-comment-cell">
-                        <div class="checklist-comment-child pwi-work-comment-note ${comment.done ? 'done' : ''}">
-                            ${canComment ? `
-                                <button type="button" class="comment-check-btn" title="${comment.done ? 'Mở lại comment' : 'Đánh dấu đã xử lý'}" aria-label="${comment.done ? 'Mở lại' : 'Đánh dấu đã xử lý'} comment đầu việc" onclick="event.stopPropagation(); toggleChecklistCommentDone(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});">
-                                    <i class="fa-solid fa-check" aria-hidden="true"></i>
-                                </button>
-                            ` : '<span class="pwi-work-comment-status" aria-hidden="true"><i class="fa-regular fa-note-sticky"></i></span>'}
-                            <span>${escapeHtml(comment.text)}</span>
-                            ${canComment ? `
-                                <button type="button" class="comment-edit-btn" title="Sửa comment" aria-label="Sửa comment đầu việc" onclick="event.stopPropagation(); openChecklistCommentModal(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});">
-                                    <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
-                                </button>
-                                <button type="button" class="comment-delete-btn" title="Xóa comment" aria-label="Xóa comment đầu việc" onclick="event.stopPropagation(); deleteChecklistComment(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});">
-                                    <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
-                                </button>
-                            ` : ''}
-                        </div>
-                    </td>
-                    <td class="pwi-work-comment-spacer" aria-hidden="true"></td>
-                    <td class="pwi-work-comment-spacer" aria-hidden="true"></td>
-                    <td class="pwi-work-comment-spacer" aria-hidden="true"></td>
-                    <td class="pwi-work-comment-spacer" aria-hidden="true"></td>
-                </tr>
-            ` : ''}
         `;
     }).join('');
 

@@ -268,27 +268,13 @@
 .pwi-work-revision-cell { white-space: nowrap; }
 .pwi-work-deadline-cell { min-width: 0; }
 
-.pwi-work-comment-row > td {
-    height: auto !important;
-    padding: 0 !important;
-    background: transparent !important;
-}
-
-.pwi-work-comment-row .pwi-work-comment-cell {
-    padding: 0 8px 8px !important;
-    background: color-mix(in srgb, var(--accent-blue) 2%, var(--card-bg)) !important;
-}
-
-.pwi-work-comment-row.is-done .pwi-work-comment-cell {
-    background: color-mix(in srgb, var(--accent-green) 2%, var(--card-bg)) !important;
-}
-
-.pwi-work-comment-spacer { pointer-events: none; }
+.pwi-work-row--has-comment > td,
+.pwi-work-row--has-comment > th { vertical-align: top; }
 
 .pwi-work-comment-note.checklist-comment-child {
     width: 100%;
     min-width: 0;
-    margin: 0;
+    margin: 6px 0 0;
     box-sizing: border-box;
     border-radius: 8px;
 }
