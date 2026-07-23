@@ -82,7 +82,7 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-11',
+        'assets/css/90-project-workflow.css?v=20260723-12',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
@@ -164,11 +164,24 @@ function testContracts() {
     includes(tracker, 'scheduleMode: target.mode', 'Payload deadline phải gửi đúng scheduleMode');
     includes(tracker, 'hydrateProjectWorkItemSchedule(', 'UI phải hydrate canonical deadline sau reload');
     includes(workflowCss, '.pwi-deadline-display', 'CSS thiếu hiển thị deadline hai dòng gọn');
+    const equalCompactColumnSelector = [
+        '.pwi-work-col-status',
+        '.pwi-work-col-revision',
+        '.pwi-work-col-deadline'
+    ].join(',\n');
     includes(
-        getCssRuleBody(workflowCss, '.pwi-work-col-deadline'),
+        getCssRuleBody(workflowCss, equalCompactColumnSelector),
         'width: 112px;',
-        'Cột Deadline phải có độ rộng bằng cột Revision'
+        'Ba cột Trạng thái, Revision và Deadline phải có cùng độ rộng'
     );
+    const lockedCompactCellSelector = [
+        '.pwi-work-table thead th:nth-child(n + 4)',
+        '.pwi-work-table tbody td:nth-child(n + 4)'
+    ].join(',\n');
+    const lockedCompactCellRule = getCssRuleBody(workflowCss, lockedCompactCellSelector);
+    assert.match(lockedCompactCellRule, /width:\s*112px\s*;/, 'Ba cột cuối phải khóa chiều rộng 112px');
+    assert.match(lockedCompactCellRule, /min-width:\s*112px\s*;/, 'Ba cột cuối không được co hẹp khác nhau');
+    assert.match(lockedCompactCellRule, /max-width:\s*112px\s*;/, 'Ba cột cuối không được giãn rộng khác nhau');
     includes(tracker, 'pwi-work-row--has-comment', 'Đầu việc có Comment phải dùng cùng một hàng tích hợp');
     assert.equal(
         tracker.includes('class="pwi-work-comment-row'),
@@ -232,6 +245,7 @@ function testContracts() {
     assert.match(workTableHeadRule, /border-right:\s*1px\s+solid\s+var\(--panel-border\)\s*;/, 'Header bảng đầu việc phải phân cột rõ như Thư viện văn bản');
     assert.match(workTableHeadRule, /font-size:\s*var\(--font-size-xs\)\s*;/, 'Header bảng đầu việc phải dùng typography của Thư viện văn bản');
     assert.match(workTableHeadRule, /letter-spacing:\s*0\s*;/, 'Header bảng đầu việc không được giãn chữ khác Thư viện văn bản');
+    assert.match(workTableHeadRule, /text-align:\s*center\s*;/, 'Tất cả tiêu đề bảng đầu việc phải canh giữa cột');
     assert.match(workTableHeadRule, /text-transform:\s*none\s*;/, 'Header bảng đầu việc phải giữ nguyên nhãn');
     includes(workflowCss, '[data-theme="light"] .pwi-work-table tbody tr:nth-child(even)', 'Bảng đầu việc phải có nền xen kẽ đồng bộ Thư viện văn bản');
     includes(workflowCss, '[data-theme="light"] .pwi-work-table tbody .pwi-work-row:hover', 'Bảng đầu việc phải có trạng thái hover đồng bộ Thư viện văn bản');
