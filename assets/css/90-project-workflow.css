@@ -411,7 +411,7 @@ body.pwi-drawer-open { overflow: hidden; }
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.2fr);
     border-block: 1px solid var(--panel-border);
     background: color-mix(in srgb, var(--card-bg) 82%, transparent);
 }
@@ -421,13 +421,13 @@ body.pwi-drawer-open { overflow: hidden; }
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 10px 12px;
+    gap: 6px;
+    padding: 8px;
 }
 
 .pwi-overview-meta > div + div { border-left: 1px solid var(--panel-border); }
-.pwi-overview-meta dt { color: var(--text-muted); font-size: 10px; font-weight: var(--font-weight-bold); letter-spacing: 0.08em; text-transform: uppercase; }
-.pwi-overview-meta dd { margin: 0; color: var(--text-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 1.35; text-align: right; }
+.pwi-overview-meta dt { flex: 0 0 auto; color: var(--text-muted); font-size: 10px; font-weight: var(--font-weight-bold); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
+.pwi-overview-meta dd { flex: 0 0 auto; margin: 0; color: var(--text-primary); font-size: 12px; font-weight: var(--font-weight-semibold); line-height: 1.35; text-align: right; white-space: nowrap; }
 
 .pwi-reference-panel {
     display: flex;
@@ -746,7 +746,8 @@ body.pwi-drawer-open { overflow: hidden; }
     .pwi-form-grid { grid-template-columns: 1fr; }
     .pwi-overview-meta > div + div { border-top: 1px solid var(--panel-border); border-left: 0; }
     .pwi-overview-meta > div { align-items: flex-start; flex-direction: column; gap: 4px; }
-    .pwi-overview-meta dd { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+    .pwi-overview-meta dt,
+    .pwi-overview-meta dd { max-width: 100%; overflow-wrap: anywhere; text-align: left; white-space: normal; }
     .pwi-field--wide { grid-column: auto; }
     .pwi-section { padding: 12px; }
     .pwi-current-revision { padding: 12px; }
