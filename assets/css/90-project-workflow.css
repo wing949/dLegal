@@ -12,13 +12,44 @@
     border: 0 !important;
 }
 
-.pwi-step-assignment-summary strong {
-    color: var(--text-primary);
-    font-size: var(--font-size-base);
+.compliance-detail-meta {
+    width: min(100%, 850px);
 }
 
-.compliance-detail-meta {
-    width: min(100%, 790px);
+.compliance-detail-meta.step-meta-grid {
+    grid-template-columns: minmax(224px, 1.45fr) minmax(118px, .8fr) minmax(132px, .9fr) auto;
+    grid-template-areas: "duration start finish actions";
+}
+
+.compliance-detail-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.compliance-detail-summary strong {
+    color: var(--text-primary);
+    font-weight: var(--font-weight-bold);
+}
+
+.compliance-detail-summary-separator {
+    color: var(--text-muted);
+}
+
+.step-duration-control {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(62px, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+}
+
+.step-duration-control .step-schedule-adjust-btn {
+    height: 30px;
+    min-height: 30px;
+    padding-inline: 8px;
+    white-space: nowrap;
 }
 
 .compliance-detail-meta .step-meta-actions .action-btn-custom {
@@ -109,7 +140,7 @@
 
 .pwi-work-table {
     width: 100%;
-    min-width: 860px;
+    min-width: 940px;
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
@@ -121,8 +152,7 @@
 .pwi-work-col-assignee { width: 190px; }
 .pwi-work-col-status { width: 112px; }
 .pwi-work-col-revision { width: 112px; }
-.pwi-work-col-deadline { width: 150px; }
-.pwi-work-col-action { width: 62px; }
+.pwi-work-col-deadline { width: 260px; }
 
 .pwi-work-table thead th {
     position: sticky;
@@ -141,14 +171,15 @@
     white-space: nowrap;
 }
 
-.pwi-work-table thead th:first-child,
-.pwi-work-table thead th:last-child { text-align: center; }
+.pwi-work-table thead th:first-child { text-align: center; }
 
 .pwi-work-table tbody td,
 .pwi-work-table tbody th {
+    height: 58px;
     padding: 9px 8px;
     border-bottom: 1px solid var(--panel-border);
     background: transparent;
+    box-sizing: border-box;
     vertical-align: middle;
 }
 
@@ -219,7 +250,6 @@
 .pwi-work-status-cell,
 .pwi-work-revision-cell { white-space: nowrap; }
 .pwi-work-deadline-cell { min-width: 0; }
-.pwi-work-action-cell { text-align: center; }
 
 .pwi-deadline-display {
     width: 100%;
@@ -271,11 +301,18 @@
 .pwi-mobile-deadline { display: none; }
 
 .pwi-deadline-editor {
+    position: relative;
     width: 100%;
     min-width: 0;
     display: grid;
-    gap: 4px;
+    grid-template-columns: minmax(112px, 1fr) minmax(124px, 1fr);
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    box-sizing: border-box;
 }
+
+.pwi-deadline-editor > label { min-width: 0; }
 
 .pwi-deadline-mode-select,
 .pwi-deadline-date-input {
@@ -299,25 +336,15 @@
 .pwi-deadline-mode-select:disabled,
 .pwi-deadline-date-input:disabled { cursor: not-allowed; background: color-mix(in srgb, var(--text-muted) 8%, var(--card-bg)); color: var(--text-muted); opacity: 1; }
 .pwi-deadline-editor.has-conflict .pwi-deadline-date-input { border-color: color-mix(in srgb, var(--accent-red) 55%, var(--panel-border)); }
-
-.pwi-work-open-button {
-    width: 40px;
-    height: 40px;
+.pwi-deadline-editor.has-conflict { padding-right: 18px; }
+.pwi-deadline-editor .pwi-deadline-conflict {
+    position: absolute;
+    right: 0;
+    width: 16px;
+    height: 30px;
     display: inline-grid;
     place-items: center;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 160ms ease;
-}
-
-.pwi-work-open-button:hover {
-    border-color: color-mix(in srgb, var(--accent-blue) 30%, var(--panel-border));
-    background: color-mix(in srgb, var(--accent-blue) 9%, transparent);
-    color: var(--accent-blue);
-    transform: translateX(2px);
+    overflow: hidden;
 }
 
 .pwi-assignee,
@@ -583,9 +610,20 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-schedule-summary dd { min-width: 0; margin: 0; color: var(--text-primary); font-size: 12px; font-weight: var(--font-weight-semibold); line-height: 1.35; overflow-wrap: anywhere; }
 .pwi-schedule-summary dl > .has-conflict { border-color: color-mix(in srgb, var(--accent-red) 40%, var(--panel-border)); }
 .pwi-schedule-summary dl > .has-conflict dd { color: var(--accent-red); }
+.pwi-schedule-summary dl.is-editing > div { min-height: 68px; }
+.pwi-schedule-summary dl.is-editing dd { display: flex; align-items: center; min-height: 30px; }
+.pwi-schedule-summary dl.is-editing .pwi-deadline-mode-select,
+.pwi-schedule-summary dl.is-editing .pwi-deadline-date-input { width: 100%; }
+
+.pwi-schedule-duration dd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
 
 .pwi-schedule-edit-link {
-    justify-self: end;
+    flex: 0 0 auto;
     min-height: 30px;
     display: inline-flex;
     align-items: center;
@@ -602,6 +640,29 @@ body.pwi-drawer-open { overflow: hidden; }
 }
 
 .pwi-schedule-edit-link:hover { background: color-mix(in srgb, var(--accent-blue) 12%, transparent); }
+
+.pwi-schedule-inline-editor {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--panel-border);
+}
+
+.pwi-schedule-inline-editor > span {
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    line-height: 1.4;
+}
+
+.pwi-schedule-inline-editor > span i { color: var(--accent-blue); }
+.pwi-schedule-inline-editor .pwi-button { flex: 0 0 auto; width: auto; min-height: 34px; }
 
 .pwi-reference-panel {
     display: flex;
@@ -907,8 +968,29 @@ body.pwi-drawer-open { overflow: hidden; }
     .compliance-timeline-list { grid-template-columns: minmax(0, 1fr); }
 }
 
+@container compliance-detail (max-width: 720px) {
+    .compliance-detail-meta.step-meta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas:
+            "duration duration"
+            "start finish"
+            "actions actions";
+    }
+}
+
+@container compliance-detail (max-width: 460px) {
+    .compliance-detail-meta.step-meta-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "duration"
+            "start"
+            "finish"
+            "actions";
+    }
+}
+
 @media (max-width: 900px) {
-    .pwi-work-table { min-width: 820px; }
+    .pwi-work-table { min-width: 880px; }
 }
 
 @media (max-width: 680px) {
@@ -936,10 +1018,7 @@ body.pwi-drawer-open { overflow: hidden; }
     .pwi-quick-confirm > div { width: 100%; flex-direction: column; }
     .pwi-record-card-heading { flex-direction: column; gap: 4px; }
     .pwi-work-table { min-width: 650px; }
-    .pwi-work-table.is-schedule-editing { min-width: 820px; }
-    .pwi-work-col-action,
-    .pwi-work-table thead th:nth-child(7),
-    .pwi-work-table tbody td:nth-child(7) { display: none; }
+    .pwi-work-table.is-schedule-editing { min-width: 900px; }
     .pwi-work-table:not(.is-schedule-editing) .pwi-work-col-deadline,
     .pwi-work-table:not(.is-schedule-editing) thead th:nth-child(6),
     .pwi-work-table:not(.is-schedule-editing) tbody td:nth-child(6) { display: none; }
@@ -950,6 +1029,8 @@ body.pwi-drawer-open { overflow: hidden; }
     .pwi-assignee--button { min-height: 40px; }
     .pwi-drawer-header > .pwi-icon-button { width: 40px; height: 40px; }
     .pwi-button { width: 100%; min-height: 44px; }
+    .pwi-schedule-inline-editor { align-items: stretch; flex-direction: column; }
+    .pwi-schedule-inline-editor .pwi-button { width: 100%; }
 }
 
 @media (max-width: 430px) {
@@ -961,6 +1042,5 @@ body.pwi-drawer-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .pwi-drawer { animation: none; }
     .pwi-work-row,
-    .pwi-work-open-button,
     .pwi-disclosure-count i { transition: none; }
 }
