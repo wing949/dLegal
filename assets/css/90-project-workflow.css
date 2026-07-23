@@ -17,7 +17,7 @@
 }
 
 .compliance-detail-meta.step-meta-grid {
-    grid-template-columns: minmax(224px, 1.45fr) minmax(118px, .8fr) minmax(132px, .9fr) auto;
+    grid-template-columns: minmax(112px, .8fr) minmax(118px, .85fr) minmax(132px, .9fr) auto;
     grid-template-areas: "duration start finish actions";
 }
 
@@ -35,21 +35,6 @@
 
 .compliance-detail-summary-separator {
     color: var(--text-muted);
-}
-
-.step-duration-control {
-    min-width: 0;
-    display: grid;
-    grid-template-columns: minmax(62px, 1fr) auto;
-    align-items: center;
-    gap: 6px;
-}
-
-.step-duration-control .step-schedule-adjust-btn {
-    height: 30px;
-    min-height: 30px;
-    padding-inline: 8px;
-    white-space: nowrap;
 }
 
 .compliance-detail-meta .step-meta-actions .action-btn-custom {
@@ -584,6 +569,13 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-schedule-summary-heading > span:first-child { display: grid; gap: 2px; }
 .pwi-schedule-summary-heading small { color: var(--text-muted); font-size: 10px; font-weight: var(--font-weight-bold); letter-spacing: 0.06em; text-transform: uppercase; }
 .pwi-schedule-summary-heading strong { color: var(--text-primary); font-size: var(--font-size-sm); }
+.pwi-schedule-heading-actions {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
 .pwi-schedule-state { padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--accent-blue) 10%, transparent); color: var(--accent-blue); font-size: 11px; font-weight: var(--font-weight-semibold); white-space: nowrap; }
 .pwi-schedule-summary--success .pwi-schedule-state { background: color-mix(in srgb, var(--accent-green) 10%, transparent); color: var(--accent-green); }
 .pwi-schedule-summary--danger .pwi-schedule-state { background: color-mix(in srgb, var(--accent-red) 10%, transparent); color: var(--accent-red); }
@@ -614,13 +606,6 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-schedule-summary dl.is-editing dd { display: flex; align-items: center; min-height: 30px; }
 .pwi-schedule-summary dl.is-editing .pwi-deadline-mode-select,
 .pwi-schedule-summary dl.is-editing .pwi-deadline-date-input { width: 100%; }
-
-.pwi-schedule-duration dd {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
 
 .pwi-schedule-edit-link {
     flex: 0 0 auto;
@@ -1036,7 +1021,7 @@ body.pwi-drawer-open { overflow: hidden; }
 @media (max-width: 430px) {
     .pwi-schedule-summary dl { grid-template-columns: minmax(0, 1fr); }
     .pwi-schedule-summary-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
-    .pwi-schedule-edit-link { width: 100%; }
+    .pwi-schedule-heading-actions { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -82,12 +82,12 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-03',
+        'assets/css/90-project-workflow.css?v=20260723-04',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260723-01',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260721-01',
-        'assets/js/tracker.js?v=20260723-03',
+        'assets/js/tracker.js?v=20260723-04',
         'assets/js/internal-data.js?v=20260722-02',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -794,7 +794,17 @@ function testWorkItemPresentationBehavior() {
     }
     includes(rendered.roadmap, 'class="compliance-detail-summary"', 'Số hồ sơ và số đầu việc đã giao phải dùng cùng một dòng tóm tắt');
     includes(rendered.roadmap, 'Đã giao <strong>', 'Dòng tóm tắt phải hiển thị tỷ lệ đã giao đầu việc');
-    includes(rendered.roadmap, 'class="step-duration-control"', 'Nút Sửa kế hoạch phải nằm cùng nhóm với số ngày thực hiện');
+    assert.equal(rendered.roadmap.includes('class="step-duration-control"'), false, 'Nút Sửa kế hoạch không được nằm cạnh số ngày thủ tục');
+    assert.match(
+        rendered.roadmap,
+        /step-schedule-adjust-btn"[\s\S]*?<\/button>\s*<button[^>]*step-schedule-save-btn/,
+        'Nút Sửa kế hoạch phải đứng ngay bên cạnh nút Lưu lịch'
+    );
+    assert.match(
+        rendered.overview,
+        /pwi-schedule-heading-actions[\s\S]*?pwi-schedule-edit-link[\s\S]*?pwi-schedule-state/,
+        'Trong drawer, Sửa kế hoạch phải cùng hàng và đứng cạnh trạng thái còn ngày'
+    );
     includes(rendered.overviewScheduleEditing, 'class="pwi-deadline-mode-select"', 'Tab Tổng quan phải cho sửa trực tiếp kiểu deadline');
     includes(rendered.overviewScheduleEditing, 'class="pwi-deadline-date-input"', 'Tab Tổng quan phải cho sửa trực tiếp ngày deadline');
     includes(rendered.overviewScheduleEditing, 'class="pwi-schedule-inline-editor"', 'Tab Tổng quan phải có thao tác lưu kế hoạch trực tiếp');
