@@ -83,11 +83,43 @@ function handleAuthRpc(request, response) {
     request.on('error', () => sendText(response, 400, 'Bad Request'));
 }
 
+function handleApiChat(request, response) {
+    if (request.method !== 'POST' && request.method !== 'OPTIONS') {
+        require('../api/chat')(request, response);
+        return;
+    }
+
+    const chunks = [];
+    let totalBytes = 0;
+    request.on('data', chunk => {
+        totalBytes += chunk.length;
+        if (totalBytes <= MAX_API_BODY_BYTES) chunks.push(chunk);
+    });
+    request.on('end', () => {
+        if (totalBytes > MAX_API_BODY_BYTES) {
+            response.writeHead(413, {
+                'Cache-Control': 'no-store',
+                'Content-Type': 'application/json; charset=utf-8',
+                'X-Content-Type-Options': 'nosniff'
+            });
+            response.end(JSON.stringify({ error: 'Nội dung yêu cầu vượt quá giới hạn cho phép.' }));
+            return;
+        }
+        request.body = Buffer.concat(chunks).toString('utf8');
+        require('../api/chat')(request, response);
+    });
+    request.on('error', () => sendText(response, 400, 'Bad Request'));
+}
+
 function createDlegalServer() {
     return http.createServer((request, response) => {
     const requestUrl = new URL(request.url || '/', `http://${HOST}:${PORT}`);
     if (requestUrl.pathname === '/api/auth-rpc') {
         handleAuthRpc(request, response);
+        return;
+    }
+    if (requestUrl.pathname === '/api/chat') {
+        handleApiChat(request, response);
         return;
     }
 
