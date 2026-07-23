@@ -82,12 +82,12 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-07',
+        'assets/css/90-project-workflow.css?v=20260723-09',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260723-02',
-        'assets/js/tracker.js?v=20260723-07',
+        'assets/js/tracker.js?v=20260723-09',
         'assets/js/internal-data.js?v=20260722-02',
         'assets/js/chatbot.js?v=20260721-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -153,6 +153,11 @@ function testContracts() {
     includes(workflowCss, '.pwi-disclosure', 'CSS thiếu disclosure dùng chung trong drawer đầu việc');
     includes(workflowCss, '.pwi-document-switch', 'CSS thiếu bộ chuyển Đầu vào/Kết quả');
     includes(workflowCss, '.pwi-result-link', 'CSS thiếu liên kết kết quả trong bảng');
+    assert.equal(
+        getCssRuleBody(workflowCss, '.pwi-result-link').includes('font: inherit;'),
+        false,
+        'Liên kết kết quả không được ghi đè cỡ chữ chuẩn của badge trạng thái'
+    );
     includes(workflowCss, '.pwi-result-next-step', 'CSS thiếu bước tiếp theo gọn sau khi check-in');
     includes(tracker, "INHERIT: 'follow_procedure'", 'Wire mode Theo thủ tục phải khớp backend');
     includes(tracker, "RELATIVE: 'follow_schedule'", 'Wire mode Theo tiến độ phải khớp backend');
@@ -889,8 +894,13 @@ function testWorkItemPresentationBehavior() {
     includes(tableClasses, 'pwi-work-title-button', 'Tên đầu việc phải mở được drawer mà không cần cuộn đến cột cuối');
     assert.equal(
         tableClasses.filter(className => className === 'pwi-work-comment-trigger').length,
-        rendered.itemCount,
-        'Mỗi đầu việc phải có nút Comment riêng'
+        rendered.itemCount - 1,
+        'Đầu việc chưa có Comment phải có nút dấu cộng; đầu việc đã có Comment không được lặp nút sửa'
+    );
+    assert.equal(
+        rendered.table.includes('<span>Comment</span>') || rendered.table.includes('<span>Sửa comment</span>'),
+        false,
+        'Nút thêm Comment trong tên đầu việc chỉ được hiển thị icon dấu cộng'
     );
     includes(tableClasses, 'pwi-work-row--has-comment', 'Comment đã lưu phải nằm trong chính hàng đầu việc');
     assert.equal(tableClasses.includes('pwi-work-comment-row'), false, 'Không được tạo hàng Comment riêng');
@@ -956,6 +966,11 @@ function testWorkItemPresentationBehavior() {
     }
     assert.equal(normalizeHtmlText(rendered.revisionTables.completed).includes('Hoàn thành'), false, 'Đầu việc cần kết quả không được coi check-in là hoàn thành');
     includes(normalizeHtmlText(rendered.revisionTables.completed), 'Chờ kết quả', 'Bảng phải có thao tác kết quả ngay sau khi check-in');
+    assert.equal(
+        rendered.revisionTables.completed.includes('fa-circle-check'),
+        false,
+        'Trạng thái Chờ kết quả không được tự thêm icon khác với các trạng thái cùng cột'
+    );
     includes(rendered.revisionTables.completed, 'openProjectWorkItemResultCapture', 'Thao tác chờ kết quả phải mở thẳng biểu mẫu kết quả');
     const completedRevisionCell = rendered.revisionTables.completed.match(/<td class="pwi-work-revision-cell">([\s\S]*?)<\/td>/i);
     assert.notEqual(completedRevisionCell, null, 'Bảng phải có cột Revision');

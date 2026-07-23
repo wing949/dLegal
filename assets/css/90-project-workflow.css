@@ -219,12 +219,13 @@
 
 .pwi-work-comment-trigger {
     flex: 0 0 auto;
+    width: 28px;
+    min-width: 28px;
     min-height: 26px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    padding: 0 8px;
+    padding: 0;
     border: 1px solid color-mix(in srgb, var(--accent-blue) 28%, var(--panel-border));
     border-radius: 8px;
     background: color-mix(in srgb, var(--accent-blue) 6%, transparent);
@@ -415,7 +416,6 @@
 .pwi-status-badge--neutral { color: var(--text-secondary); }
 .pwi-result-link {
     overflow: hidden;
-    font: inherit;
     text-overflow: ellipsis;
     white-space: nowrap;
     cursor: pointer;
