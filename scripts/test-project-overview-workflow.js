@@ -82,7 +82,7 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-09',
+        'assets/css/90-project-workflow.css?v=20260723-10',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
@@ -216,12 +216,24 @@ function testContracts() {
     assert.match(equalHeightControlRule, /min-height:\s*30px\s*;/, 'Chiều cao điều khiển không được co theo nội dung');
     const workListShellRule = getCssRuleBody(workflowCss, '.pending-docs-panel.compliance-detail-docs');
     assert.match(workListShellRule, /flex:\s*0\s+1\s+auto\s*;/, 'Khung danh sách không được kéo giãn tạo khoảng trắng đáy');
-    assert.match(workListShellRule, /border-radius:\s*8px\s*;/, 'Khung danh sách phải sở hữu bo góc duy nhất');
+    assert.match(workListShellRule, /border-radius:\s*12px\s*;/, 'Khung danh sách phải dùng bo góc đồng bộ Thư viện văn bản');
     assert.match(workListShellRule, /overflow:\s*hidden\s*;/, 'Khung danh sách phải cắt nội dung theo bo góc');
+    assert.match(workListShellRule, /box-shadow:/, 'Khung danh sách phải có độ nổi đồng bộ Thư viện văn bản');
     const workTableShellRule = getCssRuleBody(workflowCss, '.pwi-work-table-wrap.compliance-detail-checklist');
     assert.match(workTableShellRule, /flex:\s*0\s+1\s+auto\s*;/, 'Bảng con không được kéo giãn tạo khoảng trắng đáy');
     assert.match(workTableShellRule, /border:\s*0\s*;/, 'Bảng con không được tạo viền kép');
     assert.match(workTableShellRule, /border-radius:\s*0\s*;/, 'Bảng con không được tạo bo góc kép');
+    const workTableRule = getCssRuleBody(workflowCss, '.pwi-work-table');
+    assert.match(workTableRule, /border-collapse:\s*collapse\s*;/, 'Bảng đầu việc phải dùng cấu trúc đường kẻ như Thư viện văn bản');
+    assert.match(workTableRule, /font-size:\s*var\(--font-size-base\)\s*;/, 'Bảng đầu việc phải dùng cỡ chữ nội dung đồng bộ Thư viện văn bản');
+    assert.match(workTableRule, /line-height:\s*1\.45\s*;/, 'Bảng đầu việc phải dùng nhịp dòng đồng bộ Thư viện văn bản');
+    const workTableHeadRule = getCssRuleBody(workflowCss, '.pwi-work-table thead th');
+    assert.match(workTableHeadRule, /border-right:\s*1px\s+solid\s+var\(--panel-border\)\s*;/, 'Header bảng đầu việc phải phân cột rõ như Thư viện văn bản');
+    assert.match(workTableHeadRule, /font-size:\s*var\(--font-size-xs\)\s*;/, 'Header bảng đầu việc phải dùng typography của Thư viện văn bản');
+    assert.match(workTableHeadRule, /letter-spacing:\s*0\s*;/, 'Header bảng đầu việc không được giãn chữ khác Thư viện văn bản');
+    assert.match(workTableHeadRule, /text-transform:\s*none\s*;/, 'Header bảng đầu việc phải giữ nguyên nhãn');
+    includes(workflowCss, '[data-theme="light"] .pwi-work-table tbody tr:nth-child(even)', 'Bảng đầu việc phải có nền xen kẽ đồng bộ Thư viện văn bản');
+    includes(workflowCss, '[data-theme="light"] .pwi-work-table tbody .pwi-work-row:hover', 'Bảng đầu việc phải có trạng thái hover đồng bộ Thư viện văn bản');
     includes(tracker, 'getProjectWorkItemDocumentClassification(', 'Submit phải chuẩn hóa hai trục Mục đích và Luân chuyển độc lập');
     includes(app, 'Dự án đã xóa', 'Thiếu giao diện tra cứu dự án đã xóa');
     assert.equal(/onclick="[^"]*toggleChecklistItem\(/.test(tracker), false, 'Không được render checkbox hoàn thành legacy');
