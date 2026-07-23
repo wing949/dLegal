@@ -3786,7 +3786,7 @@ function renderProjectWorkItemStatusControl(project, step, item, itemIndex, reco
                         title="Đã check-in · Ghi nhận kết quả"
                         aria-label="Đã check-in; ghi nhận kết quả ${escapeHtml(revisionLabel)} cho đầu việc ${escapeHtml(item.text)}"
                         onclick="event.stopPropagation(); openProjectWorkItemResultCapture(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
-                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Chờ kết quả</span>
+                    <span>Chờ kết quả</span>
                 </button>
             `;
         }
@@ -4084,14 +4084,13 @@ function renderComplianceStepChecklist(project, step, state) {
                             ${note}
                             ${renderProjectWorkItemDeadlineDisplay(project, step, item, record, 'pwi-mobile-deadline')}
                         </button>
-                        ${canComment ? `
+                        ${canComment && !comment?.text ? `
                             <button type="button"
                                     class="pwi-work-comment-trigger"
-                                    title="${comment?.text ? 'Sửa comment đầu việc' : 'Thêm comment đầu việc'}"
-                                    aria-label="${comment?.text ? 'Sửa' : 'Thêm'} comment cho đầu việc: ${escapeHtml(item.text)}"
+                                    title="Thêm comment đầu việc"
+                                    aria-label="Thêm comment cho đầu việc: ${escapeHtml(item.text)}"
                                     onclick="event.stopPropagation(); openChecklistCommentModal(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});">
-                                <i class="fa-solid ${comment?.text ? 'fa-pen' : 'fa-plus'}" aria-hidden="true"></i>
-                                <span>${comment?.text ? 'Sửa comment' : 'Comment'}</span>
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
                             </button>
                         ` : ''}
                     </div>
