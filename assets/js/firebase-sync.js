@@ -4,6 +4,8 @@
     const WORK_ITEM_COLLECTION = 'dlegal_project_work_items';
     const ORGANIZATION_COLLECTION = 'dlegal_organizations';
     const MAX_WORK_ITEM_FILE_BYTES = 50 * 1024 * 1024;
+    // Giữ nguyên giá trị wire cũ trong giai đoạn rollout; UI diễn giải thành
+    // “Check-in nhanh” để client cũ và Rules cũ/mới đều tương thích.
     const QUICK_CHECK_IN_NOTE = 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.';
     const CLOUD_TIMEOUT_MS = 15000;
     const CLIENT_APP_NAME = 'dlegal-client';
@@ -693,11 +695,6 @@
             throw new Error('Định dạng tệp không được hỗ trợ.');
         }
         const originalName = boundedText(file.name, 240, { required: true });
-        const safeName = originalName.normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/[^a-zA-Z0-9._-]+/g, '-')
-            .replace(/^-+|-+$/g, '')
-            .slice(0, 160) || 'tep-dinh-kem';
         const fileId = makeRecordId('file');
         const storagePath = `private/projects/${projectId}/work-items/${workItemId}/${recordType}/${recordId}/${fileId}`;
         const storageRef = app.storage().ref(storagePath);
@@ -717,34 +714,22 @@
         });
         const generation = String(uploadSnapshot?.metadata?.generation || '').trim();
         const md5Hash = String(uploadSnapshot?.metadata?.md5Hash || '').trim();
-        if (!window.DLegalAuthClient?.call || !generation || !md5Hash) {
+        if (!generation || !md5Hash) {
             await storageRef.delete().catch(() => {});
             throw new Error('Không thể xác nhận an toàn tệp vừa tải lên.');
         }
-        try {
-            const result = await window.DLegalAuthClient.call('finalizeWorkItemUpload', {
-                workItemId,
-                recordType,
-                recordId,
-                fileId,
-                name: originalName || safeName,
-                contentType,
-                size: file.size,
-                generation,
-                md5Hash
-            });
-            const descriptor = result?.file;
-            if (
-                !descriptor || descriptor.id !== fileId || descriptor.recordId !== recordId ||
-                descriptor.storagePath !== storagePath
-            ) {
-                throw new Error('Dịch vụ xác nhận tệp trả về dữ liệu không hợp lệ.');
-            }
-            return descriptor;
-        } catch (error) {
-            await storageRef.delete().catch(() => {});
-            throw error;
-        }
+        return {
+            id: fileId,
+            recordId,
+            name: originalName,
+            storagePath,
+            contentType,
+            size: file.size,
+            uploadedAt: String(uploadSnapshot?.metadata?.timeCreated || new Date().toISOString()),
+            uploaderUid: profile.user.uid,
+            generation,
+            md5Hash
+        };
     }
 
     async function discardWorkItemDraftFiles(files = []) {
@@ -795,90 +780,33 @@
     async function checkInWorkItem(input = {}) {
         const profile = await ensureCloudAccess('write');
         if (!profile) throw new Error('Bạn không có quyền check-in đầu việc.');
-        const firebase = getFirebase();
-        const ref = workItemReference(input.workItemId);
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ check-in chưa sẵn sàng.');
+        const workItemId = pathSegment(input.workItemId, 'Mã đầu việc');
         const revisionId = input.revisionId
             ? pathSegment(input.revisionId, 'Mã revision')
             : makeRecordId('rev');
-        const eventId = makeRecordId('evt');
         const mode = String(input.mode || 'standard');
         if (!['standard', 'quick_no_change'].includes(mode)) {
             throw new Error('Chế độ check-in không hợp lệ.');
         }
         const files = normalizeFileDescriptors(input.files || [], { maximum: 1 });
         if (mode === 'quick_no_change' && files.length) {
-            throw new Error('Hoàn thành nhanh không được kèm tệp thay đổi.');
+            throw new Error('Check-in nhanh không được kèm tệp thay đổi.');
         }
         const note = mode === 'quick_no_change'
             ? QUICK_CHECK_IN_NOTE
             : boundedText(input.note, 2000, { required: true });
-        let savedRevision;
-        let nextStateRevision;
-
-        await db.runTransaction(async transaction => {
-            const snapshot = await transaction.get(ref);
-            if (!snapshot.exists) throw new Error('Không tìm thấy đầu việc.');
-            const current = { id: snapshot.id, ...(snapshot.data() || {}) };
-            assertExpectedRevision(input.expectedStateRevision, current.stateRevision);
-            if (!current.assigneeUid) throw new Error('Đầu việc chưa có người phụ trách.');
-            if (!['not_started', 'in_progress', 'revision_required'].includes(current.status)) {
-                throw new Error('Đầu việc đã hoàn thành; cần mở lại trước khi check-in revision mới.');
-            }
-            if (mode === 'quick_no_change'
-                && (!['not_started', 'in_progress'].includes(current.status) || String(current.reopenReason || '').trim())) {
-                throw new Error('Revision phát sinh từ yêu cầu chỉnh sửa phải được check-in đầy đủ.');
-            }
-            const revisionNo = Number(current.latestRevision || 0) + 1;
-            nextStateRevision = Number(current.stateRevision || 0) + 1;
-            const now = firebase.firestore.FieldValue.serverTimestamp();
-            savedRevision = {
-                schemaVersion: 1,
-                id: revisionId,
-                workItemId: current.id,
-                projectId: current.projectId,
-                revisionNo,
-                mode,
-                note,
-                files,
-                createdAt: now,
-                createdBy: profile.user.uid
-            };
-            transaction.set(ref.collection('revisions').doc(revisionId), savedRevision, { merge: false });
-            transaction.update(ref, {
-                status: 'completed',
-                latestRevision: revisionNo,
-                latestRevisionId: revisionId,
-                stateRevision: nextStateRevision,
-                completedAt: now,
-                completedBy: profile.user.uid,
-                reopenedAt: current.reopenedAt || null,
-                reopenedBy: current.reopenedBy || '',
-                reopenReason: current.reopenReason || '',
-                updatedAt: now,
-                updatedBy: profile.user.uid,
-                lastEventId: eventId
-            });
-            transaction.set(ref.collection('events').doc(eventId), buildWorkItemEvent({
-                id: eventId,
-                workItem: current,
-                type: 'checkin',
-                actorUid: profile.user.uid,
-                actorName: profile.member?.displayName || profile.user.displayName,
-                fromStatus: current.status,
-                toStatus: 'completed',
-                assigneeUid: current.assigneeUid,
-                assigneeName: current.assigneeName,
-                revisionId,
-                revisionNo,
-                note
-            }), { merge: false });
+        if (!Number.isInteger(input.expectedStateRevision) || input.expectedStateRevision < 1) {
+            throw new Error('Revision trạng thái đầu việc không hợp lệ.');
+        }
+        return window.DLegalAuthClient.call('checkInWorkItem', {
+            workItemId,
+            revisionId,
+            mode,
+            note,
+            files,
+            expectedStateRevision: input.expectedStateRevision
         });
-        return {
-            ok: true,
-            workItemId: ref.id,
-            revision: { ...savedRevision, createdAt: new Date().toISOString() },
-            stateRevision: nextStateRevision
-        };
     }
 
     async function reopenWorkItem(input = {}) {
@@ -895,8 +823,8 @@
             if (!snapshot.exists) throw new Error('Không tìm thấy đầu việc.');
             const current = { id: snapshot.id, ...(snapshot.data() || {}) };
             assertExpectedRevision(input.expectedStateRevision, current.stateRevision);
-            if (current.status !== 'completed') {
-                throw new Error('Chỉ đầu việc đã hoàn thành mới có thể được mở lại.');
+            if (!['awaiting_result', 'completed'].includes(current.status)) {
+                throw new Error('Chỉ đầu việc đã check-in mới có thể được mở lại.');
             }
             nextStateRevision = Number(current.stateRevision || 0) + 1;
             const now = firebase.firestore.FieldValue.serverTimestamp();

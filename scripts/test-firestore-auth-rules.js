@@ -425,6 +425,33 @@ function reassignWorkItemCommit(actor, eventId, assigneeUid = 'editor-2', assign
     ] };
 }
 
+function forgeWorkItemResultSummaryCommit(actor = 'admin') {
+    const workItemId = 'project-1__s2__submission';
+    const eventId = 'evt_forge_result_summary';
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
+            assigneeUid: 'editor',
+            assigneeName: 'User editor',
+            latestResultDocumentId: 'doc_forged',
+            latestResultRevisionId: 'rev_forged',
+            latestResultSubject: 'Kết quả giả mạo',
+            stateRevision: 3,
+            updatedBy: actor,
+            lastEventId: eventId
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
+        firestoreWrite(`dlegal_project_work_items/${workItemId}/events/${eventId}`, eventData({
+            id: eventId,
+            actor,
+            assigneeUid: 'editor',
+            assigneeName: 'User editor',
+            type: 'assignment',
+            fromStatus: 'not_started',
+            toStatus: 'not_started',
+            note: 'Cố chèn bằng chứng kết quả từ client.'
+        }), { serverTimestamps: ['at'] })
+    ] };
+}
+
 function reassignReopenedWorkItemCommit(actor, eventId) {
     const workItemId = 'project-1__s2__submission';
     return { writes: [
@@ -493,14 +520,15 @@ function checkinWorkItemCommit(actor = 'editor-2', eventId = 'evt_checkin', file
     });
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
-            status: 'completed',
+            status: 'awaiting_result',
             latestRevision: 1,
             latestRevisionId: revisionId,
             stateRevision: 4,
-            completedBy: actor,
+            completedAt: null,
+            completedBy: '',
             updatedBy: actor,
             lastEventId: eventId
-        }, { exists: true, serverTimestamps: ['completedAt', 'updatedAt'] }),
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
         firestoreWrite(`dlegal_project_work_items/${workItemId}/revisions/${revisionId}`, {
             schemaVersion: 1,
             id: revisionId,
@@ -517,7 +545,7 @@ function checkinWorkItemCommit(actor = 'editor-2', eventId = 'evt_checkin', file
             actor,
             type: 'checkin',
             fromStatus: 'in_progress',
-            toStatus: 'completed',
+            toStatus: 'awaiting_result',
             assigneeUid: 'editor-2',
             assigneeName: 'User editor-2',
             revisionId,
@@ -560,14 +588,15 @@ function checkinCompletedWorkItemCommit(actor = 'editor-2') {
     const eventId = 'evt_invalid_checkin_completed';
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
-            status: 'completed',
+            status: 'awaiting_result',
             latestRevision: 2,
             latestRevisionId: revisionId,
             stateRevision: 5,
-            completedBy: actor,
+            completedAt: null,
+            completedBy: '',
             updatedBy: actor,
             lastEventId: eventId
-        }, { exists: true, serverTimestamps: ['completedAt', 'updatedAt'] }),
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
         firestoreWrite(`dlegal_project_work_items/${workItemId}/revisions/${revisionId}`, {
             schemaVersion: 1,
             id: revisionId,
@@ -583,8 +612,8 @@ function checkinCompletedWorkItemCommit(actor = 'editor-2') {
             id: eventId,
             actor,
             type: 'checkin',
-            fromStatus: 'completed',
-            toStatus: 'completed',
+            fromStatus: 'awaiting_result',
+            toStatus: 'awaiting_result',
             assigneeUid: 'editor-2',
             assigneeName: 'User editor-2',
             revisionId,
@@ -611,7 +640,7 @@ function reopenWorkItemCommit(actor = 'admin') {
             id: 'evt_reopen',
             actor,
             type: 'reopen',
-            fromStatus: 'completed',
+            fromStatus: 'awaiting_result',
             toStatus: 'revision_required',
             assigneeUid: 'editor-2',
             assigneeName: 'User editor-2',
@@ -624,17 +653,18 @@ function quickCheckinActiveRevisionCommit(actor = 'editor-2') {
     const workItemId = 'project-1__s2__submission';
     const revisionId = 'rev_invalid_quick_r2';
     const eventId = 'evt_invalid_quick_r2';
-    const note = 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.';
+    const note = 'Check-in nhanh, không có nội dung hoặc tệp thay đổi.';
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
-            status: 'completed',
+            status: 'awaiting_result',
             latestRevision: 2,
             latestRevisionId: revisionId,
             stateRevision: 7,
-            completedBy: actor,
+            completedAt: null,
+            completedBy: '',
             updatedBy: actor,
             lastEventId: eventId
-        }, { exists: true, serverTimestamps: ['completedAt', 'updatedAt'] }),
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
         firestoreWrite(`dlegal_project_work_items/${workItemId}/revisions/${revisionId}`, {
             schemaVersion: 1,
             id: revisionId,
@@ -651,7 +681,7 @@ function quickCheckinActiveRevisionCommit(actor = 'editor-2') {
             actor,
             type: 'checkin',
             fromStatus: 'in_progress',
-            toStatus: 'completed',
+            toStatus: 'awaiting_result',
             assigneeUid: 'editor-2',
             assigneeName: 'User editor-2',
             revisionId,
@@ -668,14 +698,15 @@ function completeSecondRevisionCommit(actor = 'editor-2') {
     const note = 'Hoàn thành nội dung chỉnh sửa theo góp ý chuyên môn';
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
-            status: 'completed',
+            status: 'awaiting_result',
             latestRevision: 2,
             latestRevisionId: revisionId,
             stateRevision: 7,
-            completedBy: actor,
+            completedAt: null,
+            completedBy: '',
             updatedBy: actor,
             lastEventId: eventId
-        }, { exists: true, serverTimestamps: ['completedAt', 'updatedAt'] }),
+        }, { exists: true, serverTimestamps: ['updatedAt'] }),
         firestoreWrite(`dlegal_project_work_items/${workItemId}/revisions/${revisionId}`, {
             schemaVersion: 1,
             id: revisionId,
@@ -692,7 +723,7 @@ function completeSecondRevisionCommit(actor = 'editor-2') {
             actor,
             type: 'checkin',
             fromStatus: 'in_progress',
-            toStatus: 'completed',
+            toStatus: 'awaiting_result',
             assigneeUid: 'editor-2',
             assigneeName: 'User editor-2',
             revisionId,
@@ -702,14 +733,16 @@ function completeSecondRevisionCommit(actor = 'editor-2') {
     ] };
 }
 
-function createQuickWorkItemCommit(actor = 'admin') {
-    const workItemId = 'project-1__s3__quick_completion';
-    const eventId = 'evt_assign_quick';
+function createQuickWorkItemCommit(actor = 'admin', {
+    workItemId = 'project-1__s3__quick_completion',
+    itemKey = 'quick_completion',
+    eventId = 'evt_assign_quick'
+} = {}) {
     const item = {
         ...workItemBase({ actor }),
         id: workItemId,
         stepId: 3,
-        itemKey: 'quick_completion',
+        itemKey,
         title: 'Đầu việc hoàn thành nhanh',
         lastEventId: eventId
     };
@@ -730,9 +763,10 @@ function createQuickWorkItemCommit(actor = 'admin') {
     ] };
 }
 
-function startQuickWorkItemCommit(actor = 'editor') {
-    const workItemId = 'project-1__s3__quick_completion';
-    const eventId = 'evt_start_quick_r1';
+function startQuickWorkItemCommit(actor = 'editor', {
+    workItemId = 'project-1__s3__quick_completion',
+    eventId = 'evt_start_quick_r1'
+} = {}) {
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
             status: 'in_progress',
@@ -757,12 +791,12 @@ function startQuickWorkItemCommit(actor = 'editor') {
 
 function quickCheckinFreshWorkItemCommit({
     actor = 'editor',
+    workItemId = 'project-1__s3__quick_completion',
     eventId = 'evt_quick_checkin',
     revisionId = 'rev_quick_first',
-    note = 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.',
+    note = 'Check-in nhanh, không có nội dung hoặc tệp thay đổi.',
     eventNote = note
 } = {}) {
-    const workItemId = 'project-1__s3__quick_completion';
     return { writes: [
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
             status: 'completed',
@@ -1659,6 +1693,10 @@ async function run() {
         admin,
         reassignWorkItemCommit('admin', 'evt_admin_reassign')
     ), 200);
+    await expectStatus('Client cannot forge backend-owned work-item result summary', commitWith(
+        admin,
+        forgeWorkItemResultSummaryCommit('admin')
+    ), 403);
     await expectStatus('Not-started work item cannot be reopened', commitWith(
         editor2,
         reopenNotStartedWorkItemCommit('editor-2')
@@ -1696,8 +1734,15 @@ async function run() {
         editor2,
         checkinWorkItemCommit('editor-2', 'evt_too_many_revision_files', 2)
     ), 403);
-    await expectStatus('Assigned editor atomically checks in revision 1', commitWith(editor2, checkinWorkItemCommit('editor-2')), 200);
-    await expectStatus('Completed work item cannot be checked in again before reopen', commitWith(
+    await expectStatus('Assigned editor atomically checks in revision 1 and waits for result', commitWith(editor2, checkinWorkItemCommit('editor-2')), 200);
+    const awaitingResultWorkItem = await expectStatus('Checked-in final-result item persists the awaiting-result invariant', fetch(
+        documentUrl('dlegal_project_work_items/project-1__s2__submission'),
+        { headers: headers(admin) }
+    ), 200);
+    assert.equal(awaitingResultWorkItem.fields.status.stringValue, 'awaiting_result');
+    assert.equal(awaitingResultWorkItem.fields.completedAt.nullValue, null);
+    assert.equal(awaitingResultWorkItem.fields.completedBy.stringValue, '');
+    await expectStatus('Checked-in work item cannot be checked in again before reopen', commitWith(
         editor2,
         checkinCompletedWorkItemCommit('editor-2')
     ), 403);
@@ -1708,7 +1753,7 @@ async function run() {
         headers: headers(admin),
         body: JSON.stringify({ fields: { note: { stringValue: 'Ghi đè trái phép' } } })
     }), 403);
-    await expectStatus('Admin reopens completed work item with audit reason', commitWith(admin, reopenWorkItemCommit('admin')), 200);
+    await expectStatus('Admin reopens checked-in work item with audit reason', commitWith(admin, reopenWorkItemCommit('admin')), 200);
     await expectStatus('Revision-required work item cannot be reopened again by a document', commitWith(
         editor2,
         reopenRevisionRequiredWithDocumentCommit('editor-2')
@@ -1733,11 +1778,11 @@ async function run() {
         editor2,
         quickCheckinActiveRevisionCommit('editor-2')
     ), 403);
-    await expectStatus('Assigned editor completes corrective R2 with a standard immutable revision', commitWith(
+    await expectStatus('Assigned editor checks in corrective R2 and waits for its result', commitWith(
         editor2,
         completeSecondRevisionCommit('editor-2')
     ), 200);
-    await expectStatus('Corrective R2 remains immutable after completion', fetch(documentUrl(
+    await expectStatus('Corrective R2 remains immutable after check-in', fetch(documentUrl(
         'dlegal_project_work_items/project-1__s2__submission/revisions/rev_second'
     ), {
         method: 'PATCH',
@@ -1808,6 +1853,56 @@ async function run() {
     await expectStatus('Assigned editor completes R1 quickly with an immutable revision and audit event', commitWith(
         editor,
         quickCheckinFreshWorkItemCommit()
+    ), 200);
+    const legacyQuickWorkItemId = 'project-1__s3__quick_completion_legacy';
+    await expectStatus('Admin creates a second quick-check-in item for legacy rollout compatibility', commitWith(
+        admin,
+        createQuickWorkItemCommit('admin', {
+            workItemId: legacyQuickWorkItemId,
+            itemKey: 'quick_completion_legacy',
+            eventId: 'evt_assign_quick_legacy'
+        })
+    ), 200);
+    await expectStatus('Assigned editor starts the legacy quick-check-in item', commitWith(
+        editor,
+        startQuickWorkItemCommit('editor', {
+            workItemId: legacyQuickWorkItemId,
+            eventId: 'evt_start_quick_legacy'
+        })
+    ), 200);
+    await expectStatus('Rules continue accepting the legacy quick-check-in wire note during rollout', commitWith(
+        editor,
+        quickCheckinFreshWorkItemCommit({
+            workItemId: legacyQuickWorkItemId,
+            eventId: 'evt_quick_legacy',
+            revisionId: 'rev_quick_legacy',
+            note: 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.'
+        })
+    ), 200);
+    const legacyFinalResultWorkItemId = 'project-1__s3__infra_submission';
+    await expectStatus('Admin creates a final-result item for old-client rollout compatibility', commitWith(
+        admin,
+        createQuickWorkItemCommit('admin', {
+            workItemId: legacyFinalResultWorkItemId,
+            itemKey: 'infra_submission',
+            eventId: 'evt_assign_infra_legacy'
+        })
+    ), 200);
+    await expectStatus('Assigned editor starts the old-client final-result item', commitWith(
+        editor,
+        startQuickWorkItemCommit('editor', {
+            workItemId: legacyFinalResultWorkItemId,
+            eventId: 'evt_start_infra_legacy'
+        })
+    ), 200);
+    await expectStatus('Rules temporarily accept old-client completed transition for a result-required item', commitWith(
+        editor,
+        quickCheckinFreshWorkItemCommit({
+            workItemId: legacyFinalResultWorkItemId,
+            eventId: 'evt_quick_infra_legacy',
+            revisionId: 'rev_quick_infra_legacy',
+            note: 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.'
+        })
     ), 200);
     await expectStatus('Work item cannot be deleted', fetch(documentUrl(
         'dlegal_project_work_items/project-1__s2__submission'

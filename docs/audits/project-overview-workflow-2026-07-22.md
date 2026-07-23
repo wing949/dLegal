@@ -6,8 +6,9 @@ Phạm vi: đầu việc theo thủ tục, phân công trách nhiệm, check-in/
 ## 1. Kết quả triển khai
 
 - Mỗi đầu việc có người phụ trách riêng; chỉ Owner/Admin được phân công.
+- Drawer đầu việc chỉ có bốn tab chính `Tổng quan`, `Hồ sơ`, `Phiên bản`, `Văn bản`; `Đầu vào/Kết quả` là bộ chuyển nhỏ trong tab Hồ sơ để tránh rườm rà.
 - Người được phân công có thể check-in nhiều lần. Mỗi lần tạo một revision bất biến, có ghi chú và một tệp; hồ sơ đầu vào/kết quả qua backend hỗ trợ tối đa 10 tệp.
-- Đầu việc hoàn thành có thể mở lại để xử lý revision mới; trạng thái chỉ đi theo luồng hợp lệ.
+- Đầu việc cần kết quả chuyển sang `awaiting_result` sau check-in; chỉ kết quả liên kết đúng revision hiện hành mới chuyển sang `completed`. Đầu việc đã check-in hoặc hoàn thành đều có thể mở lại để xử lý revision mới.
 - Mỗi đầu việc quản lý riêng tài liệu đầu vào, kết quả cuối cùng và văn bản đến/đi; có thể liên kết văn bản phản hồi và revision liên quan.
 - Lịch sử sự kiện ghi nhận phân công, check-in, mở lại và thêm tài liệu.
 - Tiến độ ở tiêu đề dự án, lịch biểu và ngữ cảnh AI dùng projection từ các đầu việc mới; dữ liệu cũ vẫn có đường đọc tương thích.
@@ -38,11 +39,12 @@ Phạm vi: đầu việc theo thủ tục, phân công trách nhiệm, check-in/
 
 | Bộ kiểm thử | Kết quả |
 |---|---:|
-| Auth RPC, gồm pagination, audit tải file và RPC Danh bạ | 24/24 đạt |
+| Auth RPC, gồm pagination, audit tải file, check-in và RPC Danh bạ | 25/25 đạt |
 | Project RPC integration (save/delete/document/signed URL) | Đạt |
 | Backend Danh bạ | 8/8 đạt |
 | Backend finalize upload + signed URL | 11/11 đạt |
-| Backend lưu văn bản/liên kết nghiệp vụ | 10/10 đạt |
+| Backend check-in/xác minh file revision | 9/9 đạt |
+| Backend lưu văn bản/liên kết nghiệp vụ | 19/19 đạt |
 | Backend dự án đã xóa + active marker | 6/6 đạt |
 | Backend aggregate dự án | 6/6 đạt |
 | Job maintenance Firestore/Storage | 14/14 đạt |
@@ -63,7 +65,7 @@ Phạm vi: đầu việc theo thủ tục, phân công trách nhiệm, check-in/
 
 Đã chạy trực tiếp bằng trình duyệt trên môi trường kiểm thử cô lập trước khi merge production:
 
-- Drawer đầu việc hiển thị đủ 5 tab, revision R2, audit và liên kết văn bản/revision.
+- Drawer đầu việc hiển thị 4 tab chính `Tổng quan`, `Hồ sơ`, `Phiên bản`, `Văn bản`; trong `Hồ sơ` có bộ chuyển gọn `Đầu vào/Kết quả`.
 - Ngày văn bản hiển thị đúng dạng ngày, không bị lệch múi giờ.
 - Cập nhật realtime làm mới tiêu đề trạng thái và lịch biểu.
 - Thu hồi quyền trong lúc drawer bận làm dialog biến mất khỏi accessibility tree ngay lập tức.
@@ -100,7 +102,7 @@ Sau apply marker, dry-run idempotent trả `missing = 0`, `verifiedExisting = 59
 - Chặn phân công đầu việc hoàn thành từ dữ liệu legacy trước migration để tránh làm sai lịch sử.
 - Khóa drawer trong lúc phân công và tải lại đúng bản ghi mục tiêu để tránh race/TOCTOU.
 - Vô hiệu callback bất đồng bộ cũ của form Danh bạ bằng mutation token.
-- Siết state machine: check-in chỉ từ `not_started`, `in_progress`, `revision_required`; mở lại chỉ từ `completed`.
+- Siết state machine: check-in chỉ từ `not_started`, `in_progress`, `revision_required`; đầu việc cần kết quả chuyển sang `awaiting_result`; mở lại chỉ từ `awaiting_result` hoặc `completed`.
 - Buộc metadata Firestore/Storage và đường dẫn artifact khớp chính xác.
 - Chặn tạo văn bản đầu việc nếu không đồng thời cập nhật `stateRevision` của đầu việc và tạo audit event trỏ đúng văn bản.
 - Buộc snapshot Danh bạ phản ánh đầy đủ dữ liệu parent, ngoại trừ ba timestamp được chủ ý loại khỏi snapshot.
@@ -112,6 +114,10 @@ Sau apply marker, dry-run idempotent trả `missing = 0`, `verifiedExisting = 59
 - Loại bỏ hoàn toàn nhánh client tạo document transition/event giả; backend tái xác minh object Storage trước transaction văn bản.
 - Xóa dự án đồng thời xóa active marker; Firestore, Storage và backend chặn mọi mutation/upload tiếp theo. Marker dùng Base64URL UTF-8/NFC để hỗ trợ an toàn mã dự án tiếng Việt.
 - Làm mới projection realtime cho trạng thái dự án và lịch biểu.
+- Kết quả cuối cùng bắt buộc là văn bản đến, liên kết đúng revision hiện hành và chỉ có một kết quả được xác nhận cho mỗi revision.
+- Check-in revision đã chuyển hoàn toàn sang backend; server xác minh quyền, active-project marker, metadata/checksum/generation của object Storage rồi mới tạo revision + event + parent update trong một transaction.
+- Descriptor giả hoặc object không tồn tại không thể được ghi thành revision. Tệp finalized của revision/document bất biến không bao giờ bị client xóa.
+- Cleanup sau tranh chấp chỉ xóa khi đã đọc được một record bất biến hiện hữu và chứng minh object không được record đó tham chiếu. Nếu record chưa tồn tại hoặc không thể xác minh, hệ thống giữ tệp cho sweeper 72 giờ thay vì mạo hiểm xóa dữ liệu của request đồng thời.
 
 ## 6. Kết quả xử lý tám khuyến nghị
 
@@ -139,10 +145,11 @@ Sau apply marker, dry-run idempotent trả `missing = 0`, `verifiedExisting = 59
 
 1. Migration production và hậu kiểm — hoàn tất.
 2. Unit/contract tests, UTF-8, syntax và Firebase Emulator — hoàn tất trước merge.
-3. Merge nhánh tính năng vào `main` để Vercel Git Integration phát hành đúng source đã audit.
-4. Smoke test public/auth boundary và fingerprint production; smoke test role thực hiện bằng phiên người dùng hợp lệ, không dùng mật khẩu trong automation.
-5. Sau khi API RPC mới đã Ready, deploy riêng Firestore Rules để tránh khoảng thời gian client bị khóa ghi; chưa deploy Storage Rules khi bucket chưa tồn tại.
-6. Sau khi chủ dự án bật Blaze và tạo bucket tại `asia-southeast1`: cấu hình `FIREBASE_STORAGE_BUCKET`, deploy Storage Rules, chạy token dry-run/apply, bật TTL findings, đặt `DLEGAL_MAINTENANCE_ENABLED=true`, chạy maintenance report-only tối thiểu một vòng rồi mới cân nhắc `DLEGAL_MAINTENANCE_APPLY=true`.
+3. Deploy Firestore Rules tương thích hai chiều trước: Rules nhận cả wire note cũ/mới và cả transition `awaiting_result` mới lẫn `completed` của client cũ.
+4. Merge nhánh tính năng vào `main` để Vercel Git Integration phát hành đúng source đã audit.
+5. Smoke test public/auth boundary, fingerprint và luồng role trên production bằng phiên người dùng hợp lệ.
+6. Ngay sau khi app mới đã Ready và smoke test đạt, deploy Rules nghiêm ngặt: chặn client tạo revision trực tiếp; đầu việc bắt buộc kết quả không thể đi thẳng sang `completed`. Đồng thời gỡ RPC `finalizeWorkItemUpload` cũ để không tạo finalized orphan ngoài transaction check-in/document mới.
+7. Sau khi chủ dự án bật Blaze và tạo bucket tại `asia-southeast1`: cấu hình `FIREBASE_STORAGE_BUCKET`, deploy Storage Rules, chạy token dry-run/apply, bật TTL findings, đặt `DLEGAL_MAINTENANCE_ENABLED=true`, chạy maintenance report-only tối thiểu một vòng rồi mới cân nhắc `DLEGAL_MAINTENANCE_APPLY=true`.
 
 Rollback giao diện/rules có thể thực hiện bằng phiên bản Git trước đó. Migration không sửa/xóa aggregate dự án cũ; ngoài collection mới, nó chỉ thêm `projectMarkerId` vào 594 đầu việc đã migration. Không nên xóa dữ liệu migration khi chưa có bản đối soát và kế hoạch rollback riêng.
 
@@ -155,9 +162,9 @@ Phạm vi bổ sung được kiểm tra ngày 22/07/2026:
 - Nếu workspace chưa có thành viên Owner/Admin/Editor khác đang hoạt động, picker nói rõ chưa có người khác đủ điều kiện thay vì tạo cảm giác giao diện bị lỗi.
 - Danh sách người có thể nhận việc tự hết hạn sau 60 giây, có lựa chọn **Làm mới danh sách** và tự làm mới quyền/danh sách sau lỗi phân công; không còn bắt buộc tải lại toàn trang khi vừa thêm hoặc đổi trạng thái thành viên.
 - Nếu họ tên hiển thị của người đang được giao thay đổi, đầu việc vẫn có thể bắt đầu/check-in/mở lại; tên trong sự kiện cũ được giữ làm snapshot lịch sử, còn lần giao mới dùng tên hiện hành.
-- Đầu việc chưa phát sinh thay đổi có luồng **Hoàn thành nhanh Rn** ngay trong revision hiện hành. Người dùng xác nhận inline; hệ thống vẫn tạo revision bất biến và audit event, nhưng không yêu cầu ghi chú hoặc tệp.
-- Revision phát sinh từ phản hồi chỉnh sửa bắt buộc dùng check-in đầy đủ, không được đi đường hoàn thành nhanh.
-- Bảng đầu việc và drawer cùng dùng một cách diễn giải: `Rn dự kiến`, `Rn đang thực hiện`, `Rn cần chỉnh sửa`, `Rn đã hoàn thành`. Trường **Đánh giá đầu việc** chỉ xác nhận hoàn thành có kiểm chứng khi parent trỏ tới revision đã check-in.
+- Đầu việc chưa phát sinh thay đổi có luồng **Check-in nhanh Rn** ngay trong revision hiện hành. Người dùng xác nhận inline; hệ thống vẫn tạo revision bất biến và audit event, nhưng không yêu cầu ghi chú hoặc tệp.
+- Revision phát sinh từ phản hồi chỉnh sửa bắt buộc dùng check-in đầy đủ, không được đi đường check-in nhanh.
+- Bảng đầu việc và drawer cùng dùng một cách diễn giải: `Rn dự kiến`, `Rn đang thực hiện`, `Rn cần chỉnh sửa`, `Rn đã check-in`. Trường **Đánh giá đầu việc** chỉ xác nhận hoàn thành khi đáp ứng chính sách của đầu việc.
 - Mỗi lần bắt đầu, check-in, mở lại, giao lại hoặc bỏ phân công đều dùng `stateRevision` để phát hiện thay đổi đồng thời.
 - Khi check-in đầy đủ hoặc mở lại gặp xung đột, metadata mới được nạp vào drawer nhưng nội dung người dùng đang nhập vẫn được giữ để sửa/gửi lại.
 
@@ -167,10 +174,10 @@ Kiểm thử bổ sung:
 |---|---:|
 | UI đổi người phụ trách A → B, giữ trạng thái/revision | Đạt |
 | UI bỏ phân công, giữ trạng thái/revision | Đạt |
-| Hoàn thành nhanh R1 từ dự kiến/đang thực hiện | Đạt |
-| Chặn hoàn thành nhanh khi R2 phát sinh từ yêu cầu sửa | Đạt |
+| Check-in nhanh R1 từ dự kiến/đang thực hiện | Đạt |
+| Chặn check-in nhanh khi R2 phát sinh từ yêu cầu sửa | Đạt |
 | Bắt đầu R1/R2 và hiển thị revision đang thực hiện | Đạt |
-| Check-in đầy đủ R2 và xác minh revision đã hoàn thành | Đạt |
+| Check-in đầy đủ R2 và xác minh revision đã check-in | Đạt |
 | Chặn event có ghi chú khác revision | Đạt |
 | Chặn Editor giao lại; cho Admin giao A → B | Đạt |
 | Chặn bắt đầu/check-in khi chưa phân công | Đạt |
@@ -182,3 +189,17 @@ Kiểm thử bổ sung:
 | Storage Emulator kiểm tra hồi quy quyền tệp | Đạt |
 
 Trong lần chạy đầu, Emulator phát hiện việc lặp kiểm tra toàn bộ hồ sơ thành viên và tối đa 10 descriptor tệp trong cùng atomic write vượt giới hạn 1.000 biểu thức của Firestore Rules, có thể làm giao việc/check-in hợp lệ bị trả 403 hoặc khiến test âm pass sai nguyên nhân. Rules đã được tối ưu theo ba lớp: actor phải có envelope đúng chính xác 16 khóa cùng các trường danh tính/quyền hợp lệ; target assignee dùng các trường bất biến trên collection chỉ Admin SDK được ghi; đường đọc hồ sơ và backend tiếp tục kiểm tra schema đầy đủ. Revision trực tiếp giới hạn một tệp (có thể dùng ZIP nếu cần gộp), còn hồ sơ đầu vào/kết quả qua backend vẫn tối đa 10 tệp. Test runner hiện từ chối cả pass lẫn fail nếu phản hồi chứa lỗi `maximum of 1000 expressions`; vòng Emulator cuối đạt toàn bộ allowlist/RBAC và không còn pass giả do cạn ngân sách.
+
+## 9. Bổ sung UX xác nhận kết quả
+
+- Trạng thái revision chỉ hiển thị version `Rn`; trạng thái công việc nằm ở cột riêng để các cột không trộn nghĩa.
+- Sau check-in, đầu việc cần phê duyệt hiển thị `Chờ kết quả`, chưa được tính hoàn thành và có nút đi thẳng tới biểu mẫu `Ghi nhận kết quả Rn` đang mở sẵn.
+- Biểu mẫu kết quả chỉ giữ hai trường chính: trích yếu và file. Số/ký hiệu, ngày và đối tác nằm trong phần thông tin tùy chọn.
+- Kết quả đã xác nhận được gắn nhãn `Kết quả hiện hành · Rn`, kết quả thuộc revision cũ gắn nhãn `Lịch sử`; bảng đầu việc có liên kết `Xem kết quả` tới đúng thẻ tài liệu.
+- Revision đã có kết quả hiện hành không thể mở lại biểu mẫu tạo kết quả trùng. Mở lại đầu việc tạo revision mới và tách kết quả cũ thành lịch sử.
+- Thẻ kết quả có accessible name từ tiêu đề; cuộn và focus tôn trọng `prefers-reduced-motion`.
+- Bản ghi `completed` phát sinh trong cửa sổ rollout nhưng chưa có summary kết quả vẫn có CTA để hoàn tất dữ liệu, không bị kẹt giữa hai phiên bản client.
+- Biểu mẫu hồ sơ chỉ còn một trường `Cơ quan/đối tác`: chọn trực tiếp từ Danh bạ hoặc mở thao tác thêm mới ngay bên cạnh; không còn lặp thêm trường tên tự do. Tổ chức vừa lưu được tự động chọn lại trong biểu mẫu đang mở.
+- Trên desktop, `Loại luân chuyển` nằm cùng hàng với `Tiêu đề / trích yếu`; `Ngày nhận` nằm cùng hàng với `Ngày ban hành`. Trên màn hình nhỏ, lưới tự chuyển về một cột để giữ vùng chạm và khả năng đọc.
+
+Kiểm thử bổ sung đã đạt: contract giao diện gồm thứ tự hàng và trường Danh bạ gộp, Functions 9/9 cho check-in và 19/19 cho lưu văn bản/kết quả, Firestore Emulator Rules tương thích, Storage Emulator khóa tệp đã commit. Commit, PR, deployment ID và live smoke production được bổ sung ở checkpoint phát hành cuối.

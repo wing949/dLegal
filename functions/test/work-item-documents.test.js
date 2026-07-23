@@ -76,12 +76,16 @@ function workItem(overrides = {}) {
     id: workItemId,
     projectId: "project-1",
     projectMarkerId: projectMarkerIdForProject("project-1"),
-    status: "completed",
+    stepId: 2,
+    itemKey: "submission",
+    status: "awaiting_result",
+    latestRevision: 1,
+    latestRevisionId: "rev_first",
     stateRevision: 5,
     assigneeUid: "editor-1",
     assigneeName: "Trần Dũng",
-    completedAt: new Date("2026-07-20T00:00:00.000Z"),
-    completedBy: "editor-1",
+    completedAt: null,
+    completedBy: "",
     ...overrides,
   };
 }
@@ -145,12 +149,14 @@ function seed(overrides = {}) {
     [`${workItemPath}/revisions/rev_first`]: {
       id: "rev_first",
       workItemId,
+      projectId: "project-1",
+      revisionNo: 1,
     },
   };
 }
 
 function bucketForDocument(overrides = {}) {
-  const input = documentInput();
+  const input = overrides.input || documentInput();
   const descriptor = input.document.files[0];
   const state = {
     name: descriptor.storagePath,
@@ -175,7 +181,7 @@ function bucketForDocument(overrides = {}) {
     },
     ...(overrides.metadata || {}),
   };
-  const calls = { setMetadata: [] };
+  const calls = { setMetadata: [], delete: [] };
   return {
     calls,
     state,
@@ -193,6 +199,10 @@ function bucketForDocument(overrides = {}) {
           state.metageneration = String(Number(state.metageneration) + 1);
           await overrides.afterSetMetadata?.();
           return [{ ...state, metadata: { ...state.metadata } }];
+        },
+        async delete(options) {
+          calls.delete.push(options);
+          state.deleted = true;
         },
       };
     },
@@ -216,6 +226,8 @@ test("backend xác minh liên kết và lưu document + parent + event nguyên t
   assert.equal(db.docs.get(workItemPath).status, "revision_required");
   assert.equal(db.docs.get(workItemPath).lastEventId, "evt_document");
   assert.equal(db.docs.get(`${workItemPath}/events/evt_document`).documentId, "doc_feedback");
+  assert.equal(db.docs.get(`${workItemPath}/events/evt_document`).revisionId, "rev_first");
+  assert.equal(db.docs.get(`${workItemPath}/events/evt_document`).revisionNo, 1);
   assert.deepEqual(bucket.calls.setMetadata[0].preconditions, {
     ifGenerationMatch: 1789000000000001,
     ifMetagenerationMatch: 3,
@@ -224,7 +236,226 @@ test("backend xác minh liên kết và lưu document + parent + event nguyên t
   assert.equal("firebaseStorageDownloadTokens" in bucket.state.metadata, false);
 });
 
-test("organization đã lưu trữ và liên kết khác đầu việc đều bị chặn", async () => {
+test("kết quả cuối cùng liên kết revision hiện hành và ghi bằng chứng lên parent", async () => {
+  const input = documentInput({
+    id: "doc_result",
+    purpose: "final_result",
+    direction: "incoming",
+    subject: "Quyết định phê duyệt Quy hoạch 1/500",
+  });
+  input.reopenForRevision = false;
+  const db = new Db(seed());
+  const result = await saveWorkItemDocument({
+    db,
+    bucket: bucketForDocument({ input }),
+    actor,
+    input,
+    now,
+    eventIdFactory: () => "evt_result",
+  });
+  const parent = db.docs.get(workItemPath);
+  assert.equal(parent.status, "completed");
+  assert.equal(parent.completedAt, now);
+  assert.equal(parent.completedBy, actor.uid);
+  assert.equal(parent.latestResultDocumentId, "doc_result");
+  assert.equal(parent.latestResultRevisionId, "rev_first");
+  assert.equal(parent.latestResultSubject, "Quyết định phê duyệt Quy hoạch 1/500");
+  assert.equal(parent.latestResultAt, now);
+  assert.equal(parent.latestResultBy, actor.uid);
+  assert.deepEqual(result.resultSummary, {
+    documentId: "doc_result",
+    revisionId: "rev_first",
+    subject: "Quyết định phê duyệt Quy hoạch 1/500",
+    at: now.toISOString(),
+    by: actor.uid,
+  });
+  assert.equal(result.status, "completed");
+  const event = db.docs.get(`${workItemPath}/events/evt_result`);
+  assert.equal(event.type, "result");
+  assert.equal(event.revisionId, "rev_first");
+  assert.equal(event.revisionNo, 1);
+});
+
+test("kết quả sửa thời điểm hoàn thành của bản ghi final-result từ client cũ", async () => {
+  const input = documentInput({
+    id: "doc_legacy_result",
+    purpose: "final_result",
+    direction: "incoming",
+    subject: "Kết quả phê duyệt dữ liệu cũ",
+  });
+  input.reopenForRevision = false;
+  const legacyCompletedAt = new Date("2026-07-20T00:00:00.000Z");
+  const db = new Db(seed({ workItem: {
+    status: "completed",
+    completedAt: legacyCompletedAt,
+    completedBy: actor.uid,
+  } }));
+  const result = await saveWorkItemDocument({
+    db,
+    bucket: bucketForDocument({ input }),
+    actor,
+    input,
+    now,
+    eventIdFactory: () => "evt_legacy_result",
+  });
+  const parent = db.docs.get(workItemPath);
+  assert.equal(parent.status, "completed");
+  assert.equal(parent.completedAt, now);
+  assert.equal(parent.completedBy, actor.uid);
+  assert.equal(result.status, "completed");
+});
+
+test("kết quả tùy chọn không đổi thời điểm hoàn thành của đầu việc check-in", async () => {
+  const input = documentInput({
+    id: "doc_optional_result",
+    purpose: "final_result",
+    direction: "incoming",
+    subject: "Kết quả bổ sung",
+  });
+  input.reopenForRevision = false;
+  const originalCompletedAt = new Date("2026-07-20T00:00:00.000Z");
+  const db = new Db(seed({ workItem: {
+    stepId: 3,
+    itemKey: "quick_completion",
+    status: "completed",
+    completedAt: originalCompletedAt,
+    completedBy: actor.uid,
+  } }));
+  await saveWorkItemDocument({
+    db,
+    bucket: bucketForDocument({ input }),
+    actor,
+    input,
+    now,
+    eventIdFactory: () => "evt_optional_result",
+  });
+  const parent = db.docs.get(workItemPath);
+  assert.equal(parent.completedAt, originalCompletedAt);
+  assert.equal(parent.completedBy, actor.uid);
+});
+
+test("kết quả cuối cùng bắt buộc revision hiện hành trước khi xác nhận Storage", async () => {
+  const missingLink = documentInput({ purpose: "final_result", direction: "incoming", relatedRevisionId: "" });
+  missingLink.reopenForRevision = false;
+  assert.throws(
+    () => normalizeDocument(missingLink.document, {
+      projectId: "project-1", workItemId, documentId: missingLink.document.id,
+    }, actor.uid),
+    /phải liên kết với một revision/,
+  );
+
+  for (const workItemOverrides of [
+    { status: "in_progress", latestRevisionId: "" },
+    { status: "completed", latestRevisionId: "rev_latest" },
+  ]) {
+    const input = documentInput({ purpose: "final_result", direction: "incoming" });
+    input.reopenForRevision = false;
+    const bucket = bucketForDocument({ input });
+    await assert.rejects(
+      saveWorkItemDocument({
+        db: new Db(seed({ workItem: workItemOverrides })), bucket, actor, input, now,
+      }),
+      /check-in revision|revision hiện hành/,
+    );
+    assert.equal(bucket.calls.setMetadata.length, 0);
+  }
+});
+
+test("kết quả cuối cùng không thể đồng thời mở lại đầu việc", async () => {
+  const input = documentInput({ purpose: "final_result", direction: "incoming" });
+  await assert.rejects(
+    saveWorkItemDocument({ db: new Db(seed()), bucket: bucketForDocument({ input }), actor, input, now }),
+    /không thể đồng thời mở lại/,
+  );
+});
+
+test("backend chỉ nhận kết quả cuối cùng dưới dạng văn bản đến", () => {
+  const input = documentInput({ purpose: "final_result", direction: "none" });
+  input.reopenForRevision = false;
+  assert.throws(
+    () => normalizeDocument(input.document, {
+      projectId: "project-1", workItemId, documentId: input.document.id,
+    }, actor.uid),
+    /phải được ghi nhận là văn bản đến/,
+  );
+});
+
+test("không cho ghi đè kết quả đã xác nhận của cùng revision", async () => {
+  const input = documentInput({
+    id: "doc_duplicate_result",
+    purpose: "final_result",
+    direction: "incoming",
+  });
+  input.reopenForRevision = false;
+  const bucket = bucketForDocument({ input });
+  await assert.rejects(
+    saveWorkItemDocument({
+      db: new Db(seed({ workItem: {
+        latestResultDocumentId: "doc_existing_result",
+        latestResultRevisionId: "rev_first",
+      } })),
+      bucket,
+      actor,
+      input,
+      now,
+    }),
+    error => error.code === "already-exists" && /đã có kết quả/.test(error.message),
+  );
+  assert.equal(bucket.calls.setMetadata.length, 0, "Kết quả trùng phải bị chặn trước khi finalize Storage");
+});
+
+test("request kết quả thua tranh chấp giữ object cho sweeper khi chưa thể chứng minh mồ côi", async () => {
+  const input = documentInput({
+    id: "doc_race_result",
+    purpose: "final_result",
+    direction: "incoming",
+  });
+  input.reopenForRevision = false;
+  const db = new Db(seed());
+  const bucket = bucketForDocument({
+    input,
+    afterSetMetadata: async () => {
+      db.docs.set(workItemPath, workItem({
+        status: "completed",
+        stateRevision: 6,
+        latestResultDocumentId: "doc_winning_result",
+        latestResultRevisionId: "rev_first",
+      }));
+    },
+  });
+
+  await assert.rejects(
+    saveWorkItemDocument({ db, bucket, actor, input, now }),
+    error => error.code === "failed-precondition" && /thiết bị khác/.test(error.message),
+  );
+  assert.equal(bucket.calls.setMetadata.length, 1, "Request tranh chấp phải đi qua bước finalize trước khi trạng thái đổi");
+  assert.deepEqual(bucket.calls.delete, []);
+  assert.notEqual(bucket.state.deleted, true, "Không được xóa khi request đồng thời có thể còn commit");
+  assert.equal(db.docs.has(`${workItemPath}/documents/doc_race_result`), false);
+});
+
+test("retry dùng document đã commit không thể xóa tệp của hồ sơ bất biến", async () => {
+  const input = documentInput();
+  const data = seed();
+  data[`${workItemPath}/documents/${input.document.id}`] = {
+    id: input.document.id,
+    workItemId,
+    projectId: "project-1",
+    files: [{
+      storagePath: input.document.files[0].storagePath,
+      generation: input.document.files[0].generation,
+    }],
+  };
+  const bucket = bucketForDocument({ input });
+  await assert.rejects(
+    saveWorkItemDocument({ db: new Db(data), bucket, actor, input, now }),
+    error => error.code === "already-exists",
+  );
+  assert.deepEqual(bucket.calls.delete, []);
+  assert.notEqual(bucket.state.deleted, true);
+});
+
+test("organization đã lưu trữ và liên kết revision giả mạo đều bị chặn", async () => {
   await assert.rejects(
     saveWorkItemDocument({
       db: new Db(seed({ organizationStatus: "archived" })),
@@ -246,6 +477,22 @@ test("organization đã lưu trữ và liên kết khác đầu việc đều b�
     }),
     /không thuộc cùng đầu việc/,
   );
+
+  for (const revisionOverride of [
+    { id: "rev_forged" },
+    { revisionNo: 2 },
+  ]) {
+    const forgedSeed = seed();
+    Object.assign(forgedSeed[`${workItemPath}/revisions/rev_first`], revisionOverride);
+    const input = documentInput({ purpose: "final_result", direction: "incoming" });
+    input.reopenForRevision = false;
+    await assert.rejects(
+      saveWorkItemDocument({
+        db: new Db(forgedSeed), bucket: bucketForDocument({ input }), actor, input, now,
+      }),
+      /không thuộc cùng đầu việc|revision hiện hành/,
+    );
+  }
 });
 
 test("editor không được lưu vào đầu việc của người khác và revision lệch bị chặn", async () => {

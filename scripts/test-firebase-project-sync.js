@@ -206,6 +206,7 @@ function createWorkItemTransitionStore(initialWorkItem) {
     const member = workspaceMember(user, 'editor');
     const docs = new Map([[`dlegal_project_work_items/${initialWorkItem.id}`, JSON.parse(JSON.stringify(initialWorkItem))]]);
     let recordSequence = 0;
+    const rpcCalls = [];
 
     function clone(value) {
         return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -331,6 +332,76 @@ function createWorkItemTransitionStore(initialWorkItem) {
         },
         DLEGAL_FIREBASE_CONFIG: { apiKey: 'test', projectId: 'test' },
         DLEGAL_AUTH_CONFIG: { bootstrapOwnerEmail: 'wing949@gmail.com' },
+        DLegalAuthClient: {
+            async call(action, data) {
+                rpcCalls.push({ action, data: clone(data) });
+                if (action !== 'checkInWorkItem') throw new Error(`Unexpected RPC action: ${action}`);
+                const documentPath = `dlegal_project_work_items/${data.workItemId}`;
+                const current = docs.get(documentPath);
+                if (!current) throw new Error('Không tìm thấy đầu việc.');
+                if (data.expectedStateRevision !== current.stateRevision) {
+                    const error = new Error('Đầu việc đã thay đổi trên thiết bị khác.');
+                    error.code = 'failed-precondition';
+                    throw error;
+                }
+                if (!current.assigneeUid) throw new Error('Đầu việc chưa có người phụ trách.');
+                if (!['not_started', 'in_progress', 'revision_required'].includes(current.status)) {
+                    throw new Error('Đầu việc đã check-in; cần mở lại trước khi tạo revision mới.');
+                }
+                if (data.mode === 'quick_no_change'
+                    && (!['not_started', 'in_progress'].includes(current.status) || String(current.reopenReason || '').trim())) {
+                    throw new Error('Revision phát sinh từ yêu cầu chỉnh sửa phải được check-in đầy đủ.');
+                }
+                const revisionNo = Number(current.latestRevision || 0) + 1;
+                const stateRevision = Number(current.stateRevision || 0) + 1;
+                const status = (Number(current.stepId) === 2 && current.itemKey === 'submission')
+                    || (Number(current.stepId) === 3 && current.itemKey === 'infra_submission')
+                    ? 'awaiting_result'
+                    : 'completed';
+                const eventId = `evt_rpc_${String(++recordSequence).padStart(4, '0')}`;
+                const revision = {
+                    schemaVersion: 1,
+                    id: data.revisionId,
+                    workItemId: current.id,
+                    projectId: current.projectId,
+                    revisionNo,
+                    mode: data.mode,
+                    note: data.mode === 'quick_no_change'
+                        ? 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.'
+                        : data.note,
+                    files: clone(data.files || []),
+                    createdAt: 'SERVER_TIME',
+                    createdBy: user.uid
+                };
+                docs.set(`${documentPath}/revisions/${data.revisionId}`, revision);
+                docs.set(documentPath, {
+                    ...current,
+                    status,
+                    latestRevision: revisionNo,
+                    latestRevisionId: data.revisionId,
+                    stateRevision,
+                    completedAt: status === 'completed' ? 'SERVER_TIME' : null,
+                    completedBy: status === 'completed' ? user.uid : '',
+                    updatedAt: 'SERVER_TIME',
+                    updatedBy: user.uid,
+                    lastEventId: eventId
+                });
+                docs.set(`${documentPath}/events/${eventId}`, {
+                    type: 'checkin',
+                    revisionId: data.revisionId,
+                    revisionNo,
+                    note: revision.note,
+                    toStatus: status
+                });
+                return {
+                    ok: true,
+                    workItemId: current.id,
+                    revision: { ...revision, createdAt: '2026-07-22T00:00:00.000Z' },
+                    status,
+                    stateRevision
+                };
+            }
+        },
         dispatchEvent() {},
         setTimeout(callback, delay) {
             const timer = setTimeout(callback, delay);
@@ -360,7 +431,8 @@ function createWorkItemTransitionStore(initialWorkItem) {
             return [...docs.entries()]
                 .filter(([documentPath]) => documentPath.startsWith(prefix))
                 .map(([, value]) => clone(value));
-        }
+        },
+        getRpcCalls: () => rpcCalls.map(call => clone(call))
     };
 }
 
@@ -403,11 +475,13 @@ async function run() {
         assert.equal(typeof signedOut.store[method], 'function', `Thiếu cloud-store contract ${method}`);
     }
     assert.equal(syncSource.includes('async function startWorkItem('), true, 'Cloud Store thiếu transaction bắt đầu revision');
-    assert.equal(syncSource.includes("quick_no_change"), true, 'Cloud Store thiếu mode hoàn thành nhanh');
+    assert.equal(syncSource.includes("DLegalAuthClient.call('checkInWorkItem'"), true, 'Check-in phải đi qua backend RPC tin cậy');
+    assert.equal(syncSource.includes("transaction.set(ref.collection('revisions')"), false, 'Client không được tự ghi revision từ descriptor chưa xác minh');
+    assert.equal(syncSource.includes("quick_no_change"), true, 'Cloud Store thiếu mode check-in nhanh');
     assert.equal(
         syncSource.includes('Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.'),
         true,
-        'Cloud Store thiếu ghi chú chuẩn cho hoàn thành nhanh'
+        'Cloud Store phải giữ giá trị wire cũ để rollout không làm gián đoạn check-in'
     );
     assert.equal(
         signedOut.store.makeWorkItemId('project 1', 2, 'submission'),
@@ -475,18 +549,29 @@ async function run() {
         mode: 'quick_no_change',
         note: 'Không được phép thay thế ghi chú chuẩn'
     });
-    const completedWorkItem = transitionStore.getDocument();
-    assert.equal(completedWorkItem.status, 'completed');
-    assert.equal(completedWorkItem.latestRevision, 1);
-    assert.equal(completedWorkItem.latestRevisionId, quickResult.revision.id);
-    assert.equal(completedWorkItem.stateRevision, 3);
+    const checkedInWorkItem = transitionStore.getDocument();
+    assert.equal(quickResult.status, 'awaiting_result');
+    assert.equal(checkedInWorkItem.status, 'awaiting_result');
+    assert.equal(checkedInWorkItem.latestRevision, 1);
+    assert.equal(checkedInWorkItem.latestRevisionId, quickResult.revision.id);
+    assert.equal(checkedInWorkItem.stateRevision, 3);
+    assert.equal(checkedInWorkItem.completedAt, null);
+    assert.equal(checkedInWorkItem.completedBy, '');
     const quickRevision = transitionStore.getDocument(`revisions/${quickResult.revision.id}`);
     assert.equal(quickRevision.mode, 'quick_no_change');
     assert.equal(quickRevision.note, 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.');
-    assert.deepEqual(quickRevision.files, [], 'Hoàn thành nhanh không được đính kèm tệp ngầm');
+    assert.deepEqual(quickRevision.files, [], 'Check-in nhanh không được đính kèm tệp ngầm');
     const quickEvent = transitionStore.listDocuments('events').find(event => event.type === 'checkin');
     assert.equal(quickEvent.revisionNo, 1);
     assert.equal(quickEvent.note, 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.');
+
+    const reopenedAwaitingResult = await transitionStore.store.reopenWorkItem({
+        workItemId: 'work-cycle-1',
+        expectedStateRevision: 3,
+        reason: 'Cơ quan chuyên môn yêu cầu chỉnh sửa.'
+    });
+    assert.equal(reopenedAwaitingResult.stateRevision, 4);
+    assert.equal(transitionStore.getDocument().status, 'revision_required', 'Đầu việc chờ kết quả vẫn phải mở lại được');
 
     const plannedQuickStore = createWorkItemTransitionStore({
         ...initialWorkItem,
@@ -497,8 +582,23 @@ async function run() {
         expectedStateRevision: 1,
         mode: 'quick_no_change'
     });
-    assert.equal(plannedQuickResult.revision.revisionNo, 1, 'R1 chưa bắt đầu phải được hoàn thành nhanh trực tiếp');
-    assert.equal(plannedQuickStore.getDocument().status, 'completed');
+    assert.equal(plannedQuickResult.revision.revisionNo, 1, 'R1 chưa bắt đầu phải được check-in nhanh trực tiếp');
+    assert.equal(plannedQuickResult.status, 'awaiting_result');
+    assert.equal(plannedQuickStore.getDocument().status, 'awaiting_result');
+
+    const regularQuickStore = createWorkItemTransitionStore({
+        ...initialWorkItem,
+        id: 'work-quick-regular',
+        stepId: 3,
+        itemKey: 'quick_completion'
+    });
+    const regularQuickResult = await regularQuickStore.store.checkInWorkItem({
+        workItemId: 'work-quick-regular',
+        expectedStateRevision: 1,
+        mode: 'quick_no_change'
+    });
+    assert.equal(regularQuickResult.status, 'completed');
+    assert.equal(regularQuickStore.getDocument().status, 'completed', 'Đầu việc có dòng kết quả riêng hoàn thành ngay sau check-in');
 
     const excessiveRevisionFilesStore = createWorkItemTransitionStore({
         ...initialWorkItem,
@@ -549,7 +649,7 @@ async function run() {
                 mode: 'quick_no_change'
             }),
             undefined,
-            `${blocked.status} có yêu cầu sửa không được hoàn thành nhanh`
+            `${blocked.status} có yêu cầu sửa không được check-in nhanh`
         );
         assert.equal(blockedStore.getDocument().status, blocked.status, 'Quick bị chặn không được mutation parent');
         assert.equal(blockedStore.listDocuments('revisions').length, 0, 'Quick bị chặn không được tạo revision rác');
@@ -587,24 +687,6 @@ async function run() {
             }
             if (action === 'saveWorkItemDocument') {
                 return { ok: true, workItemId: data.workItemId, stateRevision: 2 };
-            }
-            if (action === 'finalizeWorkItemUpload') {
-                const storagePath = owner.getStorageWrites().at(-1)?.storagePath;
-                return {
-                    ok: true,
-                    file: {
-                        id: data.fileId,
-                        recordId: data.recordId,
-                        name: data.name,
-                        storagePath,
-                        contentType: data.contentType,
-                        size: data.size,
-                        uploadedAt: '2026-07-22T09:59:00.000Z',
-                        uploaderUid: ownerUser.uid,
-                        generation: data.generation,
-                        md5Hash: data.md5Hash
-                    }
-                };
             }
             throw new Error(`Unexpected RPC action: ${action}`);
         }
@@ -671,7 +753,7 @@ async function run() {
     );
     assert.equal(uploaded.generation, '1789000000000001');
     assert.equal(uploaded.md5Hash, 'MDEyMzQ1Njc4OWFiY2RlZg==');
-    assert.equal(owner.getRpcCalls().at(-1).action, 'finalizeWorkItemUpload');
+    assert.equal(owner.getRpcCalls().some(call => call.action === 'finalizeWorkItemUpload'), false, 'Client mới phải để backend nghiệp vụ finalize trong cùng luồng commit');
     await owner.store.uploadProjectRendering(unicodeProjectId, {
         name: 'phoi-canh.jpg', size: 1024, type: 'image/jpeg'
     });
