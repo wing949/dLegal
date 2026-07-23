@@ -4244,14 +4244,7 @@ function renderComplianceRoadmap(project, status) {
                                             <span class="step-duration-tooltip">Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ</span>
                                         </span>
                                     </span>
-                                    <div class="step-duration-control">
-                                        ${renderStepDurationInput(planningProject, selectedStep.id, selectedPlanningStartDate, selectedPlanningDeadline, !isAdjustingSchedule || !canManageSchedule)}
-                                        <button type="button" class="action-btn-custom step-schedule-adjust-btn" ${
-                                            canManageSchedule && (isAdjustingSchedule || scheduleHydrationReady)
-                                                ? ''
-                                                : `disabled title="${scheduleActionDisabledTitle}"`
-                                        } onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa kế hoạch'}</button>
-                                    </div>
+                                    ${renderStepDurationInput(planningProject, selectedStep.id, selectedPlanningStartDate, selectedPlanningDeadline, !isAdjustingSchedule || !canManageSchedule)}
                                 </div>
                                 <div class="step-meta-row step-meta-start">
                                     <span class="step-meta-label">Bắt đầu:</span>
@@ -4263,6 +4256,11 @@ function renderComplianceRoadmap(project, status) {
                                 </div>
                                 <div class="step-meta-actions" aria-label="Thao tác lịch của thủ tục">
                                     ${planStatusControl}
+                                    <button type="button" class="action-btn-custom step-schedule-adjust-btn" ${
+                                        canManageSchedule && (isAdjustingSchedule || scheduleHydrationReady)
+                                            ? ''
+                                            : `disabled title="${scheduleActionDisabledTitle}"`
+                                    } onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa kế hoạch'}</button>
                                     <button type="button" class="action-btn-custom primary step-schedule-save-btn" ${isAdjustingSchedule && canManageSchedule && scheduleHydrationReady ? '' : 'disabled'} onclick="event.stopPropagation(); saveStepScheduleDraft(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id});"><i class="fa-solid fa-floppy-disk"></i> Lưu lịch</button>
                                 </div>
                             </div>
@@ -5898,7 +5896,17 @@ function renderProjectWorkItemScheduleSummary(target, record) {
         <section class="pwi-schedule-summary pwi-schedule-summary--${escapeHtml(meta.tone)}" aria-label="Tiến độ đầu việc">
             <div class="pwi-schedule-summary-heading">
                 <span><small>Tiến độ</small><strong>Kế hoạch đầu việc</strong></span>
-                <span class="pwi-schedule-state">${escapeHtml(meta.statusLabel)}</span>
+                <div class="pwi-schedule-heading-actions">
+                    ${canEditSchedule ? `
+                        <button type="button" class="pwi-schedule-edit-link" onclick="${isEditingSchedule
+                            ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId})`
+                            : `editProjectWorkItemScheduleFromDrawer(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex})`}">
+                            <i class="fa-solid ${isEditingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}" aria-hidden="true"></i>
+                            ${isEditingSchedule ? 'Hủy sửa' : 'Sửa kế hoạch'}
+                        </button>
+                    ` : ''}
+                    <span class="pwi-schedule-state">${escapeHtml(meta.statusLabel)}</span>
+                </div>
             </div>
             <dl class="${isEditingSchedule ? 'is-editing' : ''}">
                 <div>
@@ -5910,20 +5918,7 @@ function renderProjectWorkItemScheduleSummary(target, record) {
                     </dd>
                 </div>
                 <div><dt>Bắt đầu</dt><dd>${escapeHtml(formatProjectWorkflowDate(schedule.plannedStartDate, 'Chưa đặt'))}</dd></div>
-                <div class="pwi-schedule-duration">
-                    <dt>Thời lượng</dt>
-                    <dd>
-                        <span>${schedule.plannedDurationWorkingDays ? `${schedule.plannedDurationWorkingDays} ngày` : 'Chưa đặt'}</span>
-                        ${canEditSchedule ? `
-                            <button type="button" class="pwi-schedule-edit-link" onclick="${isEditingSchedule
-                                ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId})`
-                                : `editProjectWorkItemScheduleFromDrawer(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex})`}">
-                                <i class="fa-solid ${isEditingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}" aria-hidden="true"></i>
-                                ${isEditingSchedule ? 'Hủy sửa' : 'Sửa kế hoạch'}
-                            </button>
-                        ` : ''}
-                    </dd>
-                </div>
+                <div><dt>Thời lượng</dt><dd>${schedule.plannedDurationWorkingDays ? `${schedule.plannedDurationWorkingDays} ngày` : 'Chưa đặt'}</dd></div>
                 <div class="${meta.conflict ? 'has-conflict' : ''}">
                     <dt>Deadline</dt>
                     <dd>
