@@ -82,7 +82,7 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-12',
+        'assets/css/90-project-workflow.css?v=20260723-13',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
@@ -196,6 +196,9 @@ function testContracts() {
     includes(deadlineEditorRule, 'min-height: 30px;', 'Trình sửa deadline phải giữ chiều cao ổn định khi bật sửa lịch');
     const tableCellRule = getCssRuleBody(workflowCss, '.pwi-work-table tbody td,\n.pwi-work-table tbody th');
     includes(tableCellRule, 'height: 58px;', 'Hàng đầu việc phải giữ chiều cao nền ổn định khi bật sửa lịch');
+    assert.equal(tableCellRule.includes('border-bottom:'), false, 'Không được chia đường ngang thành từng đoạn theo ô');
+    const workRowRule = getCssRuleBody(workflowCss, '.pwi-work-row');
+    assert.match(workRowRule, /border-bottom:\s*1px\s+solid\s+/, 'Đường phân cách phải chạy xuyên suốt toàn bộ hàng');
     assert.equal(tracker.includes('class="pwi-work-action-cell"'), false, 'Tên đầu việc đã mở drawer nên không được giữ cột Chi tiết dư thừa');
     const overviewMetaRule = getCssRuleBody(workflowCss, '.pwi-overview-meta');
     includes(overviewMetaRule, 'grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.2fr);', 'Thanh tóm tắt phải dành đủ chiều rộng để giữ ba nhóm trên một hàng');
@@ -229,7 +232,7 @@ function testContracts() {
     assert.match(equalHeightControlRule, /min-height:\s*30px\s*;/, 'Chiều cao điều khiển không được co theo nội dung');
     const workListShellRule = getCssRuleBody(workflowCss, '.pending-docs-panel.compliance-detail-docs');
     assert.match(workListShellRule, /flex:\s*0\s+1\s+auto\s*;/, 'Khung danh sách không được kéo giãn tạo khoảng trắng đáy');
-    assert.match(workListShellRule, /margin:\s*12px\s+0\s+0\s*;/, 'Khung danh sách phải chạm hai mép ngang của section');
+    assert.match(workListShellRule, /margin:\s*12px\s+16px\s+16px\s+18px\s*;/, 'Khung danh sách phải nằm gọn trong section');
     assert.match(workListShellRule, /border-radius:\s*12px\s*;/, 'Khung danh sách phải dùng bo góc đồng bộ Thư viện văn bản');
     assert.match(workListShellRule, /overflow:\s*hidden\s*;/, 'Khung danh sách phải cắt nội dung theo bo góc');
     assert.match(workListShellRule, /box-shadow:/, 'Khung danh sách phải có độ nổi đồng bộ Thư viện văn bản');
