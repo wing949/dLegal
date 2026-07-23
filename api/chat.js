@@ -8,6 +8,9 @@ let requestAuthenticator = authenticateWorkspaceRequest;
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_LENGTH = 6000;
 const MAX_CONTEXT_LENGTH = 32000;
+const MAX_AI_KNOWLEDGE_CONTEXT_CHARS = 12000;
+const MAX_AI_OUTPUT_TOKENS = 1536;
+const AI_UPSTREAM_TIMEOUT_MS = 50 * 1000;
 const MAX_WEB_RESULTS = 5;
 const MAX_SOURCE_LABEL_LENGTH = 320;
 const MAX_SOURCE_EXCERPT_LENGTH = 600;
@@ -495,6 +498,26 @@ function buildKnowledgeResponse(knowledge, sourceStatus) {
     };
 }
 
+function compactKnowledgeForModel(knowledge) {
+    if (!knowledge || typeof knowledge !== 'object') return knowledge;
+
+    const context = String(knowledge.context || '').slice(0, MAX_AI_KNOWLEDGE_CONTEXT_CHARS);
+    const includedSourceIds = new Set(
+        [...context.matchAll(/^\[(S\d+)\]\s/gm)].map(match => normalizeCitationId(match[1]))
+    );
+    const sources = (Array.isArray(knowledge.sources) ? knowledge.sources : [])
+        .filter(source => includedSourceIds.has(normalizeCitationId(source?.id)));
+
+    return {
+        ...knowledge,
+        context,
+        sources,
+        retrieval: knowledge.retrieval
+            ? { ...knowledge.retrieval, selectedChunks: sources.length }
+            : knowledge.retrieval
+    };
+}
+
 function formatWebResults(results) {
     if (!Array.isArray(results) || !results.length) return '';
     return results.slice(0, MAX_WEB_RESULTS).map((item, index) => {
@@ -680,7 +703,7 @@ async function handler(req, res) {
         return sendJson(res, 400, { error: 'Thiếu nội dung hội thoại.' });
     }
 
-    const knowledge = retrieveKnowledge(latestQuestion);
+    const knowledge = compactKnowledgeForModel(retrieveKnowledge(latestQuestion));
     const webSearch = wantsWebSearch ? await fetchWebSearchContext(latestQuestion) : {};
     const applicationContext = normalizeContext(body.context, latestQuestion);
     const sources = buildSourceRegistry([
@@ -752,7 +775,7 @@ async function handler(req, res) {
 
     try {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 60000);
+        const timeout = setTimeout(() => controller.abort(), AI_UPSTREAM_TIMEOUT_MS);
 
         const upstreamResponse = await fetch(endpoint, {
             method: 'POST',
@@ -765,6 +788,7 @@ async function handler(req, res) {
                 model,
                 stream: false,
                 temperature: 0.1,
+                max_tokens: MAX_AI_OUTPUT_TOKENS,
                 messages: [
                     { role: 'system', content: systemPrompt },
                     ...(applicationContext ? [{
@@ -846,6 +870,7 @@ module.exports.__test__ = {
     normalizeSourcePage,
     normalizeContext,
     isProjectContextRelevant,
+    compactKnowledgeForModel,
     resolveNvidiaEndpoint,
     resolveNvidiaModel,
     setRequestAuthenticator(authenticator) {
