@@ -81,7 +81,7 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260722-07',
+        'assets/css/90-project-workflow.css?v=20260723-01',
         'assets/css/90-internal-directory.css?v=20260721-01',
         'assets/js/firebase-sync.js?v=20260722-04',
         'assets/js/schedule-manager.js?v=20260721-01',
@@ -153,6 +153,14 @@ function testContracts() {
     includes(workflowCss, '.pwi-document-switch', 'CSS thiếu bộ chuyển Đầu vào/Kết quả');
     includes(workflowCss, '.pwi-result-link', 'CSS thiếu liên kết kết quả trong bảng');
     includes(workflowCss, '.pwi-result-next-step', 'CSS thiếu bước tiếp theo gọn sau khi check-in');
+    const overviewMetaRule = getCssRuleBody(workflowCss, '.pwi-overview-meta');
+    includes(overviewMetaRule, 'grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.2fr);', 'Thanh tóm tắt phải dành đủ chiều rộng để giữ ba nhóm trên một hàng');
+    const overviewMetaItemRule = getCssRuleBody(workflowCss, '.pwi-overview-meta > div');
+    includes(overviewMetaItemRule, 'gap: 6px;', 'Thanh tóm tắt phải dùng khoảng cách gọn trên một hàng');
+    includes(overviewMetaItemRule, 'padding: 8px;', 'Thanh tóm tắt phải dùng padding gọn trên một hàng');
+    includes(getCssRuleBody(workflowCss, '.pwi-overview-meta dt'), 'white-space: nowrap;', 'Nhãn tóm tắt không được xuống dòng ở desktop');
+    includes(getCssRuleBody(workflowCss, '.pwi-overview-meta dd'), 'white-space: nowrap;', 'Giá trị tóm tắt không được xuống dòng ở desktop');
+    includes(workflowCss, '.pwi-overview-meta dd { max-width: 100%; overflow-wrap: anywhere; text-align: left; white-space: normal; }', 'Mobile phải trả lại khả năng xuống dòng an toàn cho thanh tóm tắt');
     includes(tracker, "window.matchMedia?.('(prefers-reduced-motion: reduce)')", 'Cuộn tới kết quả phải tôn trọng tùy chọn giảm chuyển động');
     assert.equal(workflowCss.includes('.pwi-tab span { display: none; }'), false, 'Mobile phải giữ nhãn của cả bốn tab để người dùng không phải đoán icon');
     includes(workflowCss, '.pwi-tab { min-width: max-content;', 'Bốn tab mobile phải cuộn ngang an toàn và giữ đủ nhãn');
