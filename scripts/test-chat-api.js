@@ -114,13 +114,15 @@ async function run() {
         assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
         assert.equal(upstreamRequest.body.model, 'z-ai/glm-5.2');
         assert.equal(upstreamRequest.body.max_tokens, 1536);
-        assert.equal(upstreamRequest.body.stream, true);
-        assert.equal(upstreamRequest.headers.Accept, 'text/event-stream');
+        assert.equal(upstreamRequest.body.stream, false);
+        assert.equal(upstreamRequest.headers.Accept, 'application/json');
         assert.match(readRepoFile('../api/chat.js'), /AI_UPSTREAM_TIMEOUT_MS\s*=\s*270\s*\*\s*1000/);
         assert.match(readRepoFile('../vercel.json'), /"api\/chat\.js"\s*:\s*\{\s*"maxDuration"\s*:\s*300\s*\}/);
         assert.match(upstreamRequest.headers['Accept-Language'], /^vi-VN/);
         assert.equal(upstreamRequest.headers.Authorization, 'Bearer test-key');
         assert.equal(response.body.citationValidation.valid, true);
+        assert.match(upstreamRequest.body.messages[0].content, /5 trục: đối tượng, hành vi, tác động, phạm vi và thời điểm/i);
+        assert.match(upstreamRequest.body.messages[0].content, /Kết luận; Căn cứ; Việc cần làm; Lưu ý/);
 
         upstreamRequest = null;
         const templateResponse = await invokeChatApi('https://legal.dacvn.top', {
@@ -177,6 +179,17 @@ async function run() {
         assert.equal(compactedKnowledge.context.length, 12_000);
         assert.deepEqual(compactedKnowledge.sources.map(source => source.id), ['S1']);
         assert.equal(compactedKnowledge.retrieval.selectedChunks, 1);
+
+        const structuredResponse = chatApi.__test__.normalizeStructuredResponse([
+            'Kết luận: Có thể tiếp tục theo căn cứ đã truy xuất. [S1]',
+            'Căn cứ: - Nguồn nội bộ liên quan. [S1]',
+            'Việc cần làm: - Đối chiếu bản gốc trước khi nộp hồ sơ. [S1]',
+            'Lưu ý: [Giả định] Chưa có thời điểm áp dụng cụ thể.'
+        ].join('\n'), [{ id: 'S1', cited: true }]);
+        assert.match(structuredResponse.conclusion, /Có thể tiếp tục/);
+        assert.match(structuredResponse.libraryBasis, /Nguồn nội bộ/);
+        assert.match(structuredResponse.recommendedActions, /Đối chiếu bản gốc/);
+        assert.match(structuredResponse.notes, /Giả định/);
 
         const streamedPayload = chatApi.__test__.parseNvidiaSsePayload([
             'data: {"model":"z-ai/glm-5.2","choices":[{"delta":{"reasoning_content":"Lý do. "}}]}',
