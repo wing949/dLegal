@@ -1058,6 +1058,9 @@ async function handler(req, res) {
                 model,
                 // Trả theo SSE từ NIM, sau đó server xác minh toàn bộ câu trả lời trước khi gửi về giao diện.
                 stream: true,
+                // GLM mặc định ưu tiên suy luận dài; tư vấn có nguồn đã truy xuất cần phản hồi ngắn,
+                // nên tắt thinking để giảm đáng kể thời gian chờ byte đầu tiên.
+                chat_template_kwargs: { enable_thinking: false },
                 temperature: 0.1,
                 max_tokens: MAX_AI_OUTPUT_TOKENS,
                 messages: [
