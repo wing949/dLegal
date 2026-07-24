@@ -27,8 +27,10 @@
             'memberSearch', 'memberRoleFilter', 'memberStatusFilter', 'refreshMembersButton', 'memberLoadingState',
             'memberErrorState', 'memberErrorMessage', 'memberErrorRetry', 'memberEmptyState', 'memberTablePanel',
             'memberTableBody', 'memberResultCount', 'openCreateMemberDialog', 'openImportDialog', 'createMemberDialog',
-            'createMemberForm', 'createMemberName', 'createMemberEmail', 'createMemberRole', 'createMemberError',
-            'createMemberSubmit', 'importMembersDialog', 'csvFileInput', 'csvDropzone', 'csvFileSummary',
+            'createMemberForm', 'createMemberName', 'createMemberEmail', 'createMemberPassword',
+            'createMemberPasswordConfirm', 'toggleCreateMemberPassword', 'toggleCreateMemberPasswordConfirm',
+            'createMemberRole', 'createMemberError', 'createMemberSubmit', 'importMembersDialog', 'csvFileInput',
+            'csvDropzone', 'csvFileSummary',
             'downloadCsvTemplate', 'csvImportError', 'csvPreview', 'csvPreviewBody', 'importMembersSubmit',
             'memberActionsDialog', 'memberActionsSubtitle', 'memberActionName', 'saveMemberName', 'memberActionRole',
             'saveMemberRole', 'resendSetupAction', 'revokeSessionsAction', 'toggleMemberStatusAction',
@@ -368,10 +370,13 @@
     async function createMember(event) {
         event.preventDefault();
         elements.createMemberError.hidden = true;
+        const password = elements.createMemberPassword.value;
+        const passwordConfirm = elements.createMemberPasswordConfirm.value;
         const payload = {
             displayName: elements.createMemberName.value.trim(),
             email: client.normalizeEmail(elements.createMemberEmail.value),
-            role: normalizeRole(elements.createMemberRole.value)
+            role: normalizeRole(elements.createMemberRole.value),
+            password
         };
         if (payload.displayName.length > 120) {
             elements.createMemberName.reportValidity();
@@ -387,14 +392,31 @@
             elements.createMemberError.hidden = false;
             return;
         }
+        if (!client.validatePassword(password).valid) {
+            elements.createMemberError.querySelector('span').textContent = 'Mật khẩu khởi tạo chưa đáp ứng yêu cầu bảo mật.';
+            elements.createMemberError.hidden = false;
+            elements.createMemberPassword.focus();
+            return;
+        }
+        if (password !== passwordConfirm) {
+            elements.createMemberError.querySelector('span').textContent = 'Hai mật khẩu chưa trùng khớp.';
+            elements.createMemberError.hidden = false;
+            elements.createMemberPasswordConfirm.focus();
+            return;
+        }
 
         setButtonBusy(elements.createMemberSubmit, true, 'Đang tạo…');
         try {
-            await client.call('createWorkspaceMember', payload);
+            const result = await client.call('createWorkspaceMember', payload);
             closeDialog(elements.createMemberDialog);
             elements.createMemberForm.reset();
             populateRoleSelect(elements.createMemberRole, 'viewer');
-            showToast('Đã thêm người dùng và gửi email thiết lập mật khẩu.', 'success');
+            showToast(
+                result?.initialPasswordSet === true
+                    ? 'Đã thêm người dùng. Hãy chuyển mật khẩu khởi tạo qua kênh an toàn.'
+                    : 'Đã cấp quyền cho người dùng. Hệ thống giữ nguyên mật khẩu hiện có.',
+                'success'
+            );
             await loadMembers();
         } catch (error) {
             elements.createMemberError.querySelector('span').textContent = apiErrorMessage(error);
@@ -406,10 +428,25 @@
 
     function openCreateMemberDialog() {
         elements.createMemberForm.reset();
+        setCreateMemberPasswordVisibility(false);
         elements.createMemberError.hidden = true;
         populateRoleSelect(elements.createMemberRole, 'viewer');
         openDialog(elements.createMemberDialog);
         window.setTimeout(() => elements.createMemberEmail.focus(), 50);
+    }
+
+    function setCreateMemberPasswordVisibility(visible) {
+        [
+            [elements.createMemberPassword, elements.toggleCreateMemberPassword],
+            [elements.createMemberPasswordConfirm, elements.toggleCreateMemberPasswordConfirm]
+        ].forEach(([input, button]) => {
+            if (!input || !button) return;
+            input.type = visible ? 'text' : 'password';
+            button.setAttribute('aria-pressed', String(visible));
+            button.setAttribute('aria-label', visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+            const icon = button.querySelector('i');
+            if (icon) icon.className = `fa-regular ${visible ? 'fa-eye-slash' : 'fa-eye'}`;
+        });
     }
 
     function normalizeHeader(value) {
@@ -748,6 +785,11 @@
         elements.openCreateMemberDialog.addEventListener('click', openCreateMemberDialog);
         elements.openImportDialog.addEventListener('click', resetImportDialog);
         elements.createMemberForm.addEventListener('submit', createMember);
+        [elements.toggleCreateMemberPassword, elements.toggleCreateMemberPasswordConfirm]
+            .filter(Boolean)
+            .forEach(button => button.addEventListener('click', () => {
+                setCreateMemberPasswordVisibility(elements.createMemberPassword.type === 'password');
+            }));
         elements.refreshMembersButton.addEventListener('click', loadMembers);
         elements.memberErrorRetry.addEventListener('click', loadMembers);
         elements.memberSearch.addEventListener('input', renderMembers);

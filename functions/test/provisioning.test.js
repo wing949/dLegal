@@ -174,6 +174,7 @@ test("liên kết email đã có trong Firebase Authentication bằng UID hiện
       email: "existing@dacvn.com.vn",
       status: "created",
       setupEmailSent: true,
+      initialPasswordSet: false,
     });
     assert.equal(createUserCalled, false);
     assert.equal(db.hasMember(deterministicUid("existing@dacvn.com.vn")), false);
@@ -188,6 +189,56 @@ test("liên kết email đã có trong Firebase Authentication bằng UID hiện
         dlegalStatus: "pending",
       },
     }]);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("mật khẩu khởi tạo chỉ chuyển tới Firebase Auth, không lưu vào member hoặc gửi email", async () => {
+  const db = createFakeDb();
+  let createdUser;
+  let setupEmailRequested = false;
+  const originalFetch = global.fetch;
+  global.fetch = async () => {
+    setupEmailRequested = true;
+    return { ok: true };
+  };
+  const auth = {
+    async getUserByEmail() {
+      const error = new Error("missing");
+      error.code = "auth/user-not-found";
+      throw error;
+    },
+    async createUser(data) {
+      createdUser = data;
+    },
+    async setCustomUserClaims() {},
+  };
+  const input = createInput({
+    email: "new.member@dacvn.com.vn",
+    password: "KhoiTao@2026",
+  });
+
+  try {
+    const result = await provisionMember({
+      db,
+      auth,
+      actor: createActor(),
+      input,
+      apiKey: "test-key",
+      continueUrl: "https://legal.dacvn.top/auth/action",
+    });
+
+    assert.equal(createdUser.password, input.password);
+    assert.equal(setupEmailRequested, false);
+    assert.deepEqual(result, {
+      uid: deterministicUid(input.email),
+      email: input.email,
+      status: "created",
+      setupEmailSent: false,
+      initialPasswordSet: true,
+    });
+    assert.equal(Object.hasOwn(db.member(deterministicUid(input.email)), "password"), false);
   } finally {
     global.fetch = originalFetch;
   }

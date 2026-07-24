@@ -644,6 +644,7 @@ test("manager phải active, đúng role, email xác minh và đăng nhập gầ
     "owner-1": { email: ownerData.email, emailVerified: true },
   });
   let provisionedInput;
+  let createAudit;
   const goodHandler = workspaceHandler({
     db: new FakeFirestore({ [COLLECTIONS.members]: { "owner-1": ownerData } }),
     auth: ownerAuth,
@@ -657,21 +658,25 @@ test("manager phải active, đúng role, email xác minh và đăng nhập gầ
         setupEmailSent: true,
       };
     },
-    writeAudit: async () => undefined,
+    writeAudit: async (...args) => {
+      createAudit = args;
+    },
   });
   const goodResponse = new MockResponse();
   await goodHandler(request({
     body: {
       action: "createWorkspaceMember",
-      data: { email: "new.person@dacvn.com.vn" },
+      data: { email: "new.person@dacvn.com.vn", password: "KhoiTao@2026" },
     },
   }), goodResponse);
   assert.equal(goodResponse.statusCode, 200);
   assert.deepEqual(provisionedInput, {
     email: "new.person@dacvn.com.vn",
+    password: "KhoiTao@2026",
     displayName: "New Person",
     role: "viewer",
   });
+  assert.doesNotMatch(JSON.stringify(createAudit), /KhoiTao@2026/);
 
   const rejectedCases = [
     {
