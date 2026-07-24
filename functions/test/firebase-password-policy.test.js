@@ -57,9 +57,14 @@ async function run() {
         },
       },
       projectId: "dlegal-7678-c7a28",
-      fetchImpl: async () => ({ ok: false, status: 403, json: async () => ({}) }),
+      fetchImpl: async () => ({
+        ok: false,
+        status: 403,
+        json: async () => ({ error: { status: "PERMISSION_DENIED" } }),
+      }),
     }),
-    error => error.runtimeStage === "firebase-password-policy-update" && error.upstreamHttpStatus === 403,
+    error => error.runtimeStage === "firebase-password-policy-update" &&
+      error.upstreamHttpStatus === 403 && error.upstreamReason === "PERMISSION_DENIED",
   );
 
   assert.deepEqual(summarizePolicy({}), {

@@ -6,10 +6,15 @@ function policyEndpoint(projectId) {
   return `${IDENTITY_TOOLKIT_BASE_URL}/projects/${encodeURIComponent(projectId)}/config`;
 }
 
-function policyError(message, { status = null, stage = "firebase-password-policy" } = {}) {
+function policyError(message, {
+  status = null,
+  reason = null,
+  stage = "firebase-password-policy",
+} = {}) {
   const error = new Error(message);
   error.runtimeStage = stage;
   if (Number.isInteger(status)) error.upstreamHttpStatus = status;
+  if (typeof reason === "string" && reason.trim()) error.upstreamReason = reason.trim();
   return error;
 }
 
@@ -78,6 +83,7 @@ async function disableFirebasePasswordPolicyEnforcement({
   if (!response.ok) {
     throw policyError("Firebase từ chối cập nhật Password Policy.", {
       status: response.status,
+      reason: String(payload?.error?.status || ""),
       stage: "firebase-password-policy-update",
     });
   }
