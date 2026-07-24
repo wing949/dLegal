@@ -2602,12 +2602,15 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                     <div class="tracker-chart-title-row">
                                         ${chartViewSelect}
                                     </div>
-                                    <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-heatmap-legend">
-                                        <span><i class="green"></i> Hoàn thành (100%)</span>
-                                        <span><i class="blue"></i> Đang thực hiện</span>
-                                        <span><i class="orange"></i> Sắp đến hạn</span>
-                                        <span><i class="red"></i> Quá hạn</span>
-                                        <span><i class="gray"></i> Chưa bắt đầu</span>
+                                    <div class="tracker-chart-heatmap-head-tools">
+                                        <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-heatmap-legend">
+                                            <span><i class="green"></i> Hoàn thành (100%)</span>
+                                            <span><i class="blue"></i> Đang thực hiện</span>
+                                            <span><i class="orange"></i> Sắp đến hạn</span>
+                                            <span><i class="red"></i> Quá hạn</span>
+                                            <span><i class="gray"></i> Chưa bắt đầu</span>
+                                        </div>
+                                        ${hasHeatmapPages ? `<div class="tracker-chart-pager tracker-chart-heatmap-desktop-pager">${renderChartPager('heatmap', trackerChartHeatmapPage, heatmapTotalPages)}</div>` : ''}
                                     </div>
                                 </div>
                                 <div class="tracker-chart-heatmap-wrap">
@@ -2660,7 +2663,6 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                         ` : `<div class="tracker-chart-empty">${chartEmptyMessage}</div>`}
                                     </div>
                                 </div>
-                                ${hasHeatmapPages ? `<div class="tracker-chart-pager tracker-chart-heatmap-desktop-pager">${renderChartPager('heatmap', trackerChartHeatmapPage, heatmapTotalPages)}</div>` : ''}
                             </article>
 
                         </div>
