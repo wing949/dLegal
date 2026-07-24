@@ -623,6 +623,16 @@ test("chẩn đoán Firebase Auth phân loại Identity Toolkit mà không lộ 
   assert.equal(permissionDiagnostic.upstreamHttpStatus, 403);
   assert.equal(permissionDiagnostic.upstreamReason, "PERMISSION_DENIED");
   assert.equal(JSON.stringify(permissionDiagnostic).includes("Raw server response"), false);
+
+  const passwordPolicyDiagnostic = rpc.runtimeDiagnostic({
+    name: "FirebaseAuthError",
+    runtimeStage: "provision-auth-user",
+    errorInfo: { code: "auth/internal-error" },
+    message: 'Raw server response: {"error":{"code":400,"message":"PASSWORD_DOES_NOT_MEET_REQUIREMENTS"}}',
+  });
+  assert.equal(passwordPolicyDiagnostic.category, "firebase-password-policy");
+  assert.equal(passwordPolicyDiagnostic.upstreamHttpStatus, 400);
+  assert.equal(passwordPolicyDiagnostic.upstreamReason, "PASSWORD_DOES_NOT_MEET_REQUIREMENTS");
 });
 
 test("rate limit pre-auth và theo actor trả Retry-After chuẩn", async () => {

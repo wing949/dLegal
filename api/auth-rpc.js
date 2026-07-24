@@ -1364,15 +1364,25 @@ function serviceAccountDiagnostic(
 
 function safeUpstreamReason(message) {
   const allowedReasons = new Set([
+    "EMAIL_EXISTS",
     "FAILED_PRECONDITION",
     "INTERNAL",
     "INVALID_ARGUMENT",
+    "INVALID_EMAIL",
+    "INVALID_PASSWORD",
+    "INVALID_REQUEST",
+    "INVALID_UID",
+    "MISSING_EMAIL",
     "NOT_FOUND",
+    "OPERATION_NOT_ALLOWED",
+    "PASSWORD_DOES_NOT_MEET_REQUIREMENTS",
     "PERMISSION_DENIED",
+    "PROJECT_NOT_FOUND",
     "RESOURCE_EXHAUSTED",
     "SERVICE_DISABLED",
     "UNAUTHENTICATED",
     "UNAVAILABLE",
+    "WEAK_PASSWORD",
   ]);
   const candidates = [
     ...String(message || "").matchAll(/"status"\s*:\s*"([A-Z_]+)"/gi),
@@ -1393,14 +1403,15 @@ function safeUpstreamHttpStatus(message, explicitStatus) {
 
 function runtimeDiagnostic(error) {
   const cause = error?.cause || error;
-  const message = String(cause?.message || "").toLowerCase();
+  const rawMessage = String(cause?.message || "");
+  const message = rawMessage.toLowerCase();
   const errorInfoCode = String(cause?.errorInfo?.code || "");
   const errorCode = String(cause?.code || errorInfoCode || "unknown");
   const upstreamHttpStatus = Number(
     cause?.errorInfo?.httpErrorCode?.status ?? cause?.httpErrorCode?.status ?? 0,
   );
-  const upstreamReason = safeUpstreamReason(message);
-  const safeHttpStatus = safeUpstreamHttpStatus(message, upstreamHttpStatus);
+  const upstreamReason = safeUpstreamReason(rawMessage);
+  const safeHttpStatus = safeUpstreamHttpStatus(rawMessage, upstreamHttpStatus);
   let category = "unclassified";
   if (message.includes("firebase_service_account_json")) {
     category = "service-account-json";
@@ -1431,6 +1442,14 @@ function runtimeDiagnostic(error) {
     category = "firebase-auth-quota";
   } else if (upstreamReason === "UNAVAILABLE") {
     category = "firebase-auth-service";
+  } else if (
+    upstreamReason === "PASSWORD_DOES_NOT_MEET_REQUIREMENTS" ||
+    upstreamReason === "WEAK_PASSWORD" ||
+    upstreamReason === "INVALID_PASSWORD"
+  ) {
+    category = "firebase-password-policy";
+  } else if (upstreamReason === "OPERATION_NOT_ALLOWED") {
+    category = "firebase-auth-provider";
   } else if (message.includes("project_id") || message.includes("project id")) {
     category = "firebase-project";
   } else if (message.includes("firestore")) {
