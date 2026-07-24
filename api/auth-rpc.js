@@ -1441,7 +1441,7 @@ function runtimeDiagnostic(error) {
     cause?.upstreamHttpStatus ??
     0,
   );
-  const upstreamReason = safeUpstreamReason(rawMessage);
+  const upstreamReason = safeUpstreamReason(rawMessage) || safeUpstreamReason(cause?.upstreamReason);
   const safeHttpStatus = safeUpstreamHttpStatus(rawMessage, upstreamHttpStatus);
   let category = "unclassified";
   if (message.includes("firebase_service_account_json")) {

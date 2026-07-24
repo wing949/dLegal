@@ -638,10 +638,12 @@ test("chẩn đoán Firebase Auth phân loại Identity Toolkit mà không lộ 
     name: "Error",
     runtimeStage: "firebase-password-policy-update",
     upstreamHttpStatus: 403,
+    upstreamReason: "PERMISSION_DENIED",
     message: "Firebase từ chối cập nhật Password Policy.",
   });
-  assert.equal(policyUpdateDiagnostic.category, "firebase-password-policy");
+  assert.equal(policyUpdateDiagnostic.category, "firebase-permission");
   assert.equal(policyUpdateDiagnostic.upstreamHttpStatus, 403);
+  assert.equal(policyUpdateDiagnostic.upstreamReason, "PERMISSION_DENIED");
 });
 
 test("rate limit pre-auth và theo actor trả Retry-After chuẩn", async () => {
