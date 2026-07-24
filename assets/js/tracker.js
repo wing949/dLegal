@@ -580,7 +580,7 @@ const PROJECT_WORK_ITEMS_REQUIRING_FINAL_RESULT = Object.freeze(new Set([
 const PROJECT_WORK_ITEM_TABS = Object.freeze([
     { id: 'overview', label: 'Tổng quan', icon: 'fa-circle-info' },
     { id: 'documents', label: 'Hồ sơ', icon: 'fa-folder-open' },
-    { id: 'revisions', label: 'Phiên bản', icon: 'fa-code-branch' },
+    { id: 'revisions', label: 'Check-in', icon: 'fa-code-branch' },
     { id: 'correspondence', label: 'Văn bản', icon: 'fa-envelopes-bulk' }
 ]);
 
