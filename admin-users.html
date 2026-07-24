@@ -278,6 +278,10 @@
                 </div>
             </div>
             <div class="admin-actions-list">
+                <button class="admin-action-item" id="reauthenticateMemberAction" type="button">
+                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                    <span><strong>Xác thực lại</strong><span>Xác nhận mật khẩu hiện tại để tiếp tục thao tác quản trị.</span></span>
+                </button>
                 <button class="admin-action-item" id="resendSetupAction" type="button">
                     <i class="fa-solid fa-envelope" aria-hidden="true"></i>
                     <span><strong>Gửi email đặt lại mật khẩu</strong><span>Gửi liên kết mới đến email công ty.</span></span>
@@ -290,6 +294,15 @@
                     <i class="fa-solid fa-user-lock" aria-hidden="true"></i>
                     <span><strong id="toggleMemberStatusTitle">Khóa tài khoản</strong><span id="toggleMemberStatusDescription">Ngăn đăng nhập và thu hồi phiên hiện tại.</span></span>
                 </button>
+            </div>
+            <div class="auth-field" id="memberReauthenticatePanel" hidden>
+                <label class="auth-label" for="memberReauthenticatePassword">Mật khẩu hiện tại</label>
+                <div class="auth-field-row">
+                    <input class="auth-input" id="memberReauthenticatePassword" type="password" maxlength="128"
+                        autocomplete="current-password" placeholder="Nhập mật khẩu của bạn">
+                    <button class="auth-button auth-button-primary" id="confirmMemberReauthenticate" type="button">Xác thực</button>
+                </div>
+                <span class="admin-muted">Thao tác này không đăng xuất tài khoản và không lưu mật khẩu.</span>
             </div>
             <div class="auth-alert" id="memberActionError" role="alert" hidden>
                 <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>

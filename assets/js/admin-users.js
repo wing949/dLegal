@@ -33,7 +33,8 @@
             'csvDropzone', 'csvFileSummary',
             'downloadCsvTemplate', 'csvImportError', 'csvPreview', 'csvPreviewBody', 'importMembersSubmit',
             'memberActionsDialog', 'memberActionsSubtitle', 'memberActionName', 'saveMemberName', 'memberActionRole',
-            'saveMemberRole', 'resendSetupAction', 'revokeSessionsAction', 'toggleMemberStatusAction',
+            'saveMemberRole', 'reauthenticateMemberAction', 'memberReauthenticatePanel', 'memberReauthenticatePassword',
+            'confirmMemberReauthenticate', 'resendSetupAction', 'revokeSessionsAction', 'toggleMemberStatusAction',
             'toggleMemberStatusTitle', 'toggleMemberStatusDescription', 'memberActionError', 'confirmAdminActionDialog',
             'confirmAdminActionTitle', 'confirmAdminActionSubtitle', 'confirmAdminActionMessage',
             'confirmAdminActionReasonField', 'confirmAdminActionReason', 'confirmAdminActionError',
@@ -645,6 +646,8 @@
         elements.memberActionName.disabled = !manageable;
         elements.saveMemberName.disabled = !manageable;
         elements.saveMemberRole.disabled = !manageable;
+        elements.reauthenticateMemberAction.disabled = !manageable;
+        setMemberReauthenticationPanel(false);
         elements.resendSetupAction.disabled = !manageable || member.status !== 'pending';
         elements.revokeSessionsAction.disabled = !manageable;
         elements.toggleMemberStatusAction.disabled = !manageable || member.uid === currentUser.uid;
@@ -655,6 +658,21 @@
             : 'Ngăn đăng nhập và thu hồi phiên hiện tại.';
         elements.memberActionError.hidden = true;
         openDialog(elements.memberActionsDialog);
+    }
+
+    function setMemberReauthenticationPanel(visible) {
+        elements.memberReauthenticatePanel.hidden = !visible;
+        if (!visible) {
+            elements.memberReauthenticatePassword.value = '';
+            return;
+        }
+        window.setTimeout(() => elements.memberReauthenticatePassword.focus(), 50);
+    }
+
+    function requiresRecentAuthentication(error) {
+        const code = String(error?.code || '').toLowerCase();
+        const message = String(error?.details?.message || error?.message || '').toLocaleLowerCase('vi');
+        return code === 'api/failed-precondition' && message.includes('xác thực lại');
     }
 
     async function runMemberAction(button, action, successMessage) {
@@ -668,7 +686,13 @@
             await loadMembers();
             updatedMember = members.find(item => item.uid === selectedMember.uid) || selectedMember;
         } catch (error) {
-            elements.memberActionError.querySelector('span').textContent = apiErrorMessage(error);
+            if (requiresRecentAuthentication(error)) {
+                elements.memberActionError.querySelector('span').textContent =
+                    'Phiên xác thực cho thao tác quản trị đã hết hạn. Vui lòng xác thực lại để tiếp tục.';
+                setMemberReauthenticationPanel(true);
+            } else {
+                elements.memberActionError.querySelector('span').textContent = apiErrorMessage(error);
+            }
             elements.memberActionError.hidden = false;
         } finally {
             setButtonBusy(button, false);
@@ -713,6 +737,31 @@
     }
 
     function bindMemberActions() {
+        elements.reauthenticateMemberAction.addEventListener('click', () => {
+            elements.memberActionError.hidden = true;
+            setMemberReauthenticationPanel(true);
+        });
+        elements.confirmMemberReauthenticate.addEventListener('click', async () => {
+            const password = elements.memberReauthenticatePassword.value;
+            if (!password) {
+                elements.memberReauthenticatePassword.reportValidity();
+                elements.memberReauthenticatePassword.focus();
+                return;
+            }
+            elements.memberActionError.hidden = true;
+            setButtonBusy(elements.confirmMemberReauthenticate, true, 'Đang xác thực…');
+            try {
+                await client.reauthenticateWithPassword(password);
+                setMemberReauthenticationPanel(false);
+                showToast('Đã xác thực lại. Bạn có thể tiếp tục thao tác quản trị.', 'success');
+            } catch (error) {
+                elements.memberActionError.querySelector('span').textContent = apiErrorMessage(error);
+                elements.memberActionError.hidden = false;
+                elements.memberReauthenticatePassword.focus();
+            } finally {
+                setButtonBusy(elements.confirmMemberReauthenticate, false);
+            }
+        });
         elements.saveMemberName.addEventListener('click', () => {
             const displayName = elements.memberActionName.value.trim();
             if (!displayName || displayName.length > 120) {
