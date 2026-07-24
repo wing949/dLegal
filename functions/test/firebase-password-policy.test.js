@@ -46,7 +46,7 @@ async function run() {
   assert.equal(requests[0].options.method, "PATCH");
   assert.equal(requests[0].options.headers["X-Goog-User-Project"], "dlegal-7678-c7a28");
   assert.deepEqual(JSON.parse(requests[0].options.body), {
-    passwordPolicyConfig: { enforcementState: "OFF" },
+    passwordPolicyConfig: { passwordPolicyEnforcementState: "OFF" },
   });
 
   await assert.rejects(

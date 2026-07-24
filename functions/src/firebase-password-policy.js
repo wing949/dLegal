@@ -75,7 +75,7 @@ async function disableFirebasePasswordPolicyEnforcement({
         "X-Goog-User-Project": normalizedProjectId,
       },
       body: JSON.stringify({
-        passwordPolicyConfig: { enforcementState: "OFF" },
+        passwordPolicyConfig: { passwordPolicyEnforcementState: "OFF" },
       }),
     },
   );
