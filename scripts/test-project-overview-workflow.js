@@ -180,13 +180,19 @@ function testContracts() {
         'Ba cột Trạng thái, Revision và Deadline phải có cùng độ rộng'
     );
     const lockedCompactCellSelector = [
-        '.pwi-work-table thead th:nth-child(n + 4)',
-        '.pwi-work-table tbody td:nth-child(n + 4)'
+        '.pwi-work-table thead th:nth-child(4)',
+        '.pwi-work-table thead th:nth-child(5)',
+        '.pwi-work-table thead th:nth-child(6)',
+        '.pwi-work-table tbody td:nth-child(4)',
+        '.pwi-work-table tbody td:nth-child(5)',
+        '.pwi-work-table tbody td:nth-child(6)'
     ].join(',\n');
     const lockedCompactCellRule = getCssRuleBody(workflowCss, lockedCompactCellSelector);
-    assert.match(lockedCompactCellRule, /width:\s*112px\s*;/, 'Ba cột cuối phải khóa chiều rộng 112px');
-    assert.match(lockedCompactCellRule, /min-width:\s*112px\s*;/, 'Ba cột cuối không được co hẹp khác nhau');
-    assert.match(lockedCompactCellRule, /max-width:\s*112px\s*;/, 'Ba cột cuối không được giãn rộng khác nhau');
+    assert.match(lockedCompactCellRule, /width:\s*112px\s*;/, 'Ba cột Trạng thái, Revision và Deadline phải khóa chiều rộng 112px');
+    assert.match(lockedCompactCellRule, /min-width:\s*112px\s*;/, 'Ba cột Trạng thái, Revision và Deadline không được co hẹp khác nhau');
+    assert.match(lockedCompactCellRule, /max-width:\s*112px\s*;/, 'Ba cột Trạng thái, Revision và Deadline không được giãn rộng khác nhau');
+    const actionColumnRule = getCssRuleBody(workflowCss, '.pwi-work-col-action');
+    assert.match(actionColumnRule, /width:\s*132px\s*;/, 'Cột thao tác phải có độ rộng riêng để nút check-in dễ nhận biết');
     includes(tracker, 'pwi-work-row--has-comment', 'Đầu việc có Comment phải dùng cùng một hàng tích hợp');
     assert.equal(
         tracker.includes('class="pwi-work-comment-row'),
@@ -204,7 +210,10 @@ function testContracts() {
     assert.equal(tableCellRule.includes('border-bottom:'), false, 'Không được chia đường ngang thành từng đoạn theo ô');
     const workRowRule = getCssRuleBody(workflowCss, '.pwi-work-row');
     assert.match(workRowRule, /border-bottom:\s*1px\s+solid\s+/, 'Đường phân cách phải chạy xuyên suốt toàn bộ hàng');
-    assert.equal(tracker.includes('class="pwi-work-action-cell"'), false, 'Tên đầu việc đã mở drawer nên không được giữ cột Chi tiết dư thừa');
+    includes(tracker, 'class="pwi-work-action-cell"', 'Bảng phải có cột thao tác rõ ràng cho check-in nhanh');
+    includes(tracker, 'openProjectWorkItemQuickCheckIn(', 'Nút check-in nhanh tại bảng phải mở thẳng bước xác nhận');
+    includes(tracker, 'openQuickCheckIn: true', 'Mở từ bảng phải hiển thị ngay phần xác nhận check-in nhanh');
+    includes(tracker, 'data-pwi-quick-confirm', 'Phần xác nhận check-in nhanh phải có điểm focus rõ ràng');
     const overviewMetaRule = getCssRuleBody(workflowCss, '.pwi-overview-meta');
     includes(overviewMetaRule, 'grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.2fr);', 'Thanh tóm tắt phải dành đủ chiều rộng để giữ ba nhóm trên một hàng');
     const overviewMetaItemRule = getCssRuleBody(workflowCss, '.pwi-overview-meta > div');
@@ -913,7 +922,7 @@ function testWorkItemPresentationBehavior() {
     const thead = rendered.table.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/i);
     assert.notEqual(thead, null, 'Bảng đầu việc phải có thead');
     const headers = Array.from(thead[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi), match => normalizeHtmlText(match[1]));
-    assert.deepEqual(headers, ['STT', 'Đầu việc', 'Người phụ trách', 'Trạng thái', 'Revision', 'Deadline']);
+    assert.deepEqual(headers, ['STT', 'Đầu việc', 'Người phụ trách', 'Trạng thái', 'Revision', 'Deadline', 'Thao tác']);
 
     const tableClasses = getHtmlClassTokens(rendered.table);
     assert.equal(
@@ -927,6 +936,8 @@ function testWorkItemPresentationBehavior() {
         'Mỗi hàng phải dùng tên đầu việc làm row header semantic'
     );
     includes(tableClasses, 'pwi-work-title-button', 'Tên đầu việc phải mở được drawer mà không cần cuộn đến cột cuối');
+    includes(tableClasses, 'pwi-work-action', 'Mỗi đầu việc có thể check-in phải có thao tác trực tiếp, không cần tự tìm trong drawer');
+    includes(rendered.table, 'openProjectWorkItemQuickCheckIn', 'Check-in nhanh tại bảng phải mở thẳng bước xác nhận an toàn');
     assert.equal(
         tableClasses.filter(className => className === 'pwi-work-comment-trigger').length,
         rendered.itemCount - 1,
@@ -1001,8 +1012,10 @@ function testWorkItemPresentationBehavior() {
     }
     assert.equal(normalizeHtmlText(rendered.revisionTables.completed).includes('Hoàn thành'), false, 'Đầu việc cần kết quả không được coi check-in là hoàn thành');
     includes(normalizeHtmlText(rendered.revisionTables.completed), 'Chờ kết quả', 'Bảng phải có thao tác kết quả ngay sau khi check-in');
+    const completedStatusCell = rendered.revisionTables.completed.match(/<td class="pwi-work-status-cell">([\s\S]*?)<\/td>/i);
+    assert.notEqual(completedStatusCell, null, 'Bảng phải có cột Trạng thái');
     assert.equal(
-        rendered.revisionTables.completed.includes('fa-circle-check'),
+        completedStatusCell[1].includes('fa-circle-check'),
         false,
         'Trạng thái Chờ kết quả không được tự thêm icon khác với các trạng thái cùng cột'
     );
