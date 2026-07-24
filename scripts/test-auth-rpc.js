@@ -576,6 +576,27 @@ test("mọi phản hồi thành công/lỗi giữ đúng envelope công khai", a
   assert.equal(internalResponse.body.includes("secret backend detail"), false);
 });
 
+test("chẩn đoán Firebase Auth phân loại Identity Toolkit mà không lộ lỗi gốc", () => {
+  const diagnostic = rpc.runtimeDiagnostic({
+    name: "FirebaseAuthError",
+    runtimeStage: "provision-auth-user",
+    errorInfo: {
+      code: "auth/internal-error",
+      httpErrorCode: { status: 403 },
+    },
+    message: "Identity Toolkit API has not been used or is disabled.",
+  });
+
+  assert.deepEqual(diagnostic, {
+    errorName: "FirebaseAuthError",
+    errorCode: "auth/internal-error",
+    category: "identity-toolkit-api",
+    upstreamHttpStatus: 403,
+    stage: "provision-auth-user",
+  });
+  assert.equal(JSON.stringify(diagnostic).includes("Identity Toolkit"), false);
+});
+
 test("rate limit pre-auth và theo actor trả Retry-After chuẩn", async () => {
   rpc.resetPreauthRateStore();
   const sameIpRequest = request({ headers: { "x-forwarded-for": "198.51.100.20" } });
