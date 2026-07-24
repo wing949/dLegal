@@ -306,8 +306,43 @@ test("rollback chỉ xóa member vừa tạo khi cập nhật claims thất bạ
       apiKey: "test-key",
       continueUrl: "https://legal.dacvn.top/auth/action",
     }),
-    /Claims unavailable/,
+    (error) => error.message === "Claims unavailable"
+      && error.runtimeStage === "provision-auth-claims",
   );
 
   assert.equal(db.hasMember("firebase-existing-uid"), false);
+});
+
+test("lỗi tạo Firebase Auth được gắn chặng chẩn đoán không nhạy cảm", async () => {
+  const db = createFakeDb();
+  const auth = {
+    async getUserByEmail() {
+      const error = new Error("missing");
+      error.code = "auth/user-not-found";
+      throw error;
+    },
+    async createUser() {
+      const error = new Error("Authentication unavailable");
+      error.code = "auth/internal-error";
+      throw error;
+    },
+    async setCustomUserClaims() {
+      throw new Error("Không được gọi khi tạo user thất bại.");
+    },
+  };
+
+  await assert.rejects(
+    provisionMember({
+      db,
+      auth,
+      actor: createActor(),
+      input: createInput({ email: "new.member@dacvn.com.vn" }),
+      apiKey: "test-key",
+      continueUrl: "https://legal.dacvn.top/auth/action",
+    }),
+    (error) => error.code === "auth/internal-error"
+      && error.runtimeStage === "provision-auth-user",
+  );
+
+  assert.equal(db.hasMember(deterministicUid("new.member@dacvn.com.vn")), false);
 });
