@@ -91,7 +91,7 @@ function isCompanyEmail(value) {
 function validatePassword(value) {
     const password = String(value || '');
     const checks = {
-        length: password.length >= 12 && password.length <= 128,
+        length: password.length >= 8 && password.length <= 128,
         lowercase: /[a-z]/.test(password),
         uppercase: /[A-Z]/.test(password),
         number: /\d/.test(password),

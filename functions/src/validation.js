@@ -54,7 +54,7 @@ function normalizeInitialPassword(value) {
     fail("invalid-argument", "Mật khẩu khởi tạo không hợp lệ.");
   }
   const password = value;
-  const valid = password.length >= 12
+  const valid = password.length >= 8
     && password.length <= 128
     && /[a-z]/.test(password)
     && /[A-Z]/.test(password)
@@ -64,7 +64,7 @@ function normalizeInitialPassword(value) {
   if (!valid) {
     fail(
       "invalid-argument",
-      "Mật khẩu khởi tạo phải có 12–128 ký tự, gồm chữ thường, chữ hoa, số và ký tự đặc biệt.",
+      "Mật khẩu khởi tạo phải có 8–128 ký tự, gồm chữ thường, chữ hoa, số và ký tự đặc biệt.",
     );
   }
   return password;
