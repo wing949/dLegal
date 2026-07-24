@@ -113,7 +113,8 @@ function testContracts() {
     assert.equal(sync.includes('input.initialStatus'), false, 'Client không được điều khiển trạng thái khởi tạo đầu việc');
     includes(sync, 'async function startWorkItem(', 'Cloud Store phải có transition bắt đầu revision');
     includes(tracker, 'function getProjectWorkItemRevisionCycle(', 'UI phải dùng một helper duy nhất để diễn giải vòng đời revision');
-    includes(tracker, 'Check-in nhanh ${', 'Tab Phiên bản phải có thao tác check-in nhanh theo đúng revision');
+    includes(tracker, "{ id: 'revisions', label: 'Check-in',", 'Tab Phiên bản phải được đổi nhãn thành Check-in');
+    includes(tracker, 'Check-in nhanh ${', 'Tab Check-in phải có thao tác check-in nhanh theo đúng revision');
     includes(tracker, 'Xác nhận check-in ${', 'Check-in nhanh phải xác nhận inline trước khi ghi');
     includes(tracker, 'pwi-revision-form-details', 'Form check-in đầy đủ phải được thu gọn trong disclosure');
     includes(tracker, 'Bỏ phân công', 'Picker người phụ trách phải cho phép bỏ phân công');
@@ -1074,7 +1075,7 @@ function testWorkItemPresentationBehavior() {
         true,
         'Audit log phải nằm trong disclosure thu gọn'
     );
-    includes(rendered.revisions, 'submitProjectWorkItemCheckIn', 'Form check-in phải tiếp tục nằm trong tab Phiên bản');
+    includes(rendered.revisions, 'submitProjectWorkItemCheckIn', 'Form check-in phải tiếp tục nằm trong tab Check-in');
 
     for (const [mode, html] of [
         ['Đầu vào', rendered.inputDocuments],
