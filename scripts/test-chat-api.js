@@ -24,7 +24,7 @@ function invokeChatApi(origin, options = {}) {
     const body = {
         messages: options.messages || [{
             role: 'user',
-            content: options.question || 'Hồ sơ quy hoạch 1/500 gồm những gì'
+            content: options.question || 'Cơ quan thẩm định quy hoạch thực hiện những việc gì?'
         }],
         webSearch: options.webSearch === true
     };
@@ -131,14 +131,14 @@ async function run() {
         }));
         longConversation[14] = {
             role: 'user',
-            content: 'Hồ sơ quy hoạch 1/500 gồm những gì?'
+            content: 'Cơ quan thẩm định quy hoạch thực hiện những việc gì?'
         };
         upstreamRequest = null;
         await invokeChatApi('https://legal.dacvn.top', { messages: longConversation });
         const modelConversation = upstreamRequest.body.messages.slice(1);
         assert(modelConversation.length <= 6, 'The NVIDIA prompt retained too much chat history.');
         assert.equal(modelConversation[0].role, 'user');
-        assert.equal(modelConversation.at(-1).content, 'Hồ sơ quy hoạch 1/500 gồm những gì?');
+        assert.equal(modelConversation.at(-1).content, 'Cơ quan thẩm định quy hoạch thực hiện những việc gì?');
         assert(modelConversation.every((message, index) => index === 0 || message.role !== modelConversation[index - 1].role), 'The compacted conversation is not alternating.');
         assert(modelConversation.filter(message => message.role === 'assistant').every(message => message.content.length <= 900), 'An earlier assistant answer was not clipped for NVIDIA.');
 
@@ -174,6 +174,16 @@ async function run() {
         assert.equal(planningClarificationResponse.body.citationValidation.valid, true);
         assert.match(planningClarificationResponse.body.answer, /quy hoạch tổng mặt bằng theo quy trình rút gọn/i);
 
+        upstreamRequest = null;
+        const planningDossierResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'Hồ sơ quy hoạch 1/500 gồm những gì?'
+        });
+        assert.equal(planningDossierResponse.statusCode, 200);
+        assert.equal(upstreamRequest, null, 'A planning dossier answer with direct evidence must not wait for the AI provider.');
+        assert.equal(planningDossierResponse.body.sourceMetadata.answerMode, 'direct-evidence');
+        assert.equal(planningDossierResponse.body.citationValidation.valid, true);
+        assert.match(planningDossierResponse.body.answer, /Tờ trình kèm hồ sơ quy hoạch đã hoàn thiện/i);
+
         modelAnswer = 'Kết luận này không có trích dẫn nguồn.';
         const fallbackResponse = await invokeChatApi('https://legal.dacvn.top');
         assert.equal(fallbackResponse.statusCode, 200);
@@ -191,7 +201,7 @@ async function run() {
         assert.equal(webResearchResponse.statusCode, 200);
         assert.equal(webSearchRequest.url, 'https://api.tavily.com/search');
         assert.equal(webSearchRequest.headers.Authorization, 'Bearer tavily-test-key');
-        assert.equal(webSearchRequest.body.query, 'Hồ sơ quy hoạch 1/500 gồm những gì');
+        assert.equal(webSearchRequest.body.query, 'Cơ quan thẩm định quy hoạch thực hiện những việc gì?');
         assert.equal(webSearchRequest.body.max_results, 5);
         assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
         delete process.env.TAVILY_API_KEY;
