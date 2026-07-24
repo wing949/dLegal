@@ -215,6 +215,7 @@ function testContracts() {
     includes(tracker, 'openProjectWorkItemQuickCheckIn(', 'Nút check-in nhanh tại bảng phải mở thẳng bước xác nhận');
     includes(tracker, 'openQuickCheckIn: true', 'Mở từ bảng phải hiển thị ngay phần xác nhận check-in nhanh');
     includes(tracker, 'data-pwi-quick-confirm', 'Phần xác nhận check-in nhanh phải có điểm focus rõ ràng');
+    assert.equal(tracker.includes('trackerProjectStatusBadge'), false, 'Tiêu đề chi tiết dự án không được lặp badge Đúng hạn/Cảnh báo/Trễ hạn');
     const overviewMetaRule = getCssRuleBody(workflowCss, '.pwi-overview-meta');
     includes(overviewMetaRule, 'grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.2fr);', 'Thanh tóm tắt phải dành đủ chiều rộng để giữ ba nhóm trên một hàng');
     const overviewMetaItemRule = getCssRuleBody(workflowCss, '.pwi-overview-meta > div');
