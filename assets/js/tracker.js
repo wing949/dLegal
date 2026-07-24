@@ -5119,15 +5119,9 @@ function flushProjectWorkflowViews() {
     const roadmap = detailView?.querySelector('.compliance-roadmap');
     if (roadmap && detailView.classList.contains('active')) {
         const nextStatus = getTrackerProjectStatus(project);
-        const nextStatusLabel = nextStatus === 'overdue' ? 'Trễ hạn' : nextStatus === 'warning' ? 'Cảnh báo' : 'Đúng hạn';
         const activeStep = STEPS_DATA.find(step => step.id === getDerivedProjectActiveStepId(project));
         const activeStepLabel = detailView.querySelector('#trackerProjectActiveStepLabel');
-        const statusBadge = detailView.querySelector('#trackerProjectStatusBadge');
         if (activeStepLabel) activeStepLabel.textContent = activeStep ? getTrackerStepTitle(activeStep) : '';
-        if (statusBadge) {
-            statusBadge.className = `status-badge ${getStatusBadgeClass(nextStatus)}`;
-            statusBadge.textContent = nextStatusLabel;
-        }
         roadmap.innerHTML = renderComplianceRoadmap(getPlanningView(project), getTrackerProjectStatus(project));
         window.ProjectScheduleManager?.mount(project, detailView.querySelector('#projectSchedulePanel'));
     }
@@ -5449,8 +5443,6 @@ function selectProject(projId) {
 
     const planningProj = getPlanningView(proj);
     const status = getTrackerProjectStatus(proj);
-    const statusLabel = status === 'overdue' ? 'Trễ hạn' : status === 'warning' ? 'Cảnh báo' : 'Đúng hạn';
-    const progress = getDerivedProjectWorkflowProjection(proj).progress;
     const activeStep = STEPS_DATA.find(s => s.id === getDerivedProjectActiveStepId(proj));
     const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : '';
 
@@ -5471,9 +5463,6 @@ function selectProject(projId) {
                         <h2 style="font-size: 22px; font-weight: 850; color: var(--text-primary); margin: 0; line-height: 1.25;">${escapeHtml(proj.name)}</h2>
                         <p style="font-size: 12px; color: var(--text-secondary); margin: 4px 0 0 0;">${escapeHtml(getProjectProvince(proj))} · Giai đoạn hiện tại: <strong id="trackerProjectActiveStepLabel">${escapeHtml(activeStepTitle)}</strong></p>
                         <p style="font-size: 12px; color: var(--text-secondary); margin: 4px 0 0 0;">Chủ đầu tư: <strong>${escapeHtml(getProjectOwner(proj))}</strong>${proj.industrialPark ? ` · KCN/CCN: <strong>${escapeHtml(proj.industrialPark)}</strong>` : ''}${proj.scaleDescription ? ` · Quy mô: <strong>${escapeHtml(proj.scaleDescription)}</strong>` : ''}</p>
-                    </div>
-                    <div>
-                        <span id="trackerProjectStatusBadge" class="status-badge ${getStatusBadgeClass(status)}">${statusLabel}</span>
                     </div>
                 </div>
 
