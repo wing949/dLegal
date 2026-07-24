@@ -22,9 +22,9 @@ test("chuẩn hóa họ tên nhưng giữ nguyên tiếng Việt", () => {
 });
 
 test("mật khẩu khởi tạo phải theo đúng chính sách và không bị biến đổi", () => {
-  const password = "KhoiTao@2026";
+  const password = "Dac@7678";
   assert.equal(normalizeInitialPassword(password), password);
-  assert.throws(() => normalizeInitialPassword("ngan@2026"), { code: "invalid-argument" });
+  assert.throws(() => normalizeInitialPassword("Dac@767"), { code: "invalid-argument" });
   assert.throws(() => normalizeInitialPassword("Khongcoso@abc"), { code: "invalid-argument" });
   assert.throws(() => normalizeInitialPassword("KhoiTao202612"), { code: "invalid-argument" });
 });
