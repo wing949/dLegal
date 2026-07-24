@@ -7,9 +7,18 @@ const STOP_WORDS = new Set([
     'mot', 'nhieu', 'voi', 'tu', 'den', 'do', 'nay', 'kia', 'va', 'ho', 'cung'
 ]);
 
-const MAX_SOURCES = 12;
-const MAX_CONTEXT_CHARS = 24000;
+// Chỉ gửi các đoạn thực sự liên quan cho mô hình. Nhiều đoạn gần nghĩa làm giảm
+// chất lượng trích dẫn và kéo dài thời gian suy luận mà không tăng độ chính xác.
+const MAX_SOURCES = 6;
+const MAX_CONTEXT_CHARS = 12000;
 const PASSAGE_REFERENCE_KEYS = ['articles', 'clauses'];
+const LOW_SIGNAL_QUERY_TOKENS = new Set([
+    'du', 'an', 'la', 'co', 'cua', 'cho', 'toi', 'ban', 've', 'cac', 'nhung',
+    'nao', 'thi', 'sao', 'hay', 'hoac', 'trong', 'phap', 'ly', 'thong', 'tin',
+    'gi', 'nhu', 'van', 'ban', 'khong', 'thu', 'vien', 'tai', 'dang', 'duoc',
+    'can', 'mot', 'nhieu', 'voi', 'tu', 'den', 'do', 'nay', 'kia', 'va', 'ho',
+    'lam', 'quy', 'hoach', 'thu', 'tuc', 'ap', 'dung'
+]);
 
 function normalizeSearchText(value) {
     return String(value || '')
@@ -30,6 +39,43 @@ function tokenize(value) {
     return normalizeSearchText(value)
         .split(' ')
         .filter(token => token.length >= 2 && !STOP_WORDS.has(token));
+}
+
+function getSpecificQueryTokens(tokens) {
+    return unique((tokens || []).filter(token => !LOW_SIGNAL_QUERY_TOKENS.has(token)));
+}
+
+function extractMeasurementSignals(value) {
+    const normalized = normalizeSearchText(value);
+    return unique([...normalized.matchAll(/\b(\d+(?:[.,]\d+)?)\s*(ha|hecta|m2|km2|m3)\b/g)]
+        .map(match => `${match[1].replace(',', '.')} ${match[2]}`));
+}
+
+function chunkMatchesMeasurement(chunk, signal) {
+    const match = String(signal || '').match(/^(\d+(?:\.\d+)?)\s*(ha|hecta|m2|km2|m3)$/i);
+    if (!match) return false;
+    const numberPattern = match[1].replace('.', '[.,]');
+    const unitPattern = match[2] === 'ha' ? '(?:ha|hecta)' : match[2];
+    return new RegExp(`\\b${numberPattern}\\s*${unitPattern}\\b`, 'i').test(searchableChunkText(chunk));
+}
+
+function getQuerySignals(question, tokens) {
+    const normalized = normalizeSearchText(question);
+    return {
+        specificTokens: getSpecificQueryTokens(tokens),
+        measurements: extractMeasurementSignals(question),
+        domainPhrases: [
+            normalized.includes('quy hoach') ? 'quy hoach' : '',
+            normalized.includes('phong chay chua chay') ? 'phong chay chua chay' : ''
+        ].filter(Boolean),
+        requiresQcvn: tokens.includes('qcvn') || tokens.includes('tcvn')
+    };
+}
+
+function chunkMatchesQueryDomains(chunk, querySignals) {
+    const searchable = searchableChunkText(chunk);
+    if (querySignals.requiresQcvn && !/\b(?:qcvn|tcvn)\b/.test(searchable)) return false;
+    return (querySignals.domainPhrases || []).every(phrase => searchable.includes(phrase));
 }
 
 function unique(values) {
@@ -265,7 +311,7 @@ function findOcrSource(tokens, references, corpus) {
     return candidates[0]?.source || null;
 }
 
-function sourceStatusFor(ranked, references, tokens) {
+function sourceStatusFor(ranked, references, tokens, querySignals = {}) {
     if (!ranked.length) return 'not_found';
 
     const selectedChunks = ranked.map(item => item.chunk);
@@ -276,11 +322,17 @@ function sourceStatusFor(ranked, references, tokens) {
         if (passageReferences.includes(reference)) return passageReferenceMatches(reference, chunk);
         return referenceMatchesChunk(reference, chunk);
     }));
-    const matchedTokenCount = Math.max(...ranked.map(item => item.matchedTokens), 0);
-    const minimumCoverage = Math.max(1, Math.ceil(tokens.length * 0.6));
+    const coverageTokens = querySignals.specificTokens?.length ? querySignals.specificTokens : tokens;
+    const matchedTokenCount = Math.max(...ranked.map(item => (
+        Number.isFinite(item.matchedSpecificTokens) ? item.matchedSpecificTokens : item.matchedTokens
+    )), 0);
+    const minimumCoverage = Math.max(1, Math.ceil(coverageTokens.length * 0.6));
+    const measurementsFound = (querySignals.measurements || []).every(signal => (
+        selectedChunks.some(chunk => chunkMatchesMeasurement(chunk, signal))
+    ));
 
-    if (allReferencesFound && matchedTokenCount >= minimumCoverage) return 'grounded';
-    if (!referencedTerms.length && matchedTokenCount >= minimumCoverage) return 'grounded';
+    if (allReferencesFound && measurementsFound && matchedTokenCount >= minimumCoverage) return 'grounded';
+    if (!referencedTerms.length && measurementsFound && matchedTokenCount >= minimumCoverage) return 'grounded';
     return 'partial';
 }
 
@@ -320,7 +372,7 @@ function toSource(chunk, index, references = {}) {
         || 'Nguồn trong thư viện';
     const matchedArticle = (references.articles || []).find(reference => passageReferenceMatches(reference, chunk));
     const matchedClause = (references.clauses || []).find(reference => passageReferenceMatches(reference, chunk));
-    return {
+    const source = {
         id: `S${index + 1}`,
         citation: '[S' + (index + 1) + ']',
         type: 'library',
@@ -351,6 +403,15 @@ function toSource(chunk, index, references = {}) {
         excerpt: excerptForChunk(chunk, references),
         link: chunk.sourcePath || ''
     };
+    // Giữ phần chứng cứ đầy đủ ở backend để các câu hỏi pháp lý có điều kiện
+    // rõ ràng có thể trả lời ngay. Thuộc tính này không được tuần tự hóa ra client.
+    Object.defineProperty(source, 'rawEvidenceText', {
+        value: String(chunk.content || ''),
+        enumerable: false,
+        configurable: false,
+        writable: false
+    });
+    return source;
 }
 
 function createKnowledgeRetriever(corpus = defaultCorpus) {
@@ -364,6 +425,7 @@ function createKnowledgeRetriever(corpus = defaultCorpus) {
         const normalizedQuestion = normalizeSearchText(question);
         const tokens = tokenize(question);
         const references = extractLegalReferences(question);
+        const querySignals = getQuerySignals(question, tokens);
         if (!normalizedQuestion || (!tokens.length && !references.all.length)) {
             return {
                 context: '',
@@ -372,6 +434,22 @@ function createKnowledgeRetriever(corpus = defaultCorpus) {
                 sourceStatus: 'not_found',
                 status: 'not_found',
                 warning: 'Chưa tìm thấy câu hỏi đủ rõ để tra cứu trong thư viện nội bộ.'
+            };
+        }
+        if (!querySignals.specificTokens.length && !references.all.length) {
+            return {
+                context: '',
+                sources: [],
+                matched: false,
+                sourceStatus: 'not_found',
+                status: 'not_found',
+                warning: 'Câu hỏi chưa có dữ kiện trọng yếu để đối chiếu nguồn trong thư viện nội bộ.',
+                retrieval: {
+                    query: normalizedQuestion,
+                    references,
+                    querySignals,
+                    selectedChunks: 0
+                }
             };
         }
 
@@ -388,11 +466,17 @@ function createKnowledgeRetriever(corpus = defaultCorpus) {
             .map(chunk => ({
                 chunk,
                 score: scoreChunk(chunk, normalizedQuestion, tokens, references),
-                matchedTokens: countRelevantTokens(chunk, tokens)
+                matchedTokens: countRelevantTokens(chunk, tokens),
+                matchedSpecificTokens: countRelevantTokens(chunk, querySignals.specificTokens)
             }))
             .filter(item => {
                 if (item.score <= 0) return false;
                 if (structuredReferences.length) return hasRequiredStructure(item.chunk, references);
+                if (querySignals.specificTokens.length && item.matchedSpecificTokens <= 0) return false;
+                if (!chunkMatchesQueryDomains(item.chunk, querySignals)) return false;
+                if (querySignals.measurements.length && !querySignals.measurements.every(signal => (
+                    chunkMatchesMeasurement(item.chunk, signal)
+                ))) return false;
                 return item.matchedTokens > 0 || hasDocumentCodeMatch(item.chunk, references.documentCodes);
             })
             .sort((a, b) => b.score - a.score || String(a.chunk.id || '').localeCompare(String(b.chunk.id || '')))
@@ -413,12 +497,13 @@ function createKnowledgeRetriever(corpus = defaultCorpus) {
                 retrieval: {
                     query: normalizedQuestion,
                     references,
+                    querySignals,
                     selectedChunks: 0
                 }
             };
         }
 
-        const status = sourceStatusFor(ranked, references, tokens);
+        const status = sourceStatusFor(ranked, references, tokens, querySignals);
         const sources = ranked.map(({ chunk }, index) => toSource(chunk, index, references));
         const context = ranked.map(({ chunk }, index) => {
             const source = sources[index];
@@ -437,6 +522,7 @@ function createKnowledgeRetriever(corpus = defaultCorpus) {
             retrieval: {
                 query: normalizedQuestion,
                 references,
+                querySignals,
                 selectedChunks: ranked.length,
                 maxChunks: MAX_SOURCES
             }

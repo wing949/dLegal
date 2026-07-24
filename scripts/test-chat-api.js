@@ -24,7 +24,7 @@ function invokeChatApi(origin, options = {}) {
     const body = {
         messages: [{
             role: 'user',
-            content: options.question || 'Đối tượng áp dụng Luật Đầu tư 143/2025/QH15'
+            content: options.question || 'Hồ sơ quy hoạch 1/500 gồm những gì'
         }],
         webSearch: options.webSearch === true
     };
@@ -113,10 +113,10 @@ async function run() {
         assert.equal(response.headers['access-control-allow-origin'], 'https://portal.dacvn.com.vn');
         assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
         assert.equal(upstreamRequest.body.model, 'z-ai/glm-5.2');
-        assert.equal(upstreamRequest.body.max_tokens, 1536);
+        assert.equal(upstreamRequest.body.max_tokens, 640);
         assert.equal(upstreamRequest.body.stream, false);
         assert.equal(upstreamRequest.headers.Accept, 'application/json');
-        assert.match(readRepoFile('../api/chat.js'), /AI_UPSTREAM_TIMEOUT_MS\s*=\s*270\s*\*\s*1000/);
+        assert.match(readRepoFile('../api/chat.js'), /AI_UPSTREAM_TIMEOUT_MS\s*=\s*70\s*\*\s*1000/);
         assert.match(readRepoFile('../vercel.json'), /"api\/chat\.js"\s*:\s*\{\s*"maxDuration"\s*:\s*300\s*\}/);
         assert.match(upstreamRequest.headers['Accept-Language'], /^vi-VN/);
         assert.equal(upstreamRequest.headers.Authorization, 'Bearer test-key');
@@ -136,14 +136,34 @@ async function run() {
         assert.match(templateResponse.body.answer, /Mẫu 07 - Phụ lục III/);
         assert.match(templateResponse.body.answer, /Tải Mẫu 05 - Phụ lục III/);
 
+        upstreamRequest = null;
+        const directEvidenceResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'Đối tượng áp dụng Luật Đầu tư 143/2025/QH15 là ai?'
+        });
+        assert.equal(directEvidenceResponse.statusCode, 200);
+        assert.equal(upstreamRequest, null, 'A direct legal fact must not wait for the AI provider.');
+        assert.equal(directEvidenceResponse.body.sourceMetadata.answerMode, 'direct-evidence');
+        assert.equal(directEvidenceResponse.body.citationValidation.valid, true);
+        assert.match(directEvidenceResponse.body.answer, /nhà đầu tư và cơ quan, tổ chức, cá nhân/i);
+
+        upstreamRequest = null;
+        const planningClarificationResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'Dự án <10 ha thì làm quy hoạch gì'
+        });
+        assert.equal(planningClarificationResponse.statusCode, 200);
+        assert.equal(upstreamRequest, null, 'A planning threshold answer with direct evidence must not wait for the AI provider.');
+        assert.equal(planningClarificationResponse.body.sourceMetadata.answerMode, 'direct-evidence');
+        assert.equal(planningClarificationResponse.body.citationValidation.valid, true);
+        assert.match(planningClarificationResponse.body.answer, /quy hoạch tổng mặt bằng theo quy trình rút gọn/i);
+
         modelAnswer = 'Kết luận này không có trích dẫn nguồn.';
         const fallbackResponse = await invokeChatApi('https://legal.dacvn.top');
         assert.equal(fallbackResponse.statusCode, 200);
         assert.equal(fallbackResponse.body.citationValidation.valid, true);
         assert.equal(fallbackResponse.body.evidenceStatus, 'sufficient_evidence');
-        assert.equal(fallbackResponse.body.sourceMetadata.answerMode, 'verified-source-excerpt');
+        assert.equal(fallbackResponse.body.sourceMetadata.answerMode, 'citation-fallback-unavailable');
         assert.equal(fallbackResponse.body.sourceMetadata.modelCitationValidation.valid, false);
-        assert.match(fallbackResponse.body.answer, /trích đoạn từ nguồn nội bộ đã kiểm chứng/i);
+        assert.match(fallbackResponse.body.answer, /Chưa thể tạo câu trả lời đáng tin cậy/i);
         assert.match(fallbackResponse.body.answer, /\[S1\]/);
         assert.deepEqual(fallbackResponse.body.sources.filter(source => source.cited).map(source => source.id), ['S1']);
         modelAnswer = 'Kết luận: Nội dung phải được đối chiếu theo nguồn đã truy xuất. [S1]';
@@ -153,7 +173,7 @@ async function run() {
         assert.equal(webResearchResponse.statusCode, 200);
         assert.equal(webSearchRequest.url, 'https://api.tavily.com/search');
         assert.equal(webSearchRequest.headers.Authorization, 'Bearer tavily-test-key');
-        assert.equal(webSearchRequest.body.query, 'Đối tượng áp dụng Luật Đầu tư 143/2025/QH15');
+        assert.equal(webSearchRequest.body.query, 'Hồ sơ quy hoạch 1/500 gồm những gì');
         assert.equal(webSearchRequest.body.max_results, 5);
         assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
         delete process.env.TAVILY_API_KEY;
@@ -176,7 +196,7 @@ async function run() {
             sources: [{ id: 'S1' }, { id: 'S2' }],
             retrieval: { selectedChunks: 2 }
         });
-        assert.equal(compactedKnowledge.context.length, 12_000);
+        assert.equal(compactedKnowledge.context.length, 6_000);
         assert.deepEqual(compactedKnowledge.sources.map(source => source.id), ['S1']);
         assert.equal(compactedKnowledge.retrieval.selectedChunks, 1);
 

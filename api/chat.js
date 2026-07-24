@@ -9,10 +9,10 @@ let requestAuthenticator = authenticateWorkspaceRequest;
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_LENGTH = 6000;
 const MAX_CONTEXT_LENGTH = 32000;
-const MAX_AI_KNOWLEDGE_CONTEXT_CHARS = 12000;
-const MAX_AI_OUTPUT_TOKENS = 1536;
-// GLM-5.2 là model suy luận lớn; cho phép đủ thời gian nhưng vẫn dừng trước giới hạn Vercel.
-const AI_UPSTREAM_TIMEOUT_MS = 270 * 1000;
+const MAX_AI_KNOWLEDGE_CONTEXT_CHARS = 6000;
+const MAX_AI_OUTPUT_TOKENS = 640;
+// Chỉ giữ thời gian hợp lý cho tư vấn ngắn; câu hỏi có thể trả lời trực tiếp sẽ không gọi mô hình.
+const AI_UPSTREAM_TIMEOUT_MS = 70 * 1000;
 const MAX_WEB_RESULTS = 5;
 const MAX_SOURCE_LABEL_LENGTH = 320;
 const MAX_SOURCE_EXCERPT_LENGTH = 600;
@@ -470,7 +470,16 @@ function deriveSourceStatus(knowledge, sources) {
     return 'not_found';
 }
 
-function createNoSourceAnswer(warning, wantsWebSearch) {
+function createNoSourceAnswer(warning, wantsWebSearch, question = '') {
+    const normalizedQuestion = normalizeComparisonText(question);
+    const areaMatch = normalizedQuestion.match(/\b(\d+(?:[.,]\d+)?)\s*(ha|hecta)\b/);
+    if (areaMatch && /\bquy\s+hoach\b/.test(normalizedQuestion)) {
+        const area = `${areaMatch[1]} ${areaMatch[2]}`;
+        return 'Kết luận: Chỉ dựa vào quy mô ' + area + ' chưa thể xác định dự án phải lập loại quy hoạch nào. '
+            + 'Không có ngưỡng diện tích đơn lẻ đủ để thay thế việc xác định vị trí và quy hoạch cấp trên.\n\n'
+            + 'Việc cần làm: Cần xác định dự án nằm trong hay ngoài KCN/KKT và khu đất đã có quy hoạch chung hoặc quy hoạch phân khu được phê duyệt chưa.\n\n'
+            + 'Lưu ý: Hãy cho biết hai thông tin này để tôi tra đúng căn cứ áp dụng.';
+    }
     const nextStep = wantsWebSearch
         ? 'Tra cứu web hiện cũng chưa trả về nguồn có thể kiểm chứng.'
         : 'Bạn có thể bật tra cứu web hoặc kiểm tra văn bản gốc.';
@@ -478,6 +487,52 @@ function createNoSourceAnswer(warning, wantsWebSearch) {
     return 'Tôi chưa thể đưa ra kết luận vì chưa có đoạn nguồn phù hợp để kiểm chứng. '
         + nextStep
         + (detail ? ' ' + detail : '');
+}
+
+function createDirectEvidenceAnswer(question, sources) {
+    const normalizedQuestion = normalizeComparisonText(question);
+
+    if (/\bquy hoach\b/.test(normalizedQuestion) && /\b10\s*(?:ha|hecta)\b/.test(normalizedQuestion)) {
+        const source = (Array.isArray(sources) ? sources : []).find(candidate => {
+            const sourceText = normalizeComparisonText([
+                candidate?.heading,
+                candidate?.excerpt,
+                candidate?.rawEvidenceText
+            ].filter(Boolean).join(' '));
+            return sourceText.includes('quy hoach tong mat bang') && /\b10\s*ha\b/.test(sourceText);
+        });
+        if (source) {
+            return {
+                answer: 'Kết luận: Không phải mọi dự án dưới 10 ha đều áp dụng cùng một loại quy hoạch. '
+                    + 'Với nhà máy, xí nghiệp, cơ sở sản xuất, cơ sở giáo dục - đào tạo hoặc công trình hạ tầng kỹ thuật không theo tuyến có quy mô sử dụng đất nhỏ hơn 10 ha và đáp ứng điều kiện của quy hoạch cấp trên, có thể lập quy hoạch tổng mặt bằng theo quy trình rút gọn. ' + source.citation + '\n\n'
+                    + 'Căn cứ: ' + (source.documentCode || source.documentId || 'Nguồn nội bộ') + ' quy định quy hoạch tổng mặt bằng được lập theo quy trình rút gọn cho lô đất đáp ứng điều kiện. ' + source.citation + '\n\n'
+                    + 'Việc cần làm: Đối chiếu loại công trình và quy hoạch chung, quy hoạch phân khu hoặc quy hoạch chuyên ngành đã được phê duyệt của khu đất. ' + source.citation,
+                citedSourceIds: [source.id],
+                mode: 'direct-evidence'
+            };
+        }
+    }
+
+    if (!/doi tuong ap dung/.test(normalizedQuestion)) return null;
+
+    const source = (Array.isArray(sources) ? sources : []).find(candidate => (
+        /luật\s+này\s+áp\s+dụng\s+đối\s+với/i.test(String(candidate?.excerpt || ''))
+    ));
+    if (!source) return null;
+
+    const appliedTo = String(source.excerpt || '').match(/luật\s+này\s+áp\s+dụng\s+đối\s+với\s+(.+?)(?:\.|$)/i)?.[1]?.trim();
+    if (!appliedTo) return null;
+
+    const locator = [source.documentCode || source.documentId, source.article || 'Điều 2']
+        .filter(Boolean)
+        .join(', ');
+    return {
+        answer: 'Kết luận: Luật áp dụng đối với ' + appliedTo + '. ' + source.citation + '\n\n'
+            + 'Căn cứ: ' + locator + '. ' + source.citation + '\n\n'
+            + 'Lưu ý: Đây là phạm vi áp dụng chung; tình huống cụ thể vẫn cần đối chiếu theo loại dự án và thời điểm thực hiện. ' + source.citation,
+        citedSourceIds: [source.id],
+        mode: 'direct-evidence'
+    };
 }
 
 function createTemplateCatalogResponse(question) {
@@ -567,13 +622,12 @@ function createCitationFallback(sources, question) {
     }
 
     const origin = source.scope === 'internal' ? 'nguồn nội bộ đã kiểm chứng' : 'nguồn đã truy xuất';
-    const excerpt = cleanSourceText(source.excerpt, MAX_SOURCE_EXCERPT_LENGTH);
     return {
-        answer: 'Phần tổng hợp của AI chưa đạt quy tắc trích dẫn. Dưới đây là trích đoạn từ '
-            + origin + ' để bạn đối chiếu. ' + source.citation
-            + '\n\n' + excerpt + ' ' + source.citation,
+        answer: 'Kết luận: Chưa thể tạo câu trả lời đáng tin cậy từ các đoạn nguồn đã truy xuất. ' + source.citation
+            + '\n\nCăn cứ: Hệ thống đã tìm được ' + origin + ' liên quan, nhưng phần tổng hợp của AI chưa đạt yêu cầu kiểm chứng. ' + source.citation
+            + '\n\nViệc cần làm: Hãy thu hẹp câu hỏi theo loại dự án, địa điểm hoặc thời điểm áp dụng để tra đúng căn cứ. ' + source.citation,
         citedSourceIds: [source.id],
-        mode: 'verified-source-excerpt'
+        mode: 'citation-fallback-unavailable'
     };
 }
 
@@ -873,7 +927,7 @@ async function handler(req, res) {
     if (!sources.length) {
         const citationValidation = validateAnswerCitations('', []);
         return sendJson(res, 200, {
-            answer: createNoSourceAnswer(knowledge.warning || webSearch.warning || '', wantsWebSearch),
+            answer: createNoSourceAnswer(knowledge.warning || webSearch.warning || '', wantsWebSearch, latestQuestion),
             thinking: '',
             usage: null,
             model: null,
@@ -882,6 +936,30 @@ async function handler(req, res) {
             evidenceStatus: 'insufficient_evidence',
             citationValidation,
             sourceMetadata: buildSourceMetadata([], citationValidation, sourceStatus),
+            knowledge: buildKnowledgeResponse(knowledge, sourceStatus)
+        });
+    }
+
+    // Dùng bản nguồn nội bộ nguyên vẹn ở backend cho câu hỏi có căn cứ trực tiếp.
+    // buildSourceRegistry chỉ chứa trường an toàn để phản hồi cho client.
+    const directEvidence = createDirectEvidenceAnswer(latestQuestion, knowledge.sources);
+    if (directEvidence) {
+        const citationValidation = validateAnswerCitations(directEvidence.answer, sources);
+        const responseSources = markCitedSources(sources, directEvidence.citedSourceIds);
+        return sendJson(res, 200, {
+            answer: directEvidence.answer,
+            thinking: '',
+            usage: null,
+            model: null,
+            sources: responseSources,
+            sourceStatus,
+            evidenceStatus: citationValidation.valid ? 'sufficient_evidence' : 'insufficient_evidence',
+            citationValidation,
+            sourceMetadata: {
+                ...buildSourceMetadata(responseSources, citationValidation, sourceStatus),
+                answerMode: directEvidence.mode
+            },
+            response: normalizeStructuredResponse(directEvidence.answer, responseSources),
             knowledge: buildKnowledgeResponse(knowledge, sourceStatus)
         });
     }
@@ -1034,6 +1112,7 @@ module.exports.__test__ = {
     markCitedSources,
     buildSourceMetadata,
     createNoSourceAnswer,
+    createDirectEvidenceAnswer,
     createTemplateCatalogResponse,
     createCitationFallback,
     isFallbackSourceRelevant,

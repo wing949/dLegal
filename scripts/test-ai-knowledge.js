@@ -346,7 +346,7 @@ function assertSourceLimit() {
     const result = createKnowledgeRetriever({ version: 2, sources: [source], chunks })
         .retrieveKnowledge('77/2025/ND-CP ho so');
 
-    assert(result.sources.length === 12, `Expected retrieval to return at most 12 passages, received ${result.sources.length}.`);
+    assert(result.sources.length === 6, `Expected retrieval to return at most 6 passages, received ${result.sources.length}.`);
 }
 
 function assertCitationValidationGuard() {
@@ -442,8 +442,8 @@ function assertCitationValidationGuard() {
 
     const verifiedFallback = createCitationFallback(sources, 'Hồ sơ phải được kiểm tra trước khi tiếp nhận');
     const verifiedFallbackValidation = validateAnswerCitations(verifiedFallback.answer, sources);
-    assert(verifiedFallback.mode === 'verified-source-excerpt', 'The citation fallback did not select a verified source excerpt.');
-    assert(verifiedFallbackValidation.valid, 'The verified-source citation fallback is not independently citable.');
+    assert(verifiedFallback.mode === 'citation-fallback-unavailable', 'The citation fallback did not expose its evidence limit.');
+    assert(verifiedFallbackValidation.valid, 'The transparent citation fallback is not independently citable.');
     assert(verifiedFallback.citedSourceIds.join(',') === 'S1', 'The citation fallback selected an unexpected source.');
 
     const irrelevantFallback = createCitationFallback(sources, 'Gửi tôi tờ trình quy hoạch tổng mặt bằng');
@@ -573,6 +573,11 @@ async function run() {
 
     const missing = retrieveKnowledge('van ban khong co trong thu vien xyz');
     assert(!missing.matched, 'An unrelated question should not return an internal citation.');
+
+    const unsupportedAreaThreshold = retrieveKnowledge('Dự án <10 ha thì làm quy hoạch gì');
+    assert(unsupportedAreaThreshold.sourceStatus === 'grounded', 'A planning threshold with matching evidence was not grounded.');
+    assert(unsupportedAreaThreshold.sources.length > 0, 'A planning threshold did not return its evidence.');
+    assert(unsupportedAreaThreshold.sources.every(source => /quy hoạch/i.test(`${source.heading} ${source.excerpt}`)), 'A planning threshold returned an unrelated non-planning source.');
 
     await assertNoSourceFallback();
 
