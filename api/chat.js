@@ -12,7 +12,7 @@ const MAX_CONTEXT_LENGTH = 32000;
 const MAX_AI_KNOWLEDGE_CONTEXT_CHARS = 6000;
 const MAX_AI_OUTPUT_TOKENS = 640;
 // Chỉ giữ thời gian hợp lý cho tư vấn ngắn; câu hỏi có thể trả lời trực tiếp sẽ không gọi mô hình.
-const AI_UPSTREAM_TIMEOUT_MS = 70 * 1000;
+const AI_UPSTREAM_TIMEOUT_MS = 35 * 1000;
 const MAX_WEB_RESULTS = 5;
 const MAX_SOURCE_LABEL_LENGTH = 320;
 const MAX_SOURCE_EXCERPT_LENGTH = 600;
@@ -1013,23 +1013,27 @@ async function handler(req, res) {
     const endpoint = resolveNvidiaEndpoint();
     const model = resolveNvidiaModel();
 
+    const upstreamRequestId = createRequestId();
+    const upstreamStartedAt = Date.now();
+    let timeout;
     try {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), AI_UPSTREAM_TIMEOUT_MS);
+        // NIM trả token theo SSE nhanh hơn với các câu hỏi tư vấn ngắn. Giữ timeout
+        // cho cả quá trình đọc stream để tránh một kết nối treo vô hạn.
+        timeout = setTimeout(() => controller.abort(), AI_UPSTREAM_TIMEOUT_MS);
 
         const upstreamResponse = await fetch(endpoint, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${apiKey}`,
                 'Content-Type': 'application/json',
-                'Accept': 'application/json',
+                'Accept': 'text/event-stream',
                 'Accept-Language': 'vi-VN,vi;q=0.9,en;q=0.8'
             },
             body: JSON.stringify({
                 model,
-                // Giao diện chỉ nhận một phản hồi đã kiểm chứng, không hiển thị token theo thời gian thực.
-                // JSON hoàn chỉnh tránh phải đệm toàn bộ SSE ở server trước khi trả cho người dùng.
-                stream: false,
+                // Trả theo SSE từ NIM, sau đó server xác minh toàn bộ câu trả lời trước khi gửi về giao diện.
+                stream: true,
                 temperature: 0.1,
                 max_tokens: MAX_AI_OUTPUT_TOKENS,
                 messages: [
@@ -1044,21 +1048,17 @@ async function handler(req, res) {
             signal: controller.signal
         });
 
-        clearTimeout(timeout);
-
         const upstreamData = await readNvidiaResponse(upstreamResponse);
 
         if (!upstreamResponse.ok) {
-            const requestId = createRequestId();
-            console.error(`[chat:${requestId}] NVIDIA NIM returned HTTP ${upstreamResponse.status} for ${model}.`);
-            return sendJson(res, 502, { error: 'Dịch vụ AI đang tạm thời không khả dụng. Vui lòng thử lại sau.', requestId });
+            console.error(`[chat:${upstreamRequestId}] NVIDIA NIM returned HTTP ${upstreamResponse.status} for ${model}.`);
+            return sendJson(res, 502, { error: 'Dịch vụ AI đang tạm thời không khả dụng. Vui lòng thử lại sau.', requestId: upstreamRequestId });
         }
 
         const payload = extractAssistantPayload(upstreamData);
         if (!payload.answer) {
-            const requestId = createRequestId();
-            console.error(`[chat:${requestId}] NVIDIA NIM returned an empty answer.`);
-            return sendJson(res, 502, { error: 'Dịch vụ AI chưa trả về nội dung hợp lệ. Vui lòng thử lại sau.', requestId });
+            console.error(`[chat:${upstreamRequestId}] NVIDIA NIM returned an empty answer.`);
+            return sendJson(res, 502, { error: 'Dịch vụ AI chưa trả về nội dung hợp lệ. Vui lòng thử lại sau.', requestId: upstreamRequestId });
         }
 
         const modelCitationValidation = validateAnswerCitations(payload.answer, sources);
@@ -1071,6 +1071,7 @@ async function handler(req, res) {
             : createCitationFallback(sources, latestQuestion);
         const citationValidation = validateAnswerCitations(answerResult.answer, sources);
         const responseSources = markCitedSources(sources, answerResult.citedSourceIds);
+        console.info(`[chat:${upstreamRequestId}] NVIDIA NIM completed in ${Date.now() - upstreamStartedAt}ms.`);
         return sendJson(res, 200, {
             ...payload,
             answer: answerResult.answer,
@@ -1089,12 +1090,13 @@ async function handler(req, res) {
         });
     } catch (error) {
         const isAbort = error?.name === 'AbortError';
-        const requestId = createRequestId();
-        console.error(`[chat:${requestId}] Chat upstream request failed:`, error?.name || 'UnknownError');
+        console.error(`[chat:${upstreamRequestId}] Chat upstream request failed after ${Date.now() - upstreamStartedAt}ms:`, error?.name || 'UnknownError');
         return sendJson(res, isAbort ? 504 : 502, {
             error: isAbort ? 'Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.' : 'Không thể kết nối dịch vụ AI. Vui lòng thử lại sau.',
-            requestId
+            requestId: upstreamRequestId
         });
+    } finally {
+        if (timeout) clearTimeout(timeout);
     }
 }
 
