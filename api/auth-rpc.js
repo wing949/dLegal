@@ -76,6 +76,9 @@ const { checkInWorkItem: checkInWorkItemRecord } = require("../functions/src/wor
 const {
   saveWorkItemSchedulePlan: saveWorkItemSchedulePlanRecord,
 } = require("../functions/src/work-item-schedules");
+const {
+  disableFirebasePasswordPolicyEnforcement,
+} = require("../functions/src/firebase-password-policy");
 
 const MAX_BODY_BYTES = 512 * 1024;
 const PREAUTH_WINDOW_MS = 60 * 1000;
@@ -103,6 +106,7 @@ const ACTIONS = new Set([
   "setMemberStatus",
   "revokeMemberSessions",
   "resetMemberMfa",
+  "disableFirebasePasswordPolicyEnforcement",
   "completeFirstActivation",
   "bootstrapSession",
 ]);
@@ -122,6 +126,7 @@ const ADMIN_ACTIONS = new Set([
   "setMemberStatus",
   "revokeMemberSessions",
   "resetMemberMfa",
+  "disableFirebasePasswordPolicyEnforcement",
 ]);
 const ACTION_DATA_FIELDS = Object.freeze({
   createWorkspaceMember: ["email", "displayName", "role", "password"],
@@ -151,6 +156,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   setMemberStatus: ["uid", "status", "reason"],
   revokeMemberSessions: ["uid", "reason"],
   resetMemberMfa: ["uid", "reason"],
+  disableFirebasePasswordPolicyEnforcement: [],
   completeFirstActivation: [],
   bootstrapSession: [],
 });
@@ -600,10 +606,32 @@ function createActionExecutor(overrides = {}) {
       overrides.checkInWorkItem || checkInWorkItemRecord,
     saveWorkItemSchedulePlan:
       overrides.saveWorkItemSchedulePlan || saveWorkItemSchedulePlanRecord,
+    disableFirebasePasswordPolicyEnforcement:
+      overrides.disableFirebasePasswordPolicyEnforcement || disableFirebasePasswordPolicyEnforcement,
+    app: overrides.app,
     bucket: overrides.bucket,
   };
 
   return async function executeAction(action, data, identity) {
+    if (action === "disableFirebasePasswordPolicyEnforcement") {
+      const actor = await manager(identity, dependencies);
+      if (actor.role !== "owner") {
+        fail("permission-denied", "Chỉ Owner được thay đổi Firebase Password Policy.");
+      }
+      const result = await dependencies.disableFirebasePasswordPolicyEnforcement({
+        app: dependencies.app || getAdminApp(),
+        projectId: String(process.env.FIREBASE_PROJECT_ID || "dlegal-7678-c7a28").trim(),
+      });
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "firebase_password_policy.enforcement_disabled",
+        null,
+        { enforcementState: result.enforcementState },
+      );
+      return result;
+    }
+
     if (action === "createWorkspaceMember") {
       const actor = await manager(identity, dependencies);
       const input = normalizeCreateInput(data);
@@ -1408,7 +1436,10 @@ function runtimeDiagnostic(error) {
   const errorInfoCode = String(cause?.errorInfo?.code || "");
   const errorCode = String(cause?.code || errorInfoCode || "unknown");
   const upstreamHttpStatus = Number(
-    cause?.errorInfo?.httpErrorCode?.status ?? cause?.httpErrorCode?.status ?? 0,
+    cause?.errorInfo?.httpErrorCode?.status ??
+    cause?.httpErrorCode?.status ??
+    cause?.upstreamHttpStatus ??
+    0,
   );
   const upstreamReason = safeUpstreamReason(rawMessage);
   const safeHttpStatus = safeUpstreamHttpStatus(rawMessage, upstreamHttpStatus);
@@ -1445,7 +1476,8 @@ function runtimeDiagnostic(error) {
   } else if (
     upstreamReason === "PASSWORD_DOES_NOT_MEET_REQUIREMENTS" ||
     upstreamReason === "WEAK_PASSWORD" ||
-    upstreamReason === "INVALID_PASSWORD"
+    upstreamReason === "INVALID_PASSWORD" ||
+    String(error?.runtimeStage || "").startsWith("firebase-password-policy")
   ) {
     category = "firebase-password-policy";
   } else if (upstreamReason === "OPERATION_NOT_ALLOWED") {
@@ -1492,6 +1524,7 @@ function createDefaultDependencies() {
   ).trim();
   const bucket = initializeRuntimePart("storage", () => getStorage(app).bucket(bucketName));
   return {
+    app,
     auth,
     db,
     bucket,

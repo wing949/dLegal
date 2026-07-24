@@ -633,6 +633,15 @@ test("chẩn đoán Firebase Auth phân loại Identity Toolkit mà không lộ 
   assert.equal(passwordPolicyDiagnostic.category, "firebase-password-policy");
   assert.equal(passwordPolicyDiagnostic.upstreamHttpStatus, 400);
   assert.equal(passwordPolicyDiagnostic.upstreamReason, "PASSWORD_DOES_NOT_MEET_REQUIREMENTS");
+
+  const policyUpdateDiagnostic = rpc.runtimeDiagnostic({
+    name: "Error",
+    runtimeStage: "firebase-password-policy-update",
+    upstreamHttpStatus: 403,
+    message: "Firebase từ chối cập nhật Password Policy.",
+  });
+  assert.equal(policyUpdateDiagnostic.category, "firebase-password-policy");
+  assert.equal(policyUpdateDiagnostic.upstreamHttpStatus, 403);
 });
 
 test("rate limit pre-auth và theo actor trả Retry-After chuẩn", async () => {
@@ -1744,6 +1753,56 @@ test("authSettings đọc đúng alias FIREBASE_AUTH_CONTINUE_URL", () => {
       else process.env[key] = previous[key];
     }
   }
+});
+
+test("Owner mới được tắt enforcement Password Policy và thao tác được audit", async () => {
+  assert.equal(rpc.ACTIONS.has("disableFirebasePasswordPolicyEnforcement"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("disableFirebasePasswordPolicyEnforcement"), true);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.disableFirebasePasswordPolicyEnforcement, []);
+
+  const calls = [];
+  const audits = [];
+  const app = { marker: "admin-app" };
+  const execute = rpc.createActionExecutor({
+    app,
+    db: { marker: "db" },
+    loadCaller: async () => ({ uid: "owner-1", role: "owner" }),
+    disableFirebasePasswordPolicyEnforcement: async input => {
+      calls.push(input);
+      return { enforcementState: "OFF", forceUpgradeOnSignin: false, minLength: 8 };
+    },
+    writeAudit: async (...args) => audits.push(args),
+  });
+
+  const result = await execute(
+    "disableFirebasePasswordPolicyEnforcement",
+    {},
+    { callableRequest: {}, token: { email_verified: true } },
+  );
+  assert.equal(result.enforcementState, "OFF");
+  assert.deepEqual(calls, [{ app, projectId: "dlegal-7678-c7a28" }]);
+  assert.equal(audits.length, 1);
+  assert.equal(audits[0][2], "firebase_password_policy.enforcement_disabled");
+  assert.deepEqual(audits[0][4], { enforcementState: "OFF" });
+
+  let attempted = false;
+  const editorExecute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    loadCaller: async () => ({ uid: "editor-1", role: "editor" }),
+    disableFirebasePasswordPolicyEnforcement: async () => {
+      attempted = true;
+      return { enforcementState: "OFF" };
+    },
+  });
+  await assert.rejects(
+    () => editorExecute(
+      "disableFirebasePasswordPolicyEnforcement",
+      {},
+      { callableRequest: {}, token: { email_verified: true } },
+    ),
+    error => error instanceof DomainError && error.code === "permission-denied",
+  );
+  assert.equal(attempted, false);
 });
 
 async function main() {
