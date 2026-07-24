@@ -106,10 +106,12 @@ async function provisionMember({ db, auth, actor, input, apiKey, continueUrl }) 
   };
 
   let memberCreated = false;
+  let provisioningStage = "member-record";
   try {
     await memberRef.create(memberData);
     memberCreated = true;
     if (!existingAuth) {
+      provisioningStage = "auth-user";
       await auth.createUser({
         uid,
         email: input.email,
@@ -119,6 +121,7 @@ async function provisionMember({ db, auth, actor, input, apiKey, continueUrl }) 
         password: input.password || undisclosedPassword(),
       });
     }
+    provisioningStage = "auth-claims";
     const claimsWithoutRetiredRisk = Object.fromEntries(
       Object.entries(existingAuth?.customClaims || {})
         .filter(([key]) => key !== "dlegalRiskEditor"),
@@ -129,6 +132,9 @@ async function provisionMember({ db, auth, actor, input, apiKey, continueUrl }) 
     });
   } catch (error) {
     if (memberCreated) await memberRef.delete().catch(() => undefined);
+    // Chỉ ghi nhận chặng xử lý để chẩn đoán production; không đưa email,
+    // mật khẩu hoặc nội dung credential vào log.
+    if (!error.runtimeStage) error.runtimeStage = `provision-${provisioningStage}`;
     throw error;
   }
 
