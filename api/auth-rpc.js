@@ -1348,24 +1348,46 @@ function runtimeDiagnostic(error) {
   const cause = error?.cause || error;
   const message = String(cause?.message || "").toLowerCase();
   const errorInfoCode = String(cause?.errorInfo?.code || "");
+  const errorCode = String(cause?.code || errorInfoCode || "unknown");
+  const upstreamHttpStatus = Number(
+    cause?.errorInfo?.httpErrorCode?.status ?? cause?.httpErrorCode?.status ?? 0,
+  );
   let category = "unclassified";
   if (message.includes("firebase_service_account_json")) {
     category = "service-account-json";
+  } else if (
+    message.includes("identitytoolkit") ||
+    message.includes("identity toolkit") ||
+    message.includes("identity platform")
+  ) {
+    category = "identity-toolkit-api";
   } else if (
     errorInfoCode === "app/invalid-credential" ||
     message.includes("private key") ||
     message.includes("credential")
   ) {
     category = "firebase-credential";
+  } else if (
+    message.includes("permission denied") ||
+    message.includes("insufficient permission") ||
+    message.includes("not authorized")
+  ) {
+    category = "firebase-permission";
   } else if (message.includes("project_id") || message.includes("project id")) {
     category = "firebase-project";
   } else if (message.includes("firestore")) {
     category = "firestore-initialization";
+  } else if (errorCode === "auth/internal-error") {
+    category = "firebase-auth-internal";
   }
   return {
     errorName: String(error?.name || "Error").slice(0, 80),
-    errorCode: String(cause?.code || errorInfoCode || "unknown").slice(0, 80),
+    errorCode: errorCode.slice(0, 80),
     category,
+    upstreamHttpStatus:
+      Number.isInteger(upstreamHttpStatus) && upstreamHttpStatus >= 100 && upstreamHttpStatus <= 599
+        ? upstreamHttpStatus
+        : null,
     stage: String(error?.runtimeStage || "request").slice(0, 40),
   };
 }
@@ -1544,6 +1566,7 @@ module.exports.__test__ = {
   errorPayload,
   importRowsDigest,
   hashIdentifier,
+  runtimeDiagnostic,
   writeOperationalAudit,
   isAllowedOrigin,
   normalizeCreateInput,
