@@ -592,6 +592,7 @@ test("chẩn đoán Firebase Auth phân loại Identity Toolkit mà không lộ 
     errorCode: "auth/internal-error",
     category: "identity-toolkit-api",
     upstreamHttpStatus: 403,
+    upstreamReason: null,
     stage: "provision-auth-user",
     serviceAccountIdentity: "missing",
     serviceAccountProjectMatches: null,
@@ -611,6 +612,17 @@ test("chẩn đoán Firebase Auth phân loại Identity Toolkit mà không lộ 
       serviceAccountProjectMatches: true,
     },
   );
+
+  const permissionDiagnostic = rpc.runtimeDiagnostic({
+    name: "FirebaseAuthError",
+    runtimeStage: "provision-auth-user",
+    errorInfo: { code: "auth/internal-error" },
+    message: 'Raw server response: {"error":{"code":403,"status":"PERMISSION_DENIED"}}',
+  });
+  assert.equal(permissionDiagnostic.category, "firebase-permission");
+  assert.equal(permissionDiagnostic.upstreamHttpStatus, 403);
+  assert.equal(permissionDiagnostic.upstreamReason, "PERMISSION_DENIED");
+  assert.equal(JSON.stringify(permissionDiagnostic).includes("Raw server response"), false);
 });
 
 test("rate limit pre-auth và theo actor trả Retry-After chuẩn", async () => {

@@ -1362,6 +1362,35 @@ function serviceAccountDiagnostic(
   };
 }
 
+function safeUpstreamReason(message) {
+  const allowedReasons = new Set([
+    "FAILED_PRECONDITION",
+    "INTERNAL",
+    "INVALID_ARGUMENT",
+    "NOT_FOUND",
+    "PERMISSION_DENIED",
+    "RESOURCE_EXHAUSTED",
+    "SERVICE_DISABLED",
+    "UNAUTHENTICATED",
+    "UNAVAILABLE",
+  ]);
+  const candidates = [
+    ...String(message || "").matchAll(/"status"\s*:\s*"([A-Z_]+)"/gi),
+    ...String(message || "").matchAll(/\b([A-Z][A-Z_]{2,})\b/g),
+  ];
+  const match = candidates.find((candidate) => allowedReasons.has(String(candidate[1] || "").toUpperCase()));
+  return match ? String(match[1]).toUpperCase() : null;
+}
+
+function safeUpstreamHttpStatus(message, explicitStatus) {
+  if (Number.isInteger(explicitStatus) && explicitStatus >= 100 && explicitStatus <= 599) {
+    return explicitStatus;
+  }
+  const match = String(message || "").match(/"code"\s*:\s*(\d{3})\b/i);
+  const status = Number(match?.[1] || 0);
+  return Number.isInteger(status) && status >= 100 && status <= 599 ? status : null;
+}
+
 function runtimeDiagnostic(error) {
   const cause = error?.cause || error;
   const message = String(cause?.message || "").toLowerCase();
@@ -1370,6 +1399,8 @@ function runtimeDiagnostic(error) {
   const upstreamHttpStatus = Number(
     cause?.errorInfo?.httpErrorCode?.status ?? cause?.httpErrorCode?.status ?? 0,
   );
+  const upstreamReason = safeUpstreamReason(message);
+  const safeHttpStatus = safeUpstreamHttpStatus(message, upstreamHttpStatus);
   let category = "unclassified";
   if (message.includes("firebase_service_account_json")) {
     category = "service-account-json";
@@ -1388,9 +1419,18 @@ function runtimeDiagnostic(error) {
   } else if (
     message.includes("permission denied") ||
     message.includes("insufficient permission") ||
-    message.includes("not authorized")
+    message.includes("not authorized") ||
+    upstreamReason === "PERMISSION_DENIED"
   ) {
     category = "firebase-permission";
+  } else if (upstreamReason === "UNAUTHENTICATED") {
+    category = "firebase-credential";
+  } else if (upstreamReason === "NOT_FOUND") {
+    category = "firebase-project";
+  } else if (upstreamReason === "RESOURCE_EXHAUSTED") {
+    category = "firebase-auth-quota";
+  } else if (upstreamReason === "UNAVAILABLE") {
+    category = "firebase-auth-service";
   } else if (message.includes("project_id") || message.includes("project id")) {
     category = "firebase-project";
   } else if (message.includes("firestore")) {
@@ -1402,10 +1442,8 @@ function runtimeDiagnostic(error) {
     errorName: String(error?.name || "Error").slice(0, 80),
     errorCode: errorCode.slice(0, 80),
     category,
-    upstreamHttpStatus:
-      Number.isInteger(upstreamHttpStatus) && upstreamHttpStatus >= 100 && upstreamHttpStatus <= 599
-        ? upstreamHttpStatus
-        : null,
+    upstreamHttpStatus: safeHttpStatus,
+    upstreamReason,
     stage: String(error?.runtimeStage || "request").slice(0, 40),
     ...(String(error?.runtimeStage || "").startsWith("provision-auth-")
       ? serviceAccountDiagnostic()
@@ -1594,6 +1632,8 @@ module.exports.__test__ = {
   normalizeImportRowsWithDefaults,
   parseBody,
   ratePolicy,
+  safeUpstreamHttpStatus,
+  safeUpstreamReason,
   serviceAccountDiagnostic,
   statusForError,
   resetPreauthRateStore() {
