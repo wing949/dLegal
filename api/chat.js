@@ -514,15 +514,16 @@ function createNoSourceAnswer(warning, wantsWebSearch, question = '') {
 
 function createDirectEvidenceAnswer(question, sources) {
     const normalizedQuestion = normalizeComparisonText(question);
+    const sourceText = candidate => normalizeComparisonText([
+        candidate?.heading,
+        candidate?.excerpt,
+        candidate?.rawEvidenceText
+    ].filter(Boolean).join(' '));
 
     if (/\bquy hoach\b/.test(normalizedQuestion) && /\b10\s*(?:ha|hecta)\b/.test(normalizedQuestion)) {
         const source = (Array.isArray(sources) ? sources : []).find(candidate => {
-            const sourceText = normalizeComparisonText([
-                candidate?.heading,
-                candidate?.excerpt,
-                candidate?.rawEvidenceText
-            ].filter(Boolean).join(' '));
-            return sourceText.includes('quy hoach tong mat bang') && /\b10\s*ha\b/.test(sourceText);
+            const evidence = sourceText(candidate);
+            return evidence.includes('quy hoach tong mat bang') && /\b10\s*ha\b/.test(evidence);
         });
         if (source) {
             return {
@@ -531,6 +532,31 @@ function createDirectEvidenceAnswer(question, sources) {
                     + 'Căn cứ: ' + (source.documentCode || source.documentId || 'Nguồn nội bộ') + ' quy định quy hoạch tổng mặt bằng được lập theo quy trình rút gọn cho lô đất đáp ứng điều kiện. ' + source.citation + '\n\n'
                     + 'Việc cần làm: Đối chiếu loại công trình và quy hoạch chung, quy hoạch phân khu hoặc quy hoạch chuyên ngành đã được phê duyệt của khu đất. ' + source.citation,
                 citedSourceIds: [source.id],
+                mode: 'direct-evidence'
+            };
+        }
+    }
+
+    if (/\bho so\b/.test(normalizedQuestion)
+        && /\bquy hoach\b/.test(normalizedQuestion)
+        && /(?:1\s*500|1\/500)/.test(normalizedQuestion)) {
+        const reviewSource = (Array.isArray(sources) ? sources : []).find(candidate => (
+            sourceText(candidate).includes('co quan tham dinh quy hoach kiem tra thanh phan noi dung ho so')
+        ));
+        const approvalSource = (Array.isArray(sources) ? sources : []).find(candidate => (
+            sourceText(candidate).includes('to trinh kem theo ho so quy hoach')
+            && sourceText(candidate).includes('bao cao tham dinh')
+        ));
+        if (reviewSource && approvalSource) {
+            const citations = [reviewSource.citation, approvalSource.citation]
+                .filter((citation, index, values) => citation && values.indexOf(citation) === index)
+                .join(', ');
+            return {
+                answer: 'Kết luận: Hồ sơ quy hoạch 1/500 trước khi trình phê duyệt phải được cơ quan thẩm định kiểm tra thành phần và nội dung; sau khi hoàn thiện theo báo cáo thẩm định thì mới trình cấp có thẩm quyền. ' + citations + '\n\n'
+                    + 'Căn cứ: Cấp phê duyệt xem xét Tờ trình kèm hồ sơ quy hoạch đã hoàn thiện và văn bản báo cáo thẩm định. ' + approvalSource.citation + '\n\n'
+                    + 'Việc cần làm: Dùng checklist tối thiểu gồm Tờ trình, hồ sơ quy hoạch đã hoàn thiện và báo cáo thẩm định; sau đó đối chiếu thành phần bản vẽ, thuyết minh theo đúng loại quy hoạch và căn cứ áp dụng của dự án. ' + citations + '\n\n'
+                    + 'Lưu ý: Nguồn đang truy xuất chưa liệt kê một danh mục bản vẽ thống nhất cho mọi dự án 1/500. Cần xác định quy hoạch đô thị hay nông thôn và vị trí dự án để chốt checklist chi tiết. ' + citations,
+                citedSourceIds: [reviewSource.id, approvalSource.id],
                 mode: 'direct-evidence'
             };
         }
