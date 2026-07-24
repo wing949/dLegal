@@ -66,7 +66,7 @@ async function disableFirebasePasswordPolicyEnforcement({
 
   const accessToken = await accessTokenForApp(app);
   const response = await fetchImpl(
-    `${policyEndpoint(normalizedProjectId)}?updateMask=passwordPolicyConfig`,
+    `${policyEndpoint(normalizedProjectId)}?updateMask=passwordPolicyConfig.passwordPolicyEnforcementState`,
     {
       method: "PATCH",
       headers: {
