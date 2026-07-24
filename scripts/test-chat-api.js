@@ -114,9 +114,9 @@ async function run() {
         assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
         assert.equal(upstreamRequest.body.model, 'z-ai/glm-5.2');
         assert.equal(upstreamRequest.body.max_tokens, 640);
-        assert.equal(upstreamRequest.body.stream, false);
-        assert.equal(upstreamRequest.headers.Accept, 'application/json');
-        assert.match(readRepoFile('../api/chat.js'), /AI_UPSTREAM_TIMEOUT_MS\s*=\s*70\s*\*\s*1000/);
+        assert.equal(upstreamRequest.body.stream, true);
+        assert.equal(upstreamRequest.headers.Accept, 'text/event-stream');
+        assert.match(readRepoFile('../api/chat.js'), /AI_UPSTREAM_TIMEOUT_MS\s*=\s*35\s*\*\s*1000/);
         assert.match(readRepoFile('../vercel.json'), /"api\/chat\.js"\s*:\s*\{\s*"maxDuration"\s*:\s*300\s*\}/);
         assert.match(upstreamRequest.headers['Accept-Language'], /^vi-VN/);
         assert.equal(upstreamRequest.headers.Authorization, 'Bearer test-key');
