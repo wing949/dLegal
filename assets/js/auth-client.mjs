@@ -3,9 +3,11 @@ import {
     applyActionCode,
     browserLocalPersistence,
     confirmPasswordReset,
+    EmailAuthProvider,
     getAuth,
     getIdToken as getFirebaseIdToken,
     onAuthStateChanged,
+    reauthenticateWithCredential,
     sendPasswordResetEmail,
     setPersistence,
     signInWithEmailAndPassword,
@@ -310,6 +312,23 @@ async function getIdToken(forceRefresh = false) {
     return getFirebaseIdToken(auth.currentUser, Boolean(forceRefresh));
 }
 
+async function reauthenticateWithPassword(password) {
+    init();
+    await persistenceReady;
+    const currentUser = auth?.currentUser;
+    const currentPassword = String(password || '');
+    if (!currentUser?.email) {
+        throw createRpcError({ code: 'unauthenticated', message: 'Phiên đăng nhập không còn hiệu lực.' }, 401);
+    }
+    if (!currentPassword || currentPassword.length > 128) {
+        throw createRpcError({ code: 'auth/invalid-credential', message: 'Vui lòng nhập mật khẩu hiện tại.' }, 400);
+    }
+
+    const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
+    await reauthenticateWithCredential(currentUser, credential);
+    await getFirebaseIdToken(currentUser, true);
+}
+
 async function getAppCheckToken(forceRefresh = false) {
     init();
     if (!appCheck) return '';
@@ -329,6 +348,9 @@ function friendlyAuthError(error) {
     }
     if (code === 'auth/network-request-failed' || code === 'api/unavailable') {
         return 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.';
+    }
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+        return 'Mật khẩu hiện tại không đúng. Vui lòng thử lại.';
     }
     if (code === 'api/unauthenticated') return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
     if (code === 'api/permission-denied') return 'Bạn không có quyền thực hiện thao tác này.';
@@ -355,6 +377,7 @@ const DLegalAuthClient = Object.freeze({
     getCurrentMember,
     consumeRecentBootstrap,
     getIdToken,
+    reauthenticateWithPassword,
     getAppCheckToken,
     friendlyAuthError
 });

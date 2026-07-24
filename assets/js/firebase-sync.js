@@ -1019,7 +1019,12 @@
                 const displayName = String(member?.displayName || '').trim();
                 const role = String(member?.role || '');
                 if (uid && displayName && ['owner', 'admin', 'editor'].includes(role)) {
-                    membersByUid.set(uid, { uid, displayName, role });
+                    membersByUid.set(uid, {
+                        uid,
+                        displayName,
+                        role,
+                        activationPending: member?.activationPending === true
+                    });
                 }
             });
             const nextCursor = String(result?.nextCursor || '').trim();

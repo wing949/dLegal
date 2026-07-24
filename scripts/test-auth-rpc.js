@@ -1263,7 +1263,7 @@ test("listWorkspaceMembers cho phép phiên manager cũ và chỉ trả trang gi
   assert.equal(response.json().data.nextCursor, "owner@dacvn.com.vn");
 });
 
-test("listAssignableMembers chỉ trả UID, tên và role của người có thể được giao việc", async () => {
+test("listAssignableMembers cho phép giao việc trước kích hoạt mà không lộ email", async () => {
   const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active", {
     displayName: "Chủ tài khoản",
   });
@@ -1278,6 +1278,10 @@ test("listAssignableMembers chỉ trả UID, tên và role của người có th
   });
   const unverified = member("editor-3", "unverified@dacvn.com.vn", "editor", "active", {
     displayName: "Chưa xác minh",
+    emailVerified: false,
+  });
+  const pending = member("editor-7", "pending@dacvn.com.vn", "editor", "pending", {
+    displayName: "Chờ kích hoạt",
     emailVerified: false,
   });
   const legacySchema = member("editor-4", "legacy@dacvn.com.vn", "editor", "active", {
@@ -1300,6 +1304,7 @@ test("listAssignableMembers chỉ trả UID, tên và role của người có th
       "editor-4": legacySchema,
       "editor-5": mismatchedUid,
       "editor-6": paddedDisplayName,
+      "editor-7": pending,
     },
   });
   const auth = new FakeAuth({
@@ -1320,8 +1325,9 @@ test("listAssignableMembers chỉ trả UID, tên và role của người có th
   assert.equal(response.statusCode, 200);
   assert.deepEqual(response.json().data, {
     members: [
-      { uid: "owner-1", displayName: "Chủ tài khoản", role: "owner" },
-      { uid: "editor-1", displayName: "Nguyễn An", role: "editor" },
+      { uid: "editor-7", displayName: "Chờ kích hoạt", role: "editor", activationPending: true },
+      { uid: "owner-1", displayName: "Chủ tài khoản", role: "owner", activationPending: false },
+      { uid: "editor-1", displayName: "Nguyễn An", role: "editor", activationPending: false },
     ],
     nextCursor: null,
   });
@@ -1359,7 +1365,7 @@ test("listAssignableMembers phân trang theo UID và không bỏ sót sau bản 
   }), first);
   assert.equal(first.statusCode, 200);
   assert.deepEqual(first.json().data, {
-    members: [{ uid: "b-editor", displayName: "Bùi An", role: "editor" }],
+    members: [{ uid: "b-editor", displayName: "Bùi An", role: "editor", activationPending: false }],
     nextCursor: "b-editor",
   });
   assert.equal(first.body.includes("@dacvn.com.vn"), false);
@@ -1374,7 +1380,7 @@ test("listAssignableMembers phân trang theo UID và không bỏ sót sau bản 
   }), second);
   assert.equal(second.statusCode, 200);
   assert.deepEqual(second.json().data, {
-    members: [{ uid: "c-owner", displayName: "Chủ tài khoản", role: "owner" }],
+    members: [{ uid: "c-owner", displayName: "Chủ tài khoản", role: "owner", activationPending: false }],
     nextCursor: null,
   });
 });

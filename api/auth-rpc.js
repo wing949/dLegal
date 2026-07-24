@@ -817,8 +817,9 @@ function createActionExecutor(overrides = {}) {
     }
 
     if (action === "listAssignableMembers") {
-      // The assignment picker must not receive email addresses or the rest of
-      // the allowlist record. Cursor is a UID, never an email address.
+      // The assignment picker receives no email address. Pending members may
+      // be assigned work before first login but cannot act on it until they
+      // activate their account. Cursor is a UID, never an email address.
       await manager(identity, dependencies, { recentAuth: false });
       const pageSize = normalizePageSize(data.pageSize === undefined ? 100 : data.pageSize);
       const cursor = data.cursor === undefined || data.cursor === null || data.cursor === ""
@@ -834,7 +835,7 @@ function createActionExecutor(overrides = {}) {
         .map((doc) => ({ docId: doc.id, data: doc.data() || {} }))
         .filter(({ docId, data: member }) => (
           isCanonicalMemberRecord(docId, member) &&
-          member.status === "active" && member.emailVerified === true &&
+          (member.status === "pending" || (member.status === "active" && member.emailVerified === true)) &&
           ["owner", "admin", "editor"].includes(member.role) &&
           member.displayName.length <= LIMITS.displayName
         ))
@@ -842,6 +843,7 @@ function createActionExecutor(overrides = {}) {
           uid: docId,
           displayName: member.displayName,
           role: member.role,
+          activationPending: member.status === "pending",
         }))
         .sort((left, right) => left.displayName.localeCompare(right.displayName, "vi"));
       return {

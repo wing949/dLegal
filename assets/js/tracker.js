@@ -1051,7 +1051,7 @@ function renderProjectWorkItemAssigneeOptions(record) {
     const hasAlternative = projectWorkflowState.members.some(member => String(member.uid) !== currentUid);
     const options = projectWorkflowState.members.map(member => `
         <option value="${escapeHtml(member.uid)}" ${String(member.uid) === currentUid ? 'selected' : ''}>
-            ${escapeHtml(member.displayName || 'Người dùng')} · ${escapeHtml(getProjectMemberRoleLabel(member.role))}
+            ${escapeHtml(member.displayName || 'Người dùng')} · ${escapeHtml(getProjectMemberRoleLabel(member.role))}${member.activationPending ? ' · Chờ kích hoạt' : ''}
         </option>
     `).join('');
     const currentFallback = currentUid && !projectWorkflowState.members.some(member => String(member.uid) === currentUid)
@@ -5192,7 +5192,12 @@ async function ensureProjectAssignableMembers({ force = false } = {}) {
         if (requestToken !== projectWorkflowState.membersRequestToken || !canManageProjectWorkItems()) return;
         projectWorkflowState.members = (Array.isArray(members) ? members : [])
             .filter(member => member?.uid && ['owner', 'admin', 'editor'].includes(member.role))
-            .map(member => ({ uid: String(member.uid), displayName: String(member.displayName || 'Người dùng'), role: String(member.role) }))
+            .map(member => ({
+                uid: String(member.uid),
+                displayName: String(member.displayName || 'Người dùng'),
+                role: String(member.role),
+                activationPending: member.activationPending === true
+            }))
             .sort((left, right) => left.displayName.localeCompare(right.displayName, 'vi'));
         projectWorkflowState.membersLoaded = true;
         projectWorkflowState.membersLoadedAt = Date.now();
