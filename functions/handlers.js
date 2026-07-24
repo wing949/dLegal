@@ -21,6 +21,7 @@ const {
   asObject,
   normalizeEmail,
   normalizeDisplayName,
+  normalizeInitialPassword,
   normalizeRole,
   normalizeStatus,
   normalizeTargetUid,
@@ -103,11 +104,9 @@ async function manager(request, { recentAuth = true } = {}) {
 
 function normalizeCreateInput(data) {
   const input = asObject(data);
-  if (Object.prototype.hasOwnProperty.call(input, "password")) {
-    fail("invalid-argument", "Backend không nhận hoặc lưu mật khẩu tạm.");
-  }
   return {
     email: normalizeEmail(input.email),
+    password: normalizeInitialPassword(input.password),
     displayName: normalizeDisplayName(input.displayName),
     role: normalizeRole(input.role),
   };
@@ -178,6 +177,7 @@ exports.createWorkspaceMember = callable(ADMIN_OPTIONS, async (request) => {
     role: input.role,
     outcome: result.status,
     setupEmailSent: result.setupEmailSent,
+    initialPasswordSet: result.initialPasswordSet === true,
   });
   return result;
 });

@@ -151,7 +151,7 @@
         <div class="auth-dialog-header">
             <div>
                 <h2 id="createMemberTitle">Thêm người dùng</h2>
-                <p>Chỉ cần nhập email công ty. Người dùng sẽ nhận email thiết lập mật khẩu DLegal.</p>
+                <p>Thiết lập mật khẩu khởi tạo để người dùng đăng nhập. Họ có thể tự đổi mật khẩu sau đó.</p>
             </div>
             <button class="auth-dialog-close" type="button" data-close-dialog="createMemberDialog" aria-label="Đóng">
                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -173,6 +173,31 @@
                     <span class="admin-muted">Để trống, hệ thống sẽ tạo tên hiển thị từ email.</span>
                 </div>
                 <div class="auth-field">
+                    <label class="auth-label" for="createMemberPassword">Mật khẩu khởi tạo</label>
+                    <div class="auth-input-wrap">
+                        <input class="auth-input has-trailing-button" id="createMemberPassword" type="password"
+                            autocomplete="new-password" minlength="12" maxlength="128"
+                            placeholder="Tạo mật khẩu ban đầu" required>
+                        <button class="auth-input-icon-button" id="toggleCreateMemberPassword" type="button"
+                            aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="auth-field">
+                    <label class="auth-label" for="createMemberPasswordConfirm">Nhập lại mật khẩu</label>
+                    <div class="auth-input-wrap">
+                        <input class="auth-input has-trailing-button" id="createMemberPasswordConfirm" type="password"
+                            autocomplete="new-password" minlength="12" maxlength="128"
+                            placeholder="Nhập lại mật khẩu khởi tạo" required>
+                        <button class="auth-input-icon-button" id="toggleCreateMemberPasswordConfirm" type="button"
+                            aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <span class="admin-muted">12–128 ký tự, gồm chữ thường, chữ hoa, số và ký tự đặc biệt. Không gửi mật khẩu qua email.</span>
+                </div>
+                <div class="auth-field">
                     <label class="auth-label" for="createMemberRole">Vai trò</label>
                     <select class="auth-select" id="createMemberRole" required></select>
                     <span class="admin-muted">Mặc định là Viewer; Owner hoặc Admin có thể đổi quyền sau.</span>
@@ -183,7 +208,7 @@
             </div>
             <div class="auth-dialog-footer">
                 <button class="auth-button auth-button-secondary" type="button" data-close-dialog="createMemberDialog">Hủy</button>
-                <button class="auth-button auth-button-primary" id="createMemberSubmit" type="submit">Thêm và gửi email</button>
+                <button class="auth-button auth-button-primary" id="createMemberSubmit" type="submit">Thêm người dùng</button>
             </div>
         </form>
     </dialog>

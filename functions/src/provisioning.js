@@ -76,7 +76,13 @@ async function provisionMember({ db, auth, actor, input, apiKey, continueUrl }) 
     if (data.normalizedEmail !== input.email) {
       fail("already-exists", "Mã người dùng đã tồn tại với email khác.");
     }
-    return { uid, email: input.email, status: "existing", setupEmailSent: false };
+    return {
+      uid,
+      email: input.email,
+      status: "existing",
+      setupEmailSent: false,
+      initialPasswordSet: false,
+    };
   }
 
   const now = Timestamp.now();
@@ -110,7 +116,7 @@ async function provisionMember({ db, auth, actor, input, apiKey, continueUrl }) 
         displayName: input.displayName,
         emailVerified: false,
         disabled: false,
-        password: undisclosedPassword(),
+        password: input.password || undisclosedPassword(),
       });
     }
     const claimsWithoutRetiredRisk = Object.fromEntries(
@@ -126,15 +132,35 @@ async function provisionMember({ db, auth, actor, input, apiKey, continueUrl }) 
     throw error;
   }
 
+  // Mật khẩu khởi tạo chỉ được dùng cho thao tác thêm từng người dùng. Không gửi
+  // mật khẩu qua email và không ghi vào Firestore/audit/log. Danh sách CSV vẫn
+  // dùng luồng email đặt lại mật khẩu như trước.
+  if (input.password) {
+    return {
+      uid,
+      email: input.email,
+      status: "created",
+      setupEmailSent: false,
+      initialPasswordSet: !existingAuth,
+    };
+  }
+
   try {
     await dispatchPasswordSetupEmail({ apiKey, continueUrl, email: input.email });
-    return { uid, email: input.email, status: "created", setupEmailSent: true };
+    return {
+      uid,
+      email: input.email,
+      status: "created",
+      setupEmailSent: true,
+      initialPasswordSet: false,
+    };
   } catch (error) {
     return {
       uid,
       email: input.email,
       status: "created",
       setupEmailSent: false,
+      initialPasswordSet: false,
       warningCode: error.code || "unavailable",
     };
   }

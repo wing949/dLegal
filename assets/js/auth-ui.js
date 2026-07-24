@@ -40,6 +40,15 @@
         element.hidden = !message;
     }
 
+    function setPasswordChangeStatus(message = '', type = '') {
+        const element = byId('authPasswordChangeStatus');
+        if (!element) return;
+        element.textContent = message;
+        element.hidden = !message;
+        element.classList.toggle('is-error', type === 'error');
+        element.classList.toggle('is-success', type === 'success');
+    }
+
     function initials(user) {
         const source = String(user?.displayName || user?.email?.split('@')[0] || 'U').trim();
         const parts = source.split(/\s+/).filter(Boolean);
@@ -223,6 +232,23 @@
         }
     }
 
+    async function requestPasswordChange() {
+        const button = byId('authChangePasswordBtn');
+        const email = String(currentState.user?.email || '').trim();
+        if (!email) return;
+        if (button) button.disabled = true;
+        setModalError('');
+        setPasswordChangeStatus('Đang gửi email đổi mật khẩu…');
+        try {
+            await window.DLegalAuthClient?.sendPasswordReset(email);
+            setPasswordChangeStatus('Đã gửi email đổi mật khẩu. Hãy mở email để thiết lập mật khẩu mới.', 'success');
+        } catch (error) {
+            setPasswordChangeStatus(error?.message || 'Chưa thể gửi email đổi mật khẩu. Vui lòng thử lại.', 'error');
+        } finally {
+            if (button) button.disabled = false;
+        }
+    }
+
     async function retry() {
         const button = byId('projectRetryBtn');
         if (button) button.disabled = true;
@@ -284,6 +310,7 @@
         const accountCard = byId('authAccountCard');
         const signInButton = byId('authSignInBtn');
         const signOutButton = byId('authSignOutBtn');
+        const changePasswordButton = byId('authChangePasswordBtn');
         const adminUsersLink = byId('authAdminUsersLink');
         const avatarEditor = byId('authAvatarEditor');
         document.body.classList.toggle('dlegal-workspace-readonly', isReady && !currentState.canEdit);
@@ -335,6 +362,8 @@
         }
         if (signInButton) signInButton.hidden = Boolean(currentState.user);
         if (signOutButton) signOutButton.hidden = !currentState.user;
+        if (changePasswordButton) changePasswordButton.hidden = !currentState.user;
+        if (!currentState.user) setPasswordChangeStatus('');
         if (adminUsersLink) adminUsersLink.hidden = !isReady || !currentState.canAdmin;
 
         const modalStatus = byId('authModalStatus');
@@ -368,6 +397,7 @@
         byId('authSignInBtn')?.addEventListener('click', signIn);
         byId('projectSignInBtn')?.addEventListener('click', signIn);
         byId('authSignOutBtn')?.addEventListener('click', signOut);
+        byId('authChangePasswordBtn')?.addEventListener('click', requestPasswordChange);
         byId('projectRetryBtn')?.addEventListener('click', retry);
         byId('authAvatarUploadBtn')?.addEventListener('click', () => byId('authAvatarInput')?.click());
         byId('authAvatarInput')?.addEventListener('change', event => uploadAvatar(event.target.files?.[0]));

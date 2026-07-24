@@ -49,6 +49,27 @@ function normalizeDisplayName(value) {
   return result;
 }
 
+function normalizeInitialPassword(value) {
+  if (typeof value !== "string") {
+    fail("invalid-argument", "Mật khẩu khởi tạo không hợp lệ.");
+  }
+  const password = value;
+  const valid = password.length >= 12
+    && password.length <= 128
+    && /[a-z]/.test(password)
+    && /[A-Z]/.test(password)
+    && /[0-9]/.test(password)
+    && /[^A-Za-z0-9]/.test(password)
+    && !/[\u0000-\u001F\u007F]/.test(password);
+  if (!valid) {
+    fail(
+      "invalid-argument",
+      "Mật khẩu khởi tạo phải có 12–128 ký tự, gồm chữ thường, chữ hoa, số và ký tự đặc biệt.",
+    );
+  }
+  return password;
+}
+
 function normalizeRole(value) {
   if (typeof value !== "string" || !ROLES.includes(value)) {
     fail("invalid-argument", "Vai trò không hợp lệ.");
@@ -148,6 +169,7 @@ module.exports = {
   asObject,
   normalizeEmail,
   normalizeDisplayName,
+  normalizeInitialPassword,
   normalizeRole,
   normalizeStatus,
   normalizeTargetUid,

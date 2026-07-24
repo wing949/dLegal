@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const {
   normalizeEmail,
   normalizeDisplayName,
+  normalizeInitialPassword,
   normalizeImportRows,
 } = require("../src/validation");
 
@@ -18,6 +19,14 @@ test("chỉ chấp nhận đúng hai miền email công ty", () => {
 
 test("chuẩn hóa họ tên nhưng giữ nguyên tiếng Việt", () => {
   assert.equal(normalizeDisplayName("  Nguyễn   Văn  An  "), "Nguyễn Văn An");
+});
+
+test("mật khẩu khởi tạo phải theo đúng chính sách và không bị biến đổi", () => {
+  const password = "KhoiTao@2026";
+  assert.equal(normalizeInitialPassword(password), password);
+  assert.throws(() => normalizeInitialPassword("ngan@2026"), { code: "invalid-argument" });
+  assert.throws(() => normalizeInitialPassword("Khongcoso@abc"), { code: "invalid-argument" });
+  assert.throws(() => normalizeInitialPassword("KhoiTao202612"), { code: "invalid-argument" });
 });
 
 test("import từ chối email lặp và vai trò ngoài danh sách", () => {

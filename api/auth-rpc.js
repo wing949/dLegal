@@ -20,6 +20,7 @@ const {
   asObject,
   normalizeEmail,
   normalizeDisplayName,
+  normalizeInitialPassword,
   normalizeRole,
   normalizeStatus,
   normalizeTargetUid,
@@ -420,12 +421,10 @@ async function consumeActorRateLimit(db, identity, action, nowMs = Date.now()) {
 
 function normalizeCreateInput(data) {
   const input = asObject(data);
-  if (Object.prototype.hasOwnProperty.call(input, "password")) {
-    fail("invalid-argument", "Backend không nhận hoặc lưu mật khẩu tạm.");
-  }
   const email = normalizeEmail(input.email);
   return {
     email,
+    password: normalizeInitialPassword(input.password),
     displayName: normalizeDisplayName(
       input.displayName === undefined || input.displayName === null || input.displayName === ""
         ? deriveDisplayNameFromEmail(email)
@@ -624,6 +623,7 @@ function createActionExecutor(overrides = {}) {
           role: input.role,
           outcome: result.status,
           setupEmailSent: result.setupEmailSent,
+          initialPasswordSet: result.initialPasswordSet === true,
         },
       );
       return result;

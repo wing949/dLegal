@@ -567,6 +567,22 @@
             color: var(--accent-green);
         }
 
+        .auth-password-change-status {
+            display: block;
+            margin-top: -2px;
+            color: var(--text-secondary);
+            font-size: var(--font-size-xs);
+            line-height: 1.45;
+        }
+
+        .auth-password-change-status.is-success {
+            color: var(--accent-green);
+        }
+
+        .auth-password-change-status.is-error {
+            color: var(--accent-red);
+        }
+
         .auth-account-card strong,
         .auth-account-card span {
             display: block;
