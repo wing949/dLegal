@@ -115,6 +115,7 @@ async function run() {
         assert.equal(upstreamRequest.body.model, 'z-ai/glm-5.2');
         assert.equal(upstreamRequest.body.max_tokens, 640);
         assert.equal(upstreamRequest.body.stream, true);
+        assert.deepEqual(upstreamRequest.body.chat_template_kwargs, { enable_thinking: false });
         assert.equal(upstreamRequest.headers.Accept, 'text/event-stream');
         assert.match(readRepoFile('../api/chat.js'), /AI_UPSTREAM_TIMEOUT_MS\s*=\s*35\s*\*\s*1000/);
         assert.match(readRepoFile('../vercel.json'), /"api\/chat\.js"\s*:\s*\{\s*"maxDuration"\s*:\s*300\s*\}/);
