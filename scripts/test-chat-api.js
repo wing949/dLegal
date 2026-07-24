@@ -22,7 +22,7 @@ chatApi.__test__.setRequestAuthenticator(async () => ({
 
 function invokeChatApi(origin, options = {}) {
     const body = {
-        messages: [{
+        messages: options.messages || [{
             role: 'user',
             content: options.question || 'Hồ sơ quy hoạch 1/500 gồm những gì'
         }],
@@ -123,6 +123,23 @@ async function run() {
         assert.equal(response.body.citationValidation.valid, true);
         assert.match(upstreamRequest.body.messages[0].content, /5 trục: đối tượng, hành vi, tác động, phạm vi và thời điểm/i);
         assert.match(upstreamRequest.body.messages[0].content, /Kết luận; Căn cứ; Việc cần làm; Lưu ý/);
+
+        const longConversation = Array.from({ length: 15 }, (_, index) => ({
+            role: index % 2 === 0 ? 'user' : 'assistant',
+            content: `${index % 2 === 0 ? 'Câu hỏi' : 'Câu trả lời'} ${index} ${'x'.repeat(3_000)}`
+        }));
+        longConversation[14] = {
+            role: 'user',
+            content: 'Hồ sơ quy hoạch 1/500 gồm những gì?'
+        };
+        upstreamRequest = null;
+        await invokeChatApi('https://legal.dacvn.top', { messages: longConversation });
+        const modelConversation = upstreamRequest.body.messages.slice(1);
+        assert(modelConversation.length <= 6, 'The NVIDIA prompt retained too much chat history.');
+        assert.equal(modelConversation[0].role, 'user');
+        assert.equal(modelConversation.at(-1).content, 'Hồ sơ quy hoạch 1/500 gồm những gì?');
+        assert(modelConversation.every((message, index) => index === 0 || message.role !== modelConversation[index - 1].role), 'The compacted conversation is not alternating.');
+        assert(modelConversation.filter(message => message.role === 'assistant').every(message => message.content.length <= 900), 'An earlier assistant answer was not clipped for NVIDIA.');
 
         upstreamRequest = null;
         const templateResponse = await invokeChatApi('https://legal.dacvn.top', {
