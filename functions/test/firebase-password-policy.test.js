@@ -41,7 +41,7 @@ async function run() {
   assert.equal(requests.length, 1);
   assert.equal(
     requests[0].url,
-    "https://identitytoolkit.googleapis.com/admin/v2/projects/dlegal-7678-c7a28/config?updateMask=passwordPolicyConfig",
+    "https://identitytoolkit.googleapis.com/admin/v2/projects/dlegal-7678-c7a28/config?updateMask=passwordPolicyConfig.passwordPolicyEnforcementState",
   );
   assert.equal(requests[0].options.method, "PATCH");
   assert.equal(requests[0].options.headers["X-Goog-User-Project"], "dlegal-7678-c7a28");
