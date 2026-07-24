@@ -3804,6 +3804,54 @@ function renderProjectWorkItemStatusControl(project, step, item, itemIndex, reco
     `;
 }
 
+function getProjectWorkItemRevisionLabel(record) {
+    const revisionCycle = getProjectWorkItemRevisionCycle(record);
+    return `R${revisionCycle.revisionNo || getProjectWorkItemLatestRevisionNo(record) + 1}`;
+}
+
+function renderProjectWorkItemActionControl(project, step, item, itemIndex, record) {
+    if (item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) {
+        return '<span class="pwi-work-action-empty" aria-label="Không có thao tác trực tiếp">—</span>';
+    }
+    if (!canUpdateProjectWorkItem(record, item)) {
+        return '<span class="pwi-work-action-empty" aria-label="Không có thao tác trực tiếp">—</span>';
+    }
+
+    const revisionLabel = getProjectWorkItemRevisionLabel(record);
+    const quickAllowed = [PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)
+        && !String(record.reopenReason || '').trim();
+    if (quickAllowed) {
+        return `
+            <button type="button" class="pwi-work-action pwi-work-action--quick"
+                    title="Check-in ${escapeHtml(revisionLabel)} không cần ghi chú hoặc tệp"
+                    aria-label="Check-in nhanh ${escapeHtml(revisionLabel)} cho đầu việc: ${escapeHtml(item.text)}"
+                    onclick="event.stopPropagation(); openProjectWorkItemQuickCheckIn(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
+                <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><span>Check-in ${escapeHtml(revisionLabel)}</span>
+            </button>
+        `;
+    }
+    if ([PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)) {
+        return `
+            <button type="button" class="pwi-work-action"
+                    title="Cập nhật ${escapeHtml(revisionLabel)} kèm nội dung hoặc tệp"
+                    aria-label="Mở biểu mẫu cập nhật ${escapeHtml(revisionLabel)} cho đầu việc: ${escapeHtml(item.text)}"
+                    onclick="event.stopPropagation(); openProjectWorkItemDrawer(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex}, { tab: 'revisions' });">
+                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Cập nhật ${escapeHtml(revisionLabel)}</span>
+            </button>
+        `;
+    }
+    if (canPromptProjectWorkItemResult(record, item)) {
+        return `
+            <button type="button" class="pwi-work-action pwi-work-action--result"
+                    aria-label="Ghi nhận kết quả cho đầu việc: ${escapeHtml(item.text)}"
+                    onclick="event.stopPropagation(); openProjectWorkItemResultCapture(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Ghi kết quả</span>
+            </button>
+        `;
+    }
+    return '<span class="pwi-work-action-empty" aria-label="Không có thao tác trực tiếp">—</span>';
+}
+
 function normalizeProjectWorkItemScheduleMode(value) {
     const normalized = String(value || '').trim().toLowerCase();
     return Object.values(PROJECT_WORK_ITEM_SCHEDULE_MODE).includes(normalized)
@@ -4110,6 +4158,9 @@ function renderComplianceStepChecklist(project, step, state) {
                         ? renderProjectWorkItemDeadlineEditor(project, step, item, idx, record)
                         : renderProjectWorkItemDeadlineDisplay(project, step, item, record)}
                 </td>
+                <td class="pwi-work-action-cell">
+                    ${renderProjectWorkItemActionControl(project, step, item, idx, record)}
+                </td>
             </tr>
         `;
     }).join('');
@@ -4160,6 +4211,7 @@ function renderComplianceStepChecklist(project, step, state) {
                             <col class="pwi-work-col-status">
                             <col class="pwi-work-col-revision">
                             <col class="pwi-work-col-deadline">
+                            <col class="pwi-work-col-action">
                         </colgroup>
                         <thead>
                             <tr>
@@ -4169,6 +4221,7 @@ function renderComplianceStepChecklist(project, step, state) {
                                 <th scope="col">Trạng thái</th>
                                 <th scope="col">Revision</th>
                                 <th scope="col">Deadline</th>
+                                <th scope="col">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>${rowsHtml}</tbody>
@@ -5530,6 +5583,7 @@ async function openProjectWorkItemDrawer(projectId, stepId, itemIndex, options =
         documentView: requestedDocumentView,
         focusDocumentId: String(options.focusDocumentId || ''),
         openResultForm: options.openResultForm === true,
+        openQuickCheckIn: options.openQuickCheckIn === true,
         loading: true,
         busy: false,
         draftDirty: false,
@@ -5565,6 +5619,13 @@ function openProjectWorkItemResultCapture(projectId, stepId, itemIndex) {
         tab: 'documents',
         documentView: 'result',
         openResultForm: true
+    });
+}
+
+function openProjectWorkItemQuickCheckIn(projectId, stepId, itemIndex) {
+    return openProjectWorkItemDrawer(projectId, stepId, itemIndex, {
+        tab: 'revisions',
+        openQuickCheckIn: true
     });
 }
 
@@ -5818,6 +5879,16 @@ function renderProjectWorkItemDrawer() {
     if (state.tab === 'revisions') panelHtml = renderProjectWorkItemRevisions(target, record, history);
     if (state.tab === 'correspondence') panelHtml = renderProjectWorkItemDocuments(target, record, history, 'correspondence');
     content.innerHTML = `<section id="projectWorkItemPanel" class="pwi-tab-panel" role="tabpanel" aria-labelledby="projectWorkItemTab_${escapeHtml(state.tab)}">${panelHtml}</section>`;
+    if (state.tab === 'revisions' && state.openQuickCheckIn) {
+        window.requestAnimationFrame(() => {
+            state.openQuickCheckIn = false;
+            const confirmation = content.querySelector('.pwi-quick-confirm');
+            if (!confirmation) return;
+            const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+            confirmation.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
+            confirmation.querySelector('[data-pwi-quick-confirm]')?.focus({ preventScroll: true });
+        });
+    }
     if (state.focusDocumentId) {
         const focusDocumentId = String(state.focusDocumentId);
         window.requestAnimationFrame(() => {
@@ -5991,6 +6062,8 @@ function renderProjectWorkItemActionForms(target, record) {
         || (record.status === PROJECT_WORK_ITEM_STATUS.IN_PROGRESS && Boolean(String(record.reopenReason || '').trim()));
     const quickConfirmId = `pwiQuickConfirm_${String(record.id || 'workItem').replace(/[^A-Za-z0-9_-]/g, '_')}`;
     const quickDescriptionId = `${quickConfirmId}_description`;
+    const openQuickCheckIn = projectWorkflowState.drawer.open === true
+        && projectWorkflowState.drawer.openQuickCheckIn === true;
     const canRecordResult = canPromptProjectWorkItemResult(record, target.item);
     return `
         ${canCheckIn ? `<section class="pwi-current-revision pwi-current-revision--${escapeHtml(revisionCycle.tone)}">
@@ -6004,14 +6077,14 @@ function renderProjectWorkItemActionForms(target, record) {
                 </div>
                 <div class="pwi-current-revision-actions">
                     ${canStart ? `<button type="button" class="pwi-button pwi-button--secondary" onclick="startProjectWorkItem(this)"><i class="fa-solid fa-play" aria-hidden="true"></i> Bắt đầu ${escapeHtml(revisionLabel)}</button>` : ''}
-                    ${canQuickComplete ? `<button type="button" class="pwi-button pwi-button--primary" aria-expanded="false" aria-controls="${escapeHtml(quickConfirmId)}" onclick="toggleProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Check-in nhanh ${escapeHtml(revisionLabel)}</button>` : ''}
+                    ${canQuickComplete ? `<button type="button" class="pwi-button pwi-button--primary" aria-expanded="${openQuickCheckIn}" aria-controls="${escapeHtml(quickConfirmId)}" onclick="toggleProjectWorkItemQuickCheckIn(this)" ${openQuickCheckIn ? 'hidden' : ''}><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Check-in nhanh ${escapeHtml(revisionLabel)}</button>` : ''}
                 </div>
             </div>
-            ${canQuickComplete ? `<div id="${escapeHtml(quickConfirmId)}" class="pwi-quick-confirm" role="status" aria-live="polite" hidden>
+            ${canQuickComplete ? `<div id="${escapeHtml(quickConfirmId)}" class="pwi-quick-confirm" role="status" aria-live="polite" ${openQuickCheckIn ? '' : 'hidden'}>
                 <p id="${escapeHtml(quickDescriptionId)}"><strong>Không có nội dung hoặc file thay đổi?</strong><span>Hệ thống vẫn tạo ${escapeHtml(revisionLabel)} và ghi đầy đủ người thực hiện, thời gian trong audit log.</span></p>
                 <div>
                     <button type="button" class="pwi-button pwi-button--ghost" onclick="toggleProjectWorkItemQuickCheckIn(this.closest('.pwi-current-revision').querySelector('[aria-expanded]'))">Hủy</button>
-                    <button type="button" class="pwi-button pwi-button--primary" aria-describedby="${escapeHtml(quickDescriptionId)}" onclick="confirmProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Xác nhận check-in ${escapeHtml(revisionLabel)}</button>
+                    <button type="button" class="pwi-button pwi-button--primary" data-pwi-quick-confirm aria-describedby="${escapeHtml(quickDescriptionId)}" onclick="confirmProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Xác nhận check-in ${escapeHtml(revisionLabel)}</button>
                 </div>
             </div>` : ''}
             <details class="pwi-disclosure pwi-disclosure--form pwi-revision-form-details" ${requiresFullCheckIn ? 'open' : ''}>

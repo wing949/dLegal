@@ -127,7 +127,7 @@
 
 .pwi-work-table {
     width: 100%;
-    min-width: 940px;
+    min-width: 1060px;
     table-layout: fixed;
     border-collapse: collapse;
     color: var(--text-primary);
@@ -141,6 +141,7 @@
 .pwi-work-col-status,
 .pwi-work-col-revision,
 .pwi-work-col-deadline { width: 112px; }
+.pwi-work-col-action { width: 132px; }
 
 .pwi-work-table thead th {
     position: sticky;
@@ -161,8 +162,12 @@
     white-space: nowrap;
 }
 
-.pwi-work-table thead th:nth-child(n + 4),
-.pwi-work-table tbody td:nth-child(n + 4) {
+.pwi-work-table thead th:nth-child(4),
+.pwi-work-table thead th:nth-child(5),
+.pwi-work-table thead th:nth-child(6),
+.pwi-work-table tbody td:nth-child(4),
+.pwi-work-table tbody td:nth-child(5),
+.pwi-work-table tbody td:nth-child(6) {
     width: 112px;
     min-width: 112px;
     max-width: 112px;
@@ -334,6 +339,49 @@
 .pwi-work-status-cell,
 .pwi-work-revision-cell { white-space: nowrap; }
 .pwi-work-deadline-cell { min-width: 0; }
+.pwi-work-action-cell { min-width: 0; text-align: center; }
+
+.pwi-work-action {
+    width: 100%;
+    min-width: 0;
+    min-height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 7px;
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--accent-blue) 32%, var(--panel-border));
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--accent-blue) 7%, transparent);
+    color: var(--accent-blue);
+    font: inherit;
+    font-size: 11px;
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pwi-work-action:hover {
+    border-color: color-mix(in srgb, var(--accent-blue) 58%, var(--panel-border));
+    background: color-mix(in srgb, var(--accent-blue) 13%, transparent);
+}
+
+.pwi-work-action--quick {
+    border-color: var(--accent-blue);
+    background: var(--accent-blue);
+    color: #ffffff;
+}
+
+.pwi-work-action--quick:hover { filter: brightness(1.06); }
+.pwi-work-action--result {
+    border-color: color-mix(in srgb, var(--accent-green) 38%, var(--panel-border));
+    background: color-mix(in srgb, var(--accent-green) 9%, transparent);
+    color: var(--accent-green);
+}
+.pwi-work-action--result:hover { background: color-mix(in srgb, var(--accent-green) 15%, transparent); }
+.pwi-work-action-empty { color: var(--text-muted); font-size: var(--font-size-sm); }
 
 .pwi-work-row--has-comment > td,
 .pwi-work-row--has-comment > th { vertical-align: top; }
@@ -1087,7 +1135,7 @@ body.pwi-drawer-open { overflow: hidden; }
 }
 
 @media (max-width: 900px) {
-    .pwi-work-table { min-width: 880px; }
+    .pwi-work-table { min-width: 1000px; }
 }
 
 @media (max-width: 680px) {
@@ -1114,8 +1162,8 @@ body.pwi-drawer-open { overflow: hidden; }
     .pwi-current-revision-actions,
     .pwi-quick-confirm > div { width: 100%; flex-direction: column; }
     .pwi-record-card-heading { flex-direction: column; gap: 4px; }
-    .pwi-work-table { min-width: 650px; }
-    .pwi-work-table.is-schedule-editing { min-width: 650px; }
+    .pwi-work-table { min-width: 760px; }
+    .pwi-work-table.is-schedule-editing { min-width: 760px; }
     .pwi-work-table:not(.is-schedule-editing) .pwi-work-col-deadline,
     .pwi-work-table:not(.is-schedule-editing) thead th:nth-child(6),
     .pwi-work-table:not(.is-schedule-editing) tbody td:nth-child(6) { display: none; }
@@ -1123,7 +1171,8 @@ body.pwi-drawer-open { overflow: hidden; }
     .pwi-work-table.is-schedule-editing .pwi-mobile-deadline { display: none; }
     .pwi-work-title-button,
     .pwi-assignee-select,
-    .pwi-assignee--button { min-height: 40px; }
+    .pwi-assignee--button,
+    .pwi-work-action { min-height: 40px; }
     .pwi-drawer-header > .pwi-icon-button { width: 40px; height: 40px; }
     .pwi-button { width: 100%; min-height: 44px; }
     .pwi-schedule-inline-editor { align-items: stretch; flex-direction: column; }
