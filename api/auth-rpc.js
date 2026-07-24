@@ -8,6 +8,7 @@ const {
   getAdminApp,
   getBearerToken,
   normalizeEmail: normalizeLooseEmail,
+  readServiceAccount,
   verifyAppCheck,
 } = require("./_firebase-auth");
 const {
@@ -1344,6 +1345,23 @@ function publicError(error, id) {
   };
 }
 
+function serviceAccountDiagnostic(
+  serviceAccount = readServiceAccount(),
+  projectId = process.env.FIREBASE_PROJECT_ID || "dlegal-7678-c7a28",
+) {
+  const expectedClientEmail = "dlegal-vercel-auth-runtime@dlegal-7678-c7a28.iam.gserviceaccount.com";
+  const clientEmail = String(serviceAccount?.client_email || "").trim().toLowerCase();
+  const accountProjectId = String(serviceAccount?.project_id || "").trim();
+  return {
+    serviceAccountIdentity: clientEmail
+      ? clientEmail === expectedClientEmail
+        ? "runtime"
+        : "other"
+      : "missing",
+    serviceAccountProjectMatches: accountProjectId ? accountProjectId === projectId : null,
+  };
+}
+
 function runtimeDiagnostic(error) {
   const cause = error?.cause || error;
   const message = String(cause?.message || "").toLowerCase();
@@ -1389,6 +1407,9 @@ function runtimeDiagnostic(error) {
         ? upstreamHttpStatus
         : null,
     stage: String(error?.runtimeStage || "request").slice(0, 40),
+    ...(String(error?.runtimeStage || "").startsWith("provision-auth-")
+      ? serviceAccountDiagnostic()
+      : {}),
   };
 }
 
@@ -1573,6 +1594,7 @@ module.exports.__test__ = {
   normalizeImportRowsWithDefaults,
   parseBody,
   ratePolicy,
+  serviceAccountDiagnostic,
   statusForError,
   resetPreauthRateStore() {
     preauthRateStore.clear();

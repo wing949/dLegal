@@ -593,8 +593,24 @@ test("chẩn đoán Firebase Auth phân loại Identity Toolkit mà không lộ 
     category: "identity-toolkit-api",
     upstreamHttpStatus: 403,
     stage: "provision-auth-user",
+    serviceAccountIdentity: "missing",
+    serviceAccountProjectMatches: null,
   });
   assert.equal(JSON.stringify(diagnostic).includes("Identity Toolkit"), false);
+
+  assert.deepEqual(
+    rpc.serviceAccountDiagnostic(
+      {
+        client_email: "dlegal-vercel-auth-runtime@dlegal-7678-c7a28.iam.gserviceaccount.com",
+        project_id: "dlegal-7678-c7a28",
+      },
+      "dlegal-7678-c7a28",
+    ),
+    {
+      serviceAccountIdentity: "runtime",
+      serviceAccountProjectMatches: true,
+    },
+  );
 });
 
 test("rate limit pre-auth và theo actor trả Retry-After chuẩn", async () => {
