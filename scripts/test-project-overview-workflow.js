@@ -83,8 +83,8 @@ function testContracts() {
 
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
-        'assets/css/90-project-workflow.css?v=20260723-14',
-        'assets/css/90-internal-directory.css?v=20260725-01',
+        'assets/css/90-project-workflow.css?v=20260725-01',
+        'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260723-02',
@@ -159,6 +159,10 @@ function testContracts() {
     includes(workflowCss, '.pwi-work-table', 'CSS thiếu layout bảng đầu việc');
     includes(workflowCss, '.pwi-disclosure', 'CSS thiếu disclosure dùng chung trong drawer đầu việc');
     includes(workflowCss, '.pwi-document-switch', 'CSS thiếu bộ chuyển Đầu vào/Kết quả');
+    assert.match(getCssRuleBody(workflowCss, '.pwi-document-switch'), /border-bottom:\s*1px solid var\(--panel-border\)/, 'Tab Đầu vào/Kết quả phải dùng đường gạch chân chung');
+    assert.match(getCssRuleBody(workflowCss, '.pwi-document-switch-button.is-active'), /border-bottom-color:\s*var\(--accent-blue\)/, 'Tab Đầu vào/Kết quả đang chọn phải dùng gạch chân xanh');
+    assert.match(getCssRuleBody(directoryCss, '.internal-data-subtabs'), /border-bottom:\s*1px solid var\(--panel-border\)/, 'Tab Dữ liệu nội bộ phải dùng đường gạch chân chung');
+    assert.match(getCssRuleBody(directoryCss, '.internal-data-subtab.is-active'), /border-bottom-color:\s*var\(--accent-blue\)/, 'Tab Dữ liệu nội bộ đang chọn phải dùng gạch chân xanh');
     includes(workflowCss, '.pwi-result-link', 'CSS thiếu liên kết kết quả trong bảng');
     assert.equal(
         getCssRuleBody(workflowCss, '.pwi-result-link').includes('font: inherit;'),

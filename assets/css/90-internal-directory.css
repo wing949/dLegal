@@ -15,24 +15,26 @@
 
 .internal-data-subtabs {
     display: flex;
-    gap: 8px;
+    gap: 4px;
     margin: 0 0 12px;
-    padding: 5px 16px;
+    padding: 8px 16px 0;
     overflow-x: auto;
-    border: 1px solid var(--panel-border);
-    border-radius: 16px;
-    background: var(--panel-bg);
+    border: 0;
+    border-bottom: 1px solid var(--panel-border);
+    background: transparent;
 }
 
 .internal-data-subtab {
+    flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
+    justify-content: flex-start;
+    gap: 6px;
     min-height: 38px;
-    padding: 8px 14px;
-    border: 1px solid transparent;
-    border-radius: 8px;
+    padding: 8px 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
     background: transparent;
     color: var(--text-secondary);
     cursor: pointer;
@@ -43,14 +45,13 @@
 }
 
 .internal-data-subtab:hover {
-    border-color: var(--panel-border);
     color: var(--text-primary);
 }
 
 .internal-data-subtab.is-active {
-    border-color: color-mix(in srgb, var(--accent-gold) 48%, var(--panel-border));
-    background: color-mix(in srgb, var(--accent-gold) 14%, transparent);
-    color: var(--accent-gold);
+    border-bottom-color: var(--accent-blue);
+    background: transparent;
+    color: var(--accent-blue);
 }
 
 .internal-data-subtab:focus-visible,
@@ -984,7 +985,7 @@ body.internal-directory-drawer-open {
     }
 
     .internal-data-subtab {
-        flex: 1;
+        flex: 0 0 auto;
     }
 
     .internal-directory-head {
