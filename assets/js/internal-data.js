@@ -240,12 +240,10 @@ function renderInternalTemplates() {
 }
 
 const INTERNAL_ORGANIZATION_TYPES = Object.freeze({
-    partner: 'Đối tác',
-    subcontractor: 'Nhà thầu phụ',
     government: 'Cơ quan chính quyền',
-    consultant: 'Đơn vị tư vấn',
-    supplier: 'Nhà cung cấp',
-    other: 'Khác'
+    review_consultant: 'Tư vấn thẩm tra',
+    design_consultant: 'Tư vấn thiết kế',
+    environment_irc_erc_consultant: 'Tư vấn môi trường/ IRC/ ERC'
 });
 
 function getInternalOrganizationProvinceOptions(selectedProvince = '') {
@@ -380,7 +378,7 @@ function normalizeInternalOrganization(item = {}) {
         name: String(item.name || item.organizationName || '').trim(),
         type: Object.prototype.hasOwnProperty.call(INTERNAL_ORGANIZATION_TYPES, item.type)
             ? item.type
-            : 'other',
+            : '',
         status: 'active',
         archived: item.archived === true || item.status === 'archived',
         province: String(item.province || '').trim(),
@@ -840,7 +838,15 @@ function renderInternalContactSummary(contacts) {
 
 function renderInternalOrganizationCard(organization) {
     const effectiveStatus = organization.archived ? 'archived' : organization.status;
-    const typeLabel = INTERNAL_ORGANIZATION_TYPES[organization.type];
+    const knownType = Object.prototype.hasOwnProperty.call(INTERNAL_ORGANIZATION_TYPES, organization.type);
+    const typeLabel = knownType ? INTERNAL_ORGANIZATION_TYPES[organization.type] : 'Chưa phân loại';
+    const typeClass = knownType ? organization.type : 'unclassified';
+    const typeIcon = {
+        government: 'fa-landmark',
+        review_consultant: 'fa-clipboard-check',
+        design_consultant: 'fa-compass-drafting',
+        environment_irc_erc_consultant: 'fa-leaf'
+    }[organization.type] || 'fa-building';
     const statusLabel = INTERNAL_ORGANIZATION_STATUSES[effectiveStatus];
     const projectLabels = organization.projectIds.map(getInternalProjectLabel).filter(Boolean);
     const capabilityPreview = organization.capabilityProfile
@@ -850,8 +856,8 @@ function renderInternalOrganizationCard(organization) {
     return `
         <article class="internal-directory-card ${organization.archived ? 'is-archived' : ''}">
             <div class="internal-directory-card__head">
-                <span class="internal-directory-org-icon internal-directory-org-icon--${internalEscapeHtml(organization.type)}" aria-hidden="true">
-                    <i class="fa-solid ${organization.type === 'government' ? 'fa-landmark' : organization.type === 'subcontractor' ? 'fa-helmet-safety' : 'fa-building'}"></i>
+                <span class="internal-directory-org-icon internal-directory-org-icon--${internalEscapeHtml(typeClass)}" aria-hidden="true">
+                    <i class="fa-solid ${typeIcon}"></i>
                 </span>
                 <div>
                     <span class="internal-directory-type">${internalEscapeHtml(typeLabel)}</span>
@@ -993,6 +999,7 @@ function createInternalOrganizationDrawer() {
                         <label class="internal-directory-field internal-directory-field--organization-type">
                             <span>Loại tổ chức <em>*</em></span>
                             <select id="internalOrganizationType" required data-org-editable>
+                                <option value="" selected disabled>Chọn loại tổ chức</option>
                                 ${Object.entries(INTERNAL_ORGANIZATION_TYPES).map(([value, label]) => (
                                     `<option value="${internalEscapeHtml(value)}">${internalEscapeHtml(label)}</option>`
                                 )).join('')}
@@ -1406,7 +1413,7 @@ function openInternalOrganizationDrawer(organizationId = '') {
     setInternalOrganizationFormValue('internalOrganizationId', organization?.id || '');
     setInternalOrganizationFormValue('internalOrganizationRevision', organization?.revision || 0);
     setInternalOrganizationFormValue('internalOrganizationName', organization?.name || '');
-    setInternalOrganizationFormValue('internalOrganizationType', organization?.type || 'partner');
+    setInternalOrganizationFormValue('internalOrganizationType', organization?.type || '');
     setInternalOrganizationProvinceOptions(organization?.province || '');
     setInternalOrganizationFormValue('internalOrganizationProvince', organization?.province || '');
     setInternalOrganizationFormValue('internalOrganizationAddress', organization?.address || '');
@@ -1444,7 +1451,7 @@ function openInternalOrganizationCreate(prefill = {}) {
     setInternalOrganizationFormValue('internalOrganizationName', normalizedPrefill.name || normalizedPrefill.organizationName || '');
     setInternalOrganizationFormValue(
         'internalOrganizationType',
-        Object.prototype.hasOwnProperty.call(INTERNAL_ORGANIZATION_TYPES, normalizedPrefill.type) ? normalizedPrefill.type : 'partner'
+        Object.prototype.hasOwnProperty.call(INTERNAL_ORGANIZATION_TYPES, normalizedPrefill.type) ? normalizedPrefill.type : ''
     );
     setInternalOrganizationProvinceOptions(normalizedPrefill.province || '');
     setInternalOrganizationFormValue('internalOrganizationProvince', normalizedPrefill.province || '');
@@ -1537,7 +1544,7 @@ function collectInternalOrganizationInput() {
         id: String(document.getElementById('internalOrganizationId')?.value || ''),
         expectedRevision: Number(document.getElementById('internalOrganizationRevision')?.value || 0),
         name: String(document.getElementById('internalOrganizationName')?.value || '').trim(),
-        type: String(document.getElementById('internalOrganizationType')?.value || 'other'),
+        type: String(document.getElementById('internalOrganizationType')?.value || ''),
         province: String(document.getElementById('internalOrganizationProvince')?.value || '').trim(),
         address: String(document.getElementById('internalOrganizationAddress')?.value || '').trim(),
         capabilityProfile: String(document.getElementById('internalOrganizationCapabilityProfile')?.value || '').trim(),

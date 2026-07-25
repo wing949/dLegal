@@ -86,7 +86,7 @@ function organizationInput(overrides = {}) {
     id: "org_don_vi_tu_van",
     expectedRevision: 0,
     name: "  Công ty Tư vấn Ánh Dương  ",
-    type: "consultant",
+    type: "design_consultant",
     province: "Đà Nẵng",
     address: "123 Đường Mẫu",
     capabilityProfile: "Quy hoạch\r\nMôi trường",
@@ -186,6 +186,21 @@ test("validation backend khóa schema và toàn bộ bất biến của người
       (error) => error.code === "invalid-argument",
     );
   }
+});
+
+test("backend chỉ chấp nhận bốn nhóm tổ chức trong danh mục mới", () => {
+  for (const type of [
+    "government",
+    "review_consultant",
+    "design_consultant",
+    "environment_irc_erc_consultant",
+  ]) {
+    assert.equal(normalizeSaveInput(organizationInput({ type })).profile.type, type);
+  }
+  assert.throws(
+    () => normalizeSaveInput(organizationInput({ type: "partner" })),
+    (error) => error.code === "invalid-argument" && error.message === "Loại tổ chức không hợp lệ.",
+  );
 });
 
 test("server sinh ID an toàn khi client không cung cấp mã", () => {

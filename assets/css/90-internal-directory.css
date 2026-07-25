@@ -294,9 +294,24 @@
     color: var(--accent-purple);
 }
 
-.internal-directory-org-icon--subcontractor {
+.internal-directory-org-icon--review_consultant {
     background: color-mix(in srgb, var(--accent-orange) 16%, transparent);
     color: var(--accent-orange);
+}
+
+.internal-directory-org-icon--design_consultant {
+    background: color-mix(in srgb, var(--accent-blue) 16%, transparent);
+    color: var(--accent-blue);
+}
+
+.internal-directory-org-icon--environment_irc_erc_consultant {
+    background: color-mix(in srgb, var(--accent-green) 16%, transparent);
+    color: var(--accent-green);
+}
+
+.internal-directory-org-icon--unclassified {
+    background: color-mix(in srgb, var(--text-secondary) 14%, transparent);
+    color: var(--text-secondary);
 }
 
 .internal-directory-type {

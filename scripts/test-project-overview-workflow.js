@@ -89,7 +89,7 @@ function testContracts() {
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260723-02',
         'assets/js/tracker.js?v=20260723-09',
-        'assets/js/internal-data.js?v=20260725-02',
+        'assets/js/internal-data.js?v=20260725-03',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
     assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
@@ -280,6 +280,13 @@ function testContracts() {
     includes(directory, 'const INTERNAL_MAX_ORGANIZATION_ATTACHMENTS = 10', 'UI phải giới hạn tệp hồ sơ năng lực');
     includes(directory, 'Dự án đang hợp tác', 'Danh bạ phải hiển thị dự án liên kết tự động');
     includes(directory, 'Hồ sơ năng lực', 'Danh bạ phải có hồ sơ năng lực và tệp đính kèm');
+    for (const organizationType of [
+        'Cơ quan chính quyền',
+        'Tư vấn thẩm tra',
+        'Tư vấn thiết kế',
+        'Tư vấn môi trường/ IRC/ ERC'
+    ]) includes(directory, organizationType, `Danh mục tổ chức thiếu ${organizationType}`);
+    assert.equal(directory.includes("partner: 'Đối tác'"), false, 'Danh mục tổ chức không được giữ loại Đối tác cũ');
     includes(directory, '<select id="internalOrganizationProvince"', 'Tỉnh/thành trong danh bạ phải là dropdown');
     assert.equal(directory.includes('<input type="text" id="internalOrganizationProvince"'), false, 'Tỉnh/thành không được là ô nhập tự do');
     includes(directory, 'setInternalOrganizationProvinceOptions', 'Dropdown Tỉnh/thành phải giữ được giá trị đã lưu');

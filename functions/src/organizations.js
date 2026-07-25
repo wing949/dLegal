@@ -7,12 +7,10 @@ const { finalizeOrganizationAttachments, normalizeOrganizationAttachments } = re
 
 const ORGANIZATION_COLLECTION = "dlegal_organizations";
 const ORGANIZATION_TYPES = Object.freeze([
-  "partner",
-  "subcontractor",
   "government",
-  "consultant",
-  "supplier",
-  "other",
+  "review_consultant",
+  "design_consultant",
+  "environment_irc_erc_consultant",
 ]);
 const EDITOR_ROLES = Object.freeze(["owner", "admin", "editor"]);
 const MANAGER_ROLES = Object.freeze(["owner", "admin"]);
