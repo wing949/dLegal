@@ -764,7 +764,7 @@ async function run() {
         id: '',
         expectedRevision: 0,
         name: 'Đơn vị RPC',
-        type: 'partner',
+        type: 'environment_irc_erc_consultant',
         contacts: []
     });
     assert.equal(savedOrganization.id, 'org-rpc');
