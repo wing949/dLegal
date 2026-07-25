@@ -19,12 +19,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260718-01">
-    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260722-02">
+    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260725-01">
     <link rel="stylesheet" href="assets/css/20-library.css?v=20260718-01">
     <link rel="stylesheet" href="assets/css/30-roadmap.css">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260706-18">
-    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260724-01">
+    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260725-02">
     <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260708-03">
     <link rel="stylesheet" href="assets/css/90-project-workflow.css?v=20260725-01">
     <link rel="stylesheet" href="assets/css/90-internal-directory.css?v=20260725-02">
@@ -197,6 +197,24 @@
             </section>
 
             <div class="tracker-dashboard-view" id="trackerDashboardView" hidden>
+                <nav class="tracker-dashboard-scope" id="trackerDashboardScopeTabs" role="tablist"
+                    aria-label="Phạm vi dashboard">
+                    <button type="button" id="trackerPortfolioScopeTab" class="tracker-dashboard-scope-tab"
+                        role="tab" aria-selected="true" onclick="setTrackerDashboardScope('portfolio')">
+                        <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+                        <span>Tổng quan dự án</span>
+                    </button>
+                    <button type="button" id="trackerMyWorkScopeTab" class="tracker-dashboard-scope-tab"
+                        role="tab" aria-selected="false" onclick="setTrackerDashboardScope('mine')">
+                        <i class="fa-regular fa-user" aria-hidden="true"></i>
+                        <span>Công việc của tôi</span>
+                        <small id="trackerMyWorkTabCount">0</small>
+                    </button>
+                </nav>
+
+                <section class="tracker-personal-dashboard" id="trackerPersonalDashboard" aria-live="polite" hidden>
+                </section>
+
                 <section class="tracker-kpi-grid">
                     <article class="tracker-kpi-card blue" onclick="filterProjects('all')">
                         <div><span>Tổng số dự án</span><strong id="statTotal">0</strong><small>Dự án</small></div>
@@ -706,8 +724,8 @@
     <script src="assets/js/legal-basis-resolver.js?v=20260716-02"></script>
     <script src="assets/js/schedule-engine.js?v=20260715-01"></script>
     <script src="assets/js/schedule-manager.js?v=20260723-01"></script>
-    <script src="assets/js/core.js?v=20260723-02"></script>
-    <script src="assets/js/tracker.js?v=20260723-09"></script>
+    <script src="assets/js/core.js?v=20260725-01"></script>
+    <script src="assets/js/tracker.js?v=20260725-02"></script>
     <script src="assets/js/roadmap.js?v=20260716-01"></script>
     <script src="assets/js/library.js?v=20260716-03"></script>
     <script src="assets/js/internal-data.js?v=20260725-03"></script>

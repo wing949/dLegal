@@ -204,6 +204,124 @@
         gap: 10px;
     }
 
+    .tracker-dashboard-scope {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .tracker-dashboard-scope::-webkit-scrollbar {
+        display: none;
+    }
+
+    .tracker-dashboard-scope-tab {
+        flex: 0 0 auto;
+        min-height: 40px;
+        padding: 0 10px;
+    }
+
+    .tracker-personal-heading {
+        align-items: flex-start;
+        padding: 12px;
+    }
+
+    .tracker-personal-heading h2 {
+        font-size: 1rem;
+    }
+
+    .tracker-personal-sync {
+        min-height: 28px;
+        padding: 0 8px;
+    }
+
+    .tracker-personal-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tracker-personal-kpi-grid article {
+        min-height: 78px;
+        padding: 10px;
+    }
+
+    .tracker-personal-worklist-head {
+        align-items: flex-start;
+    }
+
+    .tracker-personal-worklist-head h3 {
+        font-size: 0.92rem;
+    }
+
+    .tracker-personal-filters {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 8px;
+    }
+
+    .tracker-personal-table-wrap {
+        overflow: visible;
+        padding: 8px;
+    }
+
+    .tracker-personal-table,
+    .tracker-personal-table tbody {
+        min-width: 0;
+        display: block;
+    }
+
+    .tracker-personal-table thead {
+        display: none;
+    }
+
+    .tracker-personal-table tbody {
+        display: grid;
+        gap: 8px;
+    }
+
+    .tracker-personal-table tbody tr {
+        padding: 8px;
+        border: 1px solid var(--panel-border);
+        border-radius: 8px;
+        background: var(--card-bg);
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tracker-personal-table tbody th,
+    .tracker-personal-table tbody td {
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        display: grid;
+        align-content: start;
+        gap: 4px;
+    }
+
+    .tracker-personal-table tbody th::before,
+    .tracker-personal-table tbody td::before {
+        content: attr(data-label);
+        color: var(--text-secondary);
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .tracker-personal-table tbody th:nth-child(3),
+    .tracker-personal-table tbody td:nth-child(6),
+    .tracker-personal-table .tracker-my-work-empty-row td {
+        grid-column: 1 / -1;
+    }
+
+    .tracker-personal-table .tracker-my-work-empty-row {
+        display: block;
+    }
+
+    .tracker-personal-table .tracker-my-work-empty-row td {
+        height: 140px;
+        place-content: center;
+    }
+
     .tracker-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 8px;

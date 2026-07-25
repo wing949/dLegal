@@ -13,6 +13,7 @@
         let currentLibTypeFilter = 'all';
         let isManagerView = true; // Góc nhìn quản lý mặc định ẩn cột căn cứ pháp lý, hiển thị icon i cạnh đầu việc
         let trackerOverviewMode = localStorage.getItem('tracker_overview_mode') || 'chart';
+        let trackerDashboardScope = localStorage.getItem('tracker_dashboard_scope') === 'mine' ? 'mine' : 'portfolio';
 
         function getLocalToday() {
             const now = new Date();

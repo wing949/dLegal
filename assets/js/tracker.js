@@ -634,6 +634,12 @@ const projectWorkflowState = {
     }
 };
 
+const trackerMyWorkState = {
+    status: 'open',
+    projectId: 'all',
+    query: ''
+};
+
 function getProjectWorkItemScheduleHydrationState(projectId) {
     const normalizedProjectId = String(projectId || '');
     const state = projectWorkflowState.scheduleHydrationByProject.get(normalizedProjectId) || 'idle';
@@ -700,6 +706,295 @@ function getProjectWorkItemMap(projectId) {
         projectWorkflowState.itemsByProject.set(key, new Map());
     }
     return projectWorkflowState.itemsByProject.get(key);
+}
+
+function getTrackerMyWorkRows() {
+    const currentUid = getProjectWorkflowCurrentUserId();
+    if (!currentUid) return [];
+
+    const rows = [];
+    projects.forEach(project => {
+        getTrackerSteps().forEach(step => {
+            (STEP_DOCUMENTS[step.id] || []).forEach((item, itemIndex) => {
+                const record = getProjectWorkItemRecord(project, step.id, itemIndex, item);
+                if (String(record.assigneeUid || '') !== currentUid) return;
+                const deadlineMeta = getProjectWorkItemDeadlineMeta(project, step.id, item, record, false);
+                const statusMeta = getProjectWorkItemDisplayStatus(record, item);
+                const completed = isProjectWorkItemCompletionConfirmed(record, item);
+                const overdue = Boolean(!completed && deadlineMeta.deadline && deadlineMeta.deadline < getLocalToday());
+                rows.push({
+                    project,
+                    step,
+                    item,
+                    itemIndex,
+                    record,
+                    deadlineMeta,
+                    statusMeta,
+                    completed,
+                    overdue
+                });
+            });
+        });
+    });
+
+    const statusPriority = {
+        [PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED]: 0,
+        [PROJECT_WORK_ITEM_STATUS.IN_PROGRESS]: 1,
+        [PROJECT_WORK_ITEM_STATUS.NOT_STARTED]: 2,
+        [PROJECT_WORK_ITEM_STATUS.AWAITING_RESULT]: 3,
+        [PROJECT_WORK_ITEM_STATUS.COMPLETED]: 4,
+        [PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE]: 5
+    };
+    return rows.sort((left, right) => {
+        if (left.overdue !== right.overdue) return left.overdue ? -1 : 1;
+        const statusDelta = (statusPriority[left.record.status] ?? 9) - (statusPriority[right.record.status] ?? 9);
+        if (statusDelta) return statusDelta;
+        const leftDeadline = left.deadlineMeta.deadline?.getTime?.() ?? Number.POSITIVE_INFINITY;
+        const rightDeadline = right.deadlineMeta.deadline?.getTime?.() ?? Number.POSITIVE_INFINITY;
+        if (leftDeadline !== rightDeadline) return leftDeadline - rightDeadline;
+        return String(left.project.code || left.project.name || '').localeCompare(
+            String(right.project.code || right.project.name || ''),
+            'vi'
+        ) || left.step.id - right.step.id || left.itemIndex - right.itemIndex;
+    });
+}
+
+function matchesTrackerMyWorkStatus(row, statusFilter) {
+    if (statusFilter === 'all') return true;
+    if (statusFilter === 'open') {
+        return !row.completed && row.record.status !== PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE;
+    }
+    if (statusFilter === 'overdue') return row.overdue;
+    return row.record.status === statusFilter;
+}
+
+function getFilteredTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
+    const normalizedQuery = String(trackerMyWorkState.query || '').normalize('NFC').trim().toLocaleLowerCase('vi');
+    return rows.filter(row => {
+        if (trackerMyWorkState.projectId !== 'all' && String(row.project.id) !== trackerMyWorkState.projectId) {
+            return false;
+        }
+        if (!matchesTrackerMyWorkStatus(row, trackerMyWorkState.status)) return false;
+        if (!normalizedQuery) return true;
+        return [
+            row.project.code,
+            row.project.name,
+            getTrackerStepTitle(row.step),
+            row.item.text,
+            row.record.assigneeName
+        ].some(value => String(value || '').normalize('NFC').toLocaleLowerCase('vi').includes(normalizedQuery));
+    });
+}
+
+function renderTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
+    const tableBody = document.getElementById('trackerMyWorkTableBody');
+    const visibleCount = document.getElementById('trackerMyWorkVisibleCount');
+    if (!tableBody) return;
+    const filteredRows = getFilteredTrackerMyWorkRows(rows);
+    if (visibleCount) visibleCount.textContent = `${filteredRows.length}/${rows.length} đầu việc`;
+
+    if (!filteredRows.length) {
+        const isStillLoading = projectWorkflowState.subscriptionPending;
+        const message = isStillLoading
+            ? 'Đang đồng bộ danh sách đầu việc của bạn...'
+            : rows.length
+                ? 'Không có đầu việc phù hợp với bộ lọc hiện tại.'
+                : 'Chưa có đầu việc nào được giao cho tài khoản này.';
+        tableBody.innerHTML = `
+            <tr class="tracker-my-work-empty-row">
+                <td colspan="6">
+                    <i class="fa-solid ${isStillLoading ? 'fa-spinner fa-spin' : 'fa-inbox'}" aria-hidden="true"></i>
+                    <span>${escapeHtml(message)}</span>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tableBody.innerHTML = filteredRows.map(row => {
+        const projectCode = row.project.code || `DA-${String(row.project.id).padStart(4, '0')}`;
+        const revision = getProjectWorkItemRevisionCycle(row.record);
+        const statusLabel = row.statusMeta.result ? 'Có kết quả' : row.statusMeta.label;
+        return `
+            <tr class="${row.overdue ? 'is-overdue' : ''}">
+                <td data-label="Dự án">
+                    <button type="button" class="tracker-my-work-project"
+                            onclick="openTrackerMyWorkItem(${getInlineJavaScriptLiteral(row.project.id)}, ${row.step.id}, ${row.itemIndex})">
+                        <strong>${escapeHtml(projectCode)}</strong>
+                        <span>${escapeHtml(row.project.name)}</span>
+                    </button>
+                </td>
+                <td data-label="Bước thủ tục">
+                    <span class="tracker-my-work-step-number">Bước ${row.step.id}</span>
+                    <strong class="tracker-my-work-step-title">${escapeHtml(getTrackerStepTitle(row.step))}</strong>
+                </td>
+                <th scope="row" data-label="Đầu việc">
+                    <button type="button" class="tracker-my-work-title"
+                            onclick="openTrackerMyWorkItem(${getInlineJavaScriptLiteral(row.project.id)}, ${row.step.id}, ${row.itemIndex})">
+                        <strong>${escapeHtml(row.item.text)}</strong>
+                        <small>${escapeHtml(revision.label)}</small>
+                    </button>
+                </th>
+                <td data-label="Trạng thái">
+                    <span class="pwi-status-badge pwi-status-badge--${escapeHtml(row.statusMeta.tone)}">${escapeHtml(statusLabel)}</span>
+                </td>
+                <td data-label="Deadline">
+                    ${renderProjectWorkItemDeadlineDisplay(row.project, row.step, row.item, row.record)}
+                </td>
+                <td data-label="Thao tác">
+                    <button type="button" class="tracker-my-work-open"
+                            onclick="openTrackerMyWorkItem(${getInlineJavaScriptLiteral(row.project.id)}, ${row.step.id}, ${row.itemIndex})">
+                        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                        <span>Mở đầu việc</span>
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function renderTrackerPersonalDashboard() {
+    const holder = document.getElementById('trackerPersonalDashboard');
+    if (!holder) return;
+    const currentUid = getProjectWorkflowCurrentUserId();
+    const rows = getTrackerMyWorkRows();
+    const openRows = rows.filter(row => !row.completed && row.record.status !== PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE);
+    const projectCount = new Set(rows.map(row => String(row.project.id))).size;
+    const stepCount = new Set(rows.map(row => `${row.project.id}:${row.step.id}`)).size;
+    const awaitingCount = rows.filter(row => row.record.status === PROJECT_WORK_ITEM_STATUS.AWAITING_RESULT).length;
+    const overdueCount = rows.filter(row => row.overdue).length;
+    const access = getProjectWorkflowAccessState();
+    const userName = String(access.user?.displayName || rows[0]?.record.assigneeName || 'Bạn');
+    const countBadge = document.getElementById('trackerMyWorkTabCount');
+    if (countBadge) countBadge.textContent = String(openRows.length);
+    if (
+        trackerMyWorkState.projectId !== 'all'
+        && !rows.some(row => String(row.project.id) === trackerMyWorkState.projectId)
+    ) {
+        trackerMyWorkState.projectId = 'all';
+    }
+
+    if (!currentUid) {
+        holder.innerHTML = `
+            <div class="tracker-personal-empty" role="status">
+                <i class="fa-regular fa-user" aria-hidden="true"></i>
+                <div><strong>Đang xác định tài khoản</strong><span>Vui lòng chờ trong khi hệ thống đồng bộ phiên đăng nhập.</span></div>
+            </div>
+        `;
+        return;
+    }
+
+    const projectOptions = [...new Map(rows.map(row => [String(row.project.id), row.project])).values()]
+        .sort((left, right) => String(left.code || left.name || '').localeCompare(String(right.code || right.name || ''), 'vi'))
+        .map(project => {
+            const projectId = String(project.id);
+            const label = `${project.code || projectId} · ${project.name}`;
+            return `<option value="${escapeHtml(projectId)}" ${trackerMyWorkState.projectId === projectId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+        }).join('');
+
+    holder.innerHTML = `
+        <div class="tracker-personal-heading">
+            <div>
+                <span class="module-kicker">Dashboard cá nhân</span>
+                <h2>Công việc của ${escapeHtml(userName)}</h2>
+                <p>Tham gia <strong>${projectCount}</strong> dự án · <strong>${stepCount}</strong> bước thủ tục</p>
+            </div>
+            <span class="tracker-personal-sync">
+                <i class="fa-solid ${projectWorkflowState.subscriptionPending ? 'fa-spinner fa-spin' : 'fa-circle-check'}" aria-hidden="true"></i>
+                ${projectWorkflowState.subscriptionPending ? 'Đang đồng bộ' : 'Đã đồng bộ'}
+            </span>
+        </div>
+
+        <div class="tracker-personal-kpi-grid" aria-label="Tóm tắt công việc cá nhân">
+            <article>
+                <span>Đầu việc được giao</span>
+                <strong>${rows.length}</strong>
+                <small>${projectCount} dự án</small>
+            </article>
+            <article class="is-active">
+                <span>Đang mở</span>
+                <strong>${openRows.length}</strong>
+                <small>Cần tiếp tục theo dõi</small>
+            </article>
+            <article class="is-waiting">
+                <span>Đã check-in</span>
+                <strong>${awaitingCount}</strong>
+                <small>Đang chờ kết quả</small>
+            </article>
+            <article class="is-overdue">
+                <span>Quá hạn</span>
+                <strong>${overdueCount}</strong>
+                <small>Cần ưu tiên xử lý</small>
+            </article>
+        </div>
+
+        <section class="tracker-personal-worklist" aria-labelledby="trackerMyWorkTitle">
+            <div class="tracker-personal-worklist-head">
+                <div>
+                    <span class="module-kicker">Nhiệm vụ cá nhân</span>
+                    <h3 id="trackerMyWorkTitle">Dự án · Bước thủ tục · Đầu việc</h3>
+                </div>
+                <span id="trackerMyWorkVisibleCount">${rows.length}/${rows.length} đầu việc</span>
+            </div>
+            <div class="tracker-personal-filters">
+                <label>
+                    <span class="pwi-visually-hidden">Tìm đầu việc của tôi</span>
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input id="trackerMyWorkSearchInput" type="search"
+                           value="${escapeHtml(trackerMyWorkState.query)}"
+                           placeholder="Tìm dự án, thủ tục, đầu việc..."
+                           oninput="updateTrackerMyWorkFilter('query', this.value)">
+                </label>
+                <select aria-label="Lọc dự án của tôi" onchange="updateTrackerMyWorkFilter('projectId', this.value)">
+                    <option value="all">Tất cả dự án</option>
+                    ${projectOptions}
+                </select>
+                <select aria-label="Lọc trạng thái đầu việc của tôi" onchange="updateTrackerMyWorkFilter('status', this.value)">
+                    <option value="open" ${trackerMyWorkState.status === 'open' ? 'selected' : ''}>Đang mở</option>
+                    <option value="all" ${trackerMyWorkState.status === 'all' ? 'selected' : ''}>Tất cả trạng thái</option>
+                    <option value="not_started" ${trackerMyWorkState.status === 'not_started' ? 'selected' : ''}>Chưa bắt đầu</option>
+                    <option value="in_progress" ${trackerMyWorkState.status === 'in_progress' ? 'selected' : ''}>Đang thực hiện</option>
+                    <option value="revision_required" ${trackerMyWorkState.status === 'revision_required' ? 'selected' : ''}>Cần chỉnh sửa</option>
+                    <option value="awaiting_result" ${trackerMyWorkState.status === 'awaiting_result' ? 'selected' : ''}>Đã check-in</option>
+                    <option value="completed" ${trackerMyWorkState.status === 'completed' ? 'selected' : ''}>Hoàn thành</option>
+                    <option value="overdue" ${trackerMyWorkState.status === 'overdue' ? 'selected' : ''}>Quá hạn</option>
+                </select>
+            </div>
+            <div class="tracker-personal-table-wrap" role="region" tabindex="0" aria-label="Danh sách đầu việc của tôi">
+                <table class="tracker-personal-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Dự án</th>
+                            <th scope="col">Bước thủ tục</th>
+                            <th scope="col">Đầu việc</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col">Deadline</th>
+                            <th scope="col">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trackerMyWorkTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+    `;
+    renderTrackerMyWorkRows(rows);
+}
+
+function updateTrackerMyWorkFilter(field, value) {
+    if (!Object.prototype.hasOwnProperty.call(trackerMyWorkState, field)) return;
+    trackerMyWorkState[field] = String(value || '');
+    renderTrackerMyWorkRows();
+}
+
+function openTrackerMyWorkItem(projectId, stepId, itemIndex) {
+    const project = projects.find(candidate => String(candidate.id) === String(projectId));
+    if (!project) return;
+    currentActiveProjectId = project.id;
+    currentActiveStepId = Number(stepId);
+    selectProject(project.id);
+    requestAnimationFrame(() => {
+        openProjectWorkItemDrawer(project.id, Number(stepId), Number(itemIndex));
+    });
 }
 
 function getProjectWorkItemId(projectId, stepId, itemKey) {
@@ -1879,10 +2174,12 @@ function renderTracker() {
     setText('statDueSoonProcedures', stats.dueSoon);
     setText('statDueSoonPercent', formatPercent(stats.dueSoon, stats.total));
 
+    renderTrackerPersonalDashboard();
     renderTrackerChartView(stats);
     renderTrackerStageProgressList();
     renderTrackerUpcomingList();
     renderTrackerRiskList(stats);
+    updateTrackerDashboardScopeUI();
     updateTrackerOverviewModeUI();
     updateNotificationBadge();
     if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
@@ -1951,6 +2248,33 @@ function renderTracker() {
     renderPriorityActionCenter();
 }
 
+function setTrackerDashboardScope(scope) {
+    trackerDashboardScope = scope === 'mine' ? 'mine' : 'portfolio';
+    localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
+    updateTrackerDashboardScopeUI();
+    if (trackerDashboardScope === 'mine') renderTrackerPersonalDashboard();
+}
+
+function updateTrackerDashboardScopeUI() {
+    const dashboard = document.getElementById('trackerDashboardView');
+    const personalDashboard = document.getElementById('trackerPersonalDashboard');
+    const portfolioTab = document.getElementById('trackerPortfolioScopeTab');
+    const myWorkTab = document.getElementById('trackerMyWorkScopeTab');
+    const isPersonal = trackerDashboardScope === 'mine';
+
+    dashboard?.classList.toggle('personal-mode', isPersonal);
+    if (personalDashboard) personalDashboard.hidden = !isPersonal;
+    [
+        [portfolioTab, !isPersonal],
+        [myWorkTab, isPersonal]
+    ].forEach(([tab, selected]) => {
+        if (!tab) return;
+        tab.classList.toggle('is-active', selected);
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+    });
+}
+
 function toggleTrackerOverviewMode() {
     trackerOverviewMode = trackerOverviewMode === 'chart' ? 'detail' : 'chart';
     localStorage.setItem('tracker_overview_mode', trackerOverviewMode);
@@ -1965,10 +2289,11 @@ function updateTrackerOverviewModeUI() {
     const chartView = document.getElementById('trackerChartView');
     const isTrackerTab = currentTab === 'tracker';
     const isChartMode = trackerOverviewMode === 'chart';
+    const isPersonalScope = trackerDashboardScope === 'mine';
 
     if (btn) {
-        btn.hidden = !isTrackerTab;
-        btn.classList.toggle('active', isTrackerTab && isChartMode);
+        btn.hidden = !isTrackerTab || isPersonalScope;
+        btn.classList.toggle('active', isTrackerTab && isChartMode && !isPersonalScope);
         btn.title = isChartMode ? 'Chuyển sang dạng chi tiết' : 'Chuyển sang dạng biểu đồ';
         btn.setAttribute('aria-label', btn.title);
     }
@@ -1976,10 +2301,10 @@ function updateTrackerOverviewModeUI() {
         icon.className = isChartMode ? 'fa-solid fa-table-list' : 'fa-solid fa-chart-pie';
     }
     if (dashboard) {
-        dashboard.classList.toggle('chart-mode', isTrackerTab && isChartMode);
+        dashboard.classList.toggle('chart-mode', isTrackerTab && isChartMode && !isPersonalScope);
     }
     if (chartView) {
-        chartView.classList.toggle('hidden', !isChartMode);
+        chartView.classList.toggle('hidden', !isChartMode || isPersonalScope);
     }
 }
 
