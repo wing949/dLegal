@@ -26,6 +26,11 @@ async function main() {
 
     const landing = await get('/', /^text\/html/);
     assert.match(landing, /Đăng nhập — DLegal/);
+    assert.match(
+        landing,
+        /<link rel="icon" type="image\/png" href="\/assets\/images\/dlegal-favicon\.png\?v=20260725-01">/,
+        'Trang đăng nhập phải khai báo favicon DLegal'
+    );
 
     const localAssets = [...landing.matchAll(/(?:href|src)="([.][/]assets\/[^"?]+)(?:[?][^"]*)?"/g)]
         .map(match => match[1].slice(1));
@@ -45,9 +50,20 @@ async function main() {
 
     await get('/assets/js/auth-client.mjs', /^text\/javascript/);
     await get('/assets/js/profile-avatar.mjs', /^text\/javascript/);
-    assert.match(await get('/app', /^text\/html/), /dlegal-auth-pending/);
-    assert.match(await get('/app/admin/users', /^text\/html/), /Quản trị người dùng/);
-    assert.match(await get('/auth/action', /^text\/html/), /DLegal/);
+    const favicon = await fetch(`${origin}/assets/images/dlegal-favicon.png`);
+    assert.equal(favicon.status, 200, 'Favicon DLegal phải tải được');
+    assert.match(favicon.headers.get('content-type') || '', /^image\/png/, 'Favicon phải trả đúng MIME image/png');
+    assert.ok(Number(favicon.headers.get('content-length')) > 0, 'Favicon không được rỗng');
+
+    const app = await get('/app', /^text\/html/);
+    assert.match(app, /dlegal-auth-pending/);
+    assert.match(app, /dlegal-favicon\.png\?v=20260725-01/);
+    const admin = await get('/app/admin/users', /^text\/html/);
+    assert.match(admin, /Quản trị người dùng/);
+    assert.match(admin, /dlegal-favicon\.png\?v=20260725-01/);
+    const authAction = await get('/auth/action', /^text\/html/);
+    assert.match(authAction, /DLegal/);
+    assert.match(authAction, /dlegal-favicon\.png\?v=20260725-01/);
 
     const rpc = await fetch(`${origin}/api/auth-rpc`, {
         method: 'POST',
