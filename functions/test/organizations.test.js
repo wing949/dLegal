@@ -86,14 +86,11 @@ function organizationInput(overrides = {}) {
     id: "org_don_vi_tu_van",
     expectedRevision: 0,
     name: "  Công ty Tư vấn Ánh Dương  ",
-    shortName: "Ánh Dương",
     type: "consultant",
-    taxCode: "0312345678",
     province: "Đà Nẵng",
     address: "123 Đường Mẫu",
-    website: "https://example.vn",
-    specialties: ["Quy hoạch", "Quy hoạch", "Môi trường"],
-    projectIds: ["Dự án KCN 1"],
+    capabilityProfile: "Quy hoạch\r\nMôi trường",
+    attachments: [],
     contacts: [contact()],
     notes: "Dòng một\r\nDòng hai",
     ...overrides,
@@ -116,7 +113,9 @@ test("server chuẩn hóa, tạo organization và snapshot bất biến trong m�
   const saved = db.get("dlegal_organizations/org_don_vi_tu_van");
   const snapshot = db.get("dlegal_organizations/org_don_vi_tu_van/snapshots/r000001");
   assert.equal(saved.name, "Công ty Tư vấn Ánh Dương");
-  assert.deepEqual(saved.specialties, ["Quy hoạch", "Môi trường"]);
+  assert.equal(saved.capabilityProfile, "Quy hoạch\nMôi trường");
+  assert.deepEqual(saved.attachments, []);
+  assert.deepEqual(saved.projectIds, []);
   assert.equal(saved.contacts[0].email, "an@dacvn.com.vn");
   assert.equal(saved.primaryContactId, "contact_primary");
   assert.equal(saved.notes, "Dòng một\nDòng hai");
@@ -165,8 +164,9 @@ test("validation backend khóa schema và toàn bộ bất biến của người
   const invalidInputs = [
     organizationInput({ injectedRole: "owner" }),
     organizationInput({ name: "X".repeat(301) }),
-    organizationInput({ website: "javascript:alert(1)" }),
-    organizationInput({ specialties: Array.from({ length: 21 }, (_, index) => `Mục ${index}`) }),
+    organizationInput({ capabilityProfile: "X".repeat(6001) }),
+    organizationInput({ attachments: Array.from({ length: 11 }, () => ({})) }),
+    organizationInput({ website: "https://khong-con-ho-tro.example" }),
     organizationInput({ contacts: [contact({ internalRole: "owner" })] }),
     organizationInput({ contacts: [contact({ id: "contact invalid" })] }),
     organizationInput({ contacts: [contact({ name: "" })] }),

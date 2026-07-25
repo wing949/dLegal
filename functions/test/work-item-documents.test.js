@@ -138,9 +138,17 @@ function seed(overrides = {}) {
       sourceStateRevision: 1,
     },
     "dlegal_organizations/org_so_xay_dung": {
+      schemaVersion: 1,
       id: "org_so_xay_dung",
       name: "Sở Xây dựng Đà Nẵng",
       status: overrides.organizationStatus || "active",
+      revision: 1,
+      snapshotId: "r000001",
+      projectIds: [],
+      createdAt: now,
+      createdBy: "owner-1",
+      updatedAt: now,
+      updatedBy: "owner-1",
     },
     [`${workItemPath}/documents/doc_submission`]: {
       id: "doc_submission",
@@ -234,6 +242,13 @@ test("backend xác minh liên kết và lưu document + parent + event nguyên t
   });
   assert.equal(bucket.state.metadata.finalized, "true");
   assert.equal("firebaseStorageDownloadTokens" in bucket.state.metadata, false);
+  const organization = db.docs.get("dlegal_organizations/org_so_xay_dung");
+  assert.deepEqual(organization.projectIds, ["project-1"]);
+  assert.equal(organization.revision, 2);
+  assert.equal(
+    db.docs.get("dlegal_organizations/org_so_xay_dung/snapshots/r000002").operation,
+    "project_link",
+  );
 });
 
 test("kết quả cuối cùng liên kết revision hiện hành và ghi bằng chứng lên parent", async () => {

@@ -71,6 +71,9 @@ const {
   createWorkItemDownloadUrl,
   finalizeWorkItemUpload: finalizeWorkItemUploadRecord,
 } = require("../functions/src/project-files");
+const {
+  createOrganizationAttachmentDownloadUrl,
+} = require("../functions/src/organization-files");
 const { saveWorkItemDocument: saveWorkItemDocumentRecord } = require("../functions/src/work-item-documents");
 const { checkInWorkItem: checkInWorkItemRecord } = require("../functions/src/work-item-checkins");
 const {
@@ -92,6 +95,7 @@ const ACTIONS = new Set([
   "listAssignableMembers",
   "saveOrganization",
   "archiveOrganization",
+  "getOrganizationAttachmentUrl",
   "saveProjects",
   "saveProjectComment",
   "deleteProjectWithHistory",
@@ -136,6 +140,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   listAssignableMembers: ["pageSize", "cursor"],
   saveOrganization: ORGANIZATION_SAVE_FIELDS,
   archiveOrganization: ORGANIZATION_ARCHIVE_FIELDS,
+  getOrganizationAttachmentUrl: ["organizationId", "fileId"],
   saveProjects: ["projects", "expectedRevision"],
   saveProjectComment: ["projectId", "stepId", "itemIndex", "comment"],
   deleteProjectWithHistory: ["projectId", "expectedRevision"],
@@ -591,6 +596,8 @@ function createActionExecutor(overrides = {}) {
     writeAudit: overrides.writeAudit || writeAudit,
     saveOrganization: overrides.saveOrganization || saveOrganizationRecord,
     archiveOrganization: overrides.archiveOrganization || archiveOrganizationRecord,
+    createOrganizationAttachmentDownloadUrl:
+      overrides.createOrganizationAttachmentDownloadUrl || createOrganizationAttachmentDownloadUrl,
     saveProjects: overrides.saveProjects || saveProjectsAggregate,
     saveProjectComment: overrides.saveProjectComment || saveProjectCommentRecord,
     deleteProjectWithHistory:
@@ -860,6 +867,7 @@ function createActionExecutor(overrides = {}) {
       );
       return dependencies.saveOrganization({
         db: dependencies.db,
+        bucket: dependencies.bucket,
         actor,
         input: data,
       });
@@ -876,6 +884,31 @@ function createActionExecutor(overrides = {}) {
         actor,
         input: data,
       });
+    }
+
+    if (action === "getOrganizationAttachmentUrl") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      if (!dependencies.bucket) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+      const result = await dependencies.createOrganizationAttachmentDownloadUrl({
+        db: dependencies.db,
+        bucket: dependencies.bucket,
+        input: data,
+      });
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "organization_attachment.download_url_issue",
+        null,
+        {
+          fileRef: hashIdentifier(`${data.organizationId}:${data.fileId}`),
+          expiresAt: result.expiresAt,
+        },
+      );
+      return result;
     }
 
     if (action === "saveProjects") {

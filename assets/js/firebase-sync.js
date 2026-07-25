@@ -5,6 +5,7 @@
     const PROJECT_SCHEDULE_COLLECTION = 'dlegal_project_schedules';
     const ORGANIZATION_COLLECTION = 'dlegal_organizations';
     const MAX_WORK_ITEM_FILE_BYTES = 50 * 1024 * 1024;
+    const MAX_ORGANIZATION_ATTACHMENT_FILES = 10;
     // Giữ nguyên giá trị wire cũ trong giai đoạn rollout; UI diễn giải thành
     // “Check-in nhanh” để client cũ và Rules cũ/mới đều tương thích.
     const QUICK_CHECK_IN_NOTE = 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.';
@@ -869,6 +870,74 @@
         return report;
     }
 
+    async function uploadOrganizationAttachment(input = {}) {
+        const profile = await ensureCloudAccess('write');
+        if (!profile || !getFirebase()?.storage) throw new Error('Firebase Storage chưa sẵn sàng.');
+        const organizationId = pathSegment(input.organizationId, 'Mã tổ chức');
+        const file = input.file;
+        const contentType = preferredContentType(file);
+        if (!file || !Number.isInteger(file.size) || file.size < 1 || file.size > MAX_WORK_ITEM_FILE_BYTES) {
+            throw new Error('Tệp phải có dung lượng từ 1 byte đến 50 MB.');
+        }
+        if (!isAllowedWorkItemFile(file, contentType)) {
+            throw new Error('Định dạng tệp hồ sơ năng lực không được hỗ trợ.');
+        }
+        const originalName = boundedText(file.name, 240, { required: true });
+        const fileId = makeRecordId('orgfile');
+        const storagePath = `private/organizations/${organizationId}/profile/${fileId}`;
+        const storageRef = app.storage().ref(storagePath);
+        const uploadSnapshot = await storageRef.put(file, {
+            contentType,
+            customMetadata: {
+                organizationId,
+                fileId,
+                originalName,
+                uploaderUid: profile.user.uid,
+                classification: 'restricted'
+            }
+        });
+        const generation = String(uploadSnapshot?.metadata?.generation || '').trim();
+        const md5Hash = String(uploadSnapshot?.metadata?.md5Hash || '').trim();
+        if (!generation || !md5Hash) {
+            await storageRef.delete().catch(() => {});
+            throw new Error('Không thể xác nhận an toàn tệp vừa tải lên.');
+        }
+        return {
+            id: fileId,
+            name: originalName,
+            storagePath,
+            contentType,
+            size: file.size,
+            uploadedAt: String(uploadSnapshot?.metadata?.timeCreated || new Date().toISOString()),
+            uploaderUid: profile.user.uid,
+            generation,
+            md5Hash
+        };
+    }
+
+    async function discardOrganizationAttachmentDraftFiles(files = []) {
+        const profile = await ensureCloudAccess('write');
+        if (!profile || !getFirebase()?.storage) throw new Error('Firebase Storage chưa sẵn sàng.');
+        if (!Array.isArray(files) || files.length > MAX_ORGANIZATION_ATTACHMENT_FILES) {
+            throw new Error(`Mỗi lần chỉ có thể dọn tối đa ${MAX_ORGANIZATION_ATTACHMENT_FILES} tệp nháp.`);
+        }
+        const paths = [...new Set(files.map(file => boundedText(file?.storagePath, 900, { required: true })))]
+            .map(storagePath => {
+                const segments = storagePath.split('/');
+                const valid = segments.length === 5 && segments[0] === 'private' &&
+                    segments[1] === 'organizations' && segments[3] === 'profile' &&
+                    segments.every(segment => segment.length > 0);
+                if (!valid) throw new Error('Đường dẫn tệp nháp hồ sơ năng lực không hợp lệ.');
+                return storagePath;
+            });
+        const results = await Promise.allSettled(paths.map(storagePath => app.storage().ref(storagePath).delete()));
+        const failed = results.find(result => (
+            result.status === 'rejected' && String(result.reason?.code || '') !== 'storage/object-not-found'
+        ));
+        if (failed) throw failed.reason;
+        return { ok: true, deletedPaths: paths };
+    }
+
     async function checkInWorkItem(input = {}) {
         const profile = await ensureCloudAccess('write');
         if (!profile) throw new Error('Bạn không có quyền check-in đầu việc.');
@@ -1060,6 +1129,13 @@
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ danh bạ chưa sẵn sàng.');
         const result = await window.DLegalAuthClient.call('saveOrganization', input);
         return result?.organization || result;
+    }
+
+    async function getOrganizationAttachmentUrl(input = {}) {
+        const profile = await ensureCloudAccess('read');
+        if (!profile) throw new Error('Bạn không có quyền xem hồ sơ năng lực.');
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ tệp đính kèm chưa sẵn sàng.');
+        return window.DLegalAuthClient.call('getOrganizationAttachmentUrl', input);
     }
 
     async function archiveOrganization(idOrInput, archived = true, expectedRevision = null, reason = '') {
@@ -1351,6 +1427,8 @@
         assignWorkItem,
         uploadWorkItemFile,
         discardWorkItemDraftFiles,
+        uploadOrganizationAttachment,
+        discardOrganizationAttachmentDraftFiles,
         startWorkItem,
         checkInWorkItem,
         reopenWorkItem,
@@ -1361,6 +1439,7 @@
         subscribeOrganizations,
         saveOrganization,
         archiveOrganization,
+        getOrganizationAttachmentUrl,
         getCurrentUserId,
         refreshAccessProfile,
         subscribeProjects,

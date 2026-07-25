@@ -276,7 +276,10 @@ function testContracts() {
     includes(directory, '<span>Biểu mẫu</span>', 'Tab tài nguyên nội bộ phải chỉ còn Biểu mẫu');
     assert.equal(directory.includes('riskRegister'), false, 'Dữ liệu nội bộ không được phụ thuộc Sổ đăng ký rủi ro');
     includes(directory, 'const INTERNAL_MAX_CONTACTS = 10', 'UI phải giới hạn 10 liên hệ');
-    includes(directory, 'const INTERNAL_MAX_PROJECT_LINKS = 20', 'UI phải giới hạn 20 dự án liên kết');
+    includes(directory, 'const INTERNAL_MAX_ORGANIZATION_ATTACHMENTS = 10', 'UI phải giới hạn tệp hồ sơ năng lực');
+    includes(directory, 'Dự án đang hợp tác', 'Danh bạ phải hiển thị dự án liên kết tự động');
+    includes(directory, 'Hồ sơ năng lực', 'Danh bạ phải có hồ sơ năng lực và tệp đính kèm');
+    assert.equal(directory.includes('name="internalOrganizationProject"'), false, 'Không được tick dự án thủ công trong danh bạ');
     includes(directory, 'setProjectWorkItemDialogSuspended(true)', 'Modal danh bạ lồng nhau phải suspend dialog đầu việc');
     includes(directory, 'drawerGeneration === operationGeneration', 'Callback save không được đóng nhầm drawer mới');
     includes(directory, 'formMutationToken === operationToken', 'Callback cũ không được mở khóa drawer mới');
@@ -289,7 +292,8 @@ function testContracts() {
         'subscribeAllProjectWorkItems', 'assignWorkItem', 'uploadWorkItemFile',
         'discardWorkItemDraftFiles', 'startWorkItem', 'checkInWorkItem', 'reopenWorkItem',
         'saveWorkItemDocument', 'loadWorkItemHistory', 'listAssignableMembers',
-        'subscribeOrganizations', 'saveOrganization', 'archiveOrganization'
+        'subscribeOrganizations', 'saveOrganization', 'archiveOrganization',
+        'uploadOrganizationAttachment', 'getOrganizationAttachmentUrl'
     ]) includes(sync, method, `Cloud Store thiếu ${method}`);
     includes(sync, 'storageProjectPathSegment(input.projectId)', 'Upload phải dùng project ID Unicode/khoảng trắng an toàn');
     includes(sync, 'projectMarkerIdForProject(projectId)', 'Upload và đầu việc phải bind marker ASCII của dự án');
