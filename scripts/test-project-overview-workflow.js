@@ -13,6 +13,7 @@ const featureFiles = [
     'assets/js/tracker.js',
     'assets/js/internal-data.js',
     'assets/js/schedule-manager.js',
+    'assets/css/60-mobile.css',
     'assets/css/90-project-workflow.css',
     'assets/css/90-internal-directory.css',
     'functions/src/organizations.js',
@@ -63,7 +64,9 @@ function normalizeHtmlText(html) {
 function testContracts() {
     const sources = Object.fromEntries(featureFiles.map(file => [file, readUtf8(file)]));
     const app = sources['app.html'];
+    const core = sources['assets/js/core.js'];
     const tracker = sources['assets/js/tracker.js'];
+    const mobileCss = sources['assets/css/60-mobile.css'];
     const workflowCss = sources['assets/css/90-project-workflow.css'];
     const directory = sources['assets/js/internal-data.js'];
     const directoryCss = sources['assets/css/90-internal-directory.css'];
@@ -82,19 +85,30 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260722-02',
+        'assets/css/10-tracker.css?v=20260725-01',
+        'assets/css/60-mobile.css?v=20260725-02',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
-        'assets/js/core.js?v=20260723-02',
-        'assets/js/tracker.js?v=20260723-09',
+        'assets/js/core.js?v=20260725-01',
+        'assets/js/tracker.js?v=20260725-02',
         'assets/js/internal-data.js?v=20260725-03',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
     assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
     assert.equal(app.includes('80-risk-register.css'), false, 'Ứng dụng không được tải CSS Sổ đăng ký rủi ro đã loại bỏ');
     assert.equal(app.includes('internalRiskRegister'), false, 'Dữ liệu nội bộ không được giữ host Sổ đăng ký rủi ro');
+    includes(app, 'id="trackerDashboardScopeTabs"', 'Dashboard phải có bộ chuyển Tổng quan/Công việc của tôi');
+    includes(app, 'id="trackerPersonalDashboard"', 'Ứng dụng thiếu vùng dashboard cá nhân');
+    includes(core, "localStorage.getItem('tracker_dashboard_scope')", 'Phạm vi dashboard phải được ghi nhớ theo trình duyệt');
+    includes(tracker, 'function getTrackerMyWorkRows()', 'Thiếu phép chiếu đầu việc theo tài khoản đăng nhập');
+    includes(tracker, "String(record.assigneeUid || '') !== currentUid", 'Dashboard cá nhân phải lọc đúng UID người phụ trách');
+    includes(tracker, 'Dự án · Bước thủ tục · Đầu việc', 'Dashboard cá nhân phải cho biết đủ dự án, bước thủ tục và đầu việc');
+    includes(tracker, 'function openTrackerMyWorkItem(', 'Dashboard cá nhân phải mở thẳng đúng đầu việc');
+    includes(tracker, "trackerDashboardScope === 'mine'", 'Dashboard cá nhân phải có trạng thái hiển thị riêng');
+    includes(mobileCss, '.tracker-personal-kpi-grid', 'Dashboard cá nhân thiếu bố cục KPI mobile');
+    includes(mobileCss, 'grid-template-columns: repeat(2, minmax(0, 1fr));', 'KPI cá nhân trên mobile phải chia hai cột');
 
     for (const tab of ['overview', 'documents', 'revisions', 'correspondence']) {
         includes(tracker, `{ id: '${tab}'`, `Thiếu tab đầu việc ${tab}`);
@@ -680,6 +694,105 @@ function testProjectionBehavior() {
     `, context);
     assert.notEqual(freshProjectId, 2, 'Xóa ID cao nhất rồi tạo mới không được tái sử dụng ID cũ');
     assert.equal(project.id, 'Dự án KCN 1');
+}
+
+function testPersonalDashboardProjectionBehavior() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        globalThis.getLocalToday = () => new Date(2026, 6, 25);
+        globalThis.parseDateInput = value => {
+            if (!value) return null;
+            const [year, month, day] = String(value).split('-').map(Number);
+            return new Date(year, month - 1, day);
+        };
+
+        const project = projects[0];
+        project.startDates = { 2: '2026-07-01' };
+        project.deadlines = { 2: '2026-07-20' };
+        project.stepDurations = { 2: 14 };
+
+        const ownOpenItem = STEP_DOCUMENTS[2][0];
+        const otherUserItem = STEP_DOCUMENTS[2][1];
+        const ownCompletedItem = STEP_DOCUMENTS[2][2];
+        const records = [
+            {
+                item: ownOpenItem,
+                itemIndex: 0,
+                assigneeUid: 'editor-1',
+                assigneeName: 'Nguyễn An',
+                status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS,
+                latestRevision: 1,
+                latestRevisionId: 'rev-open'
+            },
+            {
+                item: otherUserItem,
+                itemIndex: 1,
+                assigneeUid: 'editor-2',
+                assigneeName: 'Trần Bình',
+                status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS,
+                latestRevision: 1,
+                latestRevisionId: 'rev-other'
+            },
+            {
+                item: ownCompletedItem,
+                itemIndex: 2,
+                assigneeUid: 'editor-1',
+                assigneeName: 'Nguyễn An',
+                status: PROJECT_WORK_ITEM_STATUS.COMPLETED,
+                latestRevision: 1,
+                latestRevisionId: 'rev-completed',
+                completedAt: '2026-07-18T02:00:00.000Z'
+            }
+        ];
+        records.forEach(input => {
+            const id = getProjectWorkItemId(project.id, 2, input.item.key);
+            getProjectWorkItemMap(project.id).set(id, {
+                id,
+                projectId: String(project.id),
+                stepId: 2,
+                itemKey: input.item.key,
+                title: input.item.text,
+                assigneeUid: input.assigneeUid,
+                assigneeName: input.assigneeName,
+                status: input.status,
+                latestRevision: input.latestRevision,
+                latestRevisionId: input.latestRevisionId,
+                completedAt: input.completedAt || null,
+                stateRevision: 1,
+                scheduleMode: PROJECT_WORK_ITEM_SCHEDULE_MODE.INHERIT,
+                isLegacyFallback: false
+            });
+        });
+
+        const rows = getTrackerMyWorkRows();
+        trackerMyWorkState.status = 'open';
+        const openRows = getFilteredTrackerMyWorkRows(rows);
+        trackerMyWorkState.status = 'overdue';
+        const overdueRows = getFilteredTrackerMyWorkRows(rows);
+        trackerMyWorkState.status = 'all';
+        trackerMyWorkState.query = 'quy hoạch';
+        const searchedRows = getFilteredTrackerMyWorkRows(rows);
+        return JSON.stringify({
+            total: rows.length,
+            keys: rows.map(row => row.item.key),
+            allOwnedByCurrentUser: rows.every(row => row.record.assigneeUid === 'editor-1'),
+            projectIds: [...new Set(rows.map(row => row.project.id))],
+            stepIds: [...new Set(rows.map(row => row.step.id))],
+            openCount: openRows.length,
+            overdueCount: overdueRows.length,
+            overdueKey: overdueRows[0]?.item.key || '',
+            searchedCount: searchedRows.length
+        });
+    })()`, context));
+
+    assert.equal(result.total, 2, 'Dashboard cá nhân chỉ được lấy đầu việc của UID hiện tại');
+    assert.equal(result.allOwnedByCurrentUser, true);
+    assert.deepEqual(result.projectIds, ['Dự án KCN 1']);
+    assert.deepEqual(result.stepIds, [2]);
+    assert.equal(result.openCount, 1, 'Bộ lọc Đang mở phải loại đầu việc đã hoàn thành');
+    assert.equal(result.overdueCount, 1, 'Bộ lọc Quá hạn phải nhận diện deadline đầu việc của cá nhân');
+    assert.equal(result.overdueKey, result.keys[0], 'Đầu việc quá hạn phải được ưu tiên lên đầu danh sách');
+    assert.equal(result.searchedCount >= 1, true, 'Tìm kiếm cá nhân phải khớp nội dung đầu việc');
 }
 
 function testWorkItemPresentationBehavior() {
@@ -1430,6 +1543,7 @@ function testDeletedProjectsPurgeBehavior() {
 async function run() {
     testContracts();
     testProjectionBehavior();
+    testPersonalDashboardProjectionBehavior();
     testWorkItemPresentationBehavior();
     await testWorkItemUnassignmentBehavior();
     await testWorkItemReassignmentBehavior();
