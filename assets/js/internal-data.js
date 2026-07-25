@@ -998,15 +998,15 @@ function createInternalOrganizationDrawer() {
                                 )).join('')}
                             </select>
                         </label>
+                        <label class="internal-directory-field internal-directory-field--organization-address">
+                            <span>Địa chỉ</span>
+                            <input type="text" id="internalOrganizationAddress" maxlength="300" data-org-editable>
+                        </label>
                         <label class="internal-directory-field internal-directory-field--organization-province">
                             <span>Tỉnh/thành</span>
                             <select id="internalOrganizationProvince" data-org-editable>
                                 ${getInternalOrganizationProvinceOptions()}
                             </select>
-                        </label>
-                        <label class="internal-directory-field internal-directory-field--organization-address">
-                            <span>Địa chỉ</span>
-                            <input type="text" id="internalOrganizationAddress" maxlength="300" data-org-editable>
                         </label>
                     </div>
 
