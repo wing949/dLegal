@@ -248,6 +248,27 @@ const INTERNAL_ORGANIZATION_TYPES = Object.freeze({
     other: 'Khác'
 });
 
+function getInternalOrganizationProvinceOptions(selectedProvince = '') {
+    const currentProvince = String(selectedProvince || '').trim();
+    const provinces = typeof VIETNAM_PROVINCES !== 'undefined' && Array.isArray(VIETNAM_PROVINCES)
+        ? VIETNAM_PROVINCES
+        : [];
+    const values = [...new Set([...provinces, ...(currentProvince ? [currentProvince] : [])])];
+    return [
+        '<option value="">Chọn tỉnh/thành</option>',
+        ...values.map(province => (
+            `<option value="${internalEscapeHtml(province)}">${internalEscapeHtml(province)}</option>`
+        ))
+    ].join('');
+}
+
+function setInternalOrganizationProvinceOptions(selectedProvince = '') {
+    const field = document.getElementById('internalOrganizationProvince');
+    if (!field) return;
+    field.innerHTML = getInternalOrganizationProvinceOptions(selectedProvince);
+    field.value = String(selectedProvince || '').trim();
+}
+
 const INTERNAL_ORGANIZATION_STATUSES = Object.freeze({
     active: 'Đang hoạt động',
     archived: 'Đã lưu trữ'
@@ -965,11 +986,11 @@ function createInternalOrganizationDrawer() {
                 <input type="hidden" id="internalOrganizationRevision" value="0">
                 <div class="internal-directory-form__body">
                     <div class="internal-directory-form-grid">
-                        <label class="internal-directory-field internal-directory-field--wide">
+                        <label class="internal-directory-field internal-directory-field--organization-name">
                             <span>Tên tổ chức <em>*</em></span>
                             <input type="text" id="internalOrganizationName" maxlength="200" required data-org-editable>
                         </label>
-                        <label class="internal-directory-field">
+                        <label class="internal-directory-field internal-directory-field--organization-type">
                             <span>Loại tổ chức <em>*</em></span>
                             <select id="internalOrganizationType" required data-org-editable>
                                 ${Object.entries(INTERNAL_ORGANIZATION_TYPES).map(([value, label]) => (
@@ -977,17 +998,19 @@ function createInternalOrganizationDrawer() {
                                 )).join('')}
                             </select>
                         </label>
-                        <label class="internal-directory-field">
+                        <label class="internal-directory-field internal-directory-field--organization-province">
                             <span>Tỉnh/thành</span>
-                            <input type="text" id="internalOrganizationProvince" maxlength="100" data-org-editable>
+                            <select id="internalOrganizationProvince" data-org-editable>
+                                ${getInternalOrganizationProvinceOptions()}
+                            </select>
                         </label>
-                        <label class="internal-directory-field internal-directory-field--wide">
+                        <label class="internal-directory-field internal-directory-field--organization-address">
                             <span>Địa chỉ</span>
                             <input type="text" id="internalOrganizationAddress" maxlength="300" data-org-editable>
                         </label>
                     </div>
 
-                    <section class="internal-directory-form-section">
+                    <section class="internal-directory-form-section internal-directory-form-section--capability">
                         <div class="internal-directory-form-section__head">
                             <div>
                                 <h4>Hồ sơ năng lực</h4>
@@ -996,7 +1019,7 @@ function createInternalOrganizationDrawer() {
                         </div>
                         <label class="internal-directory-field">
                             <span>Tóm tắt năng lực</span>
-                            <textarea id="internalOrganizationCapabilityProfile" rows="5" maxlength="6000"
+                            <textarea id="internalOrganizationCapabilityProfile" class="internal-directory-capability-textarea" rows="3" maxlength="6000"
                                 placeholder="Ví dụ: Kinh nghiệm, lĩnh vực triển khai, nhân sự/chứng chỉ nổi bật..." data-org-editable></textarea>
                         </label>
                         <label class="internal-directory-file-picker" data-org-editable>
@@ -1006,19 +1029,16 @@ function createInternalOrganizationDrawer() {
                             <small>Tối đa ${INTERNAL_MAX_ORGANIZATION_ATTACHMENTS} tệp, 50 MB mỗi tệp.</small>
                         </label>
                         <div class="internal-directory-attachment-list" id="internalOrganizationAttachments"></div>
-                    </section>
-
-                    <section class="internal-directory-form-section">
-                        <div class="internal-directory-form-section__head">
-                            <div>
-                                <h4>Dự án đang hợp tác</h4>
-                                <p>Tự động cập nhật khi tổ chức/đối tác được chọn trong hồ sơ đầu vào, kết quả hoặc văn bản của đầu việc.</p>
+                        <div class="internal-directory-project-summary" aria-label="Dự án đang hợp tác">
+                            <div class="internal-directory-project-summary__head">
+                                <strong>Dự án đang hợp tác</strong>
+                                <span>Tự động cập nhật từ hồ sơ, kết quả hoặc văn bản đầu việc.</span>
                             </div>
+                            <div class="internal-directory-project-links" id="internalOrganizationProjectLinks"></div>
                         </div>
-                        <div class="internal-directory-project-links" id="internalOrganizationProjectLinks"></div>
                     </section>
 
-                    <section class="internal-directory-form-section">
+                    <section class="internal-directory-form-section internal-directory-form-section--contacts">
                         <div class="internal-directory-form-section__head">
                             <div>
                                 <h4>Người liên hệ</h4>
@@ -1387,6 +1407,7 @@ function openInternalOrganizationDrawer(organizationId = '') {
     setInternalOrganizationFormValue('internalOrganizationRevision', organization?.revision || 0);
     setInternalOrganizationFormValue('internalOrganizationName', organization?.name || '');
     setInternalOrganizationFormValue('internalOrganizationType', organization?.type || 'partner');
+    setInternalOrganizationProvinceOptions(organization?.province || '');
     setInternalOrganizationFormValue('internalOrganizationProvince', organization?.province || '');
     setInternalOrganizationFormValue('internalOrganizationAddress', organization?.address || '');
     setInternalOrganizationFormValue('internalOrganizationCapabilityProfile', organization?.capabilityProfile || '');
@@ -1425,6 +1446,7 @@ function openInternalOrganizationCreate(prefill = {}) {
         'internalOrganizationType',
         Object.prototype.hasOwnProperty.call(INTERNAL_ORGANIZATION_TYPES, normalizedPrefill.type) ? normalizedPrefill.type : 'partner'
     );
+    setInternalOrganizationProvinceOptions(normalizedPrefill.province || '');
     setInternalOrganizationFormValue('internalOrganizationProvince', normalizedPrefill.province || '');
     setInternalOrganizationFormValue('internalOrganizationAddress', normalizedPrefill.address || '');
     return true;

@@ -605,7 +605,7 @@ body.internal-directory-drawer-open {
 
 .internal-directory-form-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
 }
 
@@ -617,6 +617,16 @@ body.internal-directory-drawer-open {
 
 .internal-directory-field--wide {
     grid-column: 1 / -1;
+}
+
+.internal-directory-field--organization-name,
+.internal-directory-field--organization-address {
+    grid-column: span 4;
+}
+
+.internal-directory-field--organization-type,
+.internal-directory-field--organization-province {
+    grid-column: span 2;
 }
 
 .internal-directory-field > span {
@@ -652,6 +662,10 @@ body.internal-directory-drawer-open {
     resize: vertical;
 }
 
+.internal-directory-capability-textarea {
+    min-height: 78px !important;
+}
+
 .internal-directory-field input:disabled,
 .internal-directory-field select:disabled,
 .internal-directory-field textarea:disabled {
@@ -661,10 +675,12 @@ body.internal-directory-drawer-open {
 .internal-directory-form-section {
     display: grid;
     gap: 8px;
-    padding: 12px;
-    border: 1px solid var(--panel-border);
-    border-radius: 16px;
-    background: var(--panel-bg);
+    padding: 0 0 12px;
+}
+
+.internal-directory-form-section + .internal-directory-form-section {
+    padding-top: 12px;
+    border-top: 1px solid var(--panel-border);
 }
 
 .internal-directory-form-section h4 {
@@ -759,6 +775,45 @@ body.internal-directory-drawer-open {
 .internal-directory-attachment.is-pending {
     border-style: dashed;
     color: var(--text-secondary);
+}
+
+.internal-directory-project-summary {
+    display: grid;
+    gap: 6px;
+    padding: 8px 10px;
+    border-left: 3px solid color-mix(in srgb, var(--accent-blue) 72%, transparent);
+    border-radius: 0 8px 8px 0;
+    background: color-mix(in srgb, var(--accent-blue) 6%, transparent);
+}
+
+.internal-directory-project-summary__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: baseline;
+}
+
+.internal-directory-project-summary__head strong {
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+}
+
+.internal-directory-project-summary__head span {
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.internal-directory-project-summary .internal-directory-project-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.internal-directory-project-summary .internal-directory-project-links > span {
+    padding: 4px 7px;
+    border-radius: 999px;
+    background: var(--card-bg);
+    font-size: var(--font-size-xs);
 }
 
 .internal-directory-file-picker {
@@ -973,6 +1028,13 @@ body.internal-directory-drawer-open {
     .internal-directory-field--wide {
         grid-column: auto;
         grid-row: auto;
+    }
+
+    .internal-directory-field--organization-name,
+    .internal-directory-field--organization-type,
+    .internal-directory-field--organization-province,
+    .internal-directory-field--organization-address {
+        grid-column: auto;
     }
 
     .internal-directory-primary-contact {

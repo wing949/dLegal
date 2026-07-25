@@ -66,6 +66,7 @@ function testContracts() {
     const tracker = sources['assets/js/tracker.js'];
     const workflowCss = sources['assets/css/90-project-workflow.css'];
     const directory = sources['assets/js/internal-data.js'];
+    const directoryCss = sources['assets/css/90-internal-directory.css'];
     const sync = sources['assets/js/firebase-sync.js'];
     const schedule = sources['assets/js/schedule-manager.js'];
     const authRpc = sources['api/auth-rpc.js'];
@@ -83,12 +84,12 @@ function testContracts() {
     for (const asset of [
         'assets/css/10-tracker.css?v=20260722-02',
         'assets/css/90-project-workflow.css?v=20260723-14',
-        'assets/css/90-internal-directory.css?v=20260721-01',
+        'assets/css/90-internal-directory.css?v=20260725-01',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260723-02',
         'assets/js/tracker.js?v=20260723-09',
-        'assets/js/internal-data.js?v=20260722-02',
+        'assets/js/internal-data.js?v=20260725-01',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
     assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
@@ -279,6 +280,13 @@ function testContracts() {
     includes(directory, 'const INTERNAL_MAX_ORGANIZATION_ATTACHMENTS = 10', 'UI phải giới hạn tệp hồ sơ năng lực');
     includes(directory, 'Dự án đang hợp tác', 'Danh bạ phải hiển thị dự án liên kết tự động');
     includes(directory, 'Hồ sơ năng lực', 'Danh bạ phải có hồ sơ năng lực và tệp đính kèm');
+    includes(directory, '<select id="internalOrganizationProvince"', 'Tỉnh/thành trong danh bạ phải là dropdown');
+    assert.equal(directory.includes('<input type="text" id="internalOrganizationProvince"'), false, 'Tỉnh/thành không được là ô nhập tự do');
+    includes(directory, 'setInternalOrganizationProvinceOptions', 'Dropdown Tỉnh/thành phải giữ được giá trị đã lưu');
+    includes(directory, 'internal-directory-project-summary', 'Dự án liên kết phải là phần thông tin gọn trong hồ sơ năng lực');
+    includes(directoryCss, 'grid-template-columns: repeat(6, minmax(0, 1fr));', 'Lưới tổ chức phải hỗ trợ hai hàng trường có tỷ lệ riêng');
+    includes(directoryCss, '.internal-directory-field--organization-name', 'Tên tổ chức và Loại tổ chức phải cùng hàng');
+    includes(directoryCss, '.internal-directory-field--organization-province', 'Tỉnh/thành và Địa chỉ phải cùng hàng');
     assert.equal(directory.includes('name="internalOrganizationProject"'), false, 'Không được tick dự án thủ công trong danh bạ');
     includes(directory, 'setProjectWorkItemDialogSuspended(true)', 'Modal danh bạ lồng nhau phải suspend dialog đầu việc');
     includes(directory, 'drawerGeneration === operationGeneration', 'Callback save không được đóng nhầm drawer mới');
