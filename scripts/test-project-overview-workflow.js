@@ -89,7 +89,7 @@ function testContracts() {
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260723-02',
         'assets/js/tracker.js?v=20260723-09',
-        'assets/js/internal-data.js?v=20260725-01',
+        'assets/js/internal-data.js?v=20260725-02',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
     assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
@@ -287,6 +287,15 @@ function testContracts() {
     includes(directoryCss, 'grid-template-columns: repeat(6, minmax(0, 1fr));', 'Lưới tổ chức phải hỗ trợ hai hàng trường có tỷ lệ riêng');
     includes(directoryCss, '.internal-directory-field--organization-name', 'Tên tổ chức và Loại tổ chức phải cùng hàng');
     includes(directoryCss, '.internal-directory-field--organization-province', 'Tỉnh/thành và Địa chỉ phải cùng hàng');
+    const organizationFormMarkup = directory.slice(
+        directory.indexOf('<div class="internal-directory-form-grid">'),
+        directory.indexOf('<section class="internal-directory-form-section internal-directory-form-section--capability">')
+    );
+    assert.ok(
+        organizationFormMarkup.indexOf('internal-directory-field--organization-address')
+        < organizationFormMarkup.indexOf('internal-directory-field--organization-province'),
+        'Địa chỉ phải nằm trước Tỉnh/thành ở hàng thông tin thứ hai'
+    );
     assert.equal(directory.includes('name="internalOrganizationProject"'), false, 'Không được tick dự án thủ công trong danh bạ');
     includes(directory, 'setProjectWorkItemDialogSuspended(true)', 'Modal danh bạ lồng nhau phải suspend dialog đầu việc');
     includes(directory, 'drawerGeneration === operationGeneration', 'Callback save không được đóng nhầm drawer mới');
