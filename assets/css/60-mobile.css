@@ -219,9 +219,14 @@
         padding: 0 10px;
     }
 
+    .tracker-personal-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     .tracker-personal-heading {
         align-items: flex-start;
-        padding: 12px;
+        min-height: 64px;
+        padding: 8px 10px;
     }
 
     .tracker-personal-heading h2 {
@@ -239,8 +244,8 @@
     }
 
     .tracker-personal-kpi-grid article {
-        min-height: 78px;
-        padding: 10px;
+        min-height: 64px;
+        padding: 8px;
     }
 
     .tracker-personal-worklist-head {

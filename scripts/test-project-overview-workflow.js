@@ -13,6 +13,7 @@ const featureFiles = [
     'assets/js/tracker.js',
     'assets/js/internal-data.js',
     'assets/js/schedule-manager.js',
+    'assets/css/10-tracker.css',
     'assets/css/60-mobile.css',
     'assets/css/90-project-workflow.css',
     'assets/css/90-internal-directory.css',
@@ -66,6 +67,7 @@ function testContracts() {
     const app = sources['app.html'];
     const core = sources['assets/js/core.js'];
     const tracker = sources['assets/js/tracker.js'];
+    const trackerCss = sources['assets/css/10-tracker.css'];
     const mobileCss = sources['assets/css/60-mobile.css'];
     const workflowCss = sources['assets/css/90-project-workflow.css'];
     const directory = sources['assets/js/internal-data.js'];
@@ -85,14 +87,14 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260725-01',
-        'assets/css/60-mobile.css?v=20260725-02',
+        'assets/css/10-tracker.css?v=20260725-02',
+        'assets/css/60-mobile.css?v=20260725-03',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260725-01',
-        'assets/js/tracker.js?v=20260725-02',
+        'assets/js/tracker.js?v=20260725-03',
         'assets/js/internal-data.js?v=20260725-03',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -107,6 +109,14 @@ function testContracts() {
     includes(tracker, 'Dự án · Bước thủ tục · Đầu việc', 'Dashboard cá nhân phải cho biết đủ dự án, bước thủ tục và đầu việc');
     includes(tracker, 'function openTrackerMyWorkItem(', 'Dashboard cá nhân phải mở thẳng đúng đầu việc');
     includes(tracker, "trackerDashboardScope === 'mine'", 'Dashboard cá nhân phải có trạng thái hiển thị riêng');
+    includes(tracker, '<div class="tracker-personal-summary">', 'Phần giới thiệu và KPI cá nhân phải nằm trong cùng một hàng tóm tắt');
+    assert.match(
+        tracker,
+        /function setTrackerDashboardScope[\s\S]*?updateTrackerDashboardScopeUI\(\);\s*updateTrackerOverviewModeUI\(\);/,
+        'Đổi phạm vi dashboard phải tắt ngay chiều cao dư của chế độ biểu đồ'
+    );
+    includes(trackerCss, '.tracker-dashboard-view.personal-mode {', 'Chế độ cá nhân phải chặn chiều cao dư từ chế độ biểu đồ');
+    includes(trackerCss, 'grid-template-columns: minmax(280px, 1.15fr) minmax(0, 3fr);', 'Tóm tắt cá nhân desktop phải chia hai vùng trên cùng một hàng');
     includes(mobileCss, '.tracker-personal-kpi-grid', 'Dashboard cá nhân thiếu bố cục KPI mobile');
     includes(mobileCss, 'grid-template-columns: repeat(2, minmax(0, 1fr));', 'KPI cá nhân trên mobile phải chia hai cột');
 

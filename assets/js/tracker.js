@@ -893,39 +893,41 @@ function renderTrackerPersonalDashboard() {
         }).join('');
 
     holder.innerHTML = `
-        <div class="tracker-personal-heading">
-            <div>
-                <span class="module-kicker">Dashboard cá nhân</span>
-                <h2>Công việc của ${escapeHtml(userName)}</h2>
-                <p>Tham gia <strong>${projectCount}</strong> dự án · <strong>${stepCount}</strong> bước thủ tục</p>
+        <div class="tracker-personal-summary">
+            <div class="tracker-personal-heading">
+                <div>
+                    <span class="module-kicker">Dashboard cá nhân</span>
+                    <h2>Công việc của ${escapeHtml(userName)}</h2>
+                    <p>Tham gia <strong>${projectCount}</strong> dự án · <strong>${stepCount}</strong> bước thủ tục</p>
+                </div>
+                <span class="tracker-personal-sync">
+                    <i class="fa-solid ${projectWorkflowState.subscriptionPending ? 'fa-spinner fa-spin' : 'fa-circle-check'}" aria-hidden="true"></i>
+                    ${projectWorkflowState.subscriptionPending ? 'Đang đồng bộ' : 'Đã đồng bộ'}
+                </span>
             </div>
-            <span class="tracker-personal-sync">
-                <i class="fa-solid ${projectWorkflowState.subscriptionPending ? 'fa-spinner fa-spin' : 'fa-circle-check'}" aria-hidden="true"></i>
-                ${projectWorkflowState.subscriptionPending ? 'Đang đồng bộ' : 'Đã đồng bộ'}
-            </span>
-        </div>
 
-        <div class="tracker-personal-kpi-grid" aria-label="Tóm tắt công việc cá nhân">
-            <article>
-                <span>Đầu việc được giao</span>
-                <strong>${rows.length}</strong>
-                <small>${projectCount} dự án</small>
-            </article>
-            <article class="is-active">
-                <span>Đang mở</span>
-                <strong>${openRows.length}</strong>
-                <small>Cần tiếp tục theo dõi</small>
-            </article>
-            <article class="is-waiting">
-                <span>Đã check-in</span>
-                <strong>${awaitingCount}</strong>
-                <small>Đang chờ kết quả</small>
-            </article>
-            <article class="is-overdue">
-                <span>Quá hạn</span>
-                <strong>${overdueCount}</strong>
-                <small>Cần ưu tiên xử lý</small>
-            </article>
+            <div class="tracker-personal-kpi-grid" aria-label="Tóm tắt công việc cá nhân">
+                <article>
+                    <span>Đầu việc được giao</span>
+                    <strong>${rows.length}</strong>
+                    <small>${projectCount} dự án</small>
+                </article>
+                <article class="is-active">
+                    <span>Đang mở</span>
+                    <strong>${openRows.length}</strong>
+                    <small>Cần tiếp tục theo dõi</small>
+                </article>
+                <article class="is-waiting">
+                    <span>Đã check-in</span>
+                    <strong>${awaitingCount}</strong>
+                    <small>Đang chờ kết quả</small>
+                </article>
+                <article class="is-overdue">
+                    <span>Quá hạn</span>
+                    <strong>${overdueCount}</strong>
+                    <small>Cần ưu tiên xử lý</small>
+                </article>
+            </div>
         </div>
 
         <section class="tracker-personal-worklist" aria-labelledby="trackerMyWorkTitle">
@@ -2252,6 +2254,7 @@ function setTrackerDashboardScope(scope) {
     trackerDashboardScope = scope === 'mine' ? 'mine' : 'portfolio';
     localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
     updateTrackerDashboardScopeUI();
+    updateTrackerOverviewModeUI();
     if (trackerDashboardScope === 'mine') renderTrackerPersonalDashboard();
 }
 
