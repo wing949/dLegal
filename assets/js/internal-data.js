@@ -254,7 +254,7 @@ const INTERNAL_ORGANIZATION_STATUSES = Object.freeze({
 });
 
 const INTERNAL_MAX_CONTACTS = 10;
-const INTERNAL_MAX_PROJECT_LINKS = 20;
+const INTERNAL_MAX_ORGANIZATION_ATTACHMENTS = 10;
 
 const internalDirectoryState = {
     activeView: 'resources',
@@ -272,6 +272,8 @@ const internalDirectoryState = {
     },
     editingOrganizationId: '',
     formContacts: [],
+    formAttachments: [],
+    formAttachmentFiles: [],
     restoreFocusTo: null,
     formDirty: false,
     formBusy: false,
@@ -320,6 +322,20 @@ function normalizeInternalContact(contact = {}, index = 0) {
     };
 }
 
+function normalizeInternalOrganizationAttachment(file = {}, index = 0) {
+    return {
+        id: String(file.id || `attachment-${index + 1}`),
+        name: String(file.name || 'Tệp hồ sơ năng lực').trim(),
+        storagePath: String(file.storagePath || '').trim(),
+        contentType: String(file.contentType || '').trim(),
+        size: Number(file.size || 0) || 0,
+        uploadedAt: String(file.uploadedAt || '').trim(),
+        uploaderUid: String(file.uploaderUid || '').trim(),
+        generation: String(file.generation || '').trim(),
+        md5Hash: String(file.md5Hash || '').trim()
+    };
+}
+
 function getInternalTimestampValue(value) {
     if (!value) return 0;
     if (typeof value.toMillis === 'function') return value.toMillis();
@@ -341,17 +357,17 @@ function normalizeInternalOrganization(item = {}) {
         ...item,
         id: String(item.id || item.organizationId || ''),
         name: String(item.name || item.organizationName || '').trim(),
-        shortName: String(item.shortName || '').trim(),
         type: Object.prototype.hasOwnProperty.call(INTERNAL_ORGANIZATION_TYPES, item.type)
             ? item.type
             : 'other',
         status: 'active',
         archived: item.archived === true || item.status === 'archived',
-        taxCode: String(item.taxCode || '').trim(),
         province: String(item.province || '').trim(),
         address: String(item.address || '').trim(),
-        website: String(item.website || '').trim(),
-        specialties: normalizeInternalStringArray(item.specialties || item.services || item.tags),
+        capabilityProfile: String(item.capabilityProfile || '').trim(),
+        attachments: Array.isArray(item.attachments)
+            ? item.attachments.map(normalizeInternalOrganizationAttachment)
+            : [],
         projectIds: normalizeInternalStringArray(item.projectIds),
         contacts,
         notes: String(item.notes || '').trim(),
@@ -444,7 +460,7 @@ function createInternalDataShell() {
                 <span class="sr-only">Tìm kiếm danh bạ</span>
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 <input type="search" id="internalOrganizationSearch"
-                    placeholder="Tìm tổ chức, MST, liên hệ, chuyên môn..." autocomplete="off">
+                    placeholder="Tìm tổ chức, hồ sơ năng lực, liên hệ..." autocomplete="off">
             </label>
             <label class="internal-directory-control">
                 <span class="sr-only">Loại tổ chức</span>
@@ -473,12 +489,6 @@ function createInternalDataShell() {
                 <span class="sr-only">Tỉnh hoặc thành phố</span>
                 <select id="internalOrganizationProvinceFilter" aria-label="Lọc theo tỉnh hoặc thành phố">
                     <option value="all">Tất cả tỉnh/thành</option>
-                </select>
-            </label>
-            <label class="internal-directory-control">
-                <span class="sr-only">Chuyên môn</span>
-                <select id="internalOrganizationSpecialtyFilter" aria-label="Lọc theo chuyên môn">
-                    <option value="all">Tất cả chuyên môn</option>
                 </select>
             </label>
             <label class="internal-directory-control">
@@ -531,7 +541,6 @@ function bindInternalDirectoryEvents(tab) {
         'internalOrganizationStatusFilter',
         'internalOrganizationProjectFilter',
         'internalOrganizationProvinceFilter',
-        'internalOrganizationSpecialtyFilter',
         'internalOrganizationSort'
     ];
     filterIds.forEach(id => {
@@ -648,6 +657,8 @@ function clearInternalDirectorySession() {
     internalDirectoryState.error = '';
     internalDirectoryState.editingOrganizationId = '';
     internalDirectoryState.formContacts = [];
+    internalDirectoryState.formAttachments = [];
+    internalDirectoryState.formAttachmentFiles = [];
     internalDirectoryState.createSavedCallback = null;
     internalDirectoryState.formMutationToken += 1;
     closeInternalOrganizationDrawer({ restoreFocus: false, force: true });
@@ -746,9 +757,6 @@ function renderInternalDirectoryFilters() {
         .sort((a, b) => a.localeCompare(b, 'vi'));
     replaceInternalSelectOptions('internalOrganizationProvinceFilter', provinces, 'Tất cả tỉnh/thành');
 
-    const specialties = [...new Set(internalDirectoryState.organizations.flatMap(item => item.specialties))]
-        .sort((a, b) => a.localeCompare(b, 'vi'));
-    replaceInternalSelectOptions('internalOrganizationSpecialtyFilter', specialties, 'Tất cả chuyên môn');
 }
 
 function getFilteredInternalOrganizations() {
@@ -757,7 +765,6 @@ function getFilteredInternalOrganizations() {
     const status = document.getElementById('internalOrganizationStatusFilter')?.value || 'all';
     const projectId = document.getElementById('internalOrganizationProjectFilter')?.value || 'all';
     const province = document.getElementById('internalOrganizationProvinceFilter')?.value || 'all';
-    const specialty = document.getElementById('internalOrganizationSpecialtyFilter')?.value || 'all';
     const sort = document.getElementById('internalOrganizationSort')?.value || 'updated-desc';
 
     const filtered = internalDirectoryState.organizations.filter(organization => {
@@ -766,20 +773,17 @@ function getFilteredInternalOrganizations() {
         if (status !== 'all' && organizationStatus !== status) return false;
         if (projectId !== 'all' && !organization.projectIds.includes(projectId)) return false;
         if (province !== 'all' && organization.province !== province) return false;
-        if (specialty !== 'all' && !organization.specialties.includes(specialty)) return false;
         if (!search) return true;
 
         const haystack = [
             organization.name,
-            organization.shortName,
-            organization.taxCode,
             organization.province,
             organization.address,
-            organization.website,
+            organization.capabilityProfile,
             organization.notes,
             INTERNAL_ORGANIZATION_TYPES[organization.type],
-            ...organization.specialties,
             ...organization.projectIds.map(getInternalProjectLabel),
+            ...organization.attachments.map(file => file.name),
             ...organization.contacts.flatMap(contact => [contact.name, contact.title, contact.phone, contact.email])
         ].map(normalizeInternalSearch).join(' ');
         return haystack.includes(search);
@@ -818,6 +822,9 @@ function renderInternalOrganizationCard(organization) {
     const typeLabel = INTERNAL_ORGANIZATION_TYPES[organization.type];
     const statusLabel = INTERNAL_ORGANIZATION_STATUSES[effectiveStatus];
     const projectLabels = organization.projectIds.map(getInternalProjectLabel).filter(Boolean);
+    const capabilityPreview = organization.capabilityProfile
+        ? organization.capabilityProfile.replace(/\s+/g, ' ').slice(0, 180)
+        : 'Chưa cập nhật hồ sơ năng lực.';
     const actionLabel = internalDirectoryState.access.canEdit ? 'Chỉnh sửa' : 'Xem chi tiết';
     return `
         <article class="internal-directory-card ${organization.archived ? 'is-archived' : ''}">
@@ -828,23 +835,23 @@ function renderInternalOrganizationCard(organization) {
                 <div>
                     <span class="internal-directory-type">${internalEscapeHtml(typeLabel)}</span>
                     <h4>${internalEscapeHtml(organization.name || 'Tổ chức chưa đặt tên')}</h4>
-                    ${organization.shortName ? `<p>${internalEscapeHtml(organization.shortName)}</p>` : ''}
                 </div>
                 <span class="internal-directory-status internal-directory-status--${effectiveStatus}">${internalEscapeHtml(statusLabel)}</span>
             </div>
             <dl class="internal-directory-facts">
-                <div><dt>Mã số thuế</dt><dd>${internalEscapeHtml(organization.taxCode || '—')}</dd></div>
                 <div><dt>Tỉnh/thành</dt><dd>${internalEscapeHtml(organization.province || '—')}</dd></div>
+                <div><dt>Hồ sơ năng lực</dt><dd>${organization.attachments.length} tệp đính kèm</dd></div>
             </dl>
-            <div class="internal-directory-tags">
-                ${organization.specialties.length
-                    ? organization.specialties.slice(0, 4).map(value => `<span>${internalEscapeHtml(value)}</span>`).join('')
-                    : '<span class="is-empty">Chưa cập nhật chuyên môn</span>'}
+            <div class="internal-directory-capability">
+                <i class="fa-regular fa-id-badge" aria-hidden="true"></i>
+                <span>${internalEscapeHtml(capabilityPreview)}</span>
             </div>
             <div class="internal-directory-contacts">${renderInternalContactSummary(organization.contacts)}</div>
             <div class="internal-directory-projects">
                 <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
-                <span>${internalEscapeHtml(projectLabels.length ? projectLabels.join(', ') : 'Dùng chung, chưa liên kết dự án')}</span>
+                <span>${internalEscapeHtml(projectLabels.length
+                    ? `Đang hợp tác tại: ${projectLabels.join(', ')}`
+                    : 'Chưa được chọn trong dự án nào')}</span>
             </div>
             <div class="internal-directory-card__footer">
                 <span>${organization.contacts.length} liên hệ · Revision ${organization.revision}</span>
@@ -912,8 +919,7 @@ function resetInternalDirectoryFilters() {
         'internalOrganizationTypeFilter',
         'internalOrganizationStatusFilter',
         'internalOrganizationProjectFilter',
-        'internalOrganizationProvinceFilter',
-        'internalOrganizationSpecialtyFilter'
+        'internalOrganizationProvinceFilter'
     ].forEach(id => {
         const element = document.getElementById(id);
         if (element) element.value = 'all';
@@ -964,10 +970,6 @@ function createInternalOrganizationDrawer() {
                             <input type="text" id="internalOrganizationName" maxlength="200" required data-org-editable>
                         </label>
                         <label class="internal-directory-field">
-                            <span>Tên viết tắt</span>
-                            <input type="text" id="internalOrganizationShortName" maxlength="80" data-org-editable>
-                        </label>
-                        <label class="internal-directory-field">
                             <span>Loại tổ chức <em>*</em></span>
                             <select id="internalOrganizationType" required data-org-editable>
                                 ${Object.entries(INTERNAL_ORGANIZATION_TYPES).map(([value, label]) => (
@@ -976,38 +978,44 @@ function createInternalOrganizationDrawer() {
                             </select>
                         </label>
                         <label class="internal-directory-field">
-                            <span>Mã số thuế/đăng ký</span>
-                            <input type="text" id="internalOrganizationTaxCode" maxlength="40" data-org-editable>
-                        </label>
-                        <label class="internal-directory-field">
                             <span>Tỉnh/thành</span>
                             <input type="text" id="internalOrganizationProvince" maxlength="100" data-org-editable>
-                        </label>
-                        <label class="internal-directory-field">
-                            <span>Website</span>
-                            <input type="url" id="internalOrganizationWebsite" maxlength="300"
-                                placeholder="https://example.vn" data-org-editable>
                         </label>
                         <label class="internal-directory-field internal-directory-field--wide">
                             <span>Địa chỉ</span>
                             <input type="text" id="internalOrganizationAddress" maxlength="300" data-org-editable>
-                        </label>
-                        <label class="internal-directory-field internal-directory-field--wide">
-                            <span>Chuyên môn/dịch vụ</span>
-                            <input type="text" id="internalOrganizationSpecialties" maxlength="500"
-                                placeholder="Phân cách bằng dấu phẩy" data-org-editable>
                         </label>
                     </div>
 
                     <section class="internal-directory-form-section">
                         <div class="internal-directory-form-section__head">
                             <div>
-                                <h4>Dự án liên quan</h4>
-                                <p>Chọn tối đa ${INTERNAL_MAX_PROJECT_LINKS} dự án hoặc để trống để dùng chung.</p>
+                                <h4>Hồ sơ năng lực</h4>
+                                <p>Cập nhật tóm tắt năng lực; có thể đính kèm profile, portfolio hoặc giấy tờ liên quan.</p>
                             </div>
-                            <span class="internal-directory-section-count" id="internalOrganizationProjectCount">0/${INTERNAL_MAX_PROJECT_LINKS}</span>
                         </div>
-                        <div class="internal-directory-project-picker" id="internalOrganizationProjects" tabindex="-1"></div>
+                        <label class="internal-directory-field">
+                            <span>Tóm tắt năng lực</span>
+                            <textarea id="internalOrganizationCapabilityProfile" rows="5" maxlength="6000"
+                                placeholder="Ví dụ: Kinh nghiệm, lĩnh vực triển khai, nhân sự/chứng chỉ nổi bật..." data-org-editable></textarea>
+                        </label>
+                        <label class="internal-directory-file-picker" data-org-editable>
+                            <span><i class="fa-solid fa-paperclip" aria-hidden="true"></i> Đính kèm hồ sơ năng lực</span>
+                            <input type="file" id="internalOrganizationAttachmentInput" multiple
+                                accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.zip,.dwg,.dxf" data-org-editable>
+                            <small>Tối đa ${INTERNAL_MAX_ORGANIZATION_ATTACHMENTS} tệp, 50 MB mỗi tệp.</small>
+                        </label>
+                        <div class="internal-directory-attachment-list" id="internalOrganizationAttachments"></div>
+                    </section>
+
+                    <section class="internal-directory-form-section">
+                        <div class="internal-directory-form-section__head">
+                            <div>
+                                <h4>Dự án đang hợp tác</h4>
+                                <p>Tự động cập nhật khi tổ chức/đối tác được chọn trong hồ sơ đầu vào, kết quả hoặc văn bản của đầu việc.</p>
+                            </div>
+                        </div>
+                        <div class="internal-directory-project-links" id="internalOrganizationProjectLinks"></div>
                     </section>
 
                     <section class="internal-directory-form-section">
@@ -1049,13 +1057,18 @@ function createInternalOrganizationDrawer() {
         if (event.target.closest('[data-drawer-close]')) closeInternalOrganizationDrawer();
         const removeButton = event.target.closest('[data-contact-remove]');
         if (removeButton) removeInternalContactRow(Number(removeButton.dataset.contactRemove));
+        const attachmentButton = event.target.closest('[data-organization-attachment-open]');
+        if (attachmentButton) {
+            openInternalOrganizationAttachment(
+                attachmentButton.dataset.organizationId,
+                attachmentButton.dataset.attachmentId
+            );
+        }
     });
     drawer.addEventListener('keydown', trapInternalOrganizationDrawerFocus);
     drawer.addEventListener('change', event => {
         if (event.target.closest('#internalOrganizationForm')) internalDirectoryState.formDirty = true;
-        if (event.target.matches('[name="internalOrganizationProject"]')) {
-            enforceInternalProjectSelectionLimit(event.target);
-        }
+        if (event.target.matches('#internalOrganizationAttachmentInput')) addInternalOrganizationAttachmentFiles(event.target.files);
     });
     drawer.addEventListener('input', event => {
         if (event.target.closest('#internalOrganizationForm')) internalDirectoryState.formDirty = true;
@@ -1070,53 +1083,100 @@ function createInternalContactId() {
     return `contact-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function renderInternalProjectPicker(selectedIds = []) {
-    const picker = document.getElementById('internalOrganizationProjects');
-    if (!picker) return;
-    const normalizedSelectedIds = normalizeInternalStringArray(selectedIds);
-    const projectOptions = getInternalProjects();
-    const existingIds = new Set(projectOptions.map(project => project.id));
-    normalizedSelectedIds.forEach(projectId => {
-        if (!existingIds.has(projectId)) {
-            projectOptions.push({ id: projectId, name: getInternalProjectLabel(projectId), code: '' });
-        }
-    });
-    if (!projectOptions.length) {
-        picker.innerHTML = '<span class="internal-directory-muted">Chưa có dự án để liên kết.</span>';
-        updateInternalProjectSelectionState();
+function renderInternalOrganizationProjectLinks(projectIds = []) {
+    const host = document.getElementById('internalOrganizationProjectLinks');
+    if (!host) return;
+    const links = normalizeInternalStringArray(projectIds).map(getInternalProjectLabel).filter(Boolean);
+    host.innerHTML = links.length
+        ? links.map(label => `<span><i class="fa-solid fa-diagram-project" aria-hidden="true"></i>${internalEscapeHtml(label)}</span>`).join('')
+        : '<span class="internal-directory-muted">Chưa được chọn trong dự án nào.</span>';
+}
+
+function formatInternalOrganizationFileSize(bytes) {
+    const value = Number(bytes || 0);
+    if (!Number.isFinite(value) || value < 1) return '';
+    if (value < 1024 * 1024) return `${Math.ceil(value / 1024)} KB`;
+    return `${(value / (1024 * 1024)).toFixed(value >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
+}
+
+function renderInternalOrganizationAttachments() {
+    const host = document.getElementById('internalOrganizationAttachments');
+    if (!host) return;
+    const savedFiles = internalDirectoryState.formAttachments;
+    const pendingFiles = internalDirectoryState.formAttachmentFiles;
+    if (!savedFiles.length && !pendingFiles.length) {
+        host.innerHTML = '<span class="internal-directory-muted">Chưa có tệp hồ sơ năng lực.</span>';
         return;
     }
-    picker.innerHTML = projectOptions.map(project => `
-        <label>
-            <input type="checkbox" name="internalOrganizationProject" value="${internalEscapeHtml(project.id)}"
-                ${normalizedSelectedIds.includes(project.id) ? 'checked' : ''} data-org-editable>
-            <span>${internalEscapeHtml(getInternalProjectLabel(project.id))}</span>
-        </label>
-    `).join('');
-    updateInternalProjectSelectionState();
+    const organizationId = String(document.getElementById('internalOrganizationId')?.value || '');
+    host.innerHTML = [
+        ...savedFiles.map(file => `
+            <div class="internal-directory-attachment">
+                <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+                <span>${internalEscapeHtml(file.name)}</span>
+                <small>${internalEscapeHtml(formatInternalOrganizationFileSize(file.size))}</small>
+                <button type="button" class="internal-directory-btn internal-directory-btn--quiet"
+                    data-organization-attachment-open data-organization-id="${internalEscapeHtml(organizationId)}"
+                    data-attachment-id="${internalEscapeHtml(file.id)}">
+                    <i class="fa-solid fa-download" aria-hidden="true"></i> Tải
+                </button>
+            </div>
+        `),
+        ...pendingFiles.map(file => `
+            <div class="internal-directory-attachment is-pending">
+                <i class="fa-solid fa-upload" aria-hidden="true"></i>
+                <span>${internalEscapeHtml(file.name)}</span>
+                <small>${internalEscapeHtml(formatInternalOrganizationFileSize(file.size))} · Sẽ tải khi lưu</small>
+            </div>
+        `)
+    ].join('');
 }
 
-function updateInternalProjectSelectionState() {
-    const checkboxes = [...document.querySelectorAll('[name="internalOrganizationProject"]')];
-    const selectedCount = checkboxes.filter(input => input.checked).length;
-    const editable = canEditInternalOrganizationForm();
-    const count = document.getElementById('internalOrganizationProjectCount');
-    if (count) {
-        count.textContent = `${selectedCount}/${INTERNAL_MAX_PROJECT_LINKS}`;
-        count.classList.toggle('is-limit', selectedCount >= INTERNAL_MAX_PROJECT_LINKS);
+function addInternalOrganizationAttachmentFiles(fileList) {
+    if (!canEditInternalOrganizationForm()) return;
+    const files = [...(fileList || [])];
+    if (!files.length) return;
+    const nextCount = internalDirectoryState.formAttachments.length
+        + internalDirectoryState.formAttachmentFiles.length + files.length;
+    if (nextCount > INTERNAL_MAX_ORGANIZATION_ATTACHMENTS) {
+        setInternalOrganizationFormStatus(
+            `Hồ sơ năng lực chỉ được có tối đa ${INTERNAL_MAX_ORGANIZATION_ATTACHMENTS} tệp.`,
+            'error'
+        );
+        return;
     }
-    checkboxes.forEach(input => {
-        input.disabled = !editable || (!input.checked && selectedCount >= INTERNAL_MAX_PROJECT_LINKS);
-    });
+    internalDirectoryState.formAttachmentFiles.push(...files);
+    internalDirectoryState.formDirty = true;
+    const input = document.getElementById('internalOrganizationAttachmentInput');
+    if (input) input.value = '';
+    renderInternalOrganizationAttachments();
 }
 
-function enforceInternalProjectSelectionLimit(changedInput) {
-    const checked = [...document.querySelectorAll('[name="internalOrganizationProject"]:checked')];
-    if (checked.length > INTERNAL_MAX_PROJECT_LINKS) {
-        changedInput.checked = false;
-        setInternalOrganizationFormStatus(`Chỉ được liên kết tối đa ${INTERNAL_MAX_PROJECT_LINKS} dự án.`, 'error');
+async function openInternalOrganizationAttachment(organizationId, attachmentId) {
+    const getUrl = window.dLegalCloudStore?.getOrganizationAttachmentUrl;
+    if (typeof getUrl !== 'function') {
+        setInternalOrganizationFormStatus('Dịch vụ tải tệp chưa sẵn sàng.', 'error');
+        return;
     }
-    updateInternalProjectSelectionState();
+    const downloadWindow = window.open('', '_blank');
+    if (downloadWindow) downloadWindow.opener = null;
+    setInternalOrganizationFormStatus('Đang chuẩn bị tệp đính kèm...');
+    try {
+        const result = await getUrl({ organizationId, fileId: attachmentId });
+        if (downloadWindow) downloadWindow.location.replace(result.url);
+        else window.location.assign(result.url);
+        setInternalOrganizationFormStatus('');
+    } catch (error) {
+        downloadWindow?.close?.();
+        setInternalOrganizationFormStatus(error?.message || 'Không thể mở tệp đính kèm.', 'error');
+    }
+}
+
+function createInternalOrganizationId() {
+    const suffix = window.crypto?.randomUUID
+        ? window.crypto.randomUUID().replace(/-/g, '')
+        : `${Date.now()}${Math.random().toString(36).slice(2, 10)}`;
+    return `org_${suffix}`;
 }
 
 function readInternalContactRows() {
@@ -1257,7 +1317,6 @@ function reconcileInternalOrganizationDrawerPermissions() {
     drawer.querySelectorAll('[data-drawer-close]').forEach(button => {
         button.disabled = internalDirectoryState.formBusy;
     });
-    updateInternalProjectSelectionState();
 }
 
 function setInternalOrganizationFormBusy(isBusy) {
@@ -1310,6 +1369,8 @@ function openInternalOrganizationDrawer(organizationId = '') {
     internalDirectoryState.drawerGeneration += 1;
     internalDirectoryState.restoreFocusTo = document.activeElement;
     internalDirectoryState.formContacts = organization?.contacts?.map(contact => ({ ...contact })) || [];
+    internalDirectoryState.formAttachments = organization?.attachments?.map(file => ({ ...file })) || [];
+    internalDirectoryState.formAttachmentFiles = [];
     if (!organization && !internalDirectoryState.formContacts.length) {
         internalDirectoryState.formContacts.push({
             id: createInternalContactId(), name: '', title: '', phone: '', email: '', isPrimary: true
@@ -1325,15 +1386,13 @@ function openInternalOrganizationDrawer(organizationId = '') {
     setInternalOrganizationFormValue('internalOrganizationId', organization?.id || '');
     setInternalOrganizationFormValue('internalOrganizationRevision', organization?.revision || 0);
     setInternalOrganizationFormValue('internalOrganizationName', organization?.name || '');
-    setInternalOrganizationFormValue('internalOrganizationShortName', organization?.shortName || '');
     setInternalOrganizationFormValue('internalOrganizationType', organization?.type || 'partner');
-    setInternalOrganizationFormValue('internalOrganizationTaxCode', organization?.taxCode || '');
     setInternalOrganizationFormValue('internalOrganizationProvince', organization?.province || '');
-    setInternalOrganizationFormValue('internalOrganizationWebsite', organization?.website || '');
     setInternalOrganizationFormValue('internalOrganizationAddress', organization?.address || '');
-    setInternalOrganizationFormValue('internalOrganizationSpecialties', (organization?.specialties || []).join(', '));
+    setInternalOrganizationFormValue('internalOrganizationCapabilityProfile', organization?.capabilityProfile || '');
     setInternalOrganizationFormValue('internalOrganizationNotes', organization?.notes || '');
-    renderInternalProjectPicker(organization?.projectIds || []);
+    renderInternalOrganizationProjectLinks(organization?.projectIds || []);
+    renderInternalOrganizationAttachments();
     renderInternalContactRows();
 
     reconcileInternalOrganizationDrawerPermissions();
@@ -1362,14 +1421,12 @@ function openInternalOrganizationCreate(prefill = {}) {
         ? normalizedPrefill.onSaved
         : null;
     setInternalOrganizationFormValue('internalOrganizationName', normalizedPrefill.name || normalizedPrefill.organizationName || '');
-    setInternalOrganizationFormValue('internalOrganizationShortName', normalizedPrefill.shortName || '');
     setInternalOrganizationFormValue(
         'internalOrganizationType',
         Object.prototype.hasOwnProperty.call(INTERNAL_ORGANIZATION_TYPES, normalizedPrefill.type) ? normalizedPrefill.type : 'partner'
     );
     setInternalOrganizationFormValue('internalOrganizationProvince', normalizedPrefill.province || '');
     setInternalOrganizationFormValue('internalOrganizationAddress', normalizedPrefill.address || '');
-    if (Array.isArray(normalizedPrefill.projectIds)) renderInternalProjectPicker(normalizedPrefill.projectIds.map(String));
     return true;
 }
 
@@ -1392,6 +1449,8 @@ function closeInternalOrganizationDrawer(options = {}) {
     internalDirectoryState.restoreFocusTo = null;
     internalDirectoryState.formDirty = false;
     internalDirectoryState.formBusy = false;
+    internalDirectoryState.formAttachments = [];
+    internalDirectoryState.formAttachmentFiles = [];
     internalDirectoryState.createSavedCallback = null;
     internalDirectoryState.drawerGeneration += 1;
     internalDirectoryState.formMutationToken += 1;
@@ -1403,17 +1462,14 @@ function clearInternalOrganizationDrawerData() {
     internalDirectoryState.formBusy = false;
     internalDirectoryState.formMutationToken += 1;
     document.getElementById('internalOrganizationForm')?.reset();
-    const projectsHost = document.getElementById('internalOrganizationProjects');
+    const projectsHost = document.getElementById('internalOrganizationProjectLinks');
     const contactsHost = document.getElementById('internalOrganizationContacts');
+    const attachmentsHost = document.getElementById('internalOrganizationAttachments');
     if (projectsHost) projectsHost.innerHTML = '';
     if (contactsHost) contactsHost.innerHTML = '';
+    if (attachmentsHost) attachmentsHost.innerHTML = '';
 
-    const projectCount = document.getElementById('internalOrganizationProjectCount');
     const contactCount = document.getElementById('internalContactCount');
-    if (projectCount) {
-        projectCount.textContent = `0/${INTERNAL_MAX_PROJECT_LINKS}`;
-        projectCount.classList.remove('is-limit');
-    }
     if (contactCount) {
         contactCount.textContent = `0/${INTERNAL_MAX_CONTACTS}`;
         contactCount.classList.remove('is-limit');
@@ -1459,18 +1515,33 @@ function collectInternalOrganizationInput() {
         id: String(document.getElementById('internalOrganizationId')?.value || ''),
         expectedRevision: Number(document.getElementById('internalOrganizationRevision')?.value || 0),
         name: String(document.getElementById('internalOrganizationName')?.value || '').trim(),
-        shortName: String(document.getElementById('internalOrganizationShortName')?.value || '').trim(),
         type: String(document.getElementById('internalOrganizationType')?.value || 'other'),
-        taxCode: String(document.getElementById('internalOrganizationTaxCode')?.value || '').trim(),
         province: String(document.getElementById('internalOrganizationProvince')?.value || '').trim(),
         address: String(document.getElementById('internalOrganizationAddress')?.value || '').trim(),
-        website: String(document.getElementById('internalOrganizationWebsite')?.value || '').trim(),
-        specialties: normalizeInternalStringArray(document.getElementById('internalOrganizationSpecialties')?.value),
-        projectIds: [...document.querySelectorAll('[name="internalOrganizationProject"]:checked')]
-            .map(input => String(input.value)),
+        capabilityProfile: String(document.getElementById('internalOrganizationCapabilityProfile')?.value || '').trim(),
+        attachments: internalDirectoryState.formAttachments.map(file => ({ ...file })),
         contacts,
         notes: String(document.getElementById('internalOrganizationNotes')?.value || '').trim()
     };
+}
+
+async function uploadPendingInternalOrganizationAttachments(payload) {
+    if (!internalDirectoryState.formAttachmentFiles.length) return;
+    const upload = window.dLegalCloudStore?.uploadOrganizationAttachment;
+    if (typeof upload !== 'function') throw new Error('Dịch vụ tải hồ sơ năng lực chưa sẵn sàng.');
+    if (!payload.id) {
+        payload.id = createInternalOrganizationId();
+        setInternalOrganizationFormValue('internalOrganizationId', payload.id);
+    }
+    while (internalDirectoryState.formAttachmentFiles.length) {
+        const file = internalDirectoryState.formAttachmentFiles[0];
+        setInternalOrganizationFormStatus(`Đang tải hồ sơ năng lực: ${file.name}`);
+        const descriptor = await upload({ organizationId: payload.id, file });
+        internalDirectoryState.formAttachmentFiles.shift();
+        internalDirectoryState.formAttachments.push(descriptor);
+        payload.attachments = internalDirectoryState.formAttachments.map(item => ({ ...item }));
+        renderInternalOrganizationAttachments();
+    }
 }
 
 async function saveInternalOrganization(event) {
@@ -1504,9 +1575,11 @@ async function saveInternalOrganization(event) {
         return;
     }
     const payload = collectInternalOrganizationInput();
-    if (payload.projectIds.length > INTERNAL_MAX_PROJECT_LINKS) {
-        setInternalOrganizationFormStatus(`Chỉ được liên kết tối đa ${INTERNAL_MAX_PROJECT_LINKS} dự án.`, 'error');
-        document.getElementById('internalOrganizationProjects')?.focus?.();
+    if (payload.attachments.length + internalDirectoryState.formAttachmentFiles.length > INTERNAL_MAX_ORGANIZATION_ATTACHMENTS) {
+        setInternalOrganizationFormStatus(
+            `Hồ sơ năng lực chỉ được có tối đa ${INTERNAL_MAX_ORGANIZATION_ATTACHMENTS} tệp.`,
+            'error'
+        );
         return;
     }
     const operationGeneration = internalDirectoryState.drawerGeneration;
@@ -1515,6 +1588,7 @@ async function saveInternalOrganization(event) {
     setInternalOrganizationFormBusy(true);
     setInternalOrganizationFormStatus('Đang lưu thay đổi...');
     try {
+        await uploadPendingInternalOrganizationAttachments(payload);
         const savedOrganization = await save(payload);
         if (internalDirectoryState.drawerGeneration !== operationGeneration
             || internalDirectoryState.editingOrganizationId !== operationOrganizationId) return;
@@ -1637,12 +1711,12 @@ function getInternalOrganizationSnapshots(options = {}) {
         .map(organization => ({
             id: organization.id,
             name: organization.name,
-            shortName: organization.shortName,
             type: organization.type,
             status: organization.archived ? 'archived' : organization.status,
             province: organization.province,
             projectIds: [...organization.projectIds],
-            specialties: [...organization.specialties],
+            capabilityProfile: organization.capabilityProfile,
+            attachments: organization.attachments.map(file => ({ ...file })),
             contacts: organization.contacts.map(contact => ({ ...contact })),
             revision: organization.revision
         }));

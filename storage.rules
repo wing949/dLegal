@@ -201,6 +201,27 @@ service firebase.storage {
         request.resource.metadata.classification in ['internal', 'restricted'];
     }
 
+    function validOrganizationProfileMetadata(organizationId, fileId) {
+      return request.resource.metadata is map &&
+        request.resource.metadata.keys().hasOnly([
+          'organizationId', 'fileId', 'originalName', 'uploaderUid', 'classification'
+        ]) && request.resource.metadata.keys().hasAll([
+          'organizationId', 'fileId', 'originalName', 'uploaderUid', 'classification'
+        ]) && request.resource.metadata.organizationId == organizationId &&
+        request.resource.metadata.fileId == fileId &&
+        validString(organizationId, 1, 360) && validString(fileId, 1, 360) &&
+        validString(request.resource.metadata.originalName, 1, 240) &&
+        request.resource.metadata.uploaderUid == request.auth.uid &&
+        request.resource.metadata.classification == 'restricted';
+    }
+
+    function mayDeleteOrganizationProfileDraft(organizationId, fileId) {
+      return resource != null && resource.metadata is map && isActiveWorkspaceMember() &&
+        resource.metadata.organizationId == organizationId && resource.metadata.fileId == fileId &&
+        resource.metadata.uploaderUid == request.auth.uid &&
+        (!('finalized' in resource.metadata) || resource.metadata.finalized != 'true');
+    }
+
     match /public/legal/{filePath=**} {
       allow read: if true;
       allow write: if false;
@@ -238,6 +259,16 @@ service firebase.storage {
         validWorkItemMetadata(projectId, workItemId, recordType, recordId, fileId);
       allow update: if false;
       allow delete: if mayDeleteWorkItemDraft(projectId, workItemId, recordType, recordId, fileId);
+    }
+
+    match /private/organizations/{organizationId}/profile/{fileId} {
+      // Hồ sơ năng lực là tệp nội bộ; tải xuống luôn qua signed URL sống ngắn.
+      allow read: if false;
+      allow create: if resource == null && canUpload() &&
+        validWorkItemFileEnvelope() &&
+        validOrganizationProfileMetadata(organizationId, fileId);
+      allow update: if false;
+      allow delete: if mayDeleteOrganizationProfileDraft(organizationId, fileId);
     }
 
     match /{allPaths=**} {

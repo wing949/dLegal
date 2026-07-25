@@ -1414,14 +1414,11 @@ test("saveOrganization và archiveOrganization truyền actor đã xác thực v
     id: "org_rpc",
     expectedRevision: 0,
     name: "Đơn vị RPC",
-    shortName: "RPC",
     type: "partner",
-    taxCode: "",
     province: "Đà Nẵng",
     address: "",
-    website: "",
-    specialties: [],
-    projectIds: [],
+    capabilityProfile: "",
+    attachments: [],
     contacts: [],
     notes: "",
   };
@@ -1666,6 +1663,42 @@ test("getWorkItemDownloadUrl không trả URL nếu audit bắt buộc ghi thấ
   assert.equal(response.body.includes("secret-signed-url"), false);
 });
 
+test("getOrganizationAttachmentUrl chỉ cấp signed URL cho thành viên đã xác thực", async () => {
+  const viewerRecord = member("viewer-1", "viewer@dacvn.com.vn", "viewer", "active");
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "viewer-1": viewerRecord },
+  });
+  const auth = new FakeAuth({
+    "viewer-1": { email: viewerRecord.email, emailVerified: true },
+  });
+  let backendInput;
+  const audit = [];
+  const handler = workspaceHandler({
+    db,
+    auth,
+    bucket: {},
+    tokenProvider: () => decodedToken({ uid: "viewer-1", email: viewerRecord.email }),
+    createOrganizationAttachmentDownloadUrl: async (input) => {
+      backendInput = input;
+      return {
+        url: "https://storage.example/profile-signed-url",
+        fileName: "Ho so nang luc.pdf",
+        expiresAt: "2026-07-25T05:02:00.000Z",
+      };
+    },
+    writeAudit: async (...input) => audit.push(input),
+  });
+  const response = new MockResponse();
+  const data = { organizationId: "org_rpc", fileId: "orgfile_profile" };
+  await handler(request({ body: { action: "getOrganizationAttachmentUrl", data } }), response);
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(backendInput.input, data);
+  assert.equal(response.json().data.url, "https://storage.example/profile-signed-url");
+  assert.equal(audit.length, 1);
+  assert.equal(audit[0][2], "organization_attachment.download_url_issue");
+  assert.equal(JSON.stringify(audit[0][4]).includes(data.organizationId), false);
+});
+
 test("Auth RPC ghi parent và snapshot danh bạ bằng module backend thật", async () => {
   const editorRecord = member("editor-1", "editor@dacvn.com.vn", "editor", "active");
   const ownerRecord = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
@@ -1689,14 +1722,11 @@ test("Auth RPC ghi parent và snapshot danh bạ bằng module backend thật", 
         id: "org_backend_real",
         expectedRevision: 0,
         name: "Đơn vị backend thật",
-        shortName: "Backend",
         type: "partner",
-        taxCode: "",
         province: "Đà Nẵng",
         address: "",
-        website: "https://example.vn",
-        specialties: ["Pháp lý"],
-        projectIds: ["project-1"],
+        capabilityProfile: "Tư vấn pháp lý dự án.",
+        attachments: [],
         contacts: [{
           id: "contact_1",
           name: "Nguyễn An",

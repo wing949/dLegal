@@ -268,6 +268,45 @@ async function run() {
         token: editor,
         content: 'MZ'
     }), 403);
+
+    const organizationProfilePath = 'private/organizations/org_tu_van/profile/orgfile_profile';
+    const organizationProfileMetadata = {
+        organizationId: 'org_tu_van',
+        fileId: 'orgfile_profile',
+        originalName: 'ho-so-nang-luc.pdf',
+        uploaderUid: 'editor',
+        classification: 'restricted'
+    };
+    await expectStatus('Viewer cannot upload organization profile', multipartUpload({
+        name: organizationProfilePath,
+        contentType: 'application/pdf',
+        metadata: { ...organizationProfileMetadata, uploaderUid: 'viewer' },
+        token: viewer
+    }), 403);
+    await expectStatus('Organization profile metadata must match path', multipartUpload({
+        name: organizationProfilePath,
+        contentType: 'application/pdf',
+        metadata: { ...organizationProfileMetadata, fileId: 'orgfile_khac' },
+        token: editor
+    }), 403);
+    await expectStatus('Editor uploads organization profile draft', multipartUpload({
+        name: organizationProfilePath,
+        contentType: 'application/pdf',
+        metadata: organizationProfileMetadata,
+        token: editor
+    }), 200);
+    await expectStatus('Client cannot directly read organization profile', fetch(objectUrl(organizationProfilePath, true), {
+        headers: authHeaders(editor)
+    }), 403);
+    await expectStatus('Another editor cannot discard organization profile draft', fetch(objectUrl(organizationProfilePath), {
+        method: 'DELETE',
+        headers: authHeaders(editor2)
+    }), 403);
+    await expectStatus('Uploader can discard uncommitted organization profile draft', fetch(objectUrl(organizationProfilePath), {
+        method: 'DELETE',
+        headers: authHeaders(editor)
+    }), 204);
+
     await expectStatus('Project metadata must match path', multipartUpload({
         name: 'private/projects/project-1/evidence.pdf',
         contentType: 'application/pdf',

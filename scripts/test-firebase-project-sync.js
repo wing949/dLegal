@@ -757,8 +757,8 @@ async function run() {
     assert.equal(ownerProfile.canAdmin, true);
     const assignable = await owner.store.listAssignableMembers();
     assert.deepEqual(JSON.parse(JSON.stringify(assignable)), [
-        { uid: 'admin-1', displayName: 'An Bình', role: 'admin' },
-        { uid: 'editor-1', displayName: 'Trần Dũng', role: 'editor' }
+        { uid: 'admin-1', displayName: 'An Bình', role: 'admin', activationPending: false },
+        { uid: 'editor-1', displayName: 'Trần Dũng', role: 'editor', activationPending: false }
     ], 'Cloud Store phải lặp qua mọi trang và sắp xếp toàn bộ danh sách phân công');
     const savedOrganization = await owner.store.saveOrganization({
         id: '',

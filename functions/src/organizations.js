@@ -3,6 +3,7 @@
 const crypto = require("node:crypto");
 const { Timestamp } = require("firebase-admin/firestore");
 const { fail } = require("./errors");
+const { finalizeOrganizationAttachments, normalizeOrganizationAttachments } = require("./organization-files");
 
 const ORGANIZATION_COLLECTION = "dlegal_organizations";
 const ORGANIZATION_TYPES = Object.freeze([
@@ -19,14 +20,11 @@ const SAVE_FIELDS = Object.freeze([
   "id",
   "expectedRevision",
   "name",
-  "shortName",
   "type",
-  "taxCode",
   "province",
   "address",
-  "website",
-  "specialties",
-  "projectIds",
+  "capabilityProfile",
+  "attachments",
   "contacts",
   "notes",
 ]);
@@ -151,21 +149,6 @@ function normalizeOrganizationContacts(value, idFactory = makeRecordId) {
   return contacts;
 }
 
-function normalizeWebsite(value) {
-  const normalized = normalizeText(value, "Website", 500);
-  if (!normalized) return "";
-  let parsed;
-  try {
-    parsed = new URL(normalized);
-  } catch (_error) {
-    fail("invalid-argument", "Website không hợp lệ.");
-  }
-  if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname) {
-    fail("invalid-argument", "Website chỉ được dùng địa chỉ HTTP hoặc HTTPS hợp lệ.");
-  }
-  return normalized;
-}
-
 function normalizeSaveInput(value, idFactory = makeRecordId) {
   const input = objectInput(value, "Thông tin tổ chức");
   rejectUnknownFields(input, SAVE_FIELDS, "Thông tin tổ chức");
@@ -183,14 +166,13 @@ function normalizeSaveInput(value, idFactory = makeRecordId) {
     expectedRevision,
     profile: {
       name: normalizeText(input.name, "Tên tổ chức", 300, { required: true }),
-      shortName: normalizeText(input.shortName, "Tên viết tắt", 120),
       type,
-      taxCode: normalizeText(input.taxCode, "Mã số thuế", 40),
       province: normalizeText(input.province, "Tỉnh/thành", 120),
       address: normalizeText(input.address, "Địa chỉ", 500),
-      website: normalizeWebsite(input.website),
-      specialties: normalizeStringList(input.specialties, "Chuyên môn"),
-      projectIds: normalizeStringList(input.projectIds, "Dự án liên kết"),
+      capabilityProfile: normalizeText(input.capabilityProfile, "Hồ sơ năng lực", 6000, {
+        multiline: true,
+      }),
+      attachments: normalizeOrganizationAttachments(input.attachments),
       contacts,
       primaryContactId: contacts.find((contact) => contact.isPrimary)?.id || "",
       notes: normalizeText(input.notes, "Ghi chú", 4000, { multiline: true }),
@@ -296,6 +278,7 @@ function publicOrganization(organization) {
 
 async function saveOrganization({
   db,
+  bucket,
   actor,
   input,
   now = Timestamp.now(),
@@ -303,6 +286,17 @@ async function saveOrganization({
 }) {
   assertActorRole(actor, EDITOR_ROLES, "Bạn không có quyền cập nhật danh bạ tổ chức.");
   const normalized = normalizeSaveInput(input, idFactory);
+  if (normalized.profile.attachments.length && !bucket?.file) {
+    fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+  }
+  const attachments = normalized.profile.attachments.length
+    ? await finalizeOrganizationAttachments({
+      bucket,
+      organizationId: normalized.id,
+      attachments: normalized.profile.attachments,
+      actorUid: actor.uid,
+    })
+    : [];
   const ref = db.collection(ORGANIZATION_COLLECTION).doc(normalized.id);
   let saved;
   let operation;
@@ -324,6 +318,10 @@ async function saveOrganization({
       schemaVersion: 1,
       id: normalized.id,
       ...normalized.profile,
+      attachments,
+      // Liên kết dự án là dữ liệu tự động: được bổ sung khi một đầu việc chọn
+      // tổ chức này trong Văn bản đến/đi hoặc Kết quả, không nhận từ biểu mẫu.
+      projectIds: normalizeStringList(current?.projectIds || [], "Dự án liên kết"),
       status: "active",
       revision,
       snapshotId: `r${String(revision).padStart(6, "0")}`,

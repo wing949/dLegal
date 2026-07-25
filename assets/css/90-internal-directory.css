@@ -382,6 +382,28 @@
     font-weight: 500;
 }
 
+.internal-directory-capability {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+}
+
+.internal-directory-capability i {
+    margin-top: 2px;
+    color: var(--accent-blue);
+}
+
+.internal-directory-capability span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
 .internal-directory-contacts {
     display: grid;
     gap: 8px;
@@ -687,6 +709,91 @@ body.internal-directory-drawer-open {
 .internal-directory-project-picker input {
     margin-top: 2px;
     accent-color: var(--accent-blue);
+}
+
+.internal-directory-project-links,
+.internal-directory-attachment-list {
+    display: grid;
+    gap: 8px;
+}
+
+.internal-directory-project-links > span,
+.internal-directory-attachment {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+}
+
+.internal-directory-project-links > span > i,
+.internal-directory-attachment > i {
+    color: var(--accent-purple);
+}
+
+.internal-directory-attachment > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.internal-directory-attachment small {
+    margin-left: auto;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+}
+
+.internal-directory-attachment .internal-directory-btn {
+    margin-left: 0;
+    padding: 5px 7px;
+    white-space: nowrap;
+}
+
+.internal-directory-attachment.is-pending {
+    border-style: dashed;
+    color: var(--text-secondary);
+}
+
+.internal-directory-file-picker {
+    display: grid;
+    gap: 5px;
+    padding: 10px;
+    border: 1px dashed var(--panel-border);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--card-bg) 78%, transparent);
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+}
+
+.internal-directory-file-picker > span {
+    font-weight: 700;
+}
+
+.internal-directory-file-picker > span i {
+    color: var(--accent-blue);
+}
+
+.internal-directory-file-picker input {
+    max-width: 100%;
+    color: var(--text-secondary);
+}
+
+.internal-directory-file-picker small {
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.internal-directory-file-picker:has(input:disabled) {
+    cursor: default;
+    opacity: 0.72;
 }
 
 .internal-directory-contact-list {

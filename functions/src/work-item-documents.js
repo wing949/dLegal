@@ -10,6 +10,7 @@ const {
   assertProjectActive,
   projectMarkerIdForProject,
 } = require("./deleted-projects");
+const { MAX_REVISION, organizationSnapshot } = require("./organizations");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const ORGANIZATION_COLLECTION = "dlegal_organizations";
@@ -325,12 +326,45 @@ async function saveWorkItemDocument({
     if (document.counterpartyOrganizationId) {
       const organizationRef = db.collection(ORGANIZATION_COLLECTION)
         .doc(document.counterpartyOrganizationId);
-      const organizationSnapshot = await transaction.get(organizationRef);
-      const organization = organizationSnapshot.exists ? organizationSnapshot.data() || {} : null;
+      const organizationDocumentSnapshot = await transaction.get(organizationRef);
+      const organization = organizationDocumentSnapshot.exists
+        ? organizationDocumentSnapshot.data() || {}
+        : null;
       if (!organization || organization.id !== document.counterpartyOrganizationId || organization.status !== "active") {
         fail("failed-precondition", "Tổ chức liên kết không tồn tại hoặc đã lưu trữ.");
       }
       document.counterpartyName = text(organization.name, 300, { required: true });
+      const knownProjectIds = Array.isArray(organization.projectIds)
+        ? organization.projectIds.map((value) => String(value || "").trim()).filter(Boolean)
+        : [];
+      if (!knownProjectIds.includes(current.projectId)) {
+        if (
+          organization.schemaVersion !== 1 || !Number.isInteger(organization.revision) ||
+          organization.revision < 1 || organization.revision >= MAX_REVISION
+        ) {
+          fail("failed-precondition", "Dữ liệu tổ chức hiện tại không hợp lệ; cần quản trị viên kiểm tra.");
+        }
+        const revision = organization.revision + 1;
+        const savedOrganization = {
+          ...organization,
+          projectIds: [...knownProjectIds, current.projectId],
+          revision,
+          snapshotId: `r${String(revision).padStart(6, "0")}`,
+          updatedAt: now,
+          updatedBy: normalizedActor.uid,
+        };
+        transaction.update(organizationRef, savedOrganization);
+        transaction.create(
+          organizationRef.collection("snapshots").doc(savedOrganization.snapshotId),
+          organizationSnapshot(
+            savedOrganization,
+            "project_link",
+            normalizedActor.uid,
+            now,
+            `Liên kết tự động từ hồ sơ đầu việc của dự án ${current.projectId}.`,
+          ),
+        );
+      }
     }
     if (document.repliesToDocumentId) {
       if (document.repliesToDocumentId === documentId) {
