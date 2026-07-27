@@ -87,7 +87,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-06',
+        'assets/css/10-tracker.css?v=20260727-07',
         'assets/css/60-mobile.css?v=20260725-03',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -131,6 +131,8 @@ function testContracts() {
     includes(trackerCss, '.app-container-tracker .tracker-create-panel .tracker-filter-select,', 'Chế độ compact phải giới hạn đúng trong form tạo dự án');
     includes(trackerCss, 'height: 32px;', 'Ô nhập của form tạo dự án phải được nén chiều cao trên màn hình thấp');
     includes(trackerCss, 'height: 34px;', 'Nút thêm dự án phải được nén chiều cao trên màn hình thấp');
+    includes(trackerCss, '@media (min-width: 1201px) and (max-height: 820px)', 'Laptop 1366 × 768 phải có mức compact tăng cường');
+    includes(trackerCss, 'height: 30px;', 'Ô nhập trên laptop thấp phải đủ gọn để không cần cuộn form');
     includes(mobileCss, '.tracker-personal-kpi-grid', 'Dashboard cá nhân thiếu bố cục KPI mobile');
     includes(mobileCss, 'grid-template-columns: repeat(2, minmax(0, 1fr));', 'KPI cá nhân trên mobile phải chia hai cột');
 

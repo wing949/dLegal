@@ -5740,3 +5740,45 @@
         height: 34px;
     }
 }
+
+/* Laptop 1366 × 768: giữ trọn nút Thêm dự án trong vùng nhìn thấy. */
+@media (min-width: 1201px) and (max-height: 820px) {
+    .app-container-tracker > .tracker-sidebar {
+        padding-block: 10px;
+        gap: 8px;
+    }
+
+    .app-container-tracker .tracker-side-link {
+        min-height: 32px;
+    }
+
+    .app-container-tracker .tracker-create-panel {
+        gap: 5px;
+    }
+
+    .app-container-tracker .tracker-create-panel h3 i {
+        width: 20px;
+        height: 20px;
+    }
+
+    .app-container-tracker .tracker-create-fields {
+        gap: 2px;
+    }
+
+    .app-container-tracker .tracker-create-field {
+        gap: 1px;
+    }
+
+    .app-container-tracker .tracker-create-panel .tracker-filter-select,
+    .app-container-tracker .tracker-create-panel .tracker-filter-input {
+        height: 30px;
+    }
+
+    .app-container-tracker .tracker-rendering-upload input {
+        min-height: 30px;
+    }
+
+    .app-container-tracker .tracker-create-panel .tracker-primary-btn {
+        height: 32px;
+    }
+}
