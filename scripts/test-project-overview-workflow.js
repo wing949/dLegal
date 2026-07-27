@@ -98,7 +98,7 @@ function testContracts() {
         'assets/css/60-mobile.css?v=20260727-02',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
-        'assets/css/20-library.css?v=20260727-01',
+        'assets/css/20-library.css?v=20260727-02',
         'assets/js/firebase-sync.js?v=20260727-01',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260727-02',
@@ -367,6 +367,13 @@ function testContracts() {
     includes(directory, 'internal-procedure-group', 'Mỗi thủ tục phải có một khối biểu mẫu riêng');
     includes(directory, 'internal-procedure-count', 'Mỗi thủ tục phải hiển thị số biểu mẫu');
     includes(libraryCss, '.internal-procedure-head', 'Khối thủ tục phải có tiêu đề phân tách rõ');
+    const templateGridRule = getCssRuleBody(libraryCss, '.internal-template-grid');
+    assert.match(templateGridRule, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)\s*;/, 'Lưới biểu mẫu desktop phải hiển thị 5 thẻ mỗi hàng');
+    assert.match(templateGridRule, /gap:\s*8px\s*;/, 'Khoảng cách lưới biểu mẫu phải được thu gọn');
+    const templateCardRule = getCssRuleBody(libraryCss, '.internal-template-card');
+    assert.match(templateCardRule, /min-height:\s*118px\s*;/, 'Thẻ biểu mẫu phải được thu gọn chiều cao');
+    includes(libraryCss, '@media (max-width: 1500px)', 'Lưới biểu mẫu phải giảm cột theo kích thước màn hình');
+    includes(libraryCss, '@media (max-width: 560px)', 'Lưới biểu mẫu phải về một cột trên màn hình điện thoại hẹp');
     const groupedTemplates = groupInternalTemplatesByStage(INTERNAL_TEMPLATE_FILES);
     assert.equal(groupedTemplates.length, INTERNAL_TEMPLATE_STAGE_ORDER.length, 'Phải tạo đủ nhóm thủ tục có biểu mẫu');
     assert.equal(
