@@ -3330,7 +3330,7 @@
             .tracker-main:has(.tracker-dashboard-view.chart-mode) {
                 overflow-x: hidden;
                 overflow-y: auto;
-                padding: 10px 14px;
+                padding: 10px 4px 10px 14px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-dashboard {
@@ -3398,7 +3398,7 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
-                grid-template-rows: 188px minmax(0, 1fr);
+                grid-template-rows: repeat(2, minmax(0, 1fr));
                 grid-area: side;
             }
 

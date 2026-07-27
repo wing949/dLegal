@@ -87,7 +87,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-07',
+        'assets/css/10-tracker.css?v=20260727-08',
         'assets/css/60-mobile.css?v=20260725-03',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -119,7 +119,8 @@ function testContracts() {
     includes(trackerCss, 'grid-template-columns: minmax(280px, 1.15fr) minmax(0, 3fr);', 'Tóm tắt cá nhân desktop phải chia hai vùng trên cùng một hàng');
     includes(trackerCss, 'scrollbar-gutter: stable;', 'Đổi tab dashboard phải giữ ổn định rãnh cuộn, tránh nhảy giao diện');
     includes(trackerCss, 'grid-template-rows: minmax(328px, 1.08fr) minmax(286px, 0.92fr);', 'Gantt desktop phải đủ đọc nhưng không được lấn các thẻ tổng quan phía trên');
-    includes(trackerCss, 'grid-template-rows: 188px minmax(0, 1fr);', 'Thẻ điểm nghẽn và lịch sắp tới phải có đủ chiều cao hiển thị');
+    includes(trackerCss, 'grid-template-rows: repeat(2, minmax(0, 1fr));', 'Thẻ điểm nghẽn và lịch sắp tới phải được chia chiều cao cân bằng');
+    includes(trackerCss, 'padding: 10px 4px 10px 14px;', 'Dashboard biểu đồ phải bù rãnh cuộn để lề phải cân với lề trái');
     includes(trackerCss, '@media (min-width: 1201px) and (max-width: 1450px)', 'Laptop 14–15 inch phải có breakpoint riêng cho biểu đồ');
     includes(trackerCss, 'grid-template-columns: minmax(0, 1fr) minmax(300px, 310px);', 'Lưới laptop không được rộng hơn section dashboard');
     includes(trackerCss, 'grid-template-rows: 340px 320px;', 'Laptop 14–15 inch phải cân bằng ma trận tiến độ và Gantt');
