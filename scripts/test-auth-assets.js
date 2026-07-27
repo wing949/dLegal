@@ -59,7 +59,8 @@ async function main() {
     assert.match(app, /dlegal-auth-pending/);
     assert.match(app, /dlegal-favicon\.png\?v=20260725-01/);
     const admin = await get('/app/admin/users', /^text\/html/);
-    assert.match(admin, /Quản trị người dùng/);
+    assert.match(admin, /Quản trị hệ thống/);
+    assert.match(admin, /Quyền vai trò/);
     assert.match(admin, /dlegal-favicon\.png\?v=20260725-01/);
     const authAction = await get('/auth/action', /^text\/html/);
     assert.match(authAction, /DLegal/);

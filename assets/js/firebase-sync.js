@@ -4,6 +4,39 @@
     const WORK_ITEM_COLLECTION = 'dlegal_project_work_items';
     const PROJECT_SCHEDULE_COLLECTION = 'dlegal_project_schedules';
     const ORGANIZATION_COLLECTION = 'dlegal_organizations';
+    const ROLE_POLICY_COLLECTION = 'dlegal_role_policies';
+    const ACCESS_PERMISSIONS = Object.freeze({
+        WORKSPACE_ACCESS: 'workspace.access',
+        PROJECT_CREATE: 'project.create',
+        PROJECT_UPDATE: 'project.update',
+        PROJECT_DELETE: 'project.delete',
+        PROJECT_HISTORY_VIEW: 'project.history.view',
+        LIBRARY_UPLOAD: 'library.upload',
+        LIBRARY_DELETE: 'library.delete',
+        ORGANIZATION_CREATE: 'organization.create',
+        ORGANIZATION_UPDATE: 'organization.update',
+        ORGANIZATION_ARCHIVE: 'organization.archive',
+        WORK_ITEM_ASSIGN: 'work_item.assign',
+        WORK_ITEM_CHECK_IN: 'work_item.check_in',
+        SCHEDULE_MANAGE: 'schedule.manage',
+        MEMBER_MANAGE: 'member.manage',
+        ROLE_POLICY_MANAGE: 'role_policy.manage'
+    });
+    const ALL_PERMISSION_IDS = Object.freeze(Object.values(ACCESS_PERMISSIONS));
+    const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
+        owner: ALL_PERMISSION_IDS,
+        admin: ALL_PERMISSION_IDS.filter(permission => permission !== ACCESS_PERMISSIONS.ROLE_POLICY_MANAGE),
+        editor: [
+            ACCESS_PERMISSIONS.WORKSPACE_ACCESS,
+            ACCESS_PERMISSIONS.PROJECT_CREATE,
+            ACCESS_PERMISSIONS.PROJECT_UPDATE,
+            ACCESS_PERMISSIONS.LIBRARY_UPLOAD,
+            ACCESS_PERMISSIONS.ORGANIZATION_CREATE,
+            ACCESS_PERMISSIONS.ORGANIZATION_UPDATE,
+            ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN
+        ],
+        viewer: [ACCESS_PERMISSIONS.WORKSPACE_ACCESS]
+    });
     const MAX_WORK_ITEM_FILE_BYTES = 50 * 1024 * 1024;
     const MAX_ORGANIZATION_ATTACHMENT_FILES = 10;
     // Giữ nguyên giá trị wire cũ trong giai đoạn rollout; UI diễn giải thành
@@ -112,10 +145,96 @@
             canRead: false,
             canEdit: false,
             canAdmin: false,
+            permissions: [],
+            policyRevision: 0,
             mfaRequired: false,
             mfaVerified: false,
             reason
         };
+    }
+
+    function normalizePermissions(value) {
+        const allowed = new Set(ALL_PERMISSION_IDS);
+        return [...new Set((Array.isArray(value) ? value : [])
+            .map(permission => String(permission || '').trim())
+            .filter(permission => allowed.has(permission)))];
+    }
+
+    function defaultPermissionsForRole(role) {
+        return [...(DEFAULT_ROLE_PERMISSIONS[role] || [])];
+    }
+
+    async function loadRolePermissions(role) {
+        if (role === 'owner') {
+            return { permissions: defaultPermissionsForRole('owner'), revision: 0 };
+        }
+        try {
+            const snapshot = await db.collection(ROLE_POLICY_COLLECTION).doc(role).get();
+            if (!snapshot.exists) {
+                return { permissions: defaultPermissionsForRole(role), revision: 0 };
+            }
+            const data = snapshot.data() || {};
+            const permissions = normalizePermissions(data.permissions);
+            if (
+                data.schemaVersion !== 1 || data.role !== role ||
+                !permissions.includes(ACCESS_PERMISSIONS.WORKSPACE_ACCESS)
+            ) {
+                throw new Error('Chính sách quyền không đúng định dạng.');
+            }
+            return {
+                permissions,
+                revision: Number.isInteger(data.revision) ? data.revision : 0
+            };
+        } catch (error) {
+            console.warn(`Không thể tải chính sách quyền của vai trò ${role}; dùng cấu hình mặc định.`, error);
+            return { permissions: defaultPermissionsForRole(role), revision: 0 };
+        }
+    }
+
+    async function subscribeAccessPolicy(role, onPolicy, onError) {
+        if (!initStore()) {
+            if (typeof onError === 'function') onError(new Error(lastErrorMessage || 'Firebase chưa sẵn sàng.'));
+            return () => {};
+        }
+        const normalizedRole = String(role || '').trim().toLowerCase();
+        if (!ACTIVE_ROLES.has(normalizedRole) || normalizedRole === 'owner') {
+            return () => {};
+        }
+        return db.collection(ROLE_POLICY_COLLECTION).doc(normalizedRole).onSnapshot(snapshot => {
+            try {
+                if (!snapshot.exists) {
+                    onPolicy?.({
+                        role: normalizedRole,
+                        permissions: defaultPermissionsForRole(normalizedRole),
+                        revision: 0
+                    });
+                    return;
+                }
+                const data = snapshot.data() || {};
+                const permissions = normalizePermissions(data.permissions);
+                if (
+                    data.schemaVersion !== 1 ||
+                    data.role !== normalizedRole ||
+                    !permissions.includes(ACCESS_PERMISSIONS.WORKSPACE_ACCESS)
+                ) {
+                    throw new Error('Chính sách quyền không đúng định dạng.');
+                }
+                onPolicy?.({
+                    role: normalizedRole,
+                    permissions,
+                    revision: Number.isInteger(data.revision) ? data.revision : 0
+                });
+            } catch (error) {
+                if (typeof onError === 'function') onError(error);
+            }
+        }, error => {
+            if (typeof onError === 'function') onError(error);
+        });
+    }
+
+    function hasAccessPermission(profile, permission) {
+        return profile?.role === 'owner' ||
+            (Array.isArray(profile?.permissions) && profile.permissions.includes(permission));
     }
 
     async function getAccessProfile(user = auth?.currentUser, forceRefresh = false) {
@@ -160,9 +279,14 @@
             && memberEmail === email
             && member.emailVerified === true;
         const active = status === 'active' && ACTIVE_ROLES.has(role) && identityMatches;
-        const canRead = active;
-        const canEdit = canRead && ['owner', 'admin', 'editor'].includes(role);
-        const canAdmin = canRead && ['owner', 'admin'].includes(role);
+        const policy = active
+            ? await loadRolePermissions(role)
+            : { permissions: [], revision: 0 };
+        const permissions = policy.permissions;
+        const canRead = active && permissions.includes(ACCESS_PERMISSIONS.WORKSPACE_ACCESS);
+        const profileForChecks = { role, permissions };
+        const canEdit = canRead && hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.PROJECT_UPDATE);
+        const canAdmin = canRead && hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.MEMBER_MANAGE);
 
         currentAccessProfile = {
             user: {
@@ -183,11 +307,21 @@
             canRead,
             canEdit,
             canAdmin,
+            permissions,
+            policyRevision: policy.revision,
             mfaRequired,
             mfaVerified,
             reason: canRead ? 'authorized' : 'forbidden'
         };
         return currentAccessProfile;
+    }
+
+    async function requireAccessPermission(permission, message) {
+        const profile = await ensureCloudAccess('read');
+        if (!profile || !hasAccessPermission(profile, permission)) {
+            throw new Error(message || 'Bạn không có quyền thực hiện thao tác này.');
+        }
+        return profile;
     }
 
     function subscribeAuthState(onUser, onError) {
@@ -294,8 +428,12 @@
     }
 
     async function saveProjects(projects, expectedRevision = null) {
-        const profile = await ensureCloudAccess('write');
-        if (!profile) return { ok: false, reason: 'forbidden' };
+        const profile = await ensureCloudAccess('read');
+        if (
+            !profile ||
+            (!hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE) &&
+                !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_UPDATE))
+        ) return { ok: false, reason: 'forbidden' };
         if (!window.DLegalAuthClient?.call) {
             return { ok: false, reason: 'unavailable', error: new Error('Dịch vụ lưu dự án chưa sẵn sàng.') };
         }
@@ -575,8 +713,10 @@
     }
 
     async function assignWorkItem(input = {}) {
-        const profile = await ensureCloudAccess('write');
-        if (!profile?.canAdmin) throw new Error('Chỉ Owner/Admin được giao đầu việc.');
+        const profile = await requireAccessPermission(
+            ACCESS_PERMISSIONS.WORK_ITEM_ASSIGN,
+            'Bạn không có quyền giao hoặc thay đổi người phụ trách đầu việc.'
+        );
         const firebase = getFirebase();
         const projectId = storageProjectPathSegment(input.projectId);
         const projectMarkerId = projectMarkerIdForProject(projectId);
@@ -693,8 +833,10 @@
     }
 
     async function startWorkItem(input = {}) {
-        const profile = await ensureCloudAccess('write');
-        if (!profile) throw new Error('Bạn không có quyền bắt đầu đầu việc.');
+        const profile = await requireAccessPermission(
+            ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN,
+            'Bạn không có quyền bắt đầu đầu việc.'
+        );
         const firebase = getFirebase();
         const ref = workItemReference(input.workItemId);
         const eventId = makeRecordId('evt');
@@ -770,7 +912,10 @@
     }
 
     async function uploadWorkItemFile(input = {}) {
-        const profile = await ensureCloudAccess('write');
+        const profile = await requireAccessPermission(
+            ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN,
+            'Bạn không có quyền tải tệp đầu việc.'
+        );
         if (!profile || !getFirebase()?.storage) throw new Error('Firebase Storage chưa sẵn sàng.');
         const projectId = storageProjectPathSegment(input.projectId);
         const projectMarkerId = projectMarkerIdForProject(projectId);
@@ -826,7 +971,10 @@
     }
 
     async function discardWorkItemDraftFiles(files = []) {
-        const profile = await ensureCloudAccess('write');
+        const profile = await requireAccessPermission(
+            ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN,
+            'Bạn không có quyền dọn tệp nháp đầu việc.'
+        );
         if (!profile || !getFirebase()?.storage) throw new Error('Firebase Storage chưa sẵn sàng.');
         if (!Array.isArray(files) || files.length > 10) {
             throw new Error('Mỗi lần chỉ có thể dọn tối đa 10 tệp nháp.');
@@ -871,7 +1019,14 @@
     }
 
     async function uploadOrganizationAttachment(input = {}) {
-        const profile = await ensureCloudAccess('write');
+        const profile = await ensureCloudAccess('read');
+        if (
+            !profile ||
+            (!hasAccessPermission(profile, ACCESS_PERMISSIONS.ORGANIZATION_CREATE) &&
+                !hasAccessPermission(profile, ACCESS_PERMISSIONS.ORGANIZATION_UPDATE))
+        ) {
+            throw new Error('Bạn không có quyền tải hồ sơ năng lực của tổ chức.');
+        }
         if (!profile || !getFirebase()?.storage) throw new Error('Firebase Storage chưa sẵn sàng.');
         const organizationId = pathSegment(input.organizationId, 'Mã tổ chức');
         const file = input.file;
@@ -916,7 +1071,14 @@
     }
 
     async function discardOrganizationAttachmentDraftFiles(files = []) {
-        const profile = await ensureCloudAccess('write');
+        const profile = await ensureCloudAccess('read');
+        if (
+            !profile ||
+            (!hasAccessPermission(profile, ACCESS_PERMISSIONS.ORGANIZATION_CREATE) &&
+                !hasAccessPermission(profile, ACCESS_PERMISSIONS.ORGANIZATION_UPDATE))
+        ) {
+            throw new Error('Bạn không có quyền dọn tệp nháp hồ sơ năng lực.');
+        }
         if (!profile || !getFirebase()?.storage) throw new Error('Firebase Storage chưa sẵn sàng.');
         if (!Array.isArray(files) || files.length > MAX_ORGANIZATION_ATTACHMENT_FILES) {
             throw new Error(`Mỗi lần chỉ có thể dọn tối đa ${MAX_ORGANIZATION_ATTACHMENT_FILES} tệp nháp.`);
@@ -939,8 +1101,10 @@
     }
 
     async function checkInWorkItem(input = {}) {
-        const profile = await ensureCloudAccess('write');
-        if (!profile) throw new Error('Bạn không có quyền check-in đầu việc.');
+        await requireAccessPermission(
+            ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN,
+            'Bạn không có quyền check-in đầu việc.'
+        );
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ check-in chưa sẵn sàng.');
         const workItemId = pathSegment(input.workItemId, 'Mã đầu việc');
         const revisionId = input.revisionId
@@ -971,8 +1135,10 @@
     }
 
     async function reopenWorkItem(input = {}) {
-        const profile = await ensureCloudAccess('write');
-        if (!profile) throw new Error('Bạn không có quyền mở lại đầu việc.');
+        const profile = await requireAccessPermission(
+            ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN,
+            'Bạn không có quyền mở lại đầu việc.'
+        );
         const firebase = getFirebase();
         const ref = workItemReference(input.workItemId);
         const eventId = makeRecordId('evt');
@@ -1019,8 +1185,10 @@
     }
 
     async function saveWorkItemDocument(input = {}) {
-        const profile = await ensureCloudAccess('write');
-        if (!profile) throw new Error('Bạn không có quyền cập nhật hồ sơ đầu việc.');
+        await requireAccessPermission(
+            ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN,
+            'Bạn không có quyền cập nhật hồ sơ đầu việc.'
+        );
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ lưu văn bản chưa sẵn sàng.');
         const document = input.document && typeof input.document === 'object'
             ? { ...input.document, files: normalizeFileDescriptors(input.document.files || []) }
@@ -1055,22 +1223,28 @@
     }
 
     async function deleteProjectWithHistory(input = {}) {
-        const profile = await ensureCloudAccess('write');
-        if (!profile?.canAdmin) throw new Error('Chỉ Owner/Admin được xóa dự án.');
+        await requireAccessPermission(
+            ACCESS_PERMISSIONS.PROJECT_DELETE,
+            'Bạn không có quyền xóa dự án.'
+        );
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ xóa dự án chưa sẵn sàng.');
         return window.DLegalAuthClient.call('deleteProjectWithHistory', input);
     }
 
     async function listDeletedProjects(input = {}) {
-        const profile = await ensureCloudAccess('read');
-        if (!profile?.canAdmin) throw new Error('Chỉ Owner/Admin được xem lịch sử dự án đã xóa.');
+        await requireAccessPermission(
+            ACCESS_PERMISSIONS.PROJECT_HISTORY_VIEW,
+            'Bạn không có quyền xem lịch sử dự án đã xóa.'
+        );
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ lịch sử dự án chưa sẵn sàng.');
         return window.DLegalAuthClient.call('listDeletedProjects', input);
     }
 
     async function listAssignableMembers() {
-        const profile = await ensureCloudAccess('read');
-        if (!profile?.canAdmin) throw new Error('Chỉ Owner/Admin được xem danh sách giao việc.');
+        await requireAccessPermission(
+            ACCESS_PERMISSIONS.WORK_ITEM_ASSIGN,
+            'Bạn không có quyền xem danh sách giao việc.'
+        );
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ quản trị người dùng chưa sẵn sàng.');
         const membersByUid = new Map();
         const seenCursors = new Set();
@@ -1087,7 +1261,7 @@
                 const uid = String(member?.uid || '').trim();
                 const displayName = String(member?.displayName || '').trim();
                 const role = String(member?.role || '');
-                if (uid && displayName && ['owner', 'admin', 'editor'].includes(role)) {
+                if (uid && displayName && ACTIVE_ROLES.has(role)) {
                     membersByUid.set(uid, {
                         uid,
                         displayName,
@@ -1124,8 +1298,15 @@
     }
 
     async function saveOrganization(input = {}) {
-        const profile = await ensureCloudAccess('write');
-        if (!profile) throw new Error('Bạn không có quyền cập nhật danh bạ.');
+        const permission = Number(input?.expectedRevision || 0) > 0
+            ? ACCESS_PERMISSIONS.ORGANIZATION_UPDATE
+            : ACCESS_PERMISSIONS.ORGANIZATION_CREATE;
+        await requireAccessPermission(
+            permission,
+            permission === ACCESS_PERMISSIONS.ORGANIZATION_CREATE
+                ? 'Bạn không có quyền thêm tổ chức/đối tác.'
+                : 'Bạn không có quyền cập nhật tổ chức/đối tác.'
+        );
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ danh bạ chưa sẵn sàng.');
         const result = await window.DLegalAuthClient.call('saveOrganization', input);
         return result?.organization || result;
@@ -1142,15 +1323,24 @@
         const input = idOrInput && typeof idOrInput === 'object'
             ? idOrInput
             : { id: idOrInput, archived, expectedRevision, reason };
-        const profile = await ensureCloudAccess('write');
-        if (!profile?.canAdmin) throw new Error('Chỉ Owner/Admin được lưu trữ hoặc khôi phục tổ chức.');
+        await requireAccessPermission(
+            ACCESS_PERMISSIONS.ORGANIZATION_ARCHIVE,
+            'Bạn không có quyền lưu trữ hoặc khôi phục tổ chức.'
+        );
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ danh bạ chưa sẵn sàng.');
         const result = await window.DLegalAuthClient.call('archiveOrganization', input);
         return result?.organization || result;
     }
 
     async function uploadProjectRendering(projectId, file) {
-        const profile = await ensureCloudAccess('write');
+        const profile = await ensureCloudAccess('read');
+        if (
+            !profile ||
+            (!hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE) &&
+                !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_UPDATE))
+        ) {
+            throw new Error('Bạn không có quyền tải ảnh phối cảnh.');
+        }
         const normalizedProjectId = storageProjectPathSegment(projectId).normalize('NFC');
         if (!profile || !normalizedProjectId || !file) {
             throw new Error('Không đủ thông tin để tải ảnh phối cảnh.');
@@ -1201,7 +1391,10 @@
     }
 
     async function saveScheduleBaseline(projectId, baseline) {
-        if (!await ensureCloudAccess('write') || !projectId || !baseline?.id) return false;
+        const profile = await ensureCloudAccess('read');
+        if (!hasAccessPermission(profile, ACCESS_PERMISSIONS.SCHEDULE_MANAGE) || !projectId || !baseline?.id) {
+            return false;
+        }
         const firebase = getFirebase();
         try {
             await db.collection('dlegal_schedule_baselines').doc(String(baseline.id)).set({
@@ -1233,7 +1426,11 @@
     }
 
     async function saveSchedulePlan(projectId, plan) {
-        if (!await ensureCloudAccess('write') || !projectId || !plan?.id || !Number.isInteger(plan.version)) return false;
+        const profile = await ensureCloudAccess('read');
+        if (
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.SCHEDULE_MANAGE) ||
+            !projectId || !plan?.id || !Number.isInteger(plan.version)
+        ) return false;
         const firebase = getFirebase();
         try {
             await db.collection('dlegal_schedule_plans').doc(String(plan.id)).set({
@@ -1270,10 +1467,10 @@
     }
 
     async function saveWorkItemSchedulePlan(projectId, input = {}) {
-        const profile = await ensureCloudAccess('write');
-        if (!profile?.canAdmin) {
-            throw new Error('Chỉ Owner/Admin được thay đổi deadline đầu việc.');
-        }
+        await requireAccessPermission(
+            ACCESS_PERMISSIONS.SCHEDULE_MANAGE,
+            'Bạn không có quyền thay đổi deadline đầu việc.'
+        );
         if (!window.DLegalAuthClient?.call) {
             throw new Error('Dịch vụ lưu kế hoạch deadline chưa sẵn sàng.');
         }
@@ -1399,11 +1596,14 @@
     }
 
     window.dLegalCloudStore = {
+        permissions: ACCESS_PERMISSIONS,
+        hasPermission: permission => hasAccessPermission(currentAccessProfile, permission),
         isEnabled: initStore,
         getAccessMode: () => accessMode,
         getSyncStatus: () => syncStatus,
         getLastError: () => lastErrorMessage,
         getAccessProfile,
+        subscribeAccessPolicy,
         subscribeAuthState,
         signOut: signOutUser,
         loadProjects,

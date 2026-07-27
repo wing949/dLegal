@@ -1,0 +1,136 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { COLLECTIONS } = require("../src/constants");
+const {
+  ALL_PERMISSION_IDS,
+  DEFAULT_ROLE_PERMISSIONS,
+  PERMISSION_CATALOG,
+  PERMISSIONS,
+  attachActorPermissions,
+  hasPermission,
+  listRolePolicies,
+  normalizePermissionList,
+  updateRolePolicy,
+} = require("../src/permissions");
+
+class Ref {
+  constructor(db, path) {
+    this.db = db;
+    this.path = path;
+  }
+  async get() {
+    return {
+      exists: this.db.docs.has(this.path),
+      data: () => this.db.docs.get(this.path),
+    };
+  }
+}
+
+class Db {
+  constructor(seed = {}) {
+    this.docs = new Map(Object.entries(seed));
+  }
+  collection(path) {
+    return { doc: id => new Ref(this, `${path}/${id}`) };
+  }
+  async runTransaction(worker) {
+    const writes = [];
+    const transaction = {
+      get: ref => ref.get(),
+      set: (ref, data) => writes.push({ ref, data }),
+    };
+    const result = await worker(transaction);
+    writes.forEach(({ ref, data }) => this.docs.set(ref.path, data));
+    return result;
+  }
+}
+
+const owner = {
+  uid: "owner-1",
+  role: "owner",
+  permissions: [...ALL_PERMISSION_IDS],
+};
+
+test("catalog quyền là duy nhất và mặc định giữ quyền truy cập workspace", () => {
+  assert.equal(new Set(PERMISSION_CATALOG.map(item => item.id)).size, PERMISSION_CATALOG.length);
+  assert.deepEqual(ALL_PERMISSION_IDS, PERMISSION_CATALOG.map(item => item.id));
+  ["owner", "admin", "editor", "viewer"].forEach(role => {
+    assert.equal(DEFAULT_ROLE_PERMISSIONS[role].includes(PERMISSIONS.WORKSPACE_ACCESS), true);
+  });
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.viewer.length, 1);
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.owner.length, ALL_PERMISSION_IDS.length);
+});
+
+test("chặn bỏ quyền bắt buộc và chặn cấp quyền quản lý policy cho vai trò khác Owner", () => {
+  assert.throws(
+    () => normalizePermissionList([], "viewer"),
+    error => error.code === "failed-precondition",
+  );
+  assert.throws(
+    () => normalizePermissionList(
+      [PERMISSIONS.WORKSPACE_ACCESS, PERMISSIONS.ROLE_POLICY_MANAGE],
+      "admin",
+    ),
+    error => error.code === "permission-denied",
+  );
+  assert.throws(
+    () => normalizePermissionList([PERMISSIONS.WORKSPACE_ACCESS], "owner"),
+    error => error.code === "failed-precondition",
+  );
+});
+
+test("Owner cập nhật policy có optimistic revision và actor nhận quyền mới", async () => {
+  const db = new Db();
+  const now = new Date("2026-07-27T08:00:00.000Z");
+  const saved = await updateRolePolicy({
+    db,
+    actor: owner,
+    role: "viewer",
+    permissions: [PERMISSIONS.WORKSPACE_ACCESS, PERMISSIONS.ORGANIZATION_CREATE],
+    expectedRevision: 0,
+    reason: "Cho phép Viewer thêm đối tác theo yêu cầu dự án.",
+    now,
+  });
+  assert.equal(saved.revision, 1);
+  assert.deepEqual(saved.permissions, [
+    PERMISSIONS.WORKSPACE_ACCESS,
+    PERMISSIONS.ORGANIZATION_CREATE,
+  ]);
+  const actor = await attachActorPermissions(db, { uid: "viewer-1", role: "viewer" });
+  assert.equal(hasPermission(actor, PERMISSIONS.ORGANIZATION_CREATE), true);
+  assert.equal(hasPermission(actor, PERMISSIONS.PROJECT_DELETE), false);
+
+  await assert.rejects(
+    updateRolePolicy({
+      db,
+      actor: owner,
+      role: "viewer",
+      permissions: [PERMISSIONS.WORKSPACE_ACCESS],
+      expectedRevision: 0,
+      reason: "Revision cũ không được ghi đè.",
+      now,
+    }),
+    error => error.code === "failed-precondition" && error.details.actualRevision === 1,
+  );
+});
+
+test("chỉ actor có role_policy.manage được xem và sửa chính sách", async () => {
+  const db = new Db();
+  await assert.rejects(
+    listRolePolicies({
+      db,
+      actor: { uid: "admin-1", role: "admin", permissions: [PERMISSIONS.WORKSPACE_ACCESS] },
+    }),
+    error => error.code === "permission-denied",
+  );
+  const result = await listRolePolicies({ db, actor: owner });
+  assert.equal(result.schemaVersion, 1);
+  assert.deepEqual(result.policies.map(policy => policy.role), ["owner", "admin", "editor", "viewer"]);
+  assert.equal(
+    db.docs.has(`${COLLECTIONS.rolePolicies}/owner`),
+    false,
+    "Owner dùng policy khóa trong code, không ghi document có thể bị sửa",
+  );
+});

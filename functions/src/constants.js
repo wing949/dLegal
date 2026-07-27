@@ -4,6 +4,7 @@ const REGION = "asia-southeast1";
 
 const COLLECTIONS = Object.freeze({
   members: "dlegal_workspace_members",
+  rolePolicies: "dlegal_role_policies",
   provisionJobs: "dlegal_user_provision_jobs",
   audit: "dlegal_access_audit",
 });

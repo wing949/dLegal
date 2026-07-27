@@ -51,12 +51,55 @@ service firebase.storage {
       return isActiveWorkspaceMember() && memberData().role in roles;
     }
 
+    function rolePolicyPath(role) {
+      return /databases/(default)/documents/dlegal_role_policies/$(role);
+    }
+
+    function legacyRoleHasPermission(role, permission) {
+      return role == 'owner' ||
+        (
+          role == 'admin' && permission in [
+            'workspace.access', 'project.create', 'project.update',
+            'project.delete', 'project.history.view', 'library.upload',
+            'library.delete', 'organization.create', 'organization.update',
+            'organization.archive', 'work_item.assign', 'work_item.check_in',
+            'schedule.manage', 'member.manage'
+          ]
+        ) ||
+        (
+          role == 'editor' && permission in [
+            'workspace.access', 'project.create', 'project.update',
+            'library.upload', 'organization.create', 'organization.update',
+            'work_item.check_in'
+          ]
+        ) ||
+        (role == 'viewer' && permission == 'workspace.access');
+    }
+
+    function roleHasPermission(role, permission) {
+      let path = rolePolicyPath(role);
+      return role == 'owner' ||
+        (
+          firestore.exists(path) &&
+          firestore.get(path).data.schemaVersion == 1 &&
+          firestore.get(path).data.role == role &&
+          firestore.get(path).data.permissions is list &&
+          firestore.get(path).data.permissions.hasAny([permission])
+        ) ||
+        (!firestore.exists(path) && legacyRoleHasPermission(role, permission));
+    }
+
+    function hasPermission(permission) {
+      return isActiveWorkspaceMember() &&
+        roleHasPermission(memberData().role, permission);
+    }
+
     function canUpload() {
-      return hasRole(['owner', 'admin', 'editor']);
+      return hasPermission('project.update');
     }
 
     function canDelete() {
-      return hasRole(['owner', 'admin']);
+      return hasPermission('project.delete');
     }
 
     function validFileEnvelope(maxBytes) {
@@ -122,8 +165,8 @@ service firebase.storage {
       let item = workItemExists(workItemId) ? workItemData(workItemId) : null;
       return isProjectActive(projectId, projectMarkerId) && item != null &&
         item.projectId == projectId && item.projectMarkerId == projectMarkerId &&
-        (hasRole(['owner', 'admin']) ||
-          (hasRole(['editor']) && item.assigneeUid == request.auth.uid));
+        hasPermission('work_item.check_in') &&
+        (hasPermission('work_item.assign') || item.assigneeUid == request.auth.uid);
     }
 
     function workItemRevisionPath(workItemId, recordId) {
@@ -150,7 +193,8 @@ service firebase.storage {
         recordType in ['revision', 'document'] && isActiveWorkspaceMember() &&
         isProjectActive(projectId, resource.metadata.projectMarkerId) &&
         (!('finalized' in resource.metadata) || resource.metadata.finalized != 'true') &&
-        (hasRole(['owner', 'admin']) || resource.metadata.uploaderUid == request.auth.uid) &&
+        (hasPermission('work_item.assign') || resource.metadata.uploaderUid == request.auth.uid) &&
+        hasPermission('work_item.check_in') &&
         workItemRecordDoesNotExist(workItemId, recordType, recordId);
     }
 
@@ -219,6 +263,10 @@ service firebase.storage {
       return resource != null && resource.metadata is map && isActiveWorkspaceMember() &&
         resource.metadata.organizationId == organizationId && resource.metadata.fileId == fileId &&
         resource.metadata.uploaderUid == request.auth.uid &&
+        (
+          hasPermission('organization.create') ||
+          hasPermission('organization.update')
+        ) &&
         (!('finalized' in resource.metadata) || resource.metadata.finalized != 'true');
     }
 
@@ -229,20 +277,22 @@ service firebase.storage {
 
     match /private/legal/{fileId} {
       allow read: if isActiveWorkspaceMember();
-      allow create: if resource == null && canUpload() && validString(fileId, 1, 240) &&
+      allow create: if resource == null && hasPermission('library.upload') &&
+        validString(fileId, 1, 240) &&
         validFileEnvelope(50 * 1024 * 1024) && validInternalLegalMetadata();
       allow update: if false;
-      allow delete: if canDelete();
+      allow delete: if hasPermission('library.delete');
     }
 
     match /private/projects/{projectId}/{fileId} {
       allow read: if isActiveWorkspaceMember();
       allow create: if resource == null &&
         isProjectActive(projectId, request.resource.metadata.projectMarkerId) &&
-        canUpload() && validString(fileId, 1, 240) &&
+        (hasPermission('project.create') || hasPermission('project.update')) &&
+        validString(fileId, 1, 240) &&
         validFileEnvelope(50 * 1024 * 1024) && validProjectMetadata(projectId);
       allow update: if false;
-      allow delete: if canDelete();
+      allow delete: if hasPermission('project.delete');
     }
 
     match /private/projects/{projectId}/work-items/{workItemId}/{recordType}/{recordId}/{fileId} {
@@ -264,7 +314,11 @@ service firebase.storage {
     match /private/organizations/{organizationId}/profile/{fileId} {
       // Hồ sơ năng lực là tệp nội bộ; tải xuống luôn qua signed URL sống ngắn.
       allow read: if false;
-      allow create: if resource == null && canUpload() &&
+      allow create: if resource == null &&
+        (
+          hasPermission('organization.create') ||
+          hasPermission('organization.update')
+        ) &&
         validWorkItemFileEnvelope() &&
         validOrganizationProfileMetadata(organizationId, fileId);
       allow update: if false;

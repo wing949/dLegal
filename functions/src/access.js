@@ -3,9 +3,13 @@
 const { COLLECTIONS } = require("./constants");
 const { normalizeEmail } = require("./validation");
 const {
-  assertManagerRole,
   isRecentAuthentication,
 } = require("./policy");
+const {
+  PERMISSIONS,
+  assertPermission,
+  attachActorPermissions,
+} = require("./permissions");
 const { fail } = require("./errors");
 
 const MEMBER_RECORD_KEYS = Object.freeze([
@@ -84,14 +88,17 @@ async function loadCaller(db, request, options = {}) {
     fail("permission-denied", "Tài khoản chưa được kích hoạt hoặc đã bị khóa.");
   }
 
-  if (options.manager) assertManagerRole(member.role);
+  const actor = await attachActorPermissions(db, member);
+  if (options.manager) {
+    assertPermission(actor, PERMISSIONS.MEMBER_MANAGE, "Bạn không có quyền quản trị người dùng.");
+  }
   if (options.recentAuth) {
     const nowSeconds = Math.floor(Date.now() / 1000);
     if (!isRecentAuthentication(Number(request.auth.token.auth_time), nowSeconds)) {
       fail("failed-precondition", "Vui lòng xác thực lại trước khi thực hiện thao tác quản trị.");
     }
   }
-  return member;
+  return actor;
 }
 
 async function loadMember(db, uid) {

@@ -3,7 +3,14 @@
 
     const client = window.DLegalAuthClient;
     const ROLE_LABELS = Object.freeze({ owner: 'Owner', admin: 'Admin', editor: 'Editor', viewer: 'Viewer' });
+    const ROLE_DESCRIPTIONS = Object.freeze({
+        owner: 'Chủ sở hữu hệ thống, luôn có toàn bộ quyền và không thể chỉnh sửa.',
+        admin: 'Quản trị vận hành, người dùng và các nghiệp vụ được Owner cấp.',
+        editor: 'Thành viên trực tiếp cập nhật dự án, hồ sơ và đầu việc.',
+        viewer: 'Vai trò đọc dữ liệu; có thể được cấp thêm từng quyền khi cần.'
+    });
     const STATUS_LABELS = Object.freeze({ active: 'Hoạt động', pending: 'Chờ kích hoạt', suspended: 'Đã khóa' });
+    const ROLE_ORDER = Object.freeze(['owner', 'admin', 'editor', 'viewer']);
     const MAX_CSV_ROWS = 500;
     const MAX_CSV_BYTES = 2 * 1024 * 1024;
     const elements = {};
@@ -14,6 +21,11 @@
     let parsedCsvRows = [];
     let pendingConfirmAction = null;
     let authUnsubscribe = null;
+    let rolePolicyCatalog = [];
+    let rolePolicies = new Map();
+    let selectedPolicyRole = 'admin';
+    let draftPolicyPermissions = new Set();
+    let rolePoliciesLoaded = false;
 
     function byId(id) {
         return document.getElementById(id);
@@ -38,7 +50,14 @@
             'toggleMemberStatusTitle', 'toggleMemberStatusDescription', 'memberActionError', 'confirmAdminActionDialog',
             'confirmAdminActionTitle', 'confirmAdminActionSubtitle', 'confirmAdminActionMessage',
             'confirmAdminActionReasonField', 'confirmAdminActionReason', 'confirmAdminActionError',
-            'confirmAdminActionSubmit', 'authToastRegion'
+            'confirmAdminActionSubmit', 'authToastRegion', 'memberAdminTab', 'rolePermissionAdminTab',
+            'memberAdminPanel', 'rolePermissionAdminPanel', 'refreshRolePoliciesButton',
+            'rolePolicyLoadingState', 'rolePolicyErrorState', 'rolePolicyErrorMessage', 'rolePolicyEditor',
+            'rolePolicyRoleList', 'rolePolicySelectedEyebrow', 'rolePolicySelectedTitle',
+            'rolePolicySelectedDescription', 'rolePolicyPermissionCount', 'rolePolicyGuardrail',
+            'rolePolicyPermissionGroups', 'rolePolicyReason', 'saveRolePolicyButton',
+            'rolePolicyReauthenticatePanel', 'rolePolicyReauthenticatePassword',
+            'confirmRolePolicyReauthenticate', 'rolePolicySaveError'
         ].forEach(id => { elements[id] = byId(id); });
     }
 
@@ -71,6 +90,8 @@
             role: normalizeRole(raw?.role || raw?.workspaceRole),
             status: normalizeStatus(raw?.status || raw?.accessStatus),
             emailVerified: raw?.emailVerified === true || authInfo.emailVerified === true,
+            permissions: [...(Array.isArray(raw?.permissions) ? raw.permissions : [])],
+            policyRevision: Number(raw?.policyRevision || 0),
             lastSignInAt: normalizeDate(raw?.lastSignInAt || raw?.lastLoginAt || authInfo.lastSignInTime),
             createdAt: normalizeDate(raw?.createdAt || authInfo.creationTime)
         };
@@ -108,10 +129,16 @@
         return currentMember?.role === 'owner';
     }
 
+    function hasCurrentPermission(permission) {
+        return isOwner() || currentMember?.permissions?.includes(permission);
+    }
+
     function canManage(member) {
         if (!currentMember || !member) return false;
         if (isOwner()) return true;
-        return currentMember.role === 'admin' && (member.role === 'editor' || member.role === 'viewer');
+        return hasCurrentPermission('member.manage') &&
+            currentMember.role === 'admin' &&
+            (member.role === 'editor' || member.role === 'viewer');
     }
 
     function availableRoles() {
@@ -126,11 +153,14 @@
             button.setAttribute('aria-busy', String(Boolean(busy)));
             return;
         }
-        if (!button.dataset.defaultLabel) button.dataset.defaultLabel = button.textContent.trim();
+        if (!button.dataset.defaultLabel) {
+            button.dataset.defaultLabel = button.textContent.trim();
+            button.dataset.defaultHtml = button.innerHTML;
+        }
         button.disabled = Boolean(busy);
         button.innerHTML = busy
             ? `<span class="auth-spinner" aria-hidden="true"></span><span>${busyLabel}</span>`
-            : `<span>${button.dataset.defaultLabel}</span>`;
+            : button.dataset.defaultHtml;
     }
 
     function openDialog(dialog) {
@@ -193,7 +223,7 @@
         elements.currentUserRole.textContent = ROLE_LABELS[currentMember.role] || currentMember.role;
         elements.currentUserAvatarFallback.textContent = initials(currentMember.displayName, currentMember.email);
         elements.currentUserChip.hidden = false;
-        elements.adminPrimaryActions.hidden = false;
+        elements.adminPrimaryActions.hidden = !hasCurrentPermission('member.manage');
         populateRoleSelect(elements.createMemberRole, 'viewer');
         void loadCurrentUserAvatar();
     }
@@ -308,6 +338,238 @@
         elements.memberTablePanel.hidden = filtered.length === 0;
     }
 
+    function switchAdminSection(section) {
+        const showPermissions = section === 'permissions' && hasCurrentPermission('role_policy.manage');
+        elements.memberAdminTab.classList.toggle('is-active', !showPermissions);
+        elements.memberAdminTab.setAttribute('aria-selected', String(!showPermissions));
+        elements.rolePermissionAdminTab.classList.toggle('is-active', showPermissions);
+        elements.rolePermissionAdminTab.setAttribute('aria-selected', String(showPermissions));
+        elements.memberAdminPanel.hidden = showPermissions;
+        elements.rolePermissionAdminPanel.hidden = !showPermissions;
+        elements.adminPrimaryActions.hidden = showPermissions || !hasCurrentPermission('member.manage');
+        if (showPermissions && !rolePoliciesLoaded) void loadRolePolicies();
+    }
+
+    function normalizeRolePolicy(raw) {
+        const role = normalizeRole(raw?.role);
+        return {
+            role,
+            permissions: [...new Set((Array.isArray(raw?.permissions) ? raw.permissions : [])
+                .map(permission => String(permission || '').trim())
+                .filter(Boolean))],
+            revision: Number.isInteger(raw?.revision) ? raw.revision : 0,
+            source: raw?.source === 'custom' ? 'custom' : 'default',
+            locked: raw?.locked === true || role === 'owner',
+            reason: String(raw?.reason || ''),
+            updatedAt: normalizeDate(raw?.updatedAt),
+            updatedBy: String(raw?.updatedBy || '')
+        };
+    }
+
+    function selectedRolePolicy() {
+        return rolePolicies.get(selectedPolicyRole) || null;
+    }
+
+    function rolePolicyIsDirty() {
+        const policy = selectedRolePolicy();
+        if (!policy || policy.locked) return false;
+        const saved = [...policy.permissions].sort();
+        const draft = [...draftPolicyPermissions].sort();
+        return saved.length !== draft.length || saved.some((permission, index) => permission !== draft[index]);
+    }
+
+    function updateRolePolicySaveState() {
+        const policy = selectedRolePolicy();
+        const count = draftPolicyPermissions.size;
+        elements.rolePolicyPermissionCount.textContent = `${count} quyền`;
+        elements.saveRolePolicyButton.disabled = !policy || policy.locked || !rolePolicyIsDirty();
+    }
+
+    function selectRolePolicy(role) {
+        const normalizedRole = normalizeRole(role);
+        const policy = rolePolicies.get(normalizedRole);
+        if (!policy) return;
+        if (
+            normalizedRole !== selectedPolicyRole &&
+            rolePolicyIsDirty() &&
+            !window.confirm('Bỏ các thay đổi quyền chưa lưu của vai trò hiện tại?')
+        ) return;
+        selectedPolicyRole = normalizedRole;
+        draftPolicyPermissions = new Set(policy.permissions);
+        elements.rolePolicyReason.value = '';
+        elements.rolePolicySaveError.hidden = true;
+        elements.rolePolicyReauthenticatePanel.hidden = true;
+        renderRolePolicyEditor();
+    }
+
+    function renderRolePolicyRail() {
+        const buttons = ROLE_ORDER.map(role => {
+            const policy = rolePolicies.get(role);
+            if (!policy) return null;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `admin-role-policy-button${role === selectedPolicyRole ? ' is-active' : ''}`;
+            button.setAttribute('aria-pressed', String(role === selectedPolicyRole));
+            const copy = document.createElement('span');
+            const title = document.createElement('strong');
+            title.textContent = ROLE_LABELS[role];
+            const source = document.createElement('small');
+            source.textContent = policy.locked
+                ? 'Quyền hệ thống'
+                : policy.source === 'custom' ? `Đã tùy chỉnh · v${policy.revision}` : 'Mặc định';
+            copy.append(title, source);
+            const count = document.createElement('span');
+            count.textContent = String(policy.permissions.length);
+            button.append(copy, count);
+            button.addEventListener('click', () => selectRolePolicy(role));
+            return button;
+        }).filter(Boolean);
+        elements.rolePolicyRoleList.replaceChildren(...buttons);
+    }
+
+    function renderRolePermissionOption(item, policy) {
+        const label = document.createElement('label');
+        label.className = 'admin-permission-option';
+        const switchWrap = document.createElement('span');
+        switchWrap.className = 'admin-permission-switch';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = item.id;
+        input.checked = draftPolicyPermissions.has(item.id);
+        input.disabled = policy.locked || item.locked === true || item.ownerOnly === true;
+        input.setAttribute('aria-label', item.label);
+        const track = document.createElement('span');
+        switchWrap.append(input, track);
+        const copy = document.createElement('span');
+        const title = document.createElement('strong');
+        title.textContent = item.label;
+        const description = document.createElement('small');
+        description.textContent = item.description;
+        copy.append(title, description);
+        label.append(switchWrap, copy);
+        input.addEventListener('change', () => {
+            if (input.checked) draftPolicyPermissions.add(item.id);
+            else draftPolicyPermissions.delete(item.id);
+            updateRolePolicySaveState();
+        });
+        return label;
+    }
+
+    function renderRolePolicyEditor() {
+        const policy = selectedRolePolicy();
+        if (!policy) return;
+        renderRolePolicyRail();
+        elements.rolePolicySelectedEyebrow.textContent = policy.locked
+            ? 'Vai trò hệ thống · Không thể sửa'
+            : policy.source === 'custom' ? `Chính sách tùy chỉnh · Revision ${policy.revision}` : 'Chính sách mặc định';
+        elements.rolePolicySelectedTitle.textContent = ROLE_LABELS[policy.role] || policy.role;
+        elements.rolePolicySelectedDescription.textContent = ROLE_DESCRIPTIONS[policy.role] || '';
+        elements.rolePolicyGuardrail.hidden = false;
+
+        const groups = new Map();
+        rolePolicyCatalog.forEach(item => {
+            if (!groups.has(item.group)) {
+                groups.set(item.group, { label: item.groupLabel, items: [] });
+            }
+            groups.get(item.group).items.push(item);
+        });
+        const groupElements = [...groups.values()].map(group => {
+            const section = document.createElement('section');
+            section.className = 'admin-permission-group';
+            const heading = document.createElement('h4');
+            heading.textContent = group.label;
+            const options = document.createElement('div');
+            options.className = 'admin-permission-options';
+            options.replaceChildren(...group.items.map(item => renderRolePermissionOption(item, policy)));
+            section.append(heading, options);
+            return section;
+        });
+        elements.rolePolicyPermissionGroups.replaceChildren(...groupElements);
+        updateRolePolicySaveState();
+    }
+
+    async function loadRolePolicies() {
+        if (!hasCurrentPermission('role_policy.manage')) return;
+        elements.rolePolicyLoadingState.hidden = false;
+        elements.rolePolicyErrorState.hidden = true;
+        elements.rolePolicyEditor.hidden = true;
+        setButtonBusy(elements.refreshRolePoliciesButton, true, 'Đang tải…');
+        try {
+            const result = await client.call('listRolePolicies', {});
+            rolePolicyCatalog = Array.isArray(result?.catalog) ? result.catalog : [];
+            rolePolicies = new Map(
+                (Array.isArray(result?.policies) ? result.policies : [])
+                    .map(normalizeRolePolicy)
+                    .map(policy => [policy.role, policy])
+            );
+            if (!rolePolicyCatalog.length || ROLE_ORDER.some(role => !rolePolicies.has(role))) {
+                throw new Error('Dữ liệu chính sách quyền không đầy đủ.');
+            }
+            rolePoliciesLoaded = true;
+            if (!rolePolicies.has(selectedPolicyRole)) selectedPolicyRole = 'admin';
+            draftPolicyPermissions = new Set(rolePolicies.get(selectedPolicyRole).permissions);
+            elements.rolePolicyReason.value = '';
+            elements.rolePolicyLoadingState.hidden = true;
+            elements.rolePolicyEditor.hidden = false;
+            renderRolePolicyEditor();
+        } catch (error) {
+            rolePoliciesLoaded = false;
+            elements.rolePolicyLoadingState.hidden = true;
+            elements.rolePolicyErrorMessage.textContent = apiErrorMessage(error);
+            elements.rolePolicyErrorState.hidden = false;
+        } finally {
+            setButtonBusy(elements.refreshRolePoliciesButton, false);
+        }
+    }
+
+    function showRolePolicyError(message) {
+        elements.rolePolicySaveError.querySelector('span').textContent = String(message || '');
+        elements.rolePolicySaveError.hidden = false;
+    }
+
+    async function saveSelectedRolePolicy() {
+        const policy = selectedRolePolicy();
+        if (!policy || policy.locked || !rolePolicyIsDirty()) return;
+        const reason = elements.rolePolicyReason.value.trim();
+        if (reason.length < 5 || reason.length > 500) {
+            showRolePolicyError('Vui lòng nhập lý do thay đổi từ 5 đến 500 ký tự.');
+            elements.rolePolicyReason.focus();
+            return;
+        }
+        elements.rolePolicySaveError.hidden = true;
+        setButtonBusy(elements.saveRolePolicyButton, true, 'Đang lưu…');
+        try {
+            const result = await client.call('updateRolePolicy', {
+                role: policy.role,
+                permissions: [...draftPolicyPermissions],
+                expectedRevision: policy.revision,
+                reason
+            });
+            const updated = normalizeRolePolicy(result);
+            rolePolicies.set(updated.role, updated);
+            draftPolicyPermissions = new Set(updated.permissions);
+            elements.rolePolicyReason.value = '';
+            renderRolePolicyEditor();
+            showToast(
+                `Đã lưu quyền ${ROLE_LABELS[updated.role]}. Áp dụng cho ${Number(result?.affectedMemberCount || 0)} thành viên.`,
+                'success'
+            );
+        } catch (error) {
+            const message = apiErrorMessage(error);
+            showRolePolicyError(message);
+            if (
+                String(error?.code || '') === 'api/failed-precondition' &&
+                String(error?.message || error?.details?.message || '').toLocaleLowerCase('vi').includes('xác thực lại')
+            ) {
+                elements.rolePolicyReauthenticatePanel.hidden = false;
+                elements.rolePolicyReauthenticatePassword.focus();
+            }
+        } finally {
+            setButtonBusy(elements.saveRolePolicyButton, false);
+            updateRolePolicySaveState();
+        }
+    }
+
     function showMemberLoadError(error) {
         elements.memberLoadingState.hidden = true;
         elements.memberTablePanel.hidden = true;
@@ -357,12 +619,17 @@
         try {
             const session = await client.bootstrapSession();
             currentMember = memberFromSession(session);
-            if (!['owner', 'admin'].includes(currentMember.role) || currentMember.status !== 'active') {
+            const canManageMembers = hasCurrentPermission('member.manage');
+            const canManagePolicies = hasCurrentPermission('role_policy.manage');
+            if ((!canManageMembers && !canManagePolicies) || currentMember.status !== 'active') {
                 window.location.replace('/app');
                 return;
             }
             renderCurrentUser();
-            await loadMembers();
+            elements.rolePermissionAdminTab.hidden = !canManagePolicies;
+            elements.memberAdminTab.hidden = !canManageMembers;
+            switchAdminSection(canManageMembers ? 'members' : 'permissions');
+            if (canManageMembers) await loadMembers();
         } catch (error) {
             showMemberLoadError(error);
         }
@@ -831,6 +1098,31 @@
     }
 
     function bindEvents() {
+        elements.memberAdminTab.addEventListener('click', () => switchAdminSection('members'));
+        elements.rolePermissionAdminTab.addEventListener('click', () => switchAdminSection('permissions'));
+        elements.refreshRolePoliciesButton.addEventListener('click', loadRolePolicies);
+        elements.saveRolePolicyButton.addEventListener('click', saveSelectedRolePolicy);
+        elements.confirmRolePolicyReauthenticate.addEventListener('click', async () => {
+            const password = elements.rolePolicyReauthenticatePassword.value;
+            if (!password) {
+                elements.rolePolicyReauthenticatePassword.reportValidity();
+                elements.rolePolicyReauthenticatePassword.focus();
+                return;
+            }
+            elements.rolePolicySaveError.hidden = true;
+            setButtonBusy(elements.confirmRolePolicyReauthenticate, true, 'Đang xác thực…');
+            try {
+                await client.reauthenticateWithPassword(password);
+                elements.rolePolicyReauthenticatePassword.value = '';
+                elements.rolePolicyReauthenticatePanel.hidden = true;
+                showToast('Đã xác thực lại. Bạn có thể lưu thay đổi quyền.', 'success');
+            } catch (error) {
+                showRolePolicyError(apiErrorMessage(error));
+                elements.rolePolicyReauthenticatePassword.focus();
+            } finally {
+                setButtonBusy(elements.confirmRolePolicyReauthenticate, false);
+            }
+        });
         elements.openCreateMemberDialog.addEventListener('click', openCreateMemberDialog);
         elements.openImportDialog.addEventListener('click', resetImportDialog);
         elements.createMemberForm.addEventListener('submit', createMember);

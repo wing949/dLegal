@@ -50,6 +50,11 @@ const {
   dispatchPasswordSetupEmail,
 } = require("./src/provisioning");
 const { ensureDlegalClaims } = require("./src/session");
+const {
+  attachActorPermissions,
+  listRolePolicies,
+  updateRolePolicy,
+} = require("./src/permissions");
 
 const AUTH_WEB_API_KEY = defineString("AUTH_WEB_API_KEY");
 const AUTH_CONTINUE_URL = defineString("AUTH_CONTINUE_URL", {
@@ -101,6 +106,45 @@ function callable(options, handler) {
 async function manager(request, { recentAuth = true } = {}) {
   return loadCaller(db, request, { manager: true, recentAuth });
 }
+
+exports.listRolePolicies = callable(ADMIN_OPTIONS, async request => {
+  const actor = await loadCaller(db, request, { recentAuth: false });
+  return listRolePolicies({ db, actor });
+});
+
+exports.updateRolePolicy = callable(ADMIN_OPTIONS, async request => {
+  const actor = await loadCaller(db, request, { recentAuth: true });
+  if (actor.role !== "owner") {
+    fail("permission-denied", "Chỉ Owner được thay đổi quyền của vai trò.");
+  }
+  const data = asObject(request.data);
+  const reason = normalizeReason(data.reason);
+  const result = await updateRolePolicy({
+    db,
+    actor,
+    role: data.role,
+    permissions: data.permissions,
+    expectedRevision: data.expectedRevision,
+    reason,
+    now: Timestamp.now(),
+  });
+  const affectedSnapshot = await db.collection(COLLECTIONS.members)
+    .where("role", "==", result.role)
+    .get();
+  const affectedMemberCount = affectedSnapshot.docs.length;
+  await writeAudit(db, actor, "role_policy.update", null, {
+    role: result.role,
+    permissionCount: result.permissions.length,
+    revision: result.revision,
+    affectedMemberCount,
+    reason,
+  });
+  return {
+    ...result,
+    affectedMemberCount,
+    sessionsRevoked: false,
+  };
+});
 
 function normalizeCreateInput(data) {
   const input = asObject(data);
@@ -481,6 +525,14 @@ exports.bootstrapSession = callable(USER_OPTIONS, async (request) => {
     fail("permission-denied", "Tài khoản chưa xác minh email hoặc chưa được kích hoạt.");
   }
   const claimsState = await ensureDlegalClaims(auth, target, request.auth.token);
+  const actor = await attachActorPermissions(db, {
+    uid: target.uid,
+    email: target.email,
+    displayName: target.raw.displayName,
+    role: target.role,
+    status: target.status,
+    emailVerified,
+  });
   return {
     member: {
       uid: target.uid,
@@ -491,6 +543,8 @@ exports.bootstrapSession = callable(USER_OPTIONS, async (request) => {
       emailVerified,
       mfaRequired: roleRequiresTotp(target.role),
       mfaEnrolled: false,
+      permissions: actor.permissions,
+      policyRevision: actor.policyRevision,
     },
     activationRequired: target.status === "pending",
     refreshTokenRequired: claimsState.refreshTokenRequired,

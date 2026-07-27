@@ -1,6 +1,7 @@
 "use strict";
 
 const { fail } = require("./errors");
+const { PERMISSIONS, assertPermission } = require("./permissions");
 
 const APP_STATE_PATH = "dlegal/app_state";
 const ACTIVE_PROJECTS_COLLECTION = "dlegal_active_projects";
@@ -198,7 +199,8 @@ async function deleteProjectWithHistory({
     fail("failed-precondition", "Firestore chưa sẵn sàng.");
   }
   const normalizedId = normalizeProjectId(projectId);
-  const normalizedUser = normalizedActor(actor, { manager: true });
+  assertPermission(actor, PERMISSIONS.PROJECT_DELETE, "Bạn không có quyền xóa dự án.");
+  const normalizedUser = normalizedActor(actor);
   if (!Number.isInteger(expectedRevision) || expectedRevision < 0) {
     fail("invalid-argument", "Revision dữ liệu dự án không hợp lệ.");
   }
@@ -325,6 +327,11 @@ function serializeTombstone(value = {}) {
 
 async function listDeletedProjects({ db, actor, pageSize, cursor } = {}) {
   if (!db?.collection) fail("failed-precondition", "Firestore chưa sẵn sàng.");
+  assertPermission(
+    actor,
+    PERMISSIONS.PROJECT_HISTORY_VIEW,
+    "Bạn không có quyền xem dự án đã xóa.",
+  );
   normalizedActor(actor);
   const limit = normalizePageSize(pageSize);
   const afterRevision = decodeCursor(cursor);

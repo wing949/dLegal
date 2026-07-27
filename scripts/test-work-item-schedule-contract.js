@@ -211,7 +211,7 @@ async function run() {
   includes(tracker, "lagWorkingDays: target.lagWorkingDays", "Payload không được làm mất độ trễ phụ thuộc");
   includes(sync, "DLegalAuthClient.call('saveWorkItemSchedulePlan'", "Cloud adapter phải gọi RPC deadline tin cậy");
   includes(authRpc, '"saveWorkItemSchedulePlan"', "RPC allowlist thiếu action deadline");
-  includes(authRpc, "const actor = await manager(identity, dependencies, { recentAuth: false });", "RPC deadline phải khóa Owner/Admin");
+  includes(authRpc, "PERMISSIONS.SCHEDULE_MANAGE", "RPC deadline phải kiểm tra quyền schedule.manage động");
   includes(firestoreRules, "match /dlegal_project_schedules/{projectMarkerId}", "Rules thiếu canonical schedule");
 
   const hydration = trackerContext();

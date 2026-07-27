@@ -3,6 +3,7 @@
 const crypto = require("node:crypto");
 const { Timestamp } = require("firebase-admin/firestore");
 const { fail } = require("./errors");
+const { PERMISSIONS, assertPermission, hasPermission } = require("./permissions");
 const { finalizeOrganizationAttachments, normalizeOrganizationAttachments } = require("./organization-files");
 
 const ORGANIZATION_COLLECTION = "dlegal_organizations";
@@ -282,7 +283,12 @@ async function saveOrganization({
   now = Timestamp.now(),
   idFactory = makeRecordId,
 }) {
-  assertActorRole(actor, EDITOR_ROLES, "Bạn không có quyền cập nhật danh bạ tổ chức.");
+  if (
+    !hasPermission(actor, PERMISSIONS.ORGANIZATION_CREATE) &&
+    !hasPermission(actor, PERMISSIONS.ORGANIZATION_UPDATE)
+  ) {
+    fail("permission-denied", "Bạn không có quyền cập nhật danh bạ tổ chức.");
+  }
   const normalized = normalizeSaveInput(input, idFactory);
   if (normalized.profile.attachments.length && !bucket?.file) {
     fail("unavailable", "Firebase Storage chưa sẵn sàng.");
@@ -302,6 +308,13 @@ async function saveOrganization({
   await db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(ref);
     const current = snapshot.exists ? snapshot.data() : null;
+    assertPermission(
+      actor,
+      current ? PERMISSIONS.ORGANIZATION_UPDATE : PERMISSIONS.ORGANIZATION_CREATE,
+      current
+        ? "Bạn không có quyền cập nhật tổ chức."
+        : "Bạn không có quyền thêm tổ chức.",
+    );
     const actualRevision = existingRevision(current, normalized.id);
     assertExpectedRevision(normalized.expectedRevision, actualRevision);
     if (current?.status === "archived") {
@@ -343,9 +356,9 @@ async function saveOrganization({
 }
 
 async function archiveOrganization({ db, actor, input, now = Timestamp.now() }) {
-  assertActorRole(
+  assertPermission(
     actor,
-    MANAGER_ROLES,
+    PERMISSIONS.ORGANIZATION_ARCHIVE,
     "Chỉ Owner/Admin được lưu trữ hoặc khôi phục tổ chức.",
   );
   const normalized = normalizeArchiveInput(input);

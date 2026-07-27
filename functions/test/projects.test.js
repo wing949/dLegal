@@ -79,6 +79,55 @@ test("lưu chỉnh sửa và tạo dự án mới bằng transaction tin cậy",
   });
 });
 
+test("quyền tạo và quyền cập nhật dự án hoạt động độc lập", async () => {
+  const createOnlyActor = {
+    uid: "creator-1",
+    role: "viewer",
+    permissions: ["workspace.access", "project.create"],
+  };
+  const createDb = new Db({ [APP_STATE_PATH]: state([{ id: 1, name: "Giữ nguyên" }]) });
+  const created = await saveProjectsAggregate({
+    db: createDb,
+    actor: createOnlyActor,
+    projects: [{ id: 1, name: "Giữ nguyên" }, { id: 2, name: "Dự án mới" }],
+    expectedRevision: 4,
+  });
+  assert.equal(created.revision, 5);
+
+  const updateOnlyActor = {
+    uid: "updater-1",
+    role: "viewer",
+    permissions: ["workspace.access", "project.update"],
+  };
+  const updateDb = new Db({ [APP_STATE_PATH]: state([{ id: 1, name: "Dự án cũ" }]) });
+  const updated = await saveProjectsAggregate({
+    db: updateDb,
+    actor: updateOnlyActor,
+    projects: [{ id: 1, name: "Dự án đã sửa" }],
+    expectedRevision: 4,
+  });
+  assert.equal(updated.revision, 5);
+
+  await assert.rejects(
+    saveProjectsAggregate({
+      db: new Db({ [APP_STATE_PATH]: state([{ id: 1, name: "Dự án cũ" }]) }),
+      actor: createOnlyActor,
+      projects: [{ id: 1, name: "Không được sửa" }],
+      expectedRevision: 4,
+    }),
+    error => error.code === "permission-denied" && /cập nhật dự án/.test(error.message),
+  );
+  await assert.rejects(
+    saveProjectsAggregate({
+      db: new Db({ [APP_STATE_PATH]: state([{ id: 1, name: "Dự án cũ" }]) }),
+      actor: updateOnlyActor,
+      projects: [{ id: 1, name: "Dự án cũ" }, { id: 2, name: "Không được tạo" }],
+      expectedRevision: 4,
+    }),
+    error => error.code === "permission-denied" && /tạo dự án/.test(error.message),
+  );
+});
+
 test("chặn xóa vòng qua save chung", async () => {
   const db = new Db({ [APP_STATE_PATH]: state([{ id: 1 }, { id: 2 }]) });
   await assert.rejects(

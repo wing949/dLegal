@@ -91,11 +91,11 @@ function testContracts() {
         'assets/css/60-mobile.css?v=20260727-02',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
-        'assets/js/firebase-sync.js?v=20260723-02',
+        'assets/js/firebase-sync.js?v=20260727-01',
         'assets/js/schedule-manager.js?v=20260723-01',
-        'assets/js/core.js?v=20260725-01',
-        'assets/js/tracker.js?v=20260727-02',
-        'assets/js/internal-data.js?v=20260725-03',
+        'assets/js/core.js?v=20260727-01',
+        'assets/js/tracker.js?v=20260727-03',
+        'assets/js/internal-data.js?v=20260727-01',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
     assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
@@ -537,7 +537,21 @@ function createTrackerContext() {
         requestAnimationFrame(callback) { callback(); },
         CustomEvent: function CustomEvent(type, options) { this.type = type; this.detail = options?.detail; },
         projects: [project],
-        projectAccessState: { canRead: true, canEdit: true, canAdmin: true, user: { displayName: 'Quản trị' } },
+        projectAccessState: {
+            canRead: true,
+            canEdit: true,
+            canAdmin: true,
+            role: 'admin',
+            permissions: [
+                'project.create',
+                'project.update',
+                'project.delete',
+                'work_item.assign',
+                'work_item.check_in',
+                'schedule.manage'
+            ],
+            user: { displayName: 'Quản trị' }
+        },
         currentActiveProjectId: project.id,
         currentActiveStepId: 1,
         currentProjFilter: 'all',

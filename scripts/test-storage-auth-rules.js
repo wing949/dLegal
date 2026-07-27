@@ -88,6 +88,40 @@ async function seedMember(member) {
     }), 200);
 }
 
+async function seedRolePolicy(role, permissions) {
+    const fields = {
+        schemaVersion: { integerValue: '1' },
+        role: { stringValue: role },
+        permissions: {
+            arrayValue: {
+                values: permissions.map(permission => ({ stringValue: permission }))
+            }
+        },
+        revision: { integerValue: '1' },
+        updatedAt: timestampValue(),
+        updatedBy: { stringValue: 'owner-uid' },
+        reason: { stringValue: 'Kiểm thử Storage policy quyền động' }
+    };
+    return expectStatus(`Seed role policy ${role}`, fetch(
+        `${documentsBase}/dlegal_role_policies/${role}`,
+        {
+            method: 'PATCH',
+            headers: authHeaders('owner', { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ fields })
+        }
+    ), 200);
+}
+
+async function deleteRolePolicy(role) {
+    return expectStatus(`Delete role policy ${role}`, fetch(
+        `${documentsBase}/dlegal_role_policies/${role}`,
+        {
+            method: 'DELETE',
+            headers: authHeaders('owner')
+        }
+    ), 200);
+}
+
 async function seedActiveProject(targetProjectId) {
     const now = new Date().toISOString();
     const markerDocumentId = projectMarkerIdForProject(targetProjectId);
@@ -255,6 +289,17 @@ async function run() {
         method: 'DELETE',
         headers: authHeaders(admin)
     }), 204);
+    await seedRolePolicy('editor', ['workspace.access']);
+    await expectStatus('Removing library.upload from Editor blocks a new upload immediately', multipartUpload({
+        name: 'private/legal/dynamic-policy-denied.pdf',
+        contentType: 'application/pdf',
+        metadata: {
+            ...internalMetadata,
+            originalName: 'dynamic-policy-denied.pdf'
+        },
+        token: editor
+    }), 403);
+    await deleteRolePolicy('editor');
 
     await expectStatus('Executable content type denied', multipartUpload({
         name: 'private/legal/malware.exe',

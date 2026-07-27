@@ -333,13 +333,13 @@ test("danh sách dự án đã xóa phân trang ổn định theo deletionRevisi
     };
   }
   const db = new FakeFirestore(seed);
-  const first = await listDeletedProjects({ db, actor: actor("viewer"), pageSize: 2 });
+  const first = await listDeletedProjects({ db, actor: actor("admin"), pageSize: 2 });
   assert.deepEqual(first.projects.map(item => item.deletionRevision), [9, 8]);
   assert.equal(decodeCursor(first.nextCursor), 8);
 
   const second = await listDeletedProjects({
     db,
-    actor: actor("viewer"),
+    actor: actor("admin"),
     pageSize: 2,
     cursor: first.nextCursor,
   });
@@ -347,11 +347,15 @@ test("danh sách dự án đã xóa phân trang ổn định theo deletionRevisi
   assert.equal(second.nextCursor, null);
   assert.equal(decodeCursor(encodeCursor(12)), 12);
   await assert.rejects(
-    listDeletedProjects({ db, actor: actor("viewer"), cursor: "khong-hop-le" }),
+    listDeletedProjects({ db, actor: actor("admin"), cursor: "khong-hop-le" }),
     error => error.code === "invalid-argument",
   );
   await assert.rejects(
-    listDeletedProjects({ db, actor: actor("viewer"), pageSize: 101 }),
+    listDeletedProjects({ db, actor: actor("admin"), pageSize: 101 }),
     error => error.code === "invalid-argument",
+  );
+  await assert.rejects(
+    listDeletedProjects({ db, actor: actor("viewer"), pageSize: 2 }),
+    error => error.code === "permission-denied",
   );
 });

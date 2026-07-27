@@ -12,6 +12,7 @@ const {
   getWorkItemCatalogEntry,
   legacyWorkItemStatus,
 } = require("./work-item-catalog");
+const { PERMISSIONS, assertPermission } = require("./permissions");
 
 const PROJECT_SCHEDULE_COLLECTION = "dlegal_project_schedules";
 const WORK_ITEM_SCHEDULE_PLAN_COLLECTION = "dlegal_work_item_schedule_plans";
@@ -322,9 +323,11 @@ function normalizeScheduleInput(value) {
 function assertManager(actor) {
   const uid = normalizedText(actor?.uid, 128, "Tài khoản", { required: true });
   const role = normalizedText(actor?.role, 30, "Vai trò", { required: true });
-  if (!["owner", "admin"].includes(role)) {
-    fail("permission-denied", "Chỉ Owner/Admin được thay đổi deadline đầu việc.");
-  }
+  assertPermission(
+    actor,
+    PERMISSIONS.SCHEDULE_MANAGE,
+    "Bạn không có quyền thay đổi deadline đầu việc.",
+  );
   return {
     uid,
     role,
