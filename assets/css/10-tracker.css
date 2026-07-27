@@ -3325,13 +3325,30 @@
                 height: calc(100vh - 88px);
                 min-height: 0;
                 grid-template-rows: 38px minmax(0, 1fr);
-                margin-right: -10px;
             }
 
             .tracker-main:has(.tracker-dashboard-view.chart-mode) {
                 overflow-x: hidden;
                 overflow-y: auto;
-                padding: 10px 0 10px 14px;
+                padding: 10px 8px 10px 14px;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+            }
+
+            .tracker-main:has(.tracker-dashboard-view.chart-mode)::-webkit-scrollbar {
+                display: none;
+                width: 0;
+                height: 0;
+            }
+
+            html:has(#tabTracker.active-content .tracker-dashboard-view.chart-mode:not([hidden])) {
+                scrollbar-width: none;
+            }
+
+            html:has(#tabTracker.active-content .tracker-dashboard-view.chart-mode:not([hidden]))::-webkit-scrollbar {
+                display: none;
+                width: 0;
+                height: 0;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-dashboard {
