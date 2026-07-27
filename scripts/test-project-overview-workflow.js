@@ -87,7 +87,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-12',
+        'assets/css/10-tracker.css?v=20260727-13',
         'assets/css/60-mobile.css?v=20260725-03',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -124,7 +124,10 @@ function testContracts() {
     includes(trackerCss, '.tracker-main:has(.tracker-dashboard-view.chart-mode)::-webkit-scrollbar {', 'Rãnh cuộn nội bộ của dashboard phải được ẩn');
     includes(trackerCss, 'html:has(#tabTracker.active-content .tracker-dashboard-view.chart-mode:not([hidden]))::-webkit-scrollbar {', 'Rãnh cuộn trang của dashboard phải được ẩn');
     includes(trackerCss, '.app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) > .tracker-sidebar {', 'Cột trái phải có quy tắc căn mép dưới theo Gantt');
-    includes(trackerCss, 'margin-bottom: 10px;', 'Mép dưới cột trái phải bù đúng padding đáy của Gantt');
+    includes(trackerCss, 'padding-bottom: 10px;', 'Cột trái phải dùng cùng khoảng đệm đáy với Gantt');
+    includes(trackerCss, '> .tracker-sidebar\n        > .tracker-create-panel {', 'Form tạo dự án phải chiếm chiều cao còn lại của cột trái');
+    includes(trackerCss, 'flex: 1 1 auto;', 'Form tạo dự án phải giãn đến đáy Gantt');
+    includes(trackerCss, '> .tracker-primary-btn {\n        margin-top: auto;', 'Nút Thêm dự án phải được neo vào đáy form');
     includes(trackerCss, '@media (min-width: 1201px) and (max-width: 1450px)', 'Laptop 14–15 inch phải có breakpoint riêng cho biểu đồ');
     includes(trackerCss, 'min-height: calc(100vh - 65px);', 'Khung laptop phải tăng chiều cao theo dashboard nhưng không thấp hơn viewport');
     includes(trackerCss, 'grid-template-areas:\n                    "main"\n                    "side"\n                    "gantt";', 'Laptop phải tách ma trận, thẻ phụ và Gantt thành ba hàng rõ ràng');
