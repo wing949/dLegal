@@ -93,8 +93,8 @@ function testContracts() {
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/js/firebase-sync.js?v=20260727-01',
         'assets/js/schedule-manager.js?v=20260723-01',
-        'assets/js/core.js?v=20260727-01',
-        'assets/js/tracker.js?v=20260727-03',
+        'assets/js/core.js?v=20260727-02',
+        'assets/js/tracker.js?v=20260727-04',
         'assets/js/internal-data.js?v=20260727-01',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -432,6 +432,14 @@ function testContracts() {
     includes(workItemDocumentsBackend, 'latestResultDocumentId', 'Backend phải ghi summary kết quả tin cậy lên đầu việc');
     includes(projectsBackend, 'Không được xóa dự án qua thao tác lưu chung', 'RPC save phải chặn xóa vòng qua tombstone');
     includes(deletedProjectsBackend, 'transaction.create(tombstoneRef', 'Xóa dự án phải tạo tombstone nguyên tử');
+    includes(core, 'async function flushPendingProjectChanges()', 'Xóa dự án phải chủ động hoàn tất đồng bộ đang chờ');
+    includes(core, 'projectsCloudSavePromise', 'Đồng bộ dự án phải theo dõi Promise đang chạy');
+    includes(tracker, 'await flushPendingChanges()', 'Thao tác xóa phải chờ dữ liệu đồng bộ xong');
+    assert.equal(
+        tracker.includes('Dữ liệu dự án đang được đồng bộ. Vui lòng chờ hoàn tất rồi thử lại.'),
+        false,
+        'Không được bắt người dùng chờ và thử lại khi ứng dụng có thể tự hoàn tất đồng bộ'
+    );
     includes(maintenanceBackend, 'ORPHAN_MIN_AGE_MS = 72 * 60 * 60 * 1000', 'Sweeper chỉ xét draft quá 72 giờ');
     includes(schedule, 'global.dLegalProjectWorkflowProjection?.getStepActual', 'Lịch phải đọc ngày check-in đầu việc');
     includes(schedule, "'workItemTargets'", 'Lịch sử phải nhận biết deadline đầu việc trong bản nháp');

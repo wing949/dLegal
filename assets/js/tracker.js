@@ -7748,8 +7748,17 @@ async function deleteProject(projId) {
     }
     const project = projects.find(item => String(item.id) === String(projId));
     if (!project) throw new Error('Không tìm thấy dự án cần xóa.');
-    if (isCloudSaveInFlight || getProjectsFingerprint() !== lastProjectsCloudFingerprint) {
-        throw new Error('Dữ liệu dự án đang được đồng bộ. Vui lòng chờ hoàn tất rồi thử lại.');
+    const flushPendingChanges = window.flushDLegalProjectChanges;
+    if (typeof flushPendingChanges === 'function') {
+        const syncResult = await flushPendingChanges();
+        if (!syncResult?.ok) {
+            throw new Error(
+                syncResult?.error?.message ||
+                'Không thể hoàn tất đồng bộ dữ liệu trước khi xóa dự án.'
+            );
+        }
+    } else if (isCloudSaveInFlight || getProjectsFingerprint() !== lastProjectsCloudFingerprint) {
+        throw new Error('Không thể hoàn tất đồng bộ dữ liệu trước khi xóa dự án.');
     }
     const deleteWithHistory = window.dLegalCloudStore?.deleteProjectWithHistory;
     if (typeof deleteWithHistory !== 'function') {

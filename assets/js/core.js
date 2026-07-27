@@ -108,6 +108,7 @@
 
         const PROJECTS_STORAGE_KEY = 'company_projects';
         let projectsCloudSaveTimer = null;
+        let projectsCloudSavePromise = null;
         let lastProjectsCloudFingerprint = '';
         let isApplyingCloudProjects = false;
         let hasVerifiedCloudProjectState = false;
@@ -270,32 +271,68 @@
             restoreTrustedProjectEditAccess();
         }
 
-        function queueCloudProjectsSave() {
-            if (
-                isApplyingCloudProjects ||
-                isCloudSaveInFlight ||
-                !hasVerifiedCloudProjectState ||
-                !canWriteProjectAggregate() ||
-                !window.dLegalCloudStore?.isEnabled()
-            ) return;
+        function getProjectSyncFailure(reason, message, error = null) {
+            return {
+                ok: false,
+                reason,
+                error: error || new Error(message)
+            };
+        }
 
-            window.clearTimeout(projectsCloudSaveTimer);
-            projectsCloudSaveTimer = window.setTimeout(async () => {
-                projectsCloudSaveTimer = null;
-                const fingerprint = getProjectsFingerprint();
-                if (fingerprint === lastProjectsCloudFingerprint) return;
+        async function persistCloudProjectsNow() {
+            if (projectsCloudSavePromise) return projectsCloudSavePromise;
+            if (isApplyingCloudProjects || isCloudSaveInFlight) {
+                return getProjectSyncFailure(
+                    'busy',
+                    'Dữ liệu dự án đang được đồng bộ. Vui lòng chờ trong giây lát.'
+                );
+            }
+            if (!hasVerifiedCloudProjectState || !window.dLegalCloudStore?.isEnabled()) {
+                return getProjectSyncFailure(
+                    'unavailable',
+                    'Dịch vụ đồng bộ dự án chưa sẵn sàng.'
+                );
+            }
+            if (!canWriteProjectAggregate()) {
+                return getProjectSyncFailure(
+                    'forbidden',
+                    'Bạn không có quyền đồng bộ thay đổi dự án.'
+                );
+            }
 
-                deferredProjectsSnapshot = null;
-                isCloudSaveInFlight = true;
-                inFlightProjectsFingerprint = fingerprint;
-                const projectSnapshot = JSON.parse(JSON.stringify(projects));
-                const saveResult = await window.dLegalCloudStore.saveProjects(projectSnapshot, projectsCloudRevision);
-                isCloudSaveInFlight = false;
-                inFlightProjectsFingerprint = '';
+            const fingerprint = getProjectsFingerprint();
+            if (fingerprint === lastProjectsCloudFingerprint) {
+                return { ok: true, revision: projectsCloudRevision, skipped: true };
+            }
+
+            deferredProjectsSnapshot = null;
+            isCloudSaveInFlight = true;
+            inFlightProjectsFingerprint = fingerprint;
+            const projectSnapshot = JSON.parse(JSON.stringify(projects));
+            const savePromise = (async () => {
+                let saveResult;
+                try {
+                    saveResult = await window.dLegalCloudStore.saveProjects(
+                        projectSnapshot,
+                        projectsCloudRevision
+                    );
+                } catch (error) {
+                    saveResult = getProjectSyncFailure(
+                        'write-error',
+                        'Không thể đồng bộ dữ liệu dự án.',
+                        error
+                    );
+                } finally {
+                    isCloudSaveInFlight = false;
+                    inFlightProjectsFingerprint = '';
+                }
+
                 if (saveResult?.ok) {
                     finalizeSuccessfulProjectWrite(saveResult, fingerprint);
                     updateProjectStorageNote('cloud');
-                    if (getProjectsFingerprint() !== lastProjectsCloudFingerprint) queueCloudProjectsSave();
+                    if (getProjectsFingerprint() !== lastProjectsCloudFingerprint) {
+                        queueCloudProjectsSave();
+                    }
                 } else if (saveResult?.reason === 'conflict') {
                     updateProjectAccessState({
                         phase: 'ready',
@@ -312,8 +349,89 @@
                     });
                     updateProjectStorageNote('local');
                 }
+                return saveResult;
+            })();
+            projectsCloudSavePromise = savePromise;
+
+            try {
+                return await savePromise;
+            } finally {
+                if (projectsCloudSavePromise === savePromise) {
+                    projectsCloudSavePromise = null;
+                }
+            }
+        }
+
+        function queueCloudProjectsSave() {
+            if (
+                isApplyingCloudProjects ||
+                isCloudSaveInFlight ||
+                !hasVerifiedCloudProjectState ||
+                !canWriteProjectAggregate() ||
+                !window.dLegalCloudStore?.isEnabled()
+            ) return;
+
+            window.clearTimeout(projectsCloudSaveTimer);
+            projectsCloudSaveTimer = window.setTimeout(() => {
+                projectsCloudSaveTimer = null;
+                void persistCloudProjectsNow();
             }, 450);
         }
+
+        async function waitForProjectCloudIdle(timeoutMs = 15000) {
+            const deadline = Date.now() + timeoutMs;
+            while (isCloudSaveInFlight && !projectsCloudSavePromise && Date.now() < deadline) {
+                await new Promise(resolve => window.setTimeout(resolve, 40));
+            }
+            if (projectsCloudSavePromise) return projectsCloudSavePromise;
+            if (isCloudSaveInFlight) {
+                return getProjectSyncFailure(
+                    'timeout',
+                    'Đồng bộ dữ liệu dự án mất nhiều thời gian hơn dự kiến. Vui lòng thử lại.'
+                );
+            }
+            return { ok: true, revision: projectsCloudRevision, skipped: true };
+        }
+
+        async function flushPendingProjectChanges() {
+            if (isApplyingCloudProjects) {
+                return getProjectSyncFailure(
+                    'busy',
+                    'Dữ liệu dự án đang được cập nhật. Vui lòng thử lại.'
+                );
+            }
+            if (!hasVerifiedCloudProjectState || !window.dLegalCloudStore?.isEnabled()) {
+                return getProjectSyncFailure(
+                    'unavailable',
+                    'Dịch vụ đồng bộ dự án chưa sẵn sàng.'
+                );
+            }
+
+            window.clearTimeout(projectsCloudSaveTimer);
+            projectsCloudSaveTimer = null;
+            const activeResult = await waitForProjectCloudIdle();
+            if (!activeResult?.ok) return activeResult;
+
+            for (let attempt = 0; attempt < 3; attempt += 1) {
+                window.clearTimeout(projectsCloudSaveTimer);
+                projectsCloudSaveTimer = null;
+                if (getProjectsFingerprint() === lastProjectsCloudFingerprint) {
+                    return { ok: true, revision: projectsCloudRevision };
+                }
+                const saveResult = await persistCloudProjectsNow();
+                if (!saveResult?.ok) return saveResult;
+            }
+
+            if (getProjectsFingerprint() === lastProjectsCloudFingerprint) {
+                return { ok: true, revision: projectsCloudRevision };
+            }
+            return getProjectSyncFailure(
+                'busy',
+                'Dữ liệu dự án tiếp tục thay đổi trong lúc đồng bộ. Vui lòng thử lại.'
+            );
+        }
+
+        window.flushDLegalProjectChanges = flushPendingProjectChanges;
 
         async function saveProjectCommentState(projectId, stepId, itemIndex, comment) {
             if (
@@ -414,6 +532,7 @@
             currentProjectAuthUser = user || null;
             window.clearTimeout(projectsCloudSaveTimer);
             projectsCloudSaveTimer = null;
+            projectsCloudSavePromise = null;
             stopProjectSubscription();
             stopProjectPolicySubscription();
             hasVerifiedCloudProjectState = false;
