@@ -5870,6 +5870,18 @@
 }
 
 /*
+ * Giữ cột trái bất biến khi đổi phạm vi dashboard.
+ * Ở desktop rộng, chart-mode của Tổng quan đặt chiều cao nội dung là 100vh - 88px;
+ * cộng padding của main tạo khung chuẩn 100vh - 68px. Personal-mode phải kế thừa
+ * đúng chiều cao chuẩn này để sidebar và toàn bộ control không dịch chuyển.
+ */
+@media (min-width: 1451px) {
+    .app-container-tracker:has(.tracker-dashboard-view.personal-mode:not([hidden])) {
+        min-height: calc(100vh - 68px);
+    }
+}
+
+/*
  * Desktop rộng: phân bổ đều chiều cao dư cho toàn bộ cột trái.
  * Điều hướng và các trường được giãn bằng khoảng cách, không tăng chiều cao control.
  */
