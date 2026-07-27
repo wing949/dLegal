@@ -5667,3 +5667,76 @@
         -webkit-overflow-scrolling: touch;
     }
 }
+
+/* Form tạo dự án là một phần liền mạch của sidebar, không dùng thêm vỏ thẻ lồng nhau. */
+.app-container-tracker > .tracker-sidebar > .tracker-create-panel {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+/*
+ * Compact form tạo dự án trên màn hình desktop có chiều cao hữu dụng thấp.
+ * Chỉ nén khoảng cách và chiều cao điều khiển; không thay đổi nội dung hay bố cục mobile.
+ */
+@media (min-width: 1201px) and (max-height: 950px) {
+    .app-container-tracker > .tracker-sidebar {
+        padding-block: 14px;
+        gap: 12px;
+    }
+
+    .app-container-tracker .tracker-side-nav {
+        gap: 4px;
+    }
+
+    .app-container-tracker .tracker-side-link {
+        min-height: 36px;
+    }
+
+    .app-container-tracker .tracker-create-panel {
+        gap: 7px;
+    }
+
+    .app-container-tracker .tracker-create-panel h3 {
+        gap: 6px;
+        font-size: 14px;
+    }
+
+    .app-container-tracker .tracker-create-panel h3 i {
+        width: 22px;
+        height: 22px;
+    }
+
+    .app-container-tracker .tracker-create-fields {
+        gap: 4px;
+    }
+
+    .app-container-tracker .tracker-create-field {
+        gap: 2px;
+    }
+
+    .app-container-tracker .tracker-create-panel .tracker-filter-select,
+    .app-container-tracker .tracker-create-panel .tracker-filter-input {
+        height: 32px;
+        padding-inline: 10px;
+    }
+
+    .app-container-tracker .tracker-rendering-upload input {
+        min-height: 32px;
+        padding: 3px;
+    }
+
+    .app-container-tracker .tracker-rendering-upload input::file-selector-button {
+        height: 24px;
+    }
+
+    .app-container-tracker .tracker-rendering-upload small {
+        line-height: 1.2;
+    }
+
+    .app-container-tracker .tracker-create-panel .tracker-primary-btn {
+        height: 34px;
+    }
+}
