@@ -94,7 +94,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-21',
+        'assets/css/10-tracker.css?v=20260727-23',
         'assets/css/60-mobile.css?v=20260727-02',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -102,7 +102,7 @@ function testContracts() {
         'assets/js/firebase-sync.js?v=20260727-01',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260727-02',
-        'assets/js/tracker.js?v=20260727-05',
+        'assets/js/tracker.js?v=20260727-08',
         'assets/js/internal-data.js?v=20260727-02',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -117,9 +117,19 @@ function testContracts() {
     includes(tracker, 'Dự án · Bước thủ tục · Đầu việc', 'Dashboard cá nhân phải cho biết đủ dự án, bước thủ tục và đầu việc');
     includes(tracker, 'function openTrackerMyWorkItem(', 'Dashboard cá nhân phải mở thẳng đúng đầu việc');
     includes(tracker, 'function buildProjectReportHtml(project)', 'Thiếu bộ dựng báo cáo cho từng dự án');
+    includes(tracker, 'function buildProjectReportGanttHtml(project', 'Thiếu bộ dựng Gantt chart cho báo cáo dự án');
+    includes(tracker, 'function getProjectReportGanttModel(project', 'Thiếu mô hình tỷ lệ thời gian cho Gantt chart báo cáo');
     includes(tracker, 'function exportProjectReport(projId)', 'Thiếu thao tác xuất báo cáo dự án');
     includes(tracker, 'In / Lưu PDF', 'Báo cáo dự án phải hỗ trợ in hoặc lưu PDF');
     includes(tracker, 'Xuất báo cáo', 'Trang chi tiết dự án phải có nút xuất báo cáo');
+    includes(tracker, 'function renderProjectDetailToolbar(project)', 'Thiếu bộ dựng nhóm thao tác trang chi tiết theo quyền');
+    includes(tracker, 'class="tracker-project-detail-actions"', 'Xuất báo cáo và xóa dự án phải nằm trong cùng nhóm thao tác bên phải');
+    includes(tracker, 'rowspan="${stepItems.length}"', 'Báo cáo phải gộp ô Bước thủ tục cho các đầu việc cùng bước');
+    assert.match(
+        tracker,
+        /tracker-project-detail-actions[\s\S]*?Xuất báo cáo[\s\S]*?canDeleteTrackedProject\(\)[\s\S]*?Xóa dự án/,
+        'Nút xóa phải nằm cạnh Xuất báo cáo và chỉ hiển thị khi có quyền project.delete'
+    );
     includes(tracker, 'function groupTrackerMyWorkRowsByProject(rows = [])', 'Đầu việc cá nhân phải được nhóm theo dự án');
     includes(tracker, 'rowspan="${group.rows.length}"', 'Cột STT và mã dự án phải gộp ô theo số đầu việc');
     includes(tracker, '<th scope="col">STT</th>', 'Bảng công việc cá nhân phải có cột STT');
@@ -151,8 +161,8 @@ function testContracts() {
     includes(trackerCss, 'padding: 10px 8px 10px 14px;', 'Dashboard biểu đồ phải giữ lề phải gọn 8px');
     includes(trackerCss, '.tracker-main:has(.tracker-dashboard-view.chart-mode)::-webkit-scrollbar {', 'Rãnh cuộn nội bộ của dashboard phải được ẩn');
     includes(trackerCss, 'html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden):not([hidden]))::-webkit-scrollbar {', 'Rãnh cuộn trang chỉ được ẩn khi dashboard biểu đồ đang hiển thị');
-    includes(trackerCss, '.app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden])) > .tracker-sidebar {', 'Cột trái phải dùng chung quy tắc chiều cao khi dashboard đang hiển thị');
-    includes(trackerCss, '.app-container-tracker:has(#trackerDashboardView.personal-mode:not(.hidden):not([hidden])) {', 'Công việc của tôi phải khóa chiều cao khung trái theo Tổng quan dự án');
+    includes(trackerCss, '.app-container-tracker > .tracker-sidebar {', 'Cột trái phải dùng cùng quy tắc chiều cao ở dashboard và trang chi tiết');
+    includes(trackerCss, '@media (min-width: 1451px) {\n    .app-container-tracker {', 'Mọi chế độ của tracker phải khóa cùng chiều cao khung trên desktop rộng');
     assert.equal(
         trackerCss.includes('#trackerDashboardView:not([hidden])'),
         false,
@@ -228,7 +238,7 @@ function testContracts() {
     includes(tracker, "'3:infra_submission'", 'Policy phải khóa đầu việc đấu nối chờ kết quả');
     includes(tracker, 'setProjectWorkItemAssignmentBusy(true)', 'Giao việc phải khóa drawer để tránh tranh chấp với check-in');
     includes(tracker, "closeProjectWorkItemDrawer({ force: true, restoreFocus: false })", 'Mất quyền phải đóng drawer mà không hỏi lại');
-    includes(tracker, 'trackerProjectActiveStepLabel', 'Header chi tiết phải cập nhật theo trạng thái đầu việc realtime');
+    assert.equal(tracker.includes('trackerProjectActiveStepLabel'), false, 'Header chi tiết chỉ hiển thị tên dự án, không lặp giai đoạn hiện tại');
     includes(tracker, "ProjectScheduleManager?.mount(project, detailView.querySelector('#projectSchedulePanel'))", 'Lịch dự án phải làm mới theo đầu việc realtime');
     includes(tracker, 'formatProjectWorkflowDate(dateOnly)', 'Ngày văn bản dạng date-only không được hiển thị giờ giả');
     includes(tracker, 'Phản hồi:', 'Thẻ văn bản phải hiển thị liên kết văn bản phản hồi');
@@ -632,13 +642,45 @@ function testProjectReportBehavior() {
     includes(reportHtml, 'Công ty kiểm thử', 'Báo cáo thiếu chủ đầu tư');
     includes(reportHtml, 'Thành phố Đà Nẵng', 'Báo cáo thiếu địa điểm');
     includes(reportHtml, 'Tổng hợp các bước thủ tục', 'Báo cáo thiếu bảng thủ tục');
-    includes(reportHtml, 'Chi tiết đầu việc', 'Báo cáo thiếu bảng đầu việc');
+    includes(reportHtml, '2. Tiến độ tổng quan theo thời gian (Gantt chart)', 'Báo cáo thiếu Gantt chart');
+    includes(reportHtml, '3. Chi tiết đầu việc', 'Báo cáo thiếu bảng đầu việc');
+    includes(reportHtml, 'class="report-gantt-bar', 'Gantt chart phải có thanh tiến độ thủ tục');
+    includes(reportHtml, 'Tháng 7/2026', 'Gantt chart phải có mốc tháng bằng tiếng Việt');
+    const ganttModel = vm.runInContext('getProjectReportGanttModel(projects[0])', context);
+    assert.equal(ganttModel.empty, false, 'Gantt model không được rỗng khi dự án đã có lịch');
+    assert.equal(ganttModel.months.length, 1, 'Lịch trong một tháng phải tạo đúng một dải tháng');
+    assert.equal(ganttModel.rows[0].hasSchedule, true, 'Thủ tục có ngày bắt đầu/deadline phải tạo được thanh Gantt');
+    assert.equal(Math.round(ganttModel.rows[0].left), 0, 'Thanh thủ tục đầu tiên phải bắt đầu đúng đầu dải thời gian');
+    assert.equal(Math.round(ganttModel.rows[0].width), 100, 'Thanh bao trọn tháng phải có chiều rộng 100%');
     includes(reportHtml, 'Người phụ trách', 'Báo cáo thiếu cột người phụ trách');
     includes(reportHtml, 'Revision', 'Báo cáo thiếu cột revision');
     includes(reportHtml, 'Deadline', 'Báo cáo thiếu cột deadline');
+    includes(reportHtml, 'class="work-step-cell" rowspan="3"', 'Báo cáo phải gộp ô thủ tục theo toàn bộ đầu việc của bước');
+    assert.equal(
+        (reportHtml.match(/<span class="step-reference">Bước 1<\/span>/g) || []).length,
+        1,
+        'Tên Bước 1 chỉ được hiển thị một lần trong bảng chi tiết đầu việc'
+    );
     includes(reportHtml, 'onclick="window.print()"', 'Báo cáo phải mở được hộp thoại in/lưu PDF');
     assert.equal(reportHtml.includes('<script>alert("x")</script>'), false, 'Tên dự án không được chèn HTML thực thi vào báo cáo');
     includes(reportHtml, '&lt;script&gt;alert(', 'Tên dự án phải được escape khi xuất báo cáo');
+    const toolbarByRole = vm.runInContext(`(() => {
+        projectAccessState = { role: 'editor', permissions: ['project.update'] };
+        const editor = renderProjectDetailToolbar(projects[0]);
+        projectAccessState = { role: 'admin', permissions: ['project.delete'] };
+        const admin = renderProjectDetailToolbar(projects[0]);
+        return { editor, admin };
+    })()`, context);
+    includes(toolbarByRole.editor, 'Xuất báo cáo', 'Vai trò không có quyền xóa vẫn phải được xuất báo cáo');
+    includes(toolbarByRole.editor, 'Lộ trình tuân thủ pháp lý', 'Thanh đầu trang chi tiết phải có ghi chú nghiệp vụ');
+    includes(toolbarByRole.editor, 'Dự án &lt;script&gt;alert(', 'Tên dự án đã escape phải nằm trong thanh đầu của khung lộ trình');
+    assert.equal(toolbarByRole.editor.includes('Chủ đầu tư:'), false, 'Thanh đầu chỉ được hiển thị tên dự án, không lặp metadata');
+    assert.equal(toolbarByRole.editor.includes('Xóa dự án'), false, 'Vai trò không có project.delete không được thấy nút xóa');
+    includes(toolbarByRole.admin, 'Xóa dự án', 'Vai trò có project.delete phải thấy nút xóa');
+    assert.ok(
+        toolbarByRole.admin.indexOf('Xuất báo cáo') < toolbarByRole.admin.indexOf('Xóa dự án'),
+        'Xuất báo cáo phải nằm ngay trước nút Xóa dự án trong nhóm thao tác bên phải'
+    );
     const exported = vm.runInContext(`(() => {
         let written = '';
         let focused = false;
