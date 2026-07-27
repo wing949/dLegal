@@ -87,7 +87,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260725-02',
+        'assets/css/10-tracker.css?v=20260727-01',
         'assets/css/60-mobile.css?v=20260725-03',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -117,6 +117,8 @@ function testContracts() {
     );
     includes(trackerCss, '.tracker-dashboard-view.personal-mode {', 'Chế độ cá nhân phải chặn chiều cao dư từ chế độ biểu đồ');
     includes(trackerCss, 'grid-template-columns: minmax(280px, 1.15fr) minmax(0, 3fr);', 'Tóm tắt cá nhân desktop phải chia hai vùng trên cùng một hàng');
+    includes(trackerCss, 'scrollbar-gutter: stable;', 'Đổi tab dashboard phải giữ ổn định rãnh cuộn, tránh nhảy giao diện');
+    includes(trackerCss, 'grid-template-rows: minmax(280px, 1fr) minmax(320px, 1.08fr);', 'Gantt desktop phải được ưu tiên chiều cao sau khi thêm thanh tab');
     includes(mobileCss, '.tracker-personal-kpi-grid', 'Dashboard cá nhân thiếu bố cục KPI mobile');
     includes(mobileCss, 'grid-template-columns: repeat(2, minmax(0, 1fr));', 'KPI cá nhân trên mobile phải chia hai cột');
 

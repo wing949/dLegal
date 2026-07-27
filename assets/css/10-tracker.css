@@ -886,7 +886,9 @@
         }
 
         .tracker-main {
+            overflow-x: hidden;
             overflow-y: auto;
+            scrollbar-gutter: stable;
             padding: 14px 16px 18px;
         }
 
@@ -3322,10 +3324,12 @@
             .tracker-dashboard-view.chart-mode {
                 height: calc(100vh - 88px);
                 min-height: 0;
+                grid-template-rows: 38px minmax(0, 1fr);
             }
 
             .tracker-main:has(.tracker-dashboard-view.chart-mode) {
-                overflow: hidden;
+                overflow-x: hidden;
+                overflow-y: auto;
                 padding: 10px 14px;
             }
 
@@ -3374,7 +3378,7 @@
                 grid-template-areas:
                     "main side"
                     "gantt gantt";
-                grid-template-rows: 367px minmax(0, 1fr);
+                grid-template-rows: minmax(280px, 1fr) minmax(320px, 1.08fr);
                 height: 100%;
                 gap: 8px;
                 overflow: hidden;
