@@ -87,7 +87,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-18',
+        'assets/css/10-tracker.css?v=20260727-19',
         'assets/css/60-mobile.css?v=20260727-02',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -117,6 +117,9 @@ function testContracts() {
     includes(tracker, '<div class="tracker-personal-filters">', 'Bộ lọc công việc cá nhân phải nằm trong phần đầu danh sách');
     includes(trackerCss, 'grid-template-columns: minmax(230px, auto) minmax(480px, 1fr) auto;', 'Bộ lọc phải nằm cùng hàng với tiêu đề danh sách trên desktop');
     includes(trackerCss, '.tracker-my-work-project--name strong {', 'Tên dự án phải có typography riêng ngang cấp nội dung bảng');
+    includes(trackerCss, '.tracker-personal-table thead th:nth-child(1) { width: 42px; }', 'Cột STT của bảng công việc cá nhân phải được thu gọn');
+    includes(trackerCss, '.tracker-personal-table thead th:nth-child(2) { width: 72px; }', 'Cột mã dự án của bảng công việc cá nhân phải được thu gọn');
+    includes(trackerCss, '.tracker-personal-table .pwi-deadline-display small {', 'Thông tin phụ trong bảng cá nhân phải dùng chung cấp typography nhỏ');
     includes(trackerCss, '.tracker-my-work-status-cell .pwi-status-badge {', 'Badge trạng thái cá nhân phải có style riêng');
     includes(trackerCss, 'white-space: nowrap;', 'Badge Chưa bắt đầu không được xuống dòng');
     includes(mobileCss, '.tracker-personal-table .tracker-my-work-mobile-project {', 'Mobile phải lặp thông tin dự án trong từng thẻ đầu việc');
