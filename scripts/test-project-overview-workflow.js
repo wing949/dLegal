@@ -87,7 +87,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-08',
+        'assets/css/10-tracker.css?v=20260727-09',
         'assets/css/60-mobile.css?v=20260725-03',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -122,8 +122,9 @@ function testContracts() {
     includes(trackerCss, 'grid-template-rows: repeat(2, minmax(0, 1fr));', 'Thẻ điểm nghẽn và lịch sắp tới phải được chia chiều cao cân bằng');
     includes(trackerCss, 'padding: 10px 4px 10px 14px;', 'Dashboard biểu đồ phải bù rãnh cuộn để lề phải cân với lề trái');
     includes(trackerCss, '@media (min-width: 1201px) and (max-width: 1450px)', 'Laptop 14–15 inch phải có breakpoint riêng cho biểu đồ');
-    includes(trackerCss, 'grid-template-columns: minmax(0, 1fr) minmax(300px, 310px);', 'Lưới laptop không được rộng hơn section dashboard');
-    includes(trackerCss, 'grid-template-rows: 340px 320px;', 'Laptop 14–15 inch phải cân bằng ma trận tiến độ và Gantt');
+    includes(trackerCss, 'grid-template-areas:\n                    "main"\n                    "side"\n                    "gantt";', 'Laptop phải tách ma trận, thẻ phụ và Gantt thành ba hàng rõ ràng');
+    includes(trackerCss, 'grid-template-rows: 340px 168px 320px;', 'Laptop phải dành hàng riêng cân bằng cho Điểm nghẽn và Lịch sắp tới');
+    includes(trackerCss, 'grid-template-columns: repeat(2, minmax(0, 1fr));', 'Hai thẻ phụ trên laptop phải nằm cùng hàng và chia đều chiều rộng');
     includes(trackerCss, 'grid-template-columns: 118px minmax(0, 1fr);', 'Điểm nghẽn trên laptop không được ép danh sách xuống dòng và cắt nội dung');
     includes(trackerCss, '@media (min-width: 1201px) and (max-height: 950px)', 'Form tạo dự án phải có chế độ compact theo chiều cao desktop');
     includes(trackerCss, '.app-container-tracker > .tracker-sidebar > .tracker-create-panel {', 'Form tạo dự án phải liền mạch với sidebar');
