@@ -94,15 +94,15 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-20',
+        'assets/css/10-tracker.css?v=20260727-21',
         'assets/css/60-mobile.css?v=20260727-02',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
-        'assets/css/20-library.css?v=20260727-01',
+        'assets/css/20-library.css?v=20260727-02',
         'assets/js/firebase-sync.js?v=20260727-01',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260727-02',
-        'assets/js/tracker.js?v=20260727-04',
+        'assets/js/tracker.js?v=20260727-05',
         'assets/js/internal-data.js?v=20260727-02',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -116,6 +116,10 @@ function testContracts() {
     includes(tracker, "String(record.assigneeUid || '') !== currentUid", 'Dashboard cá nhân phải lọc đúng UID người phụ trách');
     includes(tracker, 'Dự án · Bước thủ tục · Đầu việc', 'Dashboard cá nhân phải cho biết đủ dự án, bước thủ tục và đầu việc');
     includes(tracker, 'function openTrackerMyWorkItem(', 'Dashboard cá nhân phải mở thẳng đúng đầu việc');
+    includes(tracker, 'function buildProjectReportHtml(project)', 'Thiếu bộ dựng báo cáo cho từng dự án');
+    includes(tracker, 'function exportProjectReport(projId)', 'Thiếu thao tác xuất báo cáo dự án');
+    includes(tracker, 'In / Lưu PDF', 'Báo cáo dự án phải hỗ trợ in hoặc lưu PDF');
+    includes(tracker, 'Xuất báo cáo', 'Trang chi tiết dự án phải có nút xuất báo cáo');
     includes(tracker, 'function groupTrackerMyWorkRowsByProject(rows = [])', 'Đầu việc cá nhân phải được nhóm theo dự án');
     includes(tracker, 'rowspan="${group.rows.length}"', 'Cột STT và mã dự án phải gộp ô theo số đầu việc');
     includes(tracker, '<th scope="col">STT</th>', 'Bảng công việc cá nhân phải có cột STT');
@@ -146,9 +150,14 @@ function testContracts() {
     includes(trackerCss, 'grid-template-rows: repeat(2, minmax(0, 1fr));', 'Thẻ điểm nghẽn và lịch sắp tới phải được chia chiều cao cân bằng');
     includes(trackerCss, 'padding: 10px 8px 10px 14px;', 'Dashboard biểu đồ phải giữ lề phải gọn 8px');
     includes(trackerCss, '.tracker-main:has(.tracker-dashboard-view.chart-mode)::-webkit-scrollbar {', 'Rãnh cuộn nội bộ của dashboard phải được ẩn');
-    includes(trackerCss, 'html:has(#tabTracker.active-content .tracker-dashboard-view.chart-mode:not([hidden]))::-webkit-scrollbar {', 'Rãnh cuộn trang của dashboard phải được ẩn');
-    includes(trackerCss, '.app-container-tracker:has(#trackerDashboardView:not([hidden])) > .tracker-sidebar {', 'Cột trái phải dùng chung quy tắc chiều cao cho Tổng quan và Công việc của tôi');
-    includes(trackerCss, '.app-container-tracker:has(.tracker-dashboard-view.personal-mode:not([hidden])) {', 'Công việc của tôi phải khóa chiều cao khung trái theo Tổng quan dự án');
+    includes(trackerCss, 'html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden):not([hidden]))::-webkit-scrollbar {', 'Rãnh cuộn trang chỉ được ẩn khi dashboard biểu đồ đang hiển thị');
+    includes(trackerCss, '.app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden])) > .tracker-sidebar {', 'Cột trái phải dùng chung quy tắc chiều cao khi dashboard đang hiển thị');
+    includes(trackerCss, '.app-container-tracker:has(#trackerDashboardView.personal-mode:not(.hidden):not([hidden])) {', 'Công việc của tôi phải khóa chiều cao khung trái theo Tổng quan dự án');
+    assert.equal(
+        trackerCss.includes('#trackerDashboardView:not([hidden])'),
+        false,
+        'Trang chi tiết dự án không được nhận nhầm quy tắc kéo giãn form của dashboard'
+    );
     includes(trackerCss, 'min-height: calc(100vh - 68px);', 'Công việc của tôi phải dùng chiều cao chuẩn của Tổng quan dự án trên desktop rộng');
     includes(trackerCss, 'padding-bottom: 10px;', 'Cột trái phải dùng cùng khoảng đệm đáy với Gantt');
     includes(trackerCss, '> .tracker-sidebar\n        > .tracker-create-panel {', 'Form tạo dự án phải chiếm chiều cao còn lại của cột trái');
@@ -363,6 +372,13 @@ function testContracts() {
     includes(directory, 'internal-procedure-group', 'Mỗi thủ tục phải có một khối biểu mẫu riêng');
     includes(directory, 'internal-procedure-count', 'Mỗi thủ tục phải hiển thị số biểu mẫu');
     includes(libraryCss, '.internal-procedure-head', 'Khối thủ tục phải có tiêu đề phân tách rõ');
+    const templateGridRule = getCssRuleBody(libraryCss, '.internal-template-grid');
+    assert.match(templateGridRule, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)\s*;/, 'Lưới biểu mẫu desktop phải hiển thị 5 thẻ mỗi hàng');
+    assert.match(templateGridRule, /gap:\s*8px\s*;/, 'Khoảng cách lưới biểu mẫu phải được thu gọn');
+    const templateCardRule = getCssRuleBody(libraryCss, '.internal-template-card');
+    assert.match(templateCardRule, /min-height:\s*118px\s*;/, 'Thẻ biểu mẫu phải được thu gọn chiều cao');
+    includes(libraryCss, '@media (max-width: 1500px)', 'Lưới biểu mẫu phải giảm cột theo kích thước màn hình');
+    includes(libraryCss, '@media (max-width: 560px)', 'Lưới biểu mẫu phải về một cột trên màn hình điện thoại hẹp');
     const groupedTemplates = groupInternalTemplatesByStage(INTERNAL_TEMPLATE_FILES);
     assert.equal(groupedTemplates.length, INTERNAL_TEMPLATE_STAGE_ORDER.length, 'Phải tạo đủ nhóm thủ tục có biểu mẫu');
     assert.equal(
@@ -595,6 +611,54 @@ function createTrackerContext() {
     });
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
     return { context, project, elements, windowEvents };
+}
+
+function testProjectReportBehavior() {
+    const { context, project } = createTrackerContext();
+    Object.assign(project, {
+        name: 'Dự án <script>alert("x")</script>',
+        investor: 'Công ty kiểm thử',
+        province: 'Thành phố Đà Nẵng',
+        industrialPark: 'KCN Hòa Khánh',
+        scaleDescription: '12 ha, 2 nhà xưởng',
+        constructionLevel: 'cap-ii',
+        startDates: { 1: '2026-07-01' },
+        deadlines: { 1: '2026-07-31' }
+    });
+    const reportHtml = vm.runInContext('buildProjectReportHtml(projects[0])', context);
+    includes(reportHtml, '<meta charset="UTF-8">', 'Báo cáo phải khai báo UTF-8');
+    includes(reportHtml, 'Báo cáo tiến độ pháp lý dự án', 'Báo cáo thiếu tiêu đề nghiệp vụ');
+    includes(reportHtml, 'DA-TEST', 'Báo cáo thiếu mã dự án');
+    includes(reportHtml, 'Công ty kiểm thử', 'Báo cáo thiếu chủ đầu tư');
+    includes(reportHtml, 'Thành phố Đà Nẵng', 'Báo cáo thiếu địa điểm');
+    includes(reportHtml, 'Tổng hợp các bước thủ tục', 'Báo cáo thiếu bảng thủ tục');
+    includes(reportHtml, 'Chi tiết đầu việc', 'Báo cáo thiếu bảng đầu việc');
+    includes(reportHtml, 'Người phụ trách', 'Báo cáo thiếu cột người phụ trách');
+    includes(reportHtml, 'Revision', 'Báo cáo thiếu cột revision');
+    includes(reportHtml, 'Deadline', 'Báo cáo thiếu cột deadline');
+    includes(reportHtml, 'onclick="window.print()"', 'Báo cáo phải mở được hộp thoại in/lưu PDF');
+    assert.equal(reportHtml.includes('<script>alert("x")</script>'), false, 'Tên dự án không được chèn HTML thực thi vào báo cáo');
+    includes(reportHtml, '&lt;script&gt;alert(', 'Tên dự án phải được escape khi xuất báo cáo');
+    const exported = vm.runInContext(`(() => {
+        let written = '';
+        let focused = false;
+        const popup = {
+            opener: {},
+            document: {
+                open() {},
+                write(value) { written = value; },
+                close() {}
+            },
+            focus() { focused = true; },
+            close() {}
+        };
+        window.open = () => popup;
+        exportProjectReport(projects[0].id);
+        return { written, focused, opener: popup.opener };
+    })()`, context);
+    includes(exported.written, 'Báo cáo tiến độ pháp lý dự án', 'Xuất báo cáo phải ghi nội dung vào cửa sổ mới');
+    assert.equal(exported.focused, true, 'Cửa sổ báo cáo phải được đưa ra trước');
+    assert.equal(exported.opener, null, 'Cửa sổ báo cáo không được giữ liên kết điều khiển trang gốc');
 }
 
 async function testChecklistCommentPersistenceBehavior() {
@@ -1653,6 +1717,7 @@ async function run() {
     testProjectionBehavior();
     testPersonalDashboardProjectionBehavior();
     testWorkItemPresentationBehavior();
+    testProjectReportBehavior();
     await testWorkItemUnassignmentBehavior();
     await testWorkItemReassignmentBehavior();
     await testChecklistCommentPersistenceBehavior();
