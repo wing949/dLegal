@@ -3334,7 +3334,7 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-dashboard {
-                --chart-control-height: 36px;
+                --chart-control-height: 32px;
                 height: 100%;
                 grid-template-rows: auto minmax(0, 1fr);
                 gap: 8px;
@@ -3345,22 +3345,22 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-kpi {
-                min-height: 72px;
-                gap: 10px;
-                padding: 7px 11px;
+                min-height: 64px;
+                gap: 8px;
+                padding: 6px 10px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-kpi > i {
-                width: 32px;
-                height: 32px;
-                flex-basis: 32px;
+                width: 30px;
+                height: 30px;
+                flex-basis: 30px;
                 border-radius: 9px;
-                font-size: 16px;
+                font-size: 15px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-kpi strong {
-                margin: 3px 0 1px;
-                font-size: 24px;
+                margin: 2px 0 0;
+                font-size: 22px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-view-select-wrap,
@@ -3378,7 +3378,7 @@
                 grid-template-areas:
                     "main side"
                     "gantt gantt";
-                grid-template-rows: minmax(280px, 1fr) minmax(320px, 1.08fr);
+                grid-template-rows: minmax(252px, 0.82fr) minmax(348px, 1.18fr);
                 height: 100%;
                 gap: 8px;
                 overflow: hidden;
@@ -3408,7 +3408,13 @@
 
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-card .tracker-chart-head,
             .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-card .tracker-chart-head {
-                padding: 8px 12px 6px;
+                padding: 6px 12px 4px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-gantt-card .tracker-chart-head {
+                min-height: 38px;
+                gap: 8px;
+                padding: 6px 12px 5px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-wrap,
@@ -3533,16 +3539,16 @@
 
             .tracker-dashboard-view.chart-mode .tracker-chart-gantt-table {
                 height: 100%;
-                grid-template-rows: 44px minmax(0, 1fr);
+                grid-template-rows: 40px minmax(0, 1fr);
                 --gantt-row-padding: 0px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-gantt-head {
-                min-height: 44px;
+                min-height: 40px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-gantt-head.timeline {
-                grid-template-rows: 17px 27px;
+                grid-template-rows: 15px 25px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-gantt-project,
@@ -4924,6 +4930,40 @@
 
             .tracker-stage-progress-grid {
                 margin-top: 0;
+            }
+        }
+
+        /* Desktop gọn: sau sidebar, 14–15 inch không còn đủ chỗ cho vùng biểu đồ cố định.
+           Chuyển sang chiều cao nội dung rõ ràng để bảng Gantt luôn có không gian đọc được. */
+        @media (min-width: 1201px) and (max-width: 1450px) {
+            .tracker-dashboard-view.chart-mode {
+                height: auto;
+                grid-template-rows: 38px auto;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-dashboard {
+                height: auto;
+                grid-template-rows: auto auto;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-focus-layout {
+                grid-template-rows: 252px 380px;
+                height: auto;
+                overflow: visible;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-focus-left,
+            .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
+                height: 100%;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-gantt-card {
+                height: 380px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-progress-wrap,
+            .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-wrap {
+                overflow: auto;
             }
         }
 
