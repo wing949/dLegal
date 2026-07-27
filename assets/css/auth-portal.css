@@ -1306,6 +1306,336 @@ body.auth-page.auth-landing-page .auth-login-shell {
     from { opacity: 0; transform: translateY(8px); }
 }
 
+.admin-section-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--auth-border);
+}
+
+.admin-section-tab {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 7px;
+    padding: 0 13px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: #52647b;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-section-tab:hover,
+.admin-section-tab.is-active {
+    color: var(--auth-blue);
+}
+
+.admin-section-tab.is-active {
+    border-bottom-color: var(--auth-blue);
+}
+
+.admin-permission-card {
+    overflow: visible;
+}
+
+.admin-permission-header,
+.admin-permission-role-summary,
+.admin-permission-savebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.admin-permission-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid #e6edf6;
+}
+
+.admin-permission-header h2,
+.admin-permission-role-summary h3 {
+    margin: 3px 0;
+    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
+}
+
+.admin-permission-header h2 {
+    font-size: 20px;
+}
+
+.admin-permission-header p,
+.admin-permission-role-summary p {
+    margin: 0;
+    color: var(--auth-muted);
+    font-size: 12px;
+}
+
+.admin-eyebrow {
+    color: var(--auth-blue);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.admin-permission-loading {
+    display: flex;
+    min-height: 220px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--auth-muted);
+    font-size: 13px;
+}
+
+.admin-permission-error {
+    min-height: 260px;
+}
+
+.admin-permission-layout {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    min-height: 530px;
+}
+
+.admin-role-rail {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 14px;
+    border-right: 1px solid #e6edf6;
+    background: #f8fafd;
+}
+
+.admin-role-policy-button {
+    display: flex;
+    width: 100%;
+    min-height: 58px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--auth-text);
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+}
+
+.admin-role-policy-button:hover {
+    background: #fff;
+}
+
+.admin-role-policy-button.is-active {
+    border-color: #a9c3ff;
+    color: #1f55d5;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(47, 107, 255, 0.08);
+}
+
+.admin-role-policy-button strong,
+.admin-role-policy-button small {
+    display: block;
+}
+
+.admin-role-policy-button strong {
+    font-size: 13px;
+}
+
+.admin-role-policy-button small {
+    margin-top: 3px;
+    color: var(--auth-muted);
+    font-size: 10px;
+}
+
+.admin-role-policy-button > span:last-child {
+    min-width: 28px;
+    padding: 3px 6px;
+    border-radius: 999px;
+    color: #2457b5;
+    background: #edf3ff;
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.admin-permission-editor {
+    min-width: 0;
+    padding: 18px;
+}
+
+.admin-permission-role-summary {
+    align-items: flex-start;
+    margin-bottom: 12px;
+}
+
+.admin-permission-role-summary h3 {
+    font-size: 19px;
+}
+
+.admin-policy-count {
+    padding: 5px 9px;
+    border-radius: 999px;
+    color: #2457b5;
+    background: #edf3ff;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.admin-policy-guardrail {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 9px 11px;
+    border: 1px solid #cfe0ff;
+    border-radius: 8px;
+    color: #345276;
+    background: #f3f7ff;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.admin-policy-guardrail i {
+    margin-top: 2px;
+    color: var(--auth-blue);
+}
+
+.admin-permission-groups {
+    display: grid;
+    gap: 10px;
+}
+
+.admin-permission-group {
+    overflow: hidden;
+    border: 1px solid var(--auth-border);
+    border-radius: 8px;
+}
+
+.admin-permission-group > h4 {
+    margin: 0;
+    padding: 9px 11px;
+    border-bottom: 1px solid #e7edf5;
+    color: #52647b;
+    background: #f8fafd;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.admin-permission-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-permission-option {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    min-height: 72px;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border-right: 1px solid #edf1f7;
+    border-bottom: 1px solid #edf1f7;
+    cursor: pointer;
+}
+
+.admin-permission-option:nth-child(2n) {
+    border-right: 0;
+}
+
+.admin-permission-option:nth-last-child(-n + 2) {
+    border-bottom: 0;
+}
+
+.admin-permission-option:has(input:disabled) {
+    cursor: default;
+}
+
+.admin-permission-switch {
+    position: relative;
+    width: 34px;
+    height: 20px;
+}
+
+.admin-permission-switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.admin-permission-switch span {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #cfd8e6;
+    transition: 0.18s ease;
+}
+
+.admin-permission-switch span::after {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+    content: '';
+    transition: 0.18s ease;
+}
+
+.admin-permission-switch input:checked + span {
+    background: var(--auth-blue);
+}
+
+.admin-permission-switch input:checked + span::after {
+    transform: translateX(14px);
+}
+
+.admin-permission-option strong,
+.admin-permission-option small {
+    display: block;
+}
+
+.admin-permission-option strong {
+    color: var(--auth-text);
+    font-size: 12px;
+}
+
+.admin-permission-option small {
+    margin-top: 3px;
+    color: var(--auth-muted);
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.admin-permission-savebar {
+    align-items: end;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e6edf6;
+}
+
+.admin-policy-reason {
+    min-width: 0;
+    flex: 1;
+}
+
+.admin-policy-reauth {
+    margin-top: 10px;
+    padding: 11px;
+    border: 1px solid #f2c58c;
+    border-radius: 8px;
+    background: #fff9ef;
+}
+
 @media (max-width: 900px) {
     .admin-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1328,6 +1658,20 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-search {
         width: 100%;
+    }
+
+    .admin-permission-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-role-rail {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-right: 0;
+        border-bottom: 1px solid #e6edf6;
+    }
+
+    .admin-role-policy-button {
+        min-height: 52px;
     }
 }
 
@@ -1409,6 +1753,29 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-filter {
         width: 100%;
+    }
+
+    .admin-role-rail,
+    .admin-permission-options {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-permission-option {
+        border-right: 0;
+    }
+
+    .admin-permission-option:nth-last-child(-n + 2) {
+        border-bottom: 1px solid #edf1f7;
+    }
+
+    .admin-permission-option:last-child {
+        border-bottom: 0;
+    }
+
+    .admin-permission-header,
+    .admin-permission-savebar {
+        align-items: stretch;
+        flex-direction: column;
     }
 
     .auth-dialog-header,

@@ -138,8 +138,9 @@ service cloud.firestore {
 
     function isActiveWorkspaceMember() {
       let uid = request.auth.uid;
-      return memberExists(uid) && isValidWorkspaceMember(memberData(uid), uid) &&
-        memberData(uid).status == 'active' && tokenMatchesMember(memberData(uid));
+      let data = memberData(uid);
+      return memberExists(uid) && isValidWorkspaceMember(data, uid) &&
+        data.status == 'active' && tokenMatchesMember(data);
     }
 
     function hasWorkspaceRole(roles) {
@@ -147,8 +148,58 @@ service cloud.firestore {
       return isActiveWorkspaceMember() && data.role in roles;
     }
 
+    function rolePolicyPath(role) {
+      return /databases/$(database)/documents/dlegal_role_policies/$(role);
+    }
+
+    function legacyRoleHasPermission(role, permission) {
+      return role == 'owner' ||
+        (
+          role == 'admin' && permission in [
+            'workspace.access', 'project.create', 'project.update',
+            'project.delete', 'project.history.view', 'library.upload',
+            'library.delete', 'organization.create', 'organization.update',
+            'organization.archive', 'work_item.assign', 'work_item.check_in',
+            'schedule.manage', 'member.manage'
+          ]
+        ) ||
+        (
+          role == 'editor' && permission in [
+            'workspace.access', 'project.create', 'project.update',
+            'library.upload', 'organization.create', 'organization.update',
+            'work_item.check_in'
+          ]
+        ) ||
+        (role == 'viewer' && permission == 'workspace.access');
+    }
+
+    function roleHasPermission(role, permission) {
+      let path = rolePolicyPath(role);
+      return role == 'owner' ||
+        (exists(path)
+          ? (
+          get(path).data.permissions is list &&
+          get(path).data.permissions.hasAny([permission])
+          )
+          : legacyRoleHasPermission(role, permission));
+    }
+
+    function hasPermission(permission) {
+      let uid = request.auth.uid;
+      let data = memberData(uid);
+      // Member documents are immutable from the client. Keep this hot-path
+      // authorization envelope compact so atomic work-item writes remain below
+      // Firestore's 1,000-expression ceiling.
+      return memberExists(uid) && hasCanonicalWorkspaceMemberEnvelope(data) &&
+        data.schemaVersion == 1 && data.uid == uid &&
+        data.role in ['owner', 'admin', 'editor', 'viewer'] &&
+        data.status == 'active' && data.emailVerified == true &&
+        tokenMatchesMember(data) &&
+        roleHasPermission(data.role, permission);
+    }
+
     function canAdministerWorkspace() {
-      return hasWorkspaceRole(['owner', 'admin']);
+      return hasPermission('member.manage');
     }
 
     function isValidUserAvatar(data, uid) {
@@ -239,7 +290,7 @@ service cloud.firestore {
       // to immutable assignment fields to remain under the transaction budget.
       return data is map && data.schemaVersion == 1 && data.uid == uid &&
         data.status == 'active' && data.emailVerified == true &&
-        data.role in ['owner', 'admin', 'editor'] &&
+        data.role in ['owner', 'admin', 'editor', 'viewer'] &&
         validString(data.displayName, 1, 120) && data.displayName == name;
     }
 
@@ -256,22 +307,44 @@ service cloud.firestore {
     }
 
     function mayAdministerWorkItems() {
-      return hasVerifiedWorkspaceRole(['owner', 'admin']);
+      return hasPermission('work_item.assign');
+    }
+
+    function roleMayWorkOnAssignedItem(role, assigneeUid) {
+      let path = rolePolicyPath(role);
+      return role == 'owner' ||
+        (exists(path)
+          ? (
+          get(path).data.permissions is list &&
+          get(path).data.permissions.hasAny(['work_item.check_in']) &&
+          (
+            get(path).data.permissions.hasAny(['work_item.assign']) ||
+            assigneeUid == request.auth.uid
+          )
+          )
+          : (
+          legacyRoleHasPermission(role, 'work_item.check_in') &&
+          (
+            legacyRoleHasPermission(role, 'work_item.assign') ||
+            assigneeUid == request.auth.uid
+          )
+          ));
     }
 
     function mayWorkOnItem(data) {
       let member = memberData(request.auth.uid);
       return memberExists(request.auth.uid) &&
-        (member.role in ['owner', 'admin'] ||
-          (member.role == 'editor' && data.assigneeUid == request.auth.uid)) &&
+        roleMayWorkOnAssignedItem(member.role, data.assigneeUid) &&
         isValidWorkspaceAuthorizationMember(member, request.auth.uid) && member.status == 'active' &&
         tokenMatchesMember(member);
     }
 
     function workItemActorRoleAllowed(data) {
-      let role = memberData(request.auth.uid).role;
-      return role in ['owner', 'admin'] ||
-        (role == 'editor' && data.assigneeUid == request.auth.uid);
+      let member = memberData(request.auth.uid);
+      return memberExists(request.auth.uid) &&
+        roleMayWorkOnAssignedItem(member.role, data.assigneeUid) &&
+        isValidWorkspaceAuthorizationMember(member, request.auth.uid) &&
+        member.status == 'active' && tokenMatchesMember(member);
     }
 
     function workItemRequiresFinalResult(data) {
@@ -584,6 +657,13 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    match /dlegal_role_policies/{role} {
+      // Chính sách quyền không chứa PII và phải đọc được để giao diện tự điều
+      // chỉnh ngay khi Owner thay đổi. Mọi mutation chỉ đi qua Admin SDK.
+      allow get, list: if isActiveWorkspaceMember();
+      allow create, update, delete: if false;
+    }
+
     match /dlegal_user_avatars/{uid} {
       // Avatar documents contain no email/role/project data. Even so, reads
       // stay private to the exact active member and collection listing is off.
@@ -666,7 +746,7 @@ service cloud.firestore {
 
     match /dlegal_schedule_baselines/{baselineId} {
       allow read: if isActiveWorkspaceMember();
-      allow create: if canAdministerWorkspace() && validString(baselineId, 1, 180) &&
+      allow create: if hasPermission('schedule.manage') && validString(baselineId, 1, 180) &&
         request.resource.data is map && request.resource.data.keys().hasOnly([
           'schemaVersion', 'projectId', 'baseline', 'createdAt', 'createdBy'
         ]) && request.resource.data.keys().hasAll([
@@ -686,7 +766,7 @@ service cloud.firestore {
       // Client chỉ được tạo snapshot schema v1 cũ trong giai đoạn chuyển đổi.
       // Snapshot deadline schema v2 do RPC tin cậy ghi cùng transaction với
       // canonical schedule, work-item projections và audit event.
-      allow create: if canAdministerWorkspace() && validString(planId, 1, 180) &&
+      allow create: if hasPermission('schedule.manage') && validString(planId, 1, 180) &&
         request.resource.data is map && request.resource.data.keys().hasOnly([
           'schemaVersion', 'projectId', 'version', 'plan', 'createdAt', 'createdBy'
         ]) && request.resource.data.keys().hasAll([
@@ -764,7 +844,7 @@ service cloud.firestore {
         request.resource.data.expiresAt is timestamp &&
         request.resource.data.expiresAt >= request.time + duration.value(179, 'd') &&
         request.resource.data.expiresAt <= request.time + duration.value(181, 'd');
-      allow read: if canAdministerWorkspace();
+      allow read: if hasPermission('member.manage');
       allow update, delete: if false;
     }
 

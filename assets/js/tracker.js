@@ -684,16 +684,29 @@ function getTrackerStepTitle(step) {
 function getProjectWorkflowAccessState() {
     return typeof projectAccessState === 'object' && projectAccessState
         ? projectAccessState
-        : { canRead: false, canEdit: false, canAdmin: false, role: '', user: null };
+        : { canRead: false, canEdit: false, canAdmin: false, permissions: [], role: '', user: null };
+}
+
+function hasProjectWorkflowPermission(permission) {
+    const access = getProjectWorkflowAccessState();
+    return access.role === 'owner' ||
+        (Array.isArray(access.permissions) && access.permissions.includes(permission));
 }
 
 function canManageProjectWorkItems() {
-    return getProjectWorkflowAccessState().canAdmin === true;
+    return hasProjectWorkflowPermission('work_item.assign');
+}
+
+function canCheckInProjectWorkItems() {
+    return hasProjectWorkflowPermission('work_item.check_in');
+}
+
+function canManageProjectSchedule() {
+    return hasProjectWorkflowPermission('schedule.manage');
 }
 
 function canDeleteTrackedProject() {
-    return canManageProjectWorkItems() &&
-        typeof canEditProjectWorkspace === 'function' && canEditProjectWorkspace();
+    return hasProjectWorkflowPermission('project.delete');
 }
 
 function getProjectWorkflowCurrentUserId() {
@@ -2093,7 +2106,7 @@ function loadMoreDeletedProjects() {
 
 function openProjectActions(projId) {
     if (!canDeleteTrackedProject()) {
-        showProjectWorkflowToast('Chỉ Owner/Admin được xóa dự án.', 'error');
+        showProjectWorkflowToast('Bạn không có quyền xóa dự án.', 'error');
         return;
     }
     const project = projects.find(item => item.id === projId);
@@ -2182,6 +2195,13 @@ async function confirmProjectDelete(projId) {
 function renderTracker() {
     const tableBody = document.getElementById('projectsTableBody');
     if (!tableBody) return;
+    const createPanel = document.getElementById('trackerCreatePanel');
+    if (createPanel) {
+        createPanel.hidden = !(
+            typeof canCreateProjectWorkspace === 'function' &&
+            canCreateProjectWorkspace()
+        );
+    }
     if (projects.length && typeof canAccessProjectWorkspace === 'function' && canAccessProjectWorkspace()) {
         ensureProjectWorkItemsSubscription(currentActiveProjectId || projects[0].id);
     }
@@ -3875,6 +3895,12 @@ function requireProjectEditAccess() {
     return false;
 }
 
+function requireProjectCreateAccess() {
+    if (typeof canCreateProjectWorkspace === 'function' && canCreateProjectWorkspace()) return true;
+    showProjectWorkflowToast('Bạn không có quyền tạo dự án.', 'warning');
+    return false;
+}
+
 function getStepProgressForProject(project, stepId) {
     const items = STEP_DOCUMENTS[stepId] || [];
     if (items.length === 0) return 0;
@@ -4131,7 +4157,7 @@ function renderProjectWorkItemAssigneeControl(project, step, item, itemIndex, re
 
     const hasAlternative = projectWorkflowState.members.some(member => String(member.uid) !== String(record.assigneeUid || ''));
     const pickerTitle = record.assigneeUid && !hasAlternative
-        ? 'Có thể bỏ phân công. Chưa có thành viên Owner/Admin/Editor khác đang hoạt động để chuyển giao.'
+        ? 'Có thể bỏ phân công. Chưa có thành viên khác được cấp quyền check-in để chuyển giao.'
         : 'Chọn hoặc đổi người phụ trách';
     return `
         <label class="pwi-assignee-select-wrap" onclick="event.stopPropagation();" title="${escapeHtml(pickerTitle)}">
@@ -4417,7 +4443,7 @@ function renderProjectWorkItemDeadlineEditor(project, step, item, itemIndex, rec
     const locked = item.isAutoFromStep1
         || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
         || isProjectWorkItemCompletionConfirmed(record, item)
-        || !canManageProjectWorkItems();
+        || !canManageProjectSchedule();
     const planningProject = getPlanningView(project);
     const procedureStartDate = String(planningProject.startDates?.[step.id] || '');
     const procedureDeadlineDate = String(planningProject.deadlines?.[step.id] || '');
@@ -4616,7 +4642,7 @@ function renderComplianceRoadmap(project, status) {
         || workItemPlanVersion > 0
         || Array.isArray(project.schedule?.baselines) && project.schedule.baselines.length > 0;
     const isAdjustingSchedule = Boolean(project.schedule?.draft?.adjustingSteps?.[selectedStep.id]);
-    const canManageSchedule = canManageProjectWorkItems();
+    const canManageSchedule = canManageProjectSchedule();
     const scheduleHydrationState = getProjectWorkItemScheduleHydrationState(project.id);
     const scheduleHydrationReady = scheduleHydrationState === 'ready';
     const latestPlanVersion = Math.max(workItemPlanVersion, Math.max(0, planVersions.length - 1));
@@ -4631,7 +4657,7 @@ function renderComplianceRoadmap(project, status) {
         ? `<button type="button" class="step-plan-version is-error" title="Thử đồng bộ lại kế hoạch deadline" onclick="event.stopPropagation(); retryProjectWorkItemScheduleHydration(${getInlineJavaScriptLiteral(project.id)});"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Thử lại</button>`
         : `<span class="step-plan-version ${isAdjustingSchedule ? 'is-adjusting' : ''}">${planLabel}</span>`;
     const scheduleActionDisabledTitle = !canManageSchedule
-        ? 'Chỉ Owner/Admin có thể sửa kế hoạch'
+        ? 'Bạn không có quyền sửa kế hoạch'
         : scheduleHydrationState === 'error'
             ? 'Hãy thử đồng bộ lại kế hoạch deadline'
             : 'Đang đồng bộ kế hoạch deadline';
@@ -4794,8 +4820,8 @@ function hasProjectWorkItemStepScheduleDraftChanges(project, stepId) {
 }
 
 function requireProjectScheduleManageAccess() {
-    if (canManageProjectWorkItems()) return true;
-    showProjectWorkflowToast('Chỉ Owner/Admin có thể sửa và lưu kế hoạch deadline.', 'warning');
+    if (canManageProjectSchedule()) return true;
+    showProjectWorkflowToast('Bạn không có quyền sửa và lưu kế hoạch deadline.', 'warning');
     return false;
 }
 
@@ -5558,7 +5584,7 @@ async function ensureProjectAssignableMembers({ force = false } = {}) {
         const members = await listMembers();
         if (requestToken !== projectWorkflowState.membersRequestToken || !canManageProjectWorkItems()) return;
         projectWorkflowState.members = (Array.isArray(members) ? members : [])
-            .filter(member => member?.uid && ['owner', 'admin', 'editor'].includes(member.role))
+            .filter(member => member?.uid && ['owner', 'admin', 'editor', 'viewer'].includes(member.role))
             .map(member => ({
                 uid: String(member.uid),
                 displayName: String(member.displayName || 'Người dùng'),
@@ -5651,7 +5677,7 @@ async function reloadProjectWorkItemAfterConflict(target, { renderDrawer = true 
 
 async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement) {
     if (!canManageProjectWorkItems()) {
-        showProjectWorkflowToast('Chỉ Chủ sở hữu hoặc Quản trị viên được giao đầu việc.', 'error');
+        showProjectWorkflowToast('Bạn không có quyền giao đầu việc.', 'error');
         refreshProjectWorkflowView(String(projectId));
         return;
     }
@@ -6180,7 +6206,8 @@ function renderProjectWorkItemAudit(events, limit = 0) {
 function canUpdateProjectWorkItem(record, item) {
     if (!record?.assigneeUid || item?.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return false;
     const access = getProjectWorkflowAccessState();
-    return access.canAdmin === true || (access.canEdit === true && record.assigneeUid === getProjectWorkflowCurrentUserId());
+    if (!canCheckInProjectWorkItems()) return false;
+    return access.role === 'owner' || record.assigneeUid === getProjectWorkflowCurrentUserId();
 }
 
 function canPromptProjectWorkItemResult(record, item) {
@@ -6305,7 +6332,7 @@ function renderProjectWorkItemReferencePanel(target, comment) {
 function renderProjectWorkItemScheduleSummary(target, record) {
     const meta = getProjectWorkItemDeadlineMeta(target.project, target.stepId, target.item, record, true);
     const schedule = meta.target;
-    const canEditSchedule = canManageProjectWorkItems()
+    const canEditSchedule = canManageProjectSchedule()
         && !target.item.isAutoFromStep1
         && record.status !== PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
         && !isProjectWorkItemCompletionConfirmed(record, target.item);
@@ -6408,10 +6435,10 @@ function renderProjectWorkItemActionForms(target, record) {
     if (!record.assigneeUid) {
         return canManageProjectWorkItems()
             ? '<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>Chưa thể cập nhật</strong><span>Hãy giao đầu việc cho một thành viên trước khi check-in hoặc tải hồ sơ.</span></div>'
-            : '<div class="pwi-inline-notice"><strong>Chưa phân công</strong><span>Owner/Admin cần giao người phụ trách trước khi đầu việc được cập nhật.</span></div>';
+            : '<div class="pwi-inline-notice"><strong>Chưa phân công</strong><span>Người có quyền giao việc cần chọn người phụ trách trước khi đầu việc được cập nhật.</span></div>';
     }
     if (!canUpdateProjectWorkItem(record, target.item)) {
-        return '<div class="pwi-inline-notice"><strong>Quyền chỉ xem</strong><span>Chỉ người được giao hoặc Owner/Admin mới có thể cập nhật đầu việc này.</span></div>';
+        return '<div class="pwi-inline-notice"><strong>Quyền chỉ xem</strong><span>Chỉ người được giao có quyền check-in hoặc Chủ sở hữu mới có thể cập nhật đầu việc này.</span></div>';
     }
 
     const revisionCycle = getProjectWorkItemRevisionCycle(record);
@@ -7611,7 +7638,7 @@ function generateUniqueProjectId() {
 
 // Create new project
 async function createNewProject() {
-    if (!requireProjectEditAccess()) return;
+    if (!requireProjectCreateAccess()) return;
     const codeInput = document.getElementById('newProjCode');
     const inputCode = codeInput?.value.trim() || '';
     const name = document.getElementById('newProjName').value.trim();
@@ -7717,7 +7744,7 @@ async function createNewProject() {
 // Xóa dự án
 async function deleteProject(projId) {
     if (!canDeleteTrackedProject()) {
-        throw new Error('Chỉ Owner/Admin được xóa dự án.');
+        throw new Error('Bạn không có quyền xóa dự án.');
     }
     const project = projects.find(item => String(item.id) === String(projId));
     if (!project) throw new Error('Không tìm thấy dự án cần xóa.');

@@ -1,6 +1,7 @@
 "use strict";
 
 const { fail } = require("./errors");
+const { PERMISSIONS, assertPermission, hasPermission } = require("./permissions");
 const {
   ACTIVE_PROJECTS_COLLECTION,
   APP_STATE_PATH,
@@ -87,11 +88,19 @@ function normalizeProjects(value) {
 
 function assertEditor(actor) {
   const uid = String(actor?.uid || "").trim();
-  const role = String(actor?.role || "").trim();
-  if (!uid || !["owner", "admin", "editor"].includes(role)) {
-    fail("permission-denied", "Tài khoản không có quyền cập nhật dự án.");
-  }
-  return { uid, role };
+  if (!uid) fail("permission-denied", "Tài khoản không có quyền cập nhật dự án.");
+  assertPermission(
+    actor,
+    PERMISSIONS.PROJECT_UPDATE,
+    "Tài khoản không có quyền cập nhật dự án.",
+  );
+  return { ...actor, uid, role: String(actor?.role || "").trim() };
+}
+
+function normalizeActor(actor) {
+  const uid = String(actor?.uid || "").trim();
+  if (!uid) fail("permission-denied", "Tài khoản không có quyền cập nhật dự án.");
+  return { ...actor, uid, role: String(actor?.role || "").trim() };
 }
 
 function currentState(snapshot) {
@@ -198,7 +207,7 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
   if (!db?.runTransaction || !db?.doc || !db?.collection) {
     fail("failed-precondition", "Firestore chưa sẵn sàng.");
   }
-  const normalizedActor = assertEditor(actor);
+  const normalizedActor = normalizeActor(actor);
   const revision = normalizeExpectedRevision(expectedRevision);
   const normalized = normalizeProjects(projects);
   const stateRef = db.doc(APP_STATE_PATH);
@@ -223,6 +232,37 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
     }
 
     const newIds = [...normalized.ids].filter(projectId => !previousIds.has(projectId));
+    const nextById = new Map(
+      normalized.projects.map(project => [normalizeProjectId(project?.id), project]),
+    );
+    const changedExistingIds = state.projects
+      .map(project => normalizeProjectId(project?.id))
+      .filter(projectId => (
+        JSON.stringify(state.projects.find(project => normalizeProjectId(project?.id) === projectId)) !==
+        JSON.stringify(nextById.get(projectId))
+      ));
+    if (changedExistingIds.length) {
+      assertPermission(
+        actor,
+        PERMISSIONS.PROJECT_UPDATE,
+        "Tài khoản không có quyền cập nhật dự án.",
+      );
+    }
+    if (newIds.length) {
+      assertPermission(
+        actor,
+        PERMISSIONS.PROJECT_CREATE,
+        "Tài khoản không có quyền tạo dự án.",
+      );
+    }
+    if (!changedExistingIds.length && !newIds.length) {
+      if (
+        !hasPermission(actor, PERMISSIONS.PROJECT_CREATE) &&
+        !hasPermission(actor, PERMISSIONS.PROJECT_UPDATE)
+      ) {
+        fail("permission-denied", "Tài khoản không có quyền lưu dữ liệu dự án.");
+      }
+    }
     const markerPlans = [];
     for (const projectId of newIds) {
       const tombstoneRef = db.collection(DELETED_PROJECTS_COLLECTION)

@@ -91,6 +91,22 @@ function memberFields({ uid, email, role, status = 'active', mfaEnrolled = false
     };
 }
 
+function rolePolicyFields(role, permissions, revision = 1) {
+    return {
+        schemaVersion: { integerValue: '1' },
+        role: { stringValue: role },
+        permissions: {
+            arrayValue: {
+                values: permissions.map(permission => ({ stringValue: permission }))
+            }
+        },
+        revision: { integerValue: String(revision) },
+        updatedAt: timestampValue(),
+        updatedBy: { stringValue: 'owner-uid' },
+        reason: { stringValue: 'Kiểm thử policy quyền động' }
+    };
+}
+
 async function seedDocument(path, fields) {
     return expectStatus(`Seed ${path}`, fetch(documentUrl(path), {
         method: 'PATCH',
@@ -1924,6 +1940,19 @@ async function run() {
     await expectStatus('Owner schedule plan create allowed', commitWith(
         owner,
         schedulePlanCommit('owner-uid', 'project-1_v1', 1)
+    ), 200);
+    await seedDocument(
+        'dlegal_role_policies/admin',
+        rolePolicyFields('admin', ['workspace.access'])
+    );
+    await expectStatus('Custom Admin policy without schedule.manage is denied immediately', commitWith(
+        admin,
+        scheduleBaselineCommit('admin', 'project-1_dynamic-policy-denied')
+    ), 403);
+    await deleteSeedDocument('dlegal_role_policies/admin');
+    await expectStatus('Removing custom Admin policy restores the safe default', commitWith(
+        admin,
+        scheduleBaselineCommit('admin', 'project-1_dynamic-policy-restored')
     ), 200);
     await expectStatus('Owner cannot directly create work-item schedule schema v2 snapshot', commitWith(
         owner,

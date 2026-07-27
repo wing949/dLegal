@@ -287,6 +287,7 @@ const internalDirectoryState = {
         canRead: false,
         canEdit: false,
         canAdmin: false,
+        permissions: [],
         role: ''
     },
     editingOrganizationId: '',
@@ -580,6 +581,7 @@ function bindInternalDirectoryEvents(tab) {
             canRead: detail.canRead === true,
             canEdit: detail.canEdit === true,
             canAdmin: detail.canAdmin === true,
+            permissions: [...(detail.permissions || [])],
             role: String(detail.role || '')
         });
     });
@@ -624,6 +626,7 @@ async function refreshInternalDirectoryAccess() {
                 canRead: profile.canRead === true,
                 canEdit: profile.canEdit === true,
                 canAdmin: profile.canAdmin === true,
+                permissions: [...(profile.permissions || [])],
                 role: String(profile.role || '')
             });
             return;
@@ -645,7 +648,11 @@ function applyInternalDirectoryAccess(nextAccess) {
     }
 
     updateInternalDirectoryPermissions();
-    const lostEditPermission = previousAccess.canEdit && !nextAccess.canEdit;
+    const couldMutate = previousAccess.role === 'owner' ||
+        previousAccess.permissions?.some(permission => permission.startsWith('organization.'));
+    const canMutate = nextAccess.role === 'owner' ||
+        nextAccess.permissions?.some(permission => permission.startsWith('organization.'));
+    const lostEditPermission = couldMutate && !canMutate;
     if (lostEditPermission) {
         closeInternalOrganizationDrawer({ restoreFocus: false, force: true });
         clearInternalOrganizationDrawerData();
@@ -688,7 +695,7 @@ function clearInternalDirectorySession() {
 
 function updateInternalDirectoryPermissions() {
     const createButton = document.getElementById('internalOrganizationCreateBtn');
-    if (createButton) createButton.hidden = !internalDirectoryState.access.canEdit;
+    if (createButton) createButton.hidden = !hasInternalDirectoryPermission('organization.create');
     reconcileInternalOrganizationDrawerPermissions();
     if (internalDirectoryState.activeView === 'directory') renderInternalDirectory();
 }
@@ -852,7 +859,7 @@ function renderInternalOrganizationCard(organization) {
     const capabilityPreview = organization.capabilityProfile
         ? organization.capabilityProfile.replace(/\s+/g, ' ').slice(0, 180)
         : 'Chưa cập nhật hồ sơ năng lực.';
-    const actionLabel = internalDirectoryState.access.canEdit ? 'Chỉnh sửa' : 'Xem chi tiết';
+    const actionLabel = hasInternalDirectoryPermission('organization.update') ? 'Chỉnh sửa' : 'Xem chi tiết';
     return `
         <article class="internal-directory-card ${organization.archived ? 'is-archived' : ''}">
             <div class="internal-directory-card__head">
@@ -1306,11 +1313,20 @@ function setInternalOrganizationFormValue(id, value) {
     if (field) field.value = value ?? '';
 }
 
+function hasInternalDirectoryPermission(permission) {
+    return internalDirectoryState.access.role === 'owner' ||
+        internalDirectoryState.access.permissions?.includes(permission);
+}
+
 function canEditInternalOrganizationForm() {
-    if (!internalDirectoryState.access.canEdit || internalDirectoryState.formBusy) return false;
+    if (internalDirectoryState.formBusy) return false;
     const organization = internalDirectoryState.organizations.find(
         item => item.id === internalDirectoryState.editingOrganizationId
     );
+    const hasPermission = organization
+        ? hasInternalDirectoryPermission('organization.update')
+        : hasInternalDirectoryPermission('organization.create');
+    if (!hasPermission) return false;
     return !organization?.archived;
 }
 
@@ -1337,7 +1353,7 @@ function reconcileInternalOrganizationDrawerPermissions() {
         addContactButton.disabled = internalDirectoryState.formBusy;
     }
     if (archiveButton) {
-        archiveButton.hidden = !organization || !internalDirectoryState.access.canAdmin;
+        archiveButton.hidden = !organization || !hasInternalDirectoryPermission('organization.archive');
         archiveButton.disabled = internalDirectoryState.formBusy;
         archiveButton.textContent = organization?.archived ? 'Khôi phục tổ chức' : 'Lưu trữ tổ chức';
     }
@@ -1387,7 +1403,7 @@ function openInternalOrganizationDrawer(organizationId = '') {
     createInternalDataShell();
     if (internalDirectoryState.formBusy) return false;
     const organization = internalDirectoryState.organizations.find(item => item.id === String(organizationId));
-    if (!organization && !internalDirectoryState.access.canEdit) return false;
+    if (!organization && !hasInternalDirectoryPermission('organization.create')) return false;
 
     const drawer = document.getElementById('internalOrganizationDrawer');
     if (!drawer) return false;
@@ -1442,7 +1458,7 @@ function openInternalOrganizationDrawer(organizationId = '') {
 
 function openInternalOrganizationCreate(prefill = {}) {
     createInternalDataShell();
-    if (!internalDirectoryState.access.canEdit) return false;
+    if (!hasInternalDirectoryPermission('organization.create')) return false;
     const normalizedPrefill = prefill && typeof prefill === 'object' ? prefill : {};
     if (!openInternalOrganizationDrawer()) return false;
     internalDirectoryState.createSavedCallback = typeof normalizedPrefill.onSaved === 'function'
@@ -1662,7 +1678,7 @@ async function saveInternalOrganization(event) {
 }
 
 async function toggleInternalOrganizationArchive() {
-    if (!internalDirectoryState.access.canAdmin || internalDirectoryState.formBusy) return;
+    if (!hasInternalDirectoryPermission('organization.archive') || internalDirectoryState.formBusy) return;
     const organization = internalDirectoryState.organizations.find(
         item => item.id === internalDirectoryState.editingOrganizationId
     );
@@ -1764,7 +1780,9 @@ if (typeof module !== 'undefined' && module.exports) {
         openCreate: openInternalOrganizationCreate,
         isDrawerOpen: () => document.getElementById('internalOrganizationDrawer')?.dataset.state === 'open',
         destroy: () => {
-            internalDirectoryState.access = { canRead: false, canEdit: false, canAdmin: false, role: '' };
+            internalDirectoryState.access = {
+                canRead: false, canEdit: false, canAdmin: false, permissions: [], role: ''
+            };
             clearInternalDirectorySession();
         }
     });

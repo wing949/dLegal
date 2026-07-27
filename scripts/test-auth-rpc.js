@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const { Timestamp } = require("firebase-admin/firestore");
 const { DomainError } = require("../functions/src/errors");
 const { COLLECTIONS } = require("../functions/src/constants");
+const { DEFAULT_ROLE_PERMISSIONS } = require("../functions/src/permissions");
 const { __test__: rpc } = require("../api/auth-rpc");
 
 const tests = [];
@@ -915,6 +916,8 @@ test("bootstrapSession active dùng fast path không đọc/ghi lặp", async ()
       emailVerified: true,
       mfaRequired: false,
       mfaEnrolled: false,
+      permissions: [...DEFAULT_ROLE_PERMISSIONS.editor],
+      policyRevision: 0,
     },
     activationRequired: false,
     refreshTokenRequired: false,
@@ -1841,6 +1844,77 @@ test("Owner mới được tắt enforcement Password Policy và thao tác đư�
     error => error instanceof DomainError && error.code === "permission-denied",
   );
   assert.equal(attempted, false);
+});
+
+test("Owner quản lý policy vai trò, giữ phiên đăng nhập và ghi audit", async () => {
+  assert.equal(rpc.ACTIONS.has("listRolePolicies"), true);
+  assert.equal(rpc.ACTIONS.has("updateRolePolicy"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("listRolePolicies"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("updateRolePolicy"), true);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.listRolePolicies, []);
+  assert.deepEqual(
+    rpc.ACTION_DATA_FIELDS.updateRolePolicy,
+    ["role", "permissions", "expectedRevision", "reason"],
+  );
+
+  const audits = [];
+  const updates = [];
+  const db = {
+    collection: () => ({
+      where: () => ({
+        get: async () => ({
+          docs: [{ id: "editor-1" }, { id: "editor-2" }],
+        }),
+      }),
+    }),
+  };
+  const execute = rpc.createActionExecutor({
+    db,
+    auth: {},
+    loadCaller: async () => ({
+      uid: "owner-1",
+      role: "owner",
+      permissions: ["role_policy.manage"],
+    }),
+    listRolePolicies: async ({ actor }) => ({
+      catalog: [{ id: "workspace.access" }],
+      policies: [{ role: actor.role }],
+    }),
+    updateRolePolicy: async input => {
+      updates.push(input);
+      return {
+        role: input.role,
+        permissions: input.permissions,
+        revision: input.expectedRevision + 1,
+      };
+    },
+    writeAudit: async (...args) => audits.push(args),
+  });
+
+  const listed = await execute(
+    "listRolePolicies",
+    {},
+    { callableRequest: {}, token: { email_verified: true } },
+  );
+  assert.equal(listed.policies[0].role, "owner");
+
+  const updated = await execute(
+    "updateRolePolicy",
+    {
+      role: "editor",
+      permissions: ["workspace.access", "project.create"],
+      expectedRevision: 2,
+      reason: "Cho phép Editor khởi tạo dự án.",
+    },
+    { callableRequest: {}, token: { email_verified: true } },
+  );
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].role, "editor");
+  assert.equal(updates[0].reason, "Cho phép Editor khởi tạo dự án.");
+  assert.equal(updated.affectedMemberCount, 2);
+  assert.equal(updated.sessionsRevoked, false);
+  assert.equal(audits[0][2], "role_policy.update");
+  assert.equal(audits[0][4].revision, 3);
 });
 
 async function main() {

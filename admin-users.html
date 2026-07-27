@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Quản trị người dùng — DLegal</title>
+    <title>Quản trị hệ thống — DLegal</title>
     <link rel="icon" type="image/png" href="/assets/images/dlegal-favicon.png?v=20260725-01">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260718-02">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260727-01">
 </head>
 <body class="auth-page admin-page">
     <header class="admin-topbar">
@@ -18,7 +18,7 @@
             <span class="auth-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
             <span class="auth-brand-copy">
                 <strong>DLegal</strong>
-                <span>Quản trị người dùng</span>
+                <span>Quản trị hệ thống</span>
             </span>
         </a>
         <div class="admin-topbar-actions">
@@ -44,8 +44,8 @@
     <main class="admin-main">
         <div class="admin-heading-row">
             <div class="admin-heading">
-                <h1>Quản trị người dùng</h1>
-                <p>Chỉ các email đã được thêm vào danh sách cho phép mới có thể đăng nhập workspace.</p>
+                <h1>Quản trị hệ thống</h1>
+                <p>Quản lý thành viên và cấu hình quyền thực tế của từng vai trò trong workspace.</p>
             </div>
             <div class="admin-primary-actions" id="adminPrimaryActions" hidden>
                 <button class="auth-button auth-button-secondary" id="openImportDialog" type="button">
@@ -57,6 +57,18 @@
             </div>
         </div>
 
+        <nav class="admin-section-tabs" role="tablist" aria-label="Nội dung quản trị">
+            <button class="admin-section-tab is-active" id="memberAdminTab" type="button" role="tab"
+                aria-selected="true" aria-controls="memberAdminPanel">
+                <i class="fa-solid fa-users" aria-hidden="true"></i> Người dùng
+            </button>
+            <button class="admin-section-tab" id="rolePermissionAdminTab" type="button" role="tab"
+                aria-selected="false" aria-controls="rolePermissionAdminPanel" hidden>
+                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Quyền vai trò
+            </button>
+        </nav>
+
+        <section id="memberAdminPanel" role="tabpanel" aria-labelledby="memberAdminTab">
         <section class="admin-stats" aria-label="Thống kê người dùng">
             <article class="admin-stat">
                 <span class="admin-stat-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
@@ -145,6 +157,76 @@
                     <span>Email không thể thay đổi sau khi tạo tài khoản.</span>
                 </div>
             </div>
+        </section>
+        </section>
+
+        <section id="rolePermissionAdminPanel" role="tabpanel" aria-labelledby="rolePermissionAdminTab" hidden>
+            <section class="admin-card admin-permission-card">
+                <header class="admin-permission-header">
+                    <div>
+                        <span class="admin-eyebrow">Phân quyền theo vai trò</span>
+                        <h2>Vai trò được phép làm gì?</h2>
+                        <p>Bật hoặc bỏ từng quyền. Thay đổi được kiểm tra ở cả giao diện, API, Firestore và Storage.</p>
+                    </div>
+                    <button class="auth-button auth-button-secondary auth-button-small" id="refreshRolePoliciesButton"
+                        type="button">
+                        <i class="fa-solid fa-rotate" aria-hidden="true"></i> Làm mới
+                    </button>
+                </header>
+
+                <div class="admin-permission-loading" id="rolePolicyLoadingState">
+                    <span class="auth-spinner" aria-hidden="true"></span>
+                    <span>Đang tải chính sách quyền…</span>
+                </div>
+                <div class="admin-error-state admin-permission-error" id="rolePolicyErrorState" hidden>
+                    <div class="admin-state-content">
+                        <span class="admin-state-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+                        <h3>Không thể tải chính sách quyền</h3>
+                        <p id="rolePolicyErrorMessage">Vui lòng thử lại.</p>
+                    </div>
+                </div>
+
+                <div class="admin-permission-layout" id="rolePolicyEditor" hidden>
+                    <aside class="admin-role-rail" aria-label="Chọn vai trò" id="rolePolicyRoleList"></aside>
+                    <div class="admin-permission-editor">
+                        <div class="admin-permission-role-summary">
+                            <div>
+                                <span class="admin-eyebrow" id="rolePolicySelectedEyebrow">Vai trò</span>
+                                <h3 id="rolePolicySelectedTitle">—</h3>
+                                <p id="rolePolicySelectedDescription">—</p>
+                            </div>
+                            <span class="admin-policy-count" id="rolePolicyPermissionCount">0 quyền</span>
+                        </div>
+                        <div class="admin-policy-guardrail" id="rolePolicyGuardrail">
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                            <span>Quyền truy cập workspace luôn được giữ. Quyền của Owner được khóa để tránh mất quyền quản trị.</span>
+                        </div>
+                        <div class="admin-permission-groups" id="rolePolicyPermissionGroups"></div>
+                        <div class="admin-permission-savebar">
+                            <label class="auth-field admin-policy-reason">
+                                <span class="auth-label">Lý do thay đổi</span>
+                                <input class="auth-input" id="rolePolicyReason" type="text" minlength="5" maxlength="500"
+                                    placeholder="Ví dụ: Editor được phép thêm đối tác cho dự án">
+                            </label>
+                            <button class="auth-button auth-button-primary" id="saveRolePolicyButton" type="button" disabled>
+                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu quyền
+                            </button>
+                        </div>
+                        <div class="auth-field admin-policy-reauth" id="rolePolicyReauthenticatePanel" hidden>
+                            <label class="auth-label" for="rolePolicyReauthenticatePassword">Xác thực lại để lưu quyền</label>
+                            <div class="auth-field-row">
+                                <input class="auth-input" id="rolePolicyReauthenticatePassword" type="password"
+                                    autocomplete="current-password" maxlength="128" placeholder="Mật khẩu hiện tại">
+                                <button class="auth-button auth-button-primary" id="confirmRolePolicyReauthenticate"
+                                    type="button">Xác thực</button>
+                            </div>
+                        </div>
+                        <div class="auth-alert" id="rolePolicySaveError" role="alert" hidden>
+                            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </section>
     </main>
 
@@ -346,6 +428,6 @@
     <div class="auth-toast-region" id="authToastRegion" aria-live="polite" aria-atomic="true"></div>
 
     <script src="/assets/js/firebase-config.js?v=20260723-05"></script>
-    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260723-02"></script>
+    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260727-01"></script>
 </body>
 </html>

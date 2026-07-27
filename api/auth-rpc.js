@@ -39,6 +39,14 @@ const {
   buildDlegalClaims,
 } = require("../functions/src/policy");
 const {
+  PERMISSIONS,
+  assertPermission,
+  attachActorPermissions,
+  listRolePolicies: listRolePoliciesRecord,
+  loadRolePolicy,
+  updateRolePolicy: updateRolePolicyRecord,
+} = require("../functions/src/permissions");
+const {
   loadCaller,
   loadMember,
   isCanonicalMemberRecord,
@@ -89,6 +97,8 @@ const PREAUTH_MAX_REQUESTS = 120;
 const RATE_LIMIT_COLLECTION = "dlegal_auth_rpc_rate_limits";
 const ACTIONS = new Set([
   "createWorkspaceMember",
+  "listRolePolicies",
+  "updateRolePolicy",
   "importWorkspaceMembers",
   "resendSetupEmail",
   "listWorkspaceMembers",
@@ -116,6 +126,8 @@ const ACTIONS = new Set([
 ]);
 const ADMIN_ACTIONS = new Set([
   "createWorkspaceMember",
+  "listRolePolicies",
+  "updateRolePolicy",
   "importWorkspaceMembers",
   "resendSetupEmail",
   "listWorkspaceMembers",
@@ -134,6 +146,8 @@ const ADMIN_ACTIONS = new Set([
 ]);
 const ACTION_DATA_FIELDS = Object.freeze({
   createWorkspaceMember: ["email", "displayName", "role", "password"],
+  listRolePolicies: [],
+  updateRolePolicy: ["role", "permissions", "expectedRevision", "reason"],
   importWorkspaceMembers: ["rows", "members", "idempotencyKey"],
   resendSetupEmail: ["uid"],
   listWorkspaceMembers: ["pageSize", "limit", "cursor"],
@@ -615,11 +629,68 @@ function createActionExecutor(overrides = {}) {
       overrides.saveWorkItemSchedulePlan || saveWorkItemSchedulePlanRecord,
     disableFirebasePasswordPolicyEnforcement:
       overrides.disableFirebasePasswordPolicyEnforcement || disableFirebasePasswordPolicyEnforcement,
+    listRolePolicies: overrides.listRolePolicies || listRolePoliciesRecord,
+    updateRolePolicy: overrides.updateRolePolicy || updateRolePolicyRecord,
     app: overrides.app,
     bucket: overrides.bucket,
   };
 
   return async function executeAction(action, data, identity) {
+    if (action === "listRolePolicies") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.listRolePolicies({
+        db: dependencies.db,
+        actor,
+      });
+    }
+
+    if (action === "updateRolePolicy") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: true },
+      );
+      if (actor.role !== "owner") {
+        fail("permission-denied", "Chỉ Owner được thay đổi quyền của vai trò.");
+      }
+      const reason = normalizeReason(data.reason);
+      const result = await dependencies.updateRolePolicy({
+        db: dependencies.db,
+        actor,
+        role: data.role,
+        permissions: data.permissions,
+        expectedRevision: data.expectedRevision,
+        reason,
+        now: Timestamp.now(),
+      });
+      const affectedSnapshot = await dependencies.db.collection(COLLECTIONS.members)
+        .where("role", "==", result.role)
+        .get();
+      const affectedMemberCount = affectedSnapshot.docs.length;
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "role_policy.update",
+        null,
+        {
+          role: result.role,
+          permissionCount: result.permissions.length,
+          revision: result.revision,
+          affectedMemberCount,
+          reason,
+        },
+      );
+      return {
+        ...result,
+        affectedMemberCount,
+        sessionsRevoked: false,
+      };
+    }
+
     if (action === "disableFirebasePasswordPolicyEnforcement") {
       const actor = await manager(identity, dependencies);
       if (actor.role !== "owner") {
@@ -827,7 +898,16 @@ function createActionExecutor(overrides = {}) {
       // The assignment picker receives no email address. Pending members may
       // be assigned work before first login but cannot act on it until they
       // activate their account. Cursor is a UID, never an email address.
-      await manager(identity, dependencies, { recentAuth: false });
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      assertPermission(
+        actor,
+        PERMISSIONS.WORK_ITEM_ASSIGN,
+        "Bạn không có quyền giao đầu việc.",
+      );
       const pageSize = normalizePageSize(data.pageSize === undefined ? 100 : data.pageSize);
       const cursor = data.cursor === undefined || data.cursor === null || data.cursor === ""
         ? null
@@ -838,12 +918,18 @@ function createActionExecutor(overrides = {}) {
       if (cursor) query = query.startAfter(cursor);
       const snapshot = await query.get();
       const pageDocs = snapshot.docs.slice(0, pageSize);
+      const rolePolicies = new Map(await Promise.all(
+        ["owner", "admin", "editor", "viewer"].map(async (role) => {
+          const policy = await loadRolePolicy(dependencies.db, role);
+          return [role, policy];
+        }),
+      ));
       const members = pageDocs
         .map((doc) => ({ docId: doc.id, data: doc.data() || {} }))
         .filter(({ docId, data: member }) => (
           isCanonicalMemberRecord(docId, member) &&
           (member.status === "pending" || (member.status === "active" && member.emailVerified === true)) &&
-          ["owner", "admin", "editor"].includes(member.role) &&
+          rolePolicies.get(member.role)?.permissions?.includes(PERMISSIONS.WORK_ITEM_CHECK_IN) &&
           member.displayName.length <= LIMITS.displayName
         ))
         .map(({ docId, data: member }) => ({
@@ -964,7 +1050,11 @@ function createActionExecutor(overrides = {}) {
     }
 
     if (action === "deleteProjectWithHistory") {
-      const actor = await manager(identity, dependencies);
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: true },
+      );
       const result = await dependencies.deleteProjectWithHistory({
         db: dependencies.db,
         actor,
@@ -985,7 +1075,11 @@ function createActionExecutor(overrides = {}) {
     }
 
     if (action === "listDeletedProjects") {
-      const actor = await manager(identity, dependencies, { recentAuth: false });
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
       return dependencies.listDeletedProjects({
         db: dependencies.db,
         actor,
@@ -999,6 +1093,11 @@ function createActionExecutor(overrides = {}) {
         dependencies.db,
         identity.callableRequest,
         { recentAuth: false },
+      );
+      assertPermission(
+        actor,
+        PERMISSIONS.WORK_ITEM_CHECK_IN,
+        "Bạn không có quyền tải hồ sơ đầu việc.",
       );
       if (!dependencies.bucket) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
       const result = await dependencies.finalizeWorkItemUpload({
@@ -1051,6 +1150,11 @@ function createActionExecutor(overrides = {}) {
         identity.callableRequest,
         { recentAuth: false },
       );
+      assertPermission(
+        actor,
+        PERMISSIONS.WORK_ITEM_CHECK_IN,
+        "Bạn không có quyền check-in đầu việc.",
+      );
       const result = await dependencies.checkInWorkItem({
         db: dependencies.db,
         bucket: dependencies.bucket,
@@ -1078,6 +1182,11 @@ function createActionExecutor(overrides = {}) {
         identity.callableRequest,
         { recentAuth: false },
       );
+      assertPermission(
+        actor,
+        PERMISSIONS.WORK_ITEM_CHECK_IN,
+        "Bạn không có quyền cập nhật hồ sơ đầu việc.",
+      );
       const result = await dependencies.saveWorkItemDocument({
         db: dependencies.db,
         bucket: dependencies.bucket,
@@ -1099,7 +1208,16 @@ function createActionExecutor(overrides = {}) {
     }
 
     if (action === "saveWorkItemSchedulePlan") {
-      const actor = await manager(identity, dependencies, { recentAuth: false });
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      assertPermission(
+        actor,
+        PERMISSIONS.SCHEDULE_MANAGE,
+        "Bạn không có quyền sửa kế hoạch và deadline.",
+      );
       const result = await dependencies.saveWorkItemSchedulePlan({
         db: dependencies.db,
         actor,
@@ -1358,6 +1476,14 @@ function createActionExecutor(overrides = {}) {
         target,
         identity.token,
       );
+      const actor = await attachActorPermissions(dependencies.db, {
+        uid: target.uid,
+        email: target.email,
+        displayName: target.raw.displayName,
+        role: target.role,
+        status: target.status,
+        emailVerified,
+      });
       return {
         member: {
           uid: target.uid,
@@ -1368,6 +1494,8 @@ function createActionExecutor(overrides = {}) {
           emailVerified,
           mfaRequired: roleRequiresTotp(target.role),
           mfaEnrolled: false,
+          permissions: actor.permissions,
+          policyRevision: actor.policyRevision,
         },
         activationRequired: target.status === "pending",
         refreshTokenRequired: claimsState.refreshTokenRequired,

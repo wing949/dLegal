@@ -117,6 +117,7 @@
         let deferredProjectsSnapshot = null;
         let projectAuthUnsubscribe = null;
         let projectSubscriptionUnsubscribe = null;
+        let projectPolicyUnsubscribe = null;
         let projectSessionGeneration = 0;
         let currentProjectAuthUser = null;
         let projectAccessState = {
@@ -124,6 +125,9 @@
             canRead: false,
             canEdit: false,
             canAdmin: false,
+            canCreateProject: false,
+            permissions: [],
+            policyRevision: 0,
             role: '',
             user: null,
             stale: false,
@@ -204,20 +208,41 @@
             return canAccessProjectWorkspace() && projectAccessState.canEdit;
         }
 
+        function hasDLegalPermission(permission) {
+            return canAccessProjectWorkspace() && (
+                projectAccessState.role === 'owner' ||
+                projectAccessState.permissions?.includes(permission)
+            );
+        }
+
+        function canCreateProjectWorkspace() {
+            return hasDLegalPermission('project.create');
+        }
+
+        function canWriteProjectAggregate() {
+            return canEditProjectWorkspace() || canCreateProjectWorkspace();
+        }
+
         window.canAccessProjectWorkspace = canAccessProjectWorkspace;
         window.canEditProjectWorkspace = canEditProjectWorkspace;
+        window.canCreateProjectWorkspace = canCreateProjectWorkspace;
+        window.hasDLegalPermission = hasDLegalPermission;
 
         function updateProjectStorageNote(state) {
             return;
         }
 
         function restoreTrustedProjectEditAccess() {
-            const role = String(projectAccessState.role || '');
+            const permissions = Array.isArray(projectAccessState.permissions)
+                ? projectAccessState.permissions
+                : [];
+            const isOwner = projectAccessState.role === 'owner';
             updateProjectAccessState({
                 phase: 'ready',
                 canRead: true,
-                canEdit: ['owner', 'admin', 'editor'].includes(role),
-                canAdmin: ['owner', 'admin'].includes(role),
+                canEdit: isOwner || permissions.includes('project.update'),
+                canAdmin: isOwner || permissions.includes('member.manage'),
+                canCreateProject: isOwner || permissions.includes('project.create'),
                 stale: false,
                 error: ''
             });
@@ -250,7 +275,7 @@
                 isApplyingCloudProjects ||
                 isCloudSaveInFlight ||
                 !hasVerifiedCloudProjectState ||
-                !canEditProjectWorkspace() ||
+                !canWriteProjectAggregate() ||
                 !window.dLegalCloudStore?.isEnabled()
             ) return;
 
@@ -342,6 +367,11 @@
             window.dLegalCloudStore?.stopProjectsSubscription?.();
         }
 
+        function stopProjectPolicySubscription() {
+            if (typeof projectPolicyUnsubscribe === 'function') projectPolicyUnsubscribe();
+            projectPolicyUnsubscribe = null;
+        }
+
         function applyProjectsSnapshot(projectList) {
             isApplyingCloudProjects = true;
             projects = normalizeProjectData(projectList);
@@ -385,6 +415,7 @@
             window.clearTimeout(projectsCloudSaveTimer);
             projectsCloudSaveTimer = null;
             stopProjectSubscription();
+            stopProjectPolicySubscription();
             hasVerifiedCloudProjectState = false;
             projectsCloudRevision = 0;
             isCloudSaveInFlight = false;
@@ -398,7 +429,7 @@
                 currentActiveProjectId = null;
                 updateProjectAccessState({
                     phase: 'signed-out', canRead: false, canEdit: false,
-                    canAdmin: false, role: '',
+                    canAdmin: false, canCreateProject: false, permissions: [], policyRevision: 0, role: '',
                     user: null, stale: false, error: ''
                 });
                 clearRenderedProjectWorkspace();
@@ -435,7 +466,8 @@
                 currentActiveProjectId = null;
                 updateProjectAccessState({
                     phase: 'forbidden', canRead: false, canEdit: false,
-                    canAdmin: false, role: profile.role || '',
+                    canAdmin: false, canCreateProject: false,
+                    permissions: [], policyRevision: 0, role: profile.role || '',
                     user: profile.user, stale: false,
                     error: profile.reason === 'mfa-required'
                         ? 'Tài khoản quản trị cần đăng nhập lại để tiếp tục.'
@@ -452,9 +484,32 @@
                 canRead: true,
                 canEdit: profile.canEdit,
                 canAdmin: profile.canAdmin,
+                canCreateProject: profile.permissions?.includes('project.create') || profile.role === 'owner',
+                permissions: [...(profile.permissions || [])],
+                policyRevision: Number(profile.policyRevision || 0),
                 role: profile.role,
                 user: profile.user
             };
+            const initialPolicyFingerprint = JSON.stringify([...(profile.permissions || [])].sort());
+            const policyUnsubscribe = await window.dLegalCloudStore.subscribeAccessPolicy?.(
+                profile.role,
+                policy => {
+                    if (generation !== projectSessionGeneration) return;
+                    const nextFingerprint = JSON.stringify([...(policy?.permissions || [])].sort());
+                    if (
+                        Number(policy?.revision || 0) !== Number(profile.policyRevision || 0) ||
+                        nextFingerprint !== initialPolicyFingerprint
+                    ) {
+                        window.location.reload();
+                    }
+                },
+                error => console.warn('Không thể theo dõi thay đổi quyền vai trò.', error)
+            ) || null;
+            if (generation !== projectSessionGeneration) {
+                if (typeof policyUnsubscribe === 'function') policyUnsubscribe();
+                return false;
+            }
+            projectPolicyUnsubscribe = policyUnsubscribe;
             document.documentElement.classList.remove('dlegal-auth-pending');
             const remoteState = await window.dLegalCloudStore.loadProjects();
             if (generation !== projectSessionGeneration) return false;
@@ -477,6 +532,9 @@
             updateProjectAccessState({
                 phase: 'ready', canRead: true, canEdit: profile.canEdit,
                 canAdmin: profile.canAdmin, role: profile.role,
+                canCreateProject: profile.permissions?.includes('project.create') || profile.role === 'owner',
+                permissions: [...(profile.permissions || [])],
+                policyRevision: Number(profile.policyRevision || 0),
                 user: profile.user, stale: false, error: ''
             });
             renderAuthorizedProjectWorkspace();
@@ -522,6 +580,7 @@
             });
             if (generation !== projectSessionGeneration) {
                 if (typeof sessionUnsubscribe === 'function') sessionUnsubscribe();
+                stopProjectPolicySubscription();
                 return false;
             }
             projectSubscriptionUnsubscribe = sessionUnsubscribe;
@@ -663,6 +722,6 @@
         }
 
         function saveProjectsState() {
-            if (!canEditProjectWorkspace()) return;
+            if (!canWriteProjectAggregate()) return;
             queueCloudProjectsSave();
         }
