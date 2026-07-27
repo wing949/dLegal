@@ -3378,7 +3378,7 @@
                 grid-template-areas:
                     "main side"
                     "gantt gantt";
-                grid-template-rows: minmax(252px, 0.82fr) minmax(348px, 1.18fr);
+                grid-template-rows: minmax(328px, 1.08fr) minmax(286px, 0.92fr);
                 height: 100%;
                 gap: 8px;
                 overflow: hidden;
@@ -3398,7 +3398,7 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
-                grid-template-rows: 172px minmax(0, 1fr);
+                grid-template-rows: 188px minmax(0, 1fr);
                 grid-area: side;
             }
 
@@ -4947,7 +4947,7 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-layout {
-                grid-template-rows: 252px 380px;
+                grid-template-rows: 340px 320px;
                 height: auto;
                 overflow: visible;
             }
@@ -4958,7 +4958,7 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-gantt-card {
-                height: 380px;
+                height: 320px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-wrap,
