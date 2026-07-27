@@ -87,7 +87,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-04',
+        'assets/css/10-tracker.css?v=20260727-05',
         'assets/css/60-mobile.css?v=20260725-03',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -121,6 +121,7 @@ function testContracts() {
     includes(trackerCss, 'grid-template-rows: minmax(328px, 1.08fr) minmax(286px, 0.92fr);', 'Gantt desktop phải đủ đọc nhưng không được lấn các thẻ tổng quan phía trên');
     includes(trackerCss, 'grid-template-rows: 188px minmax(0, 1fr);', 'Thẻ điểm nghẽn và lịch sắp tới phải có đủ chiều cao hiển thị');
     includes(trackerCss, '@media (min-width: 1201px) and (max-width: 1450px)', 'Laptop 14–15 inch phải có breakpoint riêng cho biểu đồ');
+    includes(trackerCss, 'grid-template-columns: minmax(0, 1fr) minmax(300px, 310px);', 'Lưới laptop không được rộng hơn section dashboard');
     includes(trackerCss, 'grid-template-rows: 340px 320px;', 'Laptop 14–15 inch phải cân bằng ma trận tiến độ và Gantt');
     includes(trackerCss, 'grid-template-columns: 118px minmax(0, 1fr);', 'Điểm nghẽn trên laptop không được ép danh sách xuống dòng và cắt nội dung');
     includes(mobileCss, '.tracker-personal-kpi-grid', 'Dashboard cá nhân thiếu bố cục KPI mobile');
