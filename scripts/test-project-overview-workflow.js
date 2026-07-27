@@ -94,7 +94,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-23',
+        'assets/css/10-tracker.css?v=20260727-24',
         'assets/css/60-mobile.css?v=20260727-02',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -102,7 +102,7 @@ function testContracts() {
         'assets/js/firebase-sync.js?v=20260727-01',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260727-02',
-        'assets/js/tracker.js?v=20260727-08',
+        'assets/js/tracker.js?v=20260727-09',
         'assets/js/internal-data.js?v=20260727-02',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -170,12 +170,14 @@ function testContracts() {
     );
     includes(trackerCss, 'min-height: calc(100vh - 68px);', 'Công việc của tôi phải dùng chiều cao chuẩn của Tổng quan dự án trên desktop rộng');
     includes(trackerCss, 'padding-bottom: 10px;', 'Cột trái phải dùng cùng khoảng đệm đáy với Gantt');
+    includes(trackerCss, 'height: calc(100vh - 68px);', 'Cột trái desktop phải khóa theo chiều cao chuẩn của Tổng quan');
+    includes(trackerCss, 'max-height: calc(100vh - 68px);', 'Chi tiết dự án không được kéo giãn chiều cao cột trái');
+    includes(trackerCss, 'flex: 0 0 calc(100vh - 68px);', 'Khung tracker desktop rộng không được đổi chiều cao theo nội dung chi tiết');
     includes(trackerCss, '> .tracker-sidebar\n        > .tracker-create-panel {', 'Form tạo dự án phải chiếm chiều cao còn lại của cột trái');
     includes(trackerCss, 'flex: 1 1 auto;', 'Form tạo dự án phải giãn đến đáy Gantt');
     includes(trackerCss, '> .tracker-primary-btn {\n        margin-top: auto;', 'Nút Thêm dự án phải được neo vào đáy form');
-    includes(trackerCss, '@media (min-width: 1451px) and (min-height: 850px)', 'Desktop rộng phải có quy tắc giãn đều cột trái');
-    includes(trackerCss, '> .tracker-create-fields {\n        flex: 1 1 auto;', 'Nhóm trường tạo dự án phải nhận phần chiều cao dư');
-    includes(trackerCss, 'align-content: space-between;', 'Khoảng trống form phải được phân bổ đều giữa các trường');
+    includes(trackerCss, '@media (min-width: 1451px) and (min-height: 850px)', 'Desktop rộng phải có quy tắc nhịp dọc riêng');
+    assert.equal(trackerCss.includes('align-content: space-between;'), false, 'Các trường tạo dự án không được bị kéo giãn theo chiều cao trang chi tiết');
     includes(trackerCss, '@media (min-width: 1201px) and (max-width: 1450px)', 'Laptop 14–15 inch phải có breakpoint riêng cho biểu đồ');
     includes(trackerCss, 'min-height: calc(100vh - 65px);', 'Khung laptop phải tăng chiều cao theo dashboard nhưng không thấp hơn viewport');
     includes(trackerCss, 'grid-template-areas:\n                    "main"\n                    "side"\n                    "gantt";', 'Laptop phải tách ma trận, thẻ phụ và Gantt thành ba hàng rõ ràng');
@@ -672,7 +674,7 @@ function testProjectReportBehavior() {
         return { editor, admin };
     })()`, context);
     includes(toolbarByRole.editor, 'Xuất báo cáo', 'Vai trò không có quyền xóa vẫn phải được xuất báo cáo');
-    includes(toolbarByRole.editor, 'Lộ trình tuân thủ pháp lý', 'Thanh đầu trang chi tiết phải có ghi chú nghiệp vụ');
+    assert.equal(toolbarByRole.editor.includes('Lộ trình tuân thủ pháp lý'), false, 'Thanh đầu trang chi tiết không được hiển thị ghi chú thừa');
     includes(toolbarByRole.editor, 'Dự án &lt;script&gt;alert(', 'Tên dự án đã escape phải nằm trong thanh đầu của khung lộ trình');
     assert.equal(toolbarByRole.editor.includes('Chủ đầu tư:'), false, 'Thanh đầu chỉ được hiển thị tên dự án, không lặp metadata');
     assert.equal(toolbarByRole.editor.includes('Xóa dự án'), false, 'Vai trò không có project.delete không được thấy nút xóa');
