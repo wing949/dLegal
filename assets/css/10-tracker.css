@@ -4947,8 +4947,12 @@
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-layout {
-                grid-template-columns: minmax(0, 1fr) minmax(300px, 310px);
-                grid-template-rows: 340px 320px;
+                grid-template-areas:
+                    "main"
+                    "side"
+                    "gantt";
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: 340px 168px 320px;
                 width: 100%;
                 max-width: 100%;
                 height: auto;
@@ -4958,6 +4962,11 @@
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-left,
             .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
                 height: 100%;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-focus-side {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-rows: minmax(0, 1fr);
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-gantt-card {
