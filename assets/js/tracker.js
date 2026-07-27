@@ -5846,9 +5846,14 @@ function selectProject(projId) {
 
     detailView.innerHTML = `
                 <div class="tracker-back-row" style="margin-bottom: 12px; flex-shrink: 0;">
-                    <button class="action-btn-custom" onclick="showProjectDashboard()">
-                        <i class="fa-solid fa-arrow-left"></i> Quay lại tổng quan
-                    </button>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <button class="action-btn-custom" onclick="showProjectDashboard()">
+                            <i class="fa-solid fa-arrow-left"></i> Quay lại tổng quan
+                        </button>
+                        <button class="action-btn-custom" onclick="exportProjectReport(${getInlineJavaScriptLiteral(proj.id)})">
+                            <i class="fa-solid fa-file-arrow-down"></i> Xuất báo cáo
+                        </button>
+                    </div>
                     ${canDeleteTrackedProject() ? `<button class="action-btn-custom" onclick="openProjectActions(${getInlineJavaScriptLiteral(proj.id)})" style="border-color:#ffb4ae; color:var(--accent-red);">
                         <i class="fa-solid fa-trash"></i> Xóa dự án
                     </button>` : ''}
@@ -5882,6 +5887,241 @@ function selectProject(projId) {
     window.ProjectScheduleManager?.mount(proj, detailView.querySelector('#projectSchedulePanel'));
     ensureProjectWorkItemsSubscription(proj.id);
     if (canManageProjectWorkItems()) ensureProjectAssignableMembers();
+}
+
+function getProjectReportStatusLabel(project) {
+    const projection = getDerivedProjectWorkflowProjection(project);
+    if (projection.progress >= 100) return 'Hoàn thành';
+    const status = getTrackerProjectStatus(project);
+    if (status === 'overdue') return 'Quá hạn';
+    if (status === 'warning') return 'Sắp đến hạn';
+    return projection.completedItems > 0 ? 'Đang thực hiện' : 'Chưa bắt đầu';
+}
+
+function buildProjectReportHtml(project) {
+    if (!project) return '';
+    const projection = getDerivedProjectWorkflowProjection(project);
+    const projectStatus = getTrackerProjectStatus(project);
+    const generatedAt = new Intl.DateTimeFormat('vi-VN', {
+        dateStyle: 'full',
+        timeStyle: 'short',
+        timeZone: 'Asia/Ho_Chi_Minh'
+    }).format(new Date());
+    const sourceUrl = String(window.location?.href || '').split(/[?#]/)[0];
+    const projectCode = String(project.code || `DA-${project.id || ''}`).trim() || 'Chưa cập nhật';
+    const activeStep = STEPS_DATA.find(step => step.id === projection.activeStep);
+    const reportTitle = `Báo cáo dự án ${projectCode}`;
+    const procedureRows = getTrackerSteps().map(step => {
+        const state = getComplianceStepViewState(project, step, projectStatus);
+        const completedCount = state.items.filter((item, itemIndex) => isItemCompleted(project, step.id, itemIndex, item)).length;
+        return `
+            <tr>
+                <td class="cell-center">${step.id}</td>
+                <td><strong>${escapeHtml(getTrackerStepTitle(step))}</strong></td>
+                <td class="cell-center">${completedCount}/${state.items.length}</td>
+                <td class="cell-center"><strong>${state.progress}%</strong></td>
+                <td>${escapeHtml(state.badgeText)}</td>
+                <td class="cell-center">${state.assignment.assigned}/${state.assignment.total}</td>
+                <td class="cell-center">${escapeHtml(formatProjectWorkflowDate(state.startDate, '—'))}</td>
+                <td class="cell-center">${escapeHtml(formatProjectWorkflowDate(state.deadline, '—'))}</td>
+            </tr>
+        `;
+    }).join('');
+    const workItemRows = [];
+    getTrackerSteps().forEach(step => {
+        (STEP_DOCUMENTS[step.id] || []).forEach((item, itemIndex) => {
+            const record = getProjectWorkItemRecord(project, step.id, itemIndex, item);
+            const deadlineMeta = getProjectWorkItemDeadlineMeta(project, step.id, item, record, false);
+            const revision = getProjectWorkItemRevisionTableLabel(getProjectWorkItemRevisionCycle(record));
+            const status = getProjectWorkItemStatusMeta(record.status);
+            workItemRows.push(`
+                <tr>
+                    <td class="cell-center">${workItemRows.length + 1}</td>
+                    <td>
+                        <span class="step-reference">Bước ${step.id}</span>
+                        <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
+                    </td>
+                    <td>
+                        <strong>${escapeHtml(item.text)}</strong>
+                        ${record.legacyComment ? `<small>${escapeHtml(record.legacyComment)}</small>` : ''}
+                    </td>
+                    <td>${escapeHtml(getProjectWorkItemAssigneeLabel(record))}</td>
+                    <td>${escapeHtml(status.label)}</td>
+                    <td class="cell-center">${escapeHtml(revision)}</td>
+                    <td>
+                        <strong>${escapeHtml(deadlineMeta.dateLabel)}</strong>
+                        <small>${escapeHtml(deadlineMeta.statusLabel)}</small>
+                    </td>
+                </tr>
+            `);
+        });
+    });
+    const infoRows = [
+        ['Mã dự án', projectCode],
+        ['Tên dự án', project.name || 'Chưa cập nhật'],
+        ['Chủ đầu tư', getProjectOwner(project)],
+        ['Tỉnh/Thành', getProjectProvince(project)],
+        ['Khu công nghiệp', project.industrialPark || 'Không áp dụng / Chưa cập nhật'],
+        ['Quy mô', project.scaleDescription || 'Chưa cập nhật'],
+        ['Cấp công trình', getConstructionLevelLabel(project.constructionLevel)],
+        ['Giai đoạn hiện tại', activeStep ? `Bước ${activeStep.id}: ${getTrackerStepTitle(activeStep)}` : 'Đã hoàn thành']
+    ].map(([label, value]) => `
+        <div class="info-item">
+            <span>${escapeHtml(label)}</span>
+            <strong>${escapeHtml(value)}</strong>
+        </div>
+    `).join('');
+
+    return `<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${escapeHtml(reportTitle)}</title>
+    <style>
+        :root { color-scheme: light; --blue:#286cff; --ink:#10233f; --muted:#60738e; --line:#d8e2ef; --soft:#f3f7fc; --green:#16845b; --red:#d83434; --amber:#b96c00; }
+        * { box-sizing:border-box; }
+        body { margin:0; color:var(--ink); background:#eaf0f7; font-family:Inter, "Segoe UI", Arial, sans-serif; font-size:12px; line-height:1.45; }
+        .report-toolbar { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:10px max(18px, calc((100vw - 1180px)/2)); color:#fff; background:#10233f; box-shadow:0 4px 16px rgba(16,35,63,.18); }
+        .report-toolbar strong { font-size:13px; }
+        .report-toolbar button { min-height:36px; padding:0 16px; border:0; border-radius:8px; color:#fff; background:var(--blue); font:700 12px inherit; cursor:pointer; }
+        .report-shell { width:min(1180px, calc(100% - 32px)); margin:20px auto 36px; padding:28px; background:#fff; border-radius:16px; box-shadow:0 10px 35px rgba(33,55,84,.12); }
+        .report-header { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; padding-bottom:18px; border-bottom:3px solid var(--blue); }
+        .report-kicker { display:block; margin-bottom:5px; color:var(--blue); font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+        h1 { margin:0; font-size:24px; line-height:1.25; }
+        .report-code { min-width:145px; padding:12px 14px; border:1px solid #bfd2f4; border-radius:10px; background:#f3f7ff; text-align:right; }
+        .report-code span, .info-item span, .metric span { display:block; color:var(--muted); font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+        .report-code strong { display:block; margin-top:3px; color:var(--blue); font-size:17px; }
+        .report-meta { margin:7px 0 0; color:var(--muted); }
+        .metrics { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin:16px 0; }
+        .metric { min-height:68px; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--soft); }
+        .metric strong { display:block; margin-top:4px; font-size:20px; line-height:1.1; }
+        .metric.status--on-track strong { color:var(--green); }
+        .metric.status--warning strong { color:var(--amber); }
+        .metric.status--overdue strong { color:var(--red); }
+        .info-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; overflow:hidden; margin-bottom:18px; border:1px solid var(--line); border-radius:10px; background:var(--line); }
+        .info-item { min-height:62px; padding:10px 12px; background:#fff; }
+        .info-item strong { display:block; margin-top:4px; font-size:11px; }
+        .report-section { margin-top:18px; }
+        .report-section h2 { margin:0; padding:0 0 8px; border-bottom:1px solid var(--line); font-size:15px; }
+        .report-section-note { margin:5px 0 10px; color:var(--muted); font-size:10px; }
+        table { width:100%; border-collapse:collapse; table-layout:fixed; }
+        th, td { padding:7px 8px; border:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; }
+        thead th { color:#304764; background:#edf4fb; font-size:9px; font-weight:800; letter-spacing:.04em; text-align:left; text-transform:uppercase; }
+        tbody tr:nth-child(even) td { background:#f9fbfd; }
+        td small { display:block; margin-top:2px; color:var(--muted); font-size:9px; }
+        .cell-center { text-align:center; }
+        .step-reference { display:block; margin-bottom:2px; color:var(--blue); font-size:9px; font-weight:800; text-transform:uppercase; }
+        .procedure-table th:nth-child(1) { width:42px; }
+        .procedure-table th:nth-child(3), .procedure-table th:nth-child(4) { width:72px; text-align:center; }
+        .procedure-table th:nth-child(5) { width:105px; }
+        .procedure-table th:nth-child(6) { width:72px; text-align:center; }
+        .procedure-table th:nth-child(7), .procedure-table th:nth-child(8) { width:92px; text-align:center; }
+        .work-table th:nth-child(1) { width:38px; text-align:center; }
+        .work-table th:nth-child(2) { width:175px; }
+        .work-table th:nth-child(4) { width:120px; }
+        .work-table th:nth-child(5) { width:88px; }
+        .work-table th:nth-child(6) { width:58px; text-align:center; }
+        .work-table th:nth-child(7) { width:94px; }
+        .report-footer { display:flex; justify-content:space-between; gap:16px; margin-top:20px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:9px; }
+        @media (max-width:760px) {
+            .report-shell { width:100%; margin:0; padding:16px; border-radius:0; }
+            .report-header { display:block; }
+            .report-code { margin-top:12px; text-align:left; }
+            .metrics, .info-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .report-section { overflow-x:auto; }
+            table { min-width:860px; }
+        }
+        @page { size:A4 landscape; margin:10mm; }
+        @media print {
+            body { background:#fff; font-size:9px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+            .report-toolbar { display:none; }
+            .report-shell { width:auto; margin:0; padding:0; border-radius:0; box-shadow:none; }
+            .report-header { padding-bottom:10px; }
+            h1 { font-size:18px; }
+            .metrics { margin:10px 0; }
+            .metric { min-height:54px; padding:8px; }
+            .metric strong { font-size:15px; }
+            .info-item { min-height:46px; padding:7px 8px; }
+            .report-section { margin-top:12px; overflow:visible; break-inside:auto; }
+            .report-section h2 { font-size:12px; }
+            table { min-width:0; }
+            thead { display:table-header-group; }
+            tr { break-inside:avoid; }
+            th, td { padding:4px 5px; }
+            .report-footer { position:relative; margin-top:10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="report-toolbar">
+        <strong>Báo cáo đã sẵn sàng để in hoặc lưu thành PDF</strong>
+        <button type="button" onclick="window.print()">In / Lưu PDF</button>
+    </div>
+    <main class="report-shell">
+        <header class="report-header">
+            <div>
+                <span class="report-kicker">Báo cáo tiến độ pháp lý dự án</span>
+                <h1>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</h1>
+                <p class="report-meta">Thời điểm xuất: ${escapeHtml(generatedAt)}</p>
+            </div>
+            <div class="report-code"><span>Mã dự án</span><strong>${escapeHtml(projectCode)}</strong></div>
+        </header>
+        <section class="metrics" aria-label="Tóm tắt tiến độ">
+            <div class="metric"><span>Tiến độ tổng thể</span><strong>${projection.progress}%</strong></div>
+            <div class="metric"><span>Đầu việc hoàn thành</span><strong>${projection.completedItems}/${projection.totalItems}</strong></div>
+            <div class="metric"><span>Thủ tục hoàn thành</span><strong>${projection.completedSteps.length}/${getTrackerSteps().length}</strong></div>
+            <div class="metric status--${escapeHtml(projectStatus)}"><span>Trạng thái dự án</span><strong>${escapeHtml(getProjectReportStatusLabel(project))}</strong></div>
+        </section>
+        <section class="info-grid" aria-label="Thông tin dự án">${infoRows}</section>
+        <section class="report-section">
+            <h2>1. Tổng hợp các bước thủ tục</h2>
+            <p class="report-section-note">Tiến độ và lịch thủ tục tại thời điểm xuất báo cáo.</p>
+            <table class="procedure-table">
+                <thead><tr><th>STT</th><th>Bước thủ tục</th><th>Hoàn thành</th><th>Tiến độ</th><th>Trạng thái</th><th>Đã giao</th><th>Bắt đầu</th><th>Deadline</th></tr></thead>
+                <tbody>${procedureRows}</tbody>
+            </table>
+        </section>
+        <section class="report-section">
+            <h2>2. Chi tiết đầu việc</h2>
+            <p class="report-section-note">Danh sách đầu việc, người phụ trách, revision và deadline hiện hành.</p>
+            <table class="work-table">
+                <thead><tr><th>STT</th><th>Bước thủ tục</th><th>Đầu việc</th><th>Người phụ trách</th><th>Trạng thái</th><th>Revision</th><th>Deadline</th></tr></thead>
+                <tbody>${workItemRows.join('')}</tbody>
+            </table>
+        </section>
+        <footer class="report-footer">
+            <span>Nguồn: ${escapeHtml(sourceUrl || 'DLegal')}</span>
+            <span>Báo cáo được tạo tự động từ dữ liệu DLegal tại thời điểm xuất.</span>
+        </footer>
+    </main>
+</body>
+</html>`;
+}
+
+function exportProjectReport(projId) {
+    if (typeof canAccessProjectWorkspace === 'function' && !canAccessProjectWorkspace()) return;
+    const project = projects.find(candidate => String(candidate.id) === String(projId));
+    if (!project) {
+        showProjectWorkflowToast('Không tìm thấy dự án để xuất báo cáo.', 'error');
+        return;
+    }
+    const reportWindow = window.open('', '_blank');
+    if (!reportWindow) {
+        showProjectWorkflowToast('Trình duyệt đang chặn cửa sổ báo cáo. Vui lòng cho phép pop-up và thử lại.', 'warning');
+        return;
+    }
+    try {
+        reportWindow.opener = null;
+        reportWindow.document.open();
+        reportWindow.document.write(buildProjectReportHtml(project));
+        reportWindow.document.close();
+        reportWindow.focus();
+    } catch (error) {
+        reportWindow.close();
+        console.error('Không thể tạo báo cáo dự án.', error);
+        showProjectWorkflowToast('Không thể tạo báo cáo dự án. Vui lòng thử lại.', 'error');
+    }
 }
 
 function ensureProjectWorkItemDrawer() {
