@@ -5844,3 +5844,25 @@
         flex: 0 0 auto;
     }
 }
+
+/*
+ * Desktop rộng: phân bổ đều chiều cao dư cho toàn bộ cột trái.
+ * Điều hướng và các trường được giãn bằng khoảng cách, không tăng chiều cao control.
+ */
+@media (min-width: 1451px) and (min-height: 850px) {
+    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) > .tracker-sidebar {
+        gap: 16px;
+    }
+
+    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) .tracker-side-nav {
+        gap: 10px;
+    }
+
+    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden]))
+        .tracker-create-panel
+        > .tracker-create-fields {
+        flex: 1 1 auto;
+        min-height: 0;
+        align-content: space-between;
+    }
+}
