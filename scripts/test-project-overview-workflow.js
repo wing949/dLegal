@@ -87,7 +87,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-11',
+        'assets/css/10-tracker.css?v=20260727-12',
         'assets/css/60-mobile.css?v=20260725-03',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -123,7 +123,10 @@ function testContracts() {
     includes(trackerCss, 'padding: 10px 8px 10px 14px;', 'Dashboard biểu đồ phải giữ lề phải gọn 8px');
     includes(trackerCss, '.tracker-main:has(.tracker-dashboard-view.chart-mode)::-webkit-scrollbar {', 'Rãnh cuộn nội bộ của dashboard phải được ẩn');
     includes(trackerCss, 'html:has(#tabTracker.active-content .tracker-dashboard-view.chart-mode:not([hidden]))::-webkit-scrollbar {', 'Rãnh cuộn trang của dashboard phải được ẩn');
+    includes(trackerCss, '.app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) > .tracker-sidebar {', 'Cột trái phải có quy tắc căn mép dưới theo Gantt');
+    includes(trackerCss, 'margin-bottom: 10px;', 'Mép dưới cột trái phải bù đúng padding đáy của Gantt');
     includes(trackerCss, '@media (min-width: 1201px) and (max-width: 1450px)', 'Laptop 14–15 inch phải có breakpoint riêng cho biểu đồ');
+    includes(trackerCss, 'min-height: calc(100vh - 65px);', 'Khung laptop phải tăng chiều cao theo dashboard nhưng không thấp hơn viewport');
     includes(trackerCss, 'grid-template-areas:\n                    "main"\n                    "side"\n                    "gantt";', 'Laptop phải tách ma trận, thẻ phụ và Gantt thành ba hàng rõ ràng');
     includes(trackerCss, 'grid-template-rows: 340px 168px 320px;', 'Laptop phải dành hàng riêng cân bằng cho Điểm nghẽn và Lịch sắp tới');
     includes(trackerCss, 'grid-template-columns: repeat(2, minmax(0, 1fr));', 'Hai thẻ phụ trên laptop phải nằm cùng hàng và chia đều chiều rộng');

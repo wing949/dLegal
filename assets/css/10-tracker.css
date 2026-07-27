@@ -3351,6 +3351,10 @@
                 height: 0;
             }
 
+            .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) > .tracker-sidebar {
+                margin-bottom: 10px;
+            }
+
             .tracker-dashboard-view.chart-mode .tracker-chart-dashboard {
                 --chart-control-height: 32px;
                 height: 100%;
@@ -4954,6 +4958,13 @@
         /* Desktop gọn: sau sidebar, 14–15 inch không còn đủ chỗ cho vùng biểu đồ cố định.
            Chuyển sang chiều cao nội dung rõ ràng để bảng Gantt luôn có không gian đọc được. */
         @media (min-width: 1201px) and (max-width: 1450px) {
+            .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) {
+                height: auto;
+                min-height: calc(100vh - 65px);
+                overflow: visible;
+                align-items: stretch;
+            }
+
             .tracker-dashboard-view.chart-mode {
                 height: auto;
                 grid-template-rows: 38px auto;
