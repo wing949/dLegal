@@ -786,6 +786,26 @@ function getFilteredTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
     });
 }
 
+function groupTrackerMyWorkRowsByProject(rows = []) {
+    const groups = new Map();
+    rows.forEach(row => {
+        const projectId = String(row.project?.id || row.project?.code || row.project?.name || '');
+        if (!groups.has(projectId)) {
+            groups.set(projectId, {
+                projectId,
+                project: row.project,
+                rows: []
+            });
+        }
+        groups.get(projectId).rows.push(row);
+    });
+    return [...groups.values()].sort((left, right) => {
+        const leftLabel = String(left.project?.code || left.project?.name || left.projectId);
+        const rightLabel = String(right.project?.code || right.project?.name || right.projectId);
+        return leftLabel.localeCompare(rightLabel, 'vi');
+    });
+}
+
 function renderTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
     const tableBody = document.getElementById('trackerMyWorkTableBody');
     const visibleCount = document.getElementById('trackerMyWorkVisibleCount');
@@ -802,7 +822,7 @@ function renderTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
                 : 'Chưa có đầu việc nào được giao cho tài khoản này.';
         tableBody.innerHTML = `
             <tr class="tracker-my-work-empty-row">
-                <td colspan="6">
+                <td colspan="7">
                     <i class="fa-solid ${isStillLoading ? 'fa-spinner fa-spin' : 'fa-inbox'}" aria-hidden="true"></i>
                     <span>${escapeHtml(message)}</span>
                 </td>
@@ -811,37 +831,48 @@ function renderTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
         return;
     }
 
-    tableBody.innerHTML = filteredRows.map(row => {
+    const groupedRows = groupTrackerMyWorkRowsByProject(filteredRows);
+    tableBody.innerHTML = groupedRows.map((group, groupIndex) => group.rows.map((row, rowIndex) => {
         const projectCode = row.project.code || `DA-${String(row.project.id).padStart(4, '0')}`;
         const revision = getProjectWorkItemRevisionCycle(row.record);
         const statusLabel = row.statusMeta.result ? 'Có kết quả' : row.statusMeta.label;
+        const projectCells = rowIndex === 0 ? `
+            <td class="tracker-my-work-index-cell" data-label="STT" rowspan="${group.rows.length}">
+                ${groupIndex + 1}
+            </td>
+            <td class="tracker-my-work-project-cell" data-label="Mã dự án" rowspan="${group.rows.length}">
+                <button type="button" class="tracker-my-work-project"
+                        onclick="openTrackerMyWorkItem(${getInlineJavaScriptLiteral(row.project.id)}, ${row.step.id}, ${row.itemIndex})">
+                    <strong>${escapeHtml(projectCode)}</strong>
+                    <span>${escapeHtml(row.project.name)}</span>
+                </button>
+            </td>
+        ` : '';
         return `
-            <tr class="${row.overdue ? 'is-overdue' : ''}">
-                <td data-label="Dự án">
-                    <button type="button" class="tracker-my-work-project"
-                            onclick="openTrackerMyWorkItem(${getInlineJavaScriptLiteral(row.project.id)}, ${row.step.id}, ${row.itemIndex})">
-                        <strong>${escapeHtml(projectCode)}</strong>
-                        <span>${escapeHtml(row.project.name)}</span>
-                    </button>
-                </td>
-                <td data-label="Bước thủ tục">
+            <tr class="${[row.overdue ? 'is-overdue' : '', rowIndex === 0 ? 'tracker-my-work-group-start' : ''].filter(Boolean).join(' ')}">
+                ${projectCells}
+                <td class="tracker-my-work-step-cell" data-label="Bước thủ tục">
                     <span class="tracker-my-work-step-number">Bước ${row.step.id}</span>
                     <strong class="tracker-my-work-step-title">${escapeHtml(getTrackerStepTitle(row.step))}</strong>
                 </td>
-                <th scope="row" data-label="Đầu việc">
+                <th class="tracker-my-work-item-cell" scope="row" data-label="Đầu việc">
+                    <span class="tracker-my-work-mobile-project">
+                        <strong>${escapeHtml(projectCode)}</strong>
+                        <span>${escapeHtml(row.project.name)}</span>
+                    </span>
                     <button type="button" class="tracker-my-work-title"
                             onclick="openTrackerMyWorkItem(${getInlineJavaScriptLiteral(row.project.id)}, ${row.step.id}, ${row.itemIndex})">
                         <strong>${escapeHtml(row.item.text)}</strong>
                         <small>${escapeHtml(revision.label)}</small>
                     </button>
                 </th>
-                <td data-label="Trạng thái">
+                <td class="tracker-my-work-status-cell" data-label="Trạng thái">
                     <span class="pwi-status-badge pwi-status-badge--${escapeHtml(row.statusMeta.tone)}">${escapeHtml(statusLabel)}</span>
                 </td>
-                <td data-label="Deadline">
+                <td class="tracker-my-work-deadline-cell" data-label="Deadline">
                     ${renderProjectWorkItemDeadlineDisplay(row.project, row.step, row.item, row.record)}
                 </td>
-                <td data-label="Thao tác">
+                <td class="tracker-my-work-action-cell" data-label="Thao tác">
                     <button type="button" class="tracker-my-work-open"
                             onclick="openTrackerMyWorkItem(${getInlineJavaScriptLiteral(row.project.id)}, ${row.step.id}, ${row.itemIndex})">
                         <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
@@ -850,7 +881,7 @@ function renderTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
                 </td>
             </tr>
         `;
-    }).join('');
+    }).join('')).join('');
 }
 
 function renderTrackerPersonalDashboard() {
@@ -966,7 +997,8 @@ function renderTrackerPersonalDashboard() {
                 <table class="tracker-personal-table">
                     <thead>
                         <tr>
-                            <th scope="col">Dự án</th>
+                            <th scope="col">STT</th>
+                            <th scope="col">Mã dự án</th>
                             <th scope="col">Bước thủ tục</th>
                             <th scope="col">Đầu việc</th>
                             <th scope="col">Trạng thái</th>

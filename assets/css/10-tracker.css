@@ -1142,7 +1142,7 @@
 
         .tracker-personal-table {
             width: 100%;
-            min-width: 980px;
+            min-width: 1040px;
             border-collapse: collapse;
             table-layout: fixed;
             color: var(--text-primary);
@@ -1172,12 +1172,13 @@
             font-weight: 800;
         }
 
-        .tracker-personal-table thead th:nth-child(1) { width: 18%; }
+        .tracker-personal-table thead th:nth-child(1) { width: 52px; }
         .tracker-personal-table thead th:nth-child(2) { width: 18%; }
-        .tracker-personal-table thead th:nth-child(3) { width: auto; }
-        .tracker-personal-table thead th:nth-child(4) { width: 112px; }
-        .tracker-personal-table thead th:nth-child(5) { width: 112px; }
-        .tracker-personal-table thead th:nth-child(6) { width: 132px; }
+        .tracker-personal-table thead th:nth-child(3) { width: 17%; }
+        .tracker-personal-table thead th:nth-child(4) { width: auto; }
+        .tracker-personal-table thead th:nth-child(5) { width: 122px; }
+        .tracker-personal-table thead th:nth-child(6) { width: 112px; }
+        .tracker-personal-table thead th:nth-child(7) { width: 132px; }
 
         .tracker-personal-table tbody tr:last-child th,
         .tracker-personal-table tbody tr:last-child td {
@@ -1203,6 +1204,29 @@
             gap: 3px;
             text-align: left;
             cursor: pointer;
+        }
+
+        .tracker-my-work-index-cell {
+            color: var(--text-secondary);
+            text-align: center !important;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tracker-my-work-project-cell {
+            background: color-mix(in srgb, var(--accent-blue) 3%, transparent);
+        }
+
+        .tracker-my-work-status-cell {
+            text-align: center !important;
+        }
+
+        .tracker-my-work-status-cell .pwi-status-badge {
+            white-space: nowrap;
+        }
+
+        .tracker-my-work-mobile-project {
+            display: none;
         }
 
         .tracker-my-work-project strong {

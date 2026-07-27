@@ -87,14 +87,14 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-14',
-        'assets/css/60-mobile.css?v=20260725-03',
+        'assets/css/10-tracker.css?v=20260727-15',
+        'assets/css/60-mobile.css?v=20260727-01',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260725-01',
-        'assets/js/tracker.js?v=20260725-03',
+        'assets/js/tracker.js?v=20260727-01',
         'assets/js/internal-data.js?v=20260725-03',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -108,6 +108,13 @@ function testContracts() {
     includes(tracker, "String(record.assigneeUid || '') !== currentUid", 'Dashboard cá nhân phải lọc đúng UID người phụ trách');
     includes(tracker, 'Dự án · Bước thủ tục · Đầu việc', 'Dashboard cá nhân phải cho biết đủ dự án, bước thủ tục và đầu việc');
     includes(tracker, 'function openTrackerMyWorkItem(', 'Dashboard cá nhân phải mở thẳng đúng đầu việc');
+    includes(tracker, 'function groupTrackerMyWorkRowsByProject(rows = [])', 'Đầu việc cá nhân phải được nhóm theo dự án');
+    includes(tracker, 'rowspan="${group.rows.length}"', 'Cột STT và mã dự án phải gộp ô theo số đầu việc');
+    includes(tracker, '<th scope="col">STT</th>', 'Bảng công việc cá nhân phải có cột STT');
+    includes(tracker, '<th scope="col">Mã dự án</th>', 'Bảng công việc cá nhân phải có cột mã dự án');
+    includes(trackerCss, '.tracker-my-work-status-cell .pwi-status-badge {', 'Badge trạng thái cá nhân phải có style riêng');
+    includes(trackerCss, 'white-space: nowrap;', 'Badge Chưa bắt đầu không được xuống dòng');
+    includes(mobileCss, '.tracker-personal-table .tracker-my-work-mobile-project {', 'Mobile phải lặp thông tin dự án trong từng thẻ đầu việc');
     includes(tracker, "trackerDashboardScope === 'mine'", 'Dashboard cá nhân phải có trạng thái hiển thị riêng');
     includes(tracker, '<div class="tracker-personal-summary">', 'Phần giới thiệu và KPI cá nhân phải nằm trong cùng một hàng tóm tắt');
     assert.match(
@@ -811,6 +818,7 @@ function testPersonalDashboardProjectionBehavior() {
         trackerMyWorkState.status = 'all';
         trackerMyWorkState.query = 'quy hoạch';
         const searchedRows = getFilteredTrackerMyWorkRows(rows);
+        const projectGroups = groupTrackerMyWorkRowsByProject(rows);
         return JSON.stringify({
             total: rows.length,
             keys: rows.map(row => row.item.key),
@@ -820,7 +828,9 @@ function testPersonalDashboardProjectionBehavior() {
             openCount: openRows.length,
             overdueCount: overdueRows.length,
             overdueKey: overdueRows[0]?.item.key || '',
-            searchedCount: searchedRows.length
+            searchedCount: searchedRows.length,
+            projectGroupCount: projectGroups.length,
+            firstProjectGroupSize: projectGroups[0]?.rows.length || 0
         });
     })()`, context));
 
@@ -832,6 +842,8 @@ function testPersonalDashboardProjectionBehavior() {
     assert.equal(result.overdueCount, 1, 'Bộ lọc Quá hạn phải nhận diện deadline đầu việc của cá nhân');
     assert.equal(result.overdueKey, result.keys[0], 'Đầu việc quá hạn phải được ưu tiên lên đầu danh sách');
     assert.equal(result.searchedCount >= 1, true, 'Tìm kiếm cá nhân phải khớp nội dung đầu việc');
+    assert.equal(result.projectGroupCount, 1, 'Các đầu việc cùng dự án phải nằm trong một nhóm');
+    assert.equal(result.firstProjectGroupSize, 2, 'Nhóm dự án phải giữ đủ các đầu việc của người dùng');
 }
 
 function testWorkItemPresentationBehavior() {
