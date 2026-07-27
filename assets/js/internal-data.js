@@ -154,11 +154,21 @@ const INTERNAL_TEMPLATE_FILES = [
     }
 ];
 
+const INTERNAL_TEMPLATE_STAGE_ORDER = Object.freeze([
+    'Quy hoạch dự án 1/500',
+    'Thẩm định BCNCKT và phê duyệt dự án',
+    'Thẩm định BCKTKT',
+    'Thiết kế sau phê duyệt dự án',
+    'Giấy phép xây dựng và thông báo khởi công'
+]);
+
 function getFilteredInternalTemplates() {
     const searchValue = document.getElementById('internalSearchInput')?.value.toLowerCase().trim() || '';
+    const stageValue = document.getElementById('internalStageFilter')?.value || 'all';
     const groupValue = document.getElementById('internalGroupFilter')?.value || 'all';
 
     return INTERNAL_TEMPLATE_FILES.filter(template => {
+        if (stageValue !== 'all' && template.stage !== stageValue) return false;
         if (groupValue !== 'all' && template.group !== groupValue) return false;
         if (!searchValue) return true;
 
@@ -170,6 +180,24 @@ function getFilteredInternalTemplates() {
             template.source,
             template.stage
         ].some(value => value.toLowerCase().includes(searchValue));
+    });
+}
+
+function groupInternalTemplatesByStage(templates) {
+    const grouped = new Map();
+    templates.forEach(template => {
+        const stage = String(template.stage || 'Thủ tục khác').trim() || 'Thủ tục khác';
+        if (!grouped.has(stage)) grouped.set(stage, []);
+        grouped.get(stage).push(template);
+    });
+
+    return [...grouped.entries()].sort(([stageA], [stageB]) => {
+        const orderA = INTERNAL_TEMPLATE_STAGE_ORDER.indexOf(stageA);
+        const orderB = INTERNAL_TEMPLATE_STAGE_ORDER.indexOf(stageB);
+        if (orderA === -1 && orderB === -1) return stageA.localeCompare(stageB, 'vi');
+        if (orderA === -1) return 1;
+        if (orderB === -1) return -1;
+        return orderA - orderB;
     });
 }
 
@@ -212,31 +240,45 @@ function renderInternalTemplates() {
         return;
     }
 
-    grid.innerHTML = templates.map(template => {
-        const originalIndex = INTERNAL_TEMPLATE_FILES.indexOf(template);
-        return `
-            <article class="internal-template-card">
-                <div class="internal-template-icon"><i class="fa-regular fa-file-word"></i></div>
-                <div class="internal-template-body">
-                    <div class="internal-template-meta">
-                        <span>${escapeHtml(template.type)}</span>
-                        <span>${escapeHtml(template.group)}</span>
-                        <span>${escapeHtml(template.source)}</span>
-                    </div>
-                    <h4>${escapeHtml(template.title)}</h4>
-                    <p>${escapeHtml(template.stage)}</p>
-                    <div class="internal-template-actions">
-                        <button type="button" class="law-open-btn" onclick="openInternalTemplate(${originalIndex})">
-                            <i class="fa-solid fa-up-right-from-square"></i> Mở biểu mẫu
-                        </button>
-                        <a class="law-open-btn" href="${encodeURI(template.path)}" download onclick="event.stopPropagation()">
-                            <i class="fa-solid fa-download"></i> Tải file
-                        </a>
-                    </div>
+    const groupedTemplates = groupInternalTemplatesByStage(templates);
+    grid.innerHTML = groupedTemplates.map(([stage, stageTemplates], stageIndex) => `
+        <section class="internal-procedure-group" aria-labelledby="internalProcedureTitle${stageIndex}">
+            <header class="internal-procedure-head">
+                <span class="internal-procedure-index" aria-hidden="true">${stageIndex + 1}</span>
+                <div>
+                    <span class="internal-procedure-eyebrow">Thủ tục</span>
+                    <h4 id="internalProcedureTitle${stageIndex}">${escapeHtml(stage)}</h4>
                 </div>
-            </article>
-        `;
-    }).join('');
+                <span class="internal-procedure-count">${stageTemplates.length} biểu mẫu</span>
+            </header>
+            <div class="internal-template-grid">
+                ${stageTemplates.map(template => {
+                    const originalIndex = INTERNAL_TEMPLATE_FILES.indexOf(template);
+                    return `
+                        <article class="internal-template-card">
+                            <div class="internal-template-icon"><i class="fa-regular fa-file-word"></i></div>
+                            <div class="internal-template-body">
+                                <div class="internal-template-meta">
+                                    <span>${escapeHtml(template.type)}</span>
+                                    <span>${escapeHtml(template.group)}</span>
+                                    <span>${escapeHtml(template.source)}</span>
+                                </div>
+                                <h4>${escapeHtml(template.title)}</h4>
+                                <div class="internal-template-actions">
+                                    <button type="button" class="law-open-btn" onclick="openInternalTemplate(${originalIndex})">
+                                        <i class="fa-solid fa-up-right-from-square"></i> Mở biểu mẫu
+                                    </button>
+                                    <a class="law-open-btn" href="${encodeURI(template.path)}" download onclick="event.stopPropagation()">
+                                        <i class="fa-solid fa-download"></i> Tải file
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('')}
+            </div>
+        </section>
+    `).join('');
 }
 
 const INTERNAL_ORGANIZATION_TYPES = Object.freeze({
@@ -1768,7 +1810,11 @@ function getInternalOrganizationSnapshots(options = {}) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { INTERNAL_TEMPLATE_FILES };
+    module.exports = {
+        INTERNAL_TEMPLATE_FILES,
+        INTERNAL_TEMPLATE_STAGE_ORDER,
+        groupInternalTemplatesByStage
+    };
 } else if (typeof window !== 'undefined') {
     window.dLegalOrganizationDirectory = Object.freeze({
         ensureLoaded: async () => {
