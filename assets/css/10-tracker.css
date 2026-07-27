@@ -3404,11 +3404,11 @@
                 height: 0;
             }
 
-            html:has(#tabTracker.active-content .tracker-dashboard-view.chart-mode:not([hidden])) {
+            html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden):not([hidden])) {
                 scrollbar-width: none;
             }
 
-            html:has(#tabTracker.active-content .tracker-dashboard-view.chart-mode:not([hidden]))::-webkit-scrollbar {
+            html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden):not([hidden]))::-webkit-scrollbar {
                 display: none;
                 width: 0;
                 height: 0;
@@ -5017,7 +5017,7 @@
         /* Desktop gọn: sau sidebar, 14–15 inch không còn đủ chỗ cho vùng biểu đồ cố định.
            Chuyển sang chiều cao nội dung rõ ràng để bảng Gantt luôn có không gian đọc được. */
         @media (min-width: 1201px) and (max-width: 1450px) {
-            .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) {
+            .app-container-tracker:has(#trackerDashboardView.chart-mode:not(.hidden):not([hidden])) {
                 height: auto;
                 min-height: calc(100vh - 65px);
                 overflow: visible;
@@ -5886,12 +5886,12 @@
  * các trường nhập giữ nguyên kích thước và khoảng cách compact hiện có.
  */
 @media (min-width: 1201px) {
-    .app-container-tracker:has(#trackerDashboardView:not([hidden])) > .tracker-sidebar {
+    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden])) > .tracker-sidebar {
         margin-bottom: 0;
         padding-bottom: 10px;
     }
 
-    .app-container-tracker:has(#trackerDashboardView:not([hidden]))
+    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden]))
         > .tracker-sidebar
         > .tracker-create-panel {
         flex: 1 1 auto;
@@ -5900,7 +5900,7 @@
         flex-direction: column;
     }
 
-    .app-container-tracker:has(#trackerDashboardView:not([hidden]))
+    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden]))
         .tracker-create-panel
         > .tracker-primary-btn {
         margin-top: auto;
@@ -5915,7 +5915,7 @@
  * đúng chiều cao chuẩn này để sidebar và toàn bộ control không dịch chuyển.
  */
 @media (min-width: 1451px) {
-    .app-container-tracker:has(.tracker-dashboard-view.personal-mode:not([hidden])) {
+    .app-container-tracker:has(#trackerDashboardView.personal-mode:not(.hidden):not([hidden])) {
         min-height: calc(100vh - 68px);
     }
 }
@@ -5925,15 +5925,15 @@
  * Điều hướng và các trường được giãn bằng khoảng cách, không tăng chiều cao control.
  */
 @media (min-width: 1451px) and (min-height: 850px) {
-    .app-container-tracker:has(#trackerDashboardView:not([hidden])) > .tracker-sidebar {
+    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden])) > .tracker-sidebar {
         gap: 16px;
     }
 
-    .app-container-tracker:has(#trackerDashboardView:not([hidden])) .tracker-side-nav {
+    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden])) .tracker-side-nav {
         gap: 10px;
     }
 
-    .app-container-tracker:has(#trackerDashboardView:not([hidden]))
+    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden]))
         .tracker-create-panel
         > .tracker-create-fields {
         flex: 1 1 auto;

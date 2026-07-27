@@ -94,7 +94,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-20',
+        'assets/css/10-tracker.css?v=20260727-21',
         'assets/css/60-mobile.css?v=20260727-02',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -150,9 +150,14 @@ function testContracts() {
     includes(trackerCss, 'grid-template-rows: repeat(2, minmax(0, 1fr));', 'Thẻ điểm nghẽn và lịch sắp tới phải được chia chiều cao cân bằng');
     includes(trackerCss, 'padding: 10px 8px 10px 14px;', 'Dashboard biểu đồ phải giữ lề phải gọn 8px');
     includes(trackerCss, '.tracker-main:has(.tracker-dashboard-view.chart-mode)::-webkit-scrollbar {', 'Rãnh cuộn nội bộ của dashboard phải được ẩn');
-    includes(trackerCss, 'html:has(#tabTracker.active-content .tracker-dashboard-view.chart-mode:not([hidden]))::-webkit-scrollbar {', 'Rãnh cuộn trang của dashboard phải được ẩn');
-    includes(trackerCss, '.app-container-tracker:has(#trackerDashboardView:not([hidden])) > .tracker-sidebar {', 'Cột trái phải dùng chung quy tắc chiều cao cho Tổng quan và Công việc của tôi');
-    includes(trackerCss, '.app-container-tracker:has(.tracker-dashboard-view.personal-mode:not([hidden])) {', 'Công việc của tôi phải khóa chiều cao khung trái theo Tổng quan dự án');
+    includes(trackerCss, 'html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden):not([hidden]))::-webkit-scrollbar {', 'Rãnh cuộn trang chỉ được ẩn khi dashboard biểu đồ đang hiển thị');
+    includes(trackerCss, '.app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden])) > .tracker-sidebar {', 'Cột trái phải dùng chung quy tắc chiều cao khi dashboard đang hiển thị');
+    includes(trackerCss, '.app-container-tracker:has(#trackerDashboardView.personal-mode:not(.hidden):not([hidden])) {', 'Công việc của tôi phải khóa chiều cao khung trái theo Tổng quan dự án');
+    assert.equal(
+        trackerCss.includes('#trackerDashboardView:not([hidden])'),
+        false,
+        'Trang chi tiết dự án không được nhận nhầm quy tắc kéo giãn form của dashboard'
+    );
     includes(trackerCss, 'min-height: calc(100vh - 68px);', 'Công việc của tôi phải dùng chiều cao chuẩn của Tổng quan dự án trên desktop rộng');
     includes(trackerCss, 'padding-bottom: 10px;', 'Cột trái phải dùng cùng khoảng đệm đáy với Gantt');
     includes(trackerCss, '> .tracker-sidebar\n        > .tracker-create-panel {', 'Form tạo dự án phải chiếm chiều cao còn lại của cột trái');
