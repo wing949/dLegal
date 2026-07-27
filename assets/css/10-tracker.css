@@ -3325,12 +3325,13 @@
                 height: calc(100vh - 88px);
                 min-height: 0;
                 grid-template-rows: 38px minmax(0, 1fr);
+                margin-right: -10px;
             }
 
             .tracker-main:has(.tracker-dashboard-view.chart-mode) {
                 overflow-x: hidden;
                 overflow-y: auto;
-                padding: 10px 4px 10px 14px;
+                padding: 10px 0 10px 14px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-dashboard {
