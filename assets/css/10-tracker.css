@@ -5842,17 +5842,17 @@
 }
 
 /*
- * Căn cạnh dưới phần khởi tạo dự án với Gantt:
+ * Đồng bộ chiều cao phần khởi tạo dự án giữa Tổng quan và Công việc của tôi:
  * form chiếm hết chiều cao còn lại nhưng chỉ nút hành động được neo xuống đáy,
  * các trường nhập giữ nguyên kích thước và khoảng cách compact hiện có.
  */
 @media (min-width: 1201px) {
-    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) > .tracker-sidebar {
+    .app-container-tracker:has(#trackerDashboardView:not([hidden])) > .tracker-sidebar {
         margin-bottom: 0;
         padding-bottom: 10px;
     }
 
-    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden]))
+    .app-container-tracker:has(#trackerDashboardView:not([hidden]))
         > .tracker-sidebar
         > .tracker-create-panel {
         flex: 1 1 auto;
@@ -5861,7 +5861,7 @@
         flex-direction: column;
     }
 
-    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden]))
+    .app-container-tracker:has(#trackerDashboardView:not([hidden]))
         .tracker-create-panel
         > .tracker-primary-btn {
         margin-top: auto;
@@ -5874,15 +5874,15 @@
  * Điều hướng và các trường được giãn bằng khoảng cách, không tăng chiều cao control.
  */
 @media (min-width: 1451px) and (min-height: 850px) {
-    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) > .tracker-sidebar {
+    .app-container-tracker:has(#trackerDashboardView:not([hidden])) > .tracker-sidebar {
         gap: 16px;
     }
 
-    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) .tracker-side-nav {
+    .app-container-tracker:has(#trackerDashboardView:not([hidden])) .tracker-side-nav {
         gap: 10px;
     }
 
-    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden]))
+    .app-container-tracker:has(#trackerDashboardView:not([hidden]))
         .tracker-create-panel
         > .tracker-create-fields {
         flex: 1 1 auto;
