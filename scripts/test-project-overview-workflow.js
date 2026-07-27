@@ -94,7 +94,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-24',
+        'assets/css/10-tracker.css?v=20260727-25',
         'assets/css/60-mobile.css?v=20260727-02',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -169,7 +169,7 @@ function testContracts() {
         'Trang chi tiết dự án không được nhận nhầm quy tắc kéo giãn form của dashboard'
     );
     includes(trackerCss, 'min-height: calc(100vh - 68px);', 'Công việc của tôi phải dùng chiều cao chuẩn của Tổng quan dự án trên desktop rộng');
-    includes(trackerCss, 'padding-bottom: 10px;', 'Cột trái phải dùng cùng khoảng đệm đáy với Gantt');
+    includes(trackerCss, 'padding-block: 14px;', 'Cột trái desktop phải có khoảng đệm trên và dưới cân bằng');
     includes(trackerCss, 'height: calc(100vh - 68px);', 'Cột trái desktop phải khóa theo chiều cao chuẩn của Tổng quan');
     includes(trackerCss, 'max-height: calc(100vh - 68px);', 'Chi tiết dự án không được kéo giãn chiều cao cột trái');
     includes(trackerCss, 'flex: 0 0 calc(100vh - 68px);', 'Khung tracker desktop rộng không được đổi chiều cao theo nội dung chi tiết');
@@ -177,6 +177,17 @@ function testContracts() {
     includes(trackerCss, 'flex: 1 1 auto;', 'Form tạo dự án phải giãn đến đáy Gantt');
     includes(trackerCss, '> .tracker-primary-btn {\n        margin-top: auto;', 'Nút Thêm dự án phải được neo vào đáy form');
     includes(trackerCss, '@media (min-width: 1451px) and (min-height: 850px)', 'Desktop rộng phải có quy tắc nhịp dọc riêng');
+    assert.match(
+        trackerCss,
+        /@media \(min-width: 1451px\) and \(min-height: 850px\)[\s\S]*?\.tracker-side-nav\s*\{\s*gap:\s*6px;/,
+        'Menu trái desktop rộng phải dùng nhịp 6px, không được giãn thưa 10px'
+    );
+    assert.match(
+        trackerCss,
+        /@media \(min-width: 1201px\) and \(max-height: 950px\)[\s\S]*?\.tracker-create-fields\s*\{\s*gap:\s*6px;/,
+        'Các hàng của form tạo dự án phải có nhịp 6px dễ đọc'
+    );
+    includes(trackerCss, 'padding: 0 6px;', 'Bảng tiến độ phải bỏ đệm dọc làm cắt hàng cuối');
     assert.equal(trackerCss.includes('align-content: space-between;'), false, 'Các trường tạo dự án không được bị kéo giãn theo chiều cao trang chi tiết');
     includes(trackerCss, '@media (min-width: 1201px) and (max-width: 1450px)', 'Laptop 14–15 inch phải có breakpoint riêng cho biểu đồ');
     includes(trackerCss, 'min-height: calc(100vh - 65px);', 'Khung laptop phải tăng chiều cao theo dashboard nhưng không thấp hơn viewport');

@@ -3569,7 +3569,7 @@
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-table td,
             .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-table th,
             .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-table td {
-                padding: 1px 6px;
+                padding: 0 6px;
             }
 
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-table th {
@@ -5849,11 +5849,11 @@
     }
 
     .app-container-tracker .tracker-create-fields {
-        gap: 4px;
+        gap: 6px;
     }
 
     .app-container-tracker .tracker-create-field {
-        gap: 2px;
+        gap: 3px;
     }
 
     .app-container-tracker .tracker-create-panel .tracker-filter-select,
@@ -5936,7 +5936,6 @@
         max-height: calc(100vh - 68px);
         box-sizing: border-box;
         margin-bottom: 0;
-        padding-bottom: 10px;
     }
 
     .app-container-tracker
@@ -5978,6 +5977,6 @@
     }
 
     .app-container-tracker .tracker-side-nav {
-        gap: 10px;
+        gap: 6px;
     }
 }
