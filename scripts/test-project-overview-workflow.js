@@ -87,7 +87,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-09',
+        'assets/css/10-tracker.css?v=20260727-11',
         'assets/css/60-mobile.css?v=20260725-03',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
@@ -120,7 +120,9 @@ function testContracts() {
     includes(trackerCss, 'scrollbar-gutter: stable;', 'Đổi tab dashboard phải giữ ổn định rãnh cuộn, tránh nhảy giao diện');
     includes(trackerCss, 'grid-template-rows: minmax(328px, 1.08fr) minmax(286px, 0.92fr);', 'Gantt desktop phải đủ đọc nhưng không được lấn các thẻ tổng quan phía trên');
     includes(trackerCss, 'grid-template-rows: repeat(2, minmax(0, 1fr));', 'Thẻ điểm nghẽn và lịch sắp tới phải được chia chiều cao cân bằng');
-    includes(trackerCss, 'padding: 10px 4px 10px 14px;', 'Dashboard biểu đồ phải bù rãnh cuộn để lề phải cân với lề trái');
+    includes(trackerCss, 'padding: 10px 8px 10px 14px;', 'Dashboard biểu đồ phải giữ lề phải gọn 8px');
+    includes(trackerCss, '.tracker-main:has(.tracker-dashboard-view.chart-mode)::-webkit-scrollbar {', 'Rãnh cuộn nội bộ của dashboard phải được ẩn');
+    includes(trackerCss, 'html:has(#tabTracker.active-content .tracker-dashboard-view.chart-mode:not([hidden]))::-webkit-scrollbar {', 'Rãnh cuộn trang của dashboard phải được ẩn');
     includes(trackerCss, '@media (min-width: 1201px) and (max-width: 1450px)', 'Laptop 14–15 inch phải có breakpoint riêng cho biểu đồ');
     includes(trackerCss, 'grid-template-areas:\n                    "main"\n                    "side"\n                    "gantt";', 'Laptop phải tách ma trận, thẻ phụ và Gantt thành ba hàng rõ ràng');
     includes(trackerCss, 'grid-template-rows: 340px 168px 320px;', 'Laptop phải dành hàng riêng cân bằng cho Điểm nghẽn và Lịch sắp tới');
