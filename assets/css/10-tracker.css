@@ -4961,6 +4961,23 @@
                 height: 320px;
             }
 
+            .tracker-dashboard-view.chart-mode .tracker-chart-risk-layout {
+                grid-template-columns: 118px minmax(0, 1fr);
+                gap: 8px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-risk-list {
+                min-width: 0;
+                gap: 3px;
+            }
+
+            .tracker-dashboard-view.chart-mode .tracker-chart-risk-item {
+                gap: 5px;
+                padding: 2px 0;
+                font-size: 11px;
+                line-height: 1.15;
+            }
+
             .tracker-dashboard-view.chart-mode .tracker-chart-progress-wrap,
             .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-wrap {
                 overflow: auto;
