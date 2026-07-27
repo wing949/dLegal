@@ -249,6 +249,7 @@
     }
 
     .tracker-personal-worklist-head {
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: flex-start;
     }
 
@@ -257,9 +258,10 @@
     }
 
     .tracker-personal-filters {
+        grid-column: 1 / -1;
         grid-template-columns: minmax(0, 1fr);
         gap: 8px;
-        padding: 8px;
+        padding: 0;
     }
 
     .tracker-personal-table-wrap {

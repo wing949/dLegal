@@ -822,7 +822,7 @@ function renderTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
                 : 'Chưa có đầu việc nào được giao cho tài khoản này.';
         tableBody.innerHTML = `
             <tr class="tracker-my-work-empty-row">
-                <td colspan="7">
+                <td colspan="8">
                     <i class="fa-solid ${isStillLoading ? 'fa-spinner fa-spin' : 'fa-inbox'}" aria-hidden="true"></i>
                     <span>${escapeHtml(message)}</span>
                 </td>
@@ -841,10 +841,16 @@ function renderTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
                 ${groupIndex + 1}
             </td>
             <td class="tracker-my-work-project-cell" data-label="Mã dự án" rowspan="${group.rows.length}">
-                <button type="button" class="tracker-my-work-project"
+                <button type="button" class="tracker-my-work-project tracker-my-work-project--code"
                         onclick="openTrackerMyWorkItem(${getInlineJavaScriptLiteral(row.project.id)}, ${row.step.id}, ${row.itemIndex})">
                     <strong>${escapeHtml(projectCode)}</strong>
-                    <span>${escapeHtml(row.project.name)}</span>
+                </button>
+            </td>
+            <td class="tracker-my-work-project-cell tracker-my-work-project-name-cell"
+                data-label="Tên dự án" rowspan="${group.rows.length}">
+                <button type="button" class="tracker-my-work-project tracker-my-work-project--name"
+                        onclick="openTrackerMyWorkItem(${getInlineJavaScriptLiteral(row.project.id)}, ${row.step.id}, ${row.itemIndex})">
+                    <strong>${escapeHtml(row.project.name)}</strong>
                 </button>
             </td>
         ` : '';
@@ -967,31 +973,31 @@ function renderTrackerPersonalDashboard() {
                     <span class="module-kicker">Nhiệm vụ cá nhân</span>
                     <h3 id="trackerMyWorkTitle">Dự án · Bước thủ tục · Đầu việc</h3>
                 </div>
+                <div class="tracker-personal-filters">
+                    <label>
+                        <span class="pwi-visually-hidden">Tìm đầu việc của tôi</span>
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        <input id="trackerMyWorkSearchInput" type="search"
+                               value="${escapeHtml(trackerMyWorkState.query)}"
+                               placeholder="Tìm dự án, thủ tục, đầu việc..."
+                               oninput="updateTrackerMyWorkFilter('query', this.value)">
+                    </label>
+                    <select aria-label="Lọc dự án của tôi" onchange="updateTrackerMyWorkFilter('projectId', this.value)">
+                        <option value="all">Tất cả dự án</option>
+                        ${projectOptions}
+                    </select>
+                    <select aria-label="Lọc trạng thái đầu việc của tôi" onchange="updateTrackerMyWorkFilter('status', this.value)">
+                        <option value="open" ${trackerMyWorkState.status === 'open' ? 'selected' : ''}>Đang mở</option>
+                        <option value="all" ${trackerMyWorkState.status === 'all' ? 'selected' : ''}>Tất cả trạng thái</option>
+                        <option value="not_started" ${trackerMyWorkState.status === 'not_started' ? 'selected' : ''}>Chưa bắt đầu</option>
+                        <option value="in_progress" ${trackerMyWorkState.status === 'in_progress' ? 'selected' : ''}>Đang thực hiện</option>
+                        <option value="revision_required" ${trackerMyWorkState.status === 'revision_required' ? 'selected' : ''}>Cần chỉnh sửa</option>
+                        <option value="awaiting_result" ${trackerMyWorkState.status === 'awaiting_result' ? 'selected' : ''}>Đã check-in</option>
+                        <option value="completed" ${trackerMyWorkState.status === 'completed' ? 'selected' : ''}>Hoàn thành</option>
+                        <option value="overdue" ${trackerMyWorkState.status === 'overdue' ? 'selected' : ''}>Quá hạn</option>
+                    </select>
+                </div>
                 <span id="trackerMyWorkVisibleCount">${rows.length}/${rows.length} đầu việc</span>
-            </div>
-            <div class="tracker-personal-filters">
-                <label>
-                    <span class="pwi-visually-hidden">Tìm đầu việc của tôi</span>
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input id="trackerMyWorkSearchInput" type="search"
-                           value="${escapeHtml(trackerMyWorkState.query)}"
-                           placeholder="Tìm dự án, thủ tục, đầu việc..."
-                           oninput="updateTrackerMyWorkFilter('query', this.value)">
-                </label>
-                <select aria-label="Lọc dự án của tôi" onchange="updateTrackerMyWorkFilter('projectId', this.value)">
-                    <option value="all">Tất cả dự án</option>
-                    ${projectOptions}
-                </select>
-                <select aria-label="Lọc trạng thái đầu việc của tôi" onchange="updateTrackerMyWorkFilter('status', this.value)">
-                    <option value="open" ${trackerMyWorkState.status === 'open' ? 'selected' : ''}>Đang mở</option>
-                    <option value="all" ${trackerMyWorkState.status === 'all' ? 'selected' : ''}>Tất cả trạng thái</option>
-                    <option value="not_started" ${trackerMyWorkState.status === 'not_started' ? 'selected' : ''}>Chưa bắt đầu</option>
-                    <option value="in_progress" ${trackerMyWorkState.status === 'in_progress' ? 'selected' : ''}>Đang thực hiện</option>
-                    <option value="revision_required" ${trackerMyWorkState.status === 'revision_required' ? 'selected' : ''}>Cần chỉnh sửa</option>
-                    <option value="awaiting_result" ${trackerMyWorkState.status === 'awaiting_result' ? 'selected' : ''}>Đã check-in</option>
-                    <option value="completed" ${trackerMyWorkState.status === 'completed' ? 'selected' : ''}>Hoàn thành</option>
-                    <option value="overdue" ${trackerMyWorkState.status === 'overdue' ? 'selected' : ''}>Quá hạn</option>
-                </select>
             </div>
             <div class="tracker-personal-table-wrap" role="region" tabindex="0" aria-label="Danh sách đầu việc của tôi">
                 <table class="tracker-personal-table">
@@ -999,6 +1005,7 @@ function renderTrackerPersonalDashboard() {
                         <tr>
                             <th scope="col">STT</th>
                             <th scope="col">Mã dự án</th>
+                            <th scope="col">Tên dự án</th>
                             <th scope="col">Bước thủ tục</th>
                             <th scope="col">Đầu việc</th>
                             <th scope="col">Trạng thái</th>

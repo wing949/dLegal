@@ -87,14 +87,14 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-17',
-        'assets/css/60-mobile.css?v=20260727-01',
+        'assets/css/10-tracker.css?v=20260727-18',
+        'assets/css/60-mobile.css?v=20260727-02',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/js/firebase-sync.js?v=20260723-02',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260725-01',
-        'assets/js/tracker.js?v=20260727-01',
+        'assets/js/tracker.js?v=20260727-02',
         'assets/js/internal-data.js?v=20260725-03',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -112,6 +112,11 @@ function testContracts() {
     includes(tracker, 'rowspan="${group.rows.length}"', 'Cột STT và mã dự án phải gộp ô theo số đầu việc');
     includes(tracker, '<th scope="col">STT</th>', 'Bảng công việc cá nhân phải có cột STT');
     includes(tracker, '<th scope="col">Mã dự án</th>', 'Bảng công việc cá nhân phải có cột mã dự án');
+    includes(tracker, '<th scope="col">Tên dự án</th>', 'Bảng công việc cá nhân phải tách riêng cột tên dự án');
+    includes(tracker, 'data-label="Tên dự án" rowspan="${group.rows.length}"', 'Tên dự án phải được gộp theo nhóm dự án riêng với mã dự án');
+    includes(tracker, '<div class="tracker-personal-filters">', 'Bộ lọc công việc cá nhân phải nằm trong phần đầu danh sách');
+    includes(trackerCss, 'grid-template-columns: minmax(230px, auto) minmax(480px, 1fr) auto;', 'Bộ lọc phải nằm cùng hàng với tiêu đề danh sách trên desktop');
+    includes(trackerCss, '.tracker-my-work-project--name strong {', 'Tên dự án phải có typography riêng ngang cấp nội dung bảng');
     includes(trackerCss, '.tracker-my-work-status-cell .pwi-status-badge {', 'Badge trạng thái cá nhân phải có style riêng');
     includes(trackerCss, 'white-space: nowrap;', 'Badge Chưa bắt đầu không được xuống dòng');
     includes(mobileCss, '.tracker-personal-table .tracker-my-work-mobile-project {', 'Mobile phải lặp thông tin dự án trong từng thẻ đầu việc');

@@ -1075,9 +1075,9 @@
             min-height: 58px;
             padding: 8px 12px;
             border-bottom: 1px solid var(--panel-border);
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(230px, auto) minmax(480px, 1fr) auto;
             align-items: center;
-            justify-content: space-between;
             gap: 12px;
         }
 
@@ -1089,8 +1089,8 @@
         }
 
         .tracker-personal-filters {
-            padding: 8px 12px;
-            border-bottom: 1px solid var(--panel-border);
+            min-width: 0;
+            padding: 0;
             display: grid;
             grid-template-columns: minmax(240px, 1fr) minmax(190px, 0.55fr) minmax(170px, 0.45fr);
             gap: 8px;
@@ -1142,7 +1142,7 @@
 
         .tracker-personal-table {
             width: 100%;
-            min-width: 1040px;
+            min-width: 1160px;
             border-collapse: collapse;
             table-layout: fixed;
             color: var(--text-primary);
@@ -1173,12 +1173,13 @@
         }
 
         .tracker-personal-table thead th:nth-child(1) { width: 52px; }
-        .tracker-personal-table thead th:nth-child(2) { width: 18%; }
-        .tracker-personal-table thead th:nth-child(3) { width: 17%; }
-        .tracker-personal-table thead th:nth-child(4) { width: auto; }
-        .tracker-personal-table thead th:nth-child(5) { width: 122px; }
-        .tracker-personal-table thead th:nth-child(6) { width: 112px; }
-        .tracker-personal-table thead th:nth-child(7) { width: 132px; }
+        .tracker-personal-table thead th:nth-child(2) { width: 92px; }
+        .tracker-personal-table thead th:nth-child(3) { width: 18%; }
+        .tracker-personal-table thead th:nth-child(4) { width: 17%; }
+        .tracker-personal-table thead th:nth-child(5) { width: auto; }
+        .tracker-personal-table thead th:nth-child(6) { width: 122px; }
+        .tracker-personal-table thead th:nth-child(7) { width: 112px; }
+        .tracker-personal-table thead th:nth-child(8) { width: 132px; }
 
         .tracker-personal-table tbody tr:last-child th,
         .tracker-personal-table tbody tr:last-child td {
@@ -1232,6 +1233,12 @@
         .tracker-my-work-project strong {
             color: var(--accent-blue);
             font-size: 11px;
+        }
+
+        .tracker-my-work-project--name strong {
+            color: var(--text-primary);
+            font-size: 12px;
+            line-height: 1.35;
         }
 
         .tracker-my-work-project span,
