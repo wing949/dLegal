@@ -1203,6 +1203,7 @@
             color: inherit;
             display: grid;
             gap: 3px;
+            font: inherit;
             text-align: left;
             cursor: pointer;
         }
@@ -1259,6 +1260,10 @@
             min-width: 0;
             overflow-wrap: anywhere;
             line-height: 1.35;
+        }
+
+        .tracker-my-work-title strong {
+            font-size: 12px;
         }
 
         .tracker-my-work-project span,
