@@ -2,6 +2,11 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const {
+    INTERNAL_TEMPLATE_FILES,
+    INTERNAL_TEMPLATE_STAGE_ORDER,
+    groupInternalTemplatesByStage
+} = require('../assets/js/internal-data.js');
 
 const root = path.join(__dirname, '..');
 const featureFiles = [
@@ -14,6 +19,7 @@ const featureFiles = [
     'assets/js/internal-data.js',
     'assets/js/schedule-manager.js',
     'assets/css/10-tracker.css',
+    'assets/css/20-library.css',
     'assets/css/60-mobile.css',
     'assets/css/90-project-workflow.css',
     'assets/css/90-internal-directory.css',
@@ -68,6 +74,7 @@ function testContracts() {
     const core = sources['assets/js/core.js'];
     const tracker = sources['assets/js/tracker.js'];
     const trackerCss = sources['assets/css/10-tracker.css'];
+    const libraryCss = sources['assets/css/20-library.css'];
     const mobileCss = sources['assets/css/60-mobile.css'];
     const workflowCss = sources['assets/css/90-project-workflow.css'];
     const directory = sources['assets/js/internal-data.js'];
@@ -91,11 +98,12 @@ function testContracts() {
         'assets/css/60-mobile.css?v=20260727-02',
         'assets/css/90-project-workflow.css?v=20260725-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
+        'assets/css/20-library.css?v=20260727-01',
         'assets/js/firebase-sync.js?v=20260727-01',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260727-02',
         'assets/js/tracker.js?v=20260727-04',
-        'assets/js/internal-data.js?v=20260727-01',
+        'assets/js/internal-data.js?v=20260727-02',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
     assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
@@ -350,6 +358,22 @@ function testContracts() {
 
     includes(directory, 'Đối tác &amp; cơ quan', 'Thiếu tab danh bạ nội bộ');
     includes(directory, '<span>Biểu mẫu</span>', 'Tab tài nguyên nội bộ phải chỉ còn Biểu mẫu');
+    includes(app, 'id="internalStageFilter"', 'Biểu mẫu nội bộ phải có bộ lọc theo thủ tục');
+    includes(directory, 'function groupInternalTemplatesByStage(templates)', 'Biểu mẫu phải được chia theo từng thủ tục');
+    includes(directory, 'internal-procedure-group', 'Mỗi thủ tục phải có một khối biểu mẫu riêng');
+    includes(directory, 'internal-procedure-count', 'Mỗi thủ tục phải hiển thị số biểu mẫu');
+    includes(libraryCss, '.internal-procedure-head', 'Khối thủ tục phải có tiêu đề phân tách rõ');
+    const groupedTemplates = groupInternalTemplatesByStage(INTERNAL_TEMPLATE_FILES);
+    assert.equal(groupedTemplates.length, INTERNAL_TEMPLATE_STAGE_ORDER.length, 'Phải tạo đủ nhóm thủ tục có biểu mẫu');
+    assert.equal(
+        groupedTemplates.flatMap(([, templates]) => templates).length,
+        INTERNAL_TEMPLATE_FILES.length,
+        'Chia nhóm không được làm mất hoặc lặp biểu mẫu'
+    );
+    groupedTemplates.forEach(([stage, templates], index) => {
+        assert.equal(stage, INTERNAL_TEMPLATE_STAGE_ORDER[index], 'Nhóm thủ tục phải theo đúng thứ tự quy trình');
+        assert.equal(templates.every(template => template.stage === stage), true, `Biểu mẫu bị lẫn sang thủ tục ${stage}`);
+    });
     assert.equal(directory.includes('riskRegister'), false, 'Dữ liệu nội bộ không được phụ thuộc Sổ đăng ký rủi ro');
     includes(directory, 'const INTERNAL_MAX_CONTACTS = 10', 'UI phải giới hạn 10 liên hệ');
     includes(directory, 'const INTERNAL_MAX_ORGANIZATION_ATTACHMENTS = 10', 'UI phải giới hạn tệp hồ sơ năng lực');

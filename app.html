@@ -20,7 +20,7 @@
 
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260718-01">
     <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260727-20">
-    <link rel="stylesheet" href="assets/css/20-library.css?v=20260718-01">
+    <link rel="stylesheet" href="assets/css/20-library.css?v=20260727-01">
     <link rel="stylesheet" href="assets/css/30-roadmap.css">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260706-18">
@@ -518,7 +518,7 @@
             <section class="module-hero internal-hero">
                 <div>
                     <h2>Dữ liệu nội bộ</h2>
-                    <p>Tập hợp biểu mẫu phụ lục thường dùng trong hồ sơ pháp lý dự án.</p>
+                    <p>Tra cứu biểu mẫu theo từng thủ tục trong hồ sơ pháp lý dự án.</p>
                 </div>
                 <div class="library-hero-filters" aria-label="Bộ lọc dữ liệu nội bộ">
                     <div class="library-filter-control library-filter-search">
@@ -526,6 +526,15 @@
                         <input type="text" id="internalSearchInput" placeholder="Tìm mẫu, phụ lục..."
                             oninput="renderInternalData()">
                     </div>
+                    <select id="internalStageFilter" class="library-filter-control" onchange="renderInternalData()"
+                        aria-label="Lọc theo thủ tục">
+                        <option value="all">Tất cả thủ tục</option>
+                        <option value="Quy hoạch dự án 1/500">Quy hoạch dự án 1/500</option>
+                        <option value="Thẩm định BCNCKT và phê duyệt dự án">Thẩm định BCNCKT và phê duyệt dự án</option>
+                        <option value="Thẩm định BCKTKT">Thẩm định BCKTKT</option>
+                        <option value="Thiết kế sau phê duyệt dự án">Thiết kế sau phê duyệt dự án</option>
+                        <option value="Giấy phép xây dựng và thông báo khởi công">Giấy phép xây dựng và thông báo khởi công</option>
+                    </select>
                     <select id="internalGroupFilter" class="library-filter-control" onchange="renderInternalData()"
                         aria-label="Lọc theo phụ lục">
                         <option value="all">Tất cả phụ lục</option>
@@ -539,11 +548,11 @@
             <section class="internal-template-panel">
                 <div class="internal-template-head">
                     <div>
-                        <h3>Biểu mẫu tờ trình, văn bản đề nghị</h3>
+                        <h3>Biểu mẫu tờ trình, văn bản đề nghị theo từng thủ tục</h3>
                         <span id="internalTemplateCount">0 biểu mẫu</span>
                     </div>
                 </div>
-                <div class="internal-template-grid" id="internalTemplateGrid"></div>
+                <div class="internal-template-groups" id="internalTemplateGrid"></div>
             </section>
         </main>
     </div>
@@ -728,7 +737,7 @@
     <script src="assets/js/tracker.js?v=20260727-04"></script>
     <script src="assets/js/roadmap.js?v=20260716-01"></script>
     <script src="assets/js/library.js?v=20260716-03"></script>
-    <script src="assets/js/internal-data.js?v=20260727-01"></script>
+    <script src="assets/js/internal-data.js?v=20260727-02"></script>
     <script src="assets/js/chatbot.js?v=20260723-01"></script>
 
 </body>
