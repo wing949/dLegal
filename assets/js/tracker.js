@@ -714,7 +714,6 @@ function renderProjectDetailToolbar(project) {
     return `
         <header class="tracker-project-detail-toolbar">
             <div class="tracker-project-detail-heading">
-                <span>Lộ trình tuân thủ pháp lý</span>
                 <h2>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</h2>
             </div>
             <div class="tracker-project-detail-actions">
