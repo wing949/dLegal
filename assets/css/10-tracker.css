@@ -706,6 +706,58 @@
             text-transform: uppercase;
         }
 
+        .tracker-project-detail-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-width: 0;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .tracker-project-detail-heading {
+            min-width: 0;
+        }
+
+        .tracker-project-detail-heading > span {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--text-secondary);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .tracker-project-detail-heading h2 {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: 18px;
+            font-weight: 850;
+            line-height: 1.3;
+        }
+
+        .tracker-project-detail-actions {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        @media (max-width: 900px) {
+            .tracker-project-detail-toolbar {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .tracker-project-detail-actions {
+                justify-content: flex-start;
+                flex-wrap: wrap;
+            }
+        }
+
         .tracker-rendering-upload input {
             width: 100%;
             min-height: 38px;
@@ -5881,17 +5933,18 @@
 }
 
 /*
- * Đồng bộ chiều cao phần khởi tạo dự án giữa Tổng quan và Công việc của tôi:
+ * Đồng bộ chiều cao phần khởi tạo dự án giữa Tổng quan, Công việc của tôi
+ * và Chi tiết dự án:
  * form chiếm hết chiều cao còn lại nhưng chỉ nút hành động được neo xuống đáy,
  * các trường nhập giữ nguyên kích thước và khoảng cách compact hiện có.
  */
 @media (min-width: 1201px) {
-    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden])) > .tracker-sidebar {
+    .app-container-tracker > .tracker-sidebar {
         margin-bottom: 0;
         padding-bottom: 10px;
     }
 
-    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden]))
+    .app-container-tracker
         > .tracker-sidebar
         > .tracker-create-panel {
         flex: 1 1 auto;
@@ -5900,7 +5953,7 @@
         flex-direction: column;
     }
 
-    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden]))
+    .app-container-tracker
         .tracker-create-panel
         > .tracker-primary-btn {
         margin-top: auto;
@@ -5909,13 +5962,13 @@
 }
 
 /*
- * Giữ cột trái bất biến khi đổi phạm vi dashboard.
+ * Giữ cột trái bất biến khi đổi phạm vi dashboard hoặc mở chi tiết dự án.
  * Ở desktop rộng, chart-mode của Tổng quan đặt chiều cao nội dung là 100vh - 88px;
  * cộng padding của main tạo khung chuẩn 100vh - 68px. Personal-mode phải kế thừa
- * đúng chiều cao chuẩn này để sidebar và toàn bộ control không dịch chuyển.
+ * mọi chế độ phải kế thừa đúng chiều cao này để sidebar và control không dịch chuyển.
  */
 @media (min-width: 1451px) {
-    .app-container-tracker:has(#trackerDashboardView.personal-mode:not(.hidden):not([hidden])) {
+    .app-container-tracker {
         min-height: calc(100vh - 68px);
     }
 }
@@ -5925,15 +5978,15 @@
  * Điều hướng và các trường được giãn bằng khoảng cách, không tăng chiều cao control.
  */
 @media (min-width: 1451px) and (min-height: 850px) {
-    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden])) > .tracker-sidebar {
+    .app-container-tracker > .tracker-sidebar {
         gap: 16px;
     }
 
-    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden])) .tracker-side-nav {
+    .app-container-tracker .tracker-side-nav {
         gap: 10px;
     }
 
-    .app-container-tracker:has(#trackerDashboardView:not(.hidden):not([hidden]))
+    .app-container-tracker
         .tracker-create-panel
         > .tracker-create-fields {
         flex: 1 1 auto;

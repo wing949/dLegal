@@ -709,6 +709,29 @@ function canDeleteTrackedProject() {
     return hasProjectWorkflowPermission('project.delete');
 }
 
+function renderProjectDetailToolbar(project) {
+    if (!project) return '';
+    return `
+        <header class="tracker-project-detail-toolbar">
+            <div class="tracker-project-detail-heading">
+                <span>Lộ trình tuân thủ pháp lý</span>
+                <h2>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</h2>
+            </div>
+            <div class="tracker-project-detail-actions">
+                <button class="action-btn-custom" onclick="showProjectDashboard()">
+                    <i class="fa-solid fa-arrow-left"></i> Quay lại tổng quan
+                </button>
+                <button class="action-btn-custom" onclick="exportProjectReport(${getInlineJavaScriptLiteral(project.id)})">
+                    <i class="fa-solid fa-file-arrow-down"></i> Xuất báo cáo
+                </button>
+                ${canDeleteTrackedProject() ? `<button class="action-btn-custom" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})" style="border-color:#ffb4ae; color:var(--accent-red);">
+                    <i class="fa-solid fa-trash"></i> Xóa dự án
+                </button>` : ''}
+            </div>
+        </header>
+    `;
+}
+
 function getProjectWorkflowCurrentUserId() {
     return String(window.dLegalCloudStore?.getCurrentUserId?.() || '');
 }
@@ -5511,10 +5534,6 @@ function flushProjectWorkflowViews() {
     const detailView = document.getElementById('trackerProjectDetailView');
     const roadmap = detailView?.querySelector('.compliance-roadmap');
     if (roadmap && detailView.classList.contains('active')) {
-        const nextStatus = getTrackerProjectStatus(project);
-        const activeStep = STEPS_DATA.find(step => step.id === getDerivedProjectActiveStepId(project));
-        const activeStepLabel = detailView.querySelector('#trackerProjectActiveStepLabel');
-        if (activeStepLabel) activeStepLabel.textContent = activeStep ? getTrackerStepTitle(activeStep) : '';
         roadmap.innerHTML = renderComplianceRoadmap(getPlanningView(project), getTrackerProjectStatus(project));
         window.ProjectScheduleManager?.mount(project, detailView.querySelector('#projectSchedulePanel'));
     }
@@ -5841,40 +5860,13 @@ function selectProject(projId) {
 
     const planningProj = getPlanningView(proj);
     const status = getTrackerProjectStatus(proj);
-    const activeStep = STEPS_DATA.find(s => s.id === getDerivedProjectActiveStepId(proj));
-    const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : '';
-
     detailView.innerHTML = `
-                <div class="tracker-back-row" style="margin-bottom: 12px; flex-shrink: 0;">
-                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                        <button class="action-btn-custom" onclick="showProjectDashboard()">
-                            <i class="fa-solid fa-arrow-left"></i> Quay lại tổng quan
-                        </button>
-                        <button class="action-btn-custom" onclick="exportProjectReport(${getInlineJavaScriptLiteral(proj.id)})">
-                            <i class="fa-solid fa-file-arrow-down"></i> Xuất báo cáo
-                        </button>
-                    </div>
-                    ${canDeleteTrackedProject() ? `<button class="action-btn-custom" onclick="openProjectActions(${getInlineJavaScriptLiteral(proj.id)})" style="border-color:#ffb4ae; color:var(--accent-red);">
-                        <i class="fa-solid fa-trash"></i> Xóa dự án
-                    </button>` : ''}
-                </div>
-
-                <!-- Flat Header (No nested card border/background) -->
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding: 0 4px; flex-shrink: 0;">
-                    <div>
-                        <span class="module-kicker" style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.1em; display: block; margin-bottom: 4px;">Chi tiết dự án</span>
-                        <h2 style="font-size: 22px; font-weight: 850; color: var(--text-primary); margin: 0; line-height: 1.25;">${escapeHtml(proj.name)}</h2>
-                        <p style="font-size: 12px; color: var(--text-secondary); margin: 4px 0 0 0;">${escapeHtml(getProjectProvince(proj))} · Giai đoạn hiện tại: <strong id="trackerProjectActiveStepLabel">${escapeHtml(activeStepTitle)}</strong></p>
-                        <p style="font-size: 12px; color: var(--text-secondary); margin: 4px 0 0 0;">Chủ đầu tư: <strong>${escapeHtml(getProjectOwner(proj))}</strong>${proj.industrialPark ? ` · KCN/CCN: <strong>${escapeHtml(proj.industrialPark)}</strong>` : ''}${proj.scaleDescription ? ` · Quy mô: <strong>${escapeHtml(proj.scaleDescription)}</strong>` : ''}</p>
-                    </div>
-                </div>
-
                 <!-- Unified Details Card -->
                 <div class="project-detail-unified-panel" style="background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15); backdrop-filter: blur(10px); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0;">
+                    ${renderProjectDetailToolbar(proj)}
 
                     <!-- Compliance Roadmap Section -->
                     <div style="display: flex; flex-direction: column; gap: 12px;">
-                        <div style="font-weight: 700; font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Lộ trình tuân thủ pháp lý</div>
                         <div class="compliance-roadmap" style="padding: 0;">
                             ${renderComplianceRoadmap(planningProj, status)}
                         </div>
@@ -5896,6 +5888,100 @@ function getProjectReportStatusLabel(project) {
     if (status === 'overdue') return 'Quá hạn';
     if (status === 'warning') return 'Sắp đến hạn';
     return projection.completedItems > 0 ? 'Đang thực hiện' : 'Chưa bắt đầu';
+}
+
+function getProjectReportGanttModel(project, projectStatus = getTrackerProjectStatus(project)) {
+    const toDayNumber = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+    const diffDays = (start, end) => Math.round(toDayNumber(end) - toDayNumber(start));
+    const stepRows = getTrackerSteps().map(step => {
+        const state = getComplianceStepViewState(project, step, projectStatus);
+        return {
+            step,
+            state,
+            startDate: parseDateInput(state.startDate),
+            deadline: parseDateInput(state.deadline)
+        };
+    });
+    const validDates = stepRows.flatMap(row => [row.startDate, row.deadline]).filter(Boolean);
+    if (!validDates.length) return { empty: true, months: [], rows: [] };
+
+    const firstDate = new Date(Math.min(...validDates.map(date => date.getTime())));
+    const lastDate = new Date(Math.max(...validDates.map(date => date.getTime())));
+    const rangeStart = new Date(firstDate.getFullYear(), firstDate.getMonth(), 1);
+    const rangeEnd = new Date(lastDate.getFullYear(), lastDate.getMonth() + 1, 0);
+    const totalDays = Math.max(1, diffDays(rangeStart, rangeEnd) + 1);
+    const toPercent = value => Math.max(0, Math.min(100, value));
+    const months = [];
+
+    for (
+        let cursor = new Date(rangeStart);
+        cursor <= rangeEnd;
+        cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)
+    ) {
+        const monthStart = cursor < rangeStart ? rangeStart : cursor;
+        const calendarMonthEnd = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0);
+        const monthEnd = calendarMonthEnd > rangeEnd ? rangeEnd : calendarMonthEnd;
+        const left = toPercent((diffDays(rangeStart, monthStart) / totalDays) * 100);
+        const width = toPercent(((diffDays(monthStart, monthEnd) + 1) / totalDays) * 100);
+        months.push({
+            label: `Tháng ${cursor.getMonth() + 1}/${cursor.getFullYear()}`,
+            left,
+            width
+        });
+    }
+
+    const rows = stepRows.map(row => {
+        if (!row.startDate || !row.deadline) {
+            return { ...row, hasSchedule: false, left: 0, width: 0 };
+        }
+        const normalizedStart = row.startDate < rangeStart ? rangeStart : row.startDate;
+        const normalizedEnd = row.deadline > rangeEnd ? rangeEnd : row.deadline;
+        const left = toPercent((diffDays(rangeStart, normalizedStart) / totalDays) * 100);
+        const width = toPercent(((Math.max(0, diffDays(normalizedStart, normalizedEnd)) + 1) / totalDays) * 100);
+        return { ...row, hasSchedule: true, left, width: Math.max(width, 0.8) };
+    });
+
+    return { empty: false, rangeStart, rangeEnd, totalDays, months, rows };
+}
+
+function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectStatus(project)) {
+    const model = getProjectReportGanttModel(project, projectStatus);
+    if (model.empty) {
+        return '<div class="report-gantt-empty">Chưa có kế hoạch thời gian để hiển thị Gantt chart.</div>';
+    }
+    const monthBands = model.months.map(month => `
+        <span style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;">${escapeHtml(month.label)}</span>
+    `).join('');
+    const monthGrid = model.months.map(month => `
+        <i style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;"></i>
+    `).join('');
+    const rows = model.rows.map(row => `
+        <div class="report-gantt-row">
+            <div class="report-gantt-label">
+                <span>Bước ${row.step.id}</span>
+                <strong>${escapeHtml(getTrackerStepTitle(row.step))}</strong>
+                <small>${escapeHtml(formatProjectWorkflowDate(row.state.startDate, 'Chưa đặt'))} – ${escapeHtml(formatProjectWorkflowDate(row.state.deadline, 'Chưa đặt'))}</small>
+            </div>
+            <div class="report-gantt-timeline">
+                <div class="report-gantt-grid" aria-hidden="true">${monthGrid}</div>
+                ${row.hasSchedule ? `
+                    <div class="report-gantt-bar report-gantt-bar--${escapeHtml(row.state.statusTone)}"
+                         style="left:${row.left.toFixed(4)}%;width:${row.width.toFixed(4)}%;--gantt-progress:${row.state.progress}%;">
+                        <span></span><strong>${row.state.progress}%</strong>
+                    </div>
+                ` : '<span class="report-gantt-unscheduled">Chưa đặt lịch</span>'}
+            </div>
+        </div>
+    `).join('');
+    return `
+        <div class="report-gantt" role="img" aria-label="Gantt chart tiến độ các thủ tục">
+            <div class="report-gantt-head">
+                <span>Thủ tục</span>
+                <div class="report-gantt-months">${monthBands}</div>
+            </div>
+            ${rows}
+        </div>
+    `;
 }
 
 function buildProjectReportHtml(project) {
@@ -5929,18 +6015,22 @@ function buildProjectReportHtml(project) {
     }).join('');
     const workItemRows = [];
     getTrackerSteps().forEach(step => {
-        (STEP_DOCUMENTS[step.id] || []).forEach((item, itemIndex) => {
+        const stepItems = STEP_DOCUMENTS[step.id] || [];
+        stepItems.forEach((item, itemIndex) => {
             const record = getProjectWorkItemRecord(project, step.id, itemIndex, item);
             const deadlineMeta = getProjectWorkItemDeadlineMeta(project, step.id, item, record, false);
             const revision = getProjectWorkItemRevisionTableLabel(getProjectWorkItemRevisionCycle(record));
             const status = getProjectWorkItemStatusMeta(record.status);
-            workItemRows.push(`
-                <tr>
-                    <td class="cell-center">${workItemRows.length + 1}</td>
-                    <td>
+            const stepCell = itemIndex === 0 ? `
+                    <td class="work-step-cell" rowspan="${stepItems.length}">
                         <span class="step-reference">Bước ${step.id}</span>
                         <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
                     </td>
+            ` : '';
+            workItemRows.push(`
+                <tr>
+                    <td class="cell-center">${workItemRows.length + 1}</td>
+                    ${stepCell}
                     <td>
                         <strong>${escapeHtml(item.text)}</strong>
                         ${record.legacyComment ? `<small>${escapeHtml(record.legacyComment)}</small>` : ''}
@@ -6011,6 +6101,7 @@ function buildProjectReportHtml(project) {
         tbody tr:nth-child(even) td { background:#f9fbfd; }
         td small { display:block; margin-top:2px; color:var(--muted); font-size:9px; }
         .cell-center { text-align:center; }
+        .work-step-cell { vertical-align:middle; background:#f3f7fc; }
         .step-reference { display:block; margin-bottom:2px; color:var(--blue); font-size:9px; font-weight:800; text-transform:uppercase; }
         .procedure-table th:nth-child(1) { width:42px; }
         .procedure-table th:nth-child(3), .procedure-table th:nth-child(4) { width:72px; text-align:center; }
@@ -6023,6 +6114,32 @@ function buildProjectReportHtml(project) {
         .work-table th:nth-child(5) { width:88px; }
         .work-table th:nth-child(6) { width:58px; text-align:center; }
         .work-table th:nth-child(7) { width:94px; }
+        .report-gantt { overflow:hidden; border:1px solid var(--line); border-radius:10px; }
+        .report-gantt-head, .report-gantt-row { display:grid; grid-template-columns:230px minmax(0,1fr); }
+        .report-gantt-head { min-height:34px; color:#304764; background:#edf4fb; font-size:9px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+        .report-gantt-head > span { display:flex; align-items:center; padding:7px 10px; border-right:1px solid var(--line); }
+        .report-gantt-months, .report-gantt-timeline { position:relative; min-width:0; }
+        .report-gantt-months span { position:absolute; inset-block:0; display:flex; align-items:center; justify-content:center; border-right:1px solid var(--line); }
+        .report-gantt-row { min-height:46px; border-top:1px solid var(--line); }
+        .report-gantt-label { display:grid; align-content:center; gap:1px; padding:6px 10px; border-right:1px solid var(--line); }
+        .report-gantt-label > span { color:var(--blue); font-size:8px; font-weight:800; text-transform:uppercase; }
+        .report-gantt-label strong { font-size:10px; line-height:1.25; }
+        .report-gantt-label small { margin:0; font-size:8px; }
+        .report-gantt-timeline { min-height:45px; background:#fff; }
+        .report-gantt-grid { position:absolute; inset:0; }
+        .report-gantt-grid i { position:absolute; inset-block:0; border-right:1px solid var(--line); background:linear-gradient(180deg, rgba(40,108,255,.025), transparent); }
+        .report-gantt-bar { position:absolute; top:50%; height:20px; overflow:hidden; border-radius:6px; background:#dce8fb; transform:translateY(-50%); }
+        .report-gantt-bar > span { position:absolute; inset-block:0; left:0; width:var(--gantt-progress); background:var(--blue); }
+        .report-gantt-bar > strong { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#10233f; font-size:8px; }
+        .report-gantt-bar--green { background:#d9eee6; }
+        .report-gantt-bar--green > span { background:var(--green); }
+        .report-gantt-bar--red { background:#f8dede; }
+        .report-gantt-bar--red > span { background:var(--red); }
+        .report-gantt-bar--orange { background:#f8e8d1; }
+        .report-gantt-bar--orange > span { background:var(--amber); }
+        .report-gantt-bar--pale > span { background:#9aabc0; }
+        .report-gantt-unscheduled { position:absolute; top:50%; left:10px; color:var(--muted); font-size:9px; transform:translateY(-50%); }
+        .report-gantt-empty { padding:22px; border:1px dashed var(--line); border-radius:10px; color:var(--muted); background:var(--soft); text-align:center; }
         .report-footer { display:flex; justify-content:space-between; gap:16px; margin-top:20px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:9px; }
         @media (max-width:760px) {
             .report-shell { width:100%; margin:0; padding:16px; border-radius:0; }
@@ -6083,7 +6200,12 @@ function buildProjectReportHtml(project) {
             </table>
         </section>
         <section class="report-section">
-            <h2>2. Chi tiết đầu việc</h2>
+            <h2>2. Tiến độ tổng quan theo thời gian (Gantt chart)</h2>
+            <p class="report-section-note">Thời gian kế hoạch và tỷ lệ hoàn thành của từng thủ tục.</p>
+            ${buildProjectReportGanttHtml(project, projectStatus)}
+        </section>
+        <section class="report-section">
+            <h2>3. Chi tiết đầu việc</h2>
             <p class="report-section-note">Danh sách đầu việc, người phụ trách, revision và deadline hiện hành.</p>
             <table class="work-table">
                 <thead><tr><th>STT</th><th>Bước thủ tục</th><th>Đầu việc</th><th>Người phụ trách</th><th>Trạng thái</th><th>Revision</th><th>Deadline</th></tr></thead>
