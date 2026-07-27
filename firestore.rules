@@ -143,11 +143,6 @@ service cloud.firestore {
         data.status == 'active' && tokenMatchesMember(data);
     }
 
-    function hasWorkspaceRole(roles) {
-      let data = memberData(request.auth.uid);
-      return isActiveWorkspaceMember() && data.role in roles;
-    }
-
     function rolePolicyPath(role) {
       return /databases/$(database)/documents/dlegal_role_policies/$(role);
     }
@@ -196,10 +191,6 @@ service cloud.firestore {
         data.status == 'active' && data.emailVerified == true &&
         tokenMatchesMember(data) &&
         roleHasPermission(data.role, permission);
-    }
-
-    function canAdministerWorkspace() {
-      return hasPermission('member.manage');
     }
 
     function isValidUserAvatar(data, uid) {
