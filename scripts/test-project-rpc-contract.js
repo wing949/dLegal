@@ -116,14 +116,18 @@ async function run() {
     projectId: "1",
     expectedRevision: 8,
   }, identity), { ok: true, projectId: "1", revision: 9 });
-  assert.deepEqual(deletion.calls[0].options, { manager: true, recentAuth: true });
+  assert.deepEqual(
+    deletion.calls[0].options,
+    { recentAuth: false },
+    "Xóa dự án dựa trên quyền project.delete, không buộc đăng nhập lại sau 10 phút",
+  );
   assert.equal(deletion.calls[2].action, "project.delete");
 
   const history = dependencies();
   assert.deepEqual(await history.executor("listDeletedProjects", {
     pageSize: 25,
   }, identity), { projects: [], nextCursor: null });
-  assert.deepEqual(history.calls[0].options, { manager: true, recentAuth: false });
+  assert.deepEqual(history.calls[0].options, { recentAuth: false });
 
   const download = dependencies();
   const downloadInput = {
@@ -194,7 +198,7 @@ async function run() {
     identity,
   );
   assert.equal(scheduleResult.scheduleRevision, 3);
-  assert.deepEqual(schedule.calls[0].options, { manager: true, recentAuth: false });
+  assert.deepEqual(schedule.calls[0].options, { recentAuth: false });
   assert.equal(schedule.calls[1].type, "saveWorkItemSchedulePlan");
   assert.equal(schedule.calls[1].input.projectId, "project-1");
   assert.deepEqual(schedule.calls[1].input.input, {

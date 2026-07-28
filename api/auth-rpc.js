@@ -1053,7 +1053,7 @@ function createActionExecutor(overrides = {}) {
       const actor = await dependencies.loadCaller(
         dependencies.db,
         identity.callableRequest,
-        { recentAuth: true },
+        { recentAuth: false },
       );
       const result = await dependencies.deleteProjectWithHistory({
         db: dependencies.db,

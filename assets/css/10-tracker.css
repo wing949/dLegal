@@ -4863,6 +4863,10 @@
             border-radius: 8px;
             background: var(--card-bg);
             color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1;
             cursor: pointer;
         }
 
@@ -4927,11 +4931,19 @@
         }
 
         .project-delete-actions button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
             height: 36px;
             padding: 0 14px;
             border-radius: 8px;
+            appearance: none;
+            font-family: inherit;
             font-size: 13px;
-            font-weight: 800;
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: 0;
             cursor: pointer;
         }
 
