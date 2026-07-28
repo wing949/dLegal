@@ -102,7 +102,7 @@ function testContracts() {
         'assets/js/firebase-sync.js?v=20260727-01',
         'assets/js/schedule-manager.js?v=20260723-01',
         'assets/js/core.js?v=20260727-02',
-        'assets/js/tracker.js?v=20260727-09',
+        'assets/js/tracker.js?v=20260728-01',
         'assets/js/internal-data.js?v=20260727-02',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -659,6 +659,11 @@ function testProjectReportBehavior() {
     includes(reportHtml, '3. Chi tiết đầu việc', 'Báo cáo thiếu bảng đầu việc');
     includes(reportHtml, 'class="report-gantt-bar', 'Gantt chart phải có thanh tiến độ thủ tục');
     includes(reportHtml, 'Tháng 7/2026', 'Gantt chart phải có mốc tháng bằng tiếng Việt');
+    includes(reportHtml, '.report-gantt-label strong { font-size:12px;', 'Tên thủ tục trong Gantt phải dễ đọc và ngang cấp chữ nội dung báo cáo');
+    includes(reportHtml, '.report-gantt-label > span { color:var(--blue); font-size:10px;', 'Nhãn bước trong Gantt không được dùng chữ quá nhỏ');
+    includes(reportHtml, '.report-gantt-bar > strong { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#10233f; font-size:10px;', 'Phần trăm trên thanh Gantt phải đủ lớn để đọc');
+    includes(reportHtml, '.work-table th:nth-child(5) { width:112px; }', 'Cột Trạng thái trong báo cáo phải đủ rộng');
+    includes(reportHtml, '.work-table th:nth-child(6) { width:78px; text-align:center; }', 'Cột Revision trong báo cáo không được ép chữ');
     const ganttModel = vm.runInContext('getProjectReportGanttModel(projects[0])', context);
     assert.equal(ganttModel.empty, false, 'Gantt model không được rỗng khi dự án đã có lịch');
     assert.equal(ganttModel.months.length, 1, 'Lịch trong một tháng phải tạo đúng một dải tháng');
