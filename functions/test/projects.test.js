@@ -11,6 +11,7 @@ const {
 } = require("../src/deleted-projects");
 const {
   normalizeProjectCommentInput,
+  normalizeProjectWorkflowStepIds,
   normalizeProjects,
   saveProjectComment,
   saveProjectsAggregate,
@@ -179,6 +180,25 @@ test("validation chặn ID trùng, prototype key và payload không phải danh 
   assert.throws(() => normalizeProjects([unsafe]), /tên trường không hợp lệ/);
 });
 
+test("lộ trình dự án mặc định đủ 8 bước và chấp nhận danh sách rút gọn", () => {
+  assert.deepEqual(normalizeProjectWorkflowStepIds(undefined), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(normalizeProjectWorkflowStepIds([8, 1, 3]), [1, 3, 8]);
+  assert.deepEqual(
+    normalizeProjects([{ id: 1, name: "Dự án cải tạo", workflowStepIds: [1, 5, 8] }]).projects[0].workflowStepIds,
+    [1, 5, 8],
+  );
+  assert.deepEqual(
+    normalizeProjects([{ id: 2, name: "Dự án cũ" }]).projects[0].workflowStepIds,
+    [1, 2, 3, 4, 5, 6, 7, 8],
+  );
+});
+
+test("lộ trình dự án chặn danh sách rỗng, bước lạ và bước trùng", () => {
+  assert.throws(() => normalizeProjectWorkflowStepIds([]), /từ 1 đến 8/);
+  assert.throws(() => normalizeProjectWorkflowStepIds([1, 9]), /không hợp lệ/);
+  assert.throws(() => normalizeProjectWorkflowStepIds([1, 1]), /bị trùng/);
+});
+
 test("Comment được cập nhật nguyên tử mà không ghi đè dữ liệu dự án khác", async () => {
   const db = new Db({
     [APP_STATE_PATH]: state([
@@ -214,7 +234,12 @@ test("Comment được cập nhật nguyên tử mà không ghi đè dữ liệu
     text: "Đã bổ sung hồ sơ tiếng Việt",
     done: true,
   });
-  assert.deepEqual(saved.projects[1], { id: 2, name: "Dự án song song", scale: "12 ha" });
+  assert.deepEqual(saved.projects[1], {
+    id: 2,
+    name: "Dự án song song",
+    scale: "12 ha",
+    workflowStepIds: [1, 2, 3, 4, 5, 6, 7, 8],
+  });
   assert.equal(saved.updatedBy, "editor-1");
   assert.equal(saved.updatedAt, now);
 });

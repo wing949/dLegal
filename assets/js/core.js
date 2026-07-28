@@ -143,6 +143,17 @@
             return VIETNAM_PROVINCES.includes(prefixedProvince) ? prefixedProvince : province;
         }
 
+        const DEFAULT_PROJECT_WORKFLOW_STEP_IDS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8]);
+
+        function normalizeProjectWorkflowStepIds(value) {
+            if (!Array.isArray(value)) return [...DEFAULT_PROJECT_WORKFLOW_STEP_IDS];
+            const normalized = [...new Set(value
+                .map(Number)
+                .filter(stepId => Number.isInteger(stepId) && DEFAULT_PROJECT_WORKFLOW_STEP_IDS.includes(stepId))
+            )].sort((left, right) => left - right);
+            return normalized.length ? normalized : [...DEFAULT_PROJECT_WORKFLOW_STEP_IDS];
+        }
+
         function normalizeProjectData(projectList) {
             if (!Array.isArray(projectList)) return [];
 
@@ -158,6 +169,7 @@
                         code: project.code || `DA-${String(id).padStart(4, '0')}`,
                         province: normalizeProvinceName(project.province || DEFAULT_PROJECT_PROVINCES[id] || "Thành phố Hồ Chí Minh"),
                         constructionLevel: project.constructionLevel || "cap-ii",
+                        workflowStepIds: normalizeProjectWorkflowStepIds(project.workflowStepIds),
                         stepAssignees: project.stepAssignees || {},
                         stepDurations: project.stepDurations || {},
                         itemComments: project.itemComments || {}

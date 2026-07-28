@@ -96,13 +96,13 @@ function testContracts() {
     for (const asset of [
         'assets/css/10-tracker.css?v=20260727-25',
         'assets/css/60-mobile.css?v=20260727-02',
-        'assets/css/90-project-workflow.css?v=20260725-01',
+        'assets/css/90-project-workflow.css?v=20260728-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/css/20-library.css?v=20260727-02',
         'assets/js/firebase-sync.js?v=20260727-01',
-        'assets/js/schedule-manager.js?v=20260723-01',
-        'assets/js/core.js?v=20260727-02',
-        'assets/js/tracker.js?v=20260728-01',
+        'assets/js/schedule-manager.js?v=20260728-01',
+        'assets/js/core.js?v=20260728-03',
+        'assets/js/tracker.js?v=20260728-02',
         'assets/js/internal-data.js?v=20260727-02',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -225,7 +225,14 @@ function testContracts() {
     includes(tracker, 'pwi-document-switch', 'Tab Hồ sơ phải có bộ chuyển gọn Đầu vào/Kết quả');
     includes(tracker, 'subscribeAllProjectWorkItems', 'Dashboard phải subscribe đầu việc toàn portfolio');
     includes(tracker, 'discardProjectWorkItemDraftFiles(uploadResult.files)', 'Lỗi finalize phải dọn file nháp');
-    includes(tracker, "TRACKER_STEP_IDS.find(stepId => !completedSteps.includes(stepId)) || 9", 'Projection hoàn tất phải chuyển sang bước 9');
+    includes(tracker, "projectStepIds.find(stepId => !completedSteps.includes(stepId)) || 9", 'Projection hoàn tất phải chuyển sang bước 9');
+    includes(core, 'workflowStepIds: normalizeProjectWorkflowStepIds(project.workflowStepIds)', 'Dự án cũ phải tự nhận đủ 8 bước và dự án mới phải giữ cấu hình riêng');
+    includes(tracker, 'function getProjectWorkflowStepIds(project)', 'Thiếu bộ lọc bước thủ tục riêng theo dự án');
+    includes(tracker, 'function openProjectWorkflowStepsModal(projId)', 'Thiếu hộp thoại thêm hoặc bỏ bước thủ tục');
+    includes(tracker, 'Bước bị bỏ khỏi lộ trình vẫn giữ nguyên hồ sơ, file và lịch sử check-in', 'UI phải giải thích rõ cơ chế bảo toàn dữ liệu');
+    includes(tracker, "hasProjectWorkflowPermission('project.update')", 'Chỉ người có quyền sửa dự án mới được đổi lộ trình');
+    includes(tracker, 'project.workflowStepIds = stepIds', 'Lộ trình đã chọn phải được lưu theo từng dự án');
+    includes(workflowCss, '.project-workflow-steps-dialog {', 'Hộp thoại lộ trình phải có style đồng bộ');
     includes(tracker, 'getStepActual: getDerivedProjectStepActual', 'Projection phải cung cấp ngày thực tế cho lịch');
     includes(tracker, 'const newId = generateUniqueProjectId()', 'Dự án mới phải dùng ID không tái sử dụng');
     includes(tracker, 'Bạn có thay đổi chưa lưu. Chuyển mục', 'Đổi tab phải cảnh báo draft chưa lưu');
@@ -931,6 +938,53 @@ function testProjectionBehavior() {
     `, context);
     assert.notEqual(freshProjectId, 2, 'Xóa ID cao nhất rồi tạo mới không được tái sử dụng ID cũ');
     assert.equal(project.id, 'Dự án KCN 1');
+}
+
+function testConfigurableProjectWorkflowBehavior() {
+    const { context } = createTrackerContext();
+    const configured = JSON.parse(vm.runInContext(`(() => {
+        projects[0].workflowStepIds = [1, 3, 8];
+        projects[0].startDates = { 1: '2026-07-01', 3: '2026-07-15', 8: '2026-08-01' };
+        projects[0].deadlines = { 1: '2026-07-10', 3: '2026-07-31', 8: '2026-08-20' };
+        const steps = getTrackerSteps(projects[0]).map(step => step.id);
+        const initialProjection = getDerivedProjectWorkflowProjection(projects[0]);
+        [1, 3, 8].forEach(stepId => {
+            (STEP_DOCUMENTS[stepId] || []).forEach(item => {
+                const id = getProjectWorkItemId(projects[0].id, stepId, item.key);
+                getProjectWorkItemMap(projects[0].id).set(id, {
+                    id,
+                    projectId: String(projects[0].id),
+                    stepId,
+                    itemKey: item.key,
+                    status: 'completed',
+                    latestRevision: 1,
+                    latestRevisionId: 'rev-' + stepId,
+                    latestResultDocumentId: 'result-' + item.key,
+                    latestResultRevisionId: 'rev-' + stepId,
+                    latestResultAt: '2026-07-21T02:00:00.000Z',
+                    completedAt: '2026-07-21T02:00:00.000Z',
+                    stateRevision: 1
+                });
+            });
+        });
+        const completeProjection = getDerivedProjectWorkflowProjection(projects[0]);
+        return JSON.stringify({
+            steps,
+            initialTotal: initialProjection.totalItems,
+            expectedTotal: [1, 3, 8].reduce((sum, stepId) => sum + (STEP_DOCUMENTS[stepId] || []).length, 0),
+            completedSteps: completeProjection.completedSteps,
+            activeStep: completeProjection.activeStep,
+            progress: completeProjection.progress,
+            reportStepCount: getProjectReportGanttModel(projects[0]).rows.length
+        });
+    })()`, context));
+
+    assert.deepEqual(configured.steps, [1, 3, 8], 'Dự án cải tạo chỉ được hiển thị các bước đã chọn');
+    assert.equal(configured.initialTotal, configured.expectedTotal, 'Tiến độ chỉ được tính trên các bước đang áp dụng');
+    assert.deepEqual(configured.completedSteps, [1, 3, 8], 'Projection chỉ đánh dấu hoàn thành các bước thuộc lộ trình');
+    assert.equal(configured.activeStep, 9, 'Dự án phải hoàn thành sau bước cuối cùng đang áp dụng');
+    assert.equal(configured.progress, 100);
+    assert.equal(configured.reportStepCount, 3, 'Gantt báo cáo chỉ được xuất các bước đang áp dụng');
 }
 
 function testPersonalDashboardProjectionBehavior() {
@@ -1785,6 +1839,7 @@ function testDeletedProjectsPurgeBehavior() {
 async function run() {
     testContracts();
     testProjectionBehavior();
+    testConfigurableProjectWorkflowBehavior();
     testPersonalDashboardProjectionBehavior();
     testWorkItemPresentationBehavior();
     testProjectReportBehavior();
