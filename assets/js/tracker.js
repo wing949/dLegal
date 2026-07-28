@@ -670,8 +670,22 @@ const deletedProjectsViewState = {
     returnFocus: null
 };
 
-function getTrackerSteps() {
-    return STEPS_DATA.filter(step => TRACKER_STEP_IDS.includes(step.id));
+function getProjectWorkflowStepIds(project) {
+    if (!project || !Array.isArray(project.workflowStepIds)) return [...TRACKER_STEP_IDS];
+    const normalized = [...new Set(project.workflowStepIds
+        .map(Number)
+        .filter(stepId => Number.isInteger(stepId) && TRACKER_STEP_IDS.includes(stepId))
+    )].sort((left, right) => left - right);
+    return normalized.length ? normalized : [...TRACKER_STEP_IDS];
+}
+
+function getTrackerSteps(project = null) {
+    const stepIds = project ? getProjectWorkflowStepIds(project) : TRACKER_STEP_IDS;
+    return STEPS_DATA.filter(step => stepIds.includes(step.id));
+}
+
+function isProjectWorkflowStepEnabled(project, stepId) {
+    return getProjectWorkflowStepIds(project).includes(Number(stepId));
 }
 
 function getTrackerStepTitle(step) {
@@ -707,6 +721,10 @@ function canManageProjectSchedule() {
 
 function canDeleteTrackedProject() {
     return hasProjectWorkflowPermission('project.delete');
+}
+
+function canConfigureProjectWorkflow() {
+    return hasProjectWorkflowPermission('project.update');
 }
 
 function renderProjectDetailToolbar(project) {
@@ -749,7 +767,7 @@ function getTrackerMyWorkRows() {
 
     const rows = [];
     projects.forEach(project => {
-        getTrackerSteps().forEach(step => {
+        getTrackerSteps(project).forEach(step => {
             (STEP_DOCUMENTS[step.id] || []).forEach((item, itemIndex) => {
                 const record = getProjectWorkItemRecord(project, step.id, itemIndex, item);
                 if (String(record.assigneeUid || '') !== currentUid) return;
@@ -1233,7 +1251,8 @@ function getDerivedProjectWorkflowProjection(projectOrId) {
     let totalItems = 0;
     let completedItems = 0;
     const completedSteps = [];
-    TRACKER_STEP_IDS.forEach(stepId => {
+    const projectStepIds = getProjectWorkflowStepIds(project);
+    projectStepIds.forEach(stepId => {
         const items = STEP_DOCUMENTS[stepId] || [];
         const applicable = items
             .map((item, itemIndex) => ({ item, itemIndex }))
@@ -1243,7 +1262,7 @@ function getDerivedProjectWorkflowProjection(projectOrId) {
         completedItems += completed.length;
         if (applicable.length === 0 || completed.length === applicable.length) completedSteps.push(stepId);
     });
-    const activeStep = TRACKER_STEP_IDS.find(stepId => !completedSteps.includes(stepId)) || 9;
+    const activeStep = projectStepIds.find(stepId => !completedSteps.includes(stepId)) || 9;
     return {
         projectId: String(project.id),
         completedSteps,
@@ -1363,7 +1382,7 @@ function getProjectProcedureSummary(project) {
     let total = 0;
     let done = 0;
 
-    TRACKER_STEP_IDS.forEach(stepId => {
+    getProjectWorkflowStepIds(project).forEach(stepId => {
         const items = STEP_DOCUMENTS[stepId] || [];
         items.forEach((item, idx) => {
             if (isItemNotApplicable(project, stepId, idx, item)) return;
@@ -1613,7 +1632,7 @@ function getTrackerSearchTerm() {
 }
 
 function hasProjectAssignmentGap(project) {
-    return TRACKER_STEP_IDS.some(stepId => {
+    return getProjectWorkflowStepIds(project).some(stepId => {
         const items = STEP_DOCUMENTS[stepId] || [];
         return items.some((item, index) => {
             if (item.isAutoFromStep1 || isItemNotApplicable(project, stepId, index, item)) return false;
@@ -2441,6 +2460,20 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
     const matrixRows = projectRows.map(row => ({
         ...row,
         steps: matrixSteps.map(step => {
+            if (!isProjectWorkflowStepEnabled(row.project, step.id)) {
+                return {
+                    step,
+                    title: getTrackerStepTitle(step),
+                    done: 0,
+                    total: 0,
+                    pct: 0,
+                    state: 'not-applicable',
+                    label: 'Không áp dụng',
+                    startDate: '',
+                    deadline: '',
+                    assignee: 'Không thuộc lộ trình dự án'
+                };
+            }
             const items = STEP_DOCUMENTS[step.id] || [];
             const done = items.reduce((sum, item, index) => sum + (isItemCompleted(row.project, step.id, index, item) ? 1 : 0), 0);
             const total = items.reduce((sum, item, index) => sum + (isItemNotApplicable(row.project, step.id, index, item) ? 0 : 1), 0);
@@ -2475,7 +2508,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
     }));
     const today = getLocalToday();
     const upcoming = projects
-        .flatMap(project => getTrackerSteps()
+        .flatMap(project => getTrackerSteps(project)
             .filter(step => !getDerivedProjectCompletedStepIds(project).includes(step.id))
             .map(step => {
                 const deadline = project.deadlines?.[step.id] || '';
@@ -2497,6 +2530,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
         return `<strong>${date.getDate()}</strong><span>THG ${date.getMonth() + 1}</span>`;
     };
     const getStepTone = cell => {
+        if (cell.state === 'not-applicable') return 'not-applicable';
         if (cell.state === 'complete') return 'done';
         if (cell.state === 'overdue') return 'danger';
         if (cell.state === 'warning') return 'warn';
@@ -2504,6 +2538,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
         return 'active';
     };
     const getHeatTone = cell => {
+        if (cell.state === 'not-applicable') return 'hx';
         if (cell.state === 'complete') return 'hg';
         if (cell.state === 'overdue') return 'hr';
         if (cell.state === 'warning') return 'ho';
@@ -2789,7 +2824,9 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                             </div>
                         </div>
                         ${ganttRows.map(row => {
-            const activeSteps = row.steps.filter(cell => cell.total || cell.pct || cell.state !== 'idle').slice(0, 8);
+            const activeSteps = row.steps
+                .filter(cell => cell.state !== 'not-applicable' && (cell.total || cell.pct || cell.state !== 'idle'))
+                .slice(0, 8);
             const displaySteps = activeSteps.length ? activeSteps : row.steps.slice(0, 8);
             return `
                                 <div class="tracker-chart-gantt-project">
@@ -2955,8 +2992,10 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                     </td>
                                                     ${row.steps.map(cell => `
                                                         <td class="tracker-chart-progress-cell ${getStepTone(cell)}" title="${escapeHtml(`${cell.title}: ${cell.label} - ${cell.done}/${cell.total} hồ sơ - ${cell.pct}%${cell.startDate ? ` - Ngày bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Ngày kết thúc ${formatDate(cell.deadline)}` : ''} - Phụ trách ${cell.assignee}`)}">
-                                                            <strong>${cell.pct}%</strong>
-                                                            <div><i style="width:${cell.pct}%"></i></div>
+                                                            ${cell.state === 'not-applicable'
+                                                                ? '<strong>—</strong><small>Không áp dụng</small>'
+                                                                : `<strong>${cell.pct}%</strong><div><i style="width:${cell.pct}%"></i></div>`
+                                                            }
                                                         </td>
                                                     `).join('')}
                                                     <td class="tracker-chart-issue-cell ${getIssueToneClass(getProjectIssueCount(row))}">
@@ -2989,14 +3028,14 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                 </button>
                                                 <div class="tracker-chart-mobile-step-list">
                                                     ${mobileSelectedRow.steps.map(cell => `
-                                                        <button type="button" class="tracker-chart-mobile-step ${getStepTone(cell)}" onclick="selectComplianceStep(${mobileSelectedRow.project.id}, ${cell.step.id})">
+                                                        <button type="button" class="tracker-chart-mobile-step ${getStepTone(cell)}" ${cell.state === 'not-applicable' ? 'disabled' : `onclick="selectComplianceStep(${mobileSelectedRow.project.id}, ${cell.step.id})"`}>
                                                             <span>
                                                                 <i class="fa-solid ${getStepIcon(cell.step.id)}"></i>
                                                                 <b>${escapeHtml(cell.title)}</b>
-                                                                <small>${cell.done}/${cell.total} hồ sơ · ${escapeHtml(cell.label)}</small>
+                                                                <small>${cell.state === 'not-applicable' ? 'Không áp dụng cho dự án' : `${cell.done}/${cell.total} hồ sơ · ${escapeHtml(cell.label)}`}</small>
                                                             </span>
-                                                            <strong>${cell.pct}%</strong>
-                                                            <div><i style="width:${cell.pct}%"></i></div>
+                                                            <strong>${cell.state === 'not-applicable' ? '—' : `${cell.pct}%`}</strong>
+                                                            ${cell.state === 'not-applicable' ? '' : `<div><i style="width:${cell.pct}%"></i></div>`}
                                                         </button>
                                                     `).join('')}
                                                 </div>
@@ -3038,7 +3077,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                     <td>${escapeHtml(getTrackerStepTitle(step))}</td>
                                                     ${heatProjects.map(row => {
         const cell = row.steps.find(item => item.step.id === step.id);
-        return `<td class="${getHeatTone(cell)}" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%`)}">${cell.pct}%</td>`;
+        return `<td class="${getHeatTone(cell)}" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.label}`)}">${cell.state === 'not-applicable' ? '—' : `${cell.pct}%`}</td>`;
     }).join('')}
                                                 </tr>
                                             `).join('') : `<tr><td colspan="2" class="tracker-empty-projects tracker-chart-empty-row">${chartEmptyMessage}</td></tr>`}
@@ -3061,8 +3100,8 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                     ${mobileHeatProjects.map(row => {
         const cell = row.steps.find(item => item.step.id === step.id);
         return `
-                                                            <button type="button" class="tracker-chart-mobile-matrix-cell ${getHeatTone(cell)}" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%`)}">
-                                                                ${cell.pct}%
+                                                            <button type="button" class="tracker-chart-mobile-matrix-cell ${getHeatTone(cell)}" ${cell.state === 'not-applicable' ? 'disabled' : `onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})"`} title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.label}`)}">
+                                                                ${cell.state === 'not-applicable' ? '—' : `${cell.pct}%`}
                                                             </button>
                                                         `;
     }).join('')}
@@ -3237,7 +3276,7 @@ function renderTrackerStageProgressList() {
                 </option>
             `).join('');
 
-    const stages = getTrackerSteps()
+    const stages = getTrackerSteps(selectedProject)
         .map(step => {
             const progress = getStepProcedureProgress(step.id, projectList);
             const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
@@ -3278,7 +3317,7 @@ function renderTrackerUpcomingList() {
     const today = getLocalToday();
     const upcoming = projects
         .flatMap(project => {
-            return getTrackerSteps()
+            return getTrackerSteps(project)
                 .filter(step => !getDerivedProjectCompletedStepIds(project).includes(step.id))
                 .map(step => {
                     const deadline = project.deadlines?.[step.id] || '';
@@ -3826,7 +3865,7 @@ function renderFlowBoard(options = {}) {
     const currentStep = activeStepId || (project ? getDerivedProjectActiveStepId(project) : null) || currentActiveStepId || 1;
     const completed = new Set(project ? getDerivedProjectCompletedStepIds(project) : []);
     const isProjectProgress = Boolean(project);
-    const flowSteps = steps || (isProjectProgress ? getTrackerSteps() : STEPS_DATA);
+    const flowSteps = steps || (isProjectProgress ? getTrackerSteps(project) : STEPS_DATA);
 
     const nodes = flowSteps.map(step => {
         let nodeState = isProjectProgress ? 'pending' : 'overview';
@@ -4648,7 +4687,7 @@ function renderComplianceStepChecklist(project, step, state) {
 }
 
 function renderComplianceRoadmap(project, status) {
-    const steps = getTrackerSteps();
+    const steps = getTrackerSteps(project);
     if (!steps.length) return '';
 
     const derivedActiveStepId = getDerivedProjectActiveStepId(project);
@@ -4708,7 +4747,15 @@ function renderComplianceRoadmap(project, status) {
                     <aside class="compliance-timeline-panel">
                         <div class="compliance-panel-heading">
                             <span>Các bước pháp lý</span>
-                            <small>${steps.length} bước</small>
+                            <div class="compliance-panel-heading-actions">
+                                <small>${steps.length} bước</small>
+                                ${canConfigureProjectWorkflow() ? `
+                                    <button type="button" class="compliance-steps-config-button" onclick="openProjectWorkflowStepsModal(${getInlineJavaScriptLiteral(project.id)})" title="Thêm hoặc bỏ bước thủ tục">
+                                        <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                                        Tùy chỉnh
+                                    </button>
+                                ` : ''}
+                            </div>
                         </div>
                         <div class="compliance-timeline-list">
                             ${timelineHtml}
@@ -4778,6 +4825,135 @@ function renderComplianceRoadmap(project, status) {
 function selectComplianceStep(projId, stepId) {
     currentActiveStepId = stepId;
     selectProject(projId);
+}
+
+function ensureProjectWorkflowStepsModal() {
+    let modal = document.getElementById('projectWorkflowStepsModal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'projectWorkflowStepsModal';
+    modal.className = 'project-workflow-steps-modal';
+    modal.hidden = true;
+    modal.innerHTML = `
+        <section class="project-workflow-steps-dialog" role="dialog" aria-modal="true" aria-labelledby="projectWorkflowStepsTitle">
+            <button type="button" class="project-workflow-steps-close" aria-label="Đóng">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+            <div class="project-workflow-steps-icon" aria-hidden="true">
+                <i class="fa-solid fa-list-check"></i>
+            </div>
+            <h3 id="projectWorkflowStepsTitle">Tùy chỉnh bước thủ tục</h3>
+            <p>Chọn các bước áp dụng cho dự án này. Bước bị bỏ khỏi lộ trình vẫn giữ nguyên hồ sơ, file và lịch sử check-in để có thể thêm lại sau.</p>
+            <div class="project-workflow-steps-summary">
+                <strong data-workflow-step-count>0/8 bước đang dùng</strong>
+                <span>Thứ tự các bước được giữ theo lộ trình chuẩn.</span>
+            </div>
+            <div class="project-workflow-steps-list" data-workflow-step-list></div>
+            <div class="project-workflow-steps-error" data-workflow-step-error hidden></div>
+            <div class="project-workflow-steps-actions">
+                <button type="button" class="project-workflow-steps-cancel">Hủy</button>
+                <button type="button" class="project-workflow-steps-save">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    Lưu lộ trình
+                </button>
+            </div>
+        </section>
+    `;
+
+    const close = () => closeProjectWorkflowStepsModal();
+    modal.querySelector('.project-workflow-steps-close')?.addEventListener('click', close);
+    modal.querySelector('.project-workflow-steps-cancel')?.addEventListener('click', close);
+    modal.querySelector('.project-workflow-steps-save')?.addEventListener('click', saveProjectWorkflowSteps);
+    modal.querySelector('[data-workflow-step-list]')?.addEventListener('change', updateProjectWorkflowStepsModalState);
+    modal.addEventListener('click', event => {
+        if (event.target === modal) close();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !modal.hidden) close();
+    });
+    document.body.appendChild(modal);
+    return modal;
+}
+
+function updateProjectWorkflowStepsModalState() {
+    const modal = document.getElementById('projectWorkflowStepsModal');
+    if (!modal || modal.hidden) return;
+    const checked = [...modal.querySelectorAll('[data-workflow-step-checkbox]:checked')];
+    const count = modal.querySelector('[data-workflow-step-count]');
+    const saveButton = modal.querySelector('.project-workflow-steps-save');
+    const error = modal.querySelector('[data-workflow-step-error]');
+    if (count) count.textContent = `${checked.length}/${TRACKER_STEP_IDS.length} bước đang dùng`;
+    if (saveButton) saveButton.disabled = checked.length === 0;
+    if (error) {
+        error.hidden = checked.length > 0;
+        error.textContent = checked.length ? '' : 'Dự án phải có ít nhất 1 bước thủ tục.';
+    }
+    modal.querySelectorAll('.project-workflow-step-option').forEach(option => {
+        const input = option.querySelector('[data-workflow-step-checkbox]');
+        option.classList.toggle('is-selected', Boolean(input?.checked));
+        const state = option.querySelector('[data-workflow-step-state]');
+        if (state) state.textContent = input?.checked ? 'Đang áp dụng' : 'Không áp dụng';
+    });
+}
+
+function openProjectWorkflowStepsModal(projId) {
+    if (!canConfigureProjectWorkflow()) {
+        showProjectWorkflowToast('Bạn không có quyền thay đổi lộ trình dự án.', 'error');
+        return;
+    }
+    const project = projects.find(item => String(item.id) === String(projId));
+    if (!project) {
+        showProjectWorkflowToast('Không tìm thấy dự án cần cập nhật.', 'error');
+        return;
+    }
+    const modal = ensureProjectWorkflowStepsModal();
+    const selectedIds = new Set(getProjectWorkflowStepIds(project));
+    modal.dataset.projectId = String(project.id);
+    modal.querySelector('[data-workflow-step-list]').innerHTML = getTrackerSteps().map(step => `
+        <label class="project-workflow-step-option ${selectedIds.has(step.id) ? 'is-selected' : ''}">
+            <input type="checkbox" data-workflow-step-checkbox value="${step.id}" ${selectedIds.has(step.id) ? 'checked' : ''}>
+            <span class="project-workflow-step-number">${step.id}</span>
+            <span class="project-workflow-step-copy">
+                <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
+                <small>${(STEP_DOCUMENTS[step.id] || []).length} đầu việc trong danh mục chuẩn</small>
+            </span>
+            <span class="project-workflow-step-state" data-workflow-step-state>${selectedIds.has(step.id) ? 'Đang áp dụng' : 'Không áp dụng'}</span>
+        </label>
+    `).join('');
+    modal.hidden = false;
+    document.body.classList.add('project-workflow-steps-modal-open');
+    updateProjectWorkflowStepsModalState();
+    modal.querySelector('[data-workflow-step-checkbox]')?.focus({ preventScroll: true });
+}
+
+function closeProjectWorkflowStepsModal() {
+    const modal = document.getElementById('projectWorkflowStepsModal');
+    if (!modal) return;
+    modal.hidden = true;
+    delete modal.dataset.projectId;
+    document.body.classList.remove('project-workflow-steps-modal-open');
+}
+
+function saveProjectWorkflowSteps() {
+    const modal = document.getElementById('projectWorkflowStepsModal');
+    if (!modal || modal.hidden || !canConfigureProjectWorkflow()) return;
+    const project = projects.find(item => String(item.id) === String(modal.dataset.projectId));
+    const stepIds = [...modal.querySelectorAll('[data-workflow-step-checkbox]:checked')]
+        .map(input => Number(input.value))
+        .filter(stepId => TRACKER_STEP_IDS.includes(stepId))
+        .sort((left, right) => left - right);
+    if (!project || !stepIds.length) {
+        updateProjectWorkflowStepsModalState();
+        return;
+    }
+
+    project.workflowStepIds = stepIds;
+    if (!stepIds.includes(Number(currentActiveStepId))) currentActiveStepId = stepIds[0];
+    saveProjectsState();
+    closeProjectWorkflowStepsModal();
+    selectProject(project.id);
+    showProjectWorkflowToast(`Đã cập nhật lộ trình còn ${stepIds.length} bước. Dữ liệu của bước đã bỏ vẫn được giữ nguyên.`, 'success');
 }
 
 // Thông số lịch được chỉnh trong phần chi tiết chỉ là bản nháp.  Không ghi vào
@@ -5892,7 +6068,7 @@ function getProjectReportStatusLabel(project) {
 function getProjectReportGanttModel(project, projectStatus = getTrackerProjectStatus(project)) {
     const toDayNumber = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
     const diffDays = (start, end) => Math.round(toDayNumber(end) - toDayNumber(start));
-    const stepRows = getTrackerSteps().map(step => {
+    const stepRows = getTrackerSteps(project).map(step => {
         const state = getComplianceStepViewState(project, step, projectStatus);
         return {
             step,
@@ -5996,7 +6172,7 @@ function buildProjectReportHtml(project) {
     const projectCode = String(project.code || `DA-${project.id || ''}`).trim() || 'Chưa cập nhật';
     const activeStep = STEPS_DATA.find(step => step.id === projection.activeStep);
     const reportTitle = `Báo cáo dự án ${projectCode}`;
-    const procedureRows = getTrackerSteps().map(step => {
+    const procedureRows = getTrackerSteps(project).map(step => {
         const state = getComplianceStepViewState(project, step, projectStatus);
         const completedCount = state.items.filter((item, itemIndex) => isItemCompleted(project, step.id, itemIndex, item)).length;
         return `
@@ -6013,7 +6189,7 @@ function buildProjectReportHtml(project) {
         `;
     }).join('');
     const workItemRows = [];
-    getTrackerSteps().forEach(step => {
+    getTrackerSteps(project).forEach(step => {
         const stepItems = STEP_DOCUMENTS[step.id] || [];
         stepItems.forEach((item, itemIndex) => {
             const record = getProjectWorkItemRecord(project, step.id, itemIndex, item);
@@ -6186,7 +6362,7 @@ function buildProjectReportHtml(project) {
         <section class="metrics" aria-label="Tóm tắt tiến độ">
             <div class="metric"><span>Tiến độ tổng thể</span><strong>${projection.progress}%</strong></div>
             <div class="metric"><span>Đầu việc hoàn thành</span><strong>${projection.completedItems}/${projection.totalItems}</strong></div>
-            <div class="metric"><span>Thủ tục hoàn thành</span><strong>${projection.completedSteps.length}/${getTrackerSteps().length}</strong></div>
+            <div class="metric"><span>Thủ tục hoàn thành</span><strong>${projection.completedSteps.length}/${getTrackerSteps(project).length}</strong></div>
             <div class="metric status--${escapeHtml(projectStatus)}"><span>Trạng thái dự án</span><strong>${escapeHtml(getProjectReportStatusLabel(project))}</strong></div>
         </section>
         <section class="info-grid" aria-label="Thông tin dự án">${infoRows}</section>
@@ -8064,6 +8240,7 @@ async function createNewProject() {
         wastewater: 'direct',
         air: 'small',
         completedSteps: [],
+        workflowStepIds: [...TRACKER_STEP_IDS],
         startDates: startDates,
         deadlines: deadlines,
         stepDurations: stepDurations,

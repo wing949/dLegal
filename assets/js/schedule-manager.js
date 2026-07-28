@@ -80,7 +80,8 @@
 
     function toTasks(project, useDraft) {
         const source = useDraft ? planningView(project) : project;
-        const steps = typeof global.getTrackerSteps === 'function' ? global.getTrackerSteps() : [];
+        const steps = typeof global.getTrackerSteps === 'function' ? global.getTrackerSteps(project) : [];
+        const activeStepIds = new Set(steps.map(step => String(step.id)));
         return steps.map((step, index) => {
             const id = String(step.id);
             const saved = project.schedule?.tasks?.[id] || {};
@@ -90,6 +91,12 @@
             const isReopened = actual.needsReview === true;
             const start = source.startDates?.[id] || source.startDate;
             const finish = source.deadlines?.[id] || '';
+            const savedDependencies = Array.isArray(saved.dependencies)
+                ? saved.dependencies.filter(dep =>
+                    String(dep.type || 'FS').toUpperCase() === 'FS' &&
+                    activeStepIds.has(String(dep.predecessorId))
+                )
+                : [];
             return {
                 id,
                 name: step.title || `Bước ${id}`,
@@ -99,7 +106,9 @@
                 actualStart: actual.actualStart || '',
                 actualFinish: isReopened ? '' : (actual.actualFinish || ''),
                 remainingWorkingDays: saved.remainingWorkingDays,
-                dependencies: Array.isArray(saved.dependencies) ? saved.dependencies.filter(dep => String(dep.type || 'FS').toUpperCase() === 'FS') : (index ? [{ predecessorId: String(steps[index - 1].id), type: 'FS', lagWorkingDays: 0 }] : [])
+                dependencies: savedDependencies.length
+                    ? savedDependencies
+                    : (index ? [{ predecessorId: String(steps[index - 1].id), type: 'FS', lagWorkingDays: 0 }] : [])
             };
         }).filter(task => task.start || task.finish);
     }

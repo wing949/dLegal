@@ -17,6 +17,7 @@ const MAX_AGGREGATE_BYTES = 450 * 1024;
 const MAX_TREE_DEPTH = 12;
 const MAX_TREE_NODES = 20000;
 const MAX_COMMENT_LENGTH = 2000;
+const DEFAULT_PROJECT_WORKFLOW_STEP_IDS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8]);
 
 function normalizeExpectedRevision(value) {
   if (!Number.isInteger(value) || value < 0 || value > 1000000) {
@@ -65,6 +66,21 @@ function cloneSafeJson(value) {
   return visit(value, 0);
 }
 
+function normalizeProjectWorkflowStepIds(value) {
+  if (value === undefined) return [...DEFAULT_PROJECT_WORKFLOW_STEP_IDS];
+  if (!Array.isArray(value) || value.length < 1 || value.length > DEFAULT_PROJECT_WORKFLOW_STEP_IDS.length) {
+    fail("invalid-argument", "Lộ trình dự án phải có từ 1 đến 8 bước thủ tục.");
+  }
+  const normalized = value.map(Number);
+  if (
+    normalized.some(stepId => !Number.isInteger(stepId) || !DEFAULT_PROJECT_WORKFLOW_STEP_IDS.includes(stepId)) ||
+    new Set(normalized).size !== normalized.length
+  ) {
+    fail("invalid-argument", "Lộ trình dự án chứa bước thủ tục không hợp lệ hoặc bị trùng.");
+  }
+  return normalized.sort((left, right) => left - right);
+}
+
 function normalizeProjects(value) {
   if (!Array.isArray(value) || value.length > MAX_PROJECTS) {
     fail("invalid-argument", `Danh sách dự án phải có tối đa ${MAX_PROJECTS} bản ghi.`);
@@ -82,6 +98,7 @@ function normalizeProjects(value) {
     if (ids.has(id)) fail("invalid-argument", "Danh sách dự án chứa mã bị trùng.", { projectId: id });
     ids.add(id);
     project.id = Number.isSafeInteger(project.id) && project.id >= 1 ? project.id : id;
+    project.workflowStepIds = normalizeProjectWorkflowStepIds(project.workflowStepIds);
   });
   return { projects: cloned, ids };
 }
@@ -221,7 +238,8 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         actualRevision: state.revision,
       });
     }
-    const previousIds = new Set(state.projects.map(project => normalizeProjectId(project?.id)));
+    const normalizedPreviousProjects = normalizeProjects(state.projects).projects;
+    const previousIds = new Set(normalizedPreviousProjects.map(project => normalizeProjectId(project?.id)));
     const removedIds = [...previousIds].filter(projectId => !normalized.ids.has(projectId));
     if (removedIds.length) {
       fail(
@@ -235,10 +253,10 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
     const nextById = new Map(
       normalized.projects.map(project => [normalizeProjectId(project?.id), project]),
     );
-    const changedExistingIds = state.projects
+    const changedExistingIds = normalizedPreviousProjects
       .map(project => normalizeProjectId(project?.id))
       .filter(projectId => (
-        JSON.stringify(state.projects.find(project => normalizeProjectId(project?.id) === projectId)) !==
+        JSON.stringify(normalizedPreviousProjects.find(project => normalizeProjectId(project?.id) === projectId)) !==
         JSON.stringify(nextById.get(projectId))
       ));
     if (changedExistingIds.length) {
@@ -308,12 +326,14 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
 }
 
 module.exports = {
+  DEFAULT_PROJECT_WORKFLOW_STEP_IDS,
   MAX_AGGREGATE_BYTES,
   MAX_COMMENT_LENGTH,
   MAX_PROJECTS,
   cloneSafeJson,
   normalizeExpectedRevision,
   normalizeProjectCommentInput,
+  normalizeProjectWorkflowStepIds,
   normalizeProjects,
   saveProjectComment,
   saveProjectsAggregate,
