@@ -130,6 +130,16 @@ function testContracts() {
         /tracker-project-detail-actions[\s\S]*?Xuất báo cáo[\s\S]*?canDeleteTrackedProject\(\)[\s\S]*?Xóa dự án/,
         'Nút xóa phải nằm cạnh Xuất báo cáo và chỉ hiển thị khi có quyền project.delete'
     );
+    assert.match(
+        authRpc,
+        /if \(action === "deleteProjectWithHistory"\)[\s\S]*?\{ recentAuth: false \}/,
+        'Xóa dự án không được buộc xác thực lại khi phiên đăng nhập vẫn hợp lệ'
+    );
+    assert.match(
+        trackerCss,
+        /\.project-delete-actions button[\s\S]*?font-family: inherit;[\s\S]*?font-size: 13px;[\s\S]*?font-weight: 700;/,
+        'Các nút trong hộp thoại xóa phải dùng chung font và cấp chữ của ứng dụng'
+    );
     includes(tracker, 'function groupTrackerMyWorkRowsByProject(rows = [])', 'Đầu việc cá nhân phải được nhóm theo dự án');
     includes(tracker, 'rowspan="${group.rows.length}"', 'Cột STT và mã dự án phải gộp ô theo số đầu việc');
     includes(tracker, '<th scope="col">STT</th>', 'Bảng công việc cá nhân phải có cột STT');
