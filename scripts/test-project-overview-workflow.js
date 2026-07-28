@@ -137,7 +137,7 @@ function testContracts() {
     );
     assert.match(
         trackerCss,
-        /\.project-delete-actions button[\s\S]*?font-family: inherit;[\s\S]*?font-size: 13px;[\s\S]*?font-weight: 700;/,
+        /\.project-delete-actions button[\s\S]*?font-family: inherit;[\s\S]*?font-size: var\(--font-size-base\);[\s\S]*?font-weight: var\(--font-weight-bold\);/,
         'Các nút trong hộp thoại xóa phải dùng chung font và cấp chữ của ứng dụng'
     );
     includes(tracker, 'function groupTrackerMyWorkRowsByProject(rows = [])', 'Đầu việc cá nhân phải được nhóm theo dự án');
@@ -382,7 +382,7 @@ function testContracts() {
     const workListShellRule = getCssRuleBody(workflowCss, '.pending-docs-panel.compliance-detail-docs');
     assert.match(workListShellRule, /flex:\s*0\s+1\s+auto\s*;/, 'Khung danh sách không được kéo giãn tạo khoảng trắng đáy');
     assert.match(workListShellRule, /margin:\s*12px\s+16px\s+16px\s+18px\s*;/, 'Khung danh sách phải nằm gọn trong section');
-    assert.match(workListShellRule, /border-radius:\s*12px\s*;/, 'Khung danh sách phải dùng bo góc đồng bộ Thư viện văn bản');
+    assert.match(workListShellRule, /border-radius:\s*var\(--radius-control\)\s*;/, 'Khung danh sách phải dùng bo góc đồng bộ Thư viện văn bản');
     assert.match(workListShellRule, /overflow:\s*hidden\s*;/, 'Khung danh sách phải cắt nội dung theo bo góc');
     assert.match(workListShellRule, /box-shadow:/, 'Khung danh sách phải có độ nổi đồng bộ Thư viện văn bản');
     const workTableShellRule = getCssRuleBody(workflowCss, '.pwi-work-table-wrap.compliance-detail-checklist');
@@ -392,11 +392,11 @@ function testContracts() {
     const workTableRule = getCssRuleBody(workflowCss, '.pwi-work-table');
     assert.match(workTableRule, /border-collapse:\s*collapse\s*;/, 'Bảng đầu việc phải dùng cấu trúc đường kẻ như Thư viện văn bản');
     assert.match(workTableRule, /font-size:\s*var\(--font-size-base\)\s*;/, 'Bảng đầu việc phải dùng cỡ chữ nội dung đồng bộ Thư viện văn bản');
-    assert.match(workTableRule, /line-height:\s*1\.45\s*;/, 'Bảng đầu việc phải dùng nhịp dòng đồng bộ Thư viện văn bản');
+    assert.match(workTableRule, /line-height:\s*var\(--line-height-body\)\s*;/, 'Bảng đầu việc phải dùng nhịp dòng đồng bộ Thư viện văn bản');
     const workTableHeadRule = getCssRuleBody(workflowCss, '.pwi-work-table thead th');
     assert.match(workTableHeadRule, /border-right:\s*1px\s+solid\s+var\(--panel-border\)\s*;/, 'Header bảng đầu việc phải phân cột rõ như Thư viện văn bản');
     assert.match(workTableHeadRule, /font-size:\s*var\(--font-size-xs\)\s*;/, 'Header bảng đầu việc phải dùng typography của Thư viện văn bản');
-    assert.match(workTableHeadRule, /letter-spacing:\s*0\s*;/, 'Header bảng đầu việc không được giãn chữ khác Thư viện văn bản');
+    assert.match(workTableHeadRule, /letter-spacing:\s*var\(--tracking-normal\)\s*;/, 'Header bảng đầu việc không được giãn chữ khác Thư viện văn bản');
     assert.match(workTableHeadRule, /text-align:\s*center\s*;/, 'Tất cả tiêu đề bảng đầu việc phải canh giữa cột');
     assert.match(workTableHeadRule, /text-transform:\s*none\s*;/, 'Header bảng đầu việc phải giữ nguyên nhãn');
     includes(workflowCss, '[data-theme="light"] .pwi-work-table tbody tr:nth-child(even)', 'Bảng đầu việc phải có nền xen kẽ đồng bộ Thư viện văn bản');
@@ -676,9 +676,9 @@ function testProjectReportBehavior() {
     includes(reportHtml, '3. Chi tiết đầu việc', 'Báo cáo thiếu bảng đầu việc');
     includes(reportHtml, 'class="report-gantt-bar', 'Gantt chart phải có thanh tiến độ thủ tục');
     includes(reportHtml, 'Tháng 7/2026', 'Gantt chart phải có mốc tháng bằng tiếng Việt');
-    includes(reportHtml, '.report-gantt-label strong { font-size:12px;', 'Tên thủ tục trong Gantt phải dễ đọc và ngang cấp chữ nội dung báo cáo');
-    includes(reportHtml, '.report-gantt-label > span { color:var(--blue); font-size:10px;', 'Nhãn bước trong Gantt không được dùng chữ quá nhỏ');
-    includes(reportHtml, '.report-gantt-bar > strong { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#10233f; font-size:10px;', 'Phần trăm trên thanh Gantt phải đủ lớn để đọc');
+    includes(reportHtml, '.report-gantt-label strong { font-size:var(--font-size-sm);', 'Tên thủ tục trong Gantt phải dễ đọc và ngang cấp chữ nội dung báo cáo');
+    includes(reportHtml, '.report-gantt-label > span { color:var(--blue); font-size:var(--font-size-label);', 'Nhãn bước trong Gantt không được dùng chữ quá nhỏ');
+    includes(reportHtml, '.report-gantt-bar > strong { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#10233f; font-size:var(--font-size-label);', 'Phần trăm trên thanh Gantt phải đủ lớn để đọc');
     includes(reportHtml, '.work-table th:nth-child(5) { width:112px; }', 'Cột Trạng thái trong báo cáo phải đủ rộng');
     includes(reportHtml, '.work-table th:nth-child(6) { width:78px; text-align:center; }', 'Cột Revision trong báo cáo không được ép chữ');
     const ganttModel = vm.runInContext('getProjectReportGanttModel(projects[0])', context);

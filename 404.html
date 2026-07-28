@@ -1,34 +1,149 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Page Not Found</title>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#f4f7fb">
+    <title>Không tìm thấy trang — DLegal</title>
     <link rel="icon" type="image/png" href="/assets/images/dlegal-favicon.png?v=20260725-01">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/00-design-tokens.css?v=20260728-01">
+    <style>
+        :root {
+            color-scheme: light;
+        }
 
-    <style media="screen">
-      body { background: #ECEFF1; color: rgba(0,0,0,0.87); font-family: Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
-      #message { background: white; max-width: 360px; margin: 100px auto 16px; padding: 32px 24px 16px; border-radius: 3px; }
-      #message h3 { color: #888; font-weight: normal; font-size: 16px; margin: 16px 0 12px; }
-      #message h2 { color: #ffa100; font-weight: bold; font-size: 16px; margin: 0 0 8px; }
-      #message h1 { font-size: 22px; font-weight: 300; color: rgba(0,0,0,0.6); margin: 0 0 16px;}
-      #message p { line-height: 140%; margin: 16px 0 24px; font-size: 14px; }
-      #message a { display: block; text-align: center; background: #039be5; text-transform: uppercase; text-decoration: none; color: white; padding: 16px; border-radius: 4px; }
-      #message, #message a { box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24); }
-      #load { color: rgba(0,0,0,0.4); text-align: center; font-size: 13px; }
-      @media (max-width: 600px) {
-        body, #message { margin-top: 0; background: white; box-shadow: none; }
-        body { border-top: 16px solid #ffa100; }
-      }
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            color: #0f172a;
+            background:
+                radial-gradient(circle at 12% 16%, rgba(47, 109, 246, 0.11), transparent 31rem),
+                radial-gradient(circle at 88% 86%, rgba(15, 138, 95, 0.08), transparent 28rem),
+                #f4f7fb;
+            font-size: var(--font-size-base);
+            line-height: var(--line-height-body);
+        }
+
+        .error-card {
+            width: min(100%, 520px);
+            padding: 32px;
+            border: 1px solid #dbe5f3;
+            border-radius: var(--radius-card);
+            background: #fff;
+            box-shadow: var(--shadow-lg);
+            text-align: center;
+        }
+
+        .error-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .error-brand-mark {
+            display: grid;
+            width: 42px;
+            height: 42px;
+            place-items: center;
+            border-radius: var(--radius-control);
+            color: #fff;
+            background: linear-gradient(145deg, #3d7bff, #1e55d6);
+            box-shadow: 0 10px 26px rgba(47, 109, 246, 0.3);
+            font-size: var(--font-size-lg);
+        }
+
+        .error-brand strong {
+            font-family: var(--font-brand);
+            font-size: var(--font-size-lg);
+        }
+
+        .error-code {
+            margin: 28px 0 8px;
+            color: #2f6df6;
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-bold);
+            letter-spacing: var(--tracking-label);
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: var(--font-size-xl);
+            font-weight: var(--font-weight-bold);
+            line-height: var(--line-height-heading);
+        }
+
+        p {
+            margin: 12px auto 24px;
+            max-width: 420px;
+            color: #64748b;
+        }
+
+        .error-action {
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0 18px;
+            border-radius: var(--radius-control);
+            color: #fff;
+            background: #2f6df6;
+            box-shadow: 0 8px 18px rgba(47, 109, 246, 0.2);
+            font-size: var(--font-size-base);
+            font-weight: var(--font-weight-semibold);
+            text-decoration: none;
+            transition: transform 160ms ease, opacity 160ms ease;
+        }
+
+        .error-action:hover {
+            transform: translateY(-1px);
+        }
+
+        .error-action:focus-visible,
+        .error-brand:focus-visible {
+            outline: 2px solid #2f6df6;
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 620px) {
+            body {
+                padding: 12px;
+            }
+
+            .error-card {
+                padding: 28px 20px;
+            }
+        }
     </style>
-  </head>
-  <body>
-    <div id="message">
-      <h2>404</h2>
-      <h1>Page Not Found</h1>
-      <p>The specified file was not found on this website. Please check the URL for mistakes and try again.</p>
-      <h3>Why am I seeing this?</h3>
-      <p>This page was generated by the Firebase Command-Line Interface. To modify it, edit the <code>404.html</code> file in your project's configured <code>public</code> directory.</p>
-    </div>
-  </body>
+</head>
+<body>
+    <main class="error-card">
+        <a class="error-brand" href="/" aria-label="Về trang đăng nhập DLegal">
+            <span class="error-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
+            <strong>DLegal</strong>
+        </a>
+        <p class="error-code">Lỗi 404</p>
+        <h1>Không tìm thấy trang</h1>
+        <p>Địa chỉ này không tồn tại hoặc đã được thay đổi. Bạn có thể quay về trang đăng nhập để tiếp tục.</p>
+        <a class="error-action" href="/">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            Về trang đăng nhập
+        </a>
+    </main>
+</body>
 </html>

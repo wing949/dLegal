@@ -198,7 +198,7 @@ function renderStepDatePicker(projectId, stepId, value, updateFnName, extraClass
             <input type="text" inputmode="numeric" placeholder="dd/mm/yyyy" class="${className}" value="${escapeHtml(displayValue)}"${disabledAttr} onclick="event.stopPropagation(); ${openPicker}" onchange="event.stopPropagation(); ${updateFnName}(${getInlineJavaScriptLiteral(projectId)}, ${stepId}, this.value);">
             <input type="date" class="tracker-date-native-picker" value="${escapeHtml(nativeValue)}"${disabledAttr} tabindex="-1" aria-hidden="true" onchange="event.stopPropagation(); ${updateFnName}(${getInlineJavaScriptLiteral(projectId)}, ${stepId}, this.value);">
             <button type="button" class="tracker-date-picker-btn" aria-label="Chọn ngày"${disabledAttr} onclick="event.stopPropagation(); ${openPicker}">
-                <i class="fa-regular fa-calendar"></i>
+                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
             </button>
         </div>
     `;
@@ -736,13 +736,13 @@ function renderProjectDetailToolbar(project) {
             </div>
             <div class="tracker-project-detail-actions">
                 <button class="action-btn-custom" onclick="showProjectDashboard()">
-                    <i class="fa-solid fa-arrow-left"></i> Quay lại tổng quan
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại tổng quan
                 </button>
                 <button class="action-btn-custom" onclick="exportProjectReport(${getInlineJavaScriptLiteral(project.id)})">
-                    <i class="fa-solid fa-file-arrow-down"></i> Xuất báo cáo
+                    <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Xuất báo cáo
                 </button>
                 ${canDeleteTrackedProject() ? `<button class="action-btn-custom" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})" style="border-color:#ffb4ae; color:var(--accent-red);">
-                    <i class="fa-solid fa-trash"></i> Xóa dự án
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i> Xóa dự án
                 </button>` : ''}
             </div>
         </header>
@@ -1575,7 +1575,7 @@ async function hydrateProjectRenderings(container) {
     await Promise.all(placeholders.map(async placeholder => {
         const url = await window.dLegalCloudStore?.getProjectRenderingUrl?.(placeholder.dataset.renderingPath);
         if (!url || !placeholder.isConnected) {
-            if (placeholder.isConnected) placeholder.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><span>Không tải được ảnh</span>';
+            if (placeholder.isConnected) placeholder.innerHTML = '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>Không tải được ảnh</span>';
             return;
         }
         const image = document.createElement('img');
@@ -1825,7 +1825,7 @@ function renderNotificationPanel() {
         const isRead = readIds.has(item.id);
         return `
                 <button type="button" class="popover-item ${isRead ? 'read' : 'unread'}" onclick="openNotificationProject(${item.project.id}, '${item.id}')">
-                    <span class="popover-item-icon"><i class="fa-solid ${item.status === 'overdue' ? 'fa-triangle-exclamation' : 'fa-clock'}"></i></span>
+                    <span class="popover-item-icon"><i class="fa-solid ${item.status === 'overdue' ? 'fa-triangle-exclamation' : 'fa-clock'}" aria-hidden="true"></i></span>
                     <span>
                         <span class="popover-item-title">${escapeHtml(item.title)} · ${escapeHtml(item.badge)}${isRead ? '<small>Đã đọc</small>' : '<small>Mới</small>'}</span>
                         <span class="popover-item-meta">${escapeHtml(item.message)}</span>
@@ -1930,7 +1930,7 @@ function renderGlobalSearchResults() {
         <div class="popover-list">
             ${matches.length ? matches.map(item => `
                 <button type="button" class="popover-item" onclick="${item.action}">
-                    <span class="popover-item-icon"><i class="fa-solid ${item.icon}"></i></span>
+                    <span class="popover-item-icon"><i class="fa-solid ${item.icon}" aria-hidden="true"></i></span>
                     <span>
                         <span class="popover-item-title">${escapeHtml(item.title)} <small>${escapeHtml(item.type)}</small></span>
                         <span class="popover-item-meta">${escapeHtml(item.meta)}</span>
@@ -2169,16 +2169,16 @@ function openProjectDeleteConfirm(project) {
     modal.innerHTML = `
         <div class="project-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="projectDeleteTitle">
             <button type="button" class="project-delete-close" aria-label="Đóng" onclick="closeProjectDeleteConfirm()">
-                <i class="fa-solid fa-xmark"></i>
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
-            <div class="project-delete-icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <div class="project-delete-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></div>
             <h3 id="projectDeleteTitle">Xác nhận xóa khỏi danh sách</h3>
             <p>Bạn có chắc muốn xóa dự án <strong>${escapeHtml(project.name)}</strong> khỏi danh sách đang theo dõi? Hồ sơ đầu việc và file đã chốt vẫn được lưu để bảo toàn lịch sử.</p>
             <div class="project-delete-error" role="alert" hidden></div>
             <div class="project-delete-actions">
                 <button type="button" class="project-delete-cancel" onclick="closeProjectDeleteConfirm()">Hủy</button>
                 <button type="button" class="project-delete-submit" onclick="confirmProjectDelete(${getInlineJavaScriptLiteral(project.id)})">
-                    <i class="fa-regular fa-trash-can"></i> Xóa khỏi danh sách
+                    <i class="fa-regular fa-trash-can" aria-hidden="true"></i> Xóa khỏi danh sách
                 </button>
             </div>
         </div>
@@ -2307,7 +2307,10 @@ function renderTracker() {
             const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
 
             return `
-                        <tr onclick="selectProject(${getInlineJavaScriptLiteral(project.id)})" class="${project.id === currentActiveProjectId ? 'active-row' : ''}">
+                        <tr class="${project.id === currentActiveProjectId ? 'active-row' : ''}"
+                            role="button" tabindex="0"
+                            onclick="selectProject(${getInlineJavaScriptLiteral(project.id)})"
+                            onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectProject(${getInlineJavaScriptLiteral(project.id)}); }">
                             <td class="tracker-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</td>
                             <td>
                                 <div class="tracker-project-name-cell">
@@ -2326,13 +2329,13 @@ function renderTracker() {
                             <td class="tracker-progress-td">
                                 <div class="tracker-progress-cell">
                                     <span>${summary.progress}%</span>
-                                    <div><i style="width:${summary.progress}%"></i></div>
+                                    <div><i style="width:${summary.progress}%" aria-hidden="true"></i></div>
                                 </div>
                             </td>
                             <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}">${getStatusText(status)}</span></td>
                             <td class="tracker-action-cell">
                                 <div class="tracker-row-actions">
-                                    ${canDeleteTrackedProject() ? `<button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-regular fa-trash-can"></i></button>` : ''}
+                                    ${canDeleteTrackedProject() ? `<button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>` : ''}
                                 </div>
                             </td>
                         </tr>
@@ -2888,7 +2891,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                 return `
                                             <div class="tracker-chart-gantt-bar-row">
                                                 <button type="button" class="tracker-chart-gantt-bar ${getGanttTone(cell)}" style="--left:${left}%;--width:${width}%;--fill:${fill}%;" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%${cell.startDate ? ` - Bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Kết thúc ${formatDate(cell.deadline)}` : ''} - ${workingDays} ngày làm việc`)}">
-                                                    <i></i><span>${cell.pct}%</span>
+                                                    <i aria-hidden="true"></i><span>${cell.pct}%</span>
                                                 </button>
                                             </div>
                                         `;
@@ -2913,7 +2916,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
     const upcomingPreview = upcoming.slice(0, 3);
     const chartViewSelect = `
                 <label class="tracker-chart-view-select-wrap" aria-label="Chọn kiểu xem tiến độ">
-                    <i class="fa-solid ${trackerChartViewMode === 'heatmap' ? 'fa-table-cells-large' : 'fa-bars-progress'}"></i>
+                    <i class="fa-solid ${trackerChartViewMode === 'heatmap' ? 'fa-table-cells-large' : 'fa-bars-progress'}" aria-hidden="true"></i>
                     <select class="tracker-chart-view-select" onchange="setTrackerChartViewMode(this.value)">
                         <option value="progress" ${trackerChartViewMode !== 'heatmap' ? 'selected' : ''}>Tiến độ thực hiện các thủ tục theo từng dự án (%)</option>
                         <option value="heatmap" ${trackerChartViewMode === 'heatmap' ? 'selected' : ''}>Ma trận tiến độ tổng quan (Dự án x Thủ tục)</option>
@@ -2924,12 +2927,12 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
     holder.innerHTML = `
                 <div class="tracker-chart-dashboard">
                     <div class="tracker-chart-kpi-grid">
-                        <article class="tracker-chart-kpi"><i class="fa-regular fa-folder-open"></i><div><span>Tổng số dự án</span><strong>${formatCompact(projectStats.total)}</strong><small>Dự án</small></div></article>
-                        <article class="tracker-chart-kpi blue"><i class="fa-regular fa-file-lines"></i><div><span>Tổng thủ tục</span><strong>${formatCompact(stats.total)}</strong><small>Thủ tục</small></div></article>
-                        <article class="tracker-chart-kpi green"><i class="fa-regular fa-circle-check"></i><div><span>Đã hoàn thành</span><strong>${formatCompact(stats.done)}</strong><small>${formatPercent(stats.done, stats.total)}</small></div></article>
-                        <article class="tracker-chart-kpi blue"><i class="fa-regular fa-clock"></i><div><span>Đang thực hiện</span><strong>${formatCompact(stats.inProgress)}</strong><small>${formatPercent(stats.inProgress, stats.total)}</small></div></article>
-                        <article class="tracker-chart-kpi red"><i class="fa-solid fa-triangle-exclamation"></i><div><span>Quá hạn</span><strong>${formatCompact(stats.overdue)}</strong><small>${formatPercent(stats.overdue, stats.total)}</small></div></article>
-                        <article class="tracker-chart-kpi orange"><i class="fa-regular fa-calendar-plus"></i><div><span>Sắp đến hạn (7 ngày)</span><strong>${formatCompact(stats.dueSoon)}</strong><small>${formatPercent(stats.dueSoon, stats.total)}</small></div></article>
+                        <article class="tracker-chart-kpi"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><div><span>Tổng số dự án</span><strong>${formatCompact(projectStats.total)}</strong><small>Dự án</small></div></article>
+                        <article class="tracker-chart-kpi blue"><i class="fa-regular fa-file-lines" aria-hidden="true"></i><div><span>Tổng thủ tục</span><strong>${formatCompact(stats.total)}</strong><small>Thủ tục</small></div></article>
+                        <article class="tracker-chart-kpi green"><i class="fa-regular fa-circle-check" aria-hidden="true"></i><div><span>Đã hoàn thành</span><strong>${formatCompact(stats.done)}</strong><small>${formatPercent(stats.done, stats.total)}</small></div></article>
+                        <article class="tracker-chart-kpi blue"><i class="fa-regular fa-clock" aria-hidden="true"></i><div><span>Đang thực hiện</span><strong>${formatCompact(stats.inProgress)}</strong><small>${formatPercent(stats.inProgress, stats.total)}</small></div></article>
+                        <article class="tracker-chart-kpi red"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><div><span>Quá hạn</span><strong>${formatCompact(stats.overdue)}</strong><small>${formatPercent(stats.overdue, stats.total)}</small></div></article>
+                        <article class="tracker-chart-kpi orange"><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i><div><span>Sắp đến hạn (7 ngày)</span><strong>${formatCompact(stats.dueSoon)}</strong><small>${formatPercent(stats.dueSoon, stats.total)}</small></div></article>
                     </div>
 
                     <section class="tracker-chart-focus-layout">
@@ -2988,18 +2991,18 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                     </td>
                                                     <td class="tracker-chart-progress-cell overall ${getOverallTone(row.summary.progress)}">
                                                         <strong>${row.summary.progress}%</strong>
-                                                        <div><i style="width:${row.summary.progress}%"></i></div>
+                                                        <div><i style="width:${row.summary.progress}%" aria-hidden="true"></i></div>
                                                     </td>
                                                     ${row.steps.map(cell => `
                                                         <td class="tracker-chart-progress-cell ${getStepTone(cell)}" title="${escapeHtml(`${cell.title}: ${cell.label} - ${cell.done}/${cell.total} hồ sơ - ${cell.pct}%${cell.startDate ? ` - Ngày bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Ngày kết thúc ${formatDate(cell.deadline)}` : ''} - Phụ trách ${cell.assignee}`)}">
                                                             ${cell.state === 'not-applicable'
                                                                 ? '<strong>—</strong><small>Không áp dụng</small>'
-                                                                : `<strong>${cell.pct}%</strong><div><i style="width:${cell.pct}%"></i></div>`
+                                                                : `<strong>${cell.pct}%</strong><div><i style="width:${cell.pct}%" aria-hidden="true"></i></div>`
                                                             }
                                                         </td>
                                                     `).join('')}
                                                     <td class="tracker-chart-issue-cell ${getIssueToneClass(getProjectIssueCount(row))}">
-                                                        <i></i><strong>${getProjectIssueCount(row)}</strong>
+                                                        <i aria-hidden="true"></i><strong>${getProjectIssueCount(row)}</strong>
                                                     </td>
                                                 </tr>
                                             `).join('') || `<tr><td colspan="${matrixSteps.length + 4}" class="tracker-empty-projects tracker-chart-empty-row">${chartEmptyMessage}</td></tr>`}
@@ -3030,12 +3033,12 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                     ${mobileSelectedRow.steps.map(cell => `
                                                         <button type="button" class="tracker-chart-mobile-step ${getStepTone(cell)}" ${cell.state === 'not-applicable' ? 'disabled' : `onclick="selectComplianceStep(${mobileSelectedRow.project.id}, ${cell.step.id})"`}>
                                                             <span>
-                                                                <i class="fa-solid ${getStepIcon(cell.step.id)}"></i>
+                                                                <i class="fa-solid ${getStepIcon(cell.step.id)}" aria-hidden="true"></i>
                                                                 <b>${escapeHtml(cell.title)}</b>
                                                                 <small>${cell.state === 'not-applicable' ? 'Không áp dụng cho dự án' : `${cell.done}/${cell.total} hồ sơ · ${escapeHtml(cell.label)}`}</small>
                                                             </span>
                                                             <strong>${cell.state === 'not-applicable' ? '—' : `${cell.pct}%`}</strong>
-                                                            ${cell.state === 'not-applicable' ? '' : `<div><i style="width:${cell.pct}%"></i></div>`}
+                                                            ${cell.state === 'not-applicable' ? '' : `<div><i style="width:${cell.pct}%" aria-hidden="true"></i></div>`}
                                                         </button>
                                                     `).join('')}
                                                 </div>
@@ -3052,11 +3055,11 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                     </div>
                                     <div class="tracker-chart-heatmap-head-tools">
                                         <div class="tracker-chart-project-legend tracker-chart-status-legend tracker-chart-heatmap-legend">
-                                            <span><i class="green"></i> Hoàn thành (100%)</span>
-                                            <span><i class="blue"></i> Đang thực hiện</span>
-                                            <span><i class="orange"></i> Sắp đến hạn</span>
-                                            <span><i class="red"></i> Quá hạn</span>
-                                            <span><i class="gray"></i> Chưa bắt đầu</span>
+                                            <span><i class="green" aria-hidden="true"></i> Hoàn thành (100%)</span>
+                                            <span><i class="blue" aria-hidden="true"></i> Đang thực hiện</span>
+                                            <span><i class="orange" aria-hidden="true"></i> Sắp đến hạn</span>
+                                            <span><i class="red" aria-hidden="true"></i> Quá hạn</span>
+                                            <span><i class="gray" aria-hidden="true"></i> Chưa bắt đầu</span>
                                         </div>
                                         ${hasHeatmapPages ? `<div class="tracker-chart-pager tracker-chart-heatmap-desktop-pager">${renderChartPager('heatmap', trackerChartHeatmapPage, heatmapTotalPages)}</div>` : ''}
                                     </div>
@@ -3116,7 +3119,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                         </div>
                         <aside class="tracker-chart-focus-side">
                             <article class="tracker-chart-card">
-                                <div class="tracker-chart-head"><span>Điểm nghẽn dự án</span><button type="button" class="tracker-chart-inline-link" onclick="filterProjectBottleneck('issues')">Xem chi tiết <i class="fa-solid fa-chevron-right"></i></button></div>
+                                <div class="tracker-chart-head"><span>Điểm nghẽn dự án</span><button type="button" class="tracker-chart-inline-link" onclick="filterProjectBottleneck('issues')">Xem chi tiết <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></div>
                                 <div class="tracker-chart-risk-layout">
                                     <div class="tracker-chart-donut risk" style="--chart:${buildConicGradient(riskRows)}">
                                         <div><strong>${formatCompact(riskTotal)}</strong><span>điểm nghẽn<br>cần xử lý</span></div>
@@ -3124,7 +3127,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                     <div class="tracker-chart-risk-list">
                                         ${riskRows.map(row => `
                                             <button type="button" class="tracker-chart-risk-item" onclick="${row.action}" aria-label="Lọc ${escapeHtml(row.label)}">
-                                                <i style="background:${row.color}"></i>
+                                                <i style="background:${row.color}" aria-hidden="true"></i>
                                                 <span>${row.label}</span>
                                                 <strong>${formatCompact(row.value)}</strong>
                                             </button>
@@ -3134,7 +3137,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                             </article>
 
                             <article class="tracker-chart-card tracker-chart-upcoming-card">
-                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(${upcomingPreview.length || 0} mục)</small></span><button type="button" class="tracker-chart-inline-link" onclick="filterProjects('warning')">Xem tất cả <i class="fa-solid fa-chevron-right"></i></button></div>
+                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(${upcomingPreview.length || 0} mục)</small></span><button type="button" class="tracker-chart-inline-link" onclick="filterProjects('warning')">Xem tất cả <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></div>
                                 <div class="tracker-chart-timeline">
                                     ${upcomingPreview.map(item => `
                                         <button type="button" class="tracker-chart-timeline-item" onclick="openDashboardProject(${item.project.id})" aria-label="Mở dự án ${escapeHtml(item.project.name)}">
@@ -3241,7 +3244,7 @@ function renderTrackerProgressBreakdown(stats) {
         return `
                     <div class="tracker-progress-row">
                         <span>${row.label}</span>
-                        <div class="tracker-progress-track"><i class="${row.color}" style="width:${pct}%"></i></div>
+                        <div class="tracker-progress-track"><i class="${row.color}" style="width:${pct}%" aria-hidden="true"></i></div>
                         <strong>${formatPercent(row.value, stats.total)}</strong>
                     </div>
                 `;
@@ -3297,7 +3300,7 @@ function renderTrackerStageProgressList() {
                                 <span>${escapeHtml(stage.title)}</span>
                                 <strong>${stage.pct}%</strong>
                             </div>
-                            <div class="tracker-stage-progress-track"><i style="width:${stage.pct}%"></i></div>
+                            <div class="tracker-stage-progress-track"><i style="width:${stage.pct}%" aria-hidden="true"></i></div>
                             <small>${stage.done}/${stage.total} hồ sơ hoàn thành</small>
                         </div>
                     `).join('')}
@@ -3395,12 +3398,12 @@ function renderTrackerRiskList() {
 
     holder.innerHTML = rows.map(row => `
                 <button type="button" class="tracker-risk-item ${row.type}" onclick="${row.action}">
-                    <span class="tracker-risk-icon"><i class="fa-solid ${row.icon}"></i></span>
+                    <span class="tracker-risk-icon"><i class="fa-solid ${row.icon}" aria-hidden="true"></i></span>
                     <span>
                         <strong>${row.title}</strong>
                         <small>${row.note}</small>
                     </span>
-                    <i class="fa-solid fa-chevron-right"></i>
+                    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                 </button>
             `).join('');
 }
@@ -3441,7 +3444,9 @@ function renderProjectHealthCards() {
         const risk = status === 'overdue' ? 'Cao' : status === 'warning' ? 'Trung bình' : 'Thấp';
         const badge = getStatusLabel(status);
         return `
-                    <article class="project-health-card ${status}" onclick="selectProject(${getInlineJavaScriptLiteral(proj.id)})">
+                    <article class="project-health-card ${status}" role="button" tabindex="0"
+                        onclick="selectProject(${getInlineJavaScriptLiteral(proj.id)})"
+                        onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectProject(${getInlineJavaScriptLiteral(proj.id)}); }">
                         <div class="project-health-head">
                             <div>
                                 <div class="project-health-title">${escapeHtml(proj.name)}</div>
@@ -3506,7 +3511,8 @@ function renderPriorityActionCenter() {
         const basis = row.firstTask?.basis || '';
         const taskText = row.activeStep ? `${row.activeStep.title}: ${row.firstTask?.task || 'Rà soát hồ sơ bước hiện tại'}` : 'Rà soát hồ sơ';
         return `
-                    <tr onclick="selectProject(${row.proj.id})">
+                    <tr role="button" tabindex="0" onclick="selectProject(${row.proj.id})"
+                        onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectProject(${row.proj.id}); }">
                         <td><span class="status-badge ${getStatusBadgeClass(row.status)}">${urgency}</span></td>
                         <td><strong>${escapeHtml(row.proj.name)}</strong></td>
                         <td>${renderTaskCell(taskText, basis)}</td>
@@ -3693,7 +3699,7 @@ function renderBasisCell(basis) {
     return `
                 <span class="law-basis-cell">${escapeHtml(basis)}</span>
                 <button type="button" class="basis-popup-btn" onclick="event.stopPropagation(); openBasisPopup('${encodeURIComponent(basis)}')" title="Xem đầy đủ căn cứ pháp lý">
-                    <i class="fa-solid fa-circle-info"></i>
+                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                 </button>
             `;
 }
@@ -3713,11 +3719,12 @@ function renderRoadmapWorkMatrixLegacy() {
         totalTasks += stepRows.length;
 
         const groupHeader = `
-                    <tr class="matrix-group-row" onclick="selectStep(${step.id})">
+                    <tr class="matrix-group-row" role="button" tabindex="0" onclick="selectStep(${step.id})"
+                        onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectStep(${step.id}); }">
                         <td colspan="${groupColspan}">
                             <div style="display: flex; align-items: center; justify-content: space-between;">
                                 <span>
-                                    <i class="fa-solid fa-folder-open" style="margin-right: 8px; color: var(--accent-blue);"></i>
+                                    <i class="fa-solid fa-folder-open" style="margin-right: 8px; color: var(--accent-blue);" aria-hidden="true"></i>
                                     Giai đoạn 0${step.id}: ${escapeHtml(step.title)}
                                 </span>
                                 <span class="matrix-step-chip" style="font-size: var(--font-size-xs); padding: 2px 8px;">
@@ -3733,14 +3740,15 @@ function renderRoadmapWorkMatrixLegacy() {
             let icon = '';
             if (row.level === 2) {
                 indentClass = 'matrix-task-level-2';
-                icon = '<i class="fa-solid fa-chevron-right" style="font-size: var(--font-size-xs); color: var(--accent-blue); margin-right: 8px; opacity: 0.8;"></i>';
+                icon = '<i class="fa-solid fa-chevron-right" style="font-size: var(--font-size-xs); color: var(--accent-blue); margin-right: 8px; opacity: 0.8;" aria-hidden="true"></i>';
             } else if (row.level === 3) {
                 indentClass = 'matrix-task-level-3';
-                icon = '<i class="fa-solid fa-circle" style="font-size: 0.4rem; color: var(--text-muted); margin-right: 8px; vertical-align: middle; opacity: 0.6;"></i>';
+                icon = '<i class="fa-solid fa-circle" style="font-size: var(--icon-size-dot); color: var(--text-muted); margin-right: 8px; vertical-align: middle; opacity: 0.6;" aria-hidden="true"></i>';
             }
 
             return `
-                        <tr class="matrix-data-row" onclick="selectStep(${row.stepId})">
+                        <tr class="matrix-data-row" role="button" tabindex="0" onclick="selectStep(${row.stepId})"
+                            onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectStep(${row.stepId}); }">
                             <td class="${indentClass}">${icon}${renderTaskCell(row.task, row.basis)}</td>
                             ${isManagerView ? '' : `<td>${renderBasisCell(row.basis)}</td>`}
                         </tr>
@@ -3800,7 +3808,7 @@ function renderRoadmapWorkMatrix() {
             return `
                         <div class="mindmap-task">
                             <strong>${escapeHtml(row.task)}</strong>
-                            <span><i class="fa-solid fa-scale-balanced"></i> ${basis}</span>
+                            <span><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> ${basis}</span>
                         </div>
                     `;
         }).join('');
@@ -3832,7 +3840,7 @@ function renderRoadmapWorkMatrix() {
                             <span>Mindmap ${totalTasks} đầu việc và căn cứ pháp lý theo giai đoạn.</span>
                         </div>
                         <a class="action-btn-custom roadmap-full-mindmap-btn" href="mindmap.html" target="_blank" rel="noopener noreferrer">
-                            <i class="fa-solid fa-diagram-project"></i> Mindmap Tổng thể
+                            <i class="fa-solid fa-diagram-project" aria-hidden="true"></i> Mindmap Tổng thể
                         </a>
                     </div>
                     <div class="roadmap-mindmap-scroll">
@@ -3900,7 +3908,7 @@ function renderFlowBoard(options = {}) {
                     <div class="flow-node ${nodeState} ${isSelected ? 'selected' : ''}" data-step-id="${step.id}" title="${nodeTitle}" ${roadmapClickAttrs}>
                         <div class="flow-node-header">
                             <span class="flow-node-badge">${step.id}</span>
-                            <span class="flow-node-icon"><i class="fa-solid fa-${stepIcon}"></i></span>
+                            <span class="flow-node-icon"><i class="fa-solid fa-${stepIcon}" aria-hidden="true"></i></span>
                         </div>
                         <div class="flow-node-title">${nodeTitle}</div>
                         <div class="flow-node-meta">${meta}</div>
@@ -3914,10 +3922,10 @@ function renderFlowBoard(options = {}) {
                         <h4>${title}</h4>
                         ${isProjectProgress ? `
                             <div class="flow-legend">
-                                <span><i class="legend-dot done"></i> Xong</span>
-                                <span><i class="legend-dot current"></i> Đang thực hiện</span>
-                                <span><i class="legend-dot warning"></i> Cảnh báo</span>
-                                <span><i class="legend-dot overdue"></i> Trễ</span>
+                                <span><i class="legend-dot done" aria-hidden="true"></i> Xong</span>
+                                <span><i class="legend-dot current" aria-hidden="true"></i> Đang thực hiện</span>
+                                <span><i class="legend-dot warning" aria-hidden="true"></i> Cảnh báo</span>
+                                <span><i class="legend-dot overdue" aria-hidden="true"></i> Trễ</span>
                             </div>
                         ` : `
                             <div class="flow-legend">
@@ -4037,10 +4045,10 @@ function renderChecklistTemplateActions(stepId, itemIndex, item) {
                 <div class="checklist-template-actions">
                     ${files.map((file, fileIndex) => `
                         <button type="button" class="checklist-template-btn" onclick="event.stopPropagation(); openChecklistTemplateFile(${stepId}, ${itemIndex}, ${fileIndex})">
-                            <i class="fa-regular fa-file-word"></i> ${escapeHtml(file.label)}
+                            <i class="fa-regular fa-file-word" aria-hidden="true"></i> ${escapeHtml(file.label)}
                         </button>
                         <a class="checklist-template-btn" href="${encodeURI(file.path)}" download onclick="event.stopPropagation()">
-                            <i class="fa-solid fa-download"></i> Tải
+                            <i class="fa-solid fa-download" aria-hidden="true"></i> Tải
                         </a>
                     `).join('')}
                 </div>
@@ -4565,7 +4573,7 @@ function renderComplianceStepChecklist(project, step, state) {
                     <button type="button" class="comment-check-btn" title="${comment.done ? 'Mở lại comment' : 'Đánh dấu đã xử lý'}" aria-label="${comment.done ? 'Mở lại' : 'Đánh dấu đã xử lý'} comment đầu việc" onclick="event.stopPropagation(); toggleChecklistCommentDone(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});">
                         <i class="fa-solid fa-check" aria-hidden="true"></i>
                     </button>
-                ` : '<span class="pwi-work-comment-status" aria-hidden="true"><i class="fa-regular fa-note-sticky"></i></span>'}
+                ` : '<span class="pwi-work-comment-status" aria-hidden="true"><i class="fa-regular fa-note-sticky" aria-hidden="true"></i></span>'}
                 <span>${escapeHtml(comment.text)}</span>
                 ${canComment ? `
                     <button type="button" class="comment-edit-btn" title="Sửa comment" aria-label="Sửa comment đầu việc" onclick="event.stopPropagation(); openChecklistCommentModal(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});">
@@ -4643,12 +4651,12 @@ function renderComplianceStepChecklist(project, step, state) {
     if (step.id === 8) {
         extraOptionsHtml = project.appraisalType === 'cqcm' ? `
                     <div class="permit-exemption-notice compliance-detail-notice success">
-                        <i class="fa-solid fa-circle-check"></i>
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                         <div><strong>Miễn Giấy phép xây dựng:</strong> Dự án đã được Cơ quan chuyên môn về xây dựng thẩm định thiết kế cơ sở ở Bước 5.</div>
                     </div>
                 ` : `
                     <div class="permit-required-notice compliance-detail-notice warning">
-                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                         <div><strong>Yêu cầu Giấy phép xây dựng:</strong> Dự án cần xin cấp giấy phép xây dựng bình thường (Bước 5 chọn CĐT tự thẩm định).</div>
                     </div>
                 `;
@@ -4800,8 +4808,8 @@ function renderComplianceRoadmap(project, status) {
                                         canManageSchedule && (isAdjustingSchedule || scheduleHydrationReady)
                                             ? ''
                                             : `disabled title="${scheduleActionDisabledTitle}"`
-                                    } onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa kế hoạch'}</button>
-                                    <button type="button" class="action-btn-custom primary step-schedule-save-btn" ${isAdjustingSchedule && canManageSchedule && scheduleHydrationReady ? '' : 'disabled'} onclick="event.stopPropagation(); saveStepScheduleDraft(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id});"><i class="fa-solid fa-floppy-disk"></i> Lưu lịch</button>
+                                    } onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}" aria-hidden="true"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa kế hoạch'}</button>
+                                    <button type="button" class="action-btn-custom primary step-schedule-save-btn" ${isAdjustingSchedule && canManageSchedule && scheduleHydrationReady ? '' : 'disabled'} onclick="event.stopPropagation(); saveStepScheduleDraft(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id});"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu lịch</button>
                                 </div>
                             </div>
                         </div>
@@ -4841,7 +4849,7 @@ function ensureProjectWorkflowStepsModal() {
                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
             <div class="project-workflow-steps-icon" aria-hidden="true">
-                <i class="fa-solid fa-list-check"></i>
+                <i class="fa-solid fa-list-check" aria-hidden="true"></i>
             </div>
             <h3 id="projectWorkflowStepsTitle">Tùy chỉnh bước thủ tục</h3>
             <p>Chọn các bước áp dụng cho dự án này. Bước bị bỏ khỏi lộ trình vẫn giữ nguyên hồ sơ, file và lịch sử check-in để có thể thêm lại sau.</p>
@@ -5137,7 +5145,7 @@ function ensureTrackerScheduleNotice() {
         <div class="comment-modal-box tracker-notice-box" role="dialog" aria-modal="true" aria-labelledby="trackerScheduleNoticeTitle">
             <div class="comment-modal-head">
                 <div><strong id="trackerScheduleNoticeTitle">Đã lưu bản nháp</strong><span>Tiến độ và kế hoạch dự án</span></div>
-                <button type="button" class="comment-modal-close" aria-label="Đóng thông báo"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="comment-modal-close" aria-label="Đóng thông báo"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             <div class="comment-modal-body"><p class="tracker-notice-message"></p></div>
             <div class="comment-modal-actions"><button type="button" class="comment-primary-btn">Đã hiểu</button></div>
@@ -6037,7 +6045,7 @@ function selectProject(projId) {
     const status = getTrackerProjectStatus(proj);
     detailView.innerHTML = `
                 <!-- Unified Details Card -->
-                <div class="project-detail-unified-panel" style="background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15); backdrop-filter: blur(10px); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0;">
+                <div class="project-detail-unified-panel" style="background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: var(--radius-card); box-shadow: var(--shadow-md); backdrop-filter: blur(10px); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0;">
                     ${renderProjectDetailToolbar(proj)}
 
                     <!-- Compliance Roadmap Section -->
@@ -6128,7 +6136,7 @@ function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectS
         <span style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;">${escapeHtml(month.label)}</span>
     `).join('');
     const monthGrid = model.months.map(month => `
-        <i style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;"></i>
+        <i style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;" aria-hidden="true"></i>
     `).join('');
     const rows = model.rows.map(row => `
         <div class="report-gantt-row">
@@ -6244,40 +6252,40 @@ function buildProjectReportHtml(project) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${escapeHtml(reportTitle)}</title>
     <style>
-        :root { color-scheme: light; --blue:#286cff; --ink:#10233f; --muted:#60738e; --line:#d8e2ef; --soft:#f3f7fc; --green:#16845b; --red:#d83434; --amber:#b96c00; }
+        :root { color-scheme: light; --blue:#286cff; --ink:#10233f; --muted:#60738e; --line:#d8e2ef; --soft:#f3f7fc; --green:#16845b; --red:#d83434; --amber:#b96c00; --font-ui:Inter,"Segoe UI",Arial,sans-serif; --font-size-label:10px; --font-size-xs:11px; --font-size-sm:12px; --font-size-base:14px; --font-size-md:16px; --font-size-lg:20px; --font-size-xl:24px; --font-weight-regular:400; --font-weight-medium:500; --font-weight-semibold:600; --font-weight-bold:700; --line-height-tight:1.2; --line-height-heading:1.3; --line-height-body:1.5; --tracking-label:.06em; --radius-card:16px; --radius-control:8px; }
         * { box-sizing:border-box; }
-        body { margin:0; color:var(--ink); background:#eaf0f7; font-family:Inter, "Segoe UI", Arial, sans-serif; font-size:12px; line-height:1.45; }
+        body { margin:0; color:var(--ink); background:#eaf0f7; font-family:var(--font-ui); font-size:var(--font-size-sm); line-height:var(--line-height-body); }
         .report-toolbar { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:10px max(18px, calc((100vw - 1180px)/2)); color:#fff; background:#10233f; box-shadow:0 4px 16px rgba(16,35,63,.18); }
-        .report-toolbar strong { font-size:13px; }
-        .report-toolbar button { min-height:36px; padding:0 16px; border:0; border-radius:8px; color:#fff; background:var(--blue); font:700 12px inherit; cursor:pointer; }
-        .report-shell { width:min(1180px, calc(100% - 32px)); margin:20px auto 36px; padding:28px; background:#fff; border-radius:16px; box-shadow:0 10px 35px rgba(33,55,84,.12); }
+        .report-toolbar strong { font-size:var(--font-size-base); }
+        .report-toolbar button { min-height:36px; padding:0 16px; border:0; border-radius:var(--radius-control); color:#fff; background:var(--blue); font-family:inherit; font-size:var(--font-size-sm); font-weight:var(--font-weight-bold); cursor:pointer; }
+        .report-shell { width:min(1180px, calc(100% - 32px)); margin:20px auto 36px; padding:28px; background:#fff; border-radius:var(--radius-card); box-shadow:0 10px 35px rgba(33,55,84,.12); }
         .report-header { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; padding-bottom:18px; border-bottom:3px solid var(--blue); }
-        .report-kicker { display:block; margin-bottom:5px; color:var(--blue); font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
-        h1 { margin:0; font-size:24px; line-height:1.25; }
-        .report-code { min-width:145px; padding:12px 14px; border:1px solid #bfd2f4; border-radius:10px; background:#f3f7ff; text-align:right; }
-        .report-code span, .info-item span, .metric span { display:block; color:var(--muted); font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
-        .report-code strong { display:block; margin-top:3px; color:var(--blue); font-size:17px; }
+        .report-kicker { display:block; margin-bottom:5px; color:var(--blue); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
+        h1 { margin:0; font-size:var(--font-size-xl); line-height:var(--line-height-tight); }
+        .report-code { min-width:145px; padding:12px 14px; border:1px solid #bfd2f4; border-radius:var(--radius-control); background:#f3f7ff; text-align:right; }
+        .report-code span, .info-item span, .metric span { display:block; color:var(--muted); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
+        .report-code strong { display:block; margin-top:3px; color:var(--blue); font-size:var(--font-size-md); }
         .report-meta { margin:7px 0 0; color:var(--muted); }
         .metrics { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin:16px 0; }
-        .metric { min-height:68px; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--soft); }
-        .metric strong { display:block; margin-top:4px; font-size:20px; line-height:1.1; }
+        .metric { min-height:68px; padding:12px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--soft); }
+        .metric strong { display:block; margin-top:4px; font-size:var(--font-size-lg); line-height:var(--line-height-tight); }
         .metric.status--on-track strong { color:var(--green); }
         .metric.status--warning strong { color:var(--amber); }
         .metric.status--overdue strong { color:var(--red); }
-        .info-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; overflow:hidden; margin-bottom:18px; border:1px solid var(--line); border-radius:10px; background:var(--line); }
+        .info-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; overflow:hidden; margin-bottom:18px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--line); }
         .info-item { min-height:62px; padding:10px 12px; background:#fff; }
-        .info-item strong { display:block; margin-top:4px; font-size:11px; }
+        .info-item strong { display:block; margin-top:4px; font-size:var(--font-size-xs); }
         .report-section { margin-top:18px; }
-        .report-section h2 { margin:0; padding:0 0 8px; border-bottom:1px solid var(--line); font-size:15px; }
-        .report-section-note { margin:5px 0 10px; color:var(--muted); font-size:10px; }
+        .report-section h2 { margin:0; padding:0 0 8px; border-bottom:1px solid var(--line); font-size:var(--font-size-md); }
+        .report-section-note { margin:5px 0 10px; color:var(--muted); font-size:var(--font-size-label); }
         table { width:100%; border-collapse:collapse; table-layout:fixed; }
         th, td { padding:7px 8px; border:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; }
-        thead th { color:#304764; background:#edf4fb; font-size:9px; font-weight:800; letter-spacing:.04em; text-align:left; text-transform:uppercase; }
+        thead th { color:#304764; background:#edf4fb; font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-align:left; text-transform:uppercase; }
         tbody tr:nth-child(even) td { background:#f9fbfd; }
-        td small { display:block; margin-top:2px; color:var(--muted); font-size:9px; }
+        td small { display:block; margin-top:2px; color:var(--muted); font-size:var(--font-size-label); }
         .cell-center { text-align:center; }
         .work-step-cell { vertical-align:middle; background:#f3f7fc; }
-        .step-reference { display:block; margin-bottom:2px; color:var(--blue); font-size:9px; font-weight:800; text-transform:uppercase; }
+        .step-reference { display:block; margin-bottom:2px; color:var(--blue); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); text-transform:uppercase; }
         .procedure-table th:nth-child(1) { width:42px; }
         .procedure-table th:nth-child(3), .procedure-table th:nth-child(4) { width:72px; text-align:center; }
         .procedure-table th:nth-child(5) { width:105px; }
@@ -6289,23 +6297,23 @@ function buildProjectReportHtml(project) {
         .work-table th:nth-child(5) { width:112px; }
         .work-table th:nth-child(6) { width:78px; text-align:center; }
         .work-table th:nth-child(7) { width:94px; }
-        .report-gantt { overflow:hidden; border:1px solid var(--line); border-radius:10px; }
+        .report-gantt { overflow:hidden; border:1px solid var(--line); border-radius:var(--radius-control); }
         .report-gantt-head, .report-gantt-row { display:grid; grid-template-columns:250px minmax(0,1fr); }
-        .report-gantt-head { min-height:38px; color:#304764; background:#edf4fb; font-size:10px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+        .report-gantt-head { min-height:38px; color:#304764; background:#edf4fb; font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
         .report-gantt-head > span { display:flex; align-items:center; padding:8px 12px; border-right:1px solid var(--line); }
         .report-gantt-months, .report-gantt-timeline { position:relative; min-width:0; }
         .report-gantt-months span { position:absolute; inset-block:0; display:flex; align-items:center; justify-content:center; border-right:1px solid var(--line); }
         .report-gantt-row { min-height:54px; border-top:1px solid var(--line); }
         .report-gantt-label { display:grid; align-content:center; gap:2px; padding:7px 12px; border-right:1px solid var(--line); }
-        .report-gantt-label > span { color:var(--blue); font-size:10px; font-weight:800; text-transform:uppercase; }
-        .report-gantt-label strong { font-size:12px; line-height:1.25; }
-        .report-gantt-label small { margin:0; font-size:9px; line-height:1.25; }
+        .report-gantt-label > span { color:var(--blue); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); text-transform:uppercase; }
+        .report-gantt-label strong { font-size:var(--font-size-sm); line-height:var(--line-height-tight); }
+        .report-gantt-label small { margin:0; font-size:var(--font-size-label); line-height:var(--line-height-tight); }
         .report-gantt-timeline { min-height:53px; background:#fff; }
         .report-gantt-grid { position:absolute; inset:0; }
         .report-gantt-grid i { position:absolute; inset-block:0; border-right:1px solid var(--line); background:linear-gradient(180deg, rgba(40,108,255,.025), transparent); }
-        .report-gantt-bar { position:absolute; top:50%; height:24px; overflow:hidden; border-radius:7px; background:#dce8fb; transform:translateY(-50%); }
+        .report-gantt-bar { position:absolute; top:50%; height:24px; overflow:hidden; border-radius:var(--radius-control); background:#dce8fb; transform:translateY(-50%); }
         .report-gantt-bar > span { position:absolute; inset-block:0; left:0; width:var(--gantt-progress); background:var(--blue); }
-        .report-gantt-bar > strong { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#10233f; font-size:10px; }
+        .report-gantt-bar > strong { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#10233f; font-size:var(--font-size-label); }
         .report-gantt-bar--green { background:#d9eee6; }
         .report-gantt-bar--green > span { background:var(--green); }
         .report-gantt-bar--red { background:#f8dede; }
@@ -6313,9 +6321,9 @@ function buildProjectReportHtml(project) {
         .report-gantt-bar--orange { background:#f8e8d1; }
         .report-gantt-bar--orange > span { background:var(--amber); }
         .report-gantt-bar--pale > span { background:#9aabc0; }
-        .report-gantt-unscheduled { position:absolute; top:50%; left:12px; color:var(--muted); font-size:10px; transform:translateY(-50%); }
-        .report-gantt-empty { padding:22px; border:1px dashed var(--line); border-radius:10px; color:var(--muted); background:var(--soft); text-align:center; }
-        .report-footer { display:flex; justify-content:space-between; gap:16px; margin-top:20px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:9px; }
+        .report-gantt-unscheduled { position:absolute; top:50%; left:12px; color:var(--muted); font-size:var(--font-size-label); transform:translateY(-50%); }
+        .report-gantt-empty { padding:22px; border:1px dashed var(--line); border-radius:var(--radius-control); color:var(--muted); background:var(--soft); text-align:center; }
+        .report-footer { display:flex; justify-content:space-between; gap:16px; margin-top:20px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:var(--font-size-label); }
         @media (max-width:760px) {
             .report-shell { width:100%; margin:0; padding:16px; border-radius:0; }
             .report-header { display:block; }
@@ -6326,17 +6334,17 @@ function buildProjectReportHtml(project) {
         }
         @page { size:A4 landscape; margin:10mm; }
         @media print {
-            body { background:#fff; font-size:9px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+            body { background:#fff; font-size:var(--font-size-label); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
             .report-toolbar { display:none; }
             .report-shell { width:auto; margin:0; padding:0; border-radius:0; box-shadow:none; }
             .report-header { padding-bottom:10px; }
-            h1 { font-size:18px; }
+            h1 { font-size:var(--font-size-lg); }
             .metrics { margin:10px 0; }
             .metric { min-height:54px; padding:8px; }
-            .metric strong { font-size:15px; }
+            .metric strong { font-size:var(--font-size-md); }
             .info-item { min-height:46px; padding:7px 8px; }
             .report-section { margin-top:12px; overflow:visible; break-inside:auto; }
-            .report-section h2 { font-size:12px; }
+            .report-section h2 { font-size:var(--font-size-sm); }
             table { min-width:0; }
             thead { display:table-header-group; }
             tr { break-inside:avoid; }
@@ -7050,7 +7058,7 @@ function formatProjectWorkItemFileSize(size) {
 function renderProjectWorkItemFiles(files, context = {}) {
     if (!Array.isArray(files) || !files.length) return '<span class="pwi-no-files">Không có file đính kèm</span>';
     return `<ul class="pwi-file-list">${files.map(file => `
-        <li><span class="pwi-file-icon" aria-hidden="true"><i class="fa-regular fa-file"></i></span><span><strong>${escapeHtml(file.name || 'Tệp đính kèm')}</strong><small>${escapeHtml(formatProjectWorkItemFileSize(file.size))}</small></span>
+        <li><span class="pwi-file-icon" aria-hidden="true"><i class="fa-regular fa-file" aria-hidden="true"></i></span><span><strong>${escapeHtml(file.name || 'Tệp đính kèm')}</strong><small>${escapeHtml(formatProjectWorkItemFileSize(file.size))}</small></span>
             <button type="button" class="pwi-icon-button" title="Tải file" aria-label="Tải ${escapeHtml(file.name || 'tệp đính kèm')}" data-work-item-id="${escapeHtml(context.workItemId || '')}" data-record-type="${escapeHtml(context.recordType || '')}" data-record-id="${escapeHtml(context.recordId || '')}" data-file-id="${escapeHtml(file.id || '')}" data-file-name="${escapeHtml(file.name || '')}" onclick="downloadProjectWorkItemFile(this)"><i class="fa-solid fa-download" aria-hidden="true"></i></button></li>
     `).join('')}</ul>`;
 }
@@ -8349,7 +8357,7 @@ function ensureChecklistCommentModal() {
                             <span id="commentModalSubtitle">Ghi chú xử lý nội bộ</span>
                         </div>
                         <button type="button" class="comment-modal-close" onclick="closeChecklistCommentModal()" aria-label="Đóng popup comment">
-                            <i class="fa-solid fa-xmark"></i>
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                         </button>
                     </div>
                     <div class="comment-modal-body">

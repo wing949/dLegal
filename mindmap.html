@@ -1,28 +1,52 @@
 <!doctype html>
-<html>
+<html lang="vi">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta http-equiv="X-UA-Compatible" content="ie=edge" />
-<title>Markmap</title>
+<meta name="theme-color" content="#f5f8fb" />
+<title>Sơ đồ quy trình pháp lý — DLegal</title>
 <link rel="icon" type="image/png" href="/assets/images/dlegal-favicon.png?v=20260725-01">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/00-design-tokens.css?v=20260728-01">
 <style>
 * {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 html {
-  font-family: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
-    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  min-height: 100%;
+  color-scheme: light;
+  background: #f5f8fb;
+  font-family: var(--font-ui);
 }
 #mindmap {
   display: block;
   width: 100vw;
   height: 100vh;
+  font-family: var(--font-ui);
 }
 .markmap-dark {
-  background: #27272a;
-  color: white;
+  color-scheme: dark;
+  background: #080c14;
+  color: #f3f4f6;
+}
+.mm-toolbar {
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-ui);
+}
+.markmap-dark .mm-toolbar {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(18, 28, 48, 0.94);
+  color: #f3f4f6;
 }
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/markmap-toolbar@0.18.12/dist/style.css">

@@ -7,9 +7,9 @@
             background: var(--accent-green);
             color: white;
             font-size: var(--font-size-xs);
-            font-weight: 600;
+            font-weight: var(--font-weight-semibold);
             padding: 2px 8px;
-            border-radius: 10px;
+            border-radius: var(--radius-control);
             box-shadow: 0 2px 5px rgba(16, 185, 129, 0.3);
         }
 
@@ -36,9 +36,9 @@
         .detail-badge-id {
             display: inline-block;
             padding: 2px 10px;
-            border-radius: 20px;
+            border-radius: var(--radius-card);
             font-size: var(--font-size-xs);
-            font-weight: 700;
+            font-weight: var(--font-weight-bold);
             color: white;
             text-transform: uppercase;
             margin-bottom: 10px;
@@ -46,7 +46,7 @@
 
         .detail-title {
             font-size: var(--font-size-lg);
-            letter-spacing: -0.01em;
+            letter-spacing: var(--tracking-normal);
             margin-bottom: 4px;
         }
 
@@ -70,7 +70,7 @@
 
         .detail-section-title {
             font-size: var(--font-size-base);
-            font-weight: 600;
+            font-weight: var(--font-weight-semibold);
             color: var(--text-primary);
             border-left: 3px solid var(--accent-blue);
             padding-left: 8px;
@@ -87,13 +87,13 @@
         .checklist-item {
             background: var(--card-bg);
             border: 1px solid var(--panel-border);
-            border-radius: 8px;
+            border-radius: var(--radius-control);
             padding: 10px 14px;
             display: flex;
             align-items: flex-start;
             gap: 12px;
             cursor: pointer;
-            transition: all var(--transition-speed);
+            transition: transform var(--transition-speed), opacity var(--transition-speed);
         }
 
         .checklist-item:hover {
@@ -109,7 +109,7 @@
             margin-top: 2px;
             width: 15px;
             height: 15px;
-            border-radius: 4px;
+            border-radius: var(--radius-control);
             border: 1px solid var(--text-muted);
             display: flex;
             align-items: center;
@@ -117,7 +117,7 @@
             color: transparent;
             font-size: var(--font-size-xs);
             flex-shrink: 0;
-            transition: all var(--transition-speed);
+            transition: transform var(--transition-speed), opacity var(--transition-speed);
         }
 
         .checklist-item.checked .checklist-checkbox {
@@ -128,7 +128,7 @@
 
         .checklist-text {
             font-size: var(--font-size-sm);
-            line-height: 1.4;
+            line-height: var(--line-height-heading);
             flex: 1;
         }
 
@@ -159,13 +159,13 @@
         .legal-card {
             background: rgba(255, 255, 255, 0.02);
             border: 1px solid var(--panel-border);
-            border-radius: 8px;
+            border-radius: var(--radius-control);
             padding: 10px 12px;
             font-size: var(--font-size-sm);
         }
 
         .legal-card-header {
-            font-weight: 600;
+            font-weight: var(--font-weight-semibold);
             color: var(--accent-gold);
             margin-bottom: 4px;
             display: flex;
@@ -175,7 +175,7 @@
 
         .legal-card-body {
             color: var(--text-secondary);
-            line-height: 1.4;
+            line-height: var(--line-height-heading);
         }
 
         .welcome-detail {
@@ -199,7 +199,7 @@
         .welcome-detail p {
             font-size: var(--font-size-base);
             max-width: 280px;
-            line-height: 1.5;
+            line-height: var(--line-height-body);
         }
 
         /* Bố cục thẻ bước quy trình ở vùng trung tâm */
@@ -221,7 +221,7 @@
         .step-card {
             background: var(--card-bg);
             border: 1px solid var(--panel-border);
-            border-radius: 8px;
+            border-radius: var(--radius-control);
             padding: 16px 20px;
             display: flex;
             align-items: center;
@@ -229,7 +229,7 @@
             cursor: pointer;
             z-index: 2;
             position: relative;
-            transition: all var(--transition-speed);
+            transition: transform var(--transition-speed), opacity var(--transition-speed);
         }
 
         .step-card:hover {
@@ -256,14 +256,14 @@
 
         .step-title-text {
             font-size: var(--font-size-md);
-            font-weight: 600;
-            letter-spacing: -0.01em;
+            font-weight: var(--font-weight-semibold);
+            letter-spacing: var(--tracking-normal);
         }
 
         .step-desc-short {
             font-size: var(--font-size-sm);
             color: var(--text-secondary);
-            line-height: 1.4;
+            line-height: var(--line-height-heading);
         }
 
         .step-arrow-icon {
@@ -284,13 +284,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-family: 'Outfit', sans-serif;
-            font-weight: 700;
+            font-family: var(--font-ui);
+            font-weight: var(--font-weight-bold);
             font-size: var(--font-size-lg);
             color: white;
             flex-shrink: 0;
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-            transition: all var(--transition-speed);
+            transition: transform var(--transition-speed), opacity var(--transition-speed);
         }
 
         /* Color accent schemes for steps */
@@ -315,10 +315,10 @@
             border: 1px solid var(--panel-border);
             color: var(--text-secondary);
             padding: 6px 12px;
-            border-radius: 16px;
+            border-radius: var(--radius-card);
             font-size: var(--font-size-sm);
             cursor: pointer;
-            transition: all var(--transition-speed);
+            transition: transform var(--transition-speed), opacity var(--transition-speed);
             display: flex;
             align-items: center;
             gap: 6px;
@@ -342,7 +342,7 @@
         .form-group-custom label {
             font-size: var(--font-size-sm);
             color: var(--text-secondary);
-            font-weight: 500;
+            font-weight: var(--font-weight-medium);
         }
 
         .form-input-custom {
@@ -350,9 +350,9 @@
             border: 1px solid var(--panel-border);
             color: var(--text-primary);
             padding: 8px 12px;
-            border-radius: 6px;
+            border-radius: var(--radius-control);
             font-size: var(--font-size-base);
-            outline: none;
+
             width: 100%;
         }
 
@@ -379,10 +379,10 @@
             border: 1px solid var(--panel-border);
             color: var(--text-primary);
             padding: 10px 14px 10px 36px;
-            border-radius: 8px;
+            border-radius: var(--radius-control);
             font-size: var(--font-size-base);
-            outline: none;
-            transition: all var(--transition-speed);
+
+            transition: transform var(--transition-speed), opacity var(--transition-speed);
         }
 
         .search-input:focus {
@@ -459,7 +459,7 @@
         }
 
         .roadmap-subtask-depth-1 > .roadmap-subtask-node {
-            font-weight: 600;
+            font-weight: var(--font-weight-semibold);
         }
 
         .roadmap-subtask-depth-2,
@@ -483,7 +483,7 @@
             padding: 4px 0;
             color: inherit;
             font-size: var(--font-size-base);
-            line-height: 1.45;
+            line-height: var(--line-height-body);
         }
 
         .roadmap-subtask-text {

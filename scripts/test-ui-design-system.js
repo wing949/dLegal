@@ -1,0 +1,197 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { TextDecoder } = require('node:util');
+
+const root = path.resolve(__dirname, '..');
+const decoder = new TextDecoder('utf-8', { fatal: true });
+const failures = [];
+
+function read(relativePath) {
+    const absolutePath = path.join(root, relativePath);
+    try {
+        return decoder.decode(fs.readFileSync(absolutePath));
+    } catch (error) {
+        failures.push(`${relativePath}: không đọc được dưới dạng UTF-8 (${error.message})`);
+        return '';
+    }
+}
+
+function assert(condition, message) {
+    if (!condition) failures.push(message);
+}
+
+function declarations(source, property) {
+    const pattern = new RegExp(`${property}\\s*:\\s*([^;{}]+);`, 'gi');
+    return Array.from(source.matchAll(pattern), match => match[1].trim());
+}
+
+function hasBalancedBraces(source) {
+    const structural = source
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '');
+    let depth = 0;
+    for (const character of structural) {
+        if (character === '{') depth += 1;
+        if (character === '}') depth -= 1;
+        if (depth < 0) return false;
+    }
+    return depth === 0;
+}
+
+const htmlFiles = [
+    'app.html',
+    'index.html',
+    'admin-users.html',
+    'auth-action.html',
+    '404.html',
+    'mindmap.html',
+];
+const cssFiles = fs.readdirSync(path.join(root, 'assets', 'css'))
+    .filter(fileName => fileName.endsWith('.css'))
+    .sort()
+    .map(fileName => `assets/css/${fileName}`);
+const sourceFiles = [...htmlFiles, ...cssFiles];
+const sources = new Map(sourceFiles.map(relativePath => [relativePath, read(relativePath)]));
+const combinedUiSource = sourceFiles.map(relativePath => sources.get(relativePath)).join('\n');
+
+for (const relativePath of htmlFiles) {
+    const html = sources.get(relativePath);
+    assert(
+        /00-design-tokens\.css/.test(html),
+        `${relativePath}: thiếu stylesheet token thiết kế dùng chung`
+    );
+    assert(
+        /<meta\s+name=["']theme-color["']/i.test(html),
+        `${relativePath}: thiếu màu giao diện trình duyệt`
+    );
+    assert(
+        !/<button\b(?![^>]*\btype=)[^>]*>/gis.test(html),
+        `${relativePath}: còn button tĩnh chưa khai báo type`
+    );
+}
+
+const tokens = sources.get('assets/css/00-design-tokens.css');
+for (const [name, value] of [
+    ['--font-size-label', '10px'],
+    ['--font-size-xs', '11px'],
+    ['--font-size-sm', '12px'],
+    ['--font-size-base', '14px'],
+    ['--font-size-md', '16px'],
+    ['--font-size-lg', '20px'],
+    ['--font-size-xl', '24px'],
+    ['--font-size-giant', '28px'],
+    ['--font-weight-regular', '400'],
+    ['--font-weight-medium', '500'],
+    ['--font-weight-semibold', '600'],
+    ['--font-weight-bold', '700'],
+    ['--radius-card', '16px'],
+    ['--radius-control', '8px'],
+]) {
+    assert(
+        new RegExp(`${name}\\s*:\\s*${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*;`).test(tokens),
+        `00-design-tokens.css: token ${name} phải bằng ${value}`
+    );
+}
+
+for (const relativePath of cssFiles.filter(fileName => !fileName.endsWith('00-design-tokens.css'))) {
+    const css = sources.get(relativePath);
+    assert(hasBalancedBraces(css), `${relativePath}: ngoặc khối CSS không cân bằng`);
+
+    for (const value of declarations(css, 'font-size')) {
+        assert(
+            /^var\(--(?:font-size|icon-size)-[a-z-]+\)$/.test(value),
+            `${relativePath}: font-size ngoài thang chuẩn (${value})`
+        );
+    }
+
+    for (const value of declarations(css, 'font-weight')) {
+        assert(
+            /^var\(--font-weight-(?:regular|medium|semibold|bold)\)$/.test(value) || value === '900',
+            `${relativePath}: font-weight ngoài bộ 400/500/600/700 (${value})`
+        );
+    }
+
+    for (const value of declarations(css, 'font-family')) {
+        assert(
+            /^var\(--font-(?:ui|brand)\)$/.test(value)
+                || value === 'inherit'
+                || /Font Awesome 6 Free/.test(value),
+            `${relativePath}: font-family ngoài hệ thống (${value})`
+        );
+    }
+}
+
+const mobileCss = sources.get('assets/css/60-mobile.css');
+assert(
+    !/(?:font(?:-[a-z-]+)?|line-height|letter-spacing|text-transform)\s*:/i.test(mobileCss),
+    '60-mobile.css: responsive chỉ được đổi bố cục, không được đổi typography'
+);
+assert(
+    !/(?:font(?:-[a-z-]+)?|line-height|letter-spacing|text-transform)\s*:[^;{}!]+!important/i.test(combinedUiSource),
+    'UI: còn typography dùng !important'
+);
+assert(!/transition\s*:\s*all\b/i.test(combinedUiSource), 'UI: còn transition: all');
+assert(!/outline\s*:\s*(?:none|0)\b/i.test(combinedUiSource), 'UI: còn vô hiệu hóa outline bàn phím');
+assert(!/placeholder=["'][^"']*\.\.\./i.test(combinedUiSource), 'UI: placeholder phải dùng ký tự …');
+assert(!/auth-intro/.test(combinedUiSource), 'UI: còn lớp giới thiệu đăng nhập đã loại bỏ');
+assert(!/Outfit/i.test(sources.get('app.html')), 'app.html: Outfit chỉ dành cho nhận diện ở trang đăng nhập');
+assert(/font-synthesis\s*:\s*none/.test(tokens), '00-design-tokens.css: thiếu chặn tổng hợp độ đậm giả');
+assert(/<html\s+lang=["']vi["']/i.test(sources.get('404.html')), '404.html: thiếu ngôn ngữ tiếng Việt');
+assert(/Về trang đăng nhập/.test(sources.get('404.html')), '404.html: nội dung 404 chưa được đồng bộ tiếng Việt');
+
+const appHtml = sources.get('app.html');
+assert(
+    !/<i\b(?![^>]*\baria-hidden=)[^>]*>/gis.test(appHtml),
+    'app.html: icon trang trí phải có aria-hidden'
+);
+
+for (const relativePath of ['assets/js/library.js', 'assets/js/tracker.js']) {
+    const source = read(relativePath);
+    assert(
+        !/<i\b(?![^>]*\baria-hidden=)[^>]*>/gis.test(source),
+        `${relativePath}: icon trang trí sinh động phải có aria-hidden`
+    );
+}
+
+const trackerSource = read('assets/js/tracker.js');
+assert(
+    !/font-size\s*:\s*[0-9.]+(?:px|rem)\b/i.test(trackerSource),
+    'assets/js/tracker.js: CSS sinh động còn cỡ chữ ngoài token'
+);
+assert(
+    !/font-weight\s*:\s*(?:[1-9]00|650|750|850|950)\b/i.test(trackerSource),
+    'assets/js/tracker.js: CSS sinh động còn độ đậm ngoài token'
+);
+for (const match of trackerSource.matchAll(/<tr\b[^>]*\bonclick=[^>]*>/gis)) {
+    const tag = match[0];
+    assert(
+        /\brole=["']button["']/.test(tag)
+            && /\btabindex=["']0["']/.test(tag)
+            && /\bonkeydown=/.test(tag),
+        `assets/js/tracker.js: hàng bảng có onclick phải dùng được bằng bàn phím (${tag.slice(0, 90)}…)`
+    );
+}
+
+const totalImportant = (combinedUiSource.match(/!important/g) || []).length;
+assert(
+    totalImportant < 100,
+    `UI: còn ${totalImportant} !important; ngân sách cascade phải dưới 100`
+);
+const totalFontSizes = cssFiles
+    .filter(fileName => !fileName.endsWith('00-design-tokens.css'))
+    .reduce((count, relativePath) => count + declarations(sources.get(relativePath), 'font-size').length, 0);
+
+if (failures.length) {
+    console.error(`UI design-system audit thất bại (${failures.length} lỗi):`);
+    failures.forEach(message => console.error(`- ${message}`));
+    process.exit(1);
+}
+
+console.log('UI design-system audit: PASS');
+console.log(`- ${htmlFiles.length} trang dùng token thiết kế chung`);
+console.log(`- ${totalFontSizes} khai báo cỡ chữ đều đi qua thang chuẩn`);
+console.log('- Mobile không thay đổi typography');
+console.log('- Không còn transition: all, outline bị tắt hoặc typography !important');
+console.log(`- ${totalImportant} !important còn lại chỉ thuộc bố cục/trạng thái cũ`);

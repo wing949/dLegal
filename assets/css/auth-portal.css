@@ -48,9 +48,9 @@ body.auth-page {
         radial-gradient(circle at 12% 16%, rgba(47, 109, 246, 0.11), transparent 31rem),
         radial-gradient(circle at 88% 86%, rgba(15, 138, 95, 0.08), transparent 28rem),
         var(--auth-page);
-    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
-    font-size: 14px;
-    line-height: 1.5;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-body);
 }
 
 body.auth-page.auth-landing-page {
@@ -102,11 +102,11 @@ textarea:focus-visible,
     height: 42px;
     place-items: center;
     flex: 0 0 auto;
-    border-radius: 10px;
+    border-radius: var(--radius-control);
     color: #fff;
     background: linear-gradient(145deg, #3d7bff, #1e55d6);
     box-shadow: 0 10px 26px rgba(47, 109, 246, 0.3);
-    font-size: 18px;
+    font-size: var(--font-size-lg);
 }
 
 .auth-brand-copy strong,
@@ -115,15 +115,15 @@ textarea:focus-visible,
 }
 
 .auth-brand-copy strong {
-    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
-    font-size: 18px;
-    line-height: 1.15;
+    font-family: var(--font-brand);
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-tight);
 }
 
 .auth-brand-copy span {
     margin-top: 2px;
     color: var(--auth-muted);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
 }
 
 .auth-login-shell {
@@ -134,7 +134,7 @@ textarea:focus-visible,
     margin: 8vh auto;
     overflow: hidden;
     border: 1px solid rgba(203, 214, 230, 0.82);
-    border-radius: 16px;
+    border-radius: var(--radius-card);
     background: var(--auth-surface);
     box-shadow: var(--auth-shadow);
 }
@@ -147,112 +147,6 @@ body.auth-page.auth-landing-page .auth-login-shell {
         0 3px 12px rgba(5, 18, 40, 0.12);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
-}
-
-.auth-intro {
-    display: none !important;
-}
-
-.auth-intro::before,
-.auth-intro::after {
-    position: absolute;
-    content: '';
-    pointer-events: none;
-    border-radius: 999px;
-}
-
-.auth-intro::before {
-    top: -150px;
-    right: -130px;
-    width: 390px;
-    height: 390px;
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    box-shadow: 0 0 0 56px rgba(255, 255, 255, 0.035), 0 0 0 112px rgba(255, 255, 255, 0.025);
-}
-
-.auth-intro::after {
-    right: 14%;
-    bottom: 8%;
-    width: 110px;
-    height: 110px;
-    background: rgba(92, 159, 255, 0.16);
-    filter: blur(3px);
-}
-
-.auth-intro .auth-brand,
-.auth-intro-content,
-.auth-intro-footer {
-    position: relative;
-    z-index: 1;
-}
-
-.auth-intro .auth-brand-copy span {
-    color: rgba(255, 255, 255, 0.68);
-}
-
-.auth-intro-content {
-    max-width: 500px;
-    margin: 72px 0;
-}
-
-.auth-eyebrow {
-    margin: 0 0 12px;
-    color: #98bdff;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-}
-
-.auth-intro h1 {
-    max-width: 480px;
-    margin: 0;
-    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
-    font-size: clamp(32px, 4vw, 48px);
-    font-weight: 700;
-    line-height: 1.08;
-    letter-spacing: -0.035em;
-}
-
-.auth-intro-description {
-    max-width: 470px;
-    margin: 20px 0 0;
-    color: rgba(255, 255, 255, 0.76);
-    font-size: 15px;
-    line-height: 1.7;
-}
-
-.auth-feature-list {
-    display: grid;
-    gap: 12px;
-    margin: 28px 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.auth-feature-list li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: rgba(255, 255, 255, 0.9);
-    font-size: 13px;
-}
-
-.auth-feature-list i {
-    display: grid;
-    width: 25px;
-    height: 25px;
-    place-items: center;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.08);
-    color: #b8d2ff;
-    font-size: 11px;
-}
-
-.auth-intro-footer {
-    color: rgba(255, 255, 255, 0.55);
-    font-size: 11px;
 }
 
 .auth-form-pane {
@@ -274,16 +168,16 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .auth-form-heading h2 {
     margin: 0;
-    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
-    font-size: clamp(27px, 3vw, 34px);
-    line-height: 1.2;
-    letter-spacing: -0.025em;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-giant);
+    line-height: var(--line-height-tight);
+    letter-spacing: var(--tracking-normal);
 }
 
 .auth-form-heading p {
     margin: 8px 0 0;
     color: var(--auth-muted);
-    font-size: 13px;
+    font-size: var(--font-size-base);
 }
 
 .auth-field-grid {
@@ -310,8 +204,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .auth-label {
     color: var(--auth-text);
-    font-size: 12px;
-    font-weight: 700;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
 }
 
 .auth-input-wrap {
@@ -324,7 +218,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     width: 100%;
     min-height: 44px;
     border: 1px solid var(--auth-border);
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: var(--auth-ink);
     background: #fff;
     transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
@@ -355,7 +249,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .auth-input:focus,
 .auth-select:focus,
 .auth-textarea:focus {
-    outline: none;
+
     border-color: var(--auth-blue);
     box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.1);
 }
@@ -383,7 +277,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     place-items: center;
     transform: translateY(-50%);
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: var(--auth-muted);
     background: transparent;
     cursor: pointer;
@@ -401,7 +295,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     color: var(--auth-blue-dark);
     background: transparent;
     cursor: pointer;
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     text-decoration: none;
 }
 .auth-link-button {
@@ -423,10 +317,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 8px;
     padding: 0 16px;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     cursor: pointer;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
     white-space: nowrap;
     transition: transform 0.12s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
 }
@@ -485,7 +379,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .auth-button-small {
     min-height: 34px;
     padding: 0 11px;
-    font-size: 12px;
+    font-size: var(--font-size-sm);
 }
 
 .auth-button-block {
@@ -515,10 +409,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 10px;
     padding: 11px 12px;
     border: 1px solid #f4c7c7;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: #991b1b;
     background: #fff7f7;
-    font-size: 12px;
+    font-size: var(--font-size-sm);
 }
 
 .auth-alert-success {
@@ -546,10 +440,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 9px;
     margin: 22px 0 0;
     padding: 12px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: var(--auth-muted);
     background: #f6f8fb;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
 }
 
 .auth-login-note i {
@@ -563,7 +457,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     overflow: auto;
     padding: 0;
     border: 0;
-    border-radius: 16px;
+    border-radius: var(--radius-card);
     color: var(--auth-ink);
     background: #fff;
     box-shadow: 0 28px 90px rgba(15, 23, 42, 0.28);
@@ -590,14 +484,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .auth-dialog-header h2,
 .auth-dialog-header h3 {
     margin: 0;
-    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
-    font-size: 20px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-lg);
 }
 
 .auth-dialog-header p {
     margin: 4px 0 0;
     color: var(--auth-muted);
-    font-size: 12px;
+    font-size: var(--font-size-sm);
 }
 
 .auth-dialog-close {
@@ -608,7 +502,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     place-items: center;
     flex: 0 0 auto;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: var(--auth-muted);
     background: #f4f7fb;
     cursor: pointer;
@@ -635,9 +529,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .auth-otp-input {
     text-align: center;
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: 0.3em;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--tracking-normal);
 }
 
 .auth-mfa-setup {
@@ -650,16 +544,16 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 7px;
     padding: 12px;
     border: 1px dashed #b9c9e2;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     background: #f7f9fc;
 }
 
 .auth-mfa-secret code {
     overflow-wrap: anywhere;
     color: #173d83;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--tracking-normal);
 }
 
 .auth-action-shell {
@@ -673,7 +567,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     width: min(520px, 100%);
     padding: clamp(26px, 5vw, 42px);
     border: 1px solid var(--auth-border);
-    border-radius: 16px;
+    border-radius: var(--radius-card);
     background: #fff;
     box-shadow: var(--auth-shadow);
 }
@@ -688,22 +582,22 @@ body.auth-page.auth-landing-page .auth-login-shell {
     height: 52px;
     margin-bottom: 18px;
     place-items: center;
-    border-radius: 16px;
+    border-radius: var(--radius-card);
     color: var(--auth-blue);
     background: var(--auth-blue-soft);
-    font-size: 20px;
+    font-size: var(--font-size-lg);
 }
 
 .auth-action-card h1 {
     margin: 0;
-    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
-    font-size: 27px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-giant);
 }
 
 .auth-action-description {
     margin: 7px 0 22px;
     color: var(--auth-muted);
-    font-size: 13px;
+    font-size: var(--font-size-base);
 }
 
 .auth-password-rules {
@@ -714,7 +608,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     padding: 0;
     list-style: none;
     color: var(--auth-muted);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
 }
 
 .auth-password-rules li::before {
@@ -765,7 +659,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 9px;
     padding: 5px 10px 5px 5px;
     border: 1px solid var(--auth-border);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: #fff;
 }
 
@@ -778,7 +672,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-radius: 50%;
     color: #fff;
     background: var(--auth-blue);
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
     overflow: hidden;
 }
 
@@ -810,12 +704,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-user-copy strong {
-    font-size: 13px;
+    font-size: var(--font-size-base);
 }
 
 .admin-user-copy span {
     color: var(--auth-muted);
-    font-size: 12px;
+    font-size: var(--font-size-sm);
 }
 
 .admin-main {
@@ -834,15 +728,15 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-heading h1 {
     margin: 0;
-    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
-    font-size: 28px;
-    letter-spacing: -0.025em;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-giant);
+    letter-spacing: var(--tracking-normal);
 }
 
 .admin-heading p {
     margin: 5px 0 0;
     color: var(--auth-muted);
-    font-size: 12px;
+    font-size: var(--font-size-sm);
 }
 
 .admin-primary-actions {
@@ -864,7 +758,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 12px;
     padding: 14px 16px;
     border: 1px solid var(--auth-border);
-    border-radius: 16px;
+    border-radius: var(--radius-card);
     background: #fff;
 }
 
@@ -874,7 +768,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     height: 38px;
     place-items: center;
     flex: 0 0 auto;
-    border-radius: 10px;
+    border-radius: var(--radius-control);
     color: var(--auth-blue);
     background: var(--auth-blue-soft);
 }
@@ -886,22 +780,22 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-stat-copy span {
     color: var(--auth-muted);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
 }
 
 .admin-stat-copy strong {
     margin-top: 2px;
-    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
-    font-size: 22px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-xl);
 }
 
 .admin-card {
     overflow: hidden;
     border: 1px solid var(--auth-border);
-    border-radius: 16px;
+    border-radius: var(--radius-card);
     background: #fff;
     box-shadow: 0 8px 26px rgba(15, 35, 75, 0.04);
 }
@@ -967,9 +861,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
     top: 0;
     color: #5a6b82;
     background: #f8fafd;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.045em;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
 }
 
@@ -994,11 +888,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
     height: 35px;
     place-items: center;
     flex: 0 0 auto;
-    border-radius: 10px;
+    border-radius: var(--radius-control);
     color: #1f55d5;
     background: #eaf1ff;
-    font-size: 12px;
-    font-weight: 700;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
 }
 
 .admin-member-copy strong,
@@ -1008,14 +902,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-member-copy strong {
     color: var(--auth-ink);
-    font-size: 13px;
+    font-size: var(--font-size-base);
 }
 
 .admin-member-copy span {
     max-width: 260px;
     overflow: hidden;
     color: var(--auth-muted);
-    font-size: 12px;
+    font-size: var(--font-size-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -1026,11 +920,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     gap: 5px;
     padding: 3px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: #46566c;
     background: #eef2f7;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
     white-space: nowrap;
 }
 
@@ -1055,14 +949,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-role {
-    font-size: 12px;
-    font-weight: 700;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
     text-transform: capitalize;
 }
 
 .admin-muted {
     color: var(--auth-muted);
-    font-size: 12px;
+    font-size: var(--font-size-sm);
 }
 
 .admin-row-actions {
@@ -1077,7 +971,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     padding: 0;
     place-items: center;
     border: 1px solid var(--auth-border);
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: #52647b;
     background: #fff;
     cursor: pointer;
@@ -1109,22 +1003,22 @@ body.auth-page.auth-landing-page .auth-login-shell {
     height: 52px;
     margin: 0 auto 12px;
     place-items: center;
-    border-radius: 16px;
+    border-radius: var(--radius-card);
     color: var(--auth-blue);
     background: var(--auth-blue-soft);
-    font-size: 19px;
+    font-size: var(--font-size-lg);
 }
 
 .admin-state-content h3 {
     margin: 0;
-    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
-    font-size: 17px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-lg);
 }
 
 .admin-state-content p {
     margin: 6px 0 0;
     color: var(--auth-muted);
-    font-size: 12px;
+    font-size: var(--font-size-sm);
 }
 
 .admin-table-footer {
@@ -1135,7 +1029,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     padding: 10px 14px;
     border-top: 1px solid #edf1f7;
     color: var(--auth-muted);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
 }
 
 .admin-actions-list {
@@ -1151,7 +1045,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 11px;
     padding: 8px 11px;
     border: 1px solid #e4ebf4;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: var(--auth-text);
     background: #fff;
     cursor: pointer;
@@ -1191,7 +1085,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     height: 28px;
     place-items: center;
     flex: 0 0 auto;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: var(--auth-blue);
     background: var(--auth-blue-soft);
 }
@@ -1202,13 +1096,13 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-action-item strong {
-    font-size: 12px;
+    font-size: var(--font-size-sm);
 }
 
 .admin-action-item span {
     margin-top: 1px;
     color: var(--auth-muted);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
 }
 
 .admin-csv-dropzone {
@@ -1217,7 +1111,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     place-items: center;
     padding: 18px;
     border: 1px dashed #aebfd8;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: var(--auth-muted);
     background: #f8faff;
     cursor: pointer;
@@ -1235,14 +1129,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: block;
     margin-bottom: 7px;
     color: var(--auth-blue);
-    font-size: 22px;
+    font-size: var(--font-size-xl);
 }
 
 .admin-csv-preview {
     max-height: 330px;
     overflow: auto;
     border: 1px solid var(--auth-border);
-    border-radius: 8px;
+    border-radius: var(--radius-control);
 }
 
 .admin-csv-preview table {
@@ -1255,7 +1149,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-csv-preview td {
     padding: 8px 10px;
     border-bottom: 1px solid #edf1f7;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     text-align: left;
 }
 
@@ -1263,13 +1157,13 @@ body.auth-page.auth-landing-page .auth-login-shell {
     position: sticky;
     top: 0;
     background: #f7f9fc;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     text-transform: uppercase;
 }
 
 .admin-csv-error {
     color: var(--auth-danger);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
 }
 
 .auth-toast-region {
@@ -1289,11 +1183,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 10px;
     padding: 12px 14px;
     border: 1px solid #d6e1ef;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: var(--auth-text);
     background: #fff;
     box-shadow: 0 16px 45px rgba(15, 23, 42, 0.18);
-    font-size: 12px;
+    font-size: var(--font-size-sm);
     pointer-events: auto;
     animation: auth-toast-in 0.2s ease-out;
 }
@@ -1324,8 +1218,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-bottom: 2px solid transparent;
     color: #52647b;
     background: transparent;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
     cursor: pointer;
 }
 
@@ -1359,25 +1253,25 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-permission-header h2,
 .admin-permission-role-summary h3 {
     margin: 3px 0;
-    font-family: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
+    font-family: var(--font-ui);
 }
 
 .admin-permission-header h2 {
-    font-size: 20px;
+    font-size: var(--font-size-lg);
 }
 
 .admin-permission-header p,
 .admin-permission-role-summary p {
     margin: 0;
     color: var(--auth-muted);
-    font-size: 12px;
+    font-size: var(--font-size-sm);
 }
 
 .admin-eyebrow {
     color: var(--auth-blue);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
 }
 
@@ -1388,7 +1282,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     justify-content: center;
     gap: 10px;
     color: var(--auth-muted);
-    font-size: 13px;
+    font-size: var(--font-size-base);
 }
 
 .admin-permission-error {
@@ -1419,7 +1313,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 10px;
     padding: 9px 11px;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: var(--auth-text);
     background: transparent;
     cursor: pointer;
@@ -1443,23 +1337,23 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-role-policy-button strong {
-    font-size: 13px;
+    font-size: var(--font-size-base);
 }
 
 .admin-role-policy-button small {
     margin-top: 3px;
     color: var(--auth-muted);
-    font-size: 10px;
+    font-size: var(--font-size-label);
 }
 
 .admin-role-policy-button > span:last-child {
     min-width: 28px;
     padding: 3px 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: #2457b5;
     background: #edf3ff;
-    font-size: 10px;
-    font-weight: 700;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-bold);
     text-align: center;
 }
 
@@ -1474,16 +1368,16 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-permission-role-summary h3 {
-    font-size: 19px;
+    font-size: var(--font-size-lg);
 }
 
 .admin-policy-count {
     padding: 5px 9px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: #2457b5;
     background: #edf3ff;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
     white-space: nowrap;
 }
 
@@ -1494,11 +1388,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
     margin-bottom: 12px;
     padding: 9px 11px;
     border: 1px solid #cfe0ff;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: #345276;
     background: #f3f7ff;
-    font-size: 11px;
-    line-height: 1.5;
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-body);
 }
 
 .admin-policy-guardrail i {
@@ -1514,7 +1408,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-permission-group {
     overflow: hidden;
     border: 1px solid var(--auth-border);
-    border-radius: 8px;
+    border-radius: var(--radius-control);
 }
 
 .admin-permission-group > h4 {
@@ -1523,8 +1417,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-bottom: 1px solid #e7edf5;
     color: #52647b;
     background: #f8fafd;
-    font-size: 11px;
-    letter-spacing: 0.04em;
+    font-size: var(--font-size-xs);
+    letter-spacing: var(--tracking-label);
     text-transform: uppercase;
 }
 
@@ -1573,7 +1467,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-permission-switch span {
     position: absolute;
     inset: 0;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: #cfd8e6;
     transition: 0.18s ease;
 }
@@ -1606,14 +1500,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-permission-option strong {
     color: var(--auth-text);
-    font-size: 12px;
+    font-size: var(--font-size-sm);
 }
 
 .admin-permission-option small {
     margin-top: 3px;
     color: var(--auth-muted);
-    font-size: 10px;
-    line-height: 1.4;
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-heading);
 }
 
 .admin-permission-savebar {
@@ -1632,7 +1526,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     margin-top: 10px;
     padding: 11px;
     border: 1px solid #f2c58c;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     background: #fff9ef;
 }
 
@@ -1695,7 +1589,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
         min-height: auto;
         margin: 24px auto;
         border: 1px solid rgba(255, 255, 255, 0.86);
-        border-radius: 16px;
+        border-radius: var(--radius-card);
     }
 
     .auth-form-pane {
@@ -1731,7 +1625,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-heading h1 {
-        font-size: 23px;
+        font-size: var(--font-size-xl);
     }
 
     .admin-primary-actions {

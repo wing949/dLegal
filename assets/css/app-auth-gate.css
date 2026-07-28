@@ -20,7 +20,7 @@ html.dlegal-auth-pending .dlegal-app-boot {
     padding: 24px;
     background: #f4f7fc;
     color: #15223b;
-    font-family: Inter, Arial, sans-serif;
+    font-family: var(--font-ui);
 }
 
 .dlegal-app-boot-card {
@@ -30,7 +30,7 @@ html.dlegal-auth-pending .dlegal-app-boot {
     min-width: min(360px, 100%);
     padding: 18px 20px;
     border: 1px solid #dce5f4;
-    border-radius: 16px;
+    border-radius: var(--radius-card);
     background: #ffffff;
     box-shadow: 0 18px 50px rgba(20, 47, 93, 0.12);
 }
@@ -52,12 +52,12 @@ html.dlegal-auth-pending .dlegal-app-boot {
 
 .dlegal-app-boot-card strong {
     margin-bottom: 3px;
-    font-size: 14px;
+    font-size: var(--font-size-base);
 }
 
 .dlegal-app-boot-card span {
     color: #60708d;
-    font-size: 12px;
+    font-size: var(--font-size-sm);
 }
 
 @keyframes dlegal-app-boot-spin {

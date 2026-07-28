@@ -108,7 +108,7 @@
                 <div class="local-doc-actions">
                     ${files.map((file, index) => `
                         <button class="law-open-btn" onclick="openLocalDoc(${doc.stt}, ${index})">
-                            <i class="fa-solid fa-file-arrow-up"></i> ${escapeHtml(file.label)}
+                            <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i> ${escapeHtml(file.label)}
                         </button>
                     `).join('')}
                 </div>
@@ -183,7 +183,7 @@
                         <h4>Chưa xem trực tiếp được định dạng ${escapeHtml(extension.toUpperCase() || 'FILE')}</h4>
                         <p style="margin-bottom:14px;">PDF có thể xem trực tiếp trong trang. DOCX/XLSX sẽ xem online khi app được deploy lên địa chỉ HTTPS công khai như GitHub Pages.</p>
                         <button class="law-open-btn" data-file-path="${escapeHtml(encodedPath)}" onclick="openSafeLocalAsset(this.dataset.filePath)">
-                            <i class="fa-solid fa-up-right-from-square"></i> Mở trong tab mới
+                            <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> Mở trong tab mới
                         </button>
                     </div>
                 </div>
@@ -259,7 +259,7 @@
 
             const buttons = files.map((file, index) => `
                 <button class="law-open-btn" onclick="openLocalDoc(${doc.stt}, ${index})">
-                    <i class="fa-solid fa-file-arrow-up"></i> ${escapeHtml(file.label)}
+                    <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i> ${escapeHtml(file.label)}
                 </button>
             `).join('');
 
@@ -325,14 +325,14 @@
                     <td>${sttCounter++}</td>
                     <td><strong>${renderLibraryDocId(doc.id)}</strong></td>
                     <td>${escapeHtml(getLibraryTypeLabel(doc.type))}</td>
-                    <td><div style="font-weight:500; color:var(--text-primary); margin-bottom:2px;">${escapeHtml(doc.title)}</div><span style="font-size: var(--font-size-sm); color:var(--text-muted); line-height:1.35; display:block;">${escapeHtml(doc.summary)}</span></td>
+                    <td><div style="font-weight:var(--font-weight-medium); color:var(--text-primary); margin-bottom:2px;">${escapeHtml(doc.title)}</div><span style="font-size: var(--font-size-sm); color:var(--text-muted); line-height:var(--line-height-heading); display:block;">${escapeHtml(doc.summary)}</span></td>
                     <td><span class="status-badge" style="background:rgba(255,255,255,0.05); color:var(--text-secondary); border:1px solid rgba(255,255,255,0.1);">${escapeHtml(doc.field)}</span></td>
                     <td>${escapeHtml(doc.basis)}</td>
                     <td>${escapeHtml(doc.issue_date)}</td>
                     <td>${escapeHtml(doc.effective_date)}</td>
                     <td style="text-align:center;">
                         <button class="action-btn-custom" onclick="event.stopPropagation(); ${hasLocalFiles ? `openLocalDoc(${doc.stt})` : `openDocModal(${doc.stt})`}" style="border-color:var(--accent-blue); color:var(--accent-blue); font-size: var(--font-size-xs); padding:4px 8px; justify-content:center;">
-                            Mở văn bản <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            Mở văn bản <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                         </button>
                     </td>
                 `;
@@ -834,14 +834,14 @@
                 if (!itemText) return '';
                 return `
                     <div class="${listClass}" style="display:grid; grid-template-columns:36px minmax(0,1fr); gap:10px; align-items:start; padding:9px 12px; border-top:1px solid rgba(148,163,184,0.24);">
-                        <span style="display:inline-flex; align-items:flex-start; justify-content:flex-start; min-width:28px; color:var(--text-secondary); font-weight:600; line-height:1.62;">${escapeHtml(`${marker.marker})`)}</span>
+                        <span style="display:inline-flex; align-items:flex-start; justify-content:flex-start; min-width:28px; color:var(--text-secondary); font-weight:var(--font-weight-semibold); line-height:var(--line-height-reading);">${escapeHtml(`${marker.marker})`)}</span>
                         <div style="line-height:1.62; color:var(--text-secondary); text-align:justify; text-justify:inter-word;">${escapeHtml(itemText)}</div>
                     </div>
                 `;
             }).join('');
 
             return `
-                ${preamble ? `<p style="font-size:var(--font-size-base); line-height:1.62; margin:0 12px 10px; color:var(--text-secondary); text-align:justify; text-justify:inter-word;">${escapeHtml(preamble)}</p>` : ''}
+                ${preamble ? `<p style="font-size:var(--font-size-base); line-height:var(--line-height-reading); margin:0 12px 10px; color:var(--text-secondary); text-align:justify; text-justify:inter-word;">${escapeHtml(preamble)}</p>` : ''}
                 <div style="margin-top:${preamble ? '4px' : '0'};">${items}</div>
             `;
         }
@@ -865,11 +865,11 @@
                 : [];
             if (semicolonParts.length > 1) {
                 return semicolonParts.map(part => `
-                    <p style="font-size:var(--font-size-base); line-height:1.62; margin:0 0 8px; color:var(--text-secondary);">${escapeHtml(part)};</p>
+                    <p style="font-size:var(--font-size-base); line-height:var(--line-height-reading); margin:0 0 8px; color:var(--text-secondary);">${escapeHtml(part)};</p>
                 `).join('');
             }
 
-            return `<p style="font-size:var(--font-size-base); line-height:1.62; margin:0; color:var(--text-secondary);">${escapeHtml(text)}</p>`;
+            return `<p style="font-size:var(--font-size-base); line-height:var(--line-height-reading); margin:0; color:var(--text-secondary);">${escapeHtml(text)}</p>`;
         }
 
         function formatVerifiedLegalProvisionHtml(item) {
@@ -927,7 +927,7 @@
                     data-page-number="${escapeHtml(item.pageStart || '')}"
                     onclick="openLegalProvisionSource(this.dataset.docId, this.dataset.sourcePath, Number(this.dataset.pageNumber) || null)"
                 >
-                    <i class="fa-solid ${sourceActionIcon}"></i> ${sourceActionLabel}
+                    <i class="fa-solid ${sourceActionIcon}" aria-hidden="true"></i> ${sourceActionLabel}
                 </button>
             ` : '';
 
@@ -980,10 +980,10 @@
                             <p>${escapeHtml(doc.summary)}</p>
                             <div class="legal-related-doc-actions">
                                 <button class="law-open-btn" onclick="openLocalDoc(${doc.stt})">
-                                    <i class="fa-solid fa-up-right-from-square"></i> Xem hồ sơ online
+                                    <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> Xem hồ sơ online
                                 </button>
                                 <button class="law-open-btn" onclick="openDocModal(${doc.stt})">
-                                    <i class="fa-solid fa-circle-info"></i> Chi tiết văn bản
+                                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i> Chi tiết văn bản
                                 </button>
                             </div>
                         </div>
@@ -1003,7 +1003,7 @@
             document.getElementById('modalDocBody').innerHTML = `
                 <div class="legal-basis-detail-panel">
                     <h4 style="margin:0 0 6px;">Trích dẫn căn cứ</h4>
-                    <div style="font-size:var(--font-size-sm); color:var(--text-muted); line-height:1.45;">${escapeHtml(basis || 'Chưa gắn căn cứ riêng')}</div>
+                    <div style="font-size:var(--font-size-sm); color:var(--text-muted); line-height:var(--line-height-body);">${escapeHtml(basis || 'Chưa gắn căn cứ riêng')}</div>
                     ${detailHtml}
                 </div>
                 ${relatedDocsHtml}
