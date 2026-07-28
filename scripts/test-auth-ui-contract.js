@@ -132,7 +132,15 @@ assert.doesNotMatch(admin, /mfaMemberCount|resetMfaAction|>MFA</);
 assert.match(chatbot, /Authorization.*Bearer/);
 assert.match(chatbot, /X-Firebase-AppCheck/);
 assert.match(chatbot, /response[.]status\s*===\s*401/);
-assert.match(chatbot, /requestChatCompletion\(requestPayload,\s*true\)/);
+assert.match(chatbot, /requestChatCompletion\(requestPayload,\s*true,\s*requestState[.]controller[.]signal\)/);
+assert.match(chatbot, /activeChatRequest[.]controller[.]abort\(\)/);
+assert.match(chatbot, /chatHistoryOwnerUid\s*!==\s*requestOwnerUid/);
+assert.match(chatbot, /error[?][.]name\s*===\s*['"]AbortError['"]/);
+assert.match(chatbot, /TRUSTED_SOURCE_STATUSES/);
+assert.match(chatbot, /normalizeSourceStatus\(message[.]sourceStatus\)/);
+assert.match(chatbot, /sourceStatus:\s*normalizeSourceStatus\(data[.]sourceStatus\)/);
+assert.match(chatbot, /historyProof:\s*normalizeHistoryProof\(message[.]historyProof\)/);
+assert.match(chatbot, /historyProof:\s*normalizeHistoryProof\(data[.]historyProof\)/);
 assert.match(authUi, /sendPasswordReset\(email\)/);
 assert.match(authClient, /await persistenceReady;\s*if \(typeof auth[?][.]authStateReady/);
 
