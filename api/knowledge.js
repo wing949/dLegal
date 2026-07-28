@@ -17,7 +17,10 @@ const LOW_SIGNAL_QUERY_TOKENS = new Set([
     'nao', 'thi', 'sao', 'hay', 'hoac', 'trong', 'phap', 'ly', 'thong', 'tin',
     'gi', 'nhu', 'van', 'ban', 'khong', 'thu', 'vien', 'tai', 'dang', 'duoc',
     'can', 'mot', 'nhieu', 'voi', 'tu', 'den', 'do', 'nay', 'kia', 'va', 'ho',
-    'lam', 'quy', 'hoach', 'thu', 'tuc', 'ap', 'dung'
+    'lam', 'quy', 'hoach', 'thu', 'tuc', 'ap', 'dung',
+    // Từ vận hành ứng dụng không được dùng một mình để suy ra căn cứ pháp lý.
+    'bi', 'tre', 'qua', 'han', 'deadline', 'tien', 'do', 'cham', 'sap', 'phu',
+    'trach', 'dau', 'viec', 'nhiem', 'vu', 'check', 'checkin', 'revision'
 ]);
 
 function normalizeSearchText(value) {
@@ -84,7 +87,8 @@ function unique(values) {
 
 function countMatches(text, token) {
     if (!text || !token) return 0;
-    return text.split(token).length - 1;
+    const escaped = String(token).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return [...String(text).matchAll(new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`, 'g'))].length;
 }
 
 function extractLegalReferences(value) {
@@ -264,7 +268,7 @@ function scoreChunk(chunk, query, tokens, references) {
 
 function countRelevantTokens(chunk, tokens) {
     const searchable = searchableChunkText(chunk);
-    return tokens.filter(token => searchable.includes(token)).length;
+    return tokens.filter(token => countMatches(searchable, token) > 0).length;
 }
 
 function hasRequiredStructure(chunk, references) {

@@ -13,6 +13,7 @@ const featureFiles = [
     'app.html',
     'api/auth-rpc.js',
     'assets/js/core.js',
+    'assets/js/app-intelligence.js',
     'assets/js/chatbot.js',
     'assets/js/firebase-sync.js',
     'assets/js/tracker.js',
@@ -89,6 +90,7 @@ function testContracts() {
     const projectsBackend = sources['functions/src/projects.js'];
     const deletedProjectsBackend = sources['functions/src/deleted-projects.js'];
     const maintenanceBackend = sources['api/_project-file-maintenance.js'];
+    const appIntelligence = sources['assets/js/app-intelligence.js'];
     const chatbot = sources['assets/js/chatbot.js'];
     const firestoreRules = sources['firestore.rules'];
     const storageRules = sources['storage.rules'];
@@ -103,9 +105,33 @@ function testContracts() {
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260728-03',
         'assets/js/tracker.js?v=20260728-04',
-        'assets/js/internal-data.js?v=20260727-02',
-        'assets/js/chatbot.js?v=20260723-01'
+        'assets/js/internal-data.js?v=20260728-03',
+        'assets/js/app-intelligence.js?v=20260728-03',
+        'assets/js/chatbot.js?v=20260728-03'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
+    includes(appIntelligence, 'function classifyQuestion(', 'Thiếu bộ phân loại câu hỏi dữ liệu ứng dụng');
+    includes(appIntelligence, 'function createAnswer(', 'Thiếu bộ trả lời xác định từ dữ liệu ứng dụng');
+    includes(chatbot, 'async function buildApplicationSnapshot(', 'Chatbot phải đồng bộ snapshot dữ liệu ứng dụng theo câu hỏi');
+    includes(chatbot, 'const application = await buildApplicationSnapshot(query);', 'Payload chatbot phải dựng dữ liệu ứng dụng đã xác thực');
+    includes(chatbot, 'fitApplicationSnapshotToBudget(', 'Snapshot AI phải tự co an toàn dưới giới hạn request');
+    includes(chatbot, 'waitForApplicationWorkflowReady(', 'AI phải chờ dữ liệu đầu việc đồng bộ trước khi trả lời');
+    includes(chatbot, 'startDate: toApplicationDateKey(project.startDates?.[step.id]', 'Snapshot AI phải có ngày bắt đầu từng bước');
+    includes(chatbot, 'duration: Number(project.stepDurations?.[step.id]', 'Snapshot AI phải có thời lượng từng bước');
+    includes(chatbot, 'projectGroup:', 'Snapshot AI phải có nhóm dự án');
+    includes(chatbot, 'constructionLevel:', 'Snapshot AI phải có cấp công trình');
+    includes(chatbot, 'revisionCount: Number(latestRevisionNo)', 'Snapshot AI phải có số lần check-in/revision');
+    includes(chatbot, 'linkedFromStepId: 1', 'Snapshot AI phải nhận biết đầu việc liên kết từ Bước 1');
+    includes(chatbot, "record?.status === 'not_applicable' && !includeNotApplicable", 'Snapshot AI phải xử lý riêng đầu việc không áp dụng');
+    includes(chatbot, 'scopedWorkItemRows = annotatedWorkItemRows.filter(row => row.snapshot.isMine)', 'Câu hỏi cá nhân phải ưu tiên đầu việc đúng UID trước khi giới hạn dữ liệu');
+    includes(chatbot, 'attachmentNames:', 'Snapshot AI phải có tên tệp hồ sơ năng lực');
+    includes(chatbot, 'const directorySyncState = typeof directory.getSyncState', 'AI phải kiểm tra trạng thái đồng bộ danh bạ thật');
+    includes(directory, 'hasReceivedSnapshot: false', 'Danh bạ phải phân biệt chưa nhận snapshot với danh bạ trống');
+    includes(directory, 'function waitForInternalOrganizationsSync(', 'Danh bạ phải chờ snapshot đầu tiên trước khi AI trả lời');
+    includes(directory, 'getSyncState: getInternalOrganizationsSyncState', 'Danh bạ phải công bố trạng thái đồng bộ cho AI');
+    includes(chatbot, 'STORAGE_KEY_PREFIX', 'Lịch sử chatbot phải có khóa theo người dùng');
+    includes(chatbot, 'encodeURIComponent(normalizedUid)', 'Khóa lịch sử chatbot phải tách theo UID');
+    includes(chatbot, 'function buildRequestMessages(', 'Chatbot phải tách câu hỏi mới khỏi lịch sử cũ');
+    includes(chatbot, 'if (!isContextualFollowUp(question)) return [currentMessage];', 'Câu hỏi độc lập không được tự gửi lại yêu cầu cũ');
     assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
     assert.equal(app.includes('80-risk-register.css'), false, 'Ứng dụng không được tải CSS Sổ đăng ký rủi ro đã loại bỏ');
     assert.equal(app.includes('internalRiskRegister'), false, 'Dữ liệu nội bộ không được giữ host Sổ đăng ký rủi ro');

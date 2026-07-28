@@ -1,8 +1,17 @@
 (function () {
-    const STORAGE_KEY = 'dlegal_chat_messages';
+    const STORAGE_KEY_PREFIX = 'dlegal_chat_messages';
+    const LEGACY_STORAGE_KEY = 'dlegal_chat_messages';
     const POSITION_KEY = 'dlegal_chat_position';
     const MAX_HISTORY = 12;
     const CHAT_MARGIN = 10;
+    const TRUSTED_SOURCE_STATUSES = new Set([
+        'application_data',
+        'grounded',
+        'partial',
+        'external',
+        'not_found',
+        'template_catalog'
+    ]);
     const STOP_WORDS = new Set([
         'la', 'là', 'co', 'có', 'cua', 'của', 'cho', 'toi', 'tôi', 'ban', 'bạn',
         've', 'về', 'cac', 'các', 'nhung', 'những', 'nao', 'nào', 'thi', 'thì',
@@ -12,11 +21,14 @@
 
     const welcomeMessage = {
         role: 'assistant',
-        content: 'Chào bạn, tôi là Trợ lý AI pháp lý dự án. Bạn có thể hỏi về quy trình đầu tư, giấy phép xây dựng, PCCC, môi trường hoặc căn cứ pháp lý đang có trong hệ thống.',
+        content: 'Chào bạn, tôi là Trợ lý AI pháp lý dự án. Bạn có thể hỏi về dự án đang trễ, công việc được giao, tiến độ, deadline, đối tác hoặc căn cứ pháp lý trong hệ thống.',
         thinking: ''
     };
 
-    let chatMessages = loadHistory();
+    let chatMessages = [welcomeMessage];
+    let chatHistoryOwnerUid = '';
+    let unsubscribeChatAuthState = null;
+    let activeChatRequest = null;
     let isSending = false;
     let chatDragState = null;
 
@@ -71,9 +83,16 @@
         return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
     }
 
-    function loadHistory() {
+    function getHistoryStorageKey(uid = chatHistoryOwnerUid) {
+        const normalizedUid = String(uid || '').trim();
+        return normalizedUid ? `${STORAGE_KEY_PREFIX}:${encodeURIComponent(normalizedUid)}` : '';
+    }
+
+    function loadHistory(uid = chatHistoryOwnerUid) {
+        const storageKey = getHistoryStorageKey(uid);
+        if (!storageKey) return [welcomeMessage];
         try {
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
             if (Array.isArray(saved) && saved.length) return saved.slice(-MAX_HISTORY);
         } catch (error) {
             console.warn('Không thể đọc lịch sử chatbot', error);
@@ -82,8 +101,10 @@
     }
 
     function persistHistory() {
+        const storageKey = getHistoryStorageKey();
+        if (!storageKey) return;
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(chatMessages.slice(-MAX_HISTORY)));
+            localStorage.setItem(storageKey, JSON.stringify(chatMessages.slice(-MAX_HISTORY)));
         } catch (error) {
             console.warn('Không thể lưu lịch sử chatbot', error);
         }
@@ -549,11 +570,493 @@
         }).join('\n');
     }
 
-    function buildContextPayload(query = '') {
+    function toApplicationDateKey(value) {
+        const date = parseDateInput(value);
+        if (!date) return '';
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function getApplicationDaysToDeadline(value) {
+        const date = parseDateInput(value);
+        if (!date) return null;
+        return Math.ceil((date.getTime() - getLocalToday().getTime()) / (1000 * 60 * 60 * 24));
+    }
+
+    function clipApplicationText(value, maximum = 500) {
+        return String(value || '').replace(/\s+/g, ' ').trim().slice(0, maximum);
+    }
+
+    function buildApplicationStepSnapshot(project, step, projection, completedStepIds) {
+        const items = (typeof STEP_DOCUMENTS !== 'undefined' && STEP_DOCUMENTS[step.id]) || [];
+        const applicableItems = items
+            .map((item, itemIndex) => ({ item, itemIndex }))
+            .filter(({ item, itemIndex }) => (
+                typeof isItemNotApplicable !== 'function'
+                || !isItemNotApplicable(project, step.id, itemIndex, item)
+            ));
+        const done = applicableItems.reduce((count, { item, itemIndex }) => (
+            count + (typeof isItemCompleted === 'function' && isItemCompleted(project, step.id, itemIndex, item) ? 1 : 0)
+        ), 0);
+        const assignment = typeof getStepAssignmentSummary === 'function'
+            ? getStepAssignmentSummary(project, step.id)
+            : { assigned: 0, total: applicableItems.length };
+        const deadline = project.deadlines?.[step.id] || '';
+        const daysToDeadline = getApplicationDaysToDeadline(deadline);
+        const progress = applicableItems.length ? Math.round((done / applicableItems.length) * 100) : 0;
+        let status = 'not_started';
+        if (completedStepIds.has(Number(step.id)) || (applicableItems.length > 0 && done === applicableItems.length)) {
+            status = 'completed';
+        } else if (Number.isFinite(daysToDeadline) && daysToDeadline < 0) {
+            status = 'overdue';
+        } else if (Number.isFinite(daysToDeadline) && daysToDeadline <= 7) {
+            status = 'warning';
+        } else if (Number(projection.activeStep) === Number(step.id) || progress > 0) {
+            status = 'in_progress';
+        }
+
+        return {
+            id: step.id,
+            title: clipApplicationText(
+                typeof getTrackerStepTitle === 'function' ? getTrackerStepTitle(step) : step.title,
+                240
+            ),
+            status,
+            progress,
+            startDate: toApplicationDateKey(project.startDates?.[step.id] || ''),
+            deadline: toApplicationDateKey(deadline),
+            duration: Number(project.stepDurations?.[step.id] || 0),
+            daysToDeadline,
+            done,
+            total: applicableItems.length,
+            assigned: Number(assignment.assigned || 0)
+        };
+    }
+
+    function buildApplicationProjectSnapshot(project, options = {}) {
+        const projection = window.dLegalProjectWorkflowProjection?.getProjectProjection?.(project)
+            || (typeof getDerivedProjectWorkflowProjection === 'function'
+                ? getDerivedProjectWorkflowProjection(project)
+                : {
+                    activeStep: Number(project.activeStep) || 1,
+                    completedSteps: Array.isArray(project.completedSteps) ? project.completedSteps : [],
+                    progress: 0
+                });
+        const completedStepIds = new Set((projection.completedSteps || []).map(Number));
+        const trackerSteps = typeof getTrackerSteps === 'function' ? getTrackerSteps(project) : [];
+        const procedureSummary = typeof getProjectProcedureSummary === 'function'
+            ? getProjectProcedureSummary(project)
+            : { total: 0, done: 0, progress: Number(projection.progress) || 0 };
+        const activeStepId = Number(projection.activeStep) || trackerSteps[0]?.id || 1;
+        const activeStep = trackerSteps.find(step => Number(step.id) === activeStepId);
+        const activeDeadline = project.deadlines?.[activeStepId] || '';
+        const progress = Number.isFinite(Number(projection.progress))
+            ? Math.round(Number(projection.progress))
+            : Number(procedureSummary.progress || 0);
+        const trackerStatus = typeof getTrackerProjectStatus === 'function'
+            ? getTrackerProjectStatus(project)
+            : window.dLegalProjectWorkflowProjection?.getStatus?.(project) || 'on-track';
+
+        return {
+            id: String(project.id || project.code || ''),
+            code: String(project.code || project.id || ''),
+            name: clipApplicationText(project.name, 500),
+            province: clipApplicationText(typeof getProjectProvince === 'function' ? getProjectProvince(project) : project.province, 160),
+            investor: clipApplicationText(typeof getProjectOwner === 'function' ? getProjectOwner(project) : project.investor || project.owner, 300),
+            scale: clipApplicationText(project.scaleDescription || project.scale, 240),
+            projectGroup: ({
+                'nhom-a': 'Dự án Nhóm A',
+                'nhom-b': 'Dự án Nhóm B',
+                'nhom-c': 'Dự án Nhóm C'
+            })[String(project.scale || '')] || clipApplicationText(project.scale, 120),
+            constructionLevel: clipApplicationText(
+                typeof getConstructionLevelLabel === 'function'
+                    ? getConstructionLevelLabel(project.constructionLevel)
+                    : project.constructionLevel,
+                120
+            ),
+            industrialPark: clipApplicationText(project.industrialPark, 240),
+            status: progress >= 100 ? 'completed' : trackerStatus,
+            progress,
+            activeStepId,
+            activeStepTitle: activeStep
+                ? (typeof getTrackerStepTitle === 'function' ? getTrackerStepTitle(activeStep) : activeStep.title)
+                : progress >= 100 ? 'Đã hoàn thành toàn bộ thủ tục' : '',
+            activeDeadline: toApplicationDateKey(activeDeadline),
+            daysToDeadline: getApplicationDaysToDeadline(activeDeadline),
+            assignmentGap: typeof hasProjectAssignmentGap === 'function' ? hasProjectAssignmentGap(project) : false,
+            lowProgress: typeof hasLowProjectProgress === 'function' ? hasLowProjectProgress(project) : progress < 25,
+            unstarted: typeof hasUnstartedProject === 'function' ? hasUnstartedProject(project) : Number(procedureSummary.done || 0) === 0,
+            enabledStepCount: trackerSteps.length,
+            completedStepCount: completedStepIds.size,
+            procedureTotal: Number(procedureSummary.total || 0),
+            procedureDone: Number(procedureSummary.done || 0),
+            steps: options.includeSteps === true
+                ? trackerSteps.map(step => buildApplicationStepSnapshot(project, step, projection, completedStepIds))
+                : []
+        };
+    }
+
+    function buildApplicationWorkItemSnapshots(projectList, options = {}) {
+        const includeComments = options.includeComments === true;
+        const includeNotApplicable = options.includeNotApplicable === true;
+        const rows = [];
+        projectList.forEach(project => {
+            const trackerSteps = typeof getTrackerSteps === 'function' ? getTrackerSteps(project) : [];
+            trackerSteps.forEach(step => {
+                const items = (typeof STEP_DOCUMENTS !== 'undefined' && STEP_DOCUMENTS[step.id]) || [];
+                items.forEach((item, itemIndex) => {
+                    if (typeof getProjectWorkItemRecord !== 'function') return;
+                    const record = getProjectWorkItemRecord(project, step.id, itemIndex, item);
+                    if (record?.status === 'not_applicable' && !includeNotApplicable) return;
+                    const deadlineMeta = typeof getProjectWorkItemDeadlineMeta === 'function'
+                        ? getProjectWorkItemDeadlineMeta(project, step.id, item, record, false)
+                        : { deadline: parseDateInput(project.deadlines?.[step.id]) };
+                    const completed = typeof isProjectWorkItemCompletionConfirmed === 'function'
+                        ? isProjectWorkItemCompletionConfirmed(record, item)
+                        : record?.status === 'completed';
+                    const deadline = deadlineMeta.deadline || parseDateInput(project.deadlines?.[step.id]);
+                    const daysToDeadline = deadline && typeof getWorkingDayDelta === 'function'
+                        ? getWorkingDayDelta(project, getLocalToday(), deadline)
+                        : getApplicationDaysToDeadline(deadline);
+                    const revisionCycle = typeof getProjectWorkItemRevisionCycle === 'function'
+                        ? getProjectWorkItemRevisionCycle(record)
+                        : null;
+                    const latestRevisionNo = typeof getProjectWorkItemLatestRevisionNo === 'function'
+                        ? getProjectWorkItemLatestRevisionNo(record)
+                        : Number(record?.latestRevision?.revisionNo ?? record?.latestRevision ?? 0);
+                    const hasCheckedIn = Number(latestRevisionNo || 0) > 0
+                        || ['awaiting_result', 'revision_required'].includes(String(record?.status || ''));
+                    const currentResult = typeof getProjectWorkItemCurrentResult === 'function'
+                        ? getProjectWorkItemCurrentResult(record)
+                        : null;
+                    const assigneeName = String(
+                        record?.assigneeName
+                        || record?.legacyAssigneeLabel
+                        || ''
+                    );
+                    const checklistComment = includeComments && typeof getChecklistComment === 'function'
+                        ? getChecklistComment(project, step.id, itemIndex)
+                        : null;
+                    const commentText = clipApplicationText(checklistComment?.text, 240);
+                    if (includeComments && !commentText) return;
+                    const effectiveStatus = completed
+                        ? 'completed'
+                        : String(record?.status || 'not_started');
+                    const snapshot = {
+                        projectCode: String(project.code || project.id || ''),
+                        stepId: Number(step.id),
+                        stepTitle: clipApplicationText(
+                            typeof getTrackerStepTitle === 'function' ? getTrackerStepTitle(step) : step.title,
+                            240
+                        ),
+                        itemIndex,
+                        title: clipApplicationText(item.text, 300),
+                        status: effectiveStatus,
+                        ...(assigneeName ? { assigneeName: clipApplicationText(assigneeName, 240) } : {}),
+                        ...(completed ? { completed: true } : {}),
+                        ...(includeComments
+                            ? {
+                                commentText,
+                                ...(checklistComment?.done ? { commentDone: true } : {})
+                            }
+                            : {
+                                ...(Number(latestRevisionNo || 0) > 0 ? { revisionCount: Number(latestRevisionNo) } : {}),
+                                ...(item.isAutoFromStep1 ? { linkedFromStepId: 1 } : {}),
+                                deadline: toApplicationDateKey(deadline),
+                                daysToDeadline,
+                                ...(Boolean(!completed && deadline && deadline < getLocalToday()) ? { overdue: true } : {}),
+                                ...(hasCheckedIn ? { hasCheckedIn: true } : {}),
+                                ...(currentResult
+                                    ? {
+                                        hasFinalResult: true,
+                                        finalResultSubject: clipApplicationText(currentResult.subject, 300)
+                                    }
+                                    : {}),
+                                ...(revisionCycle?.label ? { revisionLabel: clipApplicationText(revisionCycle.label, 80) } : {})
+                            })
+                    };
+                    rows.push({
+                        snapshot,
+                        assigneeUid: String(record?.assigneeUid || '')
+                    });
+                });
+            });
+        });
+        return rows;
+    }
+
+    async function buildApplicationOrganizationSnapshots() {
+        const directory = window.dLegalOrganizationDirectory;
+        if (!directory?.getOrganizations) return { rows: [], syncState: 'loading' };
+        try {
+            if (typeof directory.ensureLoaded === 'function') await directory.ensureLoaded();
+            const directorySyncState = typeof directory.getSyncState === 'function'
+                ? directory.getSyncState()
+                : 'ready';
+            if (directorySyncState !== 'ready') {
+                return {
+                    rows: [],
+                    syncState: directorySyncState === 'error' ? 'error' : 'loading'
+                };
+            }
+            const typeLabels = {
+                government: 'Cơ quan chính quyền',
+                review_consultant: 'Tư vấn thẩm tra',
+                design_consultant: 'Tư vấn thiết kế',
+                environment_irc_erc_consultant: 'Tư vấn môi trường/ IRC/ ERC'
+            };
+            return {
+                syncState: 'ready',
+                rows: (directory.getOrganizations({ includeArchived: false }) || []).map(organization => ({
+                    id: String(organization.id || ''),
+                    name: clipApplicationText(organization.name, 500),
+                    type: String(typeLabels[organization.type] || organization.type || ''),
+                    province: clipApplicationText(organization.province, 160),
+                    address: clipApplicationText(organization.address, 500),
+                    capabilityProfile: clipApplicationText(organization.capabilityProfile, 1200),
+                    notes: clipApplicationText(organization.notes, 800),
+                    attachmentCount: Array.isArray(organization.attachments) ? organization.attachments.length : 0,
+                    attachmentNames: (Array.isArray(organization.attachments) ? organization.attachments : [])
+                        .map(file => clipApplicationText(file?.name, 240))
+                        .filter(Boolean),
+                    contacts: (Array.isArray(organization.contacts) ? organization.contacts : []).slice(0, 10).map(contact => ({
+                        name: clipApplicationText(contact?.name, 240),
+                        title: clipApplicationText(contact?.title, 160),
+                        phone: clipApplicationText(contact?.phone, 80),
+                        email: clipApplicationText(contact?.email, 240),
+                        isPrimary: Boolean(contact?.isPrimary)
+                    })),
+                    projectIds: Array.isArray(organization.projectIds) ? organization.projectIds.map(String) : []
+                }))
+            };
+        } catch (error) {
+            console.warn('Không thể đồng bộ danh bạ cho trợ lý dữ liệu ứng dụng.', error);
+            return { rows: [], syncState: 'error' };
+        }
+    }
+
+    function switchChatHistoryOwner(uid) {
+        const nextUid = String(uid || '').trim();
+        if (nextUid === chatHistoryOwnerUid) return;
+        if (activeChatRequest) {
+            activeChatRequest.controller.abort();
+            activeChatRequest = null;
+            setSendingState(false);
+        }
+        chatHistoryOwnerUid = nextUid;
+        chatMessages = loadHistory(nextUid);
+        renderChatMessages();
+    }
+
+    function initializeUserScopedHistory() {
+        // Không di chuyển lịch sử dùng chung cũ sang tài khoản hiện tại vì không
+        // thể chứng minh lịch sử đó thuộc về người nào trên thiết bị dùng chung.
+        try {
+            localStorage.removeItem(LEGACY_STORAGE_KEY);
+        } catch (error) {
+            console.warn('Không thể dọn lịch sử chatbot phiên bản cũ', error);
+        }
+
+        const authClient = window.DLegalAuthClient;
+        const currentUid = String(authClient?.getCurrentUser?.()?.uid || '');
+        switchChatHistoryOwner(currentUid);
+        if (typeof authClient?.subscribeAuthState === 'function') {
+            unsubscribeChatAuthState?.();
+            unsubscribeChatAuthState = authClient.subscribeAuthState(user => {
+                switchChatHistoryOwner(user?.uid || '');
+            }, () => {
+                switchChatHistoryOwner('');
+            });
+        }
+    }
+
+    async function waitForApplicationWorkflowReady(timeoutMs = 3000) {
+        if (typeof projectWorkflowState !== 'object' || !projectWorkflowState) return 'legacy';
+        const startedAt = Date.now();
+        while (Date.now() - startedAt < timeoutMs) {
+            const statuses = typeof projects !== 'undefined' && Array.isArray(projects)
+                ? projects.map(project => projectWorkflowState.projectStatus.get(String(project.id))?.status || '')
+                : [];
+            const hasLoadingProject = statuses.some(status => status === 'loading');
+            if (!projectWorkflowState.subscriptionPending && !hasLoadingProject) {
+                return statuses.some(status => status === 'error') ? 'error' : 'ready';
+            }
+            await new Promise(resolve => window.setTimeout(resolve, 60));
+        }
+        return 'loading';
+    }
+
+    function getApplicationReferencedProjects(query, projectList) {
+        const normalizedQuery = normalizeSearchText(query);
+        if (!normalizedQuery) return [];
+
+        const exactCodes = projectList.filter(project => {
+            const code = normalizeSearchText(project.code || project.id);
+            if (!code) return false;
+            const pattern = new RegExp(`(?:^|[^a-z0-9])${code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^a-z0-9])`);
+            return pattern.test(normalizedQuery);
+        });
+        if (exactCodes.length) return exactCodes;
+
+        const provinceMatches = projectList.filter(project => {
+            const province = normalizeSearchText(
+                typeof getProjectProvince === 'function' ? getProjectProvince(project) : project.province
+            );
+            return province.length >= 2 && normalizedQuery.includes(province);
+        });
+        if (provinceMatches.length) return provinceMatches;
+
+        const ignoredNameTokens = new Set([
+            'nha', 'may', 'san', 'xuat', 'giai', 'doan', 'du', 'an', 'cong',
+            'ty', 'viet', 'nam', 'tinh', 'thanh', 'pho', 'soi', 'vai', 'thun'
+        ]);
+        const queryTokens = tokenizeSearch(query).filter(token => !ignoredNameTokens.has(token));
+        const ranked = projectList.map(project => {
+            const nameTokens = tokenizeSearch(project.name).filter(token => !ignoredNameTokens.has(token));
+            const score = nameTokens.filter(token => queryTokens.includes(token)).length;
+            return { project, score };
+        }).filter(entry => entry.score > 0).sort((left, right) => right.score - left.score);
+        if (ranked.length && (ranked[0].score >= 2 || ranked.length === 1)) {
+            const bestScore = ranked[0].score;
+            return ranked.filter(entry => entry.score === bestScore).map(entry => entry.project);
+        }
+
+        if (/\b(du an nay|du an hien tai|du an dang mo|du an dang xem)\b/.test(normalizedQuery)) {
+            const active = projectList.find(project => String(project.id) === String(currentActiveProjectId));
+            return active ? [active] : [];
+        }
+        return [];
+    }
+
+    function getApplicationSnapshotByteLength(snapshot) {
+        const serialized = JSON.stringify(snapshot);
+        if (typeof TextEncoder === 'function') return new TextEncoder().encode(serialized).length;
+        return unescape(encodeURIComponent(serialized)).length;
+    }
+
+    function fitApplicationSnapshotToBudget(snapshot, maximumBytes = 380 * 1024) {
+        const sharedFitter = window.dLegalAppIntelligence?.fitSnapshotToByteBudget;
+        if (typeof sharedFitter === 'function') {
+            return sharedFitter(snapshot, maximumBytes);
+        }
+        const result = snapshot;
+        while (getApplicationSnapshotByteLength(result) > maximumBytes) {
+            if (result.workItems.length > 50) {
+                result.workItems.splice(Math.max(50, result.workItems.length - 50));
+                result.workItemsTruncated = true;
+                continue;
+            }
+            if (result.organizations.length > 25) {
+                result.organizations.splice(Math.max(25, result.organizations.length - 10));
+                result.organizationsTruncated = true;
+                continue;
+            }
+            if (result.projects.length > 10) {
+                result.projects.splice(result.projects.length - 1, 1);
+                result.projectsTruncated = true;
+                continue;
+            }
+            break;
+        }
+        return result;
+    }
+
+    async function buildApplicationSnapshot(query = '') {
+        const intelligence = window.dLegalAppIntelligence;
+        if (!intelligence?.classifyQuestion || typeof projects === 'undefined' || !Array.isArray(projects)) return null;
+        const intent = intelligence.classifyQuestion(query);
+        if (!intent) return null;
+
+        const workflowSyncState = intent === 'organizations'
+            ? 'ready'
+            : await waitForApplicationWorkflowReady();
+        const allProjectRows = projects.filter(project => project && (project.id || project.code));
+        const referencedProjectRows = getApplicationReferencedProjects(query, allProjectRows);
+        const projectList = intent === 'organizations'
+            ? allProjectRows
+            : referencedProjectRows.length ? referencedProjectRows : allProjectRows;
+        const needsWorkItems = intent.startsWith('work_items')
+            || intent.startsWith('my_work')
+            || intent.startsWith('my_projects')
+            || intent === 'projects_by_assignee';
+        const workItemRows = needsWorkItems
+            ? buildApplicationWorkItemSnapshots(projectList, {
+                includeComments: intent === 'work_items_comments',
+                includeNotApplicable: intent === 'work_items_not_applicable'
+            })
+            : [];
+        const currentUid = typeof getProjectWorkflowCurrentUserId === 'function'
+            ? getProjectWorkflowCurrentUserId()
+            : String(window.dLegalCloudStore?.getCurrentUserId?.() || '');
+        const accessUser = typeof projectAccessState === 'object' && projectAccessState
+            ? projectAccessState.user
+            : null;
+
+        const workItemLimit = intent === 'work_items_comments' ? 400 : 800;
+        const annotatedWorkItemRows = workItemRows.map(row => ({
+            ...row,
+            snapshot: {
+                ...row.snapshot,
+                ...(currentUid && row.assigneeUid === currentUid ? { isMine: true } : {})
+            }
+        }));
+        let scopedWorkItemRows = annotatedWorkItemRows;
+        if (intent.startsWith('my_work') || intent.startsWith('my_projects')) {
+            scopedWorkItemRows = annotatedWorkItemRows.filter(row => row.snapshot.isMine);
+        } else {
+            const normalizedQuery = normalizeSearchText(query);
+            const explicitlyNamedAssignees = new Set(annotatedWorkItemRows
+                .map(row => String(row.snapshot.assigneeName || '').trim())
+                .filter(name => {
+                    const normalizedName = normalizeSearchText(name);
+                    return normalizedName.length >= 4 && normalizedQuery.includes(normalizedName);
+                }));
+            if (explicitlyNamedAssignees.size) {
+                scopedWorkItemRows = annotatedWorkItemRows.filter(row => explicitlyNamedAssignees.has(row.snapshot.assigneeName));
+            }
+        }
+        const limitedWorkItemRows = scopedWorkItemRows.slice(0, workItemLimit);
+        const organizationSnapshot = intent === 'organizations'
+            ? await buildApplicationOrganizationSnapshots()
+            : { rows: [], syncState: 'ready' };
+        const organizationRows = organizationSnapshot.rows;
+        const syncState = intent === 'organizations'
+            ? organizationSnapshot.syncState
+            : workflowSyncState;
+        return fitApplicationSnapshotToBudget({
+            schemaVersion: 1,
+            syncState,
+            generatedAt: new Date().toISOString(),
+            projectRevision: typeof projectsCloudRevision !== 'undefined' ? Number(projectsCloudRevision || 0) : 0,
+            activeProjectId: String(typeof currentActiveProjectId !== 'undefined' ? currentActiveProjectId || '' : ''),
+            userDisplayName: String(accessUser?.displayName || ''),
+            projectTotalAvailable: projectList.length,
+            workItemTotalAvailable: scopedWorkItemRows.length,
+            organizationTotalAvailable: organizationRows.length,
+            projectsTruncated: projectList.length > 120,
+            workItemsTruncated: scopedWorkItemRows.length > workItemLimit,
+            organizationsTruncated: organizationRows.length > 100,
+            projects: projectList.slice(0, 120).map(project => buildApplicationProjectSnapshot(project, {
+                includeSteps: intent === 'project_detail' || intent === 'work_items_linked'
+            })),
+            workItems: limitedWorkItemRows.map(row => row.snapshot),
+            organizations: organizationRows.slice(0, 100)
+        });
+    }
+
+    async function buildContextPayload(query = '') {
+        const application = await buildApplicationSnapshot(query);
+        if (application) {
+            return {
+                page: getCurrentPageLabel(),
+                application
+            };
+        }
         return {
             page: getCurrentPageLabel(),
             project: buildProjectContext(query),
-            roadmap: buildRoadmapContext(query)
+            roadmap: buildRoadmapContext(query),
+            application: null
         };
     }
 
@@ -617,6 +1120,12 @@
 
     function renderCitationValidation(message) {
         const validation = message?.citationValidation;
+        if (validation?.status === 'application-data' || message?.sourceStatus === 'application_data') {
+            const revision = Number(message?.sourceMetadata?.dataRevision || 0);
+            return '<small class="chat-answer-source-type">Dữ liệu phiên hiện tại'
+                + (revision > 0 ? ' · Revision ' + revision : '')
+                + '</small>';
+        }
         if (validation?.status === 'validated' && validation.valid) {
             const citedIds = Array.isArray(validation.citedSourceIds) ? validation.citedSourceIds.join(', ') : '';
             return '<small class="chat-answer-source-type">Căn cứ đã kiểm chứng' + (citedIds ? ': ' + escapeHtml(citedIds) : '') + '</small>';
@@ -636,7 +1145,9 @@
         const validationCopy = renderCitationValidation(message);
         if (!sources.length && !validationCopy) return '';
 
-        const title = validation?.valid
+        const title = message?.sourceStatus === 'application_data'
+            ? 'Nguồn dữ liệu ứng dụng'
+            : validation?.valid
             ? 'Nguồn đã xác thực'
             : validation?.status === 'rejected'
                 ? 'Nguồn truy xuất để kiểm tra'
@@ -731,17 +1242,27 @@
         renderChatMessages();
     }
 
-    async function requestChatCompletion(payload, forceRefresh = false) {
+    async function requestChatCompletion(payload, forceRefresh = false, signal = null) {
         if (!window.DLegalAuthClient?.getIdToken) {
             throw new Error('Dịch vụ xác thực chưa sẵn sàng. Vui lòng thử lại sau giây lát.');
         }
 
         const idToken = await window.DLegalAuthClient.getIdToken(forceRefresh);
+        if (signal?.aborted) {
+            const abortError = new Error('Yêu cầu đã dừng do tài khoản đăng nhập thay đổi.');
+            abortError.name = 'AbortError';
+            throw abortError;
+        }
         if (!idToken) {
             throw new Error('Phiên đăng nhập đã hết hạn hoặc không khả dụng. Vui lòng đăng nhập lại.');
         }
 
         const appCheckToken = await window.DLegalAuthClient?.getAppCheckToken?.(forceRefresh);
+        if (signal?.aborted) {
+            const abortError = new Error('Yêu cầu đã dừng do tài khoản đăng nhập thay đổi.');
+            abortError.name = 'AbortError';
+            throw abortError;
+        }
         const headers = {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${idToken}`
@@ -753,8 +1274,64 @@
             credentials: 'same-origin',
             cache: 'no-store',
             headers,
-            body: JSON.stringify(payload)
+            body: JSON.stringify(payload),
+            signal
         });
+    }
+
+    function isContextualFollowUp(question) {
+        const normalized = normalizeSearchText(question);
+        return /^(va|vay|the|con|neu vay|truong hop (do|nay)|du an nay|noi dung tren|cau tren|tiep tuc|tai sao vay|no|chi tiet hon|noi ro hon|giai thich them)\b/.test(normalized)
+            || /^(can cu (dieu|van ban|quy dinh) nao|dieu nao|van ban nao|tai sao|nguon (o )?dau)\b/.test(normalized)
+            || /\b(nhu tren|vua noi|vua neu|truong hop do|van de do|chi tiet hon|noi ro hon|giai thich them|can cu dieu nao)\b/.test(normalized);
+    }
+
+    function normalizeSourceStatus(value) {
+        const normalized = String(value || '').trim().toLowerCase();
+        return TRUSTED_SOURCE_STATUSES.has(normalized) ? normalized : '';
+    }
+
+    function normalizeHistoryProof(value) {
+        const normalized = String(value || '').trim();
+        return normalized.length <= 2048 ? normalized : '';
+    }
+
+    function getContextualRoutingQuestion(question) {
+        if (!isContextualFollowUp(question)) return question;
+        if (normalizeSearchText(question).split(/\s+/).filter(Boolean).length > 6) return question;
+        const intelligence = window.dLegalAppIntelligence;
+        if (intelligence?.classifyQuestion?.(question)) return question;
+        const previousUserMessage = chatMessages
+            .slice(0, -1)
+            .reverse()
+            .find(message => message.role === 'user' && message.content);
+        return previousUserMessage
+            ? `${previousUserMessage.content}\nCâu hỏi tiếp theo: ${question}`
+            : question;
+    }
+
+    function buildRequestMessages(question) {
+        const currentMessage = { role: 'user', content: question };
+        if (!isContextualFollowUp(question)) return [currentMessage];
+
+        const priorMessages = chatMessages
+            .slice(0, -1)
+            .filter(message => message.role === 'user' || message.role === 'assistant')
+            .slice(-4)
+            .map(message => {
+                const sourceStatus = message.role === 'assistant'
+                    ? normalizeSourceStatus(message.sourceStatus)
+                    : '';
+                return {
+                    role: message.role,
+                    content: message.content,
+                    ...(sourceStatus ? {
+                        sourceStatus,
+                        historyProof: normalizeHistoryProof(message.historyProof)
+                    } : {})
+                };
+            });
+        return [...priorMessages, currentMessage];
     }
 
     async function sendChatMessage() {
@@ -762,6 +1339,12 @@
         const input = getElement('legalChatInput');
         const question = input?.value?.trim();
         if (!question) return;
+        const requestOwnerUid = chatHistoryOwnerUid;
+        const requestState = {
+            ownerUid: requestOwnerUid,
+            controller: new AbortController()
+        };
+        activeChatRequest = requestState;
 
         input.value = '';
         autoResizeInput(input);
@@ -769,22 +1352,20 @@
         setSendingState(true);
 
         try {
-            const history = chatMessages
-                .filter(message => message.role === 'user' || message.role === 'assistant')
-                .slice(-8)
-                .map(message => ({ role: message.role, content: message.content }));
-
+            const routingQuestion = getContextualRoutingQuestion(question);
             const requestPayload = {
-                messages: history,
-                context: buildContextPayload(question),
+                messages: buildRequestMessages(question),
+                context: await buildContextPayload(routingQuestion),
                 webSearch: Boolean(getElement('legalChatWebSearchToggle')?.checked)
             };
-            let response = await requestChatCompletion(requestPayload);
+            if (activeChatRequest !== requestState || chatHistoryOwnerUid !== requestOwnerUid) return;
+            let response = await requestChatCompletion(requestPayload, false, requestState.controller.signal);
             if (response.status === 401) {
-                response = await requestChatCompletion(requestPayload, true);
+                response = await requestChatCompletion(requestPayload, true, requestState.controller.signal);
             }
 
             const data = await response.json().catch(() => ({}));
+            if (activeChatRequest !== requestState || chatHistoryOwnerUid !== requestOwnerUid) return;
             if (!response.ok) {
                 throw new Error(data.error || 'Không thể gửi câu hỏi đến trợ lý AI.');
             }
@@ -794,7 +1375,8 @@
                 content: data.answer || 'Tôi chưa nhận được nội dung trả lời.',
                 thinking: data.thinking || '',
                 sources: Array.isArray(data.sources) ? data.sources : [],
-                sourceStatus: typeof data.sourceStatus === 'string' ? data.sourceStatus : '',
+                sourceStatus: normalizeSourceStatus(data.sourceStatus),
+                historyProof: normalizeHistoryProof(data.historyProof),
                 sourceMetadata: data.sourceMetadata && typeof data.sourceMetadata === 'object' ? data.sourceMetadata : null,
                 citationValidation: data.citationValidation && typeof data.citationValidation === 'object' ? data.citationValidation : null
             });
@@ -808,14 +1390,22 @@
                 evidenceStatus: data.citationValidation?.valid ? 'sufficient' : 'insufficient'
             });
         } catch (error) {
+            if (
+                error?.name === 'AbortError'
+                || activeChatRequest !== requestState
+                || chatHistoryOwnerUid !== requestOwnerUid
+            ) return;
             appendMessage({
                 role: 'assistant',
-                content: `Tôi chưa thể kết nối trợ lý AI. ${error.message || 'Vui lòng kiểm tra cấu hình Z_AI_API_KEY trên Vercel.'}`,
+                content: `Tôi chưa thể kết nối trợ lý AI. ${error.message || 'Vui lòng thử lại sau.'}`,
                 thinking: ''
             });
         } finally {
-            setSendingState(false);
-            input?.focus();
+            if (activeChatRequest === requestState) {
+                activeChatRequest = null;
+                setSendingState(false);
+                if (chatHistoryOwnerUid === requestOwnerUid) input?.focus();
+            }
         }
     }
 
@@ -867,6 +1457,7 @@
     function initChatbot() {
         const input = getElement('legalChatInput');
         const bubble = getElement('legalChatBubble');
+        initializeUserScopedHistory();
         restoreChatPosition();
         bubble?.addEventListener('pointerdown', handleChatBubblePointerDown);
         bubble?.addEventListener('pointermove', handleChatBubblePointerMove);

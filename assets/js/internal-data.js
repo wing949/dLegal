@@ -322,6 +322,7 @@ const internalDirectoryState = {
     organizations: [],
     loading: false,
     error: '',
+    hasReceivedSnapshot: false,
     subscriptionStarted: false,
     subscriptionGeneration: 0,
     unsubscribe: null,
@@ -723,6 +724,7 @@ function clearInternalDirectorySession() {
     internalDirectoryState.organizations = [];
     internalDirectoryState.loading = false;
     internalDirectoryState.error = '';
+    internalDirectoryState.hasReceivedSnapshot = false;
     internalDirectoryState.editingOrganizationId = '';
     internalDirectoryState.formContacts = [];
     internalDirectoryState.formAttachments = [];
@@ -747,6 +749,7 @@ async function ensureInternalOrganizationsSubscription() {
     internalDirectoryState.subscriptionStarted = true;
     internalDirectoryState.loading = true;
     internalDirectoryState.error = '';
+    internalDirectoryState.hasReceivedSnapshot = false;
     const generation = ++internalDirectoryState.subscriptionGeneration;
     renderInternalDirectory();
 
@@ -767,6 +770,7 @@ async function ensureInternalOrganizationsSubscription() {
                 : [];
             internalDirectoryState.loading = false;
             internalDirectoryState.error = '';
+            internalDirectoryState.hasReceivedSnapshot = true;
             renderInternalDirectoryFilters();
             renderInternalDirectory();
             window.dispatchEvent(new CustomEvent('dlegal:organizations-updated', {
@@ -790,6 +794,20 @@ async function ensureInternalOrganizationsSubscription() {
         internalDirectoryState.subscriptionStarted = false;
         renderInternalDirectory();
     }
+}
+
+function getInternalOrganizationsSyncState() {
+    if (internalDirectoryState.error) return 'error';
+    if (internalDirectoryState.loading || !internalDirectoryState.hasReceivedSnapshot) return 'loading';
+    return 'ready';
+}
+
+async function waitForInternalOrganizationsSync(timeoutMs = 3000) {
+    const startedAt = Date.now();
+    while (getInternalOrganizationsSyncState() === 'loading' && Date.now() - startedAt < timeoutMs) {
+        await new Promise(resolve => window.setTimeout(resolve, 60));
+    }
+    return getInternalOrganizationsSyncState();
 }
 
 function replaceInternalSelectOptions(selectId, values, defaultLabel, labelResolver = value => value) {
@@ -1801,10 +1819,12 @@ function getInternalOrganizationSnapshots(options = {}) {
             type: organization.type,
             status: organization.archived ? 'archived' : organization.status,
             province: organization.province,
+            address: organization.address,
             projectIds: [...organization.projectIds],
             capabilityProfile: organization.capabilityProfile,
             attachments: organization.attachments.map(file => ({ ...file })),
             contacts: organization.contacts.map(contact => ({ ...contact })),
+            notes: organization.notes,
             revision: organization.revision
         }));
 }
@@ -1820,8 +1840,10 @@ if (typeof module !== 'undefined' && module.exports) {
         ensureLoaded: async () => {
             createInternalDataShell();
             await ensureInternalOrganizationsSubscription();
+            await waitForInternalOrganizationsSync();
             return getInternalOrganizationSnapshots();
         },
+        getSyncState: getInternalOrganizationsSyncState,
         getOrganizations: getInternalOrganizationSnapshots,
         openCreate: openInternalOrganizationCreate,
         isDrawerOpen: () => document.getElementById('internalOrganizationDrawer')?.dataset.state === 'open',
