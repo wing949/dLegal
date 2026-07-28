@@ -106,7 +106,7 @@
         }
 
         /* Header & Tabs Layout */
-        header {
+        body > header {
             background: var(--panel-bg);
             border-bottom: 1px solid var(--panel-border);
             backdrop-filter: blur(12px);

@@ -6045,7 +6045,7 @@ function selectProject(projId) {
     const status = getTrackerProjectStatus(proj);
     detailView.innerHTML = `
                 <!-- Unified Details Card -->
-                <div class="project-detail-unified-panel" style="background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: var(--radius-card); box-shadow: var(--shadow-md); backdrop-filter: blur(10px); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0;">
+                <div class="project-detail-unified-panel">
                     ${renderProjectDetailToolbar(proj)}
 
                     <!-- Compliance Roadmap Section -->

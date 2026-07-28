@@ -777,7 +777,7 @@ body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.viewing .flow-node-
     background: var(--bg-color);
 }
 
-[data-theme="light"] header {
+[data-theme="light"] body > header {
     background: #ffffff;
     border-bottom: 3px solid var(--accent-blue);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);

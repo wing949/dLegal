@@ -9,7 +9,7 @@
         overflow-x: hidden;
     }
 
-    header {
+    body > header {
         position: sticky;
         top: 0;
         z-index: 120;
@@ -2087,7 +2087,7 @@
         padding-bottom: 74px;
     }
 
-    header {
+    body > header {
         position: sticky;
         top: 0;
         z-index: 120;

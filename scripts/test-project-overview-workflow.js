@@ -94,15 +94,15 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260727-25',
-        'assets/css/60-mobile.css?v=20260727-02',
+        'assets/css/10-tracker.css?v=20260728-04',
+        'assets/css/60-mobile.css?v=20260728-04',
         'assets/css/90-project-workflow.css?v=20260728-01',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/css/20-library.css?v=20260727-02',
         'assets/js/firebase-sync.js?v=20260727-01',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260728-03',
-        'assets/js/tracker.js?v=20260728-02',
+        'assets/js/tracker.js?v=20260728-04',
         'assets/js/internal-data.js?v=20260727-02',
         'assets/js/chatbot.js?v=20260723-01'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -124,6 +124,11 @@ function testContracts() {
     includes(tracker, 'Xuất báo cáo', 'Trang chi tiết dự án phải có nút xuất báo cáo');
     includes(tracker, 'function renderProjectDetailToolbar(project)', 'Thiếu bộ dựng nhóm thao tác trang chi tiết theo quyền');
     includes(tracker, 'class="tracker-project-detail-actions"', 'Xuất báo cáo và xóa dự án phải nằm trong cùng nhóm thao tác bên phải');
+    const projectDetailToolbarRule = getCssRuleBody(trackerCss, '.tracker-project-detail-toolbar');
+    assert.match(projectDetailToolbarRule, /padding:\s*0\s+0\s+8px\s*;/, 'Header chi tiết dự án phải dùng chiều cao compact');
+    assert.match(projectDetailToolbarRule, /border-bottom:\s*1px\s+solid\s+var\(--panel-border\)\s*;/, 'Header chi tiết dự án phải dùng đường phân cách xám mảnh');
+    const projectDetailActionRule = getCssRuleBody(trackerCss, '.tracker-project-detail-actions .action-btn-custom');
+    assert.match(projectDetailActionRule, /min-height:\s*30px\s*;/, 'Nút thao tác trên header chi tiết phải có chiều cao gọn');
     includes(tracker, 'rowspan="${stepItems.length}"', 'Báo cáo phải gộp ô Bước thủ tục cho các đầu việc cùng bước');
     assert.match(
         tracker,

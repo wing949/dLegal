@@ -98,6 +98,14 @@ for (const [name, value] of [
 for (const relativePath of cssFiles.filter(fileName => !fileName.endsWith('00-design-tokens.css'))) {
     const css = sources.get(relativePath);
     assert(hasBalancedBraces(css), `${relativePath}: ngoặc khối CSS không cân bằng`);
+    assert(
+        !/^\s*header\s*\{/gm.test(css),
+        `${relativePath}: selector header toàn cục có thể ghi đè header thành phần`
+    );
+    assert(
+        !/\[data-theme=["'][^"']+["']\]\s+header\b/.test(css),
+        `${relativePath}: selector theme phải giới hạn vào header cấp trang`
+    );
 
     for (const value of declarations(css, 'font-size')) {
         assert(

@@ -706,14 +706,30 @@
             text-transform: uppercase;
         }
 
+        .project-detail-unified-panel {
+            display: flex;
+            flex-shrink: 0;
+            flex-direction: column;
+            gap: 12px;
+            padding: 12px 20px 18px;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-card);
+            background: var(--panel-bg);
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(10px);
+        }
+
         .tracker-project-detail-toolbar {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
             min-width: 0;
-            padding-bottom: 12px;
+            padding: 0 0 8px;
             border-bottom: 1px solid var(--panel-border);
+            background: transparent;
+            box-shadow: none;
+            position: static;
         }
 
         .tracker-project-detail-heading {
@@ -734,6 +750,11 @@
             align-items: center;
             justify-content: flex-end;
             gap: 8px;
+        }
+
+        .tracker-project-detail-actions .action-btn-custom {
+            min-height: 30px;
+            padding: 4px 10px;
         }
 
         @media (max-width: 900px) {
