@@ -7,6 +7,8 @@ const vm = require("node:vm");
 const landingSource = fs.readFileSync("assets/js/auth-landing.js", "utf8");
 const authClientSource = fs.readFileSync("assets/js/auth-client.mjs", "utf8");
 const coreSource = fs.readFileSync("assets/js/core.js", "utf8");
+const firebaseSyncSource = fs.readFileSync("assets/js/firebase-sync.js", "utf8");
+const appSessionEntrySource = fs.readFileSync("assets/js/app-session-entry.mjs", "utf8");
 
 function sliceSource(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -35,6 +37,11 @@ const rpcCaller = sliceSource(
   "async function call(name",
   "function subscribeAuthState(",
 );
+const authClientSubscription = sliceSource(
+  authClientSource,
+  "function subscribeAuthState(",
+  "async function signIn(",
+);
 const appCheckTokenHelper = sliceSource(
   authClientSource,
   "async function getAppCheckToken(",
@@ -49,6 +56,11 @@ const projectSyncStartup = sliceSource(
   coreSource,
   "function initProjectCloudSync()",
   "window.dLegalProjectSync =",
+);
+const compatAuthBridge = sliceSource(
+  firebaseSyncSource,
+  "function publishAuthUser(",
+  "async function ensureCloudAccess(",
 );
 
 function createLandingContext(options = {}) {
@@ -431,6 +443,397 @@ async function testAuthProfileTimeoutRetryResubscribes() {
   assert.equal(typeof context.projectAuthUnsubscribe, "function");
 }
 
+async function testModularAuthIsCanonicalAndSynchronizesCompat() {
+  const deliveredUsers = [];
+  const statuses = [];
+  const errors = [];
+  let modularCallback = null;
+  let modularErrorCallback = null;
+  let modularUnsubscribeCount = 0;
+  let compatSubscribeCount = 0;
+  let updateCurrentUserCount = 0;
+  let modularSignOutCount = 0;
+  let compatSignOutCount = 0;
+  const compatAuth = {
+    currentUser: null,
+    async updateCurrentUser(user) {
+      updateCurrentUserCount += 1;
+      this.currentUser = {
+        ...user,
+        source: "compat",
+      };
+    },
+    async signOut() {
+      compatSignOutCount += 1;
+      this.currentUser = null;
+    },
+    onAuthStateChanged() {
+      compatSubscribeCount += 1;
+      return () => {};
+    },
+  };
+  const context = {
+    auth: compatAuth,
+    currentAccessProfile: { stale: true },
+    lastErrorMessage: "",
+    initStore() {
+      return true;
+    },
+    publishStatus(...args) {
+      statuses.push(args);
+    },
+    stopProjectsSubscription() {},
+    window: {
+      addEventListener() {},
+      removeEventListener() {},
+      setTimeout,
+      clearTimeout,
+      DLegalSessionSecurity: {
+        clearSensitiveCaches() {},
+      },
+      DLegalAuthClient: {
+        subscribeAuthState(onUser, onError) {
+          modularCallback = onUser;
+          modularErrorCallback = onError;
+          return () => {
+            modularUnsubscribeCount += 1;
+          };
+        },
+        async signOut() {
+          modularSignOutCount += 1;
+        },
+      },
+    },
+    Promise,
+    Error,
+    String,
+  };
+  vm.runInNewContext(compatAuthBridge, context);
+
+  const unsubscribe = context.subscribeAuthState(
+    user => deliveredUsers.push(user),
+    error => errors.push(error),
+  );
+  assert.equal(typeof modularCallback, "function");
+  assert.equal(typeof modularErrorCallback, "function");
+  assert.equal(compatSubscribeCount, 0);
+
+  modularCallback({
+    uid: "member-1",
+    email: "member@dacvn.com.vn",
+    isAnonymous: false,
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(updateCurrentUserCount, 1);
+  assert.equal(deliveredUsers.length, 1);
+  assert.equal(deliveredUsers[0].uid, "member-1");
+  assert.equal(deliveredUsers[0].source, "compat");
+  assert.equal(statuses.at(-1)[0], "authenticated");
+  assert.equal(errors.length, 0);
+
+  await context.signOutUser();
+  assert.equal(modularSignOutCount, 1);
+  assert.equal(compatSignOutCount, 1);
+  assert.equal(statuses.at(-1)[0], "signed-out");
+
+  unsubscribe();
+  assert.equal(modularUnsubscribeCount, 1);
+}
+
+async function testConfirmedModularSignOutPublishesOnlyNull() {
+  const deliveredUsers = [];
+  let modularCallback = null;
+  let updateCurrentUserCount = 0;
+  const context = {
+    auth: {
+      currentUser: null,
+      async updateCurrentUser() {
+        updateCurrentUserCount += 1;
+      },
+      async signOut() {},
+      onAuthStateChanged() {
+        throw new Error("Không được dùng listener compat khi modular đã sẵn sàng.");
+      },
+    },
+    currentAccessProfile: null,
+    lastErrorMessage: "",
+    initStore() {
+      return true;
+    },
+    publishStatus() {},
+    stopProjectsSubscription() {},
+    window: {
+      addEventListener() {},
+      removeEventListener() {},
+      setTimeout,
+      clearTimeout,
+      DLegalAuthClient: {
+        subscribeAuthState(onUser) {
+          modularCallback = onUser;
+          return () => {};
+        },
+      },
+    },
+    Promise,
+    Error,
+    String,
+  };
+  vm.runInNewContext(compatAuthBridge, context);
+
+  context.subscribeAuthState(user => deliveredUsers.push(user));
+  modularCallback(null);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(updateCurrentUserCount, 0);
+  assert.deepEqual(deliveredUsers, [null]);
+}
+
+async function testAuthClientWaitsUntilPersistenceIsReady() {
+  let resolvePersistence;
+  let resolveAuthState;
+  let observerCount = 0;
+  let observerUnsubscribeCount = 0;
+  const persistencePromise = new Promise(resolve => {
+    resolvePersistence = resolve;
+  });
+  const authStatePromise = new Promise(resolve => {
+    resolveAuthState = resolve;
+  });
+  const context = {
+    auth: {
+      authStateReady() {
+        return authStatePromise;
+      },
+    },
+    AUTH_TOKEN_TIMEOUT_MS: 50,
+    init() {},
+    waitForPersistence() {
+      return persistencePromise;
+    },
+    withDeadline(promise) {
+      return promise;
+    },
+    onAuthStateChanged() {
+      observerCount += 1;
+      return () => {
+        observerUnsubscribeCount += 1;
+      };
+    },
+    Promise,
+  };
+  vm.runInNewContext(authClientSubscription, context);
+
+  const unsubscribe = context.subscribeAuthState(() => {}, () => {});
+  assert.equal(observerCount, 0);
+  resolvePersistence();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(observerCount, 0);
+  resolveAuthState();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(observerCount, 1);
+  unsubscribe();
+  assert.equal(observerUnsubscribeCount, 1);
+}
+
+async function testLateModularClientNeverFallsBackToCompatNull() {
+  const deliveredUsers = [];
+  let readyCallback = null;
+  let modularCallback = null;
+  let compatSubscribeCount = 0;
+  let timeoutCleared = false;
+  const context = {
+    AUTH_CLIENT_READY_TIMEOUT_MS: 5000,
+    auth: {
+      currentUser: null,
+      async updateCurrentUser(user) {
+        this.currentUser = { ...user, source: "compat" };
+      },
+      async signOut() {
+        this.currentUser = null;
+      },
+      onAuthStateChanged() {
+        compatSubscribeCount += 1;
+        return () => {};
+      },
+    },
+    currentAccessProfile: null,
+    lastErrorMessage: "",
+    initStore() {
+      return true;
+    },
+    publishStatus() {},
+    stopProjectsSubscription() {},
+    window: {
+      DLegalAuthClient: null,
+      addEventListener(name, callback) {
+        if (name === "dlegal:auth-client-ready") readyCallback = callback;
+      },
+      removeEventListener() {},
+      setTimeout() {
+        return 77;
+      },
+      clearTimeout(id) {
+        if (id === 77) timeoutCleared = true;
+      },
+    },
+    Promise,
+    Error,
+    String,
+  };
+  vm.runInNewContext(compatAuthBridge, context);
+
+  context.subscribeAuthState(user => deliveredUsers.push(user));
+  assert.equal(compatSubscribeCount, 0);
+  assert.equal(typeof readyCallback, "function");
+
+  context.window.DLegalAuthClient = {
+    subscribeAuthState(onUser) {
+      modularCallback = onUser;
+      return () => {};
+    },
+  };
+  readyCallback();
+  assert.equal(timeoutCleared, true);
+  modularCallback({ uid: "member-late", isAnonymous: false });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(compatSubscribeCount, 0);
+  assert.equal(deliveredUsers.length, 1);
+  assert.equal(deliveredUsers[0].uid, "member-late");
+}
+
+async function testQueuedUserThenSignOutEndsCompatSession() {
+  const deliveredUsers = [];
+  let modularCallback = null;
+  let resolveUpdate;
+  let compatSignOutCount = 0;
+  const compatAuth = {
+    currentUser: null,
+    updateCurrentUser(user) {
+      return new Promise(resolve => {
+        resolveUpdate = () => {
+          this.currentUser = { ...user, source: "compat" };
+          resolve();
+        };
+      });
+    },
+    async signOut() {
+      compatSignOutCount += 1;
+      this.currentUser = null;
+    },
+  };
+  const context = {
+    auth: compatAuth,
+    currentAccessProfile: null,
+    lastErrorMessage: "",
+    initStore() {
+      return true;
+    },
+    publishStatus() {},
+    stopProjectsSubscription() {},
+    window: {
+      addEventListener() {},
+      removeEventListener() {},
+      setTimeout,
+      clearTimeout,
+      DLegalAuthClient: {
+        subscribeAuthState(onUser) {
+          modularCallback = onUser;
+          return () => {};
+        },
+      },
+    },
+    Promise,
+    Error,
+    String,
+  };
+  vm.runInNewContext(compatAuthBridge, context);
+
+  const unsubscribe = context.subscribeAuthState(user => deliveredUsers.push(user));
+  modularCallback({ uid: "member-race", isAnonymous: false });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(typeof resolveUpdate, "function");
+
+  modularCallback(null);
+  assert.deepEqual(deliveredUsers, [null]);
+  unsubscribe();
+  resolveUpdate();
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(compatSignOutCount, 1);
+  assert.equal(compatAuth.currentUser, null);
+  assert.deepEqual(deliveredUsers, [null]);
+}
+
+async function testQueuedUserReplacementEndsWithLatestUser() {
+  const deliveredUsers = [];
+  const updateOrder = [];
+  let modularCallback = null;
+  let resolveFirstUpdate;
+  const compatAuth = {
+    currentUser: null,
+    updateCurrentUser(user) {
+      updateOrder.push(user.uid);
+      if (user.uid === "member-a") {
+        return new Promise(resolve => {
+          resolveFirstUpdate = () => {
+            this.currentUser = { ...user, source: "compat" };
+            resolve();
+          };
+        });
+      }
+      this.currentUser = { ...user, source: "compat" };
+      return Promise.resolve();
+    },
+    async signOut() {
+      this.currentUser = null;
+    },
+  };
+  const context = {
+    auth: compatAuth,
+    currentAccessProfile: null,
+    lastErrorMessage: "",
+    initStore() {
+      return true;
+    },
+    publishStatus() {},
+    stopProjectsSubscription() {},
+    window: {
+      addEventListener() {},
+      removeEventListener() {},
+      setTimeout,
+      clearTimeout,
+      DLegalAuthClient: {
+        subscribeAuthState(onUser) {
+          modularCallback = onUser;
+          return () => {};
+        },
+      },
+    },
+    Promise,
+    Error,
+    String,
+  };
+  vm.runInNewContext(compatAuthBridge, context);
+
+  context.subscribeAuthState(user => deliveredUsers.push(user));
+  modularCallback({ uid: "member-a", isAnonymous: false });
+  await new Promise(resolve => setImmediate(resolve));
+  modularCallback({ uid: "member-b", isAnonymous: false });
+  resolveFirstUpdate();
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.deepEqual(updateOrder, ["member-a", "member-b"]);
+  assert.equal(compatAuth.currentUser.uid, "member-b");
+  assert.deepEqual(deliveredUsers.map(user => user.uid), ["member-b"]);
+}
+
+function testAppSessionSignalsAuthClientReadiness() {
+  assert.match(
+    appSessionEntrySource,
+    /dispatchEvent\(new CustomEvent\('dlegal:auth-client-ready'\)\)/,
+  );
+}
+
 async function run() {
   await testFirstActivationUsesTwoRpcCalls();
   await testTransientFailureKeepsSession();
@@ -441,6 +844,13 @@ async function run() {
   await testAppCheckFailureStopsRpcWithoutSigningOut();
   await testAuthCallbackTimeoutCanRetry();
   await testAuthProfileTimeoutRetryResubscribes();
+  await testModularAuthIsCanonicalAndSynchronizesCompat();
+  await testConfirmedModularSignOutPublishesOnlyNull();
+  await testAuthClientWaitsUntilPersistenceIsReady();
+  await testLateModularClientNeverFallsBackToCompatNull();
+  await testQueuedUserThenSignOutEndsCompatSession();
+  await testQueuedUserReplacementEndsWithLatestUser();
+  testAppSessionSignalsAuthClientReadiness();
   console.log("Auth login resilience runtime checks passed.");
 }
 

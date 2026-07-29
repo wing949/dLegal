@@ -43,6 +43,7 @@
     // “Check-in nhanh” để client cũ và Rules cũ/mới đều tương thích.
     const QUICK_CHECK_IN_NOTE = 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.';
     const CLOUD_TIMEOUT_MS = 15000;
+    const AUTH_CLIENT_READY_TIMEOUT_MS = 5000;
     const CLIENT_APP_NAME = 'dlegal-client';
     const ALLOWED_DOMAINS = new Set(['dacvn.com.vn', 'dinco.com.vn']);
     const ACTIVE_ROLES = new Set(['owner', 'admin', 'editor', 'viewer']);
@@ -324,22 +325,106 @@
         return profile;
     }
 
+    function publishAuthUser(user, onUser) {
+        const normalizedUser = user?.isAnonymous === true ? null : (user || null);
+        currentAccessProfile = null;
+        publishStatus(
+            normalizedUser ? 'authenticated' : 'signed-out',
+            normalizedUser ? 'auth' : 'signed-out'
+        );
+        if (typeof onUser === 'function') onUser(normalizedUser);
+    }
+
+    async function synchronizeCompatAuthUser(user) {
+        if (!user || user.isAnonymous === true) {
+            await auth.signOut();
+            return null;
+        }
+
+        // Trang đăng nhập dùng Firebase modular còn Firestore hiện tại dùng compat.
+        // Sao chép user đã được modular khôi phục sang Auth compat trước khi đọc
+        // Firestore để tránh callback null tạm thời đẩy /app về trang đăng nhập.
+        if (typeof auth.updateCurrentUser !== 'function') {
+            throw new Error('Firebase Auth chưa hỗ trợ đồng bộ phiên đăng nhập.');
+        }
+        await auth.updateCurrentUser(user);
+        return auth.currentUser;
+    }
+
     function subscribeAuthState(onUser, onError) {
         if (!initStore()) {
             if (typeof onError === 'function') onError(new Error(lastErrorMessage || 'Firebase chưa sẵn sàng.'));
             return () => {};
         }
-        return auth.onAuthStateChanged(
-            user => {
-                currentAccessProfile = null;
-                publishStatus(user && user.isAnonymous !== true ? 'authenticated' : 'signed-out', user ? 'auth' : 'signed-out');
-                if (typeof onUser === 'function') onUser(user?.isAnonymous === true ? null : user);
-            },
-            error => {
-                publishStatus('auth-error', 'unavailable', error);
-                if (typeof onError === 'function') onError(error);
+
+        let active = true;
+        let generation = 0;
+        let authUnsubscribe = null;
+        let readinessTimeoutId = null;
+        let bridgeQueue = Promise.resolve();
+        const handleError = error => {
+            if (!active) return;
+            publishStatus('auth-error', 'unavailable', error);
+            if (typeof onError === 'function') onError(error);
+        };
+        const enqueueAuthUser = user => {
+            const currentGeneration = ++generation;
+            const isSignedOut = !user || user.isAnonymous === true;
+            // Khóa dữ liệu và thao tác ngay khi Auth modular xác nhận đăng xuất.
+            // Việc sign-out Auth compat vẫn chạy tuần tự trong hàng đợi bên dưới.
+            if (isSignedOut) publishAuthUser(null, onUser);
+            bridgeQueue = bridgeQueue
+                .catch(() => {})
+                .then(async () => {
+                    const compatUser = await synchronizeCompatAuthUser(user);
+                    if (!active || currentGeneration !== generation) return;
+                    if (!isSignedOut) publishAuthUser(compatUser, onUser);
+                })
+                .catch(error => {
+                    if (!active || currentGeneration !== generation) return;
+                    handleError(error);
+                });
+        };
+        const startModularSubscription = () => {
+            if (!active || authUnsubscribe) return;
+            const modularAuthClient = window.DLegalAuthClient;
+            if (typeof modularAuthClient?.subscribeAuthState !== 'function') {
+                handleError(new Error('Dịch vụ xác thực chưa sẵn sàng. Vui lòng thử lại.'));
+                return;
             }
-        );
+            if (readinessTimeoutId !== null) {
+                window.clearTimeout(readinessTimeoutId);
+                readinessTimeoutId = null;
+            }
+            window.removeEventListener('dlegal:auth-client-ready', startModularSubscription);
+            try {
+                authUnsubscribe = modularAuthClient.subscribeAuthState(
+                    enqueueAuthUser,
+                    handleError
+                );
+            } catch (error) {
+                handleError(error);
+            }
+        };
+
+        if (typeof window.DLegalAuthClient?.subscribeAuthState === 'function') {
+            startModularSubscription();
+        } else {
+            window.addEventListener('dlegal:auth-client-ready', startModularSubscription, { once: true });
+            readinessTimeoutId = window.setTimeout(() => {
+                readinessTimeoutId = null;
+                window.removeEventListener('dlegal:auth-client-ready', startModularSubscription);
+                handleError(new Error('Khôi phục phiên đăng nhập phản hồi quá lâu. Vui lòng thử lại.'));
+            }, AUTH_CLIENT_READY_TIMEOUT_MS);
+        }
+
+        return () => {
+            active = false;
+            generation += 1;
+            if (readinessTimeoutId !== null) window.clearTimeout(readinessTimeoutId);
+            window.removeEventListener('dlegal:auth-client-ready', startModularSubscription);
+            if (typeof authUnsubscribe === 'function') authUnsubscribe();
+        };
     }
 
     async function signOutUser() {
@@ -347,7 +432,10 @@
         stopProjectsSubscription();
         currentAccessProfile = null;
         window.DLegalSessionSecurity?.clearSensitiveCaches?.();
-        await auth.signOut();
+        if (typeof window.DLegalAuthClient?.signOut === 'function') {
+            await window.DLegalAuthClient.signOut();
+        }
+        if (auth.currentUser) await auth.signOut();
         publishStatus('signed-out', 'signed-out');
     }
 
