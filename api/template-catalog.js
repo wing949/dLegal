@@ -1,6 +1,6 @@
 const { INTERNAL_TEMPLATE_FILES } = require('../assets/js/internal-data.js');
 
-const TEMPLATE_REQUEST_PATTERN = /\b(?:mau|bieu mau|to trinh|tai|gui|download|file)\b/i;
+const TEMPLATE_REQUEST_PATTERN = /\b(?:mau|bieu mau|to trinh)\b/i;
 const PLANNING_PATTERN = /\b(?:quy hoach|tong mat bang|1\s*500)\b/i;
 const MISSION_PATTERN = /\bnhiem vu\b/i;
 
@@ -32,6 +32,11 @@ const TRUSTED_TEMPLATES = Object.freeze((Array.isArray(INTERNAL_TEMPLATE_FILES) 
 function findTemplateMatches(question) {
     const query = normalizeSearchText(question);
     if (!TEMPLATE_REQUEST_PATTERN.test(query)) return [];
+
+    const exactCodeMatches = TRUSTED_TEMPLATES.filter(template => (
+        query.includes(normalizeSearchText(template.code))
+    ));
+    if (exactCodeMatches.length) return exactCodeMatches.slice(0, 4);
 
     const isPlanningRequest = PLANNING_PATTERN.test(query);
     const isMissionRequest = MISSION_PATTERN.test(query);

@@ -10,6 +10,7 @@
         'partial',
         'external',
         'not_found',
+        'document_catalog',
         'template_catalog'
     ]);
     const STOP_WORDS = new Set([
@@ -1082,8 +1083,13 @@
             const url = getSafeChatLinkUrl(rawUrl);
             if (!url) return match;
 
+            const parsedUrl = new URL(url);
+            const downloadAttribute = (
+                parsedUrl.origin === window.location.origin
+                && parsedUrl.pathname.startsWith('/Tai_lieu_phap_ly_du_an/')
+            ) ? ' download' : '';
             const token = `@@DLEGAL_CHAT_LINK_${links.length}@@`;
-            links.push(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="chat-download-link"><i class="fa-solid fa-download"></i> ${escapeHtml(label)}</a>`);
+            links.push(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="chat-download-link"${downloadAttribute}><i class="fa-solid fa-download"></i> ${escapeHtml(label)}</a>`);
             return token;
         });
 

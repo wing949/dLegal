@@ -5,6 +5,12 @@ const DEFAULT_MODEL = 'z-ai/glm-5.2';
 const DEFAULT_WEB_SEARCH_ENDPOINT = 'https://api.tavily.com/search';
 const { retrieveKnowledge, getKnowledgeStats } = require('./knowledge');
 const { findTemplateMatches, createTemplateAnswer } = require('./template-catalog');
+const {
+    findLegalDocumentRequest,
+    createLegalDocumentAnswer,
+    getDocumentFiles,
+    getPreferredDocumentFile
+} = require('./legal-document-catalog');
 const { authenticateWorkspaceRequest } = require('./_firebase-auth');
 const {
     APP_DATA_STATUS,
@@ -25,6 +31,7 @@ const LEGAL_HISTORY_SOURCE_STATUSES = new Set([
     'partial',
     'external',
     'not_found',
+    'document_catalog',
     'template_catalog'
 ]);
 const HISTORY_PROOF_SOURCE_STATUSES = new Set([
@@ -802,6 +809,91 @@ function createTemplateCatalogResponse(question) {
     };
 }
 
+function createLegalDocumentCatalogResponse(question, requestOverride) {
+    const request = requestOverride === undefined
+        ? findLegalDocumentRequest(question)
+        : requestOverride;
+    if (!request.requested) return null;
+
+    const matches = Array.isArray(request.matches) ? request.matches : [];
+    const answer = createLegalDocumentAnswer(request);
+    const sources = matches.map((document, index) => {
+        const preferredFile = getPreferredDocumentFile(document);
+        if (!preferredFile) return null;
+        return {
+            id: `D${index + 1}`,
+            citation: `[D${index + 1}]`,
+            type: 'library',
+            originLabel: 'Thư viện văn bản',
+            sourceStatus: 'document_catalog',
+            documentId: document.id,
+            documentCode: document.id,
+            documentTitle: document.title,
+            heading: 'Văn bản trong Thư viện',
+            path: `/${preferredFile.path}`,
+            link: `/${preferredFile.path}`,
+            sourceType: preferredFile.path.split('.').pop()?.toLowerCase() || '',
+            excerpt: [
+                document.status ? `Trạng thái: ${document.status}.` : '',
+                document.effectiveDate ? `Hiệu lực: ${document.effectiveDate}.` : ''
+            ].filter(Boolean).join(' '),
+            cited: true
+        };
+    }).filter(Boolean);
+    const sourceIds = sources.map(source => source.id);
+    const matched = sources.length > 0;
+    const citationValidation = {
+        status: matched ? 'trusted-document-catalog' : 'document-not-found',
+        valid: matched,
+        required: false,
+        availableSourceIds: sourceIds,
+        citedSourceIds: sourceIds,
+        invalidCitationIds: [],
+        malformedCitationBlocks: [],
+        uncitedSegmentCount: 0,
+        message: matched
+            ? 'Văn bản và tệp tải được lấy trực tiếp từ Thư viện văn bản của hệ thống.'
+            : 'Không tìm thấy đúng văn bản hoặc tệp tương ứng trong Thư viện văn bản.'
+    };
+    return {
+        answer,
+        thinking: '',
+        usage: null,
+        model: null,
+        sources,
+        sourceStatus: 'document_catalog',
+        evidenceStatus: matched ? 'sufficient_evidence' : 'insufficient_evidence',
+        citationValidation,
+        sourceMetadata: {
+            policy: 'server-document-catalog',
+            sourceStatus: 'document_catalog',
+            sourceCount: sources.length,
+            internalSourceCount: sources.length,
+            externalSourceCount: 0,
+            availableSourceIds: sourceIds,
+            citedSourceIds: sourceIds,
+            citedSourceCount: sourceIds.length,
+            matchedDocuments: matches.map(document => ({
+                id: document.id,
+                files: getDocumentFiles(document).map(file => file.path)
+            }))
+        },
+        response: normalizeStructuredResponse(answer, sources),
+        knowledge: {
+            ...getKnowledgeStats(),
+            status: 'document_catalog',
+            sourceStatus: 'document_catalog',
+            matched,
+            warning: matched ? '' : 'Không tìm thấy đúng văn bản trong Thư viện văn bản.',
+            retrieval: {
+                query: String(question || ''),
+                selectedChunks: 0,
+                source: 'document_catalog'
+            }
+        }
+    };
+}
+
 function createApplicationDataResponse(question, applicationSnapshot, requestMeta = {}) {
     const result = createApplicationDataAnswer(question, applicationSnapshot);
     if (!result?.matched) return null;
@@ -1267,6 +1359,18 @@ async function handler(req, res) {
         return sendJson(res, 400, { error: 'Thiếu nội dung hội thoại.' });
     }
 
+    // Yêu cầu lấy một văn bản có số hiệu/tên rõ ràng phải được phục vụ trực
+    // tiếp từ Thư viện trước khi bộ phân loại dữ liệu vận hành xem xét câu hỏi.
+    // Nhờ vậy các mã như QCVN không bị hiểu nhầm thành tên dự án hoặc đầu việc.
+    const legalDocumentCatalogResponse = createLegalDocumentCatalogResponse(latestQuestion);
+    if (legalDocumentCatalogResponse) {
+        console.info(
+            `[chat:${requestId}] route=document-catalog documents=${legalDocumentCatalogResponse.sourceMetadata.matchedDocuments.length}`
+            + ` auth_ms=${authMs} total_ms=${Date.now() - requestStartedAt}`
+        );
+        return sendJson(res, 200, attachAssistantHistoryProof(legalDocumentCatalogResponse, req.dlegalUser?.uid));
+    }
+
     // Câu hỏi về dữ liệu vận hành được trả lời trực tiếp từ snapshot mà người
     // dùng đang được phép xem. Không gọi NVIDIA hoặc tra cứu web cho nhánh này.
     const applicationResponse = createApplicationDataResponse(
@@ -1539,6 +1643,7 @@ module.exports.__test__ = {
     buildSourceMetadata,
     createNoSourceAnswer,
     createDirectEvidenceAnswer,
+    createLegalDocumentCatalogResponse,
     createTemplateCatalogResponse,
     createCitationFallback,
     isFallbackSourceRelevant,

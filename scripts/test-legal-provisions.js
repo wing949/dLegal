@@ -54,6 +54,7 @@ function loadLibraryTestApi(documents, provisions, options = {}) {
     context.globalThis = context;
     context.document = { getElementById: () => null };
     context.addEventListener = () => {};
+    context.switchTab = () => {};
     context.escapeHtml = value => String(value || '');
     Object.assign(context, resolver);
     vm.createContext(context);
