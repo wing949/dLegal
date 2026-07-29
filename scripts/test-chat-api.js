@@ -410,6 +410,123 @@ async function run() {
         assert(modelConversation.filter(message => message.role === 'assistant').every(message => message.content.length <= 900), 'An earlier assistant answer was not clipped for NVIDIA.');
 
         upstreamRequest = null;
+        const documentResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'Gửi tôi Thông tư số 24/2026/TT-BXD'
+        });
+        assert.equal(documentResponse.statusCode, 200);
+        assert.equal(upstreamRequest, null, 'Yêu cầu lấy đúng văn bản trong thư viện không được chờ nhà cung cấp AI.');
+        assert.equal(documentResponse.body.sourceStatus, 'document_catalog');
+        assert.equal(documentResponse.body.citationValidation.status, 'trusted-document-catalog');
+        assert.equal(documentResponse.body.citationValidation.valid, true);
+        assert.match(documentResponse.body.historyProof, /^[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$/);
+        assert.match(documentResponse.body.answer, /24\/2026\/TT-BXD/);
+        assert.match(documentResponse.body.answer, /24_2026_TT-BXD_707066\.pdf/);
+        assert.match(documentResponse.body.answer, /24_2026_TT-BXD_707066\.docx/);
+        assert.doesNotMatch(documentResponse.body.answer, /Mẫu 01|Mẫu 05|Phụ lục III/);
+        assert.deepEqual(
+            documentResponse.body.sourceMetadata.matchedDocuments.map(document => document.id),
+            ['24/2026/TT-BXD']
+        );
+        assert.equal(documentResponse.body.sources[0]?.documentCode, '24/2026/TT-BXD');
+
+        const noFileDocumentResponse = chatApi.__test__.createLegalDocumentCatalogResponse(
+            'Gửi tôi 01/2099/TT-TEST',
+            {
+                requested: true,
+                explicitCode: true,
+                matches: [{
+                    stt: 999999,
+                    id: '01/2099/TT-TEST',
+                    title: 'Văn bản kiểm thử chưa có tệp',
+                    status: 'Còn hiệu lực',
+                    issueDate: '',
+                    effectiveDate: ''
+                }]
+            }
+        );
+        assert.equal(noFileDocumentResponse.evidenceStatus, 'insufficient_evidence');
+        assert.equal(noFileDocumentResponse.citationValidation.valid, false);
+        assert.equal(noFileDocumentResponse.sources.length, 0);
+        assert.match(noFileDocumentResponse.answer, /chưa có tệp để tải/i);
+
+        upstreamRequest = null;
+        const accentlessDocumentResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'tai giup 24-2026-TT-BXD'
+        });
+        assert.equal(accentlessDocumentResponse.body.sourceStatus, 'document_catalog');
+        assert.match(accentlessDocumentResponse.body.answer, /24_2026_TT-BXD_707066\.pdf/);
+        assert.equal(upstreamRequest, null, 'Cách hỏi không dấu vẫn phải được trả trực tiếp từ thư viện.');
+
+        upstreamRequest = null;
+        const compactCodeResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'Gửi tôi QCVN01:2021/BXD'
+        });
+        assert.equal(compactCodeResponse.body.sourceStatus, 'document_catalog');
+        assert.deepEqual(
+            compactCodeResponse.body.sourceMetadata.matchedDocuments.map(document => document.id),
+            ['QCVN 01:2021/BXD']
+        );
+        assert.equal(upstreamRequest, null, 'Số hiệu QCVN viết liền vẫn phải được trả trực tiếp từ thư viện.');
+
+        upstreamRequest = null;
+        const duplicateCodeResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'Gửi tôi 07/2025/TT-BTNMT'
+        });
+        assert.equal(duplicateCodeResponse.body.sourceStatus, 'document_catalog');
+        assert.deepEqual(
+            duplicateCodeResponse.body.sourceMetadata.matchedDocuments.map(document => document.id),
+            ['07/2025/TT-BTNMT'],
+            'Số hiệu trùng trong dữ liệu nguồn không được làm lặp văn bản hoặc liên kết.'
+        );
+        assert.equal(upstreamRequest, null);
+
+        for (const wrongCode of ['124/2026/TT-BXD', '224/2026/TT-BXD']) {
+            upstreamRequest = null;
+            const wrongCodeResponse = await invokeChatApi('https://legal.dacvn.top', {
+                question: `Gửi tôi ${wrongCode}`
+            });
+            assert.equal(wrongCodeResponse.body.sourceStatus, 'document_catalog');
+            assert.equal(wrongCodeResponse.body.evidenceStatus, 'insufficient_evidence');
+            assert.equal(wrongCodeResponse.body.sourceMetadata.matchedDocuments.length, 0);
+            assert.doesNotMatch(wrongCodeResponse.body.answer, /24\/2026\/TT-BXD/);
+            assert.equal(upstreamRequest, null);
+        }
+
+        upstreamRequest = null;
+        const missingDocumentResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'Gửi tôi Thông tư 999/2099/TT-BXD'
+        });
+        assert.equal(missingDocumentResponse.body.sourceStatus, 'document_catalog');
+        assert.equal(missingDocumentResponse.body.evidenceStatus, 'insufficient_evidence');
+        assert.equal(missingDocumentResponse.body.sources.length, 0);
+        assert.match(missingDocumentResponse.body.answer, /chưa tìm thấy đúng văn bản/i);
+        assert.doesNotMatch(missingDocumentResponse.body.answer, /Mẫu 01|Phụ lục III/);
+        assert.equal(upstreamRequest, null, 'Số hiệu không tồn tại không được chuyển sang AI để đoán.');
+
+        upstreamRequest = null;
+        const applicationDocumentResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'Gửi tôi văn bản đã check-in của dự án D2503',
+            context: { application: applicationSnapshot }
+        });
+        assert.notEqual(applicationDocumentResponse.body.sourceStatus, 'document_catalog');
+        assert.doesNotMatch(applicationDocumentResponse.body.answer, /43\/2025\/TT-BXD|212\/2026\/NĐ-CP|193\/2026\/NĐ-CP/);
+        assert.equal(upstreamRequest, null, 'Yêu cầu văn bản của dự án phải dùng dữ liệu ứng dụng, không gọi NVIDIA.');
+
+        for (const adviceQuestion of [
+            'Nội dung tại Thông tư 24/2026/TT-BXD',
+            'Quy định tại Điều 22 Thông tư 24/2026/TT-BXD',
+            'Mô tả Thông tư 24/2026/TT-BXD'
+        ]) {
+            upstreamRequest = null;
+            const adviceResponse = await invokeChatApi('https://legal.dacvn.top', {
+                question: adviceQuestion
+            });
+            assert.notEqual(adviceResponse.body.sourceStatus, 'document_catalog');
+            assert.notEqual(adviceResponse.body.sourceStatus, 'template_catalog');
+            assert.doesNotMatch(adviceResponse.body.answer, /Tải tệp:|24_2026_TT-BXD_707066\.(?:pdf|docx)/);
+        }
+
+        upstreamRequest = null;
         const templateResponse = await invokeChatApi('https://legal.dacvn.top', {
             question: 'Gửi tôi tờ trình quy hoạch tổng mặt bằng'
         });
@@ -421,6 +538,15 @@ async function run() {
         assert.match(templateResponse.body.answer, /Mẫu 05 - Phụ lục III/);
         assert.match(templateResponse.body.answer, /Mẫu 07 - Phụ lục III/);
         assert.match(templateResponse.body.answer, /Tải Mẫu 05 - Phụ lục III/);
+
+        upstreamRequest = null;
+        const exactTemplateResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'Tải Mẫu 05 - Phụ lục III'
+        });
+        assert.equal(exactTemplateResponse.body.sourceStatus, 'template_catalog');
+        assert.match(exactTemplateResponse.body.answer, /Mẫu 05 - Phụ lục III/);
+        assert.doesNotMatch(exactTemplateResponse.body.answer, /Mẫu 01|Mẫu 03|Mẫu 07|Mẫu 08/);
+        assert.equal(upstreamRequest, null, 'Mã biểu mẫu chính xác phải được trả trực tiếp từ danh mục.');
 
         upstreamRequest = null;
         webSearchRequest = null;

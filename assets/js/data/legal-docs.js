@@ -1644,3 +1644,7 @@ const LOCAL_DOC_FILES = {
     }
   ]
 };
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { LEGAL_DOCS, LOCAL_DOC_FILES };
+}
