@@ -50,7 +50,7 @@ assert.match(application, /id="authAvatarRemoveBtn"/);
 assert.match(read('assets/js/app-session-entry.mjs'), /profile-avatar[.]mjs/);
 assert.match(adminUsersEntry, /profile-avatar[.]mjs/);
 for (const entry of [authActionEntry, adminUsersEntry]) {
-    assert.match(entry, /auth-client[.]mjs[?]v=20260729-01/);
+    assert.match(entry, /auth-client[.]mjs[?]v=20260729-02/);
 }
 
 assert.match(authClient, /browserLocalPersistence/);

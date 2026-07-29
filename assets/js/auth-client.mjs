@@ -272,7 +272,29 @@ async function call(name, payload = {}) {
 
 function subscribeAuthState(onUser, onError) {
     init();
-    return onAuthStateChanged(auth, onUser, onError);
+    let active = true;
+    let unsubscribe = null;
+    const authStateReady = typeof auth?.authStateReady === 'function'
+        ? withDeadline(
+            auth.authStateReady(),
+            AUTH_TOKEN_TIMEOUT_MS,
+            'Không thể khôi phục phiên đăng nhập trong thời gian cho phép.'
+        )
+        : Promise.resolve();
+
+    Promise.all([waitForPersistence(), authStateReady])
+        .then(() => {
+            if (!active) return;
+            unsubscribe = onAuthStateChanged(auth, onUser, onError);
+        })
+        .catch(error => {
+            if (active && typeof onError === 'function') onError(error);
+        });
+
+    return () => {
+        active = false;
+        if (typeof unsubscribe === 'function') unsubscribe();
+    };
 }
 
 async function signIn(email, password) {
