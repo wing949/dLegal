@@ -72,16 +72,26 @@
         setButtonBusy(elements.loginSubmit, true, 'Đang kiểm tra quyền…');
         try {
             let session = await client.bootstrapSession();
-            if (!isSessionAuthorized(session)) throw new Error('Workspace access denied.');
+            if (!isSessionAuthorized(session)) {
+                const error = new Error('Workspace access denied.');
+                error.code = 'api/permission-denied';
+                throw error;
+            }
 
             if (isActivationRequired(session)) {
-                await client.completeFirstActivation();
-                session = await client.bootstrapSession();
+                session = await client.completeFirstActivation();
+                if (!isSessionAuthorized(session)) {
+                    const error = new Error('Workspace access denied after activation.');
+                    error.code = 'api/permission-denied';
+                    throw error;
+                }
             }
 
             window.location.replace(getContinuePath());
         } catch (error) {
-            await client.signOut().catch(() => {});
+            if (client.isFatalSessionError(error)) {
+                await client.signOut().catch(() => {});
+            }
             showLoginError(client.friendlyAuthError(error));
         } finally {
             handlingAuthenticatedUser = false;

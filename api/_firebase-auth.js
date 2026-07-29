@@ -64,13 +64,53 @@ function hasValidWorkspaceClaims(decodedToken) {
         && isAllowedCompanyEmail(decodedToken?.email);
 }
 
-async function verifyAppCheck(req) {
+function isInvalidIdTokenError(error) {
+    const code = String(error?.code || error?.errorInfo?.code || '').trim().toLowerCase();
+    return new Set([
+        'auth/argument-error',
+        'auth/id-token-expired',
+        'auth/id-token-revoked',
+        'auth/invalid-id-token',
+        'auth/user-disabled',
+        'auth/user-not-found'
+    ]).has(code);
+}
+
+function isAppCheckKeyFetchError(error) {
+    const message = String(error?.message || '').trim().toLowerCase();
+    return [
+        'error fetching json web keys',
+        'error fetching public keys',
+        'failed to fetch',
+        'fetch failed',
+        'network',
+        'socket',
+        'timed out',
+        'timeout',
+        'econn',
+        'enotfound',
+        'eai_again'
+    ].some(fragment => message.includes(fragment));
+}
+
+function isInvalidAppCheckTokenError(error) {
+    const code = String(error?.code || error?.errorInfo?.code || '').trim().toLowerCase();
+    if (isAppCheckKeyFetchError(error)) return false;
+    return new Set([
+        'app-check/app-check-token-expired',
+        'app-check/invalid-argument',
+        'app-check/invalid-token'
+    ]).has(code);
+}
+
+async function verifyAppCheck(req, overrides = {}) {
     const token = getHeader(req, 'x-firebase-appcheck');
     const enforce = String(process.env.FIREBASE_APP_CHECK_ENFORCE || '').toLowerCase() === 'true';
 
     if (!token) {
         if (enforce) {
             const error = new Error('Thiếu App Check token.');
+            error.code = 'app-check/missing-token';
             error.statusCode = 401;
             throw error;
         }
@@ -78,12 +118,20 @@ async function verifyAppCheck(req) {
     }
 
     try {
-        const result = await getAppCheck(getAdminApp()).verifyToken(token);
+        const verifyToken = overrides.verifyToken ||
+            (value => getAppCheck(getAdminApp()).verifyToken(value));
+        const result = await verifyToken(token);
         return { enforced: enforce, verified: true, appId: String(result?.appId || '') };
     } catch (cause) {
         if (enforce) {
-            const error = new Error('App Check token không hợp lệ.');
-            error.statusCode = 401;
+            const invalidToken = isInvalidAppCheckTokenError(cause);
+            const error = new Error(invalidToken
+                ? 'App Check token không hợp lệ.'
+                : 'Dịch vụ App Check tạm thời chưa phản hồi.');
+            error.code = invalidToken
+                ? 'app-check/invalid-token'
+                : 'app-check/unavailable';
+            error.statusCode = invalidToken ? 401 : 503;
             error.cause = cause;
             throw error;
         }
@@ -129,7 +177,14 @@ async function authenticateWorkspaceRequest(req, overrides = {}) {
     try {
         decodedToken = await adminAuth.verifyIdToken(idToken, true);
     } catch (cause) {
-        const error = workspaceAccessError('Phiên đăng nhập không hợp lệ hoặc đã hết hạn.', 401);
+        const invalidToken = isInvalidIdTokenError(cause);
+        const error = workspaceAccessError(
+            invalidToken
+                ? 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.'
+                : 'Dịch vụ xác thực tạm thời chưa phản hồi.',
+            invalidToken ? 401 : 503
+        );
+        error.code = invalidToken ? 'auth/invalid-id-token' : 'auth/unavailable';
         error.cause = cause;
         throw error;
     }
@@ -169,6 +224,8 @@ module.exports = {
     getAdminApp,
     getBearerToken,
     hasValidWorkspaceClaims,
+    isInvalidIdTokenError,
+    isInvalidAppCheckTokenError,
     isAllowedCompanyEmail,
     normalizeEmail,
     readServiceAccount,

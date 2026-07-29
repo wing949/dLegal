@@ -352,6 +352,26 @@ function assertPasswordSession(token) {
   }
 }
 
+function isInvalidCredentialError(error) {
+  const code = String(
+    error?.code ||
+    error?.errorInfo?.code ||
+    "",
+  ).trim().toLowerCase();
+  return new Set([
+    "app-check/app-check-token-expired",
+    "app-check/invalid-argument",
+    "app-check/invalid-token",
+    "app-check/missing-token",
+    "auth/argument-error",
+    "auth/id-token-expired",
+    "auth/id-token-revoked",
+    "auth/invalid-id-token",
+    "auth/user-disabled",
+    "auth/user-not-found",
+  ]).has(code);
+}
+
 async function authenticateRequest(req, dependencies) {
   const idToken = getBearerToken(req);
   if (!idToken) fail("unauthenticated", "Bạn cần đăng nhập để tiếp tục.");
@@ -359,7 +379,10 @@ async function authenticateRequest(req, dependencies) {
   let decodedToken;
   try {
     decodedToken = await dependencies.verifyIdToken(idToken);
-  } catch (_error) {
+  } catch (error) {
+    if (!isInvalidCredentialError(error)) {
+      fail("unavailable", "Dịch vụ xác thực tạm thời chưa phản hồi. Vui lòng thử lại.");
+    }
     fail("unauthenticated", "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.");
   }
   const uid = String(decodedToken?.uid || decodedToken?.sub || "").trim();
@@ -375,8 +398,14 @@ async function authenticateRequest(req, dependencies) {
   assertPasswordSession(decodedToken);
   try {
     await dependencies.verifyAppCheck(req);
-  } catch (_error) {
-    fail("unauthenticated", "App Check token không hợp lệ hoặc bị thiếu.");
+  } catch (error) {
+    if (!isInvalidCredentialError(error)) {
+      fail("unavailable", "Dịch vụ xác minh thiết bị tạm thời chưa phản hồi. Vui lòng thử lại.");
+    }
+    // App Check chặn yêu cầu nhưng không có nghĩa phiên Firebase Auth của người
+    // dùng đã hỏng. Dùng mã riêng để giao diện giữ phiên và cho phép thử lại,
+    // tránh biến lỗi cấu hình/trình duyệt thành vòng đăng xuất - đăng nhập.
+    fail("app-check-invalid", "Không thể xác minh trình duyệt. Vui lòng tải lại và thử lại.");
   }
   return {
     uid,
@@ -596,6 +625,60 @@ function authSettings() {
       process.env.DLEGAL_AUTH_CONTINUE_URL ||
       "https://legal.dacvn.top/auth/action",
     ).trim(),
+  };
+}
+
+async function buildActiveActivationSession(
+  dependencies,
+  target,
+  identity,
+  { alreadyActivated = true } = {},
+) {
+  if (target.raw?.emailVerified !== true) {
+    fail("permission-denied", "Hồ sơ thành viên chưa được kích hoạt đầy đủ.");
+  }
+  let authUser = await dependencies.auth.getUser(target.uid);
+  if (authUser.disabled === true) {
+    fail("permission-denied", "Tài khoản xác thực đang bị khóa.");
+  }
+  if (authUser.emailVerified !== true) {
+    authUser = await dependencies.auth.updateUser(
+      target.uid,
+      { emailVerified: true },
+    );
+  }
+  const actor = await attachActorPermissions(dependencies.db, {
+    uid: target.uid,
+    email: target.email,
+    displayName: target.raw.displayName,
+    role: target.role,
+    status: "active",
+    emailVerified: true,
+  });
+  const claimsState = await ensureDlegalClaims(
+    dependencies.auth,
+    target,
+    identity.token,
+  );
+  return {
+    member: {
+      uid: target.uid,
+      email: target.email,
+      displayName: target.raw.displayName,
+      role: target.role,
+      status: "active",
+      emailVerified: true,
+      mfaRequired: roleRequiresTotp(target.role),
+      mfaEnrolled: false,
+      permissions: actor.permissions,
+      policyRevision: actor.policyRevision,
+    },
+    activationRequired: false,
+    refreshTokenRequired:
+      identity.token?.email_verified !== true ||
+      claimsState.refreshTokenRequired,
+    mfaEnrollmentRequired: roleRequiresTotp(target.role),
+    alreadyActivated,
   };
 }
 
@@ -1410,41 +1493,64 @@ function createActionExecutor(overrides = {}) {
       const target = await dependencies.loadMember(dependencies.db, identity.uid);
       assertTokenMatchesMember(identity.token, target);
       if (target.status === "active") {
-        return { uid: target.uid, status: "active", alreadyActivated: true };
+        return buildActiveActivationSession(dependencies, target, identity);
       }
       const now = Timestamp.now();
-      await dependencies.auth.updateUser(
-        target.uid,
-        { emailVerified: true, disabled: false },
-      );
       let activatedTarget;
+      let newlyActivated = false;
       await dependencies.db.runTransaction(async (transaction) => {
         const snap = await transaction.get(target.ref);
         if (!snap.exists) fail("not-found", "Không tìm thấy người dùng.");
+        const currentData = snap.data();
         const current = {
           uid: target.uid,
           ref: snap.ref,
-          ...snap.data(),
-          email: snap.data().normalizedEmail,
+          ...currentData,
+          email: currentData.normalizedEmail,
+          raw: currentData,
         };
         assertTokenMatchesMember(identity.token, current);
-        if (current.status !== "pending") {
-          fail("failed-precondition", "Tài khoản không còn ở trạng thái chờ kích hoạt.");
+        if (current.status === "active") {
+          newlyActivated = false;
+          activatedTarget = current;
+          return;
         }
-        transaction.update(snap.ref, {
+        if (current.status !== "pending") {
+          fail("permission-denied", "Tài khoản không còn ở trạng thái chờ kích hoạt.");
+        }
+        const activeData = {
+          ...currentData,
           status: "active",
           emailVerified: true,
           activatedAt: now,
           lastSignInAt: now,
           updatedAt: now,
           updatedBy: target.uid,
+        };
+        transaction.update(snap.ref, {
+          status: activeData.status,
+          emailVerified: activeData.emailVerified,
+          activatedAt: activeData.activatedAt,
+          lastSignInAt: activeData.lastSignInAt,
+          updatedAt: activeData.updatedAt,
+          updatedBy: activeData.updatedBy,
         });
-        activatedTarget = current;
+        activatedTarget = {
+          uid: target.uid,
+          ref: snap.ref,
+          ...activeData,
+          email: activeData.normalizedEmail,
+          raw: activeData,
+        };
+        newlyActivated = true;
       });
-      await dependencies.auth.setCustomUserClaims(
-        target.uid,
-        buildDlegalClaims(activatedTarget.role, "active"),
+      const session = await buildActiveActivationSession(
+        dependencies,
+        activatedTarget,
+        identity,
+        { alreadyActivated: !newlyActivated },
       );
+      if (!newlyActivated) return session;
       const selfActor = {
         uid: target.uid,
         email: activatedTarget.email,
@@ -1456,20 +1562,36 @@ function createActionExecutor(overrides = {}) {
         "workspace_member.first_activation",
         safeTarget(activatedTarget),
       );
-      return {
-        uid: target.uid,
-        status: "active",
-        refreshTokenRequired: true,
-        mfaEnrollmentRequired: roleRequiresTotp(activatedTarget.role),
-      };
+      return session;
     }
 
     if (action === "bootstrapSession") {
       const target = await dependencies.loadMember(dependencies.db, identity.uid);
       assertTokenMatchesMember(identity.token, target);
       const emailVerified = identity.token?.email_verified === true;
-      if (target.status === "active" && (!emailVerified || target.raw.emailVerified !== true)) {
+      if (target.status === "active" && target.raw.emailVerified !== true) {
         fail("permission-denied", "Tài khoản chưa xác minh email hoặc chưa được kích hoạt.");
+      }
+      if (target.status === "active" && !emailVerified) {
+        // Firestore có thể đã commit activation trong khi Auth/token đang chờ
+        // đồng bộ. Trả trạng thái có thể tự phục hồi thay vì đăng xuất vòng lặp.
+        return {
+          member: {
+            uid: target.uid,
+            email: target.email,
+            displayName: target.raw.displayName,
+            role: target.role,
+            status: "active",
+            emailVerified: false,
+            mfaRequired: roleRequiresTotp(target.role),
+            mfaEnrolled: false,
+            permissions: [],
+            policyRevision: 0,
+          },
+          activationRequired: true,
+          refreshTokenRequired: false,
+          mfaEnrollmentRequired: false,
+        };
       }
       const claimsState = await ensureDlegalClaims(
         dependencies.auth,
@@ -1512,6 +1634,7 @@ function statusForError(error) {
   if (code === "payload-too-large") return 413;
   if (code === "invalid-argument") return 400;
   if (code === "unauthenticated") return 401;
+  if (code === "app-check-invalid") return 401;
   if (code === "permission-denied") return 403;
   if (code === "not-found") return 404;
   if (code === "already-exists") return 409;

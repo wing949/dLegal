@@ -284,7 +284,7 @@
                 title: 'Chưa thể tải dữ liệu dự án',
                 message: state.error || 'Kết nối Firestore chưa thành công. Dữ liệu không bị thay đổi.',
                 showSignIn: false,
-                showRetry: Boolean(state.user)
+                showRetry: true
             };
         }
         return {

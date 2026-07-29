@@ -17,7 +17,7 @@
     "test:api-auth": "node scripts/test-api-auth.js",
     "test:auth-rpc": "node scripts/test-auth-rpc.js",
     "test:auth-bootstrap": "node scripts/test-bootstrap-spark-owners.js",
-    "test:auth-ui": "node scripts/test-auth-ui-contract.js && node scripts/test-auth-session-marker.js && node scripts/test-auth-avatar-ui.js && node scripts/test-auth-persistence-contract.js",
+    "test:auth-ui": "node scripts/test-auth-ui-contract.js && node scripts/test-auth-session-marker.js && node scripts/test-auth-login-resilience.js && node scripts/test-auth-avatar-ui.js && node scripts/test-auth-persistence-contract.js",
     "test:auth-assets": "node scripts/test-auth-assets.js",
     "test:auth-core": "npm --prefix functions test",
     "check:auth-core": "npm --prefix functions run check",
