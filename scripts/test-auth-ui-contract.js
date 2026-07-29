@@ -18,6 +18,7 @@ const core = read('assets/js/core.js');
 const adminClient = read('assets/js/admin-users.js');
 const authUi = read('assets/js/auth-ui.js');
 const chatbot = read('assets/js/chatbot.js');
+const library = read('assets/js/library.js');
 const firebaseConfig = read('assets/js/firebase-config.js');
 const firebaseJson = JSON.parse(read('firebase.json'));
 const vercel = JSON.parse(read('vercel.json'));
@@ -49,7 +50,7 @@ assert.match(application, /id="authAvatarRemoveBtn"/);
 assert.match(read('assets/js/app-session-entry.mjs'), /profile-avatar[.]mjs/);
 assert.match(adminUsersEntry, /profile-avatar[.]mjs/);
 for (const entry of [authActionEntry, adminUsersEntry]) {
-    assert.match(entry, /auth-client[.]mjs[?]v=20260723-02/);
+    assert.match(entry, /auth-client[.]mjs[?]v=20260729-01/);
 }
 
 assert.match(authClient, /browserLocalPersistence/);
@@ -63,20 +64,35 @@ assert.doesNotMatch(authClient, /completeTotpEnrollment/);
 assert.doesNotMatch(authClient, /firebase-functions/);
 assert.doesNotMatch(authClient, /\b(?:getFunctions|httpsCallable)\b/);
 assert.match(authClient, /AUTH_RPC_ENDPOINT\s*=\s*['"]\/api\/auth-rpc['"]/);
-assert.match(authClient, /Promise[.]all\(\[\s*getFirebaseIdToken\(auth[.]currentUser,\s*false\)/);
+assert.match(authClient, /AUTH_PERSISTENCE_TIMEOUT_MS\s*=\s*5\s*\*\s*1000/);
+assert.match(authClient, /AUTH_TOKEN_TIMEOUT_MS\s*=\s*8\s*\*\s*1000/);
+assert.match(authClient, /AUTH_RPC_TIMEOUT_MS\s*=\s*12\s*\*\s*1000/);
+assert.match(authClient, /AUTH_SESSION_ACTIONS\s*=\s*new Set\(\[['"]bootstrapSession['"],\s*['"]completeFirstActivation['"]\]\)/);
+assert.match(authClient, /AUTH_SESSION_ACTIONS[.]has\(action\)\s*[?]\s*new AbortController\(\)\s*:\s*null/);
+assert.match(authClient, /if \(controller\) requestOptions[.]signal = controller[.]signal/);
+assert.match(authClient, /if \(timeoutId !== null\) globalThis[.]clearTimeout\(timeoutId\)/);
+assert.match(authClient, /persistenceGate\s*=\s*\(async \(\) =>/);
+assert.match(authClient, /Promise[.]all\(\[\s*getUserIdToken\(auth[.]currentUser,\s*false\)/);
 assert.match(authClient, /session[?][.]refreshTokenRequired\s*===\s*true/);
-assert.match(authClient, /getFirebaseIdToken\(auth[.]currentUser,\s*true\)/);
+assert.match(authClient, /getUserIdToken\(auth[.]currentUser,\s*true\)/);
 assert.match(authClient, /RECENT_BOOTSTRAP_MAX_AGE_MS\s*=\s*60\s*\*\s*1000/);
 assert.match(authClient, /sessionStorage[.]setItem\(RECENT_BOOTSTRAP_KEY/);
 assert.match(authClient, /sessionStorage[.]removeItem\(RECENT_BOOTSTRAP_KEY/);
 assert.match(core, /consumeRecentBootstrap[?][.]\(user[.]uid\)/);
-assert.match(core, /getAccessProfile\(user,\s*forceProfileRefresh\)/);
+assert.match(core, /getAccessProfile\(user,\s*true\)/);
+assert.doesNotMatch(core, /forceProfileRefresh\s*=\s*!window[.]DLegalAuthClient/);
+assert.match(core, /isFatalSessionError[?][.]\(error\)/);
+assert.match(core, /withProjectAuthDeadline\(/);
+assert.match(core, /initialStateTimeoutId\s*=\s*window[.]setTimeout/);
+assert.match(core, /projectAuthUnsubscribe\s*=\s*null;\s*if \(typeof unsubscribe === ['"]function['"]\) unsubscribe\(\)/);
+assert.match(authUi, /showRetry:\s*true/);
 assert.match(core, /subscribeAccessPolicy[?][.]\(/);
 assert.match(core, /window[.]location[.]reload\(\)/);
 assert.match(authClient, /Authorization:\s*`Bearer \$\{idToken\}`/);
 assert.match(authClient, /headers\[['"]X-Firebase-AppCheck['"]\]\s*=\s*appCheckToken/);
 assert.match(authClient, /credentials:\s*['"]same-origin['"]/);
-assert.match(authClient, /action:\s*String\(name/);
+assert.match(authClient, /const action\s*=\s*String\(name/);
+assert.match(authClient, /body:\s*JSON[.]stringify\(\{\s*action,/);
 assert.match(authClient, /data:\s*payload/);
 assert.match(firebaseConfig, /dacvn[.]com[.]vn/);
 assert.match(firebaseConfig, /dinco[.]com[.]vn/);
@@ -84,6 +100,14 @@ assert.doesNotMatch(firebaseConfig, /bootstrapOwnerEmail/);
 assert.doesNotMatch(landing, /id="mfaChallengeDialog"/);
 assert.doesNotMatch(landing, /id="mfaEnrollmentDialog"/);
 assert.doesNotMatch(authLanding, /Mfa|mfa/);
+assert.match(authLanding, /session\s*=\s*await client[.]completeFirstActivation\(\)/);
+assert.doesNotMatch(
+    authLanding,
+    /await client[.]completeFirstActivation\(\);\s*session\s*=\s*await client[.]bootstrapSession\(\)/,
+);
+assert.match(authLanding, /client[.]isFatalSessionError\(error\)/);
+assert.match(library, /DOMContentLoaded/);
+assert.doesNotMatch(library, /window[.]addEventListener\(['"]load['"],\s*async/);
 
 assert.match(profileAvatar, /AVATAR_COLLECTION\s*=\s*['"]dlegal_user_avatars['"]/);
 assert.match(profileAvatar, /MAX_IMAGE_DATA_CHARS\s*=\s*90_000/);
@@ -142,7 +166,7 @@ assert.match(chatbot, /sourceStatus:\s*normalizeSourceStatus\(data[.]sourceStatu
 assert.match(chatbot, /historyProof:\s*normalizeHistoryProof\(message[.]historyProof\)/);
 assert.match(chatbot, /historyProof:\s*normalizeHistoryProof\(data[.]historyProof\)/);
 assert.match(authUi, /sendPasswordReset\(email\)/);
-assert.match(authClient, /await persistenceReady;\s*if \(typeof auth[?][.]authStateReady/);
+assert.match(authClient, /await waitForPersistence\(\);\s*if \(typeof auth[?][.]authStateReady/);
 
 assert.equal(firebaseJson.auth.providers.emailPassword, true);
 assert.equal(Object.hasOwn(firebaseJson.auth.providers, 'googleSignIn'), false);

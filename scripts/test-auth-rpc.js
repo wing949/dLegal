@@ -505,7 +505,9 @@ test("Bearer, password provider và App Check được xác thực", async () =>
   const invalidBearerResponse = new MockResponse();
   await baseHandler({
     verifyIdToken: async () => {
-      throw new Error("invalid token");
+      const error = new Error("invalid token");
+      error.code = "auth/invalid-id-token";
+      throw error;
     },
   })(request(), invalidBearerResponse);
   assertErrorShape(invalidBearerResponse, 401, "unauthenticated");
@@ -522,11 +524,54 @@ test("Bearer, password provider và App Check được xác thực", async () =>
   await baseHandler({
     verifyAppCheck: async () => {
       const error = new Error("missing app check");
+      error.code = "app-check/missing-token";
       error.statusCode = 401;
       throw error;
     },
   })(request(), appCheckResponse);
-  assertErrorShape(appCheckResponse, 401, "unauthenticated");
+  assertErrorShape(appCheckResponse, 401, "app-check-invalid");
+
+  const transientTokenResponse = new MockResponse();
+  await baseHandler({
+    verifyIdToken: async () => {
+      const error = new Error("temporary verifier outage");
+      error.code = "auth/internal-error";
+      throw error;
+    },
+  })(request(), transientTokenResponse);
+  assertErrorShape(transientTokenResponse, 503, "unavailable");
+
+  const transientAppCheckResponse = new MockResponse();
+  await baseHandler({
+    verifyAppCheck: async () => {
+      const error = new Error("temporary app check outage");
+      error.statusCode = 503;
+      throw error;
+    },
+  })(request(), transientAppCheckResponse);
+  assertErrorShape(transientAppCheckResponse, 503, "unavailable");
+
+  const tokenIamResponse = new MockResponse();
+  await baseHandler({
+    verifyIdToken: async () => {
+      const error = new Error("service account lacks permission");
+      error.code = "auth/insufficient-permission";
+      error.statusCode = 403;
+      throw error;
+    },
+  })(request(), tokenIamResponse);
+  assertErrorShape(tokenIamResponse, 503, "unavailable");
+
+  const appCheckIamResponse = new MockResponse();
+  await baseHandler({
+    verifyAppCheck: async () => {
+      const error = new Error("App Check IAM unavailable");
+      error.code = "app-check/permission-denied";
+      error.statusCode = 403;
+      throw error;
+    },
+  })(request(), appCheckIamResponse);
+  assertErrorShape(appCheckIamResponse, 503, "unavailable");
 });
 
 test("chỉ chấp nhận chính xác hai miền email công ty", async () => {
@@ -1011,32 +1056,43 @@ test("bootstrapSession chỉ đồng bộ claims khi token bị lệch", async (
   );
 });
 
-test("bootstrapSession chặn active chưa xác minh ở token hoặc member", async () => {
-  const cases = [
-    {
-      data: member("editor-1", "editor@dinco.com.vn", "editor", "active"),
-      token: decodedToken({
-        uid: "editor-1", sub: "editor-1", email: "editor@dinco.com.vn", email_verified: false,
-      }),
-    },
-    {
-      data: member("editor-1", "editor@dinco.com.vn", "editor", "active", { emailVerified: false }),
-      token: decodedToken({
-        uid: "editor-1", sub: "editor-1", email: "editor@dinco.com.vn", email_verified: true,
-      }),
-    },
-  ];
-  for (const item of cases) {
-    const db = new FakeFirestore({ [COLLECTIONS.members]: { "editor-1": item.data } });
-    const response = new MockResponse();
-    await workspaceHandler({
-      db,
-      auth: new FakeAuth({ "editor-1": { email: item.data.email, emailVerified: true } }),
-      tokenProvider: () => item.token,
-      writeAudit: async () => undefined,
-    })(request(), response);
-    assertErrorShape(response, 403, "permission-denied");
-  }
+test("bootstrapSession cho phép tự phục hồi token stale nhưng chặn member sai trạng thái", async () => {
+  const active = member("editor-1", "editor@dinco.com.vn", "editor", "active");
+  const staleTokenResponse = new MockResponse();
+  await workspaceHandler({
+    db: new FakeFirestore({ [COLLECTIONS.members]: { "editor-1": active } }),
+    auth: new FakeAuth({ "editor-1": { email: active.email, emailVerified: true } }),
+    tokenProvider: () => decodedToken({
+      uid: "editor-1", sub: "editor-1", email: active.email, email_verified: false,
+    }),
+    writeAudit: async () => undefined,
+  })(request(), staleTokenResponse);
+  assert.equal(staleTokenResponse.statusCode, 200);
+  assert.equal(staleTokenResponse.json().data.activationRequired, true);
+  assert.equal(staleTokenResponse.json().data.member.status, "active");
+  assert.equal(staleTokenResponse.json().data.member.emailVerified, false);
+  assert.deepEqual(staleTokenResponse.json().data.member.permissions, []);
+
+  const invalidMember = member(
+    "editor-1",
+    "editor@dinco.com.vn",
+    "editor",
+    "active",
+    { emailVerified: false },
+  );
+  const invalidMemberResponse = new MockResponse();
+  await workspaceHandler({
+    db: new FakeFirestore({ [COLLECTIONS.members]: { "editor-1": invalidMember } }),
+    auth: new FakeAuth({ "editor-1": { email: invalidMember.email, emailVerified: true } }),
+    tokenProvider: () => decodedToken({
+      uid: "editor-1",
+      sub: "editor-1",
+      email: invalidMember.email,
+      email_verified: true,
+    }),
+    writeAudit: async () => undefined,
+  })(request(), invalidMemberResponse);
+  assertErrorShape(invalidMemberResponse, 403, "permission-denied");
 });
 
 test("bootstrapSession cho pending không tự cấp active hoặc custom claims", async () => {
@@ -1066,6 +1122,10 @@ test("bootstrapSession cho pending không tự cấp active hoặc custom claims
   await handler(request(), response);
   assert.equal(response.statusCode, 200);
   const result = response.json().data;
+  assert.equal(result.member.uid, "pending-1");
+  assert.equal(result.member.email, pending.email);
+  assert.equal(result.member.displayName, "pending");
+  assert.equal(result.member.role, "viewer");
   assert.equal(result.member.status, "pending");
   assert.equal(result.activationRequired, true);
   assert.equal(result.refreshTokenRequired, false);
@@ -1097,8 +1157,19 @@ test("completeFirstActivation kích hoạt pending một lần và không hồi 
   const response = new MockResponse();
   await handler(request({ body: { action: "completeFirstActivation", data: {} } }), response);
   assert.equal(response.statusCode, 200);
-  assert.equal(response.json().data.status, "active");
-  assert.equal(response.json().data.mfaEnrollmentRequired, false);
+  const activated = response.json().data;
+  assert.equal(activated.member.uid, "pending-1");
+  assert.equal(activated.member.email, pending.email);
+  assert.equal(activated.member.displayName, "pending");
+  assert.equal(activated.member.role, "admin");
+  assert.equal(activated.member.status, "active");
+  assert.equal(activated.member.emailVerified, true);
+  assert.deepEqual(activated.member.permissions, [...DEFAULT_ROLE_PERMISSIONS.admin]);
+  assert.equal(activated.member.policyRevision, 0);
+  assert.equal(activated.activationRequired, false);
+  assert.equal(activated.refreshTokenRequired, true);
+  assert.equal(activated.mfaEnrollmentRequired, false);
+  assert.equal(activated.alreadyActivated, false);
   assert.equal(db._get(COLLECTIONS.members, "pending-1").status, "active");
   assert.equal((await auth.getUser("pending-1")).emailVerified, true);
   assert.equal((await auth.getUser("pending-1")).customClaims.dlegalStatus, "active");
@@ -1136,6 +1207,210 @@ test("completeFirstActivation kích hoạt pending một lần và không hồi 
   }), raceResponse);
   assertErrorShape(raceResponse, 403, "permission-denied");
   assert.equal(suspendedDb._get(COLLECTIONS.members, "pending-2").status, "suspended");
+  assert.equal((await suspendedAuth.getUser("pending-2")).disabled, true);
+  assert.equal((await suspendedAuth.getUser("pending-2")).emailVerified, false);
+});
+
+test("completeFirstActivation lặp lại an toàn cho tài khoản đã active", async () => {
+  const active = member("active-1", "active@dacvn.com.vn", "editor", "active");
+  const db = new FakeFirestore({ [COLLECTIONS.members]: { "active-1": active } });
+  const auth = new FakeAuth({
+    "active-1": {
+      email: active.email,
+      emailVerified: true,
+      customClaims: {
+        dlegalWorkspaceMember: true,
+        dlegalRole: "editor",
+        dlegalStatus: "active",
+      },
+    },
+  });
+  const audit = [];
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      uid: "active-1",
+      sub: "active-1",
+      email: active.email,
+      email_verified: true,
+      dlegalWorkspaceMember: true,
+      dlegalRole: "editor",
+      dlegalStatus: "active",
+      firebase: { sign_in_provider: "password" },
+    }),
+    writeAudit: async (...args) => audit.push(args),
+  });
+  const response = new MockResponse();
+  await handler(request({
+    body: { action: "completeFirstActivation", data: {} },
+  }), response);
+
+  assert.equal(response.statusCode, 200);
+  const result = response.json().data;
+  assert.deepEqual(result.member, {
+    uid: "active-1",
+    email: active.email,
+    displayName: "active",
+    role: "editor",
+    status: "active",
+    emailVerified: true,
+    mfaRequired: false,
+    mfaEnrolled: false,
+    permissions: [...DEFAULT_ROLE_PERMISSIONS.editor],
+    policyRevision: 0,
+  });
+  assert.equal(result.activationRequired, false);
+  assert.equal(result.refreshTokenRequired, false);
+  assert.equal(result.mfaEnrollmentRequired, false);
+  assert.equal(result.alreadyActivated, true);
+  assert.equal(auth.calls.some((call) => call.method === "setCustomUserClaims"), false);
+  assert.equal(audit.length, 0);
+
+  const staleTokenResponse = new MockResponse();
+  const staleTokenHandler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      uid: "active-1",
+      sub: "active-1",
+      email: active.email,
+      email_verified: false,
+      dlegalWorkspaceMember: true,
+      dlegalRole: "editor",
+      dlegalStatus: "active",
+      firebase: { sign_in_provider: "password" },
+    }),
+    writeAudit: async (...args) => audit.push(args),
+  });
+  await staleTokenHandler(request({
+    body: { action: "completeFirstActivation", data: {} },
+  }), staleTokenResponse);
+  assert.equal(staleTokenResponse.statusCode, 200);
+  assert.equal(staleTokenResponse.json().data.refreshTokenRequired, true);
+  assert.equal(staleTokenResponse.json().data.alreadyActivated, true);
+  assert.equal(audit.length, 0);
+});
+
+test("completeFirstActivation không hoàn nguyên Auth của yêu cầu song song đã thành công", async () => {
+  const active = member("parallel-1", "parallel@dacvn.com.vn", "viewer", "active");
+  const db = new FakeFirestore({ [COLLECTIONS.members]: { "parallel-1": active } });
+  const auth = new FakeAuth({
+    "parallel-1": { email: active.email, emailVerified: false },
+  });
+  const stalePending = {
+    ref: db.collection(COLLECTIONS.members).doc("parallel-1"),
+    ...member("parallel-1", active.email, "viewer", "pending"),
+  };
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      uid: "parallel-1",
+      sub: "parallel-1",
+      email: active.email,
+      email_verified: false,
+      firebase: { sign_in_provider: "password" },
+    }),
+    loadMember: async () => stalePending,
+    writeAudit: async () => undefined,
+  });
+  const response = new MockResponse();
+  await handler(request({
+    body: { action: "completeFirstActivation", data: {} },
+  }), response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().data.member.status, "active");
+  assert.equal(response.json().data.refreshTokenRequired, true);
+  assert.equal(response.json().data.alreadyActivated, true);
+  assert.equal((await auth.getUser("parallel-1")).emailVerified, true);
+  assert.equal(auth.calls.some((call) =>
+    call.method === "updateUser" && call.patch.emailVerified === true), true);
+  assert.equal(db._get(COLLECTIONS.members, "parallel-1").status, "active");
+});
+
+test("completeFirstActivation không chạm Auth khi transaction chưa commit", async () => {
+  const pending = member("transaction-1", "transaction@dacvn.com.vn", "viewer", "pending");
+  const db = new FakeFirestore({ [COLLECTIONS.members]: { "transaction-1": pending } });
+  db.runTransaction = async () => {
+    throw new Error("temporary transaction outage");
+  };
+  const auth = new FakeAuth({
+    "transaction-1": { email: pending.email, emailVerified: false },
+  });
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      uid: "transaction-1",
+      sub: "transaction-1",
+      email: pending.email,
+      email_verified: false,
+      firebase: { sign_in_provider: "password" },
+    }),
+    writeAudit: async () => undefined,
+  });
+  const originalConsoleError = console.error;
+  console.error = () => undefined;
+  const response = new MockResponse();
+  try {
+    await handler(request({
+      body: { action: "completeFirstActivation", data: {} },
+    }), response);
+  } finally {
+    console.error = originalConsoleError;
+  }
+
+  assertErrorShape(response, 500, "internal");
+  assert.equal(auth.calls.some((call) => call.method === "updateUser"), false);
+  assert.equal((await auth.getUser("transaction-1")).emailVerified, false);
+  assert.equal(db._get(COLLECTIONS.members, "transaction-1").status, "pending");
+});
+
+test("completeFirstActivation không ghi audit trùng khi Firestore retry transaction", async () => {
+  const pending = member("retry-1", "retry@dacvn.com.vn", "viewer", "pending");
+  const active = member("retry-1", pending.email, "viewer", "active");
+  const db = new FakeFirestore({ [COLLECTIONS.members]: { "retry-1": pending } });
+  db.runTransaction = async (worker) => {
+    const ref = db.collection(COLLECTIONS.members).doc("retry-1");
+    await worker({
+      get: async () => new FakeDocumentSnapshot(ref, pending),
+      update: () => undefined,
+    });
+    db._set(COLLECTIONS.members, "retry-1", active);
+    return worker({
+      get: async () => new FakeDocumentSnapshot(ref, active),
+      update: () => {
+        throw new Error("Không được update lại activation đã commit.");
+      },
+    });
+  };
+  const auth = new FakeAuth({
+    "retry-1": { email: pending.email, emailVerified: true },
+  });
+  const audit = [];
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      uid: "retry-1",
+      sub: "retry-1",
+      email: pending.email,
+      email_verified: false,
+      firebase: { sign_in_provider: "password" },
+    }),
+    writeAudit: async (...args) => audit.push(args),
+  });
+  const response = new MockResponse();
+  await handler(request({
+    body: { action: "completeFirstActivation", data: {} },
+  }), response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().data.member.status, "active");
+  assert.equal(response.json().data.alreadyActivated, true);
+  assert.equal(audit.length, 0);
 });
 
 test("updateMemberRole dùng trạng thái trong transaction và bảo vệ Owner cuối cùng", async () => {

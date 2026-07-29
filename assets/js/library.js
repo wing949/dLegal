@@ -1064,10 +1064,16 @@
             }
         }
 
-        // Initial launch
-        window.addEventListener('load', async () => {
+        // Khởi động xác thực ngay khi DOM sẵn sàng; không chờ font/ảnh tải xong.
+        async function launchApplication() {
             if (typeof initProjectCloudSync === 'function') {
                 await initProjectCloudSync();
             }
             switchTab('tracker');
-        });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', launchApplication, { once: true });
+        } else {
+            launchApplication();
+        }

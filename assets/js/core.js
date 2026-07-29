@@ -199,7 +199,10 @@
 
         function updateProjectAccessState(nextState) {
             projectAccessState = { ...projectAccessState, ...nextState };
-            if (projectAccessState.canRead) {
+            if (
+                projectAccessState.canRead ||
+                ['error', 'forbidden', 'signed-out'].includes(projectAccessState.phase)
+            ) {
                 document.documentElement.classList.remove('dlegal-auth-pending');
             }
             window.dLegalAuthUI?.setState(projectAccessState);
@@ -539,6 +542,29 @@
             }
         }
 
+        function withProjectAuthDeadline(promise, timeoutMs = 12 * 1000) {
+            let timeoutId;
+            const deadline = new Promise((_resolve, reject) => {
+                timeoutId = window.setTimeout(() => {
+                    const error = new Error('Xác minh phiên đăng nhập phản hồi quá lâu.');
+                    error.code = 'api/deadline-exceeded';
+                    reject(error);
+                }, timeoutMs);
+            });
+            return Promise.race([Promise.resolve(promise), deadline])
+                .finally(() => window.clearTimeout(timeoutId));
+        }
+
+        async function getFreshProjectAccessProfile(user) {
+            // Trang đăng nhập dùng Auth modular còn workspace dùng Auth compat.
+            // Luôn refresh đúng một lần tại điểm bàn giao để compat không đọc token
+            // cũ (email_verified=false) rồi đẩy người dùng ngược về trang đăng nhập.
+            window.DLegalAuthClient?.consumeRecentBootstrap?.(user.uid);
+            return withProjectAuthDeadline(
+                window.dLegalCloudStore.getAccessProfile(user, true)
+            );
+        }
+
         async function applyProjectAuthUser(user) {
             const generation = ++projectSessionGeneration;
             currentProjectAuthUser = user || null;
@@ -576,17 +602,17 @@
 
             let profile;
             try {
-                const forceProfileRefresh = !window.DLegalAuthClient
-                    ?.consumeRecentBootstrap?.(user.uid);
-                profile = await window.dLegalCloudStore.getAccessProfile(user, forceProfileRefresh);
+                profile = await getFreshProjectAccessProfile(user);
             } catch (error) {
                 if (generation !== projectSessionGeneration) return false;
                 updateProjectAccessState({
                     phase: 'error', canRead: false, canEdit: false,
                     error: error?.message || 'Không thể kiểm tra quyền tài khoản.'
                 });
-                await window.dLegalCloudStore?.signOut?.().catch(() => {});
-                redirectToLogin('access-check-failed');
+                if (window.DLegalAuthClient?.isFatalSessionError?.(error)) {
+                    await window.dLegalCloudStore?.signOut?.().catch(() => {});
+                    redirectToLogin('access-check-failed');
+                }
                 return false;
             }
 
@@ -731,10 +757,27 @@
             updateProjectAccessState({ phase: 'checking-auth', error: '' });
             return new Promise(resolve => {
                 let isFirstState = true;
+                const initialStateTimeoutId = window.setTimeout(() => {
+                    if (!isFirstState) return;
+                    isFirstState = false;
+                    // Vô hiệu hóa mọi kết quả kiểm tra quyền còn đang chờ. Nếu không,
+                    // một phản hồi về muộn có thể mở lại giao diện sau khi listener
+                    // Auth đã bị hủy và không còn theo dõi đăng xuất/thu hồi phiên.
+                    projectSessionGeneration += 1;
+                    const unsubscribe = projectAuthUnsubscribe;
+                    projectAuthUnsubscribe = null;
+                    if (typeof unsubscribe === 'function') unsubscribe();
+                    updateProjectAccessState({
+                        phase: 'error', canRead: false, canEdit: false,
+                        error: 'Khôi phục phiên đăng nhập phản hồi quá lâu. Vui lòng thử lại.'
+                    });
+                    resolve(false);
+                }, 12 * 1000);
                 projectAuthUnsubscribe = window.dLegalCloudStore.subscribeAuthState(user => {
                     applyProjectAuthUser(user).finally(() => {
                         if (isFirstState) {
                             isFirstState = false;
+                            window.clearTimeout(initialStateTimeoutId);
                             resolve(canAccessProjectWorkspace());
                         }
                     });
@@ -745,6 +788,7 @@
                     });
                     if (isFirstState) {
                         isFirstState = false;
+                        window.clearTimeout(initialStateTimeoutId);
                         resolve(false);
                     }
                 });
@@ -752,6 +796,15 @@
         }
 
         async function retryProjectCloudSync() {
+            if (!projectAuthUnsubscribe) {
+                return initProjectCloudSync();
+            }
+            if (!currentProjectAuthUser) {
+                const unsubscribe = projectAuthUnsubscribe;
+                projectAuthUnsubscribe = null;
+                if (typeof unsubscribe === 'function') unsubscribe();
+                return initProjectCloudSync();
+            }
             return applyProjectAuthUser(currentProjectAuthUser);
         }
 
