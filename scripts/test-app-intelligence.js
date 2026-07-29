@@ -597,7 +597,21 @@ const classifierCases = [
     ['Dự án của Nguyễn Lê Linh Giang?', 'projects_by_assignee'],
     ['Hồ sơ nào chưa nộp revision?', 'work_items_not_checked_in'],
     ['Thuyết minh quy hoạch đang ở bản R mấy?', 'work_items_status'],
-    ['Kết quả cuối của tờ trình quy hoạch D2503 có chưa?', 'work_items_results']
+    ['Kết quả cuối của tờ trình quy hoạch D2503 có chưa?', 'work_items_results'],
+    ['Dự án D2503 có đủ điều kiện khởi công không?', 'project_readiness_hybrid'],
+    ['D2503 có đủ điều kiện khởi công không?', 'project_readiness_hybrid'],
+    ['Dự án nào đã sẵn sàng khởi công?', 'projects_readiness_hybrid'],
+    ['Theo tiến độ, dự án D2503 đã sẵn sàng khởi công chưa?', 'project_readiness'],
+    ['Trên DLegal, dự án nào đã sẵn sàng khởi công?', 'projects_readiness'],
+    ['Dự án nào đã hoàn tất bước Thông báo khởi công trên DLegal?', 'projects_step_status'],
+    ['Dự án nào trễ hạn bước Môi trường?', 'projects_step_status'],
+    ['Dự án nào đã hoàn thành bước 8?', 'projects_step_status'],
+    ['Dự án nào đang thực hiện bước 3?', 'projects_step_status'],
+    ['Dự án nào chưa bắt đầu bước 1?', 'projects_step_status'],
+    ['Dự án nào quá hạn bước 2?', 'projects_step_status'],
+    ['Dự án nào đã hoàn thành bước số 8?', 'projects_step_status'],
+    ['Dự án nào đã hoàn thành bước thứ 8?', 'projects_step_status'],
+    ['Dự án nào trễ hạn thủ tục 2?', 'projects_step_status']
 ];
 
 const nonApplicationCases = [
@@ -619,6 +633,12 @@ const nonApplicationCases = [
     'Đơn vị tư vấn IRC đang hợp tác D2503 có cần chứng chỉ gì?',
     'Hồ sơ năng lực Công ty Alpha cần có gì?',
     'Đối tác nào đủ điều kiện thực hiện PCCC?',
+    'Dự án D2503 có đủ điều kiện khởi công về mặt pháp lý không?',
+    'Dự án D2503 có thể thi công xây dựng hạng mục nào?',
+    'Dự án D2503 đủ điều kiện khởi công theo quy định hiện hành?',
+    'Dự án D2503 khởi công hợp pháp chưa?',
+    'Dự án D2503 đủ điều kiện khởi công theo hồ sơ pháp lý hiện có?',
+    'Dự án nào đã hoàn thành bước 8 theo quy định pháp luật?',
     'Dự án nào phải làm quy hoạch 1/500?',
     'Dự án nào thuộc đối tượng lập báo cáo đánh giá tác động môi trường?',
     'Dự án nào được miễn giấy phép xây dựng?',
@@ -627,7 +647,6 @@ const nonApplicationCases = [
     'Thủ tục nào bắt buộc cho dự án cải tạo?',
     'Dự án nào cần làm PCCC?',
     'Dự án nào cần lập quy hoạch 1/500?',
-    'Dự án D2503 có đủ điều kiện khởi công không?',
     'D2503 cần cơ quan nào phê duyệt?',
     'Thời hạn giải quyết thủ tục quy hoạch là bao lâu?',
     'Đối tác Alpha có đủ năng lực không?',
@@ -954,6 +973,164 @@ function testProjectDetailAnswers() {
         'DA-0001 — Nhà máy gia công',
         'tiến độ 40%'
     ], 'Mã dự án có dấu gạch nối');
+
+    const readiness = ask('Dự án D2503 có đủ điều kiện khởi công không?');
+    expectIncludes(readiness.answer, [
+        'Câu hỏi có cả phần tiến độ và phần pháp lý',
+        'phần pháp lý chưa được kết luận',
+        'D2503: Dữ liệu tiến độ chưa đủ để xác nhận sẵn sàng khởi công',
+        'Tiến độ dự án: 40%',
+        'đã hoàn thành 1/2 bước',
+        'Bước 2 — Quy hoạch dự án 1/500',
+        'không tự kết luận dự án đủ điều kiện khởi công theo pháp luật'
+    ], 'Đánh giá trạng thái sẵn sàng khởi công');
+
+    const shortCodeReadiness = ask('D2503 có đủ điều kiện khởi công không?');
+    assert.equal(shortCodeReadiness.intent, 'project_readiness_hybrid');
+    expectIncludes(shortCodeReadiness.answer, [
+        'D2503: Dữ liệu tiến độ chưa đủ để xác nhận sẵn sàng khởi công',
+        'phần pháp lý chưa được kết luận'
+    ], 'Đánh giá khởi công khi chỉ nêu mã dự án');
+
+    const completedCommencementStep = ask('Dự án nào đã hoàn tất bước Thông báo khởi công trên DLegal?');
+    assert.equal(completedCommencementStep.intent, 'projects_step_status');
+    expectIncludes(completedCommencementStep.answer, [
+        'Có 1 dự án đã hoàn thành bước “Giấy phép xây dựng và Thông báo khởi công”',
+        'D2410',
+        'Hoàn thành, tiến độ 100%'
+    ], 'Lọc dự án theo trạng thái một bước thủ tục');
+    expectExcludes(
+        completedCommencementStep.answer,
+        'đã hoàn thành toàn bộ lộ trình áp dụng',
+        'Không được hiểu trạng thái một bước thành trạng thái toàn dự án'
+    );
+
+    const overduePlanningStep = ask('Dự án nào trễ hạn bước Quy hoạch?');
+    assert.equal(overduePlanningStep.intent, 'projects_step_status');
+    expectIncludes(overduePlanningStep.answer, [
+        'Có 1 dự án đang quá hạn bước “Quy hoạch dự án 1/500”',
+        'D2503',
+        'Quá hạn, tiến độ 40%'
+    ], 'Lọc dự án theo bước đang trễ hạn');
+
+    const completedStepEight = ask('Dự án nào đã hoàn thành bước 8?');
+    assert.equal(completedStepEight.intent, 'projects_step_status');
+    expectIncludes(completedStepEight.answer, [
+        'Có 1 dự án đã hoàn thành bước “Giấy phép xây dựng và Thông báo khởi công”',
+        'D2410',
+        'Hoàn thành, tiến độ 100%'
+    ], 'Lọc dự án theo số bước');
+
+    const activeStepThree = ask('Dự án nào đang thực hiện bước 3?');
+    assert.equal(activeStepThree.intent, 'projects_step_status');
+    expectIncludes(activeStepThree.answer, [
+        'Có 1 dự án đang thực hiện bước “Đấu nối hạ tầng”',
+        'D2504',
+        'Đang thực hiện, tiến độ 30%'
+    ], 'Lọc dự án theo bước số đang thực hiện');
+
+    const unstartedStepOne = ask('Dự án nào chưa bắt đầu bước 1?');
+    assert.equal(unstartedStepOne.intent, 'projects_step_status');
+    expectIncludes(unstartedStepOne.answer, [
+        'Có 1 dự án chưa bắt đầu bước “Giấy tờ pháp lý của Chủ đầu tư”',
+        'D2507',
+        'Chưa bắt đầu, tiến độ 0%'
+    ], 'Lọc dự án theo bước số chưa bắt đầu');
+
+    const overdueStepTwo = ask('Dự án nào quá hạn bước 2?');
+    assert.equal(overdueStepTwo.intent, 'projects_step_status');
+    expectIncludes(overdueStepTwo.answer, [
+        'Có 1 dự án đang quá hạn bước “Quy hoạch dự án 1/500”',
+        'D2503',
+        'Quá hạn, tiến độ 40%'
+    ], 'Lọc dự án theo bước số quá hạn');
+
+    for (const question of [
+        'Dự án nào đã hoàn thành bước số 8?',
+        'Dự án nào đã hoàn thành bước thứ 8?'
+    ]) {
+        const aliasedStepEight = ask(question);
+        assert.equal(aliasedStepEight.intent, 'projects_step_status');
+        expectIncludes(aliasedStepEight.answer, [
+            'Có 1 dự án đã hoàn thành bước “Giấy phép xây dựng và Thông báo khởi công”',
+            'D2410'
+        ], `Lọc dự án theo cách gọi ${question}`);
+    }
+
+    const overdueProcedureTwo = ask('Dự án nào trễ hạn thủ tục 2?');
+    assert.equal(overdueProcedureTwo.intent, 'projects_step_status');
+    expectIncludes(overdueProcedureTwo.answer, [
+        'Có 1 dự án đang quá hạn bước “Quy hoạch dự án 1/500”',
+        'D2503'
+    ], 'Lọc dự án theo số thủ tục');
+
+    const namedOrdinalStep = ask('Tiến độ D2503 ở bước thứ 2?');
+    assert.equal(namedOrdinalStep.intent, 'project_detail');
+    expectIncludes(namedOrdinalStep.answer, [
+        'D2503 · Bước 2 — Quy hoạch dự án 1/500',
+        'Quá hạn, tiến độ 40%'
+    ], 'Tra cứu chi tiết dự án theo bước thứ N');
+
+    const readyProjects = ask('Dự án nào đã sẵn sàng khởi công?');
+    expectIncludes(readyProjects.answer, [
+        'Câu hỏi này có cả phần tiến độ và phần pháp lý',
+        'có 1 dự án đã hoàn tất bước Giấy phép xây dựng và Thông báo khởi công trên DLegal',
+        'D2410',
+        'tiến độ các bước 100%',
+        'không phải kết luận pháp lý'
+    ], 'Danh sách dự án sẵn sàng theo dữ liệu vận hành');
+
+    const splitConstructionSnapshot = structuredClone(snapshotFixture);
+    splitConstructionSnapshot.projects = [{
+        id: 'project-split',
+        code: 'D9999',
+        name: 'Dự án tách bước khởi công',
+        status: 'on-track',
+        progress: 50,
+        activeStepId: 8,
+        activeStepTitle: 'Thông báo khởi công',
+        enabledStepCount: 2,
+        completedStepCount: 1,
+        steps: [{
+            id: 7,
+            title: 'Giấy phép xây dựng',
+            status: 'completed',
+            progress: 100,
+            done: 1,
+            total: 1
+        }, {
+            id: 8,
+            title: 'Thông báo khởi công',
+            status: 'in_progress',
+            progress: 0,
+            done: 0,
+            total: 1
+        }]
+    }];
+    splitConstructionSnapshot.activeProjectId = 'project-split';
+    const splitConstruction = createAnswer(
+        'Theo tiến độ, dự án D9999 đã sẵn sàng khởi công chưa?',
+        splitConstructionSnapshot
+    );
+    expectIncludes(splitConstruction.answer, [
+        'Dữ liệu tiến độ chưa đủ để xác nhận sẵn sàng khởi công',
+        'Bước 7 — Giấy phép xây dựng: Hoàn thành, 100%',
+        'Bước 8 — Thông báo khởi công: Đang thực hiện, 0%'
+    ], 'Workflow tách riêng giấy phép và thông báo khởi công');
+    expectExcludes(
+        splitConstruction.answer,
+        'Đã hoàn tất bước Giấy phép xây dựng và Thông báo khởi công trên DLegal',
+        'Không được kết luận sẵn sàng khi bước thông báo khởi công còn mở'
+    );
+
+    const truncatedReadinessSnapshot = structuredClone(snapshotFixture);
+    truncatedReadinessSnapshot.projectsTruncated = true;
+    truncatedReadinessSnapshot.projectTotalAvailable = 11;
+    const truncatedReadyProjects = createAnswer('Dự án nào đã sẵn sàng khởi công?', truncatedReadinessSnapshot);
+    expectIncludes(truncatedReadyProjects.answer, [
+        'Đã tải 4/11 dự án hoặc một phần bước thủ tục',
+        'kết quả trên có thể chưa đầy đủ'
+    ], 'Cảnh báo snapshot readiness bị cắt');
 }
 
 function testWorkItemAnswers() {

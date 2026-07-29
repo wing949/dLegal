@@ -19,7 +19,7 @@ const MAX_MODEL_USER_MESSAGE_LENGTH = 1600;
 const MAX_MODEL_ASSISTANT_MESSAGE_LENGTH = 900;
 const MAX_CONTEXT_LENGTH = 32000;
 const MAX_AI_KNOWLEDGE_CONTEXT_CHARS = 6000;
-const MAX_AI_OUTPUT_TOKENS = 640;
+const MAX_AI_OUTPUT_TOKENS = 480;
 const LEGAL_HISTORY_SOURCE_STATUSES = new Set([
     'grounded',
     'partial',
@@ -33,7 +33,7 @@ const HISTORY_PROOF_SOURCE_STATUSES = new Set([
 ]);
 const HISTORY_PROOF_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 // Chỉ giữ thời gian hợp lý cho tư vấn ngắn; câu hỏi có thể trả lời trực tiếp sẽ không gọi mô hình.
-const AI_UPSTREAM_TIMEOUT_MS = 35 * 1000;
+const AI_UPSTREAM_TIMEOUT_MS = 20 * 1000;
 const MAX_WEB_RESULTS = 5;
 const MAX_SOURCE_LABEL_LENGTH = 320;
 const MAX_SOURCE_EXCERPT_LENGTH = 600;
@@ -944,6 +944,65 @@ function buildKnowledgeResponse(knowledge, sourceStatus) {
     };
 }
 
+function createUpstreamFallbackPayload({
+    sources,
+    sourceStatus,
+    knowledge,
+    latestQuestion,
+    requestId,
+    authMs,
+    retrievalMs,
+    upstreamStartedAt,
+    requestStartedAt,
+    upstreamStatus
+}) {
+    const responseSources = (Array.isArray(sources) ? sources : [])
+        .filter(source => source?.retrieved === true && isFallbackSourceRelevant(source, latestQuestion))
+        .slice(0, 3)
+        .map(source => ({ ...source, cited: false }));
+    const normalizedUpstreamStatus = cleanSourceText(upstreamStatus, 48) || 'unavailable';
+    const fallbackAnswer = 'Kết luận: Dịch vụ AI chưa hoàn tất phản hồi trong lần này nên hệ thống chưa thể đưa ra câu trả lời đáng tin cậy.\n\n'
+        + 'Việc cần làm: Vui lòng thử lại sau ít phút. Các nguồn bên dưới chỉ để đối chiếu và không được xem là kết luận cho câu hỏi này.';
+    const citationValidation = {
+        status: 'upstream-fallback',
+        valid: false,
+        required: true,
+        availableSourceIds: responseSources.map(source => normalizeCitationId(source?.id)).filter(Boolean),
+        citedSourceIds: [],
+        invalidCitationIds: [],
+        malformedCitationBlocks: [],
+        uncitedSegmentCount: 0,
+        message: 'Dịch vụ AI chưa tổng hợp được câu trả lời; các nguồn chỉ được hiển thị để người dùng đối chiếu.'
+    };
+    const fallbackSourceStatus = 'upstream_unavailable';
+    return {
+        answer: fallbackAnswer,
+        thinking: '',
+        usage: null,
+        model: null,
+        sources: responseSources,
+        sourceStatus: fallbackSourceStatus,
+        evidenceStatus: 'insufficient_evidence',
+        citationValidation,
+        sourceMetadata: {
+            ...buildSourceMetadata(responseSources, citationValidation, fallbackSourceStatus),
+            answerMode: `upstream-${normalizedUpstreamStatus}-fallback`,
+            fallbackMode: 'provider-unavailable',
+            upstreamStatus: normalizedUpstreamStatus,
+            retrievedSourceStatus: sourceStatus,
+            requestId,
+            timings: {
+                authMs,
+                retrievalMs,
+                nimMs: Date.now() - upstreamStartedAt,
+                totalMs: Date.now() - requestStartedAt
+            }
+        },
+        response: normalizeStructuredResponse(fallbackAnswer, responseSources),
+        knowledge: buildKnowledgeResponse(knowledge, fallbackSourceStatus)
+    };
+}
+
 function compactKnowledgeForModel(knowledge) {
     if (!knowledge || typeof knowledge !== 'object') return knowledge;
 
@@ -1023,7 +1082,7 @@ async function fetchWebSearchContext(query) {
 
     const endpoint = process.env.WEB_SEARCH_API_URL || DEFAULT_WEB_SEARCH_ENDPOINT;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const timeout = setTimeout(() => controller.abort(), 8000);
 
     try {
         const response = await fetch(endpoint, {
@@ -1376,13 +1435,35 @@ async function handler(req, res) {
 
         if (!upstreamResponse.ok) {
             console.error(`[chat:${upstreamRequestId}] NVIDIA NIM returned HTTP ${upstreamResponse.status} for ${model}.`);
-            return sendJson(res, 502, { error: 'Dịch vụ AI đang tạm thời không khả dụng. Vui lòng thử lại sau.', requestId: upstreamRequestId });
+            return sendJson(res, 200, attachAssistantHistoryProof(createUpstreamFallbackPayload({
+                sources,
+                sourceStatus,
+                knowledge,
+                latestQuestion,
+                requestId,
+                authMs,
+                retrievalMs,
+                upstreamStartedAt,
+                requestStartedAt,
+                upstreamStatus: `http-${upstreamResponse.status}`
+            }), req.dlegalUser?.uid));
         }
 
         const payload = extractAssistantPayload(upstreamData);
         if (!payload.answer) {
             console.error(`[chat:${upstreamRequestId}] NVIDIA NIM returned an empty answer.`);
-            return sendJson(res, 502, { error: 'Dịch vụ AI chưa trả về nội dung hợp lệ. Vui lòng thử lại sau.', requestId: upstreamRequestId });
+            return sendJson(res, 200, attachAssistantHistoryProof(createUpstreamFallbackPayload({
+                sources,
+                sourceStatus,
+                knowledge,
+                latestQuestion,
+                requestId,
+                authMs,
+                retrievalMs,
+                upstreamStartedAt,
+                requestStartedAt,
+                upstreamStatus: 'empty'
+            }), req.dlegalUser?.uid));
         }
 
         const modelCitationValidation = validateAnswerCitations(payload.answer, sources);
@@ -1426,10 +1507,18 @@ async function handler(req, res) {
     } catch (error) {
         const isAbort = error?.name === 'AbortError';
         console.error(`[chat:${upstreamRequestId}] Chat upstream request failed after ${Date.now() - upstreamStartedAt}ms:`, error?.name || 'UnknownError');
-        return sendJson(res, isAbort ? 504 : 502, {
-            error: isAbort ? 'Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.' : 'Không thể kết nối dịch vụ AI. Vui lòng thử lại sau.',
-            requestId: upstreamRequestId
-        });
+        return sendJson(res, 200, attachAssistantHistoryProof(createUpstreamFallbackPayload({
+            sources,
+            sourceStatus,
+            knowledge,
+            latestQuestion,
+            requestId,
+            authMs,
+            retrievalMs,
+            upstreamStartedAt,
+            requestStartedAt,
+            upstreamStatus: isAbort ? 'timeout' : 'network-error'
+        }), req.dlegalUser?.uid));
     } finally {
         if (timeout) clearTimeout(timeout);
     }
