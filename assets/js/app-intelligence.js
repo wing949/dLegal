@@ -129,6 +129,11 @@
         return match ? `${match[3]}/${match[2]}/${match[1]}` : 'Chưa đặt';
     }
 
+    function getRequestedStepId(value) {
+        const match = normalizeText(value).match(/\b(?:buoc|thu tuc)\s*(?:so|thu)?\s*(\d{1,3})\b/);
+        return cleanInteger(match?.[1], 0, 0, 100);
+    }
+
     function statusLabel(status) {
         const labels = {
             overdue: 'Quá hạn',
@@ -188,7 +193,54 @@
             && /\b(qua han|tre|cham|deadline|sap den han|sap het han|gan den han|chua giao|chua phan cong|chua gan|phan cong|phu trach|ai dang lam|do ai thuc hien|giao cho ai|cho ket qua|cho phan hoi|doi ket qua|ket qua cuoi|ket qua cuoi cung|ket qua phe duyet|can sua|can chinh sua|chinh lai|phai sua|sua doi|check[- ]?in|revision|phien ban|ban r|chua nop|hoan thanh|hoan tat|da xong|dang lam|dang thuc hien|chua bat dau|trang thai|comment|ghi chu|van ban den|van ban di|dau vao|dau ra|da co|chua co)\b/.test(query);
         const earlyStepAggregateSignal = hasProjectReference
             && /\b(bao nhieu|co may|may)\b.*\b(dau viec|ho so|nhiem vu)\b/.test(query)
-            && /\b(buoc\s*\d{1,3}|buoc\s+[a-z]|thu tuc\s+[a-z]|giay to phap ly|quy hoach|dau noi|moi truong|bcnckt|pccc|thiet ke sau phe duyet|giay phep xay dung|thong bao khoi cong)\b/.test(query);
+            && (getRequestedStepId(query) > 0
+                || /\b(buoc\s+[a-z]|thu tuc\s+[a-z]|giay to phap ly|quy hoach|dau noi|moi truong|bcnckt|pccc|thiet ke sau phe duyet|giay phep xay dung|thong bao khoi cong)\b/.test(query));
+        const constructionReadinessSignal = (
+            /\b(du dieu kien|san sang)\b.*\bkhoi cong\b/.test(query)
+            || /\bkhoi cong\b.*\b(du dieu kien|san sang)\b/.test(query)
+        );
+        const explicitLegalReadinessSignal = /\b(theo luat|theo phap luat|quy dinh phap luat|ve mat phap ly|can cu phap ly|dieu kien phap ly|duoc phep)\b/.test(query);
+        const constructionPermissionSignal = (
+            /\b(co the|duoc phep)\b.*\b(khoi cong|thi cong xay dung)\b/.test(query)
+            || /\b(khoi cong|thi cong xay dung)\b.*\b(co the|duoc phep)\b/.test(query)
+        );
+        const constructionLegalQuestionSignal = (
+            /\b(khoi cong|thi cong xay dung)\b.*\b(hop phap|theo quy dinh|hien hanh|ho so phap ly)\b/.test(query)
+            || /\b(hop phap|theo quy dinh|hien hanh|ho so phap ly)\b.*\b(khoi cong|thi cong xay dung)\b/.test(query)
+        );
+        const operationalReadinessQualifier = /\b(theo tien do|ve tien do|theo du lieu|tren dlegal|trang thai dlegal|buoc khoi cong|lo trinh dlegal)\b/.test(query);
+        const broadLegalReadinessQualifier = /\b(theo quy dinh|quy dinh hien hanh|hien hanh|hop phap|ho so phap ly|phap ly hien co|can cu hien hanh)\b/.test(query);
+
+        // Câu hỏi này cần dữ liệu tiến độ của chính dự án trước khi có thể
+        // chuyển sang tư vấn pháp lý. Trả lời trạng thái vận hành ngay, đồng
+        // thời nói rõ đây không phải kết luận thay thế việc kiểm tra pháp luật.
+        if (
+            constructionReadinessSignal
+            && (hasProjectReference || /\bdu an\b/.test(query))
+            && !legalSignals
+            && !explicitLegalReadinessSignal
+            && !broadLegalReadinessQualifier
+            && !normativeLegalSignals
+        ) {
+            if (operationalReadinessQualifier) {
+                return hasProjectReference ? 'project_readiness' : 'projects_readiness';
+            }
+            return hasProjectReference ? 'project_readiness_hybrid' : 'projects_readiness_hybrid';
+        }
+        if (constructionPermissionSignal || constructionLegalQuestionSignal) return '';
+
+        const asksProjectsByStepStatus = !hasProjectReference
+            && !legalSignals
+            && !legalAdviceSignals
+            && !normativeLegalSignals
+            && /\b(du an nao|cac du an|danh sach du an)\b/.test(query)
+            && (
+                getRequestedStepId(query) > 0
+                || /\b(?:buoc|thu tuc)\s+[a-z]/.test(query)
+                || /\b(giay to phap ly|buoc phap ly|quy hoach|dau noi|moi truong|bcnckt|pccc|thiet ke sau phe duyet|giay phep xay dung|thong bao khoi cong)\b/.test(query)
+            )
+            && /\b(hoan thanh|hoan tat|da xong|dang thuc hien|dang lam|dang tien hanh|chua bat dau|chua khoi dong|qua han|tre han|qua deadline|trang thai)\b/.test(query);
+        if (asksProjectsByStepStatus) return 'projects_step_status';
 
         if (earlyStepAggregateSignal && !legalSignals && !legalAdviceSignals && !normativeLegalSignals) {
             return 'project_detail';
@@ -258,7 +310,7 @@
         ) return 'organizations';
         if (legalAdviceSignals) return '';
 
-        const hasStepReference = /\bbuoc\s*\d{1,3}\b/.test(query);
+        const hasStepReference = getRequestedStepId(query) > 0;
         const hasNamedStepReference = /\b(?:buoc|thu tuc)\s+[a-z]/.test(query);
         const hasStepTopicReference = /\b(giay to phap ly|buoc phap ly|quy hoach|dau noi|moi truong|bcnckt|pccc|thiet ke sau phe duyet|giay phep xay dung|thong bao khoi cong)\b/.test(query);
         const asksStepAggregate = /\b(bao nhieu|co may|may)\b.*\b(dau viec|ho so|nhiem vu)\b/.test(query);
@@ -721,6 +773,75 @@
         return best.length === 1 ? best[0].name : '';
     }
 
+    const STEP_QUERY_STOP_WORDS = new Set([
+        'buoc', 'thu', 'tuc', 'du', 'an', 'nao', 'cac', 'danh', 'sach',
+        'co', 'may', 'bao', 'nhieu', 'ho', 'so', 'dau', 'viec', 'nhiem',
+        'vu', 'cua', 'dang', 'la', 'gi', 'trang', 'thai', 'tien', 'do',
+        'deadline', 'han', 'da', 'hoan', 'thanh', 'tat', 'xong', 'thuc',
+        'hien', 'lam', 'tien', 'hanh', 'chua', 'bat', 'khoi', 'qua',
+        'tren', 'dlegal'
+    ]);
+
+    function findRequestedProjectStep(project, normalizedQuery) {
+        const queryTokens = normalizedQuery.split(' ')
+            .filter(token => token.length >= 2 && !STEP_QUERY_STOP_WORDS.has(token) && !/\d/.test(token));
+        if (!queryTokens.length) return null;
+
+        const rankedSteps = project.steps.map(step => {
+            const searchable = normalizeText(step.title);
+            return {
+                step,
+                score: queryTokens.filter(token => searchable.includes(token)).length
+            };
+        }).filter(entry => entry.score > 0)
+            .sort((left, right) => right.score - left.score);
+        if (!rankedSteps.length) return null;
+        if (rankedSteps.length > 1 && rankedSteps[0].score === rankedSteps[1].score) return null;
+        return rankedSteps[0].step;
+    }
+
+    function answerProjectsByStepStatus(question, snapshot) {
+        const query = normalizeText(question);
+        const requestedStepId = getRequestedStepId(query);
+        const matched = snapshot.projects.map(project => ({
+            project,
+            step: requestedStepId
+                ? project.steps.find(candidate => candidate.id === requestedStepId)
+                : findRequestedProjectStep(project, query)
+        })).filter(entry => entry.step);
+        const asksCompleted = /\b(hoan thanh|hoan tat|da xong)\b/.test(query);
+        const asksInProgress = /\b(dang thuc hien|dang lam|dang tien hanh)\b/.test(query);
+        const asksNotStarted = /\b(chua bat dau|chua khoi dong)\b/.test(query);
+        const asksOverdue = /\b(qua han|tre han|qua deadline)\b/.test(query);
+        const filtered = matched.filter(({ step }) => {
+            const completed = step.status === 'completed'
+                || step.progress >= 100
+                || (step.total > 0 && step.done >= step.total);
+            if (asksCompleted) return completed;
+            if (asksInProgress) return step.status === 'in_progress' && !completed;
+            if (asksNotStarted) return step.status === 'not_started' && !completed;
+            if (asksOverdue) return step.status === 'overdue' || (Number.isFinite(step.daysToDeadline) && step.daysToDeadline < 0 && !completed);
+            return true;
+        });
+        const requestedStepTitle = matched[0]?.step?.title || (requestedStepId ? `Bước ${requestedStepId}` : 'bước được hỏi');
+        const requestedStatus = asksCompleted
+            ? 'đã hoàn thành'
+            : asksInProgress
+                ? 'đang thực hiện'
+                : asksNotStarted
+                    ? 'chưa bắt đầu'
+                    : asksOverdue
+                        ? 'đang quá hạn'
+                        : 'có dữ liệu';
+        const details = listWithRemainder(filtered, ({ project, step }) => (
+            `${projectLine(project)} ${step.title}: ${statusLabel(step.status)}, tiến độ ${step.progress}%, hoàn thành ${step.done}/${step.total} đầu việc.`
+        ), 'Không có dự án nào phù hợp với điều kiện này.');
+        const truncationWarning = snapshot.projectsTruncated
+            ? `\n\nLưu ý: Đã tải ${snapshot.projects.length}/${snapshot.projectTotalAvailable || snapshot.projects.length} dự án; kết quả có thể chưa đầy đủ.`
+            : '';
+        return `Có ${filtered.length} dự án ${requestedStatus} bước “${requestedStepTitle}”.\n\n${details}${truncationWarning}`;
+    }
+
     function answerProjectCollection(intent, question, snapshot) {
         const referenced = getReferencedProjects(question, snapshot);
         const query = normalizeText(question);
@@ -840,36 +961,12 @@
         }
 
         return matches.map(project => {
-            const requestedStepId = cleanInteger(query.match(/\bbuoc\s*(\d{1,3})\b/)?.[1], 0, 0, 100);
+            const requestedStepId = getRequestedStepId(query);
             let step = requestedStepId
                 ? project.steps.find(candidate => candidate.id === requestedStepId)
-                : null;
-            if (
-                !requestedStepId
-                && /\b(?:buoc phap ly|thu tuc phap ly|giay to phap ly|quy hoach|dau noi|moi truong|bcnckt|pccc|thiet ke sau phe duyet|giay phep xay dung|thong bao khoi cong)\b/.test(query)
-            ) {
-                const stepStopWords = new Set([
-                    'buoc', 'du', 'an', 'co', 'may', 'bao', 'nhieu', 'ho', 'so',
-                    'dau', 'viec', 'nhiem', 'vu', 'cua', 'dang', 'la', 'gi', 'nao',
-                    'trang', 'thai', 'tien', 'do', 'deadline', 'han'
-                ]);
-                const queryTokens = query.split(' ')
-                    .filter(token => token.length >= 3 && !stepStopWords.has(token) && !/\d/.test(token));
-                const rankedSteps = project.steps.map(candidate => {
-                    const searchable = normalizeText(candidate.title);
-                    return {
-                        step: candidate,
-                        score: queryTokens.filter(token => searchable.includes(token)).length
-                    };
-                }).filter(entry => entry.score > 0)
-                    .sort((left, right) => right.score - left.score);
-                if (rankedSteps.length && (
-                    rankedSteps.length === 1
-                    || rankedSteps[0].score > rankedSteps[1].score
-                )) {
-                    step = rankedSteps[0].step;
-                }
-            }
+                : /\b(?:buoc phap ly|thu tuc phap ly|giay to phap ly|quy hoach|dau noi|moi truong|bcnckt|pccc|thiet ke sau phe duyet|giay phep xay dung|thong bao khoi cong)\b/.test(query)
+                    ? findRequestedProjectStep(project, query)
+                    : null;
             if (requestedStepId || step) {
                 if (!step) {
                     return `${project.code}: Bước ${requestedStepId} không nằm trong lộ trình đang áp dụng của dự án.`;
@@ -926,6 +1023,105 @@
                 + `- Bước hiện tại: Bước ${project.activeStepId || '?'} — ${project.activeStepTitle || 'chưa xác định'}.\n`
                 + `- Deadline bước hiện tại: ${formatDate(project.activeDeadline)}${Number.isFinite(project.daysToDeadline) ? ` (${deadlineCopy(project.daysToDeadline)})` : ''}.\n`
                 + `- Hồ sơ hoàn thành: ${project.procedureDone}/${project.procedureTotal}; bước áp dụng: ${project.enabledStepCount}; bước đã xong: ${project.completedStepCount}.`;
+        }).join('\n\n');
+    }
+
+    function getConstructionReadinessSteps(project) {
+        return project.steps.filter(step => (
+            /\b(giay phep xay dung|thong bao khoi cong)\b/.test(normalizeText(step.title))
+        ));
+    }
+
+    function hasRequiredConstructionStepCoverage(steps) {
+        const titles = steps.map(step => normalizeText(step.title));
+        const hasCombinedStep = titles.some(title => (
+            /\bgiay phep xay dung\b/.test(title) && /\bthong bao khoi cong\b/.test(title)
+        ));
+        const hasPermitStep = titles.some(title => /\bgiay phep xay dung\b/.test(title));
+        const hasNoticeStep = titles.some(title => /\bthong bao khoi cong\b/.test(title));
+        return hasCombinedStep || (hasPermitStep && hasNoticeStep);
+    }
+
+    function hasCompletedConstructionReadinessSteps(project) {
+        const constructionSteps = getConstructionReadinessSteps(project);
+        if (!hasRequiredConstructionStepCoverage(constructionSteps)) return false;
+        return constructionSteps.every(step => {
+            const dossierComplete = step.total <= 0 || step.done >= step.total;
+            return step.progress >= 100
+                && step.status === 'completed'
+                && dossierComplete;
+        });
+    }
+
+    function answerProjectReadiness(question, snapshot, options = {}) {
+        const listReadyProjects = options.listReadyProjects === true;
+        const hybridQuestion = options.hybridQuestion === true;
+        const projects = listReadyProjects
+            ? snapshot.projects
+            : getReferencedProjects(question, snapshot);
+        if (!projects.length) {
+            return 'Tôi chưa xác định được dự án cần kiểm tra. Hãy nhập mã dự án, ví dụ D2503.';
+        }
+
+        if (listReadyProjects) {
+            const readyProjects = projects.filter(hasCompletedConstructionReadinessSteps);
+            const details = listWithRemainder(
+                readyProjects,
+                project => {
+                    const constructionSteps = getConstructionReadinessSteps(project);
+                    return `${project.code} — ${project.name}: ${constructionSteps.map(step => step.title).join(' + ')} đã hoàn thành, tiến độ các bước ${constructionSteps.map(step => `${step.progress}%`).join(' / ')}.`;
+                },
+                'Chưa có dự án nào hoàn tất bước Giấy phép xây dựng và Thông báo khởi công trong dữ liệu đã tải.'
+            );
+            const truncationWarning = snapshot.projectsTruncated
+                ? `\n\nLưu ý về dữ liệu: Đã tải ${snapshot.projects.length}/${snapshot.projectTotalAvailable || snapshot.projects.length} dự án hoặc một phần bước thủ tục; kết quả trên có thể chưa đầy đủ.`
+                : '';
+            const hybridLead = hybridQuestion
+                ? 'Câu hỏi này có cả phần tiến độ và phần pháp lý. Dưới đây là trạng thái tiến độ trên DLegal; hệ thống chưa dùng trạng thái này để kết luận điều kiện pháp lý.\n\n'
+                : '';
+            return `${hybridLead}Theo dữ liệu tiến độ, có ${readyProjects.length} dự án đã hoàn tất bước Giấy phép xây dựng và Thông báo khởi công trên DLegal.\n\n`
+                + `${details}\n\n`
+                + 'Lưu ý: DLegal chỉ xác nhận trạng thái bước công việc. Đây không phải kết luận pháp lý rằng dự án đã đủ điều kiện khởi công.'
+                + truncationWarning;
+        }
+
+        return projects.map(project => {
+            const incompleteSteps = project.steps
+                .filter(step => step.progress < 100 && step.status !== 'completed')
+                .sort((left, right) => left.id - right.id);
+            const constructionSteps = getConstructionReadinessSteps(project);
+            const constructionStepComplete = hasCompletedConstructionReadinessSteps(project);
+            const hasRequiredCoverage = hasRequiredConstructionStepCoverage(constructionSteps);
+            const stepSnapshotIncomplete = project.enabledStepCount > project.steps.length;
+            const incompleteCopy = incompleteSteps.length
+                ? incompleteSteps.slice(0, 5).map(step => (
+                    `Bước ${step.id} — ${step.title} (${step.progress}%, ${statusLabel(step.status)})`
+                )).join('; ')
+                : stepSnapshotIncomplete
+                    ? 'snapshot hiện tại chưa tải đủ toàn bộ bước để liệt kê'
+                    : 'không còn bước nào chưa hoàn thành';
+            const constructionCopy = constructionSteps.length
+                ? constructionSteps.map(step => (
+                    `Bước ${step.id} — ${step.title}: ${statusLabel(step.status)}, ${step.progress}%, hồ sơ ${step.done}/${step.total}.`
+                )).join(' ')
+                : stepSnapshotIncomplete
+                    ? 'Snapshot hiện tại chưa tải đủ bước Giấy phép xây dựng và Thông báo khởi công.'
+                    : 'Lộ trình hiện tại chưa có bước Giấy phép xây dựng và Thông báo khởi công.';
+            const coverageCopy = hasRequiredCoverage
+                ? ''
+                : ' Chưa thấy đủ cả nội dung Giấy phép xây dựng và Thông báo khởi công trong các bước đã tải.';
+            const hybridLead = hybridQuestion
+                ? 'Câu hỏi có cả phần tiến độ và phần pháp lý. DLegal chỉ trả lời phần tiến độ dưới đây; phần pháp lý chưa được kết luận.\n'
+                : '';
+
+            return `${hybridLead}${project.code}: ${constructionStepComplete
+                ? 'Đã hoàn tất bước Giấy phép xây dựng và Thông báo khởi công trên DLegal.'
+                : 'Dữ liệu tiến độ chưa đủ để xác nhận sẵn sàng khởi công.'}\n`
+                + `- Tiến độ dự án: ${project.progress}%; đã hoàn thành ${project.completedStepCount}/${project.enabledStepCount || project.steps.length} bước.\n`
+                + `- Bước hiện tại: Bước ${project.activeStepId || '?'} — ${project.activeStepTitle || 'chưa xác định'}; deadline ${formatDate(project.activeDeadline)}.\n`
+                + `- Các bước còn mở: ${incompleteCopy}.\n`
+                + `- Kiểm tra khởi công trong lộ trình: ${constructionCopy}${coverageCopy}\n`
+                + 'Lưu ý: Ngay cả khi bước trên đã hoàn tất, DLegal không tự kết luận dự án đủ điều kiện khởi công theo pháp luật. Cần kiểm tra hồ sơ thực tế và căn cứ pháp luật áp dụng.';
         }).join('\n\n');
     }
 
@@ -1275,6 +1471,17 @@
         let answer = '';
         if (intent === 'project_detail') {
             answer = answerProjectDetail(question, snapshot);
+        } else if (intent === 'project_readiness' || intent === 'project_readiness_hybrid') {
+            answer = answerProjectReadiness(question, snapshot, {
+                hybridQuestion: intent === 'project_readiness_hybrid'
+            });
+        } else if (intent === 'projects_readiness' || intent === 'projects_readiness_hybrid') {
+            answer = answerProjectReadiness(question, snapshot, {
+                listReadyProjects: true,
+                hybridQuestion: intent === 'projects_readiness_hybrid'
+            });
+        } else if (intent === 'projects_step_status') {
+            answer = answerProjectsByStepStatus(question, snapshot);
         } else if (intent.startsWith('work_items') || intent.startsWith('my_work')) {
             answer = answerWorkItems(intent, question, snapshot);
         } else if (intent === 'organizations') {

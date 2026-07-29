@@ -1037,7 +1037,13 @@
             workItemsTruncated: scopedWorkItemRows.length > workItemLimit,
             organizationsTruncated: organizationRows.length > 100,
             projects: projectList.slice(0, 120).map(project => buildApplicationProjectSnapshot(project, {
-                includeSteps: intent === 'project_detail' || intent === 'work_items_linked'
+                includeSteps: intent === 'project_detail'
+                    || intent === 'project_readiness'
+                    || intent === 'project_readiness_hybrid'
+                    || intent === 'projects_readiness'
+                    || intent === 'projects_readiness_hybrid'
+                    || intent === 'projects_step_status'
+                    || intent === 'work_items_linked'
             })),
             workItems: limitedWorkItemRows.map(row => row.snapshot),
             organizations: organizationRows.slice(0, 100)
@@ -1133,6 +1139,9 @@
         if (validation?.status === 'rejected') {
             return '<small class="chat-answer-source-type">Phản hồi không có trích dẫn hợp lệ đã được chặn.</small>';
         }
+        if (validation?.status === 'upstream-fallback') {
+            return '<small class="chat-answer-source-type">AI chưa tổng hợp được; nguồn dưới đây chỉ để đối chiếu.</small>';
+        }
         if (validation?.status === 'unavailable' || message?.sourceStatus === 'not_found') {
             return '<small class="chat-answer-source-type">Chưa có nguồn phù hợp để kiểm chứng.</small>';
         }
@@ -1147,6 +1156,8 @@
 
         const title = message?.sourceStatus === 'application_data'
             ? 'Nguồn dữ liệu ứng dụng'
+            : validation?.status === 'upstream-fallback'
+                ? 'Nguồn truy xuất để đối chiếu'
             : validation?.valid
             ? 'Nguồn đã xác thực'
             : validation?.status === 'rejected'

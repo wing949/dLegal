@@ -313,6 +313,7 @@ async function run() {
     let upstreamRequest = null;
     let webSearchRequest = null;
     let modelAnswer = 'Kết luận: Nội dung phải được đối chiếu theo nguồn đã truy xuất. [S1]';
+    let upstreamFailureMode = '';
     const originalFetch = global.fetch;
     global.fetch = async (url, options) => {
         const request = {
@@ -337,6 +338,11 @@ async function run() {
         }
 
         upstreamRequest = request;
+        if (upstreamFailureMode === 'abort') {
+            const error = new Error('Upstream timeout fixture');
+            error.name = 'AbortError';
+            throw error;
+        }
         return {
             ok: true,
             status: 200,
@@ -357,11 +363,11 @@ async function run() {
         assert.equal(response.headers['access-control-allow-origin'], 'https://portal.dacvn.com.vn');
         assert.equal(upstreamRequest.url, 'https://integrate.api.nvidia.com/v1/chat/completions');
         assert.equal(upstreamRequest.body.model, 'z-ai/glm-5.2');
-        assert.equal(upstreamRequest.body.max_tokens, 640);
+        assert.equal(upstreamRequest.body.max_tokens, 480);
         assert.equal(upstreamRequest.body.stream, true);
         assert.deepEqual(upstreamRequest.body.chat_template_kwargs, { enable_thinking: false });
         assert.equal(upstreamRequest.headers.Accept, 'text/event-stream');
-        assert.match(readRepoFile('../api/chat.js'), /AI_UPSTREAM_TIMEOUT_MS\s*=\s*35\s*\*\s*1000/);
+        assert.match(readRepoFile('../api/chat.js'), /AI_UPSTREAM_TIMEOUT_MS\s*=\s*20\s*\*\s*1000/);
         assert.match(readRepoFile('../vercel.json'), /"api\/chat\.js"\s*:\s*\{\s*"maxDuration"\s*:\s*300\s*\}/);
         assert.match(upstreamRequest.headers['Accept-Language'], /^vi-VN/);
         assert.equal(upstreamRequest.headers.Authorization, 'Bearer test-key');
@@ -369,6 +375,22 @@ async function run() {
         assert.match(response.body.historyProof, /^[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$/);
         assert.match(upstreamRequest.body.messages[0].content, /5 trục: đối tượng, hành vi, tác động, phạm vi và thời điểm/i);
         assert.match(upstreamRequest.body.messages[0].content, /Kết luận; Căn cứ; Việc cần làm; Lưu ý/);
+
+        upstreamFailureMode = 'abort';
+        upstreamRequest = null;
+        const timeoutFallbackResponse = await invokeChatApi('https://legal.dacvn.top');
+        assert.equal(timeoutFallbackResponse.statusCode, 200);
+        assert.equal(timeoutFallbackResponse.body.sourceMetadata.answerMode, 'upstream-timeout-fallback');
+        assert.equal(timeoutFallbackResponse.body.sourceMetadata.upstreamStatus, 'timeout');
+        assert.equal(timeoutFallbackResponse.body.sourceStatus, 'upstream_unavailable');
+        assert.equal(timeoutFallbackResponse.body.evidenceStatus, 'insufficient_evidence');
+        assert.equal(timeoutFallbackResponse.body.historyProof, undefined);
+        assert.match(timeoutFallbackResponse.body.answer, /Dịch vụ AI chưa hoàn tất phản hồi/i);
+        assert.match(timeoutFallbackResponse.body.answer, /Vui lòng thử lại sau ít phút/i);
+        assert.doesNotMatch(timeoutFallbackResponse.body.answer, /thu hẹp câu hỏi/i);
+        assert.equal(timeoutFallbackResponse.body.citationValidation.status, 'upstream-fallback');
+        assert.equal(timeoutFallbackResponse.body.citationValidation.valid, false);
+        upstreamFailureMode = '';
 
         const longConversation = Array.from({ length: 15 }, (_, index) => ({
             role: index % 2 === 0 ? 'user' : 'assistant',
@@ -468,6 +490,36 @@ async function run() {
         assert.match(namedProjectResponse.body.answer, /D2503: Chủ đầu tư là Công ty CP Alpha/i);
         assert.equal(upstreamRequest, null, 'Tra cứu dự án theo mã không được gọi NVIDIA.');
         assert.equal(webSearchRequest, null, 'Tra cứu dự án theo mã không được gọi Tavily.');
+
+        upstreamRequest = null;
+        webSearchRequest = null;
+        const readinessResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'Dự án D2503 có đủ điều kiện khởi công không?',
+            context: { application: applicationSnapshot }
+        });
+        assert.equal(readinessResponse.statusCode, 200);
+        assert.equal(readinessResponse.body.sourceStatus, 'application_data');
+        assert.equal(readinessResponse.body.sourceMetadata.intent, 'project_readiness_hybrid');
+        assert.match(readinessResponse.body.answer, /Câu hỏi có cả phần tiến độ và phần pháp lý/i);
+        assert.match(readinessResponse.body.answer, /phần pháp lý chưa được kết luận/i);
+        assert.match(readinessResponse.body.answer, /Dữ liệu tiến độ chưa đủ để xác nhận sẵn sàng khởi công/i);
+        assert.match(readinessResponse.body.answer, /đã hoàn thành 1\/8 bước/i);
+        assert.match(readinessResponse.body.answer, /không tự kết luận dự án đủ điều kiện khởi công theo pháp luật/i);
+        assert.equal(upstreamRequest, null, 'Đánh giá sẵn sàng từ dữ liệu dự án không được gọi NVIDIA.');
+        assert.equal(webSearchRequest, null, 'Đánh giá sẵn sàng từ dữ liệu dự án không được gọi Tavily.');
+
+        upstreamRequest = null;
+        webSearchRequest = null;
+        const shortCodeReadinessResponse = await invokeChatApi('https://legal.dacvn.top', {
+            question: 'D2503 có đủ điều kiện khởi công không?',
+            context: { application: applicationSnapshot }
+        });
+        assert.equal(shortCodeReadinessResponse.statusCode, 200);
+        assert.equal(shortCodeReadinessResponse.body.sourceStatus, 'application_data');
+        assert.equal(shortCodeReadinessResponse.body.sourceMetadata.intent, 'project_readiness_hybrid');
+        assert.match(shortCodeReadinessResponse.body.answer, /Dữ liệu tiến độ chưa đủ để xác nhận sẵn sàng khởi công/i);
+        assert.equal(upstreamRequest, null, 'Câu hỏi khởi công chỉ nêu mã dự án không được gọi NVIDIA.');
+        assert.equal(webSearchRequest, null, 'Câu hỏi khởi công chỉ nêu mã dự án không được gọi Tavily.');
 
         upstreamRequest = null;
         webSearchRequest = null;
@@ -1003,6 +1055,7 @@ async function run() {
         delete process.env.NVIDIA_API_KEY;
         delete process.env.Z_AI_API_KEY;
         delete process.env.TAVILY_API_KEY;
+        upstreamFailureMode = '';
         global.fetch = originalFetch;
     }
 
