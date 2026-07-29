@@ -235,6 +235,31 @@ function renderRoadmapBasisCell(row) {
     return renderBasisCell('');
 }
 
+function assignRoadmapDisplayNumbers(rows) {
+    const sourceRows = Array.isArray(rows) ? rows : [];
+    const parentMainIndexById = new Map(sourceRows
+        .filter(row => row.level === 1)
+        .map(row => [row.id, row.mainIndex]));
+    const childSequenceByParent = new Map();
+
+    return sourceRows.map(row => {
+        let displayIndex = String(row.mainIndex || '');
+        if (row.level > 1) {
+            const nextChildIndex = (childSequenceByParent.get(row.parentId) || 0) + 1;
+            childSequenceByParent.set(row.parentId, nextChildIndex);
+            const parentIndex = parentMainIndexById.get(row.parentId);
+            displayIndex = parentIndex
+                ? `${parentIndex}.${nextChildIndex}`
+                : String(nextChildIndex);
+        }
+
+        return {
+            ...row,
+            displayIndex
+        };
+    });
+}
+
 function selectStep(stepId) {
     const step = STEPS_DATA.find(s => s.id === stepId);
     if (!step) return;
@@ -264,16 +289,11 @@ function selectStep(stepId) {
     const context = getSimulationContext();
     const emptyColspan = 3;
     const rawTaskRows = collectVisibleLegalTasks(step, context);
-    const taskRows = rawTaskRows.map(row => ({
-        ...row,
-        basisSummary: summarizeRoadmapParentBasis(row, rawTaskRows)
-    }));
-    const groupRowSpans = new Map(taskRows
-        .filter(row => row.level === 1)
-        .map(row => [
-            row.id,
-            1 + taskRows.filter(candidate => candidate.parentId === row.id).length
-        ]));
+    const taskRows = assignRoadmapDisplayNumbers(rawTaskRows)
+        .map(row => ({
+            ...row,
+            basisSummary: summarizeRoadmapParentBasis(row, rawTaskRows)
+        }));
     const stepDisplayTitle = getTrackerStepTitle(step);
     const stepOverviewText = getStepOverviewText(step);
     const taskBody = taskRows.map(row => {
@@ -281,9 +301,7 @@ function selectStep(stepId) {
         const hasInlineSubItems = Array.isArray(row.subItems) && row.subItems.length > 0;
         let hierarchyControl = row.hasChildren || hasInlineSubItems
             ? `<button type="button" class="roadmap-task-toggle" onclick="toggleRoadmapTaskChildren(event, '${row.id}')" aria-label="Thu gọn đầu việc con của ${escapeHtml(row.task)}" aria-expanded="true" title="Thu gọn/mở rộng đầu việc con"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>`
-            : row.level > 1
-                ? '<span class="roadmap-task-branch" aria-hidden="true"></span>'
-                : '<span class="roadmap-task-toggle-spacer" aria-hidden="true"></span>';
+            : '<span class="roadmap-task-toggle-spacer" aria-hidden="true"></span>';
         const subItemsHtml = hasInlineSubItems
             ? renderRoadmapSubtaskTree(buildRoadmapSubtaskTree(row.subItems))
             : '';
@@ -295,7 +313,7 @@ function selectStep(stepId) {
 
         return `
                     <tr class="matrix-data-row roadmap-task-row" data-row-id="${row.id}" data-parent-id="${row.parentId || ''}" data-level="${row.level}">
-                        ${row.level === 1 ? `<td class="step-stt-cell" rowspan="${groupRowSpans.get(row.id) || 1}" aria-label="Nhóm đầu việc ${row.mainIndex}">${row.mainIndex}</td>` : ''}
+                        <td class="step-stt-cell" aria-label="Đầu việc ${escapeHtml(row.displayIndex)}">${escapeHtml(row.displayIndex)}</td>
                         <td class="${indentClass}">
                             <div class="roadmap-task-main">
                                 ${hierarchyControl}
@@ -360,12 +378,6 @@ function toggleRoadmapTaskChildren(event, rowId) {
     const inlineList = currentRow?.querySelector('.roadmap-subtask-list');
     if (inlineList) {
         inlineList.hidden = isCollapsing;
-    }
-    const groupCell = currentRow?.querySelector(':scope > .step-stt-cell[rowspan]');
-    if (groupCell) {
-        const expandedRowSpan = Number(groupCell.dataset.expandedRowspan || groupCell.rowSpan || 1);
-        groupCell.dataset.expandedRowspan = String(expandedRowSpan);
-        groupCell.rowSpan = isCollapsing ? 1 : expandedRowSpan;
     }
     button.setAttribute('aria-expanded', String(!isCollapsing));
     const taskText = currentRow?.querySelector('.roadmap-task-content')?.textContent?.trim() || 'đầu việc';
