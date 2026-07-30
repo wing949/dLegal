@@ -300,7 +300,7 @@
         }
 
         .roadmap-step-detail-section .roadmap-subtask-list {
-            margin: 6px 0 0 30px;
+            margin: 2px 0 0;
             padding: 0;
             gap: 0;
             color: var(--text-primary);
@@ -308,8 +308,12 @@
             line-height: var(--line-height-body);
         }
 
+        .roadmap-step-detail-section .roadmap-inline-tree-cell > .roadmap-subtask-list {
+            margin: 0 0 0 12px;
+        }
+
         .roadmap-step-detail-section .roadmap-subtask-node {
-            padding-left: 18px;
+            padding-left: 12px;
         }
 
         .roadmap-step-detail-section .roadmap-subtask-node::before {
@@ -318,34 +322,102 @@
 
         .roadmap-step-detail-section .roadmap-subtask-row {
             min-height: 0;
-            padding: 3px 0;
+            padding: 6px 8px 6px 6px;
             font-size: var(--font-size-sm);
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(220px, 38%);
-            column-gap: 12px;
+            display: flex;
+            flex-direction: column;
             align-items: start;
+            position: relative;
             width: 100%;
         }
 
-        .roadmap-step-detail-section .roadmap-subtask-row:not(.has-basis) .roadmap-subtask-text {
-            grid-column: 1 / -1;
+        .roadmap-step-detail-section .roadmap-subtask-row::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-bottom: 1px solid var(--panel-border);
+            pointer-events: none;
+        }
+
+        .roadmap-step-detail-section .roadmap-subtask-node:last-child > .roadmap-subtask-row::after {
+            display: none;
         }
 
         .roadmap-step-detail-section .roadmap-subtask-text {
             display: block;
             min-width: 0;
+            width: 100%;
             overflow-wrap: anywhere;
         }
 
         .roadmap-step-detail-section .roadmap-subtask-basis {
             display: block;
             min-width: 0;
-            color: var(--text-secondary);
+            width: 100%;
+            color: var(--accent-blue);
             font-size: var(--font-size-sm);
-            margin-left: 0;
-            padding-left: 12px;
-            border-left: 1px solid rgba(47, 109, 246, 0.16);
+            font-weight: var(--font-weight-regular);
+            margin: 3px 0 0;
+            padding-left: 0;
+            border-left: 0;
             overflow-wrap: anywhere;
+        }
+
+        .roadmap-step-detail-section .roadmap-inline-tree-row,
+        .roadmap-step-detail-section .roadmap-inline-tree-row:hover {
+            background: color-mix(in srgb, var(--accent-blue) 2%, var(--panel-bg));
+        }
+
+        .roadmap-step-detail-section .legal-matrix-table td.roadmap-inline-tree-gutter,
+        .roadmap-step-detail-section .legal-matrix-table td.roadmap-inline-tree-cell {
+            padding: 0;
+            vertical-align: top;
+        }
+
+        .roadmap-step-detail-section .roadmap-inline-tree-cell {
+            overflow: hidden;
+        }
+
+        .roadmap-step-detail-section .roadmap-subtask-group-toggle {
+            flex-direction: row;
+            align-items: center;
+            gap: 8px;
+            border: 0;
+            background: color-mix(in srgb, var(--accent-blue) 5%, var(--panel-bg));
+            color: var(--text-primary);
+            font: inherit;
+            font-weight: var(--font-weight-semibold);
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .roadmap-step-detail-section .roadmap-subtask-group-toggle:hover {
+            background: color-mix(in srgb, var(--accent-blue) 9%, var(--panel-bg));
+        }
+
+        .roadmap-step-detail-section .roadmap-subtask-group-count {
+            flex: 0 0 auto;
+            color: var(--accent-blue);
+            font-weight: var(--font-weight-semibold);
+            white-space: nowrap;
+        }
+
+        .roadmap-step-detail-section .roadmap-subtask-group-chevron {
+            width: 8px;
+            height: 8px;
+            flex: 0 0 8px;
+            margin-right: 2px;
+            border-right: 1.5px solid currentColor;
+            border-bottom: 1.5px solid currentColor;
+            color: var(--text-muted);
+            transform: rotate(45deg);
+            transition: transform var(--transition-speed);
+        }
+
+        .roadmap-step-detail-section .roadmap-subtask-group-toggle[aria-expanded="false"] .roadmap-subtask-group-chevron {
+            transform: rotate(-45deg);
         }
 
         .roadmap-control-grid {

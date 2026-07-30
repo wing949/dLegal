@@ -96,8 +96,8 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260729-02',
-        'assets/css/60-mobile.css?v=20260728-04',
+        'assets/css/10-tracker.css?v=20260730-04',
+        'assets/css/60-mobile.css?v=20260730-04',
         'assets/css/90-project-workflow.css?v=20260730-02',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/css/20-library.css?v=20260727-02',
@@ -105,6 +105,7 @@ function testContracts() {
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
         'assets/js/tracker.js?v=20260730-02',
+        'assets/js/roadmap.js?v=20260730-04',
         'assets/js/internal-data.js?v=20260728-03',
         'assets/js/app-intelligence.js?v=20260728-03',
         'assets/js/chatbot.js?v=20260729-04'
