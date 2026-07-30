@@ -1645,6 +1645,21 @@
     .tracker-project-section {
         border-radius: var(--radius-control);
     }
+
+    #tabRoadmap .roadmap-step-detail-section .roadmap-subtask-row {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 2px;
+    }
+
+    #tabRoadmap .roadmap-step-detail-section .roadmap-subtask-row .roadmap-subtask-text,
+    #tabRoadmap .roadmap-step-detail-section .roadmap-subtask-row .roadmap-subtask-basis {
+        grid-column: 1;
+    }
+
+    #tabRoadmap .roadmap-step-detail-section .roadmap-subtask-basis {
+        padding-left: 0;
+        border-left: 0;
+    }
 }
 
 @media (min-width: 769px) and (max-width: 1180px) {

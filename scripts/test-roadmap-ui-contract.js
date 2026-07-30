@@ -143,6 +143,36 @@ assert(
     'roadmap.js: hàng không có nút thu gọn phải giữ cột đệm để nội dung thẳng hàng.'
 );
 assert(
+    /class="roadmap-subtask-row\$\{node\.basis\s*\?\s*' has-basis'\s*:\s*''\}"/.test(roadmapJs)
+        && /<span class="roadmap-subtask-text">\$\{escapeHtml\(node\.task\)\}<\/span>/.test(roadmapJs)
+        && /<span class="roadmap-subtask-basis">\$\{escapeHtml\(node\.basis\)\}<\/span>/.test(roadmapJs),
+    'roadmap.js: nội dung và căn cứ của nhánh cây phải là hai cột độc lập để canh mép đồng đều.'
+);
+assert(
+    hasDeclaration(
+        trackerCss,
+        '.roadmap-step-detail-section .roadmap-subtask-row',
+        'grid-template-columns',
+        'minmax(0, 1fr) minmax(220px, 38%)'
+    ),
+    '10-tracker.css: nhánh cây desktop phải có cột nội dung và căn cứ cố định.'
+);
+assert(
+    hasDeclaration(
+        trackerCss,
+        '.roadmap-step-detail-section .roadmap-subtask-row',
+        'width',
+        '100%'
+    )
+        && hasDeclaration(
+            trackerCss,
+            '.roadmap-step-detail-section .roadmap-subtask-basis',
+            'margin-left',
+            '0'
+        ),
+    '10-tracker.css: mỗi hàng cây phải dùng đủ chiều rộng và không có lề căn cứ tùy theo độ dài chữ.'
+);
+assert(
     !/roadmap-task-branch/.test(roadmapJs)
         && !/\.roadmap-step-detail-section \.roadmap-task-branch/.test(trackerCss),
     'roadmap: không được giữ đường nhánh cũ khi STT đã thể hiện phân cấp.'
@@ -231,14 +261,15 @@ for (const [property, value] of [
         `10-tracker.css: caption riêng của bảng roadmap thiếu ${property}: ${value}.`
     );
 }
-// Responsive overflow: scroll only inside the table wrapper, never widen the page.
+// Responsive overflow: horizontal table scroll stays local; vertical wheel belongs to the workspace.
 for (const [property, value] of [
     ['width', '100%'],
     ['max-width', '100%'],
     ['min-width', '0'],
     ['overflow-x', 'auto'],
-    ['overflow-y', 'auto'],
-    ['overscroll-behavior', 'contain'],
+    ['overflow-y', 'visible'],
+    ['overscroll-behavior-x', 'contain'],
+    ['overscroll-behavior-y', 'auto'],
 ]) {
     assert(
         hasDeclaration(
@@ -250,6 +281,30 @@ for (const [property, value] of [
         `10-tracker.css: khung cuộn roadmap thiếu ${property}: ${value}.`
     );
 }
+assert(
+    hasDeclaration(
+        trackerCss,
+        '.app-container-roadmap.step-detail-active .roadmap-step-detail-section',
+        'flex',
+        '0 0 auto'
+    )
+        && hasDeclaration(
+            trackerCss,
+            '.app-container-roadmap.step-detail-active .roadmap-step-detail-section .legal-matrix-scroll',
+            'flex',
+            '0 0 auto'
+        ),
+    '10-tracker.css: bảng chi tiết không được tạo vùng cuộn dọc lồng nhau.'
+);
+assert(
+    hasDeclaration(
+        mobileCss,
+        '#tabRoadmap .roadmap-step-detail-section .roadmap-subtask-row',
+        'grid-template-columns',
+        'minmax(0, 1fr)'
+    ),
+    '60-mobile.css: nhánh cây phải chuyển về một cột trên mobile.'
+);
 assert(
     hasDeclaration(
         trackerCss,
@@ -305,4 +360,5 @@ if (failures.length) {
 console.log('Roadmap UI contract: PASS');
 console.log('- Nội dung đầu việc 13px; căn cứ và nội dung phụ 12px');
 console.log('- Hàng con thụt 20px/28px; STT phân cấp 1, 1.1, 1.2 theo từng hàng');
-console.log('- Bảng cuộn trong section và không làm rộng viewport mobile');
+console.log('- Nhánh cây canh hai cột trên desktop, một cột trên mobile');
+console.log('- Bảng chỉ cuộn ngang; con lăn dọc tiếp tục cuộn workspace');

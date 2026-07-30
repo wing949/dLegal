@@ -43,14 +43,14 @@
         }
 
         .app-container-roadmap.step-detail-active .roadmap-step-detail-section {
-            flex: 1;
-            min-height: calc(100vh - 230px);
+            flex: 0 0 auto;
+            min-height: 0;
             display: flex;
             flex-direction: column;
         }
 
         .app-container-roadmap.step-detail-active .roadmap-step-detail-section .legal-matrix-scroll {
-            flex: 1;
+            flex: 0 0 auto;
             max-height: none;
         }
 
@@ -131,8 +131,9 @@
             max-width: 100%;
             min-width: 0;
             overflow-x: auto;
-            overflow-y: auto;
-            overscroll-behavior: contain;
+            overflow-y: visible;
+            overscroll-behavior-x: contain;
+            overscroll-behavior-y: auto;
         }
 
         .roadmap-step-detail-section .legal-matrix-table th {
@@ -319,12 +320,32 @@
             min-height: 0;
             padding: 3px 0;
             font-size: var(--font-size-sm);
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(220px, 38%);
+            column-gap: 12px;
+            align-items: start;
+            width: 100%;
         }
 
-        .roadmap-subtask-basis {
+        .roadmap-step-detail-section .roadmap-subtask-row:not(.has-basis) .roadmap-subtask-text {
+            grid-column: 1 / -1;
+        }
+
+        .roadmap-step-detail-section .roadmap-subtask-text {
+            display: block;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .roadmap-step-detail-section .roadmap-subtask-basis {
+            display: block;
+            min-width: 0;
             color: var(--text-secondary);
             font-size: var(--font-size-sm);
-            margin-left: 4px;
+            margin-left: 0;
+            padding-left: 12px;
+            border-left: 1px solid rgba(47, 109, 246, 0.16);
+            overflow-wrap: anywhere;
         }
 
         .roadmap-control-grid {
