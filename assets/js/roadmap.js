@@ -120,41 +120,47 @@ function buildRoadmapSubtaskTree(subItems) {
     return roots;
 }
 
-function renderRoadmapSubtaskTree(nodes, depth = 1) {
-    if (!nodes || !nodes.length) return '';
-    const rowsHtml = nodes.map(node => {
-        const hasChildren = Array.isArray(node.children) && node.children.length > 0;
-        const isCollapsibleGroup = node.isSectionTitle && hasChildren;
-        const childUnit = node.isProcedureSection || node.children.every(child => child.isStepLine)
-            ? 'bước'
-            : 'mục';
-        const groupTitle = String(node.task || '').replace(/:\s*$/, '');
-        const childrenHtml = renderRoadmapSubtaskTree(node.children, depth + 1);
+function appendRoadmapSubtaskRows(targetRows, nodes, parentRow, path = []) {
+    (nodes || []).forEach((node, nodeIndex) => {
+        const nodePath = [...path, nodeIndex + 1];
+        const nodeId = `${parentRow.id}-sub-${nodePath.join('-')}`;
+        const children = Array.isArray(node.children) ? node.children : [];
+        const row = {
+            id: nodeId,
+            parentId: parentRow.id,
+            stepId: parentRow.stepId,
+            stepTitle: parentRow.stepTitle,
+            level: parentRow.level + 1,
+            mainIndex: '',
+            task: node.task,
+            basis: node.basis || '',
+            hasChildren: children.length > 0,
+            isSectionTitle: Boolean(node.isSectionTitle),
+            isProcedureSection: Boolean(node.isProcedureSection),
+            isStepLine: Boolean(node.isStepLine)
+        };
 
-        return `
-                        <li class="roadmap-subtask-node${node.isSectionTitle ? ' is-section-title' : ''}${node.isStepLine ? ' is-step-line' : ''}">
-                            ${isCollapsibleGroup ? `
-                                <button type="button" class="roadmap-subtask-row roadmap-subtask-group-toggle" onclick="toggleRoadmapSubtaskGroup(event)" aria-expanded="true">
-                                    <span class="roadmap-subtask-text">${escapeHtml(groupTitle)}</span>
-                                    <span class="roadmap-subtask-group-count">${node.children.length} ${childUnit}</span>
-                                    <span class="roadmap-subtask-group-chevron" aria-hidden="true"></span>
-                                </button>
-                            ` : `
-                                <div class="roadmap-subtask-row${node.basis ? ' has-basis' : ''}">
-                                    <span class="roadmap-subtask-text">${escapeHtml(node.task)}</span>
-                                    ${node.basis ? `<span class="roadmap-subtask-basis">${escapeHtml(node.basis)}</span>` : ''}
-                                </div>
-                            `}
-                            ${childrenHtml}
-                        </li>
-                    `;
-    }).join('');
+        targetRows.push(row);
+        appendRoadmapSubtaskRows(targetRows, children, row, nodePath);
+    });
+}
 
-    return `
-                <ul class="roadmap-subtask-list roadmap-subtask-depth-${depth}">
-                    ${rowsHtml}
-                </ul>
-            `;
+function expandRoadmapTaskRows(rows) {
+    const expandedRows = [];
+
+    (rows || []).forEach(sourceRow => {
+        const { subItems = [], ...baseRow } = sourceRow;
+        const subtaskTree = buildRoadmapSubtaskTree(subItems);
+        const row = {
+            ...baseRow,
+            hasChildren: Boolean(baseRow.hasChildren || subtaskTree.length)
+        };
+
+        expandedRows.push(row);
+        appendRoadmapSubtaskRows(expandedRows, subtaskTree, row);
+    });
+
+    return expandedRows;
 }
 
 function extractMainLegalDocsFromBasis(basis) {
@@ -253,22 +259,47 @@ function renderRoadmapBasisCell(row) {
     return renderBasisCell('');
 }
 
+function formatRoadmapRomanNumeral(value) {
+    let remaining = Math.max(0, Number.parseInt(value, 10) || 0);
+    const symbols = [
+        [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
+        [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
+        [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']
+    ];
+    let result = '';
+
+    symbols.forEach(([amount, symbol]) => {
+        while (remaining >= amount) {
+            result += symbol;
+            remaining -= amount;
+        }
+    });
+
+    return result;
+}
+
 function assignRoadmapDisplayNumbers(rows) {
     const sourceRows = Array.isArray(rows) ? rows : [];
-    const parentMainIndexById = new Map(sourceRows
-        .filter(row => row.level === 1)
-        .map(row => [row.id, row.mainIndex]));
     const childSequenceByParent = new Map();
+    const arabicPathById = new Map();
+    let rootSequence = 0;
 
     return sourceRows.map(row => {
-        let displayIndex = String(row.mainIndex || '');
-        if (row.level > 1) {
+        let displayIndex = '';
+
+        if (!row.parentId) {
+            rootSequence += 1;
+            displayIndex = formatRoadmapRomanNumeral(rootSequence);
+            arabicPathById.set(row.id, '');
+        } else {
             const nextChildIndex = (childSequenceByParent.get(row.parentId) || 0) + 1;
             childSequenceByParent.set(row.parentId, nextChildIndex);
-            const parentIndex = parentMainIndexById.get(row.parentId);
-            displayIndex = parentIndex
-                ? `${parentIndex}.${nextChildIndex}`
+            const parentPath = arabicPathById.get(row.parentId) || '';
+            const displayPath = parentPath
+                ? `${parentPath}.${nextChildIndex}`
                 : String(nextChildIndex);
+            displayIndex = displayPath;
+            arabicPathById.set(row.id, displayPath);
         }
 
         return {
@@ -307,49 +338,31 @@ function selectStep(stepId) {
     const context = getSimulationContext();
     const emptyColspan = 3;
     const rawTaskRows = collectVisibleLegalTasks(step, context);
-    const taskRows = assignRoadmapDisplayNumbers(rawTaskRows)
+    const expandedTaskRows = expandRoadmapTaskRows(rawTaskRows);
+    const taskRows = assignRoadmapDisplayNumbers(expandedTaskRows)
         .map(row => ({
             ...row,
-            basisSummary: summarizeRoadmapParentBasis(row, rawTaskRows)
+            basisSummary: summarizeRoadmapParentBasis(row, expandedTaskRows)
         }));
     const stepDisplayTitle = getTrackerStepTitle(step);
     const stepOverviewText = getStepOverviewText(step);
     const taskBody = taskRows.map(row => {
-        let indentClass = 'matrix-task-level-1';
-        const hasInlineSubItems = Array.isArray(row.subItems) && row.subItems.length > 0;
-        let hierarchyControl = row.hasChildren || hasInlineSubItems
+        const hierarchyControl = row.hasChildren
             ? `<button type="button" class="roadmap-task-toggle" onclick="toggleRoadmapTaskChildren(event, '${row.id}')" aria-label="Thu gọn đầu việc con của ${escapeHtml(row.task)}" aria-expanded="true" title="Thu gọn/mở rộng đầu việc con"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>`
             : '<span class="roadmap-task-toggle-spacer" aria-hidden="true"></span>';
-        const subItemsHtml = hasInlineSubItems
-            ? renderRoadmapSubtaskTree(buildRoadmapSubtaskTree(row.subItems))
-            : '';
-        if (row.level === 2) {
-            indentClass = 'matrix-task-level-2';
-        } else if (row.level === 3) {
-            indentClass = 'matrix-task-level-3';
-        }
-
-        const inlineTreeRow = subItemsHtml
-            ? `
-                    <tr class="roadmap-inline-tree-row" data-inline-owner="${row.id}">
-                        <td class="step-stt-cell roadmap-inline-tree-gutter" aria-hidden="true"></td>
-                        <td class="roadmap-inline-tree-cell" colspan="2">${subItemsHtml}</td>
-                    </tr>
-                `
-            : '';
+        const groupClass = row.hasChildren && row.level > 1 ? ' is-group-row' : '';
 
         return `
-                    <tr class="matrix-data-row roadmap-task-row" data-row-id="${row.id}" data-parent-id="${row.parentId || ''}" data-level="${row.level}">
+                    <tr class="matrix-data-row roadmap-task-row${groupClass}" data-row-id="${row.id}" data-parent-id="${row.parentId || ''}" data-level="${row.level}" data-has-children="${row.hasChildren ? 'true' : 'false'}">
                         <td class="step-stt-cell" aria-label="Đầu việc ${escapeHtml(row.displayIndex)}">${escapeHtml(row.displayIndex)}</td>
-                        <td class="${indentClass}">
+                        <td class="roadmap-task-cell">
                             <div class="roadmap-task-main">
-                                ${hierarchyControl}
                                 <span class="roadmap-task-content">${escapeHtml(row.task)}</span>
+                                ${hierarchyControl}
                             </div>
                         </td>
                         <td>${renderRoadmapBasisCell(row)}</td>
                     </tr>
-                    ${inlineTreeRow}
                 `;
     }).join('');
 
@@ -402,10 +415,6 @@ function toggleRoadmapTaskChildren(event, rowId) {
     const isCollapsing = !button.classList.contains('collapsed');
     button.classList.toggle('collapsed', isCollapsing);
     const currentRow = button.closest('tr[data-row-id]');
-    const inlineRows = Array.from(table.querySelectorAll('tr[data-inline-owner]'));
-    const findInlineTreeRow = ownerId => inlineRows.find(row => row.dataset.inlineOwner === ownerId);
-    const currentInlineRow = findInlineTreeRow(rowId);
-    if (currentInlineRow) currentInlineRow.hidden = isCollapsing;
     button.setAttribute('aria-expanded', String(!isCollapsing));
     const taskText = currentRow?.querySelector('.roadmap-task-content')?.textContent?.trim() || 'đầu việc';
     button.setAttribute('aria-label', `${isCollapsing ? 'Mở rộng' : 'Thu gọn'} đầu việc con của ${taskText}`);
@@ -433,27 +442,7 @@ function toggleRoadmapTaskChildren(event, rowId) {
     rows.forEach(row => {
         if (!isDescendant(row)) return;
         row.hidden = isCollapsing || hasCollapsedAncestor(row);
-        const rowToggle = row.querySelector('.roadmap-task-toggle');
-        const inlineRow = findInlineTreeRow(row.dataset.rowId);
-        if (inlineRow) {
-            inlineRow.hidden = row.hidden || Boolean(rowToggle?.classList.contains('collapsed'));
-        }
     });
-}
-
-function toggleRoadmapSubtaskGroup(event) {
-    event.stopPropagation();
-    const button = event.currentTarget;
-    const node = button.closest('.roadmap-subtask-node');
-    if (!node) return;
-
-    const childList = Array.from(node.children)
-        .find(child => child.classList?.contains('roadmap-subtask-list'));
-    if (!childList) return;
-
-    const isCollapsing = button.getAttribute('aria-expanded') === 'true';
-    button.setAttribute('aria-expanded', String(!isCollapsing));
-    childList.hidden = isCollapsing;
 }
 
 function updateProgressStats() {
