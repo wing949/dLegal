@@ -126,11 +126,9 @@ function renderRoadmapSubtaskTree(nodes, depth = 1) {
                 <ul class="roadmap-subtask-list roadmap-subtask-depth-${depth}">
                     ${nodes.map(node => `
                         <li class="roadmap-subtask-node${node.isSectionTitle ? ' is-section-title' : ''}${node.isStepLine ? ' is-step-line' : ''}">
-                            <div class="roadmap-subtask-row">
-                                <span class="roadmap-subtask-text">
-                                    ${escapeHtml(node.task)}
-                                    ${node.basis ? `<span class="roadmap-subtask-basis">(${escapeHtml(node.basis)})</span>` : ''}
-                                </span>
+                            <div class="roadmap-subtask-row${node.basis ? ' has-basis' : ''}">
+                                <span class="roadmap-subtask-text">${escapeHtml(node.task)}</span>
+                                ${node.basis ? `<span class="roadmap-subtask-basis">${escapeHtml(node.basis)}</span>` : ''}
                             </div>
                             ${renderRoadmapSubtaskTree(node.children, depth + 1)}
                         </li>
