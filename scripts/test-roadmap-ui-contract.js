@@ -67,6 +67,7 @@ function extractFunctionSource(source, functionName) {
 
 const tokens = read('assets/css/00-design-tokens.css');
 const trackerCss = read('assets/css/10-tracker.css');
+const roadmapCss = read('assets/css/30-roadmap.css');
 const mobileCss = read('assets/css/60-mobile.css');
 const roadmapJs = read('assets/js/roadmap.js');
 const appHtml = read('app.html');
@@ -146,31 +147,185 @@ assert(
     /class="roadmap-subtask-row\$\{node\.basis\s*\?\s*' has-basis'\s*:\s*''\}"/.test(roadmapJs)
         && /<span class="roadmap-subtask-text">\$\{escapeHtml\(node\.task\)\}<\/span>/.test(roadmapJs)
         && /<span class="roadmap-subtask-basis">\$\{escapeHtml\(node\.basis\)\}<\/span>/.test(roadmapJs),
-    'roadmap.js: nội dung và căn cứ của nhánh cây phải là hai cột độc lập để canh mép đồng đều.'
+    'roadmap.js: đầu việc và căn cứ của nhánh cây phải là hai phần tử độc lập để xếp dọc.'
+);
+assert(
+    hasDeclaration(trackerCss, '.roadmap-step-detail-section .roadmap-subtask-row', 'display', 'flex')
+        && hasDeclaration(
+            trackerCss,
+            '.roadmap-step-detail-section .roadmap-subtask-row',
+            'flex-direction',
+            'column'
+        )
+        && hasDeclaration(
+            trackerCss,
+            '.roadmap-step-detail-section .roadmap-subtask-row',
+            'position',
+            'relative'
+        )
+        && hasDeclaration(
+            trackerCss,
+            '.roadmap-step-detail-section .roadmap-subtask-row',
+            'width',
+            '100%'
+        )
+        && !hasDeclaration(
+            trackerCss,
+            '.roadmap-step-detail-section .roadmap-subtask-row',
+            'grid-template-columns',
+            'minmax(0, 1fr) minmax(220px, 38%)'
+        ),
+    '10-tracker.css: nhánh cây phải xếp đầu việc và căn cứ theo một cột, không ép hai cột.'
 );
 assert(
     hasDeclaration(
-        trackerCss,
-        '.roadmap-step-detail-section .roadmap-subtask-row',
-        'grid-template-columns',
-        'minmax(0, 1fr) minmax(220px, 38%)'
-    ),
-    '10-tracker.css: nhánh cây desktop phải có cột nội dung và căn cứ cố định.'
-);
-assert(
-    hasDeclaration(
-        trackerCss,
-        '.roadmap-step-detail-section .roadmap-subtask-row',
-        'width',
-        '100%'
-    )
+            trackerCss,
+            '.roadmap-step-detail-section .roadmap-subtask-basis',
+            'margin',
+            '3px 0 0'
+        )
         && hasDeclaration(
             trackerCss,
             '.roadmap-step-detail-section .roadmap-subtask-basis',
-            'margin-left',
+            'padding-left',
             '0'
+        )
+        && hasDeclaration(
+            trackerCss,
+            '.roadmap-step-detail-section .roadmap-subtask-basis',
+            'border-left',
+            '0'
+        )
+        && hasDeclaration(
+            trackerCss,
+            '.roadmap-step-detail-section .roadmap-subtask-basis',
+            'font-weight',
+            'var(--font-weight-regular)'
         ),
-    '10-tracker.css: mỗi hàng cây phải dùng đủ chiều rộng và không có lề căn cứ tùy theo độ dài chữ.'
+    '10-tracker.css: căn cứ phải nằm dưới đầu việc, không còn đường chia cột và không kế thừa chữ đậm.'
+);
+const subtaskRendererSource = extractFunctionSource(roadmapJs, 'renderRoadmapSubtaskTree');
+assert(
+    Boolean(subtaskRendererSource)
+        && !/\b(?:displayIndex|mainIndex)\b/.test(subtaskRendererSource)
+        && !/roadmap-subtask-(?:icon|index|number)/.test(subtaskRendererSource),
+    'roadmap.js: đầu việc lồng nhau không được hiển thị icon hoặc STT riêng.'
+);
+assert(
+    /class="roadmap-inline-tree-row"\s+data-inline-owner="\$\{row\.id\}"/.test(roadmapJs)
+        && /class="roadmap-inline-tree-cell"\s+colspan="2"/.test(roadmapJs)
+        && !/\$\{subItemsHtml\}\s*<\/td>\s*<td>\$\{renderRoadmapBasisCell/.test(roadmapJs),
+    'roadmap.js: worktree phải nằm ở hàng riêng và dùng trọn hai cột Đầu việc + Căn cứ.'
+);
+assert(
+    /class="roadmap-subtask-row roadmap-subtask-group-toggle"/.test(subtaskRendererSource)
+        && /toggleRoadmapSubtaskGroup\(event\)/.test(subtaskRendererSource)
+        && /class="roadmap-subtask-group-count"/.test(subtaskRendererSource),
+    'roadmap.js: nhóm Trình tự/Thủ tục phải có thể thu gọn và hiển thị số bước.'
+);
+const subtaskGroupToggleSource = extractFunctionSource(roadmapJs, 'toggleRoadmapSubtaskGroup');
+assert(
+    Boolean(subtaskGroupToggleSource),
+    'roadmap.js: thiếu hàm thu gọn/mở rộng nhóm worktree.'
+);
+if (subtaskGroupToggleSource) {
+    try {
+        const toggleSubtaskGroup = vm.runInNewContext(`(${subtaskGroupToggleSource})`);
+        const attributes = new Map([['aria-expanded', 'true']]);
+        const childList = {
+            hidden: false,
+            classList: { contains: className => className === 'roadmap-subtask-list' }
+        };
+        const node = { children: [childList] };
+        const button = {
+            closest: selector => (selector === '.roadmap-subtask-node' ? node : null),
+            getAttribute: name => attributes.get(name),
+            setAttribute: (name, value) => attributes.set(name, value)
+        };
+        let propagationStopped = false;
+        const event = {
+            currentTarget: button,
+            stopPropagation: () => { propagationStopped = true; }
+        };
+
+        toggleSubtaskGroup(event);
+        const collapsedCorrectly = propagationStopped
+            && attributes.get('aria-expanded') === 'false'
+            && childList.hidden === true;
+        toggleSubtaskGroup(event);
+        const expandedCorrectly = attributes.get('aria-expanded') === 'true'
+            && childList.hidden === false;
+        assert(
+            collapsedCorrectly && expandedCorrectly,
+            'roadmap.js: nhóm worktree không thu gọn/mở rộng đúng trạng thái.'
+        );
+    } catch (error) {
+        failures.push(`roadmap.js: không chạy được hàm thu gọn nhóm worktree (${error.message})`);
+    }
+}
+assert(
+    /querySelectorAll\('tr\[data-inline-owner\]'\)/.test(roadmapJs)
+        && /inlineRow\.hidden\s*=\s*row\.hidden\s*\|\|/.test(roadmapJs),
+    'roadmap.js: nút thu gọn đầu việc phải ẩn/hiện cả hàng worktree đi kèm.'
+);
+assert(
+    hasDeclaration(
+        trackerCss,
+        '.roadmap-step-detail-section .roadmap-subtask-node',
+        'padding-left',
+        '12px'
+    )
+        && hasDeclaration(
+            trackerCss,
+            '.roadmap-step-detail-section .roadmap-subtask-node::before',
+            'width',
+            '12px'
+    ),
+    '10-tracker.css: nội dung phải bắt đầu ngay sau điểm cuối của nhánh ngang.'
+);
+assert(
+    hasDeclaration(
+        trackerCss,
+        '.roadmap-step-detail-section .roadmap-inline-tree-cell > .roadmap-subtask-list',
+        'margin',
+        '0 0 0 12px'
+    ),
+    '10-tracker.css: trục worktree phải tách khỏi đường biên cột để nhìn rõ điểm dừng.'
+);
+for (const [property, value] of [
+    ['left', '0'],
+    ['right', '0'],
+    ['bottom', '0'],
+    ['border-bottom', '1px solid var(--panel-border)'],
+]) {
+    assert(
+        hasDeclaration(
+            trackerCss,
+            '.roadmap-step-detail-section .roadmap-subtask-row::after',
+            property,
+            value
+        ),
+        `10-tracker.css: divider của hàng worktree thiếu ${property}: ${value}.`
+    );
+}
+assert(
+    hasDeclaration(
+        trackerCss,
+        '.roadmap-step-detail-section .roadmap-subtask-node:last-child > .roadmap-subtask-row::after',
+        'display',
+        'none'
+    ),
+    '10-tracker.css: hàng cuối nhóm không được có divider dư.'
+);
+assert(
+    hasDeclaration(roadmapCss, '.roadmap-subtask-node:last-child::after', 'bottom', 'auto')
+        && hasDeclaration(
+            roadmapCss,
+            '.roadmap-subtask-node:last-child::after',
+            'height',
+            '0.72em'
+        ),
+    '30-roadmap.css: trục worktree phải dừng tại nhánh ngang của phần tử cuối.'
 );
 assert(
     !/roadmap-task-branch/.test(roadmapJs)
@@ -297,13 +452,13 @@ assert(
     '10-tracker.css: bảng chi tiết không được tạo vùng cuộn dọc lồng nhau.'
 );
 assert(
-    hasDeclaration(
+    !hasDeclaration(
         mobileCss,
         '#tabRoadmap .roadmap-step-detail-section .roadmap-subtask-row',
         'grid-template-columns',
         'minmax(0, 1fr)'
     ),
-    '60-mobile.css: nhánh cây phải chuyển về một cột trên mobile.'
+    '60-mobile.css: không được giữ layout grid cũ khi mọi tỷ lệ đều dùng worktree một cột.'
 );
 assert(
     hasDeclaration(
@@ -360,5 +515,5 @@ if (failures.length) {
 console.log('Roadmap UI contract: PASS');
 console.log('- Nội dung đầu việc 13px; căn cứ và nội dung phụ 12px');
 console.log('- Hàng con thụt 20px/28px; STT phân cấp 1, 1.1, 1.2 theo từng hàng');
-console.log('- Nhánh cây canh hai cột trên desktop, một cột trên mobile');
+console.log('- Worktree một cột; căn cứ nằm dưới đầu việc; nhánh dừng đúng điểm nối');
 console.log('- Bảng chỉ cuộn ngang; con lăn dọc tiếp tục cuộn workspace');

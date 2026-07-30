@@ -122,17 +122,37 @@ function buildRoadmapSubtaskTree(subItems) {
 
 function renderRoadmapSubtaskTree(nodes, depth = 1) {
     if (!nodes || !nodes.length) return '';
+    const rowsHtml = nodes.map(node => {
+        const hasChildren = Array.isArray(node.children) && node.children.length > 0;
+        const isCollapsibleGroup = node.isSectionTitle && hasChildren;
+        const childUnit = node.isProcedureSection || node.children.every(child => child.isStepLine)
+            ? 'bước'
+            : 'mục';
+        const groupTitle = String(node.task || '').replace(/:\s*$/, '');
+        const childrenHtml = renderRoadmapSubtaskTree(node.children, depth + 1);
+
+        return `
+                        <li class="roadmap-subtask-node${node.isSectionTitle ? ' is-section-title' : ''}${node.isStepLine ? ' is-step-line' : ''}">
+                            ${isCollapsibleGroup ? `
+                                <button type="button" class="roadmap-subtask-row roadmap-subtask-group-toggle" onclick="toggleRoadmapSubtaskGroup(event)" aria-expanded="true">
+                                    <span class="roadmap-subtask-text">${escapeHtml(groupTitle)}</span>
+                                    <span class="roadmap-subtask-group-count">${node.children.length} ${childUnit}</span>
+                                    <span class="roadmap-subtask-group-chevron" aria-hidden="true"></span>
+                                </button>
+                            ` : `
+                                <div class="roadmap-subtask-row${node.basis ? ' has-basis' : ''}">
+                                    <span class="roadmap-subtask-text">${escapeHtml(node.task)}</span>
+                                    ${node.basis ? `<span class="roadmap-subtask-basis">${escapeHtml(node.basis)}</span>` : ''}
+                                </div>
+                            `}
+                            ${childrenHtml}
+                        </li>
+                    `;
+    }).join('');
+
     return `
                 <ul class="roadmap-subtask-list roadmap-subtask-depth-${depth}">
-                    ${nodes.map(node => `
-                        <li class="roadmap-subtask-node${node.isSectionTitle ? ' is-section-title' : ''}${node.isStepLine ? ' is-step-line' : ''}">
-                            <div class="roadmap-subtask-row${node.basis ? ' has-basis' : ''}">
-                                <span class="roadmap-subtask-text">${escapeHtml(node.task)}</span>
-                                ${node.basis ? `<span class="roadmap-subtask-basis">${escapeHtml(node.basis)}</span>` : ''}
-                            </div>
-                            ${renderRoadmapSubtaskTree(node.children, depth + 1)}
-                        </li>
-                    `).join('')}
+                    ${rowsHtml}
                 </ul>
             `;
 }
@@ -309,6 +329,15 @@ function selectStep(stepId) {
             indentClass = 'matrix-task-level-3';
         }
 
+        const inlineTreeRow = subItemsHtml
+            ? `
+                    <tr class="roadmap-inline-tree-row" data-inline-owner="${row.id}">
+                        <td class="step-stt-cell roadmap-inline-tree-gutter" aria-hidden="true"></td>
+                        <td class="roadmap-inline-tree-cell" colspan="2">${subItemsHtml}</td>
+                    </tr>
+                `
+            : '';
+
         return `
                     <tr class="matrix-data-row roadmap-task-row" data-row-id="${row.id}" data-parent-id="${row.parentId || ''}" data-level="${row.level}">
                         <td class="step-stt-cell" aria-label="Đầu việc ${escapeHtml(row.displayIndex)}">${escapeHtml(row.displayIndex)}</td>
@@ -317,10 +346,10 @@ function selectStep(stepId) {
                                 ${hierarchyControl}
                                 <span class="roadmap-task-content">${escapeHtml(row.task)}</span>
                             </div>
-                            ${subItemsHtml}
                         </td>
                         <td>${renderRoadmapBasisCell(row)}</td>
                     </tr>
+                    ${inlineTreeRow}
                 `;
     }).join('');
 
@@ -373,16 +402,21 @@ function toggleRoadmapTaskChildren(event, rowId) {
     const isCollapsing = !button.classList.contains('collapsed');
     button.classList.toggle('collapsed', isCollapsing);
     const currentRow = button.closest('tr[data-row-id]');
-    const inlineList = currentRow?.querySelector('.roadmap-subtask-list');
-    if (inlineList) {
-        inlineList.hidden = isCollapsing;
-    }
+    const inlineRows = Array.from(table.querySelectorAll('tr[data-inline-owner]'));
+    const findInlineTreeRow = ownerId => inlineRows.find(row => row.dataset.inlineOwner === ownerId);
+    const currentInlineRow = findInlineTreeRow(rowId);
+    if (currentInlineRow) currentInlineRow.hidden = isCollapsing;
     button.setAttribute('aria-expanded', String(!isCollapsing));
     const taskText = currentRow?.querySelector('.roadmap-task-content')?.textContent?.trim() || 'đầu việc';
     button.setAttribute('aria-label', `${isCollapsing ? 'Mở rộng' : 'Thu gọn'} đầu việc con của ${taskText}`);
 
-    const isDescendant = (candidateId) => {
-        return candidateId.startsWith(`${rowId}-child-`) || candidateId.startsWith(`${rowId}-gchild-`);
+    const isDescendant = row => {
+        let parentId = row.dataset.parentId;
+        while (parentId) {
+            if (parentId === rowId) return true;
+            parentId = byId.get(parentId)?.dataset.parentId || '';
+        }
+        return false;
     };
 
     const hasCollapsedAncestor = (row) => {
@@ -397,9 +431,29 @@ function toggleRoadmapTaskChildren(event, rowId) {
     };
 
     rows.forEach(row => {
-        if (!isDescendant(row.dataset.rowId)) return;
+        if (!isDescendant(row)) return;
         row.hidden = isCollapsing || hasCollapsedAncestor(row);
+        const rowToggle = row.querySelector('.roadmap-task-toggle');
+        const inlineRow = findInlineTreeRow(row.dataset.rowId);
+        if (inlineRow) {
+            inlineRow.hidden = row.hidden || Boolean(rowToggle?.classList.contains('collapsed'));
+        }
     });
+}
+
+function toggleRoadmapSubtaskGroup(event) {
+    event.stopPropagation();
+    const button = event.currentTarget;
+    const node = button.closest('.roadmap-subtask-node');
+    if (!node) return;
+
+    const childList = Array.from(node.children)
+        .find(child => child.classList?.contains('roadmap-subtask-list'));
+    if (!childList) return;
+
+    const isCollapsing = button.getAttribute('aria-expanded') === 'true';
+    button.setAttribute('aria-expanded', String(!isCollapsing));
+    childList.hidden = isCollapsing;
 }
 
 function updateProgressStats() {
