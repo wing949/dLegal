@@ -7063,6 +7063,48 @@ function renderProjectWorkItemFiles(files, context = {}) {
     `).join('')}</ul>`;
 }
 
+function normalizeProjectWorkItemSharePointUrl(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    if (raw.length > 2048 || /[\u0000-\u001F\u007F]/.test(raw)) {
+        throw new Error('Link SharePoint không hợp lệ.');
+    }
+    let parsed;
+    try {
+        parsed = new URL(raw);
+    } catch {
+        throw new Error('Link SharePoint không hợp lệ.');
+    }
+    const hostname = parsed.hostname.toLowerCase().replace(/\.$/, '');
+    if (
+        parsed.protocol !== 'https:' ||
+        parsed.username ||
+        parsed.password ||
+        (parsed.port && parsed.port !== '443') ||
+        !hostname.endsWith('.sharepoint.com') ||
+        hostname === 'sharepoint.com'
+    ) {
+        throw new Error('Chỉ chấp nhận link HTTPS thuộc SharePoint.');
+    }
+    return parsed.href;
+}
+
+function renderProjectWorkItemSharePointLink(value) {
+    let normalizedUrl = '';
+    try {
+        normalizedUrl = normalizeProjectWorkItemSharePointUrl(value);
+    } catch {
+        return '';
+    }
+    if (!normalizedUrl) return '';
+    const hostname = new URL(normalizedUrl).hostname;
+    return `<a class="pwi-sharepoint-link" href="${escapeHtml(normalizedUrl)}" target="_blank" rel="noopener noreferrer external" referrerpolicy="no-referrer">
+        <i class="fa-brands fa-microsoft" aria-hidden="true"></i>
+        <span><strong>Mở trên SharePoint</strong><small>${escapeHtml(hostname)}</small></span>
+        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+    </a>`;
+}
+
 function renderProjectWorkItemRevisions(target, record, history) {
     const revisions = history.revisions || [];
     const cards = revisions.length ? `<div class="pwi-card-list">${revisions.map(revision => `
@@ -7235,7 +7277,8 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                 </div>
                 <div class="pwi-form-grid">
                     <label class="pwi-field pwi-field--wide"><span>Tiêu đề / trích yếu kết quả <em>*</em></span><input name="subject" required maxlength="300" placeholder="Ví dụ: Quyết định phê duyệt Quy hoạch 1/500"></label>
-                    <label class="pwi-field pwi-field--wide"><span>File kết quả <em>*</em></span><input name="files" type="file" required multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Tối đa 10 file, 50 MB mỗi file.</small></label>
+                    <label class="pwi-field pwi-field--wide"><span>File kết quả</span><input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Chọn file, nhập Link SharePoint bên dưới hoặc dùng cả hai. Tối đa 10 file, 50 MB mỗi file.</small></label>
+                    <label class="pwi-field pwi-field--wide"><span>Link SharePoint</span><input name="sharePointUrl" type="url" inputmode="url" maxlength="2048" autocomplete="url" placeholder="https://ten-cong-ty.sharepoint.com/..."><small>Chỉ chấp nhận link HTTPS thuộc SharePoint.</small></label>
                 </div>
                 <details class="pwi-result-optional">
                     <summary><span>Thông tin văn bản</span><small>Không bắt buộc</small></summary>
@@ -7279,7 +7322,8 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                     <label class="pwi-field"><span>Phản hồi văn bản</span><select name="repliesToDocumentId"><option value="">Không liên kết</option>${documents.filter(documentItem => documentItem.direction !== 'none').map(documentItem => `<option value="${escapeHtml(documentItem.id || '')}">${escapeHtml(documentItem.number || documentItem.subject || 'Văn bản')}</option>`).join('')}</select></label>
                     <label class="pwi-field"><span>Liên quan revision</span><select name="relatedRevisionId"><option value="">Không liên kết</option>${revisions.map(revision => `<option value="${escapeHtml(revision.id || '')}">R${Number(revision.revisionNo || 0) || '?'}</option>`).join('')}</select></label>
                     <label class="pwi-field pwi-field--wide"><span>Ghi chú</span><textarea name="note" maxlength="2000" rows="3" placeholder="Thông tin theo dõi nội bộ"></textarea></label>
-                    <label class="pwi-field pwi-field--wide"><span>File đính kèm <em>*</em></span><input name="files" type="file" required multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Tối đa 10 file, 50 MB mỗi file.</small></label>
+                    <label class="pwi-field pwi-field--wide"><span>File đính kèm</span><input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Chọn file, nhập Link SharePoint bên dưới hoặc dùng cả hai. Tối đa 10 file, 50 MB mỗi file.</small></label>
+                    <label class="pwi-field pwi-field--wide"><span>Link SharePoint</span><input name="sharePointUrl" type="url" inputmode="url" maxlength="2048" autocomplete="url" placeholder="https://ten-cong-ty.sharepoint.com/..."><small>Chỉ chấp nhận link HTTPS thuộc SharePoint.</small></label>
             </div>
             <label class="pwi-check-option pwi-reopen-option" data-reopen-allowed="true" ${defaults.direction === 'incoming' && canReopen ? '' : 'hidden'}><input type="checkbox" name="reopenForRevision" ${canReopen ? '' : 'disabled'}><span>Văn bản này yêu cầu chỉnh sửa và mở lại đầu việc</span></label>
             <button type="submit" class="pwi-button pwi-button--primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu tài liệu</button>
@@ -7317,6 +7361,7 @@ function renderProjectWorkItemDocumentCard(documentItem, history, record) {
             ? `<span class="pwi-status-badge pwi-status-badge--success">Kết quả hiện hành · ${escapeHtml(relatedRevisionLabel || 'Revision hiện hành')}</span>`
             : '<span class="pwi-status-badge pwi-status-badge--muted">Lịch sử</span>'
         : '';
+    const sharePointLink = renderProjectWorkItemSharePointLink(documentItem.sharePointUrl);
     const titleId = `pwiDocumentTitle_${(documentId || 'document').replace(/[^A-Za-z0-9_-]/g, '_')}`;
     const isTargeted = String(projectWorkflowState.drawer.focusDocumentId || '') === String(documentItem.id || '');
     return `
@@ -7330,11 +7375,12 @@ function renderProjectWorkItemDocumentCard(documentItem, history, record) {
             ${documentItem.repliesToDocumentId ? `<p class="pwi-record-meta"><i class="fa-solid fa-reply" aria-hidden="true"></i> Phản hồi: ${escapeHtml(repliedDocumentLabel || 'Văn bản đã liên kết')}</p>` : ''}
             ${documentItem.relatedRevisionId ? `<p class="pwi-record-meta"><i class="fa-solid fa-code-branch" aria-hidden="true"></i> Liên quan: ${escapeHtml(relatedRevisionLabel || 'Revision đã liên kết')}</p>` : ''}
             ${documentItem.note ? `<p class="pwi-record-note">${escapeHtml(documentItem.note)}</p>` : ''}
-            ${renderProjectWorkItemFiles(documentItem.files, {
+            ${sharePointLink}
+            ${Array.isArray(documentItem.files) && documentItem.files.length ? renderProjectWorkItemFiles(documentItem.files, {
                 workItemId: record.id,
                 recordType: 'document',
                 recordId: documentItem.id
-            })}
+            }) : (sharePointLink ? '' : '<span class="pwi-no-files">Không có file hoặc Link SharePoint</span>')}
         </article>
     `;
 }
@@ -7514,12 +7560,12 @@ function focusProjectWorkItemFormAfterError(form) {
     });
 }
 
-async function uploadProjectWorkItemFiles(target, recordType, files) {
+async function uploadProjectWorkItemFiles(target, recordType, files, preferredRecordId = '') {
     const upload = window.dLegalCloudStore?.uploadWorkItemFile;
-    if (!files.length) return { files: [], recordId: '' };
+    let recordId = String(preferredRecordId || '').trim();
+    if (!files.length) return { files: [], recordId };
     if (typeof upload !== 'function') throw new Error('Chức năng tải file đầu việc chưa sẵn sàng.');
     const descriptors = [];
-    let recordId = '';
     try {
         for (const file of files) {
             const descriptor = await upload({
@@ -7538,6 +7584,12 @@ async function uploadProjectWorkItemFiles(target, recordType, files) {
         throw error;
     }
     return { files: descriptors, recordId };
+}
+
+function makeProjectWorkItemDocumentId() {
+    const randomPart = window.crypto?.randomUUID?.().replace(/-/g, '')
+        || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
+    return `doc_${randomPart}`;
 }
 
 async function discardProjectWorkItemDraftFiles(files) {
@@ -7894,6 +7946,20 @@ async function submitProjectWorkItemDocument(event) {
         files = validateProjectWorkItemFiles(form.elements.files?.files);
     } catch (error) {
         showProjectWorkflowToast(error.message, 'error');
+        form.elements.files?.focus();
+        return;
+    }
+    let sharePointUrl = '';
+    try {
+        sharePointUrl = normalizeProjectWorkItemSharePointUrl(data.get('sharePointUrl'));
+    } catch (error) {
+        showProjectWorkflowToast(error.message, 'error');
+        form.elements.sharePointUrl?.focus();
+        return;
+    }
+    if (!files.length && !sharePointUrl) {
+        showProjectWorkflowToast('Hãy chọn ít nhất một file hoặc nhập Link SharePoint.', 'warning');
+        form.elements.sharePointUrl?.focus();
         return;
     }
     const saveDocument = window.dLegalCloudStore?.saveWorkItemDocument;
@@ -7903,15 +7969,17 @@ async function submitProjectWorkItemDocument(event) {
     }
     setProjectWorkItemFormBusy(form, true, files.length ? 'Đang tải file...' : 'Đang lưu...');
     let succeeded = false;
-    let uploadResult = { files: [], recordId: '' };
+    const documentId = makeProjectWorkItemDocumentId();
+    let uploadResult = { files: [], recordId: documentId };
     try {
-        uploadResult = await uploadProjectWorkItemFiles({ ...target, record }, 'document', files);
+        uploadResult = await uploadProjectWorkItemFiles({ ...target, record }, 'document', files, documentId);
         const documentPayload = {
-            ...(uploadResult.recordId ? { id: uploadResult.recordId } : {}),
+            id: uploadResult.recordId || documentId,
             purpose,
             direction,
             subject,
-            files: uploadResult.files
+            files: uploadResult.files,
+            ...(sharePointUrl ? { sharePointUrl } : {})
         };
         ['number', 'issueDate', 'receivedDate', 'counterpartyOrganizationId', 'counterpartyName', 'repliesToDocumentId', 'relatedRevisionId', 'note'].forEach(field => {
             const value = String(data.get(field) || '').trim();

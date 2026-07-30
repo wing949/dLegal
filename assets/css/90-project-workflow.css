@@ -1073,6 +1073,25 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-file-list small,
 .pwi-no-files { color: var(--text-muted); font-size: var(--font-size-xs); }
 .pwi-file-icon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--radius-control); background: color-mix(in srgb, var(--accent-purple) 12%, transparent); color: var(--accent-purple); }
+.pwi-sharepoint-link {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 20px;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--accent-blue) 36%, var(--panel-border));
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--accent-blue) 8%, var(--card-bg));
+    color: var(--accent-blue);
+    text-decoration: none;
+}
+.pwi-sharepoint-link > i:first-child { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--radius-control); background: color-mix(in srgb, var(--accent-blue) 14%, transparent); }
+.pwi-sharepoint-link > span { display: flex; flex-direction: column; min-width: 0; }
+.pwi-sharepoint-link strong { overflow: hidden; color: var(--text-primary); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
+.pwi-sharepoint-link small { overflow: hidden; color: var(--text-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; white-space: nowrap; }
+.pwi-sharepoint-link:hover { border-color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 13%, var(--card-bg)); }
+.pwi-sharepoint-link:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent-blue) 32%, transparent); outline-offset: 2px; }
 
 .pwi-audit-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
 .pwi-audit-list li { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; padding-bottom: 14px; }

@@ -24,7 +24,7 @@ const FILE_FIELDS = new Set([
 const DOCUMENT_FIELDS = new Set([
   "id", "purpose", "direction", "number", "issueDate", "receivedDate", "subject",
   "counterpartyOrganizationId", "counterpartyName", "repliesToDocumentId",
-  "relatedRevisionId", "note", "files",
+  "relatedRevisionId", "note", "sharePointUrl", "files",
 ]);
 
 function text(value, maximum, { required = false } = {}) {
@@ -68,6 +68,32 @@ function dateOnly(value) {
     fail("invalid-argument", "Ngày văn bản không hợp lệ.");
   }
   return normalized;
+}
+
+function sharePointUrl(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (raw.length > 2048 || /[\u0000-\u001F\u007F]/.test(raw)) {
+    fail("invalid-argument", "Link SharePoint không hợp lệ.");
+  }
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    fail("invalid-argument", "Link SharePoint không hợp lệ.");
+  }
+  const hostname = parsed.hostname.toLowerCase().replace(/\.$/, "");
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.username ||
+    parsed.password ||
+    (parsed.port && parsed.port !== "443") ||
+    !hostname.endsWith(".sharepoint.com") ||
+    hostname === "sharepoint.com"
+  ) {
+    fail("invalid-argument", "Chỉ chấp nhận link HTTPS thuộc SharePoint.");
+  }
+  return parsed.href;
 }
 
 function isoInstant(value) {
@@ -138,12 +164,17 @@ function normalizeDocument(value, context, actorUid) {
   if (purpose === "final_result" && direction !== "incoming") {
     fail("invalid-argument", "Kết quả cuối cùng phải được ghi nhận là văn bản đến.");
   }
-  if (!Array.isArray(value.files) || value.files.length < 1 || value.files.length > 10) {
-    fail("invalid-argument", "Văn bản phải có từ 1 đến 10 tệp.");
+  const sourceFiles = value.files === undefined ? [] : value.files;
+  if (!Array.isArray(sourceFiles) || sourceFiles.length > 10) {
+    fail("invalid-argument", "Văn bản được đính kèm tối đa 10 tệp.");
   }
-  const files = value.files.map(file => normalizeFile(file, context, actorUid));
+  const files = sourceFiles.map(file => normalizeFile(file, context, actorUid));
   if (new Set(files.map(file => file.id)).size !== files.length) {
     fail("invalid-argument", "Danh sách tệp chứa mã bị trùng.");
+  }
+  const normalizedSharePointUrl = sharePointUrl(value.sharePointUrl);
+  if (!files.length && !normalizedSharePointUrl) {
+    fail("invalid-argument", "Văn bản phải có ít nhất một tệp hoặc Link SharePoint.");
   }
   const optionalPathId = (input, label) => {
     const normalized = text(input, 360);
@@ -169,6 +200,7 @@ function normalizeDocument(value, context, actorUid) {
     repliesToDocumentId: optionalPathId(value.repliesToDocumentId, "Mã văn bản phản hồi"),
     relatedRevisionId,
     note: text(value.note, 2000),
+    sharePointUrl: normalizedSharePointUrl,
     files,
   };
 }
@@ -494,5 +526,6 @@ module.exports = {
   normalizeFile,
   pathId,
   saveWorkItemDocument,
+  sharePointUrl,
   storageProjectId,
 };
