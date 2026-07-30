@@ -96,18 +96,18 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260728-04',
+        'assets/css/10-tracker.css?v=20260729-02',
         'assets/css/60-mobile.css?v=20260728-04',
-        'assets/css/90-project-workflow.css?v=20260728-01',
+        'assets/css/90-project-workflow.css?v=20260730-02',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/css/20-library.css?v=20260727-02',
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
-        'assets/js/tracker.js?v=20260728-04',
+        'assets/js/tracker.js?v=20260730-02',
         'assets/js/internal-data.js?v=20260728-03',
         'assets/js/app-intelligence.js?v=20260728-03',
-        'assets/js/chatbot.js?v=20260728-03'
+        'assets/js/chatbot.js?v=20260729-04'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
     includes(appIntelligence, 'function classifyQuestion(', 'Thiếu bộ phân loại câu hỏi dữ liệu ứng dụng');
     includes(appIntelligence, 'function createAnswer(', 'Thiếu bộ trả lời xác định từ dữ liệu ứng dụng');
@@ -329,6 +329,12 @@ function testContracts() {
         'Liên kết kết quả không được ghi đè cỡ chữ chuẩn của badge trạng thái'
     );
     includes(workflowCss, '.pwi-result-next-step', 'CSS thiếu bước tiếp theo gọn sau khi check-in');
+    includes(workflowCss, '.pwi-sharepoint-link', 'CSS thiếu thẻ Link SharePoint đồng bộ trong hồ sơ đầu việc');
+    includes(tracker, 'rel="noopener noreferrer external"', 'Link SharePoint phải mở tab mới với quan hệ liên kết an toàn');
+    includes(tracker, 'referrerpolicy="no-referrer"', 'Link SharePoint không được gửi URL nội bộ qua Referer');
+    includes(workItemDocumentsBackend, '"sharePointUrl"', 'Backend phải đưa Link SharePoint vào allowlist hồ sơ');
+    includes(workItemDocumentsBackend, 'parsed.protocol !== "https:"', 'Backend phải chặn Link SharePoint không dùng HTTPS');
+    includes(workItemDocumentsBackend, 'hostname.endsWith(".sharepoint.com")', 'Backend phải chặn tên miền giả mạo SharePoint');
     includes(tracker, "INHERIT: 'follow_procedure'", 'Wire mode Theo thủ tục phải khớp backend');
     includes(tracker, "RELATIVE: 'follow_schedule'", 'Wire mode Theo tiến độ phải khớp backend');
     includes(tracker, 'scheduleMode: target.mode', 'Payload deadline phải gửi đúng scheduleMode');
@@ -654,6 +660,7 @@ function createTrackerContext() {
         setTimeout,
         clearTimeout,
         requestAnimationFrame(callback) { callback(); },
+        URL,
         CustomEvent: function CustomEvent(type, options) { this.type = type; this.detail = options?.detail; },
         projects: [project],
         projectAccessState: {
@@ -1304,6 +1311,7 @@ function testWorkItemPresentationBehavior() {
                 subject: 'Quyết định phê duyệt Quy hoạch 1/500',
                 relatedRevisionId: 'rev-2',
                 createdAt: '2026-07-22T06:30:00.000Z',
+                sharePointUrl: 'https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/quyet-dinh.pdf?d=abc123',
                 files: []
             }, {
                 id: 'doc-result-1',
@@ -1383,7 +1391,26 @@ function testWorkItemPresentationBehavior() {
                 getProjectWorkItemDocumentClassification('result', 'input', 'incoming'),
                 getProjectWorkItemDocumentClassification('correspondence', 'final_result', 'incoming'),
                 getProjectWorkItemDocumentClassification('correspondence', 'other', 'none')
-            ])
+            ]),
+            sharePointUrlValidationJson: JSON.stringify({
+                accepted: normalizeProjectWorkItemSharePointUrl('https://dacvn.sharepoint.com/sites/DLegal/tai-lieu.docx?d=abc123'),
+                rejectedHttp: (() => {
+                    try {
+                        normalizeProjectWorkItemSharePointUrl('http://dacvn.sharepoint.com/sites/DLegal/tai-lieu.docx');
+                        return false;
+                    } catch {
+                        return true;
+                    }
+                })(),
+                rejectedImpostor: (() => {
+                    try {
+                        normalizeProjectWorkItemSharePointUrl('https://dacvn.sharepoint.com.evil.example/tai-lieu.docx');
+                        return false;
+                    } catch {
+                        return true;
+                    }
+                })()
+            })
         };
     })()`, context);
 
@@ -1565,6 +1592,11 @@ function testWorkItemPresentationBehavior() {
     includes(rendered.resultDocuments, 'Kết quả sẽ xác nhận R1', 'Form phải cho biết rõ revision được xác nhận');
     includes(rendered.resultDocuments, 'Thông tin văn bản', 'Metadata tùy chọn phải nằm trong một disclosure gọn');
     includes(rendered.resultDocuments, '<input type="hidden" name="direction" value="incoming">', 'Kết quả phải tự động là văn bản đến để xuất hiện trong tab Văn bản');
+    includes(rendered.resultDocuments, 'name="sharePointUrl" type="url"', 'Kết quả phải cho nhập Link SharePoint');
+    includes(rendered.inputDocuments, 'name="sharePointUrl" type="url"', 'Hồ sơ đầu vào phải cho nhập Link SharePoint');
+    includes(rendered.correspondenceDocuments, 'name="sharePointUrl" type="url"', 'Văn bản đến/đi phải cho nhập Link SharePoint');
+    assert.equal(rendered.resultDocuments.includes('name="files" type="file" required'), false, 'Kết quả có Link SharePoint không được bắt buộc thêm file');
+    assert.equal(rendered.correspondenceDocuments.includes('name="files" type="file" required'), false, 'Văn bản có Link SharePoint không được bắt buộc thêm file');
     includes(rendered.resultDocuments, 'pwi-empty--compact', 'Khi có thể ghi kết quả, trạng thái rỗng phải gọn để không đẩy biểu mẫu xuống xa');
     includes(rendered.resultDocumentsOpen, 'class="pwi-disclosure pwi-disclosure--form" open', 'CTA ghi nhận kết quả phải tự mở biểu mẫu');
     includes(rendered.resultDocumentsNotCheckedIn, 'Revision chưa check-in', 'Có revision dự kiến vẫn phải check-in trước khi tải kết quả');
@@ -1602,6 +1634,8 @@ function testWorkItemPresentationBehavior() {
     assert.equal(rendered.correspondenceDocuments.includes('<option value="final_result">'), false, 'Kết quả chỉ được tạo trong Hồ sơ → Kết quả để tránh hai luồng trùng nhau');
     includes(rendered.correspondenceDocuments, '<select name="direction" required', 'Tab Văn bản đến/đi phải cho chọn chiều văn bản');
     includes(rendered.resultDocumentsConfirmed, 'Kết quả hiện hành · R2', 'Thẻ kết quả hiện hành phải được phân biệt rõ');
+    includes(rendered.resultDocumentsConfirmed, 'Mở trên SharePoint', 'Thẻ kết quả phải có thao tác mở Link SharePoint');
+    includes(rendered.resultDocumentsConfirmed, 'target="_blank"', 'Link SharePoint phải mở ở tab mới');
     includes(rendered.resultDocumentsConfirmed, '>Lịch sử</span>', 'Kết quả thuộc revision cũ phải được đánh dấu lịch sử');
     includes(rendered.resultDocumentsConfirmed, 'aria-labelledby="pwiDocumentTitle_doc-result-2"', 'Thẻ kết quả đích phải có tên truy cập từ tiêu đề');
     includes(rendered.resultDocumentsConfirmed, 'Kết quả đã xác nhận', 'Revision đã có kết quả phải thông báo rõ trạng thái hoàn thành');
@@ -1612,6 +1646,10 @@ function testWorkItemPresentationBehavior() {
         null,
         null
     ], 'Kết quả chỉ được tạo từ Hồ sơ nhưng vẫn tự động xuất hiện như Văn bản đến');
+    const sharePointUrlValidation = JSON.parse(rendered.sharePointUrlValidationJson);
+    assert.equal(sharePointUrlValidation.accepted.startsWith('https://dacvn.sharepoint.com/'), true, 'Link SharePoint hợp lệ phải được chuẩn hóa');
+    assert.equal(sharePointUrlValidation.rejectedHttp, true, 'Link SharePoint không dùng HTTPS phải bị chặn');
+    assert.equal(sharePointUrlValidation.rejectedImpostor, true, 'Tên miền giả mạo SharePoint phải bị chặn');
 
     const createdOrganizationSelection = JSON.parse(vm.runInContext(`(() => {
         let onSaved = null;
@@ -1643,6 +1681,111 @@ function testWorkItemPresentationBehavior() {
         selectedId: 'org-new',
         draftDirty: true
     }, 'Tổ chức vừa thêm mới phải được chọn lại và giữ trạng thái draft của biểu mẫu');
+}
+
+async function testSharePointOnlyDocumentSubmissionBehavior() {
+    const { context } = createTrackerContext();
+    const resultJson = await vm.runInContext(`(async () => {
+        const item = STEP_DOCUMENTS[2][0];
+        const record = {
+            id: getProjectWorkItemId(projects[0].id, 2, item.key),
+            projectId: String(projects[0].id),
+            stepId: 2,
+            itemKey: item.key,
+            title: item.text,
+            status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS,
+            stateRevision: 7,
+            assigneeUid: 'editor-1',
+            assigneeName: 'Nguyễn An'
+        };
+        const target = {
+            project: projects[0],
+            stepId: 2,
+            itemIndex: 0,
+            item,
+            record
+        };
+        const sharePointUrl = 'https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/van-ban-den.pdf?d=submit123';
+        const fields = {
+            subject: 'Văn bản đến chỉ lưu trên SharePoint',
+            purpose: 'other',
+            direction: 'incoming',
+            sharePointUrl,
+            number: '',
+            issueDate: '',
+            receivedDate: '',
+            counterpartyOrganizationId: '',
+            counterpartyName: '',
+            repliesToDocumentId: '',
+            relatedRevisionId: '',
+            note: '',
+            reopenForRevision: ''
+        };
+        FormData = class FormData {
+            constructor(form) { this.values = form.__fields; }
+            get(name) { return this.values[name] || ''; }
+        };
+        const fileInput = { files: [], disabled: false, dataset: {}, focus() {} };
+        const sharePointInput = { disabled: false, dataset: {}, focus() {} };
+        const subjectInput = { disabled: false, dataset: {}, focus() {} };
+        const elements = [subjectInput, fileInput, sharePointInput];
+        elements.subject = subjectInput;
+        elements.files = fileInput;
+        elements.sharePointUrl = sharePointInput;
+        const submitButton = { disabled: false, dataset: {}, innerHTML: 'Lưu tài liệu' };
+        const form = {
+            __fields: fields,
+            elements,
+            querySelector(selector) {
+                return selector === 'button[type="submit"]' ? submitButton : null;
+            }
+        };
+
+        getOpenProjectWorkItemTarget = () => target;
+        canUpdateProjectWorkItem = () => true;
+        updateCachedProjectWorkItem = () => {};
+        loadProjectWorkItemDrawerHistory = async () => {};
+        showProjectWorkflowToast = () => {};
+        window.__savedDocumentPayload = null;
+        window.__uploadCalled = false;
+        window.dLegalCloudStore.uploadWorkItemFile = async () => {
+            window.__uploadCalled = true;
+            throw new Error('Không được tải Storage khi chỉ dùng Link SharePoint.');
+        };
+        window.dLegalCloudStore.saveWorkItemDocument = async payload => {
+            window.__savedDocumentPayload = payload;
+            return { status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS, stateRevision: 8 };
+        };
+        projectWorkflowState.drawer = {
+            ...projectWorkflowState.drawer,
+            open: true,
+            tab: 'correspondence',
+            documentView: 'input',
+            history: { workItem: record, revisions: [] },
+            draftDirty: true
+        };
+
+        await submitProjectWorkItemDocument({
+            preventDefault() {},
+            currentTarget: form
+        });
+        return JSON.stringify({
+            payload: window.__savedDocumentPayload,
+            uploadCalled: window.__uploadCalled,
+            draftDirty: projectWorkflowState.drawer.draftDirty
+        });
+    })()`, context);
+    const result = JSON.parse(resultJson);
+    assert.notEqual(result.payload, null, 'Submit chỉ có Link SharePoint phải gọi backend lưu văn bản');
+    assert.equal(result.uploadCalled, false, 'Submit chỉ có Link SharePoint không được gọi Storage');
+    assert.match(result.payload.document.id, /^doc_[A-Za-z0-9]+$/, 'Link-only vẫn phải có mã document để audit và revision');
+    assert.equal(result.payload.document.sharePointUrl, 'https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/van-ban-den.pdf?d=submit123');
+    assert.deepEqual(result.payload.document.files, []);
+    assert.equal(result.payload.document.subject, 'Văn bản đến chỉ lưu trên SharePoint');
+    assert.equal(result.payload.document.direction, 'incoming');
+    assert.equal(result.payload.document.purpose, 'other');
+    assert.equal(result.payload.expectedStateRevision, 7);
+    assert.equal(result.draftDirty, false, 'Lưu thành công phải xóa trạng thái bản nháp');
 }
 
 async function testWorkItemUnassignmentBehavior() {
@@ -1874,6 +2017,7 @@ async function run() {
     testPersonalDashboardProjectionBehavior();
     testWorkItemPresentationBehavior();
     testProjectReportBehavior();
+    await testSharePointOnlyDocumentSubmissionBehavior();
     await testWorkItemUnassignmentBehavior();
     await testWorkItemReassignmentBehavior();
     await testChecklistCommentPersistenceBehavior();

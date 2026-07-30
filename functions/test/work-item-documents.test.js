@@ -230,6 +230,7 @@ test("backend xác minh liên kết và lưu document + parent + event nguyên t
   });
   assert.equal(result.stateRevision, 6);
   assert.equal(result.document.counterpartyName, "Sở Xây dựng Đà Nẵng");
+  assert.equal(result.document.sharePointUrl, "");
   assert.equal(result.document.createdAt, now.toISOString());
   assert.equal(db.docs.get(workItemPath).status, "revision_required");
   assert.equal(db.docs.get(workItemPath).lastEventId, "evt_document");
@@ -249,6 +250,48 @@ test("backend xác minh liên kết và lưu document + parent + event nguyên t
     db.docs.get("dlegal_organizations/org_so_xay_dung/snapshots/r000002").operation,
     "project_link",
   );
+});
+
+test("văn bản chỉ có Link SharePoint vẫn lưu đủ hồ sơ và audit mà không cần Storage", async () => {
+  const input = documentInput({
+    id: "doc_sharepoint_only",
+    files: [],
+    sharePointUrl: "https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/gop-y.docx?d=abc123#section",
+  });
+  const db = new Db(seed());
+  const result = await saveWorkItemDocument({
+    db,
+    bucket: null,
+    actor,
+    input,
+    now,
+    eventIdFactory: () => "evt_sharepoint_only",
+  });
+  assert.equal(result.stateRevision, 6);
+  assert.deepEqual(result.document.files, []);
+  assert.equal(
+    result.document.sharePointUrl,
+    "https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/gop-y.docx?d=abc123#section",
+  );
+  assert.equal(db.docs.get(workItemPath).status, "revision_required");
+  assert.equal(db.docs.get(workItemPath).lastEventId, "evt_sharepoint_only");
+  assert.equal(
+    db.docs.get(`${workItemPath}/documents/doc_sharepoint_only`).sharePointUrl,
+    result.document.sharePointUrl,
+  );
+});
+
+test("văn bản cho phép dùng đồng thời file và Link SharePoint", () => {
+  const input = documentInput({
+    sharePointUrl: "https://dacvn.sharepoint.com/sites/DLegal/tai-lieu.pdf?download=1",
+  }).document;
+  const normalized = normalizeDocument(input, {
+    projectId: "project-1",
+    workItemId,
+    documentId: input.id,
+  }, actor.uid);
+  assert.equal(normalized.files.length, 1);
+  assert.equal(normalized.sharePointUrl, "https://dacvn.sharepoint.com/sites/DLegal/tai-lieu.pdf?download=1");
 });
 
 test("kết quả cuối cùng liên kết revision hiện hành và ghi bằng chứng lên parent", async () => {
@@ -289,6 +332,35 @@ test("kết quả cuối cùng liên kết revision hiện hành và ghi bằng 
   assert.equal(event.type, "result");
   assert.equal(event.revisionId, "rev_first");
   assert.equal(event.revisionNo, 1);
+});
+
+test("kết quả cuối cùng chỉ có Link SharePoint vẫn xác nhận hoàn thành revision hiện hành", async () => {
+  const input = documentInput({
+    id: "doc_sharepoint_result",
+    purpose: "final_result",
+    direction: "incoming",
+    subject: "Quyết định phê duyệt trên SharePoint",
+    files: [],
+    sharePointUrl: "https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/quyet-dinh.pdf?d=result123",
+  });
+  input.reopenForRevision = false;
+  const db = new Db(seed());
+  const result = await saveWorkItemDocument({
+    db,
+    bucket: null,
+    actor,
+    input,
+    now,
+    eventIdFactory: () => "evt_sharepoint_result",
+  });
+  const parent = db.docs.get(workItemPath);
+  assert.equal(result.status, "completed");
+  assert.equal(parent.status, "completed");
+  assert.equal(parent.latestResultDocumentId, "doc_sharepoint_result");
+  assert.equal(parent.latestResultRevisionId, "rev_first");
+  assert.equal(db.docs.get(`${workItemPath}/events/evt_sharepoint_result`).type, "result");
+  assert.deepEqual(result.document.files, []);
+  assert.equal(result.document.sharePointUrl, input.document.sharePointUrl);
 });
 
 test("kết quả sửa thời điểm hoàn thành của bản ghi final-result từ client cũ", async () => {
@@ -538,6 +610,37 @@ test("không cho văn bản tự phản hồi hoặc dùng file sai path/uploade
   const forged = documentInput().document;
   forged.files[0].storagePath = "private/projects/forged";
   assert.throws(() => normalizeDocument(forged, context, "editor-1"), /Đường dẫn hoặc người tải tệp/);
+});
+
+test("văn bản bắt buộc có file hoặc Link SharePoint hợp lệ", () => {
+  const context = { projectId: "project-1", workItemId, documentId: "doc_feedback" };
+  const empty = documentInput({ files: [] }).document;
+  assert.throws(
+    () => normalizeDocument(empty, context, actor.uid),
+    /ít nhất một tệp hoặc Link SharePoint/,
+  );
+
+  for (const invalidUrl of [
+    "http://dacvn.sharepoint.com/sites/DLegal/tai-lieu.pdf",
+    "javascript:alert(1)",
+    "https://user:pass@dacvn.sharepoint.com/sites/DLegal/tai-lieu.pdf",
+    "https://dacvn.sharepoint.com:8443/sites/DLegal/tai-lieu.pdf",
+    "https://sharepoint.com/tai-lieu.pdf",
+    "https://evilsharepoint.com/tai-lieu.pdf",
+    "https://dacvn.sharepoint.com.evil.example/tai-lieu.pdf",
+    `https://dacvn.sharepoint.com/${"a".repeat(2050)}`,
+    "https://dacvn.sharepoint.com/sites/DLegal/\u0000tai-lieu.pdf",
+  ]) {
+    assert.throws(
+      () => normalizeDocument(
+        { ...empty, sharePointUrl: invalidUrl },
+        context,
+        actor.uid,
+      ),
+      /Link SharePoint|HTTPS thuộc SharePoint/,
+      `URL phải bị chặn: ${invalidUrl.slice(0, 80)}`,
+    );
+  }
 });
 
 test("chỉ văn bản đến mới được mở lại đầu việc đã hoàn thành", async () => {
