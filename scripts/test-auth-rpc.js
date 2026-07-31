@@ -1514,6 +1514,44 @@ test("setMemberStatus đồng bộ Firestore, claims, revoke và disabled theo t
   );
 });
 
+test("Owner kích hoạt pending đồng bộ hồ sơ và Firebase Authentication", async () => {
+  const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
+  const pending = member("editor-1", "editor@dacvn.com.vn", "editor", "pending");
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "owner-1": owner, "editor-1": pending },
+  });
+  const auth = new FakeAuth({
+    "owner-1": { email: owner.email, emailVerified: true },
+    "editor-1": { email: pending.email, emailVerified: false, disabled: false },
+  });
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken(),
+    writeAudit: async () => undefined,
+  });
+  const response = new MockResponse();
+  await handler(request({
+    body: {
+      action: "setMemberStatus",
+      data: { uid: "editor-1", status: "active", reason: "Owner kích hoạt tài khoản" },
+    },
+  }), response);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().data.activated, true);
+  const activatedMember = db._get(COLLECTIONS.members, "editor-1");
+  assert.equal(activatedMember.status, "active");
+  assert.equal(activatedMember.emailVerified, true);
+  assert.ok(activatedMember.activatedAt);
+  const activatedUser = await auth.getUser("editor-1");
+  assert.equal(activatedUser.emailVerified, true);
+  assert.equal(activatedUser.disabled, false);
+  assert.equal(activatedUser.customClaims.dlegalStatus, "active");
+  const updateCall = auth.calls.find((call) => call.method === "updateUser");
+  assert.deepEqual(updateCall.patch, { disabled: false, emailVerified: true });
+});
+
 test("listWorkspaceMembers cho phép phiên manager cũ và chỉ trả trang giới hạn", async () => {
   const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
   const viewer = member("viewer-1", "viewer@dinco.com.vn", "viewer", "active");

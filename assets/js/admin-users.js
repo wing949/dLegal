@@ -917,12 +917,21 @@
         setMemberReauthenticationPanel(false);
         elements.resendSetupAction.disabled = !manageable || member.status !== 'pending';
         elements.revokeSessionsAction.disabled = !manageable;
-        elements.toggleMemberStatusAction.disabled = !manageable || member.uid === currentUser.uid;
-        const willActivate = member.status === 'suspended';
-        elements.toggleMemberStatusTitle.textContent = willActivate ? 'Mở khóa tài khoản' : 'Khóa tài khoản';
-        elements.toggleMemberStatusDescription.textContent = willActivate
-            ? 'Cho phép người dùng đăng nhập lại workspace.'
-            : 'Ngăn đăng nhập và thu hồi phiên hiện tại.';
+        const isPending = member.status === 'pending';
+        const mayActivate = isPending && currentMember?.role === 'owner';
+        elements.toggleMemberStatusAction.hidden = isPending && !mayActivate;
+        elements.toggleMemberStatusAction.disabled =
+            !manageable || member.uid === currentUser.uid || (isPending && !mayActivate);
+        if (isPending) {
+            elements.toggleMemberStatusTitle.textContent = 'Kích hoạt tài khoản';
+            elements.toggleMemberStatusDescription.textContent = 'Cho phép người dùng đăng nhập và nhận phân công ngay.';
+        } else if (member.status === 'suspended') {
+            elements.toggleMemberStatusTitle.textContent = 'Mở khóa tài khoản';
+            elements.toggleMemberStatusDescription.textContent = 'Cho phép người dùng đăng nhập lại workspace.';
+        } else {
+            elements.toggleMemberStatusTitle.textContent = 'Khóa tài khoản';
+            elements.toggleMemberStatusDescription.textContent = 'Ngăn đăng nhập và thu hồi phiên hiện tại.';
+        }
         elements.memberActionError.hidden = true;
         openDialog(elements.memberActionsDialog);
     }
@@ -1080,18 +1089,32 @@
         });
         elements.toggleMemberStatusAction.addEventListener('click', () => {
             const member = selectedMember;
-            const nextStatus = member.status === 'suspended' ? 'active' : 'suspended';
+            const isFirstActivation = member.status === 'pending';
+            const nextStatus = member.status === 'active' ? 'suspended' : 'active';
             askConfirmation({
-                title: nextStatus === 'suspended' ? 'Khóa tài khoản' : 'Mở khóa tài khoản',
+                title: nextStatus === 'suspended'
+                    ? 'Khóa tài khoản'
+                    : isFirstActivation ? 'Kích hoạt tài khoản' : 'Mở khóa tài khoản',
                 subtitle: member.email,
                 message: nextStatus === 'suspended'
                     ? 'Người dùng sẽ không thể đăng nhập; các phiên hiện tại cũng sẽ bị thu hồi.'
-                    : 'Người dùng sẽ được phép đăng nhập lại theo vai trò hiện tại.',
-                label: nextStatus === 'suspended' ? 'Khóa tài khoản' : 'Mở khóa',
+                    : isFirstActivation
+                        ? 'Người dùng sẽ được kích hoạt ngay và có thể nhận phân công theo vai trò hiện tại.'
+                        : 'Người dùng sẽ được phép đăng nhập lại theo vai trò hiện tại.',
+                label: nextStatus === 'suspended'
+                    ? 'Khóa tài khoản'
+                    : isFirstActivation ? 'Kích hoạt' : 'Mở khóa',
+                requireReason: !isFirstActivation,
                 action: reason => runMemberAction(
                     elements.toggleMemberStatusAction,
-                    () => client.call('setMemberStatus', { uid: member.uid, status: nextStatus, reason }),
-                    nextStatus === 'suspended' ? 'Đã khóa tài khoản.' : 'Đã mở khóa tài khoản.'
+                    () => client.call('setMemberStatus', {
+                        uid: member.uid,
+                        status: nextStatus,
+                        reason: isFirstActivation ? 'Owner kích hoạt tài khoản' : reason
+                    }),
+                    nextStatus === 'suspended'
+                        ? 'Đã khóa tài khoản.'
+                        : isFirstActivation ? 'Đã kích hoạt tài khoản.' : 'Đã mở khóa tài khoản.'
                 )
             });
         });

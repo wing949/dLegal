@@ -32,6 +32,9 @@ assert.doesNotMatch(landing, /auth-intro|loginIntroTitle/);
 assert.equal(fs.existsSync('scripts/dev-server.js'), true);
 assert.match(action, /auth-action-entry[.]mjs/);
 assert.match(admin, /admin-users-entry[.]mjs/);
+assert.match(admin, /id="toggleMemberStatusAction"/);
+assert.match(adminClient, /Kích hoạt tài khoản/);
+assert.match(adminClient, /member[.]status === 'active' [?] 'suspended' : 'active'/);
 for (const html of [landing, action, admin]) {
     assert.doesNotMatch(html, /firebase-auth-compat/);
     assert.doesNotMatch(html, /auth-client[.]js/);
