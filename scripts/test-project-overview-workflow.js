@@ -99,7 +99,7 @@ function testContracts() {
         'assets/css/10-tracker.css?v=20260731-06',
         'assets/css/30-roadmap.css?v=20260730-05',
         'assets/css/60-mobile.css?v=20260730-04',
-        'assets/css/90-project-workflow.css?v=20260731-05',
+        'assets/css/90-project-workflow.css?v=20260731-08',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/css/20-library.css?v=20260731-01',
         'assets/js/firebase-sync.js?v=20260729-02',
@@ -149,8 +149,11 @@ function testContracts() {
     includes(workflowCss, 'width: min(100%, 664px);', 'Cụm lịch thủ tục phải đủ rộng, nhưng vẫn gọn');
     includes(workflowCss, 'width: fit-content;', 'Cụm trường lịch và nút thao tác phải gọn sát nhau ở mép phải');
     includes(workflowCss, 'grid-template-columns: repeat(3, 128px) max-content;', 'Ba trường lịch thủ tục phải đồng nhất chiều rộng và hiển thị trọn ngày tháng');
-    includes(workflowCss, '.compliance-detail-meta .step-meta-actions {\n    justify-content: flex-end;', 'Thao tác lịch phải canh sát mép phải của cụm lịch');
+    includes(workflowCss, '.compliance-detail-meta .step-meta-actions {', 'Cụm thao tác lịch phải có quy tắc canh chỉnh riêng');
+    includes(workflowCss, 'justify-content: flex-end;', 'Thao tác lịch phải canh sát mép phải của cụm lịch');
     includes(workflowCss, '.compliance-detail-meta .step-plan-status {', 'Trạng thái chốt kế hoạch phải dùng dấu tròn gọn');
+    includes(workflowCss, 'top: -7px;\n    right: 6px;', 'Dấu trạng thái phải neo sát góc cụm thao tác lịch, không tạo cảm giác một hàng trống');
+    includes(workflowCss, '@container compliance-detail (min-width: 900px) and (max-width: 960px)', 'Màn hình khoảng 1000px phải giữ lịch và tiêu đề trên cùng một hàng');
     includes(tracker, "label: 'Kế hoạch chưa chốt'", 'Dấu trạng thái đỏ phải giải thích kế hoạch chưa chốt khi hover');
     includes(tracker, "'Kế hoạch đã chốt · Kế hoạch gốc'", 'Dấu trạng thái xanh phải giải thích kế hoạch đã chốt khi hover');
     includes(tracker, 'Số ngày thực hiện:', 'Nhãn thời lượng thủ tục phải đổi thành Số ngày thực hiện');
