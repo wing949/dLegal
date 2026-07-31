@@ -105,7 +105,7 @@ function testContracts() {
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
-        'assets/js/tracker.js?v=20260731-06',
+        'assets/js/tracker.js?v=20260731-07',
         'assets/js/roadmap.js?v=20260730-05',
         'assets/js/internal-data.js?v=20260728-03',
         'assets/js/app-intelligence.js?v=20260728-03',
@@ -824,14 +824,18 @@ function testDashboardProgressCellNavigationBehavior() {
     )`, context);
     assert.equal(notApplicableAttributes, '', 'Ô không áp dụng không được có hành vi điều hướng');
 
+    const selectProjectSource = vm.runInContext('selectProject.toString()', context);
+    includes(selectProjectSource, 'const requestedStepId = Number(options?.stepId);', 'Mở dự án phải nhận bước đích rõ ràng');
+    includes(selectProjectSource, 'currentActiveStepId = requestedStepId;', 'Bước người dùng click phải được ưu tiên khi đổi dự án');
+
     const selection = vm.runInContext(`(() => {
-        let selectedProjectId = '';
-        selectProject = projectId => { selectedProjectId = projectId; };
+        let selectionRequest = null;
+        selectProject = (projectId, options) => { selectionRequest = { projectId, options }; };
         selectComplianceStep(projects[0].id, 4);
-        return { selectedProjectId, selectedStepId: currentActiveStepId };
+        return selectionRequest;
     })()`, context);
-    assert.equal(selection.selectedProjectId, 'Dự án KCN 1', 'Điều hướng phải mở đúng dự án');
-    assert.equal(selection.selectedStepId, 4, 'Điều hướng phải chọn đúng bước thủ tục trước khi mở chi tiết');
+    assert.equal(selection.projectId, 'Dự án KCN 1', 'Điều hướng phải mở đúng dự án');
+    assert.equal(selection.options.stepId, 4, 'Điều hướng phải truyền đúng bước thủ tục vào lần mở chi tiết');
 }
 
 async function testChecklistCommentPersistenceBehavior() {
