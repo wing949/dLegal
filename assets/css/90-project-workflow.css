@@ -23,6 +23,7 @@
 }
 
 .compliance-detail-meta .step-meta-actions {
+    position: relative;
     justify-content: flex-end;
 }
 
@@ -34,6 +35,25 @@
 
     .compliance-detail-meta.step-meta-grid {
         grid-template-columns: repeat(3, 128px) max-content;
+    }
+}
+
+/* Ở màn hình khoảng 1000px, vẫn đủ chỗ cho tiêu đề và lịch trên cùng một hàng.
+   Không chuyển lịch thành hàng thứ hai để tránh tạo các khoảng trắng lớn. */
+@container compliance-detail (min-width: 900px) and (max-width: 960px) {
+    .compliance-detail-head {
+        flex-direction: row;
+    }
+
+    .compliance-detail-title-group {
+        flex: 1 1 220px;
+        width: auto;
+    }
+
+    .compliance-detail-panel .compliance-detail-meta {
+        width: fit-content;
+        max-width: calc(100% - 232px);
+        margin-left: auto;
     }
 }
 
@@ -60,11 +80,14 @@
 }
 
 .compliance-detail-meta .step-plan-status {
+    position: absolute;
+    /* Neo sát góc cụm nút để trạng thái không tạo cảm giác một hàng trống riêng. */
+    top: -7px;
+    right: 6px;
     width: 10px;
     height: 10px;
     flex: 0 0 10px;
-    align-self: flex-end;
-    margin: 0 2px 9px 0;
+    margin: 0;
     border-radius: 50%;
     box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 13%, transparent);
     cursor: help;
@@ -97,6 +120,8 @@
     width: 30px;
     height: 30px;
     flex-basis: 30px;
+    top: -7px;
+    right: 0;
     margin: 0;
     border: 1px solid color-mix(in srgb, var(--accent-red) 28%, var(--panel-border));
     border-radius: var(--radius-control);
