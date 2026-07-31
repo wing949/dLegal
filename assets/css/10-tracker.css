@@ -164,7 +164,7 @@
             width: 64px;
         }
 
-        .roadmap-step-detail-section .step-stt-cell {
+        .roadmap-step-detail-section .legal-matrix-table .step-stt-cell {
             padding-inline: 6px;
             text-align: center;
             font-weight: var(--font-weight-bold);
@@ -172,6 +172,11 @@
             white-space: nowrap;
             vertical-align: top;
             font-variant-numeric: tabular-nums;
+        }
+
+        .roadmap-step-detail-section .roadmap-task-row:not([data-level="1"]) > .step-stt-cell {
+            color: var(--text-secondary);
+            font-weight: var(--font-weight-medium);
         }
 
         .roadmap-step-detail-section .roadmap-basis-col,

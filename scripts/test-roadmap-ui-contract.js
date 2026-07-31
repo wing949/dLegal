@@ -283,6 +283,30 @@ assert(
     'roadmap.js: mỗi hàng phải hiển thị STT phân cấp trong cột STT.'
 );
 assert(
+    hasDeclaration(
+        trackerCss,
+        '.roadmap-step-detail-section .legal-matrix-table .step-stt-cell',
+        'text-align',
+        'center'
+    ),
+    '10-tracker.css: tiêu đề và mọi giá trị trong cột STT phải canh giữa.'
+);
+assert(
+    hasDeclaration(
+        trackerCss,
+        '.roadmap-step-detail-section .roadmap-task-row:not([data-level="1"]) > .step-stt-cell',
+        'color',
+        'var(--text-secondary)'
+    )
+        && hasDeclaration(
+            trackerCss,
+            '.roadmap-step-detail-section .roadmap-task-row:not([data-level="1"]) > .step-stt-cell',
+            'font-weight',
+            'var(--font-weight-medium)'
+        ),
+    '10-tracker.css: STT con phải dùng màu và độ đậm dịu hơn STT gốc.'
+);
+assert(
     !/groupRowSpans|rowspan="\$\{|data-expanded-rowspan|\.rowSpan\s*=/.test(roadmapJs),
     'roadmap.js: STT phân cấp không được phụ thuộc rowspan.'
 );
