@@ -1,18 +1,56 @@
 # AGENTS.md
 
-## 1. Encoding Safety (Vietnamese UTF-8 Guard)
-For any task that reads, writes, edits, generates, refactors, reviews, migrates, or converts text files, always follow the `vietnamese-utf8-guard` skill.
-- Always read and write text files as UTF-8.
-- Preserve Vietnamese text exactly; never introduce mojibake.
-- Validate every modified text file as UTF-8 before finishing.
+## 1. Khởi động session
 
+Trước khi sửa mã:
 
-## 2. UI/UX Style Consistency (Đồng bộ Style Giao diện)
-Khi thực hiện bất kỳ thay đổi hoặc tạo mới giao diện (HTML/CSS), luôn tuân thủ nguyên tắc thiết kế thống nhất của ứng dụng:
-- **Góc bo (Border Radius)**: Đồng bộ tất cả các thẻ theo thiết kế chung của hệ thống (ví dụ: các card lớn dùng `rounded-2xl` / `16px`, các thẻ con, nút và input cài đặt dùng `rounded-lg` / `8px`).
-- **Kích thước & Typography**: Giữ nguyên cỡ chữ, độ đậm (font-weight), màu sắc và khoảng cách ký tự theo thiết kế chuẩn (ví dụ: `.sidebar-label` dùng `text-[11px] font-bold text-white/80 uppercase tracking-[0.1em]`, `.input-label` dùng `text-[10px] font-bold text-white/70 uppercase`).
-- **Khoảng hở (Spacing)**:
-  - Khoảng cách giữa các tiêu đề/tabbar tới các trường nhập liệu là **`12px`** (sử dụng `gap-3` hoặc `mb-3`).
-  - Khoảng cách giữa các dòng và cột nhập liệu trong các lưới thông số (grid) là **`8px`** (sử dụng `gap-2` hoặc CSS `gap: 8px`).
-  - Khoảng cách đệm (padding) trên/dưới của các section cài đặt trong sidebar là **`5px`** (sử dụng CSS `padding-top/bottom: 5px;`) và padding trái/phải là **`16px`** (`px-4`).
-- **Màu sắc (Colors)**: Sử dụng bảng màu tối nhất quán của hệ thống (nền chính `.bg-surface-dark`, các đường viền nhẹ `border-white/5` hoặc `border-white/10`, màu nhấn chính `.text-primary-yellow` hoặc `.bg-primary-yellow`).
+1. Đọc `docs/SESSION_HANDOFF.md`.
+2. Chạy `git status --short --branch` và `git log -15 --oneline`.
+3. Chỉ đọc các file thuộc phân hệ được chỉ ra trong bản đồ repo; không dò lại toàn bộ dự án nếu tài liệu đã đủ.
+4. Không sửa, xóa hoặc đưa vào commit các thay đổi không thuộc yêu cầu hiện tại.
+
+## 2. Encoding Safety
+
+Mọi tác vụ đọc hoặc sửa file văn bản phải dùng skill `vietnamese-utf8-guard`.
+
+- Luôn đọc và ghi UTF-8.
+- Giữ nguyên tiếng Việt có dấu.
+- Xác thực UTF-8 cho mọi file văn bản đã sửa trước khi hoàn thành.
+- Nếu phát hiện mojibake, dừng sửa thông thường và phục hồi từ nguồn đáng tin cậy.
+
+## 3. UI/UX bắt buộc
+
+Mọi thay đổi HTML, CSS, giao diện sinh từ JavaScript, responsive, bảng, form, modal hoặc typography phải dùng skill `dlegal-ui-consistency`.
+
+- Dùng token trong `assets/css/00-design-tokens.css`; không tạo cỡ chữ, độ đậm hoặc bán kính tùy ý.
+- `assets/css/60-mobile.css` chỉ thay đổi bố cục responsive, không thay đổi typography.
+- Sửa tại stylesheet sở hữu thành phần; không thêm override rộng ở cuối file nếu chưa xác định nguyên nhân cascade.
+- Không dùng `transition: all`, không tắt focus outline và không dùng `!important` cho typography.
+- Trước khi kết luận, kiểm tra ít nhất desktop 1920/1366 px và mobile 390/360 px khi thay đổi có liên quan.
+- Chạy `npm run test:ui-design` cho mọi thay đổi UI.
+
+Chi tiết kỹ thuật nằm trong:
+`/.agents/skills/dlegal-ui-consistency/references/ui-contract.md`.
+
+## 4. Kiểm thử theo phạm vi
+
+Chạy bộ test nhỏ nhất bao phủ thay đổi, sau đó mới mở rộng khi có rủi ro:
+
+- UI chung: `npm run test:ui-design`
+- Thư viện văn bản: `npm run test:document-catalog`
+- AI BOT: `npm run test:app-intelligence` và `npm run test:chat-api`
+- Xác thực: `npm run test:auth-ui`, `npm run test:api-auth`, `npm run test:auth-rpc`
+- Tổng quan dự án/đầu việc: `node scripts/test-project-overview-workflow.js`
+- Quy trình đầu tư: `npm run test:roadmap-ui` và `npm run test:roadmap-legal`
+- Firebase: chọn test Rules/Storage/Sync tương ứng trong `package.json`
+
+Không tuyên bố “đã nghiệm thu” chỉ dựa trên test tĩnh nếu giao diện hoặc luồng Production chưa được live test.
+
+## 5. Bàn giao và triển khai
+
+Trước khi kết thúc một thay đổi:
+
+1. Xác thực UTF-8 và chạy `git diff --check`.
+2. Cập nhật `docs/SESSION_HANDOFF.md` nếu thay đổi kiến trúc, luồng nghiệp vụ, schema, quyền, API, biến môi trường, quy tắc UI hoặc trạng thái triển khai quan trọng.
+3. Commit đúng phạm vi, push, tạo PR, merge và kiểm tra Production khi người dùng đã cho phép hoặc có chỉ dẫn thường trực.
+4. Ghi rõ commit/PR, test đã chạy, kết quả live test và rủi ro còn lại.

@@ -1,0 +1,152 @@
+# DLegal — Ghi chú bàn giao giữa các session
+
+- Cập nhật: 31/07/2026
+- Repo: `github.com/wing949/dLegal`
+- Production: `https://legal.dacvn.top/app`
+
+## 1. Cách bắt đầu session mới
+
+Đọc file này trước, sau đó chạy:
+
+```text
+git status --short --branch
+git log -15 --oneline
+```
+
+Git là nguồn chuẩn cho commit mới nhất. Không dò lại toàn bộ repo nếu bản đồ bên dưới đã xác định đúng phân hệ.
+
+## 2. Kiến trúc nhanh
+
+Ứng dụng là webapp HTML/CSS/JavaScript, backend gồm Vercel Functions và Firebase.
+
+| Phạm vi | File chính |
+|---|---|
+| Shell ứng dụng | `app.html`, `assets/js/core.js` |
+| Dashboard, dự án, Gantt, đầu việc | `assets/js/tracker.js`, `assets/css/10-tracker.css` |
+| Lịch và deadline | `assets/js/schedule-engine.js`, `assets/js/schedule-manager.js` |
+| Thư viện văn bản | `assets/js/library.js`, `assets/css/20-library.css` |
+| Quy trình đầu tư | `assets/js/roadmap.js`, `assets/css/30-roadmap.css` |
+| Chi tiết đầu việc/check-in/hồ sơ | `assets/css/90-project-workflow.css`, logic trong `tracker.js` |
+| Dữ liệu nội bộ/danh bạ | `assets/js/internal-data.js`, `assets/css/90-internal-directory.css` |
+| AI BOT | `assets/js/chatbot.js`, `api/chat.js`, `assets/js/app-intelligence.js` |
+| Firebase đồng bộ | `assets/js/firebase-sync.js`, `firestore.rules`, `storage.rules` |
+| Đăng nhập/phiên | `assets/js/auth-client.mjs`, `assets/js/auth-ui.js`, `api/auth-rpc.js` |
+| Quản trị user/quyền | `admin-users.html`, `assets/js/admin-users.js` |
+| Báo cáo dự án | logic xuất báo cáo trong `tracker.js`, CSS print |
+| API bảo trì tệp | `api/project-file-maintenance.js`, `api/_project-file-maintenance.js` |
+
+CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
+`.agents/skills/dlegal-ui-consistency/references/ui-contract.md`.
+
+## 3. Trạng thái tính năng hiện tại
+
+### Dự án và tiến độ
+
+- Tạo dự án có Chủ đầu tư, quy mô, KCN, tỉnh/thành, nhóm, cấp công trình và ảnh phối cảnh.
+- Dashboard có ma trận tiến độ, Gantt, điểm nghẽn, lịch sắp tới và “Công việc của tôi”.
+- Sidebar và chiều cao dashboard đã được ổn định giữa các tab.
+- Có thể tùy chỉnh thêm/bớt bước thủ tục theo từng dự án.
+- Deadline đầu việc bị giới hạn trong khoảng thời gian thủ tục.
+- Xuất báo cáo riêng từng dự án, có Gantt và bảng chi tiết đầu việc.
+
+### Đầu việc và check-in
+
+- Giao trách nhiệm ở cấp đầu việc; hỗ trợ nhiều người phụ trách.
+- Có check-in nhanh và check-in đầy đủ, revision, file, kết quả cuối cùng, comment và audit log.
+- Đầu vào, kết quả, văn bản đến/đi hỗ trợ file và link SharePoint.
+- Hoàn thành đầu việc được gắn với kết quả cuối cùng.
+
+### Thư viện và quy trình pháp lý
+
+- Thư viện chứa dữ liệu văn bản và file biểu mẫu, có lọc và tra cứu.
+- Biểu mẫu được nhóm theo thủ tục.
+- Mobile Thư viện dùng card chuyên dụng: tiêu đề/số hiệu, nhãn phân loại, tóm tắt, căn cứ, ngày và nút mở.
+- Quy trình đầu tư dùng STT phân cấp kiểu `I`, `1`, `1.1`, `1.1.1`; cột STT căn giữa, số con giảm độ nổi.
+
+### Người dùng và quyền
+
+- Firebase Authentication cho email công ty.
+- Owner quản trị user, mật khẩu khởi tạo, vai trò, kích hoạt user và thu hồi phiên.
+- User đăng nhập lần đầu được kích hoạt; Owner cũng có thể kích hoạt thủ công.
+- Quyền vai trò có thể cấu hình trong trang quản trị, gồm tạo/xóa dự án, thư viện, đối tác và các thao tác quản lý khác.
+
+### Dữ liệu nội bộ
+
+- Danh sách đối tác/cơ quan có hồ sơ năng lực, tệp đính kèm, người liên hệ và liên kết dự án.
+- Nhóm tổ chức hiện dùng: Cơ quan chính quyền, Tư vấn thẩm tra, Tư vấn thiết kế, Tư vấn môi trường/IRC/ERC.
+- Sổ đăng ký rủi ro đã bị loại bỏ hoàn toàn.
+
+### AI BOT
+
+- Provider Production: NVIDIA NIM, model mặc định `z-ai/glm-5.2`.
+- Biến chính: `NVIDIA_API_KEY`, `NVIDIA_API_URL`, `NVIDIA_AI_MODEL`; vẫn hỗ trợ tên cũ `Z_AI_API_KEY`.
+- Web research dùng `TAVILY_API_KEY`.
+- API đã có auth, truy xuất dữ liệu ứng dụng, thư viện văn bản và nguồn pháp lý.
+- Đây vẫn là khu vực cần live test kỹ về độ chính xác, thời gian phản hồi và việc gửi đúng tài liệu; không chỉ dựa vào unit test.
+
+## 4. Quyết định thiết kế đã chốt
+
+- Font UI duy nhất: Inter/Segoe UI/Arial.
+- Typography chỉ dùng token trong `00-design-tokens.css`.
+- Mobile không đổi cỡ chữ; chỉ đổi bố cục.
+- Table desktop phải nằm gọn trong section; trên mobile ưu tiên card khi bảng có quá nhiều cột.
+- Tab, sidebar và khung cha không được nhảy khi chuyển trạng thái.
+- Không hiển thị control thừa; nút không có quyền phải ẩn, không chỉ disable.
+- Người phụ trách và người thụ lý là cùng một khái niệm trong giao diện.
+
+## 5. Bộ test theo phân hệ
+
+| Phân hệ | Lệnh chính |
+|---|---|
+| UI | `npm run test:ui-design` |
+| Thư viện | `npm run test:document-catalog` |
+| AI BOT | `npm run test:app-intelligence`, `npm run test:chat-api` |
+| Auth | `npm run test:auth-ui`, `npm run test:api-auth`, `npm run test:auth-rpc` |
+| Tổng quan/đầu việc | `node scripts/test-project-overview-workflow.js` |
+| Quy trình | `npm run test:roadmap-ui`, `npm run test:roadmap-legal` |
+| Firebase | dùng test Rules/Storage/Sync tương ứng trong `package.json` |
+
+Mọi thay đổi text phải kiểm tra UTF-8. Mọi thay đổi phải chạy `git diff --check`.
+
+## 6. Biến môi trường và dịch vụ
+
+Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
+
+- Vercel: Production và Preview.
+- Firebase project: `dlegal-7678-c7a28`.
+- GitHub: `wing949/dLegal`.
+- Domain chính: `legal.dacvn.top`.
+
+## 7. Các thay đổi gần đây
+
+- PR #99–#102: cây Quy trình đầu tư, phân cấp số, căn chỉnh STT và cuộn trang.
+- PR #103: thay native select dashboard gây tràn.
+- PR #104: chuẩn hóa thang typography trang dự án.
+- PR #105: nhiều người phụ trách cho một đầu việc.
+- PR #106: Owner kích hoạt user chờ.
+- PR #107–#108: đồng bộ typography toolbar và tiêu đề Gantt.
+- PR #109–#111: thiết kế lại card Thư viện văn bản mobile và căn nhãn phân loại.
+
+Baseline ngay trước tài liệu này: `e87e43e`. Dùng `git log` để lấy trạng thái mới hơn.
+
+## 8. Rủi ro và nguyên tắc tiếp tục
+
+- `tracker.js` rất lớn; luôn tìm đúng hàm/component trước khi sửa.
+- CSS nhiều lớp; kiểm tra specificity và thứ tự tải trước khi thêm override.
+- Không chạm `.codex-mockups/` nếu không thuộc yêu cầu.
+- Không tuyên bố Production đã đúng nếu chưa kiểm tra deployment Ready và live test domain chính.
+- Với AI BOT, phải test câu hỏi dữ liệu ứng dụng, tư vấn pháp lý và yêu cầu tải văn bản như ba nhóm riêng.
+
+## 9. Cách cập nhật file này
+
+Chỉ cập nhật khi có thay đổi ảnh hưởng session sau:
+
+- kiến trúc hoặc file sở hữu phân hệ;
+- schema/dữ liệu/quyền;
+- workflow người dùng;
+- biến môi trường hoặc dịch vụ;
+- quyết định UI dùng chung;
+- tính năng lớn đã merge;
+- blocker/rủi ro Production.
+
+Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các thay đổi gần đây”, cập nhật trạng thái tính năng liên quan và ghi baseline trước commit tài liệu.

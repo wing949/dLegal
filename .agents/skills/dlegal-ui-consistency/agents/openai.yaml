@@ -1,0 +1,4 @@
+interface:
+  display_name: "DLegal UI Consistency"
+  short_description: "Giữ giao diện DLegal đồng bộ và ổn định"
+  default_prompt: "Use $dlegal-ui-consistency to implement and verify this DLegal UI change consistently."
