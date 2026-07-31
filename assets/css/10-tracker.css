@@ -2154,6 +2154,11 @@
             margin-bottom: 0;
         }
 
+        .tracker-chart-heatmap-card .tracker-chart-status-legend,
+        .tracker-chart-heatmap-card .tracker-chart-status-legend span {
+            font-size: var(--font-size-sm);
+        }
+
         .tracker-chart-heatmap-head-tools {
             min-width: 0;
             display: flex;
@@ -2541,7 +2546,10 @@
         }
 
         .tracker-chart-gantt-card .tracker-chart-head > span,
-        .tracker-chart-gantt-card .tracker-chart-head > span small,
+        .tracker-chart-gantt-card .tracker-chart-head > span small {
+            font-size: var(--font-size-base);
+        }
+
         .tracker-chart-gantt-head-tools .tracker-dashboard-select-trigger,
         .tracker-chart-gantt-head-tools .tracker-dashboard-select-prefix,
         .tracker-chart-gantt-head-tools .tracker-dashboard-select-value,
