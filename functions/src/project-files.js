@@ -160,13 +160,22 @@ function hasPersistentDownloadToken(metadata) {
   return Boolean(String(metadata?.metadata?.firebaseStorageDownloadTokens || "").trim());
 }
 
+function workItemAssigneeUids(workItem) {
+  const source = workItem?.assignees && typeof workItem.assignees === "object" && !Array.isArray(workItem.assignees)
+    ? Object.keys(workItem.assignees)
+    : Array.isArray(workItem?.assigneeUids)
+      ? workItem.assigneeUids
+      : [workItem?.assigneeUid];
+  return [...new Set(source.map(value => String(value || "").trim()).filter(Boolean))];
+}
+
 function assertMayFinalizeUpload(actor, workItem) {
   const uid = String(actor?.uid || "").trim();
   const role = String(actor?.role || "").trim();
   if (!uid || !["owner", "admin", "editor"].includes(role)) {
     fail("permission-denied", "Tài khoản không có quyền tải tệp đầu việc.");
   }
-  if (!["owner", "admin"].includes(role) && String(workItem?.assigneeUid || "") !== uid) {
+  if (!["owner", "admin"].includes(role) && !workItemAssigneeUids(workItem).includes(uid)) {
     fail("permission-denied", "Bạn không phải người phụ trách đầu việc này.");
   }
   return uid;

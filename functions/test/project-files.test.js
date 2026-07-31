@@ -176,12 +176,18 @@ function finalizeInput(overrides = {}) {
   };
 }
 
-function finalizeDb({ assigneeUid = "editor-1", recordExists = false, markerExists = true } = {}) {
+function finalizeDb({
+  assigneeUid = "editor-1",
+  assignees = { [assigneeUid]: "Người phụ trách" },
+  recordExists = false,
+  markerExists = true,
+} = {}) {
   const workItem = {
     id: "work-item-1",
     projectId: "project-1",
     projectMarkerId: projectMarkerIdForProject("project-1"),
     assigneeUid,
+    assignees,
   };
   return {
     collection(name) {

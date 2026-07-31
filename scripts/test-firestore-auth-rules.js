@@ -439,6 +439,7 @@ function workItemBase({
         title: 'Tờ trình quy hoạch 1/500',
         assigneeUid,
         assigneeName,
+        assignees: assigneeUid ? { [assigneeUid]: assigneeName } : {},
         legacyAssigneeLabel: '',
         legacyComment: '',
         isAutoLinked: false,
@@ -604,6 +605,7 @@ function reassignWorkItemCommit(
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
             assigneeUid,
             assigneeName,
+            assignees: assigneeUid ? { [assigneeUid]: assigneeName } : {},
             stateRevision: 2,
             updatedBy: actor,
             lastEventId: eventId,
@@ -1125,6 +1127,7 @@ function updateAssignmentLifecycleWorkItemCommit({
         firestoreWrite(`dlegal_project_work_items/${workItemId}`, {
             assigneeUid,
             assigneeName,
+            assignees: assigneeUid ? { [assigneeUid]: assigneeName } : {},
             stateRevision,
             updatedBy: 'admin',
             lastEventId: eventId

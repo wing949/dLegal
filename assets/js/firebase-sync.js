@@ -578,6 +578,34 @@
         return normalized;
     }
 
+    function normalizeAssigneeSelection(input = {}) {
+        const rawUids = Array.isArray(input.assigneeUids)
+            ? input.assigneeUids
+            : [input.assigneeUid];
+        const rawNames = Array.isArray(input.assigneeNames)
+            ? input.assigneeNames
+            : [input.assigneeName];
+        if (rawUids.length !== rawNames.length || rawUids.length > 20) {
+            throw new Error('Danh sách người phụ trách không hợp lệ.');
+        }
+        const pairs = [];
+        rawUids.forEach((value, index) => {
+            const uid = boundedText(value, 128);
+            const name = boundedText(rawNames[index], 120);
+            if (Boolean(uid) !== Boolean(name)) {
+                throw new Error('Người phụ trách phải có đủ UID và tên hiển thị.');
+            }
+            if (uid && !pairs.some(pair => pair.uid === uid)) pairs.push({ uid, name });
+        });
+        return {
+            assigneeUid: pairs[0]?.uid || '',
+            assigneeName: pairs[0]?.name || '',
+            assignees: Object.fromEntries(pairs.map(pair => [pair.uid, pair.name])),
+            assigneeUids: pairs.map(pair => pair.uid),
+            assigneeNames: pairs.map(pair => pair.name)
+        };
+    }
+
     function pathSegment(value, label = 'Mã định danh') {
         const normalized = boundedText(value, 360, { required: true });
         if (!/^[A-Za-z0-9._%~-]+$/.test(normalized)) {
@@ -811,14 +839,10 @@
         const stepId = Number(input.stepId);
         const itemKey = boundedText(input.itemKey, 120, { required: true });
         const title = boundedText(input.title, 500, { required: true });
-        const assigneeUid = boundedText(input.assigneeUid, 128);
-        const assigneeName = boundedText(input.assigneeName, 120);
+        const { assigneeUid, assigneeName, assignees, assigneeUids, assigneeNames } = normalizeAssigneeSelection(input);
         const legacyAssigneeLabel = boundedText(input.legacyAssigneeLabel, 120);
         if (!Number.isInteger(stepId) || stepId < 1 || stepId > 1000) {
             throw new Error('Mã thủ tục không hợp lệ.');
-        }
-        if (Boolean(assigneeUid) !== Boolean(assigneeName)) {
-            throw new Error('Người phụ trách phải có đủ UID và tên hiển thị.');
         }
         const workItemId = makeWorkItemId(projectId, stepId, itemKey);
         const ref = workItemReference(workItemId);
@@ -840,6 +864,7 @@
                     title,
                     assigneeUid,
                     assigneeName,
+                    assignees,
                     legacyAssigneeLabel,
                     legacyComment: boundedText(input.legacyComment, 2000),
                     isAutoLinked: false,
@@ -869,7 +894,7 @@
                     toStatus: workItem.status,
                     assigneeUid,
                     assigneeName,
-                    note: assigneeUid ? `Giao cho ${assigneeName}.` : 'Chưa phân công.'
+                    note: assigneeUids.length ? `Giao cho ${assigneeNames.join(', ')}.` : 'Chưa phân công.'
                 }), { merge: false });
                 return;
             }
@@ -883,19 +908,30 @@
                 throw new Error('Marker hoạt động của đầu việc không khớp dự án.');
             }
             nextStateRevision = Number(current.stateRevision || 0) + 1;
-            const previousAssigneeName = boundedText(current.assigneeName, 120);
-            const assignmentNote = assigneeUid
-                ? previousAssigneeName
-                    ? `Chuyển từ ${previousAssigneeName} sang ${assigneeName}.`
-                    : `Giao cho ${assigneeName}.`
-                : previousAssigneeName
-                    ? `Bỏ phân công của ${previousAssigneeName}.`
+            const previousAssigneeNames = current.assignees && typeof current.assignees === 'object' && !Array.isArray(current.assignees)
+                ? Object.values(current.assignees).map(value => boundedText(value, 120)).filter(Boolean)
+                : Array.isArray(current.assigneeNames) && current.assigneeNames.length
+                    ? current.assigneeNames.map(value => boundedText(value, 120)).filter(Boolean)
+                    : [boundedText(current.assigneeName, 120)].filter(Boolean);
+            const previousAssigneeLabel = previousAssigneeNames.join(', ');
+            const assignmentNote = assigneeUids.length
+                ? previousAssigneeNames.length
+                    ? `Chuyển từ ${previousAssigneeLabel} sang ${assigneeNames.join(', ')}.`
+                    : `Giao cho ${assigneeNames.join(', ')}.`
+                : previousAssigneeNames.length
+                    ? `Bỏ phân công của ${previousAssigneeLabel}.`
                     : 'Chưa phân công.';
+            const {
+                assigneeUids: _legacyAssigneeUids,
+                assigneeNames: _legacyAssigneeNames,
+                ...currentWithoutLegacyAssigneeLists
+            } = current;
             const updated = {
-                ...current,
+                ...currentWithoutLegacyAssigneeLists,
                 projectMarkerId,
                 assigneeUid,
                 assigneeName,
+                assignees,
                 legacyAssigneeLabel,
                 legacyComment: current.legacyComment || '',
                 stateRevision: nextStateRevision,
@@ -936,7 +972,15 @@
             if (!snapshot.exists) throw new Error('Không tìm thấy đầu việc.');
             const current = { id: snapshot.id, ...(snapshot.data() || {}) };
             assertExpectedRevision(input.expectedStateRevision, current.stateRevision);
-            if (!current.assigneeUid) throw new Error('Đầu việc chưa có người phụ trách.');
+            if (!(
+                current.assignees && typeof current.assignees === 'object'
+                    ? Object.keys(current.assignees).length
+                    : Array.isArray(current.assigneeUids)
+                        ? current.assigneeUids.length
+                        : current.assigneeUid
+            )) {
+                throw new Error('Đầu việc chưa có người phụ trách.');
+            }
             if (!['not_started', 'revision_required'].includes(current.status)) {
                 throw new Error('Chỉ đầu việc chưa bắt đầu hoặc đang cần chỉnh sửa mới có thể chuyển sang thực hiện.');
             }

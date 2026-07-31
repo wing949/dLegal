@@ -518,6 +518,11 @@
             status: cleanText(item.status, 60),
             statusLabel: cleanText(item.statusLabel, 120),
             assigneeName: cleanText(item.assigneeName, 240),
+            assigneeNames: item?.assignees && typeof item.assignees === 'object' && !Array.isArray(item.assignees)
+                ? Object.values(item.assignees).map(value => cleanText(value, 120)).filter(Boolean).slice(0, 20)
+                : Array.isArray(item.assigneeNames)
+                    ? item.assigneeNames.map(value => cleanText(value, 120)).filter(Boolean).slice(0, 20)
+                    : [],
             deadline: cleanDate(item.deadline),
             daysToDeadline: Number.isFinite(Number(item.daysToDeadline))
                 ? cleanInteger(item.daysToDeadline, 0, -5000, 5000)
@@ -734,10 +739,23 @@
         return visible.map(formatter).join('\n') + (remainder > 0 ? `\n- Còn ${remainder} mục khác; hãy lọc theo mã dự án để xem gọn hơn.` : '');
     }
 
+    function workItemAssigneeNames(item) {
+        const source = item?.assignees && typeof item.assignees === 'object' && !Array.isArray(item.assignees)
+            ? Object.values(item.assignees)
+            : Array.isArray(item?.assigneeNames) && item.assigneeNames.length
+                ? item.assigneeNames
+                : [item?.assigneeName];
+        return source.map(value => cleanText(value, 120)).filter(Boolean);
+    }
+
+    function workItemHasAssigneeName(item, name) {
+        return workItemAssigneeNames(item).includes(name);
+    }
+
     function getRequestedAssigneeName(question, workItems) {
         const query = normalizeText(question);
         const names = [...new Set((Array.isArray(workItems) ? workItems : [])
-            .map(item => cleanText(item.assigneeName, 240))
+            .flatMap(workItemAssigneeNames)
             .filter(Boolean))];
         const exact = names.filter(name => query.includes(normalizeText(name)));
         if (exact.length === 1) return exact[0];
@@ -879,11 +897,11 @@
                 return 'Tôi chưa xác định được người phụ trách cần tra cứu. Hãy nhập đầy đủ họ và tên.';
             }
             const projectIds = new Set(snapshot.workItems
-                .filter(item => item.assigneeName === requestedAssignee)
+                .filter(item => workItemHasAssigneeName(item, requestedAssignee))
                 .flatMap(item => [item.projectId, item.projectCode])
                 .filter(Boolean));
             filtered = snapshot.projects.filter(project => projectIds.has(project.id) || projectIds.has(project.code));
-            heading = `${requestedAssignee} đang tham gia ${filtered.length} dự án qua ${snapshot.workItems.filter(item => item.assigneeName === requestedAssignee).length} đầu việc được giao.`;
+            heading = `${requestedAssignee} đang tham gia ${filtered.length} dự án qua ${snapshot.workItems.filter(item => workItemHasAssigneeName(item, requestedAssignee)).length} đầu việc được giao.`;
         } else if (intent === 'completed_steps_count') {
             const completedStepTotal = filtered.reduce((sum, project) => sum + project.completedStepCount, 0);
             const enabledStepTotal = filtered.reduce((sum, project) => sum + project.enabledStepCount, 0);
@@ -1144,7 +1162,7 @@
         }
         const requestedStepId = cleanInteger(query.match(/\bbuoc\s*(\d{1,3})\b/)?.[1], 0, 0, 100);
         if (requestedStepId) items = items.filter(item => item.stepId === requestedStepId);
-        if (requestedAssignee) items = items.filter(item => item.assigneeName === requestedAssignee);
+        if (requestedAssignee) items = items.filter(item => workItemHasAssigneeName(item, requestedAssignee));
 
         if (intent === 'work_items_overdue') items = items.filter(item => item.overdue);
         if (intent === 'work_items_due_soon') {

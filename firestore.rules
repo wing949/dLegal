@@ -290,6 +290,30 @@ service cloud.firestore {
         (uid != '' && memberExists(uid) && validAssigneeMember(uid, name));
     }
 
+    function validAssigneeSelection(data) {
+      return data.assignees is map && data.assignees.size() <= 20 &&
+        (
+          (data.assignees.size() == 0 && data.assigneeUid == '' && data.assigneeName == '') ||
+          (
+            data.assignees.size() > 0 &&
+            data.assigneeUid in data.assignees &&
+            data.assignees[data.assigneeUid] == data.assigneeName
+          )
+        );
+    }
+
+    function workItemAssignedTo(data, uid) {
+      return ('assignees' in data && data.assignees is map)
+        ? uid in data.assignees
+        : data.assigneeUid == uid;
+    }
+
+    function workItemHasAssignee(data) {
+      return ('assignees' in data && data.assignees is map)
+        ? data.assignees.size() > 0
+        : data.assigneeUid != '';
+    }
+
     function hasVerifiedWorkspaceRole(roles) {
       let data = memberData(request.auth.uid);
       return memberExists(request.auth.uid) && data.role in roles &&
@@ -301,7 +325,7 @@ service cloud.firestore {
       return hasPermission('work_item.assign');
     }
 
-    function roleMayWorkOnAssignedItem(role, assigneeUid) {
+    function roleMayWorkOnAssignedItem(role, data) {
       let path = rolePolicyPath(role);
       return role == 'owner' ||
         (exists(path)
@@ -310,14 +334,14 @@ service cloud.firestore {
           get(path).data.permissions.hasAny(['work_item.check_in']) &&
           (
             get(path).data.permissions.hasAny(['work_item.assign']) ||
-            assigneeUid == request.auth.uid
+            workItemAssignedTo(data, request.auth.uid)
           )
           )
           : (
           legacyRoleHasPermission(role, 'work_item.check_in') &&
           (
             legacyRoleHasPermission(role, 'work_item.assign') ||
-            assigneeUid == request.auth.uid
+            workItemAssignedTo(data, request.auth.uid)
           )
           ));
     }
@@ -325,7 +349,7 @@ service cloud.firestore {
     function mayWorkOnItem(data) {
       let member = memberData(request.auth.uid);
       return memberExists(request.auth.uid) &&
-        roleMayWorkOnAssignedItem(member.role, data.assigneeUid) &&
+        roleMayWorkOnAssignedItem(member.role, data) &&
         isValidWorkspaceAuthorizationMember(member, request.auth.uid) && member.status == 'active' &&
         tokenMatchesMember(member);
     }
@@ -333,7 +357,7 @@ service cloud.firestore {
     function workItemActorRoleAllowed(data) {
       let member = memberData(request.auth.uid);
       return memberExists(request.auth.uid) &&
-        roleMayWorkOnAssignedItem(member.role, data.assigneeUid) &&
+        roleMayWorkOnAssignedItem(member.role, data) &&
         isValidWorkspaceAuthorizationMember(member, request.auth.uid) &&
         member.status == 'active' && tokenMatchesMember(member);
     }
@@ -346,7 +370,8 @@ service cloud.firestore {
     function validInitialWorkItem(data, workItemId) {
       return data is map && data.keys().hasOnly([
           'schemaVersion', 'id', 'projectId', 'projectMarkerId', 'stepId', 'itemKey', 'title',
-          'assigneeUid', 'assigneeName', 'legacyAssigneeLabel', 'legacyComment',
+          'assigneeUid', 'assigneeName', 'assignees',
+          'legacyAssigneeLabel', 'legacyComment',
           'isAutoLinked', 'sourceWorkItemIds', 'status',
           'latestRevision', 'latestRevisionId', 'stateRevision', 'completedAt',
           'completedBy', 'reopenedAt', 'reopenedBy', 'reopenReason', 'createdAt',
@@ -366,7 +391,7 @@ service cloud.firestore {
         data.reopenReason == '' && data.createdAt == request.time &&
         data.createdBy == request.auth.uid && data.updatedAt == request.time &&
         data.updatedBy == request.auth.uid && validPathId(data.lastEventId) &&
-        validAssigneeIdentity(data.assigneeUid, data.assigneeName);
+        validAssigneeSelection(data);
     }
 
     function workItemScheduleProjectionUnchanged(data) {
@@ -384,7 +409,8 @@ service cloud.firestore {
       return data is map && data.schemaVersion == 1 && data.id == workItemId &&
         workItemScheduleProjectionUnchanged(data) &&
         data.diff(resource.data).affectedKeys().hasOnly([
-          'assigneeUid', 'assigneeName', 'legacyAssigneeLabel', 'status',
+          'assigneeUid', 'assigneeName', 'assignees', 'assigneeUids', 'assigneeNames',
+          'legacyAssigneeLabel', 'status',
           'latestRevision', 'latestRevisionId', 'stateRevision', 'completedAt',
           'completedBy', 'reopenedAt', 'reopenedBy', 'reopenReason',
           'updatedAt', 'updatedBy', 'lastEventId'
@@ -467,6 +493,7 @@ service cloud.firestore {
         ]) && data.schemaVersion == 1 && data.id == eventId && validPathId(eventId) &&
         data.workItemId == workItemId && data.actorUid == request.auth.uid &&
         data.at == request.time &&
+        (data.type != 'assignment' || validAssigneeIdentity(parent.assigneeUid, parent.assigneeName)) &&
         parent.lastEventId == eventId;
     }
 
@@ -474,11 +501,12 @@ service cloud.firestore {
       let event = eventAfter(workItemId, data.lastEventId);
       return !resource.data.isAutoLinked && mayAdministerWorkItems() &&
         data.diff(resource.data).affectedKeys().hasOnly([
-          'assigneeUid', 'assigneeName', 'legacyAssigneeLabel', 'stateRevision',
+          'assigneeUid', 'assigneeName', 'assignees', 'assigneeUids', 'assigneeNames',
+          'legacyAssigneeLabel', 'stateRevision',
           'updatedAt', 'updatedBy', 'lastEventId'
         ]) && validString(data.assigneeUid, 0, 128) &&
         validString(data.assigneeName, 0, 120) &&
-        validAssigneeIdentity(data.assigneeUid, data.assigneeName) &&
+        validAssigneeSelection(data) &&
         validString(data.legacyAssigneeLabel, 0, 120) &&
         event.fromStatus == resource.data.status &&
         event.revisionId == '' && event.revisionNo == 0 && event.documentId == '' &&
@@ -503,7 +531,7 @@ service cloud.firestore {
       // Cho phép client cũ tiếp tục gửi completed trong giai đoạn rollout.
       let validCompleted = data.status == 'completed' &&
         data.completedAt == request.time && data.completedBy == request.auth.uid;
-      return !resource.data.isAutoLinked && resource.data.assigneeUid != '' &&
+      return !resource.data.isAutoLinked && workItemHasAssignee(resource.data) &&
         mayWorkOnItem(resource.data) &&
         resource.data.status in ['not_started', 'in_progress', 'revision_required'] &&
         data.diff(resource.data).affectedKeys().hasOnly([
@@ -523,7 +551,7 @@ service cloud.firestore {
 
     function validStartUpdate(data, workItemId) {
       let event = eventAfter(workItemId, data.lastEventId);
-      return !resource.data.isAutoLinked && resource.data.assigneeUid != '' &&
+      return !resource.data.isAutoLinked && workItemHasAssignee(resource.data) &&
         mayWorkOnItem(resource.data) &&
         resource.data.status in ['not_started', 'revision_required'] &&
         data.diff(resource.data).affectedKeys().hasOnly([

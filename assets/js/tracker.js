@@ -817,6 +817,46 @@ function getProjectWorkflowCurrentUserId() {
     return String(window.dLegalCloudStore?.getCurrentUserId?.() || '');
 }
 
+function getProjectWorkItemAssigneeUids(record) {
+    const source = record?.assignees && typeof record.assignees === 'object' && !Array.isArray(record.assignees)
+        ? Object.keys(record.assignees)
+        : Array.isArray(record?.assigneeUids)
+            ? record.assigneeUids
+            : [record?.assigneeUid];
+    return [...new Set(source.map(value => String(value || '').trim()).filter(Boolean))];
+}
+
+function getProjectWorkItemAssigneeNames(record) {
+    const source = record?.assignees && typeof record.assignees === 'object' && !Array.isArray(record.assignees)
+        ? Object.values(record.assignees)
+        : Array.isArray(record?.assigneeNames)
+            ? record.assigneeNames
+            : [record?.assigneeName];
+    return [...new Set(source.map(value => String(value || '').trim()).filter(Boolean))];
+}
+
+function hasProjectWorkItemAssignees(record) {
+    return getProjectWorkItemAssigneeUids(record).length > 0;
+}
+
+function isProjectWorkItemAssignedTo(record, uid) {
+    const normalizedUid = String(uid || '').trim();
+    return Boolean(normalizedUid && getProjectWorkItemAssigneeUids(record).includes(normalizedUid));
+}
+
+function normalizeProjectWorkItemAssignees(record) {
+    const assigneeUids = getProjectWorkItemAssigneeUids(record);
+    const assigneeNames = getProjectWorkItemAssigneeNames(record);
+    return {
+        ...record,
+        assigneeUid: assigneeUids[0] || '',
+        assigneeName: assigneeNames[0] || '',
+        assignees: Object.fromEntries(assigneeUids.map((uid, index) => [uid, assigneeNames[index] || 'Người phụ trách'])),
+        assigneeUids,
+        assigneeNames
+    };
+}
+
 function getProjectWorkItemMap(projectId) {
     const key = String(projectId);
     if (!projectWorkflowState.itemsByProject.has(key)) {
@@ -834,7 +874,7 @@ function getTrackerMyWorkRows() {
         getTrackerSteps(project).forEach(step => {
             (STEP_DOCUMENTS[step.id] || []).forEach((item, itemIndex) => {
                 const record = getProjectWorkItemRecord(project, step.id, itemIndex, item);
-                if (String(record.assigneeUid || '') !== currentUid) return;
+                if (!isProjectWorkItemAssignedTo(record, currentUid)) return;
                 const deadlineMeta = getProjectWorkItemDeadlineMeta(project, step.id, item, record, false);
                 const statusMeta = getProjectWorkItemDisplayStatus(record, item);
                 const completed = isProjectWorkItemCompletionConfirmed(record, item);
@@ -898,7 +938,7 @@ function getFilteredTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
             row.project.name,
             getTrackerStepTitle(row.step),
             row.item.text,
-            row.record.assigneeName
+            getProjectWorkItemAssigneeLabel(row.record)
         ].some(value => String(value || '').normalize('NFC').toLocaleLowerCase('vi').includes(normalizedQuery));
     });
 }
@@ -1018,7 +1058,7 @@ function renderTrackerPersonalDashboard() {
     const awaitingCount = rows.filter(row => row.record.status === PROJECT_WORK_ITEM_STATUS.AWAITING_RESULT).length;
     const overdueCount = rows.filter(row => row.overdue).length;
     const access = getProjectWorkflowAccessState();
-    const userName = String(access.user?.displayName || rows[0]?.record.assigneeName || 'Bạn');
+    const userName = String(access.user?.displayName || 'Bạn');
     const countBadge = document.getElementById('trackerMyWorkTabCount');
     if (countBadge) countBadge.textContent = String(openRows.length);
     if (
@@ -1178,7 +1218,8 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
     const cloudItem = getProjectWorkItemMap(project.id).get(id);
     const isExempt = stepId === 8 && item.isConditionalPermit && project.appraisalType === 'cqcm';
     if (cloudItem) {
-        if (isExempt) return { ...cloudItem, status: PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE };
+        const normalizedCloudItem = normalizeProjectWorkItemAssignees(cloudItem);
+        if (isExempt) return { ...normalizedCloudItem, status: PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE };
         if (item.isAutoFromStep1) {
             const stepOneItems = STEP_DOCUMENTS[1] || [];
             const linkedComplete = stepOneItems.length > 0 && stepOneItems.every((sourceItem, sourceIndex) =>
@@ -1188,12 +1229,12 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
                 )
             );
             return {
-                ...cloudItem,
+                ...normalizedCloudItem,
                 status: linkedComplete ? PROJECT_WORK_ITEM_STATUS.COMPLETED : PROJECT_WORK_ITEM_STATUS.NOT_STARTED,
                 isAutoLinked: true
             };
         }
-        return cloudItem;
+        return normalizedCloudItem;
     }
 
     const legacyAssigneeLabel = String(project.stepAssignees?.[stepId] || '').trim();
@@ -1212,6 +1253,9 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
         title: item.text,
         assigneeUid: '',
         assigneeName: '',
+        assignees: {},
+        assigneeUids: [],
+        assigneeNames: [],
         legacyAssigneeLabel: legacyAssigneeLabel && legacyAssigneeLabel !== 'Chưa phân công' ? legacyAssigneeLabel : '',
         legacyComment: String(project.itemComments?.[stepId]?.[itemIndex]?.text || ''),
         status: isExempt
@@ -1483,7 +1527,7 @@ function getStepAssignmentSummary(project, stepId) {
         .filter(({ item, itemIndex }) => !item.isAutoFromStep1 && !isItemNotApplicable(project, stepId, itemIndex, item));
     const assigned = assignableItems.reduce((count, { item, itemIndex }) => {
         const record = getProjectWorkItemRecord(project, stepId, itemIndex, item);
-        return count + (record.assigneeUid ? 1 : 0);
+        return count + (hasProjectWorkItemAssignees(record) ? 1 : 0);
     }, 0);
     return { assigned, total: assignableItems.length };
 }
@@ -1501,22 +1545,34 @@ function getChecklistComment(project, stepId, itemIndex) {
 }
 
 function renderProjectWorkItemAssigneeOptions(record) {
-    const currentUid = String(record.assigneeUid || '');
-    const hasAlternative = projectWorkflowState.members.some(member => String(member.uid) !== currentUid);
+    const selectedUidList = getProjectWorkItemAssigneeUids(record);
+    const selectedUids = new Set(selectedUidList);
+    const knownUids = new Set(projectWorkflowState.members.map(member => String(member.uid)));
+    const selectedNames = getProjectWorkItemAssigneeNames(record);
+    const selectedNamesByUid = new Map(
+        selectedUidList.map((uid, index) => [uid, selectedNames[index] || 'Người phụ trách hiện tại'])
+    );
+    const fallbackOptions = [...selectedUids]
+        .filter(uid => !knownUids.has(uid))
+        .map(uid => `
+            <label class="pwi-assignee-option pwi-assignee-option--legacy">
+                <input type="checkbox" name="assigneeUid" value="${escapeHtml(uid)}"
+                       data-name="${escapeHtml(selectedNamesByUid.get(uid))}" checked>
+                <span><strong>${escapeHtml(selectedNamesByUid.get(uid))}</strong><small>Tài khoản hiện tại</small></span>
+            </label>
+        `).join('');
     const options = projectWorkflowState.members.map(member => `
-        <option value="${escapeHtml(member.uid)}" ${String(member.uid) === currentUid ? 'selected' : ''}>
-            ${escapeHtml(member.displayName || 'Người dùng')} · ${escapeHtml(getProjectMemberRoleLabel(member.role))}${member.activationPending ? ' · Chờ kích hoạt' : ''}
-        </option>
+        <label class="pwi-assignee-option">
+            <input type="checkbox" name="assigneeUid" value="${escapeHtml(member.uid)}"
+                   data-name="${escapeHtml(member.displayName || 'Người dùng')}"
+                   ${selectedUids.has(String(member.uid)) ? 'checked' : ''}>
+            <span>
+                <strong>${escapeHtml(member.displayName || 'Người dùng')}</strong>
+                <small>${escapeHtml(getProjectMemberRoleLabel(member.role))}${member.activationPending ? ' · Chờ kích hoạt' : ''}</small>
+            </span>
+        </label>
     `).join('');
-    const currentFallback = currentUid && !projectWorkflowState.members.some(member => String(member.uid) === currentUid)
-        ? `<option value="${escapeHtml(currentUid)}" selected>${escapeHtml(record.assigneeName || 'Người phụ trách hiện tại')}</option>`
-        : '';
-    const emptyLabel = currentUid ? 'Bỏ phân công' : 'Chọn người phụ trách';
-    const availabilityHint = currentUid && !hasAlternative
-        ? '<option value="__no_alternative__" disabled>Chưa có thành viên khác đủ điều kiện</option>'
-        : '';
-    const refreshOption = `<option value="${PROJECT_ASSIGNABLE_MEMBERS_REFRESH_VALUE}">↻ Làm mới danh sách</option>`;
-    return `<option value="">${emptyLabel}</option>${currentFallback}${options}${availabilityHint}${refreshOption}`;
+    return fallbackOptions + options;
 }
 
 function getProjectMemberRoleLabel(role) {
@@ -1700,7 +1756,7 @@ function hasProjectAssignmentGap(project) {
         const items = STEP_DOCUMENTS[stepId] || [];
         return items.some((item, index) => {
             if (item.isAutoFromStep1 || isItemNotApplicable(project, stepId, index, item)) return false;
-            return !getProjectWorkItemRecord(project, stepId, index, item).assigneeUid;
+            return !hasProjectWorkItemAssignees(getProjectWorkItemRecord(project, stepId, index, item));
         });
     });
 }
@@ -4341,9 +4397,18 @@ function getProjectWorkItemRevisionTableLabel(revisionCycle) {
 }
 
 function getProjectWorkItemAssigneeLabel(record) {
-    if (record?.assigneeUid) return String(record.assigneeName || 'Người phụ trách');
+    const names = getProjectWorkItemAssigneeNames(record);
+    if (names.length) return names.join(', ');
+    if (hasProjectWorkItemAssignees(record)) return `${getProjectWorkItemAssigneeUids(record).length} người phụ trách`;
     if (record?.isLegacyFallback && record?.legacyAssigneeLabel) return String(record.legacyAssigneeLabel);
     return 'Chưa phân công';
+}
+
+function getProjectWorkItemAssigneeSummary(record) {
+    const names = getProjectWorkItemAssigneeNames(record);
+    if (!names.length) return 'Chọn người phụ trách';
+    if (names.length === 1) return names[0];
+    return `${names[0]} +${names.length - 1}`;
 }
 
 function renderProjectWorkItemAssigneeControl(project, step, item, itemIndex, record) {
@@ -4352,32 +4417,33 @@ function renderProjectWorkItemAssigneeControl(project, step, item, itemIndex, re
     }
 
     if (!canManageProjectWorkItems()) {
-        const legacyClass = !record.assigneeUid && record.legacyAssigneeLabel ? ' pwi-assignee--legacy' : '';
-        return `<span class="pwi-assignee${legacyClass}" title="${record.assigneeUid ? 'Người phụ trách' : 'Chưa xác nhận tài khoản'}"><i class="fa-regular fa-user" aria-hidden="true"></i> ${escapeHtml(getProjectWorkItemAssigneeLabel(record))}</span>`;
+        const legacyClass = !hasProjectWorkItemAssignees(record) && record.legacyAssigneeLabel ? ' pwi-assignee--legacy' : '';
+        return `<span class="pwi-assignee${legacyClass}" title="${escapeHtml(getProjectWorkItemAssigneeLabel(record))}"><i class="fa-solid fa-user-group" aria-hidden="true"></i> ${escapeHtml(getProjectWorkItemAssigneeSummary(record))}</span>`;
     }
 
     if (!projectWorkflowState.membersLoaded) {
         return `
             <button type="button" class="pwi-assignee pwi-assignee--button" onclick="event.stopPropagation(); ensureProjectAssignableMembers();" ${projectWorkflowState.membersLoading ? 'disabled' : ''}>
                 <i class="fa-solid ${projectWorkflowState.membersLoading ? 'fa-spinner fa-spin' : 'fa-user-plus'}" aria-hidden="true"></i>
-                ${escapeHtml(record.assigneeName || (projectWorkflowState.membersLoading ? 'Đang tải...' : 'Giao việc'))}
+                ${escapeHtml(hasProjectWorkItemAssignees(record) ? getProjectWorkItemAssigneeSummary(record) : (projectWorkflowState.membersLoading ? 'Đang tải...' : 'Giao việc'))}
             </button>
         `;
     }
 
-    const hasAlternative = projectWorkflowState.members.some(member => String(member.uid) !== String(record.assigneeUid || ''));
-    const pickerTitle = record.assigneeUid && !hasAlternative
-        ? 'Có thể bỏ phân công. Chưa có thành viên khác được cấp quyền check-in để chuyển giao.'
-        : 'Chọn hoặc đổi người phụ trách';
+    const selectedCount = getProjectWorkItemAssigneeUids(record).length;
+    const pickerTitle = selectedCount
+        ? `Đang giao cho ${selectedCount} người. Bấm để thay đổi.`
+        : 'Chọn một hoặc nhiều người phụ trách';
+    const assigneeIconClass = selectedCount > 1 ? 'fa-user-group' : 'fa-user';
     return `
-        <label class="pwi-assignee-select-wrap" onclick="event.stopPropagation();" title="${escapeHtml(pickerTitle)}">
-            <span class="pwi-visually-hidden">Người phụ trách ${escapeHtml(item.text)}</span>
-            <select class="pwi-assignee-select"
-                    aria-label="Người phụ trách: ${escapeHtml(item.text)}"
-                    onchange="event.stopPropagation(); assignProjectWorkItem(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex}, this);">
-                ${renderProjectWorkItemAssigneeOptions(record)}
-            </select>
-        </label>
+        <button type="button" class="pwi-assignee pwi-assignee--button" title="${escapeHtml(pickerTitle)}"
+                aria-label="Người phụ trách: ${escapeHtml(item.text)}"
+                onclick="event.stopPropagation(); openProjectWorkItemAssigneeDialog(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
+            <i class="fa-solid ${assigneeIconClass}" aria-hidden="true"></i>
+            <span>${escapeHtml(getProjectWorkItemAssigneeSummary(record))}</span>
+            ${selectedCount > 1 ? `<b>${selectedCount}</b>` : ''}
+            <i class="fa-solid fa-chevron-down pwi-assignee-chevron" aria-hidden="true"></i>
+        </button>
     `;
 }
 
@@ -6018,7 +6084,65 @@ async function reloadProjectWorkItemAfterConflict(target, { renderDrawer = true 
     }
 }
 
-async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement) {
+function closeProjectWorkItemAssigneeDialog() {
+    document.querySelector('.pwi-assignee-dialog-backdrop')?.remove();
+}
+
+async function openProjectWorkItemAssigneeDialog(projectId, stepId, itemIndex) {
+    if (!canManageProjectWorkItems()) return;
+    if (!projectWorkflowState.membersLoaded) {
+        await ensureProjectAssignableMembers();
+    }
+    const target = getProjectWorkItemTarget(projectId, stepId, itemIndex);
+    if (!target || target.item.isAutoFromStep1) return;
+    closeProjectWorkItemAssigneeDialog();
+    const backdrop = document.createElement('div');
+    backdrop.className = 'pwi-assignee-dialog-backdrop';
+    backdrop.setAttribute('role', 'presentation');
+    backdrop.innerHTML = `
+        <section class="pwi-assignee-dialog" role="dialog" aria-modal="true"
+                 aria-labelledby="pwiAssigneeDialogTitle" onclick="event.stopPropagation();">
+            <header>
+                <div>
+                    <small>Phân công đầu việc</small>
+                    <h3 id="pwiAssigneeDialogTitle">Chọn người phụ trách</h3>
+                    <p>${escapeHtml(target.item.text)}</p>
+                </div>
+                <button type="button" class="pwi-assignee-dialog-close" aria-label="Đóng"
+                        onclick="closeProjectWorkItemAssigneeDialog()">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="pwi-assignee-dialog-note">
+                <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                <span>Có thể chọn nhiều người. Mỗi người được chọn đều có thể xem trong “Công việc của tôi” và cập nhật đầu việc.</span>
+            </div>
+            <div class="pwi-assignee-options">${renderProjectWorkItemAssigneeOptions(target.record)}</div>
+            <footer>
+                <button type="button" class="pwi-assignee-clear" onclick="clearProjectWorkItemAssigneeSelection(this)">Bỏ chọn tất cả</button>
+                <div>
+                    <button type="button" class="pwi-assignee-cancel" onclick="closeProjectWorkItemAssigneeDialog()">Hủy</button>
+                    <button type="button" class="pwi-assignee-save"
+                            onclick="assignProjectWorkItem(${getInlineJavaScriptLiteral(projectId)}, ${stepId}, ${itemIndex}, this.closest('.pwi-assignee-dialog'))">
+                        Lưu phân công
+                    </button>
+                </div>
+            </footer>
+        </section>
+    `;
+    backdrop.addEventListener('click', closeProjectWorkItemAssigneeDialog);
+    document.body.appendChild(backdrop);
+    backdrop.querySelector('input[name="assigneeUid"]')?.focus();
+}
+
+function clearProjectWorkItemAssigneeSelection(button) {
+    const picker = button?.closest?.('.pwi-assignee-dialog');
+    picker?.querySelectorAll?.('input[name="assigneeUid"]').forEach(input => {
+        input.checked = false;
+    });
+}
+
+async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement) {
     if (!canManageProjectWorkItems()) {
         showProjectWorkflowToast('Bạn không có quyền giao đầu việc.', 'error');
         refreshProjectWorkflowView(String(projectId));
@@ -6029,30 +6153,23 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement
         refreshProjectWorkflowView(String(projectId));
         return;
     }
-    const assigneeUid = String(selectElement?.value || '');
-    if (assigneeUid === PROJECT_ASSIGNABLE_MEMBERS_REFRESH_VALUE) {
-        if (selectElement) selectElement.value = String(target.record.assigneeUid || '');
-        projectWorkflowState.membersLoadedAt = 0;
-        await ensureProjectAssignableMembers({ force: true });
-        showProjectWorkflowToast(
-            projectWorkflowState.membersError || 'Đã làm mới danh sách người phụ trách.',
-            projectWorkflowState.membersError ? 'error' : 'success'
-        );
+    const selectedInputs = [...(pickerElement?.querySelectorAll?.('input[name="assigneeUid"]:checked') || [])];
+    const selectedMembers = selectedInputs.map(input => ({
+        uid: String(input.value || '').trim(),
+        displayName: String(input.dataset.name || '').trim()
+    })).filter(member => member.uid && member.displayName);
+    const assigneeUids = [...new Set(selectedMembers.map(member => member.uid))];
+    const assigneeNames = assigneeUids.map(uid =>
+        selectedMembers.find(member => member.uid === uid)?.displayName || 'Người phụ trách'
+    );
+    const previousAssigneeUids = getProjectWorkItemAssigneeUids(target.record);
+    const previousAssigneeLabel = getProjectWorkItemAssigneeLabel(target.record);
+    if (JSON.stringify(assigneeUids) === JSON.stringify(previousAssigneeUids)) {
+        closeProjectWorkItemAssigneeDialog();
         return;
     }
-    const member = assigneeUid
-        ? projectWorkflowState.members.find(candidate => candidate.uid === assigneeUid)
-        : null;
-    if (assigneeUid && !member) {
-        refreshProjectWorkflowView(String(projectId));
-        return;
-    }
-    const previousAssigneeUid = String(target.record.assigneeUid || '');
-    const previousAssigneeName = getProjectWorkItemAssigneeLabel(target.record);
-    if (assigneeUid === previousAssigneeUid) return;
 
     if (target.record.isLegacyFallback && target.record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED) {
-        if (selectElement) selectElement.value = String(target.record.assigneeUid || '');
         showProjectWorkflowToast(
             'Đầu việc cũ đã hoàn thành phải được migration trước khi giao người phụ trách để giữ nguyên lịch sử.',
             'warning'
@@ -6065,23 +6182,21 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement
         && projectWorkflowState.drawer.stepId === Number(stepId)
         && projectWorkflowState.drawer.itemIndex === Number(itemIndex);
     if (assignmentTargetsOpenDrawer && projectWorkflowState.drawer.busy) {
-        if (selectElement) selectElement.value = String(target.record.assigneeUid || '');
         showProjectWorkflowToast('Đầu việc đang được cập nhật. Vui lòng chờ thao tác hiện tại hoàn tất.', 'warning');
         return;
     }
     const discardsOpenDraft = assignmentTargetsOpenDrawer && projectWorkflowState.drawer.draftDirty;
     if (discardsOpenDraft
         && !window.confirm('Bạn có thay đổi chưa lưu. Giao lại đầu việc và bỏ các thay đổi này?')) {
-        if (selectElement) selectElement.value = String(target.record.assigneeUid || '');
         return;
     }
-    const confirmation = assigneeUid
-        ? previousAssigneeUid
-            ? `Chuyển đầu việc từ ${previousAssigneeName} sang ${member.displayName}? Thao tác sẽ được ghi vào lịch sử.`
-            : `Giao đầu việc cho ${member.displayName}?`
-        : `Bỏ phân công của ${previousAssigneeName}? Đầu việc sẽ tạm thời không thể cập nhật.`;
+    const nextAssigneeLabel = assigneeNames.join(', ');
+    const confirmation = assigneeUids.length
+        ? previousAssigneeUids.length
+            ? `Đổi người phụ trách từ ${previousAssigneeLabel} thành ${nextAssigneeLabel}? Thao tác sẽ được ghi vào lịch sử.`
+            : `Giao đầu việc cho ${nextAssigneeLabel}?`
+        : `Bỏ phân công của ${previousAssigneeLabel}? Đầu việc sẽ tạm thời không thể cập nhật.`;
     if (!window.confirm(confirmation)) {
-        if (selectElement) selectElement.value = previousAssigneeUid;
         return;
     }
 
@@ -6092,21 +6207,25 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement
         return;
     }
 
-    const selectWasDisabled = Boolean(selectElement?.disabled);
+    const saveButton = pickerElement?.querySelector?.('.pwi-assignee-save');
+    const saveWasDisabled = Boolean(saveButton?.disabled);
     let ownsDrawerLock = false;
     if (assignmentTargetsOpenDrawer) {
         setProjectWorkItemAssignmentBusy(true);
         ownsDrawerLock = true;
     }
-    if (selectElement) selectElement.disabled = true;
+    if (saveButton) saveButton.disabled = true;
     try {
         const payload = {
             projectId: String(target.project.id),
             stepId: target.stepId,
             itemKey: target.item.key,
             title: target.item.text,
-            assigneeUid: member?.uid || '',
-            assigneeName: member?.displayName || ''
+            assigneeUid: assigneeUids[0] || '',
+            assigneeName: assigneeNames[0] || '',
+            assignees: Object.fromEntries(assigneeUids.map((uid, index) => [uid, assigneeNames[index]])),
+            assigneeUids,
+            assigneeNames
         };
         if (target.record.legacyAssigneeLabel) payload.legacyAssigneeLabel = target.record.legacyAssigneeLabel;
         if (target.record.isLegacyFallback) {
@@ -6118,19 +6237,23 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement
         const result = await assign(payload);
         const record = {
             ...target.record,
-            assigneeUid: member?.uid || '',
-            assigneeName: member?.displayName || '',
+            assigneeUid: assigneeUids[0] || '',
+            assigneeName: assigneeNames[0] || '',
+            assignees: Object.fromEntries(assigneeUids.map((uid, index) => [uid, assigneeNames[index]])),
+            assigneeUids,
+            assigneeNames,
             status: target.record.status,
             stateRevision: Number.isInteger(result?.stateRevision) ? result.stateRevision : target.record.stateRevision,
             isLegacyFallback: false
         };
         getProjectWorkItemMap(target.project.id).set(record.id, record);
-        const successMessage = member
-            ? previousAssigneeUid
-                ? `Đã chuyển đầu việc cho ${member.displayName}.`
-                : `Đã giao đầu việc cho ${member.displayName}.`
+        const successMessage = assigneeUids.length
+            ? previousAssigneeUids.length
+                ? `Đã cập nhật ${assigneeUids.length} người phụ trách.`
+                : `Đã giao đầu việc cho ${assigneeUids.length} người phụ trách.`
             : 'Đã bỏ phân công đầu việc.';
         showProjectWorkflowToast(successMessage, 'success');
+        closeProjectWorkItemAssigneeDialog();
         refreshProjectWorkflowView(String(target.project.id));
         if (discardsOpenDraft) projectWorkflowState.drawer.draftDirty = false;
         if (ownsDrawerLock) {
@@ -6151,11 +6274,6 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement
         } else {
             await refreshProjectAssignmentAccessAfterError(error);
         }
-        if (selectElement?.isConnected) {
-            selectElement.value = latest
-                ? String(latest.assigneeUid || '')
-                : String(target.record.assigneeUid || '');
-        }
         const message = isProjectWorkItemConflictError(error)
             ? `Đầu việc vừa thay đổi ở nơi khác${latest ? `; hiện đang giao cho ${getProjectWorkItemAssigneeLabel(latest)}` : ''}. Vui lòng kiểm tra và chọn lại.`
             : error?.message || 'Không thể giao đầu việc.';
@@ -6163,7 +6281,7 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, selectElement
         refreshProjectWorkflowView(String(projectId));
     } finally {
         if (ownsDrawerLock) setProjectWorkItemAssignmentBusy(false);
-        if (selectElement?.isConnected) selectElement.disabled = selectWasDisabled;
+        if (saveButton?.isConnected) saveButton.disabled = saveWasDisabled;
     }
 }
 
@@ -6890,10 +7008,11 @@ function renderProjectWorkItemAudit(events, limit = 0) {
 }
 
 function canUpdateProjectWorkItem(record, item) {
-    if (!record?.assigneeUid || item?.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return false;
+    if (!hasProjectWorkItemAssignees(record) || item?.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return false;
     const access = getProjectWorkflowAccessState();
     if (!canCheckInProjectWorkItems()) return false;
-    return access.role === 'owner' || record.assigneeUid === getProjectWorkflowCurrentUserId();
+    return ['owner', 'admin'].includes(access.role) ||
+        isProjectWorkItemAssignedTo(record, getProjectWorkflowCurrentUserId());
 }
 
 function canPromptProjectWorkItemResult(record, item) {
@@ -7118,13 +7237,13 @@ function renderProjectWorkItemOverview(target, record, history) {
 
 function renderProjectWorkItemActionForms(target, record) {
     if (target.item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return '';
-    if (!record.assigneeUid) {
+    if (!hasProjectWorkItemAssignees(record)) {
         return canManageProjectWorkItems()
-            ? '<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>Chưa thể cập nhật</strong><span>Hãy giao đầu việc cho một thành viên trước khi check-in hoặc tải hồ sơ.</span></div>'
+            ? '<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>Chưa thể cập nhật</strong><span>Hãy giao đầu việc cho ít nhất một thành viên trước khi check-in hoặc tải hồ sơ.</span></div>'
             : '<div class="pwi-inline-notice"><strong>Chưa phân công</strong><span>Người có quyền giao việc cần chọn người phụ trách trước khi đầu việc được cập nhật.</span></div>';
     }
     if (!canUpdateProjectWorkItem(record, target.item)) {
-        return '<div class="pwi-inline-notice"><strong>Quyền chỉ xem</strong><span>Chỉ người được giao có quyền check-in hoặc Chủ sở hữu mới có thể cập nhật đầu việc này.</span></div>';
+        return '<div class="pwi-inline-notice"><strong>Quyền chỉ xem</strong><span>Chỉ những người được giao hoặc người quản trị mới có thể cập nhật đầu việc này.</span></div>';
     }
 
     const revisionCycle = getProjectWorkItemRevisionCycle(record);

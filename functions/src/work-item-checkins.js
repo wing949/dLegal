@@ -99,13 +99,22 @@ function normalizeCheckInInput(input, revisionIdFactory) {
   };
 }
 
+function workItemAssigneeUids(workItem) {
+  const source = workItem?.assignees && typeof workItem.assignees === "object" && !Array.isArray(workItem.assignees)
+    ? Object.keys(workItem.assignees)
+    : Array.isArray(workItem?.assigneeUids)
+      ? workItem.assigneeUids
+      : [workItem?.assigneeUid];
+  return [...new Set(source.map(value => String(value || "").trim()).filter(Boolean))];
+}
+
 function assertMayCheckIn(actor, workItem) {
   const uid = String(actor?.uid || "").trim();
   const role = String(actor?.role || "").trim();
   if (!uid || !["owner", "admin", "editor"].includes(role)) {
     fail("permission-denied", "Tài khoản không có quyền check-in đầu việc.");
   }
-  if (!["owner", "admin"].includes(role) && String(workItem.assigneeUid || "") !== uid) {
+  if (!["owner", "admin"].includes(role) && !workItemAssigneeUids(workItem).includes(uid)) {
     fail("permission-denied", "Bạn không phải người phụ trách đầu việc này.");
   }
   return {
@@ -126,7 +135,7 @@ function assertCheckInState(current, normalized) {
       actualRevision: Number(current.stateRevision || 0),
     });
   }
-  if (!current.assigneeUid) fail("failed-precondition", "Đầu việc chưa có người phụ trách.");
+  if (!workItemAssigneeUids(current).length) fail("failed-precondition", "Đầu việc chưa có người phụ trách.");
   if (!["not_started", "in_progress", "revision_required"].includes(current.status)) {
     fail("failed-precondition", "Đầu việc đã check-in; cần mở lại trước khi tạo revision mới.");
   }

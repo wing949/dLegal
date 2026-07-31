@@ -482,8 +482,13 @@
                     const workItemAssignees = applicableItems.map(({ item, index }) => {
                         if (typeof getProjectWorkItemRecord !== 'function') return '';
                         const record = getProjectWorkItemRecord(proj, step.id, index, item);
-                        return record.assigneeName || record.legacyAssigneeLabel || '';
-                    }).filter(Boolean);
+                        const names = record?.assignees && typeof record.assignees === 'object' && !Array.isArray(record.assignees)
+                            ? Object.values(record.assignees)
+                            : Array.isArray(record.assigneeNames)
+                                ? record.assigneeNames
+                                : [record.assigneeName || record.legacyAssigneeLabel || ''];
+                        return names;
+                    }).flat().filter(Boolean);
                     const assignee = [...new Set(workItemAssignees)].join(', ')
                         || proj.assignees?.[step.id]
                         || proj.assignees?.[String(step.id)]
@@ -730,11 +735,14 @@
                     const currentResult = typeof getProjectWorkItemCurrentResult === 'function'
                         ? getProjectWorkItemCurrentResult(record)
                         : null;
-                    const assigneeName = String(
-                        record?.assigneeName
-                        || record?.legacyAssigneeLabel
-                        || ''
-                    );
+                    const assigneeNames = (record?.assignees && typeof record.assignees === 'object' && !Array.isArray(record.assignees)
+                        ? Object.values(record.assignees)
+                        : Array.isArray(record?.assigneeNames)
+                            ? record.assigneeNames
+                            : [record?.assigneeName || record?.legacyAssigneeLabel || ''])
+                        .map(value => String(value || '').trim())
+                        .filter(Boolean);
+                    const assigneeName = assigneeNames.join(', ');
                     const checklistComment = includeComments && typeof getChecklistComment === 'function'
                         ? getChecklistComment(project, step.id, itemIndex)
                         : null;
@@ -754,6 +762,7 @@
                         title: clipApplicationText(item.text, 300),
                         status: effectiveStatus,
                         ...(assigneeName ? { assigneeName: clipApplicationText(assigneeName, 240) } : {}),
+                        ...(assigneeNames.length ? { assigneeNames: assigneeNames.map(name => clipApplicationText(name, 120)) } : {}),
                         ...(completed ? { completed: true } : {}),
                         ...(includeComments
                             ? {
@@ -778,7 +787,13 @@
                     };
                     rows.push({
                         snapshot,
-                        assigneeUid: String(record?.assigneeUid || '')
+                        assigneeUids: (record?.assignees && typeof record.assignees === 'object' && !Array.isArray(record.assignees)
+                            ? Object.keys(record.assignees)
+                            : Array.isArray(record?.assigneeUids)
+                                ? record.assigneeUids
+                                : [record?.assigneeUid])
+                            .map(value => String(value || '').trim())
+                            .filter(Boolean)
                     });
                 });
             });
@@ -998,7 +1013,7 @@
             ...row,
             snapshot: {
                 ...row.snapshot,
-                ...(currentUid && row.assigneeUid === currentUid ? { isMine: true } : {})
+                ...(currentUid && row.assigneeUids.includes(currentUid) ? { isMine: true } : {})
             }
         }));
         let scopedWorkItemRows = annotatedWorkItemRows;
@@ -1007,13 +1022,20 @@
         } else {
             const normalizedQuery = normalizeSearchText(query);
             const explicitlyNamedAssignees = new Set(annotatedWorkItemRows
-                .map(row => String(row.snapshot.assigneeName || '').trim())
+                .flatMap(row => Array.isArray(row.snapshot.assigneeNames)
+                    ? row.snapshot.assigneeNames
+                    : [row.snapshot.assigneeName])
+                .map(name => String(name || '').trim())
                 .filter(name => {
                     const normalizedName = normalizeSearchText(name);
                     return normalizedName.length >= 4 && normalizedQuery.includes(normalizedName);
                 }));
             if (explicitlyNamedAssignees.size) {
-                scopedWorkItemRows = annotatedWorkItemRows.filter(row => explicitlyNamedAssignees.has(row.snapshot.assigneeName));
+                scopedWorkItemRows = annotatedWorkItemRows.filter(row => (
+                    Array.isArray(row.snapshot.assigneeNames)
+                        ? row.snapshot.assigneeNames
+                        : [row.snapshot.assigneeName]
+                ).some(name => explicitlyNamedAssignees.has(name)));
             }
         }
         const limitedWorkItemRows = scopedWorkItemRows.slice(0, workItemLimit);
