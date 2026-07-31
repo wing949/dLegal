@@ -2540,9 +2540,19 @@
             text-shadow: none;
         }
 
-        .tracker-chart-gantt-card .tracker-chart-head small {
-            color: var(--text-secondary);
+        .tracker-chart-gantt-card .tracker-chart-head > span,
+        .tracker-chart-gantt-card .tracker-chart-head > span small,
+        .tracker-chart-gantt-head-tools .tracker-dashboard-select-trigger,
+        .tracker-chart-gantt-head-tools .tracker-dashboard-select-prefix,
+        .tracker-chart-gantt-head-tools .tracker-dashboard-select-value,
+        .tracker-chart-gantt-head-tools .tracker-dashboard-select-project,
+        .tracker-chart-gantt-head-tools .tracker-dashboard-select-project strong,
+        .tracker-chart-gantt-head-tools .tracker-dashboard-select-project span {
             font-size: var(--font-size-sm);
+        }
+
+        .tracker-chart-gantt-card .tracker-chart-head > span small {
+            color: var(--text-secondary);
         }
 
         .tracker-chart-gantt-card .tracker-chart-head > span {
