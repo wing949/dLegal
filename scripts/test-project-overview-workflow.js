@@ -141,7 +141,7 @@ function testContracts() {
     includes(app, 'id="trackerPersonalDashboard"', 'Ứng dụng thiếu vùng dashboard cá nhân');
     includes(core, "localStorage.getItem('tracker_dashboard_scope')", 'Phạm vi dashboard phải được ghi nhớ theo trình duyệt');
     includes(tracker, 'function getTrackerMyWorkRows()', 'Thiếu phép chiếu đầu việc theo tài khoản đăng nhập');
-    includes(tracker, "String(record.assigneeUid || '') !== currentUid", 'Dashboard cá nhân phải lọc đúng UID người phụ trách');
+    includes(tracker, 'isProjectWorkItemAssignedTo(record, currentUid)', 'Dashboard cá nhân phải lọc đúng mọi UID người phụ trách');
     includes(tracker, 'Dự án · Bước thủ tục · Đầu việc', 'Dashboard cá nhân phải cho biết đủ dự án, bước thủ tục và đầu việc');
     includes(tracker, 'function openTrackerMyWorkItem(', 'Dashboard cá nhân phải mở thẳng đúng đầu việc');
     includes(tracker, 'function toggleTrackerDashboardSelect(', 'Dashboard phải dùng bộ chọn tùy biến thay cho danh sách mặc định của trình duyệt');
@@ -298,7 +298,7 @@ function testContracts() {
     includes(tracker, 'Check-in nhanh ${', 'Tab Check-in phải có thao tác check-in nhanh theo đúng revision');
     includes(tracker, 'Xác nhận check-in ${', 'Check-in nhanh phải xác nhận inline trước khi ghi');
     includes(tracker, 'pwi-revision-form-details', 'Form check-in đầy đủ phải được thu gọn trong disclosure');
-    includes(tracker, 'Bỏ phân công', 'Picker người phụ trách phải cho phép bỏ phân công');
+    includes(tracker, 'Bỏ chọn tất cả', 'Picker người phụ trách phải cho phép bỏ toàn bộ phân công');
     includes(tracker, 'PROJECT_ASSIGNABLE_MEMBERS_TTL_MS', 'Danh sách người phụ trách không được cache vô thời hạn');
     includes(tracker, 'refreshProjectAssignmentAccessAfterError', 'Lỗi phân công phải làm mới quyền và danh sách thành viên');
     includes(tracker, '{ renderDrawer: false }', 'Xung đột check-in phải làm mới metadata mà vẫn giữ form đang nhập');
@@ -421,7 +421,6 @@ function testContracts() {
     includes(workflowCss, '@container compliance-roadmap (max-width: 1180px)', 'Layout phải xếp dọc sớm để bảng có đủ chiều rộng');
     const equalWidthControlSelector = [
         '.pwi-work-assignee-cell > .pwi-assignee',
-        '.pwi-work-assignee-cell > .pwi-assignee-select-wrap',
         '.pwi-work-status-cell > .pwi-status-badge',
         '.pwi-work-revision-cell > .pwi-revision-badge'
     ].join(',\n');
@@ -430,7 +429,6 @@ function testContracts() {
     assert.match(equalWidthControlRule, /box-sizing:\s*border-box\s*;/, 'Độ rộng thẻ phải bao gồm padding và border');
     const equalHeightControlSelector = [
         '.pwi-work-assignee-cell > .pwi-assignee',
-        '.pwi-work-assignee-cell .pwi-assignee-select',
         '.pwi-work-status-cell > .pwi-status-badge',
         '.pwi-work-revision-cell > .pwi-revision-badge'
     ].join(',\n');
@@ -605,10 +603,13 @@ function testContracts() {
     includes(firestoreRules, "resource.data.status in ['awaiting_result', 'completed']", 'Rules phải cho mở lại đầu việc đã check-in hoặc đã hoàn thành');
     includes(firestoreRules, "data.status == 'awaiting_result'", 'Rules phải xác thực trạng thái chờ kết quả');
     includes(firestoreRules, 'function validAssigneeIdentity(uid, name)', 'Rules phải xác thực danh tính người được giao');
+    includes(firestoreRules, 'function validAssigneeSelection(data)', 'Rules phải xác thực danh sách nhiều người phụ trách');
+    includes(firestoreRules, 'uid in data.assignees', 'Rules phải cho mọi người phụ trách đã chọn cập nhật đầu việc');
     assert.equal(
-        (firestoreRules.match(/validAssigneeIdentity\(data\.assigneeUid, data\.assigneeName\)/g) || []).length >= 2,
+        (firestoreRules.match(/validAssigneeSelection\(data\)/g) || []).length >= 3 &&
+            firestoreRules.includes("data.type != 'assignment' || validAssigneeIdentity(parent.assigneeUid, parent.assigneeName)"),
         true,
-        'Tạo mới và cập nhật phải khóa assigneeName theo hồ sơ thành viên'
+        'Tạo mới và cập nhật phải khóa danh sách người phụ trách theo hồ sơ thành viên'
     );
     includes(
         firestoreRules,
@@ -1185,6 +1186,8 @@ function testWorkItemPresentationBehavior() {
             latestRevision: 0,
             assigneeUid: 'editor-1',
             assigneeName: 'Nguyễn An',
+            assigneeUids: ['editor-1'],
+            assigneeNames: ['Nguyễn An'],
             updatedAt: '2026-07-22T03:15:00.000Z',
             stateRevision: 1
         };
@@ -1479,7 +1482,7 @@ function testWorkItemPresentationBehavior() {
     includes(tableClasses, 'comment-edit-btn', 'Comment phải khôi phục thao tác sửa');
     includes(tableClasses, 'comment-delete-btn', 'Comment phải khôi phục thao tác xóa');
     assert.equal(tableClasses.includes('pwi-work-open-button'), false, 'Không được lặp nút mở ở cột Chi tiết');
-    includes(tableClasses, 'pwi-assignee-select', 'Owner/Admin vẫn phải giao người phụ trách ngay trong cột riêng');
+    includes(tableClasses, 'pwi-assignee--button', 'Owner/Admin vẫn phải mở được bộ chọn nhiều người phụ trách ngay trong cột riêng');
     assert.equal(tableClasses.includes('pwi-revision-state'), false, 'Revision trong bảng phải hiển thị một dòng, không dùng trạng thái phụ bên dưới');
     for (const removedClass of ['pwi-row', 'checklist-template-actions', 'pwi-legacy-comment']) {
         assert.equal(tableClasses.includes(removedClass), false, `Bảng đầu việc không được render class cũ ${removedClass}`);
@@ -1554,7 +1557,7 @@ function testWorkItemPresentationBehavior() {
     assert.equal(completion.checkedInOnly, false, 'Đầu việc final_result mới check-in chưa được tính hoàn thành');
     assert.equal(completion.resultConfirmed, true, 'Kết quả đúng revision phải xác nhận hoàn thành');
     assert.equal(completion.currentResult.documentId, 'doc-result-2', 'Summary kết quả phải trỏ đúng document');
-    assert.match(rendered.assignedOptions, /<option\s+value=""[^>]*>\s*Bỏ phân công\s*<\/option>/, 'Đầu việc đã giao phải có lựa chọn bỏ phân công');
+    assert.match(rendered.assignedOptions, /type="checkbox"[^>]*value="editor-1"[\s\S]*?checked/, 'Đầu việc đã giao phải đánh dấu đúng người phụ trách hiện tại');
 
     const plannedRevisionPanel = rendered.revisionPanels.planned;
     includes(normalizeHtmlText(plannedRevisionPanel), 'Check-in nhanh R1', 'Revision dự kiến phải có nút check-in nhanh');
@@ -1845,34 +1848,44 @@ async function testWorkItemUnassignmentBehavior() {
         showProjectWorkflowToast = () => {};
         refreshProjectWorkflowView = () => {};
 
-        const select = { value: '', disabled: false, isConnected: true };
-        await assignProjectWorkItem(projects[0].id, 2, 0, select);
+        const picker = {
+            querySelectorAll() { return []; },
+            querySelector() { return null; }
+        };
+        closeProjectWorkItemAssigneeDialog = () => {};
+        await assignProjectWorkItem(projects[0].id, 2, 0, picker);
         const cached = getProjectWorkItemMap(projects[0].id).get(id);
         return JSON.stringify({
             payload: window.__assignmentPayload,
             cached: {
                 assigneeUid: cached.assigneeUid,
                 assigneeName: cached.assigneeName,
+                assigneeUids: cached.assigneeUids,
+                assigneeNames: cached.assigneeNames,
                 status: cached.status,
                 latestRevision: cached.latestRevision,
                 stateRevision: cached.stateRevision
             },
-            selectDisabled: select.disabled
+            pickerReady: true
         });
     })()`, context);
     const result = JSON.parse(resultJson);
     assert.notEqual(result.payload, null, 'Chọn Bỏ phân công phải gọi Cloud Store');
     assert.equal(result.payload.assigneeUid, '');
     assert.equal(result.payload.assigneeName, '');
+    assert.deepEqual(result.payload.assigneeUids, []);
+    assert.deepEqual(result.payload.assigneeNames, []);
     assert.equal(result.payload.expectedStateRevision, 7, 'Bỏ phân công phải giữ optimistic concurrency');
     assert.deepEqual(result.cached, {
         assigneeUid: '',
         assigneeName: '',
+        assigneeUids: [],
+        assigneeNames: [],
         status: 'in_progress',
         latestRevision: 1,
         stateRevision: 8
     }, 'Bỏ phân công chỉ được đổi assignee, không làm mất trạng thái hoặc revision');
-    assert.equal(result.selectDisabled, false, 'Picker phải được mở khóa sau khi bỏ phân công');
+    assert.equal(result.pickerReady, true, 'Picker phải hoàn tất sau khi bỏ phân công');
 }
 
 async function testWorkItemReassignmentBehavior() {
@@ -1893,6 +1906,8 @@ async function testWorkItemReassignmentBehavior() {
             stateRevision: 7,
             assigneeUid: 'editor-1',
             assigneeName: 'Nguyễn An',
+            assigneeUids: ['editor-1'],
+            assigneeNames: ['Nguyễn An'],
             legacyAssigneeLabel: '',
             isLegacyFallback: false
         };
@@ -1916,8 +1931,17 @@ async function testWorkItemReassignmentBehavior() {
         showProjectWorkflowToast = () => {};
         refreshProjectWorkflowView = () => {};
 
-        const select = { value: 'editor-2', disabled: false, isConnected: true };
-        await assignProjectWorkItem(projects[0].id, 2, 0, select);
+        const picker = {
+            querySelectorAll() {
+                return [
+                    { value: 'editor-1', dataset: { name: 'Nguyễn An' } },
+                    { value: 'editor-2', dataset: { name: 'Trần Bình' } }
+                ];
+            },
+            querySelector() { return null; }
+        };
+        closeProjectWorkItemAssigneeDialog = () => {};
+        await assignProjectWorkItem(projects[0].id, 2, 0, picker);
         const cached = getProjectWorkItemMap(projects[0].id).get(id);
         return JSON.stringify({
             payload: window.__assignmentPayload,
@@ -1925,26 +1949,32 @@ async function testWorkItemReassignmentBehavior() {
             cached: {
                 assigneeUid: cached.assigneeUid,
                 assigneeName: cached.assigneeName,
+                assigneeUids: cached.assigneeUids,
+                assigneeNames: cached.assigneeNames,
                 status: cached.status,
                 latestRevision: cached.latestRevision,
                 stateRevision: cached.stateRevision
             },
-            selectDisabled: select.disabled
+            pickerReady: true
         });
     })()`, context);
     const result = JSON.parse(resultJson);
-    assert.match(result.confirmation, /Chuyển đầu việc từ Nguyễn An sang Trần Bình/);
-    assert.equal(result.payload.assigneeUid, 'editor-2');
-    assert.equal(result.payload.assigneeName, 'Trần Bình');
+    assert.match(result.confirmation, /Đổi người phụ trách từ Nguyễn An thành Nguyễn An, Trần Bình/);
+    assert.equal(result.payload.assigneeUid, 'editor-1');
+    assert.equal(result.payload.assigneeName, 'Nguyễn An');
+    assert.deepEqual(result.payload.assigneeUids, ['editor-1', 'editor-2']);
+    assert.deepEqual(result.payload.assigneeNames, ['Nguyễn An', 'Trần Bình']);
     assert.equal(result.payload.expectedStateRevision, 7, 'Đổi người phụ trách phải dùng optimistic concurrency');
     assert.deepEqual(result.cached, {
-        assigneeUid: 'editor-2',
-        assigneeName: 'Trần Bình',
+        assigneeUid: 'editor-1',
+        assigneeName: 'Nguyễn An',
+        assigneeUids: ['editor-1', 'editor-2'],
+        assigneeNames: ['Nguyễn An', 'Trần Bình'],
         status: 'in_progress',
         latestRevision: 1,
         stateRevision: 8
-    }, 'Đổi người phụ trách không được làm mất trạng thái hoặc lịch sử revision');
-    assert.equal(result.selectDisabled, false, 'Picker phải được mở khóa sau khi đổi người phụ trách');
+    }, 'Thêm người phụ trách không được làm mất trạng thái hoặc lịch sử revision');
+    assert.equal(result.pickerReady, true, 'Picker phải hoàn tất sau khi thêm người phụ trách');
 }
 
 function testDeletedProjectsPurgeBehavior() {

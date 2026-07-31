@@ -85,6 +85,7 @@ function workItem(overrides = {}) {
     stateRevision: 2,
     assigneeUid: actor.uid,
     assigneeName: actor.displayName,
+    assignees: { [actor.uid]: actor.displayName },
     completedAt: null,
     completedBy: "",
     reopenedAt: null,
@@ -204,6 +205,31 @@ test("backend check-in nhanh tạo revision bất biến và chờ kết quả",
   assert.deepEqual(result.revision.files, []);
   assert.equal(db.docs.get(workItemPath).completedAt, null);
   assert.equal(db.docs.get(`${workItemPath}/events/evt_quick`).toStatus, "awaiting_result");
+});
+
+test("người phụ trách thứ hai có thể check-in cùng đầu việc", async () => {
+  const secondActor = {
+    ...actor,
+    uid: "editor-2",
+    displayName: "Nguyễn An",
+    email: "editor-2@dacvn.com.vn",
+  };
+  const db = new Db(seed({ workItem: {
+    assignees: {
+      [actor.uid]: actor.displayName,
+      [secondActor.uid]: secondActor.displayName
+    },
+  } }));
+  const result = await checkInWorkItem({
+    db,
+    actor: secondActor,
+    input: input({ mode: "quick_no_change" }),
+    now,
+    eventIdFactory: () => "evt_second_assignee",
+  });
+  assert.equal(result.status, "awaiting_result");
+  assert.equal(db.docs.get(workItemPath).completedBy, "");
+  assert.equal(db.docs.get(`${workItemPath}/events/evt_second_assignee`).actorUid, secondActor.uid);
 });
 
 test("đầu việc thông thường hoàn thành ngay sau check-in backend", async () => {

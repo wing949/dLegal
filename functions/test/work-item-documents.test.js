@@ -84,6 +84,7 @@ function workItem(overrides = {}) {
     stateRevision: 5,
     assigneeUid: "editor-1",
     assigneeName: "Trần Dũng",
+    assignees: { "editor-1": "Trần Dũng" },
     completedAt: null,
     completedBy: "",
     ...overrides,
@@ -585,7 +586,11 @@ test("organization đã lưu trữ và liên kết revision giả mạo đều b
 test("editor không được lưu vào đầu việc của người khác và revision lệch bị chặn", async () => {
   await assert.rejects(
     saveWorkItemDocument({
-      db: new Db(seed({ workItem: { assigneeUid: "editor-2" } })),
+      db: new Db(seed({ workItem: {
+        assigneeUid: "editor-2",
+        assigneeName: "Người khác",
+        assignees: { "editor-2": "Người khác" },
+      } })),
       bucket: bucketForDocument(),
       actor,
       input: documentInput(),

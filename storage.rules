@@ -161,12 +161,18 @@ service firebase.storage {
       return firestore.get(workItemPath(workItemId)).data;
     }
 
+    function workItemAssignedTo(item, uid) {
+      return ('assignees' in item && item.assignees is map)
+        ? uid in item.assignees
+        : item.assigneeUid == uid;
+    }
+
     function mayWriteWorkItem(projectId, projectMarkerId, workItemId) {
       let item = workItemExists(workItemId) ? workItemData(workItemId) : null;
       return isProjectActive(projectId, projectMarkerId) && item != null &&
         item.projectId == projectId && item.projectMarkerId == projectMarkerId &&
         hasPermission('work_item.check_in') &&
-        (hasPermission('work_item.assign') || item.assigneeUid == request.auth.uid);
+        (hasPermission('work_item.assign') || workItemAssignedTo(item, request.auth.uid));
     }
 
     function workItemRevisionPath(workItemId, recordId) {
