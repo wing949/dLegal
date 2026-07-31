@@ -1407,19 +1407,33 @@ function createActionExecutor(overrides = {}) {
       }
       const initialTarget = await dependencies.loadMember(dependencies.db, uid);
       assertMayManageTarget(actor.role, initialTarget.role);
+      if (initialTarget.status === "pending" && status === "active" && actor.role !== "owner") {
+        fail("permission-denied", "Chỉ Owner được kích hoạt tài khoản đang chờ.");
+      }
       let committedTarget;
+      let firstActivation = false;
+      const statusUpdatedAt = Timestamp.now();
       await dependencies.db.runTransaction(async (transaction) => {
         const snap = await transaction.get(initialTarget.ref);
         if (!snap.exists) fail("not-found", "Không tìm thấy người dùng.");
         const current = { uid, ...snap.data() };
         assertMayManageTarget(actor.role, current.role);
+        if (current.status === "pending" && status === "active" && actor.role !== "owner") {
+          fail("permission-denied", "Chỉ Owner được kích hoạt tài khoản đang chờ.");
+        }
         const activeOwnerCount = await countActiveOwners(dependencies.db, transaction);
         assertOwnerContinuity(current, current.role, status, activeOwnerCount);
-        transaction.update(snap.ref, {
+        firstActivation = current.status === "pending" && status === "active";
+        const statusPatch = {
           status,
-          updatedAt: Timestamp.now(),
+          updatedAt: statusUpdatedAt,
           updatedBy: actor.uid,
-        });
+        };
+        if (firstActivation) {
+          statusPatch.emailVerified = true;
+          statusPatch.activatedAt = statusUpdatedAt;
+        }
+        transaction.update(snap.ref, statusPatch);
         committedTarget = current;
       });
       await dependencies.auth.setCustomUserClaims(
@@ -1427,7 +1441,10 @@ function createActionExecutor(overrides = {}) {
         buildDlegalClaims(committedTarget.role, status),
       );
       if (status === "active") {
-        await dependencies.auth.updateUser(uid, { disabled: false });
+        await dependencies.auth.updateUser(uid, {
+          disabled: false,
+          ...(firstActivation ? { emailVerified: true } : {}),
+        });
       } else {
         await dependencies.auth.revokeRefreshTokens(uid);
         await dependencies.auth.updateUser(uid, { disabled: true });
@@ -1437,9 +1454,19 @@ function createActionExecutor(overrides = {}) {
         actor,
         "workspace_member.status_update",
         safeTarget(committedTarget),
-        { fromStatus: committedTarget.status, toStatus: status, reason },
+        {
+          fromStatus: committedTarget.status,
+          toStatus: status,
+          reason,
+          activationMethod: firstActivation ? "owner" : null,
+        },
       );
-      return { uid, status, sessionsRevoked: status === "suspended" };
+      return {
+        uid,
+        status,
+        activated: firstActivation,
+        sessionsRevoked: status === "suspended",
+      };
     }
 
     if (action === "revokeMemberSessions") {

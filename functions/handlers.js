@@ -417,20 +417,33 @@ exports.setMemberStatus = callable(ADMIN_OPTIONS, async (request) => {
   if (status === "pending") fail("invalid-argument", "Không thể chuyển thủ công về trạng thái chờ kích hoạt.");
   const initialTarget = await loadMember(db, uid);
   assertMayManageTarget(actor.role, initialTarget.role);
+  if (initialTarget.status === "pending" && status === "active" && actor.role !== "owner") {
+    fail("permission-denied", "Chỉ Owner được kích hoạt tài khoản đang chờ.");
+  }
 
-  if (status === "active") await auth.updateUser(uid, { disabled: false });
+  let firstActivation = false;
+  const statusUpdatedAt = Timestamp.now();
   await db.runTransaction(async (transaction) => {
     const snap = await transaction.get(initialTarget.ref);
     if (!snap.exists) fail("not-found", "Không tìm thấy người dùng.");
     const current = { uid, ...snap.data() };
     assertMayManageTarget(actor.role, current.role);
+    if (current.status === "pending" && status === "active" && actor.role !== "owner") {
+      fail("permission-denied", "Chỉ Owner được kích hoạt tài khoản đang chờ.");
+    }
     const activeOwnerCount = await countActiveOwners(transaction);
     assertOwnerContinuity(current, current.role, status, activeOwnerCount);
-    transaction.update(snap.ref, {
+    firstActivation = current.status === "pending" && status === "active";
+    const statusPatch = {
       status,
-      updatedAt: Timestamp.now(),
+      updatedAt: statusUpdatedAt,
       updatedBy: actor.uid,
-    });
+    };
+    if (firstActivation) {
+      statusPatch.emailVerified = true;
+      statusPatch.activatedAt = statusUpdatedAt;
+    }
+    transaction.update(snap.ref, statusPatch);
   });
   if (status === "suspended") {
     await auth.setCustomUserClaims(uid, buildDlegalClaims(initialTarget.role, status));
@@ -438,13 +451,23 @@ exports.setMemberStatus = callable(ADMIN_OPTIONS, async (request) => {
     await auth.updateUser(uid, { disabled: true });
   } else {
     await auth.setCustomUserClaims(uid, buildDlegalClaims(initialTarget.role, status));
+    await auth.updateUser(uid, {
+      disabled: false,
+      ...(firstActivation ? { emailVerified: true } : {}),
+    });
   }
   await writeAudit(db, actor, "workspace_member.status_update", safeTarget(initialTarget), {
     fromStatus: initialTarget.status,
     toStatus: status,
     reason,
+    activationMethod: firstActivation ? "owner" : null,
   });
-  return { uid, status, sessionsRevoked: status === "suspended" };
+  return {
+    uid,
+    status,
+    activated: firstActivation,
+    sessionsRevoked: status === "suspended",
+  };
 });
 
 exports.revokeMemberSessions = callable(ADMIN_OPTIONS, async (request) => {
