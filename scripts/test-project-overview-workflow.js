@@ -96,7 +96,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260731-01',
+        'assets/css/10-tracker.css?v=20260731-05',
         'assets/css/30-roadmap.css?v=20260730-05',
         'assets/css/60-mobile.css?v=20260730-04',
         'assets/css/90-project-workflow.css?v=20260730-02',
@@ -105,7 +105,7 @@ function testContracts() {
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
-        'assets/js/tracker.js?v=20260730-02',
+        'assets/js/tracker.js?v=20260731-05',
         'assets/js/roadmap.js?v=20260730-05',
         'assets/js/internal-data.js?v=20260728-03',
         'assets/js/app-intelligence.js?v=20260728-03',
@@ -144,6 +144,25 @@ function testContracts() {
     includes(tracker, "String(record.assigneeUid || '') !== currentUid", 'Dashboard cá nhân phải lọc đúng UID người phụ trách');
     includes(tracker, 'Dự án · Bước thủ tục · Đầu việc', 'Dashboard cá nhân phải cho biết đủ dự án, bước thủ tục và đầu việc');
     includes(tracker, 'function openTrackerMyWorkItem(', 'Dashboard cá nhân phải mở thẳng đúng đầu việc');
+    includes(tracker, 'function toggleTrackerDashboardSelect(', 'Dashboard phải dùng bộ chọn tùy biến thay cho danh sách mặc định của trình duyệt');
+    includes(tracker, 'function handleTrackerDashboardSelectKeydown(', 'Bộ chọn dashboard phải hỗ trợ bàn phím');
+    includes(tracker, 'data-tracker-dashboard-select', 'Bộ chọn dashboard phải có điểm neo thống nhất');
+    includes(tracker, 'role="listbox"', 'Danh sách lựa chọn phải có ngữ nghĩa listbox');
+    includes(tracker, 'role="option"', 'Từng lựa chọn phải có ngữ nghĩa option');
+    assert.equal(
+        tracker.includes('<select class="tracker-chart-view-select"'),
+        false,
+        'Bộ chọn kiểu biểu đồ không được dùng dropdown mặc định gây tràn giao diện'
+    );
+    assert.equal(
+        tracker.includes('<select onchange="selectTrackerGanttProject(this.value)"'),
+        false,
+        'Bộ chọn dự án Gantt không được dùng dropdown mặc định gây tràn giao diện'
+    );
+    includes(trackerCss, '.tracker-dashboard-select-menu {', 'Thiếu menu tùy biến đồng bộ cho dashboard');
+    includes(trackerCss, 'max-width: min(540px, calc(100vw - 32px));', 'Menu dashboard phải giới hạn trong chiều rộng màn hình');
+    includes(trackerCss, 'overscroll-behavior: contain;', 'Menu dashboard phải tự cuộn mà không kéo trang ngoài ý muốn');
+    includes(trackerCss, '.tracker-dashboard-select-trigger:focus-visible {', 'Nút mở menu phải có focus bàn phím rõ ràng');
     includes(tracker, 'function buildProjectReportHtml(project)', 'Thiếu bộ dựng báo cáo cho từng dự án');
     includes(tracker, 'function buildProjectReportGanttHtml(project', 'Thiếu bộ dựng Gantt chart cho báo cáo dự án');
     includes(tracker, 'function getProjectReportGanttModel(project', 'Thiếu mô hình tỷ lệ thời gian cho Gantt chart báo cáo');
