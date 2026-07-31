@@ -60,6 +60,14 @@
             return doc.type === 'Thông tư' ? 'Bộ ban hành thông tư' : 'Theo dữ liệu nguồn';
         }
 
+        function getMobileLibraryTitle(doc) {
+            const title = String(doc?.title || '').trim();
+            const numberedSuffix = ` số ${String(doc?.id || '').trim()}`;
+            return title.endsWith(numberedSuffix)
+                ? title.slice(0, -numberedSuffix.length).trim()
+                : title;
+        }
+
         function inferDocSigner(doc) {
             if (doc.signer) return doc.signer;
             if (doc.type === 'Luật') {
@@ -319,6 +327,7 @@
                 const tr = document.createElement('tr');
                 const hasLocalFiles = getLocalDocFiles(doc).length > 0;
                 const displayIndex = sttCounter++;
+                const mobileDisplayTitle = getMobileLibraryTitle(doc);
                 tr.className = 'library-doc-row';
                 tr.onclick = () => openDocModal(doc.stt);
 
@@ -337,13 +346,13 @@
                         </button>
                     </td>
                     <td class="library-mobile-card-cell" colspan="9">
-                        <article class="library-mobile-doc-card" aria-label="${escapeHtml(doc.title)}">
+                        <article class="library-mobile-doc-card" aria-label="${escapeHtml(mobileDisplayTitle)}">
                             <header class="library-mobile-doc-head">
                                 <span class="library-mobile-doc-icon" aria-hidden="true">
                                     <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
                                 </span>
                                 <div class="library-mobile-doc-heading">
-                                    <h3>${escapeHtml(doc.title)}</h3>
+                                    <h3>${escapeHtml(mobileDisplayTitle)}</h3>
                                     <p>${renderLibraryDocId(doc.id)}</p>
                                     <div class="library-mobile-doc-tags" aria-label="Phân loại văn bản">
                                         <span>${escapeHtml(getLibraryTypeLabel(doc.type))}</span>
