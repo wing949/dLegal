@@ -2429,6 +2429,8 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 6px;
+        width: max-content;
+        max-width: calc(100% + 52px);
         margin-top: 9px;
     }
 
@@ -2438,6 +2440,7 @@
         border-radius: var(--radius-pill);
         background: var(--card-bg);
         overflow-wrap: anywhere;
+        white-space: nowrap;
     }
 
     #tabLibrary .library-mobile-doc-tags span:first-child {
