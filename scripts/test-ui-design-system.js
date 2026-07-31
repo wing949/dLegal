@@ -144,7 +144,16 @@ assert(!/transition\s*:\s*all\b/i.test(combinedUiSource), 'UI: còn transition: 
 assert(!/outline\s*:\s*(?:none|0)\b/i.test(combinedUiSource), 'UI: còn vô hiệu hóa outline bàn phím');
 assert(!/placeholder=["'][^"']*\.\.\./i.test(combinedUiSource), 'UI: placeholder phải dùng ký tự …');
 assert(!/auth-intro/.test(combinedUiSource), 'UI: còn lớp giới thiệu đăng nhập đã loại bỏ');
-assert(!/Outfit/i.test(sources.get('app.html')), 'app.html: Outfit chỉ dành cho nhận diện ở trang đăng nhập');
+assert(
+    /--font-brand\s*:\s*var\(--font-ui\)\s*;/.test(tokens),
+    '00-design-tokens.css: font nhận diện phải dùng chung font UI'
+);
+for (const relativePath of htmlFiles) {
+    assert(
+        !/family=Outfit|font-family\s*:\s*['"]?Outfit/i.test(sources.get(relativePath)),
+        `${relativePath}: không được tải hoặc dùng font Outfit riêng`
+    );
+}
 assert(/font-synthesis\s*:\s*none/.test(tokens), '00-design-tokens.css: thiếu chặn tổng hợp độ đậm giả');
 assert(/<html\s+lang=["']vi["']/i.test(sources.get('404.html')), '404.html: thiếu ngôn ngữ tiếng Việt');
 assert(/Về trang đăng nhập/.test(sources.get('404.html')), '404.html: nội dung 404 chưa được đồng bộ tiếng Việt');
@@ -164,6 +173,11 @@ for (const relativePath of ['assets/js/library.js', 'assets/js/tracker.js']) {
 }
 
 const trackerSource = read('assets/js/tracker.js');
+assert(
+    /family=Inter:wght@400;500;600;700/.test(trackerSource)
+        && /--font-ui:Inter,"Segoe UI",Arial,sans-serif/.test(trackerSource),
+    'assets/js/tracker.js: báo cáo xuất phải tải và dùng cùng font Inter với ứng dụng'
+);
 assert(
     !/font-size\s*:\s*[0-9.]+(?:px|rem)\b/i.test(trackerSource),
     'assets/js/tracker.js: CSS sinh động còn cỡ chữ ngoài token'

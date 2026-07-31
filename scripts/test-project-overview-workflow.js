@@ -99,13 +99,13 @@ function testContracts() {
         'assets/css/10-tracker.css?v=20260731-06',
         'assets/css/30-roadmap.css?v=20260730-05',
         'assets/css/60-mobile.css?v=20260730-04',
-        'assets/css/90-project-workflow.css?v=20260730-02',
+        'assets/css/90-project-workflow.css?v=20260731-03',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/css/20-library.css?v=20260731-01',
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
-        'assets/js/tracker.js?v=20260731-07',
+        'assets/js/tracker.js?v=20260731-08',
         'assets/js/roadmap.js?v=20260730-05',
         'assets/js/internal-data.js?v=20260728-03',
         'assets/js/app-intelligence.js?v=20260728-03',
@@ -146,6 +146,10 @@ function testContracts() {
     includes(trackerCss, '.tracker-chart-progress-cell[role="button"],', 'Ô tiến độ có thể mở chi tiết phải dùng con trỏ bàn tay');
     includes(trackerCss, '.tracker-chart-heatmap-table td[role="button"]', 'Ô ma trận có thể mở chi tiết phải dùng con trỏ bàn tay');
     includes(trackerCss, 'cursor: pointer;', 'Ô tiến độ tương tác phải thể hiện rõ khả năng click');
+    includes(workflowCss, 'width: min(100%, 620px);', 'Cụm lịch thủ tục phải có chiều rộng compact');
+    includes(workflowCss, 'grid-template-columns: 122px 104px 120px auto;', 'Ba trường lịch thủ tục phải dùng chiều rộng gọn, đủ đọc dữ liệu');
+    includes(workflowCss, '.pwi-assignee--button { cursor: pointer; font-family: inherit; }', 'Tên người phụ trách phải giữ cùng token cỡ chữ với Trạng thái và Revision');
+    assert.equal(workflowCss.includes('.pwi-assignee--button { cursor: pointer; font: inherit; }'), false, 'Nút người phụ trách không được ghi đè toàn bộ typography bằng font kế thừa');
     includes(app, 'id="trackerPersonalDashboard"', 'Ứng dụng thiếu vùng dashboard cá nhân');
     includes(core, "localStorage.getItem('tracker_dashboard_scope')", 'Phạm vi dashboard phải được ghi nhớ theo trình duyệt');
     includes(tracker, 'function getTrackerMyWorkRows()', 'Thiếu phép chiếu đầu việc theo tài khoản đăng nhập');
@@ -737,6 +741,8 @@ function testProjectReportBehavior() {
     });
     const reportHtml = vm.runInContext('buildProjectReportHtml(projects[0])', context);
     includes(reportHtml, '<meta charset="UTF-8">', 'Báo cáo phải khai báo UTF-8');
+    includes(reportHtml, 'family=Inter:wght@400;500;600;700', 'Báo cáo phải tải cùng font Inter với ứng dụng');
+    includes(reportHtml, '--font-ui:Inter,"Segoe UI",Arial,sans-serif', 'Báo cáo phải dùng cùng chuỗi font dự phòng với ứng dụng');
     includes(reportHtml, 'Báo cáo tiến độ pháp lý dự án', 'Báo cáo thiếu tiêu đề nghiệp vụ');
     includes(reportHtml, 'DA-TEST', 'Báo cáo thiếu mã dự án');
     includes(reportHtml, 'Công ty kiểm thử', 'Báo cáo thiếu chủ đầu tư');

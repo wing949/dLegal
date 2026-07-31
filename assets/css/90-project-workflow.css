@@ -13,11 +13,11 @@
 }
 
 .compliance-detail-meta {
-    width: min(100%, 850px);
+    width: min(100%, 620px);
 }
 
 .compliance-detail-meta.step-meta-grid {
-    grid-template-columns: minmax(112px, .8fr) minmax(118px, .85fr) minmax(132px, .9fr) auto;
+    grid-template-columns: 122px 104px 120px auto;
     grid-template-areas: "duration start finish actions";
 }
 
@@ -513,7 +513,7 @@
     font-weight: var(--font-weight-semibold);
 }
 
-.pwi-assignee--button { cursor: pointer; font: inherit; }
+.pwi-assignee--button { cursor: pointer; font-family: inherit; }
 .pwi-assignee--button > span {
     min-width: 0;
     overflow: hidden;
