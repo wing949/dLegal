@@ -318,11 +318,12 @@
 
                 const tr = document.createElement('tr');
                 const hasLocalFiles = getLocalDocFiles(doc).length > 0;
+                const displayIndex = sttCounter++;
                 tr.className = 'library-doc-row';
                 tr.onclick = () => openDocModal(doc.stt);
 
                 tr.innerHTML = `
-                    <td>${sttCounter++}</td>
+                    <td>${displayIndex}</td>
                     <td><strong>${renderLibraryDocId(doc.id)}</strong></td>
                     <td>${escapeHtml(getLibraryTypeLabel(doc.type))}</td>
                     <td><div style="font-weight:var(--font-weight-medium); color:var(--text-primary); margin-bottom:2px;">${escapeHtml(doc.title)}</div><span style="font-size: var(--font-size-sm); color:var(--text-muted); line-height:var(--line-height-heading); display:block;">${escapeHtml(doc.summary)}</span></td>
@@ -334,6 +335,46 @@
                         <button class="action-btn-custom" onclick="event.stopPropagation(); ${hasLocalFiles ? `openLocalDoc(${doc.stt})` : `openDocModal(${doc.stt})`}" style="border-color:var(--accent-blue); color:var(--accent-blue); font-size: var(--font-size-xs); padding:4px 8px; justify-content:center;">
                             Mở văn bản <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                         </button>
+                    </td>
+                    <td class="library-mobile-card-cell" colspan="9">
+                        <article class="library-mobile-doc-card" aria-label="${escapeHtml(doc.title)}">
+                            <header class="library-mobile-doc-head">
+                                <span class="library-mobile-doc-icon" aria-hidden="true">
+                                    <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+                                </span>
+                                <div class="library-mobile-doc-heading">
+                                    <h3>${escapeHtml(doc.title)}</h3>
+                                    <p>${renderLibraryDocId(doc.id)}</p>
+                                    <div class="library-mobile-doc-tags" aria-label="Phân loại văn bản">
+                                        <span>${escapeHtml(getLibraryTypeLabel(doc.type))}</span>
+                                        <span>${escapeHtml(doc.field)}</span>
+                                    </div>
+                                </div>
+                                <span class="library-mobile-doc-index" aria-label="Số thứ tự ${displayIndex}">${displayIndex}</span>
+                            </header>
+                            <p class="library-mobile-doc-summary">${escapeHtml(doc.summary)}</p>
+                            <dl class="library-mobile-doc-meta">
+                                <div class="library-mobile-doc-meta-row basis">
+                                    <dt><i class="fa-solid fa-landmark" aria-hidden="true"></i><span>Căn cứ</span></dt>
+                                    <dd>${escapeHtml(doc.basis)}</dd>
+                                </div>
+                                <div class="library-mobile-doc-meta-row">
+                                    <dt><i class="fa-regular fa-calendar" aria-hidden="true"></i><span>Ban hành</span></dt>
+                                    <dd>${escapeHtml(doc.issue_date)}</dd>
+                                </div>
+                                <div class="library-mobile-doc-meta-row effective">
+                                    <dt><i class="fa-regular fa-calendar-check" aria-hidden="true"></i><span>Hiệu lực</span></dt>
+                                    <dd>${escapeHtml(doc.effective_date)}</dd>
+                                </div>
+                            </dl>
+                            <button type="button"
+                                    class="library-mobile-doc-open"
+                                    aria-label="Mở văn bản ${escapeHtml(doc.title)}"
+                                    onclick="event.stopPropagation(); ${hasLocalFiles ? `openLocalDoc(${doc.stt})` : `openDocModal(${doc.stt})`}">
+                                <span>Mở văn bản</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                            </button>
+                        </article>
                     </td>
                 `;
 
