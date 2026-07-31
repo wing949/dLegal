@@ -23,7 +23,10 @@
 }
 
 .compliance-detail-meta .step-meta-actions {
-    position: relative;
+    /* Keep the plan-state marker in the same flex row as the schedule buttons.
+       It must remain anchored immediately after “Lưu lịch”, never to the card. */
+    position: static;
+    align-items: center;
     justify-content: flex-end;
 }
 
@@ -80,14 +83,13 @@
 }
 
 .compliance-detail-meta .step-plan-status {
-    position: absolute;
-    /* Neo sát góc cụm nút để trạng thái không tạo cảm giác một hàng trống riêng. */
-    top: -7px;
-    right: 6px;
+    position: static;
+    display: block;
     width: 10px;
     height: 10px;
     flex: 0 0 10px;
-    margin: 0;
+    align-self: center;
+    margin: 0 0 0 2px;
     border-radius: 50%;
     box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 13%, transparent);
     cursor: help;
@@ -120,9 +122,8 @@
     width: 30px;
     height: 30px;
     flex-basis: 30px;
-    top: -7px;
-    right: 0;
-    margin: 0;
+    align-self: center;
+    margin: 0 0 0 2px;
     border: 1px solid color-mix(in srgb, var(--accent-red) 28%, var(--panel-border));
     border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--accent-red) 8%, var(--card-bg));

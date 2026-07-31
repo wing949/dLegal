@@ -99,7 +99,7 @@ function testContracts() {
         'assets/css/10-tracker.css?v=20260731-06',
         'assets/css/30-roadmap.css?v=20260730-05',
         'assets/css/60-mobile.css?v=20260730-04',
-        'assets/css/90-project-workflow.css?v=20260731-08',
+        'assets/css/90-project-workflow.css?v=20260731-09',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/css/20-library.css?v=20260731-01',
         'assets/js/firebase-sync.js?v=20260729-02',
@@ -152,7 +152,11 @@ function testContracts() {
     includes(workflowCss, '.compliance-detail-meta .step-meta-actions {', 'Cụm thao tác lịch phải có quy tắc canh chỉnh riêng');
     includes(workflowCss, 'justify-content: flex-end;', 'Thao tác lịch phải canh sát mép phải của cụm lịch');
     includes(workflowCss, '.compliance-detail-meta .step-plan-status {', 'Trạng thái chốt kế hoạch phải dùng dấu tròn gọn');
-    includes(workflowCss, 'top: -7px;\n    right: 6px;', 'Dấu trạng thái phải neo sát góc cụm thao tác lịch, không tạo cảm giác một hàng trống');
+    includes(workflowCss, 'position: static;\n    display: block;', 'Dấu trạng thái phải nằm trong luồng cụm nút lịch, không được trôi lên góc thẻ');
+    includes(workflowCss, 'align-self: center;\n    margin: 0 0 0 2px;', 'Dấu trạng thái phải canh giữa và nằm ngay bên phải nút Lưu lịch');
+    includes(tracker, '<button type="button" class="action-btn-custom primary step-schedule-save-btn"', 'Cụm lịch phải có nút Lưu lịch trước dấu trạng thái');
+    assert.equal(tracker.indexOf('step-schedule-save-btn'), tracker.lastIndexOf('step-schedule-save-btn'), 'Mỗi lần render chỉ có một nút Lưu lịch để kiểm tra thứ tự dấu trạng thái');
+    assert.ok(tracker.indexOf('step-schedule-save-btn') < tracker.indexOf('${planStatusControl}'), 'Dấu trạng thái phải được render sau nút Lưu lịch');
     includes(workflowCss, '@container compliance-detail (min-width: 900px) and (max-width: 960px)', 'Màn hình khoảng 1000px phải giữ lịch và tiêu đề trên cùng một hàng');
     includes(tracker, "label: 'Kế hoạch chưa chốt'", 'Dấu trạng thái đỏ phải giải thích kế hoạch chưa chốt khi hover');
     includes(tracker, "'Kế hoạch đã chốt · Kế hoạch gốc'", 'Dấu trạng thái xanh phải giải thích kế hoạch đã chốt khi hover');

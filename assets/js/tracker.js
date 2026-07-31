@@ -5012,13 +5012,13 @@ function renderComplianceRoadmap(project, status) {
                                     ${renderStepDatePicker(project.id, selectedStep.id, selectedPlanningDeadline, 'updateStepDeadline', 'step-deadline-input', !isAdjustingSchedule || !canManageSchedule)}
                                 </div>
                                 <div class="step-meta-actions" aria-label="Thao tác lịch của thủ tục">
-                                    ${planStatusControl}
                                     <button type="button" class="action-btn-custom step-schedule-adjust-btn" ${
                                         canManageSchedule && (isAdjustingSchedule || scheduleHydrationReady)
                                             ? ''
                                             : `disabled title="${scheduleActionDisabledTitle}"`
                                     } onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}" aria-hidden="true"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa kế hoạch'}</button>
                                     <button type="button" class="action-btn-custom primary step-schedule-save-btn" ${isAdjustingSchedule && canManageSchedule && scheduleHydrationReady ? '' : 'disabled'} onclick="event.stopPropagation(); saveStepScheduleDraft(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id});"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu lịch</button>
+                                    ${planStatusControl}
                                 </div>
                             </div>
                         </div>
