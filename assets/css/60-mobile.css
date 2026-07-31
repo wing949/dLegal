@@ -2378,4 +2378,147 @@
         color: #fff;
         border-color: var(--accent-blue);
     }
+
+    #tabLibrary #libraryTable .library-doc-row {
+        display: block;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row > td:not(.library-mobile-card-cell) {
+        display: none;
+    }
+
+    #tabLibrary #libraryTable .library-doc-row > td.library-mobile-card-cell {
+        display: block;
+        width: 100%;
+        padding: 0;
+    }
+
+    #tabLibrary .library-mobile-doc-card {
+        padding: 18px 16px 16px;
+        border: 1px solid var(--panel-border);
+        border-radius: var(--radius-card);
+        background: var(--panel-bg);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+    }
+
+    #tabLibrary .library-mobile-doc-head {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 14px;
+    }
+
+    #tabLibrary .library-mobile-doc-icon {
+        width: 64px;
+        height: 64px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-card);
+        background: linear-gradient(145deg, #3180ff, #075dec);
+        box-shadow: 0 8px 18px rgba(27, 103, 240, 0.2);
+    }
+
+    #tabLibrary .library-mobile-doc-tags {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 9px;
+    }
+
+    #tabLibrary .library-mobile-doc-tags span {
+        min-width: 0;
+        padding: 6px 11px;
+        border-radius: var(--radius-pill);
+        background: var(--card-bg);
+        overflow-wrap: anywhere;
+    }
+
+    #tabLibrary .library-mobile-doc-tags span:first-child {
+        flex: 0 0 auto;
+        background: rgba(47, 109, 246, 0.1);
+    }
+
+    #tabLibrary .library-mobile-doc-index {
+        min-width: 34px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-pill);
+        background: rgba(47, 109, 246, 0.1);
+    }
+
+    #tabLibrary .library-mobile-doc-summary {
+        margin-top: 18px;
+        padding: 0 4px;
+    }
+
+    #tabLibrary .library-mobile-doc-meta {
+        margin-top: 18px;
+        border-top: 1px solid var(--panel-border);
+    }
+
+    #tabLibrary .library-mobile-doc-meta-row {
+        display: grid;
+        grid-template-columns: 132px minmax(0, 1fr);
+        align-items: center;
+        gap: 10px;
+        min-height: 52px;
+        padding: 9px 6px;
+        border-bottom: 1px solid var(--panel-border);
+    }
+
+    #tabLibrary .library-mobile-doc-meta-row dt {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+    }
+
+    #tabLibrary .library-mobile-doc-meta-row dt i {
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-pill);
+        background: rgba(47, 109, 246, 0.09);
+    }
+
+    #tabLibrary .library-mobile-doc-meta-row.effective dt i {
+        background: rgba(24, 132, 91, 0.09);
+    }
+
+    #tabLibrary .library-mobile-doc-open {
+        width: 100%;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 16px;
+        padding: 0 16px;
+        border: 1px solid var(--accent-blue);
+        border-radius: var(--radius-control);
+        background: var(--accent-blue);
+        box-shadow: 0 8px 18px rgba(47, 109, 246, 0.2);
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+
+    #tabLibrary .library-mobile-doc-open:hover {
+        filter: brightness(0.96);
+    }
+
+    #tabLibrary .library-mobile-doc-open:focus-visible {
+        outline: 2px solid var(--accent-blue);
+        outline-offset: 3px;
+    }
 }
