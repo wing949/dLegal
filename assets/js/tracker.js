@@ -6524,6 +6524,9 @@ function buildProjectReportHtml(project) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${escapeHtml(reportTitle)}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root { color-scheme: light; --blue:#286cff; --ink:#10233f; --muted:#60738e; --line:#d8e2ef; --soft:#f3f7fc; --green:#16845b; --red:#d83434; --amber:#b96c00; --font-ui:Inter,"Segoe UI",Arial,sans-serif; --font-size-label:10px; --font-size-xs:11px; --font-size-sm:12px; --font-size-base:14px; --font-size-md:16px; --font-size-lg:20px; --font-size-xl:24px; --font-weight-regular:400; --font-weight-medium:500; --font-weight-semibold:600; --font-weight-bold:700; --line-height-tight:1.2; --line-height-heading:1.3; --line-height-body:1.5; --tracking-label:.06em; --radius-card:16px; --radius-control:8px; }
         * { box-sizing:border-box; }

@@ -1,6 +1,6 @@
 :root {
     --font-ui: 'Inter', 'Segoe UI', Arial, sans-serif;
-    --font-brand: 'Outfit', 'Inter', 'Segoe UI', Arial, sans-serif;
+    --font-brand: var(--font-ui);
 
     --font-size-label: 10px;
     --font-size-xs: 11px;

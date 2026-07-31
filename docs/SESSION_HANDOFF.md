@@ -87,7 +87,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 
 ## 4. Quyết định thiết kế đã chốt
 
-- Font UI duy nhất: Inter/Segoe UI/Arial.
+- Font UI và báo cáo xuất dùng cùng một chuẩn: Inter với fallback Segoe UI/Arial; font nhận diện cũng trỏ về `--font-ui`.
 - Typography chỉ dùng token trong `00-design-tokens.css`.
 - Mobile không đổi cỡ chữ; chỉ đổi bố cục.
 - Table desktop phải nằm gọn trong section; trên mobile ưu tiên card khi bảng có quá nhiều cột.
