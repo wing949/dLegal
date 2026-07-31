@@ -4922,16 +4922,18 @@ function renderComplianceRoadmap(project, status) {
     const scheduleHydrationState = getProjectWorkItemScheduleHydrationState(project.id);
     const scheduleHydrationReady = scheduleHydrationState === 'ready';
     const latestPlanVersion = Math.max(workItemPlanVersion, Math.max(0, planVersions.length - 1));
-    const planLabel = !scheduleHydrationReady
-        ? scheduleHydrationState === 'error' ? 'Lỗi đồng bộ' : 'Đang đồng bộ'
+    const planStatusMeta = !scheduleHydrationReady
+        ? scheduleHydrationState === 'error'
+            ? { state: 'is-error', label: 'Lỗi đồng bộ kế hoạch — bấm để thử lại' }
+            : { state: 'is-syncing', label: 'Đang đồng bộ kế hoạch' }
         : !hasInitialPlan
-            ? 'Chưa chốt'
+            ? { state: 'is-unconfirmed', label: 'Kế hoạch chưa chốt' }
             : isAdjustingSchedule
-                ? 'Đang sửa'
-                : latestPlanVersion > 0 ? `ĐC ${latestPlanVersion}` : 'KH gốc';
+                ? { state: 'is-adjusting', label: 'Kế hoạch đang được chỉnh sửa' }
+                : { state: 'is-confirmed', label: latestPlanVersion > 0 ? `Kế hoạch đã chốt · Điều chỉnh ${latestPlanVersion}` : 'Kế hoạch đã chốt · Kế hoạch gốc' };
     const planStatusControl = scheduleHydrationState === 'error'
-        ? `<button type="button" class="step-plan-version is-error" title="Thử đồng bộ lại kế hoạch deadline" onclick="event.stopPropagation(); retryProjectWorkItemScheduleHydration(${getInlineJavaScriptLiteral(project.id)});"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Thử lại</button>`
-        : `<span class="step-plan-version ${isAdjustingSchedule ? 'is-adjusting' : ''}">${planLabel}</span>`;
+        ? `<button type="button" class="step-plan-status ${planStatusMeta.state}" title="${planStatusMeta.label}" aria-label="${planStatusMeta.label}" onclick="event.stopPropagation(); retryProjectWorkItemScheduleHydration(${getInlineJavaScriptLiteral(project.id)});"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>`
+        : `<span class="step-plan-status ${planStatusMeta.state}" role="img" tabindex="0" title="${planStatusMeta.label}" aria-label="${planStatusMeta.label}"></span>`;
     const scheduleActionDisabledTitle = !canManageSchedule
         ? 'Bạn không có quyền sửa kế hoạch'
         : scheduleHydrationState === 'error'
@@ -4993,7 +4995,7 @@ function renderComplianceRoadmap(project, status) {
                             <div class="step-meta-grid compliance-detail-meta">
                                 <div class="step-meta-row step-meta-duration">
                                     <span class="step-meta-label step-duration-label">
-                                        Thời lượng thủ tục:
+                                        Số ngày thực hiện:
                                         <span class="step-duration-help" tabindex="0" aria-label="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ">
                                             i
                                             <span class="step-duration-tooltip">Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ</span>
@@ -5002,7 +5004,7 @@ function renderComplianceRoadmap(project, status) {
                                     ${renderStepDurationInput(planningProject, selectedStep.id, selectedPlanningStartDate, selectedPlanningDeadline, !isAdjustingSchedule || !canManageSchedule)}
                                 </div>
                                 <div class="step-meta-row step-meta-start">
-                                    <span class="step-meta-label">Bắt đầu:</span>
+                                    <span class="step-meta-label">Ngày bắt đầu:</span>
                                     ${renderStepDatePicker(project.id, selectedStep.id, selectedPlanningStartDate, 'updateStepStartDate', '', !isAdjustingSchedule || !canManageSchedule)}
                                 </div>
                                 <div class="step-meta-row step-meta-finish">
