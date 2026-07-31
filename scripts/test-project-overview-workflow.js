@@ -101,7 +101,7 @@ function testContracts() {
         'assets/css/60-mobile.css?v=20260730-04',
         'assets/css/90-project-workflow.css?v=20260730-02',
         'assets/css/90-internal-directory.css?v=20260725-02',
-        'assets/css/20-library.css?v=20260727-02',
+        'assets/css/20-library.css?v=20260731-01',
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
@@ -470,6 +470,8 @@ function testContracts() {
     includes(directory, 'internal-procedure-group', 'Mỗi thủ tục phải có một khối biểu mẫu riêng');
     includes(directory, 'internal-procedure-count', 'Mỗi thủ tục phải hiển thị số biểu mẫu');
     includes(libraryCss, '.internal-procedure-head', 'Khối thủ tục phải có tiêu đề phân tách rõ');
+    const timelineStatusRule = getCssRuleBody(libraryCss, '.compliance-timeline-status');
+    includes(timelineStatusRule, 'font-size: var(--font-size-xs)', 'Nhãn trạng thái bước phải dùng cỡ chữ tối thiểu 11px');
     const templateGridRule = getCssRuleBody(libraryCss, '.internal-template-grid');
     assert.match(templateGridRule, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)\s*;/, 'Lưới biểu mẫu desktop phải hiển thị 5 thẻ mỗi hàng');
     assert.match(templateGridRule, /gap:\s*8px\s*;/, 'Khoảng cách lưới biểu mẫu phải được thu gọn');
