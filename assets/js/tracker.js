@@ -5038,8 +5038,7 @@ function renderComplianceRoadmap(project, status) {
 }
 
 function selectComplianceStep(projId, stepId) {
-    currentActiveStepId = stepId;
-    selectProject(projId);
+    selectProject(projId, { stepId });
 }
 
 function getComplianceStepNavigationAttributes(project, cell) {
@@ -6295,13 +6294,18 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
     }
 }
 
-function selectProject(projId) {
+function selectProject(projId, options = {}) {
     if (typeof canAccessProjectWorkspace !== 'function' || !canAccessProjectWorkspace()) return;
     const previousProjectId = currentActiveProjectId;
     currentActiveProjectId = projId;
     const proj = projects.find(p => p.id === projId);
     if (!proj) return;
-    if (previousProjectId !== projId || !currentActiveStepId) {
+    const requestedStepId = Number(options?.stepId);
+    const hasRequestedStep = Number.isInteger(requestedStepId)
+        && getTrackerSteps(proj).some(step => step.id === requestedStepId);
+    if (hasRequestedStep) {
+        currentActiveStepId = requestedStepId;
+    } else if (previousProjectId !== projId || !currentActiveStepId) {
         currentActiveStepId = getDerivedProjectActiveStepId(proj);
     }
 
