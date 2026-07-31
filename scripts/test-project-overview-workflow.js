@@ -96,7 +96,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260730-05',
+        'assets/css/10-tracker.css?v=20260731-01',
         'assets/css/30-roadmap.css?v=20260730-05',
         'assets/css/60-mobile.css?v=20260730-04',
         'assets/css/90-project-workflow.css?v=20260730-02',
