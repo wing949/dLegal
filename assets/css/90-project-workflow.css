@@ -12,8 +12,9 @@
     border: 0 !important;
 }
 
-.compliance-detail-meta {
+.compliance-detail-panel .compliance-detail-meta {
     width: min(100%, 664px);
+    margin-left: auto;
 }
 
 .compliance-detail-meta.step-meta-grid {
@@ -23,6 +24,17 @@
 
 .compliance-detail-meta .step-meta-actions {
     justify-content: flex-end;
+}
+
+@container compliance-detail (min-width: 721px) {
+    .compliance-detail-panel .compliance-detail-meta {
+        width: fit-content;
+        max-width: 100%;
+    }
+
+    .compliance-detail-meta.step-meta-grid {
+        grid-template-columns: repeat(3, 128px) max-content;
+    }
 }
 
 .compliance-detail-summary {
@@ -47,23 +59,54 @@
     white-space: nowrap;
 }
 
-.compliance-detail-meta .step-plan-version {
-    height: 30px;
-    min-height: 30px;
-    box-sizing: border-box;
-    border-radius: var(--radius-control);
+.compliance-detail-meta .step-plan-status {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 10px;
+    align-self: flex-end;
+    margin: 0 2px 9px 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 13%, transparent);
+    cursor: help;
 }
 
-.compliance-detail-meta button.step-plan-version {
-    gap: 5px;
+.compliance-detail-meta .step-plan-status.is-unconfirmed {
+    color: var(--accent-red);
+    background: var(--accent-red);
+}
+
+.compliance-detail-meta .step-plan-status.is-confirmed {
+    color: var(--accent-green);
+    background: var(--accent-green);
+}
+
+.compliance-detail-meta .step-plan-status.is-adjusting {
+    color: var(--accent-gold, #b45309);
+    background: var(--accent-gold, #b45309);
+}
+
+.compliance-detail-meta .step-plan-status.is-syncing {
+    color: var(--accent-blue);
+    background: var(--accent-blue);
+}
+
+.compliance-detail-meta button.step-plan-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+    margin: 0;
     border: 1px solid color-mix(in srgb, var(--accent-red) 28%, var(--panel-border));
+    border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--accent-red) 8%, var(--card-bg));
     color: var(--accent-red);
     font-family: inherit;
     cursor: pointer;
 }
 
-.compliance-detail-meta button.step-plan-version:hover {
+.compliance-detail-meta button.step-plan-status:hover {
     background: color-mix(in srgb, var(--accent-red) 14%, var(--card-bg));
 }
 
