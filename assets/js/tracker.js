@@ -278,23 +278,87 @@ function setTrackerGanttGranularity(value) {
     renderTrackerChartView(getTrackerProcedureStats(projects));
 }
 
-// Phần mũi tên là pseudo-element của nhãn, nên chủ động mở select khi bấm
-// vào bất kỳ vùng nào ngoài chính ô select.
-function openTrackerGanttSelect(control, event) {
-    if (event?.target?.tagName === 'SELECT') return;
+function closeTrackerDashboardSelects(exceptControl = null) {
+    document.querySelectorAll('[data-tracker-dashboard-select].is-open').forEach(control => {
+        if (control === exceptControl) return;
+        control.classList.remove('is-open');
+        control.classList.remove('opens-up');
+        control.querySelector('.tracker-dashboard-select-menu')?.style.removeProperty('--tracker-select-available-height');
+        control.querySelector('.tracker-dashboard-select-trigger')?.setAttribute('aria-expanded', 'false');
+    });
+}
+
+function positionTrackerDashboardSelect(control) {
+    const menu = control?.querySelector('.tracker-dashboard-select-menu');
+    const trigger = control?.querySelector('.tracker-dashboard-select-trigger');
+    if (!menu || !trigger) return;
+    control.classList.remove('opens-up');
+    const triggerRect = trigger.getBoundingClientRect();
+    const spaceBelow = Math.max(120, window.innerHeight - triggerRect.bottom - 12);
+    const spaceAbove = Math.max(120, triggerRect.top - 12);
+    const desiredHeight = Math.min(menu.scrollHeight, 248);
+    const opensUp = desiredHeight > spaceBelow && spaceAbove > spaceBelow;
+    control.classList.toggle('opens-up', opensUp);
+    menu.style.setProperty(
+        '--tracker-select-available-height',
+        `${Math.floor(opensUp ? spaceAbove : spaceBelow)}px`
+    );
+}
+
+function toggleTrackerDashboardSelect(trigger, event) {
     event?.preventDefault();
-    const select = control?.querySelector('select');
-    if (!select) return;
-    select.focus({ preventScroll: true });
-    if (typeof select.showPicker === 'function') {
-        try {
-            select.showPicker();
-            return;
-        } catch (error) {
-            // Một số trình duyệt chỉ cho phép click mặc định trên select.
-        }
+    event?.stopPropagation();
+    const control = trigger?.closest('[data-tracker-dashboard-select]');
+    if (!control) return;
+    const shouldOpen = !control.classList.contains('is-open');
+    closeTrackerDashboardSelects(control);
+    control.classList.toggle('is-open', shouldOpen);
+    trigger.setAttribute('aria-expanded', String(shouldOpen));
+    if (shouldOpen) positionTrackerDashboardSelect(control);
+}
+
+function handleTrackerDashboardSelectKeydown(control, event) {
+    if (!control || !event) return;
+    const trigger = control.querySelector('.tracker-dashboard-select-trigger');
+    const options = [...control.querySelectorAll('.tracker-dashboard-select-option')];
+    if (!trigger || !options.length) return;
+
+    if (event.key === 'Escape') {
+        if (!control.classList.contains('is-open')) return;
+        event.preventDefault();
+        control.classList.remove('is-open');
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.focus({ preventScroll: true });
+        return;
     }
-    select.click();
+
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!control.classList.contains('is-open')) {
+        closeTrackerDashboardSelects(control);
+        control.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        positionTrackerDashboardSelect(control);
+    }
+
+    const activeIndex = options.indexOf(document.activeElement);
+    const selectedIndex = Math.max(0, options.findIndex(option => option.getAttribute('aria-selected') === 'true'));
+    let nextIndex = activeIndex >= 0 ? activeIndex : selectedIndex;
+    if (event.key === 'ArrowDown') nextIndex = (nextIndex + (activeIndex >= 0 ? 1 : 0)) % options.length;
+    if (event.key === 'ArrowUp') nextIndex = (nextIndex - 1 + options.length) % options.length;
+    if (event.key === 'Home') nextIndex = 0;
+    if (event.key === 'End') nextIndex = options.length - 1;
+    options[nextIndex].focus({ preventScroll: true });
+}
+
+if (!window.__trackerDashboardSelectDismissBound) {
+    document.addEventListener('click', event => {
+        if (!event.target.closest('[data-tracker-dashboard-select]')) {
+            closeTrackerDashboardSelects();
+        }
+    });
+    window.__trackerDashboardSelectDismissBound = true;
 }
 
 function resetTrackerChartPaging() {
@@ -2914,14 +2978,47 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
         return 'done';
     };
     const upcomingPreview = upcoming.slice(0, 3);
+    const chartViewOptions = [
+        {
+            value: 'progress',
+            icon: 'fa-bars-progress',
+            label: 'Tiến độ thực hiện các thủ tục theo từng dự án (%)'
+        },
+        {
+            value: 'heatmap',
+            icon: 'fa-table-cells-large',
+            label: 'Ma trận tiến độ tổng quan (Dự án × Thủ tục)'
+        }
+    ];
+    const activeChartView = chartViewOptions.find(option => option.value === trackerChartViewMode) || chartViewOptions[0];
     const chartViewSelect = `
-                <label class="tracker-chart-view-select-wrap" aria-label="Chọn kiểu xem tiến độ">
-                    <i class="fa-solid ${trackerChartViewMode === 'heatmap' ? 'fa-table-cells-large' : 'fa-bars-progress'}" aria-hidden="true"></i>
-                    <select class="tracker-chart-view-select" onchange="setTrackerChartViewMode(this.value)">
-                        <option value="progress" ${trackerChartViewMode !== 'heatmap' ? 'selected' : ''}>Tiến độ thực hiện các thủ tục theo từng dự án (%)</option>
-                        <option value="heatmap" ${trackerChartViewMode === 'heatmap' ? 'selected' : ''}>Ma trận tiến độ tổng quan (Dự án x Thủ tục)</option>
-                    </select>
-                </label>
+                <div class="tracker-chart-view-select-wrap tracker-dashboard-select"
+                     data-tracker-dashboard-select
+                     onkeydown="handleTrackerDashboardSelectKeydown(this, event)">
+                    <button type="button"
+                            class="tracker-dashboard-select-trigger tracker-chart-view-select"
+                            aria-label="Chọn kiểu xem tiến độ"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            onclick="toggleTrackerDashboardSelect(this, event)">
+                        <i class="fa-solid ${activeChartView.icon} tracker-dashboard-select-leading-icon" aria-hidden="true"></i>
+                        <span class="tracker-dashboard-select-value">${escapeHtml(activeChartView.label)}</span>
+                        <i class="fa-solid fa-chevron-down tracker-dashboard-select-chevron" aria-hidden="true"></i>
+                    </button>
+                    <div class="tracker-dashboard-select-menu" role="listbox" aria-label="Kiểu xem tiến độ">
+                        ${chartViewOptions.map(option => `
+                            <button type="button"
+                                    class="tracker-dashboard-select-option ${option.value === activeChartView.value ? 'is-selected' : ''}"
+                                    role="option"
+                                    aria-selected="${option.value === activeChartView.value}"
+                                    onclick="setTrackerChartViewMode('${option.value}')">
+                                <i class="fa-solid ${option.icon}" aria-hidden="true"></i>
+                                <span>${escapeHtml(option.label)}</span>
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
             `;
 
     holder.innerHTML = `
@@ -3157,23 +3254,67 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                             <div class="tracker-chart-head">
                                 <span>Tiến độ tổng quan theo thời gian <small>(Gantt Chart)</small></span>
                                 <div class="tracker-chart-gantt-head-tools">
-                                    <label class="tracker-chart-gantt-scale-select" onclick="openTrackerGanttSelect(this, event)">
-                                        <span>Hiển thị:</span>
-                                        <select onchange="setTrackerGanttGranularity(this.value)" aria-label="Chọn mức hiển thị timeline">
-                                            <option value="day" ${trackerChartGanttGranularity === 'day' ? 'selected' : ''}>Ngày</option>
-                                            <option value="week" ${trackerChartGanttGranularity === 'week' ? 'selected' : ''}>Tuần</option>
-                                            <option value="month" ${trackerChartGanttGranularity === 'month' ? 'selected' : ''}>Tháng</option>
-                                        </select>
-                                    </label>
-                                    ${visibleMatrixRows.length ? `<label class="tracker-chart-gantt-project-select" onclick="openTrackerGanttSelect(this, event)">
-                                        <select onchange="selectTrackerGanttProject(this.value)" aria-label="Chọn dự án hiển thị Gantt Chart">
-                                            ${visibleMatrixRows.map(row => `
-                                                <option value="${row.project.id}" ${selectedGanttRow && row.project.id === selectedGanttRow.project.id ? 'selected' : ''}>
-                                                    ${escapeHtml(row.code)} - ${escapeHtml(row.project.name)}
-                                                </option>
+                                    <div class="tracker-chart-gantt-scale-select tracker-dashboard-select"
+                                         data-tracker-dashboard-select
+                                         onkeydown="handleTrackerDashboardSelectKeydown(this, event)">
+                                        <button type="button"
+                                                class="tracker-dashboard-select-trigger"
+                                                aria-label="Chọn mức hiển thị timeline"
+                                                aria-haspopup="listbox"
+                                                aria-expanded="false"
+                                                onclick="toggleTrackerDashboardSelect(this, event)">
+                                            <span class="tracker-dashboard-select-prefix">Hiển thị:</span>
+                                            <strong class="tracker-dashboard-select-value">${trackerChartGanttGranularity === 'month' ? 'Tháng' : trackerChartGanttGranularity === 'week' ? 'Tuần' : 'Ngày'}</strong>
+                                            <i class="fa-solid fa-chevron-down tracker-dashboard-select-chevron" aria-hidden="true"></i>
+                                        </button>
+                                        <div class="tracker-dashboard-select-menu is-compact is-right-aligned" role="listbox" aria-label="Mức hiển thị timeline">
+                                            ${[
+                                                ['day', 'Ngày'],
+                                                ['week', 'Tuần'],
+                                                ['month', 'Tháng']
+                                            ].map(([value, label]) => `
+                                                <button type="button"
+                                                        class="tracker-dashboard-select-option ${trackerChartGanttGranularity === value ? 'is-selected' : ''}"
+                                                        role="option"
+                                                        aria-selected="${trackerChartGanttGranularity === value}"
+                                                        onclick="setTrackerGanttGranularity('${value}')">
+                                                    <span>${label}</span>
+                                                    <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                                </button>
                                             `).join('')}
-                                        </select>
-                                    </label>` : ''}
+                                        </div>
+                                    </div>
+                                    ${visibleMatrixRows.length ? `<div class="tracker-chart-gantt-project-select tracker-dashboard-select"
+                                         data-tracker-dashboard-select
+                                         onkeydown="handleTrackerDashboardSelectKeydown(this, event)">
+                                        <button type="button"
+                                                class="tracker-dashboard-select-trigger"
+                                                aria-label="Chọn dự án hiển thị Gantt Chart"
+                                                aria-haspopup="listbox"
+                                                aria-expanded="false"
+                                                onclick="toggleTrackerDashboardSelect(this, event)">
+                                            <span class="tracker-dashboard-select-project tracker-dashboard-select-value">
+                                                <strong>${escapeHtml(selectedGanttRow?.code || '')}</strong>
+                                                <span>${escapeHtml(selectedGanttRow?.project?.name || '')}</span>
+                                            </span>
+                                            <i class="fa-solid fa-chevron-down tracker-dashboard-select-chevron" aria-hidden="true"></i>
+                                        </button>
+                                        <div class="tracker-dashboard-select-menu is-project-list is-right-aligned" role="listbox" aria-label="Dự án hiển thị Gantt Chart">
+                                            ${visibleMatrixRows.map(row => `
+                                                <button type="button"
+                                                        class="tracker-dashboard-select-option ${selectedGanttRow && row.project.id === selectedGanttRow.project.id ? 'is-selected' : ''}"
+                                                        role="option"
+                                                        aria-selected="${Boolean(selectedGanttRow && row.project.id === selectedGanttRow.project.id)}"
+                                                        onclick="selectTrackerGanttProject('${escapeHtml(String(row.project.id))}')">
+                                                    <span class="tracker-dashboard-select-project">
+                                                        <strong>${escapeHtml(row.code)}</strong>
+                                                        <span>${escapeHtml(row.project.name)}</span>
+                                                    </span>
+                                                    <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                                </button>
+                                            `).join('')}
+                                        </div>
+                                    </div>` : ''}
                                 </div>
                             </div>
                             <div class="tracker-chart-gantt-wrap">

@@ -1834,11 +1834,7 @@
         .tracker-chart-view-select-wrap {
             width: min(420px, 42vw);
             height: 38px;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
             position: relative;
-            padding: 0 34px 0 12px;
             border: 1px solid rgba(47, 109, 246, 0.32);
             border-radius: var(--radius-control);
             background: color-mix(in srgb, var(--card-bg) 88%, var(--accent-blue) 12%);
@@ -1846,44 +1842,171 @@
             box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 0 3px rgba(47, 109, 246, 0.05);
         }
 
-        .tracker-chart-view-select-wrap::after {
-            content: "\f078";
-            position: absolute;
-            right: 12px;
-            top: 50%;
-            color: var(--text-secondary);
-            font-family: "Font Awesome 6 Free";
-            font-size: var(--font-size-label);
-            font-weight: 900;
-            pointer-events: none;
-            transform: translateY(-50%);
-        }
-
-        .tracker-chart-view-select-wrap i {
-            flex: 0 0 auto;
-            font-size: var(--font-size-sm);
-        }
-
         .tracker-chart-view-select {
-            flex: 1 1 auto;
-            min-width: 0;
-            height: 100%;
-            border: 0;
-
-            background: transparent;
-            color: var(--text-primary);
-            appearance: none;
-            -webkit-appearance: none;
-            font-family: inherit;
-            font-size: var(--font-size-sm);
-            font-weight: var(--font-weight-bold);
-            cursor: pointer;
+            padding-inline: 12px;
         }
 
         [data-theme="dark"] .tracker-chart-view-select-wrap {
             border-color: rgba(120, 163, 255, 0.32);
             background: rgba(120, 163, 255, 0.1);
             box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+        }
+
+        .tracker-dashboard-select {
+            position: relative;
+            min-width: 0;
+        }
+
+        .tracker-dashboard-select.is-open {
+            z-index: 90;
+        }
+
+        .tracker-dashboard-select-trigger {
+            width: 100%;
+            height: 100%;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: inherit;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-bold);
+            line-height: var(--line-height-tight);
+            text-align: left;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .tracker-dashboard-select-trigger:hover {
+            background: rgba(47, 109, 246, 0.06);
+        }
+
+        .tracker-dashboard-select-trigger:focus-visible {
+            outline: 2px solid var(--accent-blue);
+            outline-offset: 2px;
+        }
+
+        .tracker-dashboard-select-leading-icon {
+            flex: 0 0 auto;
+            color: var(--accent-blue);
+            font-size: var(--font-size-sm);
+        }
+
+        .tracker-dashboard-select-value {
+            min-width: 0;
+            flex: 1 1 auto;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tracker-dashboard-select-chevron {
+            flex: 0 0 auto;
+            color: var(--text-secondary);
+            font-size: var(--font-size-label);
+            transition: transform 160ms ease;
+        }
+
+        .tracker-dashboard-select.is-open .tracker-dashboard-select-chevron {
+            transform: rotate(180deg);
+        }
+
+        .tracker-dashboard-select-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            width: max(100%, 360px);
+            max-width: min(540px, calc(100vw - 32px));
+            max-height: min(248px, var(--tracker-select-available-height, calc(100vh - 120px)));
+            display: none;
+            gap: 2px;
+            padding: 5px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-control);
+            background: var(--card-bg);
+            box-shadow: 0 14px 36px rgba(17, 41, 72, 0.18);
+            z-index: 100;
+        }
+
+        .tracker-dashboard-select.is-open > .tracker-dashboard-select-menu {
+            display: grid;
+        }
+
+        .tracker-dashboard-select-menu.is-right-aligned {
+            right: 0;
+            left: auto;
+        }
+
+        .tracker-dashboard-select.opens-up > .tracker-dashboard-select-menu {
+            top: auto;
+            bottom: calc(100% + 6px);
+        }
+
+        .tracker-dashboard-select-menu.is-compact {
+            width: 100%;
+            min-width: 142px;
+        }
+
+        .tracker-dashboard-select-menu.is-project-list {
+            width: min(560px, calc(100vw - 32px));
+        }
+
+        .tracker-dashboard-select-option {
+            width: 100%;
+            min-width: 0;
+            min-height: 38px;
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 10px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-primary);
+            font: inherit;
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-medium);
+            line-height: var(--line-height-tight);
+            text-align: left;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .tracker-dashboard-select-option:hover,
+        .tracker-dashboard-select-option:focus-visible {
+            background: rgba(47, 109, 246, 0.08);
+            outline: 2px solid rgba(47, 109, 246, 0.42);
+            outline-offset: -2px;
+        }
+
+        .tracker-dashboard-select-option.is-selected {
+            background: rgba(47, 109, 246, 0.12);
+            color: var(--accent-blue);
+            font-weight: var(--font-weight-bold);
+        }
+
+        .tracker-dashboard-select-option > .fa-check {
+            visibility: hidden;
+            color: var(--accent-blue);
+            font-size: var(--font-size-label);
+        }
+
+        .tracker-dashboard-select-option.is-selected > .fa-check {
+            visibility: visible;
+        }
+
+        .tracker-chart-card:has(.tracker-dashboard-select.is-open),
+        .tracker-chart-focus-layout:has(.tracker-dashboard-select.is-open),
+        .tracker-chart-focus-left:has(.tracker-dashboard-select.is-open) {
+            overflow: visible;
         }
 
         .tracker-chart-progress-search {
@@ -2464,13 +2587,6 @@
             overflow: hidden;
         }
 
-        .tracker-chart-gantt-project-select select option,
-        .tracker-chart-gantt-scale-select select option {
-            font: inherit;
-            font-size: var(--font-size-sm);
-            font-weight: var(--font-weight-bold);
-        }
-
         .tracker-chart-gantt-project-chip strong,
         .tracker-chart-gantt-project-chip span {
             min-width: 0;
@@ -2493,64 +2609,59 @@
             height: 32px;
             min-height: 32px;
             box-sizing: border-box;
-            display: inline-grid;
-            grid-template-columns: minmax(0, 1fr);
-            align-items: center;
-            gap: 8px;
             border: 1px solid var(--panel-border);
             border-radius: var(--radius-control);
             background: var(--card-bg);
             color: var(--text-secondary);
-            padding: 0 34px 0 10px;
             font-size: var(--font-size-sm);
             font-weight: var(--font-weight-bold);
             position: relative;
         }
 
-        .tracker-chart-gantt-scale-select {
-            grid-template-columns: auto minmax(0, 1fr);
-            padding-left: 10px;
-        }
-
-        .tracker-chart-gantt-project-select::after,
-        .tracker-chart-gantt-scale-select::after {
-            content: "\f078";
-            font-family: "Font Awesome 6 Free";
-            font-weight: 900;
-            position: absolute;
-            right: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--text-primary);
-            font-size: var(--font-size-label);
-            pointer-events: none;
-        }
-
-        .tracker-chart-gantt-project-select span,
-        .tracker-chart-gantt-scale-select span {
+        .tracker-dashboard-select-prefix {
             color: var(--text-secondary);
             font-size: var(--font-size-sm);
             white-space: nowrap;
         }
 
-        .tracker-chart-gantt-project-select select,
-        .tracker-chart-gantt-scale-select select {
-            min-width: 0;
-            height: 100%;
-            min-height: 0;
-            box-sizing: border-box;
-            border: 0;
+        .tracker-chart-gantt-scale-select .tracker-dashboard-select-trigger {
+            display: grid;
+            grid-template-columns: auto auto 10px;
+            justify-content: start;
+            gap: 5px;
+            padding-inline: 8px;
+        }
 
-            background: transparent;
+        .tracker-chart-gantt-scale-select .tracker-dashboard-select-value {
+            overflow: visible;
+            text-overflow: clip;
             color: var(--text-primary);
-            font-family: inherit;
             font-size: var(--font-size-sm);
             font-weight: var(--font-weight-bold);
-            appearance: none;
-            -webkit-appearance: none;
+            line-height: 1;
+        }
+
+        .tracker-dashboard-select-project {
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tracker-dashboard-select-project strong {
+            flex: 0 0 auto;
+            color: var(--accent-blue);
+        }
+
+        .tracker-dashboard-select-project span {
+            min-width: 0;
+            overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            overflow: hidden;
+        }
+
+        .tracker-dashboard-select-option .tracker-dashboard-select-project {
+            width: 100%;
         }
 
         .tracker-chart-gantt-table {
