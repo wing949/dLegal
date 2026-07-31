@@ -99,13 +99,13 @@ function testContracts() {
         'assets/css/10-tracker.css?v=20260731-06',
         'assets/css/30-roadmap.css?v=20260730-05',
         'assets/css/60-mobile.css?v=20260730-04',
-        'assets/css/90-project-workflow.css?v=20260731-03',
+        'assets/css/90-project-workflow.css?v=20260731-04',
         'assets/css/90-internal-directory.css?v=20260725-02',
         'assets/css/20-library.css?v=20260731-01',
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
-        'assets/js/tracker.js?v=20260731-08',
+        'assets/js/tracker.js?v=20260731-09',
         'assets/js/roadmap.js?v=20260730-05',
         'assets/js/internal-data.js?v=20260728-03',
         'assets/js/app-intelligence.js?v=20260728-03',
@@ -146,8 +146,10 @@ function testContracts() {
     includes(trackerCss, '.tracker-chart-progress-cell[role="button"],', 'Ô tiến độ có thể mở chi tiết phải dùng con trỏ bàn tay');
     includes(trackerCss, '.tracker-chart-heatmap-table td[role="button"]', 'Ô ma trận có thể mở chi tiết phải dùng con trỏ bàn tay');
     includes(trackerCss, 'cursor: pointer;', 'Ô tiến độ tương tác phải thể hiện rõ khả năng click');
-    includes(workflowCss, 'width: min(100%, 620px);', 'Cụm lịch thủ tục phải có chiều rộng compact');
-    includes(workflowCss, 'grid-template-columns: 122px 104px 120px auto;', 'Ba trường lịch thủ tục phải dùng chiều rộng gọn, đủ đọc dữ liệu');
+    includes(workflowCss, 'width: min(100%, 664px);', 'Cụm lịch thủ tục phải đủ rộng, nhưng vẫn gọn');
+    includes(workflowCss, 'grid-template-columns: repeat(3, 128px) minmax(0, 1fr);', 'Ba trường lịch thủ tục phải đồng nhất chiều rộng và hiển thị trọn ngày tháng');
+    includes(workflowCss, '.compliance-detail-meta .step-meta-actions {\n    justify-content: flex-end;', 'Thao tác lịch phải canh sát mép phải của cụm lịch');
+    includes(tracker, '<span class="step-meta-label">Ngày kết thúc:</span>', 'Nhãn deadline thủ tục phải đổi thành Ngày kết thúc');
     includes(workflowCss, '.pwi-assignee--button { cursor: pointer; font-family: inherit; }', 'Tên người phụ trách phải giữ cùng token cỡ chữ với Trạng thái và Revision');
     assert.equal(workflowCss.includes('.pwi-assignee--button { cursor: pointer; font: inherit; }'), false, 'Nút người phụ trách không được ghi đè toàn bộ typography bằng font kế thừa');
     includes(app, 'id="trackerPersonalDashboard"', 'Ứng dụng thiếu vùng dashboard cá nhân');

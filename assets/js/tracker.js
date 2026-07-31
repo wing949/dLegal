@@ -5006,7 +5006,7 @@ function renderComplianceRoadmap(project, status) {
                                     ${renderStepDatePicker(project.id, selectedStep.id, selectedPlanningStartDate, 'updateStepStartDate', '', !isAdjustingSchedule || !canManageSchedule)}
                                 </div>
                                 <div class="step-meta-row step-meta-finish">
-                                    <span class="step-meta-label">Deadline thủ tục:</span>
+                                    <span class="step-meta-label">Ngày kết thúc:</span>
                                     ${renderStepDatePicker(project.id, selectedStep.id, selectedPlanningDeadline, 'updateStepDeadline', 'step-deadline-input', !isAdjustingSchedule || !canManageSchedule)}
                                 </div>
                                 <div class="step-meta-actions" aria-label="Thao tác lịch của thủ tục">
