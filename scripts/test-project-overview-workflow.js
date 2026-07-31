@@ -96,7 +96,7 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260731-05',
+        'assets/css/10-tracker.css?v=20260731-06',
         'assets/css/30-roadmap.css?v=20260730-05',
         'assets/css/60-mobile.css?v=20260730-04',
         'assets/css/90-project-workflow.css?v=20260730-02',
@@ -143,6 +143,9 @@ function testContracts() {
     includes(tracker, '<td class="${getHeatTone(cell)}" ${getComplianceStepNavigationAttributes(row.project, cell)}', 'Ma trận tiến độ phải mở được đúng dự án và bước từ ô phần trăm');
     includes(tracker, 'role="button" tabindex="0" aria-label="${ariaLabel}" onclick="${action}" onkeydown=', 'Ô tiến độ phải hỗ trợ chuột và bàn phím mà không thêm thành phần giao diện');
     includes(tracker, "if (!project || !cell?.step || cell.state === 'not-applicable') return '';", 'Ô không áp dụng không được mở chi tiết thủ tục');
+    includes(trackerCss, '.tracker-chart-progress-cell[role="button"],', 'Ô tiến độ có thể mở chi tiết phải dùng con trỏ bàn tay');
+    includes(trackerCss, '.tracker-chart-heatmap-table td[role="button"]', 'Ô ma trận có thể mở chi tiết phải dùng con trỏ bàn tay');
+    includes(trackerCss, 'cursor: pointer;', 'Ô tiến độ tương tác phải thể hiện rõ khả năng click');
     includes(app, 'id="trackerPersonalDashboard"', 'Ứng dụng thiếu vùng dashboard cá nhân');
     includes(core, "localStorage.getItem('tracker_dashboard_scope')", 'Phạm vi dashboard phải được ghi nhớ theo trình duyệt');
     includes(tracker, 'function getTrackerMyWorkRows()', 'Thiếu phép chiếu đầu việc theo tài khoản đăng nhập');
