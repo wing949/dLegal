@@ -44,6 +44,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 
 - Tạo dự án có Chủ đầu tư, quy mô, KCN, tỉnh/thành, nhóm, cấp công trình và ảnh phối cảnh.
 - Dashboard có ma trận tiến độ, Gantt, điểm nghẽn, lịch sắp tới và “Công việc của tôi”.
+- Ô phần trăm thủ tục trong bảng tiến độ và ma trận mở thẳng đúng dự án, đúng bước thủ tục; không thêm control mới vào giao diện.
 - Sidebar và chiều cao dashboard đã được ổn định giữa các tab.
 - Có thể tùy chỉnh thêm/bớt bước thủ tục theo từng dự án.
 - Deadline đầu việc bị giới hạn trong khoảng thời gian thủ tục.

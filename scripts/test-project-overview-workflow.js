@@ -105,7 +105,7 @@ function testContracts() {
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
-        'assets/js/tracker.js?v=20260731-05',
+        'assets/js/tracker.js?v=20260731-06',
         'assets/js/roadmap.js?v=20260730-05',
         'assets/js/internal-data.js?v=20260728-03',
         'assets/js/app-intelligence.js?v=20260728-03',
@@ -138,6 +138,11 @@ function testContracts() {
     assert.equal(app.includes('80-risk-register.css'), false, 'Ứng dụng không được tải CSS Sổ đăng ký rủi ro đã loại bỏ');
     assert.equal(app.includes('internalRiskRegister'), false, 'Dữ liệu nội bộ không được giữ host Sổ đăng ký rủi ro');
     includes(app, 'id="trackerDashboardScopeTabs"', 'Dashboard phải có bộ chuyển Tổng quan/Công việc của tôi');
+    includes(tracker, 'function getComplianceStepNavigationAttributes(project, cell)', 'Dashboard phải có điều hướng dùng chung từ ô tiến độ đến đúng bước thủ tục');
+    includes(tracker, '<td class="tracker-chart-progress-cell ${getStepTone(cell)}" ${getComplianceStepNavigationAttributes(row.project, cell)}', 'Bảng tiến độ theo dự án phải mở được đúng bước từ ô phần trăm');
+    includes(tracker, '<td class="${getHeatTone(cell)}" ${getComplianceStepNavigationAttributes(row.project, cell)}', 'Ma trận tiến độ phải mở được đúng dự án và bước từ ô phần trăm');
+    includes(tracker, 'role="button" tabindex="0" aria-label="${ariaLabel}" onclick="${action}" onkeydown=', 'Ô tiến độ phải hỗ trợ chuột và bàn phím mà không thêm thành phần giao diện');
+    includes(tracker, "if (!project || !cell?.step || cell.state === 'not-applicable') return '';", 'Ô không áp dụng không được mở chi tiết thủ tục');
     includes(app, 'id="trackerPersonalDashboard"', 'Ứng dụng thiếu vùng dashboard cá nhân');
     includes(core, "localStorage.getItem('tracker_dashboard_scope')", 'Phạm vi dashboard phải được ghi nhớ theo trình duyệt');
     includes(tracker, 'function getTrackerMyWorkRows()', 'Thiếu phép chiếu đầu việc theo tài khoản đăng nhập');
@@ -798,6 +803,35 @@ function testProjectReportBehavior() {
     includes(exported.written, 'Báo cáo tiến độ pháp lý dự án', 'Xuất báo cáo phải ghi nội dung vào cửa sổ mới');
     assert.equal(exported.focused, true, 'Cửa sổ báo cáo phải được đưa ra trước');
     assert.equal(exported.opener, null, 'Cửa sổ báo cáo không được giữ liên kết điều khiển trang gốc');
+}
+
+function testDashboardProgressCellNavigationBehavior() {
+    const { context } = createTrackerContext();
+    const attributes = vm.runInContext(`getComplianceStepNavigationAttributes(
+        projects[0],
+        { step: { id: 4, title: 'Môi trường' }, title: 'Môi trường', state: 'active' }
+    )`, context);
+    includes(attributes, 'role="button"', 'Ô tiến độ phải có ngữ nghĩa tương tác');
+    includes(attributes, 'tabindex="0"', 'Ô tiến độ phải nhận được focus bàn phím');
+    includes(attributes, 'selectComplianceStep(&quot;Dự án KCN 1&quot;, 4)', 'Ô tiến độ phải truyền đúng dự án và bước thủ tục');
+    includes(attributes, "event.key === 'Enter'", 'Ô tiến độ phải mở bằng phím Enter');
+    includes(attributes, "event.key === ' '", 'Ô tiến độ phải mở bằng phím Space');
+    includes(attributes, 'Mở Dự án kiểm thử tại bước 4: Môi trường', 'Ô tiến độ phải có mô tả truy cập rõ ràng');
+
+    const notApplicableAttributes = vm.runInContext(`getComplianceStepNavigationAttributes(
+        projects[0],
+        { step: { id: 4, title: 'Môi trường' }, title: 'Môi trường', state: 'not-applicable' }
+    )`, context);
+    assert.equal(notApplicableAttributes, '', 'Ô không áp dụng không được có hành vi điều hướng');
+
+    const selection = vm.runInContext(`(() => {
+        let selectedProjectId = '';
+        selectProject = projectId => { selectedProjectId = projectId; };
+        selectComplianceStep(projects[0].id, 4);
+        return { selectedProjectId, selectedStepId: currentActiveStepId };
+    })()`, context);
+    assert.equal(selection.selectedProjectId, 'Dự án KCN 1', 'Điều hướng phải mở đúng dự án');
+    assert.equal(selection.selectedStepId, 4, 'Điều hướng phải chọn đúng bước thủ tục trước khi mở chi tiết');
 }
 
 async function testChecklistCommentPersistenceBehavior() {
@@ -2070,6 +2104,7 @@ async function run() {
     testPersonalDashboardProjectionBehavior();
     testWorkItemPresentationBehavior();
     testProjectReportBehavior();
+    testDashboardProgressCellNavigationBehavior();
     await testSharePointOnlyDocumentSubmissionBehavior();
     await testWorkItemUnassignmentBehavior();
     await testWorkItemReassignmentBehavior();

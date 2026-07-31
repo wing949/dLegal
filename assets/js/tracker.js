@@ -3147,7 +3147,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                         <div><i style="width:${row.summary.progress}%" aria-hidden="true"></i></div>
                                                     </td>
                                                     ${row.steps.map(cell => `
-                                                        <td class="tracker-chart-progress-cell ${getStepTone(cell)}" title="${escapeHtml(`${cell.title}: ${cell.label} - ${cell.done}/${cell.total} hồ sơ - ${cell.pct}%${cell.startDate ? ` - Ngày bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Ngày kết thúc ${formatDate(cell.deadline)}` : ''} - Phụ trách ${cell.assignee}`)}">
+                                                        <td class="tracker-chart-progress-cell ${getStepTone(cell)}" ${getComplianceStepNavigationAttributes(row.project, cell)} title="${escapeHtml(`${cell.title}: ${cell.label} - ${cell.done}/${cell.total} hồ sơ - ${cell.pct}%${cell.startDate ? ` - Ngày bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Ngày kết thúc ${formatDate(cell.deadline)}` : ''} - Phụ trách ${cell.assignee}`)}">
                                                             ${cell.state === 'not-applicable'
                                                                 ? '<strong>—</strong><small>Không áp dụng</small>'
                                                                 : `<strong>${cell.pct}%</strong><div><i style="width:${cell.pct}%" aria-hidden="true"></i></div>`
@@ -3233,7 +3233,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                     <td>${escapeHtml(getTrackerStepTitle(step))}</td>
                                                     ${heatProjects.map(row => {
         const cell = row.steps.find(item => item.step.id === step.id);
-        return `<td class="${getHeatTone(cell)}" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.label}`)}">${cell.state === 'not-applicable' ? '—' : `${cell.pct}%`}</td>`;
+        return `<td class="${getHeatTone(cell)}" ${getComplianceStepNavigationAttributes(row.project, cell)} title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.label}`)}">${cell.state === 'not-applicable' ? '—' : `${cell.pct}%`}</td>`;
     }).join('')}
                                                 </tr>
                                             `).join('') : `<tr><td colspan="2" class="tracker-empty-projects tracker-chart-empty-row">${chartEmptyMessage}</td></tr>`}
@@ -5040,6 +5040,16 @@ function renderComplianceRoadmap(project, status) {
 function selectComplianceStep(projId, stepId) {
     currentActiveStepId = stepId;
     selectProject(projId);
+}
+
+function getComplianceStepNavigationAttributes(project, cell) {
+    if (!project || !cell?.step || cell.state === 'not-applicable') return '';
+    const stepId = Number(cell.step.id);
+    const action = `selectComplianceStep(${getInlineJavaScriptLiteral(project.id)}, ${stepId})`;
+    const projectName = String(project.name || project.code || 'dự án').trim();
+    const stepTitle = String(cell.title || getTrackerStepTitle(cell.step) || `Bước ${stepId}`).trim();
+    const ariaLabel = escapeHtml(`Mở ${projectName} tại bước ${stepId}: ${stepTitle}`);
+    return `role="button" tabindex="0" aria-label="${ariaLabel}" onclick="${action}" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); ${action}; }"`;
 }
 
 function ensureProjectWorkflowStepsModal() {
