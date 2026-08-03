@@ -251,7 +251,7 @@ function renderInternalTemplates() {
                 </div>
                 <span class="internal-procedure-count">${stageTemplates.length} biểu mẫu</span>
             </header>
-            <div class="internal-template-grid internal-template-grid--count-${Math.min(stageTemplates.length, 5)}">
+            <div class="internal-template-grid">
                 ${stageTemplates.map(template => {
                     const originalIndex = INTERNAL_TEMPLATE_FILES.indexOf(template);
                     return `

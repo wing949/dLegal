@@ -101,7 +101,7 @@ function testContracts() {
         'assets/css/60-mobile.css?v=20260730-04',
         'assets/css/90-project-workflow.css?v=20260731-09',
         'assets/css/90-internal-directory.css?v=20260725-02',
-        'assets/css/20-library.css?v=20260803-05',
+        'assets/css/20-library.css?v=20260803-06',
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
@@ -512,8 +512,8 @@ function testContracts() {
     assert.match(templateBodyRule, /flex:\s*1\s+1\s+auto\s*;/, 'Nội dung biểu mẫu phải chiếm phần ngang còn lại, không xuống dòng sớm');
     const templateActionsRule = getCssRuleBody(libraryCss, '.internal-template-actions');
     assert.match(templateActionsRule, /margin-top:\s*auto\s*;/, 'Nút biểu mẫu phải thẳng hàng ở đáy các thẻ đồng nhất');
-    includes(libraryCss, '.internal-template-grid--count-4', 'Nhóm 4 biểu mẫu phải giãn đều hết một hàng, không để trống cột cuối');
-    includes(directory, 'internal-template-grid--count-${Math.min(stageTemplates.length, 5)}', 'Lưới biểu mẫu phải tự chọn số cột theo số lượng biểu mẫu của từng thủ tục');
+    assert.doesNotMatch(libraryCss, /internal-template-grid--count-\d/, 'Chiều rộng thẻ biểu mẫu phải đồng nhất giữa các thủ tục');
+    assert.doesNotMatch(directory, /internal-template-grid--count-\$\{/, 'Không được kéo dãn thẻ theo số biểu mẫu của từng thủ tục');
     includes(libraryCss, '@media (max-width: 1500px)', 'Lưới biểu mẫu phải giảm cột theo kích thước màn hình');
     includes(libraryCss, '@media (max-width: 560px)', 'Lưới biểu mẫu phải về một cột trên màn hình điện thoại hẹp');
     const groupedTemplates = groupInternalTemplatesByStage(INTERNAL_TEMPLATE_FILES);

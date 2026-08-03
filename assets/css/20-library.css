@@ -700,22 +700,6 @@
             margin-top: auto;
         }
 
-        .internal-template-grid--count-1 {
-            grid-template-columns: 1fr;
-        }
-
-        .internal-template-grid--count-2 {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .internal-template-grid--count-3 {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-
-        .internal-template-grid--count-4 {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-        }
-
         .internal-template-actions .law-open-btn {
             margin-top: 0;
             padding: 3px 7px;
@@ -752,18 +736,10 @@
                 grid-template-columns: repeat(3, minmax(0, 1fr));
             }
 
-            .internal-template-grid--count-4 {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
         }
 
         @media (max-width: 900px) {
             .internal-template-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .internal-template-grid--count-3,
-            .internal-template-grid--count-4 {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
