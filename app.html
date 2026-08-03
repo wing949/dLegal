@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="assets/css/00-design-tokens.css?v=20260731-01">
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260728-04">
     <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260731-06">
-    <link rel="stylesheet" href="assets/css/20-library.css?v=20260803-10">
+    <link rel="stylesheet" href="assets/css/20-library.css?v=20260803-11">
     <link rel="stylesheet" href="assets/css/30-roadmap.css?v=20260730-05">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260728-04">
@@ -776,9 +776,9 @@
                 </div>
                 <label class="shared-resource-file-field">
                     <span>Tệp đính kèm <b aria-hidden="true">*</b></span>
-                    <input id="sharedResourceUploadFile" type="file" required
+                    <input id="sharedResourceUploadFile" type="file" required multiple
                         accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt">
-                    <small>Hỗ trợ PDF, Word, Excel, ảnh hoặc TXT; tối đa 50 MB.</small>
+                    <small id="sharedResourceUploadFileHint">Có thể chọn nhiều tệp PDF, Word, Excel, ảnh hoặc TXT; tối đa 10 tệp, 50 MB mỗi tệp.</small>
                 </label>
                 <p class="shared-resource-upload-status" id="sharedResourceUploadStatus" role="status" aria-live="polite"></p>
                 <div class="modal-footer shared-resource-upload-actions">
@@ -869,7 +869,7 @@
     <script src="assets/js/roadmap.js?v=20260730-05"></script>
     <script src="assets/js/library.js?v=20260803-03"></script>
     <script src="assets/js/internal-data.js?v=20260803-02"></script>
-    <script src="assets/js/shared-resource-upload.js?v=20260803-03"></script>
+    <script src="assets/js/shared-resource-upload.js?v=20260803-04"></script>
     <script src="assets/js/app-intelligence.js?v=20260728-03"></script>
     <script src="assets/js/chatbot.js?v=20260729-04"></script>
 

@@ -15,6 +15,7 @@
             defaultType: 'Biểu mẫu nội bộ'
         })
     });
+    const MAX_SHARED_RESOURCE_UPLOAD_FILES = 10;
 
     const state = {
         resources: { library: [], internal: [] },
@@ -126,6 +127,58 @@
             (documentNumber ? `${inferDocumentType(`${baseName} ${documentNumber}`)} ${documentNumber}` : baseName);
     }
 
+    function getSelectedFiles() {
+        return Array.from(document.getElementById('sharedResourceUploadFile')?.files || [])
+            .filter(file => file && typeof file.name === 'string');
+    }
+
+    function getLibraryMetadataFromFile(file) {
+        const catalogDocument = getCatalogDocumentByFile(file);
+        if (catalogDocument) {
+            return {
+                catalogDocument,
+                metadata: {
+                    documentNumber: catalogDocument.id,
+                    title: catalogDocument.title,
+                    type: catalogDocument.type,
+                    field: catalogDocument.field,
+                    basis: catalogDocument.basis,
+                    issueDate: catalogDocument.issue_date,
+                    effectiveDate: catalogDocument.effective_date
+                }
+            };
+        }
+
+        const documentNumber = inferDocumentNumberFromFileName(file?.name);
+        return {
+            catalogDocument: null,
+            metadata: {
+                documentNumber,
+                title: inferTitleFromFileName(file, documentNumber),
+                type: inferDocumentType(`${file?.name || ''} ${documentNumber}`)
+            }
+        };
+    }
+
+    function updateSelectedFilesUi(files = getSelectedFiles()) {
+        const titleInput = document.getElementById('sharedResourceUploadTitleInput');
+        const fileHint = document.getElementById('sharedResourceUploadFileHint');
+        const total = files.length;
+        if (titleInput) {
+            titleInput.required = total <= 1;
+            titleInput.placeholder = total > 1
+                ? 'Dùng tên từng tệp khi tải nhiều tệp'
+                : (state.activeScope === 'library'
+                    ? 'Ví dụ: Thông tư 43/2025/TT-BXD'
+                    : 'Ví dụ: Hướng dẫn chuẩn bị hồ sơ');
+        }
+        if (fileHint) {
+            fileHint.textContent = total > 1
+                ? `Đã chọn ${total} tệp. Mỗi tệp sẽ được tạo thành một tài liệu riêng; dùng tên tệp làm tên tài liệu.`
+                : 'Có thể chọn nhiều tệp PDF, Word, Excel, ảnh hoặc TXT; tối đa 10 tệp, 50 MB mỗi tệp.';
+        }
+    }
+
     function applyLibraryMetadata(metadata = {}) {
         const inputs = getLibraryMetadataInputs();
         const titleInput = document.getElementById('sharedResourceUploadTitleInput');
@@ -147,8 +200,10 @@
     }
 
     function autofillLibraryMetadataFromFile() {
+        const files = getSelectedFiles();
+        updateSelectedFilesUi(files);
         if (state.activeScope !== 'library') return;
-        const file = document.getElementById('sharedResourceUploadFile')?.files?.[0];
+        const file = files[0];
         const autofill = document.getElementById('sharedResourceUploadAutofill');
         if (autofill) autofill.disabled = !file;
         if (!file) {
@@ -156,29 +211,18 @@
             return;
         }
 
-        const catalogDocument = getCatalogDocumentByFile(file);
+        const { catalogDocument, metadata } = getLibraryMetadataFromFile(file);
+        applyLibraryMetadata(metadata);
+        if (files.length > 1) {
+            setLibraryMetadataHint(`Đã chọn ${files.length} tệp. Thông tin đang hiển thị là tệp đầu tiên; mỗi tệp sẽ tự điền và lưu riêng.`, 'success');
+            return;
+        }
         if (catalogDocument) {
-            applyLibraryMetadata({
-                documentNumber: catalogDocument.id,
-                title: catalogDocument.title,
-                type: catalogDocument.type,
-                field: catalogDocument.field,
-                basis: catalogDocument.basis,
-                issueDate: catalogDocument.issue_date,
-                effectiveDate: catalogDocument.effective_date
-            });
             setLibraryMetadataHint(`Đã đối chiếu Thư viện: ${catalogDocument.id}. Hãy kiểm tra trước khi lưu.`, 'success');
             return;
         }
-
-        const documentNumber = inferDocumentNumberFromFileName(file.name);
-        applyLibraryMetadata({
-            documentNumber,
-            title: inferTitleFromFileName(file, documentNumber),
-            type: inferDocumentType(`${file.name} ${documentNumber}`)
-        });
         setLibraryMetadataHint(
-            documentNumber
+            metadata.documentNumber
                 ? 'Đã điền số hiệu, loại và tên từ tên tệp. Hãy bổ sung các trường còn lại trước khi lưu.'
                 : 'Chưa nhận ra số hiệu trong tên tệp. Hãy nhập thông tin văn bản trước khi lưu.',
             'warning'
@@ -234,6 +278,7 @@
         if (!modal || !form) return;
         form.reset();
         updateModalScope(normalizedScope);
+        updateSelectedFilesUi();
         clearLibraryMetadata();
         setModalStatus('');
         modal.hidden = false;
@@ -266,42 +311,79 @@
             setModalStatus('Dịch vụ tải tài liệu chưa sẵn sàng. Vui lòng thử lại.', 'error');
             return;
         }
-        const file = fileInput?.files?.[0];
-        if (!file) {
-            setModalStatus('Vui lòng chọn một tệp để tải lên.', 'error');
+        const files = Array.from(fileInput?.files || []);
+        if (!files.length) {
+            setModalStatus('Vui lòng chọn ít nhất một tệp để tải lên.', 'error');
+            return;
+        }
+        if (files.length > MAX_SHARED_RESOURCE_UPLOAD_FILES) {
+            setModalStatus(`Mỗi lần chỉ được tải tối đa ${MAX_SHARED_RESOURCE_UPLOAD_FILES} tệp.`, 'error');
             return;
         }
         const title = String(titleInput?.value || '').trim();
-        if (!title) {
+        if (files.length === 1 && !title) {
             setModalStatus('Vui lòng nhập tên tài liệu.', 'error');
             titleInput?.focus();
             return;
         }
 
         setBusy(true);
-        setModalStatus('Đang tải tệp và lưu thông tin…');
+        const commonMetadata = {
+            type: document.getElementById('sharedResourceUploadType')?.value || SCOPE_CONFIG[state.activeScope].defaultType,
+            source: document.getElementById('sharedResourceUploadSource')?.value || '',
+            stage: document.getElementById('sharedResourceUploadStage')?.value || '',
+            group: document.getElementById('sharedResourceUploadGroup')?.value || '',
+            documentNumber: document.getElementById('sharedResourceUploadDocumentNumber')?.value || '',
+            field: document.getElementById('sharedResourceUploadField')?.value || '',
+            basis: document.getElementById('sharedResourceUploadBasis')?.value || '',
+            issueDate: document.getElementById('sharedResourceUploadIssueDate')?.value || '',
+            effectiveDate: document.getElementById('sharedResourceUploadEffectiveDate')?.value || ''
+        };
+        const uploadedResources = [];
         try {
-            const resource = await cloud.uploadSharedResource({
-                scope: state.activeScope,
-                title,
-                type: document.getElementById('sharedResourceUploadType')?.value || SCOPE_CONFIG[state.activeScope].defaultType,
-                source: document.getElementById('sharedResourceUploadSource')?.value || '',
-                stage: document.getElementById('sharedResourceUploadStage')?.value || '',
-                group: document.getElementById('sharedResourceUploadGroup')?.value || '',
-                documentNumber: document.getElementById('sharedResourceUploadDocumentNumber')?.value || '',
-                field: document.getElementById('sharedResourceUploadField')?.value || '',
-                basis: document.getElementById('sharedResourceUploadBasis')?.value || '',
-                issueDate: document.getElementById('sharedResourceUploadIssueDate')?.value || '',
-                effectiveDate: document.getElementById('sharedResourceUploadEffectiveDate')?.value || '',
-                file
-            });
-            const records = state.resources[state.activeScope];
-            state.resources[state.activeScope] = [resource, ...records.filter(item => item.id !== resource.id)];
-            dispatchUpdate(state.activeScope);
-            setModalStatus('Đã tải tài liệu lên.', 'success');
+            for (const [index, file] of files.entries()) {
+                setModalStatus(files.length === 1
+                    ? 'Đang tải tệp và lưu thông tin…'
+                    : `Đang tải tệp ${index + 1}/${files.length}…`);
+                const fileMetadata = state.activeScope === 'library'
+                    ? getLibraryMetadataFromFile(file).metadata
+                    : {};
+                const useIndividualMetadata = files.length > 1;
+                const resource = await cloud.uploadSharedResource({
+                    scope: state.activeScope,
+                    title: useIndividualMetadata
+                        ? (fileMetadata.title || inferTitleFromFileName(file, fileMetadata.documentNumber))
+                        : title,
+                    type: useIndividualMetadata
+                        ? (fileMetadata.type || commonMetadata.type)
+                        : commonMetadata.type,
+                    source: commonMetadata.source,
+                    stage: commonMetadata.stage,
+                    group: commonMetadata.group,
+                    documentNumber: useIndividualMetadata ? (fileMetadata.documentNumber || '') : commonMetadata.documentNumber,
+                    field: useIndividualMetadata ? (fileMetadata.field || '') : commonMetadata.field,
+                    basis: useIndividualMetadata ? (fileMetadata.basis || '') : commonMetadata.basis,
+                    issueDate: useIndividualMetadata ? (fileMetadata.issueDate || '') : commonMetadata.issueDate,
+                    effectiveDate: useIndividualMetadata ? (fileMetadata.effectiveDate || '') : commonMetadata.effectiveDate,
+                    file
+                });
+                const records = state.resources[state.activeScope];
+                state.resources[state.activeScope] = [resource, ...records.filter(item => item.id !== resource.id)];
+                uploadedResources.push(resource);
+                dispatchUpdate(state.activeScope);
+            }
+            setModalStatus(
+                uploadedResources.length === 1
+                    ? 'Đã tải tài liệu lên.'
+                    : `Đã tải ${uploadedResources.length} tài liệu lên.`,
+                'success'
+            );
             window.setTimeout(closeUploadDialog, 450);
         } catch (error) {
-            setModalStatus(error?.message || 'Không thể tải tài liệu. Vui lòng thử lại.', 'error');
+            const completedPrefix = uploadedResources.length
+                ? `Đã tải ${uploadedResources.length}/${files.length} tệp. `
+                : '';
+            setModalStatus(`${completedPrefix}${error?.message || 'Không thể tải tài liệu. Vui lòng thử lại.'}`, 'error');
         } finally {
             setBusy(false);
         }

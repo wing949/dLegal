@@ -246,8 +246,19 @@
         }
 
         .shared-resource-upload-actions {
-            justify-content: flex-end;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            justify-content: stretch;
             padding: 0;
+        }
+
+        .shared-resource-upload-actions .action-btn-custom {
+            width: 100%;
+            min-width: 0;
+            min-height: 38px;
+            margin: 0;
+            justify-content: center;
         }
 
         @media (max-width: 560px) {
@@ -542,6 +553,15 @@
             color: #ffffff;
             border-color: var(--accent-blue);
             transform: translateY(-1px);
+        }
+
+        .library-hero-filters .library-upload-btn {
+            align-self: center;
+            box-sizing: border-box;
+            height: 38px;
+            min-height: 38px;
+            margin: 0;
+            padding: 0 12px;
         }
 
         .local-doc-panel {
