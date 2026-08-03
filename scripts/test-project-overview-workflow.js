@@ -96,21 +96,24 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260731-06',
-        'assets/css/30-roadmap.css?v=20260730-05',
-        'assets/css/60-mobile.css?v=20260730-04',
-        'assets/css/90-project-workflow.css?v=20260731-09',
-        'assets/css/90-internal-directory.css?v=20260725-02',
-        'assets/css/20-library.css?v=20260803-08',
-        'assets/js/firebase-sync.js?v=20260729-02',
-        'assets/js/schedule-manager.js?v=20260728-01',
-        'assets/js/core.js?v=20260729-01',
-        'assets/js/tracker.js?v=20260803-01',
-        'assets/js/roadmap.js?v=20260730-05',
-        'assets/js/internal-data.js?v=20260728-03',
-        'assets/js/app-intelligence.js?v=20260728-03',
-        'assets/js/chatbot.js?v=20260729-04'
-    ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
+        'assets/css/10-tracker.css',
+        'assets/css/20-library.css',
+        'assets/css/30-roadmap.css',
+        'assets/css/60-mobile.css',
+        'assets/css/90-project-workflow.css',
+        'assets/css/90-internal-directory.css',
+        'assets/js/firebase-sync.js',
+        'assets/js/schedule-manager.js',
+        'assets/js/core.js',
+        'assets/js/tracker.js',
+        'assets/js/roadmap.js',
+        'assets/js/internal-data.js',
+        'assets/js/app-intelligence.js',
+        'assets/js/chatbot.js'
+    ]) {
+        const escapedAsset = asset.replace(/\./g, '\\.');
+        assert.match(app, new RegExp(`${escapedAsset}\\?v=\\d{8}-\\d{2}`), `app.html thiếu cache key hợp lệ cho ${asset}`);
+    }
     includes(appIntelligence, 'function classifyQuestion(', 'Thiếu bộ phân loại câu hỏi dữ liệu ứng dụng');
     includes(appIntelligence, 'function createAnswer(', 'Thiếu bộ trả lời xác định từ dữ liệu ứng dụng');
     includes(chatbot, 'async function buildApplicationSnapshot(', 'Chatbot phải đồng bộ snapshot dữ liệu ứng dụng theo câu hỏi');

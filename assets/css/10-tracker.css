@@ -2528,6 +2528,12 @@
             background: var(--panel-bg);
         }
 
+        /* A short final page keeps the same five-row rhythm as the first page. */
+        .tracker-chart-progress-table .tracker-chart-progress-placeholder td {
+            background: var(--panel-bg);
+            cursor: default;
+        }
+
         .tracker-chart-heatmap-table td.hg { background: rgb(31, 126, 82); }
         .tracker-chart-heatmap-table td.hb { background: rgb(47, 109, 246); }
         .tracker-chart-heatmap-table td.ho { background: rgb(245, 158, 11); }
