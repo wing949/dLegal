@@ -802,8 +802,9 @@
 
         .internal-template-grid {
             display: grid;
-            /* Keep cards readable, while letting incomplete rows use the available width. */
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            /* Reserve the same card tracks for every procedure group.
+               Incomplete rows keep their empty slots instead of stretching cards. */
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
             align-items: start;
             gap: 8px;
             padding: 10px 0 0;
