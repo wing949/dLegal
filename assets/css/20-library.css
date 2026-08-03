@@ -782,7 +782,8 @@
 
         .internal-template-grid {
             display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            /* Keep cards readable, while letting incomplete rows use the available width. */
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
             align-items: start;
             gap: 8px;
             padding: 10px 0 0;
@@ -790,12 +791,14 @@
 
         .internal-template-card {
             display: block;
+            min-width: 0;
             height: 154px;
             padding: 10px;
             box-sizing: border-box;
             border: 1px solid var(--panel-border);
             border-radius: var(--radius-control);
             background: var(--card-bg);
+            overflow: hidden;
             box-shadow: none;
             transition: border-color var(--transition-speed), box-shadow var(--transition-speed), transform var(--transition-speed);
         }
@@ -818,12 +821,15 @@
         .internal-template-meta {
             display: flex;
             flex-wrap: nowrap;
+            max-width: 100%;
             gap: 4px;
+            overflow: hidden;
             min-width: 0;
         }
 
         .internal-template-meta span {
             display: inline-flex;
+            min-width: 0;
             align-items: center;
             min-height: 18px;
             padding: 1px 6px;
@@ -833,6 +839,16 @@
             font-size: var(--font-size-xs);
             font-weight: var(--font-weight-bold);
             white-space: nowrap;
+        }
+
+        .internal-template-meta span:nth-child(-n + 2) {
+            flex: 0 0 auto;
+        }
+
+        .internal-template-meta span:last-child {
+            flex: 1 1 auto;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .internal-template-card h4 {
@@ -882,24 +898,7 @@
             margin: 4px;
         }
 
-        @media (max-width: 1500px) {
-            .internal-template-grid {
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-            }
-        }
-
-        @media (max-width: 1200px) {
-            .internal-template-grid {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
-
-        }
-
         @media (max-width: 900px) {
-            .internal-template-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
             .internal-procedure-head {
                 align-items: flex-start;
             }

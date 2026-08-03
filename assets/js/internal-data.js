@@ -283,9 +283,9 @@ function renderInternalTemplates() {
                         <article class="internal-template-card">
                             <div class="internal-template-body">
                                 <div class="internal-template-meta">
-                                    <span>${escapeHtml(template.type)}</span>
-                                    <span>${escapeHtml(template.group)}</span>
-                                    <span>${escapeHtml(template.source)}</span>
+                                    <span title="${escapeHtml(template.type)}">${escapeHtml(template.type)}</span>
+                                    <span title="${escapeHtml(template.group)}">${escapeHtml(template.group)}</span>
+                                    <span title="${escapeHtml(template.source)}">${escapeHtml(template.source)}</span>
                                 </div>
                                 <h4>${escapeHtml(template.title)}</h4>
                                 <div class="internal-template-actions">
