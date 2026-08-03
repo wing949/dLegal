@@ -106,6 +106,10 @@
             display: none;
         }
 
+        .shared-resource-upload-modal:not([hidden]) {
+            display: flex;
+        }
+
         .shared-resource-upload-box {
             width: min(620px, calc(100vw - 32px));
             max-width: 620px;
