@@ -163,6 +163,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   getOrganizationAttachmentUrl: ["organizationId", "fileId"],
   finalizeSharedResourceUpload: [
     "scope", "resourceId", "fileId", "title", "type", "source", "stage", "group",
+    "documentNumber", "field", "basis", "issueDate", "effectiveDate",
     "name", "contentType", "size", "generation", "md5Hash",
   ],
   getSharedResourceDownloadUrl: ["resourceId", "fileId"],

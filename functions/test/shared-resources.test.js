@@ -21,6 +21,11 @@ function uploadInput(overrides = {}) {
     source: "Nguồn nội bộ",
     stage: "Quy hoạch",
     group: "Biểu mẫu",
+    documentNumber: "43/2025/TT-BXD",
+    field: "Quy hoạch",
+    basis: "Luật Xây dựng",
+    issueDate: "15/07/2025",
+    effectiveDate: "01/01/2026",
     name: "Thong-tu-mau.pdf",
     contentType: "application/pdf",
     size: 4096,
@@ -113,6 +118,8 @@ test("chuẩn hóa tài liệu dùng chung không cho phép storage path thô", 
   const normalized = normalizeSharedResourceUpload(uploadInput());
   assert.equal(normalized.scope, "library");
   assert.equal(normalized.title, "Thông tư mẫu");
+  assert.equal(normalized.documentNumber, "43/2025/TT-BXD");
+  assert.equal(normalized.effectiveDate, "01/01/2026");
   assert.throws(
     () => normalizeSharedResourceUpload(uploadInput({ storagePath: "private/forged" })),
     /không được hỗ trợ/,
@@ -146,6 +153,8 @@ test("chỉ người có quyền được xác nhận upload và token tải lâ
   assert.equal(bucket.state.metadata.finalized, "true");
   assert.equal(bucket.state.metadata.firebaseStorageDownloadTokens, null);
   assert.equal(db.documents.get(input.resourceId).createdBy, "editor-1");
+  assert.equal(db.documents.get(input.resourceId).documentNumber, "43/2025/TT-BXD");
+  assert.equal(db.documents.get(input.resourceId).basis, "Luật Xây dựng");
 
   await assert.rejects(
     finalizeSharedResourceUpload({

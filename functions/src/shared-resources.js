@@ -65,6 +65,7 @@ function normalizeSharedResourceUpload(input) {
   }
   const allowed = new Set([
     "scope", "resourceId", "fileId", "title", "type", "source", "stage", "group",
+    "documentNumber", "field", "basis", "issueDate", "effectiveDate",
     "name", "contentType", "size", "generation", "md5Hash",
   ]);
   if (Object.keys(input).some(key => !allowed.has(key))) {
@@ -90,6 +91,11 @@ function normalizeSharedResourceUpload(input) {
     source: normalizeText(input.source, "Nguồn tài liệu", 240),
     stage: normalizeText(input.stage, "Thủ tục", 160),
     group: normalizeText(input.group, "Nhóm tài liệu", 120),
+    documentNumber: normalizeText(input.documentNumber, "Số hiệu văn bản", 80),
+    field: normalizeText(input.field, "Lĩnh vực", 120),
+    basis: normalizeText(input.basis, "Căn cứ", 480),
+    issueDate: normalizeText(input.issueDate, "Ngày ban hành", 32),
+    effectiveDate: normalizeText(input.effectiveDate, "Ngày hiệu lực", 32),
     name: normalizeText(input.name, "Tên tệp", 240, { required: true }),
     contentType,
     size,
@@ -178,13 +184,18 @@ async function finalizeSharedResourceUpload({ db, bucket, actor, input, now = Ti
   }
   const file = descriptorFromUpload(upload, metadata, actor.uid);
   const resource = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     scope: upload.scope,
     title: upload.title,
     type: upload.type,
     source: upload.source,
     stage: upload.stage,
     group: upload.group,
+    documentNumber: upload.documentNumber,
+    field: upload.field,
+    basis: upload.basis,
+    issueDate: upload.issueDate,
+    effectiveDate: upload.effectiveDate,
     file,
     createdAt: now,
     createdBy: actor.uid,

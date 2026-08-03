@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="assets/css/00-design-tokens.css?v=20260731-01">
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260728-04">
     <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260731-06">
-    <link rel="stylesheet" href="assets/css/20-library.css?v=20260803-09">
+    <link rel="stylesheet" href="assets/css/20-library.css?v=20260803-10">
     <link rel="stylesheet" href="assets/css/30-roadmap.css?v=20260730-05">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260728-04">
@@ -701,22 +701,62 @@
             </div>
             <form id="sharedResourceUploadForm" class="shared-resource-upload-form" novalidate>
                 <label>
-                    <span>Tên tài liệu <b aria-hidden="true">*</b></span>
+                    <span id="sharedResourceUploadTitleLabel">Tên tài liệu <b aria-hidden="true">*</b></span>
                     <input id="sharedResourceUploadTitleInput" type="text" maxlength="240"
                         placeholder="Ví dụ: Hướng dẫn chuẩn bị hồ sơ" required autocomplete="off">
                 </label>
-                <div class="shared-resource-upload-grid">
+                <div class="shared-resource-upload-grid" data-shared-upload-common-grid>
                     <label>
-                        <span>Loại tài liệu</span>
+                        <span id="sharedResourceUploadTypeLabel">Loại tài liệu</span>
                         <input id="sharedResourceUploadType" type="text" maxlength="80" value="Tài liệu nội bộ"
                             placeholder="Ví dụ: Hướng dẫn nội bộ">
                     </label>
-                    <label>
+                    <label data-shared-upload-note>
                         <span>Nguồn / ghi chú</span>
                         <input id="sharedResourceUploadSource" type="text" maxlength="240"
                             placeholder="Ví dụ: Ban Pháp chế">
                     </label>
                 </div>
+                <section class="shared-resource-library-metadata" data-shared-upload-library hidden
+                    aria-labelledby="sharedResourceUploadMetadataTitle">
+                    <div class="shared-resource-library-metadata-head">
+                        <div>
+                            <strong id="sharedResourceUploadMetadataTitle">Thông tin văn bản</strong>
+                            <p id="sharedResourceUploadMetadataHint">Chọn tệp để tự điền thông tin; bạn có thể sửa trước khi lưu.</p>
+                        </div>
+                        <button type="button" class="action-btn-custom shared-resource-autofill-btn"
+                            id="sharedResourceUploadAutofill" disabled>
+                            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Tự điền từ tệp
+                        </button>
+                    </div>
+                    <div class="shared-resource-upload-grid shared-resource-upload-metadata-grid">
+                        <label>
+                            <span>Số hiệu</span>
+                            <input id="sharedResourceUploadDocumentNumber" type="text" maxlength="80"
+                                placeholder="Ví dụ: 43/2025/TT-BXD" autocomplete="off">
+                        </label>
+                        <label>
+                            <span>Lĩnh vực</span>
+                            <input id="sharedResourceUploadField" type="text" maxlength="120"
+                                placeholder="Ví dụ: Quy hoạch" autocomplete="off">
+                        </label>
+                        <label>
+                            <span>Ngày ban hành</span>
+                            <input id="sharedResourceUploadIssueDate" type="text" maxlength="32"
+                                placeholder="dd/mm/yyyy" autocomplete="off">
+                        </label>
+                        <label>
+                            <span>Ngày hiệu lực</span>
+                            <input id="sharedResourceUploadEffectiveDate" type="text" maxlength="32"
+                                placeholder="dd/mm/yyyy" autocomplete="off">
+                        </label>
+                    </div>
+                    <label>
+                        <span>Căn cứ</span>
+                        <input id="sharedResourceUploadBasis" type="text" maxlength="480"
+                            placeholder="Ví dụ: Luật Xây dựng…" autocomplete="off">
+                    </label>
+                </section>
                 <div class="shared-resource-upload-grid" data-shared-upload-internal hidden>
                     <label>
                         <span>Thủ tục áp dụng</span>
@@ -814,7 +854,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
     <script src="assets/js/firebase-config.js?v=20260723-05"></script>
     <script type="module" src="assets/js/app-session-entry.mjs?v=20260729-02"></script>
-    <script src="assets/js/firebase-sync.js?v=20260803-02"></script>
+    <script src="assets/js/firebase-sync.js?v=20260803-03"></script>
     <script src="assets/js/auth-ui.js?v=20260729-01"></script>
 
     <script src="assets/js/data/roadmap-steps.js?v=20260716-01"></script>
@@ -827,9 +867,9 @@
     <script src="assets/js/core.js?v=20260729-01"></script>
     <script src="assets/js/tracker.js?v=20260803-01"></script>
     <script src="assets/js/roadmap.js?v=20260730-05"></script>
-    <script src="assets/js/library.js?v=20260803-02"></script>
+    <script src="assets/js/library.js?v=20260803-03"></script>
     <script src="assets/js/internal-data.js?v=20260803-02"></script>
-    <script src="assets/js/shared-resource-upload.js?v=20260803-02"></script>
+    <script src="assets/js/shared-resource-upload.js?v=20260803-03"></script>
     <script src="assets/js/app-intelligence.js?v=20260728-03"></script>
     <script src="assets/js/chatbot.js?v=20260729-04"></script>
 

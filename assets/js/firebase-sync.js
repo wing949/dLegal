@@ -1177,6 +1177,11 @@
             source: String(value.source || ''),
             stage: String(value.stage || ''),
             group: String(value.group || ''),
+            documentNumber: String(value.documentNumber || ''),
+            field: String(value.field || ''),
+            basis: String(value.basis || ''),
+            issueDate: String(value.issueDate || ''),
+            effectiveDate: String(value.effectiveDate || ''),
             createdAt: value.createdAt || null,
             createdBy: String(value.createdBy || ''),
             file: {
@@ -1215,6 +1220,11 @@
         const source = boundedText(input.source, 240);
         const stage = boundedText(input.stage, 160);
         const group = boundedText(input.group, 120);
+        const documentNumber = boundedText(input.documentNumber, 80);
+        const field = boundedText(input.field, 120);
+        const basis = boundedText(input.basis, 480);
+        const issueDate = boundedText(input.issueDate, 32);
+        const effectiveDate = boundedText(input.effectiveDate, 32);
         const resourceId = makeRecordId('shared');
         const fileId = makeRecordId('file');
         const originalName = boundedText(file.name, 240, { required: true });
@@ -1262,6 +1272,11 @@
                 source,
                 stage,
                 group,
+                documentNumber,
+                field,
+                basis,
+                issueDate,
+                effectiveDate,
                 name: descriptor.name,
                 contentType: descriptor.contentType,
                 size: descriptor.size,

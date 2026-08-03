@@ -158,6 +158,55 @@
             gap: 8px;
         }
 
+        .shared-resource-upload-grid.is-library {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .shared-resource-library-metadata {
+            display: grid;
+            gap: 8px;
+            padding: 10px;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-control);
+            background: rgba(47, 109, 246, 0.035);
+        }
+
+        .shared-resource-library-metadata-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .shared-resource-library-metadata-head strong {
+            color: var(--text-primary);
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-bold);
+        }
+
+        .shared-resource-library-metadata-head p {
+            margin: 3px 0 0;
+            color: var(--text-muted);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-medium);
+            letter-spacing: normal;
+            text-transform: none;
+        }
+
+        .shared-resource-autofill-btn {
+            flex: 0 0 auto;
+            min-height: 32px;
+            padding: 5px 8px;
+            color: var(--accent-blue);
+            border-color: rgba(47, 109, 246, 0.32);
+            font-size: var(--font-size-xs);
+        }
+
+        .shared-resource-autofill-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
         .shared-resource-file-field {
             padding: 10px;
             border: 1px dashed var(--panel-border);
@@ -204,6 +253,10 @@
         @media (max-width: 560px) {
             .shared-resource-upload-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .shared-resource-library-metadata-head {
+                flex-direction: column;
             }
         }
 
