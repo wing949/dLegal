@@ -39,6 +39,13 @@
             min-width: 0;
         }
 
+        .library-upload-btn {
+            min-height: 38px;
+            margin: 0;
+            padding: 0 12px;
+            white-space: nowrap;
+        }
+
         .library-filter-control {
             height: 38px;
             border: 1px solid var(--panel-border);
@@ -92,6 +99,107 @@
 
             .library-filter-search {
                 width: min(100%, 360px);
+            }
+        }
+
+        .shared-resource-upload-modal[hidden] {
+            display: none;
+        }
+
+        .shared-resource-upload-box {
+            width: min(620px, calc(100vw - 32px));
+            max-width: 620px;
+        }
+
+        .shared-resource-upload-form {
+            display: grid;
+            gap: 12px;
+            padding: 16px;
+        }
+
+        .shared-resource-upload-form label {
+            display: grid;
+            gap: 5px;
+            min-width: 0;
+            color: var(--text-secondary);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-bold);
+            letter-spacing: var(--tracking-label);
+            text-transform: uppercase;
+        }
+
+        .shared-resource-upload-form label > span b {
+            color: var(--accent-red);
+        }
+
+        .shared-resource-upload-form input,
+        .shared-resource-upload-form select {
+            min-width: 0;
+            height: 38px;
+            box-sizing: border-box;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-control);
+            background: var(--panel-bg);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: var(--font-size-sm);
+            letter-spacing: normal;
+            text-transform: none;
+            padding: 0 10px;
+        }
+
+        .shared-resource-upload-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .shared-resource-file-field {
+            padding: 10px;
+            border: 1px dashed var(--panel-border);
+            border-radius: var(--radius-control);
+            background: rgba(47, 109, 246, 0.03);
+        }
+
+        .shared-resource-upload-form input[type="file"] {
+            height: auto;
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+        }
+
+        .shared-resource-file-field small {
+            color: var(--text-muted);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-medium);
+            letter-spacing: normal;
+            text-transform: none;
+        }
+
+        .shared-resource-upload-status {
+            min-height: 18px;
+            margin: -3px 0 0;
+            color: var(--text-secondary);
+            font-size: var(--font-size-sm);
+        }
+
+        .shared-resource-upload-status.is-error {
+            color: var(--accent-red);
+        }
+
+        .shared-resource-upload-status.is-success {
+            color: var(--accent-green);
+        }
+
+        .shared-resource-upload-actions {
+            justify-content: flex-end;
+            padding: 0;
+        }
+
+        @media (max-width: 560px) {
+            .shared-resource-upload-grid {
+                grid-template-columns: 1fr;
             }
         }
 

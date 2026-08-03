@@ -2015,6 +2015,63 @@ test("getOrganizationAttachmentUrl chỉ cấp signed URL cho thành viên đã 
   assert.equal(JSON.stringify(audit[0][4]).includes(data.organizationId), false);
 });
 
+test("RPC xác nhận upload và cấp link ngắn hạn cho tài liệu dùng chung", async () => {
+  assert.equal(rpc.ACTIONS.has("finalizeSharedResourceUpload"), true);
+  assert.equal(rpc.ACTIONS.has("getSharedResourceDownloadUrl"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("finalizeSharedResourceUpload"), false);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.getSharedResourceDownloadUrl, ["resourceId", "fileId"]);
+
+  const calls = [];
+  const audits = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    bucket: { marker: "bucket" },
+    loadCaller: async () => ({
+      uid: "editor-1",
+      role: "editor",
+      permissions: ["workspace.access", "library.upload"],
+    }),
+    finalizeSharedResourceUpload: async payload => {
+      calls.push(payload);
+      return { resource: { id: "shared_1", title: "Văn bản nội bộ" } };
+    },
+    createSharedResourceDownloadUrl: async payload => {
+      calls.push(payload);
+      return { url: "https://storage.example/shared-short-lived", expiresAt: "2026-08-03T10:02:00.000Z" };
+    },
+    writeAudit: async (...input) => audits.push(input),
+  });
+  const upload = {
+    scope: "library",
+    resourceId: "shared_1",
+    fileId: "file_1",
+    title: "Văn bản nội bộ",
+    type: "Văn bản",
+    source: "Nội bộ",
+    stage: "",
+    group: "",
+    name: "van-ban.pdf",
+    contentType: "application/pdf",
+    size: 1024,
+    generation: "1789000000000001",
+    md5Hash: "MDEyMzQ1Njc4OWFiY2RlZg==",
+  };
+  const result = await execute("finalizeSharedResourceUpload", upload, { callableRequest: {} });
+  assert.equal(result.resource.id, "shared_1");
+  assert.equal(calls[0].actor.uid, "editor-1");
+  assert.equal(audits[0][2], "shared_resource.upload_finalize");
+  assert.equal(JSON.stringify(audits[0][4]).includes(upload.resourceId), false);
+
+  const download = await execute(
+    "getSharedResourceDownloadUrl",
+    { resourceId: "shared_1", fileId: "file_1" },
+    { callableRequest: {} },
+  );
+  assert.equal(download.url, "https://storage.example/shared-short-lived");
+  assert.equal(calls[1].input.fileId, "file_1");
+  assert.equal(audits[1][2], "shared_resource.download_url_issue");
+});
+
 test("Auth RPC ghi parent và snapshot danh bạ bằng module backend thật", async () => {
   const editorRecord = member("editor-1", "editor@dacvn.com.vn", "editor", "active");
   const ownerRecord = member("owner-1", "owner@dacvn.com.vn", "owner", "active");

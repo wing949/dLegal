@@ -82,6 +82,10 @@ const {
 const {
   createOrganizationAttachmentDownloadUrl,
 } = require("../functions/src/organization-files");
+const {
+  createSharedResourceDownloadUrl,
+  finalizeSharedResourceUpload: finalizeSharedResourceUploadRecord,
+} = require("../functions/src/shared-resources");
 const { saveWorkItemDocument: saveWorkItemDocumentRecord } = require("../functions/src/work-item-documents");
 const { checkInWorkItem: checkInWorkItemRecord } = require("../functions/src/work-item-checkins");
 const {
@@ -106,6 +110,8 @@ const ACTIONS = new Set([
   "saveOrganization",
   "archiveOrganization",
   "getOrganizationAttachmentUrl",
+  "finalizeSharedResourceUpload",
+  "getSharedResourceDownloadUrl",
   "saveProjects",
   "saveProjectComment",
   "deleteProjectWithHistory",
@@ -155,6 +161,11 @@ const ACTION_DATA_FIELDS = Object.freeze({
   saveOrganization: ORGANIZATION_SAVE_FIELDS,
   archiveOrganization: ORGANIZATION_ARCHIVE_FIELDS,
   getOrganizationAttachmentUrl: ["organizationId", "fileId"],
+  finalizeSharedResourceUpload: [
+    "scope", "resourceId", "fileId", "title", "type", "source", "stage", "group",
+    "name", "contentType", "size", "generation", "md5Hash",
+  ],
+  getSharedResourceDownloadUrl: ["resourceId", "fileId"],
   saveProjects: ["projects", "expectedRevision"],
   saveProjectComment: ["projectId", "stepId", "itemIndex", "comment"],
   deleteProjectWithHistory: ["projectId", "expectedRevision"],
@@ -695,6 +706,10 @@ function createActionExecutor(overrides = {}) {
     archiveOrganization: overrides.archiveOrganization || archiveOrganizationRecord,
     createOrganizationAttachmentDownloadUrl:
       overrides.createOrganizationAttachmentDownloadUrl || createOrganizationAttachmentDownloadUrl,
+    createSharedResourceDownloadUrl:
+      overrides.createSharedResourceDownloadUrl || createSharedResourceDownloadUrl,
+    finalizeSharedResourceUpload:
+      overrides.finalizeSharedResourceUpload || finalizeSharedResourceUploadRecord,
     saveProjects: overrides.saveProjects || saveProjectsAggregate,
     saveProjectComment: overrides.saveProjectComment || saveProjectCommentRecord,
     deleteProjectWithHistory:
@@ -1074,6 +1089,56 @@ function createActionExecutor(overrides = {}) {
         null,
         {
           fileRef: hashIdentifier(`${data.organizationId}:${data.fileId}`),
+          expiresAt: result.expiresAt,
+        },
+      );
+      return result;
+    }
+
+    if (action === "finalizeSharedResourceUpload") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      if (!dependencies.bucket) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+      const result = await dependencies.finalizeSharedResourceUpload({
+        db: dependencies.db,
+        bucket: dependencies.bucket,
+        actor,
+        input: data,
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "shared_resource.upload_finalize",
+        {
+          resourceRef: hashIdentifier(`${data.scope}:${data.resourceId}:${data.fileId}`),
+          scope: data.scope,
+        },
+      );
+      return result;
+    }
+
+    if (action === "getSharedResourceDownloadUrl") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      if (!dependencies.bucket) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+      const result = await dependencies.createSharedResourceDownloadUrl({
+        db: dependencies.db,
+        bucket: dependencies.bucket,
+        input: data,
+      });
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "shared_resource.download_url_issue",
+        null,
+        {
+          resourceRef: hashIdentifier(`${data.resourceId}:${data.fileId}`),
           expiresAt: result.expiresAt,
         },
       );

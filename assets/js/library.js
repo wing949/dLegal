@@ -294,6 +294,72 @@
             return type === 'Văn bản hợp nhất' ? 'VBHN' : type;
         }
 
+        function getUploadedLibraryResources() {
+            const resources = window.dLegalSharedResources?.get?.('library');
+            return Array.isArray(resources) ? resources : [];
+        }
+
+        function getUploadedResourceDate(resource) {
+            const source = resource?.file?.uploadedAt || resource?.createdAt;
+            const date = source?.toDate?.() || new Date(source || 0);
+            return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('vi-VN');
+        }
+
+        function matchesUploadedLibraryResource(resource, searchValue) {
+            const type = String(resource.type || 'Tài liệu nội bộ');
+            const field = 'Nội bộ';
+            if (currentLibFieldFilter !== 'all' && currentLibFieldFilter !== field) return false;
+            if (currentLibTypeFilter !== 'all' && currentLibTypeFilter !== type) return false;
+            if (!searchValue) return true;
+            return [resource.title, type, resource.source, resource.file?.name]
+                .some(value => String(value || '').toLowerCase().includes(searchValue));
+        }
+
+        function appendUploadedLibraryResource(tableBody, resource, displayIndex) {
+            const type = String(resource.type || 'Tài liệu nội bộ');
+            const title = String(resource.title || resource.file?.name || 'Tài liệu nội bộ');
+            const source = String(resource.source || 'Tài liệu nội bộ dùng chung');
+            const uploadedDate = getUploadedResourceDate(resource);
+            const safeResourceId = escapeHtml(resource.id);
+            const tr = document.createElement('tr');
+            tr.className = 'library-doc-row library-uploaded-doc-row';
+            tr.onclick = () => window.dLegalSharedResources?.open?.('library', resource.id);
+            tr.innerHTML = `
+                <td>${displayIndex}</td>
+                <td><strong>Tài liệu nội bộ</strong></td>
+                <td>${escapeHtml(getLibraryTypeLabel(type))}</td>
+                <td><div style="font-weight:var(--font-weight-medium); color:var(--text-primary); margin-bottom:2px;">${escapeHtml(title)}</div><span style="font-size:var(--font-size-sm); color:var(--text-muted); line-height:var(--line-height-heading); display:block;">${escapeHtml(resource.file?.name || '')}</span></td>
+                <td><span class="status-badge" style="background:rgba(47,109,246,0.08); color:var(--accent-blue); border:1px solid rgba(47,109,246,0.2);">Nội bộ</span></td>
+                <td>${escapeHtml(source)}</td>
+                <td>${escapeHtml(uploadedDate)}</td>
+                <td>—</td>
+                <td style="text-align:center;">
+                    <button class="action-btn-custom" onclick="event.stopPropagation(); window.dLegalSharedResources?.open?.('library', '${safeResourceId}')" style="border-color:var(--accent-blue); color:var(--accent-blue); font-size:var(--font-size-xs); padding:4px 8px; justify-content:center;">
+                        Mở tệp <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    </button>
+                </td>
+                <td class="library-mobile-card-cell" colspan="9">
+                    <article class="library-mobile-doc-card" aria-label="${escapeHtml(title)}">
+                        <header class="library-mobile-doc-head">
+                            <span class="library-mobile-doc-icon" aria-hidden="true"><i class="fa-regular fa-file-lines" aria-hidden="true"></i></span>
+                            <div class="library-mobile-doc-heading">
+                                <h3>${escapeHtml(title)}</h3>
+                                <p>${escapeHtml(resource.file?.name || 'Tài liệu nội bộ')}</p>
+                                <div class="library-mobile-doc-tags" aria-label="Phân loại văn bản"><span>${escapeHtml(type)}</span><span>Nội bộ</span></div>
+                            </div>
+                            <span class="library-mobile-doc-index" aria-label="Số thứ tự ${displayIndex}">${displayIndex}</span>
+                        </header>
+                        <p class="library-mobile-doc-summary">${escapeHtml(source)}</p>
+                        <dl class="library-mobile-doc-meta">
+                            <div class="library-mobile-doc-meta-row"><dt><i class="fa-regular fa-calendar" aria-hidden="true"></i><span>Tải lên</span></dt><dd>${escapeHtml(uploadedDate)}</dd></div>
+                        </dl>
+                        <button type="button" class="library-mobile-doc-open" onclick="event.stopPropagation(); window.dLegalSharedResources?.open?.('library', '${safeResourceId}')"><span>Mở tệp</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></button>
+                    </article>
+                </td>
+            `;
+            tableBody.appendChild(tr);
+        }
+
         function renderLibrary() {
             renderLibraryDropdownFilters();
 
@@ -389,10 +455,18 @@
 
                 tableBody.appendChild(tr);
             });
+
+            getUploadedLibraryResources().forEach(resource => {
+                if (!matchesUploadedLibraryResource(resource, searchVal)) return;
+                appendUploadedLibraryResource(tableBody, resource, sttCounter++);
+            });
         }
 
         function getLibraryFieldOptions() {
-            return [...new Set(LEGAL_DOCS.map(doc => doc.field).filter(Boolean))];
+            return [...new Set([
+                ...LEGAL_DOCS.map(doc => doc.field),
+                ...(getUploadedLibraryResources().length ? ['Nội bộ'] : [])
+            ].filter(Boolean))];
         }
 
         function renderLibraryDropdownFilters() {
@@ -411,8 +485,13 @@
 
             const typeSelect = document.getElementById('libTypeSelect');
             if (typeSelect) {
-                const hasOption = [...typeSelect.options].some(option => option.value === currentLibTypeFilter);
-                typeSelect.value = hasOption ? currentLibTypeFilter : 'all';
+                const types = [...new Set([
+                    ...LEGAL_DOCS.map(doc => doc.type),
+                    ...getUploadedLibraryResources().map(resource => resource.type || 'Tài liệu nội bộ')
+                ].filter(Boolean))];
+                typeSelect.innerHTML = '<option value="all">Tất cả loại văn bản</option>' +
+                    types.map(type => `<option value="${escapeHtml(type)}">${escapeHtml(type)}</option>`).join('');
+                typeSelect.value = types.includes(currentLibTypeFilter) ? currentLibTypeFilter : 'all';
             }
         }
 
@@ -1101,6 +1180,12 @@
         function closeDocModal() {
             document.getElementById('docModal').style.display = 'none';
         }
+
+        window.addEventListener('dlegal:shared-resources-updated', event => {
+            const scope = event?.detail?.scope;
+            if (scope && scope !== 'library') return;
+            renderLibrary();
+        });
 
         // Đóng hộp thoại khi bấm ra bên ngoài
         window.onclick = function(event) {

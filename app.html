@@ -483,6 +483,10 @@
                         <option value="TCVN">TCVN</option>
                         <option value="QCVN">QCVN</option>
                     </select>
+                    <button type="button" class="law-open-btn library-upload-btn" id="libraryUploadTrigger"
+                        data-shared-upload-trigger data-shared-upload-scope="library" hidden>
+                        <i class="fa-solid fa-upload" aria-hidden="true"></i> Thêm văn bản
+                    </button>
                 </div>
             </section>
 
@@ -553,6 +557,10 @@
                         <option value="Phụ lục II">Phụ lục II</option>
                         <option value="Phụ lục III">Phụ lục III</option>
                     </select>
+                    <button type="button" class="law-open-btn library-upload-btn" id="internalUploadTrigger"
+                        data-shared-upload-trigger data-shared-upload-scope="internal" hidden>
+                        <i class="fa-solid fa-upload" aria-hidden="true"></i> Thêm biểu mẫu
+                    </button>
                 </div>
             </section>
 
@@ -675,6 +683,74 @@
         </div>
     </div>
 
+    <div class="modal-overlay shared-resource-upload-modal" id="sharedResourceUploadModal" hidden>
+        <section class="modal-box shared-resource-upload-box" role="dialog" aria-modal="true"
+            aria-labelledby="sharedResourceUploadTitle">
+            <div class="modal-header">
+                <div class="header-title-container">
+                    <div class="header-logo" style="background: var(--accent-blue);">
+                        <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                    </div>
+                    <div class="header-title">
+                        <h3 id="sharedResourceUploadTitle">Thêm tài liệu</h3>
+                        <p>Tệp được chia sẻ cho những thành viên có quyền truy cập workspace.</p>
+                    </div>
+                </div>
+                <button class="modal-close-btn" type="button" data-shared-upload-close
+                    aria-label="Đóng hộp tải tài liệu"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <form id="sharedResourceUploadForm" class="shared-resource-upload-form" novalidate>
+                <label>
+                    <span>Tên tài liệu <b aria-hidden="true">*</b></span>
+                    <input id="sharedResourceUploadTitleInput" type="text" maxlength="240"
+                        placeholder="Ví dụ: Hướng dẫn chuẩn bị hồ sơ" required autocomplete="off">
+                </label>
+                <div class="shared-resource-upload-grid">
+                    <label>
+                        <span>Loại tài liệu</span>
+                        <input id="sharedResourceUploadType" type="text" maxlength="80" value="Tài liệu nội bộ"
+                            placeholder="Ví dụ: Hướng dẫn nội bộ">
+                    </label>
+                    <label>
+                        <span>Nguồn / ghi chú</span>
+                        <input id="sharedResourceUploadSource" type="text" maxlength="240"
+                            placeholder="Ví dụ: Ban Pháp chế">
+                    </label>
+                </div>
+                <div class="shared-resource-upload-grid" data-shared-upload-internal hidden>
+                    <label>
+                        <span>Thủ tục áp dụng</span>
+                        <select id="sharedResourceUploadStage">
+                            <option value="">Dùng chung</option>
+                            <option value="Quy hoạch dự án 1/500">Quy hoạch dự án 1/500</option>
+                            <option value="Thẩm định BCNCKT và phê duyệt dự án">Thẩm định BCNCKT và phê duyệt dự án</option>
+                            <option value="Thẩm định BCKTKT">Thẩm định BCKTKT</option>
+                            <option value="Thiết kế sau phê duyệt dự án">Thiết kế sau phê duyệt dự án</option>
+                            <option value="Giấy phép xây dựng và thông báo khởi công">Giấy phép xây dựng và thông báo khởi công</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Nhóm</span>
+                        <input id="sharedResourceUploadGroup" type="text" maxlength="120" placeholder="Ví dụ: Biểu mẫu dùng chung">
+                    </label>
+                </div>
+                <label class="shared-resource-file-field">
+                    <span>Tệp đính kèm <b aria-hidden="true">*</b></span>
+                    <input id="sharedResourceUploadFile" type="file" required
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt">
+                    <small>Hỗ trợ PDF, Word, Excel, ảnh hoặc TXT; tối đa 50 MB.</small>
+                </label>
+                <p class="shared-resource-upload-status" id="sharedResourceUploadStatus" role="status" aria-live="polite"></p>
+                <div class="modal-footer shared-resource-upload-actions">
+                    <button type="button" class="action-btn-custom" data-shared-upload-close>Hủy</button>
+                    <button type="submit" class="action-btn-custom primary-action" id="sharedResourceUploadSubmit">
+                        <i class="fa-solid fa-upload" aria-hidden="true"></i> Tải tài liệu lên
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
+
     <!-- TRỢ LÝ AI PHÁP LÝ -->
     <button id="legalChatBubble" class="legal-chat-bubble" type="button" title="Trò chuyện với Trợ lý AI pháp lý">
         <span class="ai-bot-icon" aria-hidden="true">
@@ -738,7 +814,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
     <script src="assets/js/firebase-config.js?v=20260723-05"></script>
     <script type="module" src="assets/js/app-session-entry.mjs?v=20260729-02"></script>
-    <script src="assets/js/firebase-sync.js?v=20260729-02"></script>
+    <script src="assets/js/firebase-sync.js?v=20260803-02"></script>
     <script src="assets/js/auth-ui.js?v=20260729-01"></script>
 
     <script src="assets/js/data/roadmap-steps.js?v=20260716-01"></script>
@@ -751,8 +827,9 @@
     <script src="assets/js/core.js?v=20260729-01"></script>
     <script src="assets/js/tracker.js?v=20260803-01"></script>
     <script src="assets/js/roadmap.js?v=20260730-05"></script>
-    <script src="assets/js/library.js?v=20260729-01"></script>
-    <script src="assets/js/internal-data.js?v=20260728-03"></script>
+    <script src="assets/js/library.js?v=20260803-02"></script>
+    <script src="assets/js/internal-data.js?v=20260803-02"></script>
+    <script src="assets/js/shared-resource-upload.js?v=20260803-02"></script>
     <script src="assets/js/app-intelligence.js?v=20260728-03"></script>
     <script src="assets/js/chatbot.js?v=20260729-04"></script>
 

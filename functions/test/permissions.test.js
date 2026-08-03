@@ -61,6 +61,13 @@ test("catalog quyền là duy nhất và mặc định giữ quyền truy cập 
   });
   assert.equal(DEFAULT_ROLE_PERMISSIONS.viewer.length, 1);
   assert.equal(DEFAULT_ROLE_PERMISSIONS.owner.length, ALL_PERMISSION_IDS.length);
+  assert.equal(PERMISSIONS.INTERNAL_DATA_UPLOAD, "internal_data.upload");
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.admin.includes(PERMISSIONS.INTERNAL_DATA_UPLOAD), true);
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.editor.includes(PERMISSIONS.INTERNAL_DATA_UPLOAD), false);
+  assert.equal(
+    PERMISSION_CATALOG.some(item => item.id === PERMISSIONS.INTERNAL_DATA_UPLOAD),
+    true,
+  );
 });
 
 test("chặn bỏ quyền bắt buộc và chặn cấp quyền quản lý policy cho vai trò khác Owner", () => {

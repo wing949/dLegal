@@ -61,7 +61,7 @@ service firebase.storage {
           role == 'admin' && permission in [
             'workspace.access', 'project.create', 'project.update',
             'project.delete', 'project.history.view', 'library.upload',
-            'library.delete', 'organization.create', 'organization.update',
+            'library.delete', 'internal_data.upload', 'organization.create', 'organization.update',
             'organization.archive', 'work_item.assign', 'work_item.check_in',
             'schedule.manage', 'member.manage'
           ]
@@ -265,6 +265,30 @@ service firebase.storage {
         request.resource.metadata.classification == 'restricted';
     }
 
+    function validSharedResourceMetadata(scope, resourceId, fileId) {
+      return scope in ['library', 'internal'] && request.resource.metadata is map &&
+        request.resource.metadata.keys().hasOnly([
+          'scope', 'resourceId', 'fileId', 'originalName', 'uploaderUid', 'classification'
+        ]) && request.resource.metadata.keys().hasAll([
+          'scope', 'resourceId', 'fileId', 'originalName', 'uploaderUid', 'classification'
+        ]) && request.resource.metadata.scope == scope &&
+        request.resource.metadata.resourceId == resourceId &&
+        request.resource.metadata.fileId == fileId &&
+        validString(resourceId, 1, 360) && validString(fileId, 1, 360) &&
+        validString(request.resource.metadata.originalName, 1, 240) &&
+        request.resource.metadata.uploaderUid == request.auth.uid &&
+        request.resource.metadata.classification == 'internal';
+    }
+
+    function mayDeleteSharedResourceDraft(scope, resourceId, fileId) {
+      return resource != null && resource.metadata is map && isActiveWorkspaceMember() &&
+        resource.metadata.scope == scope && resource.metadata.resourceId == resourceId &&
+        resource.metadata.fileId == fileId && resource.metadata.uploaderUid == request.auth.uid &&
+        ((scope == 'library' && hasPermission('library.upload')) ||
+          (scope == 'internal' && hasPermission('internal_data.upload'))) &&
+        (!('finalized' in resource.metadata) || resource.metadata.finalized != 'true');
+    }
+
     function mayDeleteOrganizationProfileDraft(organizationId, fileId) {
       return resource != null && resource.metadata is map && isActiveWorkspaceMember() &&
         resource.metadata.organizationId == organizationId && resource.metadata.fileId == fileId &&
@@ -288,6 +312,19 @@ service firebase.storage {
         validFileEnvelope(50 * 1024 * 1024) && validInternalLegalMetadata();
       allow update: if false;
       allow delete: if hasPermission('library.delete');
+    }
+
+    match /private/shared/{scope}/{resourceId}/{fileId} {
+      // Mở tệp đi qua Vercel RPC để cấp signed URL ngắn hạn; client không
+      // thể đọc trực tiếp từ Storage hoặc tạo bearer URL tồn tại lâu dài.
+      allow read: if false;
+      allow create: if resource == null &&
+        ((scope == 'library' && hasPermission('library.upload')) ||
+          (scope == 'internal' && hasPermission('internal_data.upload'))) &&
+        validFileEnvelope(50 * 1024 * 1024) &&
+        validSharedResourceMetadata(scope, resourceId, fileId);
+      allow update: if false;
+      allow delete: if mayDeleteSharedResourceDraft(scope, resourceId, fileId);
     }
 
     match /private/projects/{projectId}/{fileId} {

@@ -4,6 +4,7 @@
     const WORK_ITEM_COLLECTION = 'dlegal_project_work_items';
     const PROJECT_SCHEDULE_COLLECTION = 'dlegal_project_schedules';
     const ORGANIZATION_COLLECTION = 'dlegal_organizations';
+    const SHARED_RESOURCE_COLLECTION = 'dlegal_shared_resources';
     const ROLE_POLICY_COLLECTION = 'dlegal_role_policies';
     const ACCESS_PERMISSIONS = Object.freeze({
         WORKSPACE_ACCESS: 'workspace.access',
@@ -13,6 +14,7 @@
         PROJECT_HISTORY_VIEW: 'project.history.view',
         LIBRARY_UPLOAD: 'library.upload',
         LIBRARY_DELETE: 'library.delete',
+        INTERNAL_DATA_UPLOAD: 'internal_data.upload',
         ORGANIZATION_CREATE: 'organization.create',
         ORGANIZATION_UPDATE: 'organization.update',
         ORGANIZATION_ARCHIVE: 'organization.archive',
@@ -39,6 +41,7 @@
     });
     const MAX_WORK_ITEM_FILE_BYTES = 50 * 1024 * 1024;
     const MAX_ORGANIZATION_ATTACHMENT_FILES = 10;
+    const SHARED_RESOURCE_SCOPES = Object.freeze(['library', 'internal']);
     // Giữ nguyên giá trị wire cũ trong giai đoạn rollout; UI diễn giải thành
     // “Check-in nhanh” để client cũ và Rules cũ/mới đều tương thích.
     const QUICK_CHECK_IN_NOTE = 'Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.';
@@ -1150,6 +1153,160 @@
         return report;
     }
 
+    function normalizeSharedResourceScope(value) {
+        const scope = String(value || '').trim().toLowerCase();
+        if (!SHARED_RESOURCE_SCOPES.includes(scope)) {
+            throw new Error('Khu vực lưu tài liệu không hợp lệ.');
+        }
+        return scope;
+    }
+
+    function sharedResourceUploadPermission(scope) {
+        return scope === 'library'
+            ? ACCESS_PERMISSIONS.LIBRARY_UPLOAD
+            : ACCESS_PERMISSIONS.INTERNAL_DATA_UPLOAD;
+    }
+
+    function normalizeSharedResourceRecord(id, value = {}) {
+        const file = value.file && typeof value.file === 'object' ? value.file : {};
+        return {
+            id: String(id || ''),
+            scope: String(value.scope || ''),
+            title: String(value.title || ''),
+            type: String(value.type || ''),
+            source: String(value.source || ''),
+            stage: String(value.stage || ''),
+            group: String(value.group || ''),
+            createdAt: value.createdAt || null,
+            createdBy: String(value.createdBy || ''),
+            file: {
+                id: String(file.id || ''),
+                name: String(file.name || ''),
+                storagePath: String(file.storagePath || ''),
+                contentType: String(file.contentType || ''),
+                size: Number(file.size || 0) || 0,
+                uploadedAt: String(file.uploadedAt || ''),
+                uploaderUid: String(file.uploaderUid || ''),
+                generation: String(file.generation || ''),
+                md5Hash: String(file.md5Hash || '')
+            }
+        };
+    }
+
+    async function uploadSharedResource(input = {}) {
+        const scope = normalizeSharedResourceScope(input.scope);
+        const profile = await requireAccessPermission(
+            sharedResourceUploadPermission(scope),
+            'Bạn không có quyền tải tài liệu vào khu vực này.'
+        );
+        if (!profile || !getFirebase()?.storage) throw new Error('Firebase Storage chưa sẵn sàng.');
+
+        const file = input.file;
+        const contentType = preferredContentType(file);
+        if (!file || !Number.isInteger(file.size) || file.size < 1 || file.size > MAX_WORK_ITEM_FILE_BYTES) {
+            throw new Error('Tệp phải có dung lượng từ 1 byte đến 50 MB.');
+        }
+        if (!isAllowedWorkItemFile(file, contentType)) {
+            throw new Error('Định dạng tệp không được hỗ trợ.');
+        }
+
+        const title = boundedText(input.title, 240, { required: true });
+        const type = boundedText(input.type || (scope === 'library' ? 'Tài liệu nội bộ' : 'Biểu mẫu nội bộ'), 80, { required: true });
+        const source = boundedText(input.source, 240);
+        const stage = boundedText(input.stage, 160);
+        const group = boundedText(input.group, 120);
+        const resourceId = makeRecordId('shared');
+        const fileId = makeRecordId('file');
+        const originalName = boundedText(file.name, 240, { required: true });
+        const storagePath = `private/shared/${scope}/${resourceId}/${fileId}`;
+        const storageRef = app.storage().ref(storagePath);
+        const uploadSnapshot = await storageRef.put(file, {
+            contentType,
+            customMetadata: {
+                scope,
+                resourceId,
+                fileId,
+                originalName,
+                uploaderUid: profile.user.uid,
+                classification: 'internal'
+            }
+        });
+        const generation = String(uploadSnapshot?.metadata?.generation || '').trim();
+        const md5Hash = String(uploadSnapshot?.metadata?.md5Hash || '').trim();
+        if (!generation || !md5Hash) {
+            await storageRef.delete().catch(() => {});
+            throw new Error('Không thể xác nhận an toàn tệp vừa tải lên.');
+        }
+
+        const descriptor = {
+            id: fileId,
+            name: originalName,
+            storagePath,
+            contentType,
+            size: file.size,
+            uploadedAt: String(uploadSnapshot?.metadata?.timeCreated || new Date().toISOString()),
+            uploaderUid: profile.user.uid,
+            generation,
+            md5Hash
+        };
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ xác nhận tệp chưa sẵn sàng. Vui lòng thử lại.');
+        }
+        try {
+            const result = await window.DLegalAuthClient.call('finalizeSharedResourceUpload', {
+                scope,
+                resourceId,
+                fileId,
+                title,
+                type,
+                source,
+                stage,
+                group,
+                name: descriptor.name,
+                contentType: descriptor.contentType,
+                size: descriptor.size,
+                generation: descriptor.generation,
+                md5Hash: descriptor.md5Hash
+            });
+            return normalizeSharedResourceRecord(resourceId, result?.resource || {});
+        } catch (error) {
+            // Drafts are deletable only by their uploader. If the trusted
+            // finalization rejects, clean it up without deleting a finalized file.
+            await storageRef.delete().catch(() => {});
+            throw error;
+        }
+    }
+
+    async function subscribeSharedResources(scopeValue, onResources, onError) {
+        const scope = normalizeSharedResourceScope(scopeValue);
+        const profile = await ensureCloudAccess('read');
+        if (!profile) return () => {};
+        return db.collection(SHARED_RESOURCE_COLLECTION).where('scope', '==', scope).onSnapshot(snapshot => {
+            const resources = snapshot.docs
+                .map(document => normalizeSharedResourceRecord(document.id, document.data() || {}))
+                .filter(resource => resource.id && resource.file.id && resource.file.storagePath)
+                .sort((left, right) => String(right.file.uploadedAt || '').localeCompare(String(left.file.uploadedAt || '')));
+            if (typeof onResources === 'function') onResources(resources);
+        }, error => {
+            console.warn('Không thể đồng bộ tài liệu dùng chung.', error);
+            if (typeof onError === 'function') onError(error);
+        });
+    }
+
+    async function getSharedResourceFileUrl(resource = {}) {
+        normalizeSharedResourceScope(resource.scope);
+        const profile = await ensureCloudAccess('read');
+        if (!profile || !window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ mở tệp chưa sẵn sàng. Vui lòng thử lại.');
+        }
+        const result = await window.DLegalAuthClient.call('getSharedResourceDownloadUrl', {
+            resourceId: pathSegment(resource.id, 'Mã tài liệu'),
+            fileId: pathSegment(resource.file?.id, 'Mã tệp')
+        });
+        if (!result?.url) throw new Error('Không thể tạo liên kết mở tệp.');
+        return result.url;
+    }
+
     async function uploadOrganizationAttachment(input = {}) {
         const profile = await ensureCloudAccess('read');
         if (
@@ -1759,6 +1916,9 @@
         assignWorkItem,
         uploadWorkItemFile,
         discardWorkItemDraftFiles,
+        uploadSharedResource,
+        subscribeSharedResources,
+        getSharedResourceFileUrl,
         uploadOrganizationAttachment,
         discardOrganizationAttachmentDraftFiles,
         startWorkItem,
