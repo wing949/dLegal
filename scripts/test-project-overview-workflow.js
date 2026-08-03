@@ -101,7 +101,7 @@ function testContracts() {
         'assets/css/60-mobile.css?v=20260730-04',
         'assets/css/90-project-workflow.css?v=20260731-09',
         'assets/css/90-internal-directory.css?v=20260725-02',
-        'assets/css/20-library.css?v=20260731-01',
+        'assets/css/20-library.css?v=20260803-02',
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
@@ -495,6 +495,12 @@ function testContracts() {
     includes(directory, 'internal-procedure-group', 'Mỗi thủ tục phải có một khối biểu mẫu riêng');
     includes(directory, 'internal-procedure-count', 'Mỗi thủ tục phải hiển thị số biểu mẫu');
     includes(libraryCss, '.internal-procedure-head', 'Khối thủ tục phải có tiêu đề phân tách rõ');
+    const templatePanelRule = getCssRuleBody(libraryCss, '.internal-template-panel');
+    assert.match(templatePanelRule, /border:\s*0\s*;/, 'Danh mục biểu mẫu không được thêm một khung thẻ bao ngoài');
+    assert.match(templatePanelRule, /background:\s*transparent\s*;/, 'Nền của danh mục biểu mẫu phải phẳng, không tạo lớp thẻ lồng');
+    const procedureGroupRule = getCssRuleBody(libraryCss, '.internal-procedure-group');
+    assert.match(procedureGroupRule, /border:\s*0\s*;/, 'Nhóm thủ tục chỉ là dải phân cách, không phải thẻ lồng');
+    assert.match(procedureGroupRule, /background:\s*transparent\s*;/, 'Nhóm thủ tục không được tạo lớp nền lồng');
     const timelineStatusRule = getCssRuleBody(libraryCss, '.compliance-timeline-status');
     includes(timelineStatusRule, 'font-size: var(--font-size-xs)', 'Nhãn trạng thái bước phải dùng cỡ chữ tối thiểu 11px');
     const templateGridRule = getCssRuleBody(libraryCss, '.internal-template-grid');
