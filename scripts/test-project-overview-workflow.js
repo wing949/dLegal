@@ -101,7 +101,7 @@ function testContracts() {
         'assets/css/60-mobile.css?v=20260730-04',
         'assets/css/90-project-workflow.css?v=20260731-09',
         'assets/css/90-internal-directory.css?v=20260725-02',
-        'assets/css/20-library.css?v=20260803-04',
+        'assets/css/20-library.css?v=20260803-05',
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
@@ -507,11 +507,13 @@ function testContracts() {
     assert.match(templateGridRule, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)\s*;/, 'Lưới biểu mẫu desktop phải hiển thị 5 thẻ mỗi hàng');
     assert.match(templateGridRule, /gap:\s*8px\s*;/, 'Khoảng cách lưới biểu mẫu phải được thu gọn');
     const templateCardRule = getCssRuleBody(libraryCss, '.internal-template-card');
-    assert.doesNotMatch(templateCardRule, /min-height\s*:/, 'Thẻ biểu mẫu không được ép chiều cao gây khoảng trống');
+    assert.match(templateCardRule, /height:\s*154px\s*;/, 'Thẻ biểu mẫu phải có chiều cao đồng nhất');
     const templateBodyRule = getCssRuleBody(libraryCss, '.internal-template-body');
     assert.match(templateBodyRule, /flex:\s*1\s+1\s+auto\s*;/, 'Nội dung biểu mẫu phải chiếm phần ngang còn lại, không xuống dòng sớm');
     const templateActionsRule = getCssRuleBody(libraryCss, '.internal-template-actions');
-    assert.match(templateActionsRule, /margin-top:\s*0\s*;/, 'Nút biểu mẫu phải nằm sát sau tiêu đề thay vì bị ghim xuống đáy');
+    assert.match(templateActionsRule, /margin-top:\s*auto\s*;/, 'Nút biểu mẫu phải thẳng hàng ở đáy các thẻ đồng nhất');
+    includes(libraryCss, '.internal-template-grid--count-4', 'Nhóm 4 biểu mẫu phải giãn đều hết một hàng, không để trống cột cuối');
+    includes(directory, 'internal-template-grid--count-${Math.min(stageTemplates.length, 5)}', 'Lưới biểu mẫu phải tự chọn số cột theo số lượng biểu mẫu của từng thủ tục');
     includes(libraryCss, '@media (max-width: 1500px)', 'Lưới biểu mẫu phải giảm cột theo kích thước màn hình');
     includes(libraryCss, '@media (max-width: 560px)', 'Lưới biểu mẫu phải về một cột trên màn hình điện thoại hẹp');
     const groupedTemplates = groupInternalTemplatesByStage(INTERNAL_TEMPLATE_FILES);
