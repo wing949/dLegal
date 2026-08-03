@@ -52,5 +52,6 @@ Trước khi kết thúc một thay đổi:
 
 1. Xác thực UTF-8 và chạy `git diff --check`.
 2. Cập nhật `docs/SESSION_HANDOFF.md` nếu thay đổi kiến trúc, luồng nghiệp vụ, schema, quyền, API, biến môi trường, quy tắc UI hoặc trạng thái triển khai quan trọng.
-3. Commit đúng phạm vi, push, tạo PR, merge và kiểm tra Production khi người dùng đã cho phép hoặc có chỉ dẫn thường trực.
+3. Commit đúng phạm vi, push, tạo PR, merge `main`, triển khai Vercel Production và kiểm tra trực tiếp `https://legal.dacvn.top/app` sau mỗi thay đổi sản phẩm đã hoàn tất.
+   Đây là chỉ dẫn thường trực của người dùng; không hỏi lại cho các bước GitHub/Vercel thông thường. Chỉ xin xác nhận riêng khi thao tác có thể xóa dữ liệu thực, thay đổi quyền truy cập, cấu hình bí mật hoặc ảnh hưởng hệ thống ngoài phạm vi repo.
 4. Ghi rõ commit/PR, test đã chạy, kết quả live test và rủi ro còn lại.
