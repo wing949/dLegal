@@ -256,7 +256,7 @@ function renderInternalTemplates() {
                     const originalIndex = INTERNAL_TEMPLATE_FILES.indexOf(template);
                     return `
                         <article class="internal-template-card">
-                            <div class="internal-template-icon"><i class="fa-regular fa-file-word"></i></div>
+                            <div class="internal-template-icon"><i class="fa-regular fa-file-lines" aria-hidden="true"></i></div>
                             <div class="internal-template-body">
                                 <div class="internal-template-meta">
                                     <span>${escapeHtml(template.type)}</span>

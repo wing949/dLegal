@@ -101,7 +101,7 @@ function testContracts() {
         'assets/css/60-mobile.css?v=20260730-04',
         'assets/css/90-project-workflow.css?v=20260731-09',
         'assets/css/90-internal-directory.css?v=20260725-02',
-        'assets/css/20-library.css?v=20260803-06',
+        'assets/css/20-library.css?v=20260803-07',
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
@@ -510,10 +510,13 @@ function testContracts() {
     assert.match(templateCardRule, /height:\s*154px\s*;/, 'Thẻ biểu mẫu phải có chiều cao đồng nhất');
     const templateBodyRule = getCssRuleBody(libraryCss, '.internal-template-body');
     assert.match(templateBodyRule, /flex:\s*1\s+1\s+auto\s*;/, 'Nội dung biểu mẫu phải chiếm phần ngang còn lại, không xuống dòng sớm');
+    assert.match(templateBodyRule, /grid-template-rows:\s*auto\s+minmax\(0,\s*1fr\)\s+auto\s*;/, 'Nội dung thẻ phải phân bố đều theo ba lớp');
     const templateActionsRule = getCssRuleBody(libraryCss, '.internal-template-actions');
-    assert.match(templateActionsRule, /margin-top:\s*auto\s*;/, 'Nút biểu mẫu phải thẳng hàng ở đáy các thẻ đồng nhất');
+    assert.match(templateActionsRule, /margin-top:\s*0\s*;/, 'Nút biểu mẫu phải nằm tại hàng đáy của bố cục thẻ');
     assert.doesNotMatch(libraryCss, /internal-template-grid--count-\d/, 'Chiều rộng thẻ biểu mẫu phải đồng nhất giữa các thủ tục');
     assert.doesNotMatch(directory, /internal-template-grid--count-\$\{/, 'Không được kéo dãn thẻ theo số biểu mẫu của từng thủ tục');
+    includes(directory, 'fa-file-lines', 'Biểu tượng biểu mẫu phải là tài liệu trung tính, không hiển thị chữ W');
+    assert.doesNotMatch(directory, /fa-file-word/, 'Không được hiển thị chữ W trên biểu tượng biểu mẫu');
     includes(libraryCss, '@media (max-width: 1500px)', 'Lưới biểu mẫu phải giảm cột theo kích thước màn hình');
     includes(libraryCss, '@media (max-width: 560px)', 'Lưới biểu mẫu phải về một cột trên màn hình điện thoại hẹp');
     const groupedTemplates = groupInternalTemplatesByStage(INTERNAL_TEMPLATE_FILES);
