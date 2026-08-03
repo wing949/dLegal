@@ -874,6 +874,8 @@
         .internal-template-card h4 {
             margin: 0;
             align-self: center;
+            /* Template titles should use the full card width, not balanced line wrapping. */
+            text-wrap: wrap;
             color: var(--text-primary);
             font-size: var(--font-size-base);
             line-height: var(--line-height-heading);

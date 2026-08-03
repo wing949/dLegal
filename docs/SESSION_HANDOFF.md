@@ -94,6 +94,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 - Tab, sidebar và khung cha không được nhảy khi chuyển trạng thái.
 - Bảng tiến độ dự án trên desktop luôn giữ năm hàng hiển thị cho mỗi trang; trang cuối dùng hàng trống, không kéo giãn các dự án còn lại.
 - Lưới biểu mẫu desktop luôn giữ năm cột đồng đều; chỉ giảm số cột theo breakpoint màn hình.
+- Tiêu đề trong thẻ biểu mẫu luôn ưu tiên dùng hết chiều ngang thực tế của thẻ; không áp dụng `text-wrap: balance` vì quy tắc này tạo khoảng trắng giả và xuống dòng sớm.
 - Không hiển thị control thừa; nút không có quyền phải ẩn, không chỉ disable.
 - Người phụ trách và người thụ lý là cùng một khái niệm trong giao diện.
 
