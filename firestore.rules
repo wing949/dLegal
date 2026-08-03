@@ -153,7 +153,7 @@ service cloud.firestore {
           role == 'admin' && permission in [
             'workspace.access', 'project.create', 'project.update',
             'project.delete', 'project.history.view', 'library.upload',
-            'library.delete', 'organization.create', 'organization.update',
+            'library.delete', 'internal_data.upload', 'organization.create', 'organization.update',
             'organization.archive', 'work_item.assign', 'work_item.check_in',
             'schedule.manage', 'member.manage'
           ]
@@ -664,6 +664,44 @@ service cloud.firestore {
         (items.size() < 12 || validString(items[11], 1, 180));
     }
 
+    function hasSharedResourceUploadPermission(data) {
+      return data.scope == 'library'
+        ? hasPermission('library.upload')
+        : data.scope == 'internal' && hasPermission('internal_data.upload');
+    }
+
+    function validSharedResourceFile(file, scope, resourceId) {
+      return file is map && file.keys().hasOnly([
+          'id', 'name', 'storagePath', 'contentType', 'size', 'uploadedAt',
+          'uploaderUid', 'generation', 'md5Hash'
+        ]) && file.keys().hasAll([
+          'id', 'name', 'storagePath', 'contentType', 'size', 'uploadedAt',
+          'uploaderUid', 'generation', 'md5Hash'
+        ]) && validString(file.id, 1, 360) &&
+        validString(file.name, 1, 240) &&
+        file.storagePath == 'private/shared/' + scope + '/' + resourceId + '/' + file.id &&
+        validString(file.contentType, 3, 160) && file.size is int &&
+        file.size > 0 && file.size <= 50 * 1024 * 1024 &&
+        validIsoInstant(file.uploadedAt) && file.uploaderUid == request.auth.uid &&
+        validString(file.generation, 1, 240) && validString(file.md5Hash, 1, 240);
+    }
+
+    function validSharedResource(data, resourceId) {
+      return data is map && data.keys().hasOnly([
+          'schemaVersion', 'scope', 'title', 'type', 'source', 'stage', 'group',
+          'file', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ]) && data.keys().hasAll([
+          'schemaVersion', 'scope', 'title', 'type', 'source', 'stage', 'group',
+          'file', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ]) && data.schemaVersion == 1 && data.scope in ['library', 'internal'] &&
+        validString(resourceId, 1, 360) && validString(data.title, 1, 240) &&
+        validString(data.type, 1, 80) && validString(data.source, 0, 240) &&
+        validString(data.stage, 0, 160) && validString(data.group, 0, 120) &&
+        validSharedResourceFile(data.file, data.scope, resourceId) &&
+        data.createdAt == request.time && data.updatedAt == request.time &&
+        data.createdBy == request.auth.uid && data.updatedBy == request.auth.uid;
+    }
+
     // =============================================================
     // Collection rules
     // =============================================================
@@ -761,6 +799,14 @@ service cloud.firestore {
         allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
         allow create, update, delete: if false;
       }
+    }
+
+    match /dlegal_shared_resources/{resourceId} {
+      allow get, list: if isActiveWorkspaceMember();
+      // Metadata is finalized by the trusted RPC only, after it removes any
+      // long-lived Firebase download token from the uploaded object.
+      allow create: if false;
+      allow update, delete: if false;
     }
 
     match /dlegal_schedule_baselines/{baselineId} {

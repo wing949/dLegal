@@ -11,6 +11,7 @@ const PERMISSIONS = Object.freeze({
   PROJECT_HISTORY_VIEW: "project.history.view",
   LIBRARY_UPLOAD: "library.upload",
   LIBRARY_DELETE: "library.delete",
+  INTERNAL_DATA_UPLOAD: "internal_data.upload",
   ORGANIZATION_CREATE: "organization.create",
   ORGANIZATION_UPDATE: "organization.update",
   ORGANIZATION_ARCHIVE: "organization.archive",
@@ -94,6 +95,13 @@ const PERMISSION_CATALOG = Object.freeze([
     label: "Xóa văn bản đã tải",
     description: "Xóa tệp nội bộ đã tải lên Thư viện văn bản.",
     sensitive: true,
+  }),
+  Object.freeze({
+    id: PERMISSIONS.INTERNAL_DATA_UPLOAD,
+    group: "internal_data",
+    groupLabel: "Dữ liệu nội bộ",
+    label: "Thêm/Upload dữ liệu nội bộ",
+    description: "Tải biểu mẫu, tài liệu dùng chung hoặc tệp nội bộ mới vào hệ thống.",
   }),
   Object.freeze({
     id: PERMISSIONS.ORGANIZATION_CREATE,

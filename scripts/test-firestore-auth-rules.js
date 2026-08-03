@@ -1833,6 +1833,18 @@ async function run() {
         documentUrl(`dlegal_active_projects/${encodeURIComponent(projectMarkerIdForProject('project-1'))}`),
         { headers: headers(owner) }
     ), 403);
+    await expectStatus('Client cannot create shared-resource metadata directly', fetch(
+        documentUrl('dlegal_shared_resources/client_forged_resource'),
+        {
+            method: 'PATCH',
+            headers: headers(admin),
+            body: JSON.stringify({ fields: {
+                schemaVersion: { integerValue: '1' },
+                scope: { stringValue: 'library' },
+                title: { stringValue: 'Tài liệu giả mạo' }
+            } })
+        }
+    ), 403);
     await expectStatus('Assigned editor can continue after the member display name changes', commitWith(
         editor,
         checkinSeededHistoricalAssigneeCommit('editor')

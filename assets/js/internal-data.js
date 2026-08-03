@@ -162,12 +162,29 @@ const INTERNAL_TEMPLATE_STAGE_ORDER = Object.freeze([
     'Giấy phép xây dựng và thông báo khởi công'
 ]);
 
+function getUploadedInternalTemplates() {
+    const resources = window.dLegalSharedResources?.get?.('internal') || [];
+    return resources.map(resource => ({
+        code: 'Tài liệu nội bộ',
+        group: String(resource.group || 'Dùng chung').trim() || 'Dùng chung',
+        type: String(resource.type || 'Biểu mẫu nội bộ').trim() || 'Biểu mẫu nội bộ',
+        title: String(resource.title || resource.file?.name || 'Tài liệu nội bộ').trim() || 'Tài liệu nội bộ',
+        source: String(resource.source || resource.file?.name || 'Tệp tải lên').trim() || 'Tệp tải lên',
+        stage: String(resource.stage || 'Tài liệu nội bộ dùng chung').trim() || 'Tài liệu nội bộ dùng chung',
+        uploadedResourceId: String(resource.id || '').trim()
+    })).filter(template => template.uploadedResourceId);
+}
+
+function getAllInternalTemplates() {
+    return [...INTERNAL_TEMPLATE_FILES, ...getUploadedInternalTemplates()];
+}
+
 function getFilteredInternalTemplates() {
     const searchValue = document.getElementById('internalSearchInput')?.value.toLowerCase().trim() || '';
     const stageValue = document.getElementById('internalStageFilter')?.value || 'all';
     const groupValue = document.getElementById('internalGroupFilter')?.value || 'all';
 
-    return INTERNAL_TEMPLATE_FILES.filter(template => {
+    return getAllInternalTemplates().filter(template => {
         if (stageValue !== 'all' && template.stage !== stageValue) return false;
         if (groupValue !== 'all' && template.group !== groupValue) return false;
         if (!searchValue) return true;
@@ -254,6 +271,14 @@ function renderInternalTemplates() {
             <div class="internal-template-grid">
                 ${stageTemplates.map(template => {
                     const originalIndex = INTERNAL_TEMPLATE_FILES.indexOf(template);
+                    const isUploaded = Boolean(template.uploadedResourceId);
+                    const openAction = isUploaded
+                        ? `window.dLegalSharedResources?.open?.('internal', '${escapeHtml(template.uploadedResourceId)}')`
+                        : `openInternalTemplate(${originalIndex})`;
+                    const openLabel = isUploaded ? 'Mở tài liệu' : 'Mở biểu mẫu';
+                    const downloadAction = isUploaded
+                        ? `<button type="button" class="law-open-btn" onclick="event.stopPropagation(); ${openAction}"><i class="fa-solid fa-download"></i> Tải tệp</button>`
+                        : `<a class="law-open-btn" href="${encodeURI(template.path)}" download onclick="event.stopPropagation()"><i class="fa-solid fa-download"></i> Tải file</a>`;
                     return `
                         <article class="internal-template-card">
                             <div class="internal-template-body">
@@ -264,12 +289,10 @@ function renderInternalTemplates() {
                                 </div>
                                 <h4>${escapeHtml(template.title)}</h4>
                                 <div class="internal-template-actions">
-                                    <button type="button" class="law-open-btn" onclick="openInternalTemplate(${originalIndex})">
-                                        <i class="fa-solid fa-up-right-from-square"></i> Mở biểu mẫu
+                                    <button type="button" class="law-open-btn" onclick="${openAction}">
+                                        <i class="fa-solid fa-up-right-from-square"></i> ${openLabel}
                                     </button>
-                                    <a class="law-open-btn" href="${encodeURI(template.path)}" download onclick="event.stopPropagation()">
-                                        <i class="fa-solid fa-download"></i> Tải file
-                                    </a>
+                                    ${downloadAction}
                                 </div>
                             </div>
                         </article>
@@ -1835,6 +1858,12 @@ if (typeof module !== 'undefined' && module.exports) {
         groupInternalTemplatesByStage
     };
 } else if (typeof window !== 'undefined') {
+    window.addEventListener('dlegal:shared-resources-updated', event => {
+        const scope = event?.detail?.scope;
+        if (scope && scope !== 'internal') return;
+        renderInternalData();
+    });
+
     window.dLegalOrganizationDirectory = Object.freeze({
         ensureLoaded: async () => {
             createInternalDataShell();

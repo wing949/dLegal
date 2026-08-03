@@ -301,6 +301,61 @@ async function run() {
     }), 403);
     await deleteRolePolicy('editor');
 
+    const librarySharedPath = 'private/shared/library/shared_library_test/file_library_test';
+    const librarySharedMetadata = {
+        scope: 'library',
+        resourceId: 'shared_library_test',
+        fileId: 'file_library_test',
+        originalName: 'van-ban-thu-vien.pdf',
+        uploaderUid: 'editor',
+        classification: 'internal'
+    };
+    await expectStatus('Viewer cannot upload a shared library resource', multipartUpload({
+        name: librarySharedPath,
+        contentType: 'application/pdf',
+        metadata: { ...librarySharedMetadata, uploaderUid: 'viewer' },
+        token: viewer
+    }), 403);
+    await expectStatus('Editor uploads a shared library draft', multipartUpload({
+        name: librarySharedPath,
+        contentType: 'application/pdf',
+        metadata: librarySharedMetadata,
+        token: editor
+    }), 200);
+    await expectStatus('Shared resource cannot be read directly from Storage', fetch(objectUrl(librarySharedPath, true), {
+        headers: authHeaders(viewer)
+    }), 403);
+    await expectStatus('Uploader can discard an unfinalized shared library draft', fetch(objectUrl(librarySharedPath), {
+        method: 'DELETE',
+        headers: authHeaders(editor)
+    }), 204);
+
+    const internalSharedPath = 'private/shared/internal/shared_internal_test/file_internal_test';
+    const internalSharedMetadata = {
+        scope: 'internal',
+        resourceId: 'shared_internal_test',
+        fileId: 'file_internal_test',
+        originalName: 'bieu-mau-noi-bo.pdf',
+        uploaderUid: 'admin',
+        classification: 'internal'
+    };
+    await expectStatus('Editor without internal-data permission cannot upload shared internal data', multipartUpload({
+        name: internalSharedPath,
+        contentType: 'application/pdf',
+        metadata: { ...internalSharedMetadata, uploaderUid: 'editor' },
+        token: editor
+    }), 403);
+    await expectStatus('Admin uploads a shared internal-data draft', multipartUpload({
+        name: internalSharedPath,
+        contentType: 'application/pdf',
+        metadata: internalSharedMetadata,
+        token: admin
+    }), 200);
+    await expectStatus('Admin can discard an unfinalized shared internal-data draft', fetch(objectUrl(internalSharedPath), {
+        method: 'DELETE',
+        headers: authHeaders(admin)
+    }), 204);
+
     await expectStatus('Executable content type denied', multipartUpload({
         name: 'private/legal/malware.exe',
         contentType: 'application/octet-stream',
