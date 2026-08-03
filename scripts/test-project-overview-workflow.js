@@ -105,7 +105,7 @@ function testContracts() {
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
-        'assets/js/tracker.js?v=20260731-10',
+        'assets/js/tracker.js?v=20260803-01',
         'assets/js/roadmap.js?v=20260730-05',
         'assets/js/internal-data.js?v=20260728-03',
         'assets/js/app-intelligence.js?v=20260728-03',
@@ -760,6 +760,9 @@ function testProjectReportBehavior() {
     includes(reportHtml, '--font-ui:Inter,"Segoe UI",Arial,sans-serif', 'Báo cáo phải dùng cùng chuỗi font dự phòng với ứng dụng');
     includes(reportHtml, 'Báo cáo tiến độ pháp lý dự án', 'Báo cáo thiếu tiêu đề nghiệp vụ');
     includes(reportHtml, 'DA-TEST', 'Báo cáo thiếu mã dự án');
+    includes(reportHtml, '<span class="report-project-code">DA-TEST</span>', 'Mã dự án phải nằm cùng hàng với tên dự án trong tiêu đề báo cáo');
+    assert.equal(reportHtml.includes('<div class="report-code">'), false, 'Mã dự án không được tách thành thẻ riêng trong đầu báo cáo');
+    assert.equal(reportHtml.includes('<span>Mã dự án</span>'), false, 'Mã dự án không được lặp lại ở lưới thông tin dự án');
     includes(reportHtml, 'Công ty kiểm thử', 'Báo cáo thiếu chủ đầu tư');
     includes(reportHtml, 'Thành phố Đà Nẵng', 'Báo cáo thiếu địa điểm');
     includes(reportHtml, 'Tổng hợp các bước thủ tục', 'Báo cáo thiếu bảng thủ tục');
