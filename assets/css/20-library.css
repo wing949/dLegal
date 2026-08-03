@@ -548,7 +548,7 @@
 
         .internal-template-groups {
             display: grid;
-            gap: 20px;
+            gap: 14px;
             padding: 12px 0 0;
         }
 
@@ -618,6 +618,7 @@
         .internal-template-grid {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
+            align-items: start;
             gap: 8px;
             padding: 10px 0 0;
         }
@@ -625,7 +626,6 @@
         .internal-template-card {
             display: flex;
             gap: 8px;
-            min-height: 118px;
             padding: 10px;
             border: 1px solid var(--panel-border);
             border-radius: var(--radius-control);
@@ -694,7 +694,7 @@
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
-            margin-top: auto;
+            margin-top: 0;
         }
 
         .internal-template-actions .law-open-btn {
