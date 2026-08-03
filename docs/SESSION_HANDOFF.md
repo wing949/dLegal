@@ -1,6 +1,6 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 31/07/2026
+- Cập nhật: 03/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
 
@@ -118,6 +118,11 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 - GitHub: `wing949/dLegal`.
 - Domain chính: `legal.dacvn.top`.
 
+### Quy tắc phát hành thường trực
+
+- Sau mỗi thay đổi sản phẩm đã hoàn tất và đạt test: commit đúng phạm vi, push, tạo PR, merge `main`, triển khai Vercel Production và live test `https://legal.dacvn.top/app`.
+- Không hỏi lại cho các bước GitHub/Vercel thông thường. Chỉ cần xác nhận riêng nếu có xóa dữ liệu thực, thay đổi quyền truy cập, cấu hình bí mật hoặc tác động ngoài phạm vi repo.
+
 ## 7. Các thay đổi gần đây
 
 - PR #99–#102: cây Quy trình đầu tư, phân cấp số, căn chỉnh STT và cuộn trang.
@@ -127,6 +132,7 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 - PR #106: Owner kích hoạt user chờ.
 - PR #107–#108: đồng bộ typography toolbar và tiêu đề Gantt.
 - PR #109–#111: thiết kế lại card Thư viện văn bản mobile và căn nhãn phân loại.
+- Bản kế tiếp: chuẩn hóa chiều rộng card biểu mẫu giữa mọi nhóm thủ tục; nhóm thiếu card vẫn giữ các ô trống thay vì kéo giãn card còn lại.
 
 Baseline ngay trước tài liệu này: `e87e43e`. Dùng `git log` để lấy trạng thái mới hơn.
 
