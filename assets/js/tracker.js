@@ -2712,6 +2712,19 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
     const heatmapStart = (trackerChartHeatmapPage - 1) * heatmapPageSize;
     const mobileHeatmapStart = (trackerChartMobileHeatmapPage - 1) * mobileHeatmapPageSize;
     const pagedProgressRows = visibleMatrixRows.slice(progressStart, progressStart + progressPageSize);
+    // Keep every progress page at five visual slots. The final page therefore
+    // preserves the same row rhythm instead of stretching its last projects.
+    const progressPlaceholderRows = pagedProgressRows.length
+        ? Array.from({ length: Math.max(0, progressPageSize - pagedProgressRows.length) }, () => `
+            <tr class="tracker-chart-progress-placeholder" aria-hidden="true">
+                <td class="project-code-col"></td>
+                <td class="project-col"></td>
+                <td></td>
+                ${matrixSteps.map(() => '<td></td>').join('')}
+                <td class="issue-col"></td>
+            </tr>
+        `).join('')
+        : '';
     const heatProjects = visibleMatrixRows.slice(heatmapStart, heatmapStart + heatmapPageSize);
     const mobileHeatProjects = visibleMatrixRows.slice(mobileHeatmapStart, mobileHeatmapStart + mobileHeatmapPageSize);
     const hasProgressPages = visibleMatrixRows.length > progressPageSize;
@@ -3159,6 +3172,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                     </td>
                                                 </tr>
                                             `).join('') || `<tr><td colspan="${matrixSteps.length + 4}" class="tracker-empty-projects tracker-chart-empty-row">${chartEmptyMessage}</td></tr>`}
+                                            ${progressPlaceholderRows}
                                         </tbody>
                                     </table>
                                     <div class="tracker-chart-mobile-project-list">

@@ -802,9 +802,8 @@
 
         .internal-template-grid {
             display: grid;
-            /* Reserve the same card tracks for every procedure group.
-               Incomplete rows keep their empty slots instead of stretching cards. */
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            /* Desktop consistently reserves five template slots per procedure. */
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             align-items: start;
             gap: 8px;
             padding: 10px 0 0;
@@ -919,6 +918,12 @@
             margin: 4px;
         }
 
+        @media (max-width: 1500px) {
+            .internal-template-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
         @media (max-width: 900px) {
             .internal-procedure-head {
                 align-items: flex-start;
@@ -926,6 +931,16 @@
 
             .internal-procedure-count {
                 margin-top: 3px;
+            }
+
+            .internal-template-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (min-width: 561px) and (max-width: 720px) {
+            .internal-template-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
 
