@@ -6505,7 +6505,6 @@ function buildProjectReportHtml(project) {
         });
     });
     const infoRows = [
-        ['Mã dự án', projectCode],
         ['Tên dự án', project.name || 'Chưa cập nhật'],
         ['Chủ đầu tư', getProjectOwner(project)],
         ['Tỉnh/Thành', getProjectProvince(project)],
@@ -6537,12 +6536,11 @@ function buildProjectReportHtml(project) {
         .report-toolbar strong { font-size:var(--font-size-base); }
         .report-toolbar button { min-height:36px; padding:0 16px; border:0; border-radius:var(--radius-control); color:#fff; background:var(--blue); font-family:inherit; font-size:var(--font-size-sm); font-weight:var(--font-weight-bold); cursor:pointer; }
         .report-shell { width:min(1180px, calc(100% - 32px)); margin:20px auto 36px; padding:28px; background:#fff; border-radius:var(--radius-card); box-shadow:0 10px 35px rgba(33,55,84,.12); }
-        .report-header { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; padding-bottom:18px; border-bottom:3px solid var(--blue); }
+        .report-header { padding-bottom:18px; border-bottom:3px solid var(--blue); }
         .report-kicker { display:block; margin-bottom:5px; color:var(--blue); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
         h1 { margin:0; font-size:var(--font-size-xl); line-height:var(--line-height-tight); }
-        .report-code { min-width:145px; padding:12px 14px; border:1px solid #bfd2f4; border-radius:var(--radius-control); background:#f3f7ff; text-align:right; }
-        .report-code span, .info-item span, .metric span { display:block; color:var(--muted); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
-        .report-code strong { display:block; margin-top:3px; color:var(--blue); font-size:var(--font-size-md); }
+        .report-project-code { display:inline; margin-right:8px; color:var(--blue); font-size:var(--font-size-lg); font-weight:var(--font-weight-bold); white-space:nowrap; }
+        .info-item span, .metric span { display:block; color:var(--muted); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
         .report-meta { margin:7px 0 0; color:var(--muted); }
         .metrics { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin:16px 0; }
         .metric { min-height:68px; padding:12px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--soft); }
@@ -6604,8 +6602,6 @@ function buildProjectReportHtml(project) {
         .report-footer { display:flex; justify-content:space-between; gap:16px; margin-top:20px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:var(--font-size-label); }
         @media (max-width:760px) {
             .report-shell { width:100%; margin:0; padding:16px; border-radius:0; }
-            .report-header { display:block; }
-            .report-code { margin-top:12px; text-align:left; }
             .metrics, .info-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
             .report-section { overflow-x:auto; }
             table { min-width:860px; }
@@ -6640,10 +6636,9 @@ function buildProjectReportHtml(project) {
         <header class="report-header">
             <div>
                 <span class="report-kicker">Báo cáo tiến độ pháp lý dự án</span>
-                <h1>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</h1>
+                <h1><span class="report-project-code">${escapeHtml(projectCode)}</span>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</h1>
                 <p class="report-meta">Thời điểm xuất: ${escapeHtml(generatedAt)}</p>
             </div>
-            <div class="report-code"><span>Mã dự án</span><strong>${escapeHtml(projectCode)}</strong></div>
         </header>
         <section class="metrics" aria-label="Tóm tắt tiến độ">
             <div class="metric"><span>Tiến độ tổng thể</span><strong>${projection.progress}%</strong></div>
