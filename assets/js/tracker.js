@@ -8821,19 +8821,49 @@ async function createNewProject() {
         renderings: []
     };
 
+    const newProjectIndex = projects.length;
+    projects.push(newProj);
+    saveProjectsState();
+
+    // Firebase Storage only accepts files that belong to an active project marker.
+    // Persisting first creates that marker atomically with the project record.
+    const flushProjectChanges = window.flushDLegalProjectChanges;
+    if (typeof flushProjectChanges !== 'function') {
+        projects.splice(newProjectIndex, 1);
+        alert('Dịch vụ đồng bộ dự án chưa sẵn sàng. Vui lòng thử lại.');
+        return;
+    }
+
+    const initialSave = await flushProjectChanges();
+    if (!initialSave?.ok) {
+        projects.splice(newProjectIndex, 1);
+        alert(
+            initialSave?.error?.message ||
+            'Không thể tạo dự án vì dữ liệu chưa đồng bộ được. Vui lòng thử lại.'
+        );
+        return;
+    }
+
     if (renderingFiles.length) {
         try {
             newProj.renderings = await Promise.all(renderingFiles.map(file =>
                 window.dLegalCloudStore.uploadProjectRendering(String(newId), file)
             ));
+            saveProjectsState();
+            const renderingSave = await flushProjectChanges();
+            if (!renderingSave?.ok) {
+                throw new Error(
+                    renderingSave?.error?.message ||
+                    'Không thể lưu thông tin ảnh phối cảnh vào dự án.'
+                );
+            }
         } catch (error) {
-            alert(error?.message || 'Không thể tải ảnh phối cảnh. Dự án chưa được tạo.');
-            return;
+            alert(
+                `${error?.message || 'Không thể tải ảnh phối cảnh.'} ` +
+                'Dự án đã được tạo; bạn có thể bổ sung ảnh lại trong phần chỉnh sửa dự án.'
+            );
         }
     }
-
-    projects.push(newProj);
-    saveProjectsState();
 
     // Reset input
     if (codeInput) codeInput.value = '';
