@@ -89,6 +89,7 @@ const {
 } = require("../functions/src/shared-resources");
 const { saveWorkItemDocument: saveWorkItemDocumentRecord } = require("../functions/src/work-item-documents");
 const { checkInWorkItem: checkInWorkItemRecord } = require("../functions/src/work-item-checkins");
+const { assignWorkItem: assignWorkItemRecord } = require("../functions/src/work-item-assignments");
 const {
   saveWorkItemSchedulePlan: saveWorkItemSchedulePlanRecord,
 } = require("../functions/src/work-item-schedules");
@@ -123,6 +124,7 @@ const ACTIONS = new Set([
   "finalizeWorkItemUpload",
   "getWorkItemDownloadUrl",
   "saveWorkItemDocument",
+  "assignWorkItem",
   "checkInWorkItem",
   "saveWorkItemSchedulePlan",
   "updateMemberProfile",
@@ -182,6 +184,10 @@ const ACTION_DATA_FIELDS = Object.freeze({
   ],
   getWorkItemDownloadUrl: ["workItemId", "recordType", "recordId", "fileId"],
   saveWorkItemDocument: ["workItemId", "document", "reopenForRevision", "expectedStateRevision"],
+  assignWorkItem: [
+    "projectId", "stepId", "itemKey", "title", "assigneeUids", "expectedStateRevision",
+    "legacyAssigneeLabel", "legacyComment",
+  ],
   checkInWorkItem: ["workItemId", "revisionId", "mode", "note", "files", "expectedStateRevision"],
   saveWorkItemSchedulePlan: [
     "projectId", "expectedScheduleRevision", "reason", "stepId", "stepSchedule",
@@ -737,6 +743,8 @@ function createActionExecutor(overrides = {}) {
       overrides.finalizeWorkItemUpload || finalizeWorkItemUploadRecord,
     saveWorkItemDocument:
       overrides.saveWorkItemDocument || saveWorkItemDocumentRecord,
+    assignWorkItem:
+      overrides.assignWorkItem || assignWorkItemRecord,
     checkInWorkItem:
       overrides.checkInWorkItem || checkInWorkItemRecord,
     saveWorkItemSchedulePlan:
@@ -1244,6 +1252,37 @@ function createActionExecutor(overrides = {}) {
           itemIndex: data.itemIndex,
           deleted: data.comment === null,
           revision: result.revision,
+        },
+      );
+      return result;
+    }
+
+    if (action === "assignWorkItem") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      assertPermission(
+        actor,
+        PERMISSIONS.WORK_ITEM_ASSIGN,
+        "Bạn không có quyền giao đầu việc.",
+      );
+      const result = await dependencies.assignWorkItem({
+        db: dependencies.db,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "project_work_item.assignment_save",
+        {
+          projectRef: hashIdentifier(data.projectId),
+          workItemRef: hashIdentifier(result.workItemId),
+          assigneeCount: Array.isArray(data.assigneeUids) ? data.assigneeUids.length : 0,
+          stateRevision: result.stateRevision,
         },
       );
       return result;

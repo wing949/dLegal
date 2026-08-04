@@ -839,132 +839,29 @@
     }
 
     async function assignWorkItem(input = {}) {
-        const profile = await requireAccessPermission(
-            ACCESS_PERMISSIONS.WORK_ITEM_ASSIGN,
-            'Bạn không có quyền giao hoặc thay đổi người phụ trách đầu việc.'
-        );
-        const firebase = getFirebase();
         const projectId = storageProjectPathSegment(input.projectId);
-        await ensureActiveProjectMarker(projectId);
-        const projectMarkerId = projectMarkerIdForProject(projectId);
         const stepId = Number(input.stepId);
         const itemKey = boundedText(input.itemKey, 120, { required: true });
         const title = boundedText(input.title, 500, { required: true });
-        const { assigneeUid, assigneeName, assignees, assigneeUids, assigneeNames } = normalizeAssigneeSelection(input);
-        const legacyAssigneeLabel = boundedText(input.legacyAssigneeLabel, 120);
         if (!Number.isInteger(stepId) || stepId < 1 || stepId > 1000) {
             throw new Error('Mã thủ tục không hợp lệ.');
         }
-        const workItemId = makeWorkItemId(projectId, stepId, itemKey);
-        const ref = workItemReference(workItemId);
-        const eventId = makeRecordId('evt');
-        let nextStateRevision = 1;
-
-        await db.runTransaction(async transaction => {
-            const snapshot = await transaction.get(ref);
-            const now = firebase.firestore.FieldValue.serverTimestamp();
-            if (!snapshot.exists) {
-                assertExpectedRevision(input.expectedStateRevision, 0);
-                const workItem = {
-                    schemaVersion: 1,
-                    id: workItemId,
-                    projectId,
-                    projectMarkerId,
-                    stepId,
-                    itemKey,
-                    title,
-                    assigneeUid,
-                    assigneeName,
-                    assignees,
-                    legacyAssigneeLabel,
-                    legacyComment: boundedText(input.legacyComment, 2000),
-                    isAutoLinked: false,
-                    sourceWorkItemIds: [],
-                    status: 'not_started',
-                    latestRevision: 0,
-                    latestRevisionId: '',
-                    stateRevision: 1,
-                    completedAt: null,
-                    completedBy: '',
-                    reopenedAt: null,
-                    reopenedBy: '',
-                    reopenReason: '',
-                    createdAt: now,
-                    createdBy: profile.user.uid,
-                    updatedAt: now,
-                    updatedBy: profile.user.uid,
-                    lastEventId: eventId
-                };
-                transaction.set(ref, workItem, { merge: false });
-                transaction.set(ref.collection('events').doc(eventId), buildWorkItemEvent({
-                    id: eventId,
-                    workItem,
-                    type: 'assignment',
-                    actorUid: profile.user.uid,
-                    actorName: profile.member?.displayName || profile.user.displayName,
-                    toStatus: workItem.status,
-                    assigneeUid,
-                    assigneeName,
-                    note: assigneeUids.length ? `Giao cho ${assigneeNames.join(', ')}.` : 'Chưa phân công.'
-                }), { merge: false });
-                return;
-            }
-
-            const current = { id: snapshot.id, ...(snapshot.data() || {}) };
-            assertExpectedRevision(input.expectedStateRevision, current.stateRevision);
-            if (current.projectId !== projectId || Number(current.stepId) !== stepId || current.itemKey !== itemKey) {
-                throw new Error('Định danh đầu việc không khớp dữ liệu hiện tại.');
-            }
-            if (current.projectMarkerId && current.projectMarkerId !== projectMarkerId) {
-                throw new Error('Marker hoạt động của đầu việc không khớp dự án.');
-            }
-            nextStateRevision = Number(current.stateRevision || 0) + 1;
-            const previousAssigneeNames = current.assignees && typeof current.assignees === 'object' && !Array.isArray(current.assignees)
-                ? Object.values(current.assignees).map(value => boundedText(value, 120)).filter(Boolean)
-                : Array.isArray(current.assigneeNames) && current.assigneeNames.length
-                    ? current.assigneeNames.map(value => boundedText(value, 120)).filter(Boolean)
-                    : [boundedText(current.assigneeName, 120)].filter(Boolean);
-            const previousAssigneeLabel = previousAssigneeNames.join(', ');
-            const assignmentNote = assigneeUids.length
-                ? previousAssigneeNames.length
-                    ? `Chuyển từ ${previousAssigneeLabel} sang ${assigneeNames.join(', ')}.`
-                    : `Giao cho ${assigneeNames.join(', ')}.`
-                : previousAssigneeNames.length
-                    ? `Bỏ phân công của ${previousAssigneeLabel}.`
-                    : 'Chưa phân công.';
-            const {
-                assigneeUids: _legacyAssigneeUids,
-                assigneeNames: _legacyAssigneeNames,
-                ...currentWithoutLegacyAssigneeLists
-            } = current;
-            const updated = {
-                ...currentWithoutLegacyAssigneeLists,
-                projectMarkerId,
-                assigneeUid,
-                assigneeName,
-                assignees,
-                legacyAssigneeLabel,
-                legacyComment: current.legacyComment || '',
-                stateRevision: nextStateRevision,
-                updatedAt: now,
-                updatedBy: profile.user.uid,
-                lastEventId: eventId
-            };
-            transaction.set(ref, updated, { merge: false });
-            transaction.set(ref.collection('events').doc(eventId), buildWorkItemEvent({
-                id: eventId,
-                workItem: { ...updated, id: workItemId },
-                type: 'assignment',
-                actorUid: profile.user.uid,
-                actorName: profile.member?.displayName || profile.user.displayName,
-                fromStatus: current.status,
-                toStatus: current.status,
-                assigneeUid,
-                assigneeName,
-                note: assignmentNote
-            }), { merge: false });
+        const selection = normalizeAssigneeSelection(input);
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ phân công chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('assignWorkItem', {
+            projectId,
+            stepId,
+            itemKey,
+            title,
+            assigneeUids: selection.assigneeUids,
+            expectedStateRevision: Number.isInteger(input.expectedStateRevision)
+                ? input.expectedStateRevision
+                : 0,
+            legacyAssigneeLabel: boundedText(input.legacyAssigneeLabel, 120),
+            legacyComment: boundedText(input.legacyComment, 2000)
         });
-        return { ok: true, workItemId, stateRevision: nextStateRevision };
     }
 
     async function startWorkItem(input = {}) {

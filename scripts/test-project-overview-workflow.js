@@ -27,6 +27,7 @@ const featureFiles = [
     'functions/src/organizations.js',
     'functions/src/project-files.js',
     'functions/src/work-item-checkins.js',
+    'functions/src/work-item-assignments.js',
     'functions/src/work-item-documents.js',
     'functions/src/work-item-schedules.js',
     'functions/src/projects.js',
@@ -86,6 +87,7 @@ function testContracts() {
     const organizationBackend = sources['functions/src/organizations.js'];
     const projectFilesBackend = sources['functions/src/project-files.js'];
     const workItemCheckinsBackend = sources['functions/src/work-item-checkins.js'];
+    const workItemAssignmentsBackend = sources['functions/src/work-item-assignments.js'];
     const workItemDocumentsBackend = sources['functions/src/work-item-documents.js'];
     const projectsBackend = sources['functions/src/projects.js'];
     const deletedProjectsBackend = sources['functions/src/deleted-projects.js'];
@@ -173,8 +175,13 @@ function testContracts() {
     includes(tracker, 'class="pwi-assignee-avatar"', 'Danh sách phân công phải hiển thị avatar hoặc chữ viết tắt');
     includes(workflowCss, '.pwi-assignee-search {', 'Thiếu style đồng bộ cho ô tìm người phụ trách');
     includes(workflowCss, '.pwi-assignee-avatar {', 'Thiếu style avatar người phụ trách');
-    includes(sync, "ensureActiveProjectMarker", 'Giao đầu việc phải đảm bảo dự án cũ có marker hoạt động trước transaction');
-    includes(authRpc, '"ensureActiveProjectMarker"', 'Auth RPC phải cho phép endpoint bổ sung marker dự án cũ');
+    includes(sync, "DLegalAuthClient.call('assignWorkItem'", 'Giao đầu việc phải dùng RPC tin cậy thay vì Firestore Rules ở trình duyệt');
+    includes(authRpc, '"assignWorkItem"', 'Auth RPC phải cho phép endpoint lưu phân công đầu việc');
+    assert.equal(
+        sync.includes('await ensureActiveProjectMarker(projectId);'),
+        false,
+        'Giao đầu việc không được gọi thêm marker repair riêng trước khi lưu vì tạo dự án mới đã có marker trong transaction'
+    );
     includes(app, 'id="trackerPersonalDashboard"', 'Ứng dụng thiếu vùng dashboard cá nhân');
     includes(core, "localStorage.getItem('tracker_dashboard_scope')", 'Phạm vi dashboard phải được ghi nhớ theo trình duyệt');
     includes(tracker, 'function getTrackerMyWorkRows()', 'Thiếu phép chiếu đầu việc theo tài khoản đăng nhập');
@@ -338,7 +345,7 @@ function testContracts() {
     includes(tracker, 'Bạn có thay đổi chưa lưu. Chuyển mục', 'Đổi tab phải cảnh báo draft chưa lưu');
     includes(tracker, 'Đầu việc cũ đã hoàn thành phải được migration trước khi giao người phụ trách', 'Không được giao legacy item hoàn thành trước migration');
     includes(tracker, 'payload.legacyComment = target.record.legacyComment', 'Giao legacy item phải giữ ghi chú cũ');
-    includes(sync, "status: 'not_started'", 'Cloud Store chỉ được tạo đầu việc ở trạng thái chưa bắt đầu');
+    includes(workItemAssignmentsBackend, 'status: "not_started"', 'Máy chủ chỉ được tạo đầu việc ở trạng thái chưa bắt đầu');
     assert.equal(sync.includes('input.initialStatus'), false, 'Client không được điều khiển trạng thái khởi tạo đầu việc');
     includes(sync, 'async function startWorkItem(', 'Cloud Store phải có transition bắt đầu revision');
     includes(tracker, 'function getProjectWorkItemRevisionCycle(', 'UI phải dùng một helper duy nhất để diễn giải vòng đời revision');
