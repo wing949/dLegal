@@ -324,7 +324,80 @@ function applyCorsHeaders(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Firebase-AppCheck");
 }
 
-function parseBody(req) {
+function decodeRawJsonBody(raw) {
+  const bytes = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+  if (bytes.length > MAX_BODY_BYTES) {
+    fail("payload-too-large", "Nội dung yêu cầu vượt quá giới hạn cho phép.");
+  }
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch (_error) {
+    fail("invalid-argument", "Body JSON phải dùng mã hóa UTF-8 hợp lệ.");
+  }
+  try {
+    return JSON.parse(text);
+  } catch (_error) {
+    fail("invalid-argument", "Body JSON không hợp lệ.");
+  }
+}
+
+function readRawRequestBody(stream) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let totalBytes = 0;
+    const cleanup = () => {
+      stream.removeListener("data", onData);
+      stream.removeListener("end", onEnd);
+      stream.removeListener("error", onError);
+      stream.removeListener("aborted", onAborted);
+    };
+    const onData = (chunk) => {
+      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      totalBytes += bytes.length;
+      if (totalBytes > MAX_BODY_BYTES) {
+        cleanup();
+        reject(new DomainError("payload-too-large", "Nội dung yêu cầu vượt quá giới hạn cho phép."));
+        return;
+      }
+      chunks.push(bytes);
+    };
+    const onEnd = () => {
+      cleanup();
+      resolve(Buffer.concat(chunks, totalBytes));
+    };
+    const onError = () => {
+      cleanup();
+      reject(new DomainError("invalid-argument", "Không thể đọc Body JSON."));
+    };
+    const onAborted = () => {
+      cleanup();
+      reject(new DomainError("invalid-argument", "Yêu cầu đã bị hủy khi đọc Body JSON."));
+    };
+    stream.on("data", onData);
+    stream.once("end", onEnd);
+    stream.once("error", onError);
+    stream.once("aborted", onAborted);
+  });
+}
+
+async function readRequestBody(req) {
+  const body = req?.body;
+  if (Buffer.isBuffer(body) || body instanceof Uint8Array) {
+    return decodeRawJsonBody(body);
+  }
+  if (typeof body === "string") return decodeRawJsonBody(Buffer.from(body, "utf8"));
+  if (body && typeof body === "object" && typeof body.on === "function") {
+    return decodeRawJsonBody(await readRawRequestBody(body));
+  }
+  if (body !== undefined) return body;
+  if (req && typeof req.on === "function") {
+    return decodeRawJsonBody(await readRawRequestBody(req));
+  }
+  return body;
+}
+
+async function parseBody(req) {
   const contentType = getHeader(req, "content-type").split(";", 1)[0].trim().toLowerCase();
   if (contentType !== "application/json") {
     fail("invalid-argument", "Content-Type phải là application/json.");
@@ -334,17 +407,7 @@ function parseBody(req) {
     fail("payload-too-large", "Nội dung yêu cầu vượt quá giới hạn cho phép.");
   }
 
-  let body = req?.body;
-  if (typeof body === "string") {
-    if (Buffer.byteLength(body, "utf8") > MAX_BODY_BYTES) {
-      fail("payload-too-large", "Nội dung yêu cầu vượt quá giới hạn cho phép.");
-    }
-    try {
-      body = JSON.parse(body);
-    } catch (_error) {
-      fail("invalid-argument", "Body JSON không hợp lệ.");
-    }
-  }
+  const body = await readRequestBody(req);
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     fail("invalid-argument", "Body JSON không hợp lệ.");
   }
@@ -2092,7 +2155,7 @@ function createAuthRpcHandler(overrides = {}) {
     }
 
     try {
-      const parsed = parseBody(req);
+      const parsed = await parseBody(req);
       action = parsed.action;
       const deps = dependencies();
       const identity = await timed("auth", () => (
