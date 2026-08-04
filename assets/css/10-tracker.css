@@ -5055,6 +5055,192 @@
             opacity: 0.58;
         }
 
+        .project-edit-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: grid;
+            place-items: center;
+            padding: 18px;
+            background: rgba(15, 23, 42, 0.42);
+            backdrop-filter: blur(4px);
+        }
+
+        .project-edit-dialog {
+            position: relative;
+            width: min(720px, 100%);
+            max-height: min(760px, calc(100vh - 36px));
+            overflow: auto;
+            padding: 22px;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-card);
+            background: var(--panel-bg);
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+            color: var(--text-primary);
+        }
+
+        .project-edit-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 30px;
+            height: 30px;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-control);
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            font: inherit;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .project-edit-icon {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 12px;
+            border-radius: var(--radius-control);
+            background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
+            color: var(--accent-blue);
+        }
+
+        .project-edit-dialog h3 {
+            margin: 0 34px 8px 0;
+            font-size: var(--font-size-lg);
+            line-height: var(--line-height-tight);
+        }
+
+        .project-edit-dialog > p {
+            margin: 0 0 16px;
+            color: var(--text-secondary);
+            font-size: var(--font-size-base);
+            line-height: var(--line-height-body);
+        }
+
+        .project-edit-fields {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .project-edit-field {
+            display: grid;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .project-edit-field--wide {
+            grid-column: 1 / -1;
+        }
+
+        .project-edit-field > span {
+            color: var(--text-secondary);
+            font-size: var(--font-size-label);
+            font-weight: var(--font-weight-bold);
+            letter-spacing: var(--tracking-label);
+            text-transform: uppercase;
+        }
+
+        .project-edit-field > span b {
+            color: var(--accent-red);
+        }
+
+        .project-edit-field input:not([type="file"]),
+        .project-edit-field select {
+            width: 100%;
+            min-height: 38px;
+            padding: 0 11px;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-control);
+            background: var(--card-bg);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: var(--font-size-base);
+        }
+
+        .project-edit-field input:focus,
+        .project-edit-field select:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.12);
+        }
+
+        .project-edit-renderings {
+            padding: 10px;
+            border: 1px dashed var(--panel-border);
+            border-radius: var(--radius-control);
+            background: color-mix(in srgb, var(--card-bg) 82%, transparent);
+        }
+
+        .project-edit-renderings input[type="file"] {
+            max-width: 100%;
+            color: var(--text-secondary);
+            font: inherit;
+            font-size: var(--font-size-sm);
+        }
+
+        .project-edit-renderings small {
+            color: var(--text-muted);
+            font-size: var(--font-size-xs);
+            line-height: var(--line-height-body);
+        }
+
+        .project-edit-error {
+            margin-top: 12px;
+            padding: 9px 11px;
+            border: 1px solid rgba(239, 68, 68, 0.32);
+            border-radius: var(--radius-control);
+            background: rgba(239, 68, 68, 0.07);
+            color: var(--accent-red);
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-bold);
+            line-height: var(--line-height-heading);
+        }
+
+        .project-edit-error[hidden] {
+            display: none;
+        }
+
+        .project-edit-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 18px;
+        }
+
+        .project-edit-actions button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 36px;
+            padding: 0 14px;
+            border-radius: var(--radius-control);
+            font: inherit;
+            font-size: var(--font-size-base);
+            font-weight: var(--font-weight-bold);
+            cursor: pointer;
+        }
+
+        .project-edit-cancel {
+            border: 1px solid var(--panel-border);
+            background: var(--card-bg);
+            color: var(--text-secondary);
+        }
+
+        .project-edit-submit {
+            border: 1px solid var(--accent-blue);
+            background: var(--accent-blue);
+            color: #fff;
+        }
+
+        .project-edit-actions button:disabled,
+        .project-edit-close:disabled {
+            cursor: wait;
+            opacity: 0.58;
+        }
+
         .project-delete-modal {
             position: fixed;
             inset: 0;
@@ -5204,6 +5390,32 @@
 
         .project-delete-error[hidden] {
             display: none;
+        }
+
+        @media (max-width: 640px) {
+            .project-edit-modal {
+                align-items: end;
+                padding: 10px;
+            }
+
+            .project-edit-dialog {
+                width: 100%;
+                max-height: calc(100vh - 20px);
+                padding: 18px;
+            }
+
+            .project-edit-fields {
+                grid-template-columns: 1fr;
+            }
+
+            .project-edit-field--wide {
+                grid-column: auto;
+            }
+
+            .project-edit-actions {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
 
         @media (max-width: 768px) {
