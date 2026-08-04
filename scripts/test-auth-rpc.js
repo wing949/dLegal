@@ -1622,6 +1622,13 @@ test("listAssignableMembers cho phép giao việc trước kích hoạt mà khô
       "editor-6": paddedDisplayName,
       "editor-7": pending,
     },
+    dlegal_user_avatars: {
+      "editor-1": {
+        schemaVersion: 1,
+        uid: "editor-1",
+        imageData: "data:image/webp;base64,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=",
+      },
+    },
   });
   const auth = new FakeAuth({
     "owner-1": { email: owner.email, emailVerified: true },
@@ -1643,7 +1650,13 @@ test("listAssignableMembers cho phép giao việc trước kích hoạt mà khô
     members: [
       { uid: "editor-7", displayName: "Chờ kích hoạt", role: "editor", activationPending: true },
       { uid: "owner-1", displayName: "Chủ tài khoản", role: "owner", activationPending: false },
-      { uid: "editor-1", displayName: "Nguyễn An", role: "editor", activationPending: false },
+      {
+        uid: "editor-1",
+        displayName: "Nguyễn An",
+        role: "editor",
+        activationPending: false,
+        avatarImageData: "data:image/webp;base64,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=",
+      },
     ],
     nextCursor: null,
   });

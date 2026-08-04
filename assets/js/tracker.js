@@ -1762,18 +1762,23 @@ function renderProjectWorkItemAssigneeOptions(record) {
     );
     const fallbackOptions = [...selectedUids]
         .filter(uid => !knownUids.has(uid))
-        .map(uid => `
-            <label class="pwi-assignee-option pwi-assignee-option--legacy">
+        .map(uid => {
+            const displayName = selectedNamesByUid.get(uid);
+            return `
+            <label class="pwi-assignee-option pwi-assignee-option--legacy" data-search="${escapeHtml(normalizeProjectAssigneeSearchText(displayName))}">
                 <input type="checkbox" name="assigneeUid" value="${escapeHtml(uid)}"
-                       data-name="${escapeHtml(selectedNamesByUid.get(uid))}" checked>
-                <span><strong>${escapeHtml(selectedNamesByUid.get(uid))}</strong><small>Tài khoản hiện tại</small></span>
+                       data-name="${escapeHtml(displayName)}" checked>
+                ${renderProjectAssigneeAvatar({ displayName })}
+                <span><strong>${escapeHtml(displayName)}</strong><small>Tài khoản hiện tại</small></span>
             </label>
-        `).join('');
+        `;
+        }).join('');
     const options = projectWorkflowState.members.map(member => `
-        <label class="pwi-assignee-option">
+        <label class="pwi-assignee-option" data-search="${escapeHtml(normalizeProjectAssigneeSearchText(member.displayName))}">
             <input type="checkbox" name="assigneeUid" value="${escapeHtml(member.uid)}"
                    data-name="${escapeHtml(member.displayName || 'Người dùng')}"
                    ${selectedUids.has(String(member.uid)) ? 'checked' : ''}>
+            ${renderProjectAssigneeAvatar(member)}
             <span>
                 <strong>${escapeHtml(member.displayName || 'Người dùng')}</strong>
                 <small>${escapeHtml(getProjectMemberRoleLabel(member.role))}${member.activationPending ? ' · Chờ kích hoạt' : ''}</small>
@@ -1781,6 +1786,46 @@ function renderProjectWorkItemAssigneeOptions(record) {
         </label>
     `).join('');
     return fallbackOptions + options;
+}
+
+function normalizeProjectAssigneeSearchText(value) {
+    return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLocaleLowerCase('vi');
+}
+
+function getProjectAssigneeInitials(value) {
+    const words = String(value || 'Người dùng').trim().split(/\s+/).filter(Boolean);
+    return words.slice(-2).map(word => word.slice(0, 1)).join('').toLocaleUpperCase('vi') || 'ND';
+}
+
+function isProjectAssigneeAvatar(value) {
+    const imageData = String(value || '').trim();
+    return imageData.length <= 24000
+        && /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(imageData);
+}
+
+function renderProjectAssigneeAvatar(member = {}) {
+    const displayName = String(member.displayName || 'Người dùng');
+    if (isProjectAssigneeAvatar(member.avatarImageData)) {
+        return `<span class="pwi-assignee-avatar" aria-hidden="true"><img src="${escapeHtml(member.avatarImageData)}" alt=""></span>`;
+    }
+    return `<span class="pwi-assignee-avatar" aria-hidden="true">${escapeHtml(getProjectAssigneeInitials(displayName))}</span>`;
+}
+
+function filterProjectWorkItemAssigneeOptions(input) {
+    const picker = input?.closest?.('.pwi-assignee-dialog');
+    if (!picker) return;
+    const query = normalizeProjectAssigneeSearchText(input.value);
+    let visible = 0;
+    picker.querySelectorAll('.pwi-assignee-option').forEach(option => {
+        const matches = !query || String(option.dataset.search || '').includes(query);
+        option.hidden = !matches;
+        if (matches) visible += 1;
+    });
+    const empty = picker.querySelector('.pwi-assignee-empty');
+    if (empty) empty.hidden = visible > 0;
 }
 
 function getProjectMemberRoleLabel(role) {
@@ -6231,7 +6276,10 @@ async function ensureProjectAssignableMembers({ force = false } = {}) {
                 uid: String(member.uid),
                 displayName: String(member.displayName || 'Người dùng'),
                 role: String(member.role),
-                activationPending: member.activationPending === true
+                activationPending: member.activationPending === true,
+                ...(isProjectAssigneeAvatar(member.avatarImageData)
+                    ? { avatarImageData: member.avatarImageData }
+                    : {})
             }))
             .sort((left, right) => left.displayName.localeCompare(right.displayName, 'vi'));
         projectWorkflowState.membersLoaded = true;
@@ -6350,7 +6398,11 @@ async function openProjectWorkItemAssigneeDialog(projectId, stepId, itemIndex) {
                 <i class="fa-solid fa-user-group" aria-hidden="true"></i>
                 <span>Có thể chọn nhiều người. Mỗi người được chọn đều có thể xem trong “Công việc của tôi” và cập nhật đầu việc.</span>
             </div>
+            <input class="pwi-assignee-search" type="search" autocomplete="off"
+                   placeholder="Tìm tên người phụ trách..." aria-label="Tìm tên người phụ trách"
+                   oninput="filterProjectWorkItemAssigneeOptions(this)">
             <div class="pwi-assignee-options">${renderProjectWorkItemAssigneeOptions(target.record)}</div>
+            <p class="pwi-assignee-empty" hidden>Không tìm thấy người phụ trách phù hợp.</p>
             <footer>
                 <button type="button" class="pwi-assignee-clear" onclick="clearProjectWorkItemAssigneeSelection(this)">Bỏ chọn tất cả</button>
                 <div>
@@ -6365,7 +6417,7 @@ async function openProjectWorkItemAssigneeDialog(projectId, stepId, itemIndex) {
     `;
     backdrop.addEventListener('click', closeProjectWorkItemAssigneeDialog);
     document.body.appendChild(backdrop);
-    backdrop.querySelector('input[name="assigneeUid"]')?.focus();
+    backdrop.querySelector('.pwi-assignee-search')?.focus();
 }
 
 function clearProjectWorkItemAssigneeSelection(button) {
@@ -6423,16 +6475,6 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
         && !window.confirm('Bạn có thay đổi chưa lưu. Giao lại đầu việc và bỏ các thay đổi này?')) {
         return;
     }
-    const nextAssigneeLabel = assigneeNames.join(', ');
-    const confirmation = assigneeUids.length
-        ? previousAssigneeUids.length
-            ? `Đổi người phụ trách từ ${previousAssigneeLabel} thành ${nextAssigneeLabel}? Thao tác sẽ được ghi vào lịch sử.`
-            : `Giao đầu việc cho ${nextAssigneeLabel}?`
-        : `Bỏ phân công của ${previousAssigneeLabel}? Đầu việc sẽ tạm thời không thể cập nhật.`;
-    if (!window.confirm(confirmation)) {
-        return;
-    }
-
     const assign = window.dLegalCloudStore?.assignWorkItem;
     if (typeof assign !== 'function') {
         showProjectWorkflowToast('Chức năng giao đầu việc chưa sẵn sàng.', 'error');
