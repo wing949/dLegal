@@ -5161,7 +5161,8 @@
 
         .project-edit-field input:focus,
         .project-edit-field select:focus {
-            outline: none;
+            outline: 2px solid transparent;
+            outline-offset: 2px;
             border-color: var(--accent-blue);
             box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.12);
         }
