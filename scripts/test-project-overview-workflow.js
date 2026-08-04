@@ -378,6 +378,14 @@ function testContracts() {
         'Bảng không được chừa dải scrollbar cố định làm mép phải lệch mép trái'
     );
     includes(workflowCss, '.pwi-work-table', 'CSS thiếu layout bảng đầu việc');
+    const mobileWorkTableRule = getCssRuleBody(workflowCss, '.pwi-work-table,\n    .pwi-work-table.is-schedule-editing');
+    assert.match(mobileWorkTableRule, /width:\s*1080px\s*;/, 'Bảng đầu việc mobile phải giữ bề rộng đủ đọc thay vì ép cột thành từng ký tự');
+    assert.match(mobileWorkTableRule, /min-width:\s*1080px\s*;/, 'Bảng đầu việc mobile phải cuộn ngang cục bộ khi không đủ chỗ');
+    const mobileTitleColumnRule = getCssRuleBody(workflowCss, '.pwi-work-col-title,\n    .pwi-work-title-cell');
+    assert.match(mobileTitleColumnRule, /min-width:\s*320px\s*;/, 'Cột Đầu việc mobile phải luôn đủ rộng để nội dung xuống dòng bình thường');
+    const workTableWrapRule = getCssRuleBody(workflowCss, '.pwi-work-table-wrap');
+    assert.match(workTableWrapRule, /overscroll-behavior-x:\s*contain\s*;/, 'Vùng cuộn bảng phải cô lập cuộn ngang trên màn hình cảm ứng');
+    assert.match(workTableWrapRule, /-webkit-overflow-scrolling:\s*touch\s*;/, 'Bảng mobile phải hỗ trợ vuốt ngang mượt');
     includes(workflowCss, '.pwi-disclosure', 'CSS thiếu disclosure dùng chung trong drawer đầu việc');
     includes(workflowCss, '.pwi-document-switch', 'CSS thiếu bộ chuyển Đầu vào/Kết quả');
     assert.match(getCssRuleBody(workflowCss, '.pwi-document-switch'), /border-bottom:\s*1px solid var\(--panel-border\)/, 'Tab Đầu vào/Kết quả phải dùng đường gạch chân chung');

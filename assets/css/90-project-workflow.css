@@ -192,6 +192,8 @@
     max-width: 100%;
     min-width: 0;
     overflow: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-control);
     background: var(--card-bg);
@@ -1573,8 +1575,24 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
     .pwi-current-revision-actions,
     .pwi-quick-confirm > div { width: 100%; flex-direction: column; }
     .pwi-record-card-heading { flex-direction: column; gap: 4px; }
-    .pwi-work-table { min-width: 760px; }
-    .pwi-work-table.is-schedule-editing { min-width: 760px; }
+    /* Giữ bảng dạng bảng trên điện thoại: chỉ cuộn ngang trong bảng,
+       không được co cột Đầu việc đến mức từng ký tự xuống một dòng. */
+    .pwi-work-table-wrap {
+        overflow-x: auto;
+        overflow-y: visible;
+        scrollbar-width: none;
+    }
+    .pwi-work-table-wrap::-webkit-scrollbar { display: none; }
+    .pwi-work-table,
+    .pwi-work-table.is-schedule-editing {
+        width: 1080px;
+        min-width: 1080px;
+    }
+    .pwi-work-col-title,
+    .pwi-work-title-cell {
+        width: 320px;
+        min-width: 320px;
+    }
     .pwi-work-table:not(.is-schedule-editing) .pwi-work-col-deadline,
     .pwi-work-table:not(.is-schedule-editing) thead th:nth-child(6),
     .pwi-work-table:not(.is-schedule-editing) tbody td:nth-child(6) { display: none; }
