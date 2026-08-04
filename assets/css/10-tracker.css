@@ -548,7 +548,7 @@
         #libraryTable td:nth-child(7),
         #libraryTable th:nth-child(8),
         #libraryTable td:nth-child(8) {
-            width: 92px !important;
+            width: 112px !important;
             text-align: center;
             white-space: nowrap;
         }
