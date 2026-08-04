@@ -1,0 +1,173 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { projectMarkerIdForProject } = require("../src/deleted-projects");
+const { assignWorkItem } = require("../src/work-item-assignments");
+
+class Ref {
+  constructor(db, path) {
+    this.db = db;
+    this.path = path;
+    this.id = path.split("/").at(-1);
+  }
+
+  collection(name) {
+    return new Collection(this.db, `${this.path}/${name}`);
+  }
+
+  async get() {
+    return this.db.snapshot(this);
+  }
+}
+
+class Collection {
+  constructor(db, path) {
+    this.db = db;
+    this.path = path;
+  }
+
+  doc(id) {
+    return new Ref(this.db, `${this.path}/${id}`);
+  }
+}
+
+class Db {
+  constructor(seed = {}) {
+    this.docs = new Map(Object.entries(seed));
+  }
+
+  collection(name) {
+    return new Collection(this, name);
+  }
+
+  snapshot(ref) {
+    return {
+      id: ref.id,
+      exists: this.docs.has(ref.path),
+      data: () => this.docs.get(ref.path),
+    };
+  }
+
+  async runTransaction(worker) {
+    const writes = [];
+    const transaction = {
+      get: async ref => this.snapshot(ref),
+      create: (ref, data) => writes.push({ type: "create", ref, data }),
+      update: (ref, data) => writes.push({ type: "update", ref, data }),
+    };
+    const result = await worker(transaction);
+    for (const write of writes) {
+      if (write.type === "create" && this.docs.has(write.ref.path)) throw new Error("duplicate");
+      const previous = this.docs.get(write.ref.path) || {};
+      this.docs.set(write.ref.path, write.type === "update" ? { ...previous, ...write.data } : write.data);
+    }
+    return result;
+  }
+}
+
+const projectId = "D2608";
+const markerId = projectMarkerIdForProject(projectId);
+const workItemId = "D2608__s2__submission";
+const now = new Date("2026-08-04T10:00:00.000Z");
+const actor = {
+  uid: "owner-1",
+  role: "owner",
+  displayName: "Trần Văn Chương",
+  permissions: ["work_item.assign"],
+};
+
+function member(uid, displayName, role = "editor", status = "active") {
+  return {
+    schemaVersion: 1,
+    uid,
+    displayName,
+    role,
+    status,
+    email: `${uid}@dacvn.com.vn`,
+    normalizedEmail: `${uid}@dacvn.com.vn`,
+    emailVerified: status === "active",
+  };
+}
+
+function seed() {
+  return {
+    [`dlegal_active_projects/${markerId}`]: {
+      schemaVersion: 1,
+      id: markerId,
+      projectId,
+      status: "active",
+      activatedAt: now,
+      activatedBy: actor.uid,
+      sourceStateRevision: 1,
+    },
+    "dlegal_workspace_members/editor-1": member("editor-1", "Nguyễn Hồng Kim"),
+    "dlegal_workspace_members/editor-2": member("editor-2", "Nguyễn Lê Linh Giang"),
+  };
+}
+
+function input(overrides = {}) {
+  return {
+    projectId,
+    stepId: 2,
+    itemKey: "submission",
+    title: "Tờ trình thẩm định quy hoạch",
+    assigneeUids: ["editor-1"],
+    expectedStateRevision: 0,
+    ...overrides,
+  };
+}
+
+test("giao đầu việc đầu tiên cho dự án mới không phụ thuộc Firestore Rules của trình duyệt", async () => {
+  const db = new Db(seed());
+  const result = await assignWorkItem({
+    db,
+    actor,
+    input: input(),
+    now,
+    eventIdFactory: () => "evt_first",
+  });
+
+  assert.deepEqual(result, { ok: true, workItemId, stateRevision: 1 });
+  const workItem = db.docs.get(`dlegal_project_work_items/${workItemId}`);
+  assert.deepEqual(workItem.assignees, { "editor-1": "Nguyễn Hồng Kim" });
+  assert.equal(workItem.projectMarkerId, markerId);
+  assert.equal(workItem.createdBy, actor.uid);
+  assert.equal(workItem.stateRevision, 1);
+  assert.equal(db.docs.get(`dlegal_project_work_items/${workItemId}/events/evt_first`).type, "assignment");
+});
+
+test("giao nhiều người giữ nguyên trạng thái đầu việc và tăng revision", async () => {
+  const db = new Db(seed());
+  await assignWorkItem({ db, actor, input: input(), now, eventIdFactory: () => "evt_first" });
+  const result = await assignWorkItem({
+    db,
+    actor,
+    input: input({ assigneeUids: ["editor-1", "editor-2"], expectedStateRevision: 1 }),
+    now,
+    eventIdFactory: () => "evt_second",
+  });
+
+  assert.deepEqual(result, { ok: true, workItemId, stateRevision: 2 });
+  const workItem = db.docs.get(`dlegal_project_work_items/${workItemId}`);
+  assert.deepEqual(workItem.assignees, {
+    "editor-1": "Nguyễn Hồng Kim",
+    "editor-2": "Nguyễn Lê Linh Giang",
+  });
+  assert.equal(workItem.status, "not_started");
+  assert.match(db.docs.get(`dlegal_project_work_items/${workItemId}/events/evt_second`).note, /Nguyễn Lê Linh Giang/);
+});
+
+test("không giao đầu việc cho tài khoản đã bị khóa", async () => {
+  const data = seed();
+  data["dlegal_workspace_members/editor-2"] = member("editor-2", "Nguyễn Lê Linh Giang", "editor", "suspended");
+  await assert.rejects(
+    assignWorkItem({
+      db: new Db(data),
+      actor,
+      input: input({ assigneeUids: ["editor-2"] }),
+      now,
+    }),
+    error => error.code === "failed-precondition" && /không thể nhận đầu việc/.test(error.message),
+  );
+});
