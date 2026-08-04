@@ -13,6 +13,7 @@ const {
   normalizeProjectCommentInput,
   normalizeProjectWorkflowStepIds,
   normalizeProjects,
+  ensureActiveProjectMarker,
   saveProjectComment,
   saveProjectsAggregate,
 } = require("../src/projects");
@@ -54,6 +55,7 @@ class Db {
 }
 
 const actor = { uid: "editor-1", role: "editor" };
+const assignmentActor = { uid: "owner-1", role: "owner" };
 const state = (projects, revision = 4) => ({ schemaVersion: 1, projects, revision, updatedAt: new Date() });
 
 test("lưu chỉnh sửa và tạo dự án mới bằng transaction tin cậy", async () => {
@@ -159,6 +161,36 @@ test("chặn tạo dự án nếu còn marker hoạt động mồ côi", async (
     error => error.code === "failed-precondition" && /marker hoạt động/.test(error.message),
   );
   assert.equal(db.docs.get(APP_STATE_PATH).revision, 4);
+});
+
+test("tự bổ sung marker hoạt động còn thiếu cho dự án cũ trước khi giao đầu việc", async () => {
+  const db = new Db({ [APP_STATE_PATH]: state([{ id: "D2503", name: "Dự án cũ" }], 8) });
+  const result = await ensureActiveProjectMarker({
+    db,
+    actor: assignmentActor,
+    projectId: "D2503",
+    now: new Date("2026-08-04T10:00:00.000Z"),
+  });
+  assert.deepEqual(result, { ok: true, created: true, projectId: "D2503" });
+  assert.deepEqual(db.docs.get(
+    `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject("D2503")}`,
+  ), {
+    schemaVersion: 1,
+    id: "active_RDI1MDM",
+    projectId: "D2503",
+    status: "active",
+    activatedAt: new Date("2026-08-04T10:00:00.000Z"),
+    activatedBy: "owner-1",
+    sourceStateRevision: 8,
+  });
+});
+
+test("không tạo marker cho dự án không còn trong danh sách hoạt động", async () => {
+  const db = new Db({ [APP_STATE_PATH]: state([{ id: "D2503" }], 8) });
+  await assert.rejects(
+    ensureActiveProjectMarker({ db, actor: assignmentActor, projectId: "D9999" }),
+    error => error.code === "not-found" && /không còn tồn tại/.test(error.message),
+  );
 });
 
 test("revision lệch và quyền Viewer đều bị từ chối", async () => {

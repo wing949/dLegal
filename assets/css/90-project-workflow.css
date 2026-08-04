@@ -645,7 +645,7 @@
     width: min(520px, 100%);
     max-height: min(720px, calc(100dvh - 40px));
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
     overflow: hidden;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-card);
@@ -710,6 +710,24 @@
 
 .pwi-assignee-dialog-note i { margin-top: 2px; color: var(--accent-blue); }
 
+.pwi-assignee-search {
+    width: calc(100% - 32px);
+    min-height: 38px;
+    margin: 10px 16px 0;
+    padding: 8px 11px;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.pwi-assignee-search:focus {
+    outline: 2px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
+    outline-offset: 1px;
+    border-color: var(--accent-blue);
+}
+
 .pwi-assignee-options {
     min-height: 0;
     display: grid;
@@ -721,7 +739,7 @@
 
 .pwi-assignee-option {
     display: grid;
-    grid-template-columns: 18px minmax(0, 1fr);
+    grid-template-columns: 18px 32px minmax(0, 1fr);
     align-items: center;
     gap: 10px;
     min-height: 48px;
@@ -738,10 +756,30 @@
 }
 
 .pwi-assignee-option input { width: 16px; height: 16px; accent-color: var(--accent-blue); }
+.pwi-assignee-avatar {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
+    color: var(--accent-blue);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-bold);
+    line-height: 1;
+}
+.pwi-assignee-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .pwi-assignee-option span { min-width: 0; display: grid; gap: 2px; }
 .pwi-assignee-option strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-sm); }
 .pwi-assignee-option small { color: var(--text-muted); font-size: var(--font-size-label); }
 .pwi-assignee-option--legacy { border-style: dashed; }
+.pwi-assignee-empty {
+    margin: 0;
+    padding: 0 16px 12px;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
 
 .pwi-assignee-dialog > footer {
     display: flex;

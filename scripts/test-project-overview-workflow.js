@@ -168,6 +168,13 @@ function testContracts() {
     includes(tracker, '<span class="step-meta-label">Ngày kết thúc:</span>', 'Nhãn deadline thủ tục phải đổi thành Ngày kết thúc');
     includes(workflowCss, '.pwi-assignee--button { cursor: pointer; font-family: inherit; }', 'Tên người phụ trách phải giữ cùng token cỡ chữ với Trạng thái và Revision');
     assert.equal(workflowCss.includes('.pwi-assignee--button { cursor: pointer; font: inherit; }'), false, 'Nút người phụ trách không được ghi đè toàn bộ typography bằng font kế thừa');
+    includes(tracker, 'function filterProjectWorkItemAssigneeOptions(', 'Bộ chọn người phụ trách phải cho phép lọc nhanh theo tên');
+    includes(tracker, 'class="pwi-assignee-search"', 'Hộp phân công phải có ô tìm tên người phụ trách');
+    includes(tracker, 'class="pwi-assignee-avatar"', 'Danh sách phân công phải hiển thị avatar hoặc chữ viết tắt');
+    includes(workflowCss, '.pwi-assignee-search {', 'Thiếu style đồng bộ cho ô tìm người phụ trách');
+    includes(workflowCss, '.pwi-assignee-avatar {', 'Thiếu style avatar người phụ trách');
+    includes(sync, "ensureActiveProjectMarker", 'Giao đầu việc phải đảm bảo dự án cũ có marker hoạt động trước transaction');
+    includes(authRpc, '"ensureActiveProjectMarker"', 'Auth RPC phải cho phép endpoint bổ sung marker dự án cũ');
     includes(app, 'id="trackerPersonalDashboard"', 'Ứng dụng thiếu vùng dashboard cá nhân');
     includes(core, "localStorage.getItem('tracker_dashboard_scope')", 'Phạm vi dashboard phải được ghi nhớ theo trình duyệt');
     includes(tracker, 'function getTrackerMyWorkRows()', 'Thiếu phép chiếu đầu việc theo tài khoản đăng nhập');
@@ -2065,7 +2072,7 @@ async function testWorkItemReassignmentBehavior() {
         });
     })()`, context);
     const result = JSON.parse(resultJson);
-    assert.match(result.confirmation, /Đổi người phụ trách từ Nguyễn An thành Nguyễn An, Trần Bình/);
+    assert.equal(result.confirmation, '', 'Lưu phân công không được hiển thị xác nhận trung gian');
     assert.equal(result.payload.assigneeUid, 'editor-1');
     assert.equal(result.payload.assigneeName, 'Nguyễn An');
     assert.deepEqual(result.payload.assigneeUids, ['editor-1', 'editor-2']);

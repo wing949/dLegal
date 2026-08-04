@@ -325,6 +325,55 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
   });
 }
 
+async function ensureActiveProjectMarker({ db, actor, projectId, now = new Date() }) {
+  if (!db?.runTransaction || !db?.doc || !db?.collection) {
+    fail("failed-precondition", "Firestore chưa sẵn sàng.");
+  }
+  const normalizedActor = normalizeActor(actor);
+  assertPermission(
+    normalizedActor,
+    PERMISSIONS.WORK_ITEM_ASSIGN,
+    "Tài khoản không có quyền giao đầu việc.",
+  );
+  const normalizedProjectId = normalizeProjectId(projectId);
+  const stateRef = db.doc(APP_STATE_PATH);
+  const markerRef = db.collection(ACTIVE_PROJECTS_COLLECTION)
+    .doc(projectMarkerIdForProject(normalizedProjectId));
+  const tombstoneRef = db.collection(DELETED_PROJECTS_COLLECTION)
+    .doc(tombstoneIdForProject(normalizedProjectId));
+
+  return db.runTransaction(async (transaction) => {
+    const [stateSnapshot, markerSnapshot, tombstoneSnapshot] = await Promise.all([
+      transaction.get(stateRef),
+      transaction.get(markerRef),
+      transaction.get(tombstoneRef),
+    ]);
+    const state = currentState(stateSnapshot);
+    const normalized = normalizeProjects(state.projects);
+    const existsInActiveAggregate = normalized.projects.some(
+      project => normalizeProjectId(project?.id) === normalizedProjectId,
+    );
+    if (!existsInActiveAggregate || tombstoneSnapshot.exists) {
+      fail("not-found", "Dự án không còn tồn tại hoặc đã bị xóa.");
+    }
+    if (markerSnapshot.exists) {
+      const marker = markerSnapshot.data() || {};
+      if (marker.projectId !== normalizedProjectId || marker.status !== "active") {
+        fail("failed-precondition", "Marker hoạt động của dự án không hợp lệ.");
+      }
+      return { ok: true, created: false, projectId: normalizedProjectId };
+    }
+
+    transaction.create(markerRef, buildActiveProjectMarker({
+      projectId: normalizedProjectId,
+      actorUid: normalizedActor.uid,
+      activatedAt: now,
+      sourceStateRevision: state.revision,
+    }));
+    return { ok: true, created: true, projectId: normalizedProjectId };
+  });
+}
+
 module.exports = {
   DEFAULT_PROJECT_WORKFLOW_STEP_IDS,
   MAX_AGGREGATE_BYTES,
@@ -335,6 +384,7 @@ module.exports = {
   normalizeProjectCommentInput,
   normalizeProjectWorkflowStepIds,
   normalizeProjects,
+  ensureActiveProjectMarker,
   saveProjectComment,
   saveProjectsAggregate,
 };

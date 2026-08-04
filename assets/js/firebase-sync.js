@@ -645,6 +645,13 @@
         return markerId;
     }
 
+    async function ensureActiveProjectMarker(projectId) {
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ phân công chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('ensureActiveProjectMarker', { projectId });
+    }
+
     function makeWorkItemId(projectId, stepId, itemKey) {
         const normalizedProjectId = storageProjectPathSegment(projectId);
         const normalizedStepId = Number(stepId);
@@ -838,6 +845,7 @@
         );
         const firebase = getFirebase();
         const projectId = storageProjectPathSegment(input.projectId);
+        await ensureActiveProjectMarker(projectId);
         const projectMarkerId = projectMarkerIdForProject(projectId);
         const stepId = Number(input.stepId);
         const itemKey = boundedText(input.itemKey, 120, { required: true });
@@ -1544,6 +1552,14 @@
         return window.DLegalAuthClient.call('listDeletedProjects', input);
     }
 
+    function safeAssignableAvatarImage(value) {
+        const imageData = String(value || '').trim();
+        return imageData.length <= 24000
+            && /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(imageData)
+            ? imageData
+            : '';
+    }
+
     async function listAssignableMembers() {
         await requireAccessPermission(
             ACCESS_PERMISSIONS.WORK_ITEM_ASSIGN,
@@ -1566,11 +1582,13 @@
                 const displayName = String(member?.displayName || '').trim();
                 const role = String(member?.role || '');
                 if (uid && displayName && ACTIVE_ROLES.has(role)) {
+                    const avatarImageData = safeAssignableAvatarImage(member?.avatarImageData);
                     membersByUid.set(uid, {
                         uid,
                         displayName,
                         role,
-                        activationPending: member?.activationPending === true
+                        activationPending: member?.activationPending === true,
+                        ...(avatarImageData ? { avatarImageData } : {})
                     });
                 }
             });

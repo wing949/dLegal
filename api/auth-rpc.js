@@ -72,6 +72,7 @@ const {
   listDeletedProjects: listDeletedProjectsRecord,
 } = require("../functions/src/deleted-projects");
 const {
+  ensureActiveProjectMarker: ensureActiveProjectMarkerRecord,
   saveProjectComment: saveProjectCommentRecord,
   saveProjectsAggregate,
 } = require("../functions/src/projects");
@@ -99,6 +100,8 @@ const MAX_BODY_BYTES = 512 * 1024;
 const PREAUTH_WINDOW_MS = 60 * 1000;
 const PREAUTH_MAX_REQUESTS = 120;
 const RATE_LIMIT_COLLECTION = "dlegal_auth_rpc_rate_limits";
+const ASSIGNABLE_AVATAR_MAX_CHARS = 24_000;
+const ASSIGNABLE_AVATAR_PATTERN = /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/;
 const ACTIONS = new Set([
   "createWorkspaceMember",
   "listRolePolicies",
@@ -113,6 +116,7 @@ const ACTIONS = new Set([
   "finalizeSharedResourceUpload",
   "getSharedResourceDownloadUrl",
   "saveProjects",
+  "ensureActiveProjectMarker",
   "saveProjectComment",
   "deleteProjectWithHistory",
   "listDeletedProjects",
@@ -168,6 +172,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   ],
   getSharedResourceDownloadUrl: ["resourceId", "fileId"],
   saveProjects: ["projects", "expectedRevision"],
+  ensureActiveProjectMarker: ["projectId"],
   saveProjectComment: ["projectId", "stepId", "itemIndex", "comment"],
   deleteProjectWithHistory: ["projectId", "expectedRevision"],
   listDeletedProjects: ["pageSize", "cursor"],
@@ -192,6 +197,14 @@ const ACTION_DATA_FIELDS = Object.freeze({
   bootstrapSession: [],
 });
 const preauthRateStore = new Map();
+
+function safeAssignableAvatarImage(value) {
+  const imageData = String(value || "").trim();
+  return imageData.length <= ASSIGNABLE_AVATAR_MAX_CHARS
+    && ASSIGNABLE_AVATAR_PATTERN.test(imageData)
+    ? imageData
+    : "";
+}
 
 function getHeader(req, name) {
   const value = req?.headers?.[String(name).toLowerCase()];
@@ -712,6 +725,8 @@ function createActionExecutor(overrides = {}) {
     finalizeSharedResourceUpload:
       overrides.finalizeSharedResourceUpload || finalizeSharedResourceUploadRecord,
     saveProjects: overrides.saveProjects || saveProjectsAggregate,
+    ensureActiveProjectMarker:
+      overrides.ensureActiveProjectMarker || ensureActiveProjectMarkerRecord,
     saveProjectComment: overrides.saveProjectComment || saveProjectCommentRecord,
     deleteProjectWithHistory:
       overrides.deleteProjectWithHistory || deleteProjectWithHistoryRecord,
@@ -1023,7 +1038,7 @@ function createActionExecutor(overrides = {}) {
           return [role, policy];
         }),
       ));
-      const members = pageDocs
+      const eligibleMembers = pageDocs
         .map((doc) => ({ docId: doc.id, data: doc.data() || {} }))
         .filter(({ docId, data: member }) => (
           isCanonicalMemberRecord(docId, member) &&
@@ -1031,12 +1046,25 @@ function createActionExecutor(overrides = {}) {
           rolePolicies.get(member.role)?.permissions?.includes(PERMISSIONS.WORK_ITEM_CHECK_IN) &&
           member.displayName.length <= LIMITS.displayName
         ))
-        .map(({ docId, data: member }) => ({
+      const members = (await Promise.all(eligibleMembers.map(async ({ docId, data: member }) => {
+        let avatarImageData = "";
+        try {
+          const avatarSnapshot = await dependencies.db
+            .collection("dlegal_user_avatars")
+            .doc(docId)
+            .get();
+          avatarImageData = safeAssignableAvatarImage(avatarSnapshot.data()?.imageData);
+        } catch {
+          // Avatar is optional. A failed avatar lookup must never block assignment.
+        }
+        return {
           uid: docId,
           displayName: member.displayName,
           role: member.role,
           activationPending: member.status === "pending",
-        }))
+          ...(avatarImageData ? { avatarImageData } : {}),
+        };
+      })))
         .sort((left, right) => left.displayName.localeCompare(right.displayName, "vi"));
       return {
         members,
@@ -1168,6 +1196,29 @@ function createActionExecutor(overrides = {}) {
           projectCount: Array.isArray(data.projects) ? data.projects.length : 0,
         },
       );
+      return result;
+    }
+
+    if (action === "ensureActiveProjectMarker") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.ensureActiveProjectMarker({
+        db: dependencies.db,
+        actor,
+        projectId: data.projectId,
+        now: Timestamp.now(),
+      });
+      if (result.created) {
+        await writeOperationalAudit(
+          dependencies,
+          actor,
+          "project.active_marker_repaired",
+          { projectRef: hashIdentifier(result.projectId) },
+        );
+      }
       return result;
     }
 
