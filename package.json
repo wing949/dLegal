@@ -16,6 +16,7 @@
     "test:legal-provisions": "node scripts/test-legal-provisions.js",
     "test:roadmap-legal": "node scripts/test-roadmap-legal-data.js",
     "test:roadmap-ui": "node scripts/test-roadmap-ui-contract.js",
+    "test:pdf-preview": "node scripts/test-pdf-inline-preview.js",
     "test:firebase-sync": "node scripts/test-firebase-project-sync.js",
     "test:api-auth": "node scripts/test-api-auth.js",
     "test:auth-rpc": "node scripts/test-auth-rpc.js",
