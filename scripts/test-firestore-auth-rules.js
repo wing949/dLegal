@@ -593,6 +593,30 @@ function createWorkItemCommit(
     ] };
 }
 
+function createPendingAssigneeWorkItemCommit(actor = 'admin') {
+    const item = workItemBase({
+        actor,
+        assigneeUid: 'pending',
+        assigneeName: 'User pending'
+    });
+    return { writes: [
+        firestoreWrite(`dlegal_project_work_items/${item.id}`, item, {
+            exists: false,
+            serverTimestamps: ['createdAt', 'updatedAt']
+        }),
+        firestoreWrite(`dlegal_project_work_items/${item.id}/events/evt_assign`, eventData({
+            id: 'evt_assign',
+            actor,
+            actorName: `User ${actor}`,
+            assigneeUid: 'pending',
+            assigneeName: 'User pending',
+            type: 'assignment',
+            fromStatus: '',
+            toStatus: 'not_started'
+        }), { exists: false, serverTimestamps: ['at'] })
+    ] };
+}
+
 function reassignWorkItemCommit(
     actor,
     eventId,
@@ -2060,7 +2084,10 @@ async function run() {
         admin,
         createWorkItemCommit('admin', 'User admin', 'Tên người phụ trách giả mạo')
     ), 403);
-    await expectStatus('Admin atomically creates assignment and immutable audit event', commitWith(admin, createWorkItemCommit('admin')), 200);
+    await expectStatus('Admin can assign a pending member before first login', commitWith(
+        admin,
+        createPendingAssigneeWorkItemCommit('admin')
+    ), 200);
     await seedWorkItemScheduleProjection();
     await expectStatus('Editor cannot reassign an existing work item', commitWith(
         editor,

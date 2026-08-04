@@ -279,8 +279,10 @@ service cloud.firestore {
       // Target member records are Admin-SDK-owned; the caller still has to
       // pass the exact authorization envelope below. Keep this target lookup
       // to immutable assignment fields to remain under the transaction budget.
+      // Assignment only records a recipient. Pending or unverified-but-active
+      // members cannot access or act on the item until workspace access allows it.
       return data is map && data.schemaVersion == 1 && data.uid == uid &&
-        data.status == 'active' && data.emailVerified == true &&
+        data.status in ['pending', 'active'] &&
         data.role in ['owner', 'admin', 'editor', 'viewer'] &&
         validString(data.displayName, 1, 120) && data.displayName == name;
     }
