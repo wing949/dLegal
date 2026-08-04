@@ -512,7 +512,7 @@
 
         #libraryTable th:nth-child(2),
         #libraryTable td:nth-child(2) {
-            width: 196px !important;
+            width: 185px !important;
             text-align: center;
             white-space: nowrap;
         }

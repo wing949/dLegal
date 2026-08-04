@@ -160,6 +160,10 @@ assert(/Về trang đăng nhập/.test(sources.get('404.html')), '404.html: nộ
 
 const appHtml = sources.get('app.html');
 assert(
+    /assets\/css\/10-tracker\.css\?v=20260804-03/.test(appHtml),
+    'app.html: phải dùng phiên bản CSS mới để Production tải đúng căn chỉnh bảng Thư viện.'
+);
+assert(
     !/<i\b(?![^>]*\baria-hidden=)[^>]*>/gis.test(appHtml),
     'app.html: icon trang trí phải có aria-hidden'
 );
@@ -173,6 +177,15 @@ for (const relativePath of ['assets/js/library.js', 'assets/js/tracker.js']) {
 }
 
 const trackerSource = read('assets/js/tracker.js');
+const trackerCss = sources.get('assets/css/10-tracker.css');
+assert(
+    /#libraryTable th:nth-child\(2\),\s*#libraryTable td:nth-child\(2\)\s*\{\s*width:\s*185px !important;\s*text-align:\s*center;\s*white-space:\s*nowrap;\s*\}/.test(trackerCss),
+    '10-tracker.css: cột Số hiệu phải rộng 185px và căn giữa tiêu đề/dữ liệu.'
+);
+assert(
+    /#libraryTable th:nth-child\(7\),\s*#libraryTable td:nth-child\(7\),\s*#libraryTable th:nth-child\(8\),\s*#libraryTable td:nth-child\(8\)\s*\{\s*width:\s*92px !important;\s*text-align:\s*center;\s*white-space:\s*nowrap;\s*\}/.test(trackerCss),
+    '10-tracker.css: cột Ban hành và Hiệu lực phải căn giữa tiêu đề/dữ liệu.'
+);
 assert(
     /family=Inter:wght@400;500;600;700/.test(trackerSource)
         && /--font-ui:Inter,"Segoe UI",Arial,sans-serif/.test(trackerSource),
