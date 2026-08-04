@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { Readable } = require("node:stream");
 const { Timestamp } = require("firebase-admin/firestore");
 const { DomainError } = require("../functions/src/errors");
 const { COLLECTIONS } = require("../functions/src/constants");
@@ -501,6 +502,23 @@ test("Bearer, password provider và App Check được xác thực", async () =>
   const noBearerResponse = new MockResponse();
   await baseHandler()(request({ headers: { authorization: null } }), noBearerResponse);
   assertErrorShape(noBearerResponse, 401, "unauthenticated");
+
+  const rawJsonResponse = new MockResponse();
+  await baseHandler()(request({
+    headers: { authorization: null },
+    // Vercel có thể chuyển body JSON ở dạng byte thô. Endpoint vẫn phải đọc
+    // được action trước khi trả lỗi xác thực chuẩn, thay vì trả 500/400.
+    body: Buffer.from(JSON.stringify({ action: "assignWorkItem", data: {} }), "utf8"),
+  }), rawJsonResponse);
+  assertErrorShape(rawJsonResponse, 401, "unauthenticated");
+
+  const rawStreamResponse = new MockResponse();
+  await baseHandler()(request({
+    headers: { authorization: null },
+    // Mô phỏng Vercel chuyển request body chưa được body-parser xử lý.
+    body: Readable.from([Buffer.from(JSON.stringify({ action: "assignWorkItem", data: {} }), "utf8")]),
+  }), rawStreamResponse);
+  assertErrorShape(rawStreamResponse, 401, "unauthenticated");
 
   const invalidBearerResponse = new MockResponse();
   await baseHandler({
