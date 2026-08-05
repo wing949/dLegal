@@ -5,6 +5,33 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
+
+function loadLocalEnv() {
+    const envPath = path.join(ROOT, '.env');
+    if (!fs.existsSync(envPath)) return;
+    try {
+        const content = fs.readFileSync(envPath, 'utf8');
+        content.split(/\r?\n/).forEach(line => {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith('#')) return;
+            const equalIndex = trimmed.indexOf('=');
+            if (equalIndex > 0) {
+                const key = trimmed.slice(0, equalIndex).trim();
+                let value = trimmed.slice(equalIndex + 1).trim();
+                if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+                    value = value.slice(1, -1);
+                }
+                if (!process.env[key] && value) {
+                    process.env[key] = value;
+                }
+            }
+        });
+    } catch (_err) {
+        // Ignore read errors
+    }
+}
+loadLocalEnv();
+
 const PORT = Number.parseInt(process.env.PORT || '4173', 10);
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_API_BODY_BYTES = 512 * 1024;
@@ -54,6 +81,9 @@ function sendText(response, statusCode, message) {
 }
 
 function handleAuthRpc(request, response) {
+    if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+        console.warn('[dev-server] Cảnh báo: Thiếu FIREBASE_SERVICE_ACCOUNT_JSON. Tạo file .env từ .env.example để xác thực Firebase Auth trên localhost.');
+    }
     if (request.method !== 'POST') {
         require('../api/auth-rpc')(request, response);
         return;
