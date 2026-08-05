@@ -6441,10 +6441,11 @@
         align-self: stretch;
         height: auto;
         max-height: none;
-        padding-bottom: 10px;
+        padding-bottom: 18px;
     }
 
     .tracker-main:has(.tracker-dashboard-view.chart-mode:not([hidden])) {
         overflow: visible;
+        padding-bottom: 18px;
     }
 }
