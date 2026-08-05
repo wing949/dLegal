@@ -77,11 +77,11 @@
 }
 
 .internal-directory {
-    overflow: hidden;
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius-card);
-    background: var(--panel-bg);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
 }
 
 .internal-directory-head {
@@ -89,7 +89,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 16px;
+    padding: 2px 0 12px;
     border-bottom: 1px solid var(--panel-border);
 }
 
@@ -183,7 +183,7 @@
     display: grid;
     grid-template-columns: minmax(230px, 1.7fr) repeat(6, minmax(130px, 1fr)) auto;
     gap: 8px;
-    padding: 12px 16px;
+    padding: 12px 0;
     border-bottom: 1px solid var(--panel-border);
 }
 
@@ -224,7 +224,7 @@
 }
 
 .internal-directory-notice {
-    margin: 12px 16px 0;
+    margin: 12px 0 0;
     padding: 10px 12px;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-control);
@@ -237,7 +237,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
-    padding: 16px;
+    padding: 14px 0 0;
 }
 
 .internal-directory-card {
