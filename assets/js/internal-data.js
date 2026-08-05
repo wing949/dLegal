@@ -747,7 +747,21 @@ function clearInternalDirectorySession() {
     renderInternalDirectory();
 }
 
+function syncInternalDirectoryAccessState(accessDetail = null) {
+    const profile = accessDetail || window.dLegalCloudStore?.getAccessProfile?.() || window.dLegalAuthUI?.getState?.() || {};
+    if (profile && (profile.role || Array.isArray(profile.permissions))) {
+        internalDirectoryState.access = {
+            canRead: profile.canRead === true,
+            canEdit: profile.canEdit === true,
+            canAdmin: profile.canAdmin === true,
+            permissions: Array.isArray(profile.permissions) ? [...profile.permissions] : [],
+            role: String(profile.role || '')
+        };
+    }
+}
+
 function updateInternalDirectoryPermissions() {
+    syncInternalDirectoryAccessState();
     const createButton = document.getElementById('internalOrganizationCreateBtn');
     if (createButton) createButton.hidden = !hasInternalDirectoryPermission('organization.create');
     reconcileInternalOrganizationDrawerPermissions();
@@ -1476,6 +1490,10 @@ function setInternalOrganizationFormValue(id, value) {
 }
 
 function hasInternalDirectoryPermission(permission) {
+    syncInternalDirectoryAccessState();
+    if (typeof window.dLegalCloudStore?.hasPermission === 'function') {
+        return window.dLegalCloudStore.hasPermission(permission);
+    }
     return internalDirectoryState.access.role === 'owner' ||
         internalDirectoryState.access.permissions?.includes(permission);
 }
@@ -1942,6 +1960,11 @@ if (typeof module !== 'undefined' && module.exports) {
         const scope = event?.detail?.scope;
         if (scope && scope !== 'internal') return;
         renderInternalData();
+    });
+
+    window.addEventListener('dlegal:project-access', event => {
+        syncInternalDirectoryAccessState(event?.detail);
+        updateInternalDirectoryPermissions();
     });
 
     window.dLegalOrganizationDirectory = Object.freeze({
