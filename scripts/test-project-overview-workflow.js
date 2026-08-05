@@ -96,16 +96,18 @@ function testContracts() {
     const storageRules = sources['storage.rules'];
 
     for (const asset of [
-        'assets/css/10-tracker.css?v=20260729-02',
-        'assets/css/60-mobile.css?v=20260728-04',
+        'assets/css/10-tracker.css?v=20260804-01',
+        'assets/css/30-roadmap.css?v=20260730-05',
+        'assets/css/60-mobile.css?v=20260730-05',
         'assets/css/90-project-workflow.css?v=20260730-02',
-        'assets/css/90-internal-directory.css?v=20260725-02',
+        'assets/css/90-internal-directory.css?v=20260805-01',
         'assets/css/20-library.css?v=20260727-02',
         'assets/js/firebase-sync.js?v=20260729-02',
         'assets/js/schedule-manager.js?v=20260728-01',
         'assets/js/core.js?v=20260729-01',
-        'assets/js/tracker.js?v=20260730-02',
-        'assets/js/internal-data.js?v=20260728-03',
+        'assets/js/tracker.js?v=20260804-01',
+        'assets/js/roadmap.js?v=20260730-05',
+        'assets/js/internal-data.js?v=20260805-01',
         'assets/js/app-intelligence.js?v=20260728-03',
         'assets/js/chatbot.js?v=20260729-04'
     ]) includes(app, asset, `app.html thiếu cache key mới cho ${asset}`);
@@ -150,11 +152,20 @@ function testContracts() {
     includes(tracker, 'Xuất báo cáo', 'Trang chi tiết dự án phải có nút xuất báo cáo');
     includes(tracker, 'function renderProjectDetailToolbar(project)', 'Thiếu bộ dựng nhóm thao tác trang chi tiết theo quyền');
     includes(tracker, 'class="tracker-project-detail-actions"', 'Xuất báo cáo và xóa dự án phải nằm trong cùng nhóm thao tác bên phải');
+    includes(tracker, 'function openProjectEditModal(projId)', 'Thiếu thao tác mở hộp chỉnh sửa thông tin dự án');
+    includes(tracker, 'function saveProjectEditModal(projId)', 'Thiếu thao tác lưu thông tin dự án đã chỉnh sửa');
+    includes(tracker, 'Chỉnh sửa thông tin dự án', 'Hộp chỉnh sửa phải nói rõ phạm vi thay đổi thông tin dự án');
+    includes(tracker, "hasProjectWorkflowPermission('project.update')", 'Chỉnh sửa thông tin dự án phải dùng quyền project.update');
+    includes(tracker, "location: industrialPark ? 'kcn' : 'non-kcn'", 'Cập nhật dự án phải đồng bộ lại loại vị trí từ KCN/CCN');
+    includes(tracker, 'Ảnh đã có không bị thay thế', 'Sửa thông tin phải bảo toàn ảnh phối cảnh đã lưu');
     const projectDetailToolbarRule = getCssRuleBody(trackerCss, '.tracker-project-detail-toolbar');
     assert.match(projectDetailToolbarRule, /padding:\s*0\s+0\s+8px\s*;/, 'Header chi tiết dự án phải dùng chiều cao compact');
     assert.match(projectDetailToolbarRule, /border-bottom:\s*1px\s+solid\s+var\(--panel-border\)\s*;/, 'Header chi tiết dự án phải dùng đường phân cách xám mảnh');
     const projectDetailActionRule = getCssRuleBody(trackerCss, '.tracker-project-detail-actions .action-btn-custom');
     assert.match(projectDetailActionRule, /min-height:\s*30px\s*;/, 'Nút thao tác trên header chi tiết phải có chiều cao gọn');
+    includes(trackerCss, '.project-edit-dialog {', 'Hộp chỉnh sửa thông tin dự án phải có style riêng đồng bộ');
+    includes(trackerCss, '.project-edit-fields {', 'Hộp chỉnh sửa phải dùng lưới trường thông tin gọn');
+    includes(trackerCss, 'grid-template-columns: repeat(2, minmax(0, 1fr));', 'Hộp chỉnh sửa desktop phải chia hai cột cân bằng');
     includes(tracker, 'rowspan="${stepItems.length}"', 'Báo cáo phải gộp ô Bước thủ tục cho các đầu việc cùng bước');
     assert.match(
         tracker,
@@ -745,11 +756,13 @@ function testProjectReportBehavior() {
         return { editor, admin };
     })()`, context);
     includes(toolbarByRole.editor, 'Xuất báo cáo', 'Vai trò không có quyền xóa vẫn phải được xuất báo cáo');
+    includes(toolbarByRole.editor, 'Chỉnh sửa thông tin', 'Vai trò có project.update phải thấy nút chỉnh sửa thông tin');
     assert.equal(toolbarByRole.editor.includes('Lộ trình tuân thủ pháp lý'), false, 'Thanh đầu trang chi tiết không được hiển thị ghi chú thừa');
     includes(toolbarByRole.editor, 'Dự án &lt;script&gt;alert(', 'Tên dự án đã escape phải nằm trong thanh đầu của khung lộ trình');
     assert.equal(toolbarByRole.editor.includes('Chủ đầu tư:'), false, 'Thanh đầu chỉ được hiển thị tên dự án, không lặp metadata');
     assert.equal(toolbarByRole.editor.includes('Xóa dự án'), false, 'Vai trò không có project.delete không được thấy nút xóa');
     includes(toolbarByRole.admin, 'Xóa dự án', 'Vai trò có project.delete phải thấy nút xóa');
+    assert.equal(toolbarByRole.admin.includes('Chỉnh sửa thông tin'), false, 'Vai trò chỉ có project.delete không được thấy nút chỉnh sửa thông tin');
     assert.ok(
         toolbarByRole.admin.indexOf('Xuất báo cáo') < toolbarByRole.admin.indexOf('Xóa dự án'),
         'Xuất báo cáo phải nằm ngay trước nút Xóa dự án trong nhóm thao tác bên phải'

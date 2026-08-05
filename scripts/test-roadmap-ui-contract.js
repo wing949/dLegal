@@ -67,6 +67,7 @@ function extractFunctionSource(source, functionName) {
 
 const tokens = read('assets/css/00-design-tokens.css');
 const trackerCss = read('assets/css/10-tracker.css');
+const roadmapCss = read('assets/css/30-roadmap.css');
 const mobileCss = read('assets/css/60-mobile.css');
 const roadmapJs = read('assets/js/roadmap.js');
 const appHtml = read('app.html');
@@ -89,116 +90,192 @@ assert(
     ),
     '10-tracker.css: ô nội dung chi tiết roadmap phải dùng cỡ 13px.'
 );
-for (const level of [2, 3]) {
-    assert(
-        hasDeclaration(
-            trackerCss,
-            `.roadmap-step-detail-section .legal-matrix-table td.matrix-task-level-${level}`,
-            'font-size',
-            'var(--font-size-compact)'
-        ),
-        `10-tracker.css: đầu việc cấp ${level} phải giữ cỡ 13px.`
-    );
-}
-for (const selector of [
-    '.roadmap-step-detail-section .law-basis-cell',
-    '.roadmap-step-detail-section .roadmap-subtask-row',
-]) {
-    assert(
-        hasDeclaration(trackerCss, selector, 'font-size', 'var(--font-size-sm)'),
-        `10-tracker.css: ${selector} phải dùng cỡ hỗ trợ 12px.`
-    );
-}
-
-// Hierarchy: compact, predictable indentation rather than arbitrary nested margins.
 assert(
     hasDeclaration(
         trackerCss,
-        '.roadmap-step-detail-section .legal-matrix-table td.matrix-task-level-2',
-        'padding-left',
-        '20px !important'
+        '.roadmap-step-detail-section .legal-matrix-table td.roadmap-task-cell',
+        'font-size',
+        'var(--font-size-compact)'
     ),
-    '10-tracker.css: đầu việc cấp 2 phải thụt 20px (cha mặc định 12px).'
+    '10-tracker.css: mọi cấp đầu việc phải giữ cỡ 13px.'
 );
 assert(
     hasDeclaration(
         trackerCss,
-        '.roadmap-step-detail-section .legal-matrix-table td.matrix-task-level-3',
-        'padding-left',
-        '28px !important'
+        '.roadmap-step-detail-section .law-basis-cell',
+        'font-size',
+        'var(--font-size-sm)'
     ),
-    '10-tracker.css: đầu việc cấp 3 phải thụt 28px.'
+    '10-tracker.css: căn cứ pháp lý phải dùng cỡ hỗ trợ 12px.'
+);
+
+// Hierarchy: numbering communicates depth; every task cell uses the same left/right edge.
+assert(
+    hasDeclaration(
+        trackerCss,
+        '.roadmap-step-detail-section .legal-matrix-table td.roadmap-task-cell',
+        'padding',
+        '8px 12px !important'
+    ),
+    '10-tracker.css: mọi cấp trong cột Đầu việc phải dùng chung padding trái/phải.'
 );
 assert(
     hasDeclaration(
         trackerCss,
         '.roadmap-step-detail-section .roadmap-task-main',
         'grid-template-columns',
-        '24px minmax(0, 1fr)'
+        'minmax(0, 1fr) 24px'
     ),
-    '10-tracker.css: vùng nút thu gọn và nội dung phải dùng cột 24px ổn định.'
+    '10-tracker.css: nội dung phải ở cột trái và nút thu gọn ở mép phải.'
+);
+for (const [selector, property, value] of [
+    ['.roadmap-step-detail-section .roadmap-task-content', 'grid-column', '1'],
+    ['.roadmap-step-detail-section .roadmap-task-content', 'grid-row', '1'],
+    [['.roadmap-task-toggle', '.roadmap-task-toggle-spacer'], 'grid-column', '2'],
+    [['.roadmap-task-toggle', '.roadmap-task-toggle-spacer'], 'grid-row', '1'],
+]) {
+    assert(
+        hasDeclaration(trackerCss, selector, property, value),
+        `10-tracker.css: thiếu ${property}: ${value} cho ${JSON.stringify(selector)}.`
+    );
+}
+assert(
+    /<span class="roadmap-task-content">\$\{escapeHtml\(row\.task\)\}<\/span>\s*\$\{hierarchyControl\}/.test(roadmapJs)
+        && /class="roadmap-task-toggle-spacer"\s+aria-hidden="true"/.test(roadmapJs),
+    'roadmap.js: nội dung phải đứng trước nút bên phải và hàng thường vẫn giữ cột đệm.'
 );
 assert(
-    /class="roadmap-task-toggle-spacer"\s+aria-hidden="true"/.test(roadmapJs),
-    'roadmap.js: hàng không có nút thu gọn phải giữ cột đệm để nội dung thẳng hàng.'
+    /function\s+expandRoadmapTaskRows\(/.test(roadmapJs)
+        && /appendRoadmapSubtaskRows\(expandedRows,\s*subtaskTree,\s*row\)/.test(roadmapJs)
+        && /const\s+expandedTaskRows\s*=\s*expandRoadmapTaskRows\(rawTaskRows\)/.test(roadmapJs),
+    'roadmap.js: thiếu bước chuyển toàn bộ nhánh con thành các hàng bảng độc lập.'
 );
+assert(
+    /<td class="roadmap-task-cell">[\s\S]*?<td>\$\{renderRoadmapBasisCell\(row\)\}<\/td>/.test(roadmapJs),
+    'roadmap.js: mỗi đầu việc phải có ô Đầu việc và ô Căn cứ pháp lý riêng.'
+);
+assert(
+    !/renderRoadmapSubtaskTree|toggleRoadmapSubtaskGroup|roadmap-inline-tree|colspan="2"/.test(roadmapJs)
+        && !/roadmap-subtask-(?:list|node|row|basis|group)/.test(trackerCss)
+        && !/roadmap-subtask-(?:list|node|row|basis)/.test(roadmapCss),
+    'roadmap: phải loại bỏ renderer colspan và toàn bộ đường nhánh worktree cũ.'
+);
+const toggleChildrenSource = extractFunctionSource(roadmapJs, 'toggleRoadmapTaskChildren');
+assert(
+    Boolean(toggleChildrenSource)
+        && /while\s*\(parentId\)/.test(toggleChildrenSource)
+        && /row\.hidden\s*=\s*isCollapsing\s*\|\|\s*hasCollapsedAncestor\(row\)/.test(toggleChildrenSource)
+        && !/data-inline-owner|inlineRow/.test(toggleChildrenSource),
+    'roadmap.js: nút thu gọn phải xử lý mọi cấp phân cấp mà không phụ thuộc hàng colspan.'
+);
+
+const buildSubtaskTreeSource = extractFunctionSource(roadmapJs, 'buildRoadmapSubtaskTree');
+const appendSubtaskRowsSource = extractFunctionSource(roadmapJs, 'appendRoadmapSubtaskRows');
+const expandTaskRowsSource = extractFunctionSource(roadmapJs, 'expandRoadmapTaskRows');
+if (buildSubtaskTreeSource && appendSubtaskRowsSource && expandTaskRowsSource) {
+    try {
+        const expandRows = vm.runInNewContext(`
+            (() => {
+                ${buildSubtaskTreeSource}
+                ${appendSubtaskRowsSource}
+                ${expandTaskRowsSource}
+                return expandRoadmapTaskRows;
+            })()
+        `);
+        const expanded = Array.from(expandRows([{
+            id: 'root',
+            parentId: '',
+            level: 1,
+            stepId: 5,
+            stepTitle: 'Thẩm định BCNCKT',
+            task: 'Thẩm quyền',
+            basis: '',
+            hasChildren: false,
+            subItems: [
+                { task: 'Trình tự xử lý:', basis: 'Căn cứ nhóm' },
+                { task: 'Bước 1: Chuẩn bị hồ sơ', basis: 'Căn cứ bước 1' },
+                { task: 'Chi tiết hồ sơ', basis: 'Căn cứ chi tiết' },
+                { task: 'Bước 2: Nộp hồ sơ', basis: 'Căn cứ bước 2' }
+            ]
+        }]));
+        const shape = expanded.map(row => ({
+            task: row.task,
+            level: row.level,
+            parentId: row.parentId,
+            hasChildren: row.hasChildren
+        }));
+        assert(
+            shape.length === 5
+                && shape[0].hasChildren === true
+                && shape[1].level === 2
+                && shape[2].level === 3
+                && shape[3].level === 4
+                && shape[3].parentId === expanded[2].id
+                && shape[4].parentId === expanded[1].id,
+            `roadmap.js: mở rộng nhánh con sai cấu trúc. Nhận ${JSON.stringify(shape)}.`
+        );
+    } catch (error) {
+        failures.push(`roadmap.js: không chạy được hàm mở rộng hàng con (${error.message})`);
+    }
+} else {
+    failures.push('roadmap.js: thiếu bộ hàm dựng và mở rộng hàng con.');
+}
+
 assert(
     !/roadmap-task-branch/.test(roadmapJs)
         && !/\.roadmap-step-detail-section \.roadmap-task-branch/.test(trackerCss),
     'roadmap: không được giữ đường nhánh cũ khi STT đã thể hiện phân cấp.'
 );
 
-// Every row owns a stable hierarchical STT: 1, 1.1, 1.2, 2, 2.1...
+// Root rows use Roman numerals; Arabic paths restart under every root.
+const romanFunctionSource = extractFunctionSource(roadmapJs, 'formatRoadmapRomanNumeral');
 const numberingFunctionSource = extractFunctionSource(roadmapJs, 'assignRoadmapDisplayNumbers');
 assert(
-    Boolean(numberingFunctionSource),
-    'roadmap.js: thiếu hàm gán STT phân cấp.'
+    Boolean(romanFunctionSource) && Boolean(numberingFunctionSource),
+    'roadmap.js: thiếu hàm gán số La Mã hoặc STT phân cấp.'
 );
 assert(
-    /const\s+parentMainIndexById\s*=\s*new\s+Map\(sourceRows[\s\S]*?row\.level\s*===\s*1[\s\S]*?\[row\.id,\s*row\.mainIndex\]\)\);/.test(numberingFunctionSource)
-        && /const\s+childSequenceByParent\s*=\s*new\s+Map\(\)/.test(numberingFunctionSource)
+    /const\s+childSequenceByParent\s*=\s*new\s+Map\(\)/.test(numberingFunctionSource)
+        && /const\s+arabicPathById\s*=\s*new\s+Map\(\)/.test(numberingFunctionSource)
+        && /displayIndex\s*=\s*formatRoadmapRomanNumeral\(rootSequence\)/.test(numberingFunctionSource)
         && /const\s+nextChildIndex\s*=\s*\(childSequenceByParent\.get\(row\.parentId\)\s*\|\|\s*0\)\s*\+\s*1/.test(roadmapJs)
-        && /displayIndex\s*=\s*parentIndex\s*\?\s*`\$\{parentIndex\}\.\$\{nextChildIndex\}`\s*:\s*String\(nextChildIndex\)/.test(roadmapJs),
-    'roadmap.js: STT con phải được tính tuần tự theo đúng hàng cha.'
+        && /const\s+parentPath\s*=\s*arabicPathById\.get\(row\.parentId\)\s*\|\|\s*''/.test(numberingFunctionSource),
+    'roadmap.js: số con phải được tính theo đường dẫn cha và đặt lại dưới mỗi số La Mã.'
 );
-if (numberingFunctionSource) {
+if (romanFunctionSource && numberingFunctionSource) {
     try {
-        const assignNumbers = vm.runInNewContext(`(${numberingFunctionSource})`);
+        const assignNumbers = vm.runInNewContext(`
+            (() => {
+                ${romanFunctionSource}
+                ${numberingFunctionSource}
+                return assignRoadmapDisplayNumbers;
+            })()
+        `);
         const fixture = [
             { id: 'p1', parentId: '', level: 1, mainIndex: 1 },
-            ...Array.from({ length: 10 }, (_, index) => ({
-                id: `p1-c${index}`,
-                parentId: 'p1',
-                level: 2,
-                mainIndex: ''
-            })),
+            { id: 'p1-c1', parentId: 'p1', level: 2, mainIndex: '' },
+            { id: 'p1-c2', parentId: 'p1', level: 2, mainIndex: '' },
+            { id: 'p1-c2-a', parentId: 'p1-c2', level: 3, mainIndex: '' },
+            { id: 'p1-c2-a-i', parentId: 'p1-c2-a', level: 4, mainIndex: '' },
             { id: 'p2', parentId: '', level: 1, mainIndex: 2 },
-            { id: 'p3', parentId: '', level: 1, mainIndex: 3 },
-            { id: 'p3-c0', parentId: 'p3', level: 2, mainIndex: '' },
-            { id: 'p3-c1', parentId: 'p3', level: 2, mainIndex: '' }
+            { id: 'p2-c1', parentId: 'p2', level: 2, mainIndex: '' }
         ];
         const actual = Array.from(assignNumbers(fixture), row => row.displayIndex);
-        const expected = [
-            '1',
-            '1.1', '1.2', '1.3', '1.4', '1.5',
-            '1.6', '1.7', '1.8', '1.9', '1.10',
-            '2',
-            '3', '3.1', '3.2'
-        ];
+        const expected = ['I', '1', '2', '2.1', '2.1.1', 'II', '1'];
         assert(
             JSON.stringify(actual) === JSON.stringify(expected),
-            `roadmap.js: STT phân cấp sai. Nhận ${JSON.stringify(actual)}.`
+            `roadmap.js: chuỗi La Mã/phân cấp sai. Nhận ${JSON.stringify(actual)}.`
         );
     } catch (error) {
         failures.push(`roadmap.js: không chạy được hàm gán STT phân cấp (${error.message})`);
     }
 }
 assert(
-    /assignRoadmapDisplayNumbers\(rawTaskRows\)/.test(roadmapJs),
-    'roadmap.js: selectStep phải dùng kết quả STT phân cấp để dựng bảng.'
+    /assignRoadmapDisplayNumbers\(expandedTaskRows\)/.test(roadmapJs),
+    'roadmap.js: selectStep phải đánh số sau khi đã mở rộng đầy đủ các hàng con.'
 );
 assert(
-    /<tr class="matrix-data-row roadmap-task-row"[^>]*data-level="\$\{row\.level\}"/.test(roadmapJs),
+    /<tr class="matrix-data-row roadmap-task-row\$\{groupClass\}"[^>]*data-level="\$\{row\.level\}"[^>]*data-has-children="/.test(roadmapJs),
     'roadmap.js: mỗi hàng phải có class roadmap-task-row và data-level để giữ phân cấp.'
 );
 assert(
@@ -231,14 +308,15 @@ for (const [property, value] of [
         `10-tracker.css: caption riêng của bảng roadmap thiếu ${property}: ${value}.`
     );
 }
-// Responsive overflow: scroll only inside the table wrapper, never widen the page.
+// Responsive overflow: horizontal table scroll stays local; vertical wheel belongs to the workspace.
 for (const [property, value] of [
     ['width', '100%'],
     ['max-width', '100%'],
     ['min-width', '0'],
     ['overflow-x', 'auto'],
-    ['overflow-y', 'auto'],
-    ['overscroll-behavior', 'contain'],
+    ['overflow-y', 'visible'],
+    ['overscroll-behavior-x', 'contain'],
+    ['overscroll-behavior-y', 'auto'],
 ]) {
     assert(
         hasDeclaration(
@@ -250,6 +328,25 @@ for (const [property, value] of [
         `10-tracker.css: khung cuộn roadmap thiếu ${property}: ${value}.`
     );
 }
+assert(
+    hasDeclaration(
+        trackerCss,
+        '.app-container-roadmap.step-detail-active .roadmap-step-detail-section',
+        'flex',
+        '0 0 auto'
+    )
+        && hasDeclaration(
+            trackerCss,
+            '.app-container-roadmap.step-detail-active .roadmap-step-detail-section .legal-matrix-scroll',
+            'flex',
+            '0 0 auto'
+        ),
+    '10-tracker.css: bảng chi tiết không được tạo vùng cuộn dọc lồng nhau.'
+);
+assert(
+    !/roadmap-subtask|roadmap-inline-tree/.test(mobileCss),
+    '60-mobile.css: không được giữ style của worktree/colspan đã loại bỏ.'
+);
 assert(
     hasDeclaration(
         trackerCss,
@@ -304,5 +401,6 @@ if (failures.length) {
 
 console.log('Roadmap UI contract: PASS');
 console.log('- Nội dung đầu việc 13px; căn cứ và nội dung phụ 12px');
-console.log('- Hàng con thụt 20px/28px; STT phân cấp 1, 1.1, 1.2 theo từng hàng');
-console.log('- Bảng cuộn trong section và không làm rộng viewport mobile');
+console.log('- Đầu việc gốc dùng số La Mã; cấp con dùng 1, 1.1, 1.1.1 và đặt lại theo gốc');
+console.log('- Mọi hàng giữ đủ STT, Đầu việc, Căn cứ; cột Đầu việc thẳng một lề');
+console.log('- Bảng chỉ cuộn ngang; con lăn dọc tiếp tục cuộn workspace');
