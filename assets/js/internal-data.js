@@ -489,9 +489,8 @@ function createInternalDataShell() {
     if (!tab || !main) return null;
     if (tab.dataset.internalDirectoryReady === 'true') return tab;
 
-    const hero = main.querySelector('.internal-hero');
     const templatePanel = main.querySelector('.internal-template-panel');
-    if (!hero || !templatePanel) return null;
+    if (!templatePanel) return null;
 
     const tabList = document.createElement('nav');
     tabList.id = 'internalDataSubtabs';
@@ -512,7 +511,7 @@ function createInternalDataShell() {
             <span>Đối tác &amp; cơ quan</span>
         </button>
     `;
-    hero.insertAdjacentElement('afterend', tabList);
+    main.prepend(tabList);
 
     const resourceView = document.createElement('div');
     resourceView.id = 'internalResourcesView';
@@ -531,8 +530,7 @@ function createInternalDataShell() {
     directoryView.innerHTML = `
         <header class="internal-directory-head">
             <div>
-                <span class="internal-directory-eyebrow">Danh bạ dùng chung toàn hệ thống</span>
-                <h3>Đối tác, nhà thầu phụ và cơ quan chính quyền</h3>
+                <h3>Danh bạ đối tác, nhà thầu phụ và cơ quan chính quyền</h3>
                 <p id="internalDirectorySummary" role="status" aria-live="polite" aria-atomic="true">Đang tải danh bạ...</p>
             </div>
             <button type="button" class="internal-directory-btn internal-directory-btn--primary"

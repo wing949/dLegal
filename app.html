@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260730-04">
     <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260708-03">
     <link rel="stylesheet" href="assets/css/90-project-workflow.css?v=20260804-01">
-    <link rel="stylesheet" href="assets/css/90-internal-directory.css?v=20260805-03">
+    <link rel="stylesheet" href="assets/css/90-internal-directory.css?v=20260805-04">
     <link rel="stylesheet" href="assets/css/app-auth-gate.css?v=20260717-01">
 
 </head>
@@ -534,46 +534,39 @@
         </aside>
 
         <main class="main-content-panel">
-            <section class="module-hero internal-hero">
-                <div>
-                    <h2>Dữ liệu nội bộ</h2>
-                    <p>Tra cứu biểu mẫu theo từng thủ tục trong hồ sơ pháp lý dự án.</p>
-                </div>
-                <div class="library-hero-filters" aria-label="Bộ lọc dữ liệu nội bộ">
-                    <div class="library-filter-control library-filter-search">
-                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                        <input type="search" id="internalSearchInput" name="internal-library-search"
-                            placeholder="Tìm mẫu, phụ lục…" aria-label="Tìm trong dữ liệu nội bộ"
-                            autocomplete="off" spellcheck="false" oninput="renderInternalData()">
-                    </div>
-                    <select id="internalStageFilter" class="library-filter-control" onchange="renderInternalData()"
-                        aria-label="Lọc theo thủ tục">
-                        <option value="all">Tất cả thủ tục</option>
-                        <option value="Quy hoạch dự án 1/500">Quy hoạch dự án 1/500</option>
-                        <option value="Thẩm định BCNCKT và phê duyệt dự án">Thẩm định BCNCKT và phê duyệt dự án</option>
-                        <option value="Thẩm định BCKTKT">Thẩm định BCKTKT</option>
-                        <option value="Thiết kế sau phê duyệt dự án">Thiết kế sau phê duyệt dự án</option>
-                        <option value="Giấy phép xây dựng và thông báo khởi công">Giấy phép xây dựng và thông báo khởi công</option>
-                    </select>
-                    <select id="internalGroupFilter" class="library-filter-control" onchange="renderInternalData()"
-                        aria-label="Lọc theo phụ lục">
-                        <option value="all">Tất cả phụ lục</option>
-                        <option value="Phụ lục I">Phụ lục I</option>
-                        <option value="Phụ lục II">Phụ lục II</option>
-                        <option value="Phụ lục III">Phụ lục III</option>
-                    </select>
-                    <button type="button" class="law-open-btn library-upload-btn" id="internalUploadTrigger"
-                        data-shared-upload-trigger data-shared-upload-scope="internal" hidden>
-                        <i class="fa-solid fa-upload" aria-hidden="true"></i> Thêm biểu mẫu
-                    </button>
-                </div>
-            </section>
-
             <section class="internal-template-panel">
                 <div class="internal-template-head">
                     <div>
                         <h3>Biểu mẫu tờ trình, văn bản đề nghị theo từng thủ tục</h3>
                         <span id="internalTemplateCount">0 biểu mẫu</span>
+                    </div>
+                    <div class="library-hero-filters" aria-label="Bộ lọc dữ liệu nội bộ">
+                        <div class="library-filter-control library-filter-search">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <input type="search" id="internalSearchInput" name="internal-library-search"
+                                placeholder="Tìm mẫu, phụ lục…" aria-label="Tìm trong dữ liệu nội bộ"
+                                autocomplete="off" spellcheck="false" oninput="renderInternalData()">
+                        </div>
+                        <select id="internalStageFilter" class="library-filter-control" onchange="renderInternalData()"
+                            aria-label="Lọc theo thủ tục">
+                            <option value="all">Tất cả thủ tục</option>
+                            <option value="Quy hoạch dự án 1/500">Quy hoạch dự án 1/500</option>
+                            <option value="Thẩm định BCNCKT và phê duyệt dự án">Thẩm định BCNCKT và phê duyệt dự án</option>
+                            <option value="Thẩm định BCKTKT">Thẩm định BCKTKT</option>
+                            <option value="Thiết kế sau phê duyệt dự án">Thiết kế sau phê duyệt dự án</option>
+                            <option value="Giấy phép xây dựng và thông báo khởi công">Giấy phép xây dựng và thông báo khởi công</option>
+                        </select>
+                        <select id="internalGroupFilter" class="library-filter-control" onchange="renderInternalData()"
+                            aria-label="Lọc theo phụ lục">
+                            <option value="all">Tất cả phụ lục</option>
+                            <option value="Phụ lục I">Phụ lục I</option>
+                            <option value="Phụ lục II">Phụ lục II</option>
+                            <option value="Phụ lục III">Phụ lục III</option>
+                        </select>
+                        <button type="button" class="law-open-btn library-upload-btn" id="internalUploadTrigger"
+                            data-shared-upload-trigger data-shared-upload-scope="internal" hidden>
+                            <i class="fa-solid fa-upload" aria-hidden="true"></i> Thêm biểu mẫu
+                        </button>
                     </div>
                 </div>
                 <div class="internal-template-groups" id="internalTemplateGrid"></div>
@@ -873,7 +866,7 @@
     <script src="assets/js/tracker.js?v=20260804-02"></script>
     <script src="assets/js/roadmap.js?v=20260730-05"></script>
     <script src="assets/js/library.js?v=20260803-03"></script>
-    <script src="assets/js/internal-data.js?v=20260805-03"></script>
+    <script src="assets/js/internal-data.js?v=20260805-04"></script>
     <script src="assets/js/shared-resource-upload.js?v=20260803-04"></script>
     <script src="assets/js/app-intelligence.js?v=20260728-03"></script>
     <script src="assets/js/chatbot.js?v=20260729-04"></script>
