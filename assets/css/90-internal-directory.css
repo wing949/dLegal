@@ -210,13 +210,15 @@
     position: relative;
     display: flex;
     align-items: center;
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: 1 1 150px;
+    min-width: 100px;
+    max-width: 170px;
 }
 
 .internal-directory-control--search {
     flex: 1 1 150px;
-    min-width: 110px;
+    min-width: 100px;
+    max-width: 170px;
 }
 
 .internal-directory-control input,
