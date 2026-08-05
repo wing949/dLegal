@@ -533,60 +533,59 @@ function createInternalDataShell() {
                 <h3>Danh bạ đối tác, nhà thầu phụ và cơ quan chính quyền</h3>
                 <p id="internalDirectorySummary" role="status" aria-live="polite" aria-atomic="true">Đang tải danh bạ...</p>
             </div>
+            <div class="internal-directory-toolbar" aria-label="Bộ lọc danh bạ">
+                <label class="internal-directory-control internal-directory-control--search">
+                    <span class="sr-only">Tìm kiếm danh bạ</span>
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" id="internalOrganizationSearch"
+                        placeholder="Tìm tổ chức, hồ sơ năng lực, liên hệ..." autocomplete="off">
+                </label>
+                <label class="internal-directory-control">
+                    <span class="sr-only">Loại tổ chức</span>
+                    <select id="internalOrganizationTypeFilter" aria-label="Lọc theo loại tổ chức">
+                        <option value="all">Tất cả loại</option>
+                        ${Object.entries(INTERNAL_ORGANIZATION_TYPES).map(([value, label]) => (
+                            `<option value="${internalEscapeHtml(value)}">${internalEscapeHtml(label)}</option>`
+                        )).join('')}
+                    </select>
+                </label>
+                <label class="internal-directory-control">
+                    <span class="sr-only">Trạng thái</span>
+                    <select id="internalOrganizationStatusFilter" aria-label="Lọc theo trạng thái">
+                        <option value="all">Tất cả trạng thái</option>
+                        <option value="active">Đang hoạt động</option>
+                        <option value="archived">Đã lưu trữ</option>
+                    </select>
+                </label>
+                <label class="internal-directory-control">
+                    <span class="sr-only">Dự án liên quan</span>
+                    <select id="internalOrganizationProjectFilter" aria-label="Lọc theo dự án">
+                        <option value="all">Tất cả dự án</option>
+                    </select>
+                </label>
+                <label class="internal-directory-control">
+                    <span class="sr-only">Tỉnh hoặc thành phố</span>
+                    <select id="internalOrganizationProvinceFilter" aria-label="Lọc theo tỉnh hoặc thành phố">
+                        <option value="all">Tất cả tỉnh/thành</option>
+                    </select>
+                </label>
+                <label class="internal-directory-control">
+                    <span class="sr-only">Sắp xếp</span>
+                    <select id="internalOrganizationSort" aria-label="Sắp xếp danh bạ">
+                        <option value="updated-desc">Cập nhật mới nhất</option>
+                        <option value="name-asc">Tên A–Z</option>
+                        <option value="type-asc">Loại tổ chức</option>
+                        <option value="province-asc">Tỉnh/thành</option>
+                    </select>
+                </label>
+                <button type="button" class="internal-directory-btn internal-directory-btn--quiet"
+                    id="internalOrganizationResetFilters">Đặt lại</button>
+            </div>
             <button type="button" class="internal-directory-btn internal-directory-btn--primary"
                 id="internalOrganizationCreateBtn" hidden>
                 <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm tổ chức
             </button>
         </header>
-
-        <div class="internal-directory-toolbar" aria-label="Bộ lọc danh bạ">
-            <label class="internal-directory-control internal-directory-control--search">
-                <span class="sr-only">Tìm kiếm danh bạ</span>
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="search" id="internalOrganizationSearch"
-                    placeholder="Tìm tổ chức, hồ sơ năng lực, liên hệ..." autocomplete="off">
-            </label>
-            <label class="internal-directory-control">
-                <span class="sr-only">Loại tổ chức</span>
-                <select id="internalOrganizationTypeFilter" aria-label="Lọc theo loại tổ chức">
-                    <option value="all">Tất cả loại</option>
-                    ${Object.entries(INTERNAL_ORGANIZATION_TYPES).map(([value, label]) => (
-                        `<option value="${internalEscapeHtml(value)}">${internalEscapeHtml(label)}</option>`
-                    )).join('')}
-                </select>
-            </label>
-            <label class="internal-directory-control">
-                <span class="sr-only">Trạng thái</span>
-                <select id="internalOrganizationStatusFilter" aria-label="Lọc theo trạng thái">
-                    <option value="all">Tất cả trạng thái</option>
-                    <option value="active">Đang hoạt động</option>
-                    <option value="archived">Đã lưu trữ</option>
-                </select>
-            </label>
-            <label class="internal-directory-control">
-                <span class="sr-only">Dự án liên quan</span>
-                <select id="internalOrganizationProjectFilter" aria-label="Lọc theo dự án">
-                    <option value="all">Tất cả dự án</option>
-                </select>
-            </label>
-            <label class="internal-directory-control">
-                <span class="sr-only">Tỉnh hoặc thành phố</span>
-                <select id="internalOrganizationProvinceFilter" aria-label="Lọc theo tỉnh hoặc thành phố">
-                    <option value="all">Tất cả tỉnh/thành</option>
-                </select>
-            </label>
-            <label class="internal-directory-control">
-                <span class="sr-only">Sắp xếp</span>
-                <select id="internalOrganizationSort" aria-label="Sắp xếp danh bạ">
-                    <option value="updated-desc">Cập nhật mới nhất</option>
-                    <option value="name-asc">Tên A–Z</option>
-                    <option value="type-asc">Loại tổ chức</option>
-                    <option value="province-asc">Tỉnh/thành</option>
-                </select>
-            </label>
-            <button type="button" class="internal-directory-btn internal-directory-btn--quiet"
-                id="internalOrganizationResetFilters">Đặt lại</button>
-        </div>
 
         <div class="internal-directory-notice" id="internalDirectoryNotice" role="status" aria-live="polite" hidden></div>
         <div class="internal-directory-grid" id="internalOrganizationGrid"></div>

@@ -180,11 +180,13 @@
 }
 
 .internal-directory-toolbar {
-    display: grid;
-    grid-template-columns: minmax(230px, 1.7fr) repeat(6, minmax(130px, 1fr)) auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--panel-border);
+    margin-left: auto;
+    padding: 0;
+    border-bottom: 0;
 }
 
 .internal-directory-control {
