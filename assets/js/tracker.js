@@ -8799,6 +8799,8 @@ async function createNewProject() {
     const province = document.getElementById('newProjProvince')?.value || '';
     const scale = document.getElementById('newProjScale').value;
     const constructionLevel = document.getElementById('newProjConstructionLevel')?.value || 'cap-ii';
+    const logoInput = document.getElementById('newProjLogo');
+    const logoFile = logoInput?.files?.[0] || null;
     const renderingInput = document.getElementById('newProjRenderings');
     const renderingFiles = Array.from(renderingInput?.files || []);
 
@@ -8808,6 +8810,10 @@ async function createNewProject() {
     }
     if (!province) {
         alert("Vui lòng chọn tỉnh/thành của dự án!");
+        return;
+    }
+    if (logoFile && (!['image/png', 'image/jpeg'].includes(logoFile.type) || logoFile.size <= 0 || logoFile.size > 10 * 1024 * 1024)) {
+        alert("Logo dự án phải là PNG/JPEG và không vượt quá 10 MB.");
         return;
     }
     if (renderingFiles.some(file => !['image/png', 'image/jpeg'].includes(file.type) || file.size <= 0 || file.size > 10 * 1024 * 1024)) {
@@ -8860,6 +8866,7 @@ async function createNewProject() {
         stepDurations: stepDurations,
         stepAssignees: {},
         itemComments: {},
+        logo: null,
         renderings: []
     };
 
@@ -8886,22 +8893,27 @@ async function createNewProject() {
         return;
     }
 
-    if (renderingFiles.length) {
+    if (logoFile || renderingFiles.length) {
         try {
-            newProj.renderings = await Promise.all(renderingFiles.map(file =>
-                window.dLegalCloudStore.uploadProjectRendering(String(newId), file)
-            ));
+            const [logo, renderings] = await Promise.all([
+                logoFile ? window.dLegalCloudStore.uploadProjectLogo(String(newId), logoFile) : Promise.resolve(null),
+                renderingFiles.length
+                    ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(String(newId), file)))
+                    : Promise.resolve([])
+            ]);
+            newProj.logo = logo;
+            newProj.renderings = renderings;
             saveProjectsState();
-            const renderingSave = await flushProjectChanges();
-            if (!renderingSave?.ok) {
+            const mediaSave = await flushProjectChanges();
+            if (!mediaSave?.ok) {
                 throw new Error(
-                    renderingSave?.error?.message ||
-                    'Không thể lưu thông tin ảnh phối cảnh vào dự án.'
+                    mediaSave?.error?.message ||
+                    'Không thể lưu thông tin logo hoặc ảnh phối cảnh vào dự án.'
                 );
             }
         } catch (error) {
             alert(
-                `${error?.message || 'Không thể tải ảnh phối cảnh.'} ` +
+                `${error?.message || 'Không thể tải logo hoặc ảnh phối cảnh.'} ` +
                 'Dự án đã được tạo; bạn có thể bổ sung ảnh lại trong phần chỉnh sửa dự án.'
             );
         }
@@ -8913,6 +8925,7 @@ async function createNewProject() {
     document.getElementById('newProjInvestor').value = '';
     document.getElementById('newProjIndustrialPark').value = '';
     document.getElementById('newProjScaleDescription').value = '';
+    if (logoInput) logoInput.value = '';
     if (renderingInput) renderingInput.value = '';
     const provinceSelect = document.getElementById('newProjProvince');
     if (provinceSelect) provinceSelect.value = '';

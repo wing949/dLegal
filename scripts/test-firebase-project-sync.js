@@ -822,6 +822,21 @@ async function run() {
         markerId(unicodeProjectId),
         'Ảnh phối cảnh phải bind cùng marker ASCII của dự án'
     );
+    const uploadedLogo = await owner.store.uploadProjectLogo(unicodeProjectId, {
+        name: 'logo-du-an.png', size: 1024, type: 'image/png'
+    });
+    assert.equal(owner.getStorageWrites().length, 3, 'Logo phải được tải thành một tệp riêng của dự án');
+    assert.equal(
+        owner.getStorageWrites()[2].storagePath.startsWith(`private/projects/${unicodeProjectId}/logo-`),
+        true,
+        'Logo phải được lưu riêng với tiền tố logo trong vùng tệp riêng của dự án'
+    );
+    assert.equal(uploadedLogo.storagePath, owner.getStorageWrites()[2].storagePath);
+    assert.equal(
+        owner.getStorageWrites()[2].metadata.customMetadata.projectMarkerId,
+        markerId(unicodeProjectId),
+        'Logo phải bind cùng marker ASCII của dự án'
+    );
     await assert.rejects(
         owner.store.uploadWorkItemFile({
             projectId: 'du-an/khong-hop-le',
