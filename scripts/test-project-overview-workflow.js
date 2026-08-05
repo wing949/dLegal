@@ -76,6 +76,7 @@ function testContracts() {
     const core = sources['assets/js/core.js'];
     const tracker = sources['assets/js/tracker.js'];
     const trackerCss = sources['assets/css/10-tracker.css'];
+    includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
     const libraryCss = sources['assets/css/20-library.css'];
     const mobileCss = sources['assets/css/60-mobile.css'];
     const workflowCss = sources['assets/css/90-project-workflow.css'];
