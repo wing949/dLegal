@@ -1551,34 +1551,37 @@
         return result?.organization || result;
     }
 
-    async function uploadProjectRendering(projectId, file) {
+    async function uploadProjectImage(projectId, file, options = {}) {
+        const label = String(options.label || 'Ảnh dự án');
+        const defaultName = String(options.defaultName || 'anh-du-an');
+        const storagePrefix = String(options.storagePrefix || 'image-');
         const profile = await ensureCloudAccess('read');
         if (
             !profile ||
             (!hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE) &&
                 !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_UPDATE))
         ) {
-            throw new Error('Bạn không có quyền tải ảnh phối cảnh.');
+            throw new Error(`Bạn không có quyền tải ${label.toLowerCase()}.`);
         }
         const normalizedProjectId = storageProjectPathSegment(projectId).normalize('NFC');
         if (!profile || !normalizedProjectId || !file) {
-            throw new Error('Không đủ thông tin để tải ảnh phối cảnh.');
+            throw new Error(`Không đủ thông tin để tải ${label.toLowerCase()}.`);
         }
         if (!['image/png', 'image/jpeg'].includes(file.type) || file.size <= 0 || file.size > 10 * 1024 * 1024) {
-            throw new Error('Ảnh phối cảnh phải là PNG/JPEG và không vượt quá 10 MB.');
+            throw new Error(`${label} phải là PNG/JPEG và không vượt quá 10 MB.`);
         }
         if (!getFirebase()?.storage) {
             throw new Error('Firebase Storage chưa sẵn sàng.');
         }
 
-        const safeName = String(file.name || 'phoi-canh')
+        const safeName = String(file.name || defaultName)
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
             .replace(/[^a-zA-Z0-9._-]+/g, '-')
             .replace(/^-+|-+$/g, '')
-            .slice(0, 160) || 'phoi-canh';
+            .slice(0, 160) || defaultName;
         const fileId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${safeName}`;
-        const storagePath = `private/projects/${normalizedProjectId}/${fileId}`;
+        const storagePath = `private/projects/${normalizedProjectId}/${storagePrefix}${fileId}`;
         const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
         const ref = app.storage().ref(storagePath);
         await ref.put(file, {
@@ -1597,6 +1600,22 @@
             contentType: file.type,
             uploadedAt: new Date().toISOString()
         };
+    }
+
+    async function uploadProjectRendering(projectId, file) {
+        return uploadProjectImage(projectId, file, {
+            label: 'Ảnh phối cảnh',
+            defaultName: 'phoi-canh',
+            storagePrefix: 'rendering-'
+        });
+    }
+
+    async function uploadProjectLogo(projectId, file) {
+        return uploadProjectImage(projectId, file, {
+            label: 'Logo dự án',
+            defaultName: 'logo-du-an',
+            storagePrefix: 'logo-'
+        });
     }
 
     async function getProjectRenderingUrl(storagePath) {
@@ -1831,6 +1850,7 @@
         deleteProjectWithHistory,
         listDeletedProjects,
         uploadProjectRendering,
+        uploadProjectLogo,
         getProjectRenderingUrl,
         saveScheduleBaseline,
         loadScheduleBaselines,

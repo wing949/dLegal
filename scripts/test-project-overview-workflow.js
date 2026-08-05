@@ -221,6 +221,13 @@ function testContracts() {
     includes(tracker, 'Mã dự án đã tồn tại. Vui lòng nhập mã khác.', 'Cập nhật dự án phải chặn trùng mã dự án');
     includes(tracker, "location: industrialPark ? 'kcn' : 'non-kcn'", 'Cập nhật dự án phải đồng bộ phân loại vị trí');
     includes(tracker, 'Ảnh đã có không bị thay thế', 'Cập nhật ảnh phải bảo toàn ảnh phối cảnh đã có');
+    includes(app, 'id="newProjLogo"', 'Khởi tạo dự án phải có ô đính kèm logo dự án');
+    assert.match(
+        app,
+        /id="newProjLogo"[\s\S]*?<span>Ảnh phối cảnh<\/span>/,
+        'Ô tải logo phải được đặt ngay trước ảnh phối cảnh'
+    );
+    includes(tracker, 'uploadProjectLogo(String(newId), logoFile)', 'Luồng tạo dự án phải tải logo đã chọn');
     includes(trackerCss, '.project-edit-dialog {', 'Thiếu giao diện hộp chỉnh sửa dự án');
     includes(trackerCss, '.project-edit-fields {', 'Thiếu lưới trường thông tin dự án');
     includes(trackerCss, '.project-edit-actions {', 'Thiếu nhóm thao tác lưu hoặc hủy khi chỉnh sửa dự án');
