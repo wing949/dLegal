@@ -967,6 +967,28 @@ body.internal-directory-drawer-open {
     opacity: 0.72;
 }
 
+.internal-directory-file-picker--inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 7px 10px;
+}
+
+.internal-directory-file-picker--inline input {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.internal-directory-embedded-upload--compact {
+    display: grid;
+    gap: 6px;
+}
+
+.internal-directory-project-summary--compact {
+    padding: 6px 10px;
+}
+
 .internal-directory-contact-list {
     display: grid;
     gap: 8px;

@@ -1194,39 +1194,27 @@ function createInternalOrganizationDrawer() {
                         </label>
                     </div>
 
-                    <section class="internal-directory-form-section internal-directory-form-section--capability">
-                        <div class="internal-directory-form-section__head">
-                            <div>
-                                <h4>Hồ sơ năng lực</h4>
-                                <p>Cập nhật tóm tắt năng lực; có thể đính kèm profile, portfolio hoặc giấy tờ liên quan.</p>
-                            </div>
+                    <label class="internal-directory-field internal-directory-field--wide">
+                        <span>Tóm tắt năng lực</span>
+                        <textarea id="internalOrganizationCapabilityProfile" class="internal-directory-capability-textarea" rows="3" maxlength="6000"
+                            placeholder="Kinh nghiệm, lĩnh vực triển khai, nhân sự/chứng chỉ nổi bật..." data-org-editable></textarea>
+                    </label>
+                    <div class="internal-directory-embedded-upload internal-directory-embedded-upload--compact">
+                        <label class="internal-directory-file-picker internal-directory-file-picker--inline" data-org-editable>
+                            <span><i class="fa-solid fa-paperclip" aria-hidden="true"></i> Đính kèm hồ sơ năng lực</span>
+                            <input type="file" id="internalOrganizationAttachmentInput" multiple
+                                accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.zip,.dwg,.dxf" data-org-editable>
+                            <small>Tối đa ${INTERNAL_MAX_ORGANIZATION_ATTACHMENTS} tệp, 50 MB/tệp.</small>
+                        </label>
+                        <div class="internal-directory-attachment-list" id="internalOrganizationAttachments"></div>
+                    </div>
+                    <div class="internal-directory-project-summary internal-directory-project-summary--compact" aria-label="Dự án đang hợp tác">
+                        <div class="internal-directory-project-summary__head">
+                            <strong>Dự án đang hợp tác</strong>
+                            <span>Tự động cập nhật từ hồ sơ, kết quả hoặc văn bản đầu việc.</span>
                         </div>
-                        <div class="internal-directory-capability-card">
-                            <label class="internal-directory-field">
-                                <span>Tóm tắt năng lực</span>
-                                <textarea id="internalOrganizationCapabilityProfile" class="internal-directory-capability-textarea" rows="3" maxlength="6000"
-                                    placeholder="Ví dụ: Kinh nghiệm, lĩnh vực triển khai, nhân sự/chứng chỉ nổi bật..." data-org-editable></textarea>
-                            </label>
-                            <div class="internal-directory-group-divider" aria-hidden="true"></div>
-                            <div class="internal-directory-embedded-upload">
-                                <label class="internal-directory-file-picker" data-org-editable>
-                                    <span><i class="fa-solid fa-paperclip" aria-hidden="true"></i> Đính kèm hồ sơ năng lực</span>
-                                    <input type="file" id="internalOrganizationAttachmentInput" multiple
-                                        accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.zip,.dwg,.dxf" data-org-editable>
-                                    <small>Tối đa ${INTERNAL_MAX_ORGANIZATION_ATTACHMENTS} tệp, 50 MB mỗi tệp.</small>
-                                </label>
-                                <div class="internal-directory-attachment-list" id="internalOrganizationAttachments"></div>
-                            </div>
-                            <div class="internal-directory-group-divider" aria-hidden="true"></div>
-                            <div class="internal-directory-project-summary" aria-label="Dự án đang hợp tác">
-                                <div class="internal-directory-project-summary__head">
-                                    <strong>Dự án đang hợp tác</strong>
-                                    <span>Tự động cập nhật từ hồ sơ, kết quả hoặc văn bản đầu việc.</span>
-                                </div>
-                                <div class="internal-directory-project-links" id="internalOrganizationProjectLinks"></div>
-                            </div>
-                        </div>
-                    </section>
+                        <div class="internal-directory-project-links" id="internalOrganizationProjectLinks"></div>
+                    </div>
 
                     <section class="internal-directory-form-section internal-directory-form-section--contacts">
                         <div class="internal-directory-form-section__head">
@@ -1312,7 +1300,7 @@ function renderInternalOrganizationAttachments() {
     const savedFiles = internalDirectoryState.formAttachments;
     const pendingFiles = internalDirectoryState.formAttachmentFiles;
     if (!savedFiles.length && !pendingFiles.length) {
-        host.innerHTML = '<span class="internal-directory-muted">Chưa có tệp hồ sơ năng lực.</span>';
+        host.innerHTML = '';
         return;
     }
     const organizationId = String(document.getElementById('internalOrganizationId')?.value || '');
