@@ -188,11 +188,12 @@ test("validation backend khóa schema và toàn bộ bất biến của người
   }
 });
 
-test("backend chỉ chấp nhận bốn nhóm tổ chức trong danh mục mới", () => {
+test("backend chỉ chấp nhận các nhóm tổ chức trong danh mục mới", () => {
   for (const type of [
     "government",
     "review_consultant",
     "design_consultant",
+    "geological_survey_consultant",
     "environment_irc_erc_consultant",
   ]) {
     assert.equal(normalizeSaveInput(organizationInput({ type })).profile.type, type);
