@@ -6427,3 +6427,24 @@
         gap: 6px;
     }
 }
+
+/* Sidebar and Gantt share the same content-height row. */
+@media (min-width: 1201px) {
+    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) {
+        height: auto;
+        min-height: calc(100vh - 65px);
+        overflow: visible;
+        align-items: stretch;
+    }
+
+    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) > .tracker-sidebar {
+        align-self: stretch;
+        height: auto;
+        max-height: none;
+        padding-bottom: 10px;
+    }
+
+    .tracker-main:has(.tracker-dashboard-view.chart-mode:not([hidden])) {
+        overflow: visible;
+    }
+}
