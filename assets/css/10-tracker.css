@@ -6444,6 +6444,12 @@
         padding-bottom: 18px;
     }
 
+    .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) .tracker-primary-btn {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+    }
+
     .tracker-main:has(.tracker-dashboard-view.chart-mode:not([hidden])) {
         overflow: visible;
         padding-bottom: 18px;
