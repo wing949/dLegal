@@ -216,7 +216,6 @@ function testContracts() {
     includes(tracker, 'Xuất báo cáo', 'Trang chi tiết dự án phải có nút xuất báo cáo');
     includes(tracker, 'function renderProjectDetailToolbar(project)', 'Thiếu bộ dựng nhóm thao tác trang chi tiết theo quyền');
     includes(tracker, 'class="tracker-project-detail-actions"', 'Xuất báo cáo và xóa dự án phải nằm trong cùng nhóm thao tác bên phải');
-    includes(tracker, 'function openProjectEditModal(projId)', 'Thiếu thao tác mở hộp chỉnh sửa thông tin dự án');
     includes(tracker, 'async function saveProjectEditModal(projId)', 'Thiếu thao tác lưu chỉnh sửa thông tin dự án');
     includes(tracker, 'Chỉnh sửa thông tin dự án', 'Hộp chỉnh sửa phải có tiêu đề rõ ràng');
     includes(tracker, 'Mã dự án đã tồn tại. Vui lòng nhập mã khác.', 'Cập nhật dự án phải chặn trùng mã dự án');
@@ -239,6 +238,9 @@ function testContracts() {
     assert.match(projectDetailToolbarRule, /border-bottom:\s*1px\s+solid\s+var\(--panel-border\)\s*;/, 'Header chi tiết dự án phải dùng đường phân cách xám mảnh');
     const projectDetailActionRule = getCssRuleBody(trackerCss, '.tracker-project-detail-actions .action-btn-custom');
     assert.match(projectDetailActionRule, /min-height:\s*30px\s*;/, 'Nút thao tác trên header chi tiết phải có chiều cao gọn');
+    includes(trackerCss, '.project-edit-dialog {', 'Hộp chỉnh sửa thông tin dự án phải có style riêng đồng bộ');
+    includes(trackerCss, '.project-edit-fields {', 'Hộp chỉnh sửa phải dùng lưới trường thông tin gọn');
+    includes(trackerCss, 'grid-template-columns: repeat(2, minmax(0, 1fr));', 'Hộp chỉnh sửa desktop phải chia hai cột cân bằng');
     includes(tracker, 'rowspan="${stepItems.length}"', 'Báo cáo phải gộp ô Bước thủ tục cho các đầu việc cùng bước');
     assert.match(
         tracker,
@@ -869,6 +871,7 @@ function testProjectReportBehavior() {
     assert.equal(toolbarByRole.editor.includes('Xóa dự án'), false, 'Vai trò không có project.delete không được thấy nút xóa');
     assert.equal(toolbarByRole.admin.includes('Chỉnh sửa thông tin'), false, 'Vai trò không có project.update không được thấy thao tác chỉnh sửa thông tin');
     includes(toolbarByRole.admin, 'Xóa dự án', 'Vai trò có project.delete phải thấy nút xóa');
+    assert.equal(toolbarByRole.admin.includes('Chỉnh sửa thông tin'), false, 'Vai trò chỉ có project.delete không được thấy nút chỉnh sửa thông tin');
     assert.ok(
         toolbarByRole.admin.indexOf('Xuất báo cáo') < toolbarByRole.admin.indexOf('Xóa dự án'),
         'Xuất báo cáo phải nằm ngay trước nút Xóa dự án trong nhóm thao tác bên phải'

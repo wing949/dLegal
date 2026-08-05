@@ -873,6 +873,19 @@
             }
         }
 
+        window.switchTab = switchTab;
+        const autoTabParam = new URLSearchParams(window.location.search).get('autotab');
+        if (autoTabParam) {
+            window.addEventListener('load', () => {
+                window.setTimeout(() => {
+                    switchTab(autoTabParam);
+                    if (autoTabParam === 'internal' && typeof switchInternalDataView === 'function') {
+                        switchInternalDataView('directory');
+                    }
+                }, 500);
+            });
+        }
+
         // Helper to calculate project warning/overdue status
         function calculateProjectStatus(project) {
             const workflow = window.dLegalProjectWorkflowProjection;

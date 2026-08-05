@@ -925,6 +925,32 @@ function renderInternalContactSummary(contacts) {
     `).join('');
 }
 
+function parseInternalCapabilities(capabilityProfile) {
+    if (!capabilityProfile) return { items: ['Chưa cập nhật'], extraCount: 0 };
+    const cleaned = capabilityProfile
+        .replace(/(?:Mã\s*(?:chứng\s*chỉ\s*(?:năng\s*lực\s*)?)?HĐXD|HĐXD)[:\s]*[A-Za-z0-9_-]+/gi, '')
+        .trim();
+    if (!cleaned) return { items: ['Chưa cập nhật'], extraCount: 0 };
+    const list = cleaned.split(/[-–;,•\n]+/).map(s => s.trim()).filter(Boolean);
+    if (!list.length) return { items: ['Chưa cập nhật'], extraCount: 0 };
+    if (list.length > 5) {
+        return {
+            items: list.slice(0, 5),
+            extraCount: list.length - 5
+        };
+    }
+    return { items: list, extraCount: 0 };
+}
+
+function formatInternalHdxdCode(capabilityProfile) {
+    if (!capabilityProfile) return 'Mã HĐXD: Chưa cập nhật';
+    const match = capabilityProfile.match(/(?:Mã\s*(?:chứng\s*chỉ\s*(?:năng\s*lực\s*)?)?HĐXD|HĐXD)[:\s]*([A-Za-z0-9_-]+)/i);
+    if (match && match[1]) {
+        return `Mã HĐXD: ${match[1]}`;
+    }
+    return 'Mã HĐXD: Chưa cập nhật';
+}
+
 function renderInternalOrganizationCard(organization) {
     const effectiveStatus = organization.archived ? 'archived' : organization.status;
     const knownType = Object.prototype.hasOwnProperty.call(INTERNAL_ORGANIZATION_TYPES, organization.type);
@@ -936,45 +962,118 @@ function renderInternalOrganizationCard(organization) {
         design_consultant: 'fa-compass-drafting',
         environment_irc_erc_consultant: 'fa-leaf'
     }[organization.type] || 'fa-building';
-    const statusLabel = INTERNAL_ORGANIZATION_STATUSES[effectiveStatus];
-    const projectLabels = organization.projectIds.map(getInternalProjectLabel).filter(Boolean);
-    const capabilityPreview = organization.capabilityProfile
-        ? organization.capabilityProfile.replace(/\s+/g, ' ').slice(0, 180)
-        : 'Chưa cập nhật hồ sơ năng lực.';
-    const actionLabel = hasInternalDirectoryPermission('organization.update') ? 'Chỉnh sửa' : 'Xem chi tiết';
+    const hdxdCode = formatInternalHdxdCode(organization.capabilityProfile);
+    const capData = parseInternalCapabilities(organization.capabilityProfile);
+    const primaryContact = organization.contacts.find(c => c.isPrimary) || organization.contacts[0] || {};
+    const canEdit = hasInternalDirectoryPermission('organization.update');
+
     return `
         <article class="internal-directory-card ${organization.archived ? 'is-archived' : ''}">
             <div class="internal-directory-card__head">
                 <span class="internal-directory-org-icon internal-directory-org-icon--${internalEscapeHtml(typeClass)}" aria-hidden="true">
                     <i class="fa-solid ${typeIcon}"></i>
                 </span>
-                <div>
+                <div class="internal-directory-card__title-group">
                     <span class="internal-directory-type">${internalEscapeHtml(typeLabel)}</span>
                     <h4>${internalEscapeHtml(organization.name || 'Tổ chức chưa đặt tên')}</h4>
                 </div>
-                <span class="internal-directory-status internal-directory-status--${effectiveStatus}">${internalEscapeHtml(statusLabel)}</span>
             </div>
-            <dl class="internal-directory-facts">
-                <div><dt>Tỉnh/thành</dt><dd>${internalEscapeHtml(organization.province || '—')}</dd></div>
-                <div><dt>Hồ sơ năng lực</dt><dd>${organization.attachments.length} tệp đính kèm</dd></div>
-            </dl>
-            <div class="internal-directory-capability">
-                <i class="fa-regular fa-id-badge" aria-hidden="true"></i>
-                <span>${internalEscapeHtml(capabilityPreview)}</span>
+
+            <div class="internal-directory-card__subinfo">
+                <span class="internal-directory-card__subinfo-item" title="Tỉnh/thành">
+                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                    <span>${internalEscapeHtml(organization.province || 'Chưa cập nhật')}</span>
+                </span>
+                <span class="internal-directory-card__vdivider" aria-hidden="true"></span>
+                <span class="internal-directory-card__subinfo-item" title="Mã chứng chỉ HĐXD">
+                    <i class="fa-solid fa-award" aria-hidden="true"></i>
+                    <span>${internalEscapeHtml(hdxdCode)}</span>
+                </span>
             </div>
-            <div class="internal-directory-contacts">${renderInternalContactSummary(organization.contacts)}</div>
-            <div class="internal-directory-projects">
-                <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
-                <span>${internalEscapeHtml(projectLabels.length
-                    ? `Đang hợp tác tại: ${projectLabels.join(', ')}`
-                    : 'Chưa được chọn trong dự án nào')}</span>
+
+            <div class="internal-directory-card__capability-section">
+                <div class="internal-directory-card__section-title">
+                    <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+                    <span>NĂNG LƯỢC</span>
+                </div>
+                <div class="internal-directory-card__capability-grid">
+                    ${capData.items.map(cap => `
+                        <div class="internal-directory-card__cap-item" title="${internalEscapeHtml(cap)}">
+                            <i class="fa-regular fa-circle-check" aria-hidden="true"></i>
+                            <span>${internalEscapeHtml(cap)}</span>
+                        </div>
+                    `).join('')}
+                    ${capData.extraCount > 0 ? `
+                        <div class="internal-directory-card__cap-item internal-directory-card__cap-item--more">
+                            <span>+ ${capData.extraCount} khác</span>
+                        </div>
+                    ` : ''}
+                </div>
             </div>
+
+            <div class="internal-directory-card__metrics-row">
+                <div class="internal-directory-card__stats">
+                    <div class="internal-directory-card__stat-item" title="Hồ sơ đính kèm">
+                        <div class="internal-directory-card__stat-top">
+                            <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+                            <span class="internal-directory-card__stat-num">${organization.attachments.length}</span>
+                        </div>
+                        <span class="internal-directory-card__stat-label">HỒ SƠ</span>
+                    </div>
+                    <div class="internal-directory-card__stat-item" title="Người liên hệ">
+                        <div class="internal-directory-card__stat-top">
+                            <i class="fa-regular fa-user" aria-hidden="true"></i>
+                            <span class="internal-directory-card__stat-num">${organization.contacts.length}</span>
+                        </div>
+                        <span class="internal-directory-card__stat-label">LIÊN HỆ</span>
+                    </div>
+                    <div class="internal-directory-card__stat-item" title="Dự án hợp tác">
+                        <div class="internal-directory-card__stat-top">
+                            <i class="fa-regular fa-folder" aria-hidden="true"></i>
+                            <span class="internal-directory-card__stat-num">${organization.projectIds.length}</span>
+                        </div>
+                        <span class="internal-directory-card__stat-label">DỰ ÁN</span>
+                    </div>
+                </div>
+
+                <span class="internal-directory-card__vdivider" aria-hidden="true"></span>
+
+                <div class="internal-directory-card__contact-info">
+                    <div class="internal-directory-card__contact-col">
+                        <div class="internal-directory-card__contact-item" title="Họ và tên">
+                            <i class="fa-regular fa-user" aria-hidden="true"></i>
+                            <span class="internal-directory-card__contact-name">${internalEscapeHtml(primaryContact.name || 'Chưa cập nhật')}</span>
+                        </div>
+                        <div class="internal-directory-card__contact-item" title="Số điện thoại">
+                            <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                            <span>${internalEscapeHtml(primaryContact.phone || '—')}</span>
+                        </div>
+                    </div>
+                    <div class="internal-directory-card__contact-col">
+                        <div class="internal-directory-card__contact-item" title="Chức danh">
+                            <i class="fa-solid fa-user-tag" aria-hidden="true"></i>
+                            <span>${internalEscapeHtml(primaryContact.title || '—')}</span>
+                        </div>
+                        <div class="internal-directory-card__contact-item" title="Email">
+                            <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                            <span>${internalEscapeHtml(primaryContact.email || '—')}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="internal-directory-card__footer">
-                <span>${organization.contacts.length} liên hệ · Revision ${organization.revision}</span>
-                <button type="button" class="internal-directory-btn internal-directory-btn--secondary"
+                ${canEdit ? `
+                    <button type="button" class="internal-directory-btn internal-directory-btn--outline"
+                        data-organization-action="open" data-organization-id="${internalEscapeHtml(organization.id)}"
+                        aria-label="Chỉnh sửa ${internalEscapeHtml(organization.name)}">
+                        <i class="fa-solid fa-pen" aria-hidden="true"></i> Chỉnh sửa
+                    </button>
+                ` : ''}
+                <button type="button" class="internal-directory-btn internal-directory-btn--primary-solid"
                     data-organization-action="open" data-organization-id="${internalEscapeHtml(organization.id)}"
-                    aria-label="${internalEscapeHtml(actionLabel)} ${internalEscapeHtml(organization.name)}">
-                    ${internalEscapeHtml(actionLabel)} <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    aria-label="Xem chi tiết ${internalEscapeHtml(organization.name)}">
+                    Chi tiết <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                 </button>
             </div>
         </article>
