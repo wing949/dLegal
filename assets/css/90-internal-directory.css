@@ -29,19 +29,23 @@
     display: inline-flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 6px;
-    min-height: 38px;
-    padding: 8px 10px;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 14px;
     border: 0;
-    border-bottom: 2px solid transparent;
+    border-bottom: 3px solid transparent;
     border-radius: 0;
     background: transparent;
     color: var(--text-secondary);
     cursor: pointer;
     font: inherit;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-base);
     font-weight: var(--font-weight-bold);
     white-space: nowrap;
+}
+
+.internal-data-subtab i {
+    font-size: var(--font-size-base);
 }
 
 .internal-data-subtab:hover {
