@@ -550,14 +550,6 @@ function createInternalDataShell() {
                     </select>
                 </label>
                 <label class="internal-directory-control">
-                    <span class="sr-only">Trạng thái</span>
-                    <select id="internalOrganizationStatusFilter" aria-label="Lọc theo trạng thái">
-                        <option value="all">Tất cả trạng thái</option>
-                        <option value="active">Đang hoạt động</option>
-                        <option value="archived">Đã lưu trữ</option>
-                    </select>
-                </label>
-                <label class="internal-directory-control">
                     <span class="sr-only">Dự án liên quan</span>
                     <select id="internalOrganizationProjectFilter" aria-label="Lọc theo dự án">
                         <option value="all">Tất cả dự án</option>
@@ -567,15 +559,6 @@ function createInternalDataShell() {
                     <span class="sr-only">Tỉnh hoặc thành phố</span>
                     <select id="internalOrganizationProvinceFilter" aria-label="Lọc theo tỉnh hoặc thành phố">
                         <option value="all">Tất cả tỉnh/thành</option>
-                    </select>
-                </label>
-                <label class="internal-directory-control">
-                    <span class="sr-only">Sắp xếp</span>
-                    <select id="internalOrganizationSort" aria-label="Sắp xếp danh bạ">
-                        <option value="updated-desc">Cập nhật mới nhất</option>
-                        <option value="name-asc">Tên A–Z</option>
-                        <option value="type-asc">Loại tổ chức</option>
-                        <option value="province-asc">Tỉnh/thành</option>
                     </select>
                 </label>
                 <button type="button" class="internal-directory-btn internal-directory-btn--quiet"
@@ -621,10 +604,8 @@ function bindInternalDirectoryEvents(tab) {
     const filterIds = [
         'internalOrganizationSearch',
         'internalOrganizationTypeFilter',
-        'internalOrganizationStatusFilter',
         'internalOrganizationProjectFilter',
-        'internalOrganizationProvinceFilter',
-        'internalOrganizationSort'
+        'internalOrganizationProvinceFilter'
     ];
     filterIds.forEach(id => {
         const input = document.getElementById(id);
