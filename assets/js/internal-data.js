@@ -1251,8 +1251,6 @@ function createInternalOrganizationDrawer() {
                         role="status" aria-live="polite"></div>
                 </div>
                 <footer class="internal-directory-drawer__footer">
-                    <button type="button" class="internal-directory-btn internal-directory-btn--danger"
-                        id="internalOrganizationArchiveBtn" hidden></button>
                     <span class="internal-directory-drawer__spacer"></span>
                     <button type="button" class="internal-directory-btn" data-drawer-close>Đóng</button>
                     <button type="submit" class="internal-directory-btn internal-directory-btn--primary"
@@ -1285,7 +1283,6 @@ function createInternalOrganizationDrawer() {
     });
     document.getElementById('internalOrganizationForm')?.addEventListener('submit', saveInternalOrganization);
     document.getElementById('internalContactAddBtn')?.addEventListener('click', addInternalContactRow);
-    document.getElementById('internalOrganizationArchiveBtn')?.addEventListener('click', toggleInternalOrganizationArchive);
 }
 
 function createInternalContactId() {
@@ -1523,7 +1520,6 @@ function reconcileInternalOrganizationDrawerPermissions() {
     });
     const saveButton = document.getElementById('internalOrganizationSaveBtn');
     const addContactButton = document.getElementById('internalContactAddBtn');
-    const archiveButton = document.getElementById('internalOrganizationArchiveBtn');
     if (saveButton) {
         saveButton.hidden = !editable && !internalDirectoryState.formBusy;
         saveButton.disabled = internalDirectoryState.formBusy;
@@ -1531,11 +1527,6 @@ function reconcileInternalOrganizationDrawerPermissions() {
     if (addContactButton) {
         addContactButton.hidden = !editable && !internalDirectoryState.formBusy;
         addContactButton.disabled = internalDirectoryState.formBusy;
-    }
-    if (archiveButton) {
-        archiveButton.hidden = !organization || !hasInternalDirectoryPermission('organization.archive');
-        archiveButton.disabled = internalDirectoryState.formBusy;
-        archiveButton.textContent = organization?.archived ? 'Khôi phục tổ chức' : 'Lưu trữ tổ chức';
     }
     drawer.querySelectorAll('[data-drawer-close]').forEach(button => {
         button.disabled = internalDirectoryState.formBusy;
