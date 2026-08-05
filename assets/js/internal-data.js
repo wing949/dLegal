@@ -636,8 +636,17 @@ function bindInternalDirectoryEvents(tab) {
     document.getElementById('internalOrganizationResetFilters')?.addEventListener('click', resetInternalDirectoryFilters);
     document.getElementById('internalOrganizationCreateBtn')?.addEventListener('click', () => openInternalOrganizationDrawer());
     document.getElementById('internalOrganizationGrid')?.addEventListener('click', event => {
-        const button = event.target.closest('[data-organization-action="open"]');
-        if (button) openInternalOrganizationDrawer(button.dataset.organizationId);
+        const card = event.target.closest('[data-organization-action="open"]');
+        if (card) openInternalOrganizationDrawer(card.dataset.organizationId);
+    });
+    document.getElementById('internalOrganizationGrid')?.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            const card = event.target.closest('[data-organization-action="open"]');
+            if (card) {
+                event.preventDefault();
+                openInternalOrganizationDrawer(card.dataset.organizationId);
+            }
+        }
     });
 
     window.addEventListener('dlegal:project-access', event => {
@@ -933,10 +942,10 @@ function parseInternalCapabilities(capabilityProfile) {
     if (!cleaned) return { items: ['Chưa cập nhật'], extraCount: 0 };
     const list = cleaned.split(/[-–;,•\n]+/).map(s => s.trim()).filter(Boolean);
     if (!list.length) return { items: ['Chưa cập nhật'], extraCount: 0 };
-    if (list.length > 5) {
+    if (list.length > 2) {
         return {
-            items: list.slice(0, 5),
-            extraCount: list.length - 5
+            items: list.slice(0, 2),
+            extraCount: list.length - 2
         };
     }
     return { items: list, extraCount: 0 };
@@ -965,17 +974,18 @@ function renderInternalOrganizationCard(organization) {
     const hdxdCode = formatInternalHdxdCode(organization.capabilityProfile);
     const capData = parseInternalCapabilities(organization.capabilityProfile);
     const primaryContact = organization.contacts.find(c => c.isPrimary) || organization.contacts[0] || {};
-    const canEdit = hasInternalDirectoryPermission('organization.update');
 
     return `
-        <article class="internal-directory-card ${organization.archived ? 'is-archived' : ''}">
+        <article class="internal-directory-card ${organization.archived ? 'is-archived' : ''}"
+            data-organization-action="open" data-organization-id="${internalEscapeHtml(organization.id)}"
+            tabindex="0" role="button" aria-label="Xem chi tiết ${internalEscapeHtml(organization.name)}">
             <div class="internal-directory-card__head">
                 <span class="internal-directory-org-icon internal-directory-org-icon--${internalEscapeHtml(typeClass)}" aria-hidden="true">
                     <i class="fa-solid ${typeIcon}"></i>
                 </span>
                 <div class="internal-directory-card__title-group">
                     <span class="internal-directory-type">${internalEscapeHtml(typeLabel)}</span>
-                    <h4>${internalEscapeHtml(organization.name || 'Tổ chức chưa đặt tên')}</h4>
+                    <h4 title="${internalEscapeHtml(organization.name || '')}">${internalEscapeHtml(organization.name || 'Tổ chức chưa đặt tên')}</h4>
                 </div>
             </div>
 
@@ -994,7 +1004,7 @@ function renderInternalOrganizationCard(organization) {
             <div class="internal-directory-card__capability-section">
                 <div class="internal-directory-card__section-title">
                     <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
-                    <span>NĂNG LƯỢC</span>
+                    <span>NĂNG LỰC</span>
                 </div>
                 <div class="internal-directory-card__capability-grid">
                     ${capData.items.map(cap => `
@@ -1004,8 +1014,8 @@ function renderInternalOrganizationCard(organization) {
                         </div>
                     `).join('')}
                     ${capData.extraCount > 0 ? `
-                        <div class="internal-directory-card__cap-item internal-directory-card__cap-item--more">
-                            <span>+ ${capData.extraCount} khác</span>
+                        <div class="internal-directory-card__cap-item internal-directory-card__cap-item--more" title="${capData.extraCount} năng lực khác">
+                            <span>+ ${capData.extraCount} năng lực khác</span>
                         </div>
                     ` : ''}
                 </div>
@@ -1060,21 +1070,6 @@ function renderInternalOrganizationCard(organization) {
                         </div>
                     </div>
                 </div>
-            </div>
-
-            <div class="internal-directory-card__footer">
-                ${canEdit ? `
-                    <button type="button" class="internal-directory-btn internal-directory-btn--outline"
-                        data-organization-action="open" data-organization-id="${internalEscapeHtml(organization.id)}"
-                        aria-label="Chỉnh sửa ${internalEscapeHtml(organization.name)}">
-                        <i class="fa-solid fa-pen" aria-hidden="true"></i> Chỉnh sửa
-                    </button>
-                ` : ''}
-                <button type="button" class="internal-directory-btn internal-directory-btn--primary-solid"
-                    data-organization-action="open" data-organization-id="${internalEscapeHtml(organization.id)}"
-                    aria-label="Xem chi tiết ${internalEscapeHtml(organization.name)}">
-                    Chi tiết <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-                </button>
             </div>
         </article>
     `;
