@@ -301,6 +301,11 @@
     color: var(--accent-blue);
 }
 
+.internal-directory-org-icon--geological_survey_consultant {
+    background: color-mix(in srgb, var(--accent-gold) 14%, #ffffff);
+    color: var(--accent-gold);
+}
+
 .internal-directory-org-icon--environment_irc_erc_consultant {
     background: color-mix(in srgb, var(--accent-green) 14%, #ffffff);
     color: var(--accent-green);
@@ -870,6 +875,28 @@ body.internal-directory-drawer-open {
     border-radius: var(--radius-pill);
     background: var(--card-bg);
     font-size: var(--font-size-xs);
+}
+
+.internal-directory-capability-card {
+    display: grid;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid color-mix(in srgb, var(--panel-border) 85%, #c3c6d6);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--card-bg) 60%, #ffffff);
+}
+
+.internal-directory-capability-card .internal-directory-field {
+    margin-bottom: 0;
+}
+
+.internal-directory-capability-card .internal-directory-project-summary {
+    margin-top: 0;
+}
+
+.internal-directory-group-divider {
+    height: 1px;
+    background: color-mix(in srgb, var(--panel-border) 80%, transparent);
 }
 
 .internal-directory-file-picker {

@@ -587,6 +587,7 @@ function testContracts() {
         'Cơ quan chính quyền',
         'Tư vấn thẩm tra',
         'Tư vấn thiết kế',
+        'Khảo sát địa chất',
         'Tư vấn môi trường/ IRC/ ERC'
     ]) includes(directory, organizationType, `Danh mục tổ chức thiếu ${organizationType}`);
     assert.equal(directory.includes("partner: 'Đối tác'"), false, 'Danh mục tổ chức không được giữ loại Đối tác cũ');
