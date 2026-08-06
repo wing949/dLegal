@@ -326,7 +326,7 @@
         } else if (detailView) {
             detailView.hidden = false;
         }
-        if (createPanel) createPanel.hidden = !isReady || !currentState.canEdit;
+        if (createPanel) createPanel.hidden = !isReady || !currentState.canEdit || Boolean(detailView?.classList.contains('active'));
 
         const userLabel = currentState.user?.displayName || currentState.user?.email || '';
         if (accountLabel) {

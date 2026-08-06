@@ -731,6 +731,170 @@
             justify-content: center;
         }
 
+        .tracker-side-nav-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tracker-side-nav-arrow {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            font-size: var(--font-size-xs);
+            transition: transform 200ms ease;
+            cursor: pointer;
+        }
+
+        .tracker-side-nav-group:not(.expanded) .tracker-side-nav-arrow {
+            transform: rotate(-90deg);
+        }
+
+        .tracker-side-nav-group:not(.expanded) .tracker-side-sub-nav {
+            display: none;
+        }
+
+        .tracker-side-sub-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 6px;
+            margin-bottom: 6px;
+            padding-left: 6px;
+            max-height: 380px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        .tracker-side-proj-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 8px;
+            border-radius: var(--radius-control);
+            background: transparent;
+            cursor: pointer;
+            transition: background-color 150ms ease, border-color 150ms ease;
+            user-select: none;
+            border: 1px solid transparent;
+        }
+
+        .tracker-side-proj-item:hover {
+            background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
+        }
+
+        .tracker-side-proj-item.is-active {
+            background: color-mix(in srgb, var(--accent-blue) 14%, #ffffff);
+            border-color: color-mix(in srgb, var(--accent-blue) 35%, transparent);
+            box-shadow: 0 2px 8px rgba(47, 109, 246, 0.12);
+        }
+
+        .tracker-side-proj-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            border-radius: 8px;
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-bold);
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .tracker-side-proj-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .tracker-side-proj-icon.icon-blue {
+            background: color-mix(in srgb, var(--accent-blue) 14%, #ffffff);
+            color: var(--accent-blue);
+        }
+
+        .tracker-side-proj-icon.icon-purple {
+            background: color-mix(in srgb, var(--accent-purple) 14%, #ffffff);
+            color: var(--accent-purple);
+        }
+
+        .tracker-side-proj-icon.icon-orange {
+            background: color-mix(in srgb, var(--accent-orange) 14%, #ffffff);
+            color: var(--accent-orange);
+        }
+
+        .tracker-side-proj-icon.icon-gold {
+            background: color-mix(in srgb, var(--accent-gold) 14%, #ffffff);
+            color: var(--accent-gold);
+        }
+
+        .tracker-side-proj-icon.icon-green {
+            background: color-mix(in srgb, var(--accent-green) 14%, #ffffff);
+            color: var(--accent-green);
+        }
+
+        .tracker-side-proj-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .tracker-side-proj-head {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .tracker-side-proj-title {
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-bold);
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tracker-side-proj-item.is-active .tracker-side-proj-title {
+            color: var(--accent-blue);
+        }
+
+        .tracker-side-proj-count {
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-medium);
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .tracker-side-proj-sub {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: var(--font-size-xs);
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.2;
+        }
+
+        .tracker-side-proj-dot {
+            font-size: var(--font-size-label);
+            opacity: 0.6;
+        }
+
+        .tracker-side-proj-empty {
+            padding: 8px 12px;
+            font-size: var(--font-size-xs);
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
         .tracker-create-panel,
         .tracker-panel,
         .tracker-project-section {

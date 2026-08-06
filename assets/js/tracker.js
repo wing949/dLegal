@@ -2606,16 +2606,92 @@ async function confirmProjectDelete(projId) {
     }
 }
 
+function toggleTrackerDashboardSubNav(event) {
+    if (event) event.stopPropagation();
+    const group = document.getElementById('trackerDashboardGroup');
+    if (!group) return;
+    group.classList.toggle('expanded');
+}
+
+function onTrackerDashboardClick(event) {
+    showProjectDashboard();
+    const group = document.getElementById('trackerDashboardGroup');
+    if (group && !group.classList.contains('expanded')) {
+        group.classList.add('expanded');
+    }
+}
+
+function getProjectIconBgClass(project) {
+    const level = String(project?.constructionLevel || project?.scale || '').toLowerCase();
+    if (level.includes('i') || level.includes('a')) return 'icon-purple';
+    if (level.includes('iii')) return 'icon-orange';
+    if (level.includes('iv')) return 'icon-gold';
+    if (level.includes('v')) return 'icon-green';
+    return 'icon-blue';
+}
+
+function renderTrackerProjectsSubNav() {
+    const container = document.getElementById('trackerProjectsSubNav');
+    if (!container) return;
+
+    if (!Array.isArray(projects) || projects.length === 0) {
+        container.innerHTML = '<div class="tracker-side-proj-empty">Chưa có dự án nào</div>';
+        return;
+    }
+
+    const detailView = document.getElementById('trackerProjectDetailView');
+    const isDetailActive = Boolean(detailView && detailView.classList.contains('active'));
+    const activeId = String(currentActiveProjectId || '');
+
+    container.innerHTML = projects.map(proj => {
+        const isSelected = isDetailActive && String(proj.id) === activeId;
+        const codeOrName = escapeHtml(proj.code || proj.name || 'Dự án');
+        const fullName = escapeHtml(proj.name || proj.code || 'Dự án');
+        const activeStepId = getDerivedProjectActiveStepId(proj);
+        const activeStep = STEPS_DATA.find(s => s.id === activeStepId);
+        const stageName = activeStep ? getTrackerStepTitle(activeStep) : 'Pháp lý dự án';
+        const ownerName = getProjectOwner(proj);
+        const procSummary = getProjectProcedureSummary(proj);
+        const totalItems = procSummary.total || 0;
+        const initials = getProjectAssigneeInitials(proj.name || proj.code || 'DA');
+        const iconBgClass = getProjectIconBgClass(proj);
+
+        return `
+            <div class="tracker-side-proj-item ${isSelected ? 'is-active' : ''}"
+                 onclick="selectProject(${getInlineJavaScriptLiteral(proj.id)})"
+                 title="${fullName}" role="button" tabindex="0">
+                <div class="tracker-side-proj-icon ${iconBgClass}">
+                    ${proj.logoUrl ? `<img src="${escapeHtml(proj.logoUrl)}" alt="Logo">` : `<span>${escapeHtml(initials)}</span>`}
+                </div>
+                <div class="tracker-side-proj-info">
+                    <div class="tracker-side-proj-head">
+                        <span class="tracker-side-proj-title">${codeOrName}</span>
+                        ${totalItems ? `<span class="tracker-side-proj-count">(${totalItems})</span>` : ''}
+                    </div>
+                    <div class="tracker-side-proj-sub">
+                        <span>${escapeHtml(stageName)}</span>
+                        <span class="tracker-side-proj-dot">•</span>
+                        <span>${escapeHtml(ownerName)}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
 function renderTracker() {
     const tableBody = document.getElementById('projectsTableBody');
     if (!tableBody) return;
     const createPanel = document.getElementById('trackerCreatePanel');
+    const isDetailActive = Boolean(document.getElementById('trackerProjectDetailView')?.classList.contains('active'));
     if (createPanel) {
-        createPanel.hidden = !(
+        createPanel.hidden = isDetailActive || !(
             typeof canCreateProjectWorkspace === 'function' &&
             canCreateProjectWorkspace()
         );
     }
+    renderTrackerProjectsSubNav();
+
     if (projects.length && typeof canAccessProjectWorkspace === 'function' && canAccessProjectWorkspace()) {
         ensureProjectWorkItemsSubscription(currentActiveProjectId || projects[0].id);
     }
@@ -4419,6 +4495,7 @@ function showProjectDashboard() {
         detailView.classList.remove('active');
         detailView.innerHTML = '';
     }
+    document.getElementById('trackerDashboardLink')?.classList.add('active');
     renderTracker();
 }
 
@@ -6579,6 +6656,11 @@ function selectProject(projId, options = {}) {
     const detailView = document.getElementById('trackerProjectDetailView');
     dashboard?.classList.add('hidden');
     detailView?.classList.add('active');
+
+    const createPanel = document.getElementById('trackerCreatePanel');
+    if (createPanel) createPanel.hidden = true;
+    document.getElementById('trackerDashboardLink')?.classList.remove('active');
+    renderTrackerProjectsSubNav();
 
     const planningProj = getPlanningView(proj);
     const status = getTrackerProjectStatus(proj);

@@ -21,7 +21,7 @@
 
     <link rel="stylesheet" href="assets/css/00-design-tokens.css?v=20260731-01">
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260728-04">
-    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260806-04">
+    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260806-05">
     <link rel="stylesheet" href="assets/css/20-library.css?v=20260806-02">
     <link rel="stylesheet" href="assets/css/30-roadmap.css?v=20260730-05">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
@@ -121,8 +121,13 @@
     <div class="tab-content active-content app-container-tracker" id="tabTracker">
         <aside class="tracker-sidebar">
             <nav class="tracker-side-nav" aria-label="Điều hướng quản lý dự án">
-                <button type="button" class="tracker-side-link active" data-main-tab="tracker" onclick="switchTab('tracker')"><i
-                        class="fa-solid fa-house" aria-hidden="true"></i> Tổng quan dự án</button>
+                <div class="tracker-side-nav-group expanded" id="trackerDashboardGroup">
+                    <button type="button" class="tracker-side-link active" id="trackerDashboardLink" data-main-tab="tracker" onclick="onTrackerDashboardClick(event)"><i
+                            class="fa-solid fa-house" aria-hidden="true"></i> <span>Tổng quan dự án</span>
+                        <i class="fa-solid fa-chevron-down tracker-side-nav-arrow" aria-hidden="true" title="Thu gọn / Mở rộng danh sách" onclick="toggleTrackerDashboardSubNav(event)"></i>
+                    </button>
+                    <div class="tracker-side-sub-nav" id="trackerProjectsSubNav" role="region" aria-label="Danh sách dự án"></div>
+                </div>
                 <button type="button" class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i
                         class="fa-solid fa-route" aria-hidden="true"></i> Quy trình đầu tư</button>
                 <button type="button" class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i
