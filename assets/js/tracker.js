@@ -969,12 +969,12 @@ function openProjectEditModal(projId) {
                 <label class="project-edit-field tracker-rendering-upload">
                     <span>Thay đổi / Bổ sung ảnh logo</span>
                     <input type="file" name="logo" accept="image/png,image/jpeg">
-                    <small>${getProjectLogoUrl(project) ? 'Đã có logo. Tải tệp mới để thay thế; PNG/JPEG, tối đa 10 MB.' : 'PNG/JPEG, tối đa 10 MB.'}</small>
+                    <small>${getProjectLogoUrl(project) ? 'Đã có logo (tệp mới sẽ thay thế); PNG/JPEG, tối đa 10 MB.' : 'PNG/JPEG, tối đa 10 MB.'}</small>
                 </label>
                 <label class="project-edit-field tracker-rendering-upload">
                     <span>Bổ sung ảnh phối cảnh</span>
                     <input type="file" name="renderings" accept="image/png,image/jpeg" multiple>
-                    <small>${Array.isArray(project.renderings) ? project.renderings.length : 0} ảnh đã lưu. Ảnh đã có không bị thay thế; PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
+                    <small>${Array.isArray(project.renderings) ? project.renderings.length : 0} ảnh đã lưu (giữ tệp cũ); PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
                 </label>
             </div>
             <div class="project-edit-error" data-project-edit-error role="alert" hidden></div>

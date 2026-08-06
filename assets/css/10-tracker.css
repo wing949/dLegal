@@ -5350,6 +5350,14 @@
             font-size: var(--font-size-sm);
         }
 
+        .project-edit-field small {
+            color: var(--text-muted);
+            font-size: var(--font-size-xs);
+            min-height: 2.8em;
+            display: flex;
+            align-items: flex-start;
+        }
+
         .project-edit-renderings small {
             color: var(--text-muted);
             font-size: var(--font-size-xs);
