@@ -160,7 +160,7 @@ assert(/Về trang đăng nhập/.test(sources.get('404.html')), '404.html: nộ
 
 const appHtml = sources.get('app.html');
 assert(
-    /assets\/css\/10-tracker\.css\?v=20260806-06/.test(appHtml),
+    /assets\/css\/10-tracker\.css\?v=20260806-07/.test(appHtml),
     'app.html: phải dùng phiên bản CSS mới để Production tải đúng căn chỉnh bảng Thư viện.'
 );
 assert(

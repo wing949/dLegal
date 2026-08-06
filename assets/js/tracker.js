@@ -880,6 +880,10 @@ function openProjectEditModal(projId) {
                     <span>Mã dự án</span>
                     <input type="text" name="code" value="${escapeHtml(project.code || '')}" maxlength="64" autocomplete="off">
                 </label>
+                <label class="project-edit-field">
+                    <span>Tên viết tắt</span>
+                    <input type="text" name="shortName" value="${escapeHtml(project.shortName || '')}" maxlength="64" autocomplete="off" placeholder="Ví dụ: Relats P02">
+                </label>
                 <label class="project-edit-field project-edit-field--wide">
                     <span>Tên dự án <b aria-hidden="true">*</b></span>
                     <input type="text" name="name" value="${escapeHtml(project.name || '')}" maxlength="240" required>
@@ -958,6 +962,7 @@ async function saveProjectEditModal(projId) {
 
     const fields = new FormData(form);
     const code = String(fields.get('code') || '').trim() || String(project.code || '').trim();
+    const shortName = String(fields.get('shortName') || '').trim();
     const name = String(fields.get('name') || '').trim();
     const investor = String(fields.get('investor') || '').trim();
     const scaleDescription = String(fields.get('scaleDescription') || '').trim();
@@ -998,6 +1003,7 @@ async function saveProjectEditModal(projId) {
             : [];
         Object.assign(project, {
             code,
+            shortName,
             name,
             investor,
             scaleDescription,
@@ -2641,22 +2647,24 @@ function renderTrackerProjectsSubNav() {
 
     container.innerHTML = projects.map(proj => {
         const isSelected = isDetailActive && String(proj.id) === activeId;
-        const codeOrName = escapeHtml(proj.code || proj.name || 'Dự án');
+        const codeText = proj.code || `DA-${String(proj.id).padStart(4, '0')}`;
+        const shortNameText = proj.shortName || '';
+        const codeLabel = escapeHtml(shortNameText ? `${codeText}_${shortNameText}` : (codeText || proj.name || 'Dự án'));
         const fullName = escapeHtml(proj.name || proj.code || 'Dự án');
         const procSummary = getProjectProcedureSummary(proj);
         const totalItems = procSummary.total || 0;
-        const initials = getProjectAssigneeInitials(proj.name || proj.code || 'DA');
+        const initials = getProjectAssigneeInitials(proj.shortName || proj.name || proj.code || 'DA');
         const iconBgClass = getProjectIconBgClass(proj);
 
         return `
             <div class="tracker-side-proj-item ${isSelected ? 'is-active' : ''}"
                  onclick="selectProject(${getInlineJavaScriptLiteral(proj.id)})"
-                 title="${fullName}" role="button" tabindex="0">
+                 title="${fullName} (${codeLabel})" role="button" tabindex="0">
                 <div class="tracker-side-proj-icon ${iconBgClass}">
                     ${proj.logoUrl ? `<img src="${escapeHtml(proj.logoUrl)}" alt="Logo">` : `<span>${escapeHtml(initials)}</span>`}
                 </div>
                 <div class="tracker-side-proj-info">
-                    <span class="tracker-side-proj-title">${codeOrName}</span>
+                    <span class="tracker-side-proj-title">${codeLabel}</span>
                     ${totalItems ? `<span class="tracker-side-proj-count">(${totalItems})</span>` : ''}
                 </div>
             </div>
@@ -8863,6 +8871,7 @@ async function createNewProject() {
     if (!requireProjectCreateAccess()) return;
     const codeInput = document.getElementById('newProjCode');
     const inputCode = codeInput?.value.trim() || '';
+    const shortName = document.getElementById('newProjShortName')?.value.trim() || '';
     const name = document.getElementById('newProjName').value.trim();
     const investor = document.getElementById('newProjInvestor')?.value.trim() || '';
     const industrialPark = document.getElementById('newProjIndustrialPark')?.value.trim() || '';
@@ -8918,6 +8927,7 @@ async function createNewProject() {
     const newProj = {
         id: newId,
         code: newCode,
+        shortName: shortName,
         name: name,
         investor: investor,
         industrialPark: industrialPark,
@@ -8992,6 +9002,7 @@ async function createNewProject() {
 
     // Reset input
     if (codeInput) codeInput.value = '';
+    if (document.getElementById('newProjShortName')) document.getElementById('newProjShortName').value = '';
     document.getElementById('newProjName').value = '';
     document.getElementById('newProjInvestor').value = '';
     document.getElementById('newProjIndustrialPark').value = '';

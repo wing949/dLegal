@@ -167,6 +167,7 @@
                         ...project,
                         id,
                         code: project.code || `DA-${String(id).padStart(4, '0')}`,
+                        shortName: project.shortName || '',
                         province: normalizeProvinceName(project.province || DEFAULT_PROJECT_PROVINCES[id] || "Thành phố Hồ Chí Minh"),
                         constructionLevel: project.constructionLevel || "cap-ii",
                         workflowStepIds: normalizeProjectWorkflowStepIds(project.workflowStepIds),

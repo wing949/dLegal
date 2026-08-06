@@ -175,6 +175,7 @@
     }
 
     .tracker-create-fields .tracker-rendering-upload,
+    .tracker-create-fields .tracker-create-field-row,
     .tracker-create-panel h3,
     .tracker-create-panel .tracker-primary-btn {
         grid-column: 1 / -1;
