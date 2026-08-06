@@ -179,8 +179,14 @@
         grid-column: 1 / -1;
     }
 
+    .tracker-create-fields .tracker-create-field:has(#newProjProvince) {
+        order: 10;
+        grid-column: 1;
+    }
+
     .tracker-create-fields .tracker-primary-btn {
-        grid-column: span 1;
+        order: 11;
+        grid-column: 2;
         align-self: end;
         height: 36px;
         margin-top: 0;
