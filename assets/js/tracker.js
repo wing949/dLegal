@@ -2714,9 +2714,39 @@ function getProjectLogoUrl(proj) {
     if (!proj) return '';
     const logoObj = proj.logoUrl || proj.logo || proj.logo_url;
     if (!logoObj) return '';
-    if (typeof logoObj === 'string') return logoObj.trim();
+    if (typeof logoObj === 'string') {
+        const str = logoObj.trim();
+        if (str.startsWith('http://') || str.startsWith('https://') || str.startsWith('data:')) {
+            return str;
+        }
+        if (str.startsWith('private/') || str.startsWith('projects/')) {
+            return `https://firebasestorage.googleapis.com/v0/b/dlegal-7678-c7a28.firebasestorage.app/o/${encodeURIComponent(str)}?alt=media`;
+        }
+        return str;
+    }
     if (typeof logoObj === 'object') {
-        return logoObj.url || logoObj.downloadUrl || logoObj.src || '';
+        if (logoObj.url && typeof logoObj.url === 'string' && logoObj.url.trim()) {
+            return logoObj.url.trim();
+        }
+        if (logoObj.downloadUrl && typeof logoObj.downloadUrl === 'string' && logoObj.downloadUrl.trim()) {
+            return logoObj.downloadUrl.trim();
+        }
+        if (logoObj.src && typeof logoObj.src === 'string' && logoObj.src.trim()) {
+            return logoObj.src.trim();
+        }
+        if (logoObj.dataUrl && typeof logoObj.dataUrl === 'string' && logoObj.dataUrl.trim()) {
+            return logoObj.dataUrl.trim();
+        }
+        const path = logoObj.storagePath || logoObj.path || logoObj.name;
+        if (path && typeof path === 'string') {
+            const cleanPath = path.trim();
+            if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://') || cleanPath.startsWith('data:')) {
+                return cleanPath;
+            }
+            if (cleanPath.startsWith('private/') || cleanPath.startsWith('projects/')) {
+                return `https://firebasestorage.googleapis.com/v0/b/dlegal-7678-c7a28.firebasestorage.app/o/${encodeURIComponent(cleanPath)}?alt=media`;
+            }
+        }
     }
     return '';
 }
