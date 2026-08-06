@@ -1,6 +1,6 @@
 import { getApp, getApps, initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import { getAuth } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
-import { getStorage, ref, uploadBytes } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js';
+import { getDownloadURL, getStorage, ref, uploadBytes } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js';
 
 const CLIENT_APP_NAME = 'dlegal-client';
 
@@ -31,14 +31,50 @@ export async function uploadModularStorageFile({ storagePath, file, customMetada
     };
 
     const snapshot = await uploadBytes(storageRef, file, metadata);
+    let downloadUrl = '';
+    try {
+        downloadUrl = await getDownloadURL(snapshot.ref);
+    } catch (err) {
+        console.warn('Không thể lấy download URL từ Storage.', err);
+    }
+
+    let dataUrl = '';
+    try {
+        dataUrl = await new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result || '');
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(file);
+        });
+    } catch (err) {
+        console.warn('Không thể đọc Data URL.', err);
+    }
+
     return {
         fullPath: snapshot.metadata.fullPath,
         name: snapshot.metadata.name,
         size: snapshot.metadata.size,
-        contentType: snapshot.metadata.contentType
+        contentType: snapshot.metadata.contentType,
+        downloadUrl,
+        dataUrl,
+        url: dataUrl || downloadUrl
     };
 }
 
+export async function getModularStorageDownloadURL(storagePath) {
+    if (!storagePath) return '';
+    try {
+        const app = getModularApp();
+        const storage = getStorage(app);
+        const storageRef = ref(storage, storagePath);
+        return await getDownloadURL(storageRef);
+    } catch (err) {
+        console.warn('Không thể lấy download URL.', err);
+        return '';
+    }
+}
+
 window.DLEGAL_STORAGE_CLIENT = Object.freeze({
-    uploadFile: uploadModularStorageFile
+    uploadFile: uploadModularStorageFile,
+    getDownloadURL: getModularStorageDownloadURL
 });

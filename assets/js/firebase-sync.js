@@ -1605,8 +1605,9 @@
 
         const storagePath = `private/projects/${normalizedProjectId}/${targetFileName}`;
         const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
+        let uploadResult = null;
         if (window.DLEGAL_STORAGE_CLIENT?.uploadFile) {
-            await window.DLEGAL_STORAGE_CLIENT.uploadFile({
+            uploadResult = await window.DLEGAL_STORAGE_CLIENT.uploadFile({
                 storagePath,
                 file,
                 customMetadata: {
@@ -1631,26 +1632,32 @@
             });
         }
 
-        let dataUrl = '';
-        try {
-            dataUrl = await new Promise(resolve => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(reader.result || '');
-                reader.onerror = () => resolve('');
-                reader.readAsDataURL(file);
-            });
-        } catch (e) {
-            console.warn('Không thể tạo preview URL cho ảnh logo.', e);
+        let dataUrl = uploadResult?.dataUrl || '';
+        if (!dataUrl) {
+            try {
+                dataUrl = await new Promise(resolve => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result || '');
+                    reader.onerror = () => resolve('');
+                    reader.readAsDataURL(file);
+                });
+            } catch (e) {
+                console.warn('Không thể tạo preview URL cho ảnh logo.', e);
+            }
         }
+
+        const downloadUrl = uploadResult?.downloadUrl || '';
+        const effectiveUrl = dataUrl || downloadUrl;
 
         return {
             name: String(file.name || targetFileName).slice(0, 240),
             storagePath,
             contentType: file.type,
             uploadedAt: new Date().toISOString(),
-            url: dataUrl,
-            src: dataUrl,
-            downloadUrl: dataUrl
+            url: effectiveUrl,
+            src: effectiveUrl,
+            dataUrl: dataUrl,
+            downloadUrl: downloadUrl
         };
     }
 
