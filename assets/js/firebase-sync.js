@@ -1581,14 +1581,16 @@
         const extMatch = String(file.name || '').match(/\.([a-zA-Z0-9]+)$/);
         const ext = extMatch ? extMatch[1].toLowerCase() : (file.type === 'image/png' ? 'png' : 'jpg');
 
+        const timestamp = Date.now();
+        const shortSuffix = Math.random().toString(36).slice(2, 6);
         let targetFileName = '';
         if (options.isLogo && (options.projectCode || options.shortName)) {
             const cleanCode = String(options.projectCode || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '');
             const cleanShort = String(options.shortName || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '');
             if (cleanCode && cleanShort) {
-                targetFileName = `logo_${cleanCode}_${cleanShort}.${ext}`;
+                targetFileName = `logo_${cleanCode}_${cleanShort}_${timestamp}.${ext}`;
             } else if (cleanCode || cleanShort) {
-                targetFileName = `logo_${cleanCode || cleanShort}.${ext}`;
+                targetFileName = `logo_${cleanCode || cleanShort}_${timestamp}.${ext}`;
             }
         }
 
@@ -1599,7 +1601,7 @@
                 .replace(/[^a-zA-Z0-9._-]+/g, '-')
                 .replace(/^-+|-+$/g, '')
                 .slice(0, 160) || defaultName;
-            const fileId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${safeName}`;
+            const fileId = `${timestamp}-${shortSuffix}-${safeName}`;
             targetFileName = `${storagePrefix}${fileId}`;
         }
 
