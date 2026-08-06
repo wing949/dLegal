@@ -2615,10 +2615,6 @@ function toggleTrackerDashboardSubNav(event) {
 
 function onTrackerDashboardClick(event) {
     showProjectDashboard();
-    const group = document.getElementById('trackerDashboardGroup');
-    if (group && !group.classList.contains('expanded')) {
-        group.classList.add('expanded');
-    }
 }
 
 function getProjectIconBgClass(project) {
@@ -4485,6 +4481,8 @@ function showProjectDashboard() {
         detailView.innerHTML = '';
     }
     document.getElementById('trackerDashboardLink')?.classList.add('active');
+    const group = document.getElementById('trackerDashboardGroup');
+    if (group) group.classList.remove('expanded');
     renderTracker();
 }
 
@@ -6649,6 +6647,8 @@ function selectProject(projId, options = {}) {
     const createPanel = document.getElementById('trackerCreatePanel');
     if (createPanel) createPanel.hidden = true;
     document.getElementById('trackerDashboardLink')?.classList.remove('active');
+    const group = document.getElementById('trackerDashboardGroup');
+    if (group) group.classList.add('expanded');
     renderTrackerProjectsSubNav();
 
     const planningProj = getPlanningView(proj);
