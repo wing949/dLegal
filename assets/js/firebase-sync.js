@@ -1594,7 +1594,7 @@
                 projectId: normalizedProjectId,
                 projectMarkerId,
                 originalName: String(file.name || safeName).slice(0, 240),
-                uploaderUid: auth.currentUser?.uid || '',
+                uploaderUid: String(profile?.user?.uid || profile?.uid || auth?.currentUser?.uid || '').trim(),
                 classification: 'internal'
             }
         });

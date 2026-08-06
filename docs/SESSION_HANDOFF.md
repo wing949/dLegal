@@ -1,6 +1,6 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 03/08/2026
+- Cập nhật: 06/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
 

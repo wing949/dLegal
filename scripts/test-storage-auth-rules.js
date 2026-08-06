@@ -17,7 +17,7 @@ function base64Url(value) {
         .replace(/\//g, '_');
 }
 
-function makeToken({ uid, email, secondFactor = '' }) {
+function makeToken({ uid, email, role = 'editor', secondFactor = '' }) {
     const now = Math.floor(Date.now() / 1000);
     const firebaseClaim = {
         identities: { email: [email] },
@@ -34,7 +34,10 @@ function makeToken({ uid, email, secondFactor = '' }) {
         iat: now,
         iss: `https://securetoken.google.com/${projectId}`,
         sub: uid,
-        user_id: uid
+        user_id: uid,
+        dlegalWorkspaceMember: true,
+        dlegalRole: role,
+        dlegalStatus: 'active'
     };
     return `${base64Url({ alg: 'none', kid: 'fakekid', typ: 'JWT' })}.${base64Url(payload)}.`;
 }
@@ -226,13 +229,14 @@ async function run() {
     await seedActiveProject(unicodeProjectId);
     await seedWorkItem({ id: unicodeWorkItemId, projectId: unicodeProjectId, assigneeUid: 'editor' });
 
-    const viewer = makeToken({ uid: 'viewer', email: 'viewer@dacvn.com.vn' });
-    const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn' });
-    const admin = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn' });
-    const editor2 = makeToken({ uid: 'editor-2', email: 'editor2@dinco.com.vn' });
+    const viewer = makeToken({ uid: 'viewer', email: 'viewer@dacvn.com.vn', role: 'viewer' });
+    const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn', role: 'editor' });
+    const admin = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin' });
+    const editor2 = makeToken({ uid: 'editor-2', email: 'editor2@dinco.com.vn', role: 'editor' });
     const adminWithLegacyTotp = makeToken({
         uid: 'admin',
         email: 'admin@dacvn.com.vn',
+        role: 'admin',
         secondFactor: 'totp'
     });
 

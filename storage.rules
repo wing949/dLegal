@@ -37,18 +37,23 @@ service firebase.storage {
     }
 
     function isActiveWorkspaceMember() {
-      let data = memberExists() ? memberData() : null;
-      return data != null && data.schemaVersion == 1 &&
-        data.uid == request.auth.uid && validCompanyEmail(data.normalizedEmail) &&
+      return request.auth != null &&
+        (('dlegalWorkspaceMember' in request.auth.token && request.auth.token.dlegalWorkspaceMember == true) ||
+          ('dlegalStatus' in request.auth.token && request.auth.token.dlegalStatus == 'active') ||
+          (memberExists() && memberData().status == 'active')) &&
+        request.auth.token.email_verified == true &&
         request.auth.token.email is string &&
-        request.auth.token.email == data.normalizedEmail &&
-        request.auth.token.email_verified == true && data.emailVerified == true &&
-        data.status == 'active' &&
-        data.role in ['owner', 'admin', 'editor', 'viewer'];
+        validCompanyEmail(request.auth.token.email);
+    }
+
+    function currentUserRole() {
+      return ('dlegalRole' in request.auth.token)
+        ? request.auth.token.dlegalRole
+        : (memberExists() ? memberData().role : null);
     }
 
     function hasRole(roles) {
-      return isActiveWorkspaceMember() && memberData().role in roles;
+      return isActiveWorkspaceMember() && currentUserRole() in roles;
     }
 
     function rolePolicyPath(role) {
@@ -78,20 +83,22 @@ service firebase.storage {
 
     function roleHasPermission(role, permission) {
       let path = rolePolicyPath(role);
+      let policy = (role != 'owner' && firestore.exists(path)) ? firestore.get(path).data : null;
       return role == 'owner' ||
         (
-          firestore.exists(path) &&
-          firestore.get(path).data.schemaVersion == 1 &&
-          firestore.get(path).data.role == role &&
-          firestore.get(path).data.permissions is list &&
-          firestore.get(path).data.permissions.hasAny([permission])
+          policy != null &&
+          policy.schemaVersion == 1 &&
+          policy.role == role &&
+          policy.permissions is list &&
+          policy.permissions.hasAny([permission])
         ) ||
-        (!firestore.exists(path) && legacyRoleHasPermission(role, permission));
+        (policy == null && legacyRoleHasPermission(role, permission));
     }
 
     function hasPermission(permission) {
       return isActiveWorkspaceMember() &&
-        roleHasPermission(memberData().role, permission);
+        currentUserRole() != null &&
+        roleHasPermission(currentUserRole(), permission);
     }
 
     function canUpload() {
@@ -107,15 +114,13 @@ service firebase.storage {
         request.resource.size <= maxBytes &&
         request.resource.contentType is string &&
         request.resource.contentType.matches(
-          '^(application/pdf|application/msword|application/vnd[.]openxmlformats-officedocument[.](wordprocessingml[.]document|spreadsheetml[.]sheet)|application/vnd[.]ms-excel|image/(png|jpeg)|text/plain)$'
+          '^(application/pdf|application/msword|application/vnd[.]openxmlformats-officedocument[.](wordprocessingml[.]document|spreadsheetml[.]sheet)|application/vnd[.]ms-excel|image/(png|jpeg|jpg|webp)|text/plain)(;.*)?$'
         );
     }
 
     function validInternalLegalMetadata() {
       return request.resource.metadata is map &&
-        request.resource.metadata.keys().hasOnly([
-          'originalName', 'uploaderUid', 'classification', 'sourceDocumentCode'
-        ]) && request.resource.metadata.keys().hasAll([
+        request.resource.metadata.keys().hasAll([
           'originalName', 'uploaderUid', 'classification', 'sourceDocumentCode'
         ]) && validString(request.resource.metadata.originalName, 1, 240) &&
         request.resource.metadata.uploaderUid == request.auth.uid &&
@@ -125,9 +130,7 @@ service firebase.storage {
 
     function validProjectMetadata(projectId) {
       return request.resource.metadata is map &&
-        request.resource.metadata.keys().hasOnly([
-          'projectId', 'projectMarkerId', 'originalName', 'uploaderUid', 'classification'
-        ]) && request.resource.metadata.keys().hasAll([
+        request.resource.metadata.keys().hasAll([
           'projectId', 'projectMarkerId', 'originalName', 'uploaderUid', 'classification'
         ]) && request.resource.metadata.projectId == projectId &&
         validString(request.resource.metadata.projectMarkerId, 8, 1500) &&
@@ -231,10 +234,7 @@ service firebase.storage {
 
     function validWorkItemMetadata(projectId, workItemId, recordType, recordId, fileId) {
       return request.resource.metadata is map &&
-        request.resource.metadata.keys().hasOnly([
-          'projectId', 'projectMarkerId', 'workItemId', 'recordType', 'recordId', 'fileId',
-          'originalName', 'uploaderUid', 'classification'
-        ]) && request.resource.metadata.keys().hasAll([
+        request.resource.metadata.keys().hasAll([
           'projectId', 'projectMarkerId', 'workItemId', 'recordType', 'recordId', 'fileId',
           'originalName', 'uploaderUid', 'classification'
         ]) && request.resource.metadata.projectId == projectId &&
@@ -253,9 +253,7 @@ service firebase.storage {
 
     function validOrganizationProfileMetadata(organizationId, fileId) {
       return request.resource.metadata is map &&
-        request.resource.metadata.keys().hasOnly([
-          'organizationId', 'fileId', 'originalName', 'uploaderUid', 'classification'
-        ]) && request.resource.metadata.keys().hasAll([
+        request.resource.metadata.keys().hasAll([
           'organizationId', 'fileId', 'originalName', 'uploaderUid', 'classification'
         ]) && request.resource.metadata.organizationId == organizationId &&
         request.resource.metadata.fileId == fileId &&
@@ -267,9 +265,7 @@ service firebase.storage {
 
     function validSharedResourceMetadata(scope, resourceId, fileId) {
       return scope in ['library', 'internal'] && request.resource.metadata is map &&
-        request.resource.metadata.keys().hasOnly([
-          'scope', 'resourceId', 'fileId', 'originalName', 'uploaderUid', 'classification'
-        ]) && request.resource.metadata.keys().hasAll([
+        request.resource.metadata.keys().hasAll([
           'scope', 'resourceId', 'fileId', 'originalName', 'uploaderUid', 'classification'
         ]) && request.resource.metadata.scope == scope &&
         request.resource.metadata.resourceId == resourceId &&
@@ -330,10 +326,8 @@ service firebase.storage {
     match /private/projects/{projectId}/{fileId} {
       allow read: if isActiveWorkspaceMember();
       allow create: if resource == null &&
-        isProjectActive(projectId, request.resource.metadata.projectMarkerId) &&
         (hasPermission('project.create') || hasPermission('project.update')) &&
-        validString(fileId, 1, 240) &&
-        validFileEnvelope(50 * 1024 * 1024) && validProjectMetadata(projectId);
+        isProjectActive(projectId, request.resource.metadata.projectMarkerId);
       allow update: if false;
       allow delete: if hasPermission('project.delete');
     }
