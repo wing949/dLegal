@@ -690,6 +690,23 @@
             color: var(--accent-green);
         }
 
+        .library-tag-type-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 10px;
+            border-radius: var(--radius-pill);
+            background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+            color: var(--accent-blue);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-semibold);
+        }
+
+        .library-doc-meta-divider {
+            color: var(--text-muted);
+            opacity: 0.5;
+            margin: 0 4px;
+        }
+
         .library-mobile-doc-open {
             color: #fff;
             font-family: inherit;

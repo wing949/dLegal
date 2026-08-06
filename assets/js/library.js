@@ -343,21 +343,24 @@
                     </button>
                 </td>
                 <td class="library-mobile-card-cell" colspan="9">
-                    <article class="library-mobile-doc-card" aria-label="${escapeHtml(title)}">
+                    <article class="library-mobile-doc-card"
+                             onclick="event.stopPropagation(); window.dLegalSharedResources?.open?.('library', '${safeResourceId}')"
+                             role="button" tabindex="0" style="cursor:pointer;"
+                             aria-label="${escapeHtml(title)}">
                         <header class="library-mobile-doc-head">
                             <span class="library-mobile-doc-icon" aria-hidden="true"><i class="fa-regular fa-file-lines" aria-hidden="true"></i></span>
                             <div class="library-mobile-doc-heading">
                                 <h3>${escapeHtml(title)}</h3>
                                 <p>${escapeHtml(documentNumber)}</p>
-                                <div class="library-mobile-doc-tags" aria-label="Phân loại văn bản"><span>${escapeHtml(type)}</span><span>${escapeHtml(field)}</span></div>
                             </div>
                             <span class="library-mobile-doc-index" aria-label="Số thứ tự ${displayIndex}">${displayIndex}</span>
                         </header>
                         <p class="library-mobile-doc-summary">${escapeHtml(resource.file?.name || 'Tài liệu nội bộ')}</p>
                         <dl class="library-mobile-doc-meta">
                             <div class="library-mobile-doc-meta-row basis"><dt><i class="fa-solid fa-landmark" aria-hidden="true"></i><span>Căn cứ</span></dt><dd>${escapeHtml(basis)}</dd></div>
-                            <div class="library-mobile-doc-meta-row"><dt><i class="fa-regular fa-calendar" aria-hidden="true"></i><span>Ban hành</span></dt><dd>${escapeHtml(issueDate)}</dd></div>
-                            <div class="library-mobile-doc-meta-row effective"><dt><i class="fa-regular fa-calendar-check" aria-hidden="true"></i><span>Hiệu lực</span></dt><dd>${escapeHtml(effectiveDate)}</dd></div>
+                            <div class="library-mobile-doc-meta-row type"><dt><i class="fa-solid fa-file-contract" aria-hidden="true"></i><span>Loại văn bản</span></dt><dd><span class="library-tag-type-badge">${escapeHtml(getLibraryTypeLabel(type))}</span></dd></div>
+                            <div class="library-mobile-doc-meta-row field"><dt><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Lĩnh vực</span></dt><dd>${escapeHtml(field)}</dd></div>
+                            <div class="library-mobile-doc-meta-row dates"><dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i><span>Thời gian</span></dt><dd>Ban hành: ${escapeHtml(issueDate)} <span class="library-doc-meta-divider">|</span> Hiệu lực: ${escapeHtml(effectiveDate)}</dd></div>
                         </dl>
                         <button type="button" class="library-mobile-doc-open" onclick="event.stopPropagation(); window.dLegalSharedResources?.open?.('library', '${safeResourceId}')"><span>Mở tệp</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></button>
                     </article>
@@ -426,10 +429,6 @@
                                 <div class="library-mobile-doc-heading">
                                     <h3>${escapeHtml(mobileDisplayTitle)}</h3>
                                     <p>${renderLibraryDocId(doc.id)}</p>
-                                    <div class="library-mobile-doc-tags" aria-label="Phân loại văn bản">
-                                        <span>${escapeHtml(getLibraryTypeLabel(doc.type))}</span>
-                                        <span>${escapeHtml(doc.field)}</span>
-                                    </div>
                                 </div>
                                 <span class="library-mobile-doc-index" aria-label="Số thứ tự ${displayIndex}">${displayIndex}</span>
                             </header>
@@ -439,13 +438,17 @@
                                     <dt><i class="fa-solid fa-landmark" aria-hidden="true"></i><span>Căn cứ</span></dt>
                                     <dd>${escapeHtml(doc.basis)}</dd>
                                 </div>
-                                <div class="library-mobile-doc-meta-row">
-                                    <dt><i class="fa-regular fa-calendar" aria-hidden="true"></i><span>Ban hành</span></dt>
-                                    <dd>${escapeHtml(doc.issue_date)}</dd>
+                                <div class="library-mobile-doc-meta-row type">
+                                    <dt><i class="fa-solid fa-file-contract" aria-hidden="true"></i><span>Loại văn bản</span></dt>
+                                    <dd><span class="library-tag-type-badge">${escapeHtml(getLibraryTypeLabel(doc.type))}</span></dd>
                                 </div>
-                                <div class="library-mobile-doc-meta-row effective">
-                                    <dt><i class="fa-regular fa-calendar-check" aria-hidden="true"></i><span>Hiệu lực</span></dt>
-                                    <dd>${escapeHtml(doc.effective_date)}</dd>
+                                <div class="library-mobile-doc-meta-row field">
+                                    <dt><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Lĩnh vực</span></dt>
+                                    <dd>${escapeHtml(doc.field)}</dd>
+                                </div>
+                                <div class="library-mobile-doc-meta-row dates">
+                                    <dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i><span>Thời gian</span></dt>
+                                    <dd>Ban hành: ${escapeHtml(doc.issue_date)} <span class="library-doc-meta-divider">|</span> Hiệu lực: ${escapeHtml(doc.effective_date)}</dd>
                                 </div>
                             </dl>
                             <button type="button"
