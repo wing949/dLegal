@@ -302,7 +302,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding-bottom: 12px;
+    padding-bottom: 8px;
     border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
 }
 
@@ -371,9 +371,10 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 5px 0;
+    padding: 3px 0;
     border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
     font-size: var(--font-size-sm);
+    line-height: 1.2;
     color: var(--text-primary);
 }
 
@@ -385,6 +386,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    line-height: 1.2;
 }
 
 .internal-directory-card__subinfo-item i {
@@ -395,14 +397,14 @@
 
 .internal-directory-card__vdivider {
     width: 1px;
-    height: 14px;
+    height: 12px;
     background: color-mix(in srgb, var(--panel-border) 80%, transparent);
     flex-shrink: 0;
 }
 
 /* Row 3: Capabilities section */
 .internal-directory-card__capability-section {
-    padding: 10px 0;
+    padding: 8px 0;
     border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
 }
 
@@ -1186,14 +1188,16 @@ body.internal-directory-drawer-open {
 
     .internal-directory-card__subinfo {
         flex-wrap: wrap;
-        gap: 4px 10px;
-        padding: 4px 0;
+        gap: 3px 10px;
+        padding: 2px 0;
         font-size: var(--font-size-sm);
+        line-height: 1.2;
     }
 
     .internal-directory-card__subinfo-item {
         white-space: normal;
         word-break: break-word;
+        line-height: 1.2;
     }
 
     .internal-directory-card__subinfo-item i {
