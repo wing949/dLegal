@@ -1603,7 +1603,8 @@
             targetFileName = `${storagePrefix}${fileId}`;
         }
 
-        const storagePath = `private/projects/${normalizedProjectId}/${targetFileName}`;
+        const subfolder = options.isLogo ? 'identity' : options.isRendering ? 'renderings' : 'documents';
+        const storagePath = `private/projects/${normalizedProjectId}/${subfolder}/${targetFileName}`;
         const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
         let uploadResult = null;
         if (window.DLEGAL_STORAGE_CLIENT?.uploadFile) {
@@ -1665,7 +1666,8 @@
         return uploadProjectImage(projectId, file, {
             label: 'Ảnh phối cảnh',
             defaultName: 'phoi-canh',
-            storagePrefix: 'rendering-'
+            storagePrefix: 'rendering-',
+            isRendering: true
         });
     }
 

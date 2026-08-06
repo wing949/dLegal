@@ -332,6 +332,33 @@ service firebase.storage {
       allow delete: if hasPermission('project.delete');
     }
 
+    match /private/projects/{projectId}/identity/{fileId} {
+      allow read: if isActiveWorkspaceMember();
+      allow create: if resource == null &&
+        (hasPermission('project.create') || hasPermission('project.update')) &&
+        isProjectActive(projectId, request.resource.metadata.projectMarkerId);
+      allow update: if false;
+      allow delete: if hasPermission('project.delete');
+    }
+
+    match /private/projects/{projectId}/renderings/{fileId} {
+      allow read: if isActiveWorkspaceMember();
+      allow create: if resource == null &&
+        (hasPermission('project.create') || hasPermission('project.update')) &&
+        isProjectActive(projectId, request.resource.metadata.projectMarkerId);
+      allow update: if false;
+      allow delete: if hasPermission('project.delete');
+    }
+
+    match /private/projects/{projectId}/documents/{stepId}/{fileId} {
+      allow read: if isActiveWorkspaceMember();
+      allow create: if resource == null &&
+        (hasPermission('project.create') || hasPermission('project.update')) &&
+        isProjectActive(projectId, request.resource.metadata.projectMarkerId);
+      allow update: if false;
+      allow delete: if hasPermission('project.delete');
+    }
+
     match /private/projects/{projectId}/work-items/{workItemId}/{recordType}/{recordId}/{fileId} {
       // Artifact reads đi qua Vercel RPC để cấp signed URL sống 2 phút;
       // client không thể tự tạo Firebase bearer download token lâu dài.
