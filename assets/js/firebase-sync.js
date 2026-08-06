@@ -1587,17 +1587,31 @@
         const fileId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${safeName}`;
         const storagePath = `private/projects/${normalizedProjectId}/${storagePrefix}${fileId}`;
         const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
-        const ref = app.storage().ref(storagePath);
-        await ref.put(file, {
-            contentType: file.type,
-            customMetadata: {
-                projectId: normalizedProjectId,
-                projectMarkerId,
-                originalName: String(file.name || safeName).slice(0, 240),
-                uploaderUid: String(profile?.user?.uid || profile?.uid || auth?.currentUser?.uid || '').trim(),
-                classification: 'internal'
-            }
-        });
+        if (window.DLEGAL_STORAGE_CLIENT?.uploadFile) {
+            await window.DLEGAL_STORAGE_CLIENT.uploadFile({
+                storagePath,
+                file,
+                customMetadata: {
+                    projectId: normalizedProjectId,
+                    projectMarkerId,
+                    originalName: String(file.name || safeName).slice(0, 240),
+                    uploaderUid: String(profile?.user?.uid || profile?.uid || auth?.currentUser?.uid || '').trim(),
+                    classification: 'internal'
+                }
+            });
+        } else {
+            const ref = app.storage().ref(storagePath);
+            await ref.put(file, {
+                contentType: file.type,
+                customMetadata: {
+                    projectId: normalizedProjectId,
+                    projectMarkerId,
+                    originalName: String(file.name || safeName).slice(0, 240),
+                    uploaderUid: String(profile?.user?.uid || profile?.uid || auth?.currentUser?.uid || '').trim(),
+                    classification: 'internal'
+                }
+            });
+        }
         return {
             name: String(file.name || safeName).slice(0, 240),
             storagePath,
