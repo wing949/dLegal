@@ -2713,12 +2713,7 @@ function getProjectIconBgClass(project) {
 function getProjectLogoUrl(proj) {
     if (!proj) return '';
     const logoObj = proj.logoUrl || proj.logo || proj.logo_url;
-    if (!logoObj) {
-        if (String(proj.id) === '1785987972960' || String(proj.code || '').trim() === 'D2503') {
-            return `https://firebasestorage.googleapis.com/v0/b/dlegal-7678-c7a28.firebasestorage.app/o/private%2Fprojects%2F1785987972960%2Flogo-1786006467507-f07sdlto-images.jpg?alt=media`;
-        }
-        return '';
-    }
+    if (!logoObj) return '';
     if (typeof logoObj === 'string') {
         const str = logoObj.trim();
         if (str.startsWith('http://') || str.startsWith('https://') || str.startsWith('data:')) {
