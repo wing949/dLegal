@@ -1053,12 +1053,6 @@ async function saveProjectEditModal(projId) {
     const initialHtml = submitButton.innerHTML;
     submitButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang lưu...';
     try {
-        const [newLogo, newRenderings] = await Promise.all([
-            logoFile ? window.dLegalCloudStore.uploadProjectLogo(String(project.id), logoFile) : Promise.resolve(null),
-            renderingFiles.length
-                ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(String(project.id), file)))
-                : Promise.resolve([])
-        ]);
         Object.assign(project, {
             code,
             shortName,
@@ -1069,14 +1063,36 @@ async function saveProjectEditModal(projId) {
             province,
             scale,
             constructionLevel,
-            location: industrialPark ? 'kcn' : 'non-kcn',
-            ...(newLogo ? { logo: newLogo, logoUrl: newLogo.url || newLogo } : {}),
-            renderings: [...(Array.isArray(project.renderings) ? project.renderings : []), ...newRenderings]
+            location: industrialPark ? 'kcn' : 'non-kcn'
         });
         saveProjectsState();
         if (typeof window.flushDLegalProjectChanges === 'function') {
-            await window.flushDLegalProjectChanges();
+            const initialSync = await window.flushDLegalProjectChanges();
+            if (initialSync && !initialSync.ok) {
+                throw new Error(initialSync?.error?.message || 'Không thể đồng bộ thông tin dự án trước khi tải tệp.');
+            }
         }
+
+        if (logoFile || renderingFiles.length) {
+            const [newLogo, newRenderings] = await Promise.all([
+                logoFile ? window.dLegalCloudStore.uploadProjectLogo(String(project.id), logoFile) : Promise.resolve(null),
+                renderingFiles.length
+                    ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(String(project.id), file)))
+                    : Promise.resolve([])
+            ]);
+            if (newLogo) {
+                project.logo = newLogo;
+                project.logoUrl = newLogo.url || newLogo;
+            }
+            if (newRenderings.length) {
+                project.renderings = [...(Array.isArray(project.renderings) ? project.renderings : []), ...newRenderings];
+            }
+            saveProjectsState();
+            if (typeof window.flushDLegalProjectChanges === 'function') {
+                await window.flushDLegalProjectChanges();
+            }
+        }
+
         closeProjectEditModal();
         renderTracker();
         selectProject(project.id);

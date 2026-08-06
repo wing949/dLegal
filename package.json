@@ -30,7 +30,9 @@
     "check:functions": "npm --prefix functions run check",
     "test:firestore-rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project dlegal-7678-c7a28 \"node scripts/test-firestore-auth-rules.js\"",
     "test:storage-rules": "npx -y firebase-tools@latest emulators:exec --only firestore,storage --project dlegal-7678-c7a28 \"node scripts/test-storage-auth-rules.js\"",
-    "test:auth-security": "npm run test:auth-assets && npm run test:auth-ui && npm run test:api-auth && npm run test:auth-rpc && npm run test:auth-bootstrap && npm run test:auth-core && npm run check:auth-core && npm run test:firestore-rules && npm run test:storage-rules"
+    "test:auth-security": "npm run test:auth-assets && npm run test:auth-ui && npm run test:api-auth && npm run test:auth-rpc && npm run test:auth-bootstrap && npm run test:auth-core && npm run check:auth-core && npm run test:firestore-rules && npm run test:storage-rules",
+    "setup:storage-cors": "node scripts/set-storage-cors.js",
+    "deploy:storage-rules": "cmd /c npx firebase deploy --only storage --project dlegal-7678-c7a28"
   },
   "devDependencies": {
     "pdfjs-dist": "^4.10.38"
