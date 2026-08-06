@@ -851,6 +851,50 @@ function setProjectEditModalError(message = '') {
     error.hidden = !message;
 }
 
+function formatSquareMetersInput(rawVal) {
+    if (rawVal === undefined || rawVal === null) return '';
+    let str = String(rawVal).replace(/\s*m²?2?/gi, '').trim();
+    if (!str) return '';
+
+    str = str.replace(/\./g, '');
+    const parts = str.split(',');
+    const integerDigits = parts[0].replace(/\D/g, '');
+    const decimalDigits = parts.length > 1 ? parts.slice(1).join('').replace(/\D/g, '') : null;
+
+    if (!integerDigits && decimalDigits === null) return '';
+
+    const formattedInt = integerDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const displayInt = formattedInt || '0';
+
+    const numStr = decimalDigits !== null ? `${displayInt},${decimalDigits}` : displayInt;
+    return `${numStr} m²`;
+}
+
+function setupSquareMetersInputHandler(inputEl) {
+    if (!inputEl || inputEl.dataset.squareMetersHandled === 'true') return;
+    inputEl.dataset.squareMetersHandled = 'true';
+    inputEl.placeholder = 'Ví dụ: 15.000 m²';
+
+    if (inputEl.value) {
+        const initFmt = formatSquareMetersInput(inputEl.value);
+        if (initFmt) inputEl.value = initFmt;
+    }
+
+    inputEl.addEventListener('input', () => {
+        const val = inputEl.value;
+        const formatted = formatSquareMetersInput(val);
+        if (formatted !== val) {
+            inputEl.value = formatted;
+        }
+    });
+
+    inputEl.addEventListener('blur', () => {
+        if (inputEl.value.endsWith(', m²')) {
+            inputEl.value = inputEl.value.replace(', m²', ' m²');
+        }
+    });
+}
+
 function openProjectEditModal(projId) {
     if (!canConfigureProjectWorkflow()) {
         showProjectWorkflowToast('Bạn không có quyền chỉnh sửa thông tin dự án.', 'error');
