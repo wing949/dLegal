@@ -894,7 +894,7 @@ function openProjectEditModal(projId) {
                 </label>
                 <label class="project-edit-field">
                     <span>Quy mô</span>
-                    <input type="text" name="scaleDescription" value="${escapeHtml(project.scaleDescription || '')}" maxlength="240" placeholder="Ví dụ: 12 ha, 2 nhà xưởng">
+                    <input type="text" name="scaleDescription" value="${escapeHtml(formatSquareMetersInput(project.scaleDescription) || project.scaleDescription || '')}" maxlength="240" placeholder="Ví dụ: 15.000 m²">
                 </label>
                 <label class="project-edit-field">
                     <span>Khu công nghiệp</span>
@@ -922,6 +922,11 @@ function openProjectEditModal(projId) {
                         ['cap-v', 'Cấp công trình V']
                     ], project.constructionLevel || 'cap-ii')}</select>
                 </label>
+                <label class="project-edit-field project-edit-field--wide tracker-rendering-upload">
+                    <span>Thay đổi / Bổ sung ảnh logo</span>
+                    <input type="file" name="logo" accept="image/png,image/jpeg">
+                    <small>${getProjectLogoUrl(project) ? 'Đã có logo. Tải tệp mới để thay thế; PNG/JPEG, tối đa 10 MB.' : 'PNG/JPEG, tối đa 10 MB.'}</small>
+                </label>
                 <label class="project-edit-field project-edit-field--wide project-edit-renderings">
                     <span>Bổ sung ảnh phối cảnh</span>
                     <input type="file" name="renderings" accept="image/png,image/jpeg" multiple>
@@ -946,6 +951,7 @@ function openProjectEditModal(projId) {
         saveProjectEditModal(projId);
     });
     document.body.appendChild(modal);
+    setupSquareMetersInputHandler(modal.querySelector('input[name="scaleDescription"]'));
     modal.querySelector('input[name="name"]')?.focus({ preventScroll: true });
 }
 
@@ -970,6 +976,7 @@ async function saveProjectEditModal(projId) {
     const province = String(fields.get('province') || '').trim();
     const scale = String(fields.get('scale') || 'nhom-b');
     const constructionLevel = String(fields.get('constructionLevel') || 'cap-ii');
+    const logoFile = form.querySelector('input[name="logo"]')?.files?.[0] || null;
     const renderingFiles = Array.from(form.querySelector('input[name="renderings"]')?.files || []);
 
     if (!name) {
@@ -987,6 +994,10 @@ async function saveProjectEditModal(projId) {
         form.querySelector('input[name="code"]')?.focus();
         return;
     }
+    if (logoFile && (!['image/png', 'image/jpeg'].includes(logoFile.type) || logoFile.size <= 0 || logoFile.size > 10 * 1024 * 1024)) {
+        setProjectEditModalError('Ảnh logo phải là PNG/JPEG và không vượt quá 10 MB.');
+        return;
+    }
     if (renderingFiles.some(file => !['image/png', 'image/jpeg'].includes(file.type) || file.size <= 0 || file.size > 10 * 1024 * 1024)) {
         setProjectEditModalError('Ảnh phối cảnh phải là PNG/JPEG và không vượt quá 10 MB mỗi ảnh.');
         return;
@@ -998,9 +1009,12 @@ async function saveProjectEditModal(projId) {
     const initialHtml = submitButton.innerHTML;
     submitButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang lưu...';
     try {
-        const newRenderings = renderingFiles.length
-            ? await Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(String(project.id), file)))
-            : [];
+        const [newLogo, newRenderings] = await Promise.all([
+            logoFile ? window.dLegalCloudStore.uploadProjectLogo(String(project.id), logoFile) : Promise.resolve(null),
+            renderingFiles.length
+                ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(String(project.id), file)))
+                : Promise.resolve([])
+        ]);
         Object.assign(project, {
             code,
             shortName,
@@ -1012,6 +1026,7 @@ async function saveProjectEditModal(projId) {
             scale,
             constructionLevel,
             location: industrialPark ? 'kcn' : 'non-kcn',
+            ...(newLogo ? { logo: newLogo, logoUrl: newLogo.url || newLogo } : {}),
             renderings: [...(Array.isArray(project.renderings) ? project.renderings : []), ...newRenderings]
         });
         saveProjectsState();
@@ -2687,6 +2702,7 @@ function renderTrackerProjectsSubNav() {
 function renderTracker() {
     const tableBody = document.getElementById('projectsTableBody');
     if (!tableBody) return;
+    setupSquareMetersInputHandler(document.getElementById('newProjScaleDescription'));
     const createPanel = document.getElementById('trackerCreatePanel');
     const isDetailActive = Boolean(document.getElementById('trackerProjectDetailView')?.classList.contains('active'));
     if (createPanel) {
