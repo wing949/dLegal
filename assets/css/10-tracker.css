@@ -683,25 +683,36 @@
 
         .tracker-side-link {
             width: 100%;
+            box-sizing: border-box;
             border: 0;
             background: transparent;
             color: var(--text-secondary);
-            min-height: 42px;
-            padding: 0 12px;
+            min-height: 40px;
+            padding: 0 10px;
             border-radius: var(--radius-control);
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 8px;
             font-weight: var(--font-weight-semibold);
             font-size: var(--font-size-base);
             cursor: pointer;
             text-align: left;
+            overflow: hidden;
         }
 
-        .tracker-side-link i {
+        .tracker-side-link-text {
+            flex: 1;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tracker-side-link i:first-child {
             width: 18px;
             text-align: center;
             color: var(--accent-blue);
+            flex-shrink: 0;
         }
 
         .tracker-side-link.active,
@@ -734,10 +745,12 @@
         .tracker-side-nav-group {
             display: flex;
             flex-direction: column;
+            width: 100%;
         }
 
         .tracker-side-nav-arrow {
             margin-left: auto;
+            flex-shrink: 0;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -746,6 +759,11 @@
             font-size: var(--font-size-xs);
             transition: transform 200ms ease;
             cursor: pointer;
+        }
+
+        .tracker-side-link.active .tracker-side-nav-arrow,
+        .tracker-side-link:hover .tracker-side-nav-arrow {
+            color: #ffffff;
         }
 
         .tracker-side-nav-group:not(.expanded) .tracker-side-nav-arrow {
@@ -759,11 +777,11 @@
         .tracker-side-sub-nav {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 3px;
             margin-top: 6px;
             margin-bottom: 6px;
             padding-left: 6px;
-            max-height: 380px;
+            max-height: 360px;
             overflow-y: auto;
             scrollbar-width: thin;
         }
@@ -771,8 +789,8 @@
         .tracker-side-proj-item {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding: 6px 8px;
+            gap: 8px;
+            padding: 5px 8px;
             border-radius: var(--radius-control);
             background: transparent;
             cursor: pointer;
@@ -795,9 +813,9 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 34px;
-            height: 34px;
-            min-width: 34px;
+            width: 30px;
+            height: 30px;
+            min-width: 30px;
             border-radius: 8px;
             font-size: var(--font-size-xs);
             font-weight: var(--font-weight-bold);
@@ -840,15 +858,8 @@
             flex: 1;
             min-width: 0;
             display: flex;
-            flex-direction: column;
-            gap: 1px;
-        }
-
-        .tracker-side-proj-head {
-            display: flex;
             align-items: center;
             gap: 4px;
-            min-width: 0;
         }
 
         .tracker-side-proj-title {
@@ -869,23 +880,6 @@
             font-weight: var(--font-weight-medium);
             color: var(--text-secondary);
             flex-shrink: 0;
-        }
-
-        .tracker-side-proj-sub {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            font-size: var(--font-size-xs);
-            color: var(--text-secondary);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            line-height: 1.2;
-        }
-
-        .tracker-side-proj-dot {
-            font-size: var(--font-size-label);
-            opacity: 0.6;
         }
 
         .tracker-side-proj-empty {

@@ -2647,10 +2647,6 @@ function renderTrackerProjectsSubNav() {
         const isSelected = isDetailActive && String(proj.id) === activeId;
         const codeOrName = escapeHtml(proj.code || proj.name || 'Dự án');
         const fullName = escapeHtml(proj.name || proj.code || 'Dự án');
-        const activeStepId = getDerivedProjectActiveStepId(proj);
-        const activeStep = STEPS_DATA.find(s => s.id === activeStepId);
-        const stageName = activeStep ? getTrackerStepTitle(activeStep) : 'Pháp lý dự án';
-        const ownerName = getProjectOwner(proj);
         const procSummary = getProjectProcedureSummary(proj);
         const totalItems = procSummary.total || 0;
         const initials = getProjectAssigneeInitials(proj.name || proj.code || 'DA');
@@ -2664,15 +2660,8 @@ function renderTrackerProjectsSubNav() {
                     ${proj.logoUrl ? `<img src="${escapeHtml(proj.logoUrl)}" alt="Logo">` : `<span>${escapeHtml(initials)}</span>`}
                 </div>
                 <div class="tracker-side-proj-info">
-                    <div class="tracker-side-proj-head">
-                        <span class="tracker-side-proj-title">${codeOrName}</span>
-                        ${totalItems ? `<span class="tracker-side-proj-count">(${totalItems})</span>` : ''}
-                    </div>
-                    <div class="tracker-side-proj-sub">
-                        <span>${escapeHtml(stageName)}</span>
-                        <span class="tracker-side-proj-dot">•</span>
-                        <span>${escapeHtml(ownerName)}</span>
-                    </div>
+                    <span class="tracker-side-proj-title">${codeOrName}</span>
+                    ${totalItems ? `<span class="tracker-side-proj-count">(${totalItems})</span>` : ''}
                 </div>
             </div>
         `;
