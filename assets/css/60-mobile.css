@@ -174,11 +174,16 @@
         gap: 8px;
     }
 
-    .tracker-create-fields .tracker-rendering-upload,
     .tracker-create-fields .tracker-create-field-row,
-    .tracker-create-panel h3,
-    .tracker-create-panel .tracker-primary-btn {
+    .tracker-create-panel h3 {
         grid-column: 1 / -1;
+    }
+
+    .tracker-create-fields .tracker-primary-btn {
+        grid-column: span 1;
+        align-self: end;
+        height: 36px;
+        margin-top: 0;
     }
 
     .tracker-filter-input,
