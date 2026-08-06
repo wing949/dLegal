@@ -1578,14 +1578,32 @@
             console.warn('Không thể khởi tạo marker dự án.', err);
         });
 
-        const safeName = String(file.name || defaultName)
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/[^a-zA-Z0-9._-]+/g, '-')
-            .replace(/^-+|-+$/g, '')
-            .slice(0, 160) || defaultName;
-        const fileId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${safeName}`;
-        const storagePath = `private/projects/${normalizedProjectId}/${storagePrefix}${fileId}`;
+        const extMatch = String(file.name || '').match(/\.([a-zA-Z0-9]+)$/);
+        const ext = extMatch ? extMatch[1].toLowerCase() : (file.type === 'image/png' ? 'png' : 'jpg');
+
+        let targetFileName = '';
+        if (options.isLogo && (options.projectCode || options.shortName)) {
+            const cleanCode = String(options.projectCode || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '');
+            const cleanShort = String(options.shortName || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '');
+            if (cleanCode && cleanShort) {
+                targetFileName = `logo_${cleanCode}_${cleanShort}.${ext}`;
+            } else if (cleanCode || cleanShort) {
+                targetFileName = `logo_${cleanCode || cleanShort}.${ext}`;
+            }
+        }
+
+        if (!targetFileName) {
+            const safeName = String(file.name || defaultName)
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-zA-Z0-9._-]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .slice(0, 160) || defaultName;
+            const fileId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${safeName}`;
+            targetFileName = `${storagePrefix}${fileId}`;
+        }
+
+        const storagePath = `private/projects/${normalizedProjectId}/${targetFileName}`;
         const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
         if (window.DLEGAL_STORAGE_CLIENT?.uploadFile) {
             await window.DLEGAL_STORAGE_CLIENT.uploadFile({
@@ -1594,7 +1612,7 @@
                 customMetadata: {
                     projectId: normalizedProjectId,
                     projectMarkerId,
-                    originalName: String(file.name || safeName).slice(0, 240),
+                    originalName: String(file.name || targetFileName).slice(0, 240),
                     uploaderUid: String(profile?.user?.uid || profile?.uid || auth?.currentUser?.uid || '').trim(),
                     classification: 'internal'
                 }
@@ -1606,17 +1624,33 @@
                 customMetadata: {
                     projectId: normalizedProjectId,
                     projectMarkerId,
-                    originalName: String(file.name || safeName).slice(0, 240),
+                    originalName: String(file.name || targetFileName).slice(0, 240),
                     uploaderUid: String(profile?.user?.uid || profile?.uid || auth?.currentUser?.uid || '').trim(),
                     classification: 'internal'
                 }
             });
         }
+
+        let dataUrl = '';
+        try {
+            dataUrl = await new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result || '');
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(file);
+            });
+        } catch (e) {
+            console.warn('Không thể tạo preview URL cho ảnh logo.', e);
+        }
+
         return {
-            name: String(file.name || safeName).slice(0, 240),
+            name: String(file.name || targetFileName).slice(0, 240),
             storagePath,
             contentType: file.type,
-            uploadedAt: new Date().toISOString()
+            uploadedAt: new Date().toISOString(),
+            url: dataUrl,
+            src: dataUrl,
+            downloadUrl: dataUrl
         };
     }
 
@@ -1628,11 +1662,31 @@
         });
     }
 
-    async function uploadProjectLogo(projectId, file) {
-        return uploadProjectImage(projectId, file, {
+    async function uploadProjectLogo(projectOrId, file) {
+        let code = '';
+        let shortName = '';
+        let projId = projectOrId;
+        if (projectOrId && typeof projectOrId === 'object') {
+            projId = projectOrId.id;
+            code = projectOrId.code || '';
+            shortName = projectOrId.shortName || '';
+        }
+        if (!code || !shortName) {
+            const found = Array.isArray(window.projects)
+                ? window.projects.find(p => String(p.id) === String(projId))
+                : null;
+            if (found) {
+                code = code || found.code || '';
+                shortName = shortName || found.shortName || '';
+            }
+        }
+        return uploadProjectImage(projId, file, {
             label: 'Logo dự án',
             defaultName: 'logo-du-an',
-            storagePrefix: 'logo-'
+            storagePrefix: 'logo_',
+            projectCode: code,
+            shortName: shortName,
+            isLogo: true
         });
     }
 
