@@ -1219,34 +1219,73 @@ body.internal-directory-drawer-open {
     }
 
     .internal-directory-card__metrics-row {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 10px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
         padding-top: 10px;
     }
 
     .internal-directory-card__stats {
         display: flex;
-        justify-content: space-around;
-        width: 100%;
-        border-bottom: 1px dashed color-mix(in srgb, var(--panel-border) 60%, transparent);
-        padding-bottom: 8px;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+        width: auto;
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .internal-directory-card__stat-top {
+        font-size: var(--font-size-sm);
+        gap: 3px;
+    }
+
+    .internal-directory-card__stat-label {
+        font-size: var(--font-size-label);
+        margin-top: 0;
+    }
+
+    .internal-directory-card__vdivider {
+        display: block;
+        width: 1px;
+        height: 32px;
+        background: color-mix(in srgb, var(--panel-border) 80%, transparent);
+        flex-shrink: 0;
+        margin: 0;
     }
 
     .internal-directory-card__contact-info {
-        grid-template-columns: 1fr;
-        gap: 4px;
-        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2px 6px;
+        flex: 1;
+        min-width: 0;
+        width: auto;
     }
 
     .internal-directory-card__contact-col {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .internal-directory-card__contact-item {
+        font-size: var(--font-size-xs);
         gap: 4px;
     }
 
+    .internal-directory-card__contact-item i {
+        font-size: var(--font-size-xs);
+        width: 12px;
+    }
+
     .internal-directory-card__contact-item span {
-        white-space: normal;
-        word-break: break-all;
-        overflow-wrap: anywhere;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .internal-directory-card__footer {
