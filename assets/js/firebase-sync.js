@@ -1584,13 +1584,14 @@
         const timestamp = Date.now();
         const shortSuffix = Math.random().toString(36).slice(2, 6);
         let targetFileName = '';
-        if (options.isLogo && (options.projectCode || options.shortName)) {
+        if ((options.isLogo || options.isRendering) && (options.projectCode || options.shortName)) {
+            const prefix = options.isLogo ? 'logo' : 'rendering';
             const cleanCode = String(options.projectCode || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '');
             const cleanShort = String(options.shortName || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '');
             if (cleanCode && cleanShort) {
-                targetFileName = `logo_${cleanCode}_${cleanShort}_${timestamp}.${ext}`;
+                targetFileName = `${prefix}_${cleanCode}_${cleanShort}_${timestamp}.${ext}`;
             } else if (cleanCode || cleanShort) {
-                targetFileName = `logo_${cleanCode || cleanShort}_${timestamp}.${ext}`;
+                targetFileName = `${prefix}_${cleanCode || cleanShort}_${timestamp}.${ext}`;
             }
         }
 
@@ -1664,11 +1665,30 @@
         };
     }
 
-    async function uploadProjectRendering(projectId, file) {
-        return uploadProjectImage(projectId, file, {
+    async function uploadProjectRendering(projectOrId, file) {
+        let code = '';
+        let shortName = '';
+        let projId = projectOrId;
+        if (projectOrId && typeof projectOrId === 'object') {
+            projId = projectOrId.id;
+            code = projectOrId.code || '';
+            shortName = projectOrId.shortName || '';
+        }
+        if (!code || !shortName) {
+            const found = Array.isArray(window.projects)
+                ? window.projects.find(p => String(p.id) === String(projId))
+                : null;
+            if (found) {
+                code = code || found.code || '';
+                shortName = shortName || found.shortName || '';
+            }
+        }
+        return uploadProjectImage(projId, file, {
             label: 'Ảnh phối cảnh',
             defaultName: 'phoi-canh',
-            storagePrefix: 'rendering-',
+            storagePrefix: 'rendering_',
+            projectCode: code,
+            shortName: shortName,
             isRendering: true
         });
     }

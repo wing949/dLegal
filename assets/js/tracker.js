@@ -1077,7 +1077,7 @@ async function saveProjectEditModal(projId) {
             const [newLogo, newRenderings] = await Promise.all([
                 logoFile ? window.dLegalCloudStore.uploadProjectLogo(project, logoFile) : Promise.resolve(null),
                 renderingFiles.length
-                    ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(String(project.id), file)))
+                    ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(project, file)))
                     : Promise.resolve([])
             ]);
             if (newLogo) {
@@ -9106,7 +9106,7 @@ async function createNewProject() {
             const [logo, renderings] = await Promise.all([
                 logoFile ? window.dLegalCloudStore.uploadProjectLogo(newProj, logoFile) : Promise.resolve(null),
                 renderingFiles.length
-                    ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(String(newId), file)))
+                    ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(newProj, file)))
                     : Promise.resolve([])
             ]);
             newProj.logo = logo;
