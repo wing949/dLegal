@@ -175,6 +175,12 @@
                         <input type="text" id="newProjIndustrialPark" class="tracker-filter-input"
                             placeholder="Tên KCN/CCN hoặc để trống">
                     </label>
+                    <label class="tracker-create-field">
+                        <span>Tỉnh/thành</span>
+                        <select id="newProjProvince" class="tracker-filter-select" data-province-select>
+                            <option value="">Chọn tỉnh/thành</option>
+                        </select>
+                    </label>
                     <div class="tracker-create-field-row">
                         <label class="tracker-create-field">
                             <span>Nhóm dự án</span>
@@ -204,12 +210,6 @@
                         <span>Ảnh phối cảnh</span>
                         <input type="file" id="newProjRenderings" accept="image/png,image/jpeg" multiple>
                         <small>PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
-                    </label>
-                    <label class="tracker-create-field">
-                        <span>Tỉnh/thành</span>
-                        <select id="newProjProvince" class="tracker-filter-select" data-province-select>
-                            <option value="">Chọn tỉnh/thành</option>
-                        </select>
                     </label>
                     <button type="button" class="tracker-primary-btn" onclick="createNewProject()"><i
                             class="fa-solid fa-plus" aria-hidden="true"></i> Thêm
