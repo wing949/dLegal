@@ -371,9 +371,9 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 10px 0;
+    padding: 5px 0;
     border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-sm);
     color: var(--text-primary);
 }
 
@@ -389,7 +389,7 @@
 
 .internal-directory-card__subinfo-item i {
     color: var(--accent-blue);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-sm);
     flex-shrink: 0;
 }
 
@@ -402,7 +402,7 @@
 
 /* Row 3: Capabilities section */
 .internal-directory-card__capability-section {
-    padding: 12px 0;
+    padding: 10px 0;
     border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
 }
 
@@ -419,7 +419,7 @@
 }
 
 .internal-directory-card__section-title i {
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-sm);
 }
 
 .internal-directory-card__capability-grid {
@@ -432,14 +432,14 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-sm);
     color: var(--text-primary);
     min-width: 0;
 }
 
 .internal-directory-card__cap-item i {
     color: var(--accent-blue);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-sm);
     flex-shrink: 0;
 }
 
@@ -1187,8 +1187,8 @@ body.internal-directory-drawer-open {
     .internal-directory-card__subinfo {
         flex-wrap: wrap;
         gap: 4px 10px;
-        padding: 8px 0;
-        font-size: var(--font-size-xs);
+        padding: 4px 0;
+        font-size: var(--font-size-sm);
     }
 
     .internal-directory-card__subinfo-item {
