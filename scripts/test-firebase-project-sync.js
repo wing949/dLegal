@@ -748,6 +748,9 @@ async function run() {
             if (action === 'saveWorkItemDocument') {
                 return { ok: true, workItemId: data.workItemId, stateRevision: 2 };
             }
+            if (action === 'ensureActiveProjectMarker') {
+                return { ok: true, projectId: data.projectId };
+            }
             throw new Error(`Unexpected RPC action: ${action}`);
         }
     });

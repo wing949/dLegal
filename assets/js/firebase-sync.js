@@ -1574,6 +1574,10 @@
             throw new Error('Firebase Storage chưa sẵn sàng.');
         }
 
+        await ensureActiveProjectMarker(normalizedProjectId).catch(err => {
+            console.warn('Không thể khởi tạo marker dự án.', err);
+        });
+
         const safeName = String(file.name || defaultName)
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')

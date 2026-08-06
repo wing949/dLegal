@@ -1074,6 +1074,9 @@ async function saveProjectEditModal(projId) {
             renderings: [...(Array.isArray(project.renderings) ? project.renderings : []), ...newRenderings]
         });
         saveProjectsState();
+        if (typeof window.flushDLegalProjectChanges === 'function') {
+            await window.flushDLegalProjectChanges();
+        }
         closeProjectEditModal();
         renderTracker();
         selectProject(project.id);
