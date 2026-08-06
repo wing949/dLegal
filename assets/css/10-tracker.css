@@ -6451,15 +6451,13 @@
     }
 
     .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden])) .tracker-primary-btn {
-        position: sticky;
-        bottom: 18px;
-        z-index: 2;
+        flex: 0 0 auto;
     }
 
     /* Override the legacy flex spacer so upload controls and the action stay compact. */
     .app-container-tracker:has(.tracker-dashboard-view.chart-mode:not([hidden]))
         .tracker-create-panel > .tracker-primary-btn {
-        margin-top: 4px;
+        margin-top: auto;
     }
 
     .tracker-main:has(.tracker-dashboard-view.chart-mode:not([hidden])) {
