@@ -1192,18 +1192,18 @@ function createInternalOrganizationDrawer() {
                                 ${getInternalOrganizationProvinceOptions()}
                             </select>
                         </label>
+                        <label class="internal-directory-field internal-directory-field--organization-certificate">
+                            <span>Mã chứng chỉ năng lực HĐXD</span>
+                            <input type="text" id="internalOrganizationCertificateCode" maxlength="100" placeholder="Ví dụ: 00027412" data-org-editable>
+                        </label>
                     </div>
 
                     <section class="internal-directory-form-section">
-                        <div class="internal-directory-capability-head-row">
+                        <div class="internal-directory-form-section__head">
                             <div>
                                 <h4>Hồ sơ năng lực</h4>
                                 <p>Cập nhật tóm tắt năng lực; có thể đính kèm profile.</p>
                             </div>
-                            <label class="internal-directory-field internal-directory-field--certificate-code">
-                                <span>Mã chứng chỉ năng lực HĐXD</span>
-                                <input type="text" id="internalOrganizationCertificateCode" maxlength="100" placeholder="Ví dụ: 00027412" data-org-editable>
-                            </label>
                         </div>
                         <label class="internal-directory-field internal-directory-field--wide" style="margin-top: 8px;">
                             <span>Phạm vi hoạt động</span>
@@ -1224,14 +1224,6 @@ function createInternalOrganizationDrawer() {
                         <div class="internal-directory-attachment-list" id="internalOrganizationAttachments"></div>
                     </section>
 
-                    <div class="internal-directory-project-summary internal-directory-project-summary--compact" aria-label="Dự án đang hợp tác">
-                        <div class="internal-directory-project-summary__head">
-                            <strong>Dự án đang hợp tác</strong>
-                            <span>Tự động cập nhật từ hồ sơ, kết quả hoặc văn bản đầu việc.</span>
-                        </div>
-                        <div class="internal-directory-project-links" id="internalOrganizationProjectLinks"></div>
-                    </div>
-
                     <section class="internal-directory-form-section internal-directory-form-section--contacts">
                         <div class="internal-directory-form-section__head">
                             <div>
@@ -1250,6 +1242,14 @@ function createInternalOrganizationDrawer() {
                         <span>Ghi chú</span>
                         <textarea id="internalOrganizationNotes" rows="3" maxlength="2000" placeholder="Nhập ghi chú (nếu có)..." data-org-editable></textarea>
                     </label>
+
+                    <div class="internal-directory-project-summary internal-directory-project-summary--compact" aria-label="Dự án đang hợp tác">
+                        <div class="internal-directory-project-summary__head">
+                            <strong>Dự án đang hợp tác</strong>
+                            <span>Tự động cập nhật từ hồ sơ, kết quả hoặc văn bản đầu việc.</span>
+                        </div>
+                        <div class="internal-directory-project-links" id="internalOrganizationProjectLinks"></div>
+                    </div>
                     <div class="internal-directory-form-status" id="internalOrganizationFormStatus"
                         role="status" aria-live="polite"></div>
                 </div>
