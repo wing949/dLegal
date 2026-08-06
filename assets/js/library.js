@@ -360,7 +360,7 @@
                             <div class="library-mobile-doc-meta-row basis"><dt><i class="fa-solid fa-landmark" aria-hidden="true"></i><span>Căn cứ</span></dt><dd>${escapeHtml(basis)}</dd></div>
                             <div class="library-mobile-doc-meta-row type"><dt><i class="fa-solid fa-file-contract" aria-hidden="true"></i><span>Loại văn bản</span></dt><dd><span class="library-tag-type-badge">${escapeHtml(getLibraryTypeLabel(type))}</span></dd></div>
                             <div class="library-mobile-doc-meta-row field"><dt><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Lĩnh vực</span></dt><dd>${escapeHtml(field)}</dd></div>
-                            <div class="library-mobile-doc-meta-row dates"><dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i><span>Thời gian</span></dt><dd>Ban hành: ${escapeHtml(issueDate)} <span class="library-doc-meta-divider">|</span> Hiệu lực: ${escapeHtml(effectiveDate)}</dd></div>
+                            <div class="library-mobile-doc-meta-row dates"><dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i><span>Ban hành</span></dt><dd>${escapeHtml(issueDate)} <span class="library-doc-meta-divider">|</span> Hiệu lực: ${escapeHtml(effectiveDate)}</dd></div>
                         </dl>
                         <button type="button" class="library-mobile-doc-open" onclick="event.stopPropagation(); window.dLegalSharedResources?.open?.('library', '${safeResourceId}')"><span>Mở tệp</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></button>
                     </article>
@@ -447,8 +447,8 @@
                                     <dd>${escapeHtml(doc.field)}</dd>
                                 </div>
                                 <div class="library-mobile-doc-meta-row dates">
-                                    <dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i><span>Thời gian</span></dt>
-                                    <dd>Ban hành: ${escapeHtml(doc.issue_date)} <span class="library-doc-meta-divider">|</span> Hiệu lực: ${escapeHtml(doc.effective_date)}</dd>
+                                    <dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i><span>Ban hành</span></dt>
+                                    <dd>${escapeHtml(doc.issue_date)} <span class="library-doc-meta-divider">|</span> Hiệu lực: ${escapeHtml(doc.effective_date)}</dd>
                                 </div>
                             </dl>
                             <button type="button"

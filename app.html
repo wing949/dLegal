@@ -12,9 +12,7 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- FontAwesome for Icons -->
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
@@ -26,7 +24,7 @@
     <link rel="stylesheet" href="assets/css/30-roadmap.css?v=20260730-05">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260728-04">
-    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260806-06">
+    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260806-07">
     <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260708-03">
     <link rel="stylesheet" href="assets/css/90-project-workflow.css?v=20260804-01">
     <link rel="stylesheet" href="assets/css/90-internal-directory.css?v=20260806-12">
@@ -63,16 +61,15 @@
                 <div class="global-search-box">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                     <input type="search" id="trackerSearchInput" name="tracker-search"
-                        aria-label="Tìm kiếm dự án, thủ tục, văn bản"
-                        autocomplete="off" spellcheck="false"
-                        placeholder="Tìm kiếm dự án, thủ tục, văn bản…"
-                        oninput="handleTrackerFilters()" onfocus="renderGlobalSearchResults()">
+                        aria-label="Tìm kiếm dự án, thủ tục, văn bản" autocomplete="off" spellcheck="false"
+                        placeholder="Tìm kiếm dự án, thủ tục, văn bản…" oninput="handleTrackerFilters()"
+                        onfocus="renderGlobalSearchResults()">
                 </div>
                 <div class="header-popover search-results-popover" id="globalSearchResults" hidden></div>
             </div>
             <div class="header-alert-wrap">
-                <button class="header-alert-btn" type="button" title="Xem thông báo"
-                    aria-label="Xem thông báo" onclick="toggleNotificationPanel()">
+                <button class="header-alert-btn" type="button" title="Xem thông báo" aria-label="Xem thông báo"
+                    onclick="toggleNotificationPanel()">
                     <i class="fa-regular fa-bell" aria-hidden="true"></i>
                     <span id="trackerAlertCount">0</span>
                 </button>
@@ -87,12 +84,13 @@
                 aria-haspopup="dialog" aria-controls="authModal">
                 <span class="header-account-avatar" id="headerAccountAvatar">
                     <img id="headerAccountAvatarImage" alt="Ảnh đại diện người dùng" width="26" height="26" hidden>
-                    <span id="headerAccountAvatarFallback" aria-hidden="true"><i class="fa-regular fa-user" aria-hidden="true"></i></span>
+                    <span id="headerAccountAvatarFallback" aria-hidden="true"><i class="fa-regular fa-user"
+                            aria-hidden="true"></i></span>
                 </span>
                 <span class="header-account-label" id="headerAccountLabel">Đang kiểm tra</span>
             </button>
-            <button class="theme-toggle-btn" id="themeBtn" type="button"
-                title="Chuyển chế độ sáng/tối" aria-label="Chuyển chế độ sáng/tối">
+            <button class="theme-toggle-btn" id="themeBtn" type="button" title="Chuyển chế độ sáng/tối"
+                aria-label="Chuyển chế độ sáng/tối">
                 <i class="fa-solid fa-sun" id="themeIcon" aria-hidden="true"></i>
             </button>
         </div>
@@ -122,18 +120,24 @@
         <aside class="tracker-sidebar">
             <nav class="tracker-side-nav" aria-label="Điều hướng quản lý dự án">
                 <div class="tracker-side-nav-group" id="trackerDashboardGroup">
-                    <button type="button" class="tracker-side-link active" id="trackerDashboardLink" data-main-tab="tracker" onclick="onTrackerDashboardClick(event)"><i
-                            class="fa-solid fa-house" aria-hidden="true"></i> <span>Tổng quan dự án</span>
-                        <i class="fa-solid fa-chevron-down tracker-side-nav-arrow" aria-hidden="true" title="Thu gọn / Mở rộng danh sách" onclick="toggleTrackerDashboardSubNav(event)"></i>
+                    <button type="button" class="tracker-side-link active" id="trackerDashboardLink"
+                        data-main-tab="tracker" onclick="onTrackerDashboardClick(event)"><i class="fa-solid fa-house"
+                            aria-hidden="true"></i> <span>Tổng quan dự án</span>
+                        <i class="fa-solid fa-chevron-down tracker-side-nav-arrow" aria-hidden="true"
+                            title="Thu gọn / Mở rộng danh sách" onclick="toggleTrackerDashboardSubNav(event)"></i>
                     </button>
-                    <div class="tracker-side-sub-nav" id="trackerProjectsSubNav" role="region" aria-label="Danh sách dự án"></div>
+                    <div class="tracker-side-sub-nav" id="trackerProjectsSubNav" role="region"
+                        aria-label="Danh sách dự án"></div>
                 </div>
-                <button type="button" class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i
-                        class="fa-solid fa-route" aria-hidden="true"></i> Quy trình đầu tư</button>
-                <button type="button" class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i
-                        class="fa-solid fa-book-open-reader" aria-hidden="true"></i> Thư viện văn bản</button>
-                <button type="button" class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i
-                        class="fa-solid fa-folder-tree" aria-hidden="true"></i> Dữ liệu nội bộ</button>
+                <button type="button" class="tracker-side-link" data-main-tab="roadmap"
+                    onclick="switchTab('roadmap')"><i class="fa-solid fa-route" aria-hidden="true"></i> Quy trình đầu
+                    tư</button>
+                <button type="button" class="tracker-side-link" data-main-tab="library"
+                    onclick="switchTab('library')"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i> Thư
+                    viện văn bản</button>
+                <button type="button" class="tracker-side-link" data-main-tab="internal"
+                    onclick="switchTab('internal')"><i class="fa-solid fa-folder-tree" aria-hidden="true"></i> Dữ liệu
+                    nội bộ</button>
             </nav>
 
             <section class="tracker-create-panel" id="trackerCreatePanel" hidden>
@@ -142,28 +146,34 @@
                     <div class="tracker-create-field-row">
                         <label class="tracker-create-field">
                             <span>Mã dự án</span>
-                            <input type="text" id="newProjCode" class="tracker-filter-input" placeholder="Tự động nếu để trống">
+                            <input type="text" id="newProjCode" class="tracker-filter-input"
+                                placeholder="Tự động nếu để trống">
                         </label>
                         <label class="tracker-create-field">
                             <span>Tên viết tắt</span>
-                            <input type="text" id="newProjShortName" class="tracker-filter-input" placeholder="Ví dụ: Relats P02">
+                            <input type="text" id="newProjShortName" class="tracker-filter-input"
+                                placeholder="Ví dụ: AET">
                         </label>
                     </div>
                     <label class="tracker-create-field">
                         <span>Tên dự án</span>
-                        <input type="text" id="newProjName" class="tracker-filter-input" placeholder="Tên nhà máy/tổ hợp">
+                        <input type="text" id="newProjName" class="tracker-filter-input"
+                            placeholder="Tên nhà máy/tổ hợp">
                     </label>
                     <label class="tracker-create-field">
                         <span>Chủ đầu tư</span>
-                        <input type="text" id="newProjInvestor" class="tracker-filter-input" placeholder="Tên chủ đầu tư">
+                        <input type="text" id="newProjInvestor" class="tracker-filter-input"
+                            placeholder="Tên chủ đầu tư">
                     </label>
                     <label class="tracker-create-field">
                         <span>Quy mô</span>
-                        <input type="text" id="newProjScaleDescription" class="tracker-filter-input" placeholder="Ví dụ: 12 ha, 2 nhà xưởng">
+                        <input type="text" id="newProjScaleDescription" class="tracker-filter-input"
+                            placeholder="Ví dụ: 12 ha, 2 nhà xưởng">
                     </label>
                     <label class="tracker-create-field">
                         <span>Khu công nghiệp</span>
-                        <input type="text" id="newProjIndustrialPark" class="tracker-filter-input" placeholder="Tên KCN/CCN hoặc để trống">
+                        <input type="text" id="newProjIndustrialPark" class="tracker-filter-input"
+                            placeholder="Tên KCN/CCN hoặc để trống">
                     </label>
                     <div class="tracker-create-field-row">
                         <label class="tracker-create-field">
@@ -201,7 +211,8 @@
                             <option value="">Chọn tỉnh/thành</option>
                         </select>
                     </label>
-                    <button type="button" class="tracker-primary-btn" onclick="createNewProject()"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm
+                    <button type="button" class="tracker-primary-btn" onclick="createNewProject()"><i
+                            class="fa-solid fa-plus" aria-hidden="true"></i> Thêm
                         dự án</button>
                 </div>
             </section>
@@ -209,7 +220,8 @@
 
         <main class="tracker-main">
             <section class="project-access-gate" id="projectAccessGate" aria-live="polite">
-                <div class="project-access-icon" id="projectAccessIcon"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i></div>
+                <div class="project-access-icon" id="projectAccessIcon"><i class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"></i></div>
                 <div class="project-access-copy">
                     <h2 id="projectAccessTitle">Đang kiểm tra phiên đăng nhập</h2>
                     <p id="projectAccessMessage">Hệ thống đang kết nối an toàn tới dữ liệu dự án trên Firestore.</p>
@@ -224,13 +236,13 @@
             <div class="tracker-dashboard-view" id="trackerDashboardView" hidden>
                 <nav class="tracker-dashboard-scope" id="trackerDashboardScopeTabs" role="tablist"
                     aria-label="Phạm vi dashboard">
-                    <button type="button" id="trackerPortfolioScopeTab" class="tracker-dashboard-scope-tab"
-                        role="tab" aria-selected="true" onclick="setTrackerDashboardScope('portfolio')">
+                    <button type="button" id="trackerPortfolioScopeTab" class="tracker-dashboard-scope-tab" role="tab"
+                        aria-selected="true" onclick="setTrackerDashboardScope('portfolio')">
                         <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
                         <span>Tổng quan dự án</span>
                     </button>
-                    <button type="button" id="trackerMyWorkScopeTab" class="tracker-dashboard-scope-tab"
-                        role="tab" aria-selected="false" onclick="setTrackerDashboardScope('mine')">
+                    <button type="button" id="trackerMyWorkScopeTab" class="tracker-dashboard-scope-tab" role="tab"
+                        aria-selected="false" onclick="setTrackerDashboardScope('mine')">
                         <i class="fa-regular fa-user" aria-hidden="true"></i>
                         <span>Công việc của tôi</span>
                         <small id="trackerMyWorkTabCount">0</small>
@@ -286,14 +298,16 @@
 
                     <article class="tracker-panel">
                         <div class="tracker-panel-head">
-                            <h3>Lịch sắp tới</h3><button type="button" onclick="filterProjects('warning')">Xem tất cả</button>
+                            <h3>Lịch sắp tới</h3><button type="button" onclick="filterProjects('warning')">Xem tất
+                                cả</button>
                         </div>
                         <div class="tracker-upcoming-list" id="trackerUpcomingList"></div>
                     </article>
 
                     <article class="tracker-panel">
                         <div class="tracker-panel-head">
-                            <h3>Điểm nghẽn dự án</h3><button type="button" onclick="filterProjectBottleneck('all')">Xem tất
+                            <h3>Điểm nghẽn dự án</h3><button type="button" onclick="filterProjectBottleneck('all')">Xem
+                                tất
                                 cả</button>
                         </div>
                         <div class="tracker-risk-list" id="trackerRiskList"></div>
@@ -309,10 +323,10 @@
                                 aria-controls="deletedProjectsModal" hidden>
                                 <i class="fa-solid fa-box-archive" aria-hidden="true"></i> Dự án đã xóa
                             </button>
-                            <div class="tracker-table-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input
-                                    type="search" id="trackerTableSearchInput" name="project-table-search"
-                                    placeholder="Tìm kiếm dự án…" aria-label="Tìm kiếm trong bảng dự án"
-                                    autocomplete="off" spellcheck="false"
+                            <div class="tracker-table-search"><i class="fa-solid fa-magnifying-glass"
+                                    aria-hidden="true"></i><input type="search" id="trackerTableSearchInput"
+                                    name="project-table-search" placeholder="Tìm kiếm dự án…"
+                                    aria-label="Tìm kiếm trong bảng dự án" autocomplete="off" spellcheck="false"
                                     oninput="handleTrackerFilters()"></div>
                             <div class="tracker-inline-filters" aria-label="Bộ lọc dự án">
                                 <select id="trackerStatusFilter" onchange="handleTrackerFilters()"
@@ -335,7 +349,8 @@
                                     <option value="cap-iv">Cấp IV</option>
                                     <option value="cap-v">Cấp V</option>
                                 </select>
-                                <button type="button" class="tracker-clear-filter" onclick="resetTrackerFilters()">Xóa lọc</button>
+                                <button type="button" class="tracker-clear-filter" onclick="resetTrackerFilters()">Xóa
+                                    lọc</button>
                             </div>
                         </div>
                     </div>
@@ -391,17 +406,20 @@
 
     <div class="deleted-projects-modal" id="deletedProjectsModal" hidden aria-hidden="true"
         onclick="if (event.target === this) closeDeletedProjectsModal()">
-        <section class="deleted-projects-dialog" role="dialog" aria-modal="true"
-            aria-labelledby="deletedProjectsTitle" aria-describedby="deletedProjectsDescription" tabindex="-1">
+        <section class="deleted-projects-dialog" role="dialog" aria-modal="true" aria-labelledby="deletedProjectsTitle"
+            aria-describedby="deletedProjectsDescription" tabindex="-1">
             <header class="deleted-projects-header">
-                <span class="deleted-projects-icon" aria-hidden="true"><i class="fa-solid fa-box-archive" aria-hidden="true"></i></span>
+                <span class="deleted-projects-icon" aria-hidden="true"><i class="fa-solid fa-box-archive"
+                        aria-hidden="true"></i></span>
                 <div>
                     <span>Lịch sử chỉ đọc</span>
                     <h2 id="deletedProjectsTitle">Dự án đã xóa</h2>
-                    <p id="deletedProjectsDescription">Tra cứu metadata dự án; hồ sơ đầu việc và tệp đã chốt vẫn được bảo toàn.</p>
+                    <p id="deletedProjectsDescription">Tra cứu metadata dự án; hồ sơ đầu việc và tệp đã chốt vẫn được
+                        bảo toàn.</p>
                 </div>
                 <button class="deleted-projects-close" type="button" onclick="closeDeletedProjectsModal()"
-                    aria-label="Đóng danh sách dự án đã xóa"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                    aria-label="Đóng danh sách dự án đã xóa"><i class="fa-solid fa-xmark"
+                        aria-hidden="true"></i></button>
             </header>
             <div class="deleted-projects-body">
                 <div class="deleted-projects-state" id="deletedProjectsState" role="status" aria-live="polite"></div>
@@ -420,14 +438,18 @@
     <div class="tab-content app-container-roadmap" id="tabRoadmap">
         <aside class="tracker-sidebar">
             <nav class="tracker-side-nav" aria-label="Điều hướng chính">
-                <button type="button" class="tracker-side-link" data-main-tab="tracker" onclick="switchTab('tracker')"><i
-                        class="fa-solid fa-house" aria-hidden="true"></i> Tổng quan dự án</button>
-                <button type="button" class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i
-                        class="fa-solid fa-route" aria-hidden="true"></i> Quy trình đầu tư</button>
-                <button type="button" class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i
-                        class="fa-solid fa-book-open-reader" aria-hidden="true"></i> Thư viện văn bản</button>
-                <button type="button" class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i
-                        class="fa-solid fa-folder-tree" aria-hidden="true"></i> Dữ liệu nội bộ</button>
+                <button type="button" class="tracker-side-link" data-main-tab="tracker"
+                    onclick="switchTab('tracker')"><i class="fa-solid fa-house" aria-hidden="true"></i> Tổng quan dự
+                    án</button>
+                <button type="button" class="tracker-side-link" data-main-tab="roadmap"
+                    onclick="switchTab('roadmap')"><i class="fa-solid fa-route" aria-hidden="true"></i> Quy trình đầu
+                    tư</button>
+                <button type="button" class="tracker-side-link" data-main-tab="library"
+                    onclick="switchTab('library')"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i> Thư
+                    viện văn bản</button>
+                <button type="button" class="tracker-side-link" data-main-tab="internal"
+                    onclick="switchTab('internal')"><i class="fa-solid fa-folder-tree" aria-hidden="true"></i> Dữ liệu
+                    nội bộ</button>
             </nav>
         </aside>
         <main class="roadmap-workspace">
@@ -460,14 +482,18 @@
         <!-- Sidebar trái: Điều hướng chính -->
         <aside class="sidebar-panel">
             <nav class="tracker-side-nav" aria-label="Điều hướng chính">
-                <button type="button" class="tracker-side-link" data-main-tab="tracker" onclick="switchTab('tracker')"><i
-                        class="fa-solid fa-house" aria-hidden="true"></i> Tổng quan dự án</button>
-                <button type="button" class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i
-                        class="fa-solid fa-route" aria-hidden="true"></i> Quy trình đầu tư</button>
-                <button type="button" class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i
-                        class="fa-solid fa-book-open-reader" aria-hidden="true"></i> Thư viện văn bản</button>
-                <button type="button" class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i
-                        class="fa-solid fa-folder-tree" aria-hidden="true"></i> Dữ liệu nội bộ</button>
+                <button type="button" class="tracker-side-link" data-main-tab="tracker"
+                    onclick="switchTab('tracker')"><i class="fa-solid fa-house" aria-hidden="true"></i> Tổng quan dự
+                    án</button>
+                <button type="button" class="tracker-side-link" data-main-tab="roadmap"
+                    onclick="switchTab('roadmap')"><i class="fa-solid fa-route" aria-hidden="true"></i> Quy trình đầu
+                    tư</button>
+                <button type="button" class="tracker-side-link" data-main-tab="library"
+                    onclick="switchTab('library')"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i> Thư
+                    viện văn bản</button>
+                <button type="button" class="tracker-side-link" data-main-tab="internal"
+                    onclick="switchTab('internal')"><i class="fa-solid fa-folder-tree" aria-hidden="true"></i> Dữ liệu
+                    nội bộ</button>
             </nav>
         </aside>
 
@@ -535,14 +561,18 @@
     <div class="tab-content app-container-library app-container-internal" id="tabInternal">
         <aside class="sidebar-panel">
             <nav class="tracker-side-nav" aria-label="Điều hướng chính">
-                <button type="button" class="tracker-side-link" data-main-tab="tracker" onclick="switchTab('tracker')"><i
-                        class="fa-solid fa-house" aria-hidden="true"></i> Tổng quan dự án</button>
-                <button type="button" class="tracker-side-link" data-main-tab="roadmap" onclick="switchTab('roadmap')"><i
-                        class="fa-solid fa-route" aria-hidden="true"></i> Quy trình đầu tư</button>
-                <button type="button" class="tracker-side-link" data-main-tab="library" onclick="switchTab('library')"><i
-                        class="fa-solid fa-book-open-reader" aria-hidden="true"></i> Thư viện văn bản</button>
-                <button type="button" class="tracker-side-link" data-main-tab="internal" onclick="switchTab('internal')"><i
-                        class="fa-solid fa-folder-tree" aria-hidden="true"></i> Dữ liệu nội bộ</button>
+                <button type="button" class="tracker-side-link" data-main-tab="tracker"
+                    onclick="switchTab('tracker')"><i class="fa-solid fa-house" aria-hidden="true"></i> Tổng quan dự
+                    án</button>
+                <button type="button" class="tracker-side-link" data-main-tab="roadmap"
+                    onclick="switchTab('roadmap')"><i class="fa-solid fa-route" aria-hidden="true"></i> Quy trình đầu
+                    tư</button>
+                <button type="button" class="tracker-side-link" data-main-tab="library"
+                    onclick="switchTab('library')"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i> Thư
+                    viện văn bản</button>
+                <button type="button" class="tracker-side-link" data-main-tab="internal"
+                    onclick="switchTab('internal')"><i class="fa-solid fa-folder-tree" aria-hidden="true"></i> Dữ liệu
+                    nội bộ</button>
             </nav>
         </aside>
 
@@ -557,17 +587,19 @@
                         <div class="library-filter-control library-filter-search">
                             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                             <input type="search" id="internalSearchInput" name="internal-library-search"
-                                placeholder="Tìm mẫu, phụ lục…" aria-label="Tìm trong dữ liệu nội bộ"
-                                autocomplete="off" spellcheck="false" oninput="renderInternalData()">
+                                placeholder="Tìm mẫu, phụ lục…" aria-label="Tìm trong dữ liệu nội bộ" autocomplete="off"
+                                spellcheck="false" oninput="renderInternalData()">
                         </div>
                         <select id="internalStageFilter" class="library-filter-control" onchange="renderInternalData()"
                             aria-label="Lọc theo thủ tục">
                             <option value="all">Tất cả thủ tục</option>
                             <option value="Quy hoạch dự án 1/500">Quy hoạch dự án 1/500</option>
-                            <option value="Thẩm định BCNCKT và phê duyệt dự án">Thẩm định BCNCKT và phê duyệt dự án</option>
+                            <option value="Thẩm định BCNCKT và phê duyệt dự án">Thẩm định BCNCKT và phê duyệt dự án
+                            </option>
                             <option value="Thẩm định BCKTKT">Thẩm định BCKTKT</option>
                             <option value="Thiết kế sau phê duyệt dự án">Thiết kế sau phê duyệt dự án</option>
-                            <option value="Giấy phép xây dựng và thông báo khởi công">Giấy phép xây dựng và thông báo khởi công</option>
+                            <option value="Giấy phép xây dựng và thông báo khởi công">Giấy phép xây dựng và thông báo
+                                khởi công</option>
                         </select>
                         <select id="internalGroupFilter" class="library-filter-control" onchange="renderInternalData()"
                             aria-label="Lọc theo phụ lục">
@@ -606,7 +638,8 @@
                 <div class="auth-account-card" id="authAccountCard" hidden>
                     <span class="auth-account-avatar" id="authAccountAvatar">
                         <img id="authAccountAvatarImage" alt="Ảnh đại diện người dùng" width="36" height="36" hidden>
-                        <span id="authAccountAvatarFallback" aria-hidden="true"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
+                        <span id="authAccountAvatarFallback" aria-hidden="true"><i class="fa-solid fa-user-shield"
+                                aria-hidden="true"></i></span>
                     </span>
                     <div>
                         <strong id="authAccountName">Tài khoản đã đăng nhập</strong>
@@ -621,7 +654,8 @@
                     </div>
                     <input id="authAvatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
                     <div class="auth-avatar-editor-actions">
-                        <button class="auth-avatar-button auth-avatar-button-primary" id="authAvatarUploadBtn" type="button">
+                        <button class="auth-avatar-button auth-avatar-button-primary" id="authAvatarUploadBtn"
+                            type="button">
                             <i class="fa-solid fa-camera" aria-hidden="true"></i> Chọn ảnh
                         </button>
                         <button class="auth-avatar-button" id="authAvatarRemoveBtn" type="button" hidden>
@@ -634,8 +668,7 @@
                     Dữ liệu dự án chỉ được tải sau khi tài khoản được xác thực.
                 </div>
                 <div class="auth-modal-error" id="authModalError" hidden></div>
-                <a class="auth-secondary-btn auth-modal-primary" id="authAdminUsersLink"
-                    href="/app/admin/users" hidden>
+                <a class="auth-secondary-btn auth-modal-primary" id="authAdminUsersLink" href="/app/admin/users" hidden>
                     <i class="fa-solid fa-users-gear" aria-hidden="true"></i> Quản trị người dùng
                 </a>
                 <button class="auth-secondary-btn" id="authChangePasswordBtn" type="button" hidden>
@@ -662,8 +695,8 @@
                         <p id="modalDocType">Nghị định của Chính phủ</p>
                     </div>
                 </div>
-                <button class="modal-close-btn" type="button" onclick="closeDocModal()"
-                    aria-label="Đóng tài liệu"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <button class="modal-close-btn" type="button" onclick="closeDocModal()" aria-label="Đóng tài liệu"><i
+                        class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             <div class="modal-body" id="modalDocBody">
                 <!-- Content injected via JS -->
@@ -733,7 +766,8 @@
                     <div class="shared-resource-library-metadata-head">
                         <div>
                             <strong id="sharedResourceUploadMetadataTitle">Thông tin văn bản</strong>
-                            <p id="sharedResourceUploadMetadataHint">Chọn tệp để tự điền thông tin; bạn có thể sửa trước khi lưu.</p>
+                            <p id="sharedResourceUploadMetadataHint">Chọn tệp để tự điền thông tin; bạn có thể sửa trước
+                                khi lưu.</p>
                         </div>
                         <button type="button" class="action-btn-custom shared-resource-autofill-btn"
                             id="sharedResourceUploadAutofill" disabled>
@@ -774,24 +808,29 @@
                         <select id="sharedResourceUploadStage">
                             <option value="">Dùng chung</option>
                             <option value="Quy hoạch dự án 1/500">Quy hoạch dự án 1/500</option>
-                            <option value="Thẩm định BCNCKT và phê duyệt dự án">Thẩm định BCNCKT và phê duyệt dự án</option>
+                            <option value="Thẩm định BCNCKT và phê duyệt dự án">Thẩm định BCNCKT và phê duyệt dự án
+                            </option>
                             <option value="Thẩm định BCKTKT">Thẩm định BCKTKT</option>
                             <option value="Thiết kế sau phê duyệt dự án">Thiết kế sau phê duyệt dự án</option>
-                            <option value="Giấy phép xây dựng và thông báo khởi công">Giấy phép xây dựng và thông báo khởi công</option>
+                            <option value="Giấy phép xây dựng và thông báo khởi công">Giấy phép xây dựng và thông báo
+                                khởi công</option>
                         </select>
                     </label>
                     <label>
                         <span>Nhóm</span>
-                        <input id="sharedResourceUploadGroup" type="text" maxlength="120" placeholder="Ví dụ: Biểu mẫu dùng chung">
+                        <input id="sharedResourceUploadGroup" type="text" maxlength="120"
+                            placeholder="Ví dụ: Biểu mẫu dùng chung">
                     </label>
                 </div>
                 <label class="shared-resource-file-field">
                     <span>Tệp đính kèm <b aria-hidden="true">*</b></span>
                     <input id="sharedResourceUploadFile" type="file" required multiple
                         accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt">
-                    <small id="sharedResourceUploadFileHint">Có thể chọn nhiều tệp PDF, Word, Excel, ảnh hoặc TXT; tối đa 10 tệp, 50 MB mỗi tệp.</small>
+                    <small id="sharedResourceUploadFileHint">Có thể chọn nhiều tệp PDF, Word, Excel, ảnh hoặc TXT; tối
+                        đa 10 tệp, 50 MB mỗi tệp.</small>
                 </label>
-                <p class="shared-resource-upload-status" id="sharedResourceUploadStatus" role="status" aria-live="polite"></p>
+                <p class="shared-resource-upload-status" id="sharedResourceUploadStatus" role="status"
+                    aria-live="polite"></p>
                 <div class="modal-footer shared-resource-upload-actions">
                     <button type="button" class="action-btn-custom" data-shared-upload-close>Hủy</button>
                     <button type="submit" class="action-btn-custom primary-action" id="sharedResourceUploadSubmit">
@@ -831,8 +870,10 @@
                 <div>
                     <h4 class="legal-chat-title">Trợ lý AI pháp lý</h4>
                     <div class="legal-chat-meta">
-                        <span class="legal-chat-status"><span class="legal-chat-status-dot"></span>Sẵn sàng hỗ trợ</span>
-                        <label class="legal-chat-web-toggle" title="Bật tra cứu internet khi cần thông tin ngoài dữ liệu repo">
+                        <span class="legal-chat-status"><span class="legal-chat-status-dot"></span>Sẵn sàng hỗ
+                            trợ</span>
+                        <label class="legal-chat-web-toggle"
+                            title="Bật tra cứu internet khi cần thông tin ngoài dữ liệu repo">
                             <input id="legalChatWebSearchToggle" type="checkbox">
                             <span>Tra cứu web</span>
                         </label>
@@ -850,10 +891,10 @@
         </div>
         <div id="legalChatMessages" class="legal-chat-messages" aria-live="polite"></div>
         <div class="legal-chat-input-area">
-            <textarea id="legalChatInput" name="legal-chat-question" rows="1"
-                placeholder="Nhập câu hỏi pháp lý…" aria-label="Câu hỏi pháp lý"></textarea>
-            <button id="legalChatSendBtn" class="legal-chat-send-btn" type="button"
-                title="Gửi câu hỏi" aria-label="Gửi câu hỏi">
+            <textarea id="legalChatInput" name="legal-chat-question" rows="1" placeholder="Nhập câu hỏi pháp lý…"
+                aria-label="Câu hỏi pháp lý"></textarea>
+            <button id="legalChatSendBtn" class="legal-chat-send-btn" type="button" title="Gửi câu hỏi"
+                aria-label="Gửi câu hỏi">
                 <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
             </button>
         </div>

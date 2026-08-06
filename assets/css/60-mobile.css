@@ -2484,35 +2484,35 @@
     }
 
     #tabLibrary .library-mobile-doc-summary {
-        margin-top: 18px;
+        margin-top: 10px;
         padding: 0 4px;
     }
 
     #tabLibrary .library-mobile-doc-meta {
-        margin-top: 18px;
+        margin-top: 10px;
         border-top: 1px solid var(--panel-border);
     }
 
     #tabLibrary .library-mobile-doc-meta-row {
         display: grid;
-        grid-template-columns: 132px minmax(0, 1fr);
+        grid-template-columns: 120px minmax(0, 1fr);
         align-items: center;
-        gap: 10px;
-        min-height: 52px;
-        padding: 9px 6px;
+        gap: 6px;
+        min-height: 38px;
+        padding: 5px 6px;
         border-bottom: 1px solid var(--panel-border);
     }
 
     #tabLibrary .library-mobile-doc-meta-row dt {
         display: grid;
-        grid-template-columns: 34px minmax(0, 1fr);
+        grid-template-columns: 26px minmax(0, 1fr);
         align-items: center;
-        gap: 8px;
+        gap: 6px;
     }
 
     #tabLibrary .library-mobile-doc-meta-row dt i {
-        width: 34px;
-        height: 34px;
+        width: 26px;
+        height: 26px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
