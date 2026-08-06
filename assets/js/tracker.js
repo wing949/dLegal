@@ -2632,6 +2632,17 @@ function getProjectIconBgClass(project) {
     return 'icon-blue';
 }
 
+function getProjectLogoUrl(proj) {
+    if (!proj) return '';
+    const logoObj = proj.logoUrl || proj.logo || proj.logo_url;
+    if (!logoObj) return '';
+    if (typeof logoObj === 'string') return logoObj.trim();
+    if (typeof logoObj === 'object') {
+        return logoObj.url || logoObj.downloadUrl || logoObj.src || '';
+    }
+    return '';
+}
+
 function renderTrackerProjectsSubNav() {
     const container = document.getElementById('trackerProjectsSubNav');
     if (!container) return;
@@ -2655,13 +2666,14 @@ function renderTrackerProjectsSubNav() {
         const totalItems = procSummary.total || 0;
         const initials = getProjectAssigneeInitials(proj.shortName || proj.name || proj.code || 'DA');
         const iconBgClass = getProjectIconBgClass(proj);
+        const logoUrl = getProjectLogoUrl(proj);
 
         return `
             <div class="tracker-side-proj-item ${isSelected ? 'is-active' : ''}"
                  onclick="selectProject(${getInlineJavaScriptLiteral(proj.id)})"
                  title="${fullName} (${codeLabel})" role="button" tabindex="0">
                 <div class="tracker-side-proj-icon ${iconBgClass}">
-                    ${proj.logoUrl ? `<img src="${escapeHtml(proj.logoUrl)}" alt="Logo">` : `<span>${escapeHtml(initials)}</span>`}
+                    ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Logo">` : `<span>${escapeHtml(initials)}</span>`}
                 </div>
                 <div class="tracker-side-proj-info">
                     <span class="tracker-side-proj-title">${codeLabel}</span>
@@ -2747,6 +2759,9 @@ function renderTracker() {
             const statusClass = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
             const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
             const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
+            const projLogoUrl = getProjectLogoUrl(project);
+            const initials = getProjectAssigneeInitials(project.shortName || project.name || project.code || 'DA');
+            const iconBgClass = getProjectIconBgClass(project);
 
             return `
                         <tr class="${project.id === currentActiveProjectId ? 'active-row' : ''}"
@@ -2756,6 +2771,9 @@ function renderTracker() {
                             <td class="tracker-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</td>
                             <td>
                                 <div class="tracker-project-name-cell">
+                                    <div class="tracker-side-proj-icon ${iconBgClass}">
+                                        ${projLogoUrl ? `<img src="${escapeHtml(projLogoUrl)}" alt="Logo">` : `<span>${escapeHtml(initials)}</span>`}
+                                    </div>
                                     <div>
                                         <strong>${escapeHtml(project.name)}</strong>
                                         <small>${escapeHtml(getProjectProvince(project))}</small>
