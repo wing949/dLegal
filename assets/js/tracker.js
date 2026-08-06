@@ -4879,36 +4879,42 @@ function getProjectWorkItemAssigneeSummary(record) {
 
 function renderProjectWorkItemAssigneeControl(project, step, item, itemIndex, record) {
     if (item.isAutoFromStep1) {
-        return '<span class="pwi-assignee pwi-assignee--linked"><i class="fa-solid fa-link" aria-hidden="true"></i> Đồng bộ Bước 1</span>';
+        return '<span class="pwi-assignee pwi-assignee--linked" title="Tự động đồng bộ theo người phụ trách của Bước 1"><i class="fa-solid fa-link" aria-hidden="true"></i></span>';
     }
+
+    const assigneeNames = getProjectWorkItemAssigneeNames(record);
+    const assigneeUids = getProjectWorkItemAssigneeUids(record);
+    const fullTitle = assigneeNames.length ? assigneeNames.join(', ') : (record.legacyAssigneeLabel || 'Chưa phân công người phụ trách');
 
     if (!canManageProjectWorkItems()) {
         const legacyClass = !hasProjectWorkItemAssignees(record) && record.legacyAssigneeLabel ? ' pwi-assignee--legacy' : '';
-        return `<span class="pwi-assignee${legacyClass}" title="${escapeHtml(getProjectWorkItemAssigneeLabel(record))}"><i class="fa-solid fa-user-group" aria-hidden="true"></i> ${escapeHtml(getProjectWorkItemAssigneeSummary(record))}</span>`;
+        const memberList = (projectWorkflowState.members || []);
+        const avatarsHtml = assigneeUids.map(uid => {
+            const member = memberList.find(m => String(m.uid) === String(uid)) || { displayName: record.assignees?.[uid] || 'Người phụ trách' };
+            return renderProjectAssigneeAvatar(member);
+        }).join('');
+        return `<span class="pwi-assignee${legacyClass} pwi-assignee--avatar-only" title="${escapeHtml(fullTitle)}">${avatarsHtml || `<span class="pwi-assignee-avatar">${escapeHtml(getProjectAssigneeInitials(fullTitle))}</span>`}</span>`;
     }
 
     if (!projectWorkflowState.membersLoaded) {
         return `
-            <button type="button" class="pwi-assignee pwi-assignee--button" onclick="event.stopPropagation(); ensureProjectAssignableMembers();" ${projectWorkflowState.membersLoading ? 'disabled' : ''}>
-                <i class="fa-solid ${projectWorkflowState.membersLoading ? 'fa-spinner fa-spin' : 'fa-user-plus'}" aria-hidden="true"></i>
-                ${escapeHtml(hasProjectWorkItemAssignees(record) ? getProjectWorkItemAssigneeSummary(record) : (projectWorkflowState.membersLoading ? 'Đang tải...' : 'Giao việc'))}
+            <button type="button" class="pwi-assignee pwi-assignee--button pwi-assignee--avatar-only" title="${escapeHtml(fullTitle)}" onclick="event.stopPropagation(); ensureProjectAssignableMembers();" ${projectWorkflowState.membersLoading ? 'disabled' : ''}>
+                <span class="pwi-assignee-avatar pwi-assignee-avatar--unassigned" title="Đang tải danh sách thành viên..."><i class="fa-solid ${projectWorkflowState.membersLoading ? 'fa-spinner fa-spin' : 'fa-user-plus'}" aria-hidden="true"></i></span>
             </button>
         `;
     }
 
-    const selectedCount = getProjectWorkItemAssigneeUids(record).length;
-    const pickerTitle = selectedCount
-        ? `Đang giao cho ${selectedCount} người. Bấm để thay đổi.`
-        : 'Chọn một hoặc nhiều người phụ trách';
-    const assigneeIconClass = selectedCount > 1 ? 'fa-user-group' : 'fa-user';
+    const memberList = (projectWorkflowState.members || []);
+    const avatarsHtml = assigneeUids.map(uid => {
+        const member = memberList.find(m => String(m.uid) === String(uid)) || { displayName: record.assignees?.[uid] || 'Người phụ trách' };
+        return renderProjectAssigneeAvatar(member);
+    }).join('');
+
     return `
-        <button type="button" class="pwi-assignee pwi-assignee--button" title="${escapeHtml(pickerTitle)}"
-                aria-label="Người phụ trách: ${escapeHtml(item.text)}"
+        <button type="button" class="pwi-assignee pwi-assignee--button pwi-assignee--avatar-only" title="${escapeHtml(fullTitle)} (Bấm để thay đổi)"
+                aria-label="Người phụ trách: ${escapeHtml(fullTitle)}"
                 onclick="event.stopPropagation(); openProjectWorkItemAssigneeDialog(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
-            <i class="fa-solid ${assigneeIconClass}" aria-hidden="true"></i>
-            <span>${escapeHtml(getProjectWorkItemAssigneeSummary(record))}</span>
-            ${selectedCount > 1 ? `<b>${selectedCount}</b>` : ''}
-            <i class="fa-solid fa-chevron-down pwi-assignee-chevron" aria-hidden="true"></i>
+            ${avatarsHtml ? `<span class="pwi-assignee-avatar-stack">${avatarsHtml}</span>` : `<span class="pwi-assignee-avatar pwi-assignee-avatar--unassigned" title="Chưa phân công người phụ trách"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></span>`}
         </button>
     `;
 }
@@ -7773,7 +7779,11 @@ function renderProjectWorkItemActionForms(target, record) {
                 </summary>
                 <div class="pwi-disclosure-body">
                     <form class="pwi-form" onsubmit="submitProjectWorkItemCheckIn(event)">
-                        <label class="pwi-field"><span>Nội dung cập nhật <em>*</em></span><textarea name="note" required maxlength="2000" rows="4" placeholder="Mô tả nội dung đã cập nhật trong ${escapeHtml(revisionLabel)}"></textarea></label>
+                        <label class="pwi-field"><span>Nội dung cập nhật <em>*</em></span><textarea name="note" required maxlength="2000" rows="3" placeholder="Mô tả nội dung đã cập nhật trong ${escapeHtml(revisionLabel)}"></textarea></label>
+                        <div class="pwi-field-row" style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                            <label class="pwi-field"><span>Ngày hoàn thành thực tế</span><input name="actualCompletionDate" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
+                            <div class="pwi-field" style="display:grid; align-content:end;"><span class="pwi-delay-badge pwi-delay-badge--ok" data-pwi-delay-preview>Hoàn thành đúng hạn</span></div>
+                        </div>
                         <label class="pwi-field"><span>File hoàn thành (nếu có)</span><input name="files" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Một file, tối đa 50 MB. Nếu có nhiều tài liệu, có thể gộp thành tệp ZIP.</small></label>
                         <button type="submit" class="pwi-button pwi-button--primary"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Check-in ${escapeHtml(revisionLabel)}</button>
                     </form>
@@ -8532,7 +8542,25 @@ async function submitProjectWorkItemCheckIn(event) {
     let succeeded = false;
     let uploadResult = { files: [], recordId: '' };
     try {
-        uploadResult = await uploadProjectWorkItemFiles({ ...target, record }, 'revision', files);
+        const actualCompletionDate = form.elements.actualCompletionDate?.value || new Date().toISOString().slice(0, 10);
+        const deadlineMeta = getProjectWorkItemDeadlineMeta(target.project, target.stepId, target.item, record, false);
+        const baselineDate = deadlineMeta.baselineEndDate || deadlineMeta.deadline || '';
+        const adjustedDate = deadlineMeta.deadline || '';
+
+        let delayVsBaselineDays = 0;
+        if (baselineDate && actualCompletionDate) {
+            const act = new Date(actualCompletionDate).getTime();
+            const base = new Date(baselineDate).getTime();
+            delayVsBaselineDays = Math.round((act - base) / (1000 * 60 * 60 * 24));
+        }
+
+        let delayVsAdjustedDays = 0;
+        if (adjustedDate && actualCompletionDate) {
+            const act = new Date(actualCompletionDate).getTime();
+            const adj = new Date(adjustedDate).getTime();
+            delayVsAdjustedDays = Math.round((act - adj) / (1000 * 60 * 60 * 24));
+        }
+
         const expectedStateRevision = getExpectedProjectWorkItemStateRevision(record);
         const result = await checkIn({
             workItemId: record.id,
@@ -8540,6 +8568,9 @@ async function submitProjectWorkItemCheckIn(event) {
             mode: 'standard',
             note,
             files: uploadResult.files,
+            actualCompletionDate,
+            delayVsBaselineDays,
+            delayVsAdjustedDays,
             ...(expectedStateRevision === undefined ? {} : { expectedStateRevision })
         });
         const revisionNo = Number(result?.revision?.revisionNo || getProjectWorkItemLatestRevisionNo(record) + 1);
