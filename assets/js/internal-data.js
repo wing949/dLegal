@@ -1194,17 +1194,16 @@ function createInternalOrganizationDrawer() {
                         </label>
                     </div>
 
-                    <label class="internal-directory-field internal-directory-field--wide">
-                        <span>Mã chứng chỉ năng lực HĐXD</span>
-                        <input type="text" id="internalOrganizationCertificateCode" maxlength="100" placeholder="Ví dụ: 00027412" data-org-editable>
-                    </label>
-
                     <section class="internal-directory-form-section">
-                        <div class="internal-directory-form-section__head">
+                        <div class="internal-directory-capability-head-row">
                             <div>
                                 <h4>Hồ sơ năng lực</h4>
                                 <p>Cập nhật tóm tắt năng lực; có thể đính kèm profile.</p>
                             </div>
+                            <label class="internal-directory-field internal-directory-field--certificate-code">
+                                <span>Mã chứng chỉ năng lực HĐXD</span>
+                                <input type="text" id="internalOrganizationCertificateCode" maxlength="100" placeholder="Ví dụ: 00027412" data-org-editable>
+                            </label>
                         </div>
                         <label class="internal-directory-field internal-directory-field--wide" style="margin-top: 8px;">
                             <span>Phạm vi hoạt động</span>
