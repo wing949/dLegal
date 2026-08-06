@@ -561,8 +561,8 @@
 }
 
 .internal-directory-btn--outline {
-    border: 1px solid var(--accent-blue);
-    background: var(--card-bg);
+    border: 0;
+    background: color-mix(in srgb, var(--accent-blue) 10%, transparent);
     color: var(--accent-blue);
     padding: 6px 14px;
     border-radius: var(--radius-control);
@@ -571,7 +571,7 @@
 }
 
 .internal-directory-btn--outline:hover {
-    background: color-mix(in srgb, var(--accent-blue) 10%, var(--card-bg));
+    background: color-mix(in srgb, var(--accent-blue) 18%, transparent);
 }
 
 .internal-directory-btn--primary-solid {
@@ -659,7 +659,7 @@ body.internal-directory-drawer-open {
     height: 100%;
     flex-direction: column;
     border-left: 1px solid var(--panel-border);
-    background: var(--bg-color);
+    background: var(--card-bg);
     box-shadow: -24px 0 60px rgba(0, 0, 0, 0.32);
 }
 
@@ -688,6 +688,13 @@ body.internal-directory-drawer-open {
 }
 
 .internal-directory-icon-btn--danger {
+    border: 0;
+    background: transparent;
+    color: var(--accent-red);
+}
+
+.internal-directory-icon-btn--danger:hover {
+    background: color-mix(in srgb, var(--accent-red) 12%, transparent);
     color: var(--accent-red);
 }
 
@@ -1125,6 +1132,8 @@ body.internal-directory-drawer-open {
     border-radius: 0;
     outline: 2px solid var(--accent-blue);
     outline-offset: -2px;
+    position: relative;
+    z-index: 2;
     box-shadow: none;
 }
 
@@ -1165,7 +1174,7 @@ body.internal-directory-drawer-open {
 .internal-directory-drawer__footer {
     padding: 12px 16px;
     border-top: 1px solid var(--panel-border);
-    background: var(--panel-bg);
+    background: var(--card-bg);
 }
 
 .internal-directory-drawer__spacer {
