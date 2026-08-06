@@ -991,65 +991,125 @@ body.internal-directory-drawer-open {
     padding: 6px 10px;
 }
 
-.internal-directory-contact-list {
-    display: grid;
-    gap: 8px;
+.internal-directory-attachment-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+    padding: 6px 0;
 }
 
-.internal-directory-contact-empty {
-    padding: 16px;
-    border: 1px dashed var(--panel-border);
-    border-radius: var(--radius-control);
+.internal-directory-attachment-counter {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     color: var(--text-secondary);
     font-size: var(--font-size-sm);
-    text-align: center;
 }
 
-.internal-directory-contact-row {
-    display: grid;
-    grid-template-columns: auto repeat(2, minmax(0, 1fr)) 118px minmax(150px, 1fr) auto;
-    grid-template-areas: "primary name title phone email remove";
-    gap: 8px;
-    align-items: end;
-    padding: 8px;
+.internal-directory-attachment-counter i {
+    color: var(--accent-blue);
+}
+
+.internal-directory-file-picker-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent-blue);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    user-select: none;
+}
+
+.internal-directory-file-picker-btn:hover {
+    text-decoration: underline;
+}
+
+.internal-directory-file-picker-btn input[type="file"] {
+    display: none;
+}
+
+.internal-directory-contact-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background: var(--panel-bg);
+}
+
+.internal-directory-contact-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-sm);
+}
+
+.internal-directory-contact-table th,
+.internal-directory-contact-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--panel-border);
+    vertical-align: middle;
+}
+
+.internal-directory-contact-table th {
+    background: color-mix(in srgb, var(--panel-border) 25%, var(--panel-bg));
+    color: var(--text-secondary);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-right: 1px solid var(--panel-border);
+}
+
+.internal-directory-contact-table th:last-child {
+    border-right: 0;
+}
+
+.internal-directory-contact-table td {
+    border-right: 1px solid var(--panel-border);
+}
+
+.internal-directory-contact-table td:last-child {
+    border-right: 0;
+}
+
+.internal-directory-contact-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.internal-directory-table-input {
+    width: 100%;
+    height: 34px;
+    padding: 0 8px;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-control);
     background: var(--card-bg);
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
 }
 
-.internal-directory-primary-contact {
-    grid-area: primary;
-    display: grid;
-    min-width: 46px;
-    min-height: 38px;
-    place-content: center;
-    gap: 2px;
-    color: var(--text-secondary);
+.internal-directory-table-input:focus {
+    border-color: var(--accent-blue);
+    outline: 2px solid color-mix(in srgb, var(--accent-blue) 40%, transparent);
+    outline-offset: -1px;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 20%, transparent);
+}
+
+.internal-directory-primary-contact-radio {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-bold);
-    text-align: center;
-    text-transform: uppercase;
 }
 
-.internal-directory-contact-field--name {
-    grid-area: name;
-}
-
-.internal-directory-contact-field--title {
-    grid-area: title;
-}
-
-.internal-directory-contact-field--phone {
-    grid-area: phone;
-}
-
-.internal-directory-contact-field--email {
-    grid-area: email;
-}
-
-.internal-directory-contact-remove {
-    grid-area: remove;
+.internal-directory-primary-contact-radio input[type="radio"] {
+    margin: 0;
+    width: 16px;
+    height: 16px;
+    accent-color: #003b95;
+    cursor: pointer;
 }
 
 .internal-directory-primary-contact input {

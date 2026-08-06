@@ -1195,19 +1195,36 @@ function createInternalOrganizationDrawer() {
                     </div>
 
                     <label class="internal-directory-field internal-directory-field--wide">
-                        <span>Tóm tắt năng lực</span>
-                        <textarea id="internalOrganizationCapabilityProfile" class="internal-directory-capability-textarea" rows="3" maxlength="6000"
-                            placeholder="Kinh nghiệm, lĩnh vực triển khai, nhân sự/chứng chỉ nổi bật..." data-org-editable></textarea>
+                        <span>Mã chứng chỉ năng lực HĐXD</span>
+                        <input type="text" id="internalOrganizationCertificateCode" maxlength="100" placeholder="Ví dụ: 00027412" data-org-editable>
                     </label>
-                    <div class="internal-directory-embedded-upload internal-directory-embedded-upload--compact">
-                        <label class="internal-directory-file-picker internal-directory-file-picker--inline" data-org-editable>
-                            <span><i class="fa-solid fa-paperclip" aria-hidden="true"></i> Đính kèm hồ sơ năng lực</span>
-                            <input type="file" id="internalOrganizationAttachmentInput" multiple
-                                accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.zip,.dwg,.dxf" data-org-editable>
-                            <small>Tối đa ${INTERNAL_MAX_ORGANIZATION_ATTACHMENTS} tệp, 50 MB/tệp.</small>
+
+                    <section class="internal-directory-form-section">
+                        <div class="internal-directory-form-section__head">
+                            <div>
+                                <h4>Hồ sơ năng lực</h4>
+                                <p>Cập nhật tóm tắt năng lực; có thể đính kèm profile.</p>
+                            </div>
+                        </div>
+                        <label class="internal-directory-field internal-directory-field--wide" style="margin-top: 8px;">
+                            <span>Phạm vi hoạt động</span>
+                            <textarea id="internalOrganizationCapabilityProfile" class="internal-directory-capability-textarea" rows="4" maxlength="6000"
+                                placeholder="Thiết kế, thẩm tra thiết kế xây dựng công trình..." data-org-editable></textarea>
                         </label>
+                        <div class="internal-directory-attachment-bar">
+                            <div class="internal-directory-attachment-counter">
+                                <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+                                <span id="internalOrganizationAttachmentCountText">0 tệp đính kèm</span>
+                            </div>
+                            <label class="internal-directory-file-picker-btn" data-org-editable>
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i> <span>Thêm tài liệu</span>
+                                <input type="file" id="internalOrganizationAttachmentInput" multiple
+                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.zip,.dwg,.dxf" data-org-editable>
+                            </label>
+                        </div>
                         <div class="internal-directory-attachment-list" id="internalOrganizationAttachments"></div>
-                    </div>
+                    </section>
+
                     <div class="internal-directory-project-summary internal-directory-project-summary--compact" aria-label="Dự án đang hợp tác">
                         <div class="internal-directory-project-summary__head">
                             <strong>Dự án đang hợp tác</strong>
@@ -1220,20 +1237,19 @@ function createInternalOrganizationDrawer() {
                         <div class="internal-directory-form-section__head">
                             <div>
                                 <h4>Người liên hệ</h4>
-                                <p>Tối đa ${INTERNAL_MAX_CONTACTS} đầu mối; chọn một liên hệ chính.</p>
+                                <p>Tối đa ${INTERNAL_MAX_CONTACTS} đầu mối.</p>
                             </div>
-                            <span class="internal-directory-section-count" id="internalContactCount">0/${INTERNAL_MAX_CONTACTS}</span>
-                            <button type="button" class="internal-directory-btn internal-directory-btn--quiet"
+                            <button type="button" class="internal-directory-btn internal-directory-btn--outline"
                                 id="internalContactAddBtn" data-org-editable>
                                 <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm liên hệ
                             </button>
                         </div>
-                        <div class="internal-directory-contact-list" id="internalOrganizationContacts"></div>
+                        <div id="internalOrganizationContacts"></div>
                     </section>
 
-                    <label class="internal-directory-field">
+                    <label class="internal-directory-field internal-directory-field--wide">
                         <span>Ghi chú</span>
-                        <textarea id="internalOrganizationNotes" rows="4" maxlength="2000" data-org-editable></textarea>
+                        <textarea id="internalOrganizationNotes" rows="3" maxlength="2000" placeholder="Nhập ghi chú (nếu có)..." data-org-editable></textarea>
                     </label>
                     <div class="internal-directory-form-status" id="internalOrganizationFormStatus"
                         role="status" aria-live="polite"></div>
@@ -1296,9 +1312,14 @@ function formatInternalOrganizationFileSize(bytes) {
 
 function renderInternalOrganizationAttachments() {
     const host = document.getElementById('internalOrganizationAttachments');
-    if (!host) return;
+    const countText = document.getElementById('internalOrganizationAttachmentCountText');
     const savedFiles = internalDirectoryState.formAttachments;
     const pendingFiles = internalDirectoryState.formAttachmentFiles;
+    const totalCount = savedFiles.length + pendingFiles.length;
+    if (countText) {
+        countText.textContent = `${totalCount} tệp đính kèm`;
+    }
+    if (!host) return;
     if (!savedFiles.length && !pendingFiles.length) {
         host.innerHTML = '';
         return;
@@ -1390,11 +1411,6 @@ function readInternalContactRows() {
 function renderInternalContactRows() {
     const host = document.getElementById('internalOrganizationContacts');
     if (!host) return;
-    const count = document.getElementById('internalContactCount');
-    if (count) {
-        count.textContent = `${internalDirectoryState.formContacts.length}/${INTERNAL_MAX_CONTACTS}`;
-        count.classList.toggle('is-limit', internalDirectoryState.formContacts.length >= INTERNAL_MAX_CONTACTS);
-    }
     const addButton = document.getElementById('internalContactAddBtn');
     if (addButton) {
         addButton.disabled = !canEditInternalOrganizationForm()
@@ -1405,40 +1421,56 @@ function renderInternalContactRows() {
         return;
     }
     const editable = canEditInternalOrganizationForm();
-    host.innerHTML = internalDirectoryState.formContacts.map((contact, index) => `
-        <div class="internal-directory-contact-row" data-contact-row data-contact-index="${index}"
-            data-contact-id="${internalEscapeHtml(contact.id)}">
-            <label class="internal-directory-primary-contact" title="Đặt làm liên hệ chính">
-                <input type="radio" name="internalPrimaryContact" data-contact-field="primary"
-                    ${contact.isPrimary ? 'checked' : ''} ${editable ? '' : 'disabled'}>
-                <span>Chính</span>
-            </label>
-            <label class="internal-directory-field internal-directory-contact-field--name">
-                <span>Họ tên</span>
-                <input type="text" value="${internalEscapeHtml(contact.name)}" maxlength="120"
-                    data-contact-field="name" ${editable ? '' : 'disabled'}>
-            </label>
-            <label class="internal-directory-field internal-directory-contact-field--title">
-                <span>Chức vụ</span>
-                <input type="text" value="${internalEscapeHtml(contact.title)}" maxlength="120"
-                    data-contact-field="title" ${editable ? '' : 'disabled'}>
-            </label>
-            <label class="internal-directory-field internal-directory-contact-field--phone">
-                <span>Điện thoại</span>
-                <input type="tel" value="${internalEscapeHtml(contact.phone)}" maxlength="40"
-                    data-contact-field="phone" ${editable ? '' : 'disabled'}>
-            </label>
-            <label class="internal-directory-field internal-directory-contact-field--email">
-                <span>Email</span>
-                <input type="email" value="${internalEscapeHtml(contact.email)}" maxlength="180"
-                    data-contact-field="email" ${editable ? '' : 'disabled'}>
-            </label>
-            ${editable ? `<button type="button" class="internal-directory-icon-btn internal-directory-icon-btn--danger internal-directory-contact-remove"
-                data-contact-remove="${index}" aria-label="Xóa người liên hệ ${internalEscapeHtml(contact.name || String(index + 1))}">
-                <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
-            </button>` : ''}
+    host.innerHTML = `
+        <div class="internal-directory-contact-table-scroll">
+            <table class="internal-directory-contact-table">
+                <thead>
+                    <tr>
+                        <th style="width: 54px; text-align: center;">CHÍNH</th>
+                        <th>HỌ TÊN</th>
+                        <th>CHỨC VỤ</th>
+                        <th>ĐIỆN THOẠI</th>
+                        <th>EMAIL</th>
+                        ${editable ? '<th style="width: 50px; text-align: center;">THAO TÁC</th>' : ''}
+                    </tr>
+                </thead>
+                <tbody>
+                    ${internalDirectoryState.formContacts.map((contact, index) => `
+                        <tr data-contact-row data-contact-index="${index}" data-contact-id="${internalEscapeHtml(contact.id)}">
+                            <td style="text-align: center; vertical-align: middle;">
+                                <label class="internal-directory-primary-contact-radio" title="Đặt làm liên hệ chính">
+                                    <input type="radio" name="internalPrimaryContact" data-contact-field="primary"
+                                        ${contact.isPrimary ? 'checked' : ''} ${editable ? '' : 'disabled'}>
+                                </label>
+                            </td>
+                            <td>
+                                <input type="text" class="internal-directory-table-input" value="${internalEscapeHtml(contact.name)}" maxlength="120"
+                                    placeholder="Họ tên" data-contact-field="name" ${editable ? '' : 'disabled'}>
+                            </td>
+                            <td>
+                                <input type="text" class="internal-directory-table-input" value="${internalEscapeHtml(contact.title)}" maxlength="120"
+                                    placeholder="Chức vụ" data-contact-field="title" ${editable ? '' : 'disabled'}>
+                            </td>
+                            <td>
+                                <input type="tel" class="internal-directory-table-input" value="${internalEscapeHtml(contact.phone)}" maxlength="40"
+                                    placeholder="Điện thoại" data-contact-field="phone" ${editable ? '' : 'disabled'}>
+                            </td>
+                            <td>
+                                <input type="email" class="internal-directory-table-input" value="${internalEscapeHtml(contact.email)}" maxlength="180"
+                                    placeholder="Email" data-contact-field="email" ${editable ? '' : 'disabled'}>
+                            </td>
+                            ${editable ? `<td style="text-align: center; vertical-align: middle;">
+                                <button type="button" class="internal-directory-icon-btn internal-directory-icon-btn--danger internal-directory-contact-remove"
+                                    data-contact-remove="${index}" aria-label="Xóa">
+                                    <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                                </button>
+                            </td>` : ''}
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
         </div>
-    `).join('');
+    `;
 }
 
 function addInternalContactRow() {
@@ -1592,6 +1624,7 @@ function openInternalOrganizationDrawer(organizationId = '') {
     setInternalOrganizationProvinceOptions(organization?.province || '');
     setInternalOrganizationFormValue('internalOrganizationProvince', organization?.province || '');
     setInternalOrganizationFormValue('internalOrganizationAddress', organization?.address || '');
+    setInternalOrganizationFormValue('internalOrganizationCertificateCode', organization?.certificateCode || '');
     setInternalOrganizationFormValue('internalOrganizationCapabilityProfile', organization?.capabilityProfile || '');
     setInternalOrganizationFormValue('internalOrganizationNotes', organization?.notes || '');
     renderInternalOrganizationProjectLinks(organization?.projectIds || []);
@@ -1631,6 +1664,7 @@ function openInternalOrganizationCreate(prefill = {}) {
     setInternalOrganizationProvinceOptions(normalizedPrefill.province || '');
     setInternalOrganizationFormValue('internalOrganizationProvince', normalizedPrefill.province || '');
     setInternalOrganizationFormValue('internalOrganizationAddress', normalizedPrefill.address || '');
+    setInternalOrganizationFormValue('internalOrganizationCertificateCode', normalizedPrefill.certificateCode || '');
     return true;
 }
 
@@ -1722,6 +1756,7 @@ function collectInternalOrganizationInput() {
         type: String(document.getElementById('internalOrganizationType')?.value || ''),
         province: String(document.getElementById('internalOrganizationProvince')?.value || '').trim(),
         address: String(document.getElementById('internalOrganizationAddress')?.value || '').trim(),
+        certificateCode: String(document.getElementById('internalOrganizationCertificateCode')?.value || '').trim(),
         capabilityProfile: String(document.getElementById('internalOrganizationCapabilityProfile')?.value || '').trim(),
         attachments: internalDirectoryState.formAttachments.map(file => ({ ...file })),
         contacts,
