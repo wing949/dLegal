@@ -1583,14 +1583,33 @@
 
         const timestamp = Date.now();
         const shortSuffix = Math.random().toString(36).slice(2, 6);
-        let targetFileName = '';
-        if ((options.isLogo || options.isRendering) && (options.projectCode || options.shortName)) {
+        let projectCode = String(options.projectCode || '').trim();
+        let shortName = String(options.shortName || '').trim();
+        if ((!projectCode || !shortName) && window.projects && Array.isArray(window.projects)) {
+            const found = window.projects.find(p => String(p.id) === String(projectId));
+            if (found) {
+                projectCode = projectCode || String(found.code || '').trim();
+                shortName = shortName || String(found.shortName || '').trim();
+            }
+        }
+
+        const cleanCode = projectCode.replace(/[^a-zA-Z0-9_-]+/g, '');
+        const cleanShort = shortName.replace(/[^a-zA-Z0-9_-]+/g, '');
+
+        let projectFolder = '';
+        if (cleanCode && cleanShort) {
+            projectFolder = `${cleanCode}_${cleanShort}`;
+        } else if (cleanCode || cleanShort) {
+            projectFolder = cleanCode || cleanShort;
+        } else {
+            projectFolder = normalizedProjectId;
+        }
+
+        if ((options.isLogo || options.isRendering) && (cleanCode || cleanShort)) {
             const prefix = options.isLogo ? 'logo' : 'rendering';
-            const cleanCode = String(options.projectCode || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '');
-            const cleanShort = String(options.shortName || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '');
             if (cleanCode && cleanShort) {
                 targetFileName = `${prefix}_${cleanCode}_${cleanShort}_${timestamp}.${ext}`;
-            } else if (cleanCode || cleanShort) {
+            } else {
                 targetFileName = `${prefix}_${cleanCode || cleanShort}_${timestamp}.${ext}`;
             }
         }
@@ -1607,7 +1626,7 @@
         }
 
         const subfolder = options.isLogo ? 'identity' : options.isRendering ? 'renderings' : 'documents';
-        const storagePath = `private/projects/${normalizedProjectId}/${subfolder}/${targetFileName}`;
+        const storagePath = `private/projects/${projectFolder}/${subfolder}/${targetFileName}`;
         const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
         let uploadResult = null;
         if (window.DLEGAL_STORAGE_CLIENT?.uploadFile) {
