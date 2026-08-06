@@ -212,10 +212,10 @@
 
 .pwi-work-col-index { width: 46px; }
 .pwi-work-col-title { width: auto; }
-.pwi-work-col-assignee { width: 72px; }
 .pwi-work-col-status,
 .pwi-work-col-revision,
 .pwi-work-col-deadline { width: 112px; }
+.pwi-work-col-assignee,
 .pwi-work-col-action { width: 132px; }
 
 .pwi-work-table thead th {
