@@ -23,6 +23,7 @@ const SAVE_FIELDS = Object.freeze([
   "type",
   "province",
   "address",
+  "certificateCode",
   "capabilityProfile",
   "attachments",
   "contacts",
@@ -169,6 +170,7 @@ function normalizeSaveInput(value, idFactory = makeRecordId) {
       type,
       province: normalizeText(input.province, "Tỉnh/thành", 120),
       address: normalizeText(input.address, "Địa chỉ", 500),
+      certificateCode: normalizeText(input.certificateCode, "Mã chứng chỉ năng lực HĐXD", 200),
       capabilityProfile: normalizeText(input.capabilityProfile, "Hồ sơ năng lực", 6000, {
         multiline: true,
       }),
