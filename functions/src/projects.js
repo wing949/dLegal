@@ -285,7 +285,12 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
     for (const projectId of newIds) {
       const tombstoneRef = db.collection(DELETED_PROJECTS_COLLECTION)
         .doc(tombstoneIdForProject(projectId));
-      const tombstoneSnapshot = await transaction.get(tombstoneRef);
+      const markerRef = db.collection(ACTIVE_PROJECTS_COLLECTION)
+        .doc(projectMarkerIdForProject(projectId));
+      const [tombstoneSnapshot, markerSnapshot] = await Promise.all([
+        transaction.get(tombstoneRef),
+        transaction.get(markerRef),
+      ]);
       if (tombstoneSnapshot.exists) {
         fail(
           "failed-precondition",
@@ -293,9 +298,6 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
           { projectId },
         );
       }
-      const markerRef = db.collection(ACTIVE_PROJECTS_COLLECTION)
-        .doc(projectMarkerIdForProject(projectId));
-      const markerSnapshot = await transaction.get(markerRef);
       if (markerSnapshot.exists) {
         fail(
           "failed-precondition",
@@ -304,6 +306,18 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         );
       }
       markerPlans.push({ markerRef, projectId });
+    }
+
+    const existingActiveIds = normalized.projects
+      .map(p => normalizeProjectId(p?.id))
+      .filter(id => Boolean(id) && !newIds.includes(id));
+    for (const projectId of existingActiveIds) {
+      const markerRef = db.collection(ACTIVE_PROJECTS_COLLECTION)
+        .doc(projectMarkerIdForProject(projectId));
+      const markerSnapshot = await transaction.get(markerRef);
+      if (!markerSnapshot.exists) {
+        markerPlans.push({ markerRef, projectId });
+      }
     }
 
     const nextRevision = state.revision + 1;
@@ -330,11 +344,14 @@ async function ensureActiveProjectMarker({ db, actor, projectId, now = new Date(
     fail("failed-precondition", "Firestore chưa sẵn sàng.");
   }
   const normalizedActor = normalizeActor(actor);
-  assertPermission(
-    normalizedActor,
-    PERMISSIONS.WORK_ITEM_ASSIGN,
-    "Tài khoản không có quyền giao đầu việc.",
-  );
+  if (
+    !hasPermission(normalizedActor, PERMISSIONS.PROJECT_CREATE) &&
+    !hasPermission(normalizedActor, PERMISSIONS.PROJECT_UPDATE) &&
+    !hasPermission(normalizedActor, PERMISSIONS.WORK_ITEM_ASSIGN) &&
+    !hasPermission(normalizedActor, PERMISSIONS.WORK_ITEM_CHECK_IN)
+  ) {
+    fail("permission-denied", "Tài khoản không có quyền khởi tạo marker dự án.");
+  }
   const normalizedProjectId = normalizeProjectId(projectId);
   const stateRef = db.doc(APP_STATE_PATH);
   const markerRef = db.collection(ACTIVE_PROJECTS_COLLECTION)
