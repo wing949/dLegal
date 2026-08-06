@@ -153,7 +153,10 @@ service firebase.storage {
       let marker = validString(projectMarkerId, 8, 1500) && firestore.exists(markerPath)
         ? firestore.get(markerPath).data
         : null;
-      return marker != null && marker.projectId == projectId && marker.status == 'active';
+      return marker != null &&
+        (marker.projectId == projectId ||
+         (request.resource != null && request.resource.metadata != null && request.resource.metadata.projectId == marker.projectId)) &&
+        marker.status == 'active';
     }
 
     function workItemExists(workItemId) {
