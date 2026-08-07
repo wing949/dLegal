@@ -1494,7 +1494,7 @@
             font-size: var(--font-size-sm);
             text-align: left;
             cursor: pointer;
-            box-shadow: inset 4px 0 0 rgba(47, 109, 246, 0.45);
+            box-shadow: inset 4px 0 0 #8fa0b0;
             transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
         }
 
@@ -1551,9 +1551,9 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: rgba(47, 109, 246, 0.12);
-            border: 1px solid rgba(47, 109, 246, 0.35);
-            color: var(--accent-blue);
+            background: #8fa0b0;
+            border: 1px solid #8fa0b0;
+            color: #ffffff;
             font-size: var(--font-size-sm);
             font-weight: var(--font-weight-bold);
             line-height: 1;
@@ -1681,9 +1681,11 @@
             background: rgba(47, 109, 246, 0.08);
         }
 
-        .compliance-timeline-status.pale {
-            color: var(--accent-blue);
-            background: rgba(47, 109, 246, 0.05);
+        .compliance-timeline-status.gray,
+        .compliance-timeline-status.pale,
+        .compliance-timeline-status.pending {
+            color: #64748b;
+            background: color-mix(in srgb, #64748b 12%, transparent);
         }
 
         .compliance-detail-panel {

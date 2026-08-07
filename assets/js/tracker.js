@@ -4779,9 +4779,9 @@ function getComplianceStepViewState(project, step, status) {
     const deadlineDate = deadline ? parseDateInput(deadline) : null;
     const isOverdue = !isComplete && deadlineDate && deadlineDate < today;
     const assignment = getStepAssignmentSummary(project, step.id);
-    const cardClass = isComplete ? 'done' : isOverdue ? 'overdue' : hasRevisionRequest ? 'needs-revision' : isActive ? 'active' : '';
+    const cardClass = isComplete ? 'done' : isOverdue ? 'overdue' : hasRevisionRequest ? 'needs-revision' : isActive ? 'active' : 'pending';
     const badgeText = isComplete ? 'Hoàn thành' : isOverdue ? 'Đang bị trễ' : hasRevisionRequest ? 'Cần chỉnh sửa' : isActive ? 'Đang thực hiện' : 'Chờ xử lý';
-    const statusTone = isComplete ? 'green' : isOverdue ? 'red' : hasRevisionRequest ? 'orange' : isActive ? 'blue' : 'pale';
+    const statusTone = isComplete ? 'green' : isOverdue ? 'red' : hasRevisionRequest ? 'orange' : isActive ? 'blue' : 'gray';
     return { isDone: isComplete, isActive, isOverdue, progress, startDate, deadline, items, assignment, cardClass, badgeText, statusTone };
 }
 
