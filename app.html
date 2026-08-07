@@ -166,21 +166,28 @@
                             placeholder="Tên chủ đầu tư">
                     </label>
                     <label class="tracker-create-field">
-                        <span>Quy mô</span>
-                        <input type="text" id="newProjScaleDescription" class="tracker-filter-input"
-                            placeholder="Ví dụ: 15.000 m²">
+                        <span>Địa chỉ dự án</span>
+                        <input type="text" id="newProjAddress" class="tracker-filter-input"
+                            placeholder="Địa chỉ chi tiết (xã/phường/huyện/quận…)">
                     </label>
                     <label class="tracker-create-field">
                         <span>Khu công nghiệp</span>
                         <input type="text" id="newProjIndustrialPark" class="tracker-filter-input"
                             placeholder="Tên KCN/CCN hoặc để trống">
                     </label>
-                    <label class="tracker-create-field">
-                        <span>Tỉnh/thành</span>
-                        <select id="newProjProvince" class="tracker-filter-select" data-province-select>
-                            <option value="">Chọn tỉnh/thành</option>
-                        </select>
-                    </label>
+                    <div class="tracker-create-field-row">
+                        <label class="tracker-create-field">
+                            <span>Quy mô</span>
+                            <input type="text" id="newProjScaleDescription" class="tracker-filter-input"
+                                placeholder="Ví dụ: 15.000 m²">
+                        </label>
+                        <label class="tracker-create-field">
+                            <span>Tỉnh/thành</span>
+                            <select id="newProjProvince" class="tracker-filter-select" data-province-select>
+                                <option value="">Chọn tỉnh/thành</option>
+                            </select>
+                        </label>
+                    </div>
                     <div class="tracker-create-field-row">
                         <label class="tracker-create-field">
                             <span>Nhóm dự án</span>

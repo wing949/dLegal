@@ -1030,7 +1030,7 @@ function openProjectEditModal(projId) {
                     <span>Tên viết tắt</span>
                     <input type="text" name="shortName" value="${escapeHtml(project.shortName || '')}" maxlength="64" autocomplete="off" placeholder="Ví dụ: Relats P02">
                 </label>
-                <label class="project-edit-field project-edit-field--wide">
+                <label class="project-edit-field">
                     <span>Tên dự án <b aria-hidden="true">*</b></span>
                     <input type="text" name="name" value="${escapeHtml(project.name || '')}" maxlength="240" required>
                 </label>
@@ -1039,12 +1039,16 @@ function openProjectEditModal(projId) {
                     <input type="text" name="investor" value="${escapeHtml(project.investor || '')}" maxlength="240">
                 </label>
                 <label class="project-edit-field">
-                    <span>Quy mô</span>
-                    <input type="text" name="scaleDescription" value="${escapeHtml(formatSquareMetersInput(project.scaleDescription) || project.scaleDescription || '')}" maxlength="240" placeholder="Ví dụ: 15.000 m²">
+                    <span>Địa chỉ dự án</span>
+                    <input type="text" name="address" value="${escapeHtml(project.address || '')}" maxlength="240" placeholder="Địa chỉ chi tiết (xã/phường/huyện/quận…)">
                 </label>
                 <label class="project-edit-field">
                     <span>Khu công nghiệp</span>
                     <input type="text" name="industrialPark" value="${escapeHtml(project.industrialPark || '')}" maxlength="240" placeholder="Tên KCN/CCN hoặc để trống">
+                </label>
+                <label class="project-edit-field">
+                    <span>Quy mô</span>
+                    <input type="text" name="scaleDescription" value="${escapeHtml(formatSquareMetersInput(project.scaleDescription) || project.scaleDescription || '')}" maxlength="240" placeholder="Ví dụ: 15.000 m²">
                 </label>
                 <label class="project-edit-field">
                     <span>Tỉnh/thành <b aria-hidden="true">*</b></span>
@@ -1076,7 +1080,7 @@ function openProjectEditModal(projId) {
                 <label class="project-edit-field tracker-rendering-upload">
                     <span>Bổ sung ảnh phối cảnh</span>
                     <input type="file" name="renderings" accept="image/png,image/jpeg" multiple>
-                    <small>${Array.isArray(project.renderings) ? project.renderings.length : 0} ảnh đã lưu (giữ tệp cũ); PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
+                    <small>${Array.isArray(project.renderings) ? project.renderings.length : 0} ảnh đã lưu (Ảnh đã có không bị thay thế); PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
                 </label>
             </div>
             <div class="project-edit-error" data-project-edit-error role="alert" hidden></div>
@@ -1117,6 +1121,7 @@ async function saveProjectEditModal(projId) {
     const shortName = String(fields.get('shortName') || '').trim();
     const name = String(fields.get('name') || '').trim();
     const investor = String(fields.get('investor') || '').trim();
+    const address = String(fields.get('address') || '').trim();
     const scaleDescription = String(fields.get('scaleDescription') || '').trim();
     const industrialPark = String(fields.get('industrialPark') || '').trim();
     const province = String(fields.get('province') || '').trim();
@@ -1160,6 +1165,7 @@ async function saveProjectEditModal(projId) {
             shortName,
             name,
             investor,
+            address,
             scaleDescription,
             industrialPark,
             province,
@@ -5678,7 +5684,7 @@ function renderComplianceRoadmap(project, status) {
                                 </div>
                                 <div class="step-meta-row step-meta-duration">
                                     <span class="step-meta-label step-duration-label">
-                                        Số ngày:
+                                        Số ngày thực hiện:
                                         <span class="step-duration-help" tabindex="0" aria-label="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ">
                                             i
                                             <span class="step-duration-tooltip">Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ</span>
@@ -7712,6 +7718,7 @@ function buildProjectReportHtml(project) {
     const infoRows = [
         ['Tên dự án', project.name || 'Chưa cập nhật'],
         ['Chủ đầu tư', getProjectOwner(project)],
+        ['Địa chỉ dự án', project.address || 'Chưa cập nhật'],
         ['Tỉnh/Thành', getProjectProvince(project)],
         ['Khu công nghiệp', project.industrialPark || 'Không áp dụng / Chưa cập nhật'],
         ['Quy mô', project.scaleDescription || 'Chưa cập nhật'],
@@ -9758,6 +9765,7 @@ async function createNewProject() {
     const shortName = document.getElementById('newProjShortName')?.value.trim() || '';
     const name = document.getElementById('newProjName').value.trim();
     const investor = document.getElementById('newProjInvestor')?.value.trim() || '';
+    const address = document.getElementById('newProjAddress')?.value.trim() || '';
     const industrialPark = document.getElementById('newProjIndustrialPark')?.value.trim() || '';
     const scaleDescription = document.getElementById('newProjScaleDescription')?.value.trim() || '';
     const province = document.getElementById('newProjProvince')?.value || '';
@@ -9814,6 +9822,7 @@ async function createNewProject() {
         shortName: shortName,
         name: name,
         investor: investor,
+        address: address,
         industrialPark: industrialPark,
         scaleDescription: scaleDescription,
         province: province,
@@ -9861,7 +9870,7 @@ async function createNewProject() {
     if (logoFile || renderingFiles.length) {
         try {
             const [logo, renderings] = await Promise.all([
-                logoFile ? window.dLegalCloudStore.uploadProjectLogo(newProj, logoFile) : Promise.resolve(null),
+                logoFile ? window.dLegalCloudStore.uploadProjectLogo(String(newId), logoFile) : Promise.resolve(null),
                 renderingFiles.length
                     ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(newProj, file)))
                     : Promise.resolve([])

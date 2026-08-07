@@ -6651,6 +6651,10 @@
 
     .tracker-main:has(.tracker-dashboard-view.chart-mode:not([hidden])) {
         overflow: visible;
+        padding: 10px 8px 10px 14px;
         padding-bottom: 18px;
     }
 }
+
+.tracker-main:has(.tracker-dashboard-view.chart-mode)::-webkit-scrollbar { display: none; }
+html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden):not([hidden]))::-webkit-scrollbar { display: none; }
