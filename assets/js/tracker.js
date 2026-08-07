@@ -1584,15 +1584,22 @@ function openTrackerMyWorkItem(projectId, stepId, itemIndex) {
     });
 }
 
-function getProjectWorkItemId(projectId, stepId, itemKey) {
+function getProjectWorkItemId(projectId, stepId, itemKey, iterationId = null) {
+    let activeIter = iterationId;
+    if (!activeIter && typeof projects !== 'undefined' && Array.isArray(projects)) {
+        const project = projects.find(p => String(p.id) === String(projectId));
+        if (project) activeIter = getStepActiveIteration(project, stepId);
+    }
+    const iterSuffix = (activeIter && activeIter !== 'initial' && activeIter !== 'original') ? `__${activeIter}` : '';
+    const safeKey = String(itemKey || 'item').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const customKey = `${safeKey}${iterSuffix}`;
     try {
-        const cloudId = window.dLegalCloudStore?.makeWorkItemId?.(String(projectId), Number(stepId), String(itemKey));
+        const cloudId = window.dLegalCloudStore?.makeWorkItemId?.(String(projectId), Number(stepId), customKey);
         if (cloudId) return String(cloudId);
     } catch (error) {
         console.warn('Không thể tạo mã đầu việc bằng Cloud Store, sử dụng mã dự phòng.', error);
     }
-    const safeKey = String(itemKey || 'item').replace(/[^a-zA-Z0-9_-]/g, '_');
-    return `${String(projectId)}__s${Number(stepId)}__${safeKey}`;
+    return `${String(projectId)}__s${Number(stepId)}__${customKey}`;
 }
 
 function getLegacyItemCompleted(project, stepId, itemIndex, item) {
@@ -1603,7 +1610,9 @@ function getLegacyItemCompleted(project, stepId, itemIndex, item) {
 }
 
 function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
-    const id = getProjectWorkItemId(project.id, stepId, item.key);
+    const activeIter = getStepActiveIteration(project, stepId);
+    const isAmendment = activeIter !== 'initial' && activeIter !== 'original';
+    const id = getProjectWorkItemId(project.id, stepId, item.key, activeIter);
     const cloudItem = getProjectWorkItemMap(project.id).get(id);
     const isExempt = stepId === 8 && item.isConditionalPermit && project.appraisalType === 'cqcm';
     if (cloudItem) {
