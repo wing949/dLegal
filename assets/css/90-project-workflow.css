@@ -1214,8 +1214,55 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-quick-confirm[hidden] { display: none; }
 .pwi-quick-confirm p { display: flex; flex-direction: column; gap: 3px; margin: 0; color: var(--text-secondary); font-size: var(--font-size-sm); line-height: var(--line-height-body); }
 .pwi-quick-confirm p strong { color: var(--text-primary); }
-.pwi-quick-confirm > div { display: flex; justify-content: flex-end; gap: 8px; }
-.pwi-revision-form-details { background: color-mix(in srgb, var(--card-bg) 70%, transparent); }
+.pwi-revision-form-details {
+    border: none;
+    border-top: 1px solid var(--panel-border);
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+}
+.pwi-revision-form-details summary {
+    padding: 10px 0;
+    min-height: 44px;
+}
+.pwi-revision-form-details summary:hover {
+    background: transparent;
+}
+.pwi-revision-form-details[open] summary {
+    border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 60%, transparent);
+}
+.pwi-revision-form-details .pwi-disclosure-body {
+    padding: 12px 0 0 0;
+    background: transparent;
+}
+
+.pwi-delay-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1;
+    white-space: nowrap;
+}
+.pwi-delay-badge--ok {
+    background: color-mix(in srgb, var(--accent-green) 12%, transparent);
+    color: var(--accent-green);
+    border: 1px solid color-mix(in srgb, var(--accent-green) 24%, transparent);
+}
+.pwi-delay-badge--warning {
+    background: color-mix(in srgb, var(--accent-orange) 12%, transparent);
+    color: var(--accent-orange);
+    border: 1px solid color-mix(in srgb, var(--accent-orange) 24%, transparent);
+}
+.pwi-delay-badge--danger {
+    background: color-mix(in srgb, var(--accent-red) 12%, transparent);
+    color: var(--accent-red);
+    border: 1px solid color-mix(in srgb, var(--accent-red) 24%, transparent);
+}
+
 .pwi-reopen-disclosure { border-color: color-mix(in srgb, var(--accent-orange) 28%, var(--panel-border)); }
 
 .pwi-result-next-step {

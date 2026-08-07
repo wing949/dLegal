@@ -905,6 +905,46 @@
             display: grid;
         }
 
+        /* Đồng bộ kiểu dáng tải tệp Choose File toàn ứng dụng theo style Logo Upload */
+        input[type="file"] {
+            width: 100%;
+            min-height: 38px;
+            padding: 4px 6px;
+            border: 1px dashed var(--panel-border);
+            border-radius: var(--radius-control);
+            background: color-mix(in srgb, var(--card-bg) 88%, transparent);
+            color: var(--text-secondary);
+            font: inherit;
+            font-size: var(--font-size-xs);
+            cursor: pointer;
+            box-sizing: border-box;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        input[type="file"]::file-selector-button {
+            height: 28px;
+            margin-right: 8px;
+            padding: 0 12px;
+            border: 0;
+            border-radius: var(--radius-control);
+            background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
+            color: var(--accent-blue);
+            font: inherit;
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-bold);
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        input[type="file"]:hover {
+            border-color: var(--accent-blue);
+            background: color-mix(in srgb, var(--accent-blue) 4%, var(--card-bg));
+        }
+
+        input[type="file"]:hover::file-selector-button {
+            background: color-mix(in srgb, var(--accent-blue) 20%, var(--card-bg));
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *,
             *::before,

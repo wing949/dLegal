@@ -7780,10 +7780,13 @@ function renderProjectWorkItemActionForms(target, record) {
                 <div class="pwi-disclosure-body">
                     <form class="pwi-form" onsubmit="submitProjectWorkItemCheckIn(event)">
                         <label class="pwi-field"><span>Nội dung cập nhật <em>*</em></span><textarea name="note" required maxlength="2000" rows="3" placeholder="Mô tả nội dung đã cập nhật trong ${escapeHtml(revisionLabel)}"></textarea></label>
-                        <div class="pwi-field-row" style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                            <label class="pwi-field"><span>Ngày hoàn thành thực tế</span><input name="actualCompletionDate" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
-                            <div class="pwi-field" style="display:grid; align-content:end;"><span class="pwi-delay-badge pwi-delay-badge--ok" data-pwi-delay-preview>Hoàn thành đúng hạn</span></div>
-                        </div>
+                        <label class="pwi-field">
+                            <div class="pwi-field-header" style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                                <span>Ngày hoàn thành thực tế</span>
+                                <span class="pwi-delay-badge pwi-delay-badge--ok" data-pwi-delay-preview><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Hoàn thành đúng hạn</span>
+                            </div>
+                            <input name="actualCompletionDate" type="date" value="${new Date().toISOString().slice(0, 10)}" style="max-width:220px;">
+                        </label>
                         <label class="pwi-field"><span>File hoàn thành (nếu có)</span><input name="files" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Một file, tối đa 50 MB. Nếu có nhiều tài liệu, có thể gộp thành tệp ZIP.</small></label>
                         <button type="submit" class="pwi-button pwi-button--primary"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Check-in ${escapeHtml(revisionLabel)}</button>
                     </form>
