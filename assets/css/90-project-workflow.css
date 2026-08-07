@@ -550,6 +550,39 @@
 .pwi-work-action--result:hover { background: color-mix(in srgb, var(--accent-green) 15%, transparent); }
 .pwi-work-action-empty { color: var(--text-muted); font-size: var(--font-size-sm); }
 
+.action-btn-custom.danger-outline {
+    background: transparent;
+    color: var(--accent-red);
+    border: 1px solid color-mix(in srgb, var(--accent-red) 45%, var(--panel-border));
+}
+
+.action-btn-custom.danger-outline:hover {
+    background: color-mix(in srgb, var(--accent-red) 12%, transparent);
+    border-color: var(--accent-red);
+}
+
+.action-btn-custom.danger {
+    background: var(--accent-red);
+    color: #ffffff;
+    border: 1px solid var(--accent-red);
+}
+
+.action-btn-custom.danger:hover {
+    background: color-mix(in srgb, var(--accent-red) 88%, #000000);
+}
+
+.pwi-delete-item-checkbox {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: var(--accent-red);
+}
+
+.pwi-delete-item-checkbox[disabled] {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
 .pwi-work-row--has-comment > td,
 .pwi-work-row--has-comment > th { vertical-align: top; }
 

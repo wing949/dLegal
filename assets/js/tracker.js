@@ -659,6 +659,8 @@ const PROJECT_ASSIGNABLE_MEMBERS_REFRESH_VALUE = '__refresh_members__';
 
 const projectWorkflowState = {
     activeProjectId: '',
+    isDeleteMode: false,
+    deleteModeStepId: null,
     subscriptionProjectId: '',
     subscriptionToken: 0,
     unsubscribe: null,
@@ -5354,6 +5356,7 @@ function renderComplianceStepChecklist(project, step, state) {
         return '<div class="checklist-empty-state">Chưa có hồ sơ chi tiết cho bước này.</div>';
     }
 
+    const isDeleteMode = Boolean(projectWorkflowState.isDeleteMode && projectWorkflowState.deleteModeStepId === Number(step.id));
     const projectSyncState = projectWorkflowState.projectStatus.get(String(project.id));
     const syncNotice = projectSyncState?.status === 'error'
         ? `<div class="pwi-sync-notice pwi-sync-notice--error" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>${escapeHtml(projectSyncState.message || 'Không thể đồng bộ đầu việc. Đang hiển thị dữ liệu cũ.')}</span></div>`
@@ -5397,6 +5400,15 @@ function renderComplianceStepChecklist(project, step, state) {
 
         return `
             <tr class="pwi-work-row pwi-work-row--${statusMeta.tone} ${isLocked ? 'pwi-work-row--locked' : ''} ${comment?.text ? 'pwi-work-row--has-comment' : ''}" data-work-item-id="${escapeHtml(record.id)}">
+                ${isDeleteMode ? `
+                    <td class="pwi-work-select-cell" style="width:44px; text-align:center; vertical-align:middle;">
+                        <input type="checkbox"
+                               class="pwi-delete-item-checkbox"
+                               data-item-index="${idx}"
+                               ${!item.isCustom ? 'disabled title="Đầu việc mặc định theo luật không được xóa"' : ''}
+                               onchange="updateBatchDeleteCount()">
+                    </td>
+                ` : ''}
                 <td class="pwi-work-index-cell"><span>${idx + 1}</span></td>
                 <th scope="row" class="pwi-work-title-cell">
                     <div class="pwi-work-title-main">
@@ -5478,6 +5490,7 @@ function renderComplianceStepChecklist(project, step, state) {
                     <table class="pwi-work-table ${isAdjustingSchedule ? 'is-schedule-editing' : ''}">
                         <caption class="pwi-visually-hidden">Danh sách đầu việc: ${escapeHtml(getTrackerStepTitle(step))}</caption>
                         <colgroup>
+                            ${isDeleteMode ? '<col class="pwi-work-col-select" style="width:44px;">' : ''}
                             <col class="pwi-work-col-index">
                             <col class="pwi-work-col-title">
                             <col class="pwi-work-col-assignee">
@@ -5488,6 +5501,7 @@ function renderComplianceStepChecklist(project, step, state) {
                         </colgroup>
                         <thead>
                             <tr>
+                                ${isDeleteMode ? '<th scope="col" style="width:44px; text-align:center;"><input type="checkbox" aria-label="Chọn tất cả" title="Chọn tất cả đầu việc tùy chỉnh" onchange="toggleSelectAllDeleteItems(this)"></th>' : ''}
                                 <th scope="col">STT</th>
                                 <th scope="col">Đầu việc</th>
                                 <th scope="col">Người phụ trách</th>
@@ -5656,9 +5670,23 @@ function renderComplianceRoadmap(project, status) {
                         <div class="pending-docs-panel compliance-detail-docs">
                             <div class="pending-docs-head">
                                 <span>Danh sách đầu việc (${selectedState.items.length})</span>
-                                <button type="button" class="action-btn-custom primary pwi-add-work-item-btn" data-project-id="${escapeHtml(String(project.id))}" data-step-id="${selectedStep.id}" title="Bổ sung đầu việc mới vào bước này">
-                                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đầu việc
-                                </button>
+                                <div class="pending-docs-actions" style="display:inline-flex; align-items:center; gap:8px;">
+                                    ${projectWorkflowState.isDeleteMode && projectWorkflowState.deleteModeStepId === Number(selectedStep.id) ? `
+                                        <button type="button" class="action-btn-custom danger pwi-delete-confirm-btn" onclick="confirmBatchDeleteWorkItems(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
+                                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xác nhận xóa (<span id="pwiDeleteSelectedCount">0</span>)
+                                        </button>
+                                        <button type="button" class="action-btn-custom pwi-delete-cancel-btn" onclick="exitProjectWorkItemDeleteMode(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
+                                            <i class="fa-solid fa-xmark" aria-hidden="true"></i> Hủy xóa
+                                        </button>
+                                    ` : `
+                                        <button type="button" class="action-btn-custom danger-outline pwi-delete-mode-btn" title="Bật chế độ chọn đầu việc cần xóa" onclick="toggleProjectWorkItemDeleteMode(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
+                                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa đầu việc
+                                        </button>
+                                        <button type="button" class="action-btn-custom primary pwi-add-work-item-btn" data-project-id="${escapeHtml(String(project.id))}" data-step-id="${selectedStep.id}" title="Bổ sung đầu việc mới vào bước này">
+                                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đầu việc
+                                        </button>
+                                    `}
+                                </div>
                             </div>
                             ${renderComplianceStepChecklist(project, selectedStep, selectedState)}
                         </div>
@@ -6117,10 +6145,97 @@ function deleteCustomWorkItem(projId, stepId, itemIndex) {
     showProjectWorkflowToast('Đã xóa đầu việc thành công.', 'info');
 }
 
+function toggleProjectWorkItemDeleteMode(projId, stepId) {
+    const targetStepId = Number(stepId);
+    if (projectWorkflowState.isDeleteMode && projectWorkflowState.deleteModeStepId === targetStepId) {
+        projectWorkflowState.isDeleteMode = false;
+        projectWorkflowState.deleteModeStepId = null;
+    } else {
+        projectWorkflowState.isDeleteMode = true;
+        projectWorkflowState.deleteModeStepId = targetStepId;
+    }
+    selectProject(projId, { stepId: targetStepId });
+}
+
+function exitProjectWorkItemDeleteMode(projId, stepId) {
+    projectWorkflowState.isDeleteMode = false;
+    projectWorkflowState.deleteModeStepId = null;
+    selectProject(projId, { stepId: Number(stepId) });
+}
+
+function toggleSelectAllDeleteItems(selectAllCheckbox) {
+    const table = selectAllCheckbox.closest('table');
+    if (!table) return;
+    const checkboxes = table.querySelectorAll('.pwi-delete-item-checkbox:not([disabled])');
+    checkboxes.forEach(cb => { cb.checked = selectAllCheckbox.checked; });
+    updateBatchDeleteCount();
+}
+
+function updateBatchDeleteCount() {
+    const checked = document.querySelectorAll('.pwi-delete-item-checkbox:checked').length;
+    const countEl = document.getElementById('pwiDeleteSelectedCount');
+    if (countEl) countEl.textContent = checked;
+}
+
+function confirmBatchDeleteWorkItems(projId, stepId) {
+    const project = getProjectById(projId);
+    if (!project) return;
+    const numStepId = Number(stepId);
+    const checkedBoxes = [...document.querySelectorAll('.pwi-delete-item-checkbox:checked')];
+    if (!checkedBoxes.length) {
+        showProjectWorkflowToast('Vui lòng chọn ít nhất 1 đầu việc tùy chỉnh cần xóa.', 'warning');
+        return;
+    }
+
+    if (!confirm(`Bạn có chắc chắn muốn xóa ${checkedBoxes.length} đầu việc đã chọn không?`)) return;
+
+    const indicesToDelete = checkedBoxes.map(cb => Number(cb.dataset.itemIndex)).sort((a, b) => b - a);
+    const baseCount = (STEP_DOCUMENTS[numStepId] || []).length;
+
+    let count = 0;
+    indicesToDelete.forEach(itemIdx => {
+        const items = getStepDocuments(project, numStepId);
+        const targetItem = items[itemIdx];
+        if (targetItem && targetItem.isCustom) {
+            if (project.customStepItems) {
+                let customList = project.customStepItems[numStepId] || project.customStepItems[String(numStepId)];
+                if (Array.isArray(customList)) {
+                    const foundIndex = customList.findIndex(c => c.key === targetItem.key || c.text === targetItem.text);
+                    if (foundIndex >= 0) {
+                        customList.splice(foundIndex, 1);
+                        count++;
+                    } else {
+                        const customIndex = itemIdx - baseCount;
+                        if (customIndex >= 0 && customList[customIndex]) {
+                            customList.splice(customIndex, 1);
+                            count++;
+                        }
+                    }
+                }
+            }
+            if (project.itemComments?.[numStepId]) delete project.itemComments[numStepId][itemIdx];
+            if (project.itemComments?.[String(numStepId)]) delete project.itemComments[String(numStepId)][itemIdx];
+        }
+    });
+
+    saveProjects();
+    projectWorkflowState.isDeleteMode = false;
+    projectWorkflowState.deleteModeStepId = null;
+    if (typeof renderTracker === 'function') renderTracker();
+    selectProject(project.id, { stepId: numStepId });
+    if (typeof refreshProjectWorkflowView === 'function') refreshProjectWorkflowView(project.id);
+    showProjectWorkflowToast(`Đã xóa ${count} đầu việc thành công.`, 'info');
+}
+
 window.getProjectById = getProjectById;
 window.openAddCustomWorkItemModal = openAddCustomWorkItemModal;
 window.submitAddCustomWorkItemForm = submitAddCustomWorkItemForm;
 window.deleteCustomWorkItem = deleteCustomWorkItem;
+window.toggleProjectWorkItemDeleteMode = toggleProjectWorkItemDeleteMode;
+window.exitProjectWorkItemDeleteMode = exitProjectWorkItemDeleteMode;
+window.toggleSelectAllDeleteItems = toggleSelectAllDeleteItems;
+window.updateBatchDeleteCount = updateBatchDeleteCount;
+window.confirmBatchDeleteWorkItems = confirmBatchDeleteWorkItems;
 
 if (typeof document !== 'undefined' && !window.__pwiAddWorkItemListenerAttached) {
     window.__pwiAddWorkItemListenerAttached = true;
