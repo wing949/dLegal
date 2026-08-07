@@ -283,10 +283,10 @@
 .pwi-work-col-index { width: 46px; }
 .pwi-work-col-title { width: auto; }
 .pwi-work-col-status,
-.pwi-work-col-revision,
-.pwi-work-col-deadline { width: 112px; }
-.pwi-work-col-assignee,
-.pwi-work-col-action { width: 132px; }
+.pwi-work-col-revision { width: 112px; }
+.pwi-work-col-assignee { width: 132px; }
+.pwi-work-col-deadline,
+.pwi-work-col-action { width: 125px; }
 
 .pwi-work-table thead th {
     position: sticky;
