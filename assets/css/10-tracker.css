@@ -2495,12 +2495,14 @@
             white-space: nowrap;
         }
 
+        .tracker-chart-progress-table td.project-col,
         .tracker-chart-progress-table .project-col {
             left: auto;
             width: 240px;
             min-width: 0;
             text-align: left;
-            padding: 0;
+            padding: 0 !important;
+            height: 1px;
         }
 
         .tracker-chart-project-link,
@@ -2511,9 +2513,13 @@
         }
 
         .tracker-chart-project-link {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
             width: 100%;
-            min-height: 100%;
-            padding: 7px;
+            height: 100%;
+            box-sizing: border-box;
+            padding: 8px 12px;
             border: 0;
             background: transparent;
             color: inherit;
@@ -2524,7 +2530,7 @@
         }
 
         .tracker-chart-project-link:hover {
-            background: rgba(45, 108, 246, 0.08);
+            background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
             box-shadow: inset 3px 0 0 var(--accent-blue);
         }
 
