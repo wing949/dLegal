@@ -6079,20 +6079,30 @@ function submitAddCustomWorkItemForm() {
 function deleteCustomWorkItem(projId, stepId, itemIndex) {
     const project = getProjectById(projId);
     if (!project) return;
-    const items = getStepDocuments(project, stepId);
-    const targetItem = items[itemIndex];
+    const numStepId = Number(stepId);
+    const numItemIndex = Number(itemIndex);
+    const items = getStepDocuments(project, numStepId);
+    const targetItem = items[numItemIndex];
     if (!targetItem || !targetItem.isCustom) return;
 
     if (!confirm(`Bạn có chắc chắn muốn xóa đầu việc "${targetItem.text}" không?`)) return;
 
-    const baseCount = (STEP_DOCUMENTS[stepId] || []).length;
-    const customIndex = itemIndex - baseCount;
-    if (customIndex >= 0 && Array.isArray(project.customStepItems?.[stepId])) {
-        project.customStepItems[stepId].splice(customIndex, 1);
-        saveProjects();
-        selectProject(projId, { stepId });
-        showProjectWorkflowToast('Đã xóa đầu việc thành công.', 'info');
+    const customList = Array.isArray(project.customStepItems?.[numStepId]) ? project.customStepItems[numStepId] : [];
+    const foundIndex = customList.findIndex(c => c.key === targetItem.key || c.text === targetItem.text);
+    if (foundIndex >= 0) {
+        customList.splice(foundIndex, 1);
+    } else {
+        const baseCount = (STEP_DOCUMENTS[numStepId] || []).length;
+        const customIndex = numItemIndex - baseCount;
+        if (customIndex >= 0 && customList[customIndex]) {
+            customList.splice(customIndex, 1);
+        }
     }
+
+    saveProjects();
+    if (typeof renderTracker === 'function') renderTracker();
+    selectProject(project.id, { stepId: numStepId });
+    showProjectWorkflowToast('Đã xóa đầu việc thành công.', 'info');
 }
 
 window.getProjectById = getProjectById;
