@@ -1183,8 +1183,7 @@
         .tracker-main {
             overflow-x: hidden;
             overflow-y: auto;
-            scrollbar-gutter: stable;
-            padding: 14px 16px 18px;
+            padding: 14px 8px 18px 14px;
         }
 
         .tracker-dashboard-view {
