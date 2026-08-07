@@ -5677,6 +5677,12 @@ function ensureProjectWorkflowStepsModal() {
                 <strong data-workflow-step-count>0 bước thủ tục được chọn điều chỉnh</strong>
                 <span>Tất cả dữ liệu đợt điều chỉnh cũ và bản gốc vẫn được bảo lưu nguyên vẹn.</span>
             </div>
+            <div class="project-workflow-steps-toolbar">
+                <label class="project-workflow-step-check-all">
+                    <input type="checkbox" data-workflow-step-check-all>
+                    <span><strong>Chọn tất cả</strong></span>
+                </label>
+            </div>
             <div class="project-workflow-steps-list" data-workflow-step-list></div>
             <div class="project-workflow-steps-error" data-workflow-step-error hidden></div>
             <div class="project-workflow-steps-actions">
@@ -5694,6 +5700,13 @@ function ensureProjectWorkflowStepsModal() {
     modal.querySelector('.project-workflow-steps-cancel')?.addEventListener('click', close);
     modal.querySelector('.project-workflow-steps-save')?.addEventListener('click', saveProjectWorkflowSteps);
     modal.querySelector('[data-workflow-step-list]')?.addEventListener('change', updateProjectWorkflowStepsModalState);
+    modal.querySelector('[data-workflow-step-check-all]')?.addEventListener('change', event => {
+        const isChecked = event.target.checked;
+        modal.querySelectorAll('[data-workflow-step-checkbox]').forEach(input => {
+            input.checked = isChecked;
+        });
+        updateProjectWorkflowStepsModalState();
+    });
     modal.addEventListener('click', event => {
         if (event.target === modal) close();
     });
@@ -5707,10 +5720,25 @@ function ensureProjectWorkflowStepsModal() {
 function updateProjectWorkflowStepsModalState() {
     const modal = document.getElementById('projectWorkflowStepsModal');
     if (!modal || modal.hidden) return;
+    const allInputs = [...modal.querySelectorAll('[data-workflow-step-checkbox]')];
     const checked = [...modal.querySelectorAll('[data-workflow-step-checkbox]:checked')];
+    const checkAll = modal.querySelector('[data-workflow-step-check-all]');
     const count = modal.querySelector('[data-workflow-step-count]');
     const saveButton = modal.querySelector('.project-workflow-steps-save');
     const error = modal.querySelector('[data-workflow-step-error]');
+
+    if (checkAll) {
+        if (checked.length === 0) {
+            checkAll.checked = false;
+            checkAll.indeterminate = false;
+        } else if (checked.length === allInputs.length && allInputs.length > 0) {
+            checkAll.checked = true;
+            checkAll.indeterminate = false;
+        } else {
+            checkAll.checked = false;
+            checkAll.indeterminate = true;
+        }
+    }
 
     if (count) count.textContent = `${checked.length} bước thủ tục được chọn điều chỉnh`;
     if (saveButton) saveButton.disabled = checked.length === 0;
