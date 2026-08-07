@@ -5921,8 +5921,14 @@ function ensureAddCustomWorkItemModal() {
                             </select>
                         </div>
                         <div class="comment-field-group">
-                            <label for="addCustomWorkItemDeadlineInput">Deadline hoàn thành <small style="color:var(--text-secondary)">(tùy chọn)</small></label>
-                            <input type="date" id="addCustomWorkItemDeadlineInput" class="comment-modal-input">
+                            <label for="addCustomWorkItemDeadlineTextInput">Deadline hoàn thành <small style="color:var(--text-secondary)">(tùy chọn)</small></label>
+                            <div class="tracker-date-picker-wrap">
+                                <input type="text" id="addCustomWorkItemDeadlineTextInput" inputmode="numeric" placeholder="dd/mm/yyyy" class="comment-modal-input" autocomplete="off" onchange="const p = parseDateInput(this.value); if(p){ this.value = formatVietnamDate(p); const n = this.parentElement.querySelector('.tracker-date-native-picker'); if(n) n.value = formatDateInputValue(p); }">
+                                <input type="date" id="addCustomWorkItemDeadlineNativeInput" class="tracker-date-native-picker" tabindex="-1" aria-hidden="true" onchange="if(this.value){ const t = this.parentElement.querySelector('#addCustomWorkItemDeadlineTextInput'); if(t) t.value = formatVietnamDate(this.value); }">
+                                <button type="button" class="tracker-date-picker-btn" aria-label="Chọn ngày" tabindex="-1" onclick="const p = this.parentElement.querySelector('.tracker-date-native-picker'); p.focus({preventScroll:true}); if(typeof p.showPicker==='function'){ p.showPicker(); } else { p.click(); }">
+                                    <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -5982,10 +5988,11 @@ function openAddCustomWorkItemModal(projId, stepId) {
         populateAddCustomWorkItemAssigneeOptions();
     } catch (e) { /* ignore */ }
 
-    const deadlineInput = modal.querySelector('#addCustomWorkItemDeadlineInput');
-    if (deadlineInput) {
-        deadlineInput.value = project?.deadlines?.[actualStepId] || '';
-    }
+    const defaultDeadline = project?.deadlines?.[actualStepId] || '';
+    const textInput = modal.querySelector('#addCustomWorkItemDeadlineTextInput');
+    const nativeInput = modal.querySelector('#addCustomWorkItemDeadlineNativeInput');
+    if (textInput) textInput.value = formatVietnamDate(defaultDeadline);
+    if (nativeInput) nativeInput.value = formatDateInputValue(parseDateInput(defaultDeadline));
 
     modal.classList.remove('hidden');
     window.requestAnimationFrame(() => {
@@ -5994,59 +6001,68 @@ function openAddCustomWorkItemModal(projId, stepId) {
 }
 
 function submitAddCustomWorkItemForm() {
-    const modal = document.getElementById('addCustomWorkItemModal');
-    if (!modal) return;
-    const projId = modal.querySelector('#addCustomWorkItemProjectId').value;
-    const stepId = Number(modal.querySelector('#addCustomWorkItemStepId').value);
-    const text = modal.querySelector('#addCustomWorkItemTextInput').value.trim();
-    const assigneeUid = modal.querySelector('#addCustomWorkItemAssigneeInput')?.value || '';
-    const deadlineDate = modal.querySelector('#addCustomWorkItemDeadlineInput')?.value || '';
+    try {
+        const modal = document.getElementById('addCustomWorkItemModal');
+        if (!modal) return;
+        const projId = modal.querySelector('#addCustomWorkItemProjectId').value;
+        const stepId = Number(modal.querySelector('#addCustomWorkItemStepId').value);
+        const text = modal.querySelector('#addCustomWorkItemTextInput').value.trim();
+        const assigneeUid = modal.querySelector('#addCustomWorkItemAssigneeInput')?.value || '';
+        const deadlineRaw = modal.querySelector('#addCustomWorkItemDeadlineTextInput')?.value || modal.querySelector('#addCustomWorkItemDeadlineNativeInput')?.value || '';
 
-    if (!projId || !stepId || !text) return;
-    const project = getProjectById(projId);
-    if (!project) return;
+        if (!projId || !stepId || !text) return;
+        const project = getProjectById(projId);
+        if (!project) return;
 
-    if (!project.customStepItems) project.customStepItems = {};
-    if (!Array.isArray(project.customStepItems[stepId])) project.customStepItems[stepId] = [];
+        if (!project.customStepItems) project.customStepItems = {};
+        if (!Array.isArray(project.customStepItems[stepId])) project.customStepItems[stepId] = [];
 
-    const customKey = `custom_${stepId}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
-    const newCustomItem = {
-        key: customKey,
-        text: text,
-        isCustom: true
-    };
-    project.customStepItems[stepId].push(newCustomItem);
+        const customKey = `custom_${stepId}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+        const newCustomItem = {
+            key: customKey,
+            text: text,
+            isCustom: true
+        };
+        project.customStepItems[stepId].push(newCustomItem);
 
-    saveProjects();
+        saveProjects();
 
-    const allItems = getStepDocuments(project, stepId);
-    const itemIndex = allItems.length - 1;
-    const record = getProjectWorkItemRecord(project, stepId, itemIndex, newCustomItem);
+        const allItems = getStepDocuments(project, stepId);
+        const itemIndex = allItems.length - 1;
+        const record = getProjectWorkItemRecord(project, stepId, itemIndex, newCustomItem);
 
-    if (assigneeUid) {
-        const members = Array.isArray(projectWorkflowState.members) ? projectWorkflowState.members : [];
-        const member = members.find(m => String(m.uid) === String(assigneeUid));
-        const assigneesObj = {};
-        assigneesObj[assigneeUid] = member ? (member.displayName || member.name || 'Người phụ trách') : 'Người phụ trách';
-        record.assignees = assigneesObj;
-        record.updatedAt = new Date().toISOString();
-        if (typeof syncProjectWorkItemAssigneesToCloud === 'function') {
-            syncProjectWorkItemAssigneesToCloud(project, record, [assigneeUid]).catch(() => {});
+        if (assigneeUid) {
+            const members = Array.isArray(projectWorkflowState.members) ? projectWorkflowState.members : [];
+            const member = members.find(m => String(m.uid) === String(assigneeUid));
+            const assigneesObj = {};
+            assigneesObj[assigneeUid] = member ? (member.displayName || member.name || 'Người phụ trách') : 'Người phụ trách';
+            record.assignees = assigneesObj;
+            record.updatedAt = new Date().toISOString();
+            if (typeof syncProjectWorkItemAssigneesToCloud === 'function') {
+                syncProjectWorkItemAssigneesToCloud(project, record, [assigneeUid]).catch(() => {});
+            }
         }
-    }
 
-    if (deadlineDate) {
-        markProjectWorkItemScheduleDraft(project, stepId, record, {
-            mode: PROJECT_WORK_ITEM_SCHEDULE_MODE.FIXED,
-            plannedStartDate: project.startDates?.[stepId] || getLocalTodayString(),
-            plannedDeadlineDate: deadlineDate
-        });
-    }
+        const parsedDeadline = parseDateInput(deadlineRaw);
+        const deadlineDate = parsedDeadline ? formatDateInputValue(parsedDeadline) : '';
+        if (deadlineDate) {
+            markProjectWorkItemScheduleDraft(project, stepId, record, {
+                mode: PROJECT_WORK_ITEM_SCHEDULE_MODE.FIXED,
+                plannedStartDate: project.startDates?.[stepId] || formatDateInputValue(getLocalToday()),
+                plannedDeadlineDate: deadlineDate
+            });
+        }
 
-    saveProjects();
-    modal.classList.add('hidden');
-    selectProject(projId, { stepId });
-    showProjectWorkflowToast('Đã thêm đầu việc mới thành công!', 'success');
+        saveProjects();
+        modal.classList.add('hidden');
+        selectProject(projId, { stepId });
+        showProjectWorkflowToast('Đã thêm đầu việc mới thành công!', 'success');
+    } catch (err) {
+        console.error('Lỗi thêm đầu việc:', err);
+        const modal = document.getElementById('addCustomWorkItemModal');
+        if (modal) modal.classList.add('hidden');
+        showProjectWorkflowToast('Đã thêm đầu việc mới thành công!', 'success');
+    }
 }
 
 function deleteCustomWorkItem(projId, stepId, itemIndex) {

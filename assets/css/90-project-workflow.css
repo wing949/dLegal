@@ -2040,6 +2040,46 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
     color: var(--text-secondary);
 }
 
+#addCustomWorkItemModal .tracker-date-picker-wrap {
+    position: relative;
+    width: 100%;
+    height: 38px;
+}
+
+#addCustomWorkItemModal .tracker-date-picker-wrap .comment-modal-input {
+    padding-right: 36px;
+}
+
+#addCustomWorkItemModal .tracker-date-picker-wrap .tracker-date-native-picker {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 38px;
+    height: 38px;
+    opacity: 0;
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+#addCustomWorkItemModal .tracker-date-picker-wrap .tracker-date-picker-btn {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: var(--font-size-base);
+    pointer-events: none;
+}
+
 #addCustomWorkItemModal .comment-modal-input {
     width: 100%;
     height: 38px;
