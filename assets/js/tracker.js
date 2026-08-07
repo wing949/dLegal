@@ -5648,11 +5648,9 @@ function renderComplianceRoadmap(project, status) {
                         <div class="pending-docs-panel compliance-detail-docs">
                             <div class="pending-docs-head">
                                 <span>Danh sách đầu việc (${selectedState.items.length})</span>
-                                ${canEditProjectWorkspace() ? `
-                                    <button type="button" class="action-btn-custom primary pwi-add-work-item-btn" onclick="openAddCustomWorkItemModal(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})" title="Bổ sung đầu việc mới vào bước này">
-                                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đầu việc
-                                    </button>
-                                ` : ''}
+                                <button type="button" class="action-btn-custom primary pwi-add-work-item-btn" onclick="openAddCustomWorkItemModal(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})" title="Bổ sung đầu việc mới vào bước này">
+                                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đầu việc
+                                </button>
                             </div>
                             ${renderComplianceStepChecklist(project, selectedStep, selectedState)}
                         </div>
@@ -5904,13 +5902,23 @@ function ensureAddCustomWorkItemModal() {
             <form id="addCustomWorkItemForm" onsubmit="event.preventDefault(); submitAddCustomWorkItemForm();">
                 <input type="hidden" id="addCustomWorkItemProjectId">
                 <input type="hidden" id="addCustomWorkItemStepId">
-                <div class="comment-modal-body">
+                <div class="comment-modal-body" style="display:flex; flex-direction:column; gap:12px;">
                     <div class="comment-field-group">
                         <label for="addCustomWorkItemTextInput">Tên đầu việc mới <span style="color:var(--accent-red)">*</span></label>
-                        <input type="text" id="addCustomWorkItemTextInput" class="comment-modal-input" placeholder="Nhập tên đầu việc cần thêm..." required autocomplete="off">
+                        <input type="text" id="addCustomWorkItemTextInput" class="comment-modal-input" placeholder="Ví dụ: Bản vẽ thỏa thuận TMB và đấu nối HTKT..." required autocomplete="off">
+                    </div>
+                    <div class="comment-field-group">
+                        <label for="addCustomWorkItemAssigneeInput">Người phụ trách <small style="color:var(--text-secondary)">(tùy chọn)</small></label>
+                        <select id="addCustomWorkItemAssigneeInput" class="comment-modal-input">
+                            <option value="">-- Chưa chọn người phụ trách --</option>
+                        </select>
+                    </div>
+                    <div class="comment-field-group">
+                        <label for="addCustomWorkItemDeadlineInput">Deadline hoàn thành <small style="color:var(--text-secondary)">(tùy chọn)</small></label>
+                        <input type="date" id="addCustomWorkItemDeadlineInput" class="comment-modal-input">
                     </div>
                 </div>
-                <div class="comment-modal-actions">
+                <div class="comment-modal-actions" style="margin-top:16px;">
                     <button type="button" class="comment-cancel-btn">Hủy</button>
                     <button type="submit" class="comment-primary-btn"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đầu việc</button>
                 </div>
@@ -5926,8 +5934,22 @@ function ensureAddCustomWorkItemModal() {
     return modal;
 }
 
+function populateAddCustomWorkItemAssigneeOptions() {
+    const select = document.getElementById('addCustomWorkItemAssigneeInput');
+    if (!select) return;
+    const members = Array.isArray(projectWorkflowState.members) ? projectWorkflowState.members : [];
+    const optionsHtml = ['<option value="">-- Chưa chọn người phụ trách --</option>'];
+    members.forEach(member => {
+        const name = member.displayName || member.name || member.email || 'Thành viên';
+        optionsHtml.push(`<option value="${escapeHtml(member.uid)}">${escapeHtml(name)}</option>`);
+    });
+    select.innerHTML = optionsHtml.join('');
+}
+
 function openAddCustomWorkItemModal(projId, stepId) {
-    if (!requireProjectEditAccess()) return;
+    if (typeof ensureProjectAssignableMembers === 'function') {
+        ensureProjectAssignableMembers().catch(() => {});
+    }
     const modal = ensureAddCustomWorkItemModal();
     const project = getProjectById(projId);
     const steps = getTrackerSteps(project);
@@ -5936,6 +5958,14 @@ function openAddCustomWorkItemModal(projId, stepId) {
     modal.querySelector('#addCustomWorkItemStepId').value = stepId;
     modal.querySelector('#addCustomWorkItemSubtitle').textContent = step ? `Bổ sung đầu việc mới cho bước: ${getTrackerStepTitle(step)}` : 'Bổ sung đầu việc mới';
     modal.querySelector('#addCustomWorkItemTextInput').value = '';
+
+    populateAddCustomWorkItemAssigneeOptions();
+
+    const deadlineInput = modal.querySelector('#addCustomWorkItemDeadlineInput');
+    if (deadlineInput) {
+        deadlineInput.value = project?.deadlines?.[stepId] || '';
+    }
+
     modal.classList.remove('hidden');
     window.requestAnimationFrame(() => {
         modal.querySelector('#addCustomWorkItemTextInput')?.focus();
@@ -5948,6 +5978,8 @@ function submitAddCustomWorkItemForm() {
     const projId = modal.querySelector('#addCustomWorkItemProjectId').value;
     const stepId = Number(modal.querySelector('#addCustomWorkItemStepId').value);
     const text = modal.querySelector('#addCustomWorkItemTextInput').value.trim();
+    const assigneeUid = modal.querySelector('#addCustomWorkItemAssigneeInput')?.value || '';
+    const deadlineDate = modal.querySelector('#addCustomWorkItemDeadlineInput')?.value || '';
 
     if (!projId || !stepId || !text) return;
     const project = getProjectById(projId);
@@ -5957,11 +5989,38 @@ function submitAddCustomWorkItemForm() {
     if (!Array.isArray(project.customStepItems[stepId])) project.customStepItems[stepId] = [];
 
     const customKey = `custom_${stepId}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
-    project.customStepItems[stepId].push({
+    const newCustomItem = {
         key: customKey,
         text: text,
         isCustom: true
-    });
+    };
+    project.customStepItems[stepId].push(newCustomItem);
+
+    saveProjects();
+
+    const allItems = getStepDocuments(project, stepId);
+    const itemIndex = allItems.length - 1;
+    const record = getProjectWorkItemRecord(project, stepId, itemIndex, newCustomItem);
+
+    if (assigneeUid) {
+        const members = Array.isArray(projectWorkflowState.members) ? projectWorkflowState.members : [];
+        const member = members.find(m => String(m.uid) === String(assigneeUid));
+        const assigneesObj = {};
+        assigneesObj[assigneeUid] = member ? (member.displayName || member.name || 'Người phụ trách') : 'Người phụ trách';
+        record.assignees = assigneesObj;
+        record.updatedAt = new Date().toISOString();
+        if (typeof syncProjectWorkItemAssigneesToCloud === 'function') {
+            syncProjectWorkItemAssigneesToCloud(project, record, [assigneeUid]).catch(() => {});
+        }
+    }
+
+    if (deadlineDate) {
+        markProjectWorkItemScheduleDraft(project, stepId, record, {
+            mode: PROJECT_WORK_ITEM_SCHEDULE_MODE.FIXED,
+            plannedStartDate: project.startDates?.[stepId] || getLocalTodayString(),
+            plannedDeadlineDate: deadlineDate
+        });
+    }
 
     saveProjects();
     modal.classList.add('hidden');
