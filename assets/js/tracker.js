@@ -5665,12 +5665,6 @@ function ensureProjectWorkflowStepsModal() {
     modal.hidden = true;
     modal.innerHTML = `
         <section class="project-workflow-steps-dialog" role="dialog" aria-modal="true" aria-labelledby="projectWorkflowStepsTitle">
-            <button type="button" class="project-workflow-steps-close" aria-label="Đóng">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-            </button>
-            <div class="project-workflow-steps-icon" aria-hidden="true">
-                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
-            </div>
             <h3 id="projectWorkflowStepsTitle">Điều chỉnh Giấy phép thủ tục</h3>
             <p>Chọn các bước thủ tục cần bổ sung đợt điều chỉnh giấy phép. Mỗi bước được tích chọn bên dưới sẽ được cộng thêm 1 đợt điều chỉnh mới với dữ liệu và tiến độ quản lý độc lập.</p>
             <div class="project-workflow-steps-summary">
@@ -5696,7 +5690,6 @@ function ensureProjectWorkflowStepsModal() {
     `;
 
     const close = () => closeProjectWorkflowStepsModal();
-    modal.querySelector('.project-workflow-steps-close')?.addEventListener('click', close);
     modal.querySelector('.project-workflow-steps-cancel')?.addEventListener('click', close);
     modal.querySelector('.project-workflow-steps-save')?.addEventListener('click', saveProjectWorkflowSteps);
     modal.querySelector('[data-workflow-step-list]')?.addEventListener('change', updateProjectWorkflowStepsModalState);

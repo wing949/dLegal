@@ -1617,37 +1617,16 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
     max-height: min(760px, calc(100vh - 36px));
     display: flex;
     flex-direction: column;
-    padding: 22px;
+    padding: 20px 22px;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-card);
     background: var(--panel-bg);
     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
     color: var(--text-primary);
 }
-.project-workflow-steps-close {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    width: 30px;
-    height: 30px;
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius-control);
-    background: var(--card-bg);
-    color: var(--text-secondary);
-    font: inherit;
-    cursor: pointer;
-}
-.project-workflow-steps-icon {
-    width: 42px;
-    height: 42px;
-    display: grid;
-    place-items: center;
-    margin-bottom: 12px;
-    border-radius: var(--radius-control);
-    color: var(--accent-blue);
-    background: color-mix(in srgb, var(--accent-blue) 10%, transparent);
-}
-.project-workflow-steps-dialog h3 { margin: 0 36px 8px 0; font-size: var(--font-size-lg); line-height: var(--line-height-tight); }
+.project-workflow-steps-close,
+.project-workflow-steps-icon { display: none; }
+.project-workflow-steps-dialog h3 { margin: 0 0 8px 0; font-size: var(--font-size-lg); line-height: var(--line-height-tight); }
 .project-workflow-steps-dialog > p { margin: 0 0 12px; color: var(--text-secondary); font-size: var(--font-size-base); line-height: var(--line-height-body); }
 .project-workflow-steps-summary {
     display: flex;
