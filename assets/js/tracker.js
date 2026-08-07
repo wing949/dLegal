@@ -5648,7 +5648,7 @@ function renderComplianceRoadmap(project, status) {
                         <div class="pending-docs-panel compliance-detail-docs">
                             <div class="pending-docs-head">
                                 <span>Danh sách đầu việc (${selectedState.items.length})</span>
-                                <button type="button" class="action-btn-custom primary pwi-add-work-item-btn" onclick="openAddCustomWorkItemModal(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})" title="Bổ sung đầu việc mới vào bước này">
+                                <button type="button" class="action-btn-custom primary pwi-add-work-item-btn" data-project-id="${escapeHtml(String(project.id))}" data-step-id="${selectedStep.id}" title="Bổ sung đầu việc mới vào bước này">
                                     <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đầu việc
                                 </button>
                             </div>
@@ -5884,6 +5884,12 @@ function getProjectWorkItemScheduleEntries(project, stepId) {
     }));
 }
 
+function getProjectById(projId) {
+    if (!projId) return null;
+    const list = typeof projects !== 'undefined' && Array.isArray(projects) ? projects : [];
+    return list.find(p => String(p.id) === String(projId)) || null;
+}
+
 function ensureAddCustomWorkItemModal() {
     let modal = document.getElementById('addCustomWorkItemModal');
     if (modal) return modal;
@@ -5929,7 +5935,9 @@ function ensureAddCustomWorkItemModal() {
     const close = () => modal.classList.add('hidden');
     modal.querySelector('.comment-modal-close')?.addEventListener('click', close);
     modal.querySelector('.comment-cancel-btn')?.addEventListener('click', close);
-    modal.addEventListener('click', event => { if (event.target === modal) close(); });
+    modal.addEventListener('click', event => {
+        if (event.target === modal) close();
+    });
     document.body.appendChild(modal);
     return modal;
 }
@@ -5941,28 +5949,19 @@ function populateAddCustomWorkItemAssigneeOptions() {
     const optionsHtml = ['<option value="">-- Chưa chọn người phụ trách --</option>'];
     members.forEach(member => {
         const name = member.displayName || member.name || member.email || 'Thành viên';
-        optionsHtml.push(`<option value="${escapeHtml(member.uid)}">${escapeHtml(name)}</option>`);
+        optionsHtml.push(`<option value="${escapeHtml(String(member.uid))}">${escapeHtml(name)}</option>`);
     });
     select.innerHTML = optionsHtml.join('');
 }
 
 function openAddCustomWorkItemModal(projId, stepId) {
     try {
-        ensureProjectAssignableMembers().catch(() => {});
+        if (typeof ensureProjectAssignableMembers === 'function') {
+            ensureProjectAssignableMembers().catch(() => {});
+        }
     } catch (e) { /* ignore */ }
 
-    let modal;
-    try {
-        modal = ensureAddCustomWorkItemModal();
-    } catch (e) {
-        alert('Lỗi tạo popup thêm đầu việc: ' + (e?.message || e));
-        return;
-    }
-    if (!modal) {
-        alert('Không thể tạo popup thêm đầu việc.');
-        return;
-    }
-
+    const modal = ensureAddCustomWorkItemModal();
     let project = projId ? getProjectById(projId) : null;
     if (!project) project = projectWorkflowState.activeProject || (typeof projects !== 'undefined' ? projects[0] : null);
 
@@ -6067,18 +6066,20 @@ function deleteCustomWorkItem(projId, stepId, itemIndex) {
     }
 }
 
+window.getProjectById = getProjectById;
 window.openAddCustomWorkItemModal = openAddCustomWorkItemModal;
 window.submitAddCustomWorkItemForm = submitAddCustomWorkItemForm;
 window.deleteCustomWorkItem = deleteCustomWorkItem;
 
-if (typeof document !== 'undefined') {
+if (typeof document !== 'undefined' && !window.__pwiAddWorkItemListenerAttached) {
+    window.__pwiAddWorkItemListenerAttached = true;
     document.addEventListener('click', event => {
         const btn = event.target.closest('.pwi-add-work-item-btn');
         if (!btn) return;
         event.preventDefault();
         event.stopPropagation();
-        const projId = projectWorkflowState.activeProject?.id || (typeof projects !== 'undefined' && projects?.[0]?.id);
-        const stepId = projectWorkflowState.selectedStepId || 1;
+        const projId = btn.dataset.projectId || projectWorkflowState.activeProject?.id || (typeof projects !== 'undefined' && projects?.[0]?.id);
+        const stepId = Number(btn.dataset.stepId) || projectWorkflowState.selectedStepId || 1;
         openAddCustomWorkItemModal(projId, stepId);
     });
 }
