@@ -7260,16 +7260,17 @@ function ensureProjectWorkItemDrawer() {
         <section class="pwi-drawer" role="dialog" aria-modal="true" aria-labelledby="projectWorkItemDrawerTitle" tabindex="-1">
             <header class="pwi-drawer-header">
                 <div class="pwi-drawer-heading">
-                    <span class="pwi-drawer-kicker">Đầu việc dự án</span>
                     <h2 id="projectWorkItemDrawerTitle">Chi tiết đầu việc</h2>
-                    <p id="projectWorkItemDrawerSubtitle"></p>
+                    <span id="projectWorkItemDrawerSubtitle" class="pwi-drawer-subtitle"></span>
                 </div>
                 <button type="button" class="pwi-icon-button" data-pwi-close aria-label="Đóng chi tiết đầu việc">
                     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
             </header>
-            <div id="projectWorkItemDrawerState" class="pwi-drawer-state" aria-live="polite"></div>
-            <nav id="projectWorkItemTabs" class="pwi-tabs" role="tablist" aria-label="Nội dung đầu việc"></nav>
+            <div class="pwi-drawer-toolbar">
+                <nav id="projectWorkItemTabs" class="pwi-tabs" role="tablist" aria-label="Nội dung đầu việc"></nav>
+                <div id="projectWorkItemDrawerState" class="pwi-drawer-state" aria-live="polite"></div>
+            </div>
             <div id="projectWorkItemDrawerContent" class="pwi-drawer-content"></div>
         </section>
     `;
