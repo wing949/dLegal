@@ -759,6 +759,72 @@ function getTrackerStepTitle(step) {
     return step.title;
 }
 
+function getStepIterations(project, stepId) {
+    if (!project) return ['initial'];
+    const key = `step_${stepId}_iterations`;
+    return Array.isArray(project[key]) && project[key].length ? project[key] : ['initial'];
+}
+
+function getStepActiveIteration(project, stepId) {
+    if (!project) return 'initial';
+    const key = `step_${stepId}_active_iteration`;
+    return project[key] || 'initial';
+}
+
+function getProcedureIterationLabel(iterId) {
+    const labels = {
+        initial: 'Cấp phép lần đầu (Gốc)',
+        amendment_1: 'Điều chỉnh lần 1',
+        amendment_2: 'Điều chỉnh lần 2',
+        amendment_3: 'Điều chỉnh lần 3',
+        amendment_4: 'Điều chỉnh lần 4'
+    };
+    return labels[iterId] || iterId || 'Cấp phép lần đầu (Gốc)';
+}
+
+function renderStepIterationControl(project, stepId) {
+    const iterations = getStepIterations(project, stepId);
+    const activeIter = getStepActiveIteration(project, stepId);
+
+    return `
+        <div class="pwi-iteration-control" onclick="event.stopPropagation();">
+            <label class="pwi-iteration-label" title="Chọn đợt cấp phép hoặc đợt điều chỉnh thủ tục">Lần thủ tục:</label>
+            <select class="pwi-iteration-select" onchange="switchStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, this.value)">
+                ${iterations.map(iter => `
+                    <option value="${escapeHtml(iter)}" ${iter === activeIter ? 'selected' : ''}>${escapeHtml(getProcedureIterationLabel(iter))}</option>
+                `).join('')}
+            </select>
+            ${canConfigureProjectWorkflow() ? `
+                <button type="button" class="pwi-button pwi-button--ghost pwi-button--sm" title="Bổ sung đợt điều chỉnh mới cho thủ tục này" onclick="addStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId})">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đợt điều chỉnh
+                </button>
+            ` : ''}
+        </div>
+    `;
+}
+
+function switchStepIteration(projectId, stepId, iterationId) {
+    const project = projects.find(p => String(p.id) === String(projectId));
+    if (!project) return;
+    project[`step_${stepId}_active_iteration`] = iterationId;
+    saveProjectsState();
+    selectProject(projectId, { stepId });
+    showProjectWorkflowToast(`Đã chuyển sang ${getProcedureIterationLabel(iterationId)}`, 'info');
+}
+
+function addStepIteration(projectId, stepId) {
+    const project = projects.find(p => String(p.id) === String(projectId));
+    if (!project) return;
+    const current = getStepIterations(project, stepId);
+    const nextIndex = current.length;
+    const newIterId = `amendment_${nextIndex}`;
+    project[`step_${stepId}_iterations`] = [...current, newIterId];
+    project[`step_${stepId}_active_iteration`] = newIterId;
+    saveProjectsState();
+    selectProject(projectId, { stepId });
+    showProjectWorkflowToast(`Đã thêm đợt ${getProcedureIterationLabel(newIterId)} cho thủ tục này.`, 'success');
+}
+
 function getProjectWorkflowAccessState() {
     return typeof projectAccessState === 'object' && projectAccessState
         ? projectAccessState
@@ -5456,7 +5522,10 @@ function renderComplianceRoadmap(project, status) {
                             <div class="compliance-detail-title-group">
                                 <span class="compliance-detail-number">${selectedStep.id}</span>
                                 <div>
-                                    <h3>${escapeHtml(getTrackerStepTitle(selectedStep))}</h3>
+                                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:4px;">
+                                        <h3 style="margin:0;">${escapeHtml(getTrackerStepTitle(selectedStep))}</h3>
+                                        ${renderStepIterationControl(project, selectedStep.id)}
+                                    </div>
                                     <p class="compliance-detail-summary">
                                         <span>${selectedState.items.length} hồ sơ</span>
                                         <span class="compliance-detail-summary-separator" aria-hidden="true">·</span>
@@ -5541,11 +5610,11 @@ function ensureProjectWorkflowStepsModal() {
             <div class="project-workflow-steps-icon" aria-hidden="true">
                 <i class="fa-solid fa-list-check" aria-hidden="true"></i>
             </div>
-            <h3 id="projectWorkflowStepsTitle">Tùy chỉnh bước thủ tục</h3>
-            <p>Chọn các bước áp dụng cho dự án này. Bước bị bỏ khỏi lộ trình vẫn giữ nguyên hồ sơ, file và lịch sử check-in để có thể thêm lại sau.</p>
+            <h3 id="projectWorkflowStepsTitle">Bổ sung các bước thủ tục điều chỉnh</h3>
+            <p>Cấp phép lần đầu mặc định áp dụng đầy đủ các thủ tục tiêu chuẩn. Tại đây anh/chị chọn các bước thủ tục phát sinh đợt điều chỉnh để theo dõi tiến độ và hồ sơ đính kèm riêng biệt.</p>
             <div class="project-workflow-steps-summary">
-                <strong data-workflow-step-count>0/8 bước đang dùng</strong>
-                <span>Thứ tự các bước được giữ theo lộ trình chuẩn.</span>
+                <strong data-workflow-step-count>0/8 bước điều chỉnh đang chọn</strong>
+                <span>Tiến độ và văn bản của từng lần điều chỉnh được quản lý độc lập.</span>
             </div>
             <div class="project-workflow-steps-list" data-workflow-step-list></div>
             <div class="project-workflow-steps-error" data-workflow-step-error hidden></div>

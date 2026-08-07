@@ -1263,6 +1263,40 @@ body.pwi-drawer-open { overflow: hidden; }
     border: 1px solid color-mix(in srgb, var(--accent-red) 24%, transparent);
 }
 
+.pwi-iteration-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 10px;
+    border: 1px solid color-mix(in srgb, var(--accent-blue) 30%, var(--panel-border));
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--accent-blue) 6%, var(--card-bg));
+}
+.pwi-iteration-label {
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.pwi-iteration-select {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background: var(--card-bg);
+    color: var(--accent-blue);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+}
+.pwi-button--sm {
+    height: 28px;
+    padding: 0 8px;
+    font-size: var(--font-size-xs);
+}
+
 .pwi-reopen-disclosure { border-color: color-mix(in srgb, var(--accent-orange) 28%, var(--panel-border)); }
 
 .pwi-result-next-step {
