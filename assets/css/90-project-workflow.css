@@ -583,6 +583,34 @@
     opacity: 0.45;
 }
 
+.pending-docs-actions .pwi-header-btn {
+    height: 32px;
+    padding: 0 13px;
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    border: 1px solid color-mix(in srgb, var(--accent-blue) 45%, var(--panel-border));
+    background: var(--card-bg, #ffffff);
+    color: var(--accent-blue);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.pending-docs-actions .pwi-header-btn:hover {
+    background: color-mix(in srgb, var(--accent-blue) 8%, var(--card-bg, #ffffff));
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+}
+
+.pending-docs-actions .pwi-header-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 .pwi-work-row--has-comment > td,
 .pwi-work-row--has-comment > th { vertical-align: top; }
 
