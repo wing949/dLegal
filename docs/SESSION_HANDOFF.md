@@ -1,6 +1,6 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 06/08/2026
+- Cập nhật: 07/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
 
@@ -95,6 +95,11 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 - Bảng tiến độ dự án trên desktop luôn giữ năm hàng hiển thị cho mỗi trang; trang cuối dùng hàng trống, không kéo giãn các dự án còn lại.
 - Lưới biểu mẫu desktop luôn giữ năm cột đồng đều; chỉ giảm số cột theo breakpoint màn hình.
 - Tiêu đề trong thẻ biểu mẫu luôn ưu tiên dùng hết chiều ngang thực tế của thẻ; không áp dụng `text-wrap: balance` vì quy tắc này tạo khoảng trắng giả và xuống dòng sớm.
+- Biểu đồ tiến độ bước thủ tục dạng Donut Progress Circle (`44px` x `44px`) thay thế cho vòng tròn số thứ tự cũ và loại bỏ thanh tiến độ ngang dài.
+- Trạng thái `Chờ xử lý` sử dụng vòng tròn số thứ tự màu xám solid `#8fa0b0`, chữ trắng `#ffffff` và thẻ badge màu xám `#64748b` chuẩn.
+- Modal `projectWorkflowStepsModal` (Điều chỉnh Giấy phép thủ tục) tách 2 hàng ghi chú, có tùy chọn `Chọn tất cả` (Check All) và danh sách kẻ ngang. Loạt icon xoay và nút đóng ở đầu modal được bỏ để đẩy tiêu đề sát lên trên.
+- Thẻ Danh sách đầu việc mở rộng phủ 100% full chiều rộng section bên phải, loại bỏ hoàn toàn các viền bo ô thẻ lồng nhau và lề thụt dư thừa.
+- Nút `+ Thêm đầu việc` trực tiếp mở Popup để thêm đầu việc tùy chỉnh mới, cho phép nhập Tên đầu việc (bắt buộc) cùng tùy chọn điền nhanh Người phụ trách và Deadline.
 - Không hiển thị control thừa; nút không có quyền phải ẩn, không chỉ disable.
 - Người phụ trách và người thụ lý là cùng một khái niệm trong giao diện.
 
