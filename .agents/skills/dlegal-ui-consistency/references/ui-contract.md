@@ -59,6 +59,7 @@ Kiểm tra tối thiểu:
 
 Yêu cầu:
 
+- Khi sửa giao diện Desktop: chỉ sửa riêng cho Desktop, tuyệt đối không làm ảnh hưởng hay thay đổi giao diện Mobile; khi sửa giao diện Mobile: chỉ sửa riêng cho Mobile, tuyệt đối không thay đổi giao diện Desktop.
 - Không có horizontal overflow ngoài vùng cuộn có chủ ý.
 - Chuyển tab không làm sidebar hoặc khung cha nhảy kích thước.
 - Không thu nhỏ font theo breakpoint để “nhét” nội dung.

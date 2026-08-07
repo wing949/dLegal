@@ -11,10 +11,11 @@ description: Giữ giao diện DLegal đồng bộ, ổn định và có thể k
 2. Đọc `references/ui-contract.md` trước khi sửa giao diện.
 3. Xác định component và stylesheet sở hữu nó; tìm rule hiện có trước khi thêm rule mới.
 4. Thực hiện thay đổi nhỏ nhất giải quyết đúng lỗi gốc.
-5. Giữ nguyên typography giữa các breakpoint; mobile chỉ tái sắp xếp bố cục.
-6. Chạy `npm run test:ui-design`, test nghiệp vụ liên quan, xác thực UTF-8 và `git diff --check`.
-7. Với thay đổi trực quan, live test các kích thước liên quan và đo tràn ngang, chiều cao, căn lề; không chỉ nhìn ảnh tĩnh.
-8. Cập nhật `docs/SESSION_HANDOFF.md` khi quyết định thiết kế hoặc kiến trúc mới ảnh hưởng các session sau.
+5. Phân tách tuyệt đối giữa Desktop và Mobile: Yêu cầu sửa Desktop chỉ thay đổi giao diện Desktop, tuyệt đối không ảnh hưởng Mobile; ngược lại yêu cầu sửa Mobile chỉ thay đổi Mobile, tuyệt đối không ảnh hưởng Desktop.
+6. Giữ nguyên typography giữa các breakpoint; mobile chỉ tái sắp xếp bố cục.
+7. Chạy `npm run test:ui-design`, test nghiệp vụ liên quan, xác thực UTF-8 và `git diff --check`.
+8. Với thay đổi trực quan, live test các kích thước liên quan và đo tràn ngang, chiều cao, căn lề; không chỉ nhìn ảnh tĩnh.
+9. Cập nhật `docs/SESSION_HANDOFF.md` khi quyết định thiết kế hoặc kiến trúc mới ảnh hưởng các session sau.
 
 ## Nguyên tắc sửa nhanh nhưng an toàn
 
@@ -22,6 +23,7 @@ description: Giữ giao diện DLegal đồng bộ, ổn định và có thể k
 - Không chỉnh nhiều phân hệ chỉ để sửa một component.
 - Không chồng thêm override khi chưa biết rule nào đang thắng cascade.
 - Không thay toàn bộ layout nếu yêu cầu chỉ là căn lề, kích thước hoặc thứ tự.
+- Sửa giao diện màn hình nào (Desktop/Mobile) chỉ phạm vi màn hình đó, không làm biến dạng màn hình còn lại.
 - Không tái kiểm tra toàn repo khi bản đồ trong tài liệu bàn giao đã chỉ rõ file.
 - Không merge nếu desktop đúng nhưng mobile vỡ, hoặc ngược lại.
 

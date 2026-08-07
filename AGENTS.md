@@ -22,6 +22,7 @@ Mọi tác vụ đọc hoặc sửa file văn bản phải dùng skill `vietname
 
 Mọi thay đổi HTML, CSS, giao diện sinh từ JavaScript, responsive, bảng, form, modal hoặc typography phải dùng skill `dlegal-ui-consistency`.
 
+- Khi người dùng yêu cầu sửa giao diện Desktop, chỉ sửa riêng giao diện Desktop, tuyệt đối không làm ảnh hưởng hoặc thay đổi giao diện Mobile; ngược lại, khi yêu cầu sửa giao diện Mobile, chỉ sửa giao diện Mobile, tuyệt đối không làm ảnh hưởng hoặc thay đổi giao diện Desktop.
 - Dùng token trong `assets/css/00-design-tokens.css`; không tạo cỡ chữ, độ đậm hoặc bán kính tùy ý.
 - `assets/css/60-mobile.css` chỉ thay đổi bố cục responsive, không thay đổi typography.
 - Sửa tại stylesheet sở hữu thành phần; không thêm override rộng ở cuối file nếu chưa xác định nguyên nhân cascade.
