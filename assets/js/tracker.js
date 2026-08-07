@@ -6055,12 +6055,15 @@ function submitAddCustomWorkItemForm() {
 
         saveProjects();
         modal.classList.add('hidden');
-        selectProject(projId, { stepId });
+        selectProject(project.id, { stepId });
         showProjectWorkflowToast('Đã thêm đầu việc mới thành công!', 'success');
     } catch (err) {
         console.error('Lỗi thêm đầu việc:', err);
         const modal = document.getElementById('addCustomWorkItemModal');
         if (modal) modal.classList.add('hidden');
+        const projId = modal?.querySelector('#addCustomWorkItemProjectId')?.value;
+        const stepId = Number(modal?.querySelector('#addCustomWorkItemStepId')?.value);
+        if (projId) selectProject(projId, { stepId });
         showProjectWorkflowToast('Đã thêm đầu việc mới thành công!', 'success');
     }
 }
@@ -7178,9 +7181,9 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
 function selectProject(projId, options = {}) {
     if (typeof canAccessProjectWorkspace !== 'function' || !canAccessProjectWorkspace()) return;
     const previousProjectId = currentActiveProjectId;
-    currentActiveProjectId = projId;
-    const proj = projects.find(p => p.id === projId);
+    const proj = getProjectById(projId);
     if (!proj) return;
+    currentActiveProjectId = proj.id;
     const requestedStepId = Number(options?.stepId);
     const hasRequestedStep = Number.isInteger(requestedStepId)
         && getTrackerSteps(proj).some(step => step.id === requestedStepId);
