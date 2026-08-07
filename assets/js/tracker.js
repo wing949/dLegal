@@ -795,25 +795,23 @@ function renderStepIterationControl(project, stepId) {
     const canDelete = canConfig && activeIter !== 'original' && iterations.length > 1;
 
     return `
-        <div class="pwi-iteration-control" onclick="event.stopPropagation();">
-            <span class="step-meta-label">Lần cấp phép:</span>
-            <div class="pwi-iteration-actions">
-                <select class="pwi-iteration-select" title="Chọn đợt cấp phép hoặc điều chỉnh thủ tục" onchange="switchStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, this.value)">
-                    ${iterations.map(iter => `
-                        <option value="${escapeHtml(iter)}" ${iter === activeIter ? 'selected' : ''}>${escapeHtml(getProcedureIterationLabel(iter))}</option>
-                    `).join('')}
-                </select>
-                ${canConfig ? `
-                    <button type="button" class="pwi-iteration-btn" title="Bổ sung đợt điều chỉnh mới cho thủ tục này" onclick="addStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId})">
-                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    </button>
-                ` : ''}
-                ${canDelete ? `
-                    <button type="button" class="pwi-iteration-btn pwi-iteration-btn--danger" title="Xóa đợt điều chỉnh hiện tại" onclick="deleteStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, ${getInlineJavaScriptLiteral(activeIter)})">
-                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-                    </button>
-                ` : ''}
-            </div>
+        <span class="step-meta-label">Lần cấp phép:</span>
+        <div class="pwi-iteration-actions" onclick="event.stopPropagation();">
+            <select class="pwi-iteration-select" title="Chọn đợt cấp phép hoặc điều chỉnh thủ tục" onchange="switchStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, this.value)">
+                ${iterations.map(iter => `
+                    <option value="${escapeHtml(iter)}" ${iter === activeIter ? 'selected' : ''}>${escapeHtml(getProcedureIterationLabel(iter))}</option>
+                `).join('')}
+            </select>
+            ${canConfig ? `
+                <button type="button" class="pwi-iteration-btn" title="Bổ sung đợt điều chỉnh mới cho thủ tục này" onclick="addStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId})">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+            ` : ''}
+            ${canDelete ? `
+                <button type="button" class="pwi-iteration-btn pwi-iteration-btn--danger" title="Xóa đợt điều chỉnh hiện tại" onclick="deleteStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, ${getInlineJavaScriptLiteral(activeIter)})">
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                </button>
+            ` : ''}
         </div>
     `;
 }

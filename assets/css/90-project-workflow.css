@@ -24,26 +24,13 @@
 
 .step-meta-iteration {
     grid-area: iteration;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.pwi-iteration-control {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 0;
-    margin: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
 }
 
 .pwi-iteration-actions {
     display: flex;
     align-items: center;
     gap: 4px;
+    height: 30px;
 }
 
 .pwi-iteration-select {
