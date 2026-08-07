@@ -6069,8 +6069,6 @@ if (typeof document !== 'undefined') {
     });
 }
 
-}
-
 function markProjectWorkItemScheduleDraft(project, stepId, record, patch) {
     const draft = getScheduleDraft(project);
     const workItemId = String(record.id);

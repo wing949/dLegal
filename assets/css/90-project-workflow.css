@@ -96,7 +96,7 @@
     }
 
     .compliance-detail-meta.step-meta-grid {
-        grid-template-columns: auto repeat(3, 102px) max-content;
+        grid-template-columns: repeat(3, 128px) max-content;
     }
 }
 
