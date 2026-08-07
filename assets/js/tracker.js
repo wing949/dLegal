@@ -7829,18 +7829,7 @@ function renderProjectWorkItemActionForms(target, record) {
                         ? 'Revision này phát sinh từ yêu cầu chỉnh sửa; cần ghi rõ nội dung cập nhật khi check-in.'
                         : 'Khi check-in, hệ thống sẽ lưu một revision bất biến để theo dõi đầu việc.'}</p>
                 </div>
-                <div class="pwi-current-revision-actions">
-                    ${canStart ? `<button type="button" class="pwi-button pwi-button--secondary" onclick="startProjectWorkItem(this)"><i class="fa-solid fa-play" aria-hidden="true"></i> Bắt đầu ${escapeHtml(revisionLabel)}</button>` : ''}
-                    ${canQuickComplete ? `<button type="button" class="pwi-button pwi-button--primary" aria-expanded="${openQuickCheckIn}" aria-controls="${escapeHtml(quickConfirmId)}" onclick="toggleProjectWorkItemQuickCheckIn(this)" ${openQuickCheckIn ? 'hidden' : ''}><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Check-in nhanh ${escapeHtml(revisionLabel)}</button>` : ''}
-                </div>
             </div>
-            ${canQuickComplete ? `<div id="${escapeHtml(quickConfirmId)}" class="pwi-quick-confirm" role="status" aria-live="polite" ${openQuickCheckIn ? '' : 'hidden'}>
-                <p id="${escapeHtml(quickDescriptionId)}"><strong>Không có nội dung hoặc file thay đổi?</strong><span>Hệ thống vẫn tạo ${escapeHtml(revisionLabel)} và ghi đầy đủ người thực hiện, thời gian trong audit log.</span></p>
-                <div>
-                    <button type="button" class="pwi-button pwi-button--ghost" onclick="toggleProjectWorkItemQuickCheckIn(this.closest('.pwi-current-revision').querySelector('[aria-expanded]'))">Hủy</button>
-                    <button type="button" class="pwi-button pwi-button--primary" data-pwi-quick-confirm aria-describedby="${escapeHtml(quickDescriptionId)}" onclick="confirmProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Xác nhận check-in ${escapeHtml(revisionLabel)}</button>
-                </div>
-            </div>` : ''}
             <details class="pwi-disclosure pwi-disclosure--form pwi-revision-form-details" ${requiresFullCheckIn ? 'open' : ''}>
                 <summary>
                     <span><small>Check-in đầy đủ</small><strong>Ghi chú và file (nếu có)</strong></span>
@@ -7849,15 +7838,22 @@ function renderProjectWorkItemActionForms(target, record) {
                 <div class="pwi-disclosure-body">
                     <form class="pwi-form" onsubmit="submitProjectWorkItemCheckIn(event)">
                         <label class="pwi-field"><span>Nội dung cập nhật <em>*</em></span><textarea name="note" required maxlength="2000" rows="3" placeholder="Mô tả nội dung đã cập nhật trong ${escapeHtml(revisionLabel)}"></textarea></label>
-                        <label class="pwi-field">
-                            <div class="pwi-field-header" style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
-                                <span>Ngày hoàn thành thực tế</span>
-                                <span class="pwi-delay-badge pwi-delay-badge--ok" data-pwi-delay-preview><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Hoàn thành đúng hạn</span>
-                            </div>
-                            <input name="actualCompletionDate" type="date" value="${new Date().toISOString().slice(0, 10)}" style="max-width:220px;">
-                        </label>
-                        <label class="pwi-field"><span>File hoàn thành (nếu có)</span><input name="files" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Một file, tối đa 50 MB. Nếu có nhiều tài liệu, có thể gộp thành tệp ZIP.</small></label>
-                        <button type="submit" class="pwi-button pwi-button--primary"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Check-in ${escapeHtml(revisionLabel)}</button>
+                        <div class="pwi-checkin-controls-row" style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+                            <label class="pwi-field" style="flex:1 1 180px; margin:0;">
+                                <div class="pwi-field-header" style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
+                                    <span>Ngày hoàn thành thực tế</span>
+                                    <span class="pwi-delay-badge pwi-delay-badge--ok" data-pwi-delay-preview><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Hoàn thành đúng hạn</span>
+                                </div>
+                                <input name="actualCompletionDate" type="date" value="${new Date().toISOString().slice(0, 10)}">
+                            </label>
+                            <label class="pwi-field" style="flex:2 1 240px; margin:0;">
+                                <span>File hoàn thành (nếu có)</span>
+                                <input name="files" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip">
+                            </label>
+                            <button type="submit" class="pwi-button pwi-button--primary" style="height:38px; padding:0 16px; white-space:nowrap; margin:0; align-self:flex-end; flex:0 0 auto;">
+                                <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Check-in ${escapeHtml(revisionLabel)}
+                            </button>
+                        </div>
                     </form>
                 </div>
             </details>
