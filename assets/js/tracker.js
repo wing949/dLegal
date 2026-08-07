@@ -6114,7 +6114,7 @@ function submitAddCustomWorkItemForm() {
         };
         project.customStepItems[stepId].push(newCustomItem);
 
-        saveProjects();
+        if (typeof saveProjectsState === 'function') saveProjectsState();
 
         const allItems = getStepDocuments(project, stepId);
         const itemIndex = allItems.length - 1;
@@ -6142,7 +6142,7 @@ function submitAddCustomWorkItemForm() {
             });
         }
 
-        saveProjects();
+        if (typeof saveProjectsState === 'function') saveProjectsState();
         modal.classList.add('hidden');
         selectProject(project.id, { stepId });
         showProjectWorkflowToast('Đã thêm đầu việc mới thành công!', 'success');
@@ -6158,18 +6158,27 @@ function submitAddCustomWorkItemForm() {
 }
 
 function deleteCustomWorkItem(projId, stepId, itemIndex) {
+    if (!canManageProjectWorkItems()) {
+        showProjectWorkflowToast('Bạn không có quyền quản trị để thực hiện thao tác này.', 'warning');
+        return;
+    }
     const project = getProjectById(projId);
     if (!project) return;
     const numStepId = Number(stepId);
     const numItemIndex = Number(itemIndex);
     const items = getStepDocuments(project, numStepId);
     const targetItem = items[numItemIndex];
-    if (!targetItem || !targetItem.isCustom) return;
+    if (!targetItem) return;
 
     if (!confirm(`Bạn có chắc chắn muốn xóa đầu việc "${targetItem.text}" không?`)) return;
 
-    if (project.customStepItems) {
-        let customList = project.customStepItems[numStepId] || project.customStepItems[String(numStepId)];
+    if (!project.deletedStepItemKeys) project.deletedStepItemKeys = {};
+    if (!Array.isArray(project.deletedStepItemKeys[numStepId])) {
+        project.deletedStepItemKeys[numStepId] = [];
+    }
+
+    if (targetItem.isCustom) {
+        let customList = project.customStepItems?.[numStepId] || project.customStepItems?.[String(numStepId)];
         if (Array.isArray(customList)) {
             const foundIndex = customList.findIndex(c => c.key === targetItem.key || c.text === targetItem.text);
             if (foundIndex >= 0) {
@@ -6182,6 +6191,11 @@ function deleteCustomWorkItem(projId, stepId, itemIndex) {
                 }
             }
         }
+    } else {
+        const itemKey = targetItem.key || targetItem.text;
+        if (itemKey && !project.deletedStepItemKeys[numStepId].includes(itemKey)) {
+            project.deletedStepItemKeys[numStepId].push(itemKey);
+        }
     }
 
     if (project.itemComments?.[numStepId]) {
@@ -6191,10 +6205,8 @@ function deleteCustomWorkItem(projId, stepId, itemIndex) {
         delete project.itemComments[String(numStepId)][numItemIndex];
     }
 
-    saveProjects();
-    if (typeof renderTracker === 'function') renderTracker();
+    if (typeof saveProjectsState === 'function') saveProjectsState();
     selectProject(project.id, { stepId: numStepId });
-    if (typeof refreshProjectWorkflowView === 'function') refreshProjectWorkflowView(project.id);
     showProjectWorkflowToast('Đã xóa đầu việc thành công.', 'info');
 }
 
@@ -6318,12 +6330,11 @@ function confirmBatchDeleteWorkItems(projId, stepId) {
         }
     });
 
-    saveProjects();
     projectWorkflowState.isDeleteMode = false;
     projectWorkflowState.deleteModeStepId = null;
-    if (typeof renderTracker === 'function') renderTracker();
+
+    if (typeof saveProjectsState === 'function') saveProjectsState();
     selectProject(project.id, { stepId: numStepId });
-    if (typeof refreshProjectWorkflowView === 'function') refreshProjectWorkflowView(project.id);
     showProjectWorkflowToast(`Đã xóa ${count} đầu việc thành công.`, 'info');
 }
 
@@ -6375,12 +6386,11 @@ function saveBatchEditWorkItemTitles(projId, stepId) {
         }
     });
 
-    saveProjects();
     projectWorkflowState.isEditMode = false;
     projectWorkflowState.editModeStepId = null;
-    if (typeof renderTracker === 'function') renderTracker();
+
+    if (typeof saveProjectsState === 'function') saveProjectsState();
     selectProject(project.id, { stepId: numStepId });
-    if (typeof refreshProjectWorkflowView === 'function') refreshProjectWorkflowView(project.id);
     showProjectWorkflowToast(updatedCount > 0 ? `Đã lưu tên ${updatedCount} đầu việc thành công.` : 'Đã lưu chỉnh sửa.', 'success');
 }
 
