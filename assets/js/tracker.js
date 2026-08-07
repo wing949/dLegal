@@ -5669,21 +5669,21 @@ function ensureProjectWorkflowStepsModal() {
                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
             <div class="project-workflow-steps-icon" aria-hidden="true">
-                <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
             </div>
-            <h3 id="projectWorkflowStepsTitle">Bổ sung các bước thủ tục điều chỉnh</h3>
-            <p>Cấp phép lần đầu mặc định áp dụng đầy đủ các thủ tục tiêu chuẩn. Tại đây anh/chị chọn các bước thủ tục phát sinh đợt điều chỉnh để theo dõi tiến độ và hồ sơ đính kèm riêng biệt.</p>
+            <h3 id="projectWorkflowStepsTitle">Điều chỉnh Giấy phép thủ tục</h3>
+            <p>Chọn các bước thủ tục cần bổ sung đợt điều chỉnh giấy phép. Mỗi bước được tích chọn bên dưới sẽ được cộng thêm 1 đợt điều chỉnh mới với dữ liệu và tiến độ quản lý độc lập.</p>
             <div class="project-workflow-steps-summary">
-                <strong data-workflow-step-count>0/8 bước điều chỉnh đang chọn</strong>
-                <span>Tiến độ và văn bản của từng lần điều chỉnh được quản lý độc lập.</span>
+                <strong data-workflow-step-count>0 bước thủ tục được chọn điều chỉnh</strong>
+                <span>Tất cả dữ liệu đợt điều chỉnh cũ và bản gốc vẫn được bảo lưu nguyên vẹn.</span>
             </div>
             <div class="project-workflow-steps-list" data-workflow-step-list></div>
             <div class="project-workflow-steps-error" data-workflow-step-error hidden></div>
             <div class="project-workflow-steps-actions">
                 <button type="button" class="project-workflow-steps-cancel">Hủy</button>
-                <button type="button" class="project-workflow-steps-save">
-                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-                    Lưu lộ trình
+                <button type="button" class="project-workflow-steps-save" disabled>
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    Thêm đợt điều chỉnh
                 </button>
             </div>
         </section>
@@ -5711,44 +5711,56 @@ function updateProjectWorkflowStepsModalState() {
     const count = modal.querySelector('[data-workflow-step-count]');
     const saveButton = modal.querySelector('.project-workflow-steps-save');
     const error = modal.querySelector('[data-workflow-step-error]');
-    if (count) count.textContent = `${checked.length}/${TRACKER_STEP_IDS.length} bước đang dùng`;
+
+    if (count) count.textContent = `${checked.length} bước thủ tục được chọn điều chỉnh`;
     if (saveButton) saveButton.disabled = checked.length === 0;
     if (error) {
-        error.hidden = checked.length > 0;
-        error.textContent = checked.length ? '' : 'Dự án phải có ít nhất 1 bước thủ tục.';
+        error.hidden = true;
+        error.textContent = '';
     }
     modal.querySelectorAll('.project-workflow-step-option').forEach(option => {
         const input = option.querySelector('[data-workflow-step-checkbox]');
-        option.classList.toggle('is-selected', Boolean(input?.checked));
+        const isChecked = Boolean(input?.checked);
+        option.classList.toggle('is-selected', isChecked);
         const state = option.querySelector('[data-workflow-step-state]');
-        if (state) state.textContent = input?.checked ? 'Đang áp dụng' : 'Không áp dụng';
+        if (state) state.textContent = isChecked ? 'Sẽ cộng +1 đợt điều chỉnh' : 'Tích chọn để thêm +1 điều chỉnh';
     });
 }
 
 function openProjectWorkflowStepsModal(projId) {
     if (!canConfigureProjectWorkflow()) {
-        showProjectWorkflowToast('Bạn không có quyền thay đổi lộ trình dự án.', 'error');
+        showProjectWorkflowToast('Bạn không có quyền bổ sung đợt điều chỉnh thủ tục.', 'error');
         return;
     }
     const project = projects.find(item => String(item.id) === String(projId));
     if (!project) {
-        showProjectWorkflowToast('Không tìm thấy dự án cần cập nhật.', 'error');
+        showProjectWorkflowToast('Không tìm thấy dữ liệu dự án.', 'error');
         return;
     }
     const modal = ensureProjectWorkflowStepsModal();
-    const selectedIds = new Set(getProjectWorkflowStepIds(project));
     modal.dataset.projectId = String(project.id);
-    modal.querySelector('[data-workflow-step-list]').innerHTML = getTrackerSteps().map(step => `
-        <label class="project-workflow-step-option ${selectedIds.has(step.id) ? 'is-selected' : ''}">
-            <input type="checkbox" data-workflow-step-checkbox value="${step.id}" ${selectedIds.has(step.id) ? 'checked' : ''}>
-            <span class="project-workflow-step-number">${step.id}</span>
-            <span class="project-workflow-step-copy">
-                <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
-                <small>${(STEP_DOCUMENTS[step.id] || []).length} đầu việc trong danh mục chuẩn</small>
-            </span>
-            <span class="project-workflow-step-state" data-workflow-step-state>${selectedIds.has(step.id) ? 'Đang áp dụng' : 'Không áp dụng'}</span>
-        </label>
-    `).join('');
+    const steps = getTrackerSteps(project);
+
+    modal.querySelector('[data-workflow-step-list]').innerHTML = steps.map(step => {
+        const iterations = getStepIterations(project, step.id);
+        const amendmentCount = iterations.filter(i => i !== 'initial' && i !== 'original').length;
+        const currentSummary = amendmentCount > 0
+            ? `Hiện có: CP lần đầu + ${amendmentCount} đợt điều chỉnh`
+            : 'Hiện có: CP lần đầu (Gốc)';
+
+        return `
+            <label class="project-workflow-step-option">
+                <input type="checkbox" data-workflow-step-checkbox value="${step.id}">
+                <span class="project-workflow-step-number">${step.id}</span>
+                <span class="project-workflow-step-copy">
+                    <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
+                    <small>${escapeHtml(currentSummary)}</small>
+                </span>
+                <span class="project-workflow-step-state" data-workflow-step-state>Tích chọn để thêm +1 điều chỉnh</span>
+            </label>
+        `;
+    }).join('');
+
     modal.hidden = false;
     document.body.classList.add('project-workflow-steps-modal-open');
     updateProjectWorkflowStepsModalState();
@@ -5767,21 +5779,32 @@ function saveProjectWorkflowSteps() {
     const modal = document.getElementById('projectWorkflowStepsModal');
     if (!modal || modal.hidden || !canConfigureProjectWorkflow()) return;
     const project = projects.find(item => String(item.id) === String(modal.dataset.projectId));
-    const stepIds = [...modal.querySelectorAll('[data-workflow-step-checkbox]:checked')]
+    if (!project) return;
+
+    const selectedStepIds = [...modal.querySelectorAll('[data-workflow-step-checkbox]:checked')]
         .map(input => Number(input.value))
-        .filter(stepId => TRACKER_STEP_IDS.includes(stepId))
-        .sort((left, right) => left - right);
-    if (!project || !stepIds.length) {
-        updateProjectWorkflowStepsModalState();
+        .filter(stepId => Number.isInteger(stepId) && stepId > 0);
+
+    if (!selectedStepIds.length) {
+        showProjectWorkflowToast('Vui lòng chọn ít nhất 1 bước thủ tục để thêm đợt điều chỉnh.', 'warning');
         return;
     }
 
-    project.workflowStepIds = stepIds;
-    if (!stepIds.includes(Number(currentActiveStepId))) currentActiveStepId = stepIds[0];
+    let addedCount = 0;
+    selectedStepIds.forEach(stepId => {
+        const current = getStepIterations(project, stepId);
+        const nextIndex = current.length;
+        const newIterId = `amendment_${nextIndex}`;
+        project[`step_${stepId}_iterations`] = [...current, newIterId];
+        project[`step_${stepId}_active_iteration`] = newIterId;
+        addedCount++;
+    });
+
     saveProjectsState();
     closeProjectWorkflowStepsModal();
-    selectProject(project.id);
-    showProjectWorkflowToast(`Đã cập nhật lộ trình còn ${stepIds.length} bước. Dữ liệu của bước đã bỏ vẫn được giữ nguyên.`, 'success');
+    const firstSelectedStepId = selectedStepIds[0];
+    selectProject(project.id, { stepId: firstSelectedStepId });
+    showProjectWorkflowToast(`Đã bổ sung 1 đợt điều chỉnh mới cho ${addedCount} bước thủ tục được chọn.`, 'success');
 }
 
 // Thông số lịch được chỉnh trong phần chi tiết chỉ là bản nháp.  Không ghi vào
