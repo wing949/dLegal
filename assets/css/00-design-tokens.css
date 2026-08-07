@@ -27,8 +27,8 @@
     --tracking-normal: 0;
     --tracking-label: 0.06em;
 
-    --radius-card: 16px;
-    --radius-control: 8px;
+    --radius-card: 6px;
+    --radius-control: 5px;
     --radius-pill: 999px;
 
     --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);

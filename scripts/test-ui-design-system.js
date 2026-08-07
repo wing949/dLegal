@@ -86,8 +86,8 @@ for (const [name, value] of [
     ['--font-weight-medium', '500'],
     ['--font-weight-semibold', '600'],
     ['--font-weight-bold', '700'],
-    ['--radius-card', '16px'],
-    ['--radius-control', '8px'],
+    ['--radius-card', '6px'],
+    ['--radius-control', '5px'],
 ]) {
     assert(
         new RegExp(`${name}\\s*:\\s*${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*;`).test(tokens),

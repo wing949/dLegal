@@ -1050,10 +1050,15 @@ body.pwi-drawer-open { overflow: hidden; }
     min-width: 0;
     display: grid;
     gap: 3px;
-    padding: 8px;
-    border: 1px solid color-mix(in srgb, var(--panel-border) 78%, transparent);
-    border-radius: var(--radius-control);
-    background: var(--card-bg);
+    padding: 4px 10px 4px 0;
+    border: none;
+    border-right: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
+    border-radius: 0;
+    background: transparent;
+}
+.pwi-schedule-summary dl > div:last-child {
+    border-right: none;
+    padding-right: 0;
 }
 
 .pwi-schedule-summary dt { color: var(--text-muted); font-size: var(--font-size-label); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; }
@@ -1139,18 +1144,18 @@ body.pwi-drawer-open { overflow: hidden; }
 
 .pwi-disclosure {
     border: 1px solid var(--panel-border);
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-card);
     background: var(--panel-bg);
     overflow: hidden;
 }
 
 .pwi-disclosure summary {
-    min-height: 54px;
+    min-height: 44px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 12px;
+    padding: 8px 12px;
     color: var(--text-primary);
     cursor: pointer;
     list-style: none;
