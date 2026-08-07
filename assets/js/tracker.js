@@ -7784,7 +7784,7 @@ function renderProjectWorkItemOverview(target, record, history) {
         ${autoNotice}
         ${[PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status) && record.reopenReason ? `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>Lý do cần chỉnh sửa</strong><span>${escapeHtml(record.reopenReason)}</span></div>` : ''}
         ${renderProjectWorkItemReferencePanel(target, comment)}
-        <details class="pwi-disclosure">
+        <details class="pwi-disclosure" open>
             <summary>
                 <span><small>Audit log</small><strong>Lịch sử thao tác</strong></span>
                 <span class="pwi-disclosure-count">${history.events.length} sự kiện <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
@@ -7830,10 +7830,10 @@ function renderProjectWorkItemActionForms(target, record) {
                         : 'Khi check-in, hệ thống sẽ lưu một revision bất biến để theo dõi đầu việc.'}</p>
                 </div>
             </div>
-            <details class="pwi-disclosure pwi-disclosure--form pwi-revision-form-details" ${requiresFullCheckIn ? 'open' : ''}>
+            <details class="pwi-disclosure pwi-disclosure--form pwi-revision-form-details" open>
                 <summary>
                     <span><small>Check-in đầy đủ</small><strong>Ghi chú và file (nếu có)</strong></span>
-                    <span class="pwi-disclosure-count">${requiresFullCheckIn ? 'Biểu mẫu đang mở' : 'Mở biểu mẫu'} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+                    <span class="pwi-disclosure-count">Biểu mẫu đang mở <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
                 </summary>
                 <div class="pwi-disclosure-body">
                     <form class="pwi-form" onsubmit="submitProjectWorkItemCheckIn(event)">
@@ -8257,10 +8257,10 @@ function renderProjectWorkItemDocuments(target, record, history, mode) {
         ${documentSwitch}
         <section class="pwi-section"><div class="pwi-section-heading"><div><span>Hồ sơ đã lưu</span><h3>${escapeHtml(heading)}</h3></div><small>${filtered.length} mục</small></div>${list}</section>
         ${resultPrerequisite}
-        ${form ? `<details class="pwi-disclosure pwi-disclosure--form" ${mode === 'result' && projectWorkflowState.drawer.openResultForm ? 'open' : ''}>
+        ${form ? `<details class="pwi-disclosure pwi-disclosure--form" open>
             <summary>
                 <span><small>Cập nhật hồ sơ</small><strong>${escapeHtml(formTitle)}</strong></span>
-                <span class="pwi-disclosure-count">Mở biểu mẫu <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+                <span class="pwi-disclosure-count">Biểu mẫu đang mở <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
             </summary>
             <div class="pwi-disclosure-body">${form}</div>
         </details>` : ''}
