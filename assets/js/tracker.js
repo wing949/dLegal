@@ -5913,15 +5913,17 @@ function ensureAddCustomWorkItemModal() {
                         <label for="addCustomWorkItemTextInput">Tên đầu việc mới <span style="color:var(--accent-red)">*</span></label>
                         <input type="text" id="addCustomWorkItemTextInput" class="comment-modal-input" placeholder="Ví dụ: Bản vẽ thỏa thuận TMB và đấu nối HTKT..." required autocomplete="off">
                     </div>
-                    <div class="comment-field-group">
-                        <label for="addCustomWorkItemAssigneeInput">Người phụ trách <small style="color:var(--text-secondary)">(tùy chọn)</small></label>
-                        <select id="addCustomWorkItemAssigneeInput" class="comment-modal-input">
-                            <option value="">-- Chưa chọn người phụ trách --</option>
-                        </select>
-                    </div>
-                    <div class="comment-field-group">
-                        <label for="addCustomWorkItemDeadlineInput">Deadline hoàn thành <small style="color:var(--text-secondary)">(tùy chọn)</small></label>
-                        <input type="date" id="addCustomWorkItemDeadlineInput" class="comment-modal-input">
+                    <div class="comment-field-row">
+                        <div class="comment-field-group">
+                            <label for="addCustomWorkItemAssigneeInput">Người phụ trách <small style="color:var(--text-secondary)">(tùy chọn)</small></label>
+                            <select id="addCustomWorkItemAssigneeInput" class="comment-modal-input">
+                                <option value="">-- Chưa chọn người phụ trách --</option>
+                            </select>
+                        </div>
+                        <div class="comment-field-group">
+                            <label for="addCustomWorkItemDeadlineInput">Deadline hoàn thành <small style="color:var(--text-secondary)">(tùy chọn)</small></label>
+                            <input type="date" id="addCustomWorkItemDeadlineInput" class="comment-modal-input">
+                        </div>
                     </div>
                 </div>
                 <div class="comment-modal-actions">
