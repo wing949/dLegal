@@ -346,6 +346,7 @@
     padding: 10px 12px;
     border: 0;
     border-right: 1px solid var(--panel-border);
+    border-bottom: 1px solid var(--panel-border);
     background: transparent;
     box-sizing: border-box;
     color: var(--text-primary);

@@ -5951,11 +5951,17 @@ function openAddCustomWorkItemModal(projId, stepId) {
         ensureProjectAssignableMembers().catch(() => {});
     }
     const modal = ensureAddCustomWorkItemModal();
-    const project = getProjectById(projId);
-    const steps = getTrackerSteps(project);
-    const step = steps.find(s => s.id === Number(stepId));
-    modal.querySelector('#addCustomWorkItemProjectId').value = projId;
-    modal.querySelector('#addCustomWorkItemStepId').value = stepId;
+    let project = projId ? getProjectById(projId) : null;
+    if (!project) project = projectWorkflowState.activeProject || (typeof projects !== 'undefined' ? projects[0] : null);
+
+    const actualProjId = project ? project.id : projId;
+    const actualStepId = Number(stepId) || (projectWorkflowState.selectedStepId ? Number(projectWorkflowState.selectedStepId) : 1);
+
+    const steps = project ? getTrackerSteps(project) : [];
+    const step = steps.find(s => s.id === Number(actualStepId));
+
+    modal.querySelector('#addCustomWorkItemProjectId').value = actualProjId || '';
+    modal.querySelector('#addCustomWorkItemStepId').value = actualStepId || 1;
     modal.querySelector('#addCustomWorkItemSubtitle').textContent = step ? `Bổ sung đầu việc mới cho bước: ${getTrackerStepTitle(step)}` : 'Bổ sung đầu việc mới';
     modal.querySelector('#addCustomWorkItemTextInput').value = '';
 
@@ -5963,7 +5969,7 @@ function openAddCustomWorkItemModal(projId, stepId) {
 
     const deadlineInput = modal.querySelector('#addCustomWorkItemDeadlineInput');
     if (deadlineInput) {
-        deadlineInput.value = project?.deadlines?.[stepId] || '';
+        deadlineInput.value = project?.deadlines?.[actualStepId] || '';
     }
 
     modal.classList.remove('hidden');
@@ -6045,6 +6051,24 @@ function deleteCustomWorkItem(projId, stepId, itemIndex) {
         selectProject(projId, { stepId });
         showProjectWorkflowToast('Đã xóa đầu việc thành công.', 'info');
     }
+}
+
+window.openAddCustomWorkItemModal = openAddCustomWorkItemModal;
+window.submitAddCustomWorkItemForm = submitAddCustomWorkItemForm;
+window.deleteCustomWorkItem = deleteCustomWorkItem;
+
+if (typeof document !== 'undefined') {
+    document.addEventListener('click', event => {
+        const btn = event.target.closest('.pwi-add-work-item-btn');
+        if (!btn) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const projId = projectWorkflowState.activeProject?.id || (typeof projects !== 'undefined' && projects?.[0]?.id);
+        const stepId = projectWorkflowState.selectedStepId || 1;
+        openAddCustomWorkItemModal(projId, stepId);
+    });
+}
+
 }
 
 function markProjectWorkItemScheduleDraft(project, stepId, record, patch) {
