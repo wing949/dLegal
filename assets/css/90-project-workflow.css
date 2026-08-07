@@ -18,17 +18,24 @@
 }
 
 .compliance-detail-meta.step-meta-grid {
-    grid-template-columns: auto repeat(3, 128px) minmax(0, 1fr);
+    grid-template-columns: auto repeat(3, 102px) minmax(0, 1fr);
     grid-template-areas: "iteration duration start finish actions";
 }
 
 .step-meta-iteration {
     grid-area: iteration;
     display: flex;
-    align-items: flex-end;
+    flex-direction: column;
+    gap: 4px;
 }
 
 .pwi-iteration-control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pwi-iteration-actions {
     display: flex;
     align-items: center;
     gap: 4px;
@@ -51,7 +58,7 @@
 .pwi-iteration-select {
     height: 30px;
     min-height: 30px;
-    padding: 0 20px 0 24px;
+    padding: 0 16px 0 24px;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--accent-blue) 8%, var(--card-bg));
@@ -99,7 +106,7 @@
     /* Keep the plan-state marker in the same flex row as the schedule buttons.
        It must remain anchored immediately after “Lưu lịch”, never to the card. */
     position: static;
-    align-items: center;
+    align-items: flex-end;
     justify-content: flex-end;
 }
 
@@ -110,7 +117,7 @@
     }
 
     .compliance-detail-meta.step-meta-grid {
-        grid-template-columns: auto repeat(3, 128px) max-content;
+        grid-template-columns: auto repeat(3, 102px) max-content;
     }
 }
 

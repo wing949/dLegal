@@ -773,13 +773,19 @@ function getStepActiveIteration(project, stepId) {
 
 function getProcedureIterationLabel(iterId) {
     const labels = {
-        initial: 'Cấp phép lần đầu (Gốc)',
-        amendment_1: 'Điều chỉnh lần 1',
-        amendment_2: 'Điều chỉnh lần 2',
-        amendment_3: 'Điều chỉnh lần 3',
-        amendment_4: 'Điều chỉnh lần 4'
+        initial: 'CP lần đầu',
+        original: 'CP lần đầu',
+        amendment_1: 'Điều chỉnh 1',
+        amendment_2: 'Điều chỉnh 2',
+        amendment_3: 'Điều chỉnh 3',
+        amendment_4: 'Điều chỉnh 4'
     };
-    return labels[iterId] || iterId || 'Cấp phép lần đầu (Gốc)';
+    if (labels[iterId]) return labels[iterId];
+    if (typeof iterId === 'string' && iterId.startsWith('amendment_')) {
+        const num = iterId.replace('amendment_', '');
+        return `Điều chỉnh ${num}`;
+    }
+    return iterId || 'CP lần đầu';
 }
 
 function renderStepIterationControl(project, stepId) {
@@ -790,24 +796,27 @@ function renderStepIterationControl(project, stepId) {
 
     return `
         <div class="pwi-iteration-control" onclick="event.stopPropagation();">
-            <div class="pwi-iteration-select-wrap">
-                <i class="fa-solid fa-tag pwi-iteration-tag-icon" aria-hidden="true"></i>
-                <select class="pwi-iteration-select" title="Chọn đợt cấp phép hoặc điều chỉnh thủ tục" onchange="switchStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, this.value)">
-                    ${iterations.map(iter => `
-                        <option value="${escapeHtml(iter)}" ${iter === activeIter ? 'selected' : ''}>${escapeHtml(getProcedureIterationLabel(iter))}</option>
-                    `).join('')}
-                </select>
+            <span class="step-meta-label">Lần cấp phép:</span>
+            <div class="pwi-iteration-actions">
+                <div class="pwi-iteration-select-wrap">
+                    <i class="fa-solid fa-tag pwi-iteration-tag-icon" aria-hidden="true"></i>
+                    <select class="pwi-iteration-select" title="Chọn đợt cấp phép hoặc điều chỉnh thủ tục" onchange="switchStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, this.value)">
+                        ${iterations.map(iter => `
+                            <option value="${escapeHtml(iter)}" ${iter === activeIter ? 'selected' : ''}>${escapeHtml(getProcedureIterationLabel(iter))}</option>
+                        `).join('')}
+                    </select>
+                </div>
+                ${canConfig ? `
+                    <button type="button" class="pwi-iteration-btn" title="Bổ sung đợt điều chỉnh mới cho thủ tục này" onclick="addStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId})">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    </button>
+                ` : ''}
+                ${canDelete ? `
+                    <button type="button" class="pwi-iteration-btn pwi-iteration-btn--danger" title="Xóa đợt điều chỉnh hiện tại" onclick="deleteStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, ${getInlineJavaScriptLiteral(activeIter)})">
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                    </button>
+                ` : ''}
             </div>
-            ${canConfig ? `
-                <button type="button" class="pwi-iteration-btn" title="Bổ sung đợt điều chỉnh mới cho thủ tục này" onclick="addStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId})">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                </button>
-            ` : ''}
-            ${canDelete ? `
-                <button type="button" class="pwi-iteration-btn pwi-iteration-btn--danger" title="Xóa đợt điều chỉnh hiện tại" onclick="deleteStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, ${getInlineJavaScriptLiteral(activeIter)})">
-                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-                </button>
-            ` : ''}
         </div>
     `;
 }
@@ -5563,7 +5572,7 @@ function renderComplianceRoadmap(project, status) {
                                 </div>
                                 <div class="step-meta-row step-meta-duration">
                                     <span class="step-meta-label step-duration-label">
-                                        Số ngày thực hiện:
+                                        Số ngày:
                                         <span class="step-duration-help" tabindex="0" aria-label="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ">
                                             i
                                             <span class="step-duration-tooltip">Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ</span>
