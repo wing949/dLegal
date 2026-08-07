@@ -1694,20 +1694,15 @@
             min-width: 0;
             container-type: inline-size;
             container-name: compliance-detail;
-            box-shadow: inset 4px 0 0 rgba(47, 109, 246, 0.45);
+            box-shadow: none;
         }
 
-        .compliance-detail-panel.done {
-            box-shadow: inset 4px 0 0 var(--accent-green);
-            background: var(--card-hover-bg);
-        }
-
-        .compliance-detail-panel.active {
-            box-shadow: inset 4px 0 0 var(--accent-blue);
-        }
-
-        .compliance-detail-panel.overdue {
-            box-shadow: inset 4px 0 0 var(--accent-red);
+        .compliance-detail-panel.done,
+        .compliance-detail-panel.active,
+        .compliance-detail-panel.overdue,
+        .compliance-detail-panel.needs-revision,
+        .compliance-detail-panel.pending {
+            box-shadow: none;
         }
 
         .compliance-detail-panel.done .compliance-detail-number {
