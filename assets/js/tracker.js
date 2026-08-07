@@ -4739,8 +4739,14 @@ function requireProjectCreateAccess() {
     return false;
 }
 
+function getStepDocuments(project, stepId) {
+    const baseItems = STEP_DOCUMENTS[stepId] || [];
+    const customItems = Array.isArray(project?.customStepItems?.[stepId]) ? project.customStepItems[stepId] : [];
+    return [...baseItems, ...customItems];
+}
+
 function getStepProgressForProject(project, stepId) {
-    const items = STEP_DOCUMENTS[stepId] || [];
+    const items = getStepDocuments(project, stepId);
     if (items.length === 0) return 0;
 
     let completedCount = 0;
@@ -4758,7 +4764,7 @@ function getStepProgressForProject(project, stepId) {
 
 function getComplianceStepViewState(project, step, status) {
     const progress = getStepProgressForProject(project, step.id);
-    const items = STEP_DOCUMENTS[step.id] || [];
+    const items = getStepDocuments(project, step.id);
     const entries = items.map((item, index) => ({ item, record: getProjectWorkItemRecord(project, step.id, index, item) }));
     const records = entries.map(entry => entry.record);
     const hasRevisionRequest = records.some(record => record.status === PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED);
@@ -5059,6 +5065,16 @@ function getProjectWorkItemRevisionLabel(record) {
 }
 
 function renderProjectWorkItemActionControl(project, step, item, itemIndex, record) {
+    if (item.isCustom) {
+        return `
+            <button type="button" class="pwi-work-action pwi-work-action--danger"
+                    title="Xóa đầu việc tùy chỉnh này"
+                    aria-label="Xóa đầu việc tùy chỉnh: ${escapeHtml(item.text)}"
+                    onclick="event.stopPropagation(); deleteCustomWorkItem(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Xóa</span>
+            </button>
+        `;
+    }
     if (item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) {
         return '<span class="pwi-work-action-empty" aria-label="Không có thao tác trực tiếp">—</span>';
     }
@@ -5632,6 +5648,11 @@ function renderComplianceRoadmap(project, status) {
                         <div class="pending-docs-panel compliance-detail-docs">
                             <div class="pending-docs-head">
                                 <span>Danh sách đầu việc (${selectedState.items.length})</span>
+                                ${canEditProjectWorkspace() ? `
+                                    <button type="button" class="action-btn-custom primary pwi-add-work-item-btn" onclick="openAddCustomWorkItemModal(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})" title="Bổ sung đầu việc mới vào bước này">
+                                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đầu việc
+                                    </button>
+                                ` : ''}
                             </div>
                             ${renderComplianceStepChecklist(project, selectedStep, selectedState)}
                         </div>
@@ -5858,11 +5879,113 @@ function markScheduleDraft(project, field, stepId, value) {
 }
 
 function getProjectWorkItemScheduleEntries(project, stepId) {
-    return (STEP_DOCUMENTS[stepId] || []).map((item, itemIndex) => ({
+    return getStepDocuments(project, stepId).map((item, itemIndex) => ({
         item,
         itemIndex,
         record: getProjectWorkItemRecord(project, stepId, itemIndex, item)
     }));
+}
+
+function ensureAddCustomWorkItemModal() {
+    let modal = document.getElementById('addCustomWorkItemModal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'addCustomWorkItemModal';
+    modal.className = 'comment-modal-overlay hidden';
+    modal.innerHTML = `
+        <div class="comment-modal-box custom-work-item-box" role="dialog" aria-modal="true" aria-labelledby="addCustomWorkItemTitle">
+            <div class="comment-modal-head">
+                <div>
+                    <strong id="addCustomWorkItemTitle">Thêm đầu việc mới</strong>
+                    <span id="addCustomWorkItemSubtitle">Bổ sung hồ sơ / đầu việc mới cho bước thủ tục này</span>
+                </div>
+                <button type="button" class="comment-modal-close" aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <form id="addCustomWorkItemForm" onsubmit="event.preventDefault(); submitAddCustomWorkItemForm();">
+                <input type="hidden" id="addCustomWorkItemProjectId">
+                <input type="hidden" id="addCustomWorkItemStepId">
+                <div class="comment-modal-body">
+                    <div class="comment-field-group">
+                        <label for="addCustomWorkItemTextInput">Tên đầu việc mới <span style="color:var(--accent-red)">*</span></label>
+                        <input type="text" id="addCustomWorkItemTextInput" class="comment-modal-input" placeholder="Nhập tên đầu việc cần thêm..." required autocomplete="off">
+                    </div>
+                </div>
+                <div class="comment-modal-actions">
+                    <button type="button" class="comment-cancel-btn">Hủy</button>
+                    <button type="submit" class="comment-primary-btn"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đầu việc</button>
+                </div>
+            </form>
+        </div>
+    `;
+
+    const close = () => modal.classList.add('hidden');
+    modal.querySelector('.comment-modal-close')?.addEventListener('click', close);
+    modal.querySelector('.comment-cancel-btn')?.addEventListener('click', close);
+    modal.addEventListener('click', event => { if (event.target === modal) close(); });
+    document.body.appendChild(modal);
+    return modal;
+}
+
+function openAddCustomWorkItemModal(projId, stepId) {
+    if (!requireProjectEditAccess()) return;
+    const modal = ensureAddCustomWorkItemModal();
+    const project = getProjectById(projId);
+    const steps = getTrackerSteps(project);
+    const step = steps.find(s => s.id === Number(stepId));
+    modal.querySelector('#addCustomWorkItemProjectId').value = projId;
+    modal.querySelector('#addCustomWorkItemStepId').value = stepId;
+    modal.querySelector('#addCustomWorkItemSubtitle').textContent = step ? `Bổ sung đầu việc mới cho bước: ${getTrackerStepTitle(step)}` : 'Bổ sung đầu việc mới';
+    modal.querySelector('#addCustomWorkItemTextInput').value = '';
+    modal.classList.remove('hidden');
+    window.requestAnimationFrame(() => {
+        modal.querySelector('#addCustomWorkItemTextInput')?.focus();
+    });
+}
+
+function submitAddCustomWorkItemForm() {
+    const modal = document.getElementById('addCustomWorkItemModal');
+    if (!modal) return;
+    const projId = modal.querySelector('#addCustomWorkItemProjectId').value;
+    const stepId = Number(modal.querySelector('#addCustomWorkItemStepId').value);
+    const text = modal.querySelector('#addCustomWorkItemTextInput').value.trim();
+
+    if (!projId || !stepId || !text) return;
+    const project = getProjectById(projId);
+    if (!project) return;
+
+    if (!project.customStepItems) project.customStepItems = {};
+    if (!Array.isArray(project.customStepItems[stepId])) project.customStepItems[stepId] = [];
+
+    const customKey = `custom_${stepId}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+    project.customStepItems[stepId].push({
+        key: customKey,
+        text: text,
+        isCustom: true
+    });
+
+    saveProjects();
+    modal.classList.add('hidden');
+    selectProject(projId, { stepId });
+    showProjectWorkflowToast('Đã thêm đầu việc mới thành công!', 'success');
+}
+
+function deleteCustomWorkItem(projId, stepId, itemIndex) {
+    const project = getProjectById(projId);
+    if (!project) return;
+    const items = getStepDocuments(project, stepId);
+    const targetItem = items[itemIndex];
+    if (!targetItem || !targetItem.isCustom) return;
+
+    if (!confirm(`Bạn có chắc chắn muốn xóa đầu việc "${targetItem.text}" không?`)) return;
+
+    const baseCount = (STEP_DOCUMENTS[stepId] || []).length;
+    const customIndex = itemIndex - baseCount;
+    if (customIndex >= 0 && Array.isArray(project.customStepItems?.[stepId])) {
+        project.customStepItems[stepId].splice(customIndex, 1);
+        saveProjects();
+        selectProject(projId, { stepId });
+        showProjectWorkflowToast('Đã xóa đầu việc thành công.', 'info');
+    }
 }
 
 function markProjectWorkItemScheduleDraft(project, stepId, record, patch) {
