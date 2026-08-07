@@ -798,14 +798,11 @@ function renderStepIterationControl(project, stepId) {
         <div class="pwi-iteration-control" onclick="event.stopPropagation();">
             <span class="step-meta-label">Lần cấp phép:</span>
             <div class="pwi-iteration-actions">
-                <div class="pwi-iteration-select-wrap">
-                    <i class="fa-solid fa-tag pwi-iteration-tag-icon" aria-hidden="true"></i>
-                    <select class="pwi-iteration-select" title="Chọn đợt cấp phép hoặc điều chỉnh thủ tục" onchange="switchStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, this.value)">
-                        ${iterations.map(iter => `
-                            <option value="${escapeHtml(iter)}" ${iter === activeIter ? 'selected' : ''}>${escapeHtml(getProcedureIterationLabel(iter))}</option>
-                        `).join('')}
-                    </select>
-                </div>
+                <select class="pwi-iteration-select" title="Chọn đợt cấp phép hoặc điều chỉnh thủ tục" onchange="switchStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, this.value)">
+                    ${iterations.map(iter => `
+                        <option value="${escapeHtml(iter)}" ${iter === activeIter ? 'selected' : ''}>${escapeHtml(getProcedureIterationLabel(iter))}</option>
+                    `).join('')}
+                </select>
                 ${canConfig ? `
                     <button type="button" class="pwi-iteration-btn" title="Bổ sung đợt điều chỉnh mới cho thủ tục này" onclick="addStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId})">
                         <i class="fa-solid fa-plus" aria-hidden="true"></i>
@@ -5593,7 +5590,7 @@ function renderComplianceRoadmap(project, status) {
                                         canManageSchedule && (isAdjustingSchedule || scheduleHydrationReady)
                                             ? ''
                                             : `disabled title="${scheduleActionDisabledTitle}"`
-                                    } onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}" aria-hidden="true"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa kế hoạch'}</button>
+                                    } onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}" aria-hidden="true"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa'}</button>
                                     <button type="button" class="action-btn-custom primary step-schedule-save-btn" ${isAdjustingSchedule && canManageSchedule && scheduleHydrationReady ? '' : 'disabled'} onclick="event.stopPropagation(); saveStepScheduleDraft(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id});"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu lịch</button>
                                     ${planStatusControl}
                                 </div>
