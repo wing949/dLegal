@@ -8255,7 +8255,6 @@ function renderProjectWorkItemDocuments(target, record, history, mode) {
         : '';
     return `
         ${documentSwitch}
-        <section class="pwi-section"><div class="pwi-section-heading"><div><span>Hồ sơ đã lưu</span><h3>${escapeHtml(heading)}</h3></div><small>${filtered.length} mục</small></div>${list}</section>
         ${resultPrerequisite}
         ${form ? `<details class="pwi-disclosure pwi-disclosure--form" open>
             <summary>
@@ -8264,6 +8263,7 @@ function renderProjectWorkItemDocuments(target, record, history, mode) {
             </summary>
             <div class="pwi-disclosure-body">${form}</div>
         </details>` : ''}
+        <section class="pwi-section"><div class="pwi-section-heading"><div><span>Hồ sơ đã lưu</span><h3>${escapeHtml(heading)}</h3></div><small>${filtered.length} mục</small></div>${list}</section>
     `;
 }
 
