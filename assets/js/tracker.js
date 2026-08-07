@@ -1603,9 +1603,10 @@ function getProjectWorkItemId(projectId, stepId, itemKey, iterationId = null) {
 }
 
 function getLegacyItemCompleted(project, stepId, itemIndex, item) {
+    if (item?.isCustom) return Boolean(project.checkedItems?.[stepId]?.includes(itemIndex));
     if (project.completedSteps?.includes(stepId)) return true;
-    if (item.isAutoFromStep1 && project.completedSteps?.includes(1)) return true;
-    if (stepId === 8 && item.isConditionalPermit && project.appraisalType === 'cqcm') return true;
+    if (item?.isAutoFromStep1 && project.completedSteps?.includes(1)) return true;
+    if (stepId === 8 && item?.isConditionalPermit && project.appraisalType === 'cqcm') return true;
     return Boolean(project.checkedItems?.[stepId]?.includes(itemIndex));
 }
 
@@ -4792,7 +4793,9 @@ function getComplianceStepViewState(project, step, status) {
 }
 
 function openChecklistTemplateFile(stepId, itemIndex, fileIndex = 0) {
-    const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
+    const proj = projectWorkflowState.activeProject || (typeof projects !== 'undefined' ? projects[0] : null);
+    const items = proj ? getStepDocuments(proj, Number(stepId)) : (STEP_DOCUMENTS[stepId] || []);
+    const item = items?.[itemIndex];
     const files = item?.templateFiles || [];
     const file = files[fileIndex];
     if (!file) return;
@@ -5065,14 +5068,51 @@ function getProjectWorkItemRevisionLabel(record) {
 }
 
 function renderProjectWorkItemActionControl(project, step, item, itemIndex, record) {
+    let standardAction = '';
+    if (!item.isAutoFromStep1 && record.status !== PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE && canUpdateProjectWorkItem(record, item)) {
+        const revisionLabel = getProjectWorkItemRevisionLabel(record);
+        const quickAllowed = [PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)
+            && !String(record.reopenReason || '').trim();
+        if (quickAllowed) {
+            standardAction = `
+                <button type="button" class="pwi-work-action pwi-work-action--quick"
+                        title="Check-in ${escapeHtml(revisionLabel)} không cần ghi chú hoặc tệp"
+                        aria-label="Check-in nhanh ${escapeHtml(revisionLabel)} cho đầu việc: ${escapeHtml(item.text)}"
+                        onclick="event.stopPropagation(); openProjectWorkItemQuickCheckIn(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
+                    <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><span>Check-in ${escapeHtml(revisionLabel)}</span>
+                </button>
+            `;
+        } else if ([PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)) {
+            standardAction = `
+                <button type="button" class="pwi-work-action"
+                        title="Cập nhật ${escapeHtml(revisionLabel)} kèm nội dung hoặc tệp"
+                        aria-label="Mở biểu mẫu cập nhật ${escapeHtml(revisionLabel)} cho đầu việc: ${escapeHtml(item.text)}"
+                        onclick="event.stopPropagation(); openProjectWorkItemDrawer(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex}, { tab: 'revisions' });">
+                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Cập nhật ${escapeHtml(revisionLabel)}</span>
+                </button>
+            `;
+        } else if (canPromptProjectWorkItemResult(record, item)) {
+            standardAction = `
+                <button type="button" class="pwi-work-action pwi-work-action--result"
+                        aria-label="Ghi nhận kết quả cho đầu việc: ${escapeHtml(item.text)}"
+                        onclick="event.stopPropagation(); openProjectWorkItemResultCapture(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Ghi kết quả</span>
+                </button>
+            `;
+        }
+    }
+
     if (item.isCustom) {
         return `
-            <button type="button" class="pwi-work-action pwi-work-action--danger"
-                    title="Xóa đầu việc tùy chỉnh này"
-                    aria-label="Xóa đầu việc tùy chỉnh: ${escapeHtml(item.text)}"
-                    onclick="event.stopPropagation(); deleteCustomWorkItem(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
-                <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Xóa</span>
-            </button>
+            <div class="pwi-work-action-group" style="display:inline-flex; align-items:center; gap:6px;">
+                ${standardAction}
+                <button type="button" class="pwi-work-action pwi-work-action--danger"
+                        title="Xóa đầu việc tùy chỉnh này"
+                        aria-label="Xóa đầu việc tùy chỉnh: ${escapeHtml(item.text)}"
+                        onclick="event.stopPropagation(); deleteCustomWorkItem(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Xóa</span>
+                </button>
+            </div>
         `;
     }
     if (item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) {
@@ -5082,39 +5122,7 @@ function renderProjectWorkItemActionControl(project, step, item, itemIndex, reco
         return '<span class="pwi-work-action-empty" aria-label="Không có thao tác trực tiếp">—</span>';
     }
 
-    const revisionLabel = getProjectWorkItemRevisionLabel(record);
-    const quickAllowed = [PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)
-        && !String(record.reopenReason || '').trim();
-    if (quickAllowed) {
-        return `
-            <button type="button" class="pwi-work-action pwi-work-action--quick"
-                    title="Check-in ${escapeHtml(revisionLabel)} không cần ghi chú hoặc tệp"
-                    aria-label="Check-in nhanh ${escapeHtml(revisionLabel)} cho đầu việc: ${escapeHtml(item.text)}"
-                    onclick="event.stopPropagation(); openProjectWorkItemQuickCheckIn(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
-                <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><span>Check-in ${escapeHtml(revisionLabel)}</span>
-            </button>
-        `;
-    }
-    if ([PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)) {
-        return `
-            <button type="button" class="pwi-work-action"
-                    title="Cập nhật ${escapeHtml(revisionLabel)} kèm nội dung hoặc tệp"
-                    aria-label="Mở biểu mẫu cập nhật ${escapeHtml(revisionLabel)} cho đầu việc: ${escapeHtml(item.text)}"
-                    onclick="event.stopPropagation(); openProjectWorkItemDrawer(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex}, { tab: 'revisions' });">
-                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Cập nhật ${escapeHtml(revisionLabel)}</span>
-            </button>
-        `;
-    }
-    if (canPromptProjectWorkItemResult(record, item)) {
-        return `
-            <button type="button" class="pwi-work-action pwi-work-action--result"
-                    aria-label="Ghi nhận kết quả cho đầu việc: ${escapeHtml(item.text)}"
-                    onclick="event.stopPropagation(); openProjectWorkItemResultCapture(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
-                <i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Ghi kết quả</span>
-            </button>
-        `;
-    }
-    return '<span class="pwi-work-action-empty" aria-label="Không có thao tác trực tiếp">—</span>';
+    return standardAction || '<span class="pwi-work-action-empty" aria-label="Không có thao tác trực tiếp">—</span>';
 }
 
 function normalizeProjectWorkItemScheduleMode(value) {
@@ -6183,9 +6191,11 @@ function cancelStepScheduleAdjustment(projId, stepId) {
 
 function updateProjectWorkItemDeadline(projId, stepId, itemIndex, value) {
     if (!requireProjectScheduleManageAccess()) return;
-    const project = projects.find(candidate => candidate.id === projId);
-    const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
-    if (!project || !item || !project.schedule?.draft?.adjustingSteps?.[stepId]) return;
+    const project = getProjectById(projId);
+    if (!project) return;
+    const items = getStepDocuments(project, Number(stepId));
+    const item = items?.[Number(itemIndex)];
+    if (!item || !project.schedule?.draft?.adjustingSteps?.[stepId]) return;
     const record = getProjectWorkItemRecord(project, stepId, itemIndex, item);
     if (item.isAutoFromStep1 || isProjectWorkItemCompletionConfirmed(record, item)) return;
     const parsedDeadline = parseDateInput(value);
@@ -6936,9 +6946,11 @@ async function refreshProjectAssignmentAccessAfterError(error) {
 }
 
 function getProjectWorkItemTarget(projectId, stepId, itemIndex) {
-    const project = projects.find(item => String(item.id) === String(projectId));
-    const item = STEP_DOCUMENTS[Number(stepId)]?.[Number(itemIndex)];
-    if (!project || !item) return null;
+    const project = getProjectById(projectId);
+    if (!project) return null;
+    const items = getStepDocuments(project, Number(stepId));
+    const item = items[Number(itemIndex)];
+    if (!item) return null;
     return {
         project,
         stepId: Number(stepId),
@@ -9682,12 +9694,14 @@ function ensureChecklistCommentModal() {
 }
 
 function openChecklistCommentModal(projId, stepId, itemIndex) {
-    const proj = projects.find(p => p.id === projId);
-    const item = STEP_DOCUMENTS[stepId]?.[itemIndex];
-    if (!proj || !item) return;
+    const proj = getProjectById(projId);
+    if (!proj) return;
+    const items = getStepDocuments(proj, Number(stepId));
+    const item = items[Number(itemIndex)];
+    if (!item) return;
 
-    activeCommentTarget = { projId, stepId, itemIndex };
-    const comment = getChecklistComment(proj, stepId, itemIndex);
+    activeCommentTarget = { projId: proj.id, stepId: Number(stepId), itemIndex: Number(itemIndex) };
+    const comment = getChecklistComment(proj, Number(stepId), Number(itemIndex));
     const modal = ensureChecklistCommentModal();
     const subtitle = modal.querySelector('#commentModalSubtitle');
     const input = modal.querySelector('#checklistCommentInput');
@@ -9767,7 +9781,7 @@ async function saveChecklistCommentFromModal() {
     if (!activeCommentTarget) return;
 
     const { projId, stepId, itemIndex } = activeCommentTarget;
-    const proj = projects.find(p => p.id === projId);
+    const proj = getProjectById(projId);
     const input = document.getElementById('checklistCommentInput');
     if (!proj || !input) return;
 
@@ -9792,7 +9806,7 @@ async function saveChecklistCommentFromModal() {
 
 async function toggleChecklistCommentDone(projId, stepId, itemIndex) {
     if (!requireProjectEditAccess()) return;
-    const proj = projects.find(p => p.id === projId);
+    const proj = getProjectById(projId);
     if (!proj) return;
 
     const comment = cloneChecklistComment(getChecklistComment(proj, stepId, itemIndex));
@@ -9816,7 +9830,7 @@ async function toggleChecklistCommentDone(projId, stepId, itemIndex) {
 
 async function deleteChecklistComment(projId, stepId, itemIndex) {
     if (!requireProjectEditAccess()) return;
-    const proj = projects.find(p => p.id === projId);
+    const proj = getProjectById(projId);
     if (!proj?.itemComments?.[stepId]) return;
 
     const previousComment = cloneChecklistComment(getChecklistComment(proj, stepId, itemIndex));
