@@ -154,7 +154,7 @@ function testContracts() {
     includes(trackerCss, 'cursor: pointer;', 'Ô tiến độ tương tác phải thể hiện rõ khả năng click');
     includes(workflowCss, 'width: min(100%, 664px);', 'Cụm lịch thủ tục phải đủ rộng, nhưng vẫn gọn');
     includes(workflowCss, 'width: fit-content;', 'Cụm trường lịch và nút thao tác phải gọn sát nhau ở mép phải');
-    includes(workflowCss, 'grid-template-columns: repeat(3, 128px) max-content;', 'Ba trường lịch thủ tục phải đồng nhất chiều rộng và hiển thị trọn ngày tháng');
+    includes(workflowCss, 'grid-template-columns: auto repeat(3, 102px) max-content;', 'Ba trường lịch thủ tục phải đồng nhất chiều rộng và hiển thị trọn ngày tháng');
     includes(workflowCss, '.compliance-detail-meta .step-meta-actions {', 'Cụm thao tác lịch phải có quy tắc canh chỉnh riêng');
     includes(workflowCss, 'justify-content: flex-end;', 'Thao tác lịch phải canh sát mép phải của cụm lịch');
     includes(workflowCss, '.compliance-detail-meta .step-plan-status {', 'Trạng thái chốt kế hoạch phải dùng dấu tròn gọn');

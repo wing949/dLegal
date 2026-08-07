@@ -5947,10 +5947,22 @@ function populateAddCustomWorkItemAssigneeOptions() {
 }
 
 function openAddCustomWorkItemModal(projId, stepId) {
-    if (typeof ensureProjectAssignableMembers === 'function') {
+    try {
         ensureProjectAssignableMembers().catch(() => {});
+    } catch (e) { /* ignore */ }
+
+    let modal;
+    try {
+        modal = ensureAddCustomWorkItemModal();
+    } catch (e) {
+        alert('Lỗi tạo popup thêm đầu việc: ' + (e?.message || e));
+        return;
     }
-    const modal = ensureAddCustomWorkItemModal();
+    if (!modal) {
+        alert('Không thể tạo popup thêm đầu việc.');
+        return;
+    }
+
     let project = projId ? getProjectById(projId) : null;
     if (!project) project = projectWorkflowState.activeProject || (typeof projects !== 'undefined' ? projects[0] : null);
 
@@ -5965,7 +5977,9 @@ function openAddCustomWorkItemModal(projId, stepId) {
     modal.querySelector('#addCustomWorkItemSubtitle').textContent = step ? `Bổ sung đầu việc mới cho bước: ${getTrackerStepTitle(step)}` : 'Bổ sung đầu việc mới';
     modal.querySelector('#addCustomWorkItemTextInput').value = '';
 
-    populateAddCustomWorkItemAssigneeOptions();
+    try {
+        populateAddCustomWorkItemAssigneeOptions();
+    } catch (e) { /* ignore */ }
 
     const deadlineInput = modal.querySelector('#addCustomWorkItemDeadlineInput');
     if (deadlineInput) {
