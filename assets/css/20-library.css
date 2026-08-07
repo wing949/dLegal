@@ -1767,40 +1767,96 @@
             width: min(100%, 720px);
         }
 
-        .compliance-detail-progress {
+        .compliance-detail-progress-circle {
             position: relative;
-            height: 24px;
-            margin: 12px 16px 0 18px;
-            border: 1px solid var(--panel-border);
-            border-radius: var(--radius-control);
-            background: var(--progress-track);
-            overflow: hidden;
-            display: flex;
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            min-height: 44px;
+            border-radius: 50%;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
+            background: conic-gradient(
+                var(--circle-accent, var(--accent-blue)) calc(var(--progress-val, 0) * 1%),
+                color-mix(in srgb, var(--circle-accent, var(--accent-blue)) 18%, var(--panel-border)) 0deg
+            );
+            box-shadow: 0 0 0 1px color-mix(in srgb, var(--circle-accent, var(--accent-blue)) 30%, transparent);
+            flex-shrink: 0;
+            transition: background 0.3s ease;
         }
 
-        .compliance-detail-progress span {
+        .compliance-detail-progress-circle::before {
+            content: '';
             position: absolute;
-            inset: 0 auto 0 0;
-            border-radius: inherit;
-            background: rgba(47, 109, 246, 0.16);
+            inset: 4px;
+            border-radius: 50%;
+            background: var(--panel-bg, #ffffff);
         }
 
-        .compliance-detail-progress.green span {
-            background: rgba(16, 185, 129, 0.18);
+        .compliance-detail-progress-circle-text {
+            position: relative;
+            z-index: 1;
+            font-size: var(--font-size-base);
+            font-weight: var(--font-weight-bold);
+            color: var(--text-primary);
+            line-height: 1;
         }
 
-        .compliance-detail-progress.red span {
-            background: rgba(239, 68, 68, 0.16);
+        .compliance-detail-progress-circle.green,
+        .compliance-detail-progress-circle.done {
+            --circle-accent: var(--accent-green);
         }
 
-        .compliance-detail-progress.yellow span {
-            background: rgba(245, 158, 11, 0.16);
+        .compliance-detail-progress-circle.blue,
+        .compliance-detail-progress-circle.active {
+            --circle-accent: var(--accent-blue);
         }
 
-        .compliance-detail-progress.pale span {
-            background: rgba(47, 109, 246, 0.08);
+        .compliance-detail-progress-circle.red,
+        .compliance-detail-progress-circle.overdue {
+            --circle-accent: var(--accent-red);
+        }
+
+        .compliance-detail-progress-circle.yellow {
+            --circle-accent: var(--accent-amber);
+        }
+
+        .compliance-detail-status-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 7px;
+            border-radius: var(--radius-pill);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-bold);
+            line-height: 1.3;
+            background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+            color: var(--accent-blue);
+            border: 1px solid color-mix(in srgb, var(--accent-blue) 25%, transparent);
+        }
+
+        .compliance-detail-status-pill.green,
+        .compliance-detail-status-pill.done {
+            background: color-mix(in srgb, var(--accent-green) 12%, transparent);
+            color: var(--accent-green);
+            border-color: color-mix(in srgb, var(--accent-green) 25%, transparent);
+        }
+
+        .compliance-detail-status-pill.red,
+        .compliance-detail-status-pill.overdue {
+            background: color-mix(in srgb, var(--accent-red) 12%, transparent);
+            color: var(--accent-red);
+            border-color: color-mix(in srgb, var(--accent-red) 25%, transparent);
+        }
+
+        .compliance-detail-status-pill.yellow {
+            background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
+            color: var(--accent-amber);
+            border-color: color-mix(in srgb, var(--accent-amber) 25%, transparent);
+        }
+
+        .compliance-detail-progress {
+            display: none !important;
         }
 
         .compliance-detail-progress strong {

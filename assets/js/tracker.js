@@ -5581,13 +5581,17 @@ function renderComplianceRoadmap(project, status) {
                     <article class="compliance-detail-panel ${selectedState.cardClass}" data-step-id="${selectedStep.id}">
                         <div class="compliance-detail-head">
                             <div class="compliance-detail-title-group">
-                                <span class="compliance-detail-number">${selectedStep.id}</span>
+                                <div class="compliance-detail-progress-circle ${selectedState.statusTone}" style="--progress-val:${selectedState.progress};" title="Bước ${selectedStep.id}: ${selectedState.badgeText} (${selectedState.progress}%)">
+                                    <span class="compliance-detail-progress-circle-text">${selectedStep.id}</span>
+                                </div>
                                 <div>
                                     <h3 style="margin:0 0 4px 0;">${escapeHtml(getTrackerStepTitle(selectedStep))}</h3>
                                     <p class="compliance-detail-summary">
                                         <span>${selectedState.items.length} hồ sơ</span>
                                         <span class="compliance-detail-summary-separator" aria-hidden="true">·</span>
                                         <span>Đã giao <strong>${selectedState.assignment.assigned}/${selectedState.assignment.total}</strong> đầu việc</span>
+                                        <span class="compliance-detail-summary-separator" aria-hidden="true">·</span>
+                                        <span class="compliance-detail-status-pill ${selectedState.statusTone}">${selectedState.badgeText} (${selectedState.progress}%)</span>
                                     </p>
                                 </div>
                             </div>
@@ -5623,11 +5627,6 @@ function renderComplianceRoadmap(project, status) {
                                     ${planStatusControl}
                                 </div>
                             </div>
-                        </div>
-
-                        <div class="compliance-detail-progress ${selectedState.statusTone}">
-                            <span style="width:${selectedState.progress}%;"></span>
-                            <strong>${selectedState.badgeText} (${selectedState.progress}%)</strong>
                         </div>
 
                         <div class="pending-docs-panel compliance-detail-docs">
