@@ -3848,11 +3848,12 @@
                 height: 0;
             }
 
-            html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden):not([hidden])) {
+            html:has(#tabTracker.active-content) {
                 scrollbar-width: none;
+                -ms-overflow-style: none;
             }
 
-            html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden):not([hidden]))::-webkit-scrollbar {
+            html:has(#tabTracker.active-content)::-webkit-scrollbar {
                 display: none;
                 width: 0;
                 height: 0;
