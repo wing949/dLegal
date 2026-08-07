@@ -5908,7 +5908,7 @@ function ensureAddCustomWorkItemModal() {
             <form id="addCustomWorkItemForm" onsubmit="event.preventDefault(); submitAddCustomWorkItemForm();">
                 <input type="hidden" id="addCustomWorkItemProjectId">
                 <input type="hidden" id="addCustomWorkItemStepId">
-                <div class="comment-modal-body" style="display:flex; flex-direction:column; gap:12px;">
+                <div class="comment-modal-body">
                     <div class="comment-field-group">
                         <label for="addCustomWorkItemTextInput">Tên đầu việc mới <span style="color:var(--accent-red)">*</span></label>
                         <input type="text" id="addCustomWorkItemTextInput" class="comment-modal-input" placeholder="Ví dụ: Bản vẽ thỏa thuận TMB và đấu nối HTKT..." required autocomplete="off">
@@ -5924,8 +5924,8 @@ function ensureAddCustomWorkItemModal() {
                         <input type="date" id="addCustomWorkItemDeadlineInput" class="comment-modal-input">
                     </div>
                 </div>
-                <div class="comment-modal-actions" style="margin-top:16px;">
-                    <button type="button" class="comment-cancel-btn">Hủy</button>
+                <div class="comment-modal-actions">
+                    <button type="button" class="comment-cancel-btn comment-secondary-btn">Hủy</button>
                     <button type="submit" class="comment-primary-btn"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đầu việc</button>
                 </div>
             </form>
