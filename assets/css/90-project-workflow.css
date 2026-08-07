@@ -213,17 +213,37 @@
 
 .pending-docs-panel.compliance-detail-docs {
     min-width: 0;
-    flex: 0 1 auto;
-    margin: 12px 16px 16px 18px;
+    flex: 1 1 auto;
+    margin: 0;
     overflow: hidden;
-    border-radius: var(--radius-control);
-    background: var(--card-bg);
-    box-shadow: 0 10px 28px color-mix(in srgb, #0f172a 8%, transparent);
+    border: none;
+    border-top: 1px solid var(--panel-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
 }
 
 .pwi-work-table-wrap.compliance-detail-checklist {
-    flex: 0 1 auto;
-    border: 0;
+    flex: 1 1 auto;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.compliance-detail-docs > .pending-docs-head {
+    margin-bottom: 0;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--panel-border);
+    background: var(--card-bg);
+}
+
+.appraisal-toggle.compliance-detail-option,
+.compliance-detail-notice {
+    margin: 0;
+    padding: 12px 18px;
+    border: none;
+    border-bottom: 1px solid var(--panel-border);
     border-radius: 0;
 }
 
@@ -264,9 +284,9 @@
     overflow: auto;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius-control);
-    background: var(--card-bg);
+    border: none;
+    border-radius: 0;
+    background: transparent;
     scrollbar-gutter: auto;
 }
 
