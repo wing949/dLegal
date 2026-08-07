@@ -871,7 +871,7 @@ body.pwi-drawer-open { overflow: hidden; }
 
 .pwi-drawer-header {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
     padding: 10px 16px;
@@ -881,10 +881,8 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-drawer-heading {
     min-width: 0;
     display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: nowrap;
-    overflow: hidden;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .pwi-drawer-kicker,
@@ -903,19 +901,15 @@ body.pwi-drawer-open { overflow: hidden; }
     color: var(--text-primary);
     font-size: var(--font-size-md);
     line-height: var(--line-height-heading);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    flex: 0 1 auto;
 }
+
 .pwi-drawer-subtitle {
+    display: block;
     color: var(--text-muted);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-regular);
-    white-space: nowrap;
-    flex: 0 0 auto;
 }
-.pwi-drawer-subtitle::before { content: "·"; margin-right: 8px; color: var(--text-muted); }
+.pwi-drawer-subtitle::before { display: none; }
 
 .pwi-icon-button {
     flex: 0 0 auto;
