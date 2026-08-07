@@ -1357,6 +1357,12 @@ body.pwi-drawer-open { overflow: hidden; }
     text-transform: none;
 }
 
+.pwi-field input[type="file"] {
+    padding: 0 6px;
+    height: 38px;
+    min-height: 38px;
+}
+
 .pwi-field textarea { min-height: 82px; resize: vertical; line-height: var(--line-height-body); }
 .pwi-field input:focus,
 .pwi-field select:focus,
