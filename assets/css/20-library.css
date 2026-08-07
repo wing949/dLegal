@@ -1590,6 +1590,29 @@
             font-weight: var(--font-weight-bold);
             line-height: var(--line-height-tight);
             white-space: normal;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px 6px;
+        }
+
+        .compliance-timeline-amendment-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: var(--radius-pill);
+            background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+            color: var(--accent-blue);
+            border: 1px solid color-mix(in srgb, var(--accent-blue) 25%, transparent);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-semibold);
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .compliance-timeline-amendment-badge i {
+            font-size: var(--font-size-label);
         }
 
         .compliance-timeline-meta {

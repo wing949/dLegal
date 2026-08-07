@@ -5524,11 +5524,24 @@ function renderComplianceRoadmap(project, status) {
     const timelineHtml = steps.map(step => {
         const state = getComplianceStepViewState(project, step, status);
         const selected = step.id === selectedStep.id;
+        const iterations = getStepIterations(project, step.id);
+        const amendmentCount = iterations.filter(i => i !== 'initial' && i !== 'original').length;
+        const activeIter = getStepActiveIteration(project, step.id);
+        const activeIterLabel = getProcedureIterationLabel(activeIter);
+        const hasAmendment = amendmentCount > 0;
+
         return `
-                    <button type="button" class="compliance-timeline-step ${state.cardClass} ${selected ? 'selected' : ''}" onclick="selectComplianceStep(${getInlineJavaScriptLiteral(project.id)}, ${step.id})">
+                    <button type="button" class="compliance-timeline-step ${state.cardClass} ${selected ? 'selected' : ''} ${hasAmendment ? 'has-amendments' : ''}" onclick="selectComplianceStep(${getInlineJavaScriptLiteral(project.id)}, ${step.id})">
                         <span class="compliance-timeline-marker">${step.id}</span>
                         <span class="compliance-timeline-main">
-                            <span class="compliance-timeline-title">${escapeHtml(getTrackerStepTitle(step))}</span>
+                            <span class="compliance-timeline-title">
+                                <span>${escapeHtml(getTrackerStepTitle(step))}</span>
+                                ${hasAmendment ? `
+                                    <span class="compliance-timeline-amendment-badge" title="Thủ tục này có ${amendmentCount} đợt điều chỉnh (Đang xem: ${escapeHtml(activeIterLabel)})">
+                                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Có điều chỉnh ${amendmentCount > 1 ? `(${amendmentCount})` : ''}
+                                    </span>
+                                ` : ''}
+                            </span>
                             <span class="compliance-timeline-meta">${state.items.length} hồ sơ · ${state.progress}%</span>
                             <span class="compliance-timeline-bar"><span style="width:${state.progress}%;"></span></span>
                         </span>
