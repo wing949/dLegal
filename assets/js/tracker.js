@@ -785,18 +785,27 @@ function getProcedureIterationLabel(iterId) {
 function renderStepIterationControl(project, stepId) {
     const iterations = getStepIterations(project, stepId);
     const activeIter = getStepActiveIteration(project, stepId);
+    const canConfig = canConfigureProjectWorkflow();
+    const canDelete = canConfig && activeIter !== 'original' && iterations.length > 1;
 
     return `
         <div class="pwi-iteration-control" onclick="event.stopPropagation();">
-            <label class="pwi-iteration-label" title="Chọn đợt cấp phép hoặc đợt điều chỉnh thủ tục">Lần thủ tục:</label>
-            <select class="pwi-iteration-select" onchange="switchStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, this.value)">
-                ${iterations.map(iter => `
-                    <option value="${escapeHtml(iter)}" ${iter === activeIter ? 'selected' : ''}>${escapeHtml(getProcedureIterationLabel(iter))}</option>
-                `).join('')}
-            </select>
-            ${canConfigureProjectWorkflow() ? `
-                <button type="button" class="pwi-button pwi-button--ghost pwi-button--sm" title="Bổ sung đợt điều chỉnh mới cho thủ tục này" onclick="addStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId})">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đợt điều chỉnh
+            <div class="pwi-iteration-select-wrap">
+                <i class="fa-solid fa-tag pwi-iteration-tag-icon" aria-hidden="true"></i>
+                <select class="pwi-iteration-select" title="Chọn đợt cấp phép hoặc điều chỉnh thủ tục" onchange="switchStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, this.value)">
+                    ${iterations.map(iter => `
+                        <option value="${escapeHtml(iter)}" ${iter === activeIter ? 'selected' : ''}>${escapeHtml(getProcedureIterationLabel(iter))}</option>
+                    `).join('')}
+                </select>
+            </div>
+            ${canConfig ? `
+                <button type="button" class="pwi-iteration-btn" title="Bổ sung đợt điều chỉnh mới cho thủ tục này" onclick="addStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId})">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+            ` : ''}
+            ${canDelete ? `
+                <button type="button" class="pwi-iteration-btn pwi-iteration-btn--danger" title="Xóa đợt điều chỉnh hiện tại" onclick="deleteStepIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, ${getInlineJavaScriptLiteral(activeIter)})">
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
                 </button>
             ` : ''}
         </div>
@@ -823,6 +832,24 @@ function addStepIteration(projectId, stepId) {
     saveProjectsState();
     selectProject(projectId, { stepId });
     showProjectWorkflowToast(`Đã thêm đợt ${getProcedureIterationLabel(newIterId)} cho thủ tục này.`, 'success');
+}
+
+function deleteStepIteration(projectId, stepId, iterationId) {
+    const project = projects.find(p => String(p.id) === String(projectId));
+    if (!project) return;
+    if (iterationId === 'original') {
+        showProjectWorkflowToast('Không thể xóa đợt cấp phép ban đầu (Gốc).', 'warning');
+        return;
+    }
+    const label = getProcedureIterationLabel(iterationId);
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa "${label}" của thủ tục này?`)) return;
+
+    const iterations = getStepIterations(project, stepId).filter(iter => iter !== iterationId);
+    project[`step_${stepId}_iterations`] = iterations.length ? iterations : ['original'];
+    project[`step_${stepId}_active_iteration`] = iterations[iterations.length - 1] || 'original';
+    saveProjectsState();
+    selectProject(projectId, { stepId });
+    showProjectWorkflowToast(`Đã xóa ${label} thành công.`, 'success');
 }
 
 function getProjectWorkflowAccessState() {
@@ -5522,10 +5549,7 @@ function renderComplianceRoadmap(project, status) {
                             <div class="compliance-detail-title-group">
                                 <span class="compliance-detail-number">${selectedStep.id}</span>
                                 <div>
-                                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:4px;">
-                                        <h3 style="margin:0;">${escapeHtml(getTrackerStepTitle(selectedStep))}</h3>
-                                        ${renderStepIterationControl(project, selectedStep.id)}
-                                    </div>
+                                    <h3 style="margin:0 0 4px 0;">${escapeHtml(getTrackerStepTitle(selectedStep))}</h3>
                                     <p class="compliance-detail-summary">
                                         <span>${selectedState.items.length} hồ sơ</span>
                                         <span class="compliance-detail-summary-separator" aria-hidden="true">·</span>
@@ -5534,6 +5558,9 @@ function renderComplianceRoadmap(project, status) {
                                 </div>
                             </div>
                             <div class="step-meta-grid compliance-detail-meta">
+                                <div class="step-meta-row step-meta-iteration">
+                                    ${renderStepIterationControl(project, selectedStep.id)}
+                                </div>
                                 <div class="step-meta-row step-meta-duration">
                                     <span class="step-meta-label step-duration-label">
                                         Số ngày thực hiện:
