@@ -1590,10 +1590,14 @@
             font-weight: var(--font-weight-bold);
             line-height: var(--line-height-tight);
             white-space: normal;
+        }
+
+        .compliance-timeline-footer {
             display: flex;
             align-items: center;
             flex-wrap: wrap;
-            gap: 4px 6px;
+            gap: 6px;
+            margin-top: 4px;
         }
 
         .compliance-timeline-amendment-badge {

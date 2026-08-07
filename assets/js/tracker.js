@@ -5527,25 +5527,33 @@ function renderComplianceRoadmap(project, status) {
         const iterations = getStepIterations(project, step.id);
         const amendmentCount = iterations.filter(i => i !== 'initial' && i !== 'original').length;
         const activeIter = getStepActiveIteration(project, step.id);
-        const activeIterLabel = getProcedureIterationLabel(activeIter);
         const hasAmendment = amendmentCount > 0;
+        let amendmentText = '';
+        if (hasAmendment) {
+            if (typeof activeIter === 'string' && activeIter.startsWith('amendment_')) {
+                const num = activeIter.replace('amendment_', '');
+                amendmentText = `Điều chỉnh lần ${num}`;
+            } else {
+                amendmentText = `Điều chỉnh lần ${amendmentCount}`;
+            }
+        }
 
         return `
                     <button type="button" class="compliance-timeline-step ${state.cardClass} ${selected ? 'selected' : ''} ${hasAmendment ? 'has-amendments' : ''}" onclick="selectComplianceStep(${getInlineJavaScriptLiteral(project.id)}, ${step.id})">
                         <span class="compliance-timeline-marker">${step.id}</span>
                         <span class="compliance-timeline-main">
-                            <span class="compliance-timeline-title">
-                                <span>${escapeHtml(getTrackerStepTitle(step))}</span>
+                            <span class="compliance-timeline-title">${escapeHtml(getTrackerStepTitle(step))}</span>
+                            <span class="compliance-timeline-meta">${state.items.length} hồ sơ · ${state.progress}%</span>
+                            <span class="compliance-timeline-bar"><span style="width:${state.progress}%;"></span></span>
+                            <span class="compliance-timeline-footer">
+                                <span class="compliance-timeline-status ${state.statusTone}">${state.badgeText}</span>
                                 ${hasAmendment ? `
-                                    <span class="compliance-timeline-amendment-badge" title="Thủ tục này có ${amendmentCount} đợt điều chỉnh (Đang xem: ${escapeHtml(activeIterLabel)})">
-                                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Có điều chỉnh ${amendmentCount > 1 ? `(${amendmentCount})` : ''}
+                                    <span class="compliance-timeline-amendment-badge" title="Thủ tục này có ${amendmentCount} đợt điều chỉnh">
+                                        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ${escapeHtml(amendmentText)}
                                     </span>
                                 ` : ''}
                             </span>
-                            <span class="compliance-timeline-meta">${state.items.length} hồ sơ · ${state.progress}%</span>
-                            <span class="compliance-timeline-bar"><span style="width:${state.progress}%;"></span></span>
                         </span>
-                        <span class="compliance-timeline-status ${state.statusTone}">${state.badgeText}</span>
                     </button>
                 `;
     }).join('');
