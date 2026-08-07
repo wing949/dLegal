@@ -5494,7 +5494,7 @@ function renderComplianceStepChecklist(project, step, state) {
                                 <th scope="col">Trạng thái</th>
                                 <th scope="col">Revision</th>
                                 <th scope="col">Deadline</th>
-                                <th scope="col">Thao tác</th>
+                                <th scope="col">Check-in</th>
                             </tr>
                         </thead>
                         <tbody>${rowsHtml}</tbody>
@@ -6087,21 +6087,33 @@ function deleteCustomWorkItem(projId, stepId, itemIndex) {
 
     if (!confirm(`Bạn có chắc chắn muốn xóa đầu việc "${targetItem.text}" không?`)) return;
 
-    const customList = Array.isArray(project.customStepItems?.[numStepId]) ? project.customStepItems[numStepId] : [];
-    const foundIndex = customList.findIndex(c => c.key === targetItem.key || c.text === targetItem.text);
-    if (foundIndex >= 0) {
-        customList.splice(foundIndex, 1);
-    } else {
-        const baseCount = (STEP_DOCUMENTS[numStepId] || []).length;
-        const customIndex = numItemIndex - baseCount;
-        if (customIndex >= 0 && customList[customIndex]) {
-            customList.splice(customIndex, 1);
+    if (project.customStepItems) {
+        let customList = project.customStepItems[numStepId] || project.customStepItems[String(numStepId)];
+        if (Array.isArray(customList)) {
+            const foundIndex = customList.findIndex(c => c.key === targetItem.key || c.text === targetItem.text);
+            if (foundIndex >= 0) {
+                customList.splice(foundIndex, 1);
+            } else {
+                const baseCount = (STEP_DOCUMENTS[numStepId] || []).length;
+                const customIndex = numItemIndex - baseCount;
+                if (customIndex >= 0 && customList[customIndex]) {
+                    customList.splice(customIndex, 1);
+                }
+            }
         }
+    }
+
+    if (project.itemComments?.[numStepId]) {
+        delete project.itemComments[numStepId][numItemIndex];
+    }
+    if (project.itemComments?.[String(numStepId)]) {
+        delete project.itemComments[String(numStepId)][numItemIndex];
     }
 
     saveProjects();
     if (typeof renderTracker === 'function') renderTracker();
     selectProject(project.id, { stepId: numStepId });
+    if (typeof refreshProjectWorkflowView === 'function') refreshProjectWorkflowView(project.id);
     showProjectWorkflowToast('Đã xóa đầu việc thành công.', 'info');
 }
 
