@@ -585,11 +585,11 @@
 
 .pending-docs-actions .pwi-header-btn {
     height: 32px;
-    padding: 0 13px;
-    border-radius: var(--radius-pill);
+    padding: 0 12px;
+    border-radius: var(--radius-control);
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
-    border: 1px solid color-mix(in srgb, var(--accent-blue) 45%, var(--panel-border));
+    border: 1px solid var(--panel-border);
     background: var(--card-bg, #ffffff);
     color: var(--accent-blue);
     display: inline-flex;
@@ -597,13 +597,14 @@
     gap: 6px;
     cursor: pointer;
     white-space: nowrap;
-    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
 .pending-docs-actions .pwi-header-btn:hover {
-    background: color-mix(in srgb, var(--accent-blue) 8%, var(--card-bg, #ffffff));
-    border-color: var(--accent-blue);
+    background: var(--card-hover-bg, color-mix(in srgb, var(--accent-blue) 8%, var(--card-bg, #ffffff)));
+    border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--panel-border));
     color: var(--accent-blue);
+    transform: translateY(-1px);
 }
 
 .pending-docs-actions .pwi-header-btn:disabled {
