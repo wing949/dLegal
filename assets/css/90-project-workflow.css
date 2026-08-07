@@ -1787,12 +1787,12 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
 
 @container compliance-roadmap (max-width: 1180px) {
     .compliance-split-layout { grid-template-columns: minmax(0, 1fr); }
-    .compliance-timeline-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .compliance-timeline-list { display: flex; flex-direction: column; gap: 0; padding: 0; }
     .compliance-timeline-list::before { display: none; }
 }
 
 @container compliance-roadmap (max-width: 560px) {
-    .compliance-timeline-list { grid-template-columns: minmax(0, 1fr); }
+    .compliance-timeline-list { display: flex; flex-direction: column; gap: 0; padding: 0; }
 }
 
 @container compliance-detail (max-width: 720px) {

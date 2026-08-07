@@ -1472,9 +1472,10 @@
 
         .compliance-timeline-list {
             position: relative;
-            display: grid;
-            gap: 8px;
-            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            padding: 0;
         }
 
         .compliance-timeline-step {
@@ -1485,62 +1486,51 @@
             gap: 12px;
             align-items: center;
             min-height: 58px;
-            padding: 9px 10px;
-            border: 1px solid var(--panel-border);
-            border-radius: var(--radius-control);
-            background: var(--panel-bg);
+            padding: 10px 14px;
+            border: none;
+            border-bottom: 1px solid var(--panel-border);
+            border-radius: 0;
+            background: transparent;
             color: var(--text-primary);
             font-family: var(--font-ui);
             font-size: var(--font-size-sm);
             text-align: left;
             cursor: pointer;
-            box-shadow: inset 4px 0 0 #8fa0b0;
-            transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+            box-shadow: none;
+            transition: background 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .compliance-timeline-step:last-child {
+            border-bottom: none;
         }
 
         .compliance-timeline-step:hover {
-            border-color: var(--panel-border);
-            background: var(--panel-bg);
+            border-color: transparent;
+            background: var(--card-hover-bg, color-mix(in srgb, var(--accent-blue) 4%, transparent));
+        }
+
+        .compliance-timeline-step.done,
+        .compliance-timeline-step.active,
+        .compliance-timeline-step.overdue,
+        .compliance-timeline-step.pending {
+            box-shadow: none;
         }
 
         .compliance-timeline-step.selected {
-            border-color: rgba(47, 109, 246, 0.55);
-            background: var(--panel-bg);
-            box-shadow:
-                inset 4px 0 0 var(--accent-blue),
-                0 0 0 2px rgba(47, 109, 246, 0.16);
-        }
-
-        .compliance-timeline-step.done {
-            box-shadow: inset 4px 0 0 var(--accent-green);
-        }
-
-        .compliance-timeline-step.done.selected {
-            box-shadow:
-                inset 4px 0 0 var(--accent-green),
-                0 0 0 2px rgba(47, 109, 246, 0.16);
-        }
-
-        .compliance-timeline-step.active {
-            border-color: var(--panel-border);
-            background: var(--panel-bg);
+            background: color-mix(in srgb, var(--accent-blue) 10%, var(--card-bg, #ffffff));
             box-shadow: inset 4px 0 0 var(--accent-blue);
         }
 
-        .compliance-timeline-step.overdue {
-            box-shadow: inset 4px 0 0 var(--accent-red);
+        .compliance-timeline-step.done.selected {
+            box-shadow: inset 4px 0 0 var(--accent-green);
         }
 
         .compliance-timeline-step.active.selected {
-            box-shadow:
-                inset 4px 0 0 var(--accent-blue),
-                0 0 0 2px rgba(47, 109, 246, 0.16);
+            box-shadow: inset 4px 0 0 var(--accent-blue);
         }
 
         .compliance-timeline-step.overdue.selected {
-            box-shadow:
-                inset 4px 0 0 var(--accent-red),
-                0 0 0 2px rgba(47, 109, 246, 0.16);
+            box-shadow: inset 4px 0 0 var(--accent-red);
         }
 
         .compliance-timeline-marker,
@@ -2132,7 +2122,10 @@
             }
 
             .compliance-timeline-list {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                display: flex;
+                flex-direction: column;
+                gap: 0;
+                padding: 0;
             }
 
             .compliance-timeline-list::before {
@@ -2142,7 +2135,10 @@
 
         @media (max-width: 560px) {
             .compliance-timeline-list {
-                grid-template-columns: 1fr;
+                display: flex;
+                flex-direction: column;
+                gap: 0;
+                padding: 0;
             }
 
             .compliance-detail-head {
@@ -2508,13 +2504,19 @@
             }
 
             .compliance-timeline-list {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                display: flex;
+                flex-direction: column;
+                gap: 0;
+                padding: 0;
             }
         }
 
         @container compliance-roadmap (max-width: 560px) {
             .compliance-timeline-list {
-                grid-template-columns: minmax(0, 1fr);
+                display: flex;
+                flex-direction: column;
+                gap: 0;
+                padding: 0;
             }
         }
 
