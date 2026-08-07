@@ -1500,13 +1500,21 @@
             transition: background 0.16s ease, box-shadow 0.16s ease;
         }
 
+        .compliance-timeline-step:nth-child(odd) {
+            background: var(--card-bg, #ffffff);
+        }
+
+        .compliance-timeline-step:nth-child(even) {
+            background: color-mix(in srgb, var(--panel-border) 24%, var(--card-bg, #ffffff));
+        }
+
         .compliance-timeline-step:last-child {
             border-bottom: none;
         }
 
         .compliance-timeline-step:hover {
             border-color: transparent;
-            background: var(--card-hover-bg, color-mix(in srgb, var(--accent-blue) 4%, transparent));
+            background: var(--card-hover-bg, color-mix(in srgb, var(--accent-blue) 6%, transparent));
         }
 
         .compliance-timeline-step.done,
@@ -1517,7 +1525,7 @@
         }
 
         .compliance-timeline-step.selected {
-            background: color-mix(in srgb, var(--accent-blue) 10%, var(--card-bg, #ffffff));
+            background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg, #ffffff)) !important;
             box-shadow: inset 4px 0 0 var(--accent-blue);
         }
 
