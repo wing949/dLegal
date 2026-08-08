@@ -7376,29 +7376,13 @@ async function openProjectWorkItemAssigneeDialog(projectId, stepId, itemIndex) {
                 <div>
                     <small>Phân công đầu việc</small>
                     <h3 id="pwiAssigneeDialogTitle">Chọn người phụ trách</h3>
-                    <p>Có thể gán nhanh cho 1 hoặc nhiều đầu việc trong thủ tục này.</p>
                 </div>
                 <button type="button" class="pwi-assignee-dialog-close" aria-label="Đóng"
                         onclick="closeProjectWorkItemAssigneeDialog()">
                     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
             </header>
-            <div class="pwi-assignee-dialog-note">
-                <i class="fa-solid fa-user-group" aria-hidden="true"></i>
-                <span>Có thể chọn nhiều người. Mỗi người được chọn đều có thể xem trong “Công việc của tôi” và cập nhật đầu việc.</span>
-            </div>
             <div class="pwi-assignee-dialog-body">
-                <div class="pwi-assignee-col-items">
-                    <div class="pwi-assignee-col-header">
-                        <strong>Đầu việc áp dụng</strong>
-                        <div class="pwi-assignee-item-actions">
-                            <button type="button" class="pwi-btn-link" onclick="selectAllWorkItemsInAssigneeDialog(this)">Chọn tất cả</button>
-                            <span>·</span>
-                            <button type="button" class="pwi-btn-link" onclick="clearWorkItemsInAssigneeDialog(this)">Bỏ chọn</button>
-                        </div>
-                    </div>
-                    <div class="pwi-assignee-item-list">${renderWorkItemSelectionList(target.project, stepId, itemIndex)}</div>
-                </div>
                 <div class="pwi-assignee-col-members">
                     <div class="pwi-assignee-col-header">
                         <strong>Người phụ trách</strong>
@@ -7413,13 +7397,23 @@ async function openProjectWorkItemAssigneeDialog(projectId, stepId, itemIndex) {
                     <div class="pwi-assignee-options">${renderProjectWorkItemAssigneeOptions(target.record)}</div>
                     <p class="pwi-assignee-empty" hidden>Không tìm thấy người phụ trách phù hợp.</p>
                 </div>
+                <div class="pwi-assignee-col-items">
+                    <div class="pwi-assignee-col-header">
+                        <strong>Đầu việc áp dụng</strong>
+                        <div class="pwi-assignee-selection-actions">
+                            <button type="button" class="pwi-assignee-select-all" onclick="selectAllWorkItemsInAssigneeDialog(this)">Chọn tất cả</button>
+                            <button type="button" class="pwi-assignee-clear" onclick="clearWorkItemsInAssigneeDialog(this)">Bỏ chọn tất cả</button>
+                        </div>
+                    </div>
+                    <div class="pwi-assignee-item-list">${renderWorkItemSelectionList(target.project, stepId, itemIndex)}</div>
+                </div>
             </div>
             <footer>
-                <div class="pwi-assignee-action-group">
-                    <button type="button" class="pwi-assignee-select-all" onclick="selectAllProjectWorkItemAssigneeSelection(this)">Chọn tất cả</button>
-                    <button type="button" class="pwi-assignee-clear" onclick="clearProjectWorkItemAssigneeSelection(this)">Bỏ chọn tất cả</button>
+                <div class="pwi-assignee-dialog-note">
+                    <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                    <span>Có thể chọn nhiều người. Mỗi người được chọn đều có thể xem trong “Công việc của tôi” và cập nhật đầu việc.</span>
                 </div>
-                <div>
+                <div class="pwi-assignee-footer-buttons">
                     <button type="button" class="pwi-assignee-cancel" onclick="closeProjectWorkItemAssigneeDialog()">Hủy</button>
                     <button type="button" class="pwi-assignee-save"
                             onclick="assignBatchProjectWorkItems(${getInlineJavaScriptLiteral(projectId)}, ${stepId}, this.closest('.pwi-assignee-dialog'))">

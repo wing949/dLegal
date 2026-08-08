@@ -813,7 +813,7 @@
 
 .pwi-assignee-dialog-body {
     display: grid;
-    grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.2fr);
+    grid-template-columns: minmax(260px, 1.2fr) minmax(220px, 1fr);
     gap: 16px;
     padding: 12px 16px;
     min-height: 0;
@@ -866,34 +866,45 @@
 }
 
 .pwi-assignee-item-list {
+    flex: 1;
+    min-height: 0;
+    max-height: 280px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 0;
     overflow-y: auto;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-control);
-    padding: 6px;
+    padding: 0;
     background: var(--card-bg);
-    max-height: 340px;
+    scrollbar-width: thin;
 }
 
 .pwi-assignee-item-option {
     display: grid;
     grid-template-columns: 18px minmax(0, 1fr);
     align-items: center;
+    align-content: center;
     gap: 10px;
-    padding: 8px 10px;
-    border-radius: var(--radius-control);
+    min-height: 48px;
+    padding: 8px 12px;
+    border: none;
+    border-bottom: 1px solid var(--panel-border);
+    border-radius: 0;
     cursor: pointer;
-    transition: background 0.15s ease;
+    transition: background 0.16s ease;
+}
+
+.pwi-assignee-item-option:last-child {
+    border-bottom: none;
 }
 
 .pwi-assignee-item-option:hover {
-    background: color-mix(in srgb, var(--accent-blue) 6%, transparent);
+    background: var(--card-hover-bg, color-mix(in srgb, var(--accent-blue) 5%, transparent));
 }
 
 .pwi-assignee-item-option:has(input:checked) {
-    background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
+    background: color-mix(in srgb, var(--accent-blue) 10%, var(--card-bg, #ffffff));
 }
 
 .pwi-assignee-item-option input[type="checkbox"] {
@@ -966,15 +977,17 @@
 
 .pwi-assignee-dialog-note {
     display: flex;
-    align-items: flex-start;
-    gap: 9px;
-    margin: 12px 16px 0;
-    padding: 10px 12px;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 10px;
     border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
     color: var(--text-secondary);
     font-size: var(--font-size-xs);
     line-height: var(--line-height-normal);
+    flex: 1 1 auto;
+    max-width: 480px;
 }
 
 .pwi-assignee-dialog-note i { margin-top: 2px; color: var(--accent-blue); }
