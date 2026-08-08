@@ -166,7 +166,7 @@ function testContracts() {
     includes(workflowCss, '@container compliance-detail (min-width: 900px) and (max-width: 960px)', 'Màn hình khoảng 1000px phải giữ lịch và tiêu đề trên cùng một hàng');
     includes(tracker, "label: 'Kế hoạch chưa chốt'", 'Dấu trạng thái đỏ phải giải thích kế hoạch chưa chốt khi hover');
     includes(tracker, "'Kế hoạch đã chốt · Kế hoạch gốc'", 'Dấu trạng thái xanh phải giải thích kế hoạch đã chốt khi hover');
-    includes(tracker, 'Số ngày thực hiện:', 'Nhãn thời lượng thủ tục phải đổi thành Số ngày thực hiện');
+    includes(tracker, 'Số ngày:', 'Nhãn thời lượng thủ tục phải là Số ngày');
     includes(tracker, '<span class="step-meta-label">Ngày bắt đầu:</span>', 'Nhãn Bắt đầu phải đổi thành Ngày bắt đầu');
     includes(tracker, '<span class="step-meta-label">Ngày kết thúc:</span>', 'Nhãn deadline thủ tục phải đổi thành Ngày kết thúc');
     includes(workflowCss, '.pwi-assignee--button { cursor: pointer; font-family: inherit; }', 'Tên người phụ trách phải giữ cùng token cỡ chữ với Trạng thái và Revision');

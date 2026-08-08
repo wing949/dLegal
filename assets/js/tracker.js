@@ -5684,7 +5684,7 @@ function renderComplianceRoadmap(project, status) {
                                 </div>
                                 <div class="step-meta-row step-meta-duration">
                                     <span class="step-meta-label step-duration-label">
-                                        Số ngày thực hiện:
+                                        Số ngày:
                                         <span class="step-duration-help" tabindex="0" aria-label="Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ">
                                             i
                                             <span class="step-duration-tooltip">Số ngày làm việc, trừ Thứ 7, Chủ nhật và ngày Lễ</span>
@@ -7309,6 +7309,55 @@ function closeProjectWorkItemAssigneeDialog() {
     document.querySelector('.pwi-assignee-dialog-backdrop')?.remove();
 }
 
+function renderWorkItemSelectionList(project, stepId, activeItemIndex) {
+    const items = getStepDocuments(project, Number(stepId));
+    if (!items || !items.length) return '<p class="pwi-assignee-empty">Không có đầu việc trong thủ tục này.</p>';
+    return items.map((item, index) => {
+        if (item.isAutoFromStep1) return '';
+        const isChecked = Number(index) === Number(activeItemIndex);
+        return `
+            <label class="pwi-assignee-item-option">
+                <input type="checkbox" name="workItemIndex" value="${index}" ${isChecked ? 'checked' : ''}>
+                <span>
+                    <strong>${escapeHtml(item.text)}</strong>
+                    <small>Đầu việc ${index + 1}</small>
+                </span>
+            </label>
+        `;
+    }).join('');
+}
+
+function selectAllWorkItemsInAssigneeDialog(button) {
+    const picker = button?.closest?.('.pwi-assignee-dialog');
+    picker?.querySelectorAll?.('input[name="workItemIndex"]').forEach(input => {
+        input.checked = true;
+    });
+}
+
+function clearWorkItemsInAssigneeDialog(button) {
+    const picker = button?.closest?.('.pwi-assignee-dialog');
+    picker?.querySelectorAll?.('input[name="workItemIndex"]').forEach(input => {
+        input.checked = false;
+    });
+}
+
+function selectAllProjectWorkItemAssigneeSelection(button) {
+    const picker = button?.closest?.('.pwi-assignee-dialog');
+    picker?.querySelectorAll?.('input[name="assigneeUid"]').forEach(input => {
+        const option = input.closest('.pwi-assignee-option');
+        if (!option || !option.hidden) {
+            input.checked = true;
+        }
+    });
+}
+
+function clearProjectWorkItemAssigneeSelection(button) {
+    const picker = button?.closest?.('.pwi-assignee-dialog');
+    picker?.querySelectorAll?.('input[name="assigneeUid"]').forEach(input => {
+        input.checked = false;
+    });
+}
+
 async function openProjectWorkItemAssigneeDialog(projectId, stepId, itemIndex) {
     if (!canManageProjectWorkItems()) return;
     if (!projectWorkflowState.membersLoaded) {
@@ -7321,13 +7370,13 @@ async function openProjectWorkItemAssigneeDialog(projectId, stepId, itemIndex) {
     backdrop.className = 'pwi-assignee-dialog-backdrop';
     backdrop.setAttribute('role', 'presentation');
     backdrop.innerHTML = `
-        <section class="pwi-assignee-dialog" role="dialog" aria-modal="true"
+        <section class="pwi-assignee-dialog pwi-assignee-dialog--multi-item" role="dialog" aria-modal="true"
                  aria-labelledby="pwiAssigneeDialogTitle" onclick="event.stopPropagation();">
             <header>
                 <div>
                     <small>Phân công đầu việc</small>
                     <h3 id="pwiAssigneeDialogTitle">Chọn người phụ trách</h3>
-                    <p>${escapeHtml(target.item.text)}</p>
+                    <p>Có thể gán nhanh cho 1 hoặc nhiều đầu việc trong thủ tục này.</p>
                 </div>
                 <button type="button" class="pwi-assignee-dialog-close" aria-label="Đóng"
                         onclick="closeProjectWorkItemAssigneeDialog()">
@@ -7338,17 +7387,42 @@ async function openProjectWorkItemAssigneeDialog(projectId, stepId, itemIndex) {
                 <i class="fa-solid fa-user-group" aria-hidden="true"></i>
                 <span>Có thể chọn nhiều người. Mỗi người được chọn đều có thể xem trong “Công việc của tôi” và cập nhật đầu việc.</span>
             </div>
-            <input class="pwi-assignee-search" type="search" autocomplete="off"
-                   placeholder="Tìm tên người phụ trách..." aria-label="Tìm tên người phụ trách"
-                   oninput="filterProjectWorkItemAssigneeOptions(this)">
-            <div class="pwi-assignee-options">${renderProjectWorkItemAssigneeOptions(target.record)}</div>
-            <p class="pwi-assignee-empty" hidden>Không tìm thấy người phụ trách phù hợp.</p>
+            <div class="pwi-assignee-dialog-body">
+                <div class="pwi-assignee-col-items">
+                    <div class="pwi-assignee-col-header">
+                        <strong>Đầu việc áp dụng</strong>
+                        <div class="pwi-assignee-item-actions">
+                            <button type="button" class="pwi-btn-link" onclick="selectAllWorkItemsInAssigneeDialog(this)">Chọn tất cả</button>
+                            <span>·</span>
+                            <button type="button" class="pwi-btn-link" onclick="clearWorkItemsInAssigneeDialog(this)">Bỏ chọn</button>
+                        </div>
+                    </div>
+                    <div class="pwi-assignee-item-list">${renderWorkItemSelectionList(target.project, stepId, itemIndex)}</div>
+                </div>
+                <div class="pwi-assignee-col-members">
+                    <div class="pwi-assignee-col-header">
+                        <strong>Người phụ trách</strong>
+                        <div class="pwi-assignee-selection-actions">
+                            <button type="button" class="pwi-assignee-select-all" onclick="selectAllProjectWorkItemAssigneeSelection(this)">Chọn tất cả</button>
+                            <button type="button" class="pwi-assignee-clear" onclick="clearProjectWorkItemAssigneeSelection(this)">Bỏ chọn tất cả</button>
+                        </div>
+                    </div>
+                    <input class="pwi-assignee-search" type="search" autocomplete="off"
+                           placeholder="Tìm tên người phụ trách…" aria-label="Tìm tên người phụ trách"
+                           oninput="filterProjectWorkItemAssigneeOptions(this)">
+                    <div class="pwi-assignee-options">${renderProjectWorkItemAssigneeOptions(target.record)}</div>
+                    <p class="pwi-assignee-empty" hidden>Không tìm thấy người phụ trách phù hợp.</p>
+                </div>
+            </div>
             <footer>
-                <button type="button" class="pwi-assignee-clear" onclick="clearProjectWorkItemAssigneeSelection(this)">Bỏ chọn tất cả</button>
+                <div class="pwi-assignee-action-group">
+                    <button type="button" class="pwi-assignee-select-all" onclick="selectAllProjectWorkItemAssigneeSelection(this)">Chọn tất cả</button>
+                    <button type="button" class="pwi-assignee-clear" onclick="clearProjectWorkItemAssigneeSelection(this)">Bỏ chọn tất cả</button>
+                </div>
                 <div>
                     <button type="button" class="pwi-assignee-cancel" onclick="closeProjectWorkItemAssigneeDialog()">Hủy</button>
                     <button type="button" class="pwi-assignee-save"
-                            onclick="assignProjectWorkItem(${getInlineJavaScriptLiteral(projectId)}, ${stepId}, ${itemIndex}, this.closest('.pwi-assignee-dialog'))">
+                            onclick="assignBatchProjectWorkItems(${getInlineJavaScriptLiteral(projectId)}, ${stepId}, this.closest('.pwi-assignee-dialog'))">
                         Lưu phân công
                     </button>
                 </div>
@@ -7360,6 +7434,40 @@ async function openProjectWorkItemAssigneeDialog(projectId, stepId, itemIndex) {
     backdrop.querySelector('.pwi-assignee-search')?.focus();
 }
 
+async function assignBatchProjectWorkItems(projectId, stepId, pickerElement) {
+    if (!canManageProjectWorkItems()) {
+        showProjectWorkflowToast('Bạn không có quyền giao đầu việc.', 'error');
+        refreshProjectWorkflowView(String(projectId));
+        return;
+    }
+    const selectedItemInputs = [...(pickerElement?.querySelectorAll?.('input[name="workItemIndex"]:checked') || [])];
+    if (!selectedItemInputs.length) {
+        showProjectWorkflowToast('Vui lòng chọn ít nhất một đầu việc để phân công.', 'warning');
+        return;
+    }
+
+    const saveButton = pickerElement?.querySelector?.('.pwi-assignee-save');
+    const cancelButton = pickerElement?.querySelector?.('.pwi-assignee-cancel');
+    if (saveButton) saveButton.disabled = true;
+    if (cancelButton) cancelButton.disabled = true;
+
+    try {
+        for (const input of selectedItemInputs) {
+            const itemIndex = Number(input.value);
+            await assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement, { closeDialogOnSuccess: false });
+        }
+        showProjectWorkflowToast('Đã lưu phân công thành công.', 'success');
+        closeProjectWorkItemAssigneeDialog();
+        refreshProjectWorkflowView(String(projectId));
+    } catch (err) {
+        console.error('Lỗi khi phân công đầu việc:', err);
+        showProjectWorkflowToast(err?.message || 'Có lỗi xảy ra khi phân công đầu việc.', 'error');
+    } finally {
+        if (saveButton) saveButton.disabled = false;
+        if (cancelButton) cancelButton.disabled = false;
+    }
+}
+
 function clearProjectWorkItemAssigneeSelection(button) {
     const picker = button?.closest?.('.pwi-assignee-dialog');
     picker?.querySelectorAll?.('input[name="assigneeUid"]').forEach(input => {
@@ -7367,7 +7475,7 @@ function clearProjectWorkItemAssigneeSelection(button) {
     });
 }
 
-async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement) {
+async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement, { closeDialogOnSuccess = true } = {}) {
     if (!canManageProjectWorkItems()) {
         showProjectWorkflowToast('Bạn không có quyền giao đầu việc.', 'error');
         refreshProjectWorkflowView(String(projectId));
@@ -7390,7 +7498,7 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
     const previousAssigneeUids = getProjectWorkItemAssigneeUids(target.record);
     const previousAssigneeLabel = getProjectWorkItemAssigneeLabel(target.record);
     if (JSON.stringify(assigneeUids) === JSON.stringify(previousAssigneeUids)) {
-        closeProjectWorkItemAssigneeDialog();
+        if (closeDialogOnSuccess) closeProjectWorkItemAssigneeDialog();
         return;
     }
 
@@ -7462,14 +7570,16 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
             isLegacyFallback: false
         };
         getProjectWorkItemMap(target.project.id).set(record.id, record);
-        const successMessage = assigneeUids.length
-            ? previousAssigneeUids.length
-                ? `Đã cập nhật ${assigneeUids.length} người phụ trách.`
-                : `Đã giao đầu việc cho ${assigneeUids.length} người phụ trách.`
-            : 'Đã bỏ phân công đầu việc.';
-        showProjectWorkflowToast(successMessage, 'success');
-        closeProjectWorkItemAssigneeDialog();
-        refreshProjectWorkflowView(String(target.project.id));
+        if (closeDialogOnSuccess) {
+            const successMessage = assigneeUids.length
+                ? previousAssigneeUids.length
+                    ? `Đã cập nhật ${assigneeUids.length} người phụ trách.`
+                    : `Đã giao đầu việc cho ${assigneeUids.length} người phụ trách.`
+                : 'Đã bỏ phân công đầu việc.';
+            showProjectWorkflowToast(successMessage, 'success');
+            closeProjectWorkItemAssigneeDialog();
+            refreshProjectWorkflowView(String(target.project.id));
+        }
         if (discardsOpenDraft) projectWorkflowState.drawer.draftDirty = false;
         if (ownsDrawerLock) {
             setProjectWorkItemAssignmentBusy(false);
