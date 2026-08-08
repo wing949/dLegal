@@ -5580,6 +5580,7 @@ function renderComplianceRoadmap(project, status) {
         || Array.isArray(project.schedule?.baselines) && project.schedule.baselines.length > 0;
     const isAdjustingSchedule = Boolean(project.schedule?.draft?.adjustingSteps?.[selectedStep.id]);
     const canManageSchedule = canManageProjectSchedule();
+    const canManageWorkItems = canManageProjectWorkItems();
     const scheduleHydrationState = getProjectWorkItemScheduleHydrationState(project.id);
     const scheduleHydrationReady = scheduleHydrationState === 'ready';
     const latestPlanVersion = Math.max(workItemPlanVersion, Math.max(0, planVersions.length - 1));
@@ -5701,12 +5702,12 @@ function renderComplianceRoadmap(project, status) {
                                     ${renderStepDatePicker(project.id, selectedStep.id, selectedPlanningDeadline, 'updateStepDeadline', 'step-deadline-input', !isAdjustingSchedule || !canManageSchedule)}
                                 </div>
                                 <div class="step-meta-actions" aria-label="Thao tác lịch của thủ tục">
-                                    <button type="button" class="action-btn-custom step-schedule-adjust-btn" ${
-                                        canManageSchedule && (isAdjustingSchedule || scheduleHydrationReady)
-                                            ? ''
-                                            : `disabled title="${scheduleActionDisabledTitle}"`
-                                    } onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}" aria-hidden="true"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa'}</button>
-                                    <button type="button" class="action-btn-custom primary step-schedule-save-btn" ${isAdjustingSchedule && canManageSchedule && scheduleHydrationReady ? '' : 'disabled'} onclick="event.stopPropagation(); saveStepScheduleDraft(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id});"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu lịch</button>
+                                    ${canManageSchedule ? `
+                                        <button type="button" class="action-btn-custom step-schedule-adjust-btn" ${
+                                            isAdjustingSchedule || scheduleHydrationReady ? '' : 'disabled title="' + scheduleActionDisabledTitle + '"'
+                                        } onclick="event.stopPropagation(); ${isAdjustingSchedule ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})` : `beginStepScheduleAdjustment(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})`};"><i class="fa-solid ${isAdjustingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}" aria-hidden="true"></i> ${isAdjustingSchedule ? 'Hủy sửa' : 'Sửa'}</button>
+                                        ${isAdjustingSchedule ? `<button type="button" class="action-btn-custom primary step-schedule-save-btn" ${scheduleHydrationReady ? '' : 'disabled'} onclick="event.stopPropagation(); saveStepScheduleDraft(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id});"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu lịch</button>` : ''}
+                                    ` : ''}
                                     ${planStatusControl}
                                 </div>
                             </div>
@@ -5716,31 +5717,33 @@ function renderComplianceRoadmap(project, status) {
                             <div class="pending-docs-head">
                                 <span>Danh sách đầu việc (${selectedState.items.length})</span>
                                 <div class="pending-docs-actions" style="display:inline-flex; align-items:center; gap:8px;">
-                                    ${projectWorkflowState.isDeleteMode && projectWorkflowState.deleteModeStepId === Number(selectedStep.id) ? `
-                                        <button type="button" class="action-btn-custom primary pwi-header-btn pwi-delete-confirm-btn" onclick="confirmBatchDeleteWorkItems(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
-                                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xác nhận xóa (<span id="pwiDeleteSelectedCount">0</span>)
-                                        </button>
-                                        <button type="button" class="action-btn-custom primary pwi-header-btn pwi-delete-cancel-btn" onclick="exitProjectWorkItemDeleteMode(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
-                                            <i class="fa-solid fa-xmark" aria-hidden="true"></i> Hủy xóa
-                                        </button>
-                                    ` : projectWorkflowState.isEditMode && projectWorkflowState.editModeStepId === Number(selectedStep.id) ? `
-                                        <button type="button" class="action-btn-custom primary pwi-header-btn pwi-save-edit-btn" onclick="saveBatchEditWorkItemTitles(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
-                                            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu tên đầu việc
-                                        </button>
-                                        <button type="button" class="action-btn-custom primary pwi-header-btn pwi-cancel-edit-btn" onclick="exitProjectWorkItemEditMode(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
-                                            <i class="fa-solid fa-xmark" aria-hidden="true"></i> Hủy sửa
-                                        </button>
-                                    ` : `
-                                        <button type="button" class="action-btn-custom primary pwi-header-btn pwi-add-work-item-btn" data-project-id="${escapeHtml(String(project.id))}" data-step-id="${selectedStep.id}" title="Bổ sung đầu việc mới vào bước này">
-                                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đầu việc
-                                        </button>
-                                        <button type="button" class="action-btn-custom primary pwi-header-btn pwi-edit-mode-btn" title="Chỉnh sửa tên các đầu việc" onclick="toggleProjectWorkItemEditMode(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
-                                            <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Sửa đầu việc
-                                        </button>
-                                        <button type="button" class="action-btn-custom primary pwi-header-btn pwi-delete-mode-btn" title="Bật chế độ chọn đầu việc cần xóa" onclick="toggleProjectWorkItemDeleteMode(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
-                                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa đầu việc
-                                        </button>
-                                    `}
+                                    ${canManageWorkItems ? (
+                                        projectWorkflowState.isDeleteMode && projectWorkflowState.deleteModeStepId === Number(selectedStep.id) ? `
+                                            <button type="button" class="action-btn-custom primary pwi-header-btn pwi-delete-confirm-btn" onclick="confirmBatchDeleteWorkItems(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
+                                                <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xác nhận xóa (<span id="pwiDeleteSelectedCount">0</span>)
+                                            </button>
+                                            <button type="button" class="action-btn-custom primary pwi-header-btn pwi-delete-cancel-btn" onclick="exitProjectWorkItemDeleteMode(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
+                                                <i class="fa-solid fa-xmark" aria-hidden="true"></i> Hủy xóa
+                                            </button>
+                                        ` : projectWorkflowState.isEditMode && projectWorkflowState.editModeStepId === Number(selectedStep.id) ? `
+                                            <button type="button" class="action-btn-custom primary pwi-header-btn pwi-save-edit-btn" onclick="saveBatchEditWorkItemTitles(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
+                                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu tên đầu việc
+                                            </button>
+                                            <button type="button" class="action-btn-custom primary pwi-header-btn pwi-cancel-edit-btn" onclick="exitProjectWorkItemEditMode(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
+                                                <i class="fa-solid fa-xmark" aria-hidden="true"></i> Hủy sửa
+                                            </button>
+                                        ` : `
+                                            <button type="button" class="action-btn-custom primary pwi-header-btn pwi-add-work-item-btn" data-project-id="${escapeHtml(String(project.id))}" data-step-id="${selectedStep.id}" title="Bổ sung đầu việc mới vào bước này">
+                                                <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm đầu việc
+                                            </button>
+                                            <button type="button" class="action-btn-custom primary pwi-header-btn pwi-edit-mode-btn" title="Chỉnh sửa tên các đầu việc" onclick="toggleProjectWorkItemEditMode(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
+                                                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Sửa đầu việc
+                                            </button>
+                                            <button type="button" class="action-btn-custom primary pwi-header-btn pwi-delete-mode-btn" title="Bật chế độ chọn đầu việc cần xóa" onclick="toggleProjectWorkItemDeleteMode(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
+                                                <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa đầu việc
+                                            </button>
+                                        `
+                                    ) : ''}
                                 </div>
                             </div>
                             ${renderComplianceStepChecklist(project, selectedStep, selectedState)}
