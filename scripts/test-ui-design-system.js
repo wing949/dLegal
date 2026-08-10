@@ -169,6 +169,10 @@ assert(
     'app.html: phải dùng phiên bản CSS mới để Production tải đúng căn chỉnh bảng Thư viện.'
 );
 assert(
+    !/assets\/css\/10-tracker\.css\?v=20260810-02/.test(appHtml),
+    'app.html: phải làm mới cache CSS tracker sau khi thay native file input bằng control căn giữa.'
+);
+assert(
     !/assets\/css\/00-base\.css\?v=20260728-04/.test(appHtml),
     'app.html: phải làm mới cache CSS nền sau khi chỉnh căn giữa input chọn tệp.'
 );
