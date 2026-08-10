@@ -73,6 +73,7 @@ for (const relativePath of htmlFiles) {
 }
 
 const tokens = sources.get('assets/css/00-design-tokens.css');
+const baseCss = sources.get('assets/css/00-base.css');
 for (const [name, value] of [
     ['--font-size-label', '10px'],
     ['--font-size-xs', '11px'],
@@ -155,6 +156,10 @@ for (const relativePath of htmlFiles) {
     );
 }
 assert(/font-synthesis\s*:\s*none/.test(tokens), '00-design-tokens.css: thiếu chặn tổng hợp độ đậm giả');
+assert(
+    /input\[type="file"\]::file-selector-button\s*\{[^}]*vertical-align\s*:\s*middle\s*;/s.test(baseCss),
+    '00-base.css: nút chọn tệp gốc phải canh giữa theo chiều dọc với tên tệp'
+);
 assert(/<html\s+lang=["']vi["']/i.test(sources.get('404.html')), '404.html: thiếu ngôn ngữ tiếng Việt');
 assert(/Về trang đăng nhập/.test(sources.get('404.html')), '404.html: nội dung 404 chưa được đồng bộ tiếng Việt');
 
@@ -162,6 +167,10 @@ const appHtml = sources.get('app.html');
 assert(
     !/assets\/css\/10-tracker\.css\?v=20260806-07/.test(appHtml),
     'app.html: phải dùng phiên bản CSS mới để Production tải đúng căn chỉnh bảng Thư viện.'
+);
+assert(
+    !/assets\/css\/00-base\.css\?v=20260728-04/.test(appHtml),
+    'app.html: phải làm mới cache CSS nền sau khi chỉnh căn giữa input chọn tệp.'
 );
 assert(
     !/<i\b(?![^>]*\baria-hidden=)[^>]*>/gis.test(appHtml),
