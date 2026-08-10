@@ -64,6 +64,9 @@ test("catalog quyền là duy nhất và mặc định giữ quyền truy cập 
   assert.equal(PERMISSIONS.INTERNAL_DATA_UPLOAD, "internal_data.upload");
   assert.equal(DEFAULT_ROLE_PERMISSIONS.admin.includes(PERMISSIONS.INTERNAL_DATA_UPLOAD), true);
   assert.equal(DEFAULT_ROLE_PERMISSIONS.editor.includes(PERMISSIONS.INTERNAL_DATA_UPLOAD), false);
+  assert.equal(PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "schedule.template.manage");
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.admin.includes(PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE), true);
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.editor.includes(PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE), false);
   assert.equal(
     PERMISSION_CATALOG.some(item => item.id === PERMISSIONS.INTERNAL_DATA_UPLOAD),
     true,
@@ -121,6 +124,25 @@ test("Owner cập nhật policy có optimistic revision và actor nhận quyền
     }),
     error => error.code === "failed-precondition" && error.details.actualRevision === 1,
   );
+});
+
+test("Owner có quyền mẫu tiến độ cố định, còn quyền mặc định của Admin có thể bị thu hồi", async () => {
+  const db = new Db();
+  const adminPermissions = DEFAULT_ROLE_PERMISSIONS.admin.filter(
+    permission => permission !== PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE,
+  );
+  await updateRolePolicy({
+    db,
+    actor: owner,
+    role: "admin",
+    permissions: adminPermissions,
+    expectedRevision: 0,
+    reason: "Thu hồi quyền thay đổi mẫu tiến độ khỏi Admin vận hành.",
+    now: new Date("2026-08-10T08:00:00.000Z"),
+  });
+  const admin = await attachActorPermissions(db, { uid: "admin-1", role: "admin" });
+  assert.equal(hasPermission(admin, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE), false);
+  assert.equal(hasPermission(owner, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE), true);
 });
 
 test("chỉ actor có role_policy.manage được xem và sửa chính sách", async () => {

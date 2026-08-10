@@ -2,6 +2,7 @@
 
 const { fail } = require("./errors");
 const { PERMISSIONS, assertPermission, hasPermission } = require("./permissions");
+const ScheduleTemplate = require("../../assets/js/schedule-template");
 const {
   ACTIVE_PROJECTS_COLLECTION,
   APP_STATE_PATH,
@@ -17,6 +18,8 @@ const MAX_AGGREGATE_BYTES = 450 * 1024;
 const MAX_TREE_DEPTH = 12;
 const MAX_TREE_NODES = 20000;
 const MAX_COMMENT_LENGTH = 2000;
+const MAX_PROPOSAL_ID_LENGTH = 160;
+const MAX_SCHEDULE_REASON_LENGTH = 500;
 const DEFAULT_PROJECT_WORKFLOW_STEP_IDS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8]);
 
 function normalizeExpectedRevision(value) {
@@ -101,6 +104,193 @@ function normalizeProjects(value) {
     project.workflowStepIds = normalizeProjectWorkflowStepIds(project.workflowStepIds);
   });
   return { projects: cloned, ids };
+}
+
+function stableJson(value) {
+  function canonicalize(item) {
+    if (Array.isArray(item)) return item.map(canonicalize);
+    if (item && typeof item === "object") {
+      return Object.fromEntries(Object.keys(item).sort().map(key => [key, canonicalize(item[key])]));
+    }
+    return item;
+  }
+  return JSON.stringify(canonicalize(value === undefined ? null : value));
+}
+
+function projectScheduleSecurityProjection(project) {
+  const schedule = project?.schedule || {};
+  return {
+    startDates: project?.startDates || null,
+    deadlines: project?.deadlines || null,
+    stepDurations: project?.stepDurations || null,
+    schedule: {
+      tasks: schedule.tasks || null,
+      planVersions: schedule.planVersions || null,
+      proposals: schedule.proposals || null,
+      draft: schedule.draft || null,
+      template: schedule.template || null,
+      mode: schedule.mode || null,
+      planningChoice: schedule.planningChoice || null,
+    },
+  };
+}
+
+function hasProjectScheduleChange(previous, next) {
+  return stableJson(projectScheduleSecurityProjection(previous)) !==
+    stableJson(projectScheduleSecurityProjection(next));
+}
+
+function assertProposalAcceptanceUsesDedicatedRpc(previous, next) {
+  const previousById = new Map(
+    (Array.isArray(previous?.schedule?.proposals) ? previous.schedule.proposals : [])
+      .filter(item => item && typeof item === "object")
+      .map(item => [String(item.id || ""), item]),
+  );
+  const nextProposals = Array.isArray(next?.schedule?.proposals) ? next.schedule.proposals : [];
+  for (const proposal of nextProposals) {
+    if (!proposal || typeof proposal !== "object") continue;
+    const earlier = previousById.get(String(proposal.id || ""));
+    const becomesAccepted = String(earlier?.status || "") !== "accepted" && proposal.status === "accepted";
+    const becomesConfirmed = earlier?.confirmed !== true && proposal.confirmed === true;
+    const addsAcceptedSchedule = !earlier?.acceptedSchedule && Boolean(proposal.acceptedSchedule);
+    if (becomesAccepted || becomesConfirmed || addsAcceptedSchedule) {
+      fail(
+        "failed-precondition",
+        "Chấp nhận đề xuất tiến độ phải thực hiện qua thao tác xác nhận chuyên biệt.",
+      );
+    }
+  }
+}
+
+function normalizeScheduleReason(value) {
+  const reason = String(value || "").trim().normalize("NFC");
+  if (reason.length < 5 || reason.length > MAX_SCHEDULE_REASON_LENGTH || /\u0000/.test(reason)) {
+    fail(
+      "invalid-argument",
+      `Lý do chấp nhận đề xuất phải từ 5 đến ${MAX_SCHEDULE_REASON_LENGTH} ký tự.`,
+    );
+  }
+  return reason;
+}
+
+function normalizeProposalId(value) {
+  const id = String(value || "").trim();
+  if (!id || id.length > MAX_PROPOSAL_ID_LENGTH || /[\u0000-\u001F\u007F]/.test(id)) {
+    fail("invalid-argument", "Mã đề xuất tiến độ không hợp lệ.");
+  }
+  return id;
+}
+
+function normalizeISODate(value, label) {
+  const date = String(value || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    fail("invalid-argument", `${label} phải theo định dạng YYYY-MM-DD.`);
+  }
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    fail("invalid-argument", `${label} không hợp lệ.`);
+  }
+  return date;
+}
+
+function normalizeProposalSchedule(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || !Array.isArray(value.tasks)) {
+    fail("invalid-argument", "Đề xuất tiến độ không có danh sách thủ tục hợp lệ.");
+  }
+  const taskIds = value.tasks.map(task => String(task?.id || "").trim());
+  if (!taskIds.length || taskIds.length > DEFAULT_PROJECT_WORKFLOW_STEP_IDS.length) {
+    fail("invalid-argument", "Đề xuất tiến độ phải có từ 1 đến 8 thủ tục.");
+  }
+  const expectedIds = normalizeProjectWorkflowStepIds(taskIds).map(String);
+  if (new Set(taskIds).size !== taskIds.length || taskIds.some(id => !expectedIds.includes(id))) {
+    fail("invalid-argument", "Đề xuất tiến độ chứa thủ tục trùng hoặc không hợp lệ.");
+  }
+  const normalizedTasks = value.tasks.map(task => {
+    const id = String(task?.id || "").trim();
+    const durationWorkingDays = Number(task?.durationWorkingDays);
+    if (!Number.isInteger(durationWorkingDays) || durationWorkingDays < 1 || durationWorkingDays > 365) {
+      fail("invalid-argument", "Thời lượng thủ tục trong đề xuất phải từ 1 đến 365 ngày làm việc.");
+    }
+    const plannedStart = normalizeISODate(task?.plannedStart, "Ngày bắt đầu kế hoạch");
+    const plannedFinish = normalizeISODate(task?.plannedFinish, "Ngày hoàn thành kế hoạch");
+    if (plannedFinish < plannedStart) {
+      fail("invalid-argument", "Ngày hoàn thành của thủ tục không thể sớm hơn ngày bắt đầu.");
+    }
+    return {
+      id,
+      name: String(task?.name || `Bước ${id}`).trim().slice(0, 240) || `Bước ${id}`,
+      plannedStart,
+      plannedFinish,
+      durationWorkingDays,
+      dependencies: (Array.isArray(task?.dependencies) ? task.dependencies : []).map(dependency => ({
+        predecessorId: String(dependency?.predecessorId || "").trim(),
+        type: String(dependency?.type || "FS").trim().toUpperCase(),
+        lagWorkingDays: Number(dependency?.lagWorkingDays ?? 0),
+      })),
+    };
+  });
+  try {
+    ScheduleTemplate.validateScheduleTemplate({
+      id: ScheduleTemplate.TEMPLATE_ID,
+      name: "Xác thực đề xuất tiến độ",
+      workflowStepIds: expectedIds,
+      anchorStepId: expectedIds[0],
+      tasks: Object.fromEntries(normalizedTasks.map(task => [task.id, {
+        durationWorkingDays: task.durationWorkingDays,
+        dependencies: task.dependencies,
+      }])),
+    });
+  } catch (error) {
+    fail("invalid-argument", error?.message || "Liên kết trong đề xuất tiến độ không hợp lệ.");
+  }
+  const projectStart = value.projectStart
+    ? normalizeISODate(value.projectStart, "Ngày bắt đầu dự án")
+    : normalizedTasks.map(task => task.plannedStart).sort()[0];
+  const projectFinish = value.projectFinish
+    ? normalizeISODate(value.projectFinish, "Ngày hoàn thành dự án")
+    : normalizedTasks.map(task => task.plannedFinish).sort().at(-1);
+  if (projectFinish < projectStart) {
+    fail("invalid-argument", "Ngày hoàn thành dự án không thể sớm hơn ngày bắt đầu.");
+  }
+  return {
+    projectStart,
+    projectFinish,
+    projectDurationWorkingDays: Number.isInteger(Number(value.projectDurationWorkingDays))
+      ? Math.max(0, Number(value.projectDurationWorkingDays))
+      : 0,
+    tasks: normalizedTasks,
+  };
+}
+
+function buildPlanFromProposal(project, schedule, reason, actor, now) {
+  const existingPlans = Array.isArray(project.schedule?.planVersions)
+    ? project.schedule.planVersions
+    : [];
+  const version = existingPlans.reduce(
+    (highest, plan) => Math.max(highest, Number.isInteger(plan?.version) ? plan.version : -1),
+    -1,
+  ) + 1;
+  return {
+    id: `${project.id}_v${version}`,
+    schemaVersion: 1,
+    projectId: String(project.id),
+    version,
+    name: version === 0 ? "Kế hoạch ban đầu" : `Điều chỉnh lần ${version}`,
+    reason,
+    createdAt: now.toISOString(),
+    createdBy: actor.uid,
+    projectStart: schedule.projectStart,
+    projectFinish: schedule.projectFinish,
+    projectDurationWorkingDays: schedule.projectDurationWorkingDays,
+    tasks: schedule.tasks.map(task => ({
+      id: task.id,
+      name: task.name,
+      plannedStart: task.plannedStart,
+      plannedFinish: task.plannedFinish,
+      durationWorkingDays: task.durationWorkingDays,
+      assignee: String(project.stepAssignees?.[task.id] || ""),
+    })),
+  };
 }
 
 function assertEditor(actor) {
@@ -287,6 +477,26 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         PERMISSIONS.PROJECT_UPDATE,
         "Tài khoản không có quyền cập nhật dự án.",
       );
+      const previousById = new Map(
+        normalizedPreviousProjects.map(project => [normalizeProjectId(project?.id), project]),
+      );
+      const scheduleChangedIds = changedExistingIds.filter(projectId => hasProjectScheduleChange(
+        previousById.get(projectId),
+        nextById.get(projectId),
+      ));
+      if (scheduleChangedIds.length) {
+        assertPermission(
+          actor,
+          PERMISSIONS.SCHEDULE_MANAGE,
+          "Tài khoản không có quyền sửa hoặc chấp nhận kế hoạch tiến độ.",
+        );
+        scheduleChangedIds.forEach(projectId => {
+          assertProposalAcceptanceUsesDedicatedRpc(
+            previousById.get(projectId),
+            nextById.get(projectId),
+          );
+        });
+      }
     }
     if (newIds.length) {
       assertPermission(
@@ -361,6 +571,115 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
   });
 }
 
+async function acceptProjectScheduleProposal({
+  db,
+  actor,
+  projectId,
+  proposalId,
+  expectedRevision,
+  reason,
+  now = new Date(),
+}) {
+  if (!db?.runTransaction || !db?.doc) {
+    fail("failed-precondition", "Firestore chưa sẵn sàng.");
+  }
+  const normalizedActor = normalizeActor(actor);
+  assertPermission(
+    normalizedActor,
+    PERMISSIONS.SCHEDULE_MANAGE,
+    "Tài khoản không có quyền chấp nhận đề xuất tiến độ.",
+  );
+  const normalizedProjectId = normalizeProjectId(projectId);
+  const normalizedProposalId = normalizeProposalId(proposalId);
+  const revision = normalizeExpectedRevision(expectedRevision);
+  const normalizedReason = normalizeScheduleReason(reason);
+  const stateRef = db.doc(APP_STATE_PATH);
+
+  return db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(stateRef);
+    const state = currentState(snapshot);
+    if (state.revision !== revision) {
+      fail("failed-precondition", "Dữ liệu dự án đã thay đổi trên thiết bị khác.", {
+        expectedRevision: revision,
+        actualRevision: state.revision,
+      });
+    }
+    const normalized = normalizeProjects(state.projects);
+    const project = normalized.projects.find(
+      item => normalizeProjectId(item?.id) === normalizedProjectId,
+    );
+    if (!project) fail("not-found", "Dự án không còn tồn tại.");
+    const proposals = Array.isArray(project.schedule?.proposals)
+      ? project.schedule.proposals
+      : [];
+    const proposal = proposals.find(item => (
+      item && String(item.id || "") === normalizedProposalId && item.status === "draft"
+    ));
+    if (!proposal) {
+      fail("failed-precondition", "Đề xuất tiến độ không còn ở trạng thái chờ chấp nhận.");
+    }
+    const proposedSchedule = normalizeProposalSchedule(proposal.proposedSchedule);
+    const proposedWorkflowStepIds = proposal.type === "template"
+      ? normalizeProjectWorkflowStepIds(proposal.workflowStepIds).map(String)
+      : null;
+    if (proposedWorkflowStepIds && (
+      proposedWorkflowStepIds.length !== proposedSchedule.tasks.length ||
+      proposedSchedule.tasks.some(task => !proposedWorkflowStepIds.includes(task.id))
+    )) {
+      fail("invalid-argument", "Thủ tục của đề xuất mẫu không khớp với lịch gợi ý.");
+    }
+
+    const tasks = {};
+    const startDates = {};
+    const deadlines = {};
+    const stepDurations = {};
+    proposedSchedule.tasks.forEach(task => {
+      startDates[task.id] = task.plannedStart;
+      deadlines[task.id] = task.plannedFinish;
+      stepDurations[task.id] = task.durationWorkingDays;
+      tasks[task.id] = {
+        plannedStart: task.plannedStart,
+        plannedFinish: task.plannedFinish,
+        durationWorkingDays: task.durationWorkingDays,
+        dependencies: task.dependencies.map(dependency => ({ ...dependency })),
+      };
+    });
+    project.startDates = { ...(project.startDates || {}), ...startDates };
+    project.deadlines = { ...(project.deadlines || {}), ...deadlines };
+    project.stepDurations = { ...(project.stepDurations || {}), ...stepDurations };
+    project.schedule = project.schedule || {};
+    project.schedule.tasks = { ...(project.schedule.tasks || {}), ...tasks };
+    if (proposedWorkflowStepIds) project.workflowStepIds = proposedWorkflowStepIds.map(Number);
+    const plan = buildPlanFromProposal(project, proposedSchedule, normalizedReason, normalizedActor, now);
+    project.schedule.planVersions = [
+      ...(Array.isArray(project.schedule.planVersions) ? project.schedule.planVersions : []),
+      plan,
+    ];
+    proposal.status = "accepted";
+    proposal.confirmed = true;
+    proposal.confirmedAt = now.toISOString();
+    proposal.confirmedBy = normalizedActor.uid;
+    proposal.reason = normalizedReason;
+    proposal.acceptedSchedule = proposedSchedule;
+
+    const nextProjects = normalizeProjects(normalized.projects).projects;
+    const nextRevision = state.revision + 1;
+    transaction.set(stateRef, {
+      schemaVersion: 1,
+      projects: nextProjects,
+      revision: nextRevision,
+      updatedAt: now,
+      updatedBy: normalizedActor.uid,
+    }, { merge: false });
+    return {
+      ok: true,
+      revision: nextRevision,
+      project: nextProjects.find(item => normalizeProjectId(item?.id) === normalizedProjectId),
+      plan,
+    };
+  });
+}
+
 async function ensureActiveProjectMarker({ db, actor, projectId, now = new Date() }) {
   if (!db?.runTransaction || !db?.doc || !db?.collection) {
     fail("failed-precondition", "Firestore chưa sẵn sàng.");
@@ -423,6 +742,7 @@ module.exports = {
   normalizeProjectCommentInput,
   normalizeProjectWorkflowStepIds,
   normalizeProjects,
+  acceptProjectScheduleProposal,
   ensureActiveProjectMarker,
   saveProjectComment,
   saveProjectsAggregate,

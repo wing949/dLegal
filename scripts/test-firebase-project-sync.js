@@ -560,7 +560,8 @@ async function run() {
         'getWorkItemFileUrl', 'listAssignableMembers', 'subscribeOrganizations',
         'saveOrganization', 'archiveOrganization', 'deleteProjectWithHistory',
         'listDeletedProjects', 'saveWorkItemSchedulePlan',
-        'loadProjectWorkItemSchedule', 'subscribeProjectWorkItemSchedule'
+        'loadProjectWorkItemSchedule', 'subscribeProjectWorkItemSchedule',
+        'getDefaultScheduleTemplate', 'saveDefaultScheduleTemplate', 'acceptProjectScheduleProposal'
     ]) {
         assert.equal(typeof signedOut.store[method], 'function', `Thiếu cloud-store contract ${method}`);
     }
@@ -599,6 +600,60 @@ async function run() {
         false,
         'Work-item ID phải RFC3986-encode mọi ký tự ngoài allowlist'
     );
+
+    const templateAdminUser = makeUser({ email: 'template-admin@dacvn.com.vn', provider: 'password' });
+    const templateClient = createStore({
+        user: templateAdminUser,
+        member: workspaceMember(templateAdminUser, 'admin'),
+        rpcHandler: async (action, data) => {
+            if (action === 'getDefaultScheduleTemplate') {
+                assert.deepEqual(data, {});
+                return { id: 'default', revision: 4, workflowStepIds: ['1', '2'], anchorStepId: '2', tasks: {} };
+            }
+            if (action === 'saveDefaultScheduleTemplate') {
+                return { ...data.template, revision: 5 };
+            }
+            if (action === 'acceptProjectScheduleProposal') {
+                return { ok: true, revision: 6, project: { id: 'D2503' }, plan: { id: 'D2503_v1' } };
+            }
+            throw new Error(`Unexpected template RPC action: ${action}`);
+        }
+    });
+    const loadedTemplate = await templateClient.store.getDefaultScheduleTemplate();
+    assert.equal(loadedTemplate.revision, 4, 'Người tạo dự án phải tải mẫu qua RPC tin cậy');
+    const savedTemplate = await templateClient.store.saveDefaultScheduleTemplate({
+        template: { id: 'default', workflowStepIds: ['1', '2'], anchorStepId: '2', tasks: {} },
+        expectedRevision: 4,
+        reason: 'Điều chỉnh quan hệ mẫu để kiểm thử.'
+    });
+    assert.equal(savedTemplate.revision, 5, 'Admin phải lưu mẫu qua RPC tin cậy');
+    const acceptedProposal = await templateClient.store.acceptProjectScheduleProposal({
+        projectId: 'D2503',
+        proposalId: 'forecast_1',
+        expectedRevision: 5,
+        reason: 'Chấp nhận đề xuất điều chỉnh theo dự báo thực tế.'
+    });
+    assert.equal(acceptedProposal.revision, 6, 'Chấp nhận đề xuất phải dùng RPC tin cậy');
+    assert.deepEqual(templateClient.getRpcCalls().map(call => call.action), [
+        'getDefaultScheduleTemplate',
+        'saveDefaultScheduleTemplate',
+        'acceptProjectScheduleProposal'
+    ]);
+
+    const templateEditorUser = makeUser({ email: 'template-editor@dacvn.com.vn', provider: 'password' });
+    const templateEditor = createStore({
+        user: templateEditorUser,
+        member: workspaceMember(templateEditorUser, 'editor'),
+        rpcHandler: async () => {
+            throw new Error('Editor không được gọi RPC lưu mẫu.');
+        }
+    });
+    await assert.rejects(
+        templateEditor.store.saveDefaultScheduleTemplate({ expectedRevision: 0, reason: 'Không có quyền.' }),
+        /không có quyền cập nhật mẫu tiến độ/i,
+        'Editor không có quyền không được gọi RPC lưu mẫu'
+    );
+    assert.equal(templateEditor.getRpcCalls().length, 0);
 
     const resultsReaderUser = makeUser({ email: 'results-reader@dacvn.com.vn', provider: 'password' });
     const resultsReader = createStore({

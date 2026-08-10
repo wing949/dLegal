@@ -155,7 +155,7 @@ service cloud.firestore {
             'project.delete', 'project.history.view', 'library.upload',
             'library.delete', 'internal_data.upload', 'organization.create', 'organization.update',
             'organization.archive', 'work_item.assign', 'work_item.check_in',
-            'schedule.manage', 'member.manage'
+            'schedule.manage', 'schedule.template.manage', 'member.manage'
           ]
         ) ||
         (
@@ -824,6 +824,16 @@ service cloud.firestore {
         request.resource.data.createdAt == request.time &&
         request.resource.data.createdBy == request.auth.uid;
       allow update, delete: if false;
+    }
+
+    // Mẫu Gantt mặc định là dữ liệu quản trị nhạy cảm. Client luôn lấy/lưu
+    // qua Auth RPC; Admin SDK tạo revision snapshot trong giao dịch tin cậy.
+    match /dlegal_schedule_templates/{templateId} {
+      allow read, create, update, delete: if false;
+
+      match /revisions/{revisionId} {
+        allow read, create, update, delete: if false;
+      }
     }
 
     match /dlegal_schedule_plans/{planId} {

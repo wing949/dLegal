@@ -18,6 +18,7 @@ const PERMISSIONS = Object.freeze({
   WORK_ITEM_ASSIGN: "work_item.assign",
   WORK_ITEM_CHECK_IN: "work_item.check_in",
   SCHEDULE_MANAGE: "schedule.manage",
+  SCHEDULE_TEMPLATE_MANAGE: "schedule.template.manage",
   MEMBER_MANAGE: "member.manage",
   ROLE_POLICY_MANAGE: "role_policy.manage",
 });
@@ -80,6 +81,14 @@ const PERMISSION_CATALOG = Object.freeze([
     groupLabel: "Đầu việc & tiến độ",
     label: "Quản lý lịch",
     description: "Sửa thời lượng, deadline thủ tục và deadline đầu việc.",
+  }),
+  Object.freeze({
+    id: PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE,
+    group: "work",
+    groupLabel: "Đầu việc & tiến độ",
+    label: "Quản lý mẫu tiến độ",
+    description: "Cấu hình mẫu Gantt mặc định dùng để gợi ý lịch khi tạo dự án mới.",
+    sensitive: true,
   }),
   Object.freeze({
     id: PERMISSIONS.LIBRARY_UPLOAD,

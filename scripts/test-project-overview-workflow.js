@@ -16,6 +16,8 @@ const featureFiles = [
     'assets/js/app-intelligence.js',
     'assets/js/chatbot.js',
     'assets/js/firebase-sync.js',
+    'assets/js/schedule-engine.js',
+    'assets/js/schedule-template.js',
     'assets/js/tracker.js',
     'assets/js/internal-data.js',
     'assets/js/schedule-manager.js',
@@ -94,6 +96,7 @@ function testContracts() {
     const directory = sources['assets/js/internal-data.js'];
     const directoryCss = sources['assets/css/90-internal-directory.css'];
     const sync = sources['assets/js/firebase-sync.js'];
+    const scheduleTemplate = sources['assets/js/schedule-template.js'];
     const schedule = sources['assets/js/schedule-manager.js'];
     const authRpc = sources['api/auth-rpc.js'];
     const organizationBackend = sources['functions/src/organizations.js'];
@@ -117,6 +120,8 @@ function testContracts() {
         'assets/css/90-project-workflow.css',
         'assets/css/90-internal-directory.css',
         'assets/js/firebase-sync.js',
+        'assets/js/schedule-engine.js',
+        'assets/js/schedule-template.js',
         'assets/js/schedule-manager.js',
         'assets/js/core.js',
         'assets/js/tracker.js',
@@ -128,6 +133,20 @@ function testContracts() {
         const escapedAsset = asset.replace(/\./g, '\\.');
         assert.match(app, new RegExp(`${escapedAsset}\\?v=\\d{8}-\\d{2}`), `app.html thiếu cache key hợp lệ cho ${asset}`);
     }
+    includes(app, 'assets/js/schedule-template.js?v=20260810-01', 'Ứng dụng phải tải mẫu tiến độ sau bộ máy lịch');
+    includes(tracker, 'function buildProjectCreationScheduleSetup(', 'Tạo dự án phải tạo snapshot lịch từ mẫu thay vì sinh hạn tuần tự');
+    includes(tracker, "mode: PROJECT_CREATION_SCHEDULE_MODE.MANUAL", 'Tạo dự án phải hỗ trợ chế độ tự lập kế hoạch không có ngày mặc định');
+    includes(tracker, "name: 'Kế hoạch ban đầu'", 'Áp dụng mẫu phải lưu phiên bản Kế hoạch ban đầu độc lập cho dự án');
+    includes(schedule, "['FS', 'SS', 'FF', 'SF']", 'Lịch dự án phải giữ đủ bốn loại liên kết của mẫu');
+    includes(schedule, 'acceptProjectScheduleProposal', 'Chấp nhận đề xuất lịch phải gọi RPC riêng thay vì ghi trực tiếp từ trình duyệt');
+    includes(core, 'applyDLegalProjectAggregateMutation', 'Kết quả chấp nhận đề xuất phải cập nhật snapshot dự án từ phản hồi backend');
+    includes(sync, "call('acceptProjectScheduleProposal'", 'Cloud Store phải chuyển chấp nhận đề xuất tiến độ sang RPC');
+    includes(authRpc, '"acceptProjectScheduleProposal"', 'Auth RPC phải khai báo action chấp nhận đề xuất tiến độ');
+    includes(projectsBackend, 'assertProposalAcceptanceUsesDedicatedRpc', 'Backend phải chặn giả chấp nhận đề xuất qua lưu aggregate chung');
+    includes(schedule, 'function createTemplateProposal(', 'Dự án chưa có lịch phải chỉ tạo đề xuất từ mẫu, không ghi đè ngay');
+    includes(schedule, 'function createForecastAdjustmentProposal(', 'Dự báo trễ phải có đề xuất điều chỉnh rõ ràng');
+    includes(schedule, 'function acceptProposal(', 'Chỉ thao tác chấp nhận mới được tạo phiên bản kế hoạch dự án');
+    includes(schedule, 'Dùng mẫu làm gợi ý', 'Dự án chưa có lịch phải cho người dùng chọn dùng mẫu làm gợi ý');
     includes(appIntelligence, 'function classifyQuestion(', 'Thiếu bộ phân loại câu hỏi dữ liệu ứng dụng');
     includes(appIntelligence, 'function createAnswer(', 'Thiếu bộ trả lời xác định từ dữ liệu ứng dụng');
     includes(chatbot, 'async function buildApplicationSnapshot(', 'Chatbot phải đồng bộ snapshot dữ liệu ứng dụng theo câu hỏi');
@@ -854,6 +873,10 @@ function createTrackerContext() {
             return String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         }
     });
+    vm.runInContext(readUtf8('assets/js/schedule-engine.js'), context, { filename: 'schedule-engine.js' });
+    vm.runInContext('globalThis.ProjectScheduleEngine = window.ProjectScheduleEngine;', context);
+    vm.runInContext(readUtf8('assets/js/schedule-template.js'), context, { filename: 'schedule-template.js' });
+    window.DLegalScheduleTemplate = context.DLegalScheduleTemplate;
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
     return { context, project, elements, windowEvents };
 }
@@ -1268,6 +1291,89 @@ function testConfigurableProjectWorkflowBehavior() {
     assert.equal(configured.activeStep, 9, 'Dự án phải hoàn thành sau bước cuối cùng đang áp dụng');
     assert.equal(configured.progress, 100);
     assert.equal(configured.reportStepCount, 3, 'Gantt báo cáo chỉ được xuất các bước đang áp dụng');
+}
+
+function testProjectCreationScheduleBehavior() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const template = DLegalScheduleTemplate.createDefaultScheduleTemplate();
+        template.revision = 7;
+        const applied = buildProjectCreationScheduleSetup({
+            mode: 'template',
+            template,
+            anchorDate: '2026-06-29',
+            appliedAt: '2026-08-10T00:00:00.000Z'
+        });
+        template.tasks['5'].dependencies[0].lagWorkingDays = 99;
+        const manual = buildProjectCreationScheduleSetup({ mode: 'manual' });
+        return JSON.stringify({ applied, manual });
+    })()`, context));
+
+    assert.deepEqual(result.applied.workflowStepIds, [1, 2, 3, 4, 5, 6, 7, 8], 'Áp dụng mẫu phải nhận đúng tập thủ tục của mẫu');
+    assert.equal(result.applied.startDates['2'], '2026-06-29', 'Ngày mốc neo phải là ngày bắt đầu của Bước 2');
+    assert.equal(result.applied.startDates['1'], '2026-04-22', 'Bước tiền nhiệm phải được tính lùi theo FS từ mốc neo và ngày nghỉ Việt Nam');
+    assert.equal(result.applied.startDates['3'], '2026-06-29', 'Liên kết SS+0 phải cho phép bắt đầu song song');
+    assert.equal(result.applied.startDates['5'], '2026-07-20', 'Liên kết SS+15 phải dùng ngày làm việc');
+    assert.equal(result.applied.schedule.template.revision, 7, 'Dự án phải lưu revision mẫu đã áp dụng');
+    assert.equal(result.applied.schedule.tasks['5'].dependencies[0].lagWorkingDays, 15, 'Snapshot dự án phải độc lập với lần sửa mẫu về sau');
+    assert.equal(result.applied.schedule.planVersions.length, 1, 'Áp dụng mẫu phải tạo một Kế hoạch ban đầu');
+    assert.equal(result.applied.schedule.planVersions[0].name, 'Kế hoạch ban đầu');
+    assert.equal(result.manual.schedule.mode, 'manual', 'Tự lập kế hoạch phải lưu chế độ thủ công');
+    assert.deepEqual(result.manual.startDates, {}, 'Tự lập kế hoạch không được sinh ngày mặc định');
+    assert.equal(result.manual.schedule.planVersions.length, 0, 'Tự lập kế hoạch không được tạo baseline giả');
+}
+
+async function testCreateNewProjectScheduleModes() {
+    async function createProjectWithMode(mode) {
+        const { context, elements } = createTrackerContext();
+        const input = value => ({ value, files: [] });
+        elements.set('newProjCode', input(mode === 'template' ? 'TPL-001' : 'MAN-001'));
+        elements.set('newProjShortName', input('Lịch'));
+        elements.set('newProjName', input(`Dự án ${mode}`));
+        elements.set('newProjInvestor', input('Chủ đầu tư'));
+        elements.set('newProjAddress', input('Đà Nẵng'));
+        elements.set('newProjIndustrialPark', input(''));
+        elements.set('newProjScaleDescription', input('10 ha'));
+        elements.set('newProjProvince', input('Đà Nẵng'));
+        elements.set('newProjScale', input('nhom-b'));
+        elements.set('newProjConstructionLevel', input('cap-ii'));
+        elements.set('newProjLogo', input(''));
+        elements.set('newProjRenderings', input(''));
+        elements.set('newProjScheduleAnchor', input('2026-06-29'));
+        elements.set('newProjSchedulePreview', { textContent: '', dataset: {} });
+        elements.set('newProjScheduleAnchorField', { hidden: false });
+        elements.set('newProjScheduleTemplateNotice', { hidden: false });
+        const modeInput = { value: mode, checked: true };
+        const templateInput = { value: 'template', checked: mode === 'template' };
+        context.document.querySelector = selector => {
+            if (selector.includes(':checked')) return modeInput;
+            if (selector.includes('[value="template"]')) return templateInput;
+            return null;
+        };
+        context.canCreateProjectWorkspace = () => true;
+        context.saveProjectsState = () => {};
+        context.selectProject = () => {};
+        context.window.flushDLegalProjectChanges = async () => ({ ok: true });
+        vm.runInContext(`
+            projectCreationScheduleState.template = DLegalScheduleTemplate.createDefaultScheduleTemplate();
+            projectCreationScheduleState.template.revision = 3;
+            projectCreationScheduleState.status = 'ready';
+        `, context);
+        await vm.runInContext('createNewProject()', context);
+        return JSON.parse(vm.runInContext('JSON.stringify(projects.at(-1))', context));
+    }
+
+    const templated = await createProjectWithMode('template');
+    assert.equal(templated.schedule.mode, 'template');
+    assert.equal(templated.startDates['2'], '2026-06-29', 'Tạo dự án theo mẫu phải giữ ngày mốc người dùng nhập');
+    assert.equal(templated.schedule.template.revision, 3);
+    assert.equal(templated.schedule.planVersions[0].id, `${templated.id}_v0`, 'Baseline tạo dự án phải có ID riêng theo dự án');
+    assert.equal(templated.startDates['9'], undefined, 'Không được giữ logic cũ tạo hạn cho Bước 9 không tồn tại');
+
+    const manual = await createProjectWithMode('manual');
+    assert.equal(manual.schedule.mode, 'manual');
+    assert.deepEqual(manual.startDates, {}, 'Tạo dự án tự lập kế hoạch không được tạo ngày giả');
+    assert.equal(manual.schedule.planVersions.length, 0);
 }
 
 function testInitialWorkflowProcedureConfigurationBehavior() {
@@ -3291,6 +3397,8 @@ async function run() {
     testProjectImageFileControlBehavior();
     testProjectionBehavior();
     testConfigurableProjectWorkflowBehavior();
+    testProjectCreationScheduleBehavior();
+    await testCreateNewProjectScheduleModes();
     testInitialWorkflowProcedureConfigurationBehavior();
     testProcedureIterationIntegrityBehavior();
     testLegacyIterationCustomizationFallbackAndCopyOnWrite();

@@ -74,6 +74,7 @@ const {
 const {
   ensureActiveProjectMarker: ensureActiveProjectMarkerRecord,
   saveProjectComment: saveProjectCommentRecord,
+  acceptProjectScheduleProposal: acceptProjectScheduleProposalRecord,
   saveProjectsAggregate,
 } = require("../functions/src/projects");
 const {
@@ -94,6 +95,10 @@ const {
   saveWorkItemSchedulePlan: saveWorkItemSchedulePlanRecord,
 } = require("../functions/src/work-item-schedules");
 const {
+  getDefaultScheduleTemplate: getDefaultScheduleTemplateRecord,
+  saveDefaultScheduleTemplate: saveDefaultScheduleTemplateRecord,
+} = require("../functions/src/schedule-templates");
+const {
   disableFirebasePasswordPolicyEnforcement,
 } = require("../functions/src/firebase-password-policy");
 
@@ -107,6 +112,8 @@ const ACTIONS = new Set([
   "createWorkspaceMember",
   "listRolePolicies",
   "updateRolePolicy",
+  "getDefaultScheduleTemplate",
+  "saveDefaultScheduleTemplate",
   "importWorkspaceMembers",
   "resendSetupEmail",
   "listWorkspaceMembers",
@@ -117,6 +124,7 @@ const ACTIONS = new Set([
   "finalizeSharedResourceUpload",
   "getSharedResourceDownloadUrl",
   "saveProjects",
+  "acceptProjectScheduleProposal",
   "ensureActiveProjectMarker",
   "saveProjectComment",
   "deleteProjectWithHistory",
@@ -140,6 +148,7 @@ const ADMIN_ACTIONS = new Set([
   "createWorkspaceMember",
   "listRolePolicies",
   "updateRolePolicy",
+  "saveDefaultScheduleTemplate",
   "importWorkspaceMembers",
   "resendSetupEmail",
   "listWorkspaceMembers",
@@ -160,6 +169,8 @@ const ACTION_DATA_FIELDS = Object.freeze({
   createWorkspaceMember: ["email", "displayName", "role", "password"],
   listRolePolicies: [],
   updateRolePolicy: ["role", "permissions", "expectedRevision", "reason"],
+  getDefaultScheduleTemplate: [],
+  saveDefaultScheduleTemplate: ["template", "expectedRevision", "reason"],
   importWorkspaceMembers: ["rows", "members", "idempotencyKey"],
   resendSetupEmail: ["uid"],
   listWorkspaceMembers: ["pageSize", "limit", "cursor"],
@@ -174,6 +185,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   ],
   getSharedResourceDownloadUrl: ["resourceId", "fileId"],
   saveProjects: ["projects", "expectedRevision"],
+  acceptProjectScheduleProposal: ["projectId", "proposalId", "expectedRevision", "reason"],
   ensureActiveProjectMarker: ["projectId"],
   saveProjectComment: ["projectId", "stepId", "itemIndex", "comment", "iterationId"],
   deleteProjectWithHistory: ["projectId", "expectedRevision"],
@@ -794,6 +806,8 @@ function createActionExecutor(overrides = {}) {
     finalizeSharedResourceUpload:
       overrides.finalizeSharedResourceUpload || finalizeSharedResourceUploadRecord,
     saveProjects: overrides.saveProjects || saveProjectsAggregate,
+    acceptProjectScheduleProposal:
+      overrides.acceptProjectScheduleProposal || acceptProjectScheduleProposalRecord,
     ensureActiveProjectMarker:
       overrides.ensureActiveProjectMarker || ensureActiveProjectMarkerRecord,
     saveProjectComment: overrides.saveProjectComment || saveProjectCommentRecord,
@@ -816,11 +830,50 @@ function createActionExecutor(overrides = {}) {
       overrides.disableFirebasePasswordPolicyEnforcement || disableFirebasePasswordPolicyEnforcement,
     listRolePolicies: overrides.listRolePolicies || listRolePoliciesRecord,
     updateRolePolicy: overrides.updateRolePolicy || updateRolePolicyRecord,
+    getDefaultScheduleTemplate:
+      overrides.getDefaultScheduleTemplate || getDefaultScheduleTemplateRecord,
+    saveDefaultScheduleTemplate:
+      overrides.saveDefaultScheduleTemplate || saveDefaultScheduleTemplateRecord,
     app: overrides.app,
     bucket: overrides.bucket,
   };
 
   return async function executeAction(action, data, identity) {
+    if (action === "getDefaultScheduleTemplate") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.getDefaultScheduleTemplate({
+        db: dependencies.db,
+        actor,
+      });
+    }
+
+    if (action === "saveDefaultScheduleTemplate") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: true },
+      );
+      const result = await dependencies.saveDefaultScheduleTemplate({
+        db: dependencies.db,
+        actor,
+        template: data.template,
+        expectedRevision: data.expectedRevision,
+        reason: data.reason,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "schedule_template.default_update",
+        { revision: result.revision },
+      );
+      return result;
+    }
+
     if (action === "listRolePolicies") {
       const actor = await dependencies.loadCaller(
         dependencies.db,
@@ -1265,6 +1318,35 @@ function createActionExecutor(overrides = {}) {
         {
           revision: result.revision,
           projectCount: Array.isArray(data.projects) ? data.projects.length : 0,
+        },
+      );
+      return result;
+    }
+
+    if (action === "acceptProjectScheduleProposal") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.acceptProjectScheduleProposal({
+        db: dependencies.db,
+        actor,
+        projectId: data.projectId,
+        proposalId: data.proposalId,
+        expectedRevision: data.expectedRevision,
+        reason: data.reason,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "project.schedule_proposal_accept",
+        {
+          projectRef: hashIdentifier(data.projectId),
+          proposalRef: hashIdentifier(data.proposalId),
+          planRef: hashIdentifier(result.plan?.id),
+          revision: result.revision,
         },
       );
       return result;

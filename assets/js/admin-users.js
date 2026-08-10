@@ -26,6 +26,20 @@
     let selectedPolicyRole = 'admin';
     let draftPolicyPermissions = new Set();
     let rolePoliciesLoaded = false;
+    let scheduleTemplate = null;
+    let scheduleTemplateDraft = null;
+    let scheduleTemplateLoaded = false;
+    let scheduleTemplateMobileView = 'config';
+    const SCHEDULE_STEP_LABELS = Object.freeze({
+        '1': 'Giấy tờ pháp lý của Chủ đầu tư',
+        '2': 'Quy hoạch dự án 1/500',
+        '3': 'Đấu nối hạ tầng',
+        '4': 'Môi trường',
+        '5': 'Thẩm định BCNCKT và phê duyệt dự án',
+        '6': 'Thiết kế sau phê duyệt dự án',
+        '7': 'Thẩm định PCCC',
+        '8': 'Giấy phép xây dựng và Thông báo khởi công'
+    });
 
     function byId(id) {
         return document.getElementById(id);
@@ -52,6 +66,13 @@
             'confirmAdminActionReasonField', 'confirmAdminActionReason', 'confirmAdminActionError',
             'confirmAdminActionSubmit', 'authToastRegion', 'memberAdminTab', 'rolePermissionAdminTab',
             'memberAdminPanel', 'rolePermissionAdminPanel', 'refreshRolePoliciesButton',
+            'scheduleTemplateAdminTab', 'scheduleTemplateAdminPanel', 'refreshScheduleTemplateButton',
+            'scheduleTemplateLoadingState', 'scheduleTemplateErrorState', 'scheduleTemplateErrorMessage',
+            'scheduleTemplateEditor', 'scheduleTemplateName', 'scheduleTemplateRevision',
+            'scheduleTemplateAnchor', 'scheduleTemplateConfigTab', 'scheduleTemplateGanttTab',
+            'scheduleTemplateConfigPanel', 'scheduleTemplateGanttPanel', 'scheduleTemplateGrid',
+            'scheduleTemplateGantt', 'scheduleTemplateReason', 'saveScheduleTemplateButton',
+            'scheduleTemplateSaveError',
             'rolePolicyLoadingState', 'rolePolicyErrorState', 'rolePolicyErrorMessage', 'rolePolicyEditor',
             'rolePolicyRoleList', 'rolePolicySelectedEyebrow', 'rolePolicySelectedTitle',
             'rolePolicySelectedDescription', 'rolePolicyPermissionCount', 'rolePolicyGuardrail',
@@ -339,15 +360,466 @@
     }
 
     function switchAdminSection(section) {
+        const showMembers = section === 'members' && hasCurrentPermission('member.manage');
         const showPermissions = section === 'permissions' && hasCurrentPermission('role_policy.manage');
-        elements.memberAdminTab.classList.toggle('is-active', !showPermissions);
-        elements.memberAdminTab.setAttribute('aria-selected', String(!showPermissions));
-        elements.rolePermissionAdminTab.classList.toggle('is-active', showPermissions);
-        elements.rolePermissionAdminTab.setAttribute('aria-selected', String(showPermissions));
-        elements.memberAdminPanel.hidden = showPermissions;
-        elements.rolePermissionAdminPanel.hidden = !showPermissions;
-        elements.adminPrimaryActions.hidden = showPermissions || !hasCurrentPermission('member.manage');
-        if (showPermissions && !rolePoliciesLoaded) void loadRolePolicies();
+        const showScheduleTemplate = section === 'schedule-template' && hasCurrentPermission('schedule.template.manage');
+        const activeSection = showPermissions ? 'permissions' : showScheduleTemplate ? 'schedule-template' : 'members';
+        const isMembers = activeSection === 'members';
+        elements.memberAdminTab.classList.toggle('is-active', isMembers);
+        elements.memberAdminTab.setAttribute('aria-selected', String(isMembers));
+        elements.rolePermissionAdminTab.classList.toggle('is-active', activeSection === 'permissions');
+        elements.rolePermissionAdminTab.setAttribute('aria-selected', String(activeSection === 'permissions'));
+        elements.scheduleTemplateAdminTab.classList.toggle('is-active', activeSection === 'schedule-template');
+        elements.scheduleTemplateAdminTab.setAttribute('aria-selected', String(activeSection === 'schedule-template'));
+        elements.memberAdminPanel.hidden = !isMembers;
+        elements.rolePermissionAdminPanel.hidden = activeSection !== 'permissions';
+        elements.scheduleTemplateAdminPanel.hidden = activeSection !== 'schedule-template';
+        elements.adminPrimaryActions.hidden = !isMembers || !hasCurrentPermission('member.manage');
+        if (activeSection === 'permissions' && !rolePoliciesLoaded) void loadRolePolicies();
+        if (activeSection === 'schedule-template' && !scheduleTemplateLoaded) void loadScheduleTemplate();
+    }
+
+    function cloneScheduleTemplate(value) {
+        return JSON.parse(JSON.stringify(value || {}));
+    }
+
+    function activeScheduleStepIds() {
+        return Array.isArray(scheduleTemplateDraft?.workflowStepIds)
+            ? scheduleTemplateDraft.workflowStepIds.map(String)
+            : [];
+    }
+
+    function scheduleTemplatePayload() {
+        if (!scheduleTemplateDraft) return null;
+        const enabled = activeScheduleStepIds();
+        return {
+            schemaVersion: 1,
+            id: 'default',
+            name: String(scheduleTemplateDraft.name || 'Mẫu tiến độ mặc định').trim(),
+            revision: Number(scheduleTemplate?.revision || 0),
+            workflowStepIds: enabled,
+            anchorStepId: String(scheduleTemplateDraft.anchorStepId || ''),
+            tasks: Object.fromEntries(enabled.map(id => [id, {
+                durationWorkingDays: Number(scheduleTemplateDraft.tasks?.[id]?.durationWorkingDays || 0),
+                dependencies: (scheduleTemplateDraft.tasks?.[id]?.dependencies || []).map(item => ({
+                    predecessorId: String(item.predecessorId || ''),
+                    type: String(item.type || 'FS').toUpperCase(),
+                    lagWorkingDays: Number(item.lagWorkingDays || 0)
+                }))
+            }]))
+        };
+    }
+
+    function scheduleTemplateIsDirty() {
+        const current = scheduleTemplate ? scheduleTemplatePayloadForCompare(scheduleTemplate) : null;
+        const draft = scheduleTemplatePayload();
+        return JSON.stringify(current) !== JSON.stringify(draft);
+    }
+
+    function scheduleTemplatePayloadForCompare(value) {
+        const raw = value || {};
+        const workflowStepIds = Array.isArray(raw.workflowStepIds) ? raw.workflowStepIds.map(String) : [];
+        return {
+            schemaVersion: 1,
+            id: 'default',
+            name: String(raw.name || 'Mẫu tiến độ mặc định').trim(),
+            revision: Number(raw.revision || 0),
+            workflowStepIds,
+            anchorStepId: String(raw.anchorStepId || ''),
+            tasks: Object.fromEntries(workflowStepIds.map(id => [id, {
+                durationWorkingDays: Number(raw.tasks?.[id]?.durationWorkingDays || 0),
+                dependencies: (raw.tasks?.[id]?.dependencies || []).map(item => ({
+                    predecessorId: String(item.predecessorId || ''),
+                    type: String(item.type || 'FS').toUpperCase(),
+                    lagWorkingDays: Number(item.lagWorkingDays || 0)
+                }))
+            }]))
+        };
+    }
+
+    function setScheduleTemplateError(message = '') {
+        const text = String(message || '');
+        elements.scheduleTemplateSaveError.querySelector('span').textContent = text;
+        elements.scheduleTemplateSaveError.hidden = !text;
+    }
+
+    function updateScheduleTemplateSaveState() {
+        elements.saveScheduleTemplateButton.disabled = !scheduleTemplateDraft || !scheduleTemplateIsDirty();
+    }
+
+    function renderScheduleTemplateAnchor() {
+        const enabled = activeScheduleStepIds();
+        elements.scheduleTemplateAnchor.replaceChildren(...enabled.map(id => {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = `Bước ${id} · ${SCHEDULE_STEP_LABELS[id]}`;
+            option.selected = id === String(scheduleTemplateDraft.anchorStepId);
+            return option;
+        }));
+    }
+
+    function makeDependencyLine(stepId, dependency, index) {
+        const line = document.createElement('div');
+        line.className = 'admin-schedule-dependency-line';
+        const predecessor = document.createElement('select');
+        predecessor.setAttribute('aria-label', `Tiền nhiệm của Bước ${stepId}`);
+        predecessor.replaceChildren(...activeScheduleStepIds().filter(id => id !== stepId).map(id => {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = `B${id}`;
+            option.selected = id === String(dependency.predecessorId);
+            return option;
+        }));
+        const type = document.createElement('select');
+        type.setAttribute('aria-label', `Loại liên kết của Bước ${stepId}`);
+        ['FS', 'SS', 'FF', 'SF'].forEach(value => {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = value;
+            option.selected = value === String(dependency.type || 'FS').toUpperCase();
+            type.append(option);
+        });
+        const lag = document.createElement('input');
+        lag.type = 'number';
+        lag.min = '0';
+        lag.max = '365';
+        lag.value = String(Number(dependency.lagWorkingDays || 0));
+        lag.setAttribute('aria-label', `Độ trễ ngày làm việc của Bước ${stepId}`);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'admin-schedule-remove-dependency';
+        remove.setAttribute('aria-label', `Bỏ liên kết tiền nhiệm ${index + 1} của Bước ${stepId}`);
+        remove.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+        const update = () => {
+            const dependencies = scheduleTemplateDraft.tasks[stepId].dependencies;
+            dependencies[index] = {
+                predecessorId: predecessor.value,
+                type: type.value,
+                lagWorkingDays: Number(lag.value)
+            };
+            renderScheduleTemplateEditor();
+        };
+        predecessor.addEventListener('change', update);
+        type.addEventListener('change', update);
+        lag.addEventListener('change', update);
+        remove.addEventListener('click', () => {
+            scheduleTemplateDraft.tasks[stepId].dependencies.splice(index, 1);
+            renderScheduleTemplateEditor();
+        });
+        line.append(predecessor, type, lag, remove);
+        return line;
+    }
+
+    function renderScheduleTemplateGrid() {
+        const head = document.createElement('div');
+        head.className = 'admin-schedule-grid-head';
+        ['Dùng', 'Thủ tục', 'Ngày', 'Tiền nhiệm · liên kết · trễ'].forEach(label => {
+            const cell = document.createElement('span');
+            cell.textContent = label;
+            head.append(cell);
+        });
+        const rows = Object.keys(SCHEDULE_STEP_LABELS).map(stepId => {
+            const enabled = activeScheduleStepIds().includes(stepId);
+            const row = document.createElement('div');
+            row.className = `admin-schedule-grid-row${enabled ? '' : ' is-disabled'}`;
+            const toggle = document.createElement('label');
+            toggle.className = 'admin-schedule-step-toggle';
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.checked = enabled;
+            input.setAttribute('aria-label', `${enabled ? 'Bỏ dùng' : 'Dùng'} Bước ${stepId}`);
+            input.addEventListener('change', () => {
+                if (!input.checked && activeScheduleStepIds().length === 1) {
+                    input.checked = true;
+                    setScheduleTemplateError('Mẫu cần tối thiểu một thủ tục.');
+                    return;
+                }
+                const ids = new Set(activeScheduleStepIds());
+                if (input.checked) ids.add(stepId); else ids.delete(stepId);
+                scheduleTemplateDraft.workflowStepIds = Object.keys(SCHEDULE_STEP_LABELS).filter(id => ids.has(id));
+                scheduleTemplateDraft.tasks[stepId] = scheduleTemplateDraft.tasks[stepId] || {
+                    durationWorkingDays: 1,
+                    dependencies: []
+                };
+                Object.keys(scheduleTemplateDraft.tasks).forEach(id => {
+                    scheduleTemplateDraft.tasks[id].dependencies = (scheduleTemplateDraft.tasks[id].dependencies || [])
+                        .filter(dependency => ids.has(String(dependency.predecessorId)) && String(dependency.predecessorId) !== id);
+                });
+                if (!ids.has(String(scheduleTemplateDraft.anchorStepId))) {
+                    scheduleTemplateDraft.anchorStepId = scheduleTemplateDraft.workflowStepIds[0];
+                }
+                setScheduleTemplateError('');
+                renderScheduleTemplateEditor();
+            });
+            toggle.append(input);
+            const title = document.createElement('div');
+            title.className = 'admin-schedule-step-title';
+            const strong = document.createElement('strong');
+            strong.textContent = SCHEDULE_STEP_LABELS[stepId];
+            const meta = document.createElement('span');
+            meta.textContent = `Bước ${stepId}`;
+            title.append(strong, meta);
+            const duration = document.createElement('label');
+            duration.className = 'admin-schedule-duration';
+            const durationInput = document.createElement('input');
+            durationInput.type = 'number';
+            durationInput.min = '1';
+            durationInput.max = '365';
+            durationInput.value = String(scheduleTemplateDraft.tasks?.[stepId]?.durationWorkingDays || 1);
+            durationInput.disabled = !enabled;
+            durationInput.setAttribute('aria-label', `Thời lượng Bước ${stepId}`);
+            durationInput.addEventListener('change', () => {
+                scheduleTemplateDraft.tasks[stepId].durationWorkingDays = Number(durationInput.value);
+                renderScheduleTemplateEditor();
+            });
+            const unit = document.createElement('span');
+            unit.textContent = 'ngày';
+            duration.append(durationInput, unit);
+            const dependencies = document.createElement('div');
+            dependencies.className = 'admin-schedule-dependencies';
+            dependencies.hidden = !enabled;
+            const currentDependencies = scheduleTemplateDraft.tasks?.[stepId]?.dependencies || [];
+            dependencies.append(...currentDependencies.map((dependency, index) => makeDependencyLine(stepId, dependency, index)));
+            const candidates = activeScheduleStepIds().filter(id => id !== stepId && !currentDependencies.some(item => String(item.predecessorId) === id));
+            if (candidates.length) {
+                const add = document.createElement('button');
+                add.type = 'button';
+                add.className = 'admin-schedule-add-dependency';
+                add.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i> Tiền nhiệm';
+                add.addEventListener('click', () => {
+                    scheduleTemplateDraft.tasks[stepId].dependencies.push({ predecessorId: candidates[0], type: 'FS', lagWorkingDays: 0 });
+                    renderScheduleTemplateEditor();
+                });
+                dependencies.append(add);
+            }
+            row.append(toggle, title, duration, dependencies);
+            return row;
+        });
+        elements.scheduleTemplateGrid.replaceChildren(head, ...rows);
+    }
+
+    function formatSchedulePreviewDate(value) {
+        const date = new Date(`${value}T00:00:00Z`);
+        return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('vi-VN', {
+            day: '2-digit', month: '2-digit'
+        }).format(date);
+    }
+
+    function previewCalendar() {
+        const year = new Date().getFullYear();
+        return window.ProjectScheduleEngine?.createVietnamCalendar({ vietnamHolidayYears: [year, year + 1] });
+    }
+
+    function previewAnchorDate() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function shiftPreviewWorkingDate(value, delta, calendar) {
+        if (delta === 0) return value;
+        const engine = window.ProjectScheduleEngine;
+        return engine.toISODate(delta > 0
+            ? engine.addWorkingDays(value, delta + 1, calendar)
+            : engine.subtractWorkingDays(value, Math.abs(delta) + 1, calendar));
+    }
+
+    function updateLagFromGantt(stepId, desiredStart, preview, calendar) {
+        const engine = window.ProjectScheduleEngine;
+        const task = preview.taskById[stepId];
+        const dependencies = scheduleTemplateDraft.tasks[stepId].dependencies || [];
+        if (!dependencies.length) {
+            setScheduleTemplateError('Bước không có tiền nhiệm không thể đổi mốc trong mẫu. Hãy đổi bước mốc neo khi tạo dự án.');
+            return;
+        }
+        const desiredFinish = engine.toISODate(engine.addWorkingDays(
+            desiredStart,
+            scheduleTemplateDraft.tasks[stepId].durationWorkingDays,
+            calendar
+        ));
+        const lags = dependencies.map(dependency => {
+            const predecessor = preview.taskById[String(dependency.predecessorId)];
+            const type = String(dependency.type || 'FS').toUpperCase();
+            const base = type === 'FS'
+                ? engine.toISODate(engine.addWorkingDays(predecessor.plannedFinish, 2, calendar))
+                : type === 'SS'
+                    ? predecessor.plannedStart
+                    : type === 'FF'
+                        ? predecessor.plannedFinish
+                        : predecessor.plannedStart;
+            const target = type === 'FF' || type === 'SF' ? desiredFinish : desiredStart;
+            return engine.workingDayOffset(base, target, calendar);
+        });
+        if (lags.some(lag => !Number.isInteger(lag) || lag < 0 || lag > 365)) {
+            setScheduleTemplateError('Không thể kéo sớm hơn điều kiện tiền nhiệm hoặc vượt quá 365 ngày trễ.');
+            return;
+        }
+        dependencies.forEach((dependency, index) => { dependency.lagWorkingDays = lags[index]; });
+        setScheduleTemplateError('');
+        renderScheduleTemplateEditor();
+    }
+
+    function bindGanttBar(bar, stepId, preview, calendar, daySpan) {
+        bar.addEventListener('pointerdown', event => {
+            if (event.button !== 0) return;
+            const resize = event.target.closest('.admin-schedule-gantt-resize');
+            const track = bar.parentElement;
+            const rect = track.getBoundingClientRect();
+            const startX = event.clientX;
+            const originalDuration = Number(scheduleTemplateDraft.tasks[stepId].durationWorkingDays);
+            const originalStart = preview.taskById[stepId].plannedStart;
+            bar.setPointerCapture?.(event.pointerId);
+            const move = moveEvent => {
+                const delta = Math.round(((moveEvent.clientX - startX) / Math.max(1, rect.width)) * daySpan);
+                if (resize) bar.style.width = `${Math.max(7, Number.parseFloat(bar.style.width) + (delta / Math.max(1, daySpan)) * 100)}%`;
+                else bar.style.transform = `translateX(${(delta / Math.max(1, daySpan)) * rect.width}px)`;
+            };
+            const finish = upEvent => {
+                const delta = Math.round(((upEvent.clientX - startX) / Math.max(1, rect.width)) * daySpan);
+                bar.removeEventListener('pointermove', move);
+                bar.removeEventListener('pointerup', finish);
+                if (resize) {
+                    const duration = Math.min(365, Math.max(1, originalDuration + delta));
+                    if (duration !== originalDuration) scheduleTemplateDraft.tasks[stepId].durationWorkingDays = duration;
+                    setScheduleTemplateError('');
+                    renderScheduleTemplateEditor();
+                    return;
+                }
+                if (delta) updateLagFromGantt(stepId, shiftPreviewWorkingDate(originalStart, delta, calendar), preview, calendar);
+                else bar.style.transform = '';
+            };
+            bar.addEventListener('pointermove', move);
+            bar.addEventListener('pointerup', finish, { once: true });
+        });
+    }
+
+    function renderScheduleTemplateGantt() {
+        const Template = window.DLegalScheduleTemplate;
+        const engine = window.ProjectScheduleEngine;
+        const calendar = previewCalendar();
+        if (!Template || !engine || !calendar) {
+            elements.scheduleTemplateGantt.textContent = 'Bộ máy Gantt chưa sẵn sàng.';
+            return;
+        }
+        try {
+            const preview = Template.instantiateScheduleTemplate(scheduleTemplatePayload(), previewAnchorDate(), { calendar });
+            const tasks = preview.tasks;
+            const start = tasks.map(task => task.plannedStart).sort()[0];
+            const finish = tasks.map(task => task.plannedFinish).sort().at(-1);
+            const daySpan = Math.max(1, engine.workingDayOffset(start, finish, calendar) + 1);
+            const axis = document.createElement('div');
+            axis.className = 'admin-schedule-gantt-axis';
+            const blank = document.createElement('span');
+            blank.textContent = 'Thủ tục';
+            const ticks = document.createElement('div');
+            ticks.className = 'admin-schedule-gantt-ticks';
+            [0, .25, .5, .75, 1].forEach(ratio => {
+                const tick = document.createElement('span');
+                tick.textContent = formatSchedulePreviewDate(shiftPreviewWorkingDate(start, Math.round(daySpan * ratio), calendar));
+                ticks.append(tick);
+            });
+            axis.append(blank, ticks);
+            const rows = tasks.map(task => {
+                const row = document.createElement('div');
+                row.className = 'admin-schedule-gantt-row';
+                const label = document.createElement('span');
+                label.className = 'admin-schedule-gantt-label';
+                label.textContent = `Bước ${task.id} · ${SCHEDULE_STEP_LABELS[task.id]}`;
+                const track = document.createElement('div');
+                track.className = 'admin-schedule-gantt-track';
+                const left = Math.max(0, engine.workingDayOffset(start, task.plannedStart, calendar) / daySpan * 100);
+                const width = Math.max(1, task.durationWorkingDays / daySpan * 100);
+                const bar = document.createElement('div');
+                bar.className = 'admin-schedule-gantt-bar';
+                bar.style.left = `${left}%`;
+                bar.style.width = `${width}%`;
+                bar.dataset.anchor = String(task.id === String(scheduleTemplateDraft.anchorStepId));
+                bar.title = `${formatSchedulePreviewDate(task.plannedStart)} – ${formatSchedulePreviewDate(task.plannedFinish)} · ${task.durationWorkingDays} ngày làm việc`;
+                const resize = document.createElement('button');
+                resize.type = 'button';
+                resize.className = 'admin-schedule-gantt-resize';
+                resize.setAttribute('aria-label', `Đổi thời lượng Bước ${task.id}`);
+                bar.append(resize);
+                bindGanttBar(bar, String(task.id), preview, calendar, daySpan);
+                track.append(bar);
+                row.append(label, track);
+                return row;
+            });
+            elements.scheduleTemplateGantt.replaceChildren(axis, ...rows);
+        } catch (error) {
+            elements.scheduleTemplateGantt.textContent = error?.message || 'Mẫu tiến độ không hợp lệ.';
+        }
+    }
+
+    function renderScheduleTemplateEditor() {
+        if (!scheduleTemplateDraft) return;
+        elements.scheduleTemplateName.textContent = scheduleTemplateDraft.name || 'Mẫu tiến độ mặc định';
+        elements.scheduleTemplateRevision.textContent = `Revision ${Number(scheduleTemplate?.revision || 0)}`;
+        renderScheduleTemplateAnchor();
+        renderScheduleTemplateGrid();
+        renderScheduleTemplateGantt();
+        const showConfig = scheduleTemplateMobileView === 'config';
+        elements.scheduleTemplateConfigTab.classList.toggle('is-active', showConfig);
+        elements.scheduleTemplateConfigTab.setAttribute('aria-selected', String(showConfig));
+        elements.scheduleTemplateGanttTab.classList.toggle('is-active', !showConfig);
+        elements.scheduleTemplateGanttTab.setAttribute('aria-selected', String(!showConfig));
+        elements.scheduleTemplateConfigPanel.hidden = window.matchMedia('(max-width: 900px)').matches && !showConfig;
+        elements.scheduleTemplateGanttPanel.hidden = window.matchMedia('(max-width: 900px)').matches && showConfig;
+        updateScheduleTemplateSaveState();
+    }
+
+    async function loadScheduleTemplate() {
+        if (!hasCurrentPermission('schedule.template.manage')) return;
+        elements.scheduleTemplateLoadingState.hidden = false;
+        elements.scheduleTemplateErrorState.hidden = true;
+        elements.scheduleTemplateEditor.hidden = true;
+        setButtonBusy(elements.refreshScheduleTemplateButton, true, 'Đang tải…');
+        try {
+            const result = await client.call('getDefaultScheduleTemplate', {});
+            scheduleTemplate = cloneScheduleTemplate(result);
+            scheduleTemplateDraft = cloneScheduleTemplate(result);
+            scheduleTemplateLoaded = true;
+            elements.scheduleTemplateReason.value = '';
+            elements.scheduleTemplateLoadingState.hidden = true;
+            elements.scheduleTemplateEditor.hidden = false;
+            setScheduleTemplateError('');
+            renderScheduleTemplateEditor();
+        } catch (error) {
+            scheduleTemplateLoaded = false;
+            elements.scheduleTemplateLoadingState.hidden = true;
+            elements.scheduleTemplateErrorMessage.textContent = apiErrorMessage(error);
+            elements.scheduleTemplateErrorState.hidden = false;
+        } finally {
+            setButtonBusy(elements.refreshScheduleTemplateButton, false);
+        }
+    }
+
+    async function saveScheduleTemplate() {
+        if (!scheduleTemplateDraft || !scheduleTemplateIsDirty()) return;
+        const reason = elements.scheduleTemplateReason.value.trim();
+        if (reason.length < 5 || reason.length > 500) {
+            setScheduleTemplateError('Vui lòng nhập lý do cập nhật từ 5 đến 500 ký tự.');
+            elements.scheduleTemplateReason.focus();
+            return;
+        }
+        setScheduleTemplateError('');
+        setButtonBusy(elements.saveScheduleTemplateButton, true, 'Đang lưu…');
+        try {
+            const saved = await client.call('saveDefaultScheduleTemplate', {
+                template: scheduleTemplatePayload(),
+                expectedRevision: Number(scheduleTemplate.revision || 0),
+                reason
+            });
+            scheduleTemplate = cloneScheduleTemplate(saved);
+            scheduleTemplateDraft = cloneScheduleTemplate(saved);
+            elements.scheduleTemplateReason.value = '';
+            renderScheduleTemplateEditor();
+            showToast(`Đã lưu mẫu tiến độ revision ${saved.revision}. Dự án đã có không bị thay đổi.`, 'success');
+        } catch (error) {
+            setScheduleTemplateError(apiErrorMessage(error));
+        } finally {
+            setButtonBusy(elements.saveScheduleTemplateButton, false);
+            updateScheduleTemplateSaveState();
+        }
     }
 
     function normalizeRolePolicy(raw) {
@@ -621,14 +1093,16 @@
             currentMember = memberFromSession(session);
             const canManageMembers = hasCurrentPermission('member.manage');
             const canManagePolicies = hasCurrentPermission('role_policy.manage');
-            if ((!canManageMembers && !canManagePolicies) || currentMember.status !== 'active') {
+            const canManageScheduleTemplate = hasCurrentPermission('schedule.template.manage');
+            if ((!canManageMembers && !canManagePolicies && !canManageScheduleTemplate) || currentMember.status !== 'active') {
                 window.location.replace('/app');
                 return;
             }
             renderCurrentUser();
             elements.rolePermissionAdminTab.hidden = !canManagePolicies;
             elements.memberAdminTab.hidden = !canManageMembers;
-            switchAdminSection(canManageMembers ? 'members' : 'permissions');
+            elements.scheduleTemplateAdminTab.hidden = !canManageScheduleTemplate;
+            switchAdminSection(canManageMembers ? 'members' : canManageScheduleTemplate ? 'schedule-template' : 'permissions');
             if (canManageMembers) await loadMembers();
         } catch (error) {
             showMemberLoadError(error);
@@ -1123,8 +1597,25 @@
     function bindEvents() {
         elements.memberAdminTab.addEventListener('click', () => switchAdminSection('members'));
         elements.rolePermissionAdminTab.addEventListener('click', () => switchAdminSection('permissions'));
+        elements.scheduleTemplateAdminTab.addEventListener('click', () => switchAdminSection('schedule-template'));
         elements.refreshRolePoliciesButton.addEventListener('click', loadRolePolicies);
         elements.saveRolePolicyButton.addEventListener('click', saveSelectedRolePolicy);
+        elements.refreshScheduleTemplateButton.addEventListener('click', loadScheduleTemplate);
+        elements.saveScheduleTemplateButton.addEventListener('click', saveScheduleTemplate);
+        elements.scheduleTemplateAnchor.addEventListener('change', () => {
+            if (!scheduleTemplateDraft) return;
+            scheduleTemplateDraft.anchorStepId = elements.scheduleTemplateAnchor.value;
+            setScheduleTemplateError('');
+            renderScheduleTemplateEditor();
+        });
+        elements.scheduleTemplateConfigTab.addEventListener('click', () => {
+            scheduleTemplateMobileView = 'config';
+            renderScheduleTemplateEditor();
+        });
+        elements.scheduleTemplateGanttTab.addEventListener('click', () => {
+            scheduleTemplateMobileView = 'gantt';
+            renderScheduleTemplateEditor();
+        });
         elements.confirmRolePolicyReauthenticate.addEventListener('click', async () => {
             const password = elements.rolePolicyReauthenticatePassword.value;
             if (!password) {

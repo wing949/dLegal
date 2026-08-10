@@ -48,6 +48,16 @@
         return false;
     }
 
+    function canManageSchedule() {
+        return global.canManageProjectSchedule?.() === true;
+    }
+
+    function requireScheduleManageAccess() {
+        if (canManageSchedule()) return true;
+        global.alert('Bạn không có quyền sửa hoặc chấp nhận kế hoạch tiến độ.');
+        return false;
+    }
+
     function planningView(project) {
         const draft = project.schedule?.draft || {};
         return {
@@ -91,11 +101,16 @@
             const isReopened = actual.needsReview === true;
             const start = source.startDates?.[id] || source.startDate;
             const finish = source.deadlines?.[id] || '';
-            const savedDependencies = Array.isArray(saved.dependencies)
+            const hasSavedDependencies = Array.isArray(saved.dependencies);
+            const savedDependencies = hasSavedDependencies
                 ? saved.dependencies.filter(dep =>
-                    String(dep.type || 'FS').toUpperCase() === 'FS' &&
+                    ['FS', 'SS', 'FF', 'SF'].includes(String(dep.type || 'FS').toUpperCase()) &&
                     activeStepIds.has(String(dep.predecessorId))
-                )
+                ).map(dep => ({
+                    predecessorId: String(dep.predecessorId),
+                    type: String(dep.type || 'FS').toUpperCase(),
+                    lagWorkingDays: Math.max(0, Number(dep.lagWorkingDays) || 0)
+                }))
                 : [];
             return {
                 id,
@@ -106,7 +121,7 @@
                 actualStart: actual.actualStart || '',
                 actualFinish: isReopened ? '' : (actual.actualFinish || ''),
                 remainingWorkingDays: saved.remainingWorkingDays,
-                dependencies: savedDependencies.length
+                dependencies: hasSavedDependencies
                     ? savedDependencies
                     : (index ? [{ predecessorId: String(steps[index - 1].id), type: 'FS', lagWorkingDays: 0 }] : [])
             };
@@ -173,6 +188,187 @@
         };
     }
 
+    function serialiseScheduleForProposal(schedule, useForecast = false) {
+        const tasks = (schedule.tasks || []).map(task => ({
+            id: String(task.id),
+            name: task.name || `Bước ${task.id}`,
+            plannedStart: useForecast ? task.forecastStart : task.plannedStart,
+            plannedFinish: useForecast ? task.forecastFinish : task.plannedFinish,
+            durationWorkingDays: useForecast
+                ? Math.max(1, Number(task.remainingWorkingDays) || Number(task.durationWorkingDays) || 1)
+                : Number(task.durationWorkingDays) || 1,
+            dependencies: (task.dependencies || []).map(dependency => ({ ...dependency }))
+        }));
+        return {
+            projectStart: useForecast ? schedule.forecastProjectStart : schedule.projectStart,
+            projectFinish: useForecast ? schedule.forecastProjectFinish : schedule.projectFinish,
+            projectDurationWorkingDays: useForecast
+                ? Number(schedule.forecastProjectDurationWorkingDays) || 0
+                : Number(schedule.projectDurationWorkingDays) || 0,
+            tasks
+        };
+    }
+
+    function proposalChanges(latestPlan, proposalSchedule) {
+        const baseline = new Map((latestPlan?.tasks || []).map(task => [String(task.id), task]));
+        return proposalSchedule.tasks.reduce((changes, task) => {
+            const previous = baseline.get(String(task.id));
+            if (!previous || previous.plannedStart !== task.plannedStart || previous.plannedFinish !== task.plannedFinish) {
+                changes.push({
+                    stepId: String(task.id),
+                    name: task.name || `Bước ${task.id}`,
+                    before: formatRange(previous?.plannedStart, previous?.plannedFinish),
+                    after: formatRange(task.plannedStart, task.plannedFinish)
+                });
+            }
+            return changes;
+        }, []);
+    }
+
+    function pendingProposal(project) {
+        const proposals = Array.isArray(project.schedule?.proposals) ? project.schedule.proposals : [];
+        return proposals.filter(item => item?.status === 'draft').at(-1) || null;
+    }
+
+    function templateSnapshot(template, anchorDate) {
+        return {
+            id: String(template.id || 'default'),
+            revision: Number(template.revision) || 0,
+            name: String(template.name || 'Mẫu tiến độ mặc định'),
+            anchorStepId: String(template.anchorStepId || ''),
+            anchorDate,
+            createdAt: new Date().toISOString()
+        };
+    }
+
+    async function createTemplateProposal(project, Engine) {
+        if (!requireScheduleManageAccess()) return;
+        const Template = global.DLegalScheduleTemplate;
+        const loadTemplate = global.dLegalCloudStore?.getDefaultScheduleTemplate;
+        if (!Template?.instantiateScheduleTemplate || typeof loadTemplate !== 'function') {
+            global.alert('Mẫu tiến độ chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
+            return;
+        }
+        const anchorDate = String(global.prompt('Ngày bắt đầu dự kiến của Bước mốc neo (YYYY-MM-DD):', vietnamToday()) || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(anchorDate)) {
+            if (anchorDate) global.alert('Vui lòng nhập ngày theo định dạng YYYY-MM-DD.');
+            return;
+        }
+        try {
+            const template = await loadTemplate();
+            const scheduled = Template.instantiateScheduleTemplate(template, anchorDate, { calendar: calendarFor(project, Engine) });
+            const proposedSchedule = serialiseScheduleForProposal(scheduled);
+            const latest = legacyPlans(project).at(-1);
+            const proposal = {
+                id: `template_${Date.now()}`,
+                type: 'template',
+                status: 'draft',
+                createdAt: new Date().toISOString(),
+                createdBy: actor(),
+                reason: 'Tạo đề xuất từ mẫu tiến độ mặc định.',
+                template: templateSnapshot(template, scheduled.anchorDate),
+                workflowStepIds: (template.workflowStepIds || []).map(String),
+                proposedSchedule,
+                changes: proposalChanges(latest, proposedSchedule)
+            };
+            project.schedule = project.schedule || {};
+            project.schedule.proposals = (project.schedule.proposals || []).filter(item => item?.status !== 'draft').concat([proposal]);
+            global.saveProjectsState?.();
+            global.selectProject?.(project.id);
+        } catch (error) {
+            global.alert(error?.message || 'Không thể tạo đề xuất từ mẫu tiến độ.');
+        }
+    }
+
+    function createForecastAdjustmentProposal(project, latestPlan, schedule) {
+        if (!requireScheduleManageAccess()) return;
+        const proposedSchedule = serialiseScheduleForProposal(schedule, true);
+        const changes = proposalChanges(latestPlan, proposedSchedule);
+        if (!changes.length) return;
+        project.schedule = project.schedule || {};
+        project.schedule.proposals = (project.schedule.proposals || []).filter(item => item?.status !== 'draft').concat([{
+            id: `forecast_${Date.now()}`,
+            type: 'forecast_adjustment',
+            status: 'draft',
+            createdAt: new Date().toISOString(),
+            createdBy: actor(),
+            reason: 'Đề xuất điều chỉnh theo dự báo thực tế.',
+            proposedSchedule,
+            changes
+        }]);
+        global.saveProjectsState?.();
+        global.selectProject?.(project.id);
+    }
+
+    async function acceptProposal(project, proposalId) {
+        if (!requireScheduleManageAccess()) return;
+        const proposal = (project.schedule?.proposals || []).find(item => String(item?.id) === String(proposalId) && item?.status === 'draft');
+        if (!proposal?.proposedSchedule?.tasks?.length) return;
+        const reason = String(global.prompt('Lý do chấp nhận đề xuất điều chỉnh:', proposal.reason || '') || '').trim();
+        if (reason.length < 5) {
+            global.alert('Vui lòng nhập lý do từ 5 ký tự để lưu phiên bản kế hoạch mới.');
+            return;
+        }
+        const flush = await global.flushDLegalProjectChanges?.();
+        if (!flush?.ok) {
+            global.alert(flush?.error?.message || 'Không thể đồng bộ đề xuất trước khi chấp nhận. Vui lòng thử lại.');
+            return;
+        }
+        const expectedRevision = global.getDLegalProjectsRevision?.();
+        const accept = global.dLegalCloudStore?.acceptProjectScheduleProposal;
+        if (!Number.isInteger(expectedRevision) || typeof accept !== 'function') {
+            global.alert('Dịch vụ xác nhận đề xuất tiến độ chưa sẵn sàng. Vui lòng tải lại trang.');
+            return;
+        }
+        const result = await accept({
+            projectId: project.id,
+            proposalId,
+            expectedRevision,
+            reason
+        });
+        if (!result?.ok || !global.applyDLegalProjectAggregateMutation?.(result)) {
+            global.alert(result?.error?.message || 'Không thể chấp nhận đề xuất tiến độ. Vui lòng tải lại dữ liệu và thử lại.');
+            return;
+        }
+        global.selectProject?.(project.id);
+    }
+
+    function discardProposal(project, proposalId) {
+        if (!requireScheduleManageAccess()) return;
+        project.schedule = project.schedule || {};
+        project.schedule.proposals = (project.schedule.proposals || []).filter(item => String(item?.id) !== String(proposalId));
+        global.saveProjectsState?.();
+        global.selectProject?.(project.id);
+    }
+
+    function renderProposalCard(proposal, editable) {
+        const changes = (proposal?.changes || []).slice(0, 4).map(change => `
+            <li><strong>${escapeHtml(change.name || `Bước ${change.stepId}`)}</strong><span>${escapeHtml(change.before)} → ${escapeHtml(change.after)}</span></li>
+        `).join('');
+        const extraCount = Math.max(0, (proposal?.changes || []).length - 4);
+        const title = proposal?.type === 'forecast_adjustment'
+            ? 'Đề xuất điều chỉnh theo thực tế'
+            : 'Đề xuất từ mẫu tiến độ';
+        const actions = editable
+            ? `<div class="plan-proposal-actions"><button type="button" class="action-btn-custom" data-plan-action="discard-proposal" data-proposal-id="${escapeHtml(proposal.id)}">Bỏ qua</button><button type="button" class="action-btn-custom primary" data-plan-action="accept-proposal" data-proposal-id="${escapeHtml(proposal.id)}">Xem và chấp nhận</button></div>`
+            : '<p class="plan-proposal-readonly">Chỉ người có quyền quản lý lịch mới có thể chấp nhận hoặc bỏ qua đề xuất này.</p>';
+        return `<section class="plan-proposal-card" aria-label="${escapeHtml(title)}">
+            <div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(proposal?.reason || 'Bạn cần xem và xác nhận trước khi tạo phiên bản kế hoạch mới.')}</p></div>
+            ${changes ? `<ul class="plan-proposal-changes">${changes}${extraCount ? `<li><span>… và ${extraCount} bước khác</span></li>` : ''}</ul>` : ''}
+            ${actions}
+        </section>`;
+    }
+
+    function renderTemplateSuggestionCard(editable) {
+        const actions = editable
+            ? '<div class="plan-proposal-actions"><button type="button" class="action-btn-custom primary" data-plan-action="template-proposal"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Dùng mẫu làm gợi ý</button><button type="button" class="action-btn-custom" data-plan-action="manual-plan">Tự lập kế hoạch</button></div>'
+            : '<p class="plan-proposal-readonly">Bạn có thể xem lịch; cần quyền quản lý lịch để tạo đề xuất hoặc tự lập kế hoạch.</p>';
+        return `<section class="plan-proposal-card plan-proposal-card--suggestion">
+            <div><strong>Chưa có kế hoạch</strong><p>Dùng mẫu để tạo một đề xuất có thể xem trước, hoặc tự lập lịch trong phần Lịch. Không lựa chọn nào tự ghi đè dữ liệu hiện có.</p></div>
+            ${actions}
+        </section>`;
+    }
+
     function applyDraft(project) {
         project.schedule = project.schedule || {};
         const draft = project.schedule?.draft || {};
@@ -208,7 +404,7 @@
     }
 
     function commitPlan(project, Engine, reasonOverride) {
-        if (!requireEditAccess()) return null;
+        if (!requireScheduleManageAccess()) return null;
         const currentPlans = legacyPlans(project);
         const version = currentPlans.length;
         let reason = version === 0 ? 'Khởi tạo kế hoạch' : String(reasonOverride || '').trim();
@@ -247,7 +443,7 @@
         const plans = legacyPlans(project);
         const latest = plans.at(-1);
         const draft = hasDraft(project);
-        const editable = canEditWorkspace();
+        const editable = canManageSchedule();
         const workflowManaged = typeof global.saveStepScheduleDraft === 'function';
         const hasWorkItemPlan = Number(project.schedule?.workItemScheduleRevision || 0) > 0;
         const allActual = completedFinish(project, schedule.tasks);
@@ -264,7 +460,7 @@
             const actualText = actual?.actualFinish
                 ? `${formatDate(actual.actualFinish)}${actual.isWorkflowDerived ? '<small>Từ check-in đầu việc</small>' : actual.needsReview ? '<small>Cần rà soát</small>' : ''}`
                 : (stepComplete ? 'Chưa ghi nhận' : 'Đang thực hiện');
-            const canClearActual = editable && actual?.actualFinish && !actual.isWorkflowDerived && project.schedule?.actuals?.[task.id]?.actualFinish;
+            const canClearActual = canEditWorkspace() && actual?.actualFinish && !actual.isWorkflowDerived && project.schedule?.actuals?.[task.id]?.actualFinish;
             return `<tr><th scope="row">${escapeHtml(task.name)}<small>${task.isBlocked ? 'Bị chặn' : `${task.durationWorkingDays} ngày làm việc`}</small></th>${plans.map(plan => `<td>${escapeHtml(planCell(plan, task.id))}</td>`).join('')}<td class="plan-actual-cell">${actualText}${canClearActual ? `<button type="button" class="plan-clear-actual" data-step-id="${escapeHtml(task.id)}">Xóa ngày</button>` : ''}</td></tr>`;
         }).join('');
         const comparisons = plans.length ? plans.map(plan => {
@@ -273,25 +469,61 @@
             const text = outcome.delta > 0 ? `trễ ${outcome.delta} ngày (${outcome.percent}%)` : outcome.delta < 0 ? `sớm ${Math.abs(outcome.delta)} ngày (${Math.abs(outcome.percent)}%)` : 'đúng hạn (0%)';
             return `<span class="plan-variance ${state}"><b>${escapeHtml(plan.version === 0 ? 'KH gốc' : `ĐC ${plan.version}`)}:</b> ${text}</span>`;
         }).join('') : '<span class="plan-variance">Lưu kế hoạch ban đầu để bắt đầu so sánh.</span>';
+        const draftProposal = pendingProposal(project);
+        const latestOutcome = latest ? outcomeFor(latest, schedule, project) : null;
+        const startupSuggestion = !plans.length && !hasWorkItemPlan && project.schedule?.planningChoice !== 'manual' && !draftProposal
+            ? renderTemplateSuggestionCard(editable)
+            : '';
+        const proposalContent = draftProposal
+            ? renderProposalCard(draftProposal, editable)
+            : latestOutcome?.delta > 0
+                ? `<section class="plan-proposal-card plan-proposal-card--late"><div><strong>Đề xuất điều chỉnh</strong><p>Dự báo hiện tại trễ ${latestOutcome.delta} ngày làm việc so với ${escapeHtml(latest.name)}. Hệ thống chưa thay đổi lịch; hãy tạo đề xuất để xem các bước cần điều chỉnh.</p></div>${editable ? '<div class="plan-proposal-actions"><button type="button" class="action-btn-custom primary" data-plan-action="forecast-proposal">Tạo đề xuất điều chỉnh</button></div>' : '<p class="plan-proposal-readonly">Cần quyền quản lý lịch để tạo đề xuất điều chỉnh.</p>'}</section>`
+                : '';
         const historyContent = plans.length
             ? `<div class="plan-history-scroll"><table class="plan-history-table" style="--plan-version-count:${Math.max(1, plans.length)}"><thead><tr><th>Thủ tục</th>${versionHeaders}<th>Thực tế hoàn thành</th></tr></thead><tbody>${rows || '<tr><td colspan="3">Chưa có thủ tục để hiển thị.</td></tr>'}</tbody></table></div>`
             : `<div class="plan-empty-state"><i class="fa-regular fa-calendar-plus"></i><div><strong>${hasWorkItemPlan ? 'Kế hoạch deadline đã được chốt' : 'Chưa có kế hoạch được chốt'}</strong><p>${workflowManaged ? 'Dùng <b>Sửa kế hoạch</b> và <b>Lưu lịch</b> tại thủ tục đang mở để quản lý đồng thời lịch thủ tục và deadline từng đầu việc.' : 'Chốt lịch hiện tại thành <b>Kế hoạch ban đầu</b> để theo dõi các lần điều chỉnh và kết quả thực tế.'}</p></div></div>`;
         const summaryContent = plans.length ? `<div class="plan-summary"><div><span>Hạn mới nhất</span><strong>${formatDate(latest?.projectFinish)}</strong></div><div><span>Kết quả</span><strong>${formatDate(allActual || schedule.forecastProjectFinish)}${allActual ? '' : ' · Dự báo tạm tính'}</strong></div><div class="plan-variance-list"><span>So với kế hoạch</span>${comparisons}</div></div>` : '';
+        const planTools = workflowManaged
+            ? '<span class="plan-draft-status">Lưu tại thủ tục phía trên</span>'
+            : editable
+                ? `<button type="button" class="action-btn-custom" data-plan-action="discard" ${draft ? '' : 'disabled'}>Hủy thay đổi</button><button type="button" class="action-btn-custom primary" data-plan-action="save" ${draft || !plans.length ? '' : 'disabled'}><i class="fa-solid fa-floppy-disk"></i> ${plans.length ? 'Lưu kế hoạch' : 'Lưu kế hoạch ban đầu'}</button>`
+                : '';
 
         host.innerHTML = `<section class="project-schedule-panel plan-history-panel">
-            <div class="project-schedule-head"><div><h3>Lịch sử kế hoạch &amp; thực tế</h3><p>${headerSummary}</p></div><div class="project-schedule-tools"><span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${draft ? 'Có thay đổi chưa lưu' : (plans.length ? `${plans.length} phiên bản kế hoạch` : hasWorkItemPlan ? 'Đã chốt deadline' : 'Chưa chốt kế hoạch')}</span>${workflowManaged ? '<span class="plan-draft-status">Lưu tại thủ tục phía trên</span>' : `<button type="button" class="action-btn-custom" data-plan-action="discard" ${editable && draft ? '' : 'disabled'}>Hủy thay đổi</button><button type="button" class="action-btn-custom primary" data-plan-action="save" ${editable && (draft || !plans.length) ? '' : 'disabled'}><i class="fa-solid fa-floppy-disk"></i> ${plans.length ? 'Lưu kế hoạch' : 'Lưu kế hoạch ban đầu'}</button>`}</div></div>
+            <div class="project-schedule-head"><div><h3>Lịch sử kế hoạch &amp; thực tế</h3><p>${headerSummary}</p></div><div class="project-schedule-tools"><span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${draft ? 'Có thay đổi chưa lưu' : (plans.length ? `${plans.length} phiên bản kế hoạch` : hasWorkItemPlan ? 'Đã chốt deadline' : 'Chưa chốt kế hoạch')}</span>${planTools}</div></div>
             ${summaryContent}
+            ${startupSuggestion}
+            ${proposalContent}
             ${historyContent}
         </section>`;
 
         host.querySelector('[data-plan-action="discard"]')?.addEventListener('click', () => {
-            if (!requireEditAccess()) return;
+            if (!requireScheduleManageAccess()) return;
             project.schedule = project.schedule || {};
             project.schedule.draft = { startDates: {}, deadlines: {}, stepDurations: {}, stepAssignees: {}, workItemTargets: {}, adjustingSteps: {} };
             global.selectProject?.(project.id);
         });
         host.querySelector('[data-plan-action="save"]')?.addEventListener('click', async () => {
             commitPlan(project, Engine);
+        });
+        host.querySelector('[data-plan-action="template-proposal"]')?.addEventListener('click', () => {
+            void createTemplateProposal(project, Engine);
+        });
+        host.querySelector('[data-plan-action="manual-plan"]')?.addEventListener('click', () => {
+            if (!requireScheduleManageAccess()) return;
+            project.schedule = project.schedule || {};
+            project.schedule.planningChoice = 'manual';
+            global.saveProjectsState?.();
+            global.selectProject?.(project.id);
+        });
+        host.querySelector('[data-plan-action="forecast-proposal"]')?.addEventListener('click', () => {
+            if (latest) createForecastAdjustmentProposal(project, latest, schedule);
+        });
+        host.querySelector('[data-plan-action="accept-proposal"]')?.addEventListener('click', event => {
+            void acceptProposal(project, event.currentTarget.dataset.proposalId);
+        });
+        host.querySelector('[data-plan-action="discard-proposal"]')?.addEventListener('click', event => {
+            discardProposal(project, event.currentTarget.dataset.proposalId);
         });
         host.querySelectorAll('.plan-clear-actual').forEach(button => button.addEventListener('click', () => {
             if (!requireEditAccess()) return;
