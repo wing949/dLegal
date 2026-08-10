@@ -1215,6 +1215,73 @@ function testConfigurableProjectWorkflowBehavior() {
     assert.equal(configured.reportStepCount, 3, 'Gantt báo cáo chỉ được xuất các bước đang áp dụng');
 }
 
+function testInitialWorkflowProcedureConfigurationBehavior() {
+    const { context } = createTrackerContext();
+    const configured = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        const legacyStepIds = getTrackerSteps({ id: 'legacy-project' }).map(step => step.id);
+        project.workflowStepIds = [1, 2, 5];
+        project.step_5_iterations = ['initial', 'amendment_1'];
+        project.step_5_active_iteration = 'amendment_1';
+        project.customStepItems = {
+            '5__amendment_1': [{ key: 'custom_ke_hoach', text: 'Kế hoạch điều chỉnh', isCustom: true }]
+        };
+        project.itemComments = {
+            '5__amendment_1': { custom_ke_hoach: [{ content: 'Giữ lại ghi chú', createdAt: '2026-08-10T00:00:00.000Z' }] }
+        };
+        const workItemId = getProjectWorkItemId(project.id, 5, 'submission__amendment_1');
+        getProjectWorkItemMap(project.id).set(workItemId, {
+            id: workItemId,
+            projectId: String(project.id),
+            stepId: 5,
+            itemKey: 'submission__amendment_1',
+            status: 'completed',
+            revisions: [{ id: 'revision-ke-qua', files: [{ name: 'ket-qua.pdf' }] }]
+        });
+
+        const updated = applyProjectInitialWorkflowStepSelection(project, [8, 2, 2, 99]);
+        const hiddenStepIds = getTrackerSteps(project).map(step => step.id);
+        const fallbackStepId = getProjectWorkflowFallbackStepId(project, 5);
+        const invalid = applyProjectInitialWorkflowStepSelection(project, []);
+        const afterInvalidStepIds = getTrackerSteps(project).map(step => step.id);
+        const restored = applyProjectInitialWorkflowStepSelection(project, [5, 2]);
+        const restoredStepIds = getTrackerSteps(project).map(step => step.id);
+        const restoredCurrentStepId = getProjectWorkflowFallbackStepId(project, 5);
+
+        return JSON.stringify({
+            updated,
+            legacyStepIds,
+            hiddenStepIds,
+            fallbackStepId,
+            invalid,
+            afterInvalidStepIds,
+            restored,
+            restoredStepIds,
+            restoredCurrentStepId,
+            iterations: project.step_5_iterations,
+            activeIteration: project.step_5_active_iteration,
+            customItem: project.customStepItems['5__amendment_1'][0].text,
+            comment: project.itemComments['5__amendment_1'].custom_ke_hoach[0].content,
+            revisionFile: getProjectWorkItemMap(project.id).get(workItemId).revisions[0].files[0].name
+        });
+    })()`, context));
+
+    assert.deepEqual(configured.updated, { ok: true, stepIds: [2, 8] }, 'Cấp mới phải lưu đúng các bước hợp lệ theo thứ tự chuẩn');
+    assert.deepEqual(configured.legacyStepIds, [1, 2, 3, 4, 5, 6, 7, 8], 'Dự án cũ chưa có cấu hình phải mặc định đủ tám thủ tục');
+    assert.deepEqual(configured.hiddenStepIds, [2, 8], 'Chọn hai thủ tục phải chỉ hiển thị đúng hai thủ tục trong luồng hiện hành');
+    assert.equal(configured.fallbackStepId, 2, 'Bỏ thủ tục đang xem phải chuyển về thủ tục áp dụng đầu tiên');
+    assert.deepEqual(configured.invalid, { ok: false, stepIds: [2, 8] }, 'Không được cho phép cấu hình thủ tục trống');
+    assert.deepEqual(configured.afterInvalidStepIds, [2, 8], 'Lưu cấu hình rỗng không được làm đổi luồng hiện hành');
+    assert.deepEqual(configured.restored, { ok: true, stepIds: [2, 5] });
+    assert.deepEqual(configured.restoredStepIds, [2, 5], 'Chọn lại thủ tục phải đưa thủ tục đó trở lại luồng hiện hành');
+    assert.equal(configured.restoredCurrentStepId, 5, 'Thủ tục đang xem vẫn được giữ khi còn thuộc cấu hình mới');
+    assert.deepEqual(configured.iterations, ['initial', 'amendment_1'], 'Ẩn thủ tục không được xóa đợt điều chỉnh');
+    assert.equal(configured.activeIteration, 'amendment_1', 'Ẩn thủ tục không được đổi đợt điều chỉnh đang mở');
+    assert.equal(configured.customItem, 'Kế hoạch điều chỉnh', 'Ẩn thủ tục không được xóa đầu việc tùy chỉnh');
+    assert.equal(configured.comment, 'Giữ lại ghi chú', 'Ẩn thủ tục không được xóa ghi chú');
+    assert.equal(configured.revisionFile, 'ket-qua.pdf', 'Ẩn thủ tục không được xóa revision hay hồ sơ');
+}
+
 async function testChecklistCommentModalFailureBehavior() {
     const { context, elements } = createTrackerContext();
     const modal = {
@@ -3168,6 +3235,7 @@ async function run() {
     testContracts();
     testProjectionBehavior();
     testConfigurableProjectWorkflowBehavior();
+    testInitialWorkflowProcedureConfigurationBehavior();
     testProcedureIterationIntegrityBehavior();
     testLegacyIterationCustomizationFallbackAndCopyOnWrite();
     testProcedureIterationScopedCustomizationBehavior();
