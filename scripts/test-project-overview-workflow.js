@@ -1796,6 +1796,16 @@ async function testAmendmentAssignmentUsesScopedItemKey() {
 
 async function testStandardCheckInUploadsSelectedFile() {
     const { context } = createTrackerContext();
+    assert.equal(
+        typeof context.window.syncProjectWorkItemCompletionDate,
+        'function',
+        'Ô ngày Check-in phải xuất helper đồng bộ ra window để onchange hoạt động trong Production'
+    );
+    assert.equal(
+        typeof context.window.openProjectWorkItemCompletionDatePicker,
+        'function',
+        'Nút lịch của ô ngày Check-in phải mở được picker trong Production'
+    );
     const resultJson = await vm.runInContext(`(async () => {
         const project = projects[0];
         const item = STEP_DOCUMENTS[2][0];

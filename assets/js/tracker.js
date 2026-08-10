@@ -9670,6 +9670,9 @@ function openProjectWorkItemCompletionDatePicker(button) {
     else nativeInput.click();
 }
 
+window.syncProjectWorkItemCompletionDate = syncProjectWorkItemCompletionDate;
+window.openProjectWorkItemCompletionDatePicker = openProjectWorkItemCompletionDatePicker;
+
 function getProjectWorkItemActualCompletionDate(form) {
     const displayInput = form?.elements?.actualCompletionDateDisplay;
     const nativeInput = form?.elements?.actualCompletionDate;
