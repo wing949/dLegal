@@ -6467,6 +6467,54 @@
     }
 }
 
+/* Tổng hợp hồ sơ Kết quả của từng thủ tục và đợt điều chỉnh. */
+.project-result-portfolio { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--panel-border); border-radius: var(--radius-control); background: var(--panel-bg); }
+.project-result-portfolio-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.project-result-portfolio-head h3 { margin: 0; font-size: var(--font-size-md); }
+.project-result-portfolio-head p { margin: 4px 0 0; color: var(--text-secondary); font-size: var(--font-size-sm); }
+.project-result-portfolio-count, .project-result-procedure-count { flex: 0 0 auto; border-radius: var(--radius-pill); padding: 5px 8px; background: rgba(22, 163, 74, .12); color: var(--accent-green, #15803d); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
+.project-result-portfolio-state { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 12px; border: 1px dashed var(--panel-border); border-radius: var(--radius-control); color: var(--text-secondary); font-size: var(--font-size-sm); }
+.project-result-portfolio-state > i { color: var(--accent-blue); }
+.project-result-portfolio-state--error { border-style: solid; border-color: color-mix(in srgb, var(--accent-red) 42%, var(--panel-border)); color: var(--accent-red); }
+.project-result-portfolio-state--error .action-btn-custom { margin-left: auto; }
+.project-result-procedure-list { display: grid; gap: 8px; }
+.project-result-procedure { overflow: clip; border: 1px solid var(--panel-border); border-radius: var(--radius-control); background: color-mix(in srgb, var(--panel-bg) 97%, var(--accent-blue) 3%); }
+.project-result-procedure > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.project-result-procedure > summary::-webkit-details-marker { display: none; }
+.project-result-procedure > summary > span:first-child { min-width: 0; }
+.project-result-procedure > summary small { display: block; color: var(--text-secondary); font-size: var(--font-size-label); font-weight: var(--font-weight-bold); text-transform: uppercase; }
+.project-result-procedure > summary strong { display: block; margin-top: 2px; font-size: var(--font-size-base); overflow-wrap: anywhere; }
+.project-result-procedure-count { display: inline-flex; align-items: center; gap: 6px; background: rgba(59, 130, 246, .1); color: var(--accent-blue); }
+.project-result-procedure-count i { transition: transform .18s ease; }
+.project-result-procedure[open] .project-result-procedure-count i { transform: rotate(180deg); }
+.project-result-iteration { padding: 0 12px 12px; border-top: 1px solid var(--panel-border); }
+.project-result-iteration-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; }
+.project-result-iteration-head strong { font-size: var(--font-size-sm); }
+.project-result-iteration-head span { color: var(--text-secondary); font-size: var(--font-size-xs); }
+.project-result-document-list { display: grid; gap: 8px; }
+.project-result-document-card { min-width: 0; padding: 10px; border: 1px solid var(--panel-border); border-radius: var(--radius-control); background: var(--panel-bg); }
+.project-result-document-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.project-result-document-head > div:first-child { min-width: 0; }
+.project-result-document-number { display: block; color: var(--text-secondary); font-size: var(--font-size-label); font-weight: var(--font-weight-bold); text-transform: uppercase; }
+.project-result-document-head h4 { margin: 3px 0 0; font-size: var(--font-size-base); overflow-wrap: anywhere; }
+.project-result-document-head p { margin: 3px 0 0; color: var(--text-secondary); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.project-result-document-status { display: grid; justify-items: end; gap: 5px; flex: 0 0 auto; }
+.project-result-document-status time { color: var(--text-secondary); font-size: var(--font-size-xs); white-space: nowrap; }
+.project-result-document-body { display: grid; gap: 8px; margin-top: 10px; }
+.project-result-document-body .pwi-file-list { margin: 0; }
+.project-result-document-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.project-result-source-button { min-height: 36px; }
+.project-result-source-unavailable { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: var(--font-size-xs); }
+@media (max-width: 760px) {
+    .project-result-portfolio-head, .project-result-document-head { align-items: stretch; flex-direction: column; }
+    .project-result-portfolio-count, .project-result-document-status { justify-self: start; justify-items: start; }
+    .project-result-procedure > summary, .project-result-iteration-head { align-items: flex-start; }
+    .project-result-document-actions { justify-content: stretch; }
+    .project-result-document-actions .project-result-source-button { width: 100%; min-height: 44px; }
+    .project-result-portfolio-state--error { align-items: flex-start; flex-wrap: wrap; }
+    .project-result-portfolio-state--error .action-btn-custom { margin-left: 0; min-height: 44px; }
+}
+
 /* Form tạo dự án là một phần liền mạch của sidebar, không dùng thêm vỏ thẻ lồng nhau. */
 .app-container-tracker > .tracker-sidebar > .tracker-create-panel {
     padding: 0;

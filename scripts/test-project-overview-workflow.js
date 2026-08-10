@@ -80,6 +80,12 @@ function testContracts() {
     const libraryCss = sources['assets/css/20-library.css'];
     const mobileCss = sources['assets/css/60-mobile.css'];
     const workflowCss = sources['assets/css/90-project-workflow.css'];
+    const workflowCheckInDateInputRule = getCssRuleBody(workflowCss, '.pwi-field .pwi-checkin-date-input');
+    const workflowCheckInNativeDateRule = getCssRuleBody(workflowCss, '.pwi-field .pwi-checkin-date-native-picker');
+    assert.match(workflowCheckInDateInputRule, /padding-right:\s*42px\s*;/, 'Ô ngày Check-in phải chừa chỗ cho nút lịch, không để lịch gốc che định dạng dd/mm/yyyy');
+    assert.match(workflowCheckInNativeDateRule, /opacity:\s*0\s*;/, 'Ô ngày ISO kỹ thuật phải được ẩn khỏi giao diện Check-in');
+    assert.match(workflowCheckInNativeDateRule, /pointer-events:\s*none\s*;/, 'Ô ngày ISO kỹ thuật không được nhận thao tác trực tiếp trên giao diện Check-in');
+    assert.doesNotMatch(app, /assets\/css\/90-project-workflow\.css\?v=20260804-01/, 'CSS ẩn ô ngày ISO phải được làm mới cache sau khi bổ sung định dạng dd/mm/yyyy');
     const directory = sources['assets/js/internal-data.js'];
     const directoryCss = sources['assets/css/90-internal-directory.css'];
     const sync = sources['assets/js/firebase-sync.js'];
@@ -2574,6 +2580,236 @@ function testWorkItemPresentationBehavior() {
     }, 'Tổ chức vừa thêm mới phải được chọn lại và giữ trạng thái draft của biểu mẫu');
 }
 
+function testProjectResultPortfolioBehavior() {
+    const { context } = createTrackerContext();
+    const rendered = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.step_2_iterations = ['initial', 'amendment_1'];
+        const baseItem = getStepDocuments(project, 2, 'initial')[0];
+        const amendmentItem = getStepDocuments(project, 2, 'amendment_1')[0];
+        const baseRecord = {
+            id: getProjectWorkItemId(project.id, 2, baseItem.key, 'initial'),
+            projectId: String(project.id),
+            stepId: 2,
+            itemKey: baseItem.key,
+            title: 'Tờ trình quy hoạch gốc',
+            latestResultDocumentId: 'result-base'
+        };
+        const amendmentRecord = {
+            id: getProjectWorkItemId(project.id, 2, amendmentItem.key, 'amendment_1'),
+            projectId: String(project.id),
+            stepId: 2,
+            itemKey: getProjectWorkItemScopedKey(amendmentItem.key, 'amendment_1'),
+            title: 'Tờ trình quy hoạch điều chỉnh 1',
+            latestResultDocumentId: 'result-amendment'
+        };
+        const archivedRecord = {
+            id: 'archived-result-work-item',
+            projectId: String(project.id),
+            stepId: 2,
+            itemKey: 'historical_submission__amendment_9',
+            title: 'Đầu việc đã xóa khỏi quy trình',
+            latestResultDocumentId: 'result-archived'
+        };
+        const records = getProjectWorkItemMap(project.id);
+        records.set(baseRecord.id, baseRecord);
+        records.set(amendmentRecord.id, amendmentRecord);
+        records.set(archivedRecord.id, archivedRecord);
+        const html = renderProjectResultPortfolio(project, {
+            status: 'ready',
+            documents: [{
+                id: 'result-base',
+                projectId: String(project.id),
+                workItemId: baseRecord.id,
+                purpose: 'final_result',
+                number: '12/QĐ-UBND',
+                subject: 'Quyết định phê duyệt quy hoạch gốc',
+                issueDate: '2026-08-01',
+                createdAt: '2026-08-01T08:30:00.000Z',
+                files: [{ id: 'base-pdf', name: 'quyet-dinh-goc.pdf', size: 2048 }]
+            }, {
+                id: 'result-amendment',
+                projectId: String(project.id),
+                workItemId: amendmentRecord.id,
+                purpose: 'final_result',
+                subject: 'Quyết định phê duyệt điều chỉnh',
+                createdAt: '2026-08-02T08:30:00.000Z',
+                sharePointUrl: 'https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/dieu-chinh.pdf?d=abc123',
+                files: []
+            }, {
+                id: 'result-archived',
+                projectId: String(project.id),
+                workItemId: archivedRecord.id,
+                purpose: 'final_result',
+                subject: 'Quyết định lịch sử',
+                createdAt: '2026-08-03T08:30:00.000Z',
+                files: [{ id: 'archived-pdf', name: 'quyet-dinh-lich-su.pdf', size: 1024 }]
+            }, {
+                id: 'not-a-result',
+                projectId: String(project.id),
+                workItemId: baseRecord.id,
+                purpose: 'input',
+                subject: 'Không phải kết quả',
+                files: []
+            }]
+        });
+
+        let opened = null;
+        let saved = 0;
+        let warning = '';
+        saveProjectsState = () => { saved += 1; };
+        selectProject = () => {};
+        openProjectWorkItemResult = (...args) => { opened = args; };
+        showProjectWorkflowToast = message => { warning = message; };
+        const openedSource = openProjectResultSource(project.id, amendmentRecord.id, 'result-amendment');
+        const missingSource = openProjectResultSource(project.id, archivedRecord.id, 'result-archived');
+        return JSON.stringify({
+            html,
+            openedSource,
+            missingSource,
+            opened,
+            saved,
+            activeIteration: project.step_2_active_iteration,
+            warning
+        });
+    })()`, context));
+
+    const text = normalizeHtmlText(rendered.html);
+    includes(text, 'Kết quả thủ tục', 'Section tổng hợp Kết quả phải có tiêu đề rõ ràng');
+    includes(text, 'Bước 2', 'Kết quả phải được nhóm theo thủ tục');
+    includes(text, 'CP lần đầu', 'Kết quả gốc phải nằm trong đợt CP lần đầu');
+    includes(text, 'Điều chỉnh 1', 'Kết quả phải phân biệt Điều chỉnh 1');
+    includes(text, 'Điều chỉnh 9 · Đã xóa khỏi quy trình', 'Kết quả của đợt đã xóa vẫn phải giữ để tra cứu lịch sử');
+    includes(text, 'Quyết định phê duyệt quy hoạch gốc', 'Section phải hiển thị kết quả thuộc CP lần đầu');
+    includes(text, 'Quyết định phê duyệt điều chỉnh', 'Section phải hiển thị kết quả thuộc đợt điều chỉnh');
+    includes(rendered.html, 'quyet-dinh-goc.pdf', 'File kết quả phải hiển thị tên tệp');
+    includes(rendered.html, 'data-work-item-id=', 'Nút tải phải dùng mã đầu việc, không lộ Storage path');
+    includes(rendered.html, 'downloadProjectWorkItemFile(this)', 'File kết quả phải dùng luồng tải có chữ ký hiện có');
+    includes(rendered.html, 'Mở trên SharePoint', 'Kết quả chỉ có SharePoint vẫn phải hiển thị');
+    includes(rendered.html, 'openProjectResultSource', 'Kết quả phải có thao tác mở đúng đầu việc nguồn');
+    assert.equal(rendered.html.includes('Không phải kết quả'), false, 'Section tổng hợp không được lẫn hồ sơ không phải Kết quả');
+    assert.equal(rendered.openedSource, true, 'Mở nguồn kết quả của đợt hiện hành phải thành công');
+    assert.deepEqual(rendered.opened, ['Dự án KCN 1', 2, 0, 'result-amendment']);
+    assert.equal(rendered.saved, 1, 'Mở nguồn ở đợt khác phải lưu lựa chọn đợt hiện hành');
+    assert.equal(rendered.activeIteration, 'amendment_1', 'Mở nguồn phải chuyển đúng đợt điều chỉnh');
+    assert.equal(rendered.missingSource, false, 'Đầu việc đã xóa không được điều hướng tới chỉ số sai');
+    includes(rendered.warning, 'không còn trong quy trình', 'Đầu việc đã xóa phải báo rõ lý do không mở được');
+}
+
+async function testProjectResultPortfolioAsyncSafety() {
+    const { context } = createTrackerContext();
+    const getElementById = context.document.getElementById;
+    context.document.getElementById = id => (
+        id === 'projectResultPortfolioPanel'
+            ? context.window.__resultPortfolioHost || null
+            : getElementById(id)
+    );
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const oldProject = projects[0];
+        const nextProject = {
+            ...oldProject,
+            id: 'project-result-2',
+            code: 'RESULT-02',
+            name: 'Result project 2'
+        };
+        projects.push(nextProject);
+        const item = getStepDocuments(oldProject, 2, 'initial')[0];
+        const oldRecord = {
+            id: getProjectWorkItemId(oldProject.id, 2, item.key, 'initial'),
+            projectId: String(oldProject.id),
+            stepId: 2,
+            itemKey: item.key,
+            title: 'Old source item'
+        };
+        const nextRecord = {
+            id: getProjectWorkItemId(nextProject.id, 2, item.key, 'initial'),
+            projectId: String(nextProject.id),
+            stepId: 2,
+            itemKey: item.key,
+            title: 'Current source item'
+        };
+        getProjectWorkItemMap(oldProject.id).set(oldRecord.id, oldRecord);
+        getProjectWorkItemMap(nextProject.id).set(nextRecord.id, nextRecord);
+        projectWorkflowState.projectStatus.set(String(oldProject.id), { status: 'ready' });
+        projectWorkflowState.projectStatus.set(String(nextProject.id), { status: 'ready' });
+
+        const oldHost = { innerHTML: '', isConnected: true };
+        const nextHost = { innerHTML: '', isConnected: true };
+        window.__resultPortfolioHost = nextHost;
+        const pending = [];
+        window.dLegalCloudStore.loadProjectResultDocuments = projectId => new Promise((resolve, reject) => {
+            pending.push({ projectId, resolve, reject });
+        });
+
+        mountProjectResultPortfolio(oldProject, oldHost);
+        currentActiveProjectId = nextProject.id;
+        mountProjectResultPortfolio(nextProject, nextHost);
+        await Promise.resolve();
+        await Promise.resolve();
+        pending.find(request => request.projectId === oldProject.id).resolve([{
+            id: 'result-stale', projectId: oldProject.id, workItemId: oldRecord.id, purpose: 'final_result', subject: 'Old result'
+        }]);
+        await Promise.resolve();
+        await Promise.resolve();
+        const oldHostAfterSlowResponse = oldHost.innerHTML;
+
+        pending.find(request => request.projectId === nextProject.id).resolve([{
+            id: 'result-current', projectId: nextProject.id, workItemId: nextRecord.id, purpose: 'final_result', subject: 'Current result'
+        }]);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        retryProjectResultPortfolio(nextProject.id);
+        await Promise.resolve();
+        await Promise.resolve();
+        pending[pending.length - 1].reject(new Error('Temporary network error'));
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+        const errorHtml = nextHost.innerHTML;
+
+        retryProjectResultPortfolio(nextProject.id);
+        await Promise.resolve();
+        await Promise.resolve();
+        pending[pending.length - 1].resolve([{
+            id: 'result-retried', projectId: nextProject.id, workItemId: nextRecord.id, purpose: 'final_result', subject: 'Retried result'
+        }]);
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+        const state = getProjectResultPortfolioState(nextProject.id);
+        const retriedStatus = state.status;
+        const retriedDocumentIds = state.documents.map(documentItem => documentItem.id);
+        const retriedHtml = nextHost.innerHTML;
+        window.dLegalCloudStore.loadProjectResultDocuments = () => {
+            throw new Error('Synchronous reader failure');
+        };
+        retryProjectResultPortfolio(nextProject.id);
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+        return JSON.stringify({
+            requestCount: pending.length,
+            oldHostAfterSlowResponse,
+            nextHostHtml: retriedHtml,
+            errorHtml,
+            retriedStatus,
+            retriedDocumentIds,
+            syncErrorHtml: nextHost.innerHTML,
+            status: state.status
+        });
+    })()`, context));
+
+    assert.equal(result.requestCount, 4, 'Project switch, error, and retry must create independent loads');
+    assert.equal(result.oldHostAfterSlowResponse.includes('Old result'), false, 'A slow old-project response must not overwrite the current project UI');
+    includes(result.nextHostHtml, 'Retried result', 'Retry must replace the error state with fresh data');
+    includes(result.errorHtml, 'retryProjectResultPortfolio', 'A result loading error must expose the retry action');
+    assert.equal(result.retriedStatus, 'ready', 'Successful retry must restore the project cache to ready');
+    assert.deepEqual(result.retriedDocumentIds, ['result-retried'], 'Retry response must replace only the current project cache');
+    includes(result.syncErrorHtml, 'retryProjectResultPortfolio', 'A synchronous data reader failure must render the retry state instead of breaking the view');
+    assert.equal(result.status, 'error', 'A synchronous data reader failure must transition the cache to an error state');
+}
+
 async function testSharePointOnlyDocumentSubmissionBehavior() {
     const { context } = createTrackerContext();
     const resultJson = await vm.runInContext(`(async () => {
@@ -2940,6 +3176,8 @@ async function run() {
     testWorkItemDeletionPreservesLegacyCompletionAlignment();
     testPersonalDashboardProjectionBehavior();
     testWorkItemPresentationBehavior();
+    testProjectResultPortfolioBehavior();
+    await testProjectResultPortfolioAsyncSafety();
     testProjectReportBehavior();
     testDashboardProgressCellNavigationBehavior();
     testSelectProjectIdNormalizationBehavior();

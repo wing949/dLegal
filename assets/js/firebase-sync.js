@@ -1426,6 +1426,22 @@
         };
     }
 
+    async function loadProjectResultDocuments(projectId) {
+        if (!await ensureCloudAccess('read')) return [];
+        const normalizedProjectId = storageProjectPathSegment(projectId);
+        const workItems = snapshotRows(await activeProjectWorkItemsQuery(normalizedProjectId).get());
+        const documentSets = await Promise.all(workItems.map(async workItem => {
+            const workItemId = pathSegment(workItem?.id, 'Mã đầu việc');
+            const snapshot = await workItemReference(workItemId).collection('documents').get();
+            return snapshotRows(snapshot).filter(documentItem => (
+                documentItem?.projectId === normalizedProjectId &&
+                documentItem?.workItemId === workItemId &&
+                documentItem?.purpose === 'final_result'
+            ));
+        }));
+        return documentSets.flat();
+    }
+
     async function getWorkItemFileUrl(input = {}) {
         if (!await ensureCloudAccess('read')) return '';
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ tải tệp chưa sẵn sàng.');
@@ -2001,6 +2017,7 @@
         reopenWorkItem,
         saveWorkItemDocument,
         loadWorkItemHistory,
+        loadProjectResultDocuments,
         getWorkItemFileUrl,
         listAssignableMembers,
         subscribeOrganizations,

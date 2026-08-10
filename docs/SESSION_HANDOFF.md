@@ -59,6 +59,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 - Hoàn thành đầu việc được gắn với kết quả cuối cùng.
 - Mỗi lần điều chỉnh thủ tục có đầu việc, phân công, lịch và comment tách biệt bằng hậu tố `__amendment_N`; dữ liệu cũ chưa tách lần được đọc tương thích rồi copy-on-write khi sửa.
 - API comment chấp nhận `iterationId` tùy chọn; `initial`/`original` tiếp tục dùng khóa bước cũ, còn `amendment_N` phải tồn tại trong dự án.
+- Chi tiết dự án có section **Kết quả thủ tục** ngay dưới lịch sử kế hoạch & thực tế: tổng hợp mọi hồ sơ `final_result` theo thủ tục/đợt, giữ cả lịch sử revision và nguồn đã xóa; đọc qua các work-item đang hoạt động để giữ đúng Firestore Rules, tải file vẫn dùng URL có chữ ký.
 
 ### Thư viện và quy trình pháp lý
 
@@ -137,6 +138,7 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 10/08/2026: thêm tổng hợp Kết quả thủ tục theo đợt; có cache theo dự án, trạng thái tải/lỗi/thử lại, chống phản hồi chậm ghi đè dự án khác, mở đúng đầu việc nguồn hoặc báo khi nguồn đã xóa. Cache stylesheet quy trình cũng đã được làm mới để ô ngày Check-in hiển thị `dd/mm/yyyy` thay vì định dạng locale của trình duyệt.
 - Audit ổn định 10/08/2026: sửa phân tách lần điều chỉnh cho đầu việc/lịch/comment, lỗi upload ảnh dự án, file check-in bị bỏ qua, phân công batch báo thành công sai, xóa đầu việc làm lệch trạng thái/comment, dữ liệu chứng chỉ nội bộ và lỗi dev server với URL hỏng.
 - Storage Rules hiện bắt buộc thành viên đang active theo hồ sơ Firestore, quyền hiện hành theo role trong hồ sơ, metadata dự án hợp lệ và giới hạn đúng loại/kích thước tệp.
 - PR #99–#102: cây Quy trình đầu tư, phân cấp số, căn chỉnh STT và cuộn trang.
