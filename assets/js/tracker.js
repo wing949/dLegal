@@ -8543,16 +8543,22 @@ function buildProjectReportHtml(project) {
             const deadlineMeta = getProjectWorkItemDeadlineMeta(project, step.id, item, record, false);
             const revision = getProjectWorkItemRevisionTableLabel(getProjectWorkItemRevisionCycle(record));
             const status = getProjectWorkItemStatusMeta(record.status);
-            const stepCell = itemIndex === 0 ? `
-                    <td class="work-step-cell" rowspan="${stepItems.length}">
+            const screenStepCell = itemIndex === 0 ? `
+                    <td class="work-step-cell work-step-cell--screen" rowspan="${stepItems.length}">
                         <span class="step-reference">Bước ${step.id}</span>
                         <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
                     </td>
             ` : '';
+            const printStepCell = `
+                    <td class="work-step-cell work-step-cell--print">
+                        <span class="step-reference">Bước ${step.id}</span>
+                    </td>
+            `;
             workItemRows.push(`
                 <tr>
                     <td class="cell-center">${workItemRows.length + 1}</td>
-                    ${stepCell}
+                    ${screenStepCell}
+                    ${printStepCell}
                     <td>
                         <strong>${escapeHtml(item.text)}</strong>
                         ${record.legacyComment ? `<small>${escapeHtml(record.legacyComment)}</small>` : ''}
@@ -8628,6 +8634,7 @@ function buildProjectReportHtml(project) {
         td small { display:block; margin-top:2px; color:var(--muted); font-size:var(--font-size-label); }
         .cell-center { text-align:center; }
         .work-step-cell { vertical-align:middle; background:#f3f7fc; }
+        .work-step-cell--print { display:none; }
         .step-reference { display:block; margin-bottom:2px; color:var(--blue); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); text-transform:uppercase; }
         .procedure-table th:nth-child(1) { width:42px; }
         .procedure-table th:nth-child(3), .procedure-table th:nth-child(4) { width:72px; text-align:center; }
@@ -8681,18 +8688,29 @@ function buildProjectReportHtml(project) {
             body { background:#fff; font-size:var(--font-size-label); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
             .report-toolbar { display:none; }
             .report-shell { width:auto; margin:0; padding:0; border-radius:0; box-shadow:none; }
-            .report-header { padding-bottom:10px; }
+            .report-header { display:flex; flex-wrap:nowrap; align-items:flex-start; gap:10px; padding-bottom:8px; }
+            .report-header > div { min-width:0; flex:1 1 auto; }
+            .report-investor-logo-wrap { flex:0 0 72px; min-height:48px; align-items:flex-start; justify-content:flex-end; }
+            .report-investor-logo { max-width:72px; max-height:48px; object-position:right top; }
+            .report-kicker { margin-bottom:2px; }
             h1 { font-size:var(--font-size-lg); }
-            .metrics { margin:10px 0; }
-            .metric { min-height:54px; padding:8px; }
-            .metric strong { font-size:var(--font-size-md); }
-            .info-item { min-height:46px; padding:7px 8px; }
+            .report-meta { margin-top:2px; }
+            .metrics, .info-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+            .metrics { gap:6px; margin:8px 0; }
+            .metric { min-height:48px; padding:6px 8px; }
+            .metric strong { margin-top:2px; font-size:var(--font-size-md); }
+            .info-grid { margin-bottom:10px; }
+            .info-item { min-height:40px; padding:5px 7px; }
+            .info-item strong { margin-top:2px; }
             .report-section { margin-top:12px; overflow:visible; break-inside:auto; }
             .report-section h2 { font-size:var(--font-size-sm); }
             table { min-width:0; }
             thead { display:table-header-group; }
             tr { break-inside:avoid; }
             th, td { padding:4px 5px; }
+            .work-step-cell--screen { display:none; }
+            .work-step-cell--print { display:table-cell; white-space:nowrap; }
+            .work-step-cell--print .step-reference { margin:0; }
             .report-footer { position:relative; margin-top:10px; }
         }
     </style>

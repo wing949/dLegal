@@ -264,7 +264,8 @@ function testContracts() {
     includes(trackerCss, '.project-edit-dialog {', 'Hộp chỉnh sửa thông tin dự án phải có style riêng đồng bộ');
     includes(trackerCss, '.project-edit-fields {', 'Hộp chỉnh sửa phải dùng lưới trường thông tin gọn');
     includes(trackerCss, 'grid-template-columns: repeat(2, minmax(0, 1fr));', 'Hộp chỉnh sửa desktop phải chia hai cột cân bằng');
-    includes(tracker, 'rowspan="${stepItems.length}"', 'Báo cáo phải gộp ô Bước thủ tục cho các đầu việc cùng bước');
+    includes(tracker, 'rowspan="${stepItems.length}"', 'Báo cáo phải gộp ô Bước thủ tục cho các đầu việc cùng bước trên màn hình');
+    includes(tracker, 'work-step-cell--print', 'Báo cáo phải có ô Bước thủ tục riêng cho từng dòng khi in');
     assert.match(
         tracker,
         /tracker-project-detail-actions[\s\S]*?Xuất báo cáo[\s\S]*?canDeleteTrackedProject\(\)[\s\S]*?Xóa dự án/,
@@ -903,12 +904,25 @@ function testProjectReportBehavior() {
     includes(reportHtml, 'Người phụ trách', 'Báo cáo thiếu cột người phụ trách');
     includes(reportHtml, 'Revision', 'Báo cáo thiếu cột revision');
     includes(reportHtml, 'Deadline', 'Báo cáo thiếu cột deadline');
-    includes(reportHtml, 'class="work-step-cell" rowspan="3"', 'Báo cáo phải gộp ô thủ tục theo toàn bộ đầu việc của bước');
+    includes(reportHtml, 'class="work-step-cell work-step-cell--screen" rowspan="3"', 'Báo cáo phải gộp ô thủ tục theo toàn bộ đầu việc của bước trên màn hình');
+    assert.equal(
+        (reportHtml.match(/class="work-step-cell work-step-cell--print"/g) || []).length,
+        54,
+        'Báo cáo phải có một ô thủ tục độc lập cho từng đầu việc khi in để các bước có thể ngắt trang tự nhiên'
+    );
+    assert.equal(
+        reportHtml.includes('class="work-step-cell work-step-cell--print" rowspan='),
+        false,
+        'Ô thủ tục dùng khi in không được gộp hàng vì dễ tạo khoảng trống lớn giữa các trang'
+    );
     assert.equal(
         (reportHtml.match(/<span class="step-reference">Bước 1<\/span>/g) || []).length,
-        1,
-        'Tên Bước 1 chỉ được hiển thị một lần trong bảng chi tiết đầu việc'
+        4,
+        'Tên Bước 1 phải có một ô gộp trên màn hình và một ô độc lập cho từng đầu việc khi in'
     );
+    includes(reportHtml, '.work-step-cell--print { display:none; }', 'Ô thủ tục lặp lại chỉ được hiển thị trong bản in');
+    includes(reportHtml, '.report-header { display:flex; flex-wrap:nowrap; align-items:flex-start; gap:10px; padding-bottom:8px; }', 'Đầu báo cáo phải khóa logo cùng hàng khi in');
+    includes(reportHtml, '.metrics, .info-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }', 'Bản in phải giữ lưới thông tin bốn cột, không dùng bố cục mobile');
     includes(reportHtml, 'onclick="window.print()"', 'Báo cáo phải mở được hộp thoại in/lưu PDF');
     assert.equal(reportHtml.includes('<script>alert("x")</script>'), false, 'Tên dự án không được chèn HTML thực thi vào báo cáo');
     includes(reportHtml, '&lt;script&gt;alert(', 'Tên dự án phải được escape khi xuất báo cáo');
