@@ -381,7 +381,6 @@
     border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 72%, transparent);
     transition: background-color 160ms ease;
 }
-.pwi-work-row:last-child { border-bottom: 0; }
 .pwi-work-table tbody .pwi-work-row:hover { background: var(--card-hover-bg); }
 .pwi-work-row:focus-within { background: color-mix(in srgb, var(--accent-blue) 7%, var(--card-bg)); }
 .pwi-work-row--locked { opacity: 0.82; }
