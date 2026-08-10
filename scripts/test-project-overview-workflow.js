@@ -1816,10 +1816,12 @@ async function testStandardCheckInUploadsSelectedFile() {
         const target = { project, stepId: 2, itemIndex: 0, item, record };
         const file = { name: 'bao-cao.pdf', size: 2048, type: 'application/pdf' };
         const noteInput = { value: 'Đã cập nhật hồ sơ', disabled: false, dataset: {}, focus() {} };
+        const dateDisplayInput = { value: '11/08/2026', disabled: false, dataset: {}, focus() {} };
         const dateInput = { value: '2026-08-10', disabled: false, dataset: {}, focus() {} };
         const fileInput = { files: [file], disabled: false, dataset: {}, focus() {} };
-        const elements = [noteInput, dateInput, fileInput];
+        const elements = [noteInput, dateDisplayInput, dateInput, fileInput];
         elements.note = noteInput;
+        elements.actualCompletionDateDisplay = dateDisplayInput;
         elements.actualCompletionDate = dateInput;
         elements.files = fileInput;
         const submitButton = { disabled: false, dataset: {}, innerHTML: 'Check-in' };
@@ -1871,6 +1873,11 @@ async function testStandardCheckInUploadsSelectedFile() {
     assert.equal(result.uploadCalled, true, 'File đã chọn phải được tải lên trước khi check-in');
     assert.equal(result.checkInPayload.revisionId, 'rev-upload');
     assert.equal(result.checkInPayload.files.length, 1, 'Descriptor file phải được gửi vào transaction check-in');
+    assert.equal(
+        result.checkInPayload.actualCompletionDate,
+        '2026-08-11',
+        'Ngày nhập theo dd/mm/yyyy phải được chuẩn hóa trước khi gửi check-in'
+    );
     assert.equal(result.draftDirty, false, 'Check-in có file thành công phải xóa trạng thái bản nháp');
 }
 
@@ -2402,6 +2409,16 @@ function testWorkItemPresentationBehavior() {
     includes(normalizeHtmlText(plannedRevisionPanel), 'Xác nhận check-in R1', 'Xác nhận check-in nhanh phải nằm inline trong panel');
     const fullCheckinDisclosure = plannedRevisionPanel.match(/<details\b[^>]*class="[^"]*\bpwi-revision-form-details\b[^"]*"[^>]*>[\s\S]*?submitProjectWorkItemCheckIn[\s\S]*?<\/details>/i);
     assert.notEqual(fullCheckinDisclosure, null, 'Form cập nhật đầy đủ phải nằm trong disclosure riêng');
+    assert.match(
+        plannedRevisionPanel,
+        /name="actualCompletionDateDisplay"[^>]*type="text"[^>]*placeholder="dd\/mm\/yyyy"/,
+        'Ngày hoàn thành thực tế phải hiển thị nhất quán theo dd/mm/yyyy'
+    );
+    assert.match(
+        plannedRevisionPanel,
+        /name="actualCompletionDate"[^>]*type="date"/,
+        'Lịch chọn ngày vẫn phải giữ giá trị ISO nội bộ cho Check-in'
+    );
     includes(normalizeHtmlText(rendered.revisionPanels.quickActive), 'Xác nhận check-in R1', 'R1 đang thực hiện và không có yêu cầu sửa vẫn được check-in nhanh');
     assert.equal(
         normalizeHtmlText(rendered.revisionPanels.required).includes('Xác nhận check-in R2'),

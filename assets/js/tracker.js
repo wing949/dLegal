@@ -8899,7 +8899,11 @@ function renderProjectWorkItemActionForms(target, record) {
                         <div class="pwi-checkin-controls-row" style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;">
                             <label class="pwi-field" style="flex:1 1 180px; margin:0;">
                                 <span>Ngày hoàn thành thực tế</span>
-                                <input name="actualCompletionDate" type="date" value="${formatDateInputValue(getLocalToday())}" style="height:38px; min-height:38px; box-sizing:border-box;">
+                                <div class="pwi-checkin-date-picker">
+                                    <input name="actualCompletionDateDisplay" type="text" inputmode="numeric" class="pwi-checkin-date-input" placeholder="dd/mm/yyyy" autocomplete="off" value="${escapeHtml(formatVietnamDate(getLocalToday()))}" onchange="syncProjectWorkItemCompletionDate(this)">
+                                    <input name="actualCompletionDate" type="date" class="pwi-checkin-date-native-picker" value="${formatDateInputValue(getLocalToday())}" tabindex="-1" aria-hidden="true" onchange="syncProjectWorkItemCompletionDate(this)">
+                                    <button type="button" class="pwi-checkin-date-picker-btn" aria-label="Chọn ngày hoàn thành thực tế" onclick="openProjectWorkItemCompletionDatePicker(this)"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button>
+                                </div>
                             </label>
                             <label class="pwi-field" style="flex:2 1 240px; margin:0;">
                                 <span>File hoàn thành (nếu có)</span>
@@ -9634,6 +9638,57 @@ async function confirmProjectWorkItemQuickCheckIn(button) {
     }
 }
 
+function syncProjectWorkItemCompletionDate(input) {
+    const picker = input?.closest?.('.pwi-checkin-date-picker');
+    if (!picker) return false;
+    const displayInput = picker.querySelector('[name="actualCompletionDateDisplay"]');
+    const nativeInput = picker.querySelector('[name="actualCompletionDate"]');
+    if (!displayInput || !nativeInput) return false;
+
+    const rawValue = input === nativeInput ? nativeInput.value : displayInput.value;
+    const date = parseDateInput(rawValue);
+    if (!date) {
+        if (input !== nativeInput) {
+            displayInput.setCustomValidity('Vui lòng nhập ngày theo định dạng dd/mm/yyyy.');
+            displayInput.reportValidity();
+        }
+        return false;
+    }
+
+    displayInput.setCustomValidity('');
+    displayInput.value = formatVietnamDate(date);
+    nativeInput.value = formatDateInputValue(date);
+    return true;
+}
+
+function openProjectWorkItemCompletionDatePicker(button) {
+    const nativeInput = button?.closest?.('.pwi-checkin-date-picker')
+        ?.querySelector('[name="actualCompletionDate"]');
+    if (!nativeInput) return;
+    nativeInput.focus({ preventScroll: true });
+    if (typeof nativeInput.showPicker === 'function') nativeInput.showPicker();
+    else nativeInput.click();
+}
+
+function getProjectWorkItemActualCompletionDate(form) {
+    const displayInput = form?.elements?.actualCompletionDateDisplay;
+    const nativeInput = form?.elements?.actualCompletionDate;
+    const rawValue = String(displayInput?.value ?? nativeInput?.value ?? '').trim();
+    if (!rawValue) return formatDateInputValue(getLocalToday());
+
+    const date = parseDateInput(rawValue);
+    if (date) {
+        displayInput?.setCustomValidity?.('');
+        return formatDateInputValue(date);
+    }
+
+    const message = 'Vui lòng nhập ngày hoàn thành thực tế theo định dạng dd/mm/yyyy.';
+    displayInput?.setCustomValidity?.(message);
+    displayInput?.reportValidity?.();
+    displayInput?.focus?.();
+    throw new Error(message);
+}
+
 async function submitProjectWorkItemCheckIn(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -9648,6 +9703,13 @@ async function submitProjectWorkItemCheckIn(event) {
     const note = String(form.elements.note?.value || '').trim();
     if (!note) {
         form.elements.note?.focus();
+        return;
+    }
+    let actualCompletionDate;
+    try {
+        actualCompletionDate = getProjectWorkItemActualCompletionDate(form);
+    } catch (error) {
+        showProjectWorkflowToast(error.message, 'error');
         return;
     }
     let files;
@@ -9668,7 +9730,6 @@ async function submitProjectWorkItemCheckIn(event) {
     let uploadResult = { files: [], recordId: '' };
     try {
         uploadResult = await uploadProjectWorkItemFiles({ ...target, record }, 'revision', files);
-        const actualCompletionDate = form.elements.actualCompletionDate?.value || formatDateInputValue(getLocalToday());
         const deadlineMeta = getProjectWorkItemDeadlineMeta(target.project, target.stepId, target.item, record, false);
         const baselineDate = deadlineMeta.baselineEndDate || deadlineMeta.deadline || '';
         const adjustedDate = deadlineMeta.deadline || '';

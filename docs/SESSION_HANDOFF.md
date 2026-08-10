@@ -54,6 +54,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 
 - Giao trách nhiệm ở cấp đầu việc; hỗ trợ nhiều người phụ trách.
 - Có check-in nhanh và check-in đầy đủ, revision, file, kết quả cuối cùng, comment và audit log.
+- Ngày hoàn thành thực tế trong Check-in hiển thị và nhập theo `dd/mm/yyyy`; trước khi lưu vẫn được chuẩn hóa thành `yyyy-mm-dd`.
 - Đầu vào, kết quả, văn bản đến/đi hỗ trợ file và link SharePoint.
 - Hoàn thành đầu việc được gắn với kết quả cuối cùng.
 - Mỗi lần điều chỉnh thủ tục có đầu việc, phân công, lịch và comment tách biệt bằng hậu tố `__amendment_N`; dữ liệu cũ chưa tách lần được đọc tương thích rồi copy-on-write khi sửa.
