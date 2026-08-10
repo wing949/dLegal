@@ -347,17 +347,35 @@
     }
 
     .tracker-kpi-card {
-        min-height: 80px;
-        padding: 8px 6px;
+        min-height: 72px;
+        padding: 8px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+    }
+
+    .tracker-kpi-card > div {
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
+        min-width: 0;
+        flex: 1 1 auto;
     }
 
     .tracker-kpi-card span {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    .tracker-kpi-card > i {
+        flex: 0 0 auto;
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        border-radius: var(--radius-control);
     }
 
     .tracker-overview-toggle {
