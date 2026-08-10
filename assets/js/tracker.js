@@ -703,6 +703,216 @@ const projectWorkflowState = {
     }
 };
 
+const PROJECT_CREATION_SCHEDULE_MODE = Object.freeze({
+    TEMPLATE: 'template',
+    MANUAL: 'manual'
+});
+
+const projectCreationScheduleState = {
+    status: 'idle',
+    template: null,
+    error: '',
+    requestToken: 0
+};
+
+function getProjectCreationScheduleMode() {
+    const selected = document.querySelector('input[name="newProjectScheduleMode"]:checked');
+    return selected?.value === PROJECT_CREATION_SCHEDULE_MODE.MANUAL
+        ? PROJECT_CREATION_SCHEDULE_MODE.MANUAL
+        : PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE;
+}
+
+function getProjectCreationScheduleApi() {
+    return window.DLegalScheduleTemplate || globalThis.DLegalScheduleTemplate || null;
+}
+
+function getProjectCreationScheduleCalendar(anchorDate) {
+    const engine = window.ProjectScheduleEngine || globalThis.ProjectScheduleEngine;
+    if (typeof engine?.createVietnamCalendar !== 'function') return null;
+    const year = parseDateInput(anchorDate)?.getFullYear() || getLocalToday().getFullYear();
+    return engine.createVietnamCalendar({ vietnamHolidayYears: [year - 1, year, year + 1] });
+}
+
+function buildProjectCreationScheduleSetup({ mode, template, anchorDate, appliedAt } = {}) {
+    const normalizedMode = mode === PROJECT_CREATION_SCHEDULE_MODE.MANUAL
+        ? PROJECT_CREATION_SCHEDULE_MODE.MANUAL
+        : PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE;
+    if (normalizedMode === PROJECT_CREATION_SCHEDULE_MODE.MANUAL) {
+        return {
+            workflowStepIds: [...TRACKER_STEP_IDS],
+            startDates: {},
+            deadlines: {},
+            stepDurations: {},
+            schedule: {
+                mode: PROJECT_CREATION_SCHEDULE_MODE.MANUAL,
+                tasks: {},
+                planVersions: [],
+                proposals: []
+            }
+        };
+    }
+
+    const scheduleTemplate = getProjectCreationScheduleApi();
+    if (typeof scheduleTemplate?.instantiateScheduleTemplate !== 'function') {
+        throw new Error('Mẫu tiến độ chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
+    }
+    if (!template || !anchorDate) {
+        throw new Error('Vui lòng chọn ngày bắt đầu dự kiến của bước mốc neo.');
+    }
+
+    const scheduled = scheduleTemplate.instantiateScheduleTemplate(template, anchorDate, {
+        calendar: getProjectCreationScheduleCalendar(anchorDate)
+    });
+    const startDates = {};
+    const deadlines = {};
+    const stepDurations = {};
+    const tasks = {};
+    scheduled.tasks.forEach(task => {
+        const id = String(task.id);
+        startDates[id] = task.plannedStart;
+        deadlines[id] = task.plannedFinish;
+        stepDurations[id] = task.durationWorkingDays;
+        tasks[id] = {
+            plannedStart: task.plannedStart,
+            plannedFinish: task.plannedFinish,
+            durationWorkingDays: task.durationWorkingDays,
+            dependencies: task.dependencies.map(dependency => ({ ...dependency }))
+        };
+    });
+    const templateSnapshot = {
+        id: scheduled.template.id,
+        revision: scheduled.template.revision,
+        name: scheduled.template.name,
+        anchorStepId: scheduled.template.anchorStepId,
+        anchorDate: scheduled.anchorDate,
+        appliedAt: appliedAt || new Date().toISOString()
+    };
+    const initialPlan = {
+        id: 'initial',
+        schemaVersion: 1,
+        version: 0,
+        name: 'Kế hoạch ban đầu',
+        reason: `Áp dụng ${scheduled.template.name} (revision ${scheduled.template.revision}).`,
+        createdAt: templateSnapshot.appliedAt,
+        createdBy: 'Hệ thống',
+        projectStart: scheduled.projectStart || '',
+        projectFinish: scheduled.projectFinish || scheduled.forecastProjectFinish || '',
+        projectDurationWorkingDays: Number(scheduled.projectDurationWorkingDays) || 0,
+        tasks: scheduled.tasks.map(task => ({
+            id: String(task.id),
+            name: STEPS_DATA.find(step => String(step.id) === String(task.id))?.title || `Bước ${task.id}`,
+            plannedStart: task.plannedStart,
+            plannedFinish: task.plannedFinish,
+            durationWorkingDays: task.durationWorkingDays,
+            assignee: ''
+        }))
+    };
+    return {
+        workflowStepIds: scheduled.template.workflowStepIds.map(Number),
+        startDates,
+        deadlines,
+        stepDurations,
+        schedule: {
+            mode: PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE,
+            template: templateSnapshot,
+            tasks,
+            planVersions: [initialPlan],
+            proposals: []
+        }
+    };
+}
+
+function renderProjectCreationSchedulePreview() {
+    const preview = document.getElementById('newProjSchedulePreview');
+    const anchorField = document.getElementById('newProjScheduleAnchorField');
+    const templateNotice = document.getElementById('newProjScheduleTemplateNotice');
+    const retryButton = document.querySelector('#newProjScheduleTemplateNotice .tracker-create-schedule-retry');
+    const mode = getProjectCreationScheduleMode();
+    if (anchorField) anchorField.hidden = mode !== PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE;
+    if (templateNotice) templateNotice.hidden = mode !== PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE;
+    if (retryButton) retryButton.hidden = mode !== PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE || projectCreationScheduleState.status !== 'error';
+    if (!preview) return;
+    if (mode === PROJECT_CREATION_SCHEDULE_MODE.MANUAL) {
+        preview.textContent = 'Dự án sẽ không có ngày kế hoạch. Bạn có thể lập lịch riêng trong phần Lịch sau khi tạo.';
+        preview.dataset.state = 'manual';
+        return;
+    }
+    if (projectCreationScheduleState.status === 'loading') {
+        preview.textContent = 'Đang tải mẫu tiến độ…';
+        preview.dataset.state = 'loading';
+        return;
+    }
+    if (projectCreationScheduleState.status === 'error') {
+        preview.textContent = projectCreationScheduleState.error || 'Không thể tải mẫu tiến độ. Vui lòng thử lại.';
+        preview.dataset.state = 'error';
+        return;
+    }
+    const anchorDate = document.getElementById('newProjScheduleAnchor')?.value || '';
+    if (!anchorDate || !projectCreationScheduleState.template) {
+        preview.textContent = 'Chọn ngày bắt đầu dự kiến của bước mốc neo để xem lịch gợi ý.';
+        preview.dataset.state = 'idle';
+        return;
+    }
+    try {
+        const setup = buildProjectCreationScheduleSetup({
+            mode,
+            template: projectCreationScheduleState.template,
+            anchorDate,
+            appliedAt: 'preview'
+        });
+        const first = Object.values(setup.startDates).sort()[0];
+        const finish = Object.values(setup.deadlines).sort().at(-1);
+        preview.textContent = `${setup.workflowStepIds.length} thủ tục · ${formatVietnamDate(first)} – ${formatVietnamDate(finish)} · Mẫu revision ${projectCreationScheduleState.template.revision}.`;
+        preview.dataset.state = 'ready';
+    } catch (error) {
+        preview.textContent = error?.message || 'Không thể lập lịch gợi ý từ mẫu.';
+        preview.dataset.state = 'error';
+    }
+}
+
+async function ensureProjectCreationScheduleTemplate({ force = false } = {}) {
+    if (!force && (projectCreationScheduleState.status === 'loading' || projectCreationScheduleState.status === 'ready')) {
+        renderProjectCreationSchedulePreview();
+        return projectCreationScheduleState.template;
+    }
+    const loadTemplate = window.dLegalCloudStore?.getDefaultScheduleTemplate;
+    if (typeof loadTemplate !== 'function') {
+        projectCreationScheduleState.status = 'error';
+        projectCreationScheduleState.error = 'Không thể kết nối tới mẫu tiến độ.';
+        renderProjectCreationSchedulePreview();
+        return null;
+    }
+    const requestToken = ++projectCreationScheduleState.requestToken;
+    projectCreationScheduleState.status = 'loading';
+    projectCreationScheduleState.error = '';
+    renderProjectCreationSchedulePreview();
+    try {
+        const template = await loadTemplate();
+        if (requestToken !== projectCreationScheduleState.requestToken) return null;
+        projectCreationScheduleState.template = template;
+        projectCreationScheduleState.status = 'ready';
+        renderProjectCreationSchedulePreview();
+        return template;
+    } catch (error) {
+        if (requestToken !== projectCreationScheduleState.requestToken) return null;
+        projectCreationScheduleState.status = 'error';
+        projectCreationScheduleState.error = error?.message || 'Không thể tải mẫu tiến độ. Vui lòng thử lại.';
+        renderProjectCreationSchedulePreview();
+        return null;
+    }
+}
+
+function updateProjectCreationScheduleMode() {
+    if (getProjectCreationScheduleMode() === PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE) {
+        void ensureProjectCreationScheduleTemplate();
+    }
+    renderProjectCreationSchedulePreview();
+}
+
+function retryProjectCreationScheduleTemplate() {
+    void ensureProjectCreationScheduleTemplate({ force: true });
+}
+
 const trackerMyWorkState = {
     status: 'open',
     projectId: 'all',
@@ -3440,6 +3650,15 @@ function renderTracker() {
             typeof canCreateProjectWorkspace === 'function' &&
             canCreateProjectWorkspace()
         );
+        if (!createPanel.hidden) {
+            const anchorInput = document.getElementById('newProjScheduleAnchor');
+            if (anchorInput && !anchorInput.value) anchorInput.value = formatDateInputValue(getLocalToday());
+            if (getProjectCreationScheduleMode() === PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE) {
+                void ensureProjectCreationScheduleTemplate();
+            } else {
+                renderProjectCreationSchedulePreview();
+            }
+        }
     }
     renderTrackerProjectsSubNav();
 
@@ -10756,19 +10975,34 @@ async function createNewProject() {
         return;
     }
 
-    // Thiết lập hạn xử lý mặc định: mỗi bước tăng 20 ngày tính từ hôm nay
-    const today = getLocalToday();
-    const startDates = {};
-    const deadlines = {};
-    const stepDurations = {};
-    for (let i = 1; i <= 9; i++) {
-        const start = new Date(today);
-        start.setDate(today.getDate() + ((i - 1) * 20));
-        const date = new Date(today);
-        date.setDate(today.getDate() + (i * 20));
-        startDates[i] = formatDateInputValue(start);
-        deadlines[i] = formatDateInputValue(date);
-        stepDurations[i] = countWorkingDaysInclusive(start, date) || 15;
+    const scheduleMode = getProjectCreationScheduleMode();
+    let scheduleSetup;
+    try {
+        if (scheduleMode === PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE) {
+            const template = projectCreationScheduleState.template
+                || await ensureProjectCreationScheduleTemplate();
+            if (!template) {
+                alert(projectCreationScheduleState.error || 'Không thể tải mẫu tiến độ. Vui lòng thử lại.');
+                return;
+            }
+            scheduleSetup = buildProjectCreationScheduleSetup({
+                mode: scheduleMode,
+                template,
+                anchorDate: document.getElementById('newProjScheduleAnchor')?.value || '',
+                appliedAt: new Date().toISOString()
+            });
+        } else {
+            scheduleSetup = buildProjectCreationScheduleSetup({ mode: scheduleMode });
+        }
+    } catch (error) {
+        alert(error?.message || 'Không thể tạo lịch dự án từ mẫu đã chọn.');
+        return;
+    }
+
+    const initialPlan = scheduleSetup.schedule.planVersions?.[0];
+    if (initialPlan) {
+        initialPlan.id = `${newId}_v0`;
+        initialPlan.projectId = String(newId);
     }
 
     const newProj = {
@@ -10784,17 +11018,18 @@ async function createNewProject() {
         location: industrialPark ? 'kcn' : 'non-kcn',
         scale: scale,
         constructionLevel: constructionLevel,
-        activeStep: 1,
-        startDate: formatDateInputValue(today),
+        activeStep: scheduleSetup.workflowStepIds[0] || 1,
+        startDate: scheduleSetup.startDates[String(scheduleSetup.workflowStepIds[0] || '')] || '',
         wastewater: 'direct',
         air: 'small',
         completedSteps: [],
-        workflowStepIds: [...TRACKER_STEP_IDS],
-        startDates: startDates,
-        deadlines: deadlines,
-        stepDurations: stepDurations,
+        workflowStepIds: scheduleSetup.workflowStepIds,
+        startDates: scheduleSetup.startDates,
+        deadlines: scheduleSetup.deadlines,
+        stepDurations: scheduleSetup.stepDurations,
         stepAssignees: {},
         itemComments: {},
+        schedule: scheduleSetup.schedule,
         logo: null,
         renderings: []
     };
@@ -10864,6 +11099,11 @@ async function createNewProject() {
     if (provinceSelect) provinceSelect.value = '';
     const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
     if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
+    const templateModeInput = document.querySelector('input[name="newProjectScheduleMode"][value="template"]');
+    if (templateModeInput) templateModeInput.checked = true;
+    const scheduleAnchor = document.getElementById('newProjScheduleAnchor');
+    if (scheduleAnchor) scheduleAnchor.value = formatDateInputValue(getLocalToday());
+    renderProjectCreationSchedulePreview();
 
     renderTracker();
     selectProject(newId);

@@ -13,6 +13,7 @@ const {
   normalizeProjectCommentInput,
   normalizeProjectWorkflowStepIds,
   normalizeProjects,
+  acceptProjectScheduleProposal,
   ensureActiveProjectMarker,
   saveProjectComment,
   saveProjectsAggregate,
@@ -56,7 +57,44 @@ class Db {
 
 const actor = { uid: "editor-1", role: "editor" };
 const assignmentActor = { uid: "owner-1", role: "owner" };
+const scheduleActor = {
+  uid: "schedule-1",
+  role: "editor",
+  permissions: ["workspace.access", "project.update", "schedule.manage"],
+};
 const state = (projects, revision = 4) => ({ schemaVersion: 1, projects, revision, updatedAt: new Date() });
+
+function draftScheduleProposal(id = "template_1") {
+  return {
+    id,
+    type: "template",
+    status: "draft",
+    workflowStepIds: ["1", "2"],
+    proposedSchedule: {
+      projectStart: "2026-01-05",
+      projectFinish: "2026-01-07",
+      projectDurationWorkingDays: 3,
+      tasks: [
+        {
+          id: "1",
+          name: "Bước 1",
+          plannedStart: "2026-01-05",
+          plannedFinish: "2026-01-05",
+          durationWorkingDays: 1,
+          dependencies: [],
+        },
+        {
+          id: "2",
+          name: "Bước 2",
+          plannedStart: "2026-01-06",
+          plannedFinish: "2026-01-07",
+          durationWorkingDays: 2,
+          dependencies: [{ predecessorId: "1", type: "FS", lagWorkingDays: 0 }],
+        },
+      ],
+    },
+  };
+}
 
 test("lưu chỉnh sửa và tạo dự án mới bằng transaction tin cậy", async () => {
   const db = new Db({ [APP_STATE_PATH]: state([{ id: 1, name: "Dự án cũ" }]) });
@@ -229,6 +267,86 @@ test("lộ trình dự án chặn danh sách rỗng, bước lạ và bước tr
   assert.throws(() => normalizeProjectWorkflowStepIds([]), /từ 1 đến 8/);
   assert.throws(() => normalizeProjectWorkflowStepIds([1, 9]), /không hợp lệ/);
   assert.throws(() => normalizeProjectWorkflowStepIds([1, 1]), /bị trùng/);
+});
+
+test("save chung không cho project.update sửa dữ liệu lịch hoặc giả chấp nhận đề xuất", async () => {
+  const previous = {
+    id: 1,
+    name: "Dự án có đề xuất",
+    schedule: { proposals: [draftScheduleProposal()] },
+  };
+  const forged = JSON.parse(JSON.stringify(previous));
+  forged.schedule.proposals[0].status = "accepted";
+  forged.schedule.proposals[0].confirmed = true;
+  forged.schedule.proposals[0].acceptedSchedule = forged.schedule.proposals[0].proposedSchedule;
+
+  await assert.rejects(
+    saveProjectsAggregate({
+      db: new Db({ [APP_STATE_PATH]: state([previous]) }),
+      actor: { uid: "editor-1", role: "editor", permissions: ["workspace.access", "project.update"] },
+      projects: [forged],
+      expectedRevision: 4,
+    }),
+    error => error.code === "permission-denied" && /kế hoạch tiến độ/.test(error.message),
+  );
+  await assert.rejects(
+    saveProjectsAggregate({
+      db: new Db({ [APP_STATE_PATH]: state([previous]) }),
+      actor: scheduleActor,
+      projects: [forged],
+      expectedRevision: 4,
+    }),
+    error => error.code === "failed-precondition" && /xác nhận chuyên biệt/.test(error.message),
+  );
+});
+
+test("chấp nhận đề xuất tiến độ chạy nguyên tử, cần schedule.manage và lý do hợp lệ", async () => {
+  const db = new Db({
+    [APP_STATE_PATH]: state([{
+      id: 1,
+      name: "Dự án có đề xuất",
+      schedule: { proposals: [draftScheduleProposal()] },
+    }]),
+  });
+  const now = new Date("2026-08-10T09:00:00.000Z");
+  const result = await acceptProjectScheduleProposal({
+    db,
+    actor: scheduleActor,
+    projectId: 1,
+    proposalId: "template_1",
+    expectedRevision: 4,
+    reason: "Chấp nhận lịch sau khi rà soát phạm vi thực hiện.",
+    now,
+  });
+  assert.equal(result.revision, 5);
+  assert.equal(result.plan.id, "1_v0");
+  assert.equal(result.project.schedule.proposals[0].status, "accepted");
+  assert.equal(result.project.schedule.proposals[0].confirmedBy, "schedule-1");
+  assert.equal(result.project.startDates["1"], "2026-01-05");
+  assert.equal(db.docs.get(APP_STATE_PATH).revision, 5);
+
+  await assert.rejects(
+    acceptProjectScheduleProposal({
+      db,
+      actor: { uid: "editor-2", role: "editor", permissions: ["workspace.access", "project.update"] },
+      projectId: 1,
+      proposalId: "template_1",
+      expectedRevision: 5,
+      reason: "Lý do hợp lệ nhưng không có quyền lịch.",
+    }),
+    error => error.code === "permission-denied",
+  );
+  await assert.rejects(
+    acceptProjectScheduleProposal({
+      db,
+      actor: scheduleActor,
+      projectId: 1,
+      proposalId: "template_1",
+      expectedRevision: 5,
+      reason: "ngắn",
+    }),
+    error => error.code === "invalid-argument",
+  );
 });
 
 test("Comment được cập nhật nguyên tử mà không ghi đè dữ liệu dự án khác", async () => {

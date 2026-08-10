@@ -258,7 +258,7 @@
                 phase: 'ready',
                 canRead: true,
                 canEdit: isOwner || permissions.includes('project.update'),
-                canAdmin: isOwner || permissions.includes('member.manage'),
+                canAdmin: isOwner || permissions.includes('member.manage') || permissions.includes('schedule.template.manage'),
                 canCreateProject: isOwner || permissions.includes('project.create'),
                 stale: false,
                 error: ''
@@ -448,6 +448,27 @@
         }
 
         window.flushDLegalProjectChanges = flushPendingProjectChanges;
+
+        window.getDLegalProjectsRevision = () => projectsCloudRevision;
+        window.applyDLegalProjectAggregateMutation = mutation => {
+            if (!mutation?.ok || !mutation?.project || !Number.isInteger(mutation.revision)) {
+                return false;
+            }
+            const projectId = String(mutation.project.id || '');
+            const index = projects.findIndex(project => String(project?.id || '') === projectId);
+            if (index < 0) return false;
+            window.clearTimeout(projectsCloudSaveTimer);
+            projectsCloudSaveTimer = null;
+            deferredProjectsSnapshot = null;
+            const nextProjects = projects.map((project, projectIndex) => (
+                projectIndex === index ? mutation.project : project
+            ));
+            projectsCloudRevision = mutation.revision;
+            applyProjectsSnapshot(nextProjects);
+            restoreTrustedProjectEditAccess();
+            updateProjectStorageNote('cloud');
+            return true;
+        };
 
         async function saveProjectCommentState(projectId, stepId, itemIndex, comment, iterationId = null) {
             if (

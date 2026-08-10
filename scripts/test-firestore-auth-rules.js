@@ -1887,6 +1887,20 @@ async function run() {
         documentUrl(`dlegal_active_projects/${encodeURIComponent(projectMarkerIdForProject('project-1'))}`),
         { headers: headers(owner) }
     ), 403);
+    await expectStatus('Schedule template is backend-only even for Owner', fetch(
+        documentUrl('dlegal_schedule_templates/default'),
+        { headers: headers(owner) }
+    ), 403);
+    await expectStatus('Client cannot create schedule template revision directly', fetch(
+        documentUrl('dlegal_schedule_templates/default/revisions/1'), {
+            method: 'PATCH',
+            headers: headers(admin),
+            body: JSON.stringify({ fields: {
+                revision: { integerValue: '1' },
+                updatedBy: { stringValue: 'admin' }
+            } })
+        }
+    ), 403);
     await expectStatus('Client cannot create shared-resource metadata directly', fetch(
         documentUrl('dlegal_shared_resources/client_forged_resource'),
         {

@@ -2374,6 +2374,92 @@ test("Owner quản lý policy vai trò, giữ phiên đăng nhập và ghi audit
   assert.equal(audits[0][4].revision, 3);
 });
 
+test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc định", async () => {
+  assert.equal(rpc.ACTIONS.has("getDefaultScheduleTemplate"), true);
+  assert.equal(rpc.ACTIONS.has("saveDefaultScheduleTemplate"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("saveDefaultScheduleTemplate"), true);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.getDefaultScheduleTemplate, []);
+  assert.deepEqual(
+    rpc.ACTION_DATA_FIELDS.saveDefaultScheduleTemplate,
+    ["template", "expectedRevision", "reason"],
+  );
+
+  const calls = [];
+  const audits = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    loadCaller: async (_db, _request, options) => ({
+      uid: "admin-1",
+      role: "admin",
+      permissions: ["schedule.template.manage"],
+      recentAuth: options.recentAuth,
+    }),
+    getDefaultScheduleTemplate: async input => {
+      calls.push({ type: "get", input });
+      return { id: "default", revision: 2 };
+    },
+    saveDefaultScheduleTemplate: async input => {
+      calls.push({ type: "save", input });
+      return { id: "default", revision: 3 };
+    },
+    writeAudit: async (...args) => audits.push(args),
+  });
+  const identity = { callableRequest: {}, token: { email_verified: true } };
+  const loaded = await execute("getDefaultScheduleTemplate", {}, identity);
+  const saved = await execute("saveDefaultScheduleTemplate", {
+    template: { id: "default" },
+    expectedRevision: 2,
+    reason: "Cập nhật thời lượng gợi ý của mẫu tiến độ.",
+  }, identity);
+
+  assert.equal(loaded.revision, 2);
+  assert.equal(saved.revision, 3);
+  assert.equal(calls[0].input.actor.recentAuth, false);
+  assert.equal(calls[1].input.actor.recentAuth, true);
+  assert.equal(calls[1].input.expectedRevision, 2);
+  assert.equal(audits[0][2], "schedule_template.default_update");
+  assert.equal(audits[0][4].revision, 3);
+});
+
+test("RPC chấp nhận đề xuất tiến độ chuyển quyền, lý do và audit sang backend", async () => {
+  assert.equal(rpc.ACTIONS.has("acceptProjectScheduleProposal"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("acceptProjectScheduleProposal"), false);
+  assert.deepEqual(
+    rpc.ACTION_DATA_FIELDS.acceptProjectScheduleProposal,
+    ["projectId", "proposalId", "expectedRevision", "reason"],
+  );
+  const calls = [];
+  const audits = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    loadCaller: async (_db, _request, options) => ({
+      uid: "scheduler-1",
+      role: "editor",
+      permissions: ["schedule.manage"],
+      recentAuth: options.recentAuth,
+    }),
+    acceptProjectScheduleProposal: async input => {
+      calls.push(input);
+      return { ok: true, revision: 12, plan: { id: "D2503_v2" }, project: { id: "D2503" } };
+    },
+    writeAudit: async (...args) => audits.push(args),
+  });
+  const result = await execute("acceptProjectScheduleProposal", {
+    projectId: "D2503",
+    proposalId: "forecast_12",
+    expectedRevision: 11,
+    reason: "Chấp nhận điều chỉnh theo dự báo tiến độ thực tế.",
+  }, { callableRequest: {}, token: { email_verified: true } });
+
+  assert.equal(result.revision, 12);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].actor.recentAuth, false);
+  assert.equal(calls[0].expectedRevision, 11);
+  assert.equal(calls[0].proposalId, "forecast_12");
+  assert.equal(audits[0][2], "project.schedule_proposal_accept");
+  assert.equal(audits[0][4].revision, 12);
+});
+
 async function main() {
   let passed = 0;
   for (const item of tests) {

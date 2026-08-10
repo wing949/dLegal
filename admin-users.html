@@ -68,6 +68,10 @@
                 aria-selected="false" aria-controls="rolePermissionAdminPanel" hidden>
                 <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Quyền vai trò
             </button>
+            <button class="admin-section-tab" id="scheduleTemplateAdminTab" type="button" role="tab"
+                aria-selected="false" aria-controls="scheduleTemplateAdminPanel" hidden>
+                <i class="fa-solid fa-chart-gantt" aria-hidden="true"></i> Mẫu tiến độ
+            </button>
         </nav>
 
         <section id="memberAdminPanel" role="tabpanel" aria-labelledby="memberAdminTab">
@@ -226,6 +230,72 @@
                         <div class="auth-alert" id="rolePolicySaveError" role="alert" hidden>
                             <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
                         </div>
+                    </div>
+                </div>
+            </section>
+        </section>
+
+        <section id="scheduleTemplateAdminPanel" role="tabpanel" aria-labelledby="scheduleTemplateAdminTab" hidden>
+            <section class="admin-card admin-schedule-template-card">
+                <header class="admin-permission-header">
+                    <div>
+                        <span class="admin-eyebrow">Mẫu tiến độ mặc định</span>
+                        <h2>Gantt tham khảo cho dự án mới</h2>
+                        <p>Mỗi dự án nhận một bản sao độc lập; thay đổi tại đây không sửa lịch dự án đã có.</p>
+                    </div>
+                    <button class="auth-button auth-button-secondary auth-button-small" id="refreshScheduleTemplateButton" type="button">
+                        <i class="fa-solid fa-rotate" aria-hidden="true"></i> Làm mới
+                    </button>
+                </header>
+                <div class="admin-permission-loading" id="scheduleTemplateLoadingState">
+                    <span class="auth-spinner" aria-hidden="true"></span><span>Đang tải mẫu tiến độ…</span>
+                </div>
+                <div class="admin-error-state admin-permission-error" id="scheduleTemplateErrorState" hidden>
+                    <div class="admin-state-content">
+                        <span class="admin-state-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+                        <h3>Không thể tải mẫu tiến độ</h3>
+                        <p id="scheduleTemplateErrorMessage">Vui lòng thử lại.</p>
+                    </div>
+                </div>
+                <div id="scheduleTemplateEditor" hidden>
+                    <div class="admin-schedule-template-head">
+                        <div>
+                            <strong id="scheduleTemplateName">Mẫu tiến độ mặc định</strong>
+                            <span id="scheduleTemplateRevision">Revision 0</span>
+                        </div>
+                        <label class="auth-field admin-schedule-anchor-field">
+                            <span class="auth-label">Bước mốc neo</span>
+                            <select class="auth-select" id="scheduleTemplateAnchor"></select>
+                        </label>
+                    </div>
+                    <div class="admin-schedule-mobile-tabs" role="tablist" aria-label="Chế độ mẫu tiến độ">
+                        <button type="button" class="is-active" id="scheduleTemplateConfigTab" role="tab" aria-selected="true">Cấu hình</button>
+                        <button type="button" id="scheduleTemplateGanttTab" role="tab" aria-selected="false">Gantt</button>
+                    </div>
+                    <div class="admin-schedule-template-layout">
+                        <section class="admin-schedule-grid-wrap" id="scheduleTemplateConfigPanel">
+                            <div class="admin-schedule-grid" id="scheduleTemplateGrid" aria-live="polite"></div>
+                        </section>
+                        <section class="admin-schedule-gantt" id="scheduleTemplateGanttPanel" aria-label="Gantt xem trước">
+                            <div class="admin-schedule-gantt-head">
+                                <strong>Gantt xem trước</strong>
+                                <span>Mốc thời gian mô phỏng · Kéo thanh để điều chỉnh độ trễ hoặc thời lượng</span>
+                            </div>
+                            <div class="admin-schedule-gantt-body" id="scheduleTemplateGantt"></div>
+                        </section>
+                    </div>
+                    <div class="admin-permission-savebar admin-schedule-savebar">
+                        <label class="auth-field admin-policy-reason">
+                            <span class="auth-label">Lý do cập nhật</span>
+                            <input class="auth-input" id="scheduleTemplateReason" type="text" minlength="5" maxlength="500"
+                                placeholder="Ví dụ: Điều chỉnh thời lượng tham khảo cho nhóm công trình">
+                        </label>
+                        <button class="auth-button auth-button-primary" id="saveScheduleTemplateButton" type="button" disabled>
+                            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu mẫu tiến độ
+                        </button>
+                    </div>
+                    <div class="auth-alert" id="scheduleTemplateSaveError" role="alert" hidden>
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
                     </div>
                 </div>
             </section>
@@ -430,6 +500,8 @@
     <div class="auth-toast-region" id="authToastRegion" aria-live="polite" aria-atomic="true"></div>
 
     <script src="/assets/js/firebase-config.js?v=20260723-05"></script>
-    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260729-02"></script>
+    <script src="/assets/js/schedule-engine.js?v=20260810-01"></script>
+    <script src="/assets/js/schedule-template.js?v=20260810-01"></script>
+    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260810-01"></script>
 </body>
 </html>

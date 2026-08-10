@@ -21,6 +21,7 @@
         WORK_ITEM_ASSIGN: 'work_item.assign',
         WORK_ITEM_CHECK_IN: 'work_item.check_in',
         SCHEDULE_MANAGE: 'schedule.manage',
+        SCHEDULE_TEMPLATE_MANAGE: 'schedule.template.manage',
         MEMBER_MANAGE: 'member.manage',
         ROLE_POLICY_MANAGE: 'role_policy.manage'
     });
@@ -290,7 +291,10 @@
         const canRead = active && permissions.includes(ACCESS_PERMISSIONS.WORKSPACE_ACCESS);
         const profileForChecks = { role, permissions };
         const canEdit = canRead && hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.PROJECT_UPDATE);
-        const canAdmin = canRead && hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.MEMBER_MANAGE);
+        const canAdmin = canRead && (
+            hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.MEMBER_MANAGE) ||
+            hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE)
+        );
 
         currentAccessProfile = {
             user: {
@@ -542,6 +546,59 @@
             }
             publishStatus('write-error', 'editor', error);
             console.warn('Không thể lưu dữ liệu dự án lên Firestore.', error);
+            return { ok: false, reason: 'write-error', error };
+        }
+    }
+
+    async function getDefaultScheduleTemplate() {
+        const profile = await ensureCloudAccess('read');
+        if (!profile || (
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE) &&
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.SCHEDULE_MANAGE) &&
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE)
+        )) {
+            throw new Error('Bạn không có quyền xem mẫu tiến độ.');
+        }
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ tải mẫu tiến độ chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('getDefaultScheduleTemplate', {});
+    }
+
+    async function saveDefaultScheduleTemplate(input = {}) {
+        await requireAccessPermission(
+            ACCESS_PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE,
+            'Bạn không có quyền cập nhật mẫu tiến độ.'
+        );
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ lưu mẫu tiến độ chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('saveDefaultScheduleTemplate', {
+            template: input.template,
+            expectedRevision: input.expectedRevision,
+            reason: String(input.reason || '').trim()
+        });
+    }
+
+    async function acceptProjectScheduleProposal(input = {}) {
+        try {
+            await requireAccessPermission(
+                ACCESS_PERMISSIONS.SCHEDULE_MANAGE,
+                'Bạn không có quyền chấp nhận đề xuất kế hoạch tiến độ.'
+            );
+            if (!window.DLegalAuthClient?.call) {
+                throw new Error('Dịch vụ xác nhận đề xuất tiến độ chưa sẵn sàng.');
+            }
+            const result = await window.DLegalAuthClient.call('acceptProjectScheduleProposal', {
+                projectId: input.projectId,
+                proposalId: input.proposalId,
+                expectedRevision: input.expectedRevision,
+                reason: String(input.reason || '').trim()
+            });
+            publishStatus('ready', 'editor');
+            return result;
+        } catch (error) {
+            publishStatus('write-error', 'editor', error);
             return { ok: false, reason: 'write-error', error };
         }
     }
@@ -1987,6 +2044,9 @@
         signOut: signOutUser,
         loadProjects,
         saveProjects,
+        getDefaultScheduleTemplate,
+        saveDefaultScheduleTemplate,
+        acceptProjectScheduleProposal,
         saveProjectComment,
         deleteProjectWithHistory,
         listDeletedProjects,
