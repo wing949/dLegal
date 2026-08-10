@@ -8518,6 +8518,7 @@ function buildProjectReportHtml(project) {
     const projectCode = String(project.code || `DA-${project.id || ''}`).trim() || 'Chưa cập nhật';
     const activeStep = STEPS_DATA.find(step => step.id === projection.activeStep);
     const reportTitle = `Báo cáo dự án ${projectCode}`;
+    const investorLogoUrl = getProjectLogoUrl(project);
     const procedureRows = getTrackerSteps(project).map(step => {
         const state = getComplianceStepViewState(project, step, projectStatus);
         const completedCount = state.items.filter((item, itemIndex) => isItemCompleted(project, step.id, itemIndex, item)).length;
@@ -8600,10 +8601,12 @@ function buildProjectReportHtml(project) {
         .report-toolbar strong { font-size:var(--font-size-base); }
         .report-toolbar button { min-height:36px; padding:0 16px; border:0; border-radius:var(--radius-control); color:#fff; background:var(--blue); font-family:inherit; font-size:var(--font-size-sm); font-weight:var(--font-weight-bold); cursor:pointer; }
         .report-shell { width:min(1180px, calc(100% - 32px)); margin:20px auto 36px; padding:28px; background:#fff; border-radius:var(--radius-card); box-shadow:0 10px 35px rgba(33,55,84,.12); }
-        .report-header { padding-bottom:18px; border-bottom:3px solid var(--blue); }
+        .report-header { display:grid; grid-template-columns:minmax(0,1fr) minmax(160px,220px); align-items:start; gap:16px; padding-bottom:18px; border-bottom:3px solid var(--blue); }
         .report-kicker { display:block; margin-bottom:5px; color:var(--blue); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
         h1 { margin:0; font-size:var(--font-size-xl); line-height:var(--line-height-tight); }
         .report-project-code { display:inline; margin-right:8px; color:var(--blue); font-size:var(--font-size-lg); font-weight:var(--font-weight-bold); white-space:nowrap; }
+        .report-investor-logo-wrap { display:flex; align-items:center; justify-content:flex-end; min-height:68px; }
+        .report-investor-logo { display:block; max-width:100%; max-height:68px; object-fit:contain; object-position:right top; }
         .info-item span, .metric span { display:block; color:var(--muted); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
         .report-meta { margin:7px 0 0; color:var(--muted); }
         .metrics { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin:16px 0; }
@@ -8666,6 +8669,9 @@ function buildProjectReportHtml(project) {
         .report-footer { display:flex; justify-content:space-between; gap:16px; margin-top:20px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:var(--font-size-label); }
         @media (max-width:760px) {
             .report-shell { width:100%; margin:0; padding:16px; border-radius:0; }
+            .report-header { grid-template-columns:1fr; }
+            .report-investor-logo-wrap { justify-content:flex-start; }
+            .report-investor-logo { object-position:left top; }
             .metrics, .info-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
             .report-section { overflow-x:auto; }
             table { min-width:860px; }
@@ -8703,6 +8709,11 @@ function buildProjectReportHtml(project) {
                 <h1><span class="report-project-code">${escapeHtml(projectCode)}</span>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</h1>
                 <p class="report-meta">Thời điểm xuất: ${escapeHtml(generatedAt)}</p>
             </div>
+            ${investorLogoUrl ? `
+                <aside class="report-investor-logo-wrap" aria-label="Logo Chủ đầu tư">
+                    <img class="report-investor-logo" src="${escapeHtml(investorLogoUrl)}" alt="Logo Chủ đầu tư">
+                </aside>
+            ` : ''}
         </header>
         <section class="metrics" aria-label="Tóm tắt tiến độ">
             <div class="metric"><span>Tiến độ tổng thể</span><strong>${projection.progress}%</strong></div>
