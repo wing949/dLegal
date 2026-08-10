@@ -1794,6 +1794,21 @@ async function run() {
         workItemSchedulePlanFields('deleted-project', 'workitem_plan_deleted_seed')
     );
     await seedWorkItemWithHistoricalAssigneeName();
+    await seedDocumentByCommit(
+        'dlegal_project_work_items/project-1__s2__submission/documents/doc_result_portfolio_seed',
+        {
+            schemaVersion: { integerValue: '1' },
+            id: { stringValue: 'doc_result_portfolio_seed' },
+            workItemId: { stringValue: 'project-1__s2__submission' },
+            projectId: { stringValue: 'project-1' },
+            purpose: { stringValue: 'final_result' },
+            direction: { stringValue: 'incoming' },
+            subject: { stringValue: 'Kết quả phục vụ kiểm thử tổng hợp' },
+            files: encodeValue([]),
+            createdAt: timestampValue(),
+            createdBy: { stringValue: 'backend-rpc' }
+        }
+    );
     const deletedWorkItemId = 'deleted-project__s2__submission';
     await seedDocumentByCommit(
         `dlegal_project_work_items/${deletedWorkItemId}`,
@@ -1809,6 +1824,21 @@ async function run() {
             revisionNo: { integerValue: '1' },
             mode: { stringValue: 'standard' },
             note: { stringValue: 'Dữ liệu lịch sử dự án đã xóa' },
+            files: encodeValue([]),
+            createdAt: timestampValue(),
+            createdBy: { stringValue: 'backend-rpc' }
+        }
+    );
+    await seedDocumentByCommit(
+        `dlegal_project_work_items/${deletedWorkItemId}/documents/doc_deleted_result_seed`,
+        {
+            schemaVersion: { integerValue: '1' },
+            id: { stringValue: 'doc_deleted_result_seed' },
+            workItemId: { stringValue: deletedWorkItemId },
+            projectId: { stringValue: 'deleted-project' },
+            purpose: { stringValue: 'final_result' },
+            direction: { stringValue: 'incoming' },
+            subject: { stringValue: 'Kết quả dự án đã xóa' },
             files: encodeValue([]),
             createdAt: timestampValue(),
             createdBy: { stringValue: 'backend-rpc' }
@@ -2122,6 +2152,12 @@ async function run() {
     await expectStatus('Viewer reads project work item', fetch(documentUrl(
         'dlegal_project_work_items/project-1__s2__submission'
     ), { headers: headers(viewer) }), 200);
+    await expectStatus('Viewer reads result document of an active work item', fetch(documentUrl(
+        'dlegal_project_work_items/project-1__s2__submission/documents/doc_result_portfolio_seed'
+    ), { headers: headers(viewer) }), 200);
+    await expectStatus('Result document of deleted project remains unreadable', fetch(documentUrl(
+        `dlegal_project_work_items/${deletedWorkItemId}/documents/doc_deleted_result_seed`
+    ), { headers: headers(viewer) }), 403);
     await expectStatus('Unscoped work-item collection read is denied', fetch(documentUrl(
         'dlegal_project_work_items'
     ), { headers: headers(viewer) }), 403);

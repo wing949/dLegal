@@ -672,6 +672,7 @@ const projectWorkflowState = {
     pendingRefreshProjectIds: new Set(),
     projectStatus: new Map(),
     itemsByProject: new Map(),
+    resultPortfoliosByProject: new Map(),
     scheduleHydrationByProject: new Map(),
     scheduleSubscriptionProjectId: '',
     scheduleSubscriptionPending: false,
@@ -1384,6 +1385,282 @@ function getProjectWorkItemMap(projectId) {
         projectWorkflowState.itemsByProject.set(key, new Map());
     }
     return projectWorkflowState.itemsByProject.get(key);
+}
+
+function getProjectResultPortfolioState(projectId) {
+    const key = String(projectId || '');
+    if (!projectWorkflowState.resultPortfoliosByProject.has(key)) {
+        projectWorkflowState.resultPortfoliosByProject.set(key, {
+            sourceSignature: '',
+            status: 'idle',
+            documents: [],
+            error: '',
+            requestToken: 0
+        });
+    }
+    return projectWorkflowState.resultPortfoliosByProject.get(key);
+}
+
+function getProjectResultPortfolioSourceSignature(project) {
+    const projectId = String(project?.id || '');
+    return [...getProjectWorkItemMap(projectId).values()]
+        .filter(record => String(record?.projectId || '') === projectId)
+        .map(record => [
+            String(record.id || ''),
+            Number(record.stateRevision || 0),
+            String(record.latestResultDocumentId || ''),
+            String(record.latestResultRevisionId || '')
+        ].join(':'))
+        .sort((left, right) => left.localeCompare(right, 'vi'))
+        .join('|');
+}
+
+function getProjectResultSourceIteration(itemKey) {
+    const normalizedKey = String(itemKey || '').trim();
+    const match = normalizedKey.match(/^(.*)__(amendment_[1-9]\d*)$/);
+    return {
+        itemKey: match ? match[1] : normalizedKey,
+        iterationId: match ? match[2] : 'initial'
+    };
+}
+
+function getProjectResultSource(project, workItemId) {
+    const projectId = String(project?.id || '');
+    const record = getProjectWorkItemMap(projectId).get(String(workItemId || ''));
+    if (!record || String(record.projectId || '') !== projectId) return null;
+    const stepId = Number(record.stepId);
+    if (!Number.isInteger(stepId) || stepId < 1) return null;
+    const source = getProjectResultSourceIteration(record.itemKey);
+    const iterationId = isValidProcedureIterationId(source.iterationId)
+        ? source.iterationId
+        : 'initial';
+    const iterations = getStepIterations(project, stepId);
+    const items = iterations.includes(iterationId)
+        ? getStepDocuments(project, stepId, iterationId)
+        : [];
+    const itemIndex = items.findIndex(item => (
+        getProjectWorkItemScopedKey(item?.key, iterationId) === String(record.itemKey || '') ||
+        (isBaseProcedureIteration(iterationId) && String(item?.key || '') === String(record.itemKey || ''))
+    ));
+    return {
+        record,
+        stepId,
+        iterationId,
+        itemIndex,
+        isAvailable: itemIndex >= 0 && iterations.includes(iterationId)
+    };
+}
+
+function getProjectResultPortfolioGroups(project, documents) {
+    const projectId = String(project?.id || '');
+    const stepsById = new Map(getTrackerSteps(project).map(step => [Number(step.id), step]));
+    const groupsByKey = new Map();
+    (Array.isArray(documents) ? documents : []).forEach(documentItem => {
+        if (
+            documentItem?.purpose !== 'final_result' ||
+            String(documentItem?.projectId || '') !== projectId ||
+            !documentItem?.workItemId
+        ) return;
+        const source = getProjectResultSource(project, documentItem.workItemId);
+        if (!source) return;
+        const step = stepsById.get(source.stepId) || { id: source.stepId, title: `Thủ tục ${source.stepId}` };
+        const isArchivedIteration = !getStepIterations(project, source.stepId).includes(source.iterationId);
+        const groupKey = `${source.stepId}::${source.iterationId}`;
+        if (!groupsByKey.has(groupKey)) {
+            groupsByKey.set(groupKey, {
+                stepId: source.stepId,
+                stepTitle: step.title || `Thủ tục ${source.stepId}`,
+                iterationId: source.iterationId,
+                iterationLabel: getProcedureIterationLabel(source.iterationId),
+                isArchivedIteration,
+                entries: []
+            });
+        }
+        groupsByKey.get(groupKey).entries.push({
+            document: documentItem,
+            source,
+            isCurrent: String(source.record.latestResultDocumentId || '') === String(documentItem.id || '')
+        });
+    });
+
+    const iterationOrder = iterationId => isBaseProcedureIteration(iterationId)
+        ? 0
+        : getProcedureAmendmentNumber(iterationId) || Number.MAX_SAFE_INTEGER;
+    const groups = [...groupsByKey.values()].sort((left, right) => (
+        left.stepId - right.stepId ||
+        iterationOrder(left.iterationId) - iterationOrder(right.iterationId) ||
+        left.iterationLabel.localeCompare(right.iterationLabel, 'vi')
+    ));
+    groups.forEach(group => {
+        group.entries.sort((left, right) => {
+            const rightTime = normalizeProjectWorkflowTimestamp(right.document?.createdAt)?.getTime() || 0;
+            const leftTime = normalizeProjectWorkflowTimestamp(left.document?.createdAt)?.getTime() || 0;
+            return rightTime - leftTime || String(left.document?.subject || '').localeCompare(String(right.document?.subject || ''), 'vi');
+        });
+    });
+    return groups;
+}
+
+function renderProjectResultPortfolioDocument(entry) {
+    const documentItem = entry.document || {};
+    const source = entry.source || {};
+    const displayDate = formatProjectWorkflowDate(
+        documentItem.issueDate || documentItem.receivedDate || documentItem.createdAt
+    );
+    const sourceAction = source.isAvailable
+        ? `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectResultSource(${getInlineJavaScriptLiteral(source.record.projectId)}, ${getInlineJavaScriptLiteral(source.record.id)}, ${getInlineJavaScriptLiteral(documentItem.id)})"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Mở đầu việc</button>`
+        : '<span class="project-result-source-unavailable"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Đầu việc không còn trong quy trình</span>';
+    return `
+        <article class="project-result-document-card">
+            <div class="project-result-document-head">
+                <div>
+                    <span class="project-result-document-number">${escapeHtml(documentItem.number || 'Không số')}</span>
+                    <h4>${escapeHtml(documentItem.subject || 'Kết quả thủ tục')}</h4>
+                    <p>${escapeHtml(source.record?.title || 'Đầu việc nguồn')}</p>
+                </div>
+                <div class="project-result-document-status">
+                    ${entry.isCurrent ? '<span class="pwi-status-badge pwi-status-badge--success">Kết quả hiện hành</span>' : '<span class="pwi-status-badge pwi-status-badge--muted">Lịch sử revision</span>'}
+                    <time>${escapeHtml(displayDate)}</time>
+                </div>
+            </div>
+            <div class="project-result-document-body">
+                ${renderProjectWorkItemSharePointLink(documentItem.sharePointUrl)}
+                ${Array.isArray(documentItem.files) && documentItem.files.length ? renderProjectWorkItemFiles(documentItem.files, {
+                    workItemId: source.record?.id,
+                    recordType: 'document',
+                    recordId: documentItem.id
+                }) : (documentItem.sharePointUrl ? '' : '<span class="pwi-no-files">Không có file hoặc Link SharePoint</span>')}
+            </div>
+            <div class="project-result-document-actions">${sourceAction}</div>
+        </article>
+    `;
+}
+
+function renderProjectResultPortfolio(project, state = {}) {
+    const status = String(state.status || 'idle');
+    const groups = status === 'ready' ? getProjectResultPortfolioGroups(project, state.documents) : [];
+    const resultCount = groups.reduce((total, group) => total + group.entries.length, 0);
+    const content = status === 'loading' || status === 'idle'
+        ? '<div class="project-result-portfolio-state" role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>Đang tải kết quả thủ tục...</span></div>'
+        : status === 'error'
+            ? `<div class="project-result-portfolio-state project-result-portfolio-state--error" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>${escapeHtml(state.error || 'Không thể tải kết quả thủ tục.')}</span><button type="button" class="action-btn-custom" onclick="retryProjectResultPortfolio(${getInlineJavaScriptLiteral(project?.id)})">Thử lại</button></div>`
+            : groups.length
+                ? `<div class="project-result-procedure-list">${groups.map((group, index) => `
+                    <details class="project-result-procedure" ${index === 0 ? 'open' : ''}>
+                        <summary>
+                            <span><small>Thủ tục ${escapeHtml(group.stepId)}</small><strong>${escapeHtml(group.stepTitle)}</strong></span>
+                            <span class="project-result-procedure-count">${group.entries.length} kết quả <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+                        </summary>
+                        <div class="project-result-iteration">
+                            <div class="project-result-iteration-head"><strong>${escapeHtml(group.iterationLabel)}${group.isArchivedIteration ? ' · Đã xóa khỏi quy trình' : ''}</strong><span>${group.entries.length} hồ sơ</span></div>
+                            <div class="project-result-document-list">${group.entries.map(renderProjectResultPortfolioDocument).join('')}</div>
+                        </div>
+                    </details>
+                `).join('')}</div>`
+                : '<div class="project-result-portfolio-state"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><span>Chưa có file Kết quả nào được ghi nhận cho dự án.</span></div>';
+    return `
+        <section class="project-result-portfolio" aria-labelledby="projectResultPortfolioTitle">
+            <div class="project-result-portfolio-head">
+                <div><h3 id="projectResultPortfolioTitle">Kết quả thủ tục</h3><p>Tổng hợp file Kết quả từ các bước thủ tục và từng đợt điều chỉnh.</p></div>
+                ${status === 'ready' ? `<span class="project-result-portfolio-count">${resultCount} kết quả</span>` : ''}
+            </div>
+            ${content}
+        </section>
+    `;
+}
+
+function renderProjectResultPortfolioInto(project, host) {
+    if (!project || !host) return;
+    host.innerHTML = renderProjectResultPortfolio(project, getProjectResultPortfolioState(project.id));
+}
+
+function mountProjectResultPortfolio(project, host) {
+    if (!project || !host) return;
+    const projectId = String(project.id);
+    const state = getProjectResultPortfolioState(projectId);
+    const projectStatus = projectWorkflowState.projectStatus.get(projectId)?.status;
+    if (!projectStatus || projectStatus === 'loading' || projectWorkflowState.subscriptionPending) {
+        if (state.status !== 'ready') state.status = 'loading';
+        renderProjectResultPortfolioInto(project, host);
+        return;
+    }
+    if (projectStatus === 'error') {
+        state.status = 'error';
+        state.error = 'Không thể đồng bộ đầu việc để tổng hợp kết quả.';
+        renderProjectResultPortfolioInto(project, host);
+        return;
+    }
+
+    const sourceSignature = getProjectResultPortfolioSourceSignature(project);
+    const needsLoad = state.status === 'idle' || state.sourceSignature !== sourceSignature;
+    if (!needsLoad) {
+        renderProjectResultPortfolioInto(project, host);
+        return;
+    }
+
+    state.sourceSignature = sourceSignature;
+    state.status = 'loading';
+    state.error = '';
+    const requestToken = state.requestToken + 1;
+    state.requestToken = requestToken;
+    renderProjectResultPortfolioInto(project, host);
+    const loadResults = window.dLegalCloudStore?.loadProjectResultDocuments;
+    if (typeof loadResults !== 'function') {
+        state.status = 'error';
+        state.error = 'Chức năng tổng hợp kết quả chưa sẵn sàng.';
+        renderProjectResultPortfolioInto(project, host);
+        return;
+    }
+
+    Promise.resolve().then(() => loadResults(projectId)).then(documents => {
+        const current = getProjectResultPortfolioState(projectId);
+        if (current.requestToken !== requestToken || current.sourceSignature !== sourceSignature) return;
+        current.status = 'ready';
+        current.documents = Array.isArray(documents) ? documents : [];
+        current.error = '';
+        if (String(currentActiveProjectId || '') === projectId && host.isConnected) {
+            renderProjectResultPortfolioInto(project, host);
+        }
+    }).catch(error => {
+        const current = getProjectResultPortfolioState(projectId);
+        if (current.requestToken !== requestToken || current.sourceSignature !== sourceSignature) return;
+        current.status = 'error';
+        current.error = error?.message || 'Không thể tải kết quả thủ tục.';
+        if (String(currentActiveProjectId || '') === projectId && host.isConnected) {
+            renderProjectResultPortfolioInto(project, host);
+        }
+    });
+}
+
+function retryProjectResultPortfolio(projectId) {
+    const project = getProjectById(projectId);
+    if (!project) return;
+    const state = getProjectResultPortfolioState(project.id);
+    state.status = 'idle';
+    state.error = '';
+    state.sourceSignature = '';
+    state.requestToken += 1;
+    if (String(currentActiveProjectId || '') !== String(project.id)) return;
+    mountProjectResultPortfolio(project, document.getElementById('projectResultPortfolioPanel'));
+}
+
+function openProjectResultSource(projectId, workItemId, documentId) {
+    const project = getProjectById(projectId);
+    const source = project ? getProjectResultSource(project, workItemId) : null;
+    if (!source?.isAvailable) {
+        showProjectWorkflowToast('Đầu việc nguồn không còn trong quy trình hiện tại. Bạn vẫn có thể tải file Kết quả tại đây.', 'warning');
+        return false;
+    }
+    const activeIteration = getStepActiveIteration(project, source.stepId);
+    if (activeIteration !== source.iterationId) {
+        project[`step_${source.stepId}_active_iteration`] = source.iterationId;
+        if (typeof saveProjectsState === 'function') saveProjectsState();
+    }
+    selectProject(project.id, { stepId: source.stepId });
+    requestAnimationFrame(() => {
+        openProjectWorkItemResult(project.id, source.stepId, source.itemIndex, String(documentId || ''));
+    });
+    return true;
 }
 
 function getTrackerMyWorkRows() {
@@ -7382,6 +7659,7 @@ function flushProjectWorkflowViews() {
     if (roadmap && detailView.classList.contains('active')) {
         roadmap.innerHTML = renderComplianceRoadmap(getPlanningView(project), getTrackerProjectStatus(project));
         window.ProjectScheduleManager?.mount(project, detailView.querySelector('#projectSchedulePanel'));
+        mountProjectResultPortfolio(project, detailView.querySelector('#projectResultPortfolioPanel'));
     }
 
     const drawer = document.getElementById('projectWorkItemDrawer');
@@ -7927,9 +8205,11 @@ function selectProject(projId, options = {}) {
                 </div>
                 ${renderProjectRenderings(proj)}
                 <div id="projectSchedulePanel"></div>
+                <div id="projectResultPortfolioPanel"></div>
             `;
     hydrateProjectRenderings(detailView);
     window.ProjectScheduleManager?.mount(proj, detailView.querySelector('#projectSchedulePanel'));
+    mountProjectResultPortfolio(proj, detailView.querySelector('#projectResultPortfolioPanel'));
     ensureProjectWorkItemsSubscription(proj.id);
     if (canManageProjectWorkItems()) ensureProjectAssignableMembers();
 }
@@ -10046,6 +10326,7 @@ window.addEventListener('dlegal:project-access', event => {
         stopProjectWorkItemsSubscription();
         stopProjectWorkItemScheduleSubscription();
         projectWorkflowState.itemsByProject.clear();
+        projectWorkflowState.resultPortfoliosByProject.clear();
         projectWorkflowState.projectStatus.clear();
         projectWorkflowState.activeProjectId = '';
         if (projectWorkflowState.drawer.open) {

@@ -36,12 +36,15 @@ function createStore({
     exists = true,
     revision = 0,
     rpcHandler = null,
-    projectSchedule = null
+    projectSchedule = null,
+    resultWorkItems = [],
+    resultDocuments = []
 } = {}) {
     let readCount = 0;
     let writeCount = 0;
     const storageWrites = [];
     const rpcCalls = [];
+    const workItemDocumentReads = [];
     const listeners = [];
     let documentState = {
         schemaVersion: 1,
@@ -74,6 +77,26 @@ function createStore({
             listeners.push(next);
             return () => {};
         }
+    };
+    const toSnapshot = rows => ({
+        docs: rows.map(row => ({
+            id: row.id,
+            data: () => JSON.parse(JSON.stringify(row))
+        }))
+    });
+    const createQuery = rows => {
+        const filters = [];
+        return {
+            where(field, operator, value) {
+                filters.push({ field, operator, value });
+                return this;
+            },
+            async get() {
+                return toSnapshot(rows.filter(row => filters.every(filter => (
+                    filter.operator === '==' && row?.[filter.field] === filter.value
+                ))));
+            }
+        };
     };
     const db = {
         doc: () => doc,
@@ -128,9 +151,22 @@ function createStore({
                         next({ exists: false, data: () => undefined });
                     }
                     return () => {};
+                },
+                collection(childCollectionName) {
+                    const get = async () => {
+                        workItemDocumentReads.push({ workItemId: uid, childCollectionName });
+                        return toSnapshot(resultDocuments.filter(documentItem => (
+                            collectionName === 'dlegal_project_work_items' &&
+                            childCollectionName === 'documents' &&
+                            documentItem.workItemId === uid
+                        )));
+                    };
+                    return { get, orderBy: () => ({ get }) };
                 }
             }),
-            where: () => ({ get: async () => ({ docs: [] }) }),
+            where() {
+                return createQuery(collectionName === 'dlegal_project_work_items' ? resultWorkItems : []);
+            },
             add: async () => {}
         })
     };
@@ -248,6 +284,7 @@ function createStore({
         getWriteCount: () => writeCount,
         getStorageWrites: () => storageWrites.slice(),
         getRpcCalls: () => rpcCalls.map(call => ({ ...call })),
+        getWorkItemDocumentReads: () => workItemDocumentReads.map(read => ({ ...read })),
         getDocumentState: () => JSON.parse(JSON.stringify(documentState))
     };
 }
@@ -519,6 +556,7 @@ async function run() {
         'makeWorkItemId', 'subscribeProjectWorkItems', 'subscribeAllProjectWorkItems',
         'assignWorkItem', 'uploadWorkItemFile', 'discardWorkItemDraftFiles',
         'startWorkItem', 'checkInWorkItem', 'reopenWorkItem', 'saveWorkItemDocument', 'loadWorkItemHistory',
+        'loadProjectResultDocuments',
         'getWorkItemFileUrl', 'listAssignableMembers', 'subscribeOrganizations',
         'saveOrganization', 'archiveOrganization', 'deleteProjectWithHistory',
         'listDeletedProjects', 'saveWorkItemSchedulePlan',
@@ -561,6 +599,53 @@ async function run() {
         false,
         'Work-item ID phải RFC3986-encode mọi ký tự ngoài allowlist'
     );
+
+    const resultsReaderUser = makeUser({ email: 'results-reader@dacvn.com.vn', provider: 'password' });
+    const resultsReader = createStore({
+        user: resultsReaderUser,
+        member: workspaceMember(resultsReaderUser, 'viewer'),
+        resultWorkItems: [{
+            id: 'project-1__s2__submission',
+            projectId: 'project-1',
+            projectMarkerId: markerId('project-1')
+        }, {
+            id: 'project-2__s2__submission',
+            projectId: 'project-2',
+            projectMarkerId: markerId('project-2')
+        }],
+        resultDocuments: [{
+            id: 'result-current',
+            projectId: 'project-1',
+            workItemId: 'project-1__s2__submission',
+            purpose: 'final_result',
+            subject: 'Quyết định phê duyệt',
+            files: []
+        }, {
+            id: 'input-same-project',
+            projectId: 'project-1',
+            workItemId: 'project-1__s2__submission',
+            purpose: 'input',
+            subject: 'Hồ sơ đầu vào',
+            files: []
+        }, {
+            id: 'result-other-project',
+            projectId: 'project-2',
+            workItemId: 'project-2__s2__submission',
+            purpose: 'final_result',
+            subject: 'Kết quả dự án khác',
+            files: []
+        }]
+    });
+    const projectResults = await resultsReader.store.loadProjectResultDocuments('project-1');
+    assert.deepEqual(
+        projectResults.map(documentItem => documentItem.id),
+        ['result-current'],
+        'Tổng hợp kết quả chỉ được trả về hồ sơ Kết quả của đúng dự án'
+    );
+    assert.deepEqual(resultsReader.getWorkItemDocumentReads(), [{
+        workItemId: 'project-1__s2__submission',
+        childCollectionName: 'documents'
+    }], 'Tổng hợp kết quả chỉ được đọc subcollection của work-item thuộc đúng dự án đang hoạt động');
 
     const initialWorkItem = {
         schemaVersion: 1,
