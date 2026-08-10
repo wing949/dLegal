@@ -1031,10 +1031,11 @@
             background: color-mix(in srgb, var(--accent-blue) 3%, var(--card-bg));
             color: var(--text-secondary);
             font-size: var(--font-size-xs);
-            line-height: 34px;
+            line-height: normal;
             cursor: pointer;
-            transition: border-color 0.15s ease, background-color 0.15s ease;
             box-sizing: border-box;
+            overflow: hidden;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
         }
 
         .tracker-rendering-upload input:hover {
@@ -1043,12 +1044,14 @@
         }
 
         .tracker-rendering-upload input::file-selector-button {
-            height: 24px;
-            margin: auto 10px auto 0;
-            padding: 0 12px;
+            height: 26px;
+            margin: 0 10px 0 0;
+            padding: 0 10px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            align-self: center;
+            flex-shrink: 0;
             border: 1px solid color-mix(in srgb, var(--accent-blue) 30%, transparent);
             border-radius: var(--radius-control);
             background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
@@ -6595,14 +6598,16 @@
         height: 32px;
         min-height: 32px;
         padding: 0 6px;
-        line-height: 30px;
+        line-height: normal;
         display: flex;
         align-items: center;
     }
 
     .app-container-tracker .tracker-rendering-upload input::file-selector-button {
         height: 22px;
-        margin: auto 8px auto 0;
+        margin: 0 8px 0 0;
+        align-self: center;
+        flex-shrink: 0;
     }
 
     .app-container-tracker .tracker-rendering-upload small {
@@ -6651,12 +6656,14 @@
         height: 30px;
         min-height: 30px;
         padding: 0 6px;
-        line-height: 28px;
+        line-height: normal;
     }
 
     .app-container-tracker .tracker-rendering-upload input::file-selector-button {
         height: 20px;
-        margin: auto 8px auto 0;
+        margin: 0 8px 0 0;
+        align-self: center;
+        flex-shrink: 0;
     }
 
     .app-container-tracker .tracker-create-panel .tracker-primary-btn {

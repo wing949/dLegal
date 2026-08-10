@@ -917,19 +917,20 @@
             color: var(--text-secondary);
             font: inherit;
             font-size: var(--font-size-xs);
-            line-height: 34px;
+            line-height: normal;
             display: inline-flex;
             align-items: center;
             vertical-align: middle;
             cursor: pointer;
             box-sizing: border-box;
+            overflow: hidden;
             transition: border-color 0.15s ease, background-color 0.15s ease;
         }
 
         input[type="file"]::file-selector-button {
-            height: 24px;
-            margin: auto 10px auto 0;
-            padding: 0 12px;
+            height: 26px;
+            margin: 0 10px 0 0;
+            padding: 0 10px;
             border: 1px solid color-mix(in srgb, var(--accent-blue) 30%, transparent);
             border-radius: var(--radius-control);
             background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
@@ -941,6 +942,8 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            align-self: center;
+            flex-shrink: 0;
             transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
 
