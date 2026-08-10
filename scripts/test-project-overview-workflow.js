@@ -238,6 +238,18 @@ function testContracts() {
         /id="newProjLogo"[\s\S]*?<span>Ảnh phối cảnh<\/span>/,
         'Ô tải logo phải được đặt ngay trước ảnh phối cảnh'
     );
+    includes(app, 'class="tracker-file-input-control"', 'Ô tải ảnh tạo dự án phải dùng bề mặt tệp do ứng dụng quản lý');
+    includes(tracker, 'class="tracker-file-input-control"', 'Ô tải ảnh chỉnh sửa dự án phải dùng bề mặt tệp do ứng dụng quản lý');
+    assert.match(
+        getCssRuleBody(trackerCss, '.tracker-rendering-upload .tracker-file-input-control'),
+        /display:\s*flex\s*;[\s\S]*?align-items:\s*center\s*;/,
+        'Bề mặt tải ảnh phải dùng Flex để canh giữa dọc một cách xác định'
+    );
+    assert.match(
+        getCssRuleBody(trackerCss, '.tracker-rendering-upload .tracker-file-input-control input[type="file"]'),
+        /opacity:\s*0\s*;/,
+        'Input gốc phải chỉ giữ tương tác, không tự vẽ nút native lệch tâm'
+    );
     includes(tracker, 'uploadProjectLogo(String(newId), logoFile)', 'Luồng tạo dự án phải tải logo đã chọn');
     includes(trackerCss, '.project-edit-dialog {', 'Thiếu giao diện hộp chỉnh sửa dự án');
     includes(trackerCss, '.project-edit-fields {', 'Thiếu lưới trường thông tin dự án');
@@ -936,6 +948,21 @@ function testProjectReportBehavior() {
     includes(exported.written, 'Báo cáo tiến độ pháp lý dự án', 'Xuất báo cáo phải ghi nội dung vào cửa sổ mới');
     assert.equal(exported.focused, true, 'Cửa sổ báo cáo phải được đưa ra trước');
     assert.equal(exported.opener, null, 'Cửa sổ báo cáo không được giữ liên kết điều khiển trang gốc');
+}
+
+function testProjectImageFileControlBehavior() {
+    const { context } = createTrackerContext();
+    const labels = JSON.parse(vm.runInContext(`JSON.stringify({
+        empty: getProjectImageFileSelectionLabel({ files: [] }),
+        one: getProjectImageFileSelectionLabel({ files: [{ name: 'logo-du-an.png' }] }),
+        many: getProjectImageFileSelectionLabel({
+            files: [{ name: 'phoi-canh-1.jpg' }, { name: 'phoi-canh-2.jpg' }]
+        })
+    })`, context));
+
+    assert.equal(labels.empty, 'No file chosen', 'Ô tải ảnh chưa chọn phải hiển thị trạng thái rỗng rõ ràng');
+    assert.equal(labels.one, 'logo-du-an.png', 'Ô tải ảnh phải hiển thị tên tệp đã chọn');
+    assert.equal(labels.many, '2 files selected', 'Ô tải nhiều ảnh phải hiển thị đúng số tệp đã chọn');
 }
 
 function testDashboardProgressCellNavigationBehavior() {
@@ -3238,6 +3265,7 @@ function testDeletedProjectsPurgeBehavior() {
 
 async function run() {
     testContracts();
+    testProjectImageFileControlBehavior();
     testProjectionBehavior();
     testConfigurableProjectWorkflowBehavior();
     testInitialWorkflowProcedureConfigurationBehavior();

@@ -1141,6 +1141,27 @@ function setupSquareMetersInputHandler(inputEl) {
     });
 }
 
+function getProjectImageFileSelectionLabel(input) {
+    const files = Array.from(input?.files || []);
+    if (!files.length) return 'No file chosen';
+    if (files.length === 1) return String(files[0]?.name || 'No file chosen');
+    return `${files.length} files selected`;
+}
+
+function syncProjectImageFileInputLabel(input) {
+    const label = input?.closest?.('.tracker-file-input-control')?.querySelector('.tracker-file-input-name');
+    if (label) label.textContent = getProjectImageFileSelectionLabel(input);
+}
+
+if (typeof document !== 'undefined' && !window.__trackerProjectImageFileInputListenerAttached) {
+    window.__trackerProjectImageFileInputListenerAttached = true;
+    document.addEventListener('change', event => {
+        const input = event.target;
+        if (!input?.matches?.('[data-project-image-file-input]')) return;
+        syncProjectImageFileInputLabel(input);
+    });
+}
+
 function openProjectEditModal(projId) {
     if (!canConfigureProjectWorkflow()) {
         showProjectWorkflowToast('Bạn không có quyền chỉnh sửa thông tin dự án.', 'error');
@@ -1218,12 +1239,24 @@ function openProjectEditModal(projId) {
                 </label>
                 <label class="project-edit-field tracker-rendering-upload">
                     <span>Thay đổi / Bổ sung ảnh logo</span>
-                    <input type="file" name="logo" accept="image/png,image/jpeg">
+                    <span class="tracker-file-input-control">
+                        <input type="file" name="logo" accept="image/png,image/jpeg" aria-label="Chọn ảnh logo dự án" data-project-image-file-input>
+                        <span class="tracker-file-input-surface" aria-hidden="true">
+                            <span class="tracker-file-input-button">Choose File</span>
+                            <span class="tracker-file-input-name">No file chosen</span>
+                        </span>
+                    </span>
                     <small>${getProjectLogoUrl(project) ? 'Đã có logo (tệp mới sẽ thay thế); PNG/JPEG, tối đa 10 MB.' : 'PNG/JPEG, tối đa 10 MB.'}</small>
                 </label>
                 <label class="project-edit-field tracker-rendering-upload">
                     <span>Bổ sung ảnh phối cảnh</span>
-                    <input type="file" name="renderings" accept="image/png,image/jpeg" multiple>
+                    <span class="tracker-file-input-control">
+                        <input type="file" name="renderings" accept="image/png,image/jpeg" multiple aria-label="Chọn ảnh phối cảnh dự án" data-project-image-file-input>
+                        <span class="tracker-file-input-surface" aria-hidden="true">
+                            <span class="tracker-file-input-button">Choose Files</span>
+                            <span class="tracker-file-input-name">No file chosen</span>
+                        </span>
+                    </span>
                     <small>${Array.isArray(project.renderings) ? project.renderings.length : 0} ảnh đã lưu (Ảnh đã có không bị thay thế); PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
                 </label>
             </div>

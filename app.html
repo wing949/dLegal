@@ -19,7 +19,7 @@
 
     <link rel="stylesheet" href="assets/css/00-design-tokens.css?v=20260731-01">
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260810-01">
-    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260810-02">
+    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260810-03">
     <link rel="stylesheet" href="assets/css/20-library.css?v=20260806-03">
     <link rel="stylesheet" href="assets/css/30-roadmap.css?v=20260730-05">
     <link rel="stylesheet" href="assets/css/40-print-forms.css">
@@ -210,12 +210,24 @@
                     </div>
                     <label class="tracker-create-field tracker-rendering-upload">
                         <span>Logo dự án</span>
-                        <input type="file" id="newProjLogo" accept="image/png,image/jpeg">
+                        <span class="tracker-file-input-control">
+                            <input type="file" id="newProjLogo" accept="image/png,image/jpeg" aria-label="Chọn ảnh logo dự án" data-project-image-file-input>
+                            <span class="tracker-file-input-surface" aria-hidden="true">
+                                <span class="tracker-file-input-button">Choose File</span>
+                                <span class="tracker-file-input-name">No file chosen</span>
+                            </span>
+                        </span>
                         <small>PNG/JPEG, tối đa 10 MB.</small>
                     </label>
                     <label class="tracker-create-field tracker-rendering-upload">
                         <span>Ảnh phối cảnh</span>
-                        <input type="file" id="newProjRenderings" accept="image/png,image/jpeg" multiple>
+                        <span class="tracker-file-input-control">
+                            <input type="file" id="newProjRenderings" accept="image/png,image/jpeg" multiple aria-label="Chọn ảnh phối cảnh dự án" data-project-image-file-input>
+                            <span class="tracker-file-input-surface" aria-hidden="true">
+                                <span class="tracker-file-input-button">Choose Files</span>
+                                <span class="tracker-file-input-name">No file chosen</span>
+                            </span>
+                        </span>
                         <small>PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
                     </label>
                     <button type="button" class="tracker-primary-btn" onclick="createNewProject()"><i
