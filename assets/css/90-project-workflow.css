@@ -2101,22 +2101,33 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
     .compliance-detail-meta.step-meta-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-areas:
-            "iteration iteration"
-            "duration duration"
+            "iteration duration"
             "start finish"
             "actions actions";
+        gap: 10px;
+    }
+    .compliance-detail-meta .step-meta-row {
+        min-width: 0;
+        width: 100%;
+    }
+    .pwi-iteration-actions {
+        width: 100%;
+    }
+    .pwi-iteration-select {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: 100%;
     }
 }
 
 @container compliance-detail (max-width: 460px) {
     .compliance-detail-meta.step-meta-grid {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-areas:
-            "iteration"
-            "duration"
-            "start"
-            "finish"
-            "actions";
+            "iteration duration"
+            "start finish"
+            "actions actions";
+        gap: 10px;
     }
 }
 
@@ -2192,6 +2203,44 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
 }
 
 @media (max-width: 640px) {
+    .tracker-project-detail-actions {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        width: 100%;
+    }
+    .tracker-project-detail-actions .action-btn-custom {
+        width: 100%;
+        min-height: 36px;
+        padding: 6px 8px;
+        justify-content: center;
+        text-align: center;
+        box-sizing: border-box;
+    }
+    .compliance-detail-docs > .pending-docs-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    .compliance-detail-docs > .pending-docs-head > span {
+        width: 100%;
+        display: block;
+        font-weight: var(--font-weight-bold);
+        white-space: nowrap;
+    }
+    .pending-docs-actions {
+        width: 100%;
+        display: flex !important;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+    .pending-docs-actions .action-btn-custom {
+        flex: 1 1 auto;
+        justify-content: center;
+        text-align: center;
+        min-height: 34px;
+    }
     .project-workflow-steps-modal { align-items: end; padding: 10px; }
     .project-workflow-steps-dialog { width: 100%; max-height: calc(100vh - 20px); padding: 18px 14px 14px; }
     .project-workflow-steps-summary { align-items: flex-start; flex-direction: column; gap: 3px; }

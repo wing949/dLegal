@@ -1001,6 +1001,24 @@
             }
         }
 
+        @media (max-width: 640px) {
+            .tracker-project-detail-actions {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+                width: 100%;
+            }
+
+            .tracker-project-detail-actions .action-btn-custom {
+                width: 100%;
+                min-height: 36px;
+                padding: 6px 8px;
+                justify-content: center;
+                text-align: center;
+                box-sizing: border-box;
+            }
+        }
+
         .tracker-rendering-upload input {
             width: 100%;
             min-height: 38px;
