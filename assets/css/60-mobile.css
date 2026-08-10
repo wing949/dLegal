@@ -2550,6 +2550,14 @@
         border-bottom: 1px solid var(--panel-border);
     }
 
+    #tabLibrary .library-mobile-doc-meta-row.dates {
+        grid-template-columns: 26px minmax(0, 1fr);
+    }
+
+    #tabLibrary .library-mobile-doc-meta-row.dates dd {
+        white-space: nowrap;
+    }
+
     #tabLibrary .library-mobile-doc-meta-row dt {
         display: grid;
         grid-template-columns: 26px minmax(0, 1fr);
