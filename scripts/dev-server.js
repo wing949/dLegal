@@ -64,7 +64,9 @@ const MIME_TYPES = new Map([
 function resolveRequestPath(requestUrl) {
     const url = new URL(requestUrl, `http://${HOST}:${PORT}`);
     const routeFile = ROUTES.get(url.pathname);
-    const relativePath = routeFile || decodeURIComponent(url.pathname).replace(/^\/+/, '');
+    const decodedPath = routeFile || decodeURIComponent(url.pathname);
+    if (decodedPath.includes('\0')) return null;
+    const relativePath = decodedPath.replace(/^\/+/, '');
     const absolutePath = path.resolve(ROOT, relativePath || 'index.html');
 
     if (absolutePath !== ROOT && !absolutePath.startsWith(`${ROOT}${path.sep}`)) return null;
@@ -158,7 +160,14 @@ function createDlegalServer() {
         return;
     }
 
-    const filePath = resolveRequestPath(request.url || '/');
+    let filePath;
+    try {
+        filePath = resolveRequestPath(request.url || '/');
+    } catch (error) {
+        if (!(error instanceof URIError)) throw error;
+        sendText(response, 400, 'Bad Request');
+        return;
+    }
     if (!filePath) {
         sendText(response, 400, 'Bad Request');
         return;

@@ -207,6 +207,19 @@ test("backend check-in nhanh tạo revision bất biến và chờ kết quả",
   assert.equal(db.docs.get(`${workItemPath}/events/evt_quick`).toStatus, "awaiting_result");
 });
 
+test("tờ trình ở lần điều chỉnh vẫn phải chờ kết quả cuối cùng", async () => {
+  const db = new Db(seed({ workItem: { itemKey: "submission__amendment_1" } }));
+  const result = await checkInWorkItem({
+    db,
+    actor,
+    input: input({ mode: "quick_no_change" }),
+    now,
+    eventIdFactory: () => "evt_amendment_submission",
+  });
+  assert.equal(result.status, "awaiting_result");
+  assert.equal(db.docs.get(workItemPath).completedAt, null);
+});
+
 test("người phụ trách thứ hai có thể check-in cùng đầu việc", async () => {
   const secondActor = {
     ...actor,

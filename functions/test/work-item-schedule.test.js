@@ -718,3 +718,103 @@ test("lỗi một write làm toàn bộ transaction không thay đổi", async (
   assert.deepEqual(db.docs, before);
   assert.equal(db.docs.has(canonicalPath), false);
 });
+
+test("lưu deadline riêng cho lần điều chỉnh và không coi target bản gốc là bị bỏ sót", async () => {
+  const iterationId = "amendment_1";
+  const amendmentFirstId = `${encodeURIComponent(projectId)}__s2__submission__${iterationId}`;
+  const amendmentSecondId = `${encodeURIComponent(projectId)}__s2__drawings_1_500__${iterationId}`;
+  const data = seed();
+  data["dlegal/app_state"].projects[0].step_2_iterations = ["initial", iterationId];
+  data[`${WORK_ITEM_COLLECTION}/${amendmentFirstId}`] = workItem(
+    amendmentFirstId,
+    `submission__${iterationId}`,
+  );
+  data[`${WORK_ITEM_COLLECTION}/${amendmentSecondId}`] = workItem(
+    amendmentSecondId,
+    `drawings_1_500__${iterationId}`,
+  );
+  const db = new Db(data);
+  await save(db, {}, { planId: "plan_base_before_amendment" });
+
+  const result = await save(db, {
+    expectedScheduleRevision: 1,
+    reason: "Lập deadline riêng cho lần điều chỉnh thứ nhất.",
+    workItems: scheduleInput().workItems.map((item, index) => ({
+      ...item,
+      workItemId: index === 0 ? amendmentFirstId : amendmentSecondId,
+    })),
+  }, { planId: "plan_amendment_1" });
+
+  assert.equal(result.ok, true);
+  assert.equal(db.docs.get(`${WORK_ITEM_COLLECTION}/${amendmentFirstId}`).scheduleRevision, 2);
+  assert.ok(result.canonicalSchedule.workItemTargets[firstWorkItemId]);
+  assert.ok(result.canonicalSchedule.workItemTargets[amendmentFirstId]);
+});
+
+test("từ chối iteration không tồn tại và payload trộn bản gốc với lần điều chỉnh", async () => {
+  const validIterationId = "amendment_1";
+  const unknownId = `${encodeURIComponent(projectId)}__s2__submission__amendment_2`;
+  const mixedId = `${encodeURIComponent(projectId)}__s2__drawings_1_500__${validIterationId}`;
+  const data = seed();
+  data["dlegal/app_state"].projects[0].step_2_iterations = ["initial", validIterationId];
+  data[`${WORK_ITEM_COLLECTION}/${unknownId}`] = workItem(unknownId, "submission__amendment_2");
+  data[`${WORK_ITEM_COLLECTION}/${mixedId}`] = workItem(
+    mixedId,
+    `drawings_1_500__${validIterationId}`,
+  );
+
+  await assert.rejects(
+    save(new Db(data), {
+      workItems: [{ ...scheduleInput().workItems[0], workItemId: unknownId }],
+    }),
+    error => error.code === "failed-precondition" && /lần điều chỉnh.*không tồn tại/i.test(error.message),
+  );
+  await assert.rejects(
+    save(new Db(data), {
+      workItems: [
+        scheduleInput().workItems[0],
+        { ...scheduleInput().workItems[1], workItemId: mixedId },
+      ],
+    }),
+    error => error.code === "invalid-argument" && /cùng một lần xử lý/i.test(error.message),
+  );
+});
+
+test("custom item chỉ được lập lịch khi tồn tại đúng scope và chưa bị xóa", async () => {
+  const iterationId = "amendment_1";
+  const customKey = "custom_2_1786000000000_safe";
+  const customId = `${encodeURIComponent(projectId)}__s2__${customKey}__${iterationId}`;
+  const makeData = deleted => {
+    const data = seed();
+    data["dlegal/app_state"].projects[0] = {
+      ...data["dlegal/app_state"].projects[0],
+      step_2_iterations: ["initial", iterationId],
+      customStepItems: {
+        [`2__${iterationId}`]: [{ key: customKey, text: "Đầu việc bổ sung" }],
+      },
+      deletedStepItemKeys: deleted ? { [`2__${iterationId}`]: [customKey] } : {},
+    };
+    return data;
+  };
+  const customSchedule = {
+    ...scheduleInput().workItems[0],
+    workItemId: customId,
+  };
+
+  const accepted = await save(new Db(makeData(false)), {
+    workItems: [customSchedule],
+  }, { planId: "plan_custom_amendment" });
+  assert.equal(accepted.plan.canonicalOnlyWorkItemIds[0], customId);
+
+  await assert.rejects(
+    save(new Db(makeData(true)), { workItems: [customSchedule] }),
+    error => error.code === "failed-precondition" && /đã bị xóa/i.test(error.message),
+  );
+  const ghostId = `${encodeURIComponent(projectId)}__s2__custom_ghost__${iterationId}`;
+  await assert.rejects(
+    save(new Db(makeData(false)), {
+      workItems: [{ ...customSchedule, workItemId: ghostId }],
+    }),
+    error => error.code === "failed-precondition" && /không thuộc danh mục|không tồn tại/i.test(error.message),
+  );
+});

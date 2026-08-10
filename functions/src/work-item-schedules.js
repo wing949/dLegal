@@ -132,17 +132,80 @@ function assertDeterministicWorkItemId(workItemId, projectId, stepId) {
   return itemKey;
 }
 
-function assertCatalogWorkItemId(workItemId, projectId, stepId) {
-  const itemKey = assertDeterministicWorkItemId(workItemId, projectId, stepId);
-  const catalogEntry = getWorkItemCatalogEntry(stepId, itemKey);
-  if (!catalogEntry) {
-    fail("failed-precondition", "Mã đầu việc không thuộc danh mục workflow của thủ tục.", {
-      workItemId,
+function splitEffectiveItemKey(itemKey) {
+  const match = String(itemKey || "").match(/^(.*)__(amendment_([1-9]\d*))$/);
+  if (!match) return { baseItemKey: itemKey, iterationId: null };
+  const sequence = Number(match[3]);
+  if (!match[1] || !Number.isSafeInteger(sequence) || sequence > 1000000) {
+    fail("failed-precondition", "Mã lần điều chỉnh của đầu việc không hợp lệ.", { itemKey });
+  }
+  return { baseItemKey: match[1], iterationId: match[2] };
+}
+
+function iterationStateKey(stepId, iterationId) {
+  return iterationId ? `${stepId}__${iterationId}` : String(stepId);
+}
+
+const ITERATION_SCOPED_PROJECT_FIELDS = [
+  "customStepItems", "deletedStepItemKeys", "stepItemTitleOverrides", "itemComments",
+];
+
+function hasIterationScopedProjectState(project, stateKey) {
+  return ITERATION_SCOPED_PROJECT_FIELDS.some(field => {
+    const values = project?.[field];
+    return values && typeof values === "object" && !Array.isArray(values) &&
+      Object.prototype.hasOwnProperty.call(values, stateKey);
+  });
+}
+
+function scopedProjectValue(project, field, stateKey, stepId) {
+  const values = project?.[field];
+  if (!values || typeof values !== "object" || Array.isArray(values)) return undefined;
+  if (Object.prototype.hasOwnProperty.call(values, stateKey)) return values[stateKey];
+  const baseKey = String(stepId);
+  if (stateKey === baseKey) return values[baseKey];
+  return hasIterationScopedProjectState(project, stateKey) ? undefined : values[baseKey];
+}
+
+function resolveProjectWorkItem(project, stepId, effectiveItemKey) {
+  const { baseItemKey, iterationId } = splitEffectiveItemKey(effectiveItemKey);
+  if (iterationId) {
+    const iterations = project?.[`step_${stepId}_iterations`];
+    if (!Array.isArray(iterations) || !iterations.includes(iterationId)) {
+      fail("failed-precondition", "Lần điều chỉnh của đầu việc không tồn tại trong dự án.", {
+        stepId,
+        iterationId,
+      });
+    }
+  }
+  const stateKey = iterationStateKey(stepId, iterationId);
+  const deletedKeys = scopedProjectValue(project, "deletedStepItemKeys", stateKey, stepId);
+  if (Array.isArray(deletedKeys) && (
+    deletedKeys.includes(baseItemKey) || deletedKeys.includes(effectiveItemKey)
+  )) {
+    fail("failed-precondition", "Đầu việc đã bị xóa khỏi lần xử lý hiện tại.", {
       stepId,
-      itemKey,
+      itemKey: effectiveItemKey,
     });
   }
-  return catalogEntry;
+  const catalogEntry = getWorkItemCatalogEntry(stepId, baseItemKey);
+  const customItems = scopedProjectValue(project, "customStepItems", stateKey, stepId);
+  const customEntry = Array.isArray(customItems)
+    ? customItems.find(item => item && String(item.key || "") === baseItemKey)
+    : null;
+  if (!catalogEntry && !customEntry) {
+    fail("failed-precondition", "Đầu việc không tồn tại trong danh mục workflow của lần xử lý.", {
+      stepId,
+      itemKey: effectiveItemKey,
+    });
+  }
+  return {
+    effectiveItemKey,
+    baseItemKey,
+    iterationId,
+    stateKey,
+    catalogEntry,
+  };
 }
 
 function normalizeDate(value, label) {
@@ -490,12 +553,8 @@ async function saveWorkItemSchedulePlan({
   const normalizedProjectId = normalizeProjectId(projectId);
   const normalized = normalizeScheduleInput(input);
   const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
-  const catalogEntries = normalized.workItems.map(item => (
-    assertCatalogWorkItemId(
-      item.workItemId,
-      normalizedProjectId,
-      normalized.stepId,
-    )
+  const effectiveItemKeys = normalized.workItems.map(item => (
+    assertDeterministicWorkItemId(item.workItemId, normalizedProjectId, normalized.stepId)
   ));
   const scheduleRef = db.collection(PROJECT_SCHEDULE_COLLECTION).doc(projectMarkerId);
   const appStateRef = db.doc(APP_STATE_PATH);
@@ -517,6 +576,14 @@ async function saveWorkItemSchedulePlan({
     });
 
     const project = findProject(stateSnapshot.exists ? stateSnapshot.data() : null, normalizedProjectId);
+    const workItemIdentities = effectiveItemKeys.map(itemKey => (
+      resolveProjectWorkItem(project, normalized.stepId, itemKey)
+    ));
+    const scopeKeys = new Set(workItemIdentities.map(identity => identity.stateKey));
+    if (scopeKeys.size !== 1) {
+      fail("invalid-argument", "Mỗi lần lưu lịch chỉ được chứa đầu việc trong cùng một lần xử lý.");
+    }
+    const currentScopeKey = workItemIdentities[0].stateKey;
     const calendar = calendarForProject(project);
     assertDateRelationship(normalized.stepSchedule, calendar, "Lịch thủ tục");
     normalized.workItems.forEach((item, index) => {
@@ -555,19 +622,21 @@ async function saveWorkItemSchedulePlan({
       : {};
     const currentRows = workItemSnapshots.map((snapshot, index) => {
       const workItemId = normalized.workItems[index].workItemId;
-      const catalogEntry = catalogEntries[index];
+      const identity = workItemIdentities[index];
       if (!snapshot.exists) {
         // Chưa giao việc thì document lifecycle chưa tồn tại. Vẫn cho lập
-        // deadline canonical, nhưng ID phải thuộc danh mục workflow tĩnh phía
-        // máy chủ; không tự sinh document thiếu metadata.
+        // deadline canonical, nhưng ID phải thuộc danh mục hoặc đầu việc tùy
+        // chỉnh đã lưu trong đúng lần xử lý; không tự sinh document tùy ý.
         return {
           ...(existingTargets[workItemId] || {}),
           id: workItemId,
           projectId: normalizedProjectId,
           projectMarkerId,
           stepId: normalized.stepId,
-          itemKey: catalogEntry.itemKey,
-          status: legacyWorkItemStatus(project, catalogEntry),
+          itemKey: identity.effectiveItemKey,
+          status: identity.catalogEntry && !identity.iterationId
+            ? legacyWorkItemStatus(project, identity.catalogEntry)
+            : "not_started",
           canonicalOnly: true,
           documentScheduleProjection: null,
         };
@@ -585,7 +654,7 @@ async function saveWorkItemSchedulePlan({
         rowData.id !== normalized.workItems[index].workItemId ||
         row.projectId !== normalizedProjectId || Number(row.stepId) !== normalized.stepId ||
         row.projectMarkerId !== projectMarkerId ||
-        rowData.itemKey !== catalogEntry.itemKey
+        rowData.itemKey !== identity.effectiveItemKey
       ) {
         fail("failed-precondition", "Đầu việc không thuộc đúng dự án hoặc thủ tục đang lập lịch.", {
           workItemId: row.id,
@@ -596,6 +665,15 @@ async function saveWorkItemSchedulePlan({
 
     const omittedTargetIds = Object.entries(existingTargets)
       .filter(([, target]) => Number(target?.stepId) === normalized.stepId)
+      .filter(([workItemId, target]) => {
+        const targetItemKey = typeof target?.itemKey === "string" && target.itemKey
+          ? target.itemKey
+          : assertDeterministicWorkItemId(workItemId, normalizedProjectId, normalized.stepId);
+        return iterationStateKey(
+          normalized.stepId,
+          splitEffectiveItemKey(targetItemKey).iterationId,
+        ) === currentScopeKey;
+      })
       .map(([workItemId]) => workItemId)
       .filter(workItemId => !submittedIds.has(workItemId));
     if (omittedTargetIds.length) {
@@ -691,10 +769,13 @@ async function saveWorkItemSchedulePlan({
       updatedBy: manager.uid,
     };
     const workItemTargets = { ...existingTargets };
-    updatedWorkItems.forEach(item => {
+    updatedWorkItems.forEach((item, index) => {
+      const identity = workItemIdentities[index];
       workItemTargets[item.workItemId] = {
         workItemId: item.workItemId,
         stepId: normalized.stepId,
+        itemKey: identity.effectiveItemKey,
+        iterationId: identity.iterationId,
         scheduleMode: item.scheduleMode,
         plannedStartDate: item.plannedStartDate,
         plannedDurationWorkingDays: item.plannedDurationWorkingDays,

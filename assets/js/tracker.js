@@ -766,13 +766,125 @@ function getTrackerStepTitle(step) {
 function getStepIterations(project, stepId) {
     if (!project) return ['initial'];
     const key = `step_${stepId}_iterations`;
-    return Array.isArray(project[key]) && project[key].length ? project[key] : ['initial'];
+    const normalized = Array.isArray(project[key])
+        ? [...new Set(project[key]
+            .map(value => String(value || '').trim())
+            .filter(Boolean)
+            .map(value => isBaseProcedureIteration(value) ? 'initial' : value)
+            .filter(value => isBaseProcedureIteration(value) || isValidProcedureIterationId(value))
+        )]
+        : [];
+    const amendments = normalized.filter(value => !isBaseProcedureIteration(value));
+    return ['initial', ...amendments];
 }
 
 function getStepActiveIteration(project, stepId) {
     if (!project) return 'initial';
     const key = `step_${stepId}_active_iteration`;
-    return project[key] || 'initial';
+    const iterations = getStepIterations(project, stepId);
+    const activeIteration = String(project[key] || '').trim();
+    return iterations.includes(activeIteration) ? activeIteration : iterations[0];
+}
+
+function isBaseProcedureIteration(iterationId) {
+    return iterationId === 'initial' || iterationId === 'original';
+}
+
+function isValidProcedureIterationId(iterationId) {
+    const match = String(iterationId || '').match(/^amendment_([1-9]\d*)$/);
+    const sequence = match ? Number(match[1]) : NaN;
+    return Number.isSafeInteger(sequence) && sequence <= 1000000;
+}
+
+function getProcedureAmendmentNumber(iterationId) {
+    const match = String(iterationId || '').match(/^amendment_([1-9]\d*)$/);
+    if (!match) return 0;
+    const value = Number(match[1]);
+    return Number.isSafeInteger(value) && value <= 1000000 ? value : 0;
+}
+
+function getStepIterationSequence(project, stepId) {
+    const key = `step_${stepId}_iteration_sequence`;
+    const stored = Number(project?.[key]);
+    const storedSequence = Number.isSafeInteger(stored) && stored > 0 ? stored : 0;
+    return getStepIterations(project, stepId).reduce(
+        (maximum, iterationId) => Math.max(maximum, getProcedureAmendmentNumber(iterationId)),
+        storedSequence
+    );
+}
+
+function createNextStepIteration(project, stepId) {
+    const nextSequence = getStepIterationSequence(project, stepId) + 1;
+    project[`step_${stepId}_iteration_sequence`] = nextSequence;
+    return `amendment_${nextSequence}`;
+}
+
+function getStepIterationStateKey(project, stepId, iterationId = null) {
+    const normalizedStepId = Number(stepId);
+    const activeIteration = String(iterationId || getStepActiveIteration(project, normalizedStepId) || '').trim();
+    if (isBaseProcedureIteration(activeIteration)) return String(normalizedStepId);
+    const safeIteration = activeIteration.replace(/[^A-Za-z0-9_-]/g, '_');
+    return `${normalizedStepId}__${safeIteration}`;
+}
+
+function cloneIterationScopedValue(value) {
+    if (value === undefined) return undefined;
+    return JSON.parse(JSON.stringify(value));
+}
+
+const ITERATION_SCOPED_PROJECT_FIELDS = Object.freeze({
+    customStepItems: [],
+    deletedStepItemKeys: [],
+    stepItemTitleOverrides: {},
+    itemComments: {}
+});
+
+function hasIterationScopedProjectState(project, stateKey) {
+    return Object.keys(ITERATION_SCOPED_PROJECT_FIELDS).some(field => (
+        project?.[field] && typeof project[field] === 'object' &&
+        Object.prototype.hasOwnProperty.call(project[field], stateKey)
+    ));
+}
+
+function materializeIterationScopedProjectState(project, stepId, iterationId = null) {
+    const stateKey = getStepIterationStateKey(project, stepId, iterationId);
+    const baseKey = String(Number(stepId));
+    if (stateKey === baseKey || hasIterationScopedProjectState(project, stateKey)) return stateKey;
+    Object.entries(ITERATION_SCOPED_PROJECT_FIELDS).forEach(([field, emptyValue]) => {
+        if (!project[field] || typeof project[field] !== 'object' || Array.isArray(project[field])) {
+            project[field] = {};
+        }
+        const inherited = project[field][baseKey];
+        project[field][stateKey] = cloneIterationScopedValue(
+            inherited === undefined ? emptyValue : inherited
+        );
+    });
+    return stateKey;
+}
+
+function getIterationScopedProjectValue(project, field, stepId, iterationId = null) {
+    const values = project?.[field];
+    if (!values || typeof values !== 'object' || Array.isArray(values)) return undefined;
+    const stateKey = getStepIterationStateKey(project, stepId, iterationId);
+    if (Object.prototype.hasOwnProperty.call(values, stateKey)) return values[stateKey];
+    const baseKey = String(Number(stepId));
+    if (stateKey === baseKey) return values[baseKey];
+    return hasIterationScopedProjectState(project, stateKey) ? undefined : values[baseKey];
+}
+
+function ensureIterationScopedProjectValue(project, field, stepId, iterationId = null, emptyValue = {}) {
+    if (!project[field] || typeof project[field] !== 'object' || Array.isArray(project[field])) {
+        project[field] = {};
+    }
+    const stateKey = materializeIterationScopedProjectState(project, stepId, iterationId);
+    if (!Object.prototype.hasOwnProperty.call(project[field], stateKey)) {
+        const baseKey = String(Number(stepId));
+        const inherited = stateKey === baseKey ? undefined : project[field][baseKey];
+        project[field][stateKey] = cloneIterationScopedValue(
+            inherited === undefined ? emptyValue : inherited
+        );
+    }
+    return project[field][stateKey];
 }
 
 function getProcedureIterationLabel(iterId) {
@@ -796,7 +908,7 @@ function renderStepIterationControl(project, stepId) {
     const iterations = getStepIterations(project, stepId);
     const activeIter = getStepActiveIteration(project, stepId);
     const canConfig = canConfigureProjectWorkflow();
-    const canDelete = canConfig && activeIter !== 'original' && iterations.length > 1;
+    const canDelete = canConfig && !isBaseProcedureIteration(activeIter) && iterations.length > 1;
 
     return `
         <span class="step-meta-label">Lần cấp phép:</span>
@@ -823,6 +935,10 @@ function renderStepIterationControl(project, stepId) {
 function switchStepIteration(projectId, stepId, iterationId) {
     const project = projects.find(p => String(p.id) === String(projectId));
     if (!project) return;
+    if (!getStepIterations(project, stepId).includes(iterationId)) {
+        showProjectWorkflowToast('Lần xử lý không hợp lệ hoặc không còn tồn tại.', 'warning');
+        return;
+    }
     project[`step_${stepId}_active_iteration`] = iterationId;
     saveProjectsState();
     selectProject(projectId, { stepId });
@@ -833,8 +949,7 @@ function addStepIteration(projectId, stepId) {
     const project = projects.find(p => String(p.id) === String(projectId));
     if (!project) return;
     const current = getStepIterations(project, stepId);
-    const nextIndex = current.length;
-    const newIterId = `amendment_${nextIndex}`;
+    const newIterId = createNextStepIteration(project, stepId);
     project[`step_${stepId}_iterations`] = [...current, newIterId];
     project[`step_${stepId}_active_iteration`] = newIterId;
     saveProjectsState();
@@ -845,14 +960,20 @@ function addStepIteration(projectId, stepId) {
 function deleteStepIteration(projectId, stepId, iterationId) {
     const project = projects.find(p => String(p.id) === String(projectId));
     if (!project) return;
-    if (iterationId === 'original') {
+    if (isBaseProcedureIteration(iterationId)) {
         showProjectWorkflowToast('Không thể xóa đợt cấp phép ban đầu (Gốc).', 'warning');
+        return;
+    }
+    const currentIterations = getStepIterations(project, stepId);
+    if (!currentIterations.includes(iterationId)) {
+        showProjectWorkflowToast('Đợt điều chỉnh không còn tồn tại.', 'warning');
         return;
     }
     const label = getProcedureIterationLabel(iterationId);
     if (!window.confirm(`Bạn có chắc chắn muốn xóa "${label}" của thủ tục này?`)) return;
 
-    const iterations = getStepIterations(project, stepId).filter(iter => iter !== iterationId);
+    project[`step_${stepId}_iteration_sequence`] = getStepIterationSequence(project, stepId);
+    const iterations = currentIterations.filter(iter => iter !== iterationId);
     project[`step_${stepId}_iterations`] = iterations.length ? iterations : ['original'];
     project[`step_${stepId}_active_iteration`] = iterations[iterations.length - 1] || 'original';
     saveProjectsState();
@@ -1272,7 +1393,7 @@ function getTrackerMyWorkRows() {
     const rows = [];
     projects.forEach(project => {
         getTrackerSteps(project).forEach(step => {
-            (STEP_DOCUMENTS[step.id] || []).forEach((item, itemIndex) => {
+            getStepDocuments(project, step.id).forEach((item, itemIndex) => {
                 const record = getProjectWorkItemRecord(project, step.id, itemIndex, item);
                 if (!isProjectWorkItemAssignedTo(record, currentUid)) return;
                 const deadlineMeta = getProjectWorkItemDeadlineMeta(project, step.id, item, record, false);
@@ -1595,15 +1716,21 @@ function openTrackerMyWorkItem(projectId, stepId, itemIndex) {
     });
 }
 
+function getProjectWorkItemScopedKey(itemKey, iterationId = null) {
+    const iterSuffix = iterationId && !isBaseProcedureIteration(iterationId)
+        ? `__${iterationId}`
+        : '';
+    const safeKey = String(itemKey || 'item').replace(/[^a-zA-Z0-9_-]/g, '_');
+    return `${safeKey}${iterSuffix}`;
+}
+
 function getProjectWorkItemId(projectId, stepId, itemKey, iterationId = null) {
     let activeIter = iterationId;
     if (!activeIter && typeof projects !== 'undefined' && Array.isArray(projects)) {
         const project = projects.find(p => String(p.id) === String(projectId));
         if (project) activeIter = getStepActiveIteration(project, stepId);
     }
-    const iterSuffix = (activeIter && activeIter !== 'initial' && activeIter !== 'original') ? `__${activeIter}` : '';
-    const safeKey = String(itemKey || 'item').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const customKey = `${safeKey}${iterSuffix}`;
+    const customKey = getProjectWorkItemScopedKey(itemKey, activeIter);
     try {
         const cloudId = window.dLegalCloudStore?.makeWorkItemId?.(String(projectId), Number(stepId), customKey);
         if (cloudId) return String(cloudId);
@@ -1647,8 +1774,10 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
         return normalizedCloudItem;
     }
 
-    const legacyAssigneeLabel = String(project.stepAssignees?.[stepId] || '').trim();
-    const autoLinkedComplete = item.isAutoFromStep1 && (STEP_DOCUMENTS[1] || []).every((sourceItem, sourceIndex) =>
+    const legacyAssigneeLabel = isAmendment
+        ? ''
+        : String(project.stepAssignees?.[stepId] || '').trim();
+    const autoLinkedComplete = !isAmendment && item.isAutoFromStep1 && (STEP_DOCUMENTS[1] || []).every((sourceItem, sourceIndex) =>
         isProjectWorkItemCompletionConfirmed(
             getProjectWorkItemRecord(project, 1, sourceIndex, sourceItem),
             sourceItem
@@ -1667,10 +1796,10 @@ function getProjectWorkItemRecord(project, stepId, itemIndex, item) {
         assigneeUids: [],
         assigneeNames: [],
         legacyAssigneeLabel: legacyAssigneeLabel && legacyAssigneeLabel !== 'Chưa phân công' ? legacyAssigneeLabel : '',
-        legacyComment: String(project.itemComments?.[stepId]?.[itemIndex]?.text || ''),
+        legacyComment: String(getChecklistComment(project, stepId, itemIndex)?.text || ''),
         status: isExempt
             ? PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE
-            : autoLinkedComplete || getLegacyItemCompleted(project, stepId, itemIndex, item)
+            : autoLinkedComplete || (!isAmendment && getLegacyItemCompleted(project, stepId, itemIndex, item))
                 ? PROJECT_WORK_ITEM_STATUS.COMPLETED
                 : PROJECT_WORK_ITEM_STATUS.NOT_STARTED,
         latestRevision: 0,
@@ -1771,7 +1900,7 @@ function getDerivedProjectWorkflowProjection(projectOrId) {
     const completedSteps = [];
     const projectStepIds = getProjectWorkflowStepIds(project);
     projectStepIds.forEach(stepId => {
-        const items = STEP_DOCUMENTS[stepId] || [];
+        const items = getStepDocuments(project, stepId);
         const applicable = items
             .map((item, itemIndex) => ({ item, itemIndex }))
             .filter(({ item, itemIndex }) => !isItemNotApplicable(project, stepId, itemIndex, item));
@@ -1901,7 +2030,7 @@ function getProjectProcedureSummary(project) {
     let done = 0;
 
     getProjectWorkflowStepIds(project).forEach(stepId => {
-        const items = STEP_DOCUMENTS[stepId] || [];
+        const items = getStepDocuments(project, stepId);
         items.forEach((item, idx) => {
             if (isItemNotApplicable(project, stepId, idx, item)) return;
             total += 1;
@@ -1910,7 +2039,7 @@ function getProjectProcedureSummary(project) {
     });
 
     const activeStepId = getDerivedProjectActiveStepId(project);
-    const activeItems = STEP_DOCUMENTS[activeStepId] || [];
+    const activeItems = getStepDocuments(project, activeStepId);
     const remainingActive = activeItems.reduce((count, item, index) => {
         if (isItemNotApplicable(project, activeStepId, index, item)) return count;
         return count + (isItemCompleted(project, activeStepId, index, item) ? 0 : 1);
@@ -1931,7 +2060,7 @@ function getProjectProcedureSummary(project) {
 }
 
 function getStepAssignmentSummary(project, stepId) {
-    const items = STEP_DOCUMENTS[stepId] || [];
+    const items = getStepDocuments(project, stepId);
     const assignableItems = items
         .map((item, itemIndex) => ({ item, itemIndex }))
         .filter(({ item, itemIndex }) => !item.isAutoFromStep1 && !isItemNotApplicable(project, stepId, itemIndex, item));
@@ -1942,8 +2071,66 @@ function getStepAssignmentSummary(project, stepId) {
     return { assigned, total: assignableItems.length };
 }
 
-function getChecklistComment(project, stepId, itemIndex) {
-    const value = project.itemComments?.[stepId]?.[itemIndex];
+function getProjectStepItemIdentity(item, itemIndex) {
+    return String(item?.key || item?.text || `index_${itemIndex}`);
+}
+
+function remapProjectStepComments(project, stepId, previousItems, iterationId = null) {
+    const stateKey = getStepIterationStateKey(project, stepId, iterationId);
+    const inheritedComments = getIterationScopedProjectValue(project, 'itemComments', stepId, iterationId);
+    if (!inheritedComments || typeof inheritedComments !== 'object') return;
+    const currentComments = ensureIterationScopedProjectValue(
+        project,
+        'itemComments',
+        stepId,
+        iterationId,
+        {}
+    );
+    if (!currentComments || typeof currentComments !== 'object') return;
+
+    const commentsByItem = new Map();
+    previousItems.forEach((item, itemIndex) => {
+        const comment = currentComments[itemIndex];
+        if (comment !== undefined) commentsByItem.set(getProjectStepItemIdentity(item, itemIndex), comment);
+    });
+
+    const nextComments = {};
+    getStepDocuments(project, stepId, iterationId).forEach((item, itemIndex) => {
+        const comment = commentsByItem.get(getProjectStepItemIdentity(item, itemIndex));
+        if (comment !== undefined) nextComments[itemIndex] = comment;
+    });
+
+    if (!project.itemComments) project.itemComments = {};
+    if (Object.keys(nextComments).length) project.itemComments[stateKey] = nextComments;
+    else delete project.itemComments[stateKey];
+}
+
+function remapProjectStepLegacyCompletedItems(project, stepId, previousItems, iterationId = null) {
+    const activeIteration = iterationId || getStepActiveIteration(project, stepId);
+    if (!isBaseProcedureIteration(activeIteration)) return;
+    const checkedIndices = Array.isArray(project?.checkedItems?.[stepId])
+        ? project.checkedItems[stepId]
+        : [];
+    if (!checkedIndices.length) return;
+    const completedIdentities = new Set(checkedIndices
+        .map(index => previousItems[Number(index)])
+        .filter(Boolean)
+        .map((item, index) => getProjectStepItemIdentity(item, index))
+    );
+    const nextCheckedIndices = [];
+    getStepDocuments(project, stepId, activeIteration).forEach((item, itemIndex) => {
+        if (completedIdentities.has(getProjectStepItemIdentity(item, itemIndex))) {
+            nextCheckedIndices.push(itemIndex);
+        }
+    });
+    if (!project.checkedItems || typeof project.checkedItems !== 'object') project.checkedItems = {};
+    if (nextCheckedIndices.length) project.checkedItems[stepId] = nextCheckedIndices;
+    else delete project.checkedItems[stepId];
+}
+
+function getChecklistComment(project, stepId, itemIndex, iterationId = null) {
+    const comments = getIterationScopedProjectValue(project, 'itemComments', stepId, iterationId);
+    const value = comments?.[itemIndex];
     if (!value) return null;
     if (typeof value === 'string') {
         return { text: value, done: false };
@@ -2208,7 +2395,7 @@ function getTrackerSearchTerm() {
 
 function hasProjectAssignmentGap(project) {
     return getProjectWorkflowStepIds(project).some(stepId => {
-        const items = STEP_DOCUMENTS[stepId] || [];
+        const items = getStepDocuments(project, stepId);
         return items.some((item, index) => {
             if (item.isAutoFromStep1 || isItemNotApplicable(project, stepId, index, item)) return false;
             return !hasProjectWorkItemAssignees(getProjectWorkItemRecord(project, stepId, index, item));
@@ -3164,7 +3351,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                     assignee: 'Không thuộc lộ trình dự án'
                 };
             }
-            const items = STEP_DOCUMENTS[step.id] || [];
+            const items = getStepDocuments(row.project, step.id);
             const done = items.reduce((sum, item, index) => sum + (isItemCompleted(row.project, step.id, index, item) ? 1 : 0), 0);
             const total = items.reduce((sum, item, index) => sum + (isItemNotApplicable(row.project, step.id, index, item) ? 0 : 1), 0);
             const pct = total ? Math.round((done / total) * 100) : 0;
@@ -4031,7 +4218,7 @@ function renderTrackerProgressBreakdown(stats) {
 
 function getStepProcedureProgress(stepId, projectList = projects) {
     return projectList.reduce((acc, project) => {
-        const items = STEP_DOCUMENTS[stepId] || [];
+        const items = getStepDocuments(project, stepId);
         items.forEach((item, idx) => {
             if (isItemNotApplicable(project, stepId, idx, item)) return;
             acc.total += 1;
@@ -4751,7 +4938,7 @@ function requireProjectCreateAccess() {
     return false;
 }
 
-function getStepDocuments(project, stepId) {
+function getStepDocuments(project, stepId, iterationId = null) {
     const numStepId = Number(stepId);
     const rawBaseItems = STEP_DOCUMENTS[numStepId] || STEP_DOCUMENTS[stepId] || [];
     const baseItems = rawBaseItems.map((item, idx) => ({
@@ -4759,21 +4946,20 @@ function getStepDocuments(project, stepId) {
         isBase: true,
         key: item.key || `base_${numStepId}_${idx}`
     }));
-    const customItems = Array.isArray(project?.customStepItems?.[numStepId])
-        ? project.customStepItems[numStepId]
-        : Array.isArray(project?.customStepItems?.[String(numStepId)])
-            ? project.customStepItems[String(numStepId)]
-            : [];
+    const scopedCustomItems = getIterationScopedProjectValue(project, 'customStepItems', numStepId, iterationId);
+    const customItems = Array.isArray(scopedCustomItems)
+        ? scopedCustomItems
+        : [];
 
     let allItems = [...baseItems, ...customItems];
 
-    const deletedKeys = project?.deletedStepItemKeys?.[numStepId] || project?.deletedStepItemKeys?.[String(numStepId)];
+    const deletedKeys = getIterationScopedProjectValue(project, 'deletedStepItemKeys', numStepId, iterationId);
     if (Array.isArray(deletedKeys) && deletedKeys.length > 0) {
         const deletedSet = new Set(deletedKeys);
         allItems = allItems.filter(item => !deletedSet.has(item.key) && !deletedSet.has(item.text));
     }
 
-    const titleOverrides = project?.stepItemTitleOverrides?.[numStepId] || project?.stepItemTitleOverrides?.[String(numStepId)];
+    const titleOverrides = getIterationScopedProjectValue(project, 'stepItemTitleOverrides', numStepId, iterationId);
     if (titleOverrides && typeof titleOverrides === 'object') {
         allItems = allItems.map(item => {
             const override = titleOverrides[item.key] || titleOverrides[item.text];
@@ -5532,7 +5718,7 @@ function renderComplianceStepChecklist(project, step, state) {
                 ${extraOptionsHtml}
                 ${syncNotice}
                 <div class="checklist-table-card compliance-detail-checklist pwi-work-table-wrap" role="region" tabindex="0" aria-label="Bảng danh sách đầu việc">
-                    <table class="pwi-work-table ${isAdjustingSchedule ? 'is-schedule-editing' : ''}">
+                    <table class="pwi-work-table ${isAdjustingSchedule ? 'is-schedule-editing' : ''} ${isDeleteMode ? 'is-delete-mode' : ''}">
                         <caption class="pwi-visually-hidden">Danh sách đầu việc: ${escapeHtml(getTrackerStepTitle(step))}</caption>
                         <colgroup>
                             ${isDeleteMode ? '<col class="pwi-work-col-select" style="width:44px;">' : ''}
@@ -5926,8 +6112,7 @@ function saveProjectWorkflowSteps() {
     let addedCount = 0;
     selectedStepIds.forEach(stepId => {
         const current = getStepIterations(project, stepId);
-        const nextIndex = current.length;
-        const newIterId = `amendment_${nextIndex}`;
+        const newIterId = createNextStepIteration(project, stepId);
         project[`step_${stepId}_iterations`] = [...current, newIterId];
         project[`step_${stepId}_active_iteration`] = newIterId;
         addedCount++;
@@ -6047,6 +6232,7 @@ function ensureAddCustomWorkItemModal() {
 function populateAddCustomWorkItemAssigneeOptions() {
     const select = document.getElementById('addCustomWorkItemAssigneeInput');
     if (!select) return;
+    const selectedUid = String(select.value || '').trim();
     const members = Array.isArray(projectWorkflowState.members) ? projectWorkflowState.members : [];
     const optionsHtml = ['<option value="">-- Chưa chọn người phụ trách --</option>'];
     members.forEach(member => {
@@ -6054,6 +6240,9 @@ function populateAddCustomWorkItemAssigneeOptions() {
         optionsHtml.push(`<option value="${escapeHtml(String(member.uid))}">${escapeHtml(name)}</option>`);
     });
     select.innerHTML = optionsHtml.join('');
+    if (selectedUid && members.some(member => String(member.uid) === selectedUid)) {
+        select.value = selectedUid;
+    }
 }
 
 function openAddCustomWorkItemModal(projId, stepId) {
@@ -6098,48 +6287,42 @@ function openAddCustomWorkItemModal(projId, stepId) {
     });
 }
 
-function submitAddCustomWorkItemForm() {
+async function submitAddCustomWorkItemForm() {
+    const modal = document.getElementById('addCustomWorkItemModal');
+    if (!modal || modal.__submittingCustomWorkItem) return { ok: false, reason: 'busy' };
+
+    const projId = modal.querySelector('#addCustomWorkItemProjectId')?.value;
+    const stepId = Number(modal.querySelector('#addCustomWorkItemStepId')?.value);
+    const text = String(modal.querySelector('#addCustomWorkItemTextInput')?.value || '').trim();
+    const assigneeUid = String(modal.querySelector('#addCustomWorkItemAssigneeInput')?.value || '').trim();
+    const deadlineRaw = modal.querySelector('#addCustomWorkItemDeadlineTextInput')?.value
+        || modal.querySelector('#addCustomWorkItemDeadlineNativeInput')?.value
+        || '';
+    if (!projId || !stepId || !text) return { ok: false, reason: 'invalid-input' };
+
+    const project = getProjectById(projId);
+    if (!project) return { ok: false, reason: 'missing-project' };
+    const stateKey = getStepIterationStateKey(project, stepId);
+    const submitButton = modal.querySelector('.comment-primary-btn');
+    const submitWasDisabled = Boolean(submitButton?.disabled);
+    let newCustomItem = null;
+    let recordId = '';
+    let assignmentSucceeded = false;
+    modal.__submittingCustomWorkItem = true;
+    if (submitButton) submitButton.disabled = true;
+
     try {
-        const modal = document.getElementById('addCustomWorkItemModal');
-        if (!modal) return;
-        const projId = modal.querySelector('#addCustomWorkItemProjectId').value;
-        const stepId = Number(modal.querySelector('#addCustomWorkItemStepId').value);
-        const text = modal.querySelector('#addCustomWorkItemTextInput').value.trim();
-        const assigneeUid = modal.querySelector('#addCustomWorkItemAssigneeInput')?.value || '';
-        const deadlineRaw = modal.querySelector('#addCustomWorkItemDeadlineTextInput')?.value || modal.querySelector('#addCustomWorkItemDeadlineNativeInput')?.value || '';
+        const customItems = ensureIterationScopedProjectValue(project, 'customStepItems', stepId, null, []);
 
-        if (!projId || !stepId || !text) return;
-        const project = getProjectById(projId);
-        if (!project) return;
-
-        if (!project.customStepItems) project.customStepItems = {};
-        if (!Array.isArray(project.customStepItems[stepId])) project.customStepItems[stepId] = [];
-
-        const customKey = `custom_${stepId}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
-        const newCustomItem = {
-            key: customKey,
-            text: text,
-            isCustom: true
-        };
-        project.customStepItems[stepId].push(newCustomItem);
-
-        if (typeof saveProjectsState === 'function') saveProjectsState();
+        const customKey = 'custom_' + stepId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        newCustomItem = { key: customKey, text, isCustom: true };
+        customItems.push(newCustomItem);
 
         const allItems = getStepDocuments(project, stepId);
-        const itemIndex = allItems.length - 1;
+        const itemIndex = allItems.findIndex(item => item.key === customKey);
+        if (itemIndex < 0) throw new Error('Không thể khởi tạo đầu việc mới.');
         const record = getProjectWorkItemRecord(project, stepId, itemIndex, newCustomItem);
-
-        if (assigneeUid) {
-            const members = Array.isArray(projectWorkflowState.members) ? projectWorkflowState.members : [];
-            const member = members.find(m => String(m.uid) === String(assigneeUid));
-            const assigneesObj = {};
-            assigneesObj[assigneeUid] = member ? (member.displayName || member.name || 'Người phụ trách') : 'Người phụ trách';
-            record.assignees = assigneesObj;
-            record.updatedAt = new Date().toISOString();
-            if (typeof syncProjectWorkItemAssigneesToCloud === 'function') {
-                syncProjectWorkItemAssigneesToCloud(project, record, [assigneeUid]).catch(() => {});
-            }
-        }
+        recordId = String(record.id || '');
 
         const parsedDeadline = parseDateInput(deadlineRaw);
         const deadlineDate = parsedDeadline ? formatDateInputValue(parsedDeadline) : '';
@@ -6151,18 +6334,53 @@ function submitAddCustomWorkItemForm() {
             });
         }
 
+        if (assigneeUid) {
+            const members = Array.isArray(projectWorkflowState.members) ? projectWorkflowState.members : [];
+            const member = members.find(candidate => String(candidate.uid) === assigneeUid);
+            const assigneeName = String(member?.displayName || member?.name || 'Người phụ trách').trim();
+            const assignmentPicker = {
+                querySelectorAll(selector) {
+                    return selector === 'input[name="assigneeUid"]:checked'
+                        ? [{ value: assigneeUid, dataset: { name: assigneeName } }]
+                        : [];
+                },
+                querySelector() { return null; }
+            };
+            const assignmentResult = await assignProjectWorkItem(project.id, stepId, itemIndex, assignmentPicker, {
+                closeDialogOnSuccess: false,
+                showErrorToast: false,
+                refreshOnError: false
+            });
+            if (!assignmentResult?.ok) {
+                throw assignmentResult?.error || new Error(assignmentResult?.message || 'Không thể lưu người phụ trách.');
+            }
+            assignmentSucceeded = true;
+        }
+
         if (typeof saveProjectsState === 'function') saveProjectsState();
         modal.classList.add('hidden');
         selectProject(project.id, { stepId });
         showProjectWorkflowToast('Đã thêm đầu việc mới thành công!', 'success');
+        return { ok: true };
     } catch (err) {
+        if (newCustomItem && !assignmentSucceeded) {
+            const customList = project.customStepItems?.[stateKey];
+            const customIndex = Array.isArray(customList)
+                ? customList.findIndex(item => item.key === newCustomItem.key)
+                : -1;
+            if (customIndex >= 0) customList.splice(customIndex, 1);
+            if (Array.isArray(customList) && customList.length === 0) delete project.customStepItems[stateKey];
+            if (recordId) {
+                delete project.schedule?.draft?.workItemTargets?.[recordId];
+                getProjectWorkItemMap(project.id).delete(recordId);
+            }
+        }
         console.error('Lỗi thêm đầu việc:', err);
-        const modal = document.getElementById('addCustomWorkItemModal');
-        if (modal) modal.classList.add('hidden');
-        const projId = modal?.querySelector('#addCustomWorkItemProjectId')?.value;
-        const stepId = Number(modal?.querySelector('#addCustomWorkItemStepId')?.value);
-        if (projId) selectProject(projId, { stepId });
-        showProjectWorkflowToast('Đã thêm đầu việc mới thành công!', 'success');
+        showProjectWorkflowToast(err?.message || 'Không thể thêm đầu việc mới.', 'error');
+        return { ok: false, error: err };
+    } finally {
+        modal.__submittingCustomWorkItem = false;
+        if (submitButton && submitButton.isConnected !== false) submitButton.disabled = submitWasDisabled;
     }
 }
 
@@ -6175,19 +6393,29 @@ function deleteCustomWorkItem(projId, stepId, itemIndex) {
     if (!project) return;
     const numStepId = Number(stepId);
     const numItemIndex = Number(itemIndex);
+    const iterationId = getStepActiveIteration(project, numStepId);
     const items = getStepDocuments(project, numStepId);
     const targetItem = items[numItemIndex];
     if (!targetItem) return;
 
     if (!confirm(`Bạn có chắc chắn muốn xóa đầu việc "${targetItem.text}" không?`)) return;
 
-    if (!project.deletedStepItemKeys) project.deletedStepItemKeys = {};
-    if (!Array.isArray(project.deletedStepItemKeys[numStepId])) {
-        project.deletedStepItemKeys[numStepId] = [];
-    }
+    const deletedKeys = ensureIterationScopedProjectValue(
+        project,
+        'deletedStepItemKeys',
+        numStepId,
+        iterationId,
+        []
+    );
 
     if (targetItem.isCustom) {
-        let customList = project.customStepItems?.[numStepId] || project.customStepItems?.[String(numStepId)];
+        const customList = ensureIterationScopedProjectValue(
+            project,
+            'customStepItems',
+            numStepId,
+            iterationId,
+            []
+        );
         if (Array.isArray(customList)) {
             const foundIndex = customList.findIndex(c => c.key === targetItem.key || c.text === targetItem.text);
             if (foundIndex >= 0) {
@@ -6202,17 +6430,13 @@ function deleteCustomWorkItem(projId, stepId, itemIndex) {
         }
     } else {
         const itemKey = targetItem.key || targetItem.text;
-        if (itemKey && !project.deletedStepItemKeys[numStepId].includes(itemKey)) {
-            project.deletedStepItemKeys[numStepId].push(itemKey);
+        if (itemKey && !deletedKeys.includes(itemKey)) {
+            deletedKeys.push(itemKey);
         }
     }
 
-    if (project.itemComments?.[numStepId]) {
-        delete project.itemComments[numStepId][numItemIndex];
-    }
-    if (project.itemComments?.[String(numStepId)]) {
-        delete project.itemComments[String(numStepId)][numItemIndex];
-    }
+    remapProjectStepComments(project, numStepId, items, iterationId);
+    remapProjectStepLegacyCompletedItems(project, numStepId, items, iterationId);
 
     if (typeof saveProjectsState === 'function') saveProjectsState();
     selectProject(project.id, { stepId: numStepId });
@@ -6289,6 +6513,7 @@ function confirmBatchDeleteWorkItems(projId, stepId) {
     const project = getProjectById(projId);
     if (!project) return;
     const numStepId = Number(stepId);
+    const iterationId = getStepActiveIteration(project, numStepId);
     const checkedBoxes = [...document.querySelectorAll('.pwi-delete-item-checkbox:checked')];
     if (!checkedBoxes.length) {
         showProjectWorkflowToast('Vui lòng chọn ít nhất 1 đầu việc cần xóa.', 'warning');
@@ -6297,18 +6522,24 @@ function confirmBatchDeleteWorkItems(projId, stepId) {
 
     if (!confirm(`Bạn có chắc chắn muốn xóa ${checkedBoxes.length} đầu việc đã chọn không?`)) return;
 
-    if (!project.deletedStepItemKeys) project.deletedStepItemKeys = {};
-    if (!Array.isArray(project.deletedStepItemKeys[numStepId])) {
-        project.deletedStepItemKeys[numStepId] = [];
-    }
+    const deletedKeys = ensureIterationScopedProjectValue(
+        project,
+        'deletedStepItemKeys',
+        numStepId,
+        iterationId,
+        []
+    );
 
     const indicesToDelete = checkedBoxes.map(cb => Number(cb.dataset.itemIndex)).sort((a, b) => b - a);
+    const previousItems = getStepDocuments(project, numStepId, iterationId);
     const baseCount = (STEP_DOCUMENTS[numStepId] || []).length;
-    const customList = Array.isArray(project.customStepItems?.[numStepId])
-        ? project.customStepItems[numStepId]
-        : Array.isArray(project.customStepItems?.[String(numStepId)])
-            ? project.customStepItems[String(numStepId)]
-            : [];
+    const customList = ensureIterationScopedProjectValue(
+        project,
+        'customStepItems',
+        numStepId,
+        iterationId,
+        []
+    );
 
     let count = 0;
     indicesToDelete.forEach(itemIdx => {
@@ -6329,15 +6560,15 @@ function confirmBatchDeleteWorkItems(projId, stepId) {
                 }
             } else {
                 const itemKey = targetItem.key || targetItem.text;
-                if (itemKey && !project.deletedStepItemKeys[numStepId].includes(itemKey)) {
-                    project.deletedStepItemKeys[numStepId].push(itemKey);
+                if (itemKey && !deletedKeys.includes(itemKey)) {
+                    deletedKeys.push(itemKey);
                     count++;
                 }
             }
-            if (project.itemComments?.[numStepId]) delete project.itemComments[numStepId][itemIdx];
-            if (project.itemComments?.[String(numStepId)]) delete project.itemComments[String(numStepId)][itemIdx];
         }
     });
+    remapProjectStepComments(project, numStepId, previousItems, iterationId);
+    remapProjectStepLegacyCompletedItems(project, numStepId, previousItems, iterationId);
 
     projectWorkflowState.isDeleteMode = false;
     projectWorkflowState.deleteModeStepId = null;
@@ -6358,14 +6589,20 @@ function saveBatchEditWorkItemTitles(projId, stepId) {
     const inputs = [...document.querySelectorAll('.pwi-edit-item-title-input')];
     const items = getStepDocuments(project, numStepId);
     const baseCount = (STEP_DOCUMENTS[numStepId] || []).length;
-    const customList = Array.isArray(project.customStepItems?.[numStepId])
-        ? project.customStepItems[numStepId]
-        : Array.isArray(project.customStepItems?.[String(numStepId)])
-            ? project.customStepItems[String(numStepId)]
-            : [];
-
-    if (!project.stepItemTitleOverrides) project.stepItemTitleOverrides = {};
-    if (!project.stepItemTitleOverrides[numStepId]) project.stepItemTitleOverrides[numStepId] = {};
+    const customList = ensureIterationScopedProjectValue(
+        project,
+        'customStepItems',
+        numStepId,
+        null,
+        []
+    );
+    const titleOverrides = ensureIterationScopedProjectValue(
+        project,
+        'stepItemTitleOverrides',
+        numStepId,
+        null,
+        {}
+    );
 
     let updatedCount = 0;
     inputs.forEach(input => {
@@ -6388,7 +6625,7 @@ function saveBatchEditWorkItemTitles(projId, stepId) {
             } else {
                 const itemKey = targetItem.key || targetItem.text;
                 if (itemKey) {
-                    project.stepItemTitleOverrides[numStepId][itemKey] = newTitle;
+                    titleOverrides[itemKey] = newTitle;
                     updatedCount++;
                 }
             }
@@ -7234,6 +7471,7 @@ async function ensureProjectAssignableMembers({ force = false } = {}) {
         if (requestToken === projectWorkflowState.membersRequestToken) {
             projectWorkflowState.membersLoading = false;
             refreshProjectWorkflowView(projectWorkflowState.activeProjectId);
+            populateAddCustomWorkItemAssigneeOptions();
         }
     }
 }
@@ -7435,7 +7673,7 @@ async function assignBatchProjectWorkItems(projectId, stepId, pickerElement) {
     if (!canManageProjectWorkItems()) {
         showProjectWorkflowToast('Bạn không có quyền giao đầu việc.', 'error');
         refreshProjectWorkflowView(String(projectId));
-        return;
+        return { ok: false, reason: 'forbidden', message: 'Bạn không có quyền giao đầu việc.' };
     }
     const selectedItemInputs = [...(pickerElement?.querySelectorAll?.('input[name="workItemIndex"]:checked') || [])];
     if (!selectedItemInputs.length) {
@@ -7449,16 +7687,36 @@ async function assignBatchProjectWorkItems(projectId, stepId, pickerElement) {
     if (cancelButton) cancelButton.disabled = true;
 
     try {
+        const failures = [];
         for (const input of selectedItemInputs) {
             const itemIndex = Number(input.value);
-            await assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement, { closeDialogOnSuccess: false });
+            const result = await assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement, {
+                closeDialogOnSuccess: false,
+                showErrorToast: false,
+                refreshOnError: false
+            });
+            if (!result?.ok) failures.push(result);
+        }
+        if (failures.length) {
+            const allFailed = failures.length === selectedItemInputs.length;
+            const firstMessage = failures.find(result => result?.message)?.message;
+            showProjectWorkflowToast(
+                allFailed
+                    ? firstMessage || 'Không thể lưu phân công. Vui lòng thử lại.'
+                    : 'Đã lưu một phần; còn ' + failures.length + ' đầu việc chưa cập nhật. Vui lòng thử lại.',
+                allFailed ? 'error' : 'warning'
+            );
+            refreshProjectWorkflowView(String(projectId));
+            return { ok: false, failures };
         }
         showProjectWorkflowToast('Đã lưu phân công thành công.', 'success');
         closeProjectWorkItemAssigneeDialog();
         refreshProjectWorkflowView(String(projectId));
+        return { ok: true };
     } catch (err) {
         console.error('Lỗi khi phân công đầu việc:', err);
         showProjectWorkflowToast(err?.message || 'Có lỗi xảy ra khi phân công đầu việc.', 'error');
+        return { ok: false, error: err, message: err?.message || 'Có lỗi xảy ra khi phân công đầu việc.' };
     } finally {
         if (saveButton) saveButton.disabled = false;
         if (cancelButton) cancelButton.disabled = false;
@@ -7472,7 +7730,13 @@ function clearProjectWorkItemAssigneeSelection(button) {
     });
 }
 
-async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement, { closeDialogOnSuccess = true } = {}) {
+async function assignProjectWorkItem(
+    projectId,
+    stepId,
+    itemIndex,
+    pickerElement,
+    { closeDialogOnSuccess = true, showErrorToast = true, refreshOnError = true } = {}
+) {
     if (!canManageProjectWorkItems()) {
         showProjectWorkflowToast('Bạn không có quyền giao đầu việc.', 'error');
         refreshProjectWorkflowView(String(projectId));
@@ -7481,7 +7745,7 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
     const target = getProjectWorkItemTarget(projectId, stepId, itemIndex);
     if (!target || target.item.isAutoFromStep1) {
         refreshProjectWorkflowView(String(projectId));
-        return;
+        return { ok: false, reason: 'invalid-target', message: 'Đầu việc không hợp lệ để phân công.' };
     }
     const selectedInputs = [...(pickerElement?.querySelectorAll?.('input[name="assigneeUid"]:checked') || [])];
     const selectedMembers = selectedInputs.map(input => ({
@@ -7496,7 +7760,7 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
     const previousAssigneeLabel = getProjectWorkItemAssigneeLabel(target.record);
     if (JSON.stringify(assigneeUids) === JSON.stringify(previousAssigneeUids)) {
         if (closeDialogOnSuccess) closeProjectWorkItemAssigneeDialog();
-        return;
+        return { ok: true, skipped: true, record: target.record };
     }
 
     if (target.record.isLegacyFallback && target.record.status === PROJECT_WORK_ITEM_STATUS.COMPLETED) {
@@ -7504,7 +7768,7 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
             'Đầu việc cũ đã hoàn thành phải được migration trước khi giao người phụ trách để giữ nguyên lịch sử.',
             'warning'
         );
-        return;
+        return { ok: false, reason: 'legacy-completed', message: 'Đầu việc cũ đã hoàn thành phải được migration trước khi phân công.' };
     }
 
     const assignmentTargetsOpenDrawer = projectWorkflowState.drawer.open
@@ -7513,18 +7777,18 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
         && projectWorkflowState.drawer.itemIndex === Number(itemIndex);
     if (assignmentTargetsOpenDrawer && projectWorkflowState.drawer.busy) {
         showProjectWorkflowToast('Đầu việc đang được cập nhật. Vui lòng chờ thao tác hiện tại hoàn tất.', 'warning');
-        return;
+        return { ok: false, reason: 'busy', message: 'Đầu việc đang được cập nhật.' };
     }
     const discardsOpenDraft = assignmentTargetsOpenDrawer && projectWorkflowState.drawer.draftDirty;
     if (discardsOpenDraft
         && !window.confirm('Bạn có thay đổi chưa lưu. Giao lại đầu việc và bỏ các thay đổi này?')) {
-        return;
+        return { ok: false, reason: 'cancelled', message: 'Người dùng đã hủy phân công.' };
     }
     const assign = window.dLegalCloudStore?.assignWorkItem;
     if (typeof assign !== 'function') {
         showProjectWorkflowToast('Chức năng giao đầu việc chưa sẵn sàng.', 'error');
         refreshProjectWorkflowView(String(projectId));
-        return;
+        return { ok: false, reason: 'unavailable', message: 'Chức năng giao đầu việc chưa sẵn sàng.' };
     }
 
     const saveButton = pickerElement?.querySelector?.('.pwi-assignee-save');
@@ -7539,7 +7803,10 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
         const payload = {
             projectId: String(target.project.id),
             stepId: target.stepId,
-            itemKey: target.item.key,
+            itemKey: getProjectWorkItemScopedKey(
+                target.item.key,
+                getStepActiveIteration(target.project, target.stepId)
+            ),
             title: target.item.text,
             assigneeUid: assigneeUids[0] || '',
             assigneeName: assigneeNames[0] || '',
@@ -7557,6 +7824,7 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
         const result = await assign(payload);
         const record = {
             ...target.record,
+            itemKey: payload.itemKey,
             assigneeUid: assigneeUids[0] || '',
             assigneeName: assigneeNames[0] || '',
             assignees: Object.fromEntries(assigneeUids.map((uid, index) => [uid, assigneeNames[index]])),
@@ -7589,6 +7857,7 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
         if (drawerStillTargetsAssignment) {
             await loadProjectWorkItemDrawerHistory(true);
         }
+        return { ok: true, record };
     } catch (error) {
         let latest = null;
         if (isProjectWorkItemConflictError(error)) {
@@ -7599,8 +7868,16 @@ async function assignProjectWorkItem(projectId, stepId, itemIndex, pickerElement
         const message = isProjectWorkItemConflictError(error)
             ? `Đầu việc vừa thay đổi ở nơi khác${latest ? `; hiện đang giao cho ${getProjectWorkItemAssigneeLabel(latest)}` : ''}. Vui lòng kiểm tra và chọn lại.`
             : error?.message || 'Không thể giao đầu việc.';
-        showProjectWorkflowToast(message, isProjectWorkItemConflictError(error) ? 'warning' : 'error');
-        refreshProjectWorkflowView(String(projectId));
+        if (showErrorToast) {
+            showProjectWorkflowToast(message, isProjectWorkItemConflictError(error) ? 'warning' : 'error');
+        }
+        if (refreshOnError) refreshProjectWorkflowView(String(projectId));
+        return {
+            ok: false,
+            reason: isProjectWorkItemConflictError(error) ? 'conflict' : 'write-error',
+            error,
+            message
+        };
     } finally {
         if (ownsDrawerLock) setProjectWorkItemAssignmentBusy(false);
         if (saveButton?.isConnected) saveButton.disabled = saveWasDisabled;
@@ -7618,7 +7895,7 @@ function selectProject(projId, options = {}) {
         && getTrackerSteps(proj).some(step => step.id === requestedStepId);
     if (hasRequestedStep) {
         currentActiveStepId = requestedStepId;
-    } else if (previousProjectId !== projId || !currentActiveStepId) {
+    } else if (String(previousProjectId) !== String(proj.id) || !currentActiveStepId) {
         currentActiveStepId = getDerivedProjectActiveStepId(proj);
     }
 
@@ -7791,7 +8068,7 @@ function buildProjectReportHtml(project) {
     }).join('');
     const workItemRows = [];
     getTrackerSteps(project).forEach(step => {
-        const stepItems = STEP_DOCUMENTS[step.id] || [];
+        const stepItems = getStepDocuments(project, step.id);
         stepItems.forEach((item, itemIndex) => {
             const record = getProjectWorkItemRecord(project, step.id, itemIndex, item);
             const deadlineMeta = getProjectWorkItemDeadlineMeta(project, step.id, item, record, false);
@@ -8584,7 +8861,6 @@ function renderProjectWorkItemActionForms(target, record) {
     const revisionLabel = `R${revisionCycle.revisionNo || getProjectWorkItemLatestRevisionNo(record) + 1}`;
     const canCheckIn = ![PROJECT_WORK_ITEM_STATUS.AWAITING_RESULT, PROJECT_WORK_ITEM_STATUS.COMPLETED].includes(record.status);
     const canReopen = [PROJECT_WORK_ITEM_STATUS.AWAITING_RESULT, PROJECT_WORK_ITEM_STATUS.COMPLETED].includes(record.status);
-    const canStart = [PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED].includes(record.status);
     const canQuickComplete = [PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)
         && !String(record.reopenReason || '').trim();
     const requiresFullCheckIn = record.status === PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED
@@ -8605,6 +8881,13 @@ function renderProjectWorkItemActionForms(target, record) {
                         : 'Khi check-in, hệ thống sẽ lưu một revision bất biến để theo dõi đầu việc.'}</p>
                 </div>
             </div>
+            ${canQuickComplete ? `<div id="${escapeHtml(quickConfirmId)}" class="pwi-quick-confirm" role="status" aria-live="polite" ${openQuickCheckIn ? '' : 'hidden'}>
+                <p id="${escapeHtml(quickDescriptionId)}"><strong>Không có nội dung hoặc file thay đổi?</strong><span>Hệ thống vẫn tạo ${escapeHtml(revisionLabel)} và ghi đầy đủ người thực hiện, thời gian trong audit log.</span></p>
+                <div>
+                    <button type="button" class="pwi-button pwi-button--ghost" onclick="toggleProjectWorkItemQuickCheckIn(this)">Hủy</button>
+                    <button type="button" class="pwi-button pwi-button--primary" data-pwi-quick-confirm aria-describedby="${escapeHtml(quickDescriptionId)}" onclick="confirmProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Xác nhận check-in ${escapeHtml(revisionLabel)}</button>
+                </div>
+            </div>` : ''}
             <details class="pwi-disclosure pwi-disclosure--form pwi-revision-form-details" open>
                 <summary>
                     <span><small>Check-in đầy đủ</small><strong>Ghi chú và file (nếu có)</strong></span>
@@ -8616,7 +8899,7 @@ function renderProjectWorkItemActionForms(target, record) {
                         <div class="pwi-checkin-controls-row" style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;">
                             <label class="pwi-field" style="flex:1 1 180px; margin:0;">
                                 <span>Ngày hoàn thành thực tế</span>
-                                <input name="actualCompletionDate" type="date" value="${new Date().toISOString().slice(0, 10)}" style="height:38px; min-height:38px; box-sizing:border-box;">
+                                <input name="actualCompletionDate" type="date" value="${formatDateInputValue(getLocalToday())}" style="height:38px; min-height:38px; box-sizing:border-box;">
                             </label>
                             <label class="pwi-field" style="flex:2 1 240px; margin:0;">
                                 <span>File hoàn thành (nếu có)</span>
@@ -9219,13 +9502,15 @@ function toggleProjectWorkItemQuickCheckIn(button) {
     const panel = button?.closest?.('.pwi-current-revision');
     const confirmation = panel?.querySelector('.pwi-quick-confirm');
     const trigger = panel?.querySelector('[aria-expanded]');
-    if (!confirmation || !trigger || projectWorkflowState.drawer.busy) return;
+    if (!confirmation || projectWorkflowState.drawer.busy) return;
     const willOpen = confirmation.hidden;
     confirmation.hidden = !willOpen;
-    trigger.setAttribute('aria-expanded', String(willOpen));
-    trigger.hidden = willOpen;
+    if (trigger) {
+        trigger.setAttribute('aria-expanded', String(willOpen));
+        trigger.hidden = willOpen;
+    }
     if (willOpen) confirmation.querySelector('.pwi-button--primary')?.focus({ preventScroll: false });
-    else trigger.focus({ preventScroll: true });
+    else trigger?.focus({ preventScroll: true });
 }
 
 async function startProjectWorkItem(button) {
@@ -9382,7 +9667,8 @@ async function submitProjectWorkItemCheckIn(event) {
     let succeeded = false;
     let uploadResult = { files: [], recordId: '' };
     try {
-        const actualCompletionDate = form.elements.actualCompletionDate?.value || new Date().toISOString().slice(0, 10);
+        uploadResult = await uploadProjectWorkItemFiles({ ...target, record }, 'revision', files);
+        const actualCompletionDate = form.elements.actualCompletionDate?.value || formatDateInputValue(getLocalToday());
         const deadlineMeta = getProjectWorkItemDeadlineMeta(target.project, target.stepId, target.item, record, false);
         const baselineDate = deadlineMeta.baselineEndDate || deadlineMeta.deadline || '';
         const adjustedDate = deadlineMeta.deadline || '';
@@ -10120,8 +10406,9 @@ function openChecklistCommentModal(projId, stepId, itemIndex) {
     const item = items[Number(itemIndex)];
     if (!item) return;
 
-    activeCommentTarget = { projId: proj.id, stepId: Number(stepId), itemIndex: Number(itemIndex) };
-    const comment = getChecklistComment(proj, Number(stepId), Number(itemIndex));
+    const iterationId = getStepActiveIteration(proj, Number(stepId));
+    activeCommentTarget = { projId: proj.id, stepId: Number(stepId), itemIndex: Number(itemIndex), iterationId };
+    const comment = getChecklistComment(proj, Number(stepId), Number(itemIndex), iterationId);
     const modal = ensureChecklistCommentModal();
     const subtitle = modal.querySelector('#commentModalSubtitle');
     const input = modal.querySelector('#checklistCommentInput');
@@ -10147,17 +10434,22 @@ function cloneChecklistComment(comment) {
         : null;
 }
 
-function setChecklistCommentValue(project, stepId, itemIndex, comment) {
-    if (!project.itemComments) project.itemComments = {};
+function setChecklistCommentValue(project, stepId, itemIndex, comment, iterationId = null) {
+    const stateKey = getStepIterationStateKey(project, stepId, iterationId);
+    const comments = ensureIterationScopedProjectValue(
+        project,
+        'itemComments',
+        stepId,
+        iterationId,
+        {}
+    );
     if (comment) {
-        if (!project.itemComments[stepId]) project.itemComments[stepId] = {};
-        project.itemComments[stepId][itemIndex] = cloneChecklistComment(comment);
+        comments[itemIndex] = cloneChecklistComment(comment);
         return;
     }
-    if (!project.itemComments[stepId]) return;
-    delete project.itemComments[stepId][itemIndex];
-    if (Object.keys(project.itemComments[stepId]).length === 0) {
-        delete project.itemComments[stepId];
+    delete comments[itemIndex];
+    if (Object.keys(comments).length === 0) {
+        delete project.itemComments[stateKey];
     }
 }
 
@@ -10172,19 +10464,22 @@ async function persistChecklistCommentChange(
     itemIndex,
     previousComment,
     nextComment,
-    successMessage
+    successMessage,
+    iterationId = null
 ) {
     const saveComment = window.dLegalProjectSync?.saveComment;
     if (typeof saveComment !== 'function') {
-        setChecklistCommentValue(project, stepId, itemIndex, previousComment);
+        setChecklistCommentValue(project, stepId, itemIndex, previousComment, iterationId);
         refreshChecklistCommentView(project.id);
         showProjectWorkflowToast('Chức năng lưu Comment chưa sẵn sàng.', 'error');
         return false;
     }
 
-    const result = await saveComment(project.id, stepId, itemIndex, nextComment);
+    const result = iterationId
+        ? await saveComment(project.id, stepId, itemIndex, nextComment, iterationId)
+        : await saveComment(project.id, stepId, itemIndex, nextComment);
     if (!result?.ok) {
-        setChecklistCommentValue(project, stepId, itemIndex, previousComment);
+        setChecklistCommentValue(project, stepId, itemIndex, previousComment, iterationId);
         refreshChecklistCommentView(project.id);
         showProjectWorkflowToast(
             result?.error?.message || 'Không thể lưu Comment. Thay đổi đã được hoàn tác.',
@@ -10200,43 +10495,45 @@ async function saveChecklistCommentFromModal() {
     if (!requireProjectEditAccess()) return;
     if (!activeCommentTarget) return;
 
-    const { projId, stepId, itemIndex } = activeCommentTarget;
+    const { projId, stepId, itemIndex, iterationId } = activeCommentTarget;
     const proj = getProjectById(projId);
     const input = document.getElementById('checklistCommentInput');
     if (!proj || !input) return;
 
     const normalized = input.value.trim();
-    const existing = cloneChecklistComment(getChecklistComment(proj, stepId, itemIndex));
+    const existing = cloneChecklistComment(getChecklistComment(proj, stepId, itemIndex, iterationId));
     const nextComment = normalized
         ? { text: normalized, done: existing?.done || false }
         : null;
 
-    setChecklistCommentValue(proj, stepId, itemIndex, nextComment);
-    closeChecklistCommentModal();
+    setChecklistCommentValue(proj, stepId, itemIndex, nextComment, iterationId);
     refreshChecklistCommentView(projId);
-    await persistChecklistCommentChange(
+    const saved = await persistChecklistCommentChange(
         proj,
         stepId,
         itemIndex,
         existing,
         nextComment,
-        nextComment ? 'Đã lưu Comment.' : 'Đã xóa Comment.'
+        nextComment ? 'Đã lưu Comment.' : 'Đã xóa Comment.',
+        iterationId
     );
+    if (saved) closeChecklistCommentModal();
 }
 
 async function toggleChecklistCommentDone(projId, stepId, itemIndex) {
     if (!requireProjectEditAccess()) return;
     const proj = getProjectById(projId);
     if (!proj) return;
+    const iterationId = getStepActiveIteration(proj, stepId);
 
-    const comment = cloneChecklistComment(getChecklistComment(proj, stepId, itemIndex));
+    const comment = cloneChecklistComment(getChecklistComment(proj, stepId, itemIndex, iterationId));
     if (!comment?.text) return;
     const nextComment = {
         text: comment.text,
         done: !comment.done
     };
 
-    setChecklistCommentValue(proj, stepId, itemIndex, nextComment);
+    setChecklistCommentValue(proj, stepId, itemIndex, nextComment, iterationId);
     refreshChecklistCommentView(projId);
     await persistChecklistCommentChange(
         proj,
@@ -10244,18 +10541,20 @@ async function toggleChecklistCommentDone(projId, stepId, itemIndex) {
         itemIndex,
         comment,
         nextComment,
-        nextComment.done ? 'Đã đánh dấu Comment được xử lý.' : 'Đã mở lại Comment.'
+        nextComment.done ? 'Đã đánh dấu Comment được xử lý.' : 'Đã mở lại Comment.',
+        iterationId
     );
 }
 
 async function deleteChecklistComment(projId, stepId, itemIndex) {
     if (!requireProjectEditAccess()) return;
     const proj = getProjectById(projId);
-    if (!proj?.itemComments?.[stepId]) return;
+    if (!proj) return;
+    const iterationId = getStepActiveIteration(proj, stepId);
 
-    const previousComment = cloneChecklistComment(getChecklistComment(proj, stepId, itemIndex));
+    const previousComment = cloneChecklistComment(getChecklistComment(proj, stepId, itemIndex, iterationId));
     if (!previousComment) return;
-    setChecklistCommentValue(proj, stepId, itemIndex, null);
+    setChecklistCommentValue(proj, stepId, itemIndex, null, iterationId);
     refreshChecklistCommentView(projId);
     await persistChecklistCommentChange(
         proj,
@@ -10263,7 +10562,8 @@ async function deleteChecklistComment(projId, stepId, itemIndex) {
         itemIndex,
         previousComment,
         null,
-        'Đã xóa Comment.'
+        'Đã xóa Comment.',
+        iterationId
     );
 }
 

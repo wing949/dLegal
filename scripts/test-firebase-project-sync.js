@@ -176,7 +176,9 @@ function createStore({
             const project = documentState.projects.find(item => String(item.id) === String(data.projectId));
             if (!project) throw new Error('Dự án không tồn tại.');
             project.itemComments = project.itemComments || {};
-            const stepKey = String(data.stepId);
+            const stepKey = data.iterationId
+                ? `${data.stepId}__${data.iterationId}`
+                : String(data.stepId);
             const itemKey = String(data.itemIndex);
             project.itemComments[stepKey] = project.itemComments[stepKey] || {};
             if (data.comment === null) {
@@ -227,6 +229,12 @@ function createStore({
         window,
         console,
         CustomEvent: function CustomEvent(type, options) { this.type = type; this.detail = options?.detail; },
+        FileReader: class FileReader {
+            readAsDataURL(file) {
+                this.result = `data:${file.type};base64,dGVzdA==`;
+                this.onload?.();
+            }
+        },
         TextEncoder,
         btoa: value => Buffer.from(String(value), 'binary').toString('base64'),
         setTimeout: window.setTimeout,
@@ -817,28 +825,55 @@ async function run() {
     assert.equal(uploaded.generation, '1789000000000001');
     assert.equal(uploaded.md5Hash, 'MDEyMzQ1Njc4OWFiY2RlZg==');
     assert.equal(owner.getRpcCalls().some(call => call.action === 'finalizeWorkItemUpload'), false, 'Client mới phải để backend nghiệp vụ finalize trong cùng luồng commit');
-    await owner.store.uploadProjectRendering(unicodeProjectId, {
+    const projectIdentity = {
+        id: unicodeProjectId,
+        code: 'D2503',
+        shortName: 'FRT2'
+    };
+    const uploadedRendering = await owner.store.uploadProjectRendering(projectIdentity, {
         name: 'phoi-canh.jpg', size: 1024, type: 'image/jpeg'
     });
+    assert.match(
+        owner.getStorageWrites()[1].storagePath,
+        /^private\/projects\/D2503_FRT2\/renderings\/rendering_D2503_FRT2_\d+\.jpg$/,
+        'Ảnh phối cảnh phải dùng thư mục và tên tệp Code_ShortName'
+    );
+    assert.equal(uploadedRendering.storagePath, owner.getStorageWrites()[1].storagePath);
     assert.equal(
         owner.getStorageWrites()[1].metadata.customMetadata.projectMarkerId,
         markerId(unicodeProjectId),
         'Ảnh phối cảnh phải bind cùng marker ASCII của dự án'
     );
-    const uploadedLogo = await owner.store.uploadProjectLogo(unicodeProjectId, {
+    const uploadedLogo = await owner.store.uploadProjectLogo(projectIdentity, {
         name: 'logo-du-an.png', size: 1024, type: 'image/png'
     });
     assert.equal(owner.getStorageWrites().length, 3, 'Logo phải được tải thành một tệp riêng của dự án');
-    assert.equal(
-        owner.getStorageWrites()[2].storagePath.startsWith(`private/projects/${unicodeProjectId}/logo-`),
-        true,
-        'Logo phải được lưu riêng với tiền tố logo trong vùng tệp riêng của dự án'
+    assert.match(
+        owner.getStorageWrites()[2].storagePath,
+        /^private\/projects\/D2503_FRT2\/identity\/logo_D2503_FRT2_\d+\.png$/,
+        'Logo phải dùng thư mục Code_ShortName và nằm trong identity/'
     );
     assert.equal(uploadedLogo.storagePath, owner.getStorageWrites()[2].storagePath);
     assert.equal(
         owner.getStorageWrites()[2].metadata.customMetadata.projectMarkerId,
         markerId(unicodeProjectId),
         'Logo phải bind cùng marker ASCII của dự án'
+    );
+    await owner.store.uploadProjectRendering(unicodeProjectId, {
+        name: 'phối cảnh tổng thể.jpg', size: 1024, type: 'image/jpeg'
+    });
+    assert.match(
+        owner.getStorageWrites()[3].storagePath,
+        /^private\/projects\/Dự án KCN 1\/renderings\/rendering_\d+-[a-z0-9]{4}-phoi-canh-tong-the\.jpg$/,
+        'Thiếu Code/ShortName phải rơi về projectId và tên tệp an toàn cho ảnh phối cảnh'
+    );
+    await owner.store.uploadProjectLogo(unicodeProjectId, {
+        name: 'lô gô dự án.png', size: 1024, type: 'image/png'
+    });
+    assert.match(
+        owner.getStorageWrites()[4].storagePath,
+        /^private\/projects\/Dự án KCN 1\/identity\/logo_\d+-[a-z0-9]{4}-lo-go-du-an\.png$/,
+        'Thiếu Code/ShortName phải rơi về projectId và tên tệp an toàn cho logo'
     );
     await assert.rejects(
         owner.store.uploadWorkItemFile({
@@ -975,6 +1010,30 @@ async function run() {
             comment: { text: 'Cần cập nhật hồ sơ', done: false }
         }
     });
+    const amendmentCommentSave = await editor.store.saveProjectComment(
+        1,
+        2,
+        0,
+        { text: 'Comment riêng lần điều chỉnh', done: true },
+        'amendment_1'
+    );
+    assert.equal(amendmentCommentSave.ok, true);
+    assert.equal(amendmentCommentSave.revision, 5);
+    assert.deepEqual(
+        editor.getDocumentState().projects[0].itemComments['2__amendment_1']['0'],
+        { text: 'Comment riêng lần điều chỉnh', done: true },
+        'Client phải chuyển iterationId để Comment lần điều chỉnh không ghi đè bản gốc'
+    );
+    assert.deepEqual(editor.getRpcCalls().at(-1), {
+        action: 'saveProjectComment',
+        data: {
+            projectId: 1,
+            stepId: 2,
+            itemIndex: 0,
+            comment: { text: 'Comment riêng lần điều chỉnh', done: true },
+            iterationId: 'amendment_1'
+        }
+    });
 
     const conflict = createStore({ user: editorUser, member: editorMember, revision: 5 });
     const conflictSave = await conflict.store.saveProjects([{ id: 1 }], 4);
@@ -993,6 +1052,15 @@ async function run() {
     assert(coreSource.includes('clearLegacyProjectCaches()'), 'Phải xóa cache dự án cũ khi khởi tạo và đổi phiên');
     assert(coreSource.includes('!canEditProjectWorkspace()'), 'Ghi Firestore phải bị chặn ở client khi không có quyền sửa');
     assert(coreSource.includes('saveProjectCommentState'), 'Core phải điều phối cập nhật Comment riêng');
+    assert(
+        coreSource.includes('async function saveProjectCommentState(projectId, stepId, itemIndex, comment, iterationId = null)'),
+        'Core phải nhận iterationId khi điều phối Comment'
+    );
+    assert.match(
+        coreSource,
+        /saveProjectComment\(\s*projectId,\s*stepId,\s*itemIndex,\s*comment,\s*iterationId\s*\)/,
+        'Core phải chuyển iterationId xuống Firebase sync thay vì làm mất ở lớp trung gian'
+    );
     assert(coreSource.includes('if (isCloudSaveInFlight) {'), 'Snapshot của chính thao tác đang lưu phải được nhận diện');
     assert(coreSource.includes('deferredProjectsSnapshot'), 'Snapshot đến trong lúc lưu phải được trì hoãn thay vì khóa giao diện');
 

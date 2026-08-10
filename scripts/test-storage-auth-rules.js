@@ -61,7 +61,7 @@ function projectMarkerIdForProject(value) {
     return `active_${Buffer.from(String(value).normalize('NFC'), 'utf8').toString('base64url')}`;
 }
 
-function memberFields({ uid, email, role, mfaEnrolled = false }) {
+function memberFields({ uid, email, role, status = 'active', mfaEnrolled = false }) {
     const now = new Date().toISOString();
     return {
         schemaVersion: { integerValue: '1' },
@@ -70,7 +70,7 @@ function memberFields({ uid, email, role, mfaEnrolled = false }) {
         normalizedEmail: { stringValue: email },
         displayName: { stringValue: `User ${uid}` },
         role: { stringValue: role },
-        status: { stringValue: 'active' },
+        status: { stringValue: status },
         emailVerified: { booleanValue: true },
         mfaRequired: { booleanValue: false },
         mfaEnrolled: { booleanValue: mfaEnrolled },
@@ -221,6 +221,13 @@ async function run() {
     await seedMember({ uid: 'editor', email: 'editor@dinco.com.vn', role: 'editor' });
     await seedMember({ uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin' });
     await seedMember({ uid: 'editor-2', email: 'editor2@dinco.com.vn', role: 'editor' });
+    await seedMember({ uid: 'demoted-viewer', email: 'demoted-viewer@dacvn.com.vn', role: 'viewer' });
+    await seedMember({
+        uid: 'suspended-admin',
+        email: 'suspended-admin@dacvn.com.vn',
+        role: 'admin',
+        status: 'suspended'
+    });
     const workItemId = 'project-1__s2__submission';
     await seedActiveProject('project-1');
     await seedWorkItem({ id: workItemId, projectId: 'project-1', assigneeUid: 'editor' });
@@ -233,6 +240,16 @@ async function run() {
     const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn', role: 'editor' });
     const admin = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin' });
     const editor2 = makeToken({ uid: 'editor-2', email: 'editor2@dinco.com.vn', role: 'editor' });
+    const demotedViewerWithStaleAdminClaims = makeToken({
+        uid: 'demoted-viewer',
+        email: 'demoted-viewer@dacvn.com.vn',
+        role: 'admin'
+    });
+    const suspendedAdminWithStaleClaims = makeToken({
+        uid: 'suspended-admin',
+        email: 'suspended-admin@dacvn.com.vn',
+        role: 'admin'
+    });
     const adminWithLegacyTotp = makeToken({
         uid: 'admin',
         email: 'admin@dacvn.com.vn',
@@ -262,11 +279,31 @@ async function run() {
         classification: 'internal',
         sourceDocumentCode: 'VB-TEST-01'
     };
+    await expectStatus('Suspended member document overrides stale active token claims', multipartUpload({
+        name: 'private/legal/suspended-stale-claims.pdf',
+        contentType: 'application/pdf',
+        metadata: {
+            ...internalMetadata,
+            originalName: 'suspended-stale-claims.pdf',
+            uploaderUid: 'suspended-admin'
+        },
+        token: suspendedAdminWithStaleClaims
+    }), 403);
     await expectStatus('Viewer cannot upload internal legal asset', multipartUpload({
         name: privateName,
         contentType: 'application/pdf',
         metadata: { ...internalMetadata, uploaderUid: 'viewer' },
         token: viewer
+    }), 403);
+    await expectStatus('Current member role blocks upload despite stale elevated token role', multipartUpload({
+        name: 'private/legal/demoted-stale-admin.pdf',
+        contentType: 'application/pdf',
+        metadata: {
+            ...internalMetadata,
+            originalName: 'demoted-stale-admin.pdf',
+            uploaderUid: 'demoted-viewer'
+        },
+        token: demotedViewerWithStaleAdminClaims
     }), 403);
     await expectStatus('Editor uploads valid immutable internal asset', multipartUpload({
         name: privateName,
@@ -285,9 +322,17 @@ async function run() {
         token: editor,
         content: '%PDF-1.7\nreplacement'
     }), 403);
+    await expectStatus('Suspended member document blocks delete despite stale active admin claims', fetch(objectUrl(privateName), {
+        method: 'DELETE',
+        headers: authHeaders(suspendedAdminWithStaleClaims)
+    }), 403);
     await expectStatus('Editor cannot delete private object', fetch(objectUrl(privateName), {
         method: 'DELETE',
         headers: authHeaders(editor)
+    }), 403);
+    await expectStatus('Current member role overrides stale elevated token role', fetch(objectUrl(privateName), {
+        method: 'DELETE',
+        headers: authHeaders(demotedViewerWithStaleAdminClaims)
     }), 403);
     await expectStatus('Admin password-only deletes private object', fetch(objectUrl(privateName), {
         method: 'DELETE',
@@ -411,7 +456,7 @@ async function run() {
         headers: authHeaders(editor)
     }), 204);
 
-    await expectStatus('Project metadata must match path', multipartUpload({
+    await expectStatus('Project metadata must reference an active marker', multipartUpload({
         name: 'private/projects/project-1/evidence.pdf',
         contentType: 'application/pdf',
         metadata: {
@@ -422,6 +467,132 @@ async function run() {
             classification: 'restricted'
         },
         token: editor
+    }), 403);
+
+    const projectCodeFolder = 'D2503_FRT2';
+    const projectUploadMetadata = {
+        projectId: 'project-1',
+        projectMarkerId: projectMarkerIdForProject('project-1'),
+        originalName: 'logo.png',
+        uploaderUid: 'editor',
+        classification: 'internal'
+    };
+    await expectStatus('Code_ShortName project folder accepts metadata with the real active project ID', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/identity/logo_D2503_FRT2_123.png`,
+        contentType: 'image/png',
+        metadata: projectUploadMetadata,
+        token: editor,
+        content: 'png-test'
+    }), 200);
+    await expectStatus('Project identity rejects an executable name disguised as PNG', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/identity/malware-spoofed.exe`,
+        contentType: 'image/png',
+        metadata: {
+            ...projectUploadMetadata,
+            originalName: 'malware-spoofed.exe'
+        },
+        token: editor,
+        content: 'MZ-test'
+    }), 403);
+    await expectStatus('Project rendering rejects an image above the 10 MiB limit', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/renderings/oversized.png`,
+        contentType: 'image/png',
+        metadata: {
+            ...projectUploadMetadata,
+            originalName: 'oversized.png'
+        },
+        token: editor,
+        content: 'x'.repeat((10 * 1024 * 1024) + 1)
+    }), 403);
+    await expectStatus('Project rendering accepts a valid JPEG within the image limit', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/renderings/rendering_D2503_FRT2_123.jpg`,
+        contentType: 'image/jpeg',
+        metadata: {
+            ...projectUploadMetadata,
+            originalName: 'rendering.jpg'
+        },
+        token: editor,
+        content: 'jpeg-test'
+    }), 200);
+    await expectStatus('Legacy project image route rejects a PDF MIME with executable names', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/malware-spoofed.exe`,
+        contentType: 'application/pdf',
+        metadata: {
+            ...projectUploadMetadata,
+            originalName: 'malware-spoofed.exe'
+        },
+        token: editor,
+        content: 'MZ-test'
+    }), 403);
+    await expectStatus('Generic project upload rejects a forged uploader', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/forged-uploader.pdf`,
+        contentType: 'application/pdf',
+        metadata: {
+            ...projectUploadMetadata,
+            originalName: 'forged-uploader.pdf',
+            uploaderUid: 'editor-2'
+        },
+        token: editor
+    }), 403);
+    await expectStatus('Project identity upload rejects a public classification', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/identity/public-logo.png`,
+        contentType: 'image/png',
+        metadata: {
+            ...projectUploadMetadata,
+            originalName: 'public-logo.png',
+            classification: 'public'
+        },
+        token: editor,
+        content: 'png-test'
+    }), 403);
+    await expectStatus('Project rendering rejects an executable content type', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/renderings/malware.exe`,
+        contentType: 'application/octet-stream',
+        metadata: {
+            ...projectUploadMetadata,
+            originalName: 'malware.exe'
+        },
+        token: editor,
+        content: 'MZ-test'
+    }), 403);
+    await expectStatus('Project document rejects a PDF MIME with executable names', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/documents/s2/malware-spoofed.exe`,
+        contentType: 'application/pdf',
+        metadata: {
+            ...projectUploadMetadata,
+            originalName: 'malware-spoofed.exe'
+        },
+        token: editor,
+        content: 'MZ-test'
+    }), 403);
+    await expectStatus('Project document accepts a valid PDF envelope', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/documents/s2/evidence.pdf`,
+        contentType: 'application/pdf',
+        metadata: {
+            ...projectUploadMetadata,
+            originalName: 'evidence.pdf'
+        },
+        token: editor
+    }), 200);
+    await expectStatus('Project document rejects an empty file', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/documents/s2/empty.pdf`,
+        contentType: 'application/pdf',
+        metadata: {
+            ...projectUploadMetadata,
+            originalName: 'empty.pdf'
+        },
+        token: editor,
+        content: ''
+    }), 403);
+    await expectStatus('Project document rejects a file above the 50 MiB limit', multipartUpload({
+        name: `private/projects/${projectCodeFolder}/documents/s2/oversized.pdf`,
+        contentType: 'application/pdf',
+        metadata: {
+            ...projectUploadMetadata,
+            originalName: 'oversized.pdf'
+        },
+        token: editor,
+        content: 'x'.repeat((50 * 1024 * 1024) + 1)
     }), 403);
 
     const revisionPath = `private/projects/project-1/work-items/${workItemId}/revision/rev_finalized/file_first`;

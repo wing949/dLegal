@@ -37,19 +37,14 @@ service firebase.storage {
     }
 
     function isActiveWorkspaceMember() {
-      return request.auth != null &&
-        (('dlegalWorkspaceMember' in request.auth.token && request.auth.token.dlegalWorkspaceMember == true) ||
-          ('dlegalStatus' in request.auth.token && request.auth.token.dlegalStatus == 'active') ||
-          (memberExists() && memberData().status == 'active')) &&
+      return memberExists() && memberData().status == 'active' &&
         request.auth.token.email_verified == true &&
         request.auth.token.email is string &&
         validCompanyEmail(request.auth.token.email);
     }
 
     function currentUserRole() {
-      return ('dlegalRole' in request.auth.token)
-        ? request.auth.token.dlegalRole
-        : (memberExists() ? memberData().role : null);
+      return memberData().role;
     }
 
     function hasRole(roles) {
@@ -154,9 +149,53 @@ service firebase.storage {
         ? firestore.get(markerPath).data
         : null;
       return marker != null &&
-        (marker.projectId == projectId ||
-         (request.resource != null && request.resource.metadata != null && request.resource.metadata.projectId == marker.projectId)) &&
+        marker.projectId == projectId &&
         marker.status == 'active';
+    }
+
+    function validProjectUpload() {
+      return validFileEnvelope(50 * 1024 * 1024) &&
+        validProjectMetadata(request.resource.metadata.projectId) &&
+        isProjectActive(
+          request.resource.metadata.projectId,
+          request.resource.metadata.projectMarkerId
+        );
+    }
+
+    function validProjectImageEnvelope(fileId) {
+      let name = request.resource.metadata.originalName;
+      let type = request.resource.contentType;
+      return request.resource != null && request.resource.metadata is map &&
+        request.resource.size > 0 && request.resource.size <= 10 * 1024 * 1024 &&
+        type is string && name is string && fileId is string &&
+        ((type == 'image/png' && name.matches('^.*[.][pP][nN][gG]$') &&
+            fileId.matches('^.*[.][pP][nN][gG]$')) ||
+          (type == 'image/jpeg' && name.matches('^.*[.][jJ][pP]([eE])?[gG]$') &&
+            fileId.matches('^.*[.][jJ][pP]([eE])?[gG]$')));
+    }
+
+    function validProjectDocumentEnvelope(fileId) {
+      let name = request.resource.metadata.originalName;
+      let type = request.resource.contentType;
+      return validFileEnvelope(50 * 1024 * 1024) && name is string && fileId is string &&
+        ((type == 'application/pdf' && name.matches('^.*[.][pP][dD][fF]$') &&
+            fileId.matches('^.*[.][pP][dD][fF]$')) ||
+          (type == 'application/msword' && name.matches('^.*[.][dD][oO][cC]$') &&
+            fileId.matches('^.*[.][dD][oO][cC]$')) ||
+          (type == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' &&
+            name.matches('^.*[.][dD][oO][cC][xX]$') && fileId.matches('^.*[.][dD][oO][cC][xX]$')) ||
+          (type == 'application/vnd.ms-excel' && name.matches('^.*[.][xX][lL][sS]$') &&
+            fileId.matches('^.*[.][xX][lL][sS]$')) ||
+          (type == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' &&
+            name.matches('^.*[.][xX][lL][sS][xX]$') && fileId.matches('^.*[.][xX][lL][sS][xX]$')) ||
+          (type == 'image/png' && name.matches('^.*[.][pP][nN][gG]$') &&
+            fileId.matches('^.*[.][pP][nN][gG]$')) ||
+          (type == 'image/jpeg' && name.matches('^.*[.][jJ][pP]([eE])?[gG]$') &&
+            fileId.matches('^.*[.][jJ][pP]([eE])?[gG]$')) ||
+          (type == 'image/webp' && name.matches('^.*[.][wW][eE][bB][pP]$') &&
+            fileId.matches('^.*[.][wW][eE][bB][pP]$')) ||
+          (type == 'text/plain' && name.matches('^.*[.][tT][xX][tT]$') &&
+            fileId.matches('^.*[.][tT][xX][tT]$')));
     }
 
     function workItemExists(workItemId) {
@@ -330,7 +369,7 @@ service firebase.storage {
       allow read: if isActiveWorkspaceMember();
       allow create: if resource == null &&
         (hasPermission('project.create') || hasPermission('project.update')) &&
-        isProjectActive(projectId, request.resource.metadata.projectMarkerId);
+        validProjectUpload() && validProjectImageEnvelope(fileId);
       allow update: if false;
       allow delete: if hasPermission('project.delete');
     }
@@ -339,7 +378,7 @@ service firebase.storage {
       allow read: if isActiveWorkspaceMember();
       allow create: if resource == null &&
         (hasPermission('project.create') || hasPermission('project.update')) &&
-        isProjectActive(projectId, request.resource.metadata.projectMarkerId);
+        validProjectUpload() && validProjectImageEnvelope(fileId);
       allow update: if false;
       allow delete: if hasPermission('project.delete');
     }
@@ -348,7 +387,7 @@ service firebase.storage {
       allow read: if isActiveWorkspaceMember();
       allow create: if resource == null &&
         (hasPermission('project.create') || hasPermission('project.update')) &&
-        isProjectActive(projectId, request.resource.metadata.projectMarkerId);
+        validProjectUpload() && validProjectImageEnvelope(fileId);
       allow update: if false;
       allow delete: if hasPermission('project.delete');
     }
@@ -357,7 +396,7 @@ service firebase.storage {
       allow read: if isActiveWorkspaceMember();
       allow create: if resource == null &&
         (hasPermission('project.create') || hasPermission('project.update')) &&
-        isProjectActive(projectId, request.resource.metadata.projectMarkerId);
+        validProjectUpload() && validProjectDocumentEnvelope(fileId);
       allow update: if false;
       allow delete: if hasPermission('project.delete');
     }
