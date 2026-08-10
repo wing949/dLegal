@@ -134,6 +134,14 @@ for (const relativePath of cssFiles.filter(fileName => !fileName.endsWith('00-de
 
 const mobileCss = sources.get('assets/css/60-mobile.css');
 assert(
+    /#tabLibrary\s+\.library-mobile-doc-meta-row\.dates\s*\{[^}]*grid-template-columns\s*:\s*26px\s+minmax\(0,\s*1fr\)\s*;/s.test(mobileCss),
+    '60-mobile.css: hàng ngày văn bản phải chỉ chừa cột icon để nội dung nằm sát trái.'
+);
+assert(
+    /#tabLibrary\s+\.library-mobile-doc-meta-row\.dates\s+dd\s*\{[^}]*white-space\s*:\s*nowrap\s*;/s.test(mobileCss),
+    '60-mobile.css: ngày ban hành và hiệu lực trên thẻ văn bản mobile phải luôn nằm một hàng.'
+);
+assert(
     !/(?:font(?:-[a-z-]+)?|line-height|letter-spacing|text-transform)\s*:/i.test(mobileCss),
     '60-mobile.css: responsive chỉ được đổi bố cục, không được đổi typography'
 );
@@ -175,6 +183,10 @@ assert(
 assert(
     !/assets\/css\/00-base\.css\?v=20260728-04/.test(appHtml),
     'app.html: phải làm mới cache CSS nền sau khi chỉnh căn giữa input chọn tệp.'
+);
+assert(
+    !/assets\/css\/60-mobile\.css\?v=20260806-08/.test(appHtml),
+    'app.html: phải làm mới cache CSS mobile sau khi chỉnh hàng ngày của thẻ văn bản.'
 );
 assert(
     !/<i\b(?![^>]*\baria-hidden=)[^>]*>/gis.test(appHtml),
