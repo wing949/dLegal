@@ -82,9 +82,14 @@ function testContracts() {
     const workflowCss = sources['assets/css/90-project-workflow.css'];
     const workflowCheckInDateInputRule = getCssRuleBody(workflowCss, '.pwi-field .pwi-checkin-date-input');
     const workflowCheckInNativeDateRule = getCssRuleBody(workflowCss, '.pwi-field .pwi-checkin-date-native-picker');
+    const workflowStepsDialogRule = getCssRuleBody(workflowCss, '.project-workflow-steps-dialog');
+    const workflowStepsTabPanelRule = getCssRuleBody(workflowCss, '.project-workflow-steps-tab-panel');
     assert.match(workflowCheckInDateInputRule, /padding-right:\s*42px\s*;/, 'Ô ngày Check-in phải chừa chỗ cho nút lịch, không để lịch gốc che định dạng dd/mm/yyyy');
     assert.match(workflowCheckInNativeDateRule, /opacity:\s*0\s*;/, 'Ô ngày ISO kỹ thuật phải được ẩn khỏi giao diện Check-in');
     assert.match(workflowCheckInNativeDateRule, /pointer-events:\s*none\s*;/, 'Ô ngày ISO kỹ thuật không được nhận thao tác trực tiếp trên giao diện Check-in');
+    assert.match(workflowStepsDialogRule, /overflow:\s*hidden\s*;/, 'Modal tùy chỉnh thủ tục phải chặn phần chân không tràn khỏi khung');
+    assert.match(workflowStepsTabPanelRule, /flex:\s*1\s+1\s+auto\s*;/, 'Nội dung tab phải co trong modal có chiều cao giới hạn');
+    assert.match(workflowStepsTabPanelRule, /overflow-y:\s*auto\s*;/, 'Danh sách dài trong tab phải cuộn trong phần nội dung');
     assert.doesNotMatch(app, /assets\/css\/90-project-workflow\.css\?v=20260804-01/, 'CSS ẩn ô ngày ISO phải được làm mới cache sau khi bổ sung định dạng dd/mm/yyyy');
     const directory = sources['assets/js/internal-data.js'];
     const directoryCss = sources['assets/css/90-internal-directory.css'];
