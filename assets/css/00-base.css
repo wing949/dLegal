@@ -908,8 +908,8 @@
         /* Đồng bộ kiểu dáng tải tệp Choose File toàn ứng dụng theo style Logo Upload */
         input[type="file"] {
             width: 100%;
-            height: 38px;
-            min-height: 38px;
+            height: 36px;
+            min-height: 36px;
             padding: 0 8px;
             border: 1px dashed color-mix(in srgb, var(--accent-blue) 40%, var(--panel-border));
             border-radius: var(--radius-control);
@@ -927,7 +927,7 @@
         }
 
         input[type="file"]::file-selector-button {
-            height: 28px;
+            height: 26px;
             margin: 0 10px 0 0;
             padding: 0 12px;
             border: 1px solid color-mix(in srgb, var(--accent-blue) 30%, transparent);
