@@ -47,6 +47,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 - Ô phần trăm thủ tục trong bảng tiến độ và ma trận mở thẳng đúng dự án, đúng bước thủ tục; không thêm control mới vào giao diện.
 - Sidebar và chiều cao dashboard đã được ổn định giữa các tab.
 - Có thể tùy chỉnh thêm/bớt bước thủ tục theo từng dự án.
+- Popup **Tùy chỉnh thủ tục** có hai tab: **Điều chỉnh giấy phép** vẫn tạo đợt `amendment_N` độc lập; **Giấy phép cấp mới lần đầu** lưu các bước đang áp dụng trong `workflowStepIds`. Bỏ chọn chỉ ẩn bước khỏi luồng hiện hành, không xóa đầu việc, revision, hồ sơ, comment, lịch hoặc đợt điều chỉnh; chọn lại sẽ khôi phục dữ liệu.
 - Deadline đầu việc bị giới hạn trong khoảng thời gian thủ tục.
 - Xuất báo cáo riêng từng dự án, có Gantt và bảng chi tiết đầu việc.
 
@@ -138,6 +139,7 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 10/08/2026: popup Tùy chỉnh thủ tục được tách thành tab Điều chỉnh giấy phép và Giấy phép cấp mới lần đầu. Dự án có thể chỉ áp dụng các bước được chọn; dự án cũ và dự án mới vẫn mặc định đủ 8 bước khi chưa có cấu hình riêng.
 - 10/08/2026: thêm tổng hợp Kết quả thủ tục theo đợt; có cache theo dự án, trạng thái tải/lỗi/thử lại, chống phản hồi chậm ghi đè dự án khác, mở đúng đầu việc nguồn hoặc báo khi nguồn đã xóa. Cache stylesheet quy trình cũng đã được làm mới để ô ngày Check-in hiển thị `dd/mm/yyyy` thay vì định dạng locale của trình duyệt.
 - Audit ổn định 10/08/2026: sửa phân tách lần điều chỉnh cho đầu việc/lịch/comment, lỗi upload ảnh dự án, file check-in bị bỏ qua, phân công batch báo thành công sai, xóa đầu việc làm lệch trạng thái/comment, dữ liệu chứng chỉ nội bộ và lỗi dev server với URL hỏng.
 - Storage Rules hiện bắt buộc thành viên đang active theo hồ sơ Firestore, quyền hiện hành theo role trong hồ sơ, metadata dự án hợp lệ và giới hạn đúng loại/kích thước tệp.

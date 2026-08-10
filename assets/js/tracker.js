@@ -748,6 +748,28 @@ function getProjectWorkflowStepIds(project) {
     return normalized.length ? normalized : [...TRACKER_STEP_IDS];
 }
 
+function normalizeProjectInitialWorkflowStepSelection(selectedStepIds) {
+    return [...new Set(Array.from(selectedStepIds || [])
+        .map(Number)
+        .filter(stepId => Number.isInteger(stepId) && TRACKER_STEP_IDS.includes(stepId))
+    )].sort((left, right) => left - right);
+}
+
+function applyProjectInitialWorkflowStepSelection(project, selectedStepIds) {
+    const stepIds = normalizeProjectInitialWorkflowStepSelection(selectedStepIds);
+    if (!project || !stepIds.length) {
+        return { ok: false, stepIds: getProjectWorkflowStepIds(project) };
+    }
+    project.workflowStepIds = stepIds;
+    return { ok: true, stepIds };
+}
+
+function getProjectWorkflowFallbackStepId(project, currentStepId) {
+    const stepIds = getProjectWorkflowStepIds(project);
+    const normalizedCurrentStepId = Number(currentStepId);
+    return stepIds.includes(normalizedCurrentStepId) ? normalizedCurrentStepId : stepIds[0];
+}
+
 function getTrackerSteps(project = null) {
     const stepIds = project ? getProjectWorkflowStepIds(project) : TRACKER_STEP_IDS;
     return STEPS_DATA.filter(step => stepIds.includes(step.id));
@@ -6240,23 +6262,44 @@ function ensureProjectWorkflowStepsModal() {
     modal.hidden = true;
     modal.innerHTML = `
         <section class="project-workflow-steps-dialog" role="dialog" aria-modal="true" aria-labelledby="projectWorkflowStepsTitle">
-            <h3 id="projectWorkflowStepsTitle">Điều chỉnh Giấy phép thủ tục</h3>
-            <p>Chọn các bước thủ tục cần bổ sung đợt điều chỉnh giấy phép. Mỗi bước được tích chọn bên dưới sẽ được cộng thêm 1 đợt điều chỉnh mới với dữ liệu và tiến độ quản lý độc lập.</p>
-            <div class="project-workflow-steps-summary">
-                <strong data-workflow-step-count>0 bước thủ tục được chọn điều chỉnh</strong>
-                <span>Tất cả dữ liệu đợt điều chỉnh cũ và bản gốc vẫn được bảo lưu nguyên vẹn.</span>
+            <h3 id="projectWorkflowStepsTitle">Tùy chỉnh thủ tục</h3>
+            <div class="project-workflow-steps-tabs" role="tablist" aria-label="Tùy chỉnh thủ tục dự án">
+                <button type="button" class="project-workflow-steps-tab is-active" role="tab" aria-selected="true" aria-controls="projectWorkflowAmendmentPanel" id="projectWorkflowAmendmentTab" data-workflow-tab="amendment">Điều chỉnh giấy phép</button>
+                <button type="button" class="project-workflow-steps-tab" role="tab" aria-selected="false" aria-controls="projectWorkflowInitialPanel" id="projectWorkflowInitialTab" data-workflow-tab="initial" tabindex="-1">Giấy phép cấp mới lần đầu</button>
             </div>
-            <div class="project-workflow-steps-toolbar">
-                <label class="project-workflow-step-check-all">
-                    <input type="checkbox" data-workflow-step-check-all>
-                    <span><strong>Chọn tất cả</strong></span>
-                </label>
-            </div>
-            <div class="project-workflow-steps-list" data-workflow-step-list></div>
-            <div class="project-workflow-steps-error" data-workflow-step-error hidden></div>
+            <section id="projectWorkflowAmendmentPanel" class="project-workflow-steps-tab-panel" role="tabpanel" aria-labelledby="projectWorkflowAmendmentTab" data-workflow-tab-panel="amendment">
+                <p>Chọn các bước thủ tục cần bổ sung đợt điều chỉnh giấy phép. Mỗi bước được tích chọn bên dưới sẽ được cộng thêm 1 đợt điều chỉnh mới với dữ liệu và tiến độ quản lý độc lập.</p>
+                <div class="project-workflow-steps-summary">
+                    <strong data-workflow-amendment-count>0 bước thủ tục được chọn điều chỉnh</strong>
+                    <span>Tất cả dữ liệu đợt điều chỉnh cũ và bản gốc vẫn được bảo lưu nguyên vẹn.</span>
+                </div>
+                <div class="project-workflow-steps-toolbar">
+                    <label class="project-workflow-step-check-all">
+                        <input type="checkbox" data-workflow-amendment-check-all>
+                        <span><strong>Chọn tất cả</strong></span>
+                    </label>
+                </div>
+                <div class="project-workflow-steps-list" data-workflow-amendment-list></div>
+                <div class="project-workflow-steps-error" data-workflow-amendment-error role="alert" hidden></div>
+            </section>
+            <section id="projectWorkflowInitialPanel" class="project-workflow-steps-tab-panel" role="tabpanel" aria-labelledby="projectWorkflowInitialTab" data-workflow-tab-panel="initial" hidden>
+                <p>Chọn các thủ tục áp dụng cho dự án. Chỉ các thủ tục được chọn mới xuất hiện trong tiến độ, lộ trình, lịch và báo cáo hiện hành.</p>
+                <div class="project-workflow-steps-summary">
+                    <strong data-workflow-initial-count>0 thủ tục cấp mới đang áp dụng</strong>
+                    <span>Bỏ chọn chỉ ẩn thủ tục khỏi luồng hiện hành; đầu việc, hồ sơ, lịch, comment và các đợt điều chỉnh vẫn được bảo lưu.</span>
+                </div>
+                <div class="project-workflow-steps-toolbar">
+                    <label class="project-workflow-step-check-all">
+                        <input type="checkbox" data-workflow-initial-check-all>
+                        <span><strong>Chọn tất cả</strong></span>
+                    </label>
+                </div>
+                <div class="project-workflow-steps-list" data-workflow-initial-list></div>
+                <div class="project-workflow-steps-error" data-workflow-initial-error role="alert" hidden></div>
+            </section>
             <div class="project-workflow-steps-actions">
                 <button type="button" class="project-workflow-steps-cancel">Hủy</button>
-                <button type="button" class="project-workflow-steps-save" disabled>
+                <button type="button" class="project-workflow-steps-save" data-workflow-step-save disabled>
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     Thêm đợt điều chỉnh
                 </button>
@@ -6267,13 +6310,28 @@ function ensureProjectWorkflowStepsModal() {
     const close = () => closeProjectWorkflowStepsModal();
     modal.querySelector('.project-workflow-steps-cancel')?.addEventListener('click', close);
     modal.querySelector('.project-workflow-steps-save')?.addEventListener('click', saveProjectWorkflowSteps);
-    modal.querySelector('[data-workflow-step-list]')?.addEventListener('change', updateProjectWorkflowStepsModalState);
-    modal.querySelector('[data-workflow-step-check-all]')?.addEventListener('change', event => {
-        const isChecked = event.target.checked;
-        modal.querySelectorAll('[data-workflow-step-checkbox]').forEach(input => {
-            input.checked = isChecked;
+    modal.querySelectorAll('[data-workflow-tab]').forEach(tab => {
+        tab.addEventListener('click', () => setProjectWorkflowStepsModalTab(modal, tab.dataset.workflowTab, { focus: true }));
+    });
+    modal.querySelector('.project-workflow-steps-tabs')?.addEventListener('keydown', event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        const tabs = [...modal.querySelectorAll('[data-workflow-tab]')];
+        const currentIndex = tabs.findIndex(tab => tab.dataset.workflowTab === modal.dataset.activeTab);
+        const nextIndex = event.key === 'Home' ? 0
+            : event.key === 'End' ? tabs.length - 1
+                : (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        event.preventDefault();
+        setProjectWorkflowStepsModalTab(modal, tabs[nextIndex]?.dataset.workflowTab, { focus: true });
+    });
+    ['amendment', 'initial'].forEach(tabId => {
+        const config = getProjectWorkflowStepsModalTabConfig(modal, tabId);
+        config?.list?.addEventListener('change', updateProjectWorkflowStepsModalState);
+        config?.checkAll?.addEventListener('change', event => {
+            config.panel?.querySelectorAll(config.inputSelector).forEach(input => {
+                input.checked = event.target.checked;
+            });
+            updateProjectWorkflowStepsModalState();
         });
-        updateProjectWorkflowStepsModalState();
     });
     modal.addEventListener('click', event => {
         if (event.target === modal) close();
@@ -6285,15 +6343,78 @@ function ensureProjectWorkflowStepsModal() {
     return modal;
 }
 
+function getProjectWorkflowStepsModalTabConfig(modal, tabId = modal?.dataset.activeTab) {
+    const normalizedTabId = tabId === 'initial' ? 'initial' : 'amendment';
+    const panel = modal?.querySelector(`[data-workflow-tab-panel="${normalizedTabId}"]`);
+    const config = normalizedTabId === 'initial'
+        ? {
+            inputSelector: '[data-workflow-initial-checkbox]',
+            countSelector: '[data-workflow-initial-count]',
+            checkAllSelector: '[data-workflow-initial-check-all]',
+            errorSelector: '[data-workflow-initial-error]',
+            listSelector: '[data-workflow-initial-list]',
+            countText: count => `${count} thủ tục cấp mới đang áp dụng`,
+            selectedStateText: 'Áp dụng cho dự án',
+            unselectedStateText: 'Không áp dụng trong luồng hiện hành',
+            saveButtonHtml: '<i class="fa-solid fa-check" aria-hidden="true"></i>Cập nhật thủ tục cấp mới'
+        }
+        : {
+            inputSelector: '[data-workflow-amendment-checkbox]',
+            countSelector: '[data-workflow-amendment-count]',
+            checkAllSelector: '[data-workflow-amendment-check-all]',
+            errorSelector: '[data-workflow-amendment-error]',
+            listSelector: '[data-workflow-amendment-list]',
+            countText: count => `${count} bước thủ tục được chọn điều chỉnh`,
+            selectedStateText: 'Sẽ cộng +1 đợt điều chỉnh',
+            unselectedStateText: 'Tích chọn để thêm +1 điều chỉnh',
+            saveButtonHtml: '<i class="fa-solid fa-plus" aria-hidden="true"></i>Thêm đợt điều chỉnh'
+        };
+    return {
+        ...config,
+        id: normalizedTabId,
+        panel,
+        list: panel?.querySelector(config.listSelector),
+        checkAll: panel?.querySelector(config.checkAllSelector),
+        count: panel?.querySelector(config.countSelector),
+        error: panel?.querySelector(config.errorSelector)
+    };
+}
+
+function getProjectWorkflowStepsModalSelectedStepIds(modal, tabId) {
+    const config = getProjectWorkflowStepsModalTabConfig(modal, tabId);
+    return config?.panel
+        ? [...config.panel.querySelectorAll(`${config.inputSelector}:checked`)]
+            .map(input => Number(input.value))
+            .filter(stepId => Number.isInteger(stepId) && TRACKER_STEP_IDS.includes(stepId))
+        : [];
+}
+
+function setProjectWorkflowStepsModalTab(modal, tabId, options = {}) {
+    if (!modal) return;
+    const activeTabId = tabId === 'initial' ? 'initial' : 'amendment';
+    modal.dataset.activeTab = activeTabId;
+    modal.querySelectorAll('[data-workflow-tab]').forEach(tab => {
+        const isActive = tab.dataset.workflowTab === activeTabId;
+        tab.classList.toggle('is-active', isActive);
+        tab.setAttribute('aria-selected', String(isActive));
+        tab.tabIndex = isActive ? 0 : -1;
+    });
+    modal.querySelectorAll('[data-workflow-tab-panel]').forEach(panel => {
+        panel.hidden = panel.dataset.workflowTabPanel !== activeTabId;
+    });
+    updateProjectWorkflowStepsModalState();
+    if (options.focus) modal.querySelector(`[data-workflow-tab="${activeTabId}"]`)?.focus({ preventScroll: true });
+}
+
 function updateProjectWorkflowStepsModalState() {
     const modal = document.getElementById('projectWorkflowStepsModal');
     if (!modal || modal.hidden) return;
-    const allInputs = [...modal.querySelectorAll('[data-workflow-step-checkbox]')];
-    const checked = [...modal.querySelectorAll('[data-workflow-step-checkbox]:checked')];
-    const checkAll = modal.querySelector('[data-workflow-step-check-all]');
-    const count = modal.querySelector('[data-workflow-step-count]');
+    const config = getProjectWorkflowStepsModalTabConfig(modal);
+    if (!config?.panel) return;
+    const allInputs = [...config.panel.querySelectorAll(config.inputSelector)];
+    const checked = [...config.panel.querySelectorAll(`${config.inputSelector}:checked`)];
+    const { checkAll, count, error } = config;
     const saveButton = modal.querySelector('.project-workflow-steps-save');
-    const error = modal.querySelector('[data-workflow-step-error]');
 
     if (checkAll) {
         if (checked.length === 0) {
@@ -6308,24 +6429,28 @@ function updateProjectWorkflowStepsModalState() {
         }
     }
 
-    if (count) count.textContent = `${checked.length} bước thủ tục được chọn điều chỉnh`;
-    if (saveButton) saveButton.disabled = checked.length === 0;
-    if (error) {
-        error.hidden = true;
-        error.textContent = '';
+    if (count) count.textContent = config.countText(checked.length);
+    if (saveButton) {
+        saveButton.disabled = config.id === 'amendment' && checked.length === 0;
+        saveButton.innerHTML = config.saveButtonHtml;
     }
-    modal.querySelectorAll('.project-workflow-step-option').forEach(option => {
-        const input = option.querySelector('[data-workflow-step-checkbox]');
+    if (error) {
+        const hasEmptyInitialSelection = config.id === 'initial' && checked.length === 0;
+        error.hidden = !hasEmptyInitialSelection;
+        error.textContent = hasEmptyInitialSelection ? 'Dự án cần có ít nhất 1 thủ tục cấp mới.' : '';
+    }
+    config.panel.querySelectorAll('.project-workflow-step-option').forEach(option => {
+        const input = option.querySelector(config.inputSelector);
         const isChecked = Boolean(input?.checked);
         option.classList.toggle('is-selected', isChecked);
         const state = option.querySelector('[data-workflow-step-state]');
-        if (state) state.textContent = isChecked ? 'Sẽ cộng +1 đợt điều chỉnh' : 'Tích chọn để thêm +1 điều chỉnh';
+        if (state) state.textContent = isChecked ? config.selectedStateText : config.unselectedStateText;
     });
 }
 
 function openProjectWorkflowStepsModal(projId) {
     if (!canConfigureProjectWorkflow()) {
-        showProjectWorkflowToast('Bạn không có quyền bổ sung đợt điều chỉnh thủ tục.', 'error');
+        showProjectWorkflowToast('Bạn không có quyền tùy chỉnh thủ tục dự án.', 'error');
         return;
     }
     const project = projects.find(item => String(item.id) === String(projId));
@@ -6335,9 +6460,11 @@ function openProjectWorkflowStepsModal(projId) {
     }
     const modal = ensureProjectWorkflowStepsModal();
     modal.dataset.projectId = String(project.id);
-    const steps = getTrackerSteps(project);
+    const amendmentSteps = getTrackerSteps(project);
+    const initialSteps = STEPS_DATA.filter(step => TRACKER_STEP_IDS.includes(step.id));
+    const enabledStepIds = new Set(getProjectWorkflowStepIds(project));
 
-    modal.querySelector('[data-workflow-step-list]').innerHTML = steps.map(step => {
+    modal.querySelector('[data-workflow-amendment-list]').innerHTML = amendmentSteps.map(step => {
         const iterations = getStepIterations(project, step.id);
         const amendmentCount = iterations.filter(i => i !== 'initial' && i !== 'original').length;
         const currentSummary = amendmentCount > 0
@@ -6346,7 +6473,7 @@ function openProjectWorkflowStepsModal(projId) {
 
         return `
             <label class="project-workflow-step-option">
-                <input type="checkbox" data-workflow-step-checkbox value="${step.id}">
+                <input type="checkbox" data-workflow-amendment-checkbox value="${step.id}">
                 <span class="project-workflow-step-number">${step.id}</span>
                 <span class="project-workflow-step-copy">
                     <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
@@ -6356,11 +6483,25 @@ function openProjectWorkflowStepsModal(projId) {
             </label>
         `;
     }).join('');
+    modal.querySelector('[data-workflow-initial-list]').innerHTML = initialSteps.map(step => {
+        const isEnabled = enabledStepIds.has(step.id);
+        return `
+            <label class="project-workflow-step-option${isEnabled ? ' is-selected' : ''}">
+                <input type="checkbox" data-workflow-initial-checkbox value="${step.id}"${isEnabled ? ' checked' : ''}>
+                <span class="project-workflow-step-number">${step.id}</span>
+                <span class="project-workflow-step-copy">
+                    <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
+                    <small>${isEnabled ? 'Đang áp dụng cho dự án' : 'Chưa áp dụng cho dự án'}</small>
+                </span>
+                <span class="project-workflow-step-state" data-workflow-step-state>${isEnabled ? 'Áp dụng cho dự án' : 'Không áp dụng trong luồng hiện hành'}</span>
+            </label>
+        `;
+    }).join('');
 
     modal.hidden = false;
     document.body.classList.add('project-workflow-steps-modal-open');
-    updateProjectWorkflowStepsModalState();
-    modal.querySelector('[data-workflow-step-checkbox]')?.focus({ preventScroll: true });
+    setProjectWorkflowStepsModalTab(modal, 'amendment');
+    modal.querySelector('[data-workflow-amendment-checkbox]')?.focus({ preventScroll: true });
 }
 
 function closeProjectWorkflowStepsModal() {
@@ -6376,10 +6517,24 @@ function saveProjectWorkflowSteps() {
     if (!modal || modal.hidden || !canConfigureProjectWorkflow()) return;
     const project = projects.find(item => String(item.id) === String(modal.dataset.projectId));
     if (!project) return;
+    const activeTabId = modal.dataset.activeTab === 'initial' ? 'initial' : 'amendment';
+    const selectedStepIds = getProjectWorkflowStepsModalSelectedStepIds(modal, activeTabId);
 
-    const selectedStepIds = [...modal.querySelectorAll('[data-workflow-step-checkbox]:checked')]
-        .map(input => Number(input.value))
-        .filter(stepId => Number.isInteger(stepId) && stepId > 0);
+    if (activeTabId === 'initial') {
+        const result = applyProjectInitialWorkflowStepSelection(project, selectedStepIds);
+        if (!result.ok) {
+            updateProjectWorkflowStepsModalState();
+            showProjectWorkflowToast('Vui lòng chọn ít nhất 1 thủ tục cấp mới cho dự án.', 'warning');
+            return;
+        }
+
+        const fallbackStepId = getProjectWorkflowFallbackStepId(project, currentActiveStepId);
+        saveProjectsState();
+        closeProjectWorkflowStepsModal();
+        selectProject(project.id, { stepId: fallbackStepId });
+        showProjectWorkflowToast(`Đã cập nhật ${result.stepIds.length} thủ tục cấp mới cho dự án.`, 'success');
+        return;
+    }
 
     if (!selectedStepIds.length) {
         showProjectWorkflowToast('Vui lòng chọn ít nhất 1 bước thủ tục để thêm đợt điều chỉnh.', 'warning');

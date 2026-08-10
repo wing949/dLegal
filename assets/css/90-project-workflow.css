@@ -1956,7 +1956,35 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
 .project-workflow-steps-close,
 .project-workflow-steps-icon { display: none; }
 .project-workflow-steps-dialog h3 { margin: 0 0 8px 0; font-size: var(--font-size-lg); line-height: var(--line-height-tight); }
-.project-workflow-steps-dialog > p { margin: 0 0 12px; color: var(--text-secondary); font-size: var(--font-size-base); line-height: var(--line-height-body); }
+.project-workflow-steps-tabs {
+    display: flex;
+    align-items: end;
+    gap: 4px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--panel-border);
+}
+.project-workflow-steps-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 36px;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
+    text-align: center;
+    cursor: pointer;
+}
+.project-workflow-steps-tab:hover { color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 5%, transparent); }
+.project-workflow-steps-tab.is-active { border-bottom-color: var(--accent-blue); color: var(--accent-blue); }
+.project-workflow-steps-tab:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent-blue) 70%, transparent); outline-offset: -2px; }
+.project-workflow-steps-tab-panel { min-width: 0; }
+.project-workflow-steps-tab-panel[hidden] { display: none; }
+.project-workflow-steps-tab-panel > p { margin: 0 0 12px; color: var(--text-secondary); font-size: var(--font-size-base); line-height: var(--line-height-body); }
 .project-workflow-steps-summary {
     display: flex;
     flex-direction: column;
