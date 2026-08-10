@@ -910,14 +910,14 @@
             width: 100%;
             height: 38px;
             min-height: 38px;
-            padding: 0 6px;
-            border: 1px dashed var(--panel-border);
+            padding: 0 8px;
+            border: 1px dashed color-mix(in srgb, var(--accent-blue) 40%, var(--panel-border));
             border-radius: var(--radius-control);
-            background: color-mix(in srgb, var(--card-bg) 88%, transparent);
+            background: color-mix(in srgb, var(--accent-blue) 3%, var(--card-bg));
             color: var(--text-secondary);
             font: inherit;
             font-size: var(--font-size-xs);
-            line-height: 36px;
+            line-height: normal;
             display: inline-flex;
             align-items: center;
             vertical-align: middle;
@@ -928,9 +928,9 @@
 
         input[type="file"]::file-selector-button {
             height: 28px;
-            margin: 0 8px 0 0;
+            margin: 0 10px 0 0;
             padding: 0 12px;
-            border: 0;
+            border: 1px solid color-mix(in srgb, var(--accent-blue) 30%, transparent);
             border-radius: var(--radius-control);
             background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
             color: var(--accent-blue);
@@ -941,16 +941,18 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: background-color 0.15s ease, color 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
 
         input[type="file"]:hover {
             border-color: var(--accent-blue);
-            background: color-mix(in srgb, var(--accent-blue) 4%, var(--card-bg));
+            background: color-mix(in srgb, var(--accent-blue) 6%, var(--card-bg));
         }
 
         input[type="file"]:hover::file-selector-button {
-            background: color-mix(in srgb, var(--accent-blue) 20%, var(--card-bg));
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #ffffff;
         }
 
         @media (prefers-reduced-motion: reduce) {

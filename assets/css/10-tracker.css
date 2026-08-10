@@ -1022,26 +1022,48 @@
         .tracker-rendering-upload input {
             width: 100%;
             min-height: 38px;
-            padding: 4px;
-            border: 1px dashed var(--panel-border);
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            border: 1px dashed color-mix(in srgb, var(--accent-blue) 40%, var(--panel-border));
             border-radius: var(--radius-control);
-            background: var(--card-bg);
+            background: color-mix(in srgb, var(--accent-blue) 3%, var(--card-bg));
             color: var(--text-secondary);
             font-size: var(--font-size-xs);
+            line-height: normal;
             cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+            box-sizing: border-box;
+        }
+
+        .tracker-rendering-upload input:hover {
+            border-color: var(--accent-blue);
+            background: color-mix(in srgb, var(--accent-blue) 6%, var(--card-bg));
         }
 
         .tracker-rendering-upload input::file-selector-button {
             height: 28px;
-            margin-right: 8px;
-            padding: 0 10px;
-            border: 0;
+            margin-top: 0;
+            margin-bottom: 0;
+            margin-right: 10px;
+            padding: 0 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid color-mix(in srgb, var(--accent-blue) 30%, transparent);
             border-radius: var(--radius-control);
             background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
             color: var(--accent-blue);
             font-size: var(--font-size-xs);
             font-weight: var(--font-weight-bold);
             cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .tracker-rendering-upload input:hover::file-selector-button {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #ffffff;
         }
 
         .tracker-rendering-upload small {
@@ -6572,11 +6594,15 @@
 
     .app-container-tracker .tracker-rendering-upload input {
         min-height: 32px;
-        padding: 3px;
+        padding: 2px 6px;
+        display: flex;
+        align-items: center;
     }
 
     .app-container-tracker .tracker-rendering-upload input::file-selector-button {
         height: 24px;
+        margin-top: 0;
+        margin-bottom: 0;
     }
 
     .app-container-tracker .tracker-rendering-upload small {
