@@ -862,6 +862,7 @@ function testProjectReportBehavior() {
     Object.assign(project, {
         name: 'Dự án <script>alert("x")</script>',
         investor: 'Công ty kiểm thử',
+        logoUrl: { url: 'https://assets.example.test/investor-logo.png' },
         province: 'Thành phố Đà Nẵng',
         industrialPark: 'KCN Hòa Khánh',
         scaleDescription: '12 ha, 2 nhà xưởng',
@@ -876,6 +877,9 @@ function testProjectReportBehavior() {
     includes(reportHtml, 'Báo cáo tiến độ pháp lý dự án', 'Báo cáo thiếu tiêu đề nghiệp vụ');
     includes(reportHtml, 'DA-TEST', 'Báo cáo thiếu mã dự án');
     includes(reportHtml, '<span class="report-project-code">DA-TEST</span>', 'Mã dự án phải nằm cùng hàng với tên dự án trong tiêu đề báo cáo');
+    includes(reportHtml, '<aside class="report-investor-logo-wrap" aria-label="Logo Chủ đầu tư">', 'Báo cáo phải có vùng logo Chủ đầu tư ở phần đầu');
+    includes(reportHtml, '<img class="report-investor-logo" src="https://assets.example.test/investor-logo.png" alt="Logo Chủ đầu tư">', 'Báo cáo phải dùng logo đã lưu của dự án làm logo Chủ đầu tư');
+    includes(reportHtml, '.report-investor-logo { display:block; max-width:100%; max-height:68px; object-fit:contain; object-position:right top; }', 'Logo Chủ đầu tư phải giữ đúng tỷ lệ trong vùng đầu báo cáo');
     assert.equal(reportHtml.includes('<div class="report-code">'), false, 'Mã dự án không được tách thành thẻ riêng trong đầu báo cáo');
     assert.equal(reportHtml.includes('<span>Mã dự án</span>'), false, 'Mã dự án không được lặp lại ở lưới thông tin dự án');
     includes(reportHtml, 'Công ty kiểm thử', 'Báo cáo thiếu chủ đầu tư');
@@ -908,6 +912,11 @@ function testProjectReportBehavior() {
     includes(reportHtml, 'onclick="window.print()"', 'Báo cáo phải mở được hộp thoại in/lưu PDF');
     assert.equal(reportHtml.includes('<script>alert("x")</script>'), false, 'Tên dự án không được chèn HTML thực thi vào báo cáo');
     includes(reportHtml, '&lt;script&gt;alert(', 'Tên dự án phải được escape khi xuất báo cáo');
+    const reportWithoutLogo = vm.runInContext(`(() => {
+        projects[0].logoUrl = '';
+        return buildProjectReportHtml(projects[0]);
+    })()`, context);
+    assert.equal(reportWithoutLogo.includes('<aside class="report-investor-logo-wrap"'), false, 'Báo cáo không được chừa vùng logo trống khi dự án chưa có logo');
     const toolbarByRole = vm.runInContext(`(() => {
         projectAccessState = { role: 'editor', permissions: ['project.update'] };
         const editor = renderProjectDetailToolbar(projects[0]);
