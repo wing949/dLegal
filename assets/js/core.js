@@ -449,7 +449,7 @@
 
         window.flushDLegalProjectChanges = flushPendingProjectChanges;
 
-        async function saveProjectCommentState(projectId, stepId, itemIndex, comment) {
+        async function saveProjectCommentState(projectId, stepId, itemIndex, comment, iterationId = null) {
             if (
                 isApplyingCloudProjects ||
                 isCloudSaveInFlight ||
@@ -476,7 +476,8 @@
                     projectId,
                     stepId,
                     itemIndex,
-                    comment
+                    comment,
+                    iterationId
                 );
             } catch (error) {
                 saveResult = { ok: false, reason: 'write-error', error };

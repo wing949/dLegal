@@ -1,6 +1,6 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 07/08/2026
+- Cập nhật: 10/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
 
@@ -56,6 +56,8 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 - Có check-in nhanh và check-in đầy đủ, revision, file, kết quả cuối cùng, comment và audit log.
 - Đầu vào, kết quả, văn bản đến/đi hỗ trợ file và link SharePoint.
 - Hoàn thành đầu việc được gắn với kết quả cuối cùng.
+- Mỗi lần điều chỉnh thủ tục có đầu việc, phân công, lịch và comment tách biệt bằng hậu tố `__amendment_N`; dữ liệu cũ chưa tách lần được đọc tương thích rồi copy-on-write khi sửa.
+- API comment chấp nhận `iterationId` tùy chọn; `initial`/`original` tiếp tục dùng khóa bước cũ, còn `amendment_N` phải tồn tại trong dự án.
 
 ### Thư viện và quy trình pháp lý
 
@@ -74,7 +76,8 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 ### Dữ liệu nội bộ
 
 - Danh sách đối tác/cơ quan có hồ sơ năng lực, tệp đính kèm, người liên hệ và liên kết dự án.
-- Nhóm tổ chức hiện dùng: Cơ quan chính quyền, Tư vấn thẩm tra, Tư vấn thiết kế, Tư vấn môi trường/IRC/ERC.
+- Nhóm tổ chức hiện dùng: Cơ quan chính quyền, Tư vấn thẩm tra, Tư vấn thiết kế, Khảo sát địa chất, Tư vấn môi trường/IRC/ERC.
+- Mã chứng chỉ năng lực dùng trường `certificateCode`; dữ liệu cũ vẫn được đọc dự phòng từ hồ sơ năng lực.
 - Sổ đăng ký rủi ro đã bị loại bỏ hoàn toàn.
 
 ### AI BOT
@@ -133,6 +136,8 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- Audit ổn định 10/08/2026: sửa phân tách lần điều chỉnh cho đầu việc/lịch/comment, lỗi upload ảnh dự án, file check-in bị bỏ qua, phân công batch báo thành công sai, xóa đầu việc làm lệch trạng thái/comment, dữ liệu chứng chỉ nội bộ và lỗi dev server với URL hỏng.
+- Storage Rules hiện bắt buộc thành viên đang active theo hồ sơ Firestore, quyền hiện hành theo role trong hồ sơ, metadata dự án hợp lệ và giới hạn đúng loại/kích thước tệp.
 - PR #99–#102: cây Quy trình đầu tư, phân cấp số, căn chỉnh STT và cuộn trang.
 - PR #103: thay native select dashboard gây tràn.
 - PR #104: chuẩn hóa thang typography trang dự án.
@@ -142,7 +147,7 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 - PR #109–#111: thiết kế lại card Thư viện văn bản mobile và căn nhãn phân loại.
 - Bản kế tiếp: chuẩn hóa chiều rộng card biểu mẫu giữa mọi nhóm thủ tục; nhóm thiếu card vẫn giữ các ô trống thay vì kéo giãn card còn lại.
 
-Baseline ngay trước tài liệu này: `e87e43e`. Dùng `git log` để lấy trạng thái mới hơn.
+Baseline ngay trước đợt audit này: `ff706fd`. Dùng `git log` để lấy trạng thái mới hơn.
 
 ## 8. Rủi ro và nguyên tắc tiếp tục
 
@@ -151,6 +156,7 @@ Baseline ngay trước tài liệu này: `e87e43e`. Dùng `git log` để lấy 
 - Không chạm `.codex-mockups/` nếu không thuộc yêu cầu.
 - Không tuyên bố Production đã đúng nếu chưa kiểm tra deployment Ready và live test domain chính.
 - Với AI BOT, phải test câu hỏi dữ liệu ứng dụng, tư vấn pháp lý và yêu cầu tải văn bản như ba nhóm riêng.
+- Storage Rules xác thực `metadata.projectId` qua marker active nhưng chưa thể chứng minh thư mục dạng `Code_ShortName` thuộc đúng project vì marker hiện chưa lưu ánh xạ thư mục; không khóa thư mục theo ID cho tới khi schema marker được mở rộng.
 
 ## 9. Cách cập nhật file này
 

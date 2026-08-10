@@ -151,6 +151,21 @@ function normalizeProjectCommentInput(value) {
   return { text, done: value.done };
 }
 
+function normalizeProjectCommentIterationId(value) {
+  if (value === undefined || value === null || value === "initial" || value === "original") {
+    return null;
+  }
+  if (typeof value !== "string") {
+    fail("invalid-argument", "Mã lần xử lý Comment không hợp lệ.");
+  }
+  const match = value.match(/^amendment_([1-9]\d*)$/);
+  const sequence = match ? Number(match[1]) : NaN;
+  if (!Number.isSafeInteger(sequence) || sequence > 1000000) {
+    fail("invalid-argument", "Mã lần xử lý Comment không hợp lệ.");
+  }
+  return value;
+}
+
 async function saveProjectComment({ db, actor, input, now = new Date() }) {
   if (!db?.runTransaction || !db?.doc) {
     fail("failed-precondition", "Firestore chưa sẵn sàng.");
@@ -165,6 +180,7 @@ async function saveProjectComment({ db, actor, input, now = new Date() }) {
   if (!Number.isInteger(itemIndex) || itemIndex < 0 || itemIndex > 5000) {
     fail("invalid-argument", "Vị trí đầu việc của Comment không hợp lệ.");
   }
+  const iterationId = normalizeProjectCommentIterationId(input?.iterationId);
   const comment = normalizeProjectCommentInput(input?.comment);
   const stateRef = db.doc(APP_STATE_PATH);
 
@@ -178,8 +194,14 @@ async function saveProjectComment({ db, actor, input, now = new Date() }) {
     if (!project) {
       fail("not-found", "Dự án không còn tồn tại.");
     }
+    if (iterationId) {
+      const iterations = project[`step_${stepId}_iterations`];
+      if (!Array.isArray(iterations) || !iterations.includes(iterationId)) {
+        fail("failed-precondition", "Lần điều chỉnh của Comment không tồn tại trong dự án.");
+      }
+    }
 
-    const stepKey = String(stepId);
+    const stepKey = iterationId ? `${stepId}__${iterationId}` : String(stepId);
     const itemKey = String(itemIndex);
     const existing = project.itemComments?.[stepKey]?.[itemKey] || null;
     if (

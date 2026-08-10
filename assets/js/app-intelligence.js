@@ -567,6 +567,7 @@
             type: cleanText(organization.type, 160),
             province: cleanText(organization.province, 160),
             address: cleanText(organization.address, 500),
+            certificateCode: cleanText(organization.certificateCode, 240),
             capabilityProfile: cleanText(organization.capabilityProfile, 1200),
             notes: cleanText(organization.notes, 800),
             attachmentCount: cleanInteger(organization.attachmentCount, 0, 0, 1000),

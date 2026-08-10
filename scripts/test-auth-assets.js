@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const http = require('node:http');
 const { createDlegalServer } = require('./dev-server');
 
 const port = 43000 + (process.pid % 1000);
@@ -17,6 +18,20 @@ async function get(pathname, expectedType) {
         `${pathname} trả sai Content-Type`
     );
     return response.text();
+}
+
+function rawGet(pathname) {
+    return new Promise((resolve, reject) => {
+        const request = http.get({
+            hostname: '127.0.0.1',
+            port,
+            path: pathname
+        }, response => {
+            response.resume();
+            response.once('end', () => resolve(response));
+        });
+        request.once('error', reject);
+    });
 }
 
 async function main() {
@@ -81,6 +96,12 @@ async function main() {
     const missing = await fetch(`${origin}/assets/css/khong-ton-tai.css`);
     assert.equal(missing.status, 404);
     assert.match(missing.headers.get('content-type') || '', /^text\/plain/);
+
+    const malformedPath = await rawGet('/%');
+    assert.equal(malformedPath.statusCode, 400, 'Percent-encoding hỏng phải trả HTTP 400');
+    const nullBytePath = await rawGet('/%00');
+    assert.equal(nullBytePath.statusCode, 400, 'Đường dẫn chứa null byte phải trả HTTP 400');
+    await get('/app', /^text\/html/);
 
     console.log('Auth static assets, MIME types and clean routes passed.');
 }

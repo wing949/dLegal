@@ -124,8 +124,9 @@ function assertMayCheckIn(actor, workItem) {
 }
 
 function workItemRequiresFinalResult(workItem) {
-  return (Number(workItem?.stepId) === 2 && String(workItem?.itemKey || "") === "submission") ||
-    (Number(workItem?.stepId) === 3 && String(workItem?.itemKey || "") === "infra_submission");
+  const itemKey = String(workItem?.itemKey || "").replace(/__amendment_[1-9]\d*$/, "");
+  return (Number(workItem?.stepId) === 2 && itemKey === "submission") ||
+    (Number(workItem?.stepId) === 3 && itemKey === "infra_submission");
 }
 
 function assertCheckInState(current, normalized) {

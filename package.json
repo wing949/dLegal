@@ -11,6 +11,7 @@
     "test:document-catalog": "node scripts/test-legal-document-catalog.js",
     "test:ai-library": "npm run test:document-catalog && npm run test:chat-api",
     "test:app-intelligence": "node scripts/test-app-intelligence.js",
+    "test:internal-data": "node scripts/test-internal-data-compatibility.js",
     "test:ui-design": "node scripts/test-ui-design-system.js",
     "test:chat-api": "node scripts/test-chat-api.js",
     "test:legal-provisions": "node scripts/test-legal-provisions.js",

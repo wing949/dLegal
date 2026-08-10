@@ -546,14 +546,14 @@
         }
     }
 
-    async function saveProjectComment(projectId, stepId, itemIndex, comment) {
+    async function saveProjectComment(projectId, stepId, itemIndex, comment, iterationId = null) {
         const profile = await ensureCloudAccess('write');
         if (!profile) return { ok: false, reason: 'forbidden' };
         if (!window.DLegalAuthClient?.call) {
             return { ok: false, reason: 'unavailable', error: new Error('Dịch vụ lưu Comment chưa sẵn sàng.') };
         }
         try {
-            const result = await window.DLegalAuthClient.call('saveProjectComment', {
+            const payload = {
                 projectId,
                 stepId,
                 itemIndex,
@@ -561,7 +561,9 @@
                     text: String(comment?.text || '').trim(),
                     done: comment?.done === true
                 }
-            });
+            };
+            if (iterationId) payload.iterationId = String(iterationId);
+            const result = await window.DLegalAuthClient.call('saveProjectComment', payload);
             publishStatus('ready', 'editor');
             return result;
         } catch (error) {
@@ -1583,6 +1585,7 @@
 
         const timestamp = Date.now();
         const shortSuffix = Math.random().toString(36).slice(2, 6);
+        let targetFileName = '';
         let projectCode = String(options.projectCode || '').trim();
         let shortName = String(options.shortName || '').trim();
         if ((!projectCode || !shortName) && window.projects && Array.isArray(window.projects)) {

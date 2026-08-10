@@ -327,15 +327,30 @@
     white-space: nowrap;
 }
 
-.pwi-work-table thead th:nth-child(4),
-.pwi-work-table thead th:nth-child(5),
-.pwi-work-table thead th:nth-child(6),
-.pwi-work-table tbody td:nth-child(4),
-.pwi-work-table tbody td:nth-child(5),
-.pwi-work-table tbody td:nth-child(6) {
+.pwi-work-table:not(.is-delete-mode) thead th:nth-child(4),
+.pwi-work-table:not(.is-delete-mode) thead th:nth-child(5),
+.pwi-work-table:not(.is-delete-mode) tbody td:nth-child(4),
+.pwi-work-table:not(.is-delete-mode) tbody td:nth-child(5),
+.pwi-work-table.is-delete-mode thead th:nth-child(5),
+.pwi-work-table.is-delete-mode thead th:nth-child(6),
+.pwi-work-table.is-delete-mode tbody td:nth-child(5),
+.pwi-work-table.is-delete-mode tbody td:nth-child(6) {
     width: 112px;
     min-width: 112px;
     max-width: 112px;
+}
+
+.pwi-work-table:not(.is-delete-mode) thead th:nth-child(6),
+.pwi-work-table:not(.is-delete-mode) thead th:nth-child(7),
+.pwi-work-table:not(.is-delete-mode) tbody td:nth-child(6),
+.pwi-work-table:not(.is-delete-mode) tbody td:nth-child(7),
+.pwi-work-table.is-delete-mode thead th:nth-child(7),
+.pwi-work-table.is-delete-mode thead th:nth-child(8),
+.pwi-work-table.is-delete-mode tbody td:nth-child(7),
+.pwi-work-table.is-delete-mode tbody td:nth-child(8) {
+    width: 125px;
+    min-width: 125px;
+    max-width: 125px;
 }
 
 .pwi-work-table thead th:last-child { border-right: 0; }
@@ -346,7 +361,6 @@
     padding: 10px 12px;
     border: 0;
     border-right: 1px solid var(--panel-border);
-    border-bottom: 1px solid var(--panel-border);
     background: transparent;
     box-sizing: border-box;
     color: var(--text-primary);
@@ -2154,8 +2168,10 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
         min-width: 320px;
     }
     .pwi-work-table:not(.is-schedule-editing) .pwi-work-col-deadline,
-    .pwi-work-table:not(.is-schedule-editing) thead th:nth-child(6),
-    .pwi-work-table:not(.is-schedule-editing) tbody td:nth-child(6) { display: none; }
+    .pwi-work-table:not(.is-delete-mode):not(.is-schedule-editing) thead th:nth-child(6),
+    .pwi-work-table:not(.is-delete-mode):not(.is-schedule-editing) tbody td:nth-child(6),
+    .pwi-work-table.is-delete-mode:not(.is-schedule-editing) thead th:nth-child(7),
+    .pwi-work-table.is-delete-mode:not(.is-schedule-editing) tbody td:nth-child(7) { display: none; }
     .pwi-mobile-deadline { display: grid; width: max-content; max-width: 100%; margin-top: 5px; }
     .pwi-work-table.is-schedule-editing .pwi-mobile-deadline { display: none; }
     .pwi-work-title-button,

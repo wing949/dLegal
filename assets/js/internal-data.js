@@ -450,6 +450,7 @@ function normalizeInternalOrganization(item = {}) {
         archived: item.archived === true || item.status === 'archived',
         province: String(item.province || '').trim(),
         address: String(item.address || '').trim(),
+        certificateCode: getInternalOrganizationCertificateCode(item),
         capabilityProfile: String(item.capabilityProfile || '').trim(),
         attachments: Array.isArray(item.attachments)
             ? item.attachments.map(normalizeInternalOrganizationAttachment)
@@ -944,13 +945,19 @@ function parseInternalCapabilities(capabilityProfile) {
     return { items: list, extraCount: 0 };
 }
 
-function formatInternalHdxdCode(capabilityProfile) {
-    if (!capabilityProfile) return 'Mã HĐXD: Chưa cập nhật';
+function getInternalOrganizationCertificateCode(organization = {}) {
+    const explicitCode = String(organization?.certificateCode || '').trim();
+    if (explicitCode) return explicitCode;
+    const capabilityProfile = String(organization?.capabilityProfile || '');
     const match = capabilityProfile.match(/(?:Mã\s*(?:chứng\s*chỉ\s*(?:năng\s*lực\s*)?)?HĐXD|HĐXD)[:\s]*([A-Za-z0-9_-]+)/i);
-    if (match && match[1]) {
-        return `Mã HĐXD: ${match[1]}`;
-    }
-    return 'Mã HĐXD: Chưa cập nhật';
+    return String(match?.[1] || '').trim();
+}
+
+function formatInternalHdxdCode(organization) {
+    const certificateCode = getInternalOrganizationCertificateCode(organization);
+    return certificateCode
+        ? `Mã HĐXD: ${certificateCode}`
+        : 'Mã HĐXD: Chưa cập nhật';
 }
 
 function renderInternalOrganizationCard(organization) {
@@ -965,7 +972,7 @@ function renderInternalOrganizationCard(organization) {
         geological_survey_consultant: 'fa-mountain-sun',
         environment_irc_erc_consultant: 'fa-leaf'
     }[organization.type] || 'fa-building';
-    const hdxdCode = formatInternalHdxdCode(organization.capabilityProfile);
+    const hdxdCode = formatInternalHdxdCode(organization);
     const capData = parseInternalCapabilities(organization.capabilityProfile);
     const primaryContact = organization.contacts.find(c => c.isPrimary) || organization.contacts[0] || {};
 
@@ -1953,6 +1960,7 @@ function getInternalOrganizationSnapshots(options = {}) {
             status: organization.archived ? 'archived' : organization.status,
             province: organization.province,
             address: organization.address,
+            certificateCode: organization.certificateCode,
             projectIds: [...organization.projectIds],
             capabilityProfile: organization.capabilityProfile,
             attachments: organization.attachments.map(file => ({ ...file })),

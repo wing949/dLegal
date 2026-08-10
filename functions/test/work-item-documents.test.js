@@ -393,6 +393,32 @@ test("kết quả sửa thời điểm hoàn thành của bản ghi final-result
   assert.equal(result.status, "completed");
 });
 
+test("kết quả sửa thời điểm hoàn thành của tờ trình lần điều chỉnh từ client cũ", async () => {
+  const input = documentInput({
+    id: "doc_amendment_legacy_result",
+    purpose: "final_result",
+    direction: "incoming",
+    subject: "Kết quả phê duyệt lần điều chỉnh",
+  });
+  input.reopenForRevision = false;
+  const legacyCompletedAt = new Date("2026-07-20T00:00:00.000Z");
+  const db = new Db(seed({ workItem: {
+    itemKey: "submission__amendment_1",
+    status: "completed",
+    completedAt: legacyCompletedAt,
+    completedBy: actor.uid,
+  } }));
+  await saveWorkItemDocument({
+    db,
+    bucket: bucketForDocument({ input }),
+    actor,
+    input,
+    now,
+    eventIdFactory: () => "evt_amendment_legacy_result",
+  });
+  assert.equal(db.docs.get(workItemPath).completedAt, now);
+});
+
 test("kết quả tùy chọn không đổi thời điểm hoàn thành của đầu việc check-in", async () => {
   const input = documentInput({
     id: "doc_optional_result",

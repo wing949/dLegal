@@ -819,6 +819,7 @@
                 government: 'Cơ quan chính quyền',
                 review_consultant: 'Tư vấn thẩm tra',
                 design_consultant: 'Tư vấn thiết kế',
+                geological_survey_consultant: 'Khảo sát địa chất',
                 environment_irc_erc_consultant: 'Tư vấn môi trường/ IRC/ ERC'
             };
             return {
@@ -829,6 +830,7 @@
                     type: String(typeLabels[organization.type] || organization.type || ''),
                     province: clipApplicationText(organization.province, 160),
                     address: clipApplicationText(organization.address, 500),
+                    certificateCode: clipApplicationText(organization.certificateCode, 240),
                     capabilityProfile: clipApplicationText(organization.capabilityProfile, 1200),
                     notes: clipApplicationText(organization.notes, 800),
                     attachmentCount: Array.isArray(organization.attachments) ? organization.attachments.length : 0,

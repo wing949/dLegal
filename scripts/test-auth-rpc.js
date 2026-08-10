@@ -340,8 +340,20 @@ test("RPC Comment dùng quyền Editor, schema hẹp và audit riêng", async ()
   assert.equal(rpc.ADMIN_ACTIONS.has("saveProjectComment"), false);
   assert.deepEqual(
     rpc.ACTION_DATA_FIELDS.saveProjectComment,
-    ["projectId", "stepId", "itemIndex", "comment"],
+    ["projectId", "stepId", "itemIndex", "comment", "iterationId"],
   );
+
+  const input = {
+    projectId: 1,
+    stepId: 2,
+    itemIndex: 0,
+    comment: { text: "Cần bổ sung", done: false },
+    iterationId: "amendment_2",
+  };
+  const parsed = await rpc.parseBody(request({
+    body: { action: "saveProjectComment", data: input },
+  }));
+  assert.deepEqual(parsed, { action: "saveProjectComment", data: input });
 
   const calls = [];
   const audits = [];
@@ -362,12 +374,7 @@ test("RPC Comment dùng quyền Editor, schema hẹp và audit riêng", async ()
   });
   const result = await execute(
     "saveProjectComment",
-    {
-      projectId: 1,
-      stepId: 2,
-      itemIndex: 0,
-      comment: { text: "Cần bổ sung", done: false },
-    },
+    parsed.data,
     { callableRequest: { auth: { uid: "editor-1" } } },
   );
 
@@ -378,10 +385,12 @@ test("RPC Comment dùng quyền Editor, schema hẹp và audit riêng", async ()
     stepId: 2,
     itemIndex: 0,
     comment: { text: "Cần bổ sung", done: false },
+    iterationId: "amendment_2",
   });
   assert.equal(typeof calls[0].now?.toMillis, "function");
   assert.equal(audits[0].action, "project.comment_save");
   assert.equal(audits[0].metadata.deleted, false);
+  assert.equal(audits[0].metadata.iterationId, "amendment_2");
   assert.equal(audits[0].metadata.revision, 9);
 });
 

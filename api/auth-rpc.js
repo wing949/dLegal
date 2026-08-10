@@ -175,7 +175,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   getSharedResourceDownloadUrl: ["resourceId", "fileId"],
   saveProjects: ["projects", "expectedRevision"],
   ensureActiveProjectMarker: ["projectId"],
-  saveProjectComment: ["projectId", "stepId", "itemIndex", "comment"],
+  saveProjectComment: ["projectId", "stepId", "itemIndex", "comment", "iterationId"],
   deleteProjectWithHistory: ["projectId", "expectedRevision"],
   listDeletedProjects: ["pageSize", "cursor"],
   finalizeWorkItemUpload: [
@@ -1313,6 +1313,7 @@ function createActionExecutor(overrides = {}) {
           projectRef: hashIdentifier(data.projectId),
           stepId: data.stepId,
           itemIndex: data.itemIndex,
+          iterationId: data.iterationId || null,
           deleted: data.comment === null,
           revision: result.revision,
         },

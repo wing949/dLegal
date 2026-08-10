@@ -345,10 +345,9 @@ function testContracts() {
     includes(tracker, "projectStepIds.find(stepId => !completedSteps.includes(stepId)) || 9", 'Projection hoàn tất phải chuyển sang bước 9');
     includes(core, 'workflowStepIds: normalizeProjectWorkflowStepIds(project.workflowStepIds)', 'Dự án cũ phải tự nhận đủ 8 bước và dự án mới phải giữ cấu hình riêng');
     includes(tracker, 'function getProjectWorkflowStepIds(project)', 'Thiếu bộ lọc bước thủ tục riêng theo dự án');
-    includes(tracker, 'function openProjectWorkflowStepsModal(projId)', 'Thiếu hộp thoại thêm hoặc bỏ bước thủ tục');
-    includes(tracker, 'Bước bị bỏ khỏi lộ trình vẫn giữ nguyên hồ sơ, file và lịch sử check-in', 'UI phải giải thích rõ cơ chế bảo toàn dữ liệu');
+    includes(tracker, 'function openProjectWorkflowStepsModal(projId)', 'Thiếu hộp thoại bổ sung đợt điều chỉnh thủ tục');
+    includes(tracker, 'Tất cả dữ liệu đợt điều chỉnh cũ và bản gốc vẫn được bảo lưu nguyên vẹn.', 'UI phải giải thích rõ cơ chế bảo toàn dữ liệu');
     includes(tracker, "hasProjectWorkflowPermission('project.update')", 'Chỉ người có quyền sửa dự án mới được đổi lộ trình');
-    includes(tracker, 'project.workflowStepIds = stepIds', 'Lộ trình đã chọn phải được lưu theo từng dự án');
     includes(workflowCss, '.project-workflow-steps-dialog {', 'Hộp thoại lộ trình phải có style đồng bộ');
     includes(tracker, 'getStepActual: getDerivedProjectStepActual', 'Projection phải cung cấp ngày thực tế cho lịch');
     includes(tracker, 'const newId = generateUniqueProjectId()', 'Dự án mới phải dùng ID không tái sử dụng');
@@ -434,30 +433,53 @@ function testContracts() {
     includes(tracker, 'scheduleMode: target.mode', 'Payload deadline phải gửi đúng scheduleMode');
     includes(tracker, 'hydrateProjectWorkItemSchedule(', 'UI phải hydrate canonical deadline sau reload');
     includes(workflowCss, '.pwi-deadline-display', 'CSS thiếu hiển thị deadline hai dòng gọn');
-    const equalCompactColumnSelector = [
+    const compactColumnSelector = [
         '.pwi-work-col-status',
-        '.pwi-work-col-revision',
-        '.pwi-work-col-deadline'
+        '.pwi-work-col-revision'
     ].join(',\n');
     includes(
-        getCssRuleBody(workflowCss, equalCompactColumnSelector),
+        getCssRuleBody(workflowCss, compactColumnSelector),
         'width: 112px;',
-        'Ba cột Trạng thái, Revision và Deadline phải có cùng độ rộng'
+        'Hai cột Trạng thái và Revision phải có cùng độ rộng'
+    );
+    const deadlineActionColumnSelector = [
+        '.pwi-work-col-deadline',
+        '.pwi-work-col-action'
+    ].join(',\n');
+    includes(
+        getCssRuleBody(workflowCss, deadlineActionColumnSelector),
+        'width: 125px;',
+        'Hai cột Deadline và Action phải có cùng độ rộng 125px'
     );
     const lockedCompactCellSelector = [
-        '.pwi-work-table thead th:nth-child(4)',
-        '.pwi-work-table thead th:nth-child(5)',
-        '.pwi-work-table thead th:nth-child(6)',
-        '.pwi-work-table tbody td:nth-child(4)',
-        '.pwi-work-table tbody td:nth-child(5)',
-        '.pwi-work-table tbody td:nth-child(6)'
+        '.pwi-work-table:not(.is-delete-mode) thead th:nth-child(4)',
+        '.pwi-work-table:not(.is-delete-mode) thead th:nth-child(5)',
+        '.pwi-work-table:not(.is-delete-mode) tbody td:nth-child(4)',
+        '.pwi-work-table:not(.is-delete-mode) tbody td:nth-child(5)',
+        '.pwi-work-table.is-delete-mode thead th:nth-child(5)',
+        '.pwi-work-table.is-delete-mode thead th:nth-child(6)',
+        '.pwi-work-table.is-delete-mode tbody td:nth-child(5)',
+        '.pwi-work-table.is-delete-mode tbody td:nth-child(6)'
     ].join(',\n');
     const lockedCompactCellRule = getCssRuleBody(workflowCss, lockedCompactCellSelector);
-    assert.match(lockedCompactCellRule, /width:\s*112px\s*;/, 'Ba cột Trạng thái, Revision và Deadline phải khóa chiều rộng 112px');
-    assert.match(lockedCompactCellRule, /min-width:\s*112px\s*;/, 'Ba cột Trạng thái, Revision và Deadline không được co hẹp khác nhau');
-    assert.match(lockedCompactCellRule, /max-width:\s*112px\s*;/, 'Ba cột Trạng thái, Revision và Deadline không được giãn rộng khác nhau');
+    assert.match(lockedCompactCellRule, /width:\s*112px\s*;/, 'Hai cột Trạng thái và Revision phải khóa chiều rộng 112px');
+    assert.match(lockedCompactCellRule, /min-width:\s*112px\s*;/, 'Hai cột Trạng thái và Revision không được co hẹp khác nhau');
+    assert.match(lockedCompactCellRule, /max-width:\s*112px\s*;/, 'Hai cột Trạng thái và Revision không được giãn rộng khác nhau');
+    const lockedDeadlineActionCellSelector = [
+        '.pwi-work-table:not(.is-delete-mode) thead th:nth-child(6)',
+        '.pwi-work-table:not(.is-delete-mode) thead th:nth-child(7)',
+        '.pwi-work-table:not(.is-delete-mode) tbody td:nth-child(6)',
+        '.pwi-work-table:not(.is-delete-mode) tbody td:nth-child(7)',
+        '.pwi-work-table.is-delete-mode thead th:nth-child(7)',
+        '.pwi-work-table.is-delete-mode thead th:nth-child(8)',
+        '.pwi-work-table.is-delete-mode tbody td:nth-child(7)',
+        '.pwi-work-table.is-delete-mode tbody td:nth-child(8)'
+    ].join(',\n');
+    const lockedDeadlineActionCellRule = getCssRuleBody(workflowCss, lockedDeadlineActionCellSelector);
+    assert.match(lockedDeadlineActionCellRule, /width:\s*125px\s*;/, 'Hai cột Deadline và Action phải khóa chiều rộng 125px');
+    includes(tracker, "isDeleteMode ? 'is-delete-mode' : ''", 'Bảng phải đánh dấu trạng thái có cột chọn để CSS dịch đúng vị trí cột');
     const actionColumnRule = getCssRuleBody(workflowCss, '.pwi-work-col-action');
-    assert.match(actionColumnRule, /width:\s*132px\s*;/, 'Cột thao tác phải có độ rộng riêng để nút check-in dễ nhận biết');
+    assert.match(actionColumnRule, /width:\s*125px\s*;/, 'Cột thao tác phải bằng cột Deadline');
     includes(tracker, 'pwi-work-row--has-comment', 'Đầu việc có Comment phải dùng cùng một hàng tích hợp');
     assert.equal(
         tracker.includes('class="pwi-work-comment-row'),
@@ -479,6 +501,12 @@ function testContracts() {
     includes(tracker, 'openProjectWorkItemQuickCheckIn(', 'Nút check-in nhanh tại bảng phải mở thẳng bước xác nhận');
     includes(tracker, 'openQuickCheckIn: true', 'Mở từ bảng phải hiển thị ngay phần xác nhận check-in nhanh');
     includes(tracker, 'data-pwi-quick-confirm', 'Phần xác nhận check-in nhanh phải có điểm focus rõ ràng');
+    assert.equal(
+        tracker.includes("new Date().toISOString().slice(0, 10)"),
+        false,
+        'Ngày hoàn thành mặc định phải dùng ngày địa phương, không được lệch một ngày vào đầu buổi sáng Việt Nam'
+    );
+    includes(tracker, 'formatDateInputValue(getLocalToday())', 'Ngày hoàn thành mặc định phải dùng helper ngày địa phương chung');
     assert.equal(tracker.includes('trackerProjectStatusBadge'), false, 'Tiêu đề chi tiết dự án không được lặp badge Đúng hạn/Cảnh báo/Trễ hạn');
     const overviewMetaRule = getCssRuleBody(workflowCss, '.pwi-overview-meta');
     includes(overviewMetaRule, 'grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.2fr);', 'Thanh tóm tắt phải dành đủ chiều rộng để giữ ba nhóm trên một hàng');
@@ -509,14 +537,14 @@ function testContracts() {
     assert.match(equalHeightControlRule, /height:\s*30px\s*;/, 'Điều khiển trong ba cột phải cao bằng nhau');
     assert.match(equalHeightControlRule, /min-height:\s*30px\s*;/, 'Chiều cao điều khiển không được co theo nội dung');
     const workListShellRule = getCssRuleBody(workflowCss, '.pending-docs-panel.compliance-detail-docs');
-    assert.match(workListShellRule, /flex:\s*0\s+1\s+auto\s*;/, 'Khung danh sách không được kéo giãn tạo khoảng trắng đáy');
-    assert.match(workListShellRule, /margin:\s*12px\s+16px\s+16px\s+18px\s*;/, 'Khung danh sách phải nằm gọn trong section');
-    assert.match(workListShellRule, /border-radius:\s*var\(--radius-control\)\s*;/, 'Khung danh sách phải dùng bo góc đồng bộ Thư viện văn bản');
+    assert.match(workListShellRule, /flex:\s*1\s+1\s+auto\s*;/, 'Khung danh sách phải phủ phần chiều cao còn lại của section');
+    assert.match(workListShellRule, /margin:\s*0\s*;/, 'Khung danh sách không được có lề thụt ngoài');
+    assert.match(workListShellRule, /border-radius:\s*0\s*;/, 'Khung danh sách không được tạo card lồng bo góc');
     assert.match(workListShellRule, /overflow:\s*hidden\s*;/, 'Khung danh sách phải cắt nội dung theo bo góc');
-    assert.match(workListShellRule, /box-shadow:/, 'Khung danh sách phải có độ nổi đồng bộ Thư viện văn bản');
+    assert.match(workListShellRule, /box-shadow:\s*none\s*;/, 'Khung danh sách không được tạo bóng card lồng');
     const workTableShellRule = getCssRuleBody(workflowCss, '.pwi-work-table-wrap.compliance-detail-checklist');
-    assert.match(workTableShellRule, /flex:\s*0\s+1\s+auto\s*;/, 'Bảng con không được kéo giãn tạo khoảng trắng đáy');
-    assert.match(workTableShellRule, /border:\s*0\s*;/, 'Bảng con không được tạo viền kép');
+    assert.match(workTableShellRule, /flex:\s*1\s+1\s+auto\s*;/, 'Bảng con phải phủ toàn bộ section chi tiết');
+    assert.match(workTableShellRule, /border:\s*none\s*;/, 'Bảng con không được tạo viền kép');
     assert.match(workTableShellRule, /border-radius:\s*0\s*;/, 'Bảng con không được tạo bo góc kép');
     const workTableRule = getCssRuleBody(workflowCss, '.pwi-work-table');
     assert.match(workTableRule, /border-collapse:\s*collapse\s*;/, 'Bảng đầu việc phải dùng cấu trúc đường kẻ như Thư viện văn bản');
@@ -1181,6 +1209,671 @@ function testConfigurableProjectWorkflowBehavior() {
     assert.equal(configured.reportStepCount, 3, 'Gantt báo cáo chỉ được xuất các bước đang áp dụng');
 }
 
+async function testChecklistCommentModalFailureBehavior() {
+    const { context, elements } = createTrackerContext();
+    const modal = {
+        hidden: false,
+        classList: {
+            add(name) { if (name === 'hidden') modal.hidden = true; },
+            remove(name) { if (name === 'hidden') modal.hidden = false; }
+        }
+    };
+    const input = { value: 'Nội dung mới chưa lưu được' };
+    elements.set('checklistCommentModal', modal);
+    elements.set('checklistCommentInput', input);
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const project = projects[0];
+        project.itemComments = { 2: { 0: { text: 'Nội dung cũ', done: false } } };
+        globalThis.canEditProjectWorkspace = () => true;
+        globalThis.renderTracker = () => {};
+        globalThis.selectProject = () => {};
+        globalThis.showProjectWorkflowToast = () => {};
+        window.dLegalProjectSync = {
+            async saveComment() {
+                return { ok: false, reason: 'write-error', error: new Error('Mất kết nối') };
+            }
+        };
+        activeCommentTarget = {
+            projId: project.id,
+            stepId: 2,
+            itemIndex: 0,
+            iterationId: 'initial'
+        };
+        await saveChecklistCommentFromModal();
+        return JSON.stringify({
+            modalHidden: document.getElementById('checklistCommentModal').hidden,
+            activeTarget: activeCommentTarget,
+            finalComment: getChecklistComment(project, 2, 0, 'initial')
+        });
+    })()`, context));
+
+    assert.equal(result.modalHidden, false, 'Lưu Comment lỗi phải giữ modal mở để người dùng thử lại');
+    assert.notEqual(result.activeTarget, null, 'Lưu Comment lỗi phải giữ đúng đầu việc đang chỉnh sửa');
+    assert.deepEqual(result.finalComment, { text: 'Nội dung cũ', done: false }, 'Lưu lỗi phải hoàn tác dữ liệu cũ');
+}
+
+function testSelectProjectIdNormalizationBehavior() {
+    const { context, elements } = createTrackerContext();
+    const selectProjectSource = vm.runInContext('selectProject.toString()', context);
+    includes(
+        selectProjectSource,
+        'String(previousProjectId) !== String(proj.id)',
+        'So sánh dự án hiện tại phải chuẩn hóa ID số/chuỗi trước khi quyết định reset bước'
+    );
+    elements.set('trackerProjectDetailView', {
+        innerHTML: '',
+        classList: { add() {}, remove() {} },
+        querySelector() { return null; }
+    });
+    const result = vm.runInContext(`(() => {
+        projects[0].id = 42;
+        currentActiveProjectId = 42;
+        const derivedStepId = getDerivedProjectActiveStepId(projects[0]);
+        const preservedStepId = derivedStepId === 4 ? 5 : 4;
+        currentActiveStepId = preservedStepId;
+        globalThis.renderTrackerProjectsSubNav = () => {};
+        globalThis.hydrateProjectRenderings = () => {};
+        globalThis.ensureProjectWorkItemsSubscription = () => {};
+        globalThis.ensureProjectAssignableMembers = () => {};
+        selectProject('42');
+        return { activeProjectId: currentActiveProjectId, activeStepId: currentActiveStepId, preservedStepId };
+    })()`, context);
+
+    assert.equal(result.activeProjectId, 42, 'ID chuỗi phải resolve về đúng ID thật của dự án');
+    assert.equal(result.activeStepId, result.preservedStepId, 'Mở lại cùng dự án bằng ID chuỗi không được tự nhảy về bước khác');
+}
+
+function testProcedureIterationIntegrityBehavior() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        let confirmCount = 0;
+        let savedCount = 0;
+        const toasts = [];
+        window.confirm = () => {
+            confirmCount += 1;
+            return true;
+        };
+        globalThis.saveProjectsState = () => { savedCount += 1; };
+        globalThis.selectProject = () => {};
+        globalThis.showProjectWorkflowToast = (message, tone) => toasts.push({ message, tone });
+
+        project.step_2_iterations = ['initial', 'amendment_1', 'amendment_2'];
+        project.step_2_active_iteration = 'initial';
+        const baseMarkup = renderStepIterationControl(project, 2);
+        deleteStepIteration(project.id, 2, 'initial');
+        const baseIterations = [...project.step_2_iterations];
+        project.step_3_iterations = ['original', 'initial', 'amendment_1', 'amendment_1'];
+        const normalizedLegacyIterations = getStepIterations(project, 3);
+        project.step_4_iterations = [
+            'amendment_0',
+            'amendment_01',
+            'amendment_2',
+            'revision_3',
+            'original',
+            'amendment_2',
+            'amendment_1000001'
+        ];
+        const normalizedCorruptedIterations = getStepIterations(project, 4);
+
+        project.step_2_iterations = ['initial', 'amendment_1', 'amendment_2'];
+        project.step_2_active_iteration = 'amendment_2';
+        deleteStepIteration(project.id, 2, 'amendment_2');
+        addStepIteration(project.id, 2);
+
+        return JSON.stringify({
+            baseMarkupHasDelete: baseMarkup.includes('deleteStepIteration'),
+            baseIterations,
+            confirmCount,
+            savedCount,
+            finalIterations: project.step_2_iterations,
+            activeIteration: project.step_2_active_iteration,
+            normalizedLegacyIterations,
+            normalizedCorruptedIterations,
+            toasts
+        });
+    })()`, context));
+
+    assert.equal(result.baseMarkupHasDelete, false, 'Lần cấp phép gốc dùng ID initial không được hiện nút xóa');
+    assert.deepEqual(result.baseIterations, ['initial', 'amendment_1', 'amendment_2'], 'Không được xóa lần cấp phép gốc');
+    assert.deepEqual(result.normalizedLegacyIterations, ['initial', 'amendment_1'], 'Hai alias original/initial không được tạo hai lựa chọn CP lần đầu');
+    assert.deepEqual(
+        result.normalizedCorruptedIterations,
+        ['initial', 'amendment_2'],
+        'Danh sách iteration hỏng chỉ được giữ base và amendment_N hợp lệ'
+    );
+    assert.equal(result.confirmCount, 1, 'Chỉ lần điều chỉnh hợp lệ mới được hỏi xác nhận xóa');
+    assert.equal(result.savedCount, 2, 'Xóa và tạo lại lần điều chỉnh phải lưu đúng hai thay đổi');
+    assert.deepEqual(
+        result.finalIterations,
+        ['initial', 'amendment_1', 'amendment_3'],
+        'ID lần điều chỉnh mới phải tăng đơn điệu, không tái dùng ID đã xóa'
+    );
+    assert.equal(result.activeIteration, 'amendment_3');
+}
+
+function testLegacyIterationCustomizationFallbackAndCopyOnWrite() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        const baseItems = STEP_DOCUMENTS[2];
+        const renamedBaseKey = baseItems[0].key || 'base_2_0';
+        const inheritedDeletedKey = baseItems[1].key || 'base_2_1';
+        const amendmentDeletedKey = baseItems[2].key || 'base_2_2';
+        const legacyCustom = { key: 'legacy_custom_item', text: 'Đầu việc tùy chỉnh legacy', isCustom: true };
+        project.step_2_iterations = ['initial', 'amendment_1'];
+        project.step_2_active_iteration = 'amendment_1';
+        project.customStepItems = { 2: [legacyCustom] };
+        project.deletedStepItemKeys = { 2: [inheritedDeletedKey] };
+        project.stepItemTitleOverrides = { 2: { [renamedBaseKey]: 'Tên legacy dùng chung' } };
+        project.itemComments = { 2: { 0: { text: 'Comment legacy', done: false } } };
+
+        globalThis.confirm = () => true;
+        globalThis.saveProjectsState = () => {};
+        globalThis.selectProject = () => {};
+        globalThis.showProjectWorkflowToast = () => {};
+
+        const beforeItems = getStepDocuments(project, 2).map(item => ({ key: item.key, text: item.text }));
+        const beforeComment = getChecklistComment(project, 2, 0);
+
+        document.querySelectorAll = selector => selector === '.pwi-edit-item-title-input'
+            ? [{ dataset: { itemIndex: '0' }, value: 'Tên riêng amendment' }]
+            : [];
+        saveBatchEditWorkItemTitles(project.id, 2);
+        setChecklistCommentValue(project, 2, 0, { text: 'Comment riêng amendment', done: true }, 'amendment_1');
+
+        let amendmentItems = getStepDocuments(project, 2);
+        deleteCustomWorkItem(
+            project.id,
+            2,
+            amendmentItems.findIndex(item => item.key === legacyCustom.key)
+        );
+        amendmentItems = getStepDocuments(project, 2);
+        deleteCustomWorkItem(
+            project.id,
+            2,
+            amendmentItems.findIndex(item => item.key === amendmentDeletedKey)
+        );
+
+        const afterAmendmentItems = getStepDocuments(project, 2).map(item => ({ key: item.key, text: item.text }));
+        const amendmentComment = getChecklistComment(project, 2, 0, 'amendment_1');
+        project.step_2_active_iteration = 'initial';
+        const afterBaseItems = getStepDocuments(project, 2).map(item => ({ key: item.key, text: item.text }));
+        const baseComment = getChecklistComment(project, 2, 0, 'initial');
+
+        return JSON.stringify({
+            renamedBaseKey,
+            inheritedDeletedKey,
+            amendmentDeletedKey,
+            beforeItems,
+            beforeComment,
+            afterAmendmentItems,
+            afterBaseItems,
+            amendmentComment,
+            baseComment,
+            scopedCustomItems: project.customStepItems['2__amendment_1'],
+            scopedDeletedKeys: project.deletedStepItemKeys['2__amendment_1'],
+            scopedTitleOverrides: project.stepItemTitleOverrides['2__amendment_1'],
+            scopedComments: project.itemComments['2__amendment_1']
+        });
+    })()`, context));
+
+    assert.equal(result.beforeItems.some(item => item.key === 'legacy_custom_item'), true, 'Amendment chưa tách phải đọc custom item legacy');
+    assert.equal(result.beforeItems.some(item => item.key === result.inheritedDeletedKey), false, 'Amendment chưa tách phải kế thừa danh sách xóa legacy');
+    assert.equal(result.beforeItems.find(item => item.key === result.renamedBaseKey)?.text, 'Tên legacy dùng chung');
+    assert.deepEqual(result.beforeComment, { text: 'Comment legacy', done: false });
+
+    assert.equal(result.afterAmendmentItems.some(item => item.key === 'legacy_custom_item'), false, 'Xóa ở amendment phải tạo bản riêng');
+    assert.equal(result.afterAmendmentItems.some(item => item.key === result.amendmentDeletedKey), false);
+    assert.equal(result.afterAmendmentItems.find(item => item.key === result.renamedBaseKey)?.text, 'Tên riêng amendment');
+    assert.deepEqual(result.amendmentComment, { text: 'Comment riêng amendment', done: true });
+
+    assert.equal(result.afterBaseItems.some(item => item.key === 'legacy_custom_item'), true, 'Sửa amendment không được đổi custom item base');
+    assert.equal(result.afterBaseItems.some(item => item.key === result.amendmentDeletedKey), true, 'Xóa ở amendment không được xóa đầu việc base');
+    assert.equal(result.afterBaseItems.find(item => item.key === result.renamedBaseKey)?.text, 'Tên legacy dùng chung');
+    assert.deepEqual(result.baseComment, { text: 'Comment legacy', done: false });
+    assert.deepEqual(result.scopedCustomItems, []);
+    assert.deepEqual(result.scopedDeletedKeys.sort(), [result.amendmentDeletedKey, result.inheritedDeletedKey].sort());
+    assert.equal(result.scopedTitleOverrides[result.renamedBaseKey], 'Tên riêng amendment');
+    assert.deepEqual(result.scopedComments[0], { text: 'Comment riêng amendment', done: true });
+}
+
+function testProcedureIterationScopedCustomizationBehavior() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        const baseItem = STEP_DOCUMENTS[2][0];
+        const baseKey = baseItem.key || 'base_2_0';
+        project.step_2_iterations = ['initial', 'amendment_1'];
+        project.customStepItems = {
+            2: [{ key: 'custom_initial', text: 'Đầu việc riêng bản gốc', isCustom: true }],
+            '2__amendment_1': [{ key: 'custom_amendment', text: 'Đầu việc riêng điều chỉnh', isCustom: true }]
+        };
+        project.deletedStepItemKeys = { 2: [baseKey] };
+        project.stepItemTitleOverrides = {
+            '2__amendment_1': { [baseKey]: 'Tên riêng của lần điều chỉnh' }
+        };
+        project.itemComments = {
+            2: { 0: { text: 'Comment bản gốc', done: false } },
+            '2__amendment_1': { 0: { text: 'Comment lần điều chỉnh', done: true } }
+        };
+        project.completedSteps = [2];
+        project.checkedItems = { 2: [0] };
+        project.stepAssignees = { 2: 'Người phụ trách dữ liệu cũ' };
+
+        project.step_2_active_iteration = 'initial';
+        const initialItems = getStepDocuments(project, 2).map(item => ({ key: item.key, text: item.text }));
+        const initialComment = getChecklistComment(project, 2, 0);
+        const initialRecord = getProjectWorkItemRecord(project, 2, 0, baseItem);
+        project.step_2_active_iteration = 'amendment_1';
+        const amendmentItems = getStepDocuments(project, 2).map(item => ({ key: item.key, text: item.text }));
+        const amendmentComment = getChecklistComment(project, 2, 0);
+        const amendmentRecord = getProjectWorkItemRecord(project, 2, 0, baseItem);
+        return JSON.stringify({
+            baseKey,
+            initialItems,
+            amendmentItems,
+            initialComment,
+            amendmentComment,
+            initialRecord,
+            amendmentRecord
+        });
+    })()`, context));
+
+    assert.equal(result.initialItems.some(item => item.key === result.baseKey), false, 'Xóa đầu việc ở bản gốc chỉ áp dụng cho bản gốc');
+    assert.equal(result.initialItems.some(item => item.key === 'custom_initial'), true);
+    assert.equal(result.initialItems.some(item => item.key === 'custom_amendment'), false, 'Custom item của lần điều chỉnh không được rò sang bản gốc');
+    assert.equal(result.amendmentItems.some(item => item.key === result.baseKey && item.text === 'Tên riêng của lần điều chỉnh'), true);
+    assert.equal(result.amendmentItems.some(item => item.key === 'custom_initial'), false, 'Custom item bản gốc không được rò sang lần điều chỉnh');
+    assert.equal(result.amendmentItems.some(item => item.key === 'custom_amendment'), true);
+    assert.deepEqual(result.initialComment, { text: 'Comment bản gốc', done: false });
+    assert.deepEqual(result.amendmentComment, { text: 'Comment lần điều chỉnh', done: true }, 'Comment phải tách riêng theo lần thủ tục');
+    assert.equal(result.initialRecord.status, 'completed', 'Bản gốc vẫn phải đọc trạng thái hoàn thành từ dữ liệu cũ');
+    assert.equal(result.initialRecord.legacyAssigneeLabel, 'Người phụ trách dữ liệu cũ');
+    assert.equal(result.amendmentRecord.status, 'not_started', 'Lần điều chỉnh mới không được kế thừa trạng thái hoàn thành của bản gốc');
+    assert.equal(result.amendmentRecord.legacyAssigneeLabel, '', 'Lần điều chỉnh mới không được kế thừa người phụ trách của bản gốc');
+}
+
+function testCustomWorkItemsParticipateInProjectViews() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.step_2_active_iteration = 'initial';
+        const baselineProjection = getDerivedProjectWorkflowProjection(project);
+        const baselineSummary = getProjectProcedureSummary(project);
+        const baselineAssignment = getStepAssignmentSummary(project, 2);
+        const customItem = { key: 'custom_dashboard_item', text: 'Đầu việc tùy chỉnh cần theo dõi', isCustom: true };
+        project.customStepItems = { 2: [customItem] };
+        const items = getStepDocuments(project, 2);
+        const itemIndex = items.findIndex(item => item.key === customItem.key);
+        const id = getProjectWorkItemId(project.id, 2, customItem.key);
+        getProjectWorkItemMap(project.id).set(id, {
+            id,
+            projectId: String(project.id),
+            stepId: 2,
+            itemKey: customItem.key,
+            title: customItem.text,
+            status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS,
+            assigneeUid: 'editor-1',
+            assigneeName: 'Nguyễn An',
+            assigneeUids: ['editor-1'],
+            assigneeNames: ['Nguyễn An'],
+            stateRevision: 1
+        });
+        const projection = getDerivedProjectWorkflowProjection(project);
+        const summary = getProjectProcedureSummary(project);
+        const assignment = getStepAssignmentSummary(project, 2);
+        const myWorkRows = getTrackerMyWorkRows();
+        const report = buildProjectReportHtml(project);
+        return JSON.stringify({
+            projectionDelta: projection.totalItems - baselineProjection.totalItems,
+            summaryDelta: summary.total - baselineSummary.total,
+            assignmentTotalDelta: assignment.total - baselineAssignment.total,
+            assignmentAssignedDelta: assignment.assigned - baselineAssignment.assigned,
+            myWorkHasCustom: myWorkRows.some(row => row.item.key === customItem.key && row.itemIndex === itemIndex),
+            reportHasCustom: report.includes(customItem.text)
+        });
+    })()`, context));
+
+    assert.equal(result.projectionDelta, 1, 'Custom item phải tham gia phép tính tiến độ dự án');
+    assert.equal(result.summaryDelta, 1, 'Custom item phải tham gia số liệu tổng quan');
+    assert.equal(result.assignmentTotalDelta, 1, 'Custom item phải tham gia thống kê phân công');
+    assert.equal(result.assignmentAssignedDelta, 1);
+    assert.equal(result.myWorkHasCustom, true, 'Custom item được giao phải xuất hiện trong Công việc của tôi');
+    assert.equal(result.reportHasCustom, true, 'Báo cáo dự án phải liệt kê custom item');
+}
+
+function testCustomWorkItemDeletionPreservesCommentAlignment() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        const first = { key: 'custom_comment_a', text: 'Đầu việc A', isCustom: true };
+        const second = { key: 'custom_comment_b', text: 'Đầu việc B', isCustom: true };
+        project.customStepItems = { 2: [first, second] };
+        const baseCount = (STEP_DOCUMENTS[2] || []).length;
+        project.itemComments = {
+            2: {
+                [baseCount]: { text: 'Comment A', done: false },
+                [baseCount + 1]: { text: 'Comment B', done: true }
+            }
+        };
+        globalThis.confirm = () => true;
+        globalThis.saveProjectsState = () => {};
+        globalThis.selectProject = () => {};
+        globalThis.showProjectWorkflowToast = () => {};
+        deleteCustomWorkItem(project.id, 2, baseCount);
+        const remainingItems = getStepDocuments(project, 2);
+        return JSON.stringify({
+            remainingCustomKeys: remainingItems.filter(item => item.isCustom).map(item => item.key),
+            shiftedComment: getChecklistComment(project, 2, baseCount),
+            staleComment: getChecklistComment(project, 2, baseCount + 1)
+        });
+    })()`, context));
+
+    assert.deepEqual(result.remainingCustomKeys, ['custom_comment_b']);
+    assert.deepEqual(result.shiftedComment, { text: 'Comment B', done: true }, 'Comment phải đi cùng đúng đầu việc sau khi xóa hàng trước');
+    assert.equal(result.staleComment, null, 'Không được để lại Comment ở index cũ sau khi dồn hàng');
+}
+
+function testWorkItemDeletionPreservesLegacyCompletionAlignment() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.step_2_active_iteration = 'initial';
+        globalThis.confirm = () => true;
+        globalThis.saveProjectsState = () => {};
+        globalThis.selectProject = () => {};
+        globalThis.showProjectWorkflowToast = () => {};
+
+        const originalItems = getStepDocuments(project, 2);
+        const completedSingleKey = originalItems[2].key;
+        project.checkedItems = { 2: [2] };
+        deleteCustomWorkItem(project.id, 2, 0);
+        const afterSingle = getStepDocuments(project, 2);
+        const singleCompletedIndex = project.checkedItems[2][0];
+
+        project.customStepItems = {};
+        project.deletedStepItemKeys = {};
+        project.stepItemTitleOverrides = {};
+        project.itemComments = {};
+        const resetItems = getStepDocuments(project, 2);
+        const completedBatchKeys = [resetItems[1].key, resetItems[3].key];
+        project.checkedItems = { 2: [1, 3] };
+        document.querySelectorAll = selector => selector === '.pwi-delete-item-checkbox:checked'
+            ? [{ dataset: { itemIndex: '0' } }, { dataset: { itemIndex: '2' } }]
+            : [];
+        confirmBatchDeleteWorkItems(project.id, 2);
+        const afterBatch = getStepDocuments(project, 2);
+
+        return JSON.stringify({
+            completedSingleKey,
+            singleCompletedIndex,
+            singleCompletedKeyAfterDelete: afterSingle[singleCompletedIndex]?.key,
+            completedBatchKeys,
+            batchCompletedIndices: project.checkedItems[2],
+            batchCompletedKeysAfterDelete: project.checkedItems[2].map(index => afterBatch[index]?.key)
+        });
+    })()`, context));
+
+    assert.equal(result.singleCompletedKeyAfterDelete, result.completedSingleKey, 'Xóa đơn không được làm mất hoặc gắn nhầm trạng thái hoàn thành');
+    assert.deepEqual(result.batchCompletedIndices, [0, 1], 'Xóa nhiều dòng phải dồn lại index trạng thái hoàn thành');
+    assert.deepEqual(result.batchCompletedKeysAfterDelete, result.completedBatchKeys, 'Xóa nhiều dòng phải giữ trạng thái theo đúng identity đầu việc');
+}
+
+async function testCustomWorkItemAssigneeOptionsRefreshAfterAsyncLoad() {
+    const { context, elements } = createTrackerContext();
+    const select = { value: '', innerHTML: '' };
+    elements.set('addCustomWorkItemAssigneeInput', select);
+    const optionsHtml = await vm.runInContext(`(async () => {
+        globalThis.refreshProjectWorkflowView = () => {};
+        window.dLegalCloudStore.listAssignableMembers = async () => [
+            { uid: 'editor-2', displayName: 'Trần Bình', role: 'editor' }
+        ];
+        populateAddCustomWorkItemAssigneeOptions();
+        await ensureProjectAssignableMembers({ force: true });
+        return document.getElementById('addCustomWorkItemAssigneeInput').innerHTML;
+    })()`, context);
+
+    includes(optionsHtml, 'value="editor-2"', 'Modal thêm đầu việc phải cập nhật danh sách người phụ trách sau khi tải bất đồng bộ xong');
+    includes(optionsHtml, 'Trần Bình', 'Tên thành viên vừa tải phải xuất hiện mà không cần đóng/mở lại modal');
+}
+
+async function testCustomWorkItemCreationAssignmentAndFailureBehavior() {
+    const { context, elements } = createTrackerContext();
+    const resultJson = await vm.runInContext(`(async () => {
+        const project = projects[0];
+        projectWorkflowState.members = [{ uid: 'editor-2', displayName: 'Trần Bình', role: 'editor' }];
+        const toasts = [];
+        const assignmentPayloads = [];
+        let saveCount = 0;
+        globalThis.saveProjectsState = () => { saveCount += 1; };
+        globalThis.selectProject = () => {};
+        globalThis.showProjectWorkflowToast = (message, tone) => toasts.push({ message, tone });
+        globalThis.refreshProjectWorkflowView = () => {};
+        globalThis.closeProjectWorkItemAssigneeDialog = () => {};
+        const fields = {
+            '#addCustomWorkItemProjectId': { value: String(project.id) },
+            '#addCustomWorkItemStepId': { value: '2' },
+            '#addCustomWorkItemTextInput': { value: 'Đầu việc có người phụ trách' },
+            '#addCustomWorkItemAssigneeInput': { value: 'editor-2' },
+            '#addCustomWorkItemDeadlineTextInput': { value: '' },
+            '#addCustomWorkItemDeadlineNativeInput': { value: '' }
+        };
+        const modal = {
+            hidden: false,
+            querySelector(selector) { return fields[selector] || null; },
+            classList: {
+                add(name) { if (name === 'hidden') modal.hidden = true; },
+                remove(name) { if (name === 'hidden') modal.hidden = false; }
+            }
+        };
+        window.dLegalCloudStore.assignWorkItem = async payload => {
+            assignmentPayloads.push(payload);
+            return { ok: true, stateRevision: 1 };
+        };
+        document.getElementById = id => id === 'addCustomWorkItemModal' ? modal : null;
+        await submitAddCustomWorkItemForm();
+        const successItemCount = getStepDocuments(project, 2).filter(item => item.isCustom).length;
+        const firstToastCount = toasts.length;
+
+        modal.hidden = false;
+        fields['#addCustomWorkItemTextInput'].value = 'Đầu việc lỗi phân công';
+        window.dLegalCloudStore.assignWorkItem = async () => {
+            throw new Error('Không thể lưu phân công');
+        };
+        await submitAddCustomWorkItemForm();
+        return JSON.stringify({
+            assignmentPayloads,
+            successItemCount,
+            finalItemCount: getStepDocuments(project, 2).filter(item => item.isCustom).length,
+            saveCount,
+            firstToastCount,
+            modalHiddenAfterFailure: modal.hidden,
+            toasts
+        });
+    })()`, context);
+    const result = JSON.parse(resultJson);
+
+    assert.equal(result.assignmentPayloads.length, 1, 'Chọn người phụ trách lúc tạo custom item phải gọi RPC phân công thật');
+    assert.equal(result.assignmentPayloads[0].assigneeUid, 'editor-2');
+    assert.deepEqual(result.assignmentPayloads[0].assigneeUids, ['editor-2']);
+    assert.equal(result.successItemCount, 1);
+    assert.equal(result.finalItemCount, 1, 'RPC phân công lỗi phải hoàn tác custom item chưa lưu');
+    assert.equal(result.modalHiddenAfterFailure, false, 'Lỗi phải giữ modal mở để người dùng sửa hoặc thử lại');
+    assert.equal(result.toasts.some(toast => toast.tone === 'success'), true);
+    assert.equal(result.toasts[result.toasts.length - 1].tone, 'error', 'Không được báo thành công khi tạo/phân công bị lỗi');
+}
+
+async function testBatchAssignmentFailureBehavior() {
+    const { context } = createTrackerContext();
+    const resultJson = await vm.runInContext(`(async () => {
+        const toasts = [];
+        let closeCount = 0;
+        const saveButton = { disabled: false, isConnected: true };
+        const cancelButton = { disabled: false, isConnected: true };
+        const picker = {
+            querySelectorAll(selector) {
+                if (selector === 'input[name="workItemIndex"]:checked') return [{ value: '0' }];
+                if (selector === 'input[name="assigneeUid"]:checked') {
+                    return [{ value: 'editor-1', dataset: { name: 'Nguyễn An' } }];
+                }
+                return [];
+            },
+            querySelector(selector) {
+                if (selector === '.pwi-assignee-save') return saveButton;
+                if (selector === '.pwi-assignee-cancel') return cancelButton;
+                return null;
+            }
+        };
+        window.dLegalCloudStore.assignWorkItem = async () => {
+            throw new Error('Mất kết nối phân công');
+        };
+        globalThis.showProjectWorkflowToast = (message, tone) => toasts.push({ message, tone });
+        globalThis.refreshProjectWorkflowView = () => {};
+        globalThis.refreshProjectAssignmentAccessAfterError = async () => {};
+        globalThis.closeProjectWorkItemAssigneeDialog = () => { closeCount += 1; };
+        await assignBatchProjectWorkItems(projects[0].id, 2, picker);
+        return JSON.stringify({
+            toasts,
+            closeCount,
+            saveDisabled: saveButton.disabled,
+            cancelDisabled: cancelButton.disabled
+        });
+    })()`, context);
+    const result = JSON.parse(resultJson);
+
+    assert.equal(result.toasts.some(toast => toast.tone === 'success'), false, 'Batch lỗi không được báo lưu thành công');
+    assert.equal(result.toasts[result.toasts.length - 1].tone, 'error');
+    assert.equal(result.closeCount, 0, 'Batch lỗi phải giữ dialog mở để thử lại');
+    assert.equal(result.saveDisabled, false);
+    assert.equal(result.cancelDisabled, false);
+}
+
+async function testAmendmentAssignmentUsesScopedItemKey() {
+    const { context } = createTrackerContext();
+    const resultJson = await vm.runInContext(`(async () => {
+        const project = projects[0];
+        project.step_2_iterations = ['initial', 'amendment_2'];
+        project.step_2_active_iteration = 'amendment_2';
+        const item = getStepDocuments(project, 2)[0];
+        const payloads = [];
+        const picker = {
+            querySelectorAll(selector) {
+                return selector === 'input[name="assigneeUid"]:checked'
+                    ? [{ value: 'editor-1', dataset: { name: 'Nguyễn An' } }]
+                    : [];
+            },
+            querySelector() { return null; }
+        };
+        globalThis.refreshProjectWorkflowView = () => {};
+        globalThis.closeProjectWorkItemAssigneeDialog = () => {};
+        window.dLegalCloudStore.assignWorkItem = async payload => {
+            payloads.push(payload);
+            return { stateRevision: 1 };
+        };
+        const result = await assignProjectWorkItem(project.id, 2, 0, picker, {
+            closeDialogOnSuccess: false,
+            showErrorToast: false,
+            refreshOnError: false
+        });
+        return JSON.stringify({
+            result,
+            payloads,
+            expectedId: getProjectWorkItemId(project.id, 2, item.key, 'amendment_2')
+        });
+    })()`, context);
+    const result = JSON.parse(resultJson);
+
+    assert.equal(result.result.ok, true);
+    assert.equal(result.payloads.length, 1);
+    assert.match(result.payloads[0].itemKey, /__amendment_2$/, 'Payload phân công phải dùng itemKey đã scope theo lần điều chỉnh');
+    assert.equal(
+        result.result.record.id,
+        result.expectedId,
+        'ID record cache phải trùng deterministic ID mà backend tạo từ itemKey đã scope'
+    );
+}
+
+async function testStandardCheckInUploadsSelectedFile() {
+    const { context } = createTrackerContext();
+    const resultJson = await vm.runInContext(`(async () => {
+        const project = projects[0];
+        const item = STEP_DOCUMENTS[2][0];
+        const record = {
+            id: getProjectWorkItemId(project.id, 2, item.key),
+            projectId: String(project.id),
+            stepId: 2,
+            itemKey: item.key,
+            title: item.text,
+            status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS,
+            assigneeUid: 'editor-1',
+            assigneeName: 'Nguyễn An',
+            assigneeUids: ['editor-1'],
+            assigneeNames: ['Nguyễn An'],
+            stateRevision: 3,
+            isLegacyFallback: false
+        };
+        const target = { project, stepId: 2, itemIndex: 0, item, record };
+        const file = { name: 'bao-cao.pdf', size: 2048, type: 'application/pdf' };
+        const noteInput = { value: 'Đã cập nhật hồ sơ', disabled: false, dataset: {}, focus() {} };
+        const dateInput = { value: '2026-08-10', disabled: false, dataset: {}, focus() {} };
+        const fileInput = { files: [file], disabled: false, dataset: {}, focus() {} };
+        const elements = [noteInput, dateInput, fileInput];
+        elements.note = noteInput;
+        elements.actualCompletionDate = dateInput;
+        elements.files = fileInput;
+        const submitButton = { disabled: false, dataset: {}, innerHTML: 'Check-in' };
+        const form = {
+            elements,
+            querySelector(selector) {
+                if (selector === 'button[type="submit"]') return submitButton;
+                return null;
+            }
+        };
+        let uploadCalled = false;
+        let checkInPayload = null;
+        globalThis.getOpenProjectWorkItemTarget = () => target;
+        globalThis.canUpdateProjectWorkItem = () => true;
+        globalThis.getProjectWorkItemDeadlineMeta = () => ({ baselineEndDate: '', deadline: '' });
+        globalThis.updateCachedProjectWorkItem = () => {};
+        globalThis.loadProjectWorkItemDrawerHistory = async () => {};
+        globalThis.showProjectWorkflowToast = () => {};
+        globalThis.announceProjectWorkItemDrawerNotice = () => {};
+        globalThis.focusProjectWorkItemFormAfterError = () => {};
+        window.dLegalCloudStore.uploadWorkItemFile = async () => {
+            uploadCalled = true;
+            return {
+                storagePath: 'private/projects/p/work-items/w/revision/rev-upload/file.pdf',
+                recordId: 'rev-upload',
+                originalName: 'bao-cao.pdf'
+            };
+        };
+        window.dLegalCloudStore.checkInWorkItem = async payload => {
+            checkInPayload = payload;
+            return {
+                status: PROJECT_WORK_ITEM_STATUS.COMPLETED,
+                stateRevision: 4,
+                revision: { id: 'rev-upload', revisionNo: 1 }
+            };
+        };
+        projectWorkflowState.drawer = {
+            ...projectWorkflowState.drawer,
+            open: true,
+            history: { workItem: record, revisions: [] },
+            draftDirty: true
+        };
+
+        await submitProjectWorkItemCheckIn({ preventDefault() {}, currentTarget: form });
+        return JSON.stringify({ uploadCalled, checkInPayload, draftDirty: projectWorkflowState.drawer.draftDirty });
+    })()`, context);
+    const result = JSON.parse(resultJson);
+
+    assert.equal(result.uploadCalled, true, 'File đã chọn phải được tải lên trước khi check-in');
+    assert.equal(result.checkInPayload.revisionId, 'rev-upload');
+    assert.equal(result.checkInPayload.files.length, 1, 'Descriptor file phải được gửi vào transaction check-in');
+    assert.equal(result.draftDirty, false, 'Check-in có file thành công phải xóa trạng thái bản nháp');
+}
+
 function testPersonalDashboardProjectionBehavior() {
     const { context } = createTrackerContext();
     const result = JSON.parse(vm.runInContext(`(() => {
@@ -1289,6 +1982,8 @@ function testWorkItemPresentationBehavior() {
     const { context } = createTrackerContext();
     const rendered = vm.runInContext(`(() => {
         projectWorkflowState.membersLoaded = true;
+        projectWorkflowState.selectedStepId = 2;
+        currentActiveStepId = 2;
         projectWorkflowState.members = [{
             uid: 'editor-1',
             displayName: 'Nguyễn An',
@@ -1495,6 +2190,18 @@ function testWorkItemPresentationBehavior() {
             itemCount: items.length,
             table: renderComplianceStepChecklist(projects[0], step, { items }),
             roadmap: renderComplianceRoadmap(projects[0], 'on-track'),
+            roadmapScheduleEditing: (() => {
+                const scheduleDraft = getScheduleDraft(projects[0]);
+                const previousAdjustment = scheduleDraft.adjustingSteps?.[step.id];
+                scheduleDraft.adjustingSteps[step.id] = {
+                    startedAt: '2026-07-23T02:00:00.000Z',
+                    expectedScheduleRevision: 0
+                };
+                const html = renderComplianceRoadmap(projects[0], 'on-track');
+                if (previousAdjustment) scheduleDraft.adjustingSteps[step.id] = previousAdjustment;
+                else delete scheduleDraft.adjustingSteps[step.id];
+                return html;
+            })(),
             overview: renderProjectWorkItemOverview(target, record, history),
             overviewScheduleEditing: (() => {
                 const scheduleDraft = getScheduleDraft(projects[0]);
@@ -1581,7 +2288,7 @@ function testWorkItemPresentationBehavior() {
     const thead = rendered.table.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/i);
     assert.notEqual(thead, null, 'Bảng đầu việc phải có thead');
     const headers = Array.from(thead[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi), match => normalizeHtmlText(match[1]));
-    assert.deepEqual(headers, ['STT', 'Đầu việc', 'Người phụ trách', 'Trạng thái', 'Revision', 'Deadline', 'Thao tác']);
+    assert.deepEqual(headers, ['STT', 'Đầu việc', 'Người phụ trách', 'Trạng thái', 'Revision', 'Deadline', 'Check-in']);
 
     const tableClasses = getHtmlClassTokens(rendered.table);
     assert.equal(
@@ -1621,11 +2328,11 @@ function testWorkItemPresentationBehavior() {
     }
     includes(rendered.roadmap, 'class="compliance-detail-summary"', 'Số hồ sơ và số đầu việc đã giao phải dùng cùng một dòng tóm tắt');
     includes(rendered.roadmap, 'Đã giao <strong>', 'Dòng tóm tắt phải hiển thị tỷ lệ đã giao đầu việc');
-    assert.equal(rendered.roadmap.includes('class="step-duration-control"'), false, 'Nút Sửa kế hoạch không được nằm cạnh số ngày thủ tục');
+    assert.equal(rendered.roadmap.includes('class="step-duration-control"'), false, 'Nút Sửa không được nằm cạnh số ngày thủ tục');
     assert.match(
-        rendered.roadmap,
+        rendered.roadmapScheduleEditing,
         /step-schedule-adjust-btn"[\s\S]*?<\/button>\s*<button[^>]*step-schedule-save-btn/,
-        'Nút Sửa kế hoạch phải đứng ngay bên cạnh nút Lưu lịch'
+        'Khi đang sửa, nút Hủy sửa phải đứng ngay bên cạnh nút Lưu lịch'
     );
     assert.match(
         rendered.overview,
@@ -1692,18 +2399,17 @@ function testWorkItemPresentationBehavior() {
     assert.match(rendered.assignedOptions, /type="checkbox"[^>]*value="editor-1"[\s\S]*?checked/, 'Đầu việc đã giao phải đánh dấu đúng người phụ trách hiện tại');
 
     const plannedRevisionPanel = rendered.revisionPanels.planned;
-    includes(normalizeHtmlText(plannedRevisionPanel), 'Check-in nhanh R1', 'Revision dự kiến phải có nút check-in nhanh');
     includes(normalizeHtmlText(plannedRevisionPanel), 'Xác nhận check-in R1', 'Xác nhận check-in nhanh phải nằm inline trong panel');
     const fullCheckinDisclosure = plannedRevisionPanel.match(/<details\b[^>]*class="[^"]*\bpwi-revision-form-details\b[^"]*"[^>]*>[\s\S]*?submitProjectWorkItemCheckIn[\s\S]*?<\/details>/i);
     assert.notEqual(fullCheckinDisclosure, null, 'Form cập nhật đầy đủ phải nằm trong disclosure riêng');
-    includes(normalizeHtmlText(rendered.revisionPanels.quickActive), 'Check-in nhanh R1', 'R1 đang thực hiện và không có yêu cầu sửa vẫn được check-in nhanh');
+    includes(normalizeHtmlText(rendered.revisionPanels.quickActive), 'Xác nhận check-in R1', 'R1 đang thực hiện và không có yêu cầu sửa vẫn được check-in nhanh');
     assert.equal(
-        normalizeHtmlText(rendered.revisionPanels.required).includes('Check-in nhanh R2'),
+        normalizeHtmlText(rendered.revisionPanels.required).includes('Xác nhận check-in R2'),
         false,
         'Revision cần chỉnh sửa phải dùng form đầy đủ, không được check-in nhanh'
     );
     assert.equal(
-        normalizeHtmlText(rendered.revisionPanels.active).includes('Check-in nhanh R2'),
+        normalizeHtmlText(rendered.revisionPanels.active).includes('Xác nhận check-in R2'),
         false,
         'R2 bắt nguồn từ yêu cầu chỉnh sửa vẫn phải dùng form đầy đủ sau khi bắt đầu'
     );
@@ -2199,14 +2905,27 @@ async function run() {
     testContracts();
     testProjectionBehavior();
     testConfigurableProjectWorkflowBehavior();
+    testProcedureIterationIntegrityBehavior();
+    testLegacyIterationCustomizationFallbackAndCopyOnWrite();
+    testProcedureIterationScopedCustomizationBehavior();
+    testCustomWorkItemsParticipateInProjectViews();
+    testCustomWorkItemDeletionPreservesCommentAlignment();
+    testWorkItemDeletionPreservesLegacyCompletionAlignment();
     testPersonalDashboardProjectionBehavior();
     testWorkItemPresentationBehavior();
     testProjectReportBehavior();
     testDashboardProgressCellNavigationBehavior();
+    testSelectProjectIdNormalizationBehavior();
     await testSharePointOnlyDocumentSubmissionBehavior();
     await testWorkItemUnassignmentBehavior();
     await testWorkItemReassignmentBehavior();
+    await testCustomWorkItemAssigneeOptionsRefreshAfterAsyncLoad();
+    await testCustomWorkItemCreationAssignmentAndFailureBehavior();
+    await testBatchAssignmentFailureBehavior();
+    await testAmendmentAssignmentUsesScopedItemKey();
+    await testStandardCheckInUploadsSelectedFile();
     await testChecklistCommentPersistenceBehavior();
+    await testChecklistCommentModalFailureBehavior();
     testDeletedProjectsPurgeBehavior();
     console.log('Project overview workflow contracts and projection behavior passed.');
 }

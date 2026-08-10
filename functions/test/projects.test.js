@@ -276,6 +276,111 @@ test("Comment được cập nhật nguyên tử mà không ghi đè dữ liệu
   assert.equal(saved.updatedAt, now);
 });
 
+test("Comment của lần điều chỉnh được tách riêng, còn initial và original giữ key cũ", async () => {
+  const db = new Db({
+    [APP_STATE_PATH]: state([{
+      id: 1,
+      step_2_iterations: ["initial", "amendment_3"],
+      itemComments: {
+        2: { 0: { text: "Comment lần đầu", done: false } },
+      },
+    }]),
+  });
+
+  await saveProjectComment({
+    db,
+    actor,
+    input: {
+      projectId: 1,
+      stepId: 2,
+      itemIndex: 0,
+      iterationId: "amendment_3",
+      comment: { text: "Comment điều chỉnh 3", done: true },
+    },
+  });
+  await saveProjectComment({
+    db,
+    actor,
+    input: {
+      projectId: 1,
+      stepId: 2,
+      itemIndex: 1,
+      iterationId: "initial",
+      comment: { text: "Comment base qua initial", done: false },
+    },
+  });
+  await saveProjectComment({
+    db,
+    actor,
+    input: {
+      projectId: 1,
+      stepId: 2,
+      itemIndex: 2,
+      iterationId: "original",
+      comment: { text: "Comment base qua original", done: true },
+    },
+  });
+
+  const comments = db.docs.get(APP_STATE_PATH).projects[0].itemComments;
+  assert.deepEqual(comments["2"], {
+    0: { text: "Comment lần đầu", done: false },
+    1: { text: "Comment base qua initial", done: false },
+    2: { text: "Comment base qua original", done: true },
+  });
+  assert.deepEqual(comments["2__amendment_3"], {
+    0: { text: "Comment điều chỉnh 3", done: true },
+  });
+  assert.equal(comments["2__initial"], undefined);
+  assert.equal(comments["2__original"], undefined);
+});
+
+test("Comment từ chối iterationId sai định dạng", async () => {
+  const invalidIterationIds = ["", "amendment_0", "amendment_01", "revision_1", 1];
+
+  for (const iterationId of invalidIterationIds) {
+    const db = new Db({ [APP_STATE_PATH]: state([{ id: 1 }]) });
+    await assert.rejects(
+      saveProjectComment({
+        db,
+        actor,
+        input: {
+          projectId: 1,
+          stepId: 2,
+          itemIndex: 0,
+          iterationId,
+          comment: { text: "Không được lưu", done: false },
+        },
+      }),
+      error => error.code === "invalid-argument",
+    );
+  }
+});
+
+test("Comment từ chối lần điều chỉnh chưa tồn tại trong dự án", async () => {
+  const db = new Db({
+    [APP_STATE_PATH]: state([{
+      id: 1,
+      step_2_iterations: ["initial", "amendment_1"],
+    }]),
+  });
+
+  await assert.rejects(
+    saveProjectComment({
+      db,
+      actor,
+      input: {
+        projectId: 1,
+        stepId: 2,
+        itemIndex: 0,
+        iterationId: "amendment_2",
+        comment: { text: "Không được lưu vào lần điều chỉnh ma", done: false },
+      },
+    }),
+    error => error.code === "failed-precondition" && /không tồn tại/.test(error.message),
+  );
+  assert.equal(db.docs.get(APP_STATE_PATH).revision, 4);
+});
+
 test("Comment có thể xóa và Viewer không thể cập nhật", async () => {
   const db = new Db({
     [APP_STATE_PATH]: state([{

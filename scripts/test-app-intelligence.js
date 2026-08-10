@@ -381,6 +381,7 @@ const snapshotFixture = {
             type: 'Tư vấn thiết kế',
             province: 'Đà Nẵng',
             address: '123 Nguyễn Văn Linh, quận Hải Châu, Đà Nẵng',
+            certificateCode: 'HĐXD-ALPHA-2026',
             capabilityProfile: 'Thiết kế nhà máy công nghiệp',
             attachmentCount: 3,
             attachmentNames: [
@@ -724,6 +725,7 @@ function testNormalization() {
     assert.equal(normalized.organizations.length, 4);
     assert.equal(normalized.projects[0].name, 'Nhà máy gia công, sản xuất sợi thun Freetex – Giai đoạn 2');
     assert.equal(normalized.organizations[0].name, 'Sở Xây dựng Quảng Ngãi');
+    assert.equal(normalized.organizations[1].certificateCode, 'HĐXD-ALPHA-2026');
 }
 
 function testProjectPortfolioAnswers() {
