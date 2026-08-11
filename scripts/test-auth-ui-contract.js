@@ -150,8 +150,23 @@ assert.match(authCss, /\.admin-workspace-content\s*\{[^}]*grid-column:\s*2\s*;[^
 assert.match(authCss, /\.admin-section-tabs\.admin-side-nav\s*\{[^}]*position:\s*sticky\s*;[^}]*top:\s*calc\(68px\s*\+\s*18px\)\s*;/, 'Menu sticky phải nằm dưới header quản trị khi cuộn trang.');
 assert.match(
     authCss,
-    /@media\s*\(min-width:\s*901px\)\s*and\s*\(max-width:\s*1300px\)\s*\{[\s\S]*?\.admin-schedule-template-layout\s*\{\s*grid-template-columns:\s*1fr\s*;\s*\}/,
-    'Laptop hẹp phải xếp dọc cấu hình và Gantt để sidebar mới không làm tràn ngang trang.'
+    /@media\s*\(min-width:\s*901px\)\s*and\s*\(max-width:\s*1680px\)\s*\{[\s\S]*?\.admin-schedule-template-layout\s*\{\s*grid-template-columns:\s*1fr\s*;\s*\}/,
+    'Laptop hẹp phải xếp dọc cấu hình và Gantt để tỷ lệ 3/7 không làm tràn ngang trang.'
+);
+assert.match(
+    authCss,
+    /\.admin-schedule-template-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*3fr\)\s+minmax\(0,\s*7fr\)\s*;/,
+    'Mẫu tiến độ trên desktop rộng phải ưu tiên cột cấu hình và Gantt theo tỷ lệ 3/7.'
+);
+assert.match(
+    authCss,
+    /\.admin-schedule-template-card\s+#scheduleTemplateEditor\s*\{[^}]*padding:\s*16px\s+20px\s+20px\s*;/,
+    'Phần biên tập mẫu tiến độ phải có khoảng đệm riêng để không có điều khiển nào dính mép thẻ.'
+);
+assert.match(
+    authCss,
+    /\.admin-schedule-gantt-bar\s*\{[^}]*background:\s*color-mix\(in\s+srgb,\s*var\(--auth-blue\)\s+30%,\s*transparent\)\s*;/,
+    'Gantt mẫu tiến độ phải dùng nền thanh xanh nhạt giống Gantt tổng quan.'
 );
 assert.match(adminClient, /admin-schedule-gantt-links/, 'Gantt mẫu tiến độ phải render lớp đường liên kết giữa các bước');
 assert.match(adminClient, /track[?][.]getBoundingClientRect[?][.]/, 'Đường liên kết Gantt phải lấy tọa độ hàng thực tế để không bị lệch');
