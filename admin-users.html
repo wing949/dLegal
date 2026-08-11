@@ -244,6 +244,14 @@
                         <p>Mỗi dự án nhận một bản sao độc lập; thay đổi tại đây không sửa lịch dự án đã có.</p>
                     </div>
                     <div class="admin-schedule-template-actions">
+                        <label class="auth-field admin-policy-reason admin-schedule-reason-field">
+                            <span class="auth-label">Lý do cập nhật</span>
+                            <input class="auth-input" id="scheduleTemplateReason" type="text" minlength="5" maxlength="500"
+                                placeholder="Ví dụ: Điều chỉnh thời lượng tham khảo cho nhóm công trình">
+                        </label>
+                        <button class="auth-button auth-button-primary" id="saveScheduleTemplateButton" type="button" disabled>
+                            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu mẫu tiến độ
+                        </button>
                         <label class="auth-field admin-schedule-anchor-field" id="scheduleTemplateAnchorField" hidden>
                             <span class="sr-only">Bước mốc neo</span>
                             <select class="auth-select" id="scheduleTemplateAnchor" aria-label="Bước mốc neo"></select>
@@ -272,31 +280,20 @@
                         <section class="admin-schedule-grid-wrap" id="scheduleTemplateConfigPanel">
                             <div class="admin-schedule-grid-card-head">
                                 <h3>Danh sách thủ tục</h3>
-                            </div>
-                            <div class="admin-schedule-grid" id="scheduleTemplateGrid" aria-live="polite"></div>
-                            <div class="admin-schedule-grid-card-footer">
                                 <button type="button" class="admin-schedule-add-step-btn" id="scheduleTemplateAddStepButton" aria-label="Thêm bước thủ tục">
                                     <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm bước thủ tục
                                 </button>
                             </div>
+                            <div class="admin-schedule-grid" id="scheduleTemplateGrid" aria-live="polite"></div>
                         </section>
                         <section class="admin-schedule-gantt" id="scheduleTemplateGanttPanel" aria-label="Gantt xem trước">
                             <div class="admin-schedule-gantt-head">
                                 <strong><i class="fa-solid fa-chart-column" aria-hidden="true"></i> Biểu đồ tiến độ (xem trước)</strong>
+                                <div class="admin-schedule-gantt-legend" id="scheduleTemplateGanttLegend" aria-label="Chú giải biểu đồ tiến độ"></div>
                                 <span><i class="fa-solid fa-computer-mouse" aria-hidden="true"></i> Kéo thanh để điều chỉnh độ trễ hoặc thời lượng</span>
                             </div>
                             <div class="admin-schedule-gantt-body" id="scheduleTemplateGantt"></div>
                         </section>
-                    </div>
-                    <div class="admin-permission-savebar admin-schedule-savebar">
-                        <label class="auth-field admin-policy-reason">
-                            <span class="auth-label">Lý do cập nhật</span>
-                            <input class="auth-input" id="scheduleTemplateReason" type="text" minlength="5" maxlength="500"
-                                placeholder="Ví dụ: Điều chỉnh thời lượng tham khảo cho nhóm công trình">
-                        </label>
-                        <button class="auth-button auth-button-primary" id="saveScheduleTemplateButton" type="button" disabled>
-                            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu mẫu tiến độ
-                        </button>
                     </div>
                     <div class="auth-alert" id="scheduleTemplateSaveError" role="alert" hidden>
                         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>

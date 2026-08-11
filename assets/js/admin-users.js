@@ -79,7 +79,7 @@
             'scheduleTemplateEditor', 'scheduleTemplateName', 'scheduleTemplateRevision',
             'scheduleTemplateAnchorField', 'scheduleTemplateAnchor', 'scheduleTemplateConfigTab', 'scheduleTemplateGanttTab',
             'scheduleTemplateConfigPanel', 'scheduleTemplateGanttPanel', 'scheduleTemplateGrid',
-            'scheduleTemplateGantt', 'scheduleTemplateReason', 'saveScheduleTemplateButton',
+            'scheduleTemplateGantt', 'scheduleTemplateGanttLegend', 'scheduleTemplateReason', 'saveScheduleTemplateButton',
             'scheduleTemplateSaveError', 'scheduleTemplateAddStepButton', 'scheduleTemplateAddStepDialog',
             'scheduleTemplateAddStepForm', 'scheduleTemplateNewStepTitle', 'scheduleTemplateNewStepDuration',
             'scheduleTemplateAddStepError', 'scheduleTemplateAddStepSubmit',
@@ -1132,6 +1132,7 @@
         const Template = window.DLegalScheduleTemplate;
         const engine = window.ProjectScheduleEngine;
         const calendar = previewCalendar();
+        elements.scheduleTemplateGanttLegend.replaceChildren();
         if (!Template || !engine || !calendar) {
             elements.scheduleTemplateGantt.textContent = 'Bộ máy Gantt chưa sẵn sàng.';
             return;
@@ -1223,8 +1224,6 @@
                 row.append(label, track);
                 return row;
             });
-            const legend = document.createElement('div');
-            legend.className = 'admin-schedule-gantt-legend';
             [
                 ['is-anchor', 'Đang thực hiện'],
                 ['is-template', 'Chưa bắt đầu']
@@ -1234,7 +1233,7 @@
                 const mark = document.createElement('i');
                 mark.className = tone;
                 item.append(mark, document.createTextNode(text));
-                legend.append(item);
+                elements.scheduleTemplateGanttLegend.append(item);
             });
             const dependencyLegendFS = document.createElement('span');
             dependencyLegendFS.className = 'admin-schedule-gantt-legend-dependencies';
@@ -1242,8 +1241,8 @@
             const dependencyLegendSS = document.createElement('span');
             dependencyLegendSS.className = 'admin-schedule-gantt-legend-dependencies';
             dependencyLegendSS.textContent = 'SS: Bắt đầu – Bắt đầu';
-            legend.append(dependencyLegendFS, dependencyLegendSS);
-            elements.scheduleTemplateGantt.replaceChildren(axis, ...rows, legend);
+            elements.scheduleTemplateGanttLegend.append(dependencyLegendFS, dependencyLegendSS);
+            elements.scheduleTemplateGantt.replaceChildren(axis, ...rows);
             const links = renderScheduleTemplateGanttLinks(
                 tasks,
                 rowsByTaskId,

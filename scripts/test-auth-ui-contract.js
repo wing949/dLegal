@@ -159,8 +159,23 @@ assert.match(
 );
 assert.match(
     admin,
-    /class="admin-schedule-template-actions"[\s\S]*?id="scheduleTemplateAnchorField"[\s\S]*?id="refreshScheduleTemplateButton"/,
-    'Bước mốc neo phải đứng liền trước nút Làm mới trong cụm thao tác của mẫu tiến độ.'
+    /class="admin-schedule-template-actions"[\s\S]*?id="scheduleTemplateReason"[\s\S]*?id="saveScheduleTemplateButton"[\s\S]*?id="scheduleTemplateAnchorField"[\s\S]*?id="refreshScheduleTemplateButton"/,
+    'Lý do, lưu mẫu, bước mốc neo và làm mới phải cùng nằm ở hàng thao tác đầu mẫu tiến độ.'
+);
+assert.match(
+    admin,
+    /class="admin-schedule-grid-card-head"[\s\S]*?id="scheduleTemplateAddStepButton"/,
+    'Nút thêm thủ tục phải nằm trên tiêu đề Danh sách thủ tục.'
+);
+assert.match(
+    admin,
+    /class="admin-schedule-gantt-head"[\s\S]*?id="scheduleTemplateGanttLegend"/,
+    'Chú giải Gantt phải nằm trong thanh tiêu đề biểu đồ.'
+);
+assert.doesNotMatch(
+    admin,
+    /class="admin-permission-savebar admin-schedule-savebar"/,
+    'Không giữ lại thanh lưu mẫu riêng phía dưới phần Gantt.'
 );
 assert.doesNotMatch(
     admin,
@@ -282,6 +297,7 @@ assert.match(
 assert.match(adminClient, /admin-schedule-gantt-months/, 'Gantt xem trước phải có trục tháng.');
 assert.match(adminClient, /admin-schedule-gantt-bar-label/, 'Thanh Gantt phải hiển thị thời lượng ngay trên biểu đồ.');
 assert.match(adminClient, /admin-schedule-gantt-legend/, 'Gantt xem trước phải có chú giải cho thanh và mũi tên phụ thuộc.');
+assert.match(adminClient, /scheduleTemplateGanttLegend[.]replaceChildren\(\)/, 'Chú giải Gantt phải được dựng lại trong thanh tiêu đề khi dữ liệu thay đổi.');
 assert.match(
     adminClient,
     /--admin-schedule-gantt-timeline-min-width/,
