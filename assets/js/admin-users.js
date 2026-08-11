@@ -860,14 +860,14 @@
         links.setAttribute('aria-hidden', 'true');
         const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
         marker.id = 'adminScheduleGanttArrow';
-        marker.setAttribute('viewBox', '0 0 8 8');
-        marker.setAttribute('refX', '7');
-        marker.setAttribute('refY', '4');
+        marker.setAttribute('viewBox', '0 0 9 5');
+        marker.setAttribute('refX', '8');
+        marker.setAttribute('refY', '2.5');
         marker.setAttribute('markerWidth', '5');
-        marker.setAttribute('markerHeight', '5');
+        marker.setAttribute('markerHeight', '3.5');
         marker.setAttribute('orient', 'auto');
         const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        arrow.setAttribute('d', 'M 0 0 L 8 4 L 0 8 z');
+        arrow.setAttribute('d', 'M 0 0 L 9 2.5 L 0 5 L 1.5 2.5 z');
         arrow.setAttribute('class', 'admin-schedule-gantt-arrow');
         marker.append(arrow);
         const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
@@ -917,8 +917,10 @@
                 if (predecessorIndex === undefined) return;
                 const predecessor = tasks[predecessorIndex];
                 const type = String(dependency.type || 'FS').toUpperCase();
-                const sourceX = edge(predecessor, ['FS', 'FF'].includes(type) ? 'finish' : 'start');
-                const targetX = edge(task, ['FF', 'SF'].includes(type) ? 'finish' : 'start');
+                const isSourceFinish = ['FS', 'FF'].includes(type);
+                const isTargetStart = ['FS', 'SS'].includes(type);
+                const sourceX = edge(predecessor, isSourceFinish ? 'finish' : 'start');
+                const targetX = edge(task, isTargetStart ? 'start' : 'finish');
                 const isPredecessorAbove = predecessorIndex < successorIndex;
                 const sourceY = hasTrackGeometry
                     ? Number(trackMetrics[predecessorIndex].top) + Number(trackMetrics[predecessorIndex].height) / 2
@@ -926,10 +928,22 @@
                 const targetY = hasTrackGeometry
                     ? Number(trackMetrics[successorIndex].top) + (Number(trackMetrics[successorIndex].height) + (isPredecessorAbove ? -24 : 24)) / 2
                     : successorIndex * 34 + (isPredecessorAbove ? 5 : 23);
+                let d;
+                if (isSourceFinish) {
+                    const exitX = sourceX + 12;
+                    if (Math.abs(exitX - targetX) < 1) {
+                        d = `M ${sourceX} ${sourceY} H ${exitX} V ${targetY}`;
+                    } else {
+                        const midY = targetY - (isPredecessorAbove ? 6 : -6);
+                        d = `M ${sourceX} ${sourceY} H ${exitX} V ${midY} H ${targetX} V ${targetY}`;
+                    }
+                } else {
+                    d = `M ${sourceX} ${sourceY} H ${targetX} V ${targetY}`;
+                }
                 const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
                 path.setAttribute('class', 'admin-schedule-gantt-link');
                 path.setAttribute('marker-end', 'url(#adminScheduleGanttArrow)');
-                path.setAttribute('d', `M ${sourceX} ${sourceY} H ${targetX} V ${targetY}`);
+                path.setAttribute('d', d);
                 links.append(path);
             });
         });

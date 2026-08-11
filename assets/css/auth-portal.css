@@ -1865,7 +1865,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-schedule-gantt-link {
     fill: none;
     stroke: var(--auth-blue);
-    stroke-width: 2.5;
+    stroke-width: 1.25;
     stroke-linecap: round;
     stroke-linejoin: round;
 }

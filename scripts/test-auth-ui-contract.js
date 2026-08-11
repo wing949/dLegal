@@ -245,6 +245,11 @@ assert.match(
 );
 assert.match(
     authCss,
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-schedule-gantt-row\s*\{[^}]*(?:^|\n)\s*height:\s*var\(--admin-schedule-row-height,\s*58px\)\s*;/m,
+    'Đường viền Gantt desktop phải nằm trong chiều cao hàng để không lệch dần so với Danh sách thủ tục.'
+);
+assert.match(
+    authCss,
     /\.admin-schedule-dependency-line \+ \.admin-schedule-dependency-line > :first-child\s*\{[^}]*grid-column:\s*4\s*;/,
     'Tiền nhiệm thứ hai phải bắt đầu tại cột Phụ thuộc thay vì rơi về đầu hàng mới.'
 );
