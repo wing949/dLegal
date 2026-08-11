@@ -2103,6 +2103,20 @@ body.auth-page.auth-landing-page .auth-login-shell {
         grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
     }
 
+    .admin-schedule-grid-head {
+        min-height: 41px;
+        box-sizing: border-box;
+    }
+
+    .admin-schedule-grid-row,
+    .admin-schedule-gantt-row {
+        min-height: var(--admin-schedule-row-height, 58px);
+    }
+
+    .admin-schedule-dependency-line + .admin-schedule-dependency-line > :first-child {
+        grid-column: 4;
+    }
+
     .admin-schedule-gantt-head {
         padding: 10px 12px;
         background: var(--auth-surface);
@@ -2160,7 +2174,6 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-schedule-gantt-row {
-        min-height: 58px;
         align-items: stretch;
         border-bottom: 1px solid color-mix(in srgb, var(--auth-border) 70%, transparent);
     }
@@ -2174,7 +2187,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-schedule-gantt-label {
-        min-height: 58px;
+        min-height: var(--admin-schedule-row-height, 58px);
         line-height: var(--line-height-normal);
     }
 
@@ -2188,7 +2201,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-schedule-gantt-track {
         height: auto;
-        min-height: 58px;
+        min-height: var(--admin-schedule-row-height, 58px);
         border-radius: 0;
         background: repeating-linear-gradient(90deg, transparent 0, transparent calc(25% - 1px), color-mix(in srgb, var(--auth-border) 78%, transparent) calc(25% - 1px), color-mix(in srgb, var(--auth-border) 78%, transparent) 25%);
     }

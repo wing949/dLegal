@@ -184,7 +184,7 @@ assert.match(
 assert.match(
     authCss,
     /@media\s*\(min-width:\s*901px\)\s*and\s*\(max-width:\s*1685px\)\s*\{[\s\S]*?\.admin-schedule-template-layout\s*\{\s*grid-template-columns:\s*1fr\s*;\s*\}/,
-    'Laptop hẹp phải xếp dọc cấu hình và Gantt để tỷ lệ 3/7 không làm tràn ngang trang.'
+    'Laptop hẹp phải xếp dọc cấu hình và Gantt để tỷ lệ 4/6 không làm tràn ngang trang.'
 );
 assert.match(
     authCss,
@@ -217,6 +217,36 @@ assert.match(
     adminClient,
     /option\.textContent\s*=\s*`B\$\{id\}`/,
     'Tiền nhiệm phải hiển thị rõ mã B6/B7 thay vì chỉ hiện số hoặc bị hiểu nhầm là trùng lặp.'
+);
+assert.match(
+    adminClient,
+    /function scheduleTemplateDependencyCandidates\(stepId, dependencies\)[\s\S]*?!wouldCreateScheduleTemplateDependencyCycle\(stepId, id\)/,
+    'Nút thêm tiền nhiệm chỉ được hiện với các bước không tạo vòng lặp phụ thuộc.'
+);
+assert.match(
+    adminClient,
+    /if \(enabled && candidates\.length\) \{[\s\S]*?emptyLine\.append\(predecessor, type, lag, add\);\s*\} else \{\s*emptyLine\.append\(predecessor, type, lag\);/,
+    'Không hiển thị dấu cộng bị vô hiệu hóa khi bước không còn tiền nhiệm hợp lệ để thêm.'
+);
+assert.match(
+    adminClient,
+    /--admin-schedule-row-height/,
+    'Danh sách thủ tục và Gantt phải nhận cùng chiều cao theo số lượng tiền nhiệm của từng bước.'
+);
+assert.match(
+    adminClient,
+    /const taskById = new Map\(tasks\.map\(task => \[String\(task\.id\), task\]\)\);[\s\S]*?Object\.keys\(SCHEDULE_STEP_LABELS\)\.map\(stepId =>/,
+    'Gantt phải dựng cả hàng trống cho thủ tục đang tắt để các hàng còn lại luôn thẳng với Danh sách thủ tục.'
+);
+assert.match(
+    authCss,
+    /\.admin-schedule-grid-head\s*\{[^}]*min-height:\s*41px\s*;/,
+    'Phần đầu Danh sách thủ tục phải bù đúng chiều cao để hàng đầu tiên thẳng với Gantt.'
+);
+assert.match(
+    authCss,
+    /\.admin-schedule-dependency-line \+ \.admin-schedule-dependency-line > :first-child\s*\{[^}]*grid-column:\s*4\s*;/,
+    'Tiền nhiệm thứ hai phải bắt đầu tại cột Phụ thuộc thay vì rơi về đầu hàng mới.'
 );
 assert.match(
     authCss,
