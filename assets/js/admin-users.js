@@ -919,18 +919,17 @@
                 const type = String(dependency.type || 'FS').toUpperCase();
                 const sourceX = edge(predecessor, ['FS', 'FF'].includes(type) ? 'finish' : 'start');
                 const targetX = edge(task, ['FF', 'SF'].includes(type) ? 'finish' : 'start');
+                const isPredecessorAbove = predecessorIndex < successorIndex;
                 const sourceY = hasTrackGeometry
                     ? Number(trackMetrics[predecessorIndex].top) + Number(trackMetrics[predecessorIndex].height) / 2
                     : predecessorIndex * 34 + 14;
                 const targetY = hasTrackGeometry
-                    ? Number(trackMetrics[successorIndex].top) + Number(trackMetrics[successorIndex].height) / 2
-                    : successorIndex * 34 + 14;
-                const maximumX = hasTrackGeometry ? overlayWidth - 8 : 980;
-                const bendX = Math.max(sourceX + 10, Math.min(maximumX, (sourceX + targetX) / 2));
+                    ? Number(trackMetrics[successorIndex].top) + (Number(trackMetrics[successorIndex].height) + (isPredecessorAbove ? -24 : 24)) / 2
+                    : successorIndex * 34 + (isPredecessorAbove ? 5 : 23);
                 const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
                 path.setAttribute('class', 'admin-schedule-gantt-link');
                 path.setAttribute('marker-end', 'url(#adminScheduleGanttArrow)');
-                path.setAttribute('d', `M ${sourceX} ${sourceY} H ${bendX} V ${targetY} H ${targetX}`);
+                path.setAttribute('d', `M ${sourceX} ${sourceY} H ${targetX} V ${targetY}`);
                 links.append(path);
             });
         });
