@@ -7,6 +7,10 @@ const COLLECTIONS = Object.freeze({
   rolePolicies: "dlegal_role_policies",
   scheduleTemplates: "dlegal_schedule_templates",
   industrialZones: "dlegal_industrial_zones",
+  governanceSettings: "dlegal_governance_settings",
+  departments: "dlegal_departments",
+  projectAccess: "dlegal_project_access",
+  notifications: "dlegal_notifications",
   provisionJobs: "dlegal_user_provision_jobs",
   audit: "dlegal_access_audit",
 });

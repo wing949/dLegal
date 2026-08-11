@@ -18,6 +18,7 @@ const {
   saveProjectComment,
   saveProjectsAggregate,
 } = require("../src/projects");
+const { projectAccessId } = require("../src/governance");
 
 class Ref {
   constructor(db, path) {
@@ -166,6 +167,33 @@ test("quyền tạo và quyền cập nhật dự án hoạt động độc lậ
       expectedRevision: 4,
     }),
     error => error.code === "permission-denied" && /tạo dự án/.test(error.message),
+  );
+});
+
+test("project editor grant only permits changes to the assigned project", async () => {
+  const grantedActor = { uid: "grant-editor-1", role: "viewer", permissions: ["workspace.access"] };
+  const db = new Db({
+    [APP_STATE_PATH]: state([{ id: 1, name: "Project one" }, { id: 2, name: "Project two" }]),
+    [`dlegal_project_access/${projectAccessId("1", grantedActor.uid)}`]: {
+      id: projectAccessId("1", grantedActor.uid), projectId: "1", uid: grantedActor.uid, role: "editor", revision: 1,
+    },
+  });
+  const saved = await saveProjectsAggregate({
+    db,
+    actor: grantedActor,
+    projects: [{ id: 1, name: "Project one updated" }, { id: 2, name: "Project two" }],
+    expectedRevision: 4,
+  });
+  assert.equal(saved.revision, 5);
+
+  await assert.rejects(
+    saveProjectsAggregate({
+      db,
+      actor: grantedActor,
+      projects: [{ id: 1, name: "Project one updated" }, { id: 2, name: "Project two changed" }],
+      expectedRevision: 5,
+    }),
+    error => error.code === "permission-denied",
   );
 });
 

@@ -94,6 +94,7 @@
             'industrialZoneDialog', 'industrialZoneForm', 'industrialZoneDialogTitle', 'industrialZoneId',
             'industrialZoneRevision', 'industrialZoneName', 'industrialZoneProvince', 'industrialZoneKind',
             'industrialZoneStatus', 'industrialZoneAliases', 'industrialZoneSaveError', 'industrialZoneSaveButton',
+            'governanceAdminTab', 'governanceAdminPanel',
             'rolePolicyLoadingState', 'rolePolicyErrorState', 'rolePolicyErrorMessage', 'rolePolicyEditor',
             'rolePolicyRoleList', 'rolePolicySelectedEyebrow', 'rolePolicySelectedTitle',
             'rolePolicySelectedDescription', 'rolePolicyPermissionCount', 'rolePolicyGuardrail',
@@ -644,7 +645,12 @@
         const showPermissions = section === 'permissions' && hasCurrentPermission('role_policy.manage');
         const showScheduleTemplate = section === 'schedule-template' && hasCurrentPermission('schedule.template.manage');
         const showIndustrialZones = section === 'industrial-zones' && hasCurrentPermission('master_data.manage');
-        const activeSection = showPermissions ? 'permissions' : showScheduleTemplate ? 'schedule-template' : showIndustrialZones ? 'industrial-zones' : 'members';
+        const governancePermissions = [
+            'roadmap.manage', 'notification.manage', 'ai.governance.manage', 'organization.structure.manage',
+            'project.access.manage', 'audit.view', 'analytics.view'
+        ];
+        const showGovernance = section === 'governance' && governancePermissions.some(hasCurrentPermission);
+        const activeSection = showPermissions ? 'permissions' : showScheduleTemplate ? 'schedule-template' : showIndustrialZones ? 'industrial-zones' : showGovernance ? 'governance' : 'members';
         const isMembers = activeSection === 'members';
         elements.memberAdminTab.classList.toggle('is-active', isMembers);
         elements.memberAdminTab.setAttribute('aria-selected', String(isMembers));
@@ -654,14 +660,18 @@
         elements.scheduleTemplateAdminTab.setAttribute('aria-selected', String(activeSection === 'schedule-template'));
         elements.industrialZoneAdminTab.classList.toggle('is-active', activeSection === 'industrial-zones');
         elements.industrialZoneAdminTab.setAttribute('aria-selected', String(activeSection === 'industrial-zones'));
+        elements.governanceAdminTab.classList.toggle('is-active', activeSection === 'governance');
+        elements.governanceAdminTab.setAttribute('aria-selected', String(activeSection === 'governance'));
         elements.memberAdminPanel.hidden = !isMembers;
         elements.rolePermissionAdminPanel.hidden = activeSection !== 'permissions';
         elements.scheduleTemplateAdminPanel.hidden = activeSection !== 'schedule-template';
         elements.industrialZoneAdminPanel.hidden = activeSection !== 'industrial-zones';
+        elements.governanceAdminPanel.hidden = activeSection !== 'governance';
         elements.adminPrimaryActions.hidden = !isMembers || !hasCurrentPermission('member.manage');
         if (activeSection === 'permissions' && !rolePoliciesLoaded) void loadRolePolicies();
         if (activeSection === 'schedule-template' && !scheduleTemplateLoaded) void loadScheduleTemplate();
         if (activeSection === 'industrial-zones' && !industrialZonesLoaded) void loadIndustrialZones();
+        if (activeSection === 'governance') document.dispatchEvent(new CustomEvent('dlegal:governance-open'));
     }
 
     function cloneScheduleTemplate(value) {
@@ -1822,7 +1832,11 @@
             const canManagePolicies = hasCurrentPermission('role_policy.manage');
             const canManageScheduleTemplate = hasCurrentPermission('schedule.template.manage');
             const canManageIndustrialZones = hasCurrentPermission('master_data.manage');
-            if ((!canManageMembers && !canManagePolicies && !canManageScheduleTemplate && !canManageIndustrialZones) || currentMember.status !== 'active') {
+            const canManageGovernance = [
+                'roadmap.manage', 'notification.manage', 'ai.governance.manage', 'organization.structure.manage',
+                'project.access.manage', 'audit.view', 'analytics.view'
+            ].some(hasCurrentPermission);
+            if ((!canManageMembers && !canManagePolicies && !canManageScheduleTemplate && !canManageIndustrialZones && !canManageGovernance) || currentMember.status !== 'active') {
                 window.location.replace('/app');
                 return;
             }
@@ -1831,7 +1845,8 @@
             elements.memberAdminTab.hidden = !canManageMembers;
             elements.scheduleTemplateAdminTab.hidden = !canManageScheduleTemplate;
             elements.industrialZoneAdminTab.hidden = !canManageIndustrialZones;
-            switchAdminSection(canManageMembers ? 'members' : canManageScheduleTemplate ? 'schedule-template' : canManageIndustrialZones ? 'industrial-zones' : 'permissions');
+            elements.governanceAdminTab.hidden = !canManageGovernance;
+            switchAdminSection(canManageMembers ? 'members' : canManageScheduleTemplate ? 'schedule-template' : canManageIndustrialZones ? 'industrial-zones' : canManageGovernance ? 'governance' : 'permissions');
             if (canManageMembers) await loadMembers();
         } catch (error) {
             showMemberLoadError(error);
@@ -2392,6 +2407,7 @@
         elements.rolePermissionAdminTab.addEventListener('click', () => switchAdminSection('permissions'));
         elements.scheduleTemplateAdminTab.addEventListener('click', () => switchAdminSection('schedule-template'));
         elements.industrialZoneAdminTab.addEventListener('click', () => switchAdminSection('industrial-zones'));
+        elements.governanceAdminTab.addEventListener('click', () => switchAdminSection('governance'));
         elements.refreshRolePoliciesButton.addEventListener('click', loadRolePolicies);
         elements.saveRolePolicyButton.addEventListener('click', saveSelectedRolePolicy);
         elements.refreshScheduleTemplateButton.addEventListener('click', loadScheduleTemplate);

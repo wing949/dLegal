@@ -6,6 +6,8 @@ let trackerChartGanttProjectId = null;
 let trackerChartGanttGranularity = localStorage.getItem('tracker_chart_gantt_granularity') || 'day';
 let trackerChartGanttPendingScrollRatio = null;
 let trackerChartViewMode = localStorage.getItem('tracker_chart_view_mode') || 'progress';
+let workspaceDeadlineNotifications = [];
+let stopWorkspaceDeadlineNotifications = null;
 
 if (!['day', 'week', 'month'].includes(trackerChartGanttGranularity)) {
     trackerChartGanttGranularity = 'day';
@@ -3236,7 +3238,7 @@ function saveReadNotificationIds(ids) {
 }
 
 function getTrackerNotifications() {
-    return projects
+    const projectNotifications = projects
         .map(project => {
             const status = getTrackerProjectStatus(project);
             if (status !== 'overdue' && status !== 'warning') return null;
@@ -3258,6 +3260,25 @@ function getTrackerNotifications() {
         })
         .filter(Boolean)
         .sort((a, b) => (a.days ?? 999) - (b.days ?? 999));
+    const serverNotifications = workspaceDeadlineNotifications
+        .map(notification => {
+            const project = projects.find(item => String(item.id) === String(notification.projectId));
+            if (!project) return null;
+            return {
+                id: notification.id,
+                project,
+                status: notification.status === 'overdue' ? 'overdue' : 'warning',
+                days: Number(notification.daysRemaining || 0),
+                step: null,
+                title: notification.title || 'Thông báo deadline',
+                message: notification.message || project.name,
+                badge: notification.deadline || ''
+            };
+        })
+        .filter(Boolean);
+    const byId = new Map(projectNotifications.map(notification => [notification.id, notification]));
+    serverNotifications.forEach(notification => byId.set(notification.id, notification));
+    return [...byId.values()].sort((a, b) => (a.days ?? 999) - (b.days ?? 999));
 }
 
 function getUnreadNotifications() {
@@ -11332,6 +11353,9 @@ window.addEventListener('dlegal:project-access', event => {
     const deletedProjectsButton = document.getElementById('trackerDeletedProjectsButton');
     if (deletedProjectsButton) deletedProjectsButton.hidden = access.canAdmin !== true;
     if (!access.canRead) {
+        stopWorkspaceDeadlineNotifications?.();
+        stopWorkspaceDeadlineNotifications = null;
+        workspaceDeadlineNotifications = [];
         closeDeletedProjectsModal();
         purgeDeletedProjectsViewState();
         closeProjectDeleteConfirm();
@@ -11629,6 +11653,15 @@ async function createNewProject() {
             'Không thể tạo dự án vì dữ liệu chưa đồng bộ được. Vui lòng thử lại.'
         );
         return;
+    }
+    if (!stopWorkspaceDeadlineNotifications && typeof window.DLegalCloudStore?.subscribeWorkspaceNotifications === 'function') {
+        window.DLegalCloudStore.subscribeWorkspaceNotifications(notifications => {
+            workspaceDeadlineNotifications = Array.isArray(notifications) ? notifications : [];
+            updateNotificationBadge();
+            if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
+        }).then(unsubscribe => {
+            stopWorkspaceDeadlineNotifications = typeof unsubscribe === 'function' ? unsubscribe : null;
+        }).catch(() => {});
     }
 
     await submitIndustrialZoneSuggestionIfNeeded({ industrialPark, province, industrialZoneId });

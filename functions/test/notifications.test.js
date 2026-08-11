@@ -1,0 +1,117 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { runDeadlineNotifications } = require("../src/notifications");
+
+class Ref {
+  constructor(db, path) {
+    this.db = db;
+    this.path = path;
+    this.id = path.split("/").at(-1);
+  }
+
+  async get() {
+    return { exists: this.db.docs.has(this.path), data: () => this.db.docs.get(this.path) };
+  }
+
+  async create(data) {
+    if (this.db.docs.has(this.path)) {
+      const error = new Error("already exists");
+      error.code = 6;
+      throw error;
+    }
+    this.db.docs.set(this.path, data);
+  }
+}
+
+class Query {
+  constructor(db, collectionName, maximum = Infinity) {
+    this.db = db;
+    this.collectionName = collectionName;
+    this.maximum = maximum;
+  }
+
+  doc(id) {
+    return new Ref(this.db, `${this.collectionName}/${id}`);
+  }
+
+  limit(value) {
+    return new Query(this.db, this.collectionName, value);
+  }
+
+  async get() {
+    const prefix = `${this.collectionName}/`;
+    const docs = [...this.db.docs.entries()]
+      .filter(([path]) => path.startsWith(prefix) && path.slice(prefix.length).split("/").length === 1)
+      .slice(0, this.maximum)
+      .map(([path, value]) => {
+        const ref = new Ref(this.db, path);
+        return { id: ref.id, data: () => value };
+      });
+    return { docs, size: docs.length };
+  }
+}
+
+class Db {
+  constructor(seed = {}) {
+    this.docs = new Map(Object.entries(seed));
+  }
+
+  collection(name) {
+    return new Query(this, name);
+  }
+}
+
+test("deadline notifications are idempotent across cron runs", async () => {
+  const db = new Db({
+    "dlegal_project_work_items/item-1": {
+      id: "item-1",
+      title: "Submit legal dossier",
+      projectId: "project-a",
+      deadlineDate: "2026-08-15",
+      status: "in_progress",
+      assignees: { "member-1": "Member" },
+    },
+  });
+  const now = new Date("2026-08-12T08:00:00.000Z");
+  const emitted = [];
+  const first = await runDeadlineNotifications({ db, now, onNotification: item => emitted.push(item.id) });
+  assert.deepEqual({ created: first.created, skipped: first.skipped, candidates: first.candidates }, { created: 1, skipped: 0, candidates: 1 });
+  assert.equal(emitted.length, 1);
+
+  const second = await runDeadlineNotifications({ db, now, onNotification: item => emitted.push(item.id) });
+  assert.deepEqual({ created: second.created, skipped: second.skipped, candidates: second.candidates }, { created: 0, skipped: 1, candidates: 1 });
+  assert.equal(emitted.length, 1);
+});
+
+test("overdue notifications include configured escalation recipients only", async () => {
+  const db = new Db({
+    "dlegal_governance_settings/notifications": {
+      value: {
+        reminderDays: [7, 3, 1],
+        escalationDays: 3,
+        escalationRecipientUids: ["manager-1"],
+        templates: [
+          { key: "deadline_reminder", subject: "Reminder", body: "{{workItem}}", enabled: true },
+          { key: "deadline_overdue", subject: "Overdue", body: "{{workItem}}", enabled: true },
+        ],
+      },
+    },
+    "dlegal_project_work_items/item-2": {
+      id: "item-2",
+      title: "Overdue dossier",
+      projectId: "project-a",
+      deadlineDate: "2026-08-09",
+      status: "in_progress",
+      assignees: { "member-1": "Member" },
+    },
+  });
+  const result = await runDeadlineNotifications({ db, now: new Date("2026-08-12T08:00:00.000Z") });
+  assert.deepEqual({ created: result.created, candidates: result.candidates }, { created: 2, candidates: 2 });
+  const recipients = [...db.docs.values()]
+    .filter(item => item?.workItemId === "item-2")
+    .map(item => item.recipientUid)
+    .sort();
+  assert.deepEqual(recipients, ["manager-1", "member-1"]);
+});

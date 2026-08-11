@@ -207,7 +207,7 @@ function createStore({
             return app;
         }
     };
-    const effectiveRpcHandler = rpcHandler || (async (action, data) => {
+    const configuredRpcHandler = rpcHandler || (async (action, data) => {
         if (action === 'saveProjectComment') {
             const project = documentState.projects.find(item => String(item.id) === String(data.projectId));
             if (!project) throw new Error('Dự án không tồn tại.');
@@ -243,6 +243,10 @@ function createStore({
         writeCount += 1;
         return { ok: true, revision: documentState.revision };
     });
+    const effectiveRpcHandler = async (action, data) => {
+        if (action === 'listMyProjectAccess') return { grants: [] };
+        return configuredRpcHandler(action, data);
+    };
     const window = {
         firebase,
         DLEGAL_FIREBASE_CONFIG: { apiKey: 'test', projectId: 'test' },
@@ -423,6 +427,7 @@ function createWorkItemTransitionStore(initialWorkItem) {
         DLegalAuthClient: {
             async call(action, data) {
                 rpcCalls.push({ action, data: clone(data) });
+                if (action === 'listMyProjectAccess') return { grants: [] };
                 if (action !== 'checkInWorkItem') throw new Error(`Unexpected RPC action: ${action}`);
                 const documentPath = `dlegal_project_work_items/${data.workItemId}`;
                 const current = docs.get(documentPath);
@@ -606,6 +611,10 @@ async function run() {
         user: templateAdminUser,
         member: workspaceMember(templateAdminUser, 'admin'),
         rpcHandler: async (action, data) => {
+            if (action === 'listMyProjectAccess') {
+                assert.deepEqual(data, {});
+                return { grants: [] };
+            }
             if (action === 'getDefaultScheduleTemplate') {
                 assert.deepEqual(data, {});
                 return { id: 'default', revision: 4, workflowStepIds: ['1', '2'], anchorStepId: '2', tasks: {} };
@@ -635,6 +644,7 @@ async function run() {
     });
     assert.equal(acceptedProposal.revision, 6, 'Chấp nhận đề xuất phải dùng RPC tin cậy');
     assert.deepEqual(templateClient.getRpcCalls().map(call => call.action), [
+        'listMyProjectAccess',
         'getDefaultScheduleTemplate',
         'saveDefaultScheduleTemplate',
         'acceptProjectScheduleProposal'
@@ -644,7 +654,8 @@ async function run() {
     const templateEditor = createStore({
         user: templateEditorUser,
         member: workspaceMember(templateEditorUser, 'editor'),
-        rpcHandler: async () => {
+        rpcHandler: async action => {
+            if (action === 'listMyProjectAccess') return { grants: [] };
             throw new Error('Editor không được gọi RPC lưu mẫu.');
         }
     });
@@ -653,7 +664,10 @@ async function run() {
         /không có quyền cập nhật mẫu tiến độ/i,
         'Editor không có quyền không được gọi RPC lưu mẫu'
     );
-    assert.equal(templateEditor.getRpcCalls().length, 0);
+    assert.equal(
+        templateEditor.getRpcCalls().filter(call => call.action !== 'listMyProjectAccess').length,
+        0,
+    );
 
     const resultsReaderUser = makeUser({ email: 'results-reader@dacvn.com.vn', provider: 'password' });
     const resultsReader = createStore({
@@ -933,6 +947,7 @@ async function run() {
         workItemId: 'work-1', document: { id: 'doc-1' }, expectedStateRevision: 1
     })).stateRevision, 2);
     assert.deepEqual(owner.getRpcCalls().map(call => call.action), [
+        'listMyProjectAccess',
         'listAssignableMembers',
         'listAssignableMembers',
         'saveOrganization',

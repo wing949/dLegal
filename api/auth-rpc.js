@@ -85,7 +85,9 @@ const {
   createOrganizationAttachmentDownloadUrl,
 } = require("../functions/src/organization-files");
 const {
+  createSharedResourceUploadUrl: createSharedResourceUploadUrlRecord,
   createSharedResourceDownloadUrl,
+  finalizeSharedResourceSignedUpload: finalizeSharedResourceSignedUploadRecord,
   finalizeSharedResourceUpload: finalizeSharedResourceUploadRecord,
 } = require("../functions/src/shared-resources");
 const { saveWorkItemDocument: saveWorkItemDocumentRecord } = require("../functions/src/work-item-documents");
@@ -106,6 +108,17 @@ const {
   setIndustrialZoneStatus: setIndustrialZoneStatusRecord,
   submitIndustrialZoneSuggestion: submitIndustrialZoneSuggestionRecord,
 } = require("../functions/src/industrial-zones");
+const {
+  getExecutiveAnalytics: getExecutiveAnalyticsRecord,
+  getGovernanceOverview: getGovernanceOverviewRecord,
+  listMyProjectAccess: listMyProjectAccessRecord,
+  listAuditEvents: listAuditEventsRecord,
+  removeProjectAccess: removeProjectAccessRecord,
+  saveDepartment: saveDepartmentRecord,
+  saveGovernanceSetting: saveGovernanceSettingRecord,
+  saveProjectAccess: saveProjectAccessRecord,
+  saveRoadmap: saveRoadmapRecord,
+} = require("../functions/src/governance");
 const {
   disableFirebasePasswordPolicyEnforcement,
 } = require("../functions/src/firebase-password-policy");
@@ -128,6 +141,15 @@ const ACTIONS = new Set([
   "saveIndustrialZone",
   "setIndustrialZoneStatus",
   "submitIndustrialZoneSuggestion",
+  "listMyProjectAccess",
+  "getGovernanceOverview",
+  "saveRoadmap",
+  "saveGovernanceSetting",
+  "saveDepartment",
+  "saveProjectAccess",
+  "removeProjectAccess",
+  "listAuditEvents",
+  "getExecutiveAnalytics",
   "importWorkspaceMembers",
   "resendSetupEmail",
   "listWorkspaceMembers",
@@ -137,6 +159,8 @@ const ACTIONS = new Set([
   "saveOrganization",
   "archiveOrganization",
   "getOrganizationAttachmentUrl",
+  "createSharedResourceUploadUrl",
+  "finalizeSharedResourceSignedUpload",
   "finalizeSharedResourceUpload",
   "getSharedResourceDownloadUrl",
   "saveProjects",
@@ -165,6 +189,14 @@ const ADMIN_ACTIONS = new Set([
   "listRolePolicies",
   "updateRolePolicy",
   "saveDefaultScheduleTemplate",
+  "getGovernanceOverview",
+  "saveRoadmap",
+  "saveGovernanceSetting",
+  "saveDepartment",
+  "saveProjectAccess",
+  "removeProjectAccess",
+  "listAuditEvents",
+  "getExecutiveAnalytics",
   "importWorkspaceMembers",
   "resendSetupEmail",
   "listWorkspaceMembers",
@@ -193,6 +225,15 @@ const ACTION_DATA_FIELDS = Object.freeze({
   saveIndustrialZone: INDUSTRIAL_ZONE_SAVE_FIELDS,
   setIndustrialZoneStatus: ["id", "expectedRevision", "status"],
   submitIndustrialZoneSuggestion: INDUSTRIAL_ZONE_SUGGESTION_FIELDS,
+  listMyProjectAccess: [],
+  getGovernanceOverview: [],
+  saveRoadmap: ["nodes", "expectedRevision", "reason"],
+  saveGovernanceSetting: ["scope", "value", "expectedRevision", "reason"],
+  saveDepartment: ["department"],
+  saveProjectAccess: ["projectId", "uid", "role", "expectedRevision"],
+  removeProjectAccess: ["projectId", "uid", "expectedRevision"],
+  listAuditEvents: ["pageSize", "cursor", "action"],
+  getExecutiveAnalytics: [],
   importWorkspaceMembers: ["rows", "members", "idempotencyKey"],
   resendSetupEmail: ["uid"],
   listWorkspaceMembers: ["pageSize", "limit", "cursor"],
@@ -202,6 +243,12 @@ const ACTION_DATA_FIELDS = Object.freeze({
   saveOrganization: ORGANIZATION_SAVE_FIELDS,
   archiveOrganization: ORGANIZATION_ARCHIVE_FIELDS,
   getOrganizationAttachmentUrl: ["organizationId", "fileId"],
+  createSharedResourceUploadUrl: ["scope", "resourceId", "fileId", "name", "contentType", "size"],
+  finalizeSharedResourceSignedUpload: [
+    "scope", "resourceId", "fileId", "title", "type", "source", "stage", "group",
+    "documentNumber", "field", "basis", "issueDate", "effectiveDate",
+    "name", "contentType", "size",
+  ],
   finalizeSharedResourceUpload: [
     "scope", "resourceId", "fileId", "title", "type", "source", "stage", "group",
     "documentNumber", "field", "basis", "issueDate", "effectiveDate",
@@ -868,6 +915,10 @@ function createActionExecutor(overrides = {}) {
       overrides.createOrganizationAttachmentDownloadUrl || createOrganizationAttachmentDownloadUrl,
     createSharedResourceDownloadUrl:
       overrides.createSharedResourceDownloadUrl || createSharedResourceDownloadUrl,
+    createSharedResourceUploadUrl:
+      overrides.createSharedResourceUploadUrl || createSharedResourceUploadUrlRecord,
+    finalizeSharedResourceSignedUpload:
+      overrides.finalizeSharedResourceSignedUpload || finalizeSharedResourceSignedUploadRecord,
     finalizeSharedResourceUpload:
       overrides.finalizeSharedResourceUpload || finalizeSharedResourceUploadRecord,
     saveProjects: overrides.saveProjects || saveProjectsAggregate,
@@ -904,11 +955,165 @@ function createActionExecutor(overrides = {}) {
     setIndustrialZoneStatus: overrides.setIndustrialZoneStatus || setIndustrialZoneStatusRecord,
     submitIndustrialZoneSuggestion:
       overrides.submitIndustrialZoneSuggestion || submitIndustrialZoneSuggestionRecord,
+    listMyProjectAccess: overrides.listMyProjectAccess || listMyProjectAccessRecord,
+    getGovernanceOverview: overrides.getGovernanceOverview || getGovernanceOverviewRecord,
+    saveRoadmap: overrides.saveRoadmap || saveRoadmapRecord,
+    saveGovernanceSetting: overrides.saveGovernanceSetting || saveGovernanceSettingRecord,
+    saveDepartment: overrides.saveDepartment || saveDepartmentRecord,
+    saveProjectAccess: overrides.saveProjectAccess || saveProjectAccessRecord,
+    removeProjectAccess: overrides.removeProjectAccess || removeProjectAccessRecord,
+    listAuditEvents: overrides.listAuditEvents || listAuditEventsRecord,
+    getExecutiveAnalytics: overrides.getExecutiveAnalytics || getExecutiveAnalyticsRecord,
     app: overrides.app,
     bucket: overrides.bucket,
   };
 
   return async function executeAction(action, data, identity) {
+    if (action === "listMyProjectAccess") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.listMyProjectAccess({ db: dependencies.db, actor });
+    }
+
+    if (action === "getGovernanceOverview") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.getGovernanceOverview({ db: dependencies.db, actor });
+    }
+
+    if (action === "saveRoadmap") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: true },
+      );
+      const result = await dependencies.saveRoadmap({
+        db: dependencies.db,
+        actor,
+        nodes: data.nodes,
+        expectedRevision: data.expectedRevision,
+        reason: data.reason,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, "governance.roadmap_save", {
+        revision: result.revision,
+        nodeCount: result.nodes?.length || 0,
+      });
+      return result;
+    }
+
+    if (action === "saveGovernanceSetting") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: true },
+      );
+      const result = await dependencies.saveGovernanceSetting({
+        db: dependencies.db,
+        actor,
+        scope: data.scope,
+        value: data.value,
+        expectedRevision: data.expectedRevision,
+        reason: data.reason,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, `governance.${String(data.scope || "").slice(0, 40)}_save`, {
+        revision: result.revision,
+      });
+      return result;
+    }
+
+    if (action === "saveDepartment") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: true },
+      );
+      const result = await dependencies.saveDepartment({
+        db: dependencies.db,
+        actor,
+        input: data.department,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, "governance.department_save", {
+        departmentRef: hashIdentifier(result.id),
+        revision: result.revision,
+      });
+      return result;
+    }
+
+    if (action === "saveProjectAccess") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: true },
+      );
+      const result = await dependencies.saveProjectAccess({
+        db: dependencies.db,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, "governance.project_access_save", {
+        projectRef: hashIdentifier(result.projectId),
+        memberRef: hashIdentifier(result.uid),
+        role: result.role,
+        revision: result.revision,
+      });
+      return result;
+    }
+
+    if (action === "removeProjectAccess") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: true },
+      );
+      const result = await dependencies.removeProjectAccess({
+        db: dependencies.db,
+        actor,
+        projectId: data.projectId,
+        uid: data.uid,
+        expectedRevision: data.expectedRevision,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, "governance.project_access_remove", {
+        projectRef: hashIdentifier(result.projectId),
+        memberRef: hashIdentifier(result.uid),
+      });
+      return result;
+    }
+
+    if (action === "listAuditEvents") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.listAuditEvents({
+        db: dependencies.db,
+        actor,
+        pageSize: data.pageSize,
+        cursor: data.cursor,
+        action: data.action,
+      });
+    }
+
+    if (action === "getExecutiveAnalytics") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.getExecutiveAnalytics({ db: dependencies.db, actor, now: new Date() });
+    }
+
     if (action === "listIndustrialZones") {
       const actor = await dependencies.loadCaller(
         dependencies.db,
@@ -1396,6 +1601,57 @@ function createActionExecutor(overrides = {}) {
         {
           fileRef: hashIdentifier(`${data.organizationId}:${data.fileId}`),
           expiresAt: result.expiresAt,
+        },
+      );
+      return result;
+    }
+
+    if (action === "createSharedResourceUploadUrl") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      if (!dependencies.bucket) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+      const result = await dependencies.createSharedResourceUploadUrl({
+        db: dependencies.db,
+        bucket: dependencies.bucket,
+        actor,
+        input: data,
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "shared_resource.upload_url_issue",
+        {
+          resourceRef: hashIdentifier(`${data.scope}:${data.resourceId}:${data.fileId}`),
+          scope: data.scope,
+          expiresAt: result.expiresAt,
+        },
+      );
+      return result;
+    }
+
+    if (action === "finalizeSharedResourceSignedUpload") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      if (!dependencies.bucket) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+      const result = await dependencies.finalizeSharedResourceSignedUpload({
+        db: dependencies.db,
+        bucket: dependencies.bucket,
+        actor,
+        input: data,
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "shared_resource.upload_finalize",
+        {
+          resourceRef: hashIdentifier(`${data.scope}:${data.resourceId}:${data.fileId}`),
+          scope: data.scope,
         },
       );
       return result;
@@ -2441,6 +2697,8 @@ function createAuthRpcHandler(overrides = {}) {
           ? overrides.authenticateRequest(req, deps)
           : authenticateRequest(req, deps)
       ));
+      identity.callableRequest.requestIp = getClientIp(req);
+      identity.callableRequest.requestId = id;
       await timed("rateLimit", () => deps.consumeActorRateLimit(identity, parsed.action));
       const execute = overrides.executeAction || createActionExecutor(deps);
       const data = await timed("action", () => execute(parsed.action, parsed.data, identity));

@@ -1,0 +1,686 @@
+"use strict";
+
+const crypto = require("node:crypto");
+const { Timestamp } = require("firebase-admin/firestore");
+const { COLLECTIONS } = require("./constants");
+const { fail } = require("./errors");
+const { PERMISSIONS, assertPermission, hasPermission } = require("./permissions");
+const { APP_STATE_PATH, normalizeProjectId } = require("./deleted-projects");
+
+const MAX_REVISION = 1_000_000;
+const MAX_ROADMAP_NODES = 120;
+const MAX_DEPARTMENTS = 200;
+const MAX_PROJECT_ACCESS = 2_000;
+const MAX_AUDIT_PAGE = 100;
+const MAX_ANALYTICS_WORK_ITEMS = 4_000;
+const WORK_ITEMS_COLLECTION = "dlegal_project_work_items";
+const GOVERNANCE_SETTING_IDS = Object.freeze(["roadmap", "taxonomy", "notifications", "ai"]);
+const PROJECT_ACCESS_ROLES = Object.freeze(["viewer", "editor"]);
+const AI_STYLES = Object.freeze(["professional", "concise", "detailed"]);
+
+function asObject(value, label) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    fail("invalid-argument", `${label} is invalid.`);
+  }
+  return value;
+}
+
+function text(value, label, maximum, { required = false, multiline = false } = {}) {
+  if (value === undefined || value === null) {
+    if (required) fail("invalid-argument", `${label} is required.`);
+    return "";
+  }
+  if (typeof value !== "string") fail("invalid-argument", `${label} is invalid.`);
+  const normalized = value.replace(/\r\n?/g, "\n").trim().normalize("NFC");
+  if ((required && !normalized) || normalized.length > maximum || /\u0000|\u007F/.test(normalized) ||
+      (!multiline && /[\u0000-\u001F\u007F]/.test(normalized))) {
+    fail("invalid-argument", `${label} is invalid.`);
+  }
+  return normalized;
+}
+
+function revision(value) {
+  if (!Number.isInteger(value) || value < 0 || value > MAX_REVISION) {
+    fail("invalid-argument", "Revision is invalid.");
+  }
+  return value;
+}
+
+function id(value, label, maximum = 120) {
+  const normalized = text(value, label, maximum, { required: true });
+  if (!/^[A-Za-z0-9._~-]+$/.test(normalized)) fail("invalid-argument", `${label} is invalid.`);
+  return normalized;
+}
+
+function iso(value) {
+  if (!value) return null;
+  if (typeof value.toDate === "function") return value.toDate().toISOString();
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function assertOneOfPermissions(actor, permissions, message) {
+  if (!permissions.some(permission => hasPermission(actor, permission))) {
+    fail("permission-denied", message);
+  }
+}
+
+function settingsRef(db, name) {
+  return db.collection(COLLECTIONS.governanceSettings).doc(name);
+}
+
+function safeSettingRevision(data) {
+  return Number.isInteger(data?.revision) && data.revision >= 0 && data.revision <= MAX_REVISION
+    ? data.revision
+    : 0;
+}
+
+function publicSettings(data, fallback) {
+  const current = data && typeof data === "object" ? data : {};
+  return {
+    ...fallback,
+    ...(current.value && typeof current.value === "object" ? current.value : {}),
+    revision: safeSettingRevision(current),
+    updatedAt: iso(current.updatedAt),
+    updatedBy: String(current.updatedBy || ""),
+  };
+}
+
+function defaultRoadmap() {
+  return {
+    nodes: Array.from({ length: 8 }, (_, index) => ({
+      id: `cp${index + 1}`,
+      code: `CP${index + 1}`,
+      parentId: "",
+      title: `Checkpoint ${index + 1}`,
+      description: "",
+      legalBasis: "",
+      order: index + 1,
+      active: true,
+    })),
+  };
+}
+
+function defaultTaxonomy() {
+  return { documentTypes: [], fields: [], statuses: ["draft", "active", "archived"] };
+}
+
+function defaultNotifications() {
+  return {
+    reminderDays: [7, 3, 1],
+    escalationDays: 3,
+    escalationRecipientUids: [],
+    templates: [
+      { key: "deadline_reminder", subject: "Nhắc deadline công việc", body: "Đầu việc {{workItem}} sẽ đến hạn vào {{deadline}}.", enabled: true },
+      { key: "deadline_overdue", subject: "Đầu việc quá hạn", body: "Đầu việc {{workItem}} đã quá hạn {{daysOverdue}} ngày.", enabled: true },
+    ],
+  };
+}
+
+function defaultAi() {
+  return { systemPrompt: "", style: "professional", model: "", ragResources: [] };
+}
+
+function normalizeRoadmapNodes(value) {
+  if (!Array.isArray(value) || value.length > MAX_ROADMAP_NODES) {
+    fail("invalid-argument", "Roadmap nodes are invalid.");
+  }
+  const seenIds = new Set();
+  const seenCodes = new Set();
+  const nodes = value.map((raw, index) => {
+    const item = asObject(raw, "Roadmap node");
+    const nodeId = id(item.id || `roadmap_${index + 1}`, "Roadmap node id", 80);
+    const code = text(item.code, "Roadmap code", 40, { required: true });
+    if (!/^[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*$/.test(code)) {
+      fail("invalid-argument", "Roadmap code is invalid.");
+    }
+    if (seenIds.has(nodeId) || seenCodes.has(code.toLowerCase())) {
+      fail("invalid-argument", "Roadmap nodes must have unique ids and codes.");
+    }
+    seenIds.add(nodeId);
+    seenCodes.add(code.toLowerCase());
+    const parentId = item.parentId ? id(item.parentId, "Roadmap parent id", 80) : "";
+    const order = Number(item.order);
+    if (!Number.isInteger(order) || order < 0 || order > 10_000) fail("invalid-argument", "Roadmap order is invalid.");
+    return {
+      id: nodeId,
+      code,
+      parentId,
+      title: text(item.title, "Roadmap title", 240, { required: true }),
+      description: text(item.description, "Roadmap description", 1_500, { multiline: true }),
+      legalBasis: text(item.legalBasis, "Roadmap legal basis", 500, { multiline: true }),
+      assetIds: [...new Set((Array.isArray(item.assetIds) ? item.assetIds : []).map(asset => id(asset, "Roadmap template asset", 360)))],
+      order,
+      active: item.active !== false,
+    };
+  });
+  const ids = new Set(nodes.map(node => node.id));
+  nodes.forEach(node => {
+    if (node.parentId && (!ids.has(node.parentId) || node.parentId === node.id)) {
+      fail("invalid-argument", "Roadmap parent is invalid.");
+    }
+    const ancestors = new Set([node.id]);
+    let current = node;
+    while (current.parentId) {
+      if (ancestors.has(current.parentId)) fail("invalid-argument", "Roadmap cannot contain a cycle.");
+      ancestors.add(current.parentId);
+      current = nodes.find(candidate => candidate.id === current.parentId);
+      if (!current) break;
+    }
+  });
+  return nodes.sort((left, right) => left.order - right.order || left.code.localeCompare(right.code, "vi"));
+}
+
+function normalizeTaxonomy(value) {
+  const input = asObject(value, "Taxonomy");
+  const list = (raw, label, maximum) => {
+    if (!Array.isArray(raw) || raw.length > maximum) fail("invalid-argument", `${label} is invalid.`);
+    const result = [];
+    const seen = new Set();
+    raw.forEach(item => {
+      const value = text(item, label, 100, { required: true });
+      const key = value.toLocaleLowerCase("vi");
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(value);
+      }
+    });
+    return result;
+  };
+  return {
+    documentTypes: list(input.documentTypes || [], "Document types", 80),
+    fields: list(input.fields || [], "Fields", 80),
+    statuses: list(input.statuses || ["draft", "active", "archived"], "Statuses", 20),
+  };
+}
+
+function normalizeNotifications(value) {
+  const input = asObject(value, "Notification settings");
+  if (!Array.isArray(input.reminderDays) || input.reminderDays.length > 10) {
+    fail("invalid-argument", "Reminder days are invalid.");
+  }
+  const reminderDays = [...new Set(input.reminderDays.map(Number))]
+    .filter(day => Number.isInteger(day) && day >= 0 && day <= 365)
+    .sort((left, right) => right - left);
+  if (reminderDays.length !== input.reminderDays.length) fail("invalid-argument", "Reminder days are invalid.");
+  const escalationDays = Number(input.escalationDays);
+  if (!Number.isInteger(escalationDays) || escalationDays < 1 || escalationDays > 365) {
+    fail("invalid-argument", "Escalation days are invalid.");
+  }
+  const rawEscalationRecipientUids = input.escalationRecipientUids === undefined
+    ? []
+    : input.escalationRecipientUids;
+  if (!Array.isArray(rawEscalationRecipientUids) || rawEscalationRecipientUids.length > 100) {
+    fail("invalid-argument", "Escalation recipients are invalid.");
+  }
+  const escalationRecipientUids = [...new Set(rawEscalationRecipientUids
+    .map(uid => id(uid, "Escalation recipient", 128)))];
+  if (!Array.isArray(input.templates) || input.templates.length > 20) {
+    fail("invalid-argument", "Notification templates are invalid.");
+  }
+  const keys = new Set();
+  const templates = input.templates.map(template => {
+    const item = asObject(template, "Notification template");
+    const key = id(item.key, "Notification key", 60);
+    if (keys.has(key)) fail("invalid-argument", "Notification template keys must be unique.");
+    keys.add(key);
+    return {
+      key,
+      subject: text(item.subject, "Notification subject", 240, { required: true }),
+      body: text(item.body, "Notification body", 4_000, { required: true, multiline: true }),
+      enabled: item.enabled !== false,
+    };
+  });
+  return { reminderDays, escalationDays, escalationRecipientUids, templates };
+}
+
+function normalizeAi(value) {
+  const input = asObject(value, "AI settings");
+  const style = String(input.style || "professional").trim();
+  if (!AI_STYLES.includes(style)) fail("invalid-argument", "AI style is invalid.");
+  const model = text(input.model, "AI model", 160);
+  if (model && !/^[A-Za-z0-9._:/-]+$/.test(model)) fail("invalid-argument", "AI model is invalid.");
+  if (!Array.isArray(input.ragResources) || input.ragResources.length > 200) {
+    fail("invalid-argument", "AI knowledge resources are invalid.");
+  }
+  return {
+    systemPrompt: text(input.systemPrompt, "AI system prompt", 8_000, { multiline: true }),
+    style,
+    model,
+    ragResources: [...new Set(input.ragResources.map(resource => id(resource, "AI knowledge resource", 360)))],
+  };
+}
+
+function permissionForSetting(scope) {
+  const mapping = {
+    taxonomy: PERMISSIONS.ROADMAP_MANAGE,
+    notifications: PERMISSIONS.NOTIFICATION_MANAGE,
+    ai: PERMISSIONS.AI_GOVERNANCE_MANAGE,
+  };
+  return mapping[scope] || null;
+}
+
+function normalizerForSetting(scope) {
+  return { taxonomy: normalizeTaxonomy, notifications: normalizeNotifications, ai: normalizeAi }[scope] || null;
+}
+
+async function getGovernanceOverview({ db, actor }) {
+  assertPermission(actor, PERMISSIONS.WORKSPACE_ACCESS, "Workspace access is required.");
+  assertOneOfPermissions(actor, [
+    PERMISSIONS.ROADMAP_MANAGE,
+    PERMISSIONS.NOTIFICATION_MANAGE,
+    PERMISSIONS.AI_GOVERNANCE_MANAGE,
+    PERMISSIONS.ORG_STRUCTURE_MANAGE,
+    PERMISSIONS.PROJECT_ACCESS_MANAGE,
+    PERMISSIONS.AUDIT_VIEW,
+    PERMISSIONS.ANALYTICS_VIEW,
+  ], "Governance access is required.");
+  const can = permission => hasPermission(actor, permission);
+  const reads = await Promise.all([
+    can(PERMISSIONS.ROADMAP_MANAGE) ? settingsRef(db, "roadmap").get() : null,
+    can(PERMISSIONS.ROADMAP_MANAGE) ? settingsRef(db, "taxonomy").get() : null,
+    can(PERMISSIONS.NOTIFICATION_MANAGE) ? settingsRef(db, "notifications").get() : null,
+    can(PERMISSIONS.AI_GOVERNANCE_MANAGE) ? settingsRef(db, "ai").get() : null,
+    can(PERMISSIONS.ORG_STRUCTURE_MANAGE) ? db.collection(COLLECTIONS.departments).limit(MAX_DEPARTMENTS).get() : null,
+    can(PERMISSIONS.PROJECT_ACCESS_MANAGE) ? db.collection(COLLECTIONS.projectAccess).limit(MAX_PROJECT_ACCESS).get() : null,
+  ]);
+  const [roadmapSnapshot, taxonomySnapshot, notificationSnapshot, aiSnapshot, departmentsSnapshot, accessSnapshot] = reads;
+  let projects = [];
+  if (can(PERMISSIONS.PROJECT_ACCESS_MANAGE)) {
+    const stateSnapshot = await db.doc(APP_STATE_PATH).get();
+    projects = stateSnapshot.exists && Array.isArray(stateSnapshot.data()?.projects)
+      ? stateSnapshot.data().projects.map(project => ({
+        id: String(project?.id || ""),
+        code: String(project?.code || ""),
+        name: String(project?.name || ""),
+      })).filter(project => project.id)
+      : [];
+  }
+  return {
+    capabilities: {
+      roadmap: can(PERMISSIONS.ROADMAP_MANAGE),
+      taxonomy: can(PERMISSIONS.ROADMAP_MANAGE),
+      notifications: can(PERMISSIONS.NOTIFICATION_MANAGE),
+      ai: can(PERMISSIONS.AI_GOVERNANCE_MANAGE),
+      organization: can(PERMISSIONS.ORG_STRUCTURE_MANAGE),
+      projectAccess: can(PERMISSIONS.PROJECT_ACCESS_MANAGE),
+      audit: can(PERMISSIONS.AUDIT_VIEW),
+      analytics: can(PERMISSIONS.ANALYTICS_VIEW),
+    },
+    roadmap: roadmapSnapshot ? publicSettings(roadmapSnapshot.exists ? roadmapSnapshot.data() : null, defaultRoadmap()) : null,
+    taxonomy: taxonomySnapshot ? publicSettings(taxonomySnapshot.exists ? taxonomySnapshot.data() : null, defaultTaxonomy()) : null,
+    notifications: notificationSnapshot ? publicSettings(notificationSnapshot.exists ? notificationSnapshot.data() : null, defaultNotifications()) : null,
+    ai: aiSnapshot ? publicSettings(aiSnapshot.exists ? aiSnapshot.data() : null, defaultAi()) : null,
+    departments: departmentsSnapshot ? departmentsSnapshot.docs.map(snapshot => publicDepartment(snapshot.id, snapshot.data()))
+      .sort((left, right) => left.name.localeCompare(right.name, "vi")) : [],
+    projectAccess: accessSnapshot ? accessSnapshot.docs.map(snapshot => publicProjectAccess(snapshot.id, snapshot.data()))
+      .sort((left, right) => left.projectId.localeCompare(right.projectId, "vi") || left.uid.localeCompare(right.uid)) : [],
+    projects,
+  };
+}
+
+async function saveRoadmap({ db, actor, nodes, expectedRevision, reason, now = Timestamp.now() }) {
+  assertPermission(actor, PERMISSIONS.ROADMAP_MANAGE, "Roadmap management permission is required.");
+  const normalizedNodes = normalizeRoadmapNodes(nodes);
+  const expected = revision(expectedRevision);
+  const normalizedReason = text(reason, "Reason", 500, { required: true, multiline: true });
+  const ref = settingsRef(db, "roadmap");
+  let saved;
+  await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    const actual = snapshot.exists ? safeSettingRevision(snapshot.data()) : 0;
+    if (actual !== expected) fail("failed-precondition", "Roadmap changed in another session.", { expectedRevision: expected, actualRevision: actual });
+    saved = {
+      schemaVersion: 1,
+      value: { nodes: normalizedNodes },
+      revision: actual + 1,
+      reason: normalizedReason,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    };
+    transaction.set(ref, saved, { merge: false });
+  });
+  return publicSettings(saved, defaultRoadmap());
+}
+
+async function saveGovernanceSetting({ db, actor, scope, value, expectedRevision, reason, now = Timestamp.now() }) {
+  const normalizedScope = String(scope || "").trim();
+  const permission = permissionForSetting(normalizedScope);
+  const normalize = normalizerForSetting(normalizedScope);
+  if (!permission || !normalize || !GOVERNANCE_SETTING_IDS.includes(normalizedScope)) {
+    fail("invalid-argument", "Governance setting scope is invalid.");
+  }
+  assertPermission(actor, permission, "Governance management permission is required.");
+  const normalizedValue = normalize(value);
+  const expected = revision(expectedRevision);
+  const normalizedReason = text(reason, "Reason", 500, { required: true, multiline: true });
+  const ref = settingsRef(db, normalizedScope);
+  let saved;
+  await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    const actual = snapshot.exists ? safeSettingRevision(snapshot.data()) : 0;
+    if (actual !== expected) fail("failed-precondition", "Governance setting changed in another session.", { expectedRevision: expected, actualRevision: actual });
+    saved = {
+      schemaVersion: 1,
+      value: normalizedValue,
+      revision: actual + 1,
+      reason: normalizedReason,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    };
+    transaction.set(ref, saved, { merge: false });
+  });
+  const fallback = normalizedScope === "taxonomy" ? defaultTaxonomy() : normalizedScope === "notifications" ? defaultNotifications() : defaultAi();
+  return publicSettings(saved, fallback);
+}
+
+function publicDepartment(docId, data = {}) {
+  return {
+    id: String(data.id || docId || ""),
+    code: String(data.code || ""),
+    name: String(data.name || ""),
+    parentId: String(data.parentId || ""),
+    managerUid: String(data.managerUid || ""),
+    deputyUid: String(data.deputyUid || ""),
+    active: data.active !== false,
+    revision: safeSettingRevision(data),
+    updatedAt: iso(data.updatedAt),
+    updatedBy: String(data.updatedBy || ""),
+  };
+}
+
+function normalizeDepartment(value) {
+  const input = asObject(value, "Department");
+  const departmentId = input.id ? id(input.id, "Department id", 80) : `dept_${crypto.randomBytes(9).toString("hex")}`;
+  const code = text(input.code, "Department code", 40, { required: true });
+  if (!/^[A-Za-z0-9._-]+$/.test(code)) fail("invalid-argument", "Department code is invalid.");
+  return {
+    id: departmentId,
+    code,
+    name: text(input.name, "Department name", 160, { required: true }),
+    parentId: input.parentId ? id(input.parentId, "Department parent", 80) : "",
+    managerUid: input.managerUid ? id(input.managerUid, "Department manager", 128) : "",
+    deputyUid: input.deputyUid ? id(input.deputyUid, "Department deputy", 128) : "",
+    active: input.active !== false,
+    expectedRevision: revision(input.expectedRevision),
+  };
+}
+
+async function saveDepartment({ db, actor, input, now = Timestamp.now() }) {
+  assertPermission(actor, PERMISSIONS.ORG_STRUCTURE_MANAGE, "Organization structure permission is required.");
+  const normalized = normalizeDepartment(input);
+  const ref = db.collection(COLLECTIONS.departments).doc(normalized.id);
+  let saved;
+  await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    const actual = snapshot.exists ? safeSettingRevision(snapshot.data()) : 0;
+    if (actual !== normalized.expectedRevision) {
+      fail("failed-precondition", "Department changed in another session.", { expectedRevision: normalized.expectedRevision, actualRevision: actual });
+    }
+    if (normalized.parentId) {
+      const parentSnapshot = await transaction.get(db.collection(COLLECTIONS.departments).doc(normalized.parentId));
+      if (!parentSnapshot.exists || normalized.parentId === normalized.id) fail("invalid-argument", "Department parent is invalid.");
+      const seen = new Set([normalized.id]);
+      let parent = parentSnapshot.data() || {};
+      while (parent?.parentId) {
+        const parentId = String(parent.parentId || "");
+        if (!parentId || seen.has(parentId)) fail("invalid-argument", "Department hierarchy cannot contain a cycle.");
+        seen.add(parentId);
+        const ancestorSnapshot = await transaction.get(db.collection(COLLECTIONS.departments).doc(parentId));
+        if (!ancestorSnapshot.exists) fail("invalid-argument", "Department parent is invalid.");
+        parent = ancestorSnapshot.data() || {};
+      }
+    }
+    if (normalized.managerUid && normalized.managerUid === normalized.deputyUid) {
+      fail("invalid-argument", "Department manager and deputy must be different.");
+    }
+    for (const memberUid of [normalized.managerUid, normalized.deputyUid].filter(Boolean)) {
+      const memberSnapshot = await transaction.get(db.collection(COLLECTIONS.members).doc(memberUid));
+      if (!memberSnapshot.exists || memberSnapshot.data()?.status !== "active") {
+        fail("invalid-argument", "Department leadership member is invalid.");
+      }
+    }
+    saved = {
+      schemaVersion: 1,
+      id: normalized.id,
+      code: normalized.code,
+      name: normalized.name,
+      parentId: normalized.parentId,
+      managerUid: normalized.managerUid,
+      deputyUid: normalized.deputyUid,
+      active: normalized.active,
+      revision: actual + 1,
+      createdAt: snapshot.exists ? snapshot.data()?.createdAt || now : now,
+      createdBy: snapshot.exists ? String(snapshot.data()?.createdBy || actor.uid) : actor.uid,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    };
+    transaction.set(ref, saved, { merge: false });
+  });
+  return publicDepartment(normalized.id, saved);
+}
+
+function projectAccessId(projectId, uid) {
+  const digest = crypto.createHash("sha256").update(`${projectId}\n${uid}`, "utf8").digest("hex").slice(0, 40);
+  return `pa_${digest}`;
+}
+
+function publicProjectAccess(docId, data = {}) {
+  return {
+    id: String(data.id || docId || ""),
+    projectId: String(data.projectId || ""),
+    uid: String(data.uid || ""),
+    role: PROJECT_ACCESS_ROLES.includes(data.role) ? data.role : "viewer",
+    revision: safeSettingRevision(data),
+    updatedAt: iso(data.updatedAt),
+    updatedBy: String(data.updatedBy || ""),
+  };
+}
+
+function normalizeProjectAccess(value) {
+  const input = asObject(value, "Project access");
+  const projectId = normalizeProjectId(input.projectId);
+  const uid = id(input.uid, "Member id", 128);
+  const role = String(input.role || "").trim();
+  if (!PROJECT_ACCESS_ROLES.includes(role)) fail("invalid-argument", "Project access role is invalid.");
+  return { projectId, uid, role, expectedRevision: revision(input.expectedRevision) };
+}
+
+async function assertExistingProject(transaction, db, projectId) {
+  const stateSnapshot = await transaction.get(db.doc(APP_STATE_PATH));
+  const projects = stateSnapshot.exists && Array.isArray(stateSnapshot.data()?.projects) ? stateSnapshot.data().projects : [];
+  if (!projects.some(project => String(project?.id || "").trim() === projectId)) {
+    fail("not-found", "Project does not exist.");
+  }
+}
+
+async function saveProjectAccess({ db, actor, input, now = Timestamp.now() }) {
+  assertPermission(actor, PERMISSIONS.PROJECT_ACCESS_MANAGE, "Project access management permission is required.");
+  const normalized = normalizeProjectAccess(input);
+  const docId = projectAccessId(normalized.projectId, normalized.uid);
+  const ref = db.collection(COLLECTIONS.projectAccess).doc(docId);
+  let saved;
+  await db.runTransaction(async transaction => {
+    const [snapshot, memberSnapshot] = await Promise.all([
+      transaction.get(ref),
+      transaction.get(db.collection(COLLECTIONS.members).doc(normalized.uid)),
+    ]);
+    await assertExistingProject(transaction, db, normalized.projectId);
+    if (!memberSnapshot.exists || memberSnapshot.data()?.status !== "active") fail("invalid-argument", "Project member is invalid.");
+    const actual = snapshot.exists ? safeSettingRevision(snapshot.data()) : 0;
+    if (actual !== normalized.expectedRevision) {
+      fail("failed-precondition", "Project access changed in another session.", { expectedRevision: normalized.expectedRevision, actualRevision: actual });
+    }
+    saved = {
+      schemaVersion: 1,
+      id: docId,
+      projectId: normalized.projectId,
+      uid: normalized.uid,
+      role: normalized.role,
+      revision: actual + 1,
+      createdAt: snapshot.exists ? snapshot.data()?.createdAt || now : now,
+      createdBy: snapshot.exists ? String(snapshot.data()?.createdBy || actor.uid) : actor.uid,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    };
+    transaction.set(ref, saved, { merge: false });
+  });
+  return publicProjectAccess(docId, saved);
+}
+
+async function removeProjectAccess({ db, actor, projectId, uid, expectedRevision, now = Timestamp.now() }) {
+  assertPermission(actor, PERMISSIONS.PROJECT_ACCESS_MANAGE, "Project access management permission is required.");
+  const normalizedProjectId = normalizeProjectId(projectId);
+  const normalizedUid = id(uid, "Member id", 128);
+  const expected = revision(expectedRevision);
+  const docId = projectAccessId(normalizedProjectId, normalizedUid);
+  const ref = db.collection(COLLECTIONS.projectAccess).doc(docId);
+  await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists) fail("not-found", "Project access does not exist.");
+    const actual = safeSettingRevision(snapshot.data());
+    if (actual !== expected) fail("failed-precondition", "Project access changed in another session.", { expectedRevision: expected, actualRevision: actual });
+    transaction.delete(ref);
+  });
+  return { id: docId, projectId: normalizedProjectId, uid: normalizedUid, removedAt: iso(now) };
+}
+
+async function hasProjectEditorAccess({ db, projectId, uid, transaction = null }) {
+  const ref = db.collection(COLLECTIONS.projectAccess).doc(projectAccessId(normalizeProjectId(projectId), id(uid, "Member id", 128)));
+  const snapshot = transaction ? await transaction.get(ref) : await ref.get();
+  return snapshot.exists && snapshot.data()?.role === "editor";
+}
+
+async function listMyProjectAccess({ db, actor }) {
+  assertPermission(actor, PERMISSIONS.WORKSPACE_ACCESS, "Workspace access is required.");
+  const snapshot = await db.collection(COLLECTIONS.projectAccess)
+    .where("uid", "==", actor.uid)
+    .limit(MAX_PROJECT_ACCESS)
+    .get();
+  return {
+    grants: snapshot.docs
+      .map(document => publicProjectAccess(document.id, document.data()))
+      .sort((left, right) => left.projectId.localeCompare(right.projectId, "vi")),
+  };
+}
+
+function auditPublic(docId, data = {}) {
+  return {
+    id: docId,
+    actorUid: String(data.actorUid || ""),
+    actorEmail: String(data.actorEmail || ""),
+    actorRole: String(data.actorRole || ""),
+    action: String(data.action || ""),
+    targetUid: data.targetUid ? String(data.targetUid) : "",
+    requestIp: data.requestIp ? String(data.requestIp) : "",
+    requestId: data.requestId ? String(data.requestId) : "",
+    metadata: data.metadata && typeof data.metadata === "object" ? data.metadata : {},
+    createdAt: iso(data.createdAt),
+  };
+}
+
+async function listAuditEvents({ db, actor, pageSize = 50, cursor = "", action = "" }) {
+  assertPermission(actor, PERMISSIONS.AUDIT_VIEW, "Audit view permission is required.");
+  const limit = Number(pageSize);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_AUDIT_PAGE) fail("invalid-argument", "Audit page size is invalid.");
+  const actionFilter = text(action, "Audit action", 120);
+  let query = db.collection(COLLECTIONS.audit).orderBy("createdAt", "desc").limit(limit + 1);
+  if (cursor) {
+    const cursorSnapshot = await db.collection(COLLECTIONS.audit).doc(id(cursor, "Audit cursor", 200)).get();
+    if (cursorSnapshot.exists) query = query.startAfter(cursorSnapshot);
+  }
+  const snapshot = await query.get();
+  const events = snapshot.docs
+    .map(document => auditPublic(document.id, document.data()))
+    .filter(event => !actionFilter || event.action.includes(actionFilter));
+  const hasMore = events.length > limit;
+  return { events: events.slice(0, limit), nextCursor: hasMore ? events[limit - 1]?.id || "" : "" };
+}
+
+function projectDeadline(project) {
+  const values = Object.values(project?.deadlines || {}).map(value => new Date(value)).filter(date => !Number.isNaN(date.getTime()));
+  return values.length ? new Date(Math.max(...values.map(date => date.getTime()))) : null;
+}
+
+function workItemDeadline(workItem) {
+  const raw = String(workItem?.plannedDeadlineDate || workItem?.deadlineDate || workItem?.deadline || "").trim();
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function isOpenWorkItem(workItem) {
+  return !["checked_in", "completed", "not_applicable", "cancelled"].includes(String(workItem?.status || "").toLowerCase());
+}
+
+async function getExecutiveAnalytics({ db, actor, now = new Date() }) {
+  assertPermission(actor, PERMISSIONS.ANALYTICS_VIEW, "Analytics view permission is required.");
+  const stateSnapshot = await db.doc(APP_STATE_PATH).get();
+  const projects = stateSnapshot.exists && Array.isArray(stateSnapshot.data()?.projects) ? stateSnapshot.data().projects : [];
+  const workItemSnapshot = await db.collection(WORK_ITEMS_COLLECTION).limit(MAX_ANALYTICS_WORK_ITEMS).get();
+  const bottlenecks = projects.map(project => {
+    const deadline = projectDeadline(project);
+    const progress = Number(project?.progress || project?.completion || 0);
+    const overdueDays = deadline && deadline.getTime() < now.getTime()
+      ? Math.floor((now.getTime() - deadline.getTime()) / 86_400_000)
+      : 0;
+    return {
+      projectId: String(project?.id || ""),
+      code: String(project?.code || ""),
+      name: String(project?.name || ""),
+      deadline: deadline?.toISOString() || null,
+      overdueDays,
+      progress: Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : 0,
+      risk: overdueDays > 0 ? "overdue" : progress < 50 ? "watch" : "normal",
+    };
+  }).filter(item => item.projectId).sort((left, right) => right.overdueDays - left.overdueDays || left.progress - right.progress).slice(0, 20);
+  const overdue = bottlenecks.filter(item => item.overdueDays > 0);
+  const procedureMap = new Map();
+  workItemSnapshot.docs.forEach(document => {
+    const item = { id: document.id, ...(document.data() || {}) };
+    const deadline = workItemDeadline(item);
+    const stepId = Number(item.stepId);
+    if (!isOpenWorkItem(item) || !deadline || deadline.getTime() >= now.getTime() || !Number.isInteger(stepId) || stepId < 1) return;
+    const projectId = String(item.projectId || "");
+    const key = `${projectId}:${stepId}`;
+    const overdueDays = Math.max(1, Math.floor((now.getTime() - deadline.getTime()) / 86_400_000));
+    const current = procedureMap.get(key) || { projectId, stepId, overdueItems: 0, maxOverdueDays: 0 };
+    current.overdueItems += 1;
+    current.maxOverdueDays = Math.max(current.maxOverdueDays, overdueDays);
+    procedureMap.set(key, current);
+  });
+  const projectNames = new Map(projects.map(project => [String(project?.id || ""), {
+    code: String(project?.code || ""),
+    name: String(project?.name || ""),
+  }]));
+  const procedureBottlenecks = [...procedureMap.values()]
+    .map(item => ({ ...item, ...(projectNames.get(item.projectId) || {}) }))
+    .sort((left, right) => right.maxOverdueDays - left.maxOverdueDays || right.overdueItems - left.overdueItems)
+    .slice(0, 20);
+  return {
+    generatedAt: now.toISOString(),
+    totals: {
+      projects: projects.length,
+      overdueProjects: overdue.length,
+      overdueWorkItems: procedureBottlenecks.reduce((total, item) => total + item.overdueItems, 0),
+      watchProjects: bottlenecks.filter(item => item.risk === "watch").length,
+    },
+    bottlenecks,
+    procedureBottlenecks,
+  };
+}
+
+module.exports = {
+  AI_STYLES,
+  PROJECT_ACCESS_ROLES,
+  getExecutiveAnalytics,
+  getGovernanceOverview,
+  hasProjectEditorAccess,
+  listMyProjectAccess,
+  listAuditEvents,
+  projectAccessId,
+  removeProjectAccess,
+  saveDepartment,
+  saveGovernanceSetting,
+  saveProjectAccess,
+  saveRoadmap,
+};

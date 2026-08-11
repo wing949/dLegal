@@ -5,8 +5,10 @@ const test = require("node:test");
 const { Timestamp } = require("firebase-admin/firestore");
 const { PERMISSIONS } = require("../src/permissions");
 const {
+  createSharedResourceUploadUrl,
   createSharedResourceDownloadUrl,
   expectedStoragePath,
+  finalizeSharedResourceSignedUpload,
   finalizeSharedResourceUpload,
   normalizeSharedResourceUpload,
 } = require("../src/shared-resources");
@@ -93,7 +95,7 @@ function fakeBucket(input, options = {}) {
       assert.equal(requestedPath, path);
       return {
         async exists() {
-          return [true];
+          return [options.exists !== false];
         },
         async getMetadata() {
           return [{
@@ -113,6 +115,71 @@ function fakeBucket(input, options = {}) {
     },
   };
 }
+
+test("signed upload URL is constrained and can be finalized", async () => {
+  const input = uploadInput();
+  const intent = {
+    scope: input.scope,
+    resourceId: input.resourceId,
+    fileId: input.fileId,
+    name: input.name,
+    contentType: input.contentType,
+    size: input.size,
+  };
+  const actor = {
+    uid: "editor-1",
+    role: "editor",
+    permissions: [PERMISSIONS.WORKSPACE_ACCESS, PERMISSIONS.LIBRARY_UPLOAD],
+  };
+  const signedBucket = fakeBucket(input, { exists: false });
+  const signed = await createSharedResourceUploadUrl({
+    db: fakeDb(),
+    bucket: signedBucket,
+    actor,
+    input: intent,
+    nowMs: Date.parse("2026-08-03T09:00:00.000Z"),
+  });
+  assert.equal(signed.url, "https://storage.example/signed-short-lived");
+  assert.equal(signed.expiresAt, "2026-08-03T09:10:00.000Z");
+  assert.equal(signed.headers["x-goog-if-generation-match"], "0");
+  assert.equal(signed.headers["x-goog-meta-uploaderuid"], "editor-1");
+  assert.equal(signedBucket.calls.signed[0].action, "write");
+
+  const finalizedDb = fakeDb();
+  const finalizedBucket = fakeBucket(input, {
+    metadata: {
+      resourceId: undefined,
+      fileId: undefined,
+      originalName: undefined,
+      uploaderUid: undefined,
+      resourceid: input.resourceId,
+      fileid: input.fileId,
+      originalnameencoded: encodeURIComponent(input.name),
+      uploaderuid: actor.uid,
+    },
+  });
+  const result = await finalizeSharedResourceSignedUpload({
+    db: finalizedDb,
+    bucket: finalizedBucket,
+    actor,
+    input: {
+      ...intent,
+      title: input.title,
+      type: input.type,
+      source: input.source,
+      stage: input.stage,
+      group: input.group,
+      documentNumber: input.documentNumber,
+      field: input.field,
+      basis: input.basis,
+      issueDate: input.issueDate,
+      effectiveDate: input.effectiveDate,
+    },
+    now: Timestamp.fromDate(new Date("2026-08-03T09:01:00.000Z")),
+  });
+  assert.equal(result.resource.id, input.resourceId);
+  assert.equal(finalizedDb.documents.get(input.resourceId).file.md5Hash, input.md5Hash);
+});
 
 test("chuẩn hóa tài liệu dùng chung không cho phép storage path thô", () => {
   const normalized = normalizeSharedResourceUpload(uploadInput());

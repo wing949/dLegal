@@ -12,6 +12,7 @@ const {
 } = require("./project-files");
 
 const SHARED_RESOURCE_COLLECTION = "dlegal_shared_resources";
+const UPLOAD_URL_TTL_MS = 10 * 60 * 1000;
 const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
 const GENERATION_PATTERN = /^[1-9][0-9]{0,39}$/;
 const MD5_PATTERN = /^[A-Za-z0-9+/]{22}==$/;
@@ -24,6 +25,14 @@ const ALLOWED_CONTENT_TYPES = new Set([
   "image/png",
   "image/jpeg",
   "text/plain",
+]);
+const SHARED_RESOURCE_UPLOAD_FIELDS = Object.freeze([
+  "scope", "resourceId", "fileId", "title", "type", "source", "stage", "group",
+  "documentNumber", "field", "basis", "issueDate", "effectiveDate",
+  "name", "contentType", "size", "generation", "md5Hash",
+]);
+const SHARED_RESOURCE_UPLOAD_INTENT_FIELDS = Object.freeze([
+  "scope", "resourceId", "fileId", "name", "contentType", "size",
 ]);
 
 function normalizePathId(value, label) {
@@ -59,15 +68,37 @@ function expectedStoragePath(scope, resourceId, fileId) {
   return `private/shared/${scope}/${resourceId}/${fileId}`;
 }
 
+function normalizeSharedResourceUploadIntent(input, { allowResourceFields = false } = {}) {
+  const allowedFields = allowResourceFields
+    ? SHARED_RESOURCE_UPLOAD_FIELDS.filter(field => !["generation", "md5Hash"].includes(field))
+    : SHARED_RESOURCE_UPLOAD_INTENT_FIELDS;
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      Object.keys(input).some(key => !allowedFields.includes(key))) {
+    fail("invalid-argument", "Thông tin chuẩn bị tải tài liệu không hợp lệ.");
+  }
+  const scope = normalizeScope(input.scope);
+  const resourceId = normalizePathId(input.resourceId, "Mã tài liệu");
+  const fileId = normalizePathId(input.fileId, "Mã tệp");
+  const contentType = normalizeText(input.contentType, "Định dạng tệp", 160, { required: true }).toLowerCase();
+  const size = Number(input.size);
+  if (!ALLOWED_CONTENT_TYPES.has(contentType) || !Number.isSafeInteger(size) || size < 1 || size > 50 * 1024 * 1024) {
+    fail("invalid-argument", "Thông tin tệp tải lên không hợp lệ.");
+  }
+  return {
+    scope,
+    resourceId,
+    fileId,
+    name: normalizeText(input.name, "Tên tệp", 240, { required: true }),
+    contentType,
+    size,
+  };
+}
+
 function normalizeSharedResourceUpload(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     fail("invalid-argument", "Thông tin tài liệu dùng chung không hợp lệ.");
   }
-  const allowed = new Set([
-    "scope", "resourceId", "fileId", "title", "type", "source", "stage", "group",
-    "documentNumber", "field", "basis", "issueDate", "effectiveDate",
-    "name", "contentType", "size", "generation", "md5Hash",
-  ]);
+  const allowed = new Set(SHARED_RESOURCE_UPLOAD_FIELDS);
   if (Object.keys(input).some(key => !allowed.has(key))) {
     fail("invalid-argument", "Thông tin tài liệu dùng chung chứa trường không được hỗ trợ.");
   }
@@ -126,12 +157,89 @@ function assertStoredFileMatches(metadata, upload, actorUid) {
     String(metadata?.generation || "") === upload.generation &&
     String(metadata?.md5Hash || "") === upload.md5Hash &&
     String(custom.scope || "") === upload.scope &&
-    String(custom.resourceId || "") === upload.resourceId &&
-    String(custom.fileId || "") === upload.fileId &&
-    String(custom.originalName || "").normalize("NFC") === upload.name &&
-    String(custom.uploaderUid || "") === actorUid &&
+    String(custom.resourceId || custom.resourceid || "") === upload.resourceId &&
+    String(custom.fileId || custom.fileid || "") === upload.fileId &&
+    (
+      String(custom.originalName || custom.originalname || "").normalize("NFC") === upload.name ||
+      (() => {
+        try {
+          return decodeURIComponent(String(custom.originalNameEncoded || custom.originalnameencoded || "")).normalize("NFC") === upload.name;
+        } catch (_error) {
+          return false;
+        }
+      })()
+    ) &&
+    String(custom.uploaderUid || custom.uploaderuid || "") === actorUid &&
     String(custom.classification || "") === "internal";
   if (!valid) fail("failed-precondition", "Metadata tệp tải lên không khớp yêu cầu xác nhận.");
+}
+
+async function createSharedResourceUploadUrl({ db, bucket, actor, input, nowMs = Date.now() }) {
+  if (!db?.collection || !bucket?.file) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+  const intent = normalizeSharedResourceUploadIntent(input);
+  assertPermission(actor, permissionForScope(intent.scope), "Bạn không có quyền tải tài liệu vào khu vực này.");
+  const resourceSnapshot = await db.collection(SHARED_RESOURCE_COLLECTION).doc(intent.resourceId).get();
+  if (resourceSnapshot.exists) fail("already-exists", "Mã tài liệu vừa tạo đã tồn tại. Vui lòng thử lại.");
+  const storagePath = expectedStoragePath(intent.scope, intent.resourceId, intent.fileId);
+  const storedFile = bucket.file(storagePath);
+  const [exists] = await storedFile.exists();
+  if (exists) fail("already-exists", "Tệp chờ tải đã tồn tại. Vui lòng thử lại.");
+  const expiresAtMs = nowMs + UPLOAD_URL_TTL_MS;
+  const extensionHeaders = {
+    "x-goog-if-generation-match": "0",
+    "x-goog-meta-scope": intent.scope,
+    "x-goog-meta-resourceid": intent.resourceId,
+    "x-goog-meta-fileid": intent.fileId,
+    "x-goog-meta-originalnameencoded": encodeURIComponent(intent.name),
+    "x-goog-meta-uploaderuid": actor.uid,
+    "x-goog-meta-classification": "internal",
+  };
+  const [url] = await storedFile.getSignedUrl({
+    version: "v4",
+    action: "write",
+    expires: expiresAtMs,
+    contentType: intent.contentType,
+    extensionHeaders,
+  });
+  return {
+    url,
+    headers: { "Content-Type": intent.contentType, ...extensionHeaders },
+    expiresAt: new Date(expiresAtMs).toISOString(),
+  };
+}
+
+async function finalizeSharedResourceSignedUpload({ db, bucket, actor, input, now = Timestamp.now() }) {
+  if (!db?.collection || !bucket?.file) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+  const intent = normalizeSharedResourceUploadIntent(input, { allowResourceFields: true });
+  assertPermission(actor, permissionForScope(intent.scope), "Bạn không có quyền tải tài liệu vào khu vực này.");
+  const storagePath = expectedStoragePath(intent.scope, intent.resourceId, intent.fileId);
+  const storedFile = bucket.file(storagePath);
+  let metadata;
+  try {
+    [metadata] = await storedFile.getMetadata();
+  } catch (error) {
+    if (Number(error?.code) === 404 || String(error?.code || "") === "storage/object-not-found") {
+      fail("not-found", "Không tìm thấy tệp vừa tải lên.");
+    }
+    throw error;
+  }
+  return finalizeSharedResourceUpload({
+    db,
+    bucket,
+    actor,
+    input: {
+      ...input,
+      scope: intent.scope,
+      resourceId: intent.resourceId,
+      fileId: intent.fileId,
+      name: intent.name,
+      contentType: intent.contentType,
+      size: intent.size,
+      generation: String(metadata?.generation || ""),
+      md5Hash: String(metadata?.md5Hash || ""),
+    },
+    now,
+  });
 }
 
 function descriptorFromUpload(upload, metadata, actorUid) {
@@ -257,9 +365,13 @@ async function createSharedResourceDownloadUrl({ db, bucket, input, nowMs = Date
 
 module.exports = {
   SHARED_RESOURCE_COLLECTION,
+  UPLOAD_URL_TTL_MS,
+  createSharedResourceUploadUrl,
   createSharedResourceDownloadUrl,
   expectedStoragePath,
+  finalizeSharedResourceSignedUpload,
   finalizeSharedResourceUpload,
   normalizeSharedResourceDownloadRequest,
+  normalizeSharedResourceUploadIntent,
   normalizeSharedResourceUpload,
 };

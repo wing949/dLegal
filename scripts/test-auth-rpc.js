@@ -14,6 +14,31 @@ function test(name, fn) {
   tests.push({ name, fn });
 }
 
+test("RPC exposes scoped project access discovery without admin access", async () => {
+  assert.equal(rpc.ACTIONS.has("listMyProjectAccess"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("listMyProjectAccess"), false);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.listMyProjectAccess, []);
+
+  const calls = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    loadCaller: async () => ({ uid: "member-1", role: "viewer" }),
+    listMyProjectAccess: async payload => {
+      calls.push(payload);
+      return { grants: [{ projectId: "project-a", role: "editor" }] };
+    },
+  });
+  const result = await execute(
+    "listMyProjectAccess",
+    {},
+    { callableRequest: { auth: { uid: "member-1" } } },
+  );
+
+  assert.deepEqual(result.grants, [{ projectId: "project-a", role: "editor" }]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].actor.uid, "member-1");
+});
+
 class MockResponse {
   constructor() {
     this.statusCode = 200;
@@ -2246,6 +2271,8 @@ test("getOrganizationAttachmentUrl chỉ cấp signed URL cho thành viên đã 
 });
 
 test("RPC xác nhận upload và cấp link ngắn hạn cho tài liệu dùng chung", async () => {
+  assert.equal(rpc.ACTIONS.has("createSharedResourceUploadUrl"), true);
+  assert.equal(rpc.ACTIONS.has("finalizeSharedResourceSignedUpload"), true);
   assert.equal(rpc.ACTIONS.has("finalizeSharedResourceUpload"), true);
   assert.equal(rpc.ACTIONS.has("getSharedResourceDownloadUrl"), true);
   assert.equal(rpc.ADMIN_ACTIONS.has("finalizeSharedResourceUpload"), false);
@@ -2601,6 +2628,59 @@ test("RPC chấp nhận đề xuất tiến độ chuyển quyền, lý do và a
   assert.equal(calls[0].proposalId, "forecast_12");
   assert.equal(audits[0][2], "project.schedule_proposal_accept");
   assert.equal(audits[0][4].revision, 12);
+});
+
+test("RPC cấp URL và xác nhận signed upload cho tài liệu dùng chung", async () => {
+  const calls = [];
+  const audits = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    bucket: { marker: "bucket" },
+    loadCaller: async () => ({
+      uid: "admin-1",
+      role: "admin",
+      permissions: ["workspace.access", "internal_data.upload"],
+    }),
+    createSharedResourceUploadUrl: async payload => {
+      calls.push(payload);
+      return { url: "https://storage.example/upload", expiresAt: "2026-08-03T10:10:00.000Z" };
+    },
+    finalizeSharedResourceSignedUpload: async payload => {
+      calls.push(payload);
+      return { resource: { id: "shared_signed" } };
+    },
+    writeAudit: async (...input) => audits.push(input),
+  });
+  const intent = {
+    scope: "internal",
+    resourceId: "shared_signed",
+    fileId: "file_signed",
+    name: "tri-thuc.xlsx",
+    contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    size: 4096,
+  };
+  const signed = await execute("createSharedResourceUploadUrl", intent, { callableRequest: {} });
+  assert.equal(signed.url, "https://storage.example/upload");
+  assert.equal(calls[0].input.fileId, "file_signed");
+  assert.equal(audits[0][2], "shared_resource.upload_url_issue");
+  assert.equal(JSON.stringify(audits[0][4]).includes(intent.resourceId), false);
+
+  const finalized = await execute("finalizeSharedResourceSignedUpload", {
+    ...intent,
+    title: "Tri thuc AI",
+    type: "Tri thuc AI",
+    source: "Governance",
+    stage: "",
+    group: "AI knowledge",
+    documentNumber: "",
+    field: "",
+    basis: "",
+    issueDate: "",
+    effectiveDate: "",
+  }, { callableRequest: {} });
+  assert.equal(finalized.resource.id, "shared_signed");
+  assert.equal(calls[1].actor.uid, "admin-1");
+  assert.equal(audits[1][2], "shared_resource.upload_finalize");
 });
 
 test("RPC danh mục KCN/CCN giữ schema hẹp, xác thực gần đây và audit", async () => {

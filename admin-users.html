@@ -72,6 +72,10 @@
                 aria-selected="false" aria-controls="industrialZoneAdminPanel" hidden>
                 <i class="fa-solid fa-industry" aria-hidden="true"></i> <span data-i18n="nav.industrialZones">Danh mục KCN/CCN</span>
             </button>
+            <button class="admin-section-tab" id="governanceAdminTab" type="button" role="tab"
+                aria-selected="false" aria-controls="governanceAdminPanel" hidden>
+                <i class="fa-solid fa-sliders" aria-hidden="true"></i> <span data-i18n="nav.governance">Governance</span>
+            </button>
         </nav>
         </aside>
         <div class="admin-workspace-content">
@@ -379,6 +383,9 @@
                 </div>
             </section>
         </section>
+        <section id="governanceAdminPanel" role="tabpanel" aria-labelledby="governanceAdminTab" hidden>
+            <div id="governanceAdminRoot" class="admin-governance-root" aria-live="polite"></div>
+        </section>
         </div>
         </div>
     </main>
@@ -675,7 +682,8 @@
     <div class="auth-toast-region" id="authToastRegion" aria-live="polite" aria-atomic="true"></div>
 
     <script src="/assets/js/i18n.js?v=20260811-04"></script>
-    <script src="/assets/js/firebase-config.js?v=20260723-05"></script>
+    <script src="/assets/js/i18n-app-catalog.js?v=20260811-01"></script>
+    <script src="/assets/js/i18n-governance-catalog.js?v=20260811-01"></script>
     <script src="/assets/js/schedule-engine.js?v=20260810-01"></script>
     <script src="/assets/js/schedule-template.js?v=20260810-01"></script>
     <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260811-03"></script>

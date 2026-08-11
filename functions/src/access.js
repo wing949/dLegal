@@ -98,7 +98,11 @@ async function loadCaller(db, request, options = {}) {
       fail("failed-precondition", "Vui lòng xác thực lại trước khi thực hiện thao tác quản trị.");
     }
   }
-  return actor;
+  return {
+    ...actor,
+    requestIp: String(request?.requestIp || "").trim().slice(0, 80),
+    requestId: String(request?.requestId || "").trim().slice(0, 80),
+  };
 }
 
 async function loadMember(db, uid) {

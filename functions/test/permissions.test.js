@@ -77,6 +77,19 @@ test("catalog quyền là duy nhất và mặc định giữ quyền truy cập 
   assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.SCHEDULE_MANAGE), false);
   assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.MEMBER_MANAGE), false);
   assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.ROLE_POLICY_MANAGE), false);
+  [
+    PERMISSIONS.ROADMAP_MANAGE,
+    PERMISSIONS.NOTIFICATION_MANAGE,
+    PERMISSIONS.AI_GOVERNANCE_MANAGE,
+    PERMISSIONS.ORG_STRUCTURE_MANAGE,
+    PERMISSIONS.PROJECT_ACCESS_MANAGE,
+    PERMISSIONS.AUDIT_VIEW,
+    PERMISSIONS.ANALYTICS_VIEW,
+  ].forEach(permission => {
+    assert.equal(ALL_PERMISSION_IDS.includes(permission), true);
+    assert.equal(DEFAULT_ROLE_PERMISSIONS.admin.includes(permission), true);
+    assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(permission), false);
+  });
   assert.equal(
     PERMISSION_CATALOG.some(item => item.id === PERMISSIONS.INTERNAL_DATA_UPLOAD),
     true,

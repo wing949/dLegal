@@ -128,6 +128,7 @@
             canAdmin: false,
             canCreateProject: false,
             permissions: [],
+            projectAccess: [],
             policyRevision: 0,
             role: '',
             user: null,
@@ -284,11 +285,13 @@
             const permissions = Array.isArray(projectAccessState.permissions)
                 ? projectAccessState.permissions
                 : [];
+            const hasProjectEditorGrant = Array.isArray(projectAccessState.projectAccess) &&
+                projectAccessState.projectAccess.some(grant => grant?.role === 'editor');
             const isOwner = projectAccessState.role === 'owner';
             updateProjectAccessState({
                 phase: 'ready',
                 canRead: true,
-                canEdit: isOwner || permissions.includes('project.update'),
+                canEdit: isOwner || permissions.includes('project.update') || hasProjectEditorGrant,
                 canAdmin: isOwner || permissions.includes('member.manage') || permissions.includes('schedule.template.manage'),
                 canCreateProject: isOwner || permissions.includes('project.create'),
                 stale: false,
@@ -697,6 +700,7 @@
                 canAdmin: profile.canAdmin,
                 canCreateProject: profile.permissions?.includes('project.create') || profile.role === 'owner',
                 permissions: [...(profile.permissions || [])],
+                projectAccess: [...(profile.projectAccess || [])],
                 policyRevision: Number(profile.policyRevision || 0),
                 role: profile.role,
                 user: profile.user
@@ -745,6 +749,7 @@
                 canAdmin: profile.canAdmin, role: profile.role,
                 canCreateProject: profile.permissions?.includes('project.create') || profile.role === 'owner',
                 permissions: [...(profile.permissions || [])],
+                projectAccess: [...(profile.projectAccess || [])],
                 policyRevision: Number(profile.policyRevision || 0),
                 user: profile.user, stale: false, error: ''
             });

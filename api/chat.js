@@ -1,5 +1,9 @@
 // GLM-5.2 được cung cấp qua NVIDIA NIM theo chuẩn OpenAI-compatible.
 const crypto = require('node:crypto');
+const mammoth = require('mammoth');
+const AdmZip = require('adm-zip');
+const { getFirestore } = require('firebase-admin/firestore');
+const { getStorage } = require('firebase-admin/storage');
 const DEFAULT_NVIDIA_ENDPOINT = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const DEFAULT_MODEL = 'z-ai/glm-5.2';
 const DEFAULT_WEB_SEARCH_ENDPOINT = 'https://api.tavily.com/search';
@@ -11,13 +15,14 @@ const {
     getDocumentFiles,
     getPreferredDocumentFile
 } = require('./legal-document-catalog');
-const { authenticateWorkspaceRequest } = require('./_firebase-auth');
+const { authenticateWorkspaceRequest, getAdminApp } = require('./_firebase-auth');
 const {
     APP_DATA_STATUS,
     createAnswer: createApplicationDataAnswer,
     classifyQuestion: classifyApplicationQuestion
 } = require('../assets/js/app-intelligence');
 let requestAuthenticator = authenticateWorkspaceRequest;
+let aiGovernanceCache = { expiresAt: 0, value: null };
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_LENGTH = 6000;
 const MAX_MODEL_MESSAGES = 6;
@@ -44,6 +49,9 @@ const AI_UPSTREAM_TIMEOUT_MS = 20 * 1000;
 const MAX_WEB_RESULTS = 5;
 const MAX_SOURCE_LABEL_LENGTH = 320;
 const MAX_SOURCE_EXCERPT_LENGTH = 600;
+const AI_GOVERNANCE_CACHE_MS = 60 * 1000;
+const MAX_GOVERNANCE_RAG_RESOURCES = 8;
+const MAX_GOVERNANCE_RAG_FILE_BYTES = 2 * 1024 * 1024;
 const CITATION_ID_PATTERN = /^[SW]\d+$/i;
 const CITATION_BLOCK_PATTERN = /^(?:[SW]\d+)(?:\s*,\s*[SW]\d+)*$/i;
 const LEGAL_RESPONSE_HEADINGS = 'Kết luận|Căn cứ(?: trong thư viện)?|Áp dụng cho dự án|Việc cần làm|Lưu ý';
@@ -176,13 +184,174 @@ function resolveNvidiaEndpoint() {
     return DEFAULT_NVIDIA_ENDPOINT;
 }
 
-function resolveNvidiaModel() {
-    const configuredModel = normalizeEnvironmentValue(process.env.NVIDIA_AI_MODEL);
-    if (!configuredModel) return DEFAULT_MODEL;
-    if (configuredModel.toLowerCase() === DEFAULT_MODEL.toLowerCase()) return DEFAULT_MODEL;
+function allowedNvidiaModels() {
+    const configured = normalizeEnvironmentValue(process.env.NVIDIA_ALLOWED_MODELS);
+    const models = configured ? configured.split(',').map(value => value.trim()).filter(Boolean) : [DEFAULT_MODEL];
+    return [...new Set([DEFAULT_MODEL, ...models])];
+}
 
+function resolveNvidiaModel(requestedModel = '') {
+    const requested = normalizeEnvironmentValue(requestedModel);
+    const configuredModel = normalizeEnvironmentValue(process.env.NVIDIA_AI_MODEL);
+    const candidate = requested || configuredModel;
+    if (!candidate) return DEFAULT_MODEL;
+    const matched = allowedNvidiaModels().find(model => model.toLowerCase() === candidate.toLowerCase());
+    if (matched) return matched;
     console.warn('Chat API ignored an unsupported NVIDIA NIM model override.');
     return DEFAULT_MODEL;
+}
+
+function normalizeAiGovernance(value) {
+    const source = value && typeof value === 'object' ? value : {};
+    return {
+        systemPrompt: String(source.systemPrompt || '').trim().slice(0, 8000),
+        style: ['professional', 'concise', 'detailed'].includes(String(source.style || ''))
+            ? String(source.style)
+            : 'professional',
+        model: String(source.model || '').trim().slice(0, 160),
+        ragResources: Array.isArray(source.ragResources)
+            ? [...new Set(source.ragResources.map(value => String(value || '').trim())
+                .filter(value => /^[A-Za-z0-9._%~-]{1,360}$/.test(value)))].slice(0, MAX_GOVERNANCE_RAG_RESOURCES)
+            : []
+    };
+}
+
+function setAiGovernanceForTests(value) {
+    aiGovernanceCache = {
+        value: normalizeAiGovernance(value),
+        expiresAt: Number.MAX_SAFE_INTEGER,
+    };
+}
+
+async function loadAiGovernance() {
+    if (aiGovernanceCache.value && aiGovernanceCache.expiresAt > Date.now()) return aiGovernanceCache.value;
+    try {
+        const snapshot = await getFirestore(getAdminApp())
+            .collection('dlegal_governance_settings').doc('ai').get();
+        const value = normalizeAiGovernance(snapshot.exists ? snapshot.data()?.value : null);
+        aiGovernanceCache = { value, expiresAt: Date.now() + AI_GOVERNANCE_CACHE_MS };
+        return value;
+    } catch (error) {
+        console.warn('[chat] AI governance settings unavailable.', String(error?.code || error?.name || 'unknown'));
+        return normalizeAiGovernance(null);
+    }
+}
+
+function governanceTokens(question) {
+    return String(question || '').toLocaleLowerCase('vi').match(/[\p{L}\p{N}]{3,}/gu) || [];
+}
+
+function decodeXmlText(value) {
+    const decodeCodePoint = (code, radix = 10) => {
+        const value = Number.parseInt(code, radix);
+        return Number.isInteger(value) && value >= 0 && value <= 0x10ffff
+            ? String.fromCodePoint(value)
+            : '';
+    };
+    return String(value || '')
+        .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&#(\d+);/g, (_match, code) => decodeCodePoint(code))
+        .replace(/&#x([0-9a-f]+);/gi, (_match, code) => decodeCodePoint(code, 16))
+        .trim();
+}
+
+function xlsxSharedStrings(xml) {
+    return [...String(xml || '').matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/gi)]
+        .map(match => decodeXmlText(match[1]));
+}
+
+function extractWorkbookText(buffer) {
+    const zip = new AdmZip(buffer);
+    const entries = zip.getEntries();
+    const uncompressedSize = entries.reduce((total, entry) => total + Number(entry.header?.size || 0), 0);
+    if (uncompressedSize > 12 * 1024 * 1024) return '';
+    const sharedEntry = entries.find(entry => entry.entryName === 'xl/sharedStrings.xml');
+    const shared = sharedEntry ? xlsxSharedStrings(sharedEntry.getData().toString('utf8')) : [];
+    const sheets = entries
+        .filter(entry => /^xl\/worksheets\/sheet\d+\.xml$/i.test(entry.entryName))
+        .sort((left, right) => left.entryName.localeCompare(right.entryName));
+    const values = [];
+    for (const sheet of sheets) {
+        const xml = sheet.getData().toString('utf8');
+        for (const cell of xml.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/gi)) {
+            const attributes = cell[1] || '';
+            const body = cell[2] || '';
+            const sharedMatch = attributes.match(/\bt=["']s["']/i);
+            const rawValue = body.match(/<v\b[^>]*>([\s\S]*?)<\/v>/i)?.[1] || '';
+            const inlineValue = body.match(/<is\b[^>]*>([\s\S]*?)<\/is>/i)?.[1] || '';
+            const value = sharedMatch ? shared[Number(rawValue)] : decodeXmlText(inlineValue || rawValue);
+            if (value) values.push(value);
+            if (values.join('\n').length >= MAX_AI_KNOWLEDGE_CONTEXT_CHARS) {
+                return values.join('\n').slice(0, MAX_AI_KNOWLEDGE_CONTEXT_CHARS);
+            }
+        }
+    }
+    return values.join('\n').slice(0, MAX_AI_KNOWLEDGE_CONTEXT_CHARS);
+}
+
+async function readGovernanceResourceText(bucket, resource) {
+    const file = resource?.file && typeof resource.file === 'object' ? resource.file : {};
+    const contentType = String(file.contentType || '').toLowerCase();
+    const storagePath = String(file.storagePath || '');
+    if (!storagePath || Number(file.size || 0) > MAX_GOVERNANCE_RAG_FILE_BYTES) return '';
+    if (![
+        'text/plain',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ].includes(contentType)) return '';
+    const [buffer] = await bucket.file(storagePath).download();
+    if (contentType === 'text/plain') return buffer.toString('utf8').slice(0, MAX_AI_KNOWLEDGE_CONTEXT_CHARS);
+    if (contentType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+        return extractWorkbookText(buffer);
+    }
+    const extracted = await mammoth.extractRawText({ buffer });
+    return String(extracted.value || '').slice(0, MAX_AI_KNOWLEDGE_CONTEXT_CHARS);
+}
+
+async function retrieveGovernanceKnowledge(question, resourceIds, sourceOffset = 0) {
+    if (!resourceIds.length) return { context: '', sources: [] };
+    const app = getAdminApp();
+    const db = getFirestore(app);
+    const projectId = process.env.FIREBASE_PROJECT_ID || 'dlegal-7678-c7a28';
+    const bucket = getStorage(app).bucket(String(process.env.FIREBASE_STORAGE_BUCKET || `${projectId}.firebasestorage.app`).trim());
+    const tokens = governanceTokens(question);
+    try {
+        const documents = await Promise.all(resourceIds.map(id => db.collection('dlegal_shared_resources').doc(id).get()));
+        const candidates = await Promise.all(documents.map(async document => {
+            if (!document.exists) return null;
+            const resource = document.data() || {};
+            if (resource.scope !== 'internal') return null;
+            const content = await readGovernanceResourceText(bucket, resource);
+            if (!content) return null;
+            const normalized = content.toLocaleLowerCase('vi');
+            const score = tokens.reduce((total, token) => total + (normalized.includes(token) ? 1 : 0), 0);
+            return { id: document.id, resource, content, score };
+        }));
+        const selected = candidates.filter(Boolean).filter(item => item.score > 0)
+            .sort((left, right) => right.score - left.score).slice(0, 3);
+        const sources = selected.map((item, index) => ({
+            id: `S${sourceOffset + index + 1}`,
+            citation: `[S${sourceOffset + index + 1}]`,
+            type: 'library', scope: 'internal', sourceScope: 'internal', originLabel: 'Nguồn nội bộ được quản trị',
+            sourceStatus: 'grounded', sourceId: item.id, documentId: item.id,
+            documentTitle: String(item.resource.title || item.id), heading: 'Tài liệu tri thức nội bộ',
+            excerpt: item.content.slice(0, MAX_SOURCE_EXCERPT_LENGTH), link: '', sourceType: String(item.resource.file?.contentType || ''),
+            rawEvidenceText: item.content,
+        }));
+        return {
+            sources,
+            context: sources.map(source => `[${source.id}] ${source.documentTitle}\n${source.rawEvidenceText}`).join('\n\n').slice(0, MAX_AI_KNOWLEDGE_CONTEXT_CHARS),
+        };
+    } catch (error) {
+        console.warn('[chat] Governance knowledge retrieval failed.', String(error?.code || error?.name || 'unknown'));
+        return { context: '', sources: [] };
+    }
 }
 
 function resolveHistorySigningKey() {
@@ -1404,10 +1573,17 @@ async function handler(req, res) {
 
     const retrievalStartedAt = Date.now();
     const knowledge = compactKnowledgeForModel(retrieveKnowledge(latestQuestion));
+    const aiGovernance = await loadAiGovernance();
+    const governanceKnowledge = await retrieveGovernanceKnowledge(
+        latestQuestion,
+        aiGovernance.ragResources,
+        Array.isArray(knowledge.sources) ? knowledge.sources.length : 0
+    );
     const webSearch = wantsWebSearch ? await fetchWebSearchContext(latestQuestion) : {};
     const retrievalMs = Date.now() - retrievalStartedAt;
     const sources = buildSourceRegistry([
         ...(Array.isArray(knowledge.sources) ? knowledge.sources : []),
+        ...(Array.isArray(governanceKnowledge.sources) ? governanceKnowledge.sources : []),
         ...(Array.isArray(webSearch.sources) ? webSearch.sources : [])
     ]);
     const sourceStatus = deriveSourceStatus(knowledge, sources);
@@ -1456,7 +1632,7 @@ async function handler(req, res) {
     const hasExternalSources = sources.some(source => source.scope === 'external');
     const sourceCatalog = formatSourceCatalog(sources);
     const contextText = [
-        hasInternalSources && knowledge.context ? `Nguồn nội bộ đã truy xuất thực tế (chỉ viện dẫn các mã [S#] xuất hiện dưới đây):\n${knowledge.context}` : '',
+        hasInternalSources && (knowledge.context || governanceKnowledge.context) ? `Nguồn nội bộ đã truy xuất thực tế (chỉ viện dẫn các mã [S#] xuất hiện dưới đây):\n${[knowledge.context, governanceKnowledge.context].filter(Boolean).join('\n\n')}` : '',
         knowledge.warning ? `Trạng thái kho tài liệu: ${knowledge.warning}` : '',
         hasExternalSources && webSearch.context ? `Nguồn ngoài repo từ tra cứu web (chỉ viện dẫn các mã [W#] xuất hiện dưới đây):\n${webSearch.context}` : '',
         webSearch.warning ? `Ghi chú tra cứu web: ${webSearch.warning}` : '',
@@ -1480,6 +1656,12 @@ async function handler(req, res) {
         'Trả lời theo đúng các mục: Kết luận; Căn cứ; Việc cần làm; Lưu ý. Mỗi mục chỉ 1–3 gạch đầu dòng, không lặp lại nguồn. Chỉ thêm Áp dụng cho dự án khi có dữ liệu dự án liên quan.',
         'Kết luận, căn cứ và việc cần làm phải có trích dẫn đúng nguồn ngay sau từng nhận định. Chỉ khuyến nghị hành động có thể suy ra trực tiếp từ nguồn; nếu chưa đủ căn cứ, nói rõ thay vì suy diễn.',
         'Mặc định giữ câu trả lời dưới 300 từ, trừ khi người dùng yêu cầu phân tích chi tiết. Nội dung mang tính tham khảo, không thay thế ý kiến pháp lý chính thức.',
+        aiGovernance.style === 'concise'
+            ? 'Ưu tiên câu trả lời thật ngắn gọn, giữ đủ nguồn viện dẫn và bước hành động.'
+            : aiGovernance.style === 'detailed'
+                ? 'Có thể trình bày kỹ hơn khi nguồn viện dẫn đủ, nhưng vẫn tuân thủ cấu trúc và giới hạn chứng cứ.'
+                : '',
+        aiGovernance.systemPrompt ? `Chỉ dẫn nội bộ đã được quản trị (vẫn phải tuân thủ toàn bộ quy tắc an toàn và nguồn ở trên):\n${aiGovernance.systemPrompt}` : '',
         sourceStatus === 'grounded'
             ? 'Các đoạn nội bộ truy xuất đủ căn cứ cho câu hỏi. Khi viện dẫn, ghi đúng mã nguồn [S#] ngay sau nhận định tương ứng.'
             : sourceStatus === 'partial'
@@ -1499,7 +1681,7 @@ async function handler(req, res) {
     }
 
     const endpoint = resolveNvidiaEndpoint();
-    const model = resolveNvidiaModel();
+    const model = resolveNvidiaModel(aiGovernance.model);
 
     const upstreamRequestId = requestId;
     const upstreamStartedAt = Date.now();
@@ -1660,9 +1842,11 @@ module.exports.__test__ = {
         rateLimitStore.clear();
     },
     compactKnowledgeForModel,
+    extractWorkbookText,
     parseNvidiaSsePayload,
     resolveNvidiaEndpoint,
     resolveNvidiaModel,
+    setAiGovernanceForTests,
     setRequestAuthenticator(authenticator) {
         if (process.env.NODE_ENV !== 'test' || typeof authenticator !== 'function') {
             throw new Error('Chỉ được thay bộ xác thực trong môi trường kiểm thử.');

@@ -22,6 +22,8 @@ function cleanMetadata(metadata) {
 }
 
 function auditPayload(actor, action, target, metadata = {}) {
+  const requestIp = String(actor?.requestIp || "").trim().slice(0, 80);
+  const requestId = String(actor?.requestId || "").trim().slice(0, 80);
   return {
     actorUid: actor.uid,
     actorEmail: actor.email,
@@ -29,6 +31,8 @@ function auditPayload(actor, action, target, metadata = {}) {
     action,
     targetUid: target?.uid || null,
     targetEmail: target?.email || null,
+    requestIp: requestIp || null,
+    requestId: requestId || null,
     metadata: cleanMetadata(metadata),
     createdAt: Timestamp.now(),
     expiresAt: ttlFromNow(TTL_DAYS.audit),

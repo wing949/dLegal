@@ -12,6 +12,7 @@ const {
   projectMarkerIdForProject,
   tombstoneIdForProject,
 } = require("./deleted-projects");
+const { hasProjectEditorAccess } = require("./governance");
 
 const MAX_PROJECTS = 200;
 const MAX_AGGREGATE_BYTES = 450 * 1024;
@@ -424,6 +425,18 @@ function normalizeActor(actor) {
   return { ...actor, uid, role: String(actor?.role || "").trim() };
 }
 
+async function assertProjectUpdateAccess({ db, transaction, actor, projectIds }) {
+  if (hasPermission(actor, PERMISSIONS.PROJECT_UPDATE)) return;
+  const allowed = await Promise.all(projectIds.map(projectId => hasProjectEditorAccess({
+    db,
+    transaction,
+    projectId,
+    uid: actor.uid,
+  })));
+  if (allowed.length && allowed.every(Boolean)) return;
+  fail("permission-denied", "Tài khoản không có quyền cập nhật dự án được chọn.");
+}
+
 function currentState(snapshot) {
   if (!snapshot.exists) return { schemaVersion: 1, projects: [], revision: 0 };
   const data = snapshot.data() || {};
@@ -474,7 +487,7 @@ async function saveProjectComment({ db, actor, input, now = new Date() }) {
   if (!db?.runTransaction || !db?.doc) {
     fail("failed-precondition", "Firestore chưa sẵn sàng.");
   }
-  const normalizedActor = assertEditor(actor);
+  const normalizedActor = normalizeActor(actor);
   const projectId = normalizeProjectId(input?.projectId);
   const stepId = input?.stepId;
   const itemIndex = input?.itemIndex;
@@ -498,6 +511,12 @@ async function saveProjectComment({ db, actor, input, now = new Date() }) {
     if (!project) {
       fail("not-found", "Dự án không còn tồn tại.");
     }
+    await assertProjectUpdateAccess({
+      db,
+      transaction,
+      actor: normalizedActor,
+      projectIds: [projectId],
+    });
     if (iterationId) {
       const iterations = project[`step_${stepId}_iterations`];
       if (!Array.isArray(iterations) || !iterations.includes(iterationId)) {
@@ -586,11 +605,12 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         JSON.stringify(nextById.get(projectId))
       ));
     if (changedExistingIds.length) {
-      assertPermission(
-        actor,
-        PERMISSIONS.PROJECT_UPDATE,
-        "Tài khoản không có quyền cập nhật dự án.",
-      );
+      await assertProjectUpdateAccess({
+        db,
+        transaction,
+        actor: normalizedActor,
+        projectIds: changedExistingIds,
+      });
       const previousById = new Map(
         normalizedPreviousProjects.map(project => [normalizeProjectId(project?.id), project]),
       );
@@ -620,10 +640,17 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
       );
     }
     if (!changedExistingIds.length && !newIds.length) {
-      if (
-        !hasPermission(actor, PERMISSIONS.PROJECT_CREATE) &&
-        !hasPermission(actor, PERMISSIONS.PROJECT_UPDATE)
-      ) {
+      const canUpdateAnyProject = await Promise.all(normalizedPreviousProjects.map(project => (
+        hasProjectEditorAccess({
+          db,
+          transaction,
+          projectId: normalizeProjectId(project?.id),
+          uid: normalizedActor.uid,
+        })
+      )));
+      if (!hasPermission(actor, PERMISSIONS.PROJECT_CREATE) &&
+          !hasPermission(actor, PERMISSIONS.PROJECT_UPDATE) &&
+          !canUpdateAnyProject.some(Boolean)) {
         fail("permission-denied", "Tài khoản không có quyền lưu dữ liệu dự án.");
       }
     }

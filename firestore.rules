@@ -33,6 +33,8 @@ rules_version = '2';
 // imageData (WebP data URL, <=90,000 characters), updatedAt (request time).
 // dlegal_user_provision_jobs, dlegal_auth_rpc_rate_limits and
 // dlegal_access_audit: Vercel Admin SDK only.
+// dlegal_notifications/{id}: deadline alerts are created by a Vercel cron;
+// the recipient can read their own alerts, while all mutations remain server-owned.
 //
 // Authorization is sourced from dlegal_workspace_members, never from client
 // data. Active viewer+ may read workspace data; editor/admin/owner may write.
@@ -947,7 +949,25 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /dlegal_notifications/{notificationId} {
+      allow get, list: if isActiveWorkspaceMember() &&
+        resource.data is map && resource.data.recipientUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
     match /dlegal_industrial_zones/{zoneId} {
+      allow read, write: if false;
+    }
+
+    match /dlegal_governance_settings/{settingId} {
+      allow read, write: if false;
+    }
+
+    match /dlegal_departments/{departmentId} {
+      allow read, write: if false;
+    }
+
+    match /dlegal_project_access/{accessId} {
       allow read, write: if false;
     }
 

@@ -13,12 +13,19 @@
     },
     "api/project-file-maintenance.js": {
       "maxDuration": 60
+    },
+    "api/notification-cron.js": {
+      "maxDuration": 60
     }
   },
   "crons": [
     {
       "path": "/api/project-file-maintenance",
       "schedule": "0 19 * * *"
+    },
+    {
+      "path": "/api/notification-cron",
+      "schedule": "0 0 * * *"
     }
   ],
   "rewrites": [

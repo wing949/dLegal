@@ -165,6 +165,8 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 - PR #109–#111: thiết kế lại card Thư viện văn bản mobile và căn nhãn phân loại.
 - Bản kế tiếp: chuẩn hóa chiều rộng card biểu mẫu giữa mọi nhóm thủ tục; nhóm thiếu card vẫn giữ các ô trống thay vì kéo giãn card còn lại.
 
+- 12/08/2026: hoàn tất các giai đoạn ADCP còn lại. Governance vận hành qua Auth RPC và collection riêng: roadmap/taxonomy, cảnh báo deadline có escalation idempotent, AI prompt/model/RAG, phòng ban có Trưởng phòng và Phó phòng, quyền Editor theo từng dự án, audit có IP/request ID và analytics điểm nghẽn. Tệp biểu mẫu/RAG của Governance dùng signed upload URL 10 phút rồi xác nhận lại metadata ở backend; không nạp Firebase compat trong Admin. Mobile biến bảng roadmap thành các biểu mẫu dọc để không mất trường hoặc tạo cuộn ngang.
+
 Baseline ngay trước đợt audit này: `ff706fd`. Dùng `git log` để lấy trạng thái mới hơn.
 
 ## 8. Rủi ro và nguyên tắc tiếp tục

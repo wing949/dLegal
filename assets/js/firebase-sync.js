@@ -25,6 +25,13 @@
         SCHEDULE_TEMPLATE_MANAGE: 'schedule.template.manage',
         MEMBER_MANAGE: 'member.manage',
         MASTER_DATA_MANAGE: 'master_data.manage',
+        ROADMAP_MANAGE: 'roadmap.manage',
+        NOTIFICATION_MANAGE: 'notification.manage',
+        AI_GOVERNANCE_MANAGE: 'ai.governance.manage',
+        ORG_STRUCTURE_MANAGE: 'organization.structure.manage',
+        PROJECT_ACCESS_MANAGE: 'project.access.manage',
+        AUDIT_VIEW: 'audit.view',
+        ANALYTICS_VIEW: 'analytics.view',
         ROLE_POLICY_MANAGE: 'role_policy.manage'
     });
     const ALL_PERMISSION_IDS = Object.freeze(Object.values(ACCESS_PERMISSIONS));
@@ -301,8 +308,20 @@
             : { permissions: [], revision: 0 };
         const permissions = policy.permissions;
         const canRead = active && permissions.includes(ACCESS_PERMISSIONS.WORKSPACE_ACCESS);
+        let projectAccess = [];
+        if (canRead && typeof window.DLegalAuthClient?.call === 'function') {
+            try {
+                const result = await window.DLegalAuthClient.call('listMyProjectAccess', {});
+                projectAccess = Array.isArray(result?.grants) ? result.grants : [];
+            } catch (error) {
+                console.warn('Không thể tải quyền theo dự án; giữ nguyên quyền workspace.', error);
+            }
+        }
         const profileForChecks = { role, permissions };
-        const canEdit = canRead && hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.PROJECT_UPDATE);
+        const canEdit = canRead && (
+            hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.PROJECT_UPDATE) ||
+            projectAccess.some(grant => grant?.role === 'editor')
+        );
         const canAdmin = canRead && (
             hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.MEMBER_MANAGE) ||
             hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE)
@@ -328,6 +347,7 @@
             canEdit,
             canAdmin,
             permissions,
+            projectAccess,
             policyRevision: policy.revision,
             mfaRequired,
             mfaVerified,
@@ -536,11 +556,7 @@
 
     async function saveProjects(projects, expectedRevision = null) {
         const profile = await ensureCloudAccess('read');
-        if (
-            !profile ||
-            (!hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE) &&
-                !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_UPDATE))
-        ) return { ok: false, reason: 'forbidden' };
+        if (!profile?.canRead || !profile?.canEdit) return { ok: false, reason: 'forbidden' };
         if (!window.DLegalAuthClient?.call) {
             return { ok: false, reason: 'unavailable', error: new Error('Dịch vụ lưu dự án chưa sẵn sàng.') };
         }
@@ -1305,6 +1321,36 @@
             console.warn('Không thể đồng bộ tài liệu dùng chung.', error);
             if (typeof onError === 'function') onError(error);
         });
+    }
+
+    async function subscribeWorkspaceNotifications(onNotifications, onError) {
+        const profile = await ensureCloudAccess('read');
+        const uid = String(profile?.user?.uid || '').trim();
+        if (!profile || !uid) return () => {};
+        return db.collection('dlegal_notifications')
+            .where('recipientUid', '==', uid)
+            .orderBy('createdAt', 'desc')
+            .limit(100)
+            .onSnapshot(snapshot => {
+                const notifications = snapshot.docs.map(document => {
+                    const data = document.data() || {};
+                    return {
+                        id: document.id,
+                        projectId: String(data.projectId || ''),
+                        workItemId: String(data.workItemId || ''),
+                        status: String(data.status || 'warning'),
+                        title: String(data.title || ''),
+                        message: String(data.message || ''),
+                        deadline: String(data.deadline || ''),
+                        daysRemaining: Number(data.daysRemaining || 0),
+                        createdAt: data.createdAt || null
+                    };
+                });
+                if (typeof onNotifications === 'function') onNotifications(notifications);
+            }, error => {
+                console.warn('Không thể theo dõi thông báo deadline.', error);
+                if (typeof onError === 'function') onError(error);
+            });
     }
 
     async function getSharedResourceFileUrl(resource = {}) {
@@ -2106,6 +2152,7 @@
         discardWorkItemDraftFiles,
         uploadSharedResource,
         subscribeSharedResources,
+        subscribeWorkspaceNotifications,
         getSharedResourceFileUrl,
         uploadOrganizationAttachment,
         discardOrganizationAttachmentDraftFiles,

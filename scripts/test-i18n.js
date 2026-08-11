@@ -6,6 +6,7 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync("assets/js/i18n.js", "utf8");
 const appCatalogSource = fs.readFileSync("assets/js/i18n-app-catalog.js", "utf8");
+const governanceCatalogSource = fs.readFileSync("assets/js/i18n-governance-catalog.js", "utf8");
 const storage = new Map();
 const window = {
   localStorage: {
@@ -17,6 +18,7 @@ const window = {
 };
 vm.runInNewContext(source, { window }, { filename: "assets/js/i18n.js" });
 vm.runInNewContext(appCatalogSource, { window }, { filename: "assets/js/i18n-app-catalog.js" });
+vm.runInNewContext(governanceCatalogSource, { window }, { filename: "assets/js/i18n-governance-catalog.js" });
 
 const i18n = window.DLegalI18n;
 assert.equal(typeof i18n?.t, "function");
@@ -59,6 +61,8 @@ const baseCss = fs.readFileSync("assets/css/00-base.css", "utf8");
 const mobileCss = fs.readFileSync("assets/css/60-mobile.css", "utf8");
 assert.match(app, /dlegal-language-switcher--app/, "Ứng dụng phải dùng bộ chọn ngôn ngữ toàn cục.");
 assert.match(app, /i18n-app-catalog[.]js/, "Ứng dụng phải tải catalog giao diện riêng.");
+const admin = fs.readFileSync("admin-users.html", "utf8");
+assert.match(admin, /i18n-governance-catalog[.]js/, "Quản trị phải tải catalog governance tách riêng.");
 assert.match(baseCss, /dlegal-language-switcher--app [^{]*\{[\s\S]*border-radius:\s*50%/, "Nút ngôn ngữ ứng dụng phải là icon tròn.");
 assert.match(mobileCss, /dlegal-language-switcher--app [^{]*\{[\s\S]*width:\s*38px/, "Nút ngôn ngữ mobile phải đồng bộ kích thước với nút giao diện cạnh nó.");
 

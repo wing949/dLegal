@@ -70,10 +70,12 @@ async function main() {
             origin: [
                 'https://legal.dacvn.top',
                 'http://localhost:3000',
-                'http://127.0.0.1:3000'
+                'http://127.0.0.1:3000',
+                'http://localhost:4173',
+                'http://127.0.0.1:4173'
             ],
             method: ['GET', 'PUT', 'POST', 'DELETE', 'HEAD', 'OPTIONS'],
-            responseHeader: ['Content-Type', 'x-goog-resumable', 'x-goog-meta-*', 'Authorization'],
+            responseHeader: ['Content-Type', 'x-goog-resumable', 'x-goog-meta-*', 'x-goog-if-generation-match', 'Authorization'],
             maxAgeSeconds: 3600
         }
     ];

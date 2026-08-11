@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const AdmZip = require('adm-zip');
 
 function readRepoFile(relativePath) {
     return fs.readFileSync(path.resolve(__dirname, relativePath), 'utf8');
@@ -20,6 +21,19 @@ const validRequestAuthenticator = async () => ({
     role: 'editor'
 });
 chatApi.__test__.setRequestAuthenticator(validRequestAuthenticator);
+chatApi.__test__.setAiGovernanceForTests({});
+const governanceWorkbook = new AdmZip();
+governanceWorkbook.addFile('xl/sharedStrings.xml', Buffer.from(
+    '<?xml version="1.0"?><sst><si><t>Internal legal procedure</t></si><si><t>Deadline control</t></si></sst>',
+));
+governanceWorkbook.addFile('xl/worksheets/sheet1.xml', Buffer.from(
+    '<?xml version="1.0"?><worksheet><sheetData><row><c t="s"><v>0</v></c><c t="s"><v>1</v></c></row></sheetData></worksheet>',
+));
+assert.match(
+    chatApi.__test__.extractWorkbookText(governanceWorkbook.toBuffer()),
+    /Internal legal procedure[\s\S]*Deadline control/,
+    'RAG must extract shared strings from approved XLSX knowledge files.',
+);
 const createHistoryProof = (content, sourceStatus, uid = 'test-editor') => (
     chatApi.__test__.createAssistantHistoryProof({ uid, content, sourceStatus })
 );
