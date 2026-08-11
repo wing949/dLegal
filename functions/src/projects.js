@@ -21,6 +21,7 @@ const MAX_COMMENT_LENGTH = 2000;
 const MAX_PROPOSAL_ID_LENGTH = 160;
 const MAX_SCHEDULE_REASON_LENGTH = 500;
 const DEFAULT_PROJECT_WORKFLOW_STEP_IDS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8]);
+const PROJECT_SCHEDULE_COLLECTION = "dlegal_project_schedules";
 
 function normalizeExpectedRevision(value) {
   if (!Number.isInteger(value) || value < 0 || value > 1000000) {
@@ -290,6 +291,66 @@ function buildPlanFromProposal(project, schedule, reason, actor, now) {
       durationWorkingDays: task.durationWorkingDays,
       assignee: String(project.stepAssignees?.[task.id] || ""),
     })),
+  };
+}
+
+function buildCanonicalScheduleFromProposal({
+  current,
+  projectId,
+  projectMarkerId,
+  schedule,
+  plan,
+  actor,
+  now,
+}) {
+  const existing = current && typeof current === "object" ? current : null;
+  if (existing && (
+    existing.schemaVersion !== 1 ||
+    existing.id !== projectMarkerId ||
+    existing.projectId !== projectId ||
+    existing.projectMarkerId !== projectMarkerId
+  )) {
+    fail("failed-precondition", "Lịch deadline canonical không khớp dự án.");
+  }
+  const currentRevision = existing ? Number(existing.scheduleRevision) : 0;
+  if (!Number.isInteger(currentRevision) || currentRevision < 0) {
+    fail("failed-precondition", "Revision lịch deadline canonical hiện tại không hợp lệ.");
+  }
+  const scheduleRevision = currentRevision + 1;
+  const existingSteps = existing?.stepSchedules && typeof existing.stepSchedules === "object" &&
+    !Array.isArray(existing.stepSchedules)
+    ? existing.stepSchedules
+    : {};
+  const stepSchedules = { ...existingSteps };
+  schedule.tasks.forEach(task => {
+    stepSchedules[String(task.id)] = {
+      stepId: Number(task.id),
+      plannedStartDate: task.plannedStart,
+      plannedDurationWorkingDays: task.durationWorkingDays,
+      plannedDeadlineDate: task.plannedFinish,
+      scheduleRevision,
+      lastPlanId: plan.id,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    };
+  });
+  return {
+    schemaVersion: 1,
+    id: projectMarkerId,
+    projectId,
+    projectMarkerId,
+    scheduleRevision,
+    activePlanId: typeof existing?.activePlanId === "string" ? existing.activePlanId : "",
+    latestVersion: Number.isInteger(existing?.latestVersion) && existing.latestVersion >= 0
+      ? existing.latestVersion
+      : 0,
+    stepSchedules,
+    workItemTargets: existing?.workItemTargets && typeof existing.workItemTargets === "object" &&
+      !Array.isArray(existing.workItemTargets)
+      ? existing.workItemTargets
+      : {},
+    updatedAt: now,
+    updatedBy: actor.uid,
   };
 }
 
@@ -580,7 +641,7 @@ async function acceptProjectScheduleProposal({
   reason,
   now = new Date(),
 }) {
-  if (!db?.runTransaction || !db?.doc) {
+  if (!db?.runTransaction || !db?.doc || !db?.collection) {
     fail("failed-precondition", "Firestore chưa sẵn sàng.");
   }
   const normalizedActor = normalizeActor(actor);
@@ -594,9 +655,14 @@ async function acceptProjectScheduleProposal({
   const revision = normalizeExpectedRevision(expectedRevision);
   const normalizedReason = normalizeScheduleReason(reason);
   const stateRef = db.doc(APP_STATE_PATH);
+  const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
+  const canonicalScheduleRef = db.collection(PROJECT_SCHEDULE_COLLECTION).doc(projectMarkerId);
 
   return db.runTransaction(async transaction => {
-    const snapshot = await transaction.get(stateRef);
+    const [snapshot, canonicalScheduleSnapshot] = await Promise.all([
+      transaction.get(stateRef),
+      transaction.get(canonicalScheduleRef),
+    ]);
     const state = currentState(snapshot);
     if (state.revision !== revision) {
       fail("failed-precondition", "Dữ liệu dự án đã thay đổi trên thiết bị khác.", {
@@ -662,8 +728,19 @@ async function acceptProjectScheduleProposal({
     proposal.reason = normalizedReason;
     proposal.acceptedSchedule = proposedSchedule;
 
+    const canonicalSchedule = buildCanonicalScheduleFromProposal({
+      current: canonicalScheduleSnapshot.exists ? canonicalScheduleSnapshot.data() : null,
+      projectId: normalizedProjectId,
+      projectMarkerId,
+      schedule: proposedSchedule,
+      plan,
+      actor: normalizedActor,
+      now,
+    });
+
     const nextProjects = normalizeProjects(normalized.projects).projects;
     const nextRevision = state.revision + 1;
+    transaction.set(canonicalScheduleRef, canonicalSchedule, { merge: false });
     transaction.set(stateRef, {
       schemaVersion: 1,
       projects: nextProjects,

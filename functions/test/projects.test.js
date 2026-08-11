@@ -324,6 +324,10 @@ test("chấp nhận đề xuất tiến độ chạy nguyên tử, cần schedul
   assert.equal(result.project.schedule.proposals[0].confirmedBy, "schedule-1");
   assert.equal(result.project.startDates["1"], "2026-01-05");
   assert.equal(db.docs.get(APP_STATE_PATH).revision, 5);
+  const canonicalSchedule = db.docs.get(`dlegal_project_schedules/${projectMarkerIdForProject("1")}`);
+  assert.equal(canonicalSchedule.scheduleRevision, 1, "Chấp nhận đề xuất phải tạo revision lịch canonical để lần hydrate sau không khôi phục ngày cũ");
+  assert.equal(canonicalSchedule.stepSchedules["1"].plannedStartDate, "2026-01-05");
+  assert.equal(canonicalSchedule.stepSchedules["2"].plannedDeadlineDate, "2026-01-07");
 
   await assert.rejects(
     acceptProjectScheduleProposal({
@@ -347,6 +351,68 @@ test("chấp nhận đề xuất tiến độ chạy nguyên tử, cần schedul
     }),
     error => error.code === "invalid-argument",
   );
+});
+
+test("chấp nhận đề xuất cập nhật lịch thủ tục canonical nhưng giữ đầu việc đã lập riêng", async () => {
+  const projectId = "D2503";
+  const markerId = projectMarkerIdForProject(projectId);
+  const proposal = draftScheduleProposal("template_cascade_1");
+  proposal.proposedSchedule.tasks[0] = {
+    ...proposal.proposedSchedule.tasks[0],
+    plannedStart: "2026-02-02",
+    plannedFinish: "2026-02-02",
+  };
+  proposal.proposedSchedule.tasks[1] = {
+    ...proposal.proposedSchedule.tasks[1],
+    plannedStart: "2026-02-03",
+    plannedFinish: "2026-02-04",
+  };
+  proposal.proposedSchedule.projectStart = "2026-02-02";
+  proposal.proposedSchedule.projectFinish = "2026-02-04";
+  const target = {
+    workItemId: "D2503__s2__submission",
+    stepId: 2,
+    scheduleMode: "fixed",
+    plannedStartDate: "2026-01-07",
+    plannedDurationWorkingDays: 1,
+    plannedDeadlineDate: "2026-01-07",
+    scheduleRevision: 7,
+  };
+  const db = new Db({
+    [APP_STATE_PATH]: state([{ id: projectId, schedule: { proposals: [proposal] } }]),
+    [`dlegal_project_schedules/${markerId}`]: {
+      schemaVersion: 1,
+      id: markerId,
+      projectId,
+      projectMarkerId: markerId,
+      scheduleRevision: 7,
+      stepSchedules: {
+        "2": {
+          stepId: 2,
+          plannedStartDate: "2026-01-06",
+          plannedDurationWorkingDays: 2,
+          plannedDeadlineDate: "2026-01-07",
+          scheduleRevision: 7,
+        },
+      },
+      workItemTargets: { [target.workItemId]: target },
+    },
+  });
+
+  await acceptProjectScheduleProposal({
+    db,
+    actor: scheduleActor,
+    projectId,
+    proposalId: proposal.id,
+    expectedRevision: 4,
+    reason: "Áp dụng lại tiến độ chuẩn từ bước mốc mới.",
+    now: new Date("2026-08-11T09:00:00.000Z"),
+  });
+
+  const canonical = db.docs.get(`dlegal_project_schedules/${markerId}`);
+  assert.equal(canonical.scheduleRevision, 8, "Lịch canonical phải tăng revision để subscriber nhận đúng đề xuất mới");
+  assert.equal(canonical.stepSchedules["2"].plannedStartDate, "2026-02-03", "Subscriber không được khôi phục ngày thủ tục cũ");
+  assert.deepEqual(canonical.workItemTargets[target.workItemId], target, "Đầu việc đã lập lịch riêng phải được giữ để người dùng tự điều chỉnh tiếp");
 });
 
 test("Comment được cập nhật nguyên tử mà không ghi đè dữ liệu dự án khác", async () => {

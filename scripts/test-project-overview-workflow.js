@@ -135,7 +135,12 @@ function testContracts() {
     }
     includes(app, 'assets/js/schedule-template.js?v=20260810-01', 'Ứng dụng phải tải mẫu tiến độ sau bộ máy lịch');
     includes(tracker, 'function buildProjectCreationScheduleSetup(', 'Tạo dự án phải tạo snapshot lịch từ mẫu thay vì sinh hạn tuần tự');
-    includes(tracker, "mode: PROJECT_CREATION_SCHEDULE_MODE.MANUAL", 'Tạo dự án phải hỗ trợ chế độ tự lập kế hoạch không có ngày mặc định');
+    assert.equal(app.includes('newProjectScheduleMode'), false, 'Biểu mẫu thêm dự án không được hiển thị lựa chọn khởi tạo tiến độ');
+    assert.equal(app.includes('newProjScheduleAnchor'), false, 'Biểu mẫu thêm dự án không được yêu cầu nhập ngày mốc tiến độ');
+    includes(tracker, 'function buildTemplateCascadeProposal(', 'Sửa mốc Bước 1 hoặc 2 phải tạo lịch còn lại từ mẫu chuẩn');
+    includes(tracker, 'function showTemplateCascadeChoice(', 'Sửa lịch tại hai bước mốc phải hỏi người dùng có áp dụng mẫu chuẩn hay không');
+    includes(tracker, 'let anchorSaved = false;', 'Thông báo áp dụng mẫu phải phân biệt lỗi lưu bước mốc với lỗi cascade');
+    includes(tracker, 'cascadeRequested && anchorSaved', 'Chỉ được báo đã lưu bước mốc khi RPC lưu lịch đã xác nhận thành công');
     includes(tracker, "name: 'Kế hoạch ban đầu'", 'Áp dụng mẫu phải lưu phiên bản Kế hoạch ban đầu độc lập cho dự án');
     includes(schedule, "['FS', 'SS', 'FF', 'SF']", 'Lịch dự án phải giữ đủ bốn loại liên kết của mẫu');
     includes(schedule, 'acceptProjectScheduleProposal', 'Chấp nhận đề xuất lịch phải gọi RPC riêng thay vì ghi trực tiếp từ trình duyệt');
@@ -1305,8 +1310,7 @@ function testProjectCreationScheduleBehavior() {
             appliedAt: '2026-08-10T00:00:00.000Z'
         });
         template.tasks['5'].dependencies[0].lagWorkingDays = 99;
-        const manual = buildProjectCreationScheduleSetup({ mode: 'manual' });
-        return JSON.stringify({ applied, manual });
+        return JSON.stringify({ applied });
     })()`, context));
 
     assert.deepEqual(result.applied.workflowStepIds, [1, 2, 3, 4, 5, 6, 7, 8], 'Áp dụng mẫu phải nhận đúng tập thủ tục của mẫu');
@@ -1318,18 +1322,15 @@ function testProjectCreationScheduleBehavior() {
     assert.equal(result.applied.schedule.tasks['5'].dependencies[0].lagWorkingDays, 15, 'Snapshot dự án phải độc lập với lần sửa mẫu về sau');
     assert.equal(result.applied.schedule.planVersions.length, 1, 'Áp dụng mẫu phải tạo một Kế hoạch ban đầu');
     assert.equal(result.applied.schedule.planVersions[0].name, 'Kế hoạch ban đầu');
-    assert.equal(result.manual.schedule.mode, 'manual', 'Tự lập kế hoạch phải lưu chế độ thủ công');
-    assert.deepEqual(result.manual.startDates, {}, 'Tự lập kế hoạch không được sinh ngày mặc định');
-    assert.equal(result.manual.schedule.planVersions.length, 0, 'Tự lập kế hoạch không được tạo baseline giả');
 }
 
-async function testCreateNewProjectScheduleModes() {
-    async function createProjectWithMode(mode) {
+async function testCreateNewProjectAlwaysUsesScheduleTemplate() {
+    async function createProject() {
         const { context, elements } = createTrackerContext();
         const input = value => ({ value, files: [] });
-        elements.set('newProjCode', input(mode === 'template' ? 'TPL-001' : 'MAN-001'));
+        elements.set('newProjCode', input('TPL-001'));
         elements.set('newProjShortName', input('Lịch'));
-        elements.set('newProjName', input(`Dự án ${mode}`));
+        elements.set('newProjName', input('Dự án theo mẫu'));
         elements.set('newProjInvestor', input('Chủ đầu tư'));
         elements.set('newProjAddress', input('Đà Nẵng'));
         elements.set('newProjIndustrialPark', input(''));
@@ -1339,17 +1340,6 @@ async function testCreateNewProjectScheduleModes() {
         elements.set('newProjConstructionLevel', input('cap-ii'));
         elements.set('newProjLogo', input(''));
         elements.set('newProjRenderings', input(''));
-        elements.set('newProjScheduleAnchor', input('2026-06-29'));
-        elements.set('newProjSchedulePreview', { textContent: '', dataset: {} });
-        elements.set('newProjScheduleAnchorField', { hidden: false });
-        elements.set('newProjScheduleTemplateNotice', { hidden: false });
-        const modeInput = { value: mode, checked: true };
-        const templateInput = { value: 'template', checked: mode === 'template' };
-        context.document.querySelector = selector => {
-            if (selector.includes(':checked')) return modeInput;
-            if (selector.includes('[value="template"]')) return templateInput;
-            return null;
-        };
         context.canCreateProjectWorkspace = () => true;
         context.saveProjectsState = () => {};
         context.selectProject = () => {};
@@ -1363,17 +1353,100 @@ async function testCreateNewProjectScheduleModes() {
         return JSON.parse(vm.runInContext('JSON.stringify(projects.at(-1))', context));
     }
 
-    const templated = await createProjectWithMode('template');
+    const templated = await createProject();
     assert.equal(templated.schedule.mode, 'template');
-    assert.equal(templated.startDates['2'], '2026-06-29', 'Tạo dự án theo mẫu phải giữ ngày mốc người dùng nhập');
+    assert.equal(templated.startDates['2'], vm.runInContext('formatDateInputValue(getLocalToday())', createTrackerContext().context), 'Tạo dự án phải lấy ngày hiện tại làm mốc tiêu chuẩn khi không hiển thị tùy chọn');
     assert.equal(templated.schedule.template.revision, 3);
     assert.equal(templated.schedule.planVersions[0].id, `${templated.id}_v0`, 'Baseline tạo dự án phải có ID riêng theo dự án');
     assert.equal(templated.startDates['9'], undefined, 'Không được giữ logic cũ tạo hạn cho Bước 9 không tồn tại');
+}
 
-    const manual = await createProjectWithMode('manual');
-    assert.equal(manual.schedule.mode, 'manual');
-    assert.deepEqual(manual.startDates, {}, 'Tạo dự án tự lập kế hoạch không được tạo ngày giả');
-    assert.equal(manual.schedule.planVersions.length, 0);
+function testTemplateCascadeProposalBehavior() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.workflowStepIds = [1, 2, 3, 5, 8];
+        project.startDates = { 1: '2026-05-01', 2: '2026-06-29' };
+        project.deadlines = { 1: '2026-06-26', 2: '2026-08-28' };
+        project.stepDurations = { 1: 41, 2: 45 };
+        const template = DLegalScheduleTemplate.createDefaultScheduleTemplate();
+        template.revision = 9;
+        const fromStepTwo = buildTemplateCascadeProposal(project, 2, {
+            plannedStartDate: '2026-07-06',
+            plannedDeadlineDate: '2026-09-04',
+            plannedDurationWorkingDays: 45
+        }, template, '2026-08-11T00:00:00.000Z');
+        const customAnchorTemplate = DLegalScheduleTemplate.createDefaultScheduleTemplate();
+        customAnchorTemplate.anchorStepId = '5';
+        const fromStepTwoWithCustomAnchor = buildTemplateCascadeProposal(project, 2, {
+            plannedStartDate: '2026-07-06',
+            plannedDeadlineDate: '2026-09-04',
+            plannedDurationWorkingDays: 45
+        }, customAnchorTemplate, '2026-08-11T00:00:00.000Z');
+        const fromStepOne = buildTemplateCascadeProposal(project, 1, {
+            plannedStartDate: '2026-07-06',
+            plannedDeadlineDate: '2026-07-31',
+            plannedDurationWorkingDays: 20
+        }, DLegalScheduleTemplate.createDefaultScheduleTemplate(), '2026-08-11T00:00:00.000Z');
+        return JSON.stringify({ fromStepTwo, fromStepTwoWithCustomAnchor, fromStepOne });
+    })()`, context));
+
+    assert.deepEqual(result.fromStepTwo.workflowStepIds, [1, 2, 3, 5, 8], 'Áp dụng lịch chuẩn chỉ được tính các thủ tục hiện đang áp dụng cho dự án');
+    assert.equal(result.fromStepTwo.proposedSchedule.tasks.length, 5, 'Đề xuất chuẩn chỉ bao gồm thủ tục đang áp dụng');
+    const byId = Object.fromEntries(result.fromStepTwo.proposedSchedule.tasks.map(task => [task.id, task]));
+    assert.equal(byId['1'].plannedStart, '2026-05-01', 'Khi sửa Bước 2, mốc Bước 1 đã có phải được giữ nguyên');
+    assert.equal(byId['2'].plannedStart, '2026-07-06', 'Khi sửa Bước 2, lịch vừa nhập phải là mốc cho các bước còn lại');
+    assert.equal(byId['3'].plannedStart, '2026-07-06', 'Bước SS+0 phải được tính lại song song từ mốc mới');
+    assert.equal(byId['5'].plannedStart, '2026-07-27', 'Bước SS+15 phải được tính theo ngày làm việc từ mốc mới');
+    assert.equal(result.fromStepTwo.template.revision, 9, 'Đề xuất phải lưu revision của mẫu đã dùng');
+    const customAnchorById = Object.fromEntries(result.fromStepTwoWithCustomAnchor.proposedSchedule.tasks.map(task => [task.id, task]));
+    assert.equal(customAnchorById['2'].plannedStart, '2026-07-06', 'Mốc Bước 2 vừa lưu phải được giữ ngay cả khi Admin đổi bước neo của mẫu');
+    assert.equal(customAnchorById['3'].plannedStart, '2026-07-06', 'Quan hệ song song vẫn phải được tính từ Bước 2 khi mẫu dùng mốc neo khác');
+    assert.equal(customAnchorById['5'].plannedStart, '2026-07-27', 'Các bước theo sau phải bám liên kết của mẫu thay vì ngày neo cũ của Admin');
+    const fromStepOneById = Object.fromEntries(result.fromStepOne.proposedSchedule.tasks.map(task => [task.id, task]));
+    assert.equal(fromStepOneById['2'].plannedStart, '2026-08-03', 'Bước 2 phải bám deadline/thời lượng Bước 1 vừa lưu thay vì thời lượng cũ trong mẫu');
+}
+
+async function testTemplateCascadeAcceptanceBehavior() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const project = projects[0];
+        project.workflowStepIds = [1, 2, 3, 5, 8];
+        project.startDates = { 1: '2026-05-01', 2: '2026-06-29' };
+        project.deadlines = { 1: '2026-06-26', 2: '2026-08-28' };
+        project.stepDurations = { 1: 41, 2: 45 };
+        const calls = [];
+        saveProjectsState = () => calls.push({ type: 'save-draft' });
+        window.flushDLegalProjectChanges = async () => {
+            calls.push({ type: 'flush' });
+            return { ok: true, revision: 17 };
+        };
+        window.getDLegalProjectsRevision = () => 17;
+        window.dLegalCloudStore.getDefaultScheduleTemplate = async () => {
+            const template = DLegalScheduleTemplate.createDefaultScheduleTemplate();
+            template.revision = 11;
+            return template;
+        };
+        window.dLegalCloudStore.acceptProjectScheduleProposal = async payload => {
+            calls.push({ type: 'accept', payload });
+            return { ok: true, revision: 18, project: { ...project, schedule: { ...project.schedule } } };
+        };
+        window.applyDLegalProjectAggregateMutation = mutation => {
+            calls.push({ type: 'apply', proposalCount: mutation.project.schedule.proposals.length });
+            return true;
+        };
+        await applyTemplateCascadeAfterAnchorSave(project, 2, {
+            plannedStartDate: '2026-07-06',
+            plannedDeadlineDate: '2026-09-04',
+            plannedDurationWorkingDays: 45
+        });
+        return JSON.stringify({ calls, proposal: project.schedule.proposals[0] });
+    })()`, context));
+
+    assert.deepEqual(result.calls.map(call => call.type), ['save-draft', 'flush', 'accept', 'apply'], 'Bước mốc phải lưu đề xuất trước khi xác nhận qua RPC');
+    assert.equal(result.calls[2].payload.expectedRevision, 17, 'Chấp nhận đề xuất phải dùng revision sau khi đồng bộ bản nháp');
+    assert.equal(result.calls[2].payload.proposalId, result.proposal.id, 'RPC phải xác nhận chính đề xuất vừa tạo');
+    assert.equal(result.proposal.template.revision, 11, 'Đề xuất đã xác nhận phải lưu revision mẫu hiện hành');
 }
 
 function testInitialWorkflowProcedureConfigurationBehavior() {
@@ -3398,7 +3471,9 @@ async function run() {
     testProjectionBehavior();
     testConfigurableProjectWorkflowBehavior();
     testProjectCreationScheduleBehavior();
-    await testCreateNewProjectScheduleModes();
+    await testCreateNewProjectAlwaysUsesScheduleTemplate();
+    testTemplateCascadeProposalBehavior();
+    await testTemplateCascadeAcceptanceBehavior();
     testInitialWorkflowProcedureConfigurationBehavior();
     testProcedureIterationIntegrityBehavior();
     testLegacyIterationCustomizationFallbackAndCopyOnWrite();
