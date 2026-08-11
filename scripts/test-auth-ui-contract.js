@@ -150,7 +150,7 @@ assert.match(authCss, /\.admin-workspace-content\s*\{[^}]*grid-column:\s*2\s*;[^
 assert.match(authCss, /\.admin-section-tabs\.admin-side-nav\s*\{[^}]*position:\s*sticky\s*;[^}]*top:\s*calc\(68px\s*\+\s*18px\)\s*;/, 'Menu sticky phải nằm dưới header quản trị khi cuộn trang.');
 assert.match(
     authCss,
-    /@media\s*\(min-width:\s*901px\)\s*and\s*\(max-width:\s*1680px\)\s*\{[\s\S]*?\.admin-schedule-template-layout\s*\{\s*grid-template-columns:\s*1fr\s*;\s*\}/,
+    /@media\s*\(min-width:\s*901px\)\s*and\s*\(max-width:\s*1685px\)\s*\{[\s\S]*?\.admin-schedule-template-layout\s*\{\s*grid-template-columns:\s*1fr\s*;\s*\}/,
     'Laptop hẹp phải xếp dọc cấu hình và Gantt để tỷ lệ 3/7 không làm tràn ngang trang.'
 );
 assert.match(

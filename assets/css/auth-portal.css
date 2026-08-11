@@ -1984,7 +1984,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 }
 
-@media (min-width: 901px) and (max-width: 1680px) {
+@media (min-width: 901px) and (max-width: 1685px) {
     .admin-schedule-template-layout {
         grid-template-columns: 1fr;
     }
