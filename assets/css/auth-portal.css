@@ -1554,7 +1554,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-schedule-template-header {
-    align-items: flex-start;
+    align-items: center;
     padding: 14px 20px;
 }
 
@@ -1563,14 +1563,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
     flex: 1;
 }
 
-.admin-schedule-template-title-row {
+.admin-schedule-template-actions {
     display: flex;
-    align-items: end;
-    gap: 16px;
-}
-
-.admin-schedule-template-title-copy {
-    min-width: 0;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
 }
 
 .admin-schedule-template-revision {
@@ -1585,7 +1582,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-schedule-anchor-field {
-    width: min(290px, 100%);
+    width: min(360px, 100%);
+}
+
+.admin-schedule-template-actions .auth-select,
+.admin-schedule-template-actions .auth-button {
+    min-height: 44px;
 }
 
 .admin-schedule-mobile-tabs {
@@ -1636,6 +1638,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-schedule-grid-row {
     min-height: 58px;
+}
+
+.admin-schedule-step-controls {
+    display: contents;
 }
 
 .admin-schedule-grid-row.is-disabled {
@@ -1756,6 +1762,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-schedule-gantt-head strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     color: var(--auth-text);
     font-size: var(--font-size-sm);
 }
@@ -1769,8 +1778,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-schedule-gantt-axis,
 .admin-schedule-gantt-row {
     display: grid;
-    grid-template-columns: 150px minmax(360px, 1fr);
-    min-width: 520px;
+    grid-template-columns: 150px minmax(var(--admin-schedule-gantt-timeline-min-width, 352px), 1fr);
+    min-width: calc(150px + var(--admin-schedule-gantt-timeline-min-width, 352px));
     gap: 8px;
 }
 
@@ -1808,16 +1817,39 @@ body.auth-page.auth-landing-page .auth-login-shell {
     margin-bottom: 7px;
 }
 
-.admin-schedule-gantt-axis > span {
+.admin-schedule-gantt-axis-label {
     color: var(--auth-muted);
     font-size: var(--font-size-label);
 }
 
+.admin-schedule-gantt-timeline {
+    display: grid;
+    min-width: 0;
+    grid-template-rows: 18px 30px;
+}
+
+.admin-schedule-gantt-months,
 .admin-schedule-gantt-ticks {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(var(--admin-schedule-gantt-period-count, 8), minmax(44px, 1fr));
     color: var(--auth-muted);
     font-size: var(--font-size-label);
+}
+
+.admin-schedule-gantt-months span,
+.admin-schedule-gantt-ticks span {
+    display: grid;
+    min-width: 0;
+    place-items: center;
+}
+
+.admin-schedule-gantt-months span {
+    border-right: 1px solid color-mix(in srgb, var(--auth-border) 78%, transparent);
+    font-weight: var(--font-weight-semibold);
+}
+
+.admin-schedule-gantt-ticks span {
+    border-right: 1px solid color-mix(in srgb, var(--auth-border) 70%, transparent);
 }
 
 .admin-schedule-gantt-row + .admin-schedule-gantt-row {
@@ -1827,10 +1859,26 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-schedule-gantt-label {
     overflow: hidden;
     color: var(--auth-text);
+}
+
+.admin-schedule-gantt-label strong,
+.admin-schedule-gantt-label small {
+    display: block;
+    min-width: 0;
+}
+
+.admin-schedule-gantt-label strong {
+    overflow: hidden;
     font-size: var(--font-size-xs);
-    line-height: 28px;
+    line-height: var(--line-height-normal);
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.admin-schedule-gantt-label small {
+    margin-top: 2px;
+    color: var(--auth-muted);
+    font-size: var(--font-size-label);
 }
 
 .admin-schedule-gantt-track {
@@ -1851,6 +1899,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
     color: var(--auth-surface);
     background: color-mix(in srgb, var(--auth-blue) 58%, var(--auth-surface));
     cursor: grab;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    overflow: hidden;
+    padding: 0 18px 0 10px;
 }
 
 .admin-schedule-gantt-bar:active {
@@ -1860,6 +1913,24 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-schedule-gantt-bar[data-anchor="true"] {
     border-color: var(--auth-blue-dark);
     background: var(--auth-blue);
+}
+
+.admin-schedule-gantt-bar-label {
+    position: relative;
+    z-index: 1;
+    color: var(--auth-text);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1;
+    max-width: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-schedule-gantt-bar[data-anchor="true"] .admin-schedule-gantt-bar-label {
+    color: var(--auth-surface);
 }
 
 .admin-schedule-gantt-resize {
@@ -1872,6 +1943,37 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-radius: 0 var(--radius-control) var(--radius-control) 0;
     background: color-mix(in srgb, var(--auth-ink) 22%, transparent);
     cursor: ew-resize;
+}
+
+.admin-schedule-gantt-legend {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--auth-border);
+    color: var(--auth-muted);
+    font-size: var(--font-size-label);
+}
+
+.admin-schedule-gantt-legend-item,
+.admin-schedule-gantt-legend-dependencies {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.admin-schedule-gantt-legend-item i {
+    width: 14px;
+    height: 8px;
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--auth-blue) 30%, transparent);
+}
+
+.admin-schedule-gantt-legend-item i.is-anchor {
+    background: var(--auth-blue);
 }
 
 .admin-schedule-savebar {
@@ -1913,6 +2015,34 @@ body.auth-page.auth-landing-page .auth-login-shell {
         grid-template-columns: 28px minmax(94px, .85fr) 72px minmax(150px, 1.15fr);
     }
 
+    .admin-schedule-grid-row {
+        grid-template-areas:
+            "toggle title title title"
+            "toggle . duration dependencies";
+        align-items: start;
+        row-gap: 8px;
+        min-height: 86px;
+    }
+
+    .admin-schedule-step-toggle {
+        grid-area: toggle;
+        align-self: start;
+        padding-top: 5px;
+    }
+
+    .admin-schedule-step-title {
+        grid-area: title;
+    }
+
+    .admin-schedule-duration {
+        grid-area: duration;
+        align-self: start;
+    }
+
+    .admin-schedule-dependencies {
+        grid-area: dependencies;
+    }
+
     .admin-schedule-gantt-head {
         padding: 10px 12px;
         background: var(--auth-surface);
@@ -1924,7 +2054,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-schedule-gantt-axis,
     .admin-schedule-gantt-row {
-        grid-template-columns: 170px minmax(360px, 1fr);
+        grid-template-columns: 170px minmax(var(--admin-schedule-gantt-timeline-min-width, 352px), 1fr);
+        min-width: calc(170px + var(--admin-schedule-gantt-timeline-min-width, 352px));
         gap: 0;
     }
 
@@ -1936,7 +2067,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
         background: color-mix(in srgb, var(--auth-blue) 3%, var(--auth-surface));
     }
 
-    .admin-schedule-gantt-axis > span,
+    .admin-schedule-gantt-axis-label,
     .admin-schedule-gantt-label {
         display: flex;
         min-width: 0;
@@ -1945,13 +2076,22 @@ body.auth-page.auth-landing-page .auth-login-shell {
         border-right: 1px solid var(--auth-border);
     }
 
+    .admin-schedule-gantt-timeline {
+        grid-template-rows: 18px 30px;
+    }
+
+    .admin-schedule-gantt-months,
     .admin-schedule-gantt-ticks {
-        align-items: center;
-        padding: 0 10px;
+        align-items: stretch;
+    }
+
+    .admin-schedule-gantt-months span,
+    .admin-schedule-gantt-ticks span {
+        padding: 0 4px;
     }
 
     .admin-schedule-gantt-row {
-        min-height: 42px;
+        min-height: 58px;
         align-items: stretch;
         border-bottom: 1px solid color-mix(in srgb, var(--auth-border) 70%, transparent);
     }
@@ -1965,7 +2105,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-schedule-gantt-label {
-        min-height: 42px;
+        min-height: 58px;
         line-height: var(--line-height-normal);
     }
 
@@ -1979,7 +2119,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-schedule-gantt-track {
         height: auto;
-        min-height: 42px;
+        min-height: 58px;
         border-radius: 0;
         background: repeating-linear-gradient(90deg, transparent 0, transparent calc(25% - 1px), color-mix(in srgb, var(--auth-border) 78%, transparent) calc(25% - 1px), color-mix(in srgb, var(--auth-border) 78%, transparent) 25%);
     }
@@ -2253,12 +2393,17 @@ body.auth-page.auth-landing-page .auth-login-shell {
         flex-direction: column;
     }
 
-    .admin-schedule-template-title-row {
+    .admin-schedule-template-actions {
+        width: 100%;
         align-items: stretch;
         flex-direction: column;
     }
 
     .admin-schedule-anchor-field {
+        width: 100%;
+    }
+
+    .admin-schedule-template-actions .auth-button {
         width: 100%;
     }
 

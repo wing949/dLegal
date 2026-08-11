@@ -592,7 +592,10 @@
                 });
                 dependencies.append(add);
             }
-            row.append(toggle, title, duration, dependencies);
+            const controls = document.createElement('div');
+            controls.className = 'admin-schedule-step-controls';
+            controls.append(duration, dependencies);
+            row.append(toggle, title, controls);
             return row;
         });
         elements.scheduleTemplateGrid.replaceChildren(head, ...rows);
@@ -603,6 +606,37 @@
         return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('vi-VN', {
             day: '2-digit', month: '2-digit'
         }).format(date);
+    }
+
+    function formatSchedulePreviewMonth(value) {
+        const date = new Date(`${value}T00:00:00Z`);
+        if (Number.isNaN(date.getTime())) return '—';
+        const label = new Intl.DateTimeFormat('vi-VN', { month: 'long' }).format(date);
+        return `${label.charAt(0).toLocaleUpperCase('vi')}${label.slice(1)}`;
+    }
+
+    function buildSchedulePreviewTimeline(start, daySpan, calendar) {
+        const periodCount = Math.min(16, Math.max(8, Math.ceil(daySpan / 10)));
+        const periods = Array.from({ length: periodCount }, (_value, index) => {
+            const offset = Math.min(daySpan - 1, Math.floor(index * daySpan / periodCount));
+            const date = shiftPreviewWorkingDate(start, offset, calendar);
+            return {
+                date,
+                label: formatSchedulePreviewDate(date),
+                monthKey: String(date).slice(0, 7),
+                monthLabel: formatSchedulePreviewMonth(date)
+            };
+        });
+        const months = periods.reduce((groups, period) => {
+            const last = groups.at(-1);
+            if (last?.key === period.monthKey) {
+                last.span += 1;
+            } else {
+                groups.push({ key: period.monthKey, label: period.monthLabel, span: 1 });
+            }
+            return groups;
+        }, []);
+        return { periods, months };
     }
 
     function previewCalendar() {
@@ -789,24 +823,49 @@
             const start = tasks.map(task => task.plannedStart).sort()[0];
             const finish = tasks.map(task => task.plannedFinish).sort().at(-1);
             const daySpan = Math.max(1, engine.workingDayOffset(start, finish, calendar) + 1);
+            const timeline = buildSchedulePreviewTimeline(start, daySpan, calendar);
+            elements.scheduleTemplateGantt.style.setProperty(
+                '--admin-schedule-gantt-period-count',
+                String(timeline.periods.length)
+            );
+            elements.scheduleTemplateGantt.style.setProperty(
+                '--admin-schedule-gantt-timeline-min-width',
+                `${timeline.periods.length * 44}px`
+            );
             const axis = document.createElement('div');
             axis.className = 'admin-schedule-gantt-axis';
             const blank = document.createElement('span');
+            blank.className = 'admin-schedule-gantt-axis-label';
             blank.textContent = 'Thủ tục';
+            const timelineAxis = document.createElement('div');
+            timelineAxis.className = 'admin-schedule-gantt-timeline';
+            const months = document.createElement('div');
+            months.className = 'admin-schedule-gantt-months';
+            months.append(...timeline.months.map(month => {
+                const cell = document.createElement('span');
+                cell.style.gridColumn = `span ${month.span}`;
+                cell.textContent = month.label;
+                return cell;
+            }));
             const ticks = document.createElement('div');
             ticks.className = 'admin-schedule-gantt-ticks';
-            [0, .25, .5, .75, 1].forEach(ratio => {
+            timeline.periods.forEach(period => {
                 const tick = document.createElement('span');
-                tick.textContent = formatSchedulePreviewDate(shiftPreviewWorkingDate(start, Math.round(daySpan * ratio), calendar));
+                tick.textContent = period.label;
                 ticks.append(tick);
             });
-            axis.append(blank, ticks);
+            timelineAxis.append(months, ticks);
+            axis.append(blank, timelineAxis);
             const rows = tasks.map(task => {
                 const row = document.createElement('div');
                 row.className = 'admin-schedule-gantt-row';
-                const label = document.createElement('span');
+                const label = document.createElement('div');
                 label.className = 'admin-schedule-gantt-label';
-                label.textContent = `Bước ${task.id} · ${SCHEDULE_STEP_LABELS[task.id]}`;
+                const labelTitle = document.createElement('strong');
+                labelTitle.textContent = `${task.id}. ${SCHEDULE_STEP_LABELS[task.id]}`;
+                const labelMeta = document.createElement('small');
+                labelMeta.textContent = `Bước ${task.id}`;
+                label.append(labelTitle, labelMeta);
                 const track = document.createElement('div');
                 track.className = 'admin-schedule-gantt-track';
                 const left = Math.max(0, engine.workingDayOffset(start, task.plannedStart, calendar) / daySpan * 100);
@@ -817,17 +876,37 @@
                 bar.style.width = `${width}%`;
                 bar.dataset.anchor = String(task.id === String(scheduleTemplateDraft.anchorStepId));
                 bar.title = `${formatSchedulePreviewDate(task.plannedStart)} – ${formatSchedulePreviewDate(task.plannedFinish)} · ${task.durationWorkingDays} ngày làm việc`;
+                const barLabel = document.createElement('span');
+                barLabel.className = 'admin-schedule-gantt-bar-label';
+                barLabel.textContent = `${task.durationWorkingDays} ngày`;
                 const resize = document.createElement('button');
                 resize.type = 'button';
                 resize.className = 'admin-schedule-gantt-resize';
                 resize.setAttribute('aria-label', `Đổi thời lượng Bước ${task.id}`);
-                bar.append(resize);
+                bar.append(barLabel, resize);
                 bindGanttBar(bar, String(task.id), preview, calendar, daySpan);
                 track.append(bar);
                 row.append(label, track);
                 return row;
             });
-            elements.scheduleTemplateGantt.replaceChildren(axis, ...rows);
+            const legend = document.createElement('div');
+            legend.className = 'admin-schedule-gantt-legend';
+            [
+                ['is-anchor', 'Bước mốc neo'],
+                ['is-template', 'Thủ tục theo mẫu']
+            ].forEach(([tone, text]) => {
+                const item = document.createElement('span');
+                item.className = 'admin-schedule-gantt-legend-item';
+                const mark = document.createElement('i');
+                mark.className = tone;
+                item.append(mark, document.createTextNode(text));
+                legend.append(item);
+            });
+            const dependencyLegend = document.createElement('span');
+            dependencyLegend.className = 'admin-schedule-gantt-legend-dependencies';
+            dependencyLegend.textContent = 'FS: Kết thúc → Bắt đầu · SS: Bắt đầu → Bắt đầu';
+            legend.append(dependencyLegend);
+            elements.scheduleTemplateGantt.replaceChildren(axis, ...rows, legend);
             const links = renderScheduleTemplateGanttLinks(
                 tasks,
                 rows,
