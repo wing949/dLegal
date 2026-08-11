@@ -120,6 +120,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 | Thư viện | `npm run test:document-catalog` |
 | AI BOT | `npm run test:app-intelligence`, `npm run test:chat-api` |
 | Auth | `npm run test:auth-ui`, `npm run test:api-auth`, `npm run test:auth-rpc` |
+| Quản trị nâng cao | `npm run test:governance-ui`, `npm --prefix functions test` |
 | Tổng quan/đầu việc | `node scripts/test-project-overview-workflow.js` |
 | Quy trình | `npm run test:roadmap-ui`, `npm run test:roadmap-legal` |
 | Firebase | dùng test Rules/Storage/Sync tương ứng trong `package.json` |
@@ -166,6 +167,7 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 - Bản kế tiếp: chuẩn hóa chiều rộng card biểu mẫu giữa mọi nhóm thủ tục; nhóm thiếu card vẫn giữ các ô trống thay vì kéo giãn card còn lại.
 
 - 12/08/2026: hoàn tất các giai đoạn ADCP còn lại. Governance vận hành qua Auth RPC và collection riêng: roadmap/taxonomy, cảnh báo deadline có escalation idempotent, AI prompt/model/RAG, phòng ban có Trưởng phòng và Phó phòng, quyền Editor theo từng dự án, audit có IP/request ID và analytics điểm nghẽn. Tệp biểu mẫu/RAG của Governance dùng signed upload URL 10 phút rồi xác nhận lại metadata ở backend; không nạp Firebase compat trong Admin. Mobile biến bảng roadmap thành các biểu mẫu dọc để không mất trường hoặc tạo cuộn ngang.
+- 12/08/2026: audit lại toàn bộ Governance sau ADCP: mẫu cảnh báo đã tắt không còn rơi về mẫu mặc định, analytics tổng hợp toàn bộ dự án thay vì 20 hàng hiển thị, model AI bị giới hạn theo `NVIDIA_NIM_ALLOWED_MODELS`, tài nguyên roadmap/RAG có metadata tải xuống an toàn và upload RAG chỉ nhận TXT/DOCX/XLSX. UI dùng biểu mẫu gọn, checkbox người nhận, bộ chọn tệp tùy biến, trạng thái tải/lỗi/rỗng, chống gửi lặp và giữ bản nháp khi chuyển tab/ngôn ngữ; cả 8 tab không tràn ngang ở 390 px và mọi vùng chạm đạt tối thiểu 44 px.
 
 Baseline ngay trước đợt audit này: `ff706fd`. Dùng `git log` để lấy trạng thái mới hơn.
 

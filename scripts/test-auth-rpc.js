@@ -39,6 +39,37 @@ test("RPC exposes scoped project access discovery without admin access", async (
   assert.equal(calls[0].actor.uid, "member-1");
 });
 
+test("RPC exposes the complete Governance contract through authenticated actions", async () => {
+  const expectedActions = [
+    "getGovernanceOverview", "saveRoadmap", "saveGovernanceSetting", "saveDepartment",
+    "saveProjectAccess", "removeProjectAccess", "listAuditEvents", "getExecutiveAnalytics",
+  ];
+  expectedActions.forEach(action => {
+    assert.equal(rpc.ACTIONS.has(action), true, `${action} is missing from ACTIONS`);
+    assert.equal(rpc.ADMIN_ACTIONS.has(action), true, `${action} is missing from ADMIN_ACTIONS`);
+  });
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.getGovernanceOverview, []);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.saveRoadmap, ["nodes", "expectedRevision", "reason"]);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.saveGovernanceSetting, ["scope", "value", "expectedRevision", "reason"]);
+
+  const calls = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    loadCaller: async () => ({ uid: "owner-1", role: "owner" }),
+    getGovernanceOverview: async payload => {
+      calls.push(payload);
+      return { capabilities: { roadmap: true }, allowedAiModels: ["z-ai/glm-5.2"], resources: [] };
+    },
+  });
+  const result = await execute(
+    "getGovernanceOverview",
+    {},
+    { callableRequest: { auth: { uid: "owner-1" } } },
+  );
+  assert.deepEqual(result.allowedAiModels, ["z-ai/glm-5.2"]);
+  assert.equal(calls[0].actor.uid, "owner-1");
+});
+
 class MockResponse {
   constructor() {
     this.statusCode = 200;

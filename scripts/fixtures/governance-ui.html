@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Governance UI fixture</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/00-design-tokens.css">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css">
+</head>
+<body class="auth-page admin-page">
+    <header class="admin-topbar">
+        <span class="auth-brand">
+            <span class="auth-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
+            <span class="auth-brand-copy"><strong>DLegal</strong><span>Quản trị hệ thống</span></span>
+        </span>
+        <div class="admin-topbar-actions">
+            <button class="dlegal-language-trigger" type="button" aria-label="Ngôn ngữ"><i class="fa-solid fa-language" aria-hidden="true"></i><span>VI</span></button>
+            <span class="admin-user-chip"><span class="admin-user-avatar">TC</span><span class="admin-user-copy"><strong>Trần Văn Chương</strong><span>Chủ sở hữu</span></span></span>
+        </div>
+    </header>
+    <main class="admin-main">
+        <div class="admin-workspace-layout">
+            <aside class="admin-side-nav-shell" aria-label="Điều hướng quản trị">
+                <nav class="admin-section-tabs admin-side-nav">
+                    <button class="admin-section-tab" type="button"><i class="fa-solid fa-users"></i> Người dùng</button>
+                    <button class="admin-section-tab" type="button"><i class="fa-solid fa-shield-halved"></i> Quyền vai trò</button>
+                    <button class="admin-section-tab" type="button"><i class="fa-solid fa-chart-gantt"></i> Mẫu tiến độ</button>
+                    <button class="admin-section-tab" type="button"><i class="fa-solid fa-industry"></i> Danh mục KCN/CCN</button>
+                    <button class="admin-section-tab is-active" type="button"><i class="fa-solid fa-sliders"></i> Quản trị nâng cao</button>
+                </nav>
+            </aside>
+            <div class="admin-workspace-content">
+                <div id="governanceAdminRoot" class="admin-governance-root" aria-live="polite"></div>
+            </div>
+        </div>
+    </main>
+    <div id="authToastRegion" class="auth-toast-region" aria-live="polite"></div>
+    <script>
+        window.DLegalI18n = {
+            getLocale: () => 'vi-VN',
+            t: (key, params, fallback) => String(fallback || key).replace(/\{([A-Za-z0-9_]+)\}/g, (_match, name) => String(params?.[name] ?? '')),
+        };
+        const roadmapTitles = [
+            'Giấy tờ pháp lý của Chủ đầu tư',
+            'Quy hoạch dự án 1/500',
+            'Đấu nối hạ tầng',
+            'Môi trường',
+            'Thẩm định BCNCKT và phê duyệt dự án',
+            'Thiết kế sau phê duyệt dự án',
+            'Thẩm định PCCC',
+            'Giấy phép xây dựng và Thông báo khởi công',
+        ];
+        const members = [
+            { uid: 'owner-1', displayName: 'Trần Văn Chương', email: 'chuong.tranvan@dacvn.com.vn', role: 'owner', status: 'active' },
+            { uid: 'admin-1', displayName: 'Nguyễn Hồng Danh', email: 'danh.nguyenhong@dacvn.com.vn', role: 'admin', status: 'active' },
+            { uid: 'moderator-1', displayName: 'Nguyễn Lê Linh Giang', email: 'giang.nguyenlelinh@dacvn.com.vn', role: 'moderator', status: 'active' },
+            { uid: 'editor-1', displayName: 'Nguyễn Sỹ Hiệp', email: 'hiep.nguyensy@dacvn.com.vn', role: 'editor', status: 'active' },
+        ];
+        const overview = {
+            capabilities: { roadmap: true, taxonomy: true, notifications: true, ai: true, organization: true, projectAccess: true, audit: true, analytics: true },
+            roadmap: {
+                revision: 2,
+                nodes: roadmapTitles.map((title, index) => ({
+                    id: `cp${index + 1}`, code: `CP${index + 1}`, parentId: '', title,
+                    description: index === 0 ? 'Chuẩn bị và xác minh hồ sơ pháp lý của nhà đầu tư.' : '',
+                    legalBasis: index === 0 ? 'Luật Đầu tư và văn bản hướng dẫn hiện hành' : '',
+                    assetIds: index === 0 ? ['resource-template'] : [], order: index + 1, active: true,
+                })),
+            },
+            taxonomy: { revision: 1, documentTypes: ['Luật', 'Nghị định', 'Thông tư', 'Quyết định'], fields: ['Đất đai', 'Quy hoạch', 'Xây dựng', 'Môi trường', 'PCCC'], statuses: ['draft', 'active', 'archived'] },
+            notifications: {
+                revision: 1, reminderDays: [14, 7, 3], escalationDays: 3, escalationRecipientUids: ['admin-1'],
+                templates: [
+                    { key: 'deadline_reminder', subject: 'Nhắc thời hạn đầu việc', body: 'Đầu việc {{workItem}} sẽ đến hạn vào {{deadline}}.', enabled: true },
+                    { key: 'deadline_overdue', subject: 'Đầu việc quá hạn', body: 'Đầu việc {{workItem}} đã quá hạn {{daysOverdue}} ngày.', enabled: true },
+                ],
+            },
+            ai: { revision: 1, style: 'professional', model: 'z-ai/glm-5.2', systemPrompt: 'Ưu tiên căn cứ pháp lý còn hiệu lực và nêu rõ nguồn viện dẫn.', ragResources: ['resource-rag'] },
+            allowedAiModels: ['z-ai/glm-5.2', 'meta/llama-3.3-70b-instruct'],
+            resources: [
+                { id: 'resource-template', title: 'Biểu mẫu hồ sơ CP1', type: 'Biểu mẫu thủ tục', stage: 'CP1', file: { id: 'file-template', name: 'Bieu-mau-ho-so-CP1.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size: 245760 } },
+                { id: 'resource-rag', title: 'Quy chế phối hợp pháp lý', type: 'Tri thức AI', file: { id: 'file-rag', name: 'Quy-che-phoi-hop-phap-ly.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size: 524288 } },
+            ],
+            departments: [{ id: 'dept-legal', code: 'LEGAL', name: 'Ban Pháp lý', parentId: '', managerUid: 'admin-1', deputyUid: 'moderator-1', active: true, revision: 1 }],
+            projects: [{ id: 'project-a', code: 'DA-01', name: 'Nhà máy sản xuất mới' }, { id: 'project-b', code: 'DA-02', name: 'Trung tâm logistics' }],
+            projectAccess: [{ projectId: 'project-a', uid: 'editor-1', role: 'editor', revision: 1 }],
+        };
+        window.DLegalAuthClient = {
+            call: async (action, data) => {
+                if (action === 'getGovernanceOverview') return structuredClone(overview);
+                if (action === 'listWorkspaceMembers') return { members: structuredClone(members), nextCursor: null };
+                if (action === 'listAuditEvents') return {
+                    events: [
+                        { id: 'audit-1', action: 'governance.roadmap_save', actorEmail: 'chuong.tranvan@dacvn.com.vn', requestIp: '203.0.113.10', requestId: 'req-demo-1', createdAt: '2026-08-12T08:10:00.000Z' },
+                        { id: 'audit-2', action: 'governance.project_access_save', actorEmail: 'chuong.tranvan@dacvn.com.vn', requestIp: '203.0.113.10', requestId: 'req-demo-2', createdAt: '2026-08-12T07:50:00.000Z' },
+                    ],
+                    nextCursor: '',
+                };
+                if (action === 'getExecutiveAnalytics') return {
+                    generatedAt: '2026-08-12T08:15:00.000Z',
+                    totals: { projects: 12, overdueProjects: 2, overdueWorkItems: 7, watchProjects: 3 },
+                    bottlenecks: [{ projectId: 'project-a', code: 'DA-01', name: 'Nhà máy sản xuất mới', overdueDays: 6, progress: 62, risk: 'overdue' }],
+                    procedureBottlenecks: [{ projectId: 'project-a', code: 'DA-01', name: 'Nhà máy sản xuất mới', stepId: 5, overdueItems: 3, maxOverdueDays: 6 }],
+                };
+                throw new Error(`Unexpected fixture action: ${action} ${JSON.stringify(data || {})}`);
+            },
+        };
+    </script>
+    <script src="/assets/js/admin-governance.js"></script>
+    <script>
+        document.dispatchEvent(new CustomEvent('dlegal:governance-open'));
+        const requestedView = new URLSearchParams(location.search).get('view');
+        if (requestedView) setTimeout(() => document.querySelector(`[data-governance-view="${requestedView}"]`)?.click(), 50);
+    </script>
+</body>
+</html>

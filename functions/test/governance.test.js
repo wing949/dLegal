@@ -4,12 +4,16 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { APP_STATE_PATH } = require("../src/deleted-projects");
 const {
+  allowedAiModels,
+  getGovernanceOverview,
   hasProjectEditorAccess,
   getExecutiveAnalytics,
   listMyProjectAccess,
   projectAccessId,
   saveDepartment,
+  saveGovernanceSetting,
   saveProjectAccess,
+  saveRoadmap,
 } = require("../src/governance");
 
 class Ref {
@@ -197,4 +201,107 @@ test("executive analytics identifies overdue work items by procedure", async () 
   assert.deepEqual(report.procedureBottlenecks.map(item => [item.projectId, item.stepId, item.overdueItems]), [
     ["project-a", 2, 1],
   ]);
+});
+
+test("executive analytics totals are not truncated by the twenty-row dashboard list", async () => {
+  const projects = Array.from({ length: 25 }, (_item, index) => ({
+    id: `project-${index + 1}`,
+    code: `P${index + 1}`,
+    name: `Project ${index + 1}`,
+    deadlines: { 1: "2026-08-01" },
+    progress: 20,
+  }));
+  const db = new Db({ [APP_STATE_PATH]: { schemaVersion: 1, revision: 1, projects } });
+  const report = await getExecutiveAnalytics({ db, actor: owner, now: new Date("2026-08-12T08:00:00.000Z") });
+  assert.equal(report.totals.overdueProjects, 25);
+  assert.equal(report.bottlenecks.length, 20);
+});
+
+test("governance overview exposes safe resource metadata and allowed AI models", async () => {
+  const previousModels = process.env.NVIDIA_NIM_ALLOWED_MODELS;
+  process.env.NVIDIA_NIM_ALLOWED_MODELS = "meta/test-model,z-ai/glm-5.2";
+  try {
+    const db = new Db({
+      [APP_STATE_PATH]: { schemaVersion: 1, revision: 1, projects: [] },
+      "dlegal_governance_settings/roadmap": {
+        revision: 1,
+        value: {
+          nodes: [{
+            id: "cp1", code: "CP1", parentId: "", title: "Legal", description: "", legalBasis: "",
+            assetIds: ["shared-template"], order: 1, active: true,
+          }],
+        },
+      },
+      "dlegal_governance_settings/ai": {
+        revision: 1,
+        value: { systemPrompt: "", style: "professional", model: "meta/test-model", ragResources: ["shared-rag"] },
+      },
+      "dlegal_shared_resources/shared-template": {
+        title: "Template CP1",
+        type: "Template",
+        stage: "CP1",
+        file: { id: "file-template", name: "cp1.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 120 },
+      },
+      "dlegal_shared_resources/shared-rag": {
+        title: "Internal policy",
+        type: "Knowledge",
+        file: { id: "file-rag", name: "policy.txt", contentType: "text/plain", size: 80, storagePath: "private/secret" },
+      },
+    });
+    const overview = await getGovernanceOverview({ db, actor: owner });
+    assert.deepEqual(overview.allowedAiModels, ["z-ai/glm-5.2", "meta/test-model"]);
+    assert.deepEqual(overview.resources.map(resource => [resource.id, resource.file.name]), [
+      ["shared-template", "cp1.docx"],
+      ["shared-rag", "policy.txt"],
+    ]);
+    assert.equal("storagePath" in overview.resources[1].file, false);
+  } finally {
+    if (previousModels === undefined) delete process.env.NVIDIA_NIM_ALLOWED_MODELS;
+    else process.env.NVIDIA_NIM_ALLOWED_MODELS = previousModels;
+  }
+});
+
+test("AI governance rejects a model outside the environment allowlist", async () => {
+  const previousModels = process.env.NVIDIA_NIM_ALLOWED_MODELS;
+  delete process.env.NVIDIA_NIM_ALLOWED_MODELS;
+  try {
+    assert.deepEqual(allowedAiModels(), ["z-ai/glm-5.2"]);
+    await assert.rejects(
+      saveGovernanceSetting({
+        db: new Db(),
+        actor: owner,
+        scope: "ai",
+        value: { systemPrompt: "", style: "professional", model: "unsupported/model", ragResources: [] },
+        expectedRevision: 0,
+        reason: "Verify allowed model",
+      }),
+      error => error.code === "invalid-argument" && /not allowed/i.test(error.message),
+    );
+  } finally {
+    if (previousModels === undefined) delete process.env.NVIDIA_NIM_ALLOWED_MODELS;
+    else process.env.NVIDIA_NIM_ALLOWED_MODELS = previousModels;
+  }
+});
+
+test("roadmap governance limits template assets per node", async () => {
+  await assert.rejects(
+    saveRoadmap({
+      db: new Db(),
+      actor: owner,
+      nodes: [{
+        id: "cp1",
+        code: "CP1",
+        parentId: "",
+        title: "Legal documents",
+        description: "",
+        legalBasis: "",
+        assetIds: Array.from({ length: 51 }, (_item, index) => `template-${index + 1}`),
+        order: 1,
+        active: true,
+      }],
+      expectedRevision: 0,
+      reason: "Verify template asset limit",
+    }),
+    error => error.code === "invalid-argument" && /too many template assets/i.test(error.message),
+  );
 });

@@ -9,6 +9,8 @@ const { APP_STATE_PATH, normalizeProjectId } = require("./deleted-projects");
 
 const MAX_REVISION = 1_000_000;
 const MAX_ROADMAP_NODES = 120;
+const MAX_ROADMAP_ASSETS_PER_NODE = 50;
+const MAX_ROADMAP_ASSETS = 500;
 const MAX_DEPARTMENTS = 200;
 const MAX_PROJECT_ACCESS = 2_000;
 const MAX_AUDIT_PAGE = 100;
@@ -17,6 +19,17 @@ const WORK_ITEMS_COLLECTION = "dlegal_project_work_items";
 const GOVERNANCE_SETTING_IDS = Object.freeze(["roadmap", "taxonomy", "notifications", "ai"]);
 const PROJECT_ACCESS_ROLES = Object.freeze(["viewer", "editor"]);
 const AI_STYLES = Object.freeze(["professional", "concise", "detailed"]);
+const DEFAULT_AI_MODEL = "z-ai/glm-5.2";
+
+function allowedAiModels() {
+  const configured = String(process.env.NVIDIA_NIM_ALLOWED_MODELS || "")
+    .split(",")
+    .map(model => model.trim())
+    .filter(Boolean);
+  return [...new Set([DEFAULT_AI_MODEL, ...configured])].filter(model => (
+    model.length <= 160 && /^[A-Za-z0-9._:/-]+$/.test(model)
+  ));
+}
 
 function asObject(value, label) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -87,12 +100,22 @@ function publicSettings(data, fallback) {
 }
 
 function defaultRoadmap() {
+  const titles = [
+    "Giấy tờ pháp lý của Chủ đầu tư",
+    "Quy hoạch dự án 1/500",
+    "Đấu nối hạ tầng",
+    "Môi trường",
+    "Thẩm định BCNCKT và phê duyệt dự án",
+    "Thiết kế sau phê duyệt dự án",
+    "Thẩm định PCCC",
+    "Giấy phép xây dựng và Thông báo khởi công",
+  ];
   return {
-    nodes: Array.from({ length: 8 }, (_, index) => ({
+    nodes: titles.map((title, index) => ({
       id: `cp${index + 1}`,
       code: `CP${index + 1}`,
       parentId: "",
-      title: `Checkpoint ${index + 1}`,
+      title,
       description: "",
       legalBasis: "",
       order: index + 1,
@@ -118,7 +141,7 @@ function defaultNotifications() {
 }
 
 function defaultAi() {
-  return { systemPrompt: "", style: "professional", model: "", ragResources: [] };
+  return { systemPrompt: "", style: "professional", model: DEFAULT_AI_MODEL, ragResources: [] };
 }
 
 function normalizeRoadmapNodes(value) {
@@ -142,6 +165,8 @@ function normalizeRoadmapNodes(value) {
     const parentId = item.parentId ? id(item.parentId, "Roadmap parent id", 80) : "";
     const order = Number(item.order);
     if (!Number.isInteger(order) || order < 0 || order > 10_000) fail("invalid-argument", "Roadmap order is invalid.");
+    const rawAssetIds = Array.isArray(item.assetIds) ? item.assetIds : [];
+    if (rawAssetIds.length > MAX_ROADMAP_ASSETS_PER_NODE) fail("invalid-argument", "Roadmap node has too many template assets.");
     return {
       id: nodeId,
       code,
@@ -149,12 +174,15 @@ function normalizeRoadmapNodes(value) {
       title: text(item.title, "Roadmap title", 240, { required: true }),
       description: text(item.description, "Roadmap description", 1_500, { multiline: true }),
       legalBasis: text(item.legalBasis, "Roadmap legal basis", 500, { multiline: true }),
-      assetIds: [...new Set((Array.isArray(item.assetIds) ? item.assetIds : []).map(asset => id(asset, "Roadmap template asset", 360)))],
+      assetIds: [...new Set(rawAssetIds.map(asset => id(asset, "Roadmap template asset", 360)))],
       order,
       active: item.active !== false,
     };
   });
   const ids = new Set(nodes.map(node => node.id));
+  if (nodes.reduce((total, node) => total + node.assetIds.length, 0) > MAX_ROADMAP_ASSETS) {
+    fail("invalid-argument", "Roadmap has too many template assets.");
+  }
   nodes.forEach(node => {
     if (node.parentId && (!ids.has(node.parentId) || node.parentId === node.id)) {
       fail("invalid-argument", "Roadmap parent is invalid.");
@@ -240,6 +268,7 @@ function normalizeAi(value) {
   if (!AI_STYLES.includes(style)) fail("invalid-argument", "AI style is invalid.");
   const model = text(input.model, "AI model", 160);
   if (model && !/^[A-Za-z0-9._:/-]+$/.test(model)) fail("invalid-argument", "AI model is invalid.");
+  if (model && !allowedAiModels().includes(model)) fail("invalid-argument", "AI model is not allowed by this environment.");
   if (!Array.isArray(input.ragResources) || input.ragResources.length > 200) {
     fail("invalid-argument", "AI knowledge resources are invalid.");
   }
@@ -296,6 +325,33 @@ async function getGovernanceOverview({ db, actor }) {
       })).filter(project => project.id)
       : [];
   }
+  const roadmap = roadmapSnapshot ? publicSettings(roadmapSnapshot.exists ? roadmapSnapshot.data() : null, defaultRoadmap()) : null;
+  const taxonomy = taxonomySnapshot ? publicSettings(taxonomySnapshot.exists ? taxonomySnapshot.data() : null, defaultTaxonomy()) : null;
+  const notifications = notificationSnapshot ? publicSettings(notificationSnapshot.exists ? notificationSnapshot.data() : null, defaultNotifications()) : null;
+  const ai = aiSnapshot ? publicSettings(aiSnapshot.exists ? aiSnapshot.data() : null, defaultAi()) : null;
+  const resourceIds = [...new Set([
+    ...(roadmap?.nodes || []).flatMap(node => Array.isArray(node.assetIds) ? node.assetIds : []),
+    ...(ai?.ragResources || []),
+  ])];
+  const resourceSnapshots = await Promise.all(resourceIds.map(resourceId => (
+    db.collection(COLLECTIONS.sharedResources).doc(resourceId).get()
+  )));
+  const resources = resourceSnapshots.filter(snapshot => snapshot.exists).map(snapshot => {
+    const data = snapshot.data() || {};
+    const file = data.file && typeof data.file === "object" ? data.file : {};
+    return {
+      id: snapshot.id,
+      title: String(data.title || file.name || snapshot.id),
+      type: String(data.type || ""),
+      stage: String(data.stage || ""),
+      file: {
+        id: String(file.id || ""),
+        name: String(file.name || ""),
+        contentType: String(file.contentType || ""),
+        size: Number.isSafeInteger(file.size) ? file.size : 0,
+      },
+    };
+  });
   return {
     capabilities: {
       roadmap: can(PERMISSIONS.ROADMAP_MANAGE),
@@ -307,10 +363,12 @@ async function getGovernanceOverview({ db, actor }) {
       audit: can(PERMISSIONS.AUDIT_VIEW),
       analytics: can(PERMISSIONS.ANALYTICS_VIEW),
     },
-    roadmap: roadmapSnapshot ? publicSettings(roadmapSnapshot.exists ? roadmapSnapshot.data() : null, defaultRoadmap()) : null,
-    taxonomy: taxonomySnapshot ? publicSettings(taxonomySnapshot.exists ? taxonomySnapshot.data() : null, defaultTaxonomy()) : null,
-    notifications: notificationSnapshot ? publicSettings(notificationSnapshot.exists ? notificationSnapshot.data() : null, defaultNotifications()) : null,
-    ai: aiSnapshot ? publicSettings(aiSnapshot.exists ? aiSnapshot.data() : null, defaultAi()) : null,
+    roadmap,
+    taxonomy,
+    notifications,
+    ai,
+    allowedAiModels: allowedAiModels(),
+    resources,
     departments: departmentsSnapshot ? departmentsSnapshot.docs.map(snapshot => publicDepartment(snapshot.id, snapshot.data()))
       .sort((left, right) => left.name.localeCompare(right.name, "vi")) : [],
     projectAccess: accessSnapshot ? accessSnapshot.docs.map(snapshot => publicProjectAccess(snapshot.id, snapshot.data()))
@@ -617,7 +675,7 @@ async function getExecutiveAnalytics({ db, actor, now = new Date() }) {
   const stateSnapshot = await db.doc(APP_STATE_PATH).get();
   const projects = stateSnapshot.exists && Array.isArray(stateSnapshot.data()?.projects) ? stateSnapshot.data().projects : [];
   const workItemSnapshot = await db.collection(WORK_ITEMS_COLLECTION).limit(MAX_ANALYTICS_WORK_ITEMS).get();
-  const bottlenecks = projects.map(project => {
+  const projectMetrics = projects.map(project => {
     const deadline = projectDeadline(project);
     const progress = Number(project?.progress || project?.completion || 0);
     const overdueDays = deadline && deadline.getTime() < now.getTime()
@@ -632,8 +690,13 @@ async function getExecutiveAnalytics({ db, actor, now = new Date() }) {
       progress: Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : 0,
       risk: overdueDays > 0 ? "overdue" : progress < 50 ? "watch" : "normal",
     };
-  }).filter(item => item.projectId).sort((left, right) => right.overdueDays - left.overdueDays || left.progress - right.progress).slice(0, 20);
-  const overdue = bottlenecks.filter(item => item.overdueDays > 0);
+  }).filter(item => item.projectId);
+  const overdue = projectMetrics.filter(item => item.overdueDays > 0);
+  const watch = projectMetrics.filter(item => item.risk === "watch");
+  const bottlenecks = projectMetrics
+    .filter(item => item.risk !== "normal")
+    .sort((left, right) => right.overdueDays - left.overdueDays || left.progress - right.progress)
+    .slice(0, 20);
   const procedureMap = new Map();
   workItemSnapshot.docs.forEach(document => {
     const item = { id: document.id, ...(document.data() || {}) };
@@ -662,7 +725,7 @@ async function getExecutiveAnalytics({ db, actor, now = new Date() }) {
       projects: projects.length,
       overdueProjects: overdue.length,
       overdueWorkItems: procedureBottlenecks.reduce((total, item) => total + item.overdueItems, 0),
-      watchProjects: bottlenecks.filter(item => item.risk === "watch").length,
+      watchProjects: watch.length,
     },
     bottlenecks,
     procedureBottlenecks,
@@ -672,6 +735,7 @@ async function getExecutiveAnalytics({ db, actor, now = new Date() }) {
 module.exports = {
   AI_STYLES,
   PROJECT_ACCESS_ROLES,
+  allowedAiModels,
   getExecutiveAnalytics,
   getGovernanceOverview,
   hasProjectEditorAccess,

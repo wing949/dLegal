@@ -115,3 +115,29 @@ test("overdue notifications include configured escalation recipients only", asyn
     .sort();
   assert.deepEqual(recipients, ["manager-1", "member-1"]);
 });
+
+test("disabled notification templates do not fall back to enabled defaults", async () => {
+  const db = new Db({
+    "dlegal_governance_settings/notifications": {
+      value: {
+        reminderDays: [3],
+        escalationDays: 3,
+        escalationRecipientUids: [],
+        templates: [
+          { key: "deadline_reminder", subject: "Reminder", body: "{{workItem}}", enabled: false },
+          { key: "deadline_overdue", subject: "Overdue", body: "{{workItem}}", enabled: true },
+        ],
+      },
+    },
+    "dlegal_project_work_items/item-disabled": {
+      id: "item-disabled",
+      title: "Disabled reminder",
+      projectId: "project-a",
+      deadlineDate: "2026-08-15",
+      status: "in_progress",
+      assignees: { "member-1": "Member" },
+    },
+  });
+  const result = await runDeadlineNotifications({ db, now: new Date("2026-08-12T08:00:00.000Z") });
+  assert.deepEqual({ created: result.created, candidates: result.candidates }, { created: 0, candidates: 0 });
+});

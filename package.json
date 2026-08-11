@@ -40,7 +40,8 @@
     "import:industrial-zones": "node scripts/import-industrial-zones.js --dry-run --file data/industrial-zones-baseline.template.csv",
     "test:industrial-zone-import": "node scripts/test-import-industrial-zones.js",
     "test:industrial-zones-mobile": "node scripts/test-industrial-zones-mobile.js",
-    "test:i18n": "node scripts/test-i18n.js"
+    "test:i18n": "node scripts/test-i18n.js",
+    "test:governance-ui": "node scripts/test-governance-ui-contract.js"
   },
   "devDependencies": {
     "pdfjs-dist": "^4.10.38"

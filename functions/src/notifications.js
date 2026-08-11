@@ -50,8 +50,9 @@ function normalizeSettings(value) {
 }
 
 function templateFor(settings, key) {
-  const template = settings.templates.find(item => item?.key === key && item.enabled !== false);
-  return template || DEFAULT_SETTINGS.templates.find(item => item.key === key);
+  const configured = settings.templates.find(item => item?.key === key);
+  if (configured) return configured.enabled === false ? null : configured;
+  return DEFAULT_SETTINGS.templates.find(item => item.key === key) || null;
 }
 
 function interpolate(template, params) {

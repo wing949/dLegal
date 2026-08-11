@@ -11,6 +11,7 @@ const COLLECTIONS = Object.freeze({
   departments: "dlegal_departments",
   projectAccess: "dlegal_project_access",
   notifications: "dlegal_notifications",
+  sharedResources: "dlegal_shared_resources",
   provisionJobs: "dlegal_user_provision_jobs",
   audit: "dlegal_access_audit",
 });
