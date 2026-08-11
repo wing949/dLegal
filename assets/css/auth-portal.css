@@ -2174,6 +2174,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-schedule-gantt-row {
+        height: var(--admin-schedule-row-height, 58px);
+        min-height: 0;
         align-items: stretch;
         border-bottom: 1px solid color-mix(in srgb, var(--auth-border) 70%, transparent);
     }
@@ -2187,7 +2189,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-schedule-gantt-label {
-        min-height: var(--admin-schedule-row-height, 58px);
+        height: 100%;
+        min-height: 0;
         line-height: var(--line-height-normal);
     }
 
@@ -2200,8 +2203,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-schedule-gantt-track {
-        height: auto;
-        min-height: var(--admin-schedule-row-height, 58px);
+        height: 100%;
+        min-height: 0;
         border-radius: 0;
         background: repeating-linear-gradient(90deg, transparent 0, transparent calc(25% - 1px), color-mix(in srgb, var(--auth-border) 78%, transparent) calc(25% - 1px), color-mix(in srgb, var(--auth-border) 78%, transparent) 25%);
     }
