@@ -200,6 +200,11 @@ assert.match(
 );
 assert.match(
     authCss,
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-toolbar \.auth-input,[\s\S]*?\.admin-schedule-template-actions \.auth-button\s*\{[^}]*height:\s*36px;[^}]*min-height:\s*36px;/,
+    'Control desktop của Người dùng và Mẫu tiến độ phải dùng chiều cao compact 36px.'
+);
+assert.match(
+    authCss,
     /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-toolbar-group\s*\{[^}]*flex:\s*1\s+1\s+676px\s*;/,
     'Nhóm lọc phải có cơ sở kích thước đủ cho ô tìm kiếm và hai bộ lọc trước khi vùng thao tác xuống hàng.'
 );

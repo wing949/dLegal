@@ -2141,6 +2141,16 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 @media (min-width: 901px) {
+    .admin-toolbar .auth-input,
+    .admin-toolbar .auth-select,
+    .admin-toolbar .auth-button,
+    .admin-schedule-template-actions .auth-input,
+    .admin-schedule-template-actions .auth-select,
+    .admin-schedule-template-actions .auth-button {
+        height: 36px;
+        min-height: 36px;
+    }
+
     .admin-toolbar {
         flex-wrap: wrap;
     }
