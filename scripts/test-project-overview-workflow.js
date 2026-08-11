@@ -270,6 +270,11 @@ function testContracts() {
         'Bề mặt tải ảnh phải dùng Flex để canh giữa dọc một cách xác định'
     );
     assert.match(
+        getCssRuleBody(trackerCss, '.tracker-rendering-upload .tracker-file-input-control'),
+        /text-transform:\s*none\s*;/,
+        'Nhãn Choose File và tên tệp phải giữ chữ hoa/thường tự nhiên, không kế thừa viết hoa từ nhãn trường'
+    );
+    assert.match(
         getCssRuleBody(trackerCss, '.tracker-rendering-upload .tracker-file-input-control input[type="file"]'),
         /opacity:\s*0\s*;/,
         'Input gốc phải chỉ giữ tương tác, không tự vẽ nút native lệch tâm'
