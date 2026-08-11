@@ -1655,7 +1655,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-schedule-grid-head,
 .admin-schedule-grid-row {
     display: grid;
-    grid-template-columns: 28px minmax(130px, 1fr) 76px 64px 76px 64px 28px;
+    grid-template-columns: 26px minmax(130px, 1.4fr) 80px 58px 76px 58px 28px;
     align-items: center;
     gap: 6px;
     padding: 10px 12px;
@@ -1726,13 +1726,6 @@ body.auth-page.auth-landing-page .auth-login-shell {
     white-space: nowrap;
 }
 
-.admin-schedule-step-text-wrap span {
-    display: block;
-    margin-top: 1px;
-    color: var(--auth-muted);
-    font-size: var(--font-size-xs);
-}
-
 .admin-schedule-duration {
     display: flex;
     align-items: center;
@@ -1741,7 +1734,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-schedule-duration input {
     width: 44px;
-    height: 32px;
+    height: 34px;
+    box-sizing: border-box;
     padding: 0 4px;
     border: 1px solid var(--auth-border);
     border-radius: var(--radius-control);
@@ -1766,7 +1760,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-schedule-dependency-line select,
 .admin-schedule-dependency-line input {
     min-width: 0;
-    height: 32px;
+    height: 34px;
+    box-sizing: border-box;
     padding: 0 4px;
     border: 1px solid var(--auth-border);
     border-radius: var(--radius-control);
@@ -1782,7 +1777,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     justify-content: center;
     width: 28px;
-    height: 28px;
+    height: 34px;
+    box-sizing: border-box;
     padding: 0;
     border: 1px solid var(--auth-border);
     border-radius: var(--radius-control);
@@ -2097,39 +2093,6 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-schedule-template-layout {
         grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
-    }
-
-    .admin-schedule-grid-head,
-    .admin-schedule-grid-row {
-        grid-template-columns: 28px minmax(94px, .85fr) 72px minmax(150px, 1.15fr);
-    }
-
-    .admin-schedule-grid-row {
-        grid-template-areas:
-            "toggle title title title"
-            "toggle . duration dependencies";
-        align-items: start;
-        row-gap: 8px;
-        min-height: 86px;
-    }
-
-    .admin-schedule-step-toggle {
-        grid-area: toggle;
-        align-self: start;
-        padding-top: 5px;
-    }
-
-    .admin-schedule-step-title {
-        grid-area: title;
-    }
-
-    .admin-schedule-duration {
-        grid-area: duration;
-        align-self: start;
-    }
-
-    .admin-schedule-dependencies {
-        grid-area: dependencies;
     }
 
     .admin-schedule-gantt-head {

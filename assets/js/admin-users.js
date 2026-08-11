@@ -606,9 +606,7 @@
             textWrap.className = 'admin-schedule-step-text-wrap';
             const strong = document.createElement('strong');
             strong.textContent = SCHEDULE_STEP_LABELS[stepId];
-            const meta = document.createElement('span');
-            meta.textContent = `Bước ${stepId}`;
-            textWrap.append(strong, meta);
+            textWrap.append(strong);
             title.append(badge, textWrap);
 
             const controls = document.createElement('div');

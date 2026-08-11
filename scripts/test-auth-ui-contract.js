@@ -215,8 +215,8 @@ assert.match(authCss, /\.admin-schedule-template-revision\s*\{[^}]*font-size:\s*
 assert.match(adminClient, /admin-schedule-step-controls/, 'Mỗi thủ tục phải có vùng điều khiển riêng để tách hàng tiêu đề khỏi hàng ngày và liên kết.');
 assert.match(
     authCss,
-    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?grid-template-areas:\s*['"]toggle title title title['"]\s*['"]toggle [.] duration dependencies['"]/,
-    'Cấu hình thủ tục desktop phải tách rõ hàng tiêu đề và hàng điều khiển.'
+    /\.admin-schedule-grid-head,\s*\.admin-schedule-grid-row\s*\{[^}]*grid-template-columns:/,
+    'Cấu hình thủ tục phải xếp tên thủ tục và toàn bộ điều khiển trên cùng một hàng duy nhất.'
 );
 assert.match(
     authCss,
