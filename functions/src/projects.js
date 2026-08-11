@@ -21,6 +21,11 @@ const MAX_COMMENT_LENGTH = 2000;
 const MAX_PROPOSAL_ID_LENGTH = 160;
 const MAX_SCHEDULE_REASON_LENGTH = 500;
 const DEFAULT_PROJECT_WORKFLOW_STEP_IDS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8]);
+// Mã 9 là checklist thi công/nghiệm thu lịch sử, không phải thủ tục có thể cấu hình.
+const CUSTOM_PROJECT_WORKFLOW_STEP_ID_MIN = 10;
+const CUSTOM_PROJECT_WORKFLOW_STEP_ID_MAX = 99;
+const MAX_CUSTOM_PROJECT_WORKFLOW_STEPS = 12;
+const MAX_PROJECT_WORKFLOW_STEPS = DEFAULT_PROJECT_WORKFLOW_STEP_IDS.length + MAX_CUSTOM_PROJECT_WORKFLOW_STEPS;
 const PROJECT_SCHEDULE_COLLECTION = "dlegal_project_schedules";
 
 function normalizeExpectedRevision(value) {
@@ -70,14 +75,55 @@ function cloneSafeJson(value) {
   return visit(value, 0);
 }
 
-function normalizeProjectWorkflowStepIds(value) {
+function normalizeCustomWorkflowStepId(value) {
+  const stepId = Number(value);
+  if (
+    !Number.isInteger(stepId) ||
+    stepId < CUSTOM_PROJECT_WORKFLOW_STEP_ID_MIN ||
+    stepId > CUSTOM_PROJECT_WORKFLOW_STEP_ID_MAX
+  ) {
+    fail("invalid-argument", "Mã thủ tục bổ sung không hợp lệ.");
+  }
+  return stepId;
+}
+
+function normalizeCustomWorkflowSteps(value) {
+  if (value === undefined || value === null) return {};
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) {
+    fail("invalid-argument", "Danh sách thủ tục bổ sung không hợp lệ.");
+  }
+  const entries = Object.entries(value);
+  if (entries.length > MAX_CUSTOM_PROJECT_WORKFLOW_STEPS) {
+    fail("invalid-argument", `Dự án chỉ hỗ trợ tối đa ${MAX_CUSTOM_PROJECT_WORKFLOW_STEPS} thủ tục bổ sung.`);
+  }
+  const normalized = {};
+  entries.forEach(([rawStepId, rawStep]) => {
+    const stepId = normalizeCustomWorkflowStepId(rawStepId);
+    if (Object.hasOwn(normalized, stepId)) {
+      fail("invalid-argument", "Mã thủ tục bổ sung bị trùng.");
+    }
+    const title = String(rawStep?.title || "").trim().normalize("NFC");
+    if (title.length < 3 || title.length > 120 || /[\u0000-\u001F\u007F]/.test(title)) {
+      fail("invalid-argument", "Tên thủ tục bổ sung phải từ 3 đến 120 ký tự.");
+    }
+    normalized[stepId] = { title };
+  });
+  return Object.fromEntries(Object.keys(normalized)
+    .sort((left, right) => Number(left) - Number(right))
+    .map(stepId => [stepId, normalized[stepId]]));
+}
+
+function normalizeProjectWorkflowStepIds(value, customWorkflowSteps = {}) {
   if (value === undefined) return [...DEFAULT_PROJECT_WORKFLOW_STEP_IDS];
-  if (!Array.isArray(value) || value.length < 1 || value.length > DEFAULT_PROJECT_WORKFLOW_STEP_IDS.length) {
-    fail("invalid-argument", "Lộ trình dự án phải có từ 1 đến 8 bước thủ tục.");
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_PROJECT_WORKFLOW_STEPS) {
+    fail("invalid-argument", `Lộ trình dự án phải có từ 1 đến ${MAX_PROJECT_WORKFLOW_STEPS} bước thủ tục.`);
   }
   const normalized = value.map(Number);
   if (
-    normalized.some(stepId => !Number.isInteger(stepId) || !DEFAULT_PROJECT_WORKFLOW_STEP_IDS.includes(stepId)) ||
+    normalized.some(stepId => (
+      !Number.isInteger(stepId) ||
+      (!DEFAULT_PROJECT_WORKFLOW_STEP_IDS.includes(stepId) && !Object.hasOwn(customWorkflowSteps, stepId))
+    )) ||
     new Set(normalized).size !== normalized.length
   ) {
     fail("invalid-argument", "Lộ trình dự án chứa bước thủ tục không hợp lệ hoặc bị trùng.");
@@ -102,7 +148,13 @@ function normalizeProjects(value) {
     if (ids.has(id)) fail("invalid-argument", "Danh sách dự án chứa mã bị trùng.", { projectId: id });
     ids.add(id);
     project.id = Number.isSafeInteger(project.id) && project.id >= 1 ? project.id : id;
-    project.workflowStepIds = normalizeProjectWorkflowStepIds(project.workflowStepIds);
+    const customWorkflowSteps = normalizeCustomWorkflowSteps(project.customWorkflowSteps);
+    if (Object.keys(customWorkflowSteps).length || project.customWorkflowSteps !== undefined) {
+      project.customWorkflowSteps = customWorkflowSteps;
+    } else {
+      delete project.customWorkflowSteps;
+    }
+    project.workflowStepIds = normalizeProjectWorkflowStepIds(project.workflowStepIds, customWorkflowSteps);
   });
   return { projects: cloned, ids };
 }
@@ -194,15 +246,15 @@ function normalizeISODate(value, label) {
   return date;
 }
 
-function normalizeProposalSchedule(value) {
+function normalizeProposalSchedule(value, customWorkflowSteps = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value) || !Array.isArray(value.tasks)) {
     fail("invalid-argument", "Đề xuất tiến độ không có danh sách thủ tục hợp lệ.");
   }
   const taskIds = value.tasks.map(task => String(task?.id || "").trim());
-  if (!taskIds.length || taskIds.length > DEFAULT_PROJECT_WORKFLOW_STEP_IDS.length) {
-    fail("invalid-argument", "Đề xuất tiến độ phải có từ 1 đến 8 thủ tục.");
+  if (!taskIds.length || taskIds.length > MAX_PROJECT_WORKFLOW_STEPS) {
+    fail("invalid-argument", `Đề xuất tiến độ phải có từ 1 đến ${MAX_PROJECT_WORKFLOW_STEPS} thủ tục.`);
   }
-  const expectedIds = normalizeProjectWorkflowStepIds(taskIds).map(String);
+  const expectedIds = normalizeProjectWorkflowStepIds(taskIds, customWorkflowSteps).map(String);
   if (new Set(taskIds).size !== taskIds.length || taskIds.some(id => !expectedIds.includes(id))) {
     fail("invalid-argument", "Đề xuất tiến độ chứa thủ tục trùng hoặc không hợp lệ.");
   }
@@ -236,6 +288,7 @@ function normalizeProposalSchedule(value) {
       name: "Xác thực đề xuất tiến độ",
       workflowStepIds: expectedIds,
       anchorStepId: expectedIds[0],
+      customSteps: customWorkflowSteps,
       tasks: Object.fromEntries(normalizedTasks.map(task => [task.id, {
         durationWorkingDays: task.durationWorkingDays,
         dependencies: task.dependencies,
@@ -684,9 +737,9 @@ async function acceptProjectScheduleProposal({
     if (!proposal) {
       fail("failed-precondition", "Đề xuất tiến độ không còn ở trạng thái chờ chấp nhận.");
     }
-    const proposedSchedule = normalizeProposalSchedule(proposal.proposedSchedule);
+    const proposedSchedule = normalizeProposalSchedule(proposal.proposedSchedule, project.customWorkflowSteps);
     const proposedWorkflowStepIds = proposal.type === "template"
-      ? normalizeProjectWorkflowStepIds(proposal.workflowStepIds).map(String)
+      ? normalizeProjectWorkflowStepIds(proposal.workflowStepIds, project.customWorkflowSteps).map(String)
       : null;
     if (proposedWorkflowStepIds && (
       proposedWorkflowStepIds.length !== proposedSchedule.tasks.length ||
@@ -811,6 +864,7 @@ async function ensureActiveProjectMarker({ db, actor, projectId, now = new Date(
 
 module.exports = {
   DEFAULT_PROJECT_WORKFLOW_STEP_IDS,
+  MAX_PROJECT_WORKFLOW_STEPS,
   MAX_AGGREGATE_BYTES,
   MAX_COMMENT_LENGTH,
   MAX_PROJECTS,
@@ -818,6 +872,7 @@ module.exports = {
   normalizeExpectedRevision,
   normalizeProjectCommentInput,
   normalizeProjectWorkflowStepIds,
+  normalizeCustomWorkflowSteps,
   normalizeProjects,
   acceptProjectScheduleProposal,
   ensureActiveProjectMarker,

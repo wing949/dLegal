@@ -263,9 +263,41 @@ test("lộ trình dự án mặc định đủ 8 bước và chấp nhận danh 
   );
 });
 
+test("lộ trình dự án giữ thủ tục bổ sung do mẫu tiến độ khởi tạo", () => {
+  const customWorkflowSteps = {
+    10: { title: "Thỏa thuận cấp điện cho dự án" },
+  };
+  assert.deepEqual(
+    normalizeProjectWorkflowStepIds([1, 2, 10], customWorkflowSteps),
+    [1, 2, 10],
+  );
+  const project = normalizeProjects([{
+    id: 9,
+    name: "Dự án có thủ tục bổ sung",
+    workflowStepIds: [1, 2, 10],
+    customWorkflowSteps,
+  }]).projects[0];
+  assert.deepEqual(project.workflowStepIds, [1, 2, 10]);
+  assert.equal(project.customWorkflowSteps[10].title, "Thỏa thuận cấp điện cho dự án");
+  assert.throws(
+    () => normalizeProjects([{ id: 11, workflowStepIds: [1, 10] }]),
+    /không hợp lệ/,
+    "Mã thủ tục bổ sung không kèm định nghĩa phải bị chặn ở backend.",
+  );
+  assert.throws(
+    () => normalizeProjects([{
+      id: 12,
+      workflowStepIds: [1, 9],
+      customWorkflowSteps: { 9: { title: "Không được đụng checklist thi công cũ" } },
+    }]),
+    /Mã thủ tục bổ sung không hợp lệ/,
+    "Mã 9 phải được giữ lại cho checklist thi công lịch sử.",
+  );
+});
+
 test("lộ trình dự án chặn danh sách rỗng, bước lạ và bước trùng", () => {
-  assert.throws(() => normalizeProjectWorkflowStepIds([]), /từ 1 đến 8/);
-  assert.throws(() => normalizeProjectWorkflowStepIds([1, 9]), /không hợp lệ/);
+  assert.throws(() => normalizeProjectWorkflowStepIds([]), /từ 1 đến/);
+  assert.throws(() => normalizeProjectWorkflowStepIds([1, 9]), /không hợp lệ/, "Mã 9 đã được giữ cho checklist thi công cũ.");
   assert.throws(() => normalizeProjectWorkflowStepIds([1, 1]), /bị trùng/);
 });
 
