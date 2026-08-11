@@ -1108,10 +1108,10 @@
                     : successorIndex * 34 + (isPredecessorAbove ? 5 : 23);
                 let d;
                 if (isSourceFinish) {
-                    const exitX = sourceX + 12;
-                    if (Math.abs(exitX - targetX) < 1) {
-                        d = `M ${sourceX} ${sourceY} H ${exitX} V ${targetY}`;
+                    if (sourceX <= targetX) {
+                        d = `M ${sourceX} ${sourceY} H ${targetX} V ${targetY}`;
                     } else {
+                        const exitX = sourceX + 12;
                         const midY = targetY - (isPredecessorAbove ? 6 : -6);
                         d = `M ${sourceX} ${sourceY} H ${exitX} V ${midY} H ${targetX} V ${targetY}`;
                     }
