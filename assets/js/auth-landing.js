@@ -5,6 +5,7 @@
     const elements = {};
     let authUnsubscribe = null;
     let handlingAuthenticatedUser = false;
+    let activeLoginError = null;
 
     const t = (key, fallback) => window.DLegalI18n?.t?.(key, {}, fallback) || fallback;
 
@@ -24,16 +25,31 @@
     function setButtonBusy(button, busy, busyLabel = 'Đang xử lý…') {
         if (!button) return;
         if (!button.dataset.defaultLabel) button.dataset.defaultLabel = button.textContent.trim();
+        const defaultLabel = button.dataset.i18nLabel
+            ? t(button.dataset.i18nLabel, button.dataset.defaultLabel)
+            : button.dataset.defaultLabel;
         button.disabled = Boolean(busy);
         button.classList.toggle('auth-button-loading', Boolean(busy));
         button.innerHTML = busy
             ? `<span class="auth-spinner" aria-hidden="true"></span><span class="auth-button-label">${busyLabel}</span>`
-            : `<span class="auth-button-label">${button.dataset.defaultLabel}</span>`;
+            : `<span class="auth-button-label">${defaultLabel}</span>`;
     }
 
-    function showLoginError(message) {
+    function showLoginError(message, source = null) {
+        activeLoginError = message ? source : null;
         elements.loginErrorMessage.textContent = String(message || '');
         elements.loginError.hidden = !message;
+    }
+
+    function refreshLoginErrorLocale() {
+        if (!activeLoginError) return;
+        if (activeLoginError.key) {
+            showLoginError(t(activeLoginError.key, activeLoginError.fallback), activeLoginError);
+            return;
+        }
+        if (activeLoginError.error) {
+            showLoginError(client.friendlyAuthError(activeLoginError.error), activeLoginError);
+        }
     }
 
     function openDialog(dialog) {
@@ -94,7 +110,7 @@
             if (client.isFatalSessionError(error)) {
                 await client.signOut().catch(() => {});
             }
-            showLoginError(client.friendlyAuthError(error));
+            showLoginError(client.friendlyAuthError(error), { error });
         } finally {
             handlingAuthenticatedUser = false;
             setButtonBusy(elements.loginSubmit, false);
@@ -107,7 +123,10 @@
         const email = client.normalizeEmail(elements.loginEmail.value);
         const password = elements.loginPassword.value;
         if (!email || !password) {
-            showLoginError(t('auth.requiredCredentials', 'Vui lòng nhập email và mật khẩu.'));
+            showLoginError(
+                t('auth.requiredCredentials', 'Vui lòng nhập email và mật khẩu.'),
+                { key: 'auth.requiredCredentials', fallback: 'Vui lòng nhập email và mật khẩu.' },
+            );
             return;
         }
 
@@ -116,7 +135,7 @@
             await client.signIn(email, password);
             await handleAuthenticatedUser();
         } catch (error) {
-            showLoginError(client.friendlyAuthError(error));
+            showLoginError(client.friendlyAuthError(error), { error });
         } finally {
             setButtonBusy(elements.loginSubmit, false);
         }
@@ -156,12 +175,15 @@
         elements.loginForm.addEventListener('submit', handleLoginSubmit);
         elements.forgotPasswordForm.addEventListener('submit', handleForgotPasswordSubmit);
         elements.forgotPasswordButton.addEventListener('click', resetForgotPasswordDialog);
+        document.addEventListener('dlegal:locale-change', refreshLoginErrorLocale);
 
         elements.toggleLoginPassword.addEventListener('click', () => {
             const isPassword = elements.loginPassword.type === 'password';
             elements.loginPassword.type = isPassword ? 'text' : 'password';
             elements.toggleLoginPassword.setAttribute('aria-pressed', String(isPassword));
-            elements.toggleLoginPassword.setAttribute('aria-label', isPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+            elements.toggleLoginPassword.setAttribute('aria-label', isPassword
+                ? t('auth.hidePassword', 'Ẩn mật khẩu')
+                : t('auth.showPassword', 'Hiện mật khẩu'));
             elements.toggleLoginPassword.querySelector('i').className = `fa-regular ${isPassword ? 'fa-eye-slash' : 'fa-eye'}`;
         });
 
@@ -180,7 +202,7 @@
                 user => {
                     if (user) handleAuthenticatedUser();
                 },
-                error => showLoginError(client.friendlyAuthError(error))
+                error => showLoginError(client.friendlyAuthError(error), { error })
             );
         } catch (error) {
             showLoginError(client.friendlyAuthError(error));

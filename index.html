@@ -32,7 +32,7 @@
         <section class="auth-form-pane" aria-labelledby="loginTitle">
             <div class="auth-form-wrap">
                 <div class="auth-brand-wrapper">
-                    <a class="auth-brand" href="/" aria-label="DLegal — Trang đăng nhập">
+                    <a class="auth-brand" href="/" aria-label="DLegal — Trang đăng nhập" data-i18n-aria-label="auth.loginPageAria">
                         <span class="auth-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
                         <span class="auth-brand-copy">
                             <strong>DLegal</strong>
@@ -40,7 +40,7 @@
                         </span>
                     </a>
                 </div>
-                <h2 id="loginTitle" class="sr-only">Đăng nhập</h2>
+                <h2 id="loginTitle" class="sr-only" data-i18n="auth.login">Đăng nhập</h2>
 
                 <form class="auth-form" id="loginForm" novalidate>
                     <div class="auth-field">
@@ -71,7 +71,7 @@
                         <span id="loginErrorMessage"></span>
                     </div>
 
-                    <button class="auth-button auth-button-primary auth-button-block" id="loginSubmit" type="submit">
+                    <button class="auth-button auth-button-primary auth-button-block" id="loginSubmit" type="submit" data-i18n-label="auth.login">
                         <span class="auth-button-label" data-i18n="auth.login">Đăng nhập</span>
                     </button>
                 </form>
@@ -90,10 +90,10 @@
     <dialog class="auth-dialog" id="forgotPasswordDialog" aria-labelledby="forgotPasswordTitle">
         <div class="auth-dialog-header">
             <div>
-                <h2 id="forgotPasswordTitle">Đặt lại mật khẩu</h2>
-                <p>Hướng dẫn sẽ được gửi đến hộp thư Outlook của bạn.</p>
+                <h2 id="forgotPasswordTitle" data-i18n="auth.resetPassword">Đặt lại mật khẩu</h2>
+                <p data-i18n="auth.resetPasswordIntro">Hướng dẫn sẽ được gửi đến hộp thư Outlook của bạn.</p>
             </div>
-            <button class="auth-dialog-close" type="button" data-close-dialog="forgotPasswordDialog" aria-label="Đóng">
+            <button class="auth-dialog-close" type="button" data-close-dialog="forgotPasswordDialog" aria-label="Đóng" data-i18n-aria-label="auth.close">
                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
         </div>

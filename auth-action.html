@@ -28,7 +28,7 @@
             </div>
         </div>
         <section class="auth-action-card" aria-labelledby="authActionTitle">
-            <a class="auth-brand" href="/" aria-label="Về trang đăng nhập DLegal">
+            <a class="auth-brand" href="/" aria-label="Về trang đăng nhập DLegal" data-i18n-aria-label="auth.backToLogin">
                 <span class="auth-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
                 <span class="auth-brand-copy">
                     <strong>DLegal</strong>
@@ -38,24 +38,24 @@
 
             <div id="authActionLoading">
                 <span class="auth-action-icon"><span class="auth-spinner" aria-hidden="true"></span></span>
-                <h1 id="authActionTitle">Đang kiểm tra liên kết</h1>
-                <p class="auth-action-description">Vui lòng chờ trong giây lát.</p>
+                <h1 id="authActionTitle" data-i18n="auth.actionCheckingLink">Đang kiểm tra liên kết</h1>
+                <p class="auth-action-description" data-i18n="auth.wait">Vui lòng chờ trong giây lát.</p>
             </div>
 
             <div id="authActionInvalid" hidden>
                 <span class="auth-action-icon"><i class="fa-solid fa-link-slash" aria-hidden="true"></i></span>
-                <h1>Liên kết không còn hiệu lực</h1>
+                <h1 data-i18n="auth.linkInvalid">Liên kết không còn hiệu lực</h1>
                 <p class="auth-action-description" id="authActionInvalidMessage">
-                    Liên kết có thể đã hết hạn hoặc đã được sử dụng. Vui lòng yêu cầu gửi lại email mới.
+                    <span data-i18n="auth.linkInvalidMessage">Liên kết có thể đã hết hạn hoặc đã được sử dụng. Vui lòng yêu cầu gửi lại email mới.</span>
                 </p>
-                <a class="auth-button auth-button-primary auth-button-block" href="/">Về trang đăng nhập</a>
+                <a class="auth-button auth-button-primary auth-button-block" href="/" data-i18n="auth.backToLogin">Về trang đăng nhập</a>
             </div>
 
             <div id="resetPasswordPanel" hidden>
                 <span class="auth-action-icon"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
-                <h1>Thiết lập mật khẩu DLegal</h1>
+                <h1 data-i18n="auth.setPassword">Thiết lập mật khẩu DLegal</h1>
                 <p class="auth-action-description">
-                    Tạo mật khẩu mới cho <strong id="resetPasswordEmail"></strong>. Mật khẩu này độc lập với mật khẩu Microsoft 365.
+                    <span data-i18n="auth.setPasswordPrefix">Tạo mật khẩu mới cho </span><strong id="resetPasswordEmail"></strong><span data-i18n="auth.setPasswordSuffix">. Mật khẩu này độc lập với mật khẩu Microsoft 365.</span>
                 </p>
                 <form class="auth-form" id="resetPasswordForm" novalidate>
                     <div class="auth-field">
@@ -74,29 +74,29 @@
                         <input class="auth-input" id="confirmPassword" type="password"
                             autocomplete="new-password" minlength="8" maxlength="128" required>
                     </div>
-                    <ul class="auth-password-rules" aria-label="Yêu cầu mật khẩu">
-                        <li data-password-rule="length">Từ 8 đến 128 ký tự</li>
-                        <li data-password-rule="lowercase">Có chữ thường</li>
-                        <li data-password-rule="uppercase">Có chữ hoa</li>
-                        <li data-password-rule="number">Có chữ số</li>
-                        <li data-password-rule="special">Có ký tự đặc biệt</li>
-                        <li data-password-rule="match">Hai mật khẩu trùng nhau</li>
+                    <ul class="auth-password-rules" aria-label="Yêu cầu mật khẩu" data-i18n-aria-label="auth.passwordRequirements">
+                        <li data-password-rule="length" data-i18n="auth.passwordRuleLength">Từ 8 đến 128 ký tự</li>
+                        <li data-password-rule="lowercase" data-i18n="auth.passwordRuleLowercase">Có chữ thường</li>
+                        <li data-password-rule="uppercase" data-i18n="auth.passwordRuleUppercase">Có chữ hoa</li>
+                        <li data-password-rule="number" data-i18n="auth.passwordRuleNumber">Có chữ số</li>
+                        <li data-password-rule="special" data-i18n="auth.passwordRuleSpecial">Có ký tự đặc biệt</li>
+                        <li data-password-rule="match" data-i18n="auth.passwordRuleMatch">Hai mật khẩu trùng nhau</li>
                     </ul>
                     <div class="auth-alert" id="resetPasswordError" role="alert" hidden>
                         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                         <span></span>
                     </div>
-                    <button class="auth-button auth-button-primary auth-button-block" id="resetPasswordSubmit" type="submit" disabled>
-                        Lưu mật khẩu mới
+                    <button class="auth-button auth-button-primary auth-button-block" id="resetPasswordSubmit" type="submit" disabled data-i18n-label="auth.saveNewPassword">
+                        <span data-i18n="auth.saveNewPassword">Lưu mật khẩu mới</span>
                     </button>
                 </form>
             </div>
 
             <div id="authActionSuccess" hidden>
                 <span class="auth-action-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
-                <h1 id="authActionSuccessTitle">Đã hoàn tất</h1>
-                <p class="auth-action-description" id="authActionSuccessMessage">Bạn có thể đăng nhập DLegal ngay bây giờ.</p>
-                <a class="auth-button auth-button-primary auth-button-block" id="authActionContinue" href="/">Đăng nhập DLegal</a>
+                <h1 id="authActionSuccessTitle" data-i18n="auth.actionCompleted">Đã hoàn tất</h1>
+                <p class="auth-action-description" id="authActionSuccessMessage" data-i18n="auth.newPasswordSavedDescription">Bạn có thể đăng nhập DLegal ngay bây giờ.</p>
+                <a class="auth-button auth-button-primary auth-button-block" id="authActionContinue" href="/" data-i18n="auth.login">Đăng nhập DLegal</a>
             </div>
         </section>
     </main>
