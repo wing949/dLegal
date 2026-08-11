@@ -516,6 +516,10 @@
     box-sizing: border-box;
 }
 .pwi-work-assignee-cell .pwi-assignee { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pwi-work-assignee-cell > .pwi-assignee.pwi-assignee--avatar-only {
+    height: 41px;
+    min-height: 41px;
+}
 .pwi-work-status-cell,
 .pwi-work-revision-cell { white-space: nowrap; }
 .pwi-work-deadline-cell { min-width: 0; }
