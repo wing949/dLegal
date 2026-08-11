@@ -203,6 +203,15 @@ for (const relativePath of ['assets/js/library.js', 'assets/js/tracker.js']) {
 
 const trackerSource = read('assets/js/tracker.js');
 const trackerCss = sources.get('assets/css/10-tracker.css');
+const libraryCss = sources.get('assets/css/20-library.css');
+assert(
+    /@media\s*\(min-width:\s*1201px\)\s*\{[\s\S]*?\.internal-template-head\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*minmax\(250px,\s*0\.85fr\)\s+minmax\(0,\s*2\.15fr\);[\s\S]*?\.internal-template-head\s+\.library-hero-filters\s*\{[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\);/s.test(libraryCss),
+    '20-library.css: Desktop phải đặt tiêu đề biểu mẫu và bốn bộ lọc trên cùng một hàng.'
+);
+assert(
+    /@media\s*\(min-width:\s*1201px\)\s*\{[\s\S]*?\.internal-template-head\s+\.library-hero-filters:has\(#internalUploadTrigger\[hidden\]\)\s+select#internalGroupFilter\s*\{[\s\S]*?grid-column:\s*auto;/s.test(libraryCss),
+    '20-library.css: Desktop không được để bộ lọc phụ lục chiếm cả hàng khi nút thêm biểu mẫu bị ẩn.'
+);
 assert(
     /#libraryTable th:nth-child\(2\),\s*#libraryTable td:nth-child\(2\)\s*\{\s*width:\s*185px !important;\s*text-align:\s*center;\s*white-space:\s*nowrap;\s*\}/.test(trackerCss),
     '10-tracker.css: cột Số hiệu phải rộng 185px và căn giữa tiêu đề/dữ liệu.'
