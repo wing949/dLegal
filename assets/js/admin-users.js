@@ -42,6 +42,10 @@
         '7': 'Thẩm định PCCC',
         '8': 'Giấy phép xây dựng và Thông báo khởi công'
     });
+    // Mã 9 đã dành cho checklist thi công/nghiệm thu lịch sử.
+    const CUSTOM_SCHEDULE_STEP_ID_MIN = 10;
+    const CUSTOM_SCHEDULE_STEP_ID_MAX = 99;
+    const MAX_CUSTOM_SCHEDULE_STEPS = 12;
 
     function byId(id) {
         return document.getElementById(id);
@@ -76,7 +80,9 @@
             'scheduleTemplateAnchorField', 'scheduleTemplateAnchor', 'scheduleTemplateConfigTab', 'scheduleTemplateGanttTab',
             'scheduleTemplateConfigPanel', 'scheduleTemplateGanttPanel', 'scheduleTemplateGrid',
             'scheduleTemplateGantt', 'scheduleTemplateReason', 'saveScheduleTemplateButton',
-            'scheduleTemplateSaveError',
+            'scheduleTemplateSaveError', 'scheduleTemplateAddStepButton', 'scheduleTemplateAddStepDialog',
+            'scheduleTemplateAddStepForm', 'scheduleTemplateNewStepTitle', 'scheduleTemplateNewStepDuration',
+            'scheduleTemplateAddStepError', 'scheduleTemplateAddStepSubmit',
             'rolePolicyLoadingState', 'rolePolicyErrorState', 'rolePolicyErrorMessage', 'rolePolicyEditor',
             'rolePolicyRoleList', 'rolePolicySelectedEyebrow', 'rolePolicySelectedTitle',
             'rolePolicySelectedDescription', 'rolePolicyPermissionCount', 'rolePolicyGuardrail',
@@ -449,9 +455,47 @@
         return JSON.parse(JSON.stringify(value || {}));
     }
 
+    function normalizeScheduleTemplateCustomSteps(value) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+        const customSteps = {};
+        Object.entries(value).slice(0, MAX_CUSTOM_SCHEDULE_STEPS).forEach(([rawStepId, rawStep]) => {
+            const stepId = Number(rawStepId);
+            const title = String(rawStep?.title || '').trim().normalize('NFC');
+            if (
+                Number.isInteger(stepId) &&
+                stepId >= CUSTOM_SCHEDULE_STEP_ID_MIN &&
+                stepId <= CUSTOM_SCHEDULE_STEP_ID_MAX &&
+                title.length >= 3 &&
+                title.length <= 120 &&
+                !/[\u0000-\u001F\u007F]/.test(title)
+            ) {
+                customSteps[String(stepId)] = { title };
+            }
+        });
+        return Object.fromEntries(Object.keys(customSteps)
+            .sort((left, right) => Number(left) - Number(right))
+            .map(stepId => [stepId, customSteps[stepId]]));
+    }
+
+    function scheduleTemplateStepIds() {
+        const customSteps = normalizeScheduleTemplateCustomSteps(scheduleTemplateDraft?.customSteps);
+        return [
+            ...Object.keys(SCHEDULE_STEP_LABELS),
+            ...Object.keys(customSteps)
+        ];
+    }
+
+    function scheduleTemplateStepTitle(stepId) {
+        const id = String(stepId);
+        return normalizeScheduleTemplateCustomSteps(scheduleTemplateDraft?.customSteps)[id]?.title
+            || SCHEDULE_STEP_LABELS[id]
+            || `Bước ${id}`;
+    }
+
     function activeScheduleStepIds() {
+        const allowedIds = new Set(scheduleTemplateStepIds());
         return Array.isArray(scheduleTemplateDraft?.workflowStepIds)
-            ? scheduleTemplateDraft.workflowStepIds.map(String)
+            ? [...new Set(scheduleTemplateDraft.workflowStepIds.map(String).filter(id => allowedIds.has(id)))]
             : [];
     }
 
@@ -488,6 +532,7 @@
             revision: Number(scheduleTemplate?.revision || 0),
             workflowStepIds: enabled,
             anchorStepId: String(scheduleTemplateDraft.anchorStepId || ''),
+            customSteps: normalizeScheduleTemplateCustomSteps(scheduleTemplateDraft.customSteps),
             tasks: Object.fromEntries(enabled.map(id => [id, {
                 durationWorkingDays: Number(scheduleTemplateDraft.tasks?.[id]?.durationWorkingDays || 0),
                 dependencies: (scheduleTemplateDraft.tasks?.[id]?.dependencies || []).map(item => ({
@@ -515,6 +560,7 @@
             revision: Number(raw.revision || 0),
             workflowStepIds,
             anchorStepId: String(raw.anchorStepId || ''),
+            customSteps: normalizeScheduleTemplateCustomSteps(raw.customSteps),
             tasks: Object.fromEntries(workflowStepIds.map(id => [id, {
                 durationWorkingDays: Number(raw.tasks?.[id]?.durationWorkingDays || 0),
                 dependencies: (raw.tasks?.[id]?.dependencies || []).map(item => ({
@@ -532,6 +578,72 @@
         elements.scheduleTemplateSaveError.hidden = !text;
     }
 
+    function setScheduleTemplateAddStepError(message = '') {
+        const text = String(message || '');
+        elements.scheduleTemplateAddStepError.querySelector('span').textContent = text;
+        elements.scheduleTemplateAddStepError.hidden = !text;
+    }
+
+    function nextScheduleTemplateCustomStepId() {
+        const existing = new Set(scheduleTemplateStepIds().map(Number));
+        for (let stepId = CUSTOM_SCHEDULE_STEP_ID_MIN; stepId <= CUSTOM_SCHEDULE_STEP_ID_MAX; stepId += 1) {
+            if (!existing.has(stepId)) return String(stepId);
+        }
+        return '';
+    }
+
+    function openScheduleTemplateAddStepDialog() {
+        if (!scheduleTemplateDraft) return;
+        const customCount = Object.keys(normalizeScheduleTemplateCustomSteps(scheduleTemplateDraft.customSteps)).length;
+        if (customCount >= MAX_CUSTOM_SCHEDULE_STEPS || !nextScheduleTemplateCustomStepId()) {
+            setScheduleTemplateError(`Mẫu chỉ hỗ trợ tối đa ${MAX_CUSTOM_SCHEDULE_STEPS} thủ tục bổ sung.`);
+            return;
+        }
+        elements.scheduleTemplateAddStepForm.reset();
+        elements.scheduleTemplateNewStepDuration.value = '15';
+        setScheduleTemplateAddStepError('');
+        openDialog(elements.scheduleTemplateAddStepDialog);
+        elements.scheduleTemplateNewStepTitle.focus({ preventScroll: true });
+    }
+
+    function addScheduleTemplateCustomStep(event) {
+        event?.preventDefault();
+        if (!scheduleTemplateDraft) return;
+        const title = String(elements.scheduleTemplateNewStepTitle.value || '').trim().normalize('NFC');
+        const durationWorkingDays = Number(elements.scheduleTemplateNewStepDuration.value);
+        if (title.length < 3 || title.length > 120 || /[\u0000-\u001F\u007F]/.test(title)) {
+            setScheduleTemplateAddStepError('Tên thủ tục phải từ 3 đến 120 ký tự.');
+            elements.scheduleTemplateNewStepTitle.focus();
+            return;
+        }
+        if (!Number.isInteger(durationWorkingDays) || durationWorkingDays < 1 || durationWorkingDays > 365) {
+            setScheduleTemplateAddStepError('Thời lượng phải từ 1 đến 365 ngày làm việc.');
+            elements.scheduleTemplateNewStepDuration.focus();
+            return;
+        }
+        const stepId = nextScheduleTemplateCustomStepId();
+        if (!stepId) {
+            setScheduleTemplateAddStepError(`Mẫu chỉ hỗ trợ tối đa ${MAX_CUSTOM_SCHEDULE_STEPS} thủ tục bổ sung.`);
+            return;
+        }
+        scheduleTemplateDraft.customSteps = {
+            ...normalizeScheduleTemplateCustomSteps(scheduleTemplateDraft.customSteps),
+            [stepId]: { title }
+        };
+        scheduleTemplateDraft.workflowStepIds = [
+            ...new Set([...activeScheduleStepIds(), stepId])
+        ].sort((left, right) => Number(left) - Number(right));
+        scheduleTemplateDraft.tasks = scheduleTemplateDraft.tasks || {};
+        scheduleTemplateDraft.tasks[stepId] = {
+            durationWorkingDays,
+            dependencies: []
+        };
+        setScheduleTemplateError('');
+        closeDialog(elements.scheduleTemplateAddStepDialog);
+        renderScheduleTemplateEditor();
+        elements.scheduleTemplateReason.focus({ preventScroll: true });
+    }
+
     function updateScheduleTemplateSaveState() {
         elements.saveScheduleTemplateButton.disabled = !scheduleTemplateDraft || !scheduleTemplateIsDirty();
     }
@@ -541,7 +653,7 @@
         elements.scheduleTemplateAnchor.replaceChildren(...enabled.map(id => {
             const option = document.createElement('option');
             option.value = id;
-            option.textContent = `Bước ${id} · ${SCHEDULE_STEP_LABELS[id]}`;
+            option.textContent = `Bước ${id} · ${scheduleTemplateStepTitle(id)}`;
             option.selected = id === String(scheduleTemplateDraft.anchorStepId);
             return option;
         }));
@@ -661,7 +773,7 @@
             head.append(cell);
         });
 
-        const rows = Object.keys(SCHEDULE_STEP_LABELS).map(stepId => {
+        const rows = scheduleTemplateStepIds().map(stepId => {
             const enabled = activeScheduleStepIds().includes(stepId);
             const row = document.createElement('div');
             row.className = `admin-schedule-grid-row${enabled ? '' : ' is-disabled'}`;
@@ -680,7 +792,7 @@
                 }
                 const ids = new Set(activeScheduleStepIds());
                 if (input.checked) ids.add(stepId); else ids.delete(stepId);
-                scheduleTemplateDraft.workflowStepIds = Object.keys(SCHEDULE_STEP_LABELS).filter(id => ids.has(id));
+                scheduleTemplateDraft.workflowStepIds = scheduleTemplateStepIds().filter(id => ids.has(id));
                 scheduleTemplateDraft.tasks[stepId] = scheduleTemplateDraft.tasks[stepId] || {
                     durationWorkingDays: 1,
                     dependencies: []
@@ -705,7 +817,7 @@
             const textWrap = document.createElement('div');
             textWrap.className = 'admin-schedule-step-text-wrap';
             const strong = document.createElement('strong');
-            strong.textContent = SCHEDULE_STEP_LABELS[stepId];
+            strong.textContent = scheduleTemplateStepTitle(stepId);
             textWrap.append(strong);
             title.append(badge, textWrap);
 
@@ -1065,7 +1177,7 @@
             axis.append(blank, timelineAxis);
             const taskById = new Map(tasks.map(task => [String(task.id), task]));
             const rowsByTaskId = new Map();
-            const rows = Object.keys(SCHEDULE_STEP_LABELS).map(stepId => {
+            const rows = scheduleTemplateStepIds().map(stepId => {
                 const task = taskById.get(stepId);
                 const dependencies = task?.dependencies || scheduleTemplateDraft.tasks?.[stepId]?.dependencies || [];
                 const row = document.createElement('div');
@@ -1080,7 +1192,7 @@
                 labelBadge.textContent = stepId;
                 const labelTitle = document.createElement('strong');
                 labelTitle.className = 'admin-schedule-gantt-title-text';
-                labelTitle.textContent = SCHEDULE_STEP_LABELS[stepId];
+                labelTitle.textContent = scheduleTemplateStepTitle(stepId);
                 const labelMeta = document.createElement('small');
                 labelMeta.className = 'sr-only';
                 labelMeta.textContent = task ? `Bước ${stepId}` : `Bước ${stepId} không áp dụng`;
@@ -2067,6 +2179,8 @@
         elements.saveRolePolicyButton.addEventListener('click', saveSelectedRolePolicy);
         elements.refreshScheduleTemplateButton.addEventListener('click', loadScheduleTemplate);
         elements.saveScheduleTemplateButton.addEventListener('click', saveScheduleTemplate);
+        elements.scheduleTemplateAddStepButton.addEventListener('click', openScheduleTemplateAddStepDialog);
+        elements.scheduleTemplateAddStepForm.addEventListener('submit', addScheduleTemplateCustomStep);
         elements.scheduleTemplateAnchor.addEventListener('change', () => {
             if (!scheduleTemplateDraft) return;
             scheduleTemplateDraft.anchorStepId = elements.scheduleTemplateAnchor.value;

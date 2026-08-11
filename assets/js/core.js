@@ -144,12 +144,39 @@
         }
 
         const DEFAULT_PROJECT_WORKFLOW_STEP_IDS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8]);
+        // Giữ mã 9 cho checklist thi công/nghiệm thu lịch sử.
+        const CUSTOM_PROJECT_WORKFLOW_STEP_ID_MIN = 10;
+        const CUSTOM_PROJECT_WORKFLOW_STEP_ID_MAX = 99;
+        const MAX_CUSTOM_PROJECT_WORKFLOW_STEPS = 12;
 
-        function normalizeProjectWorkflowStepIds(value) {
+        function normalizeCustomWorkflowSteps(value) {
+            if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+            const normalized = {};
+            Object.entries(value).slice(0, MAX_CUSTOM_PROJECT_WORKFLOW_STEPS).forEach(([rawStepId, rawStep]) => {
+                const stepId = Number(rawStepId);
+                const title = String(rawStep?.title || '').trim().normalize('NFC');
+                if (
+                    Number.isInteger(stepId) &&
+                    stepId >= CUSTOM_PROJECT_WORKFLOW_STEP_ID_MIN &&
+                    stepId <= CUSTOM_PROJECT_WORKFLOW_STEP_ID_MAX &&
+                    title.length >= 3 &&
+                    title.length <= 120 &&
+                    !/[\u0000-\u001F\u007F]/.test(title)
+                ) {
+                    normalized[stepId] = { title };
+                }
+            });
+            return normalized;
+        }
+
+        function normalizeProjectWorkflowStepIds(value, customWorkflowSteps = {}) {
             if (!Array.isArray(value)) return [...DEFAULT_PROJECT_WORKFLOW_STEP_IDS];
             const normalized = [...new Set(value
                 .map(Number)
-                .filter(stepId => Number.isInteger(stepId) && DEFAULT_PROJECT_WORKFLOW_STEP_IDS.includes(stepId))
+                .filter(stepId => Number.isInteger(stepId) && (
+                    DEFAULT_PROJECT_WORKFLOW_STEP_IDS.includes(stepId) ||
+                    Object.hasOwn(customWorkflowSteps, stepId)
+                ))
             )].sort((left, right) => left - right);
             return normalized.length ? normalized : [...DEFAULT_PROJECT_WORKFLOW_STEP_IDS];
         }
@@ -163,6 +190,7 @@
                     const id = Number(project.id);
                     if (!Number.isSafeInteger(id) || id <= 0) return null;
 
+                    const customWorkflowSteps = normalizeCustomWorkflowSteps(project.customWorkflowSteps);
                     return {
                         ...project,
                         id,
@@ -170,7 +198,10 @@
                         shortName: project.shortName || '',
                         province: normalizeProvinceName(project.province || DEFAULT_PROJECT_PROVINCES[id] || "Thành phố Hồ Chí Minh"),
                         constructionLevel: project.constructionLevel || "cap-ii",
-                        workflowStepIds: normalizeProjectWorkflowStepIds(project.workflowStepIds),
+                        workflowStepIds: normalizeProjectWorkflowStepIds(project.workflowStepIds, customWorkflowSteps),
+                        ...(Object.keys(customWorkflowSteps).length || project.customWorkflowSteps !== undefined
+                            ? { customWorkflowSteps }
+                            : {}),
                         stepAssignees: project.stepAssignees || {},
                         stepDurations: project.stepDurations || {},
                         itemComments: project.itemComments || {}

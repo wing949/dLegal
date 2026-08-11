@@ -395,8 +395,9 @@ function testContracts() {
     includes(tracker, 'pwi-document-switch', 'Tab Hồ sơ phải có bộ chuyển gọn Đầu vào/Kết quả');
     includes(tracker, 'subscribeAllProjectWorkItems', 'Dashboard phải subscribe đầu việc toàn portfolio');
     includes(tracker, 'discardProjectWorkItemDraftFiles(uploadResult.files)', 'Lỗi finalize phải dọn file nháp');
-    includes(tracker, "projectStepIds.find(stepId => !completedSteps.includes(stepId)) || 9", 'Projection hoàn tất phải chuyển sang bước 9');
-    includes(core, 'workflowStepIds: normalizeProjectWorkflowStepIds(project.workflowStepIds)', 'Dự án cũ phải tự nhận đủ 8 bước và dự án mới phải giữ cấu hình riêng');
+    includes(tracker, "|| projectStepIds[projectStepIds.length - 1]", 'Projection hoàn tất phải giữ tại bước cuối cùng của đúng lộ trình dự án');
+    includes(core, 'customWorkflowSteps = normalizeCustomWorkflowSteps(project.customWorkflowSteps)', 'Dự án phải giữ định nghĩa thủ tục bổ sung của riêng từng dự án');
+    includes(core, 'workflowStepIds: normalizeProjectWorkflowStepIds(project.workflowStepIds, customWorkflowSteps)', 'Dự án cũ phải tự nhận đủ 8 bước và dự án mới phải giữ cấu hình riêng');
     includes(tracker, 'function getProjectWorkflowStepIds(project)', 'Thiếu bộ lọc bước thủ tục riêng theo dự án');
     includes(tracker, 'function openProjectWorkflowStepsModal(projId)', 'Thiếu hộp thoại bổ sung đợt điều chỉnh thủ tục');
     includes(tracker, 'Tất cả dữ liệu đợt điều chỉnh cũ và bản gốc vẫn được bảo lưu nguyên vẹn.', 'UI phải giải thích rõ cơ chế bảo toàn dữ liệu');
@@ -1164,7 +1165,7 @@ function testProjectionBehavior() {
     `, context);
 
     const complete = vm.runInContext('getDerivedProjectWorkflowProjection(projects[0])', context);
-    assert.equal(complete.activeStep, 9);
+    assert.equal(complete.activeStep, 8);
     assert.equal(complete.progress, 100);
     assert.deepEqual(Array.from(complete.completedSteps), [1, 2, 3, 4, 5, 6, 7, 8]);
 
@@ -1302,7 +1303,7 @@ function testConfigurableProjectWorkflowBehavior() {
     assert.deepEqual(configured.steps, [1, 3, 8], 'Dự án cải tạo chỉ được hiển thị các bước đã chọn');
     assert.equal(configured.initialTotal, configured.expectedTotal, 'Tiến độ chỉ được tính trên các bước đang áp dụng');
     assert.deepEqual(configured.completedSteps, [1, 3, 8], 'Projection chỉ đánh dấu hoàn thành các bước thuộc lộ trình');
-    assert.equal(configured.activeStep, 9, 'Dự án phải hoàn thành sau bước cuối cùng đang áp dụng');
+    assert.equal(configured.activeStep, 8, 'Dự án phải hoàn thành tại bước cuối cùng đang áp dụng, không nhảy sang checklist ngoài lộ trình');
     assert.equal(configured.progress, 100);
     assert.equal(configured.reportStepCount, 3, 'Gantt báo cáo chỉ được xuất các bước đang áp dụng');
 }
@@ -1331,6 +1332,56 @@ function testProjectCreationScheduleBehavior() {
     assert.equal(result.applied.schedule.tasks['5'].dependencies[0].lagWorkingDays, 15, 'Snapshot dự án phải độc lập với lần sửa mẫu về sau');
     assert.equal(result.applied.schedule.planVersions.length, 1, 'Áp dụng mẫu phải tạo một Kế hoạch ban đầu');
     assert.equal(result.applied.schedule.planVersions[0].name, 'Kế hoạch ban đầu');
+}
+
+function testProjectCreationCarriesCustomTemplateProcedure() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const template = DLegalScheduleTemplate.createDefaultScheduleTemplate();
+        template.workflowStepIds.push('10');
+        template.customSteps = { '10': { title: 'Thỏa thuận cấp điện cho dự án' } };
+        template.tasks['10'] = {
+            durationWorkingDays: 12,
+            dependencies: [{ predecessorId: '2', type: 'FS', lagWorkingDays: 0 }]
+        };
+        const applied = buildProjectCreationScheduleSetup({
+            mode: 'template',
+            template,
+            anchorDate: '2026-06-29',
+            appliedAt: '2026-08-11T00:00:00.000Z'
+        });
+        const project = {
+            id: 99,
+            workflowStepIds: applied.workflowStepIds,
+            customWorkflowSteps: applied.customWorkflowSteps
+        };
+        const emptyCustomProject = {
+            id: 100,
+            workflowStepIds: [10],
+            customWorkflowSteps: applied.customWorkflowSteps
+        };
+        return JSON.stringify({
+            applied,
+            visibleSteps: getTrackerSteps(project).map(step => ({ id: step.id, title: getTrackerStepTitle(step) })),
+            customItems: getStepDocuments(project, 10),
+            projection: getDerivedProjectWorkflowProjection(project),
+            emptyCustomProjection: getDerivedProjectWorkflowProjection(emptyCustomProject)
+        });
+    })()`, context));
+
+    assert.deepEqual(result.applied.workflowStepIds, [1, 2, 3, 4, 5, 6, 7, 8, 10]);
+    assert.equal(result.applied.customWorkflowSteps['10'].title, 'Thỏa thuận cấp điện cho dự án');
+    assert.deepEqual(result.visibleSteps.at(-1), {
+        id: 10,
+        title: 'Thỏa thuận cấp điện cho dự án'
+    }, 'Chi tiết dự án mới phải hiển thị thủ tục được thêm trong mẫu.');
+    assert.deepEqual(result.customItems, [], 'Thủ tục bổ sung không được lấy nhầm checklist thi công cũ.');
+    assert.equal(result.projection.completedSteps.includes(10), false, 'Thủ tục bổ sung chưa có đầu việc không được tự tính hoàn thành.');
+    assert.equal(result.projection.activeStep, 1, 'Thủ tục bổ sung rỗng phải giữ dự án ở trạng thái cần thực hiện.');
+    assert.equal(result.projection.progress < 100, true, 'Thủ tục bổ sung rỗng phải tham gia mẫu số tiến độ.');
+    assert.deepEqual(result.emptyCustomProjection.completedSteps, [], 'Dự án chỉ có thủ tục bổ sung rỗng không được tự hoàn thành.');
+    assert.equal(result.emptyCustomProjection.activeStep, 10, 'Dự án phải giữ tại đúng thủ tục bổ sung đang chờ đầu việc.');
+    assert.equal(result.emptyCustomProjection.progress, 0, 'Thủ tục bổ sung rỗng phải đóng góp một đơn vị chưa hoàn thành vào tiến độ.');
 }
 
 async function testCreateNewProjectAlwaysUsesScheduleTemplate() {
@@ -1414,6 +1465,41 @@ function testTemplateCascadeProposalBehavior() {
     assert.equal(customAnchorById['5'].plannedStart, '2026-07-27', 'Các bước theo sau phải bám liên kết của mẫu thay vì ngày neo cũ của Admin');
     const fromStepOneById = Object.fromEntries(result.fromStepOne.proposedSchedule.tasks.map(task => [task.id, task]));
     assert.equal(fromStepOneById['2'].plannedStart, '2026-08-03', 'Bước 2 phải bám deadline/thời lượng Bước 1 vừa lưu thay vì thời lượng cũ trong mẫu');
+}
+
+function testTemplateCascadeKeepsProjectTemplateSnapshot() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const originalTemplate = DLegalScheduleTemplate.createDefaultScheduleTemplate();
+        originalTemplate.revision = 9;
+        originalTemplate.workflowStepIds = ['1', '2', '10'];
+        originalTemplate.customSteps = { '10': { title: 'Thỏa thuận cấp điện cho dự án' } };
+        originalTemplate.tasks['10'] = {
+            durationWorkingDays: 12,
+            dependencies: [{ predecessorId: '2', type: 'FS', lagWorkingDays: 0 }]
+        };
+        const setup = buildProjectCreationScheduleSetup({
+            mode: 'template',
+            template: originalTemplate,
+            anchorDate: '2026-06-29',
+            appliedAt: '2026-08-11T00:00:00.000Z'
+        });
+        const project = { id: 71, ...setup };
+        const newerGlobalTemplate = DLegalScheduleTemplate.createDefaultScheduleTemplate();
+        newerGlobalTemplate.revision = 10;
+        const proposal = buildTemplateCascadeProposal(project, 2, {
+            plannedStartDate: '2026-07-06',
+            plannedDeadlineDate: '2026-09-04',
+            plannedDurationWorkingDays: 45
+        }, newerGlobalTemplate, '2026-08-11T01:00:00.000Z');
+        return JSON.stringify(proposal);
+    })()`, context));
+
+    assert.equal(result.template.revision, 9, 'Dự án phải dùng revision mẫu đã nhận khi tạo, không dùng mẫu chung vừa đổi.');
+    assert.deepEqual(result.workflowStepIds, [1, 2, 10]);
+    const customTask = result.proposedSchedule.tasks.find(task => task.id === '10');
+    assert.equal(customTask.name, 'Thỏa thuận cấp điện cho dự án');
+    assert.deepEqual(customTask.dependencies, [{ predecessorId: '2', type: 'FS', lagWorkingDays: 0 }]);
 }
 
 async function testTemplateCascadeAcceptanceBehavior() {
@@ -3507,8 +3593,10 @@ async function run() {
     testProjectionBehavior();
     testConfigurableProjectWorkflowBehavior();
     testProjectCreationScheduleBehavior();
+    testProjectCreationCarriesCustomTemplateProcedure();
     await testCreateNewProjectAlwaysUsesScheduleTemplate();
     testTemplateCascadeProposalBehavior();
+    testTemplateCascadeKeepsProjectTemplateSnapshot();
     await testTemplateCascadeAcceptanceBehavior();
     testInitialWorkflowProcedureConfigurationBehavior();
     testProcedureIterationIntegrityBehavior();

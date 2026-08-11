@@ -617,6 +617,10 @@ const STEP_DOCUMENTS = {
 };
 
 const TRACKER_STEP_IDS = [1, 2, 3, 4, 5, 6, 7, 8];
+// Mã 9 được dành cho checklist thi công/nghiệm thu lịch sử bên dưới.
+const CUSTOM_TRACKER_STEP_ID_MIN = 10;
+const CUSTOM_TRACKER_STEP_ID_MAX = 99;
+const MAX_CUSTOM_TRACKER_STEPS = 12;
 
 const PROJECT_WORK_ITEM_STATUS = Object.freeze({
     NOT_STARTED: 'not_started',
@@ -761,6 +765,9 @@ function buildProjectCreationScheduleSetup({ mode, template, anchorDate, applied
         anchorDate: scheduled.anchorDate,
         appliedAt: appliedAt || new Date().toISOString()
     };
+    const customWorkflowSteps = Object.fromEntries(Object.entries(scheduled.template.customSteps || {})
+        .map(([stepId, step]) => [String(stepId), { title: String(step?.title || '').trim() }])
+        .filter(([, step]) => step.title));
     const initialPlan = {
         id: 'initial',
         schemaVersion: 1,
@@ -774,7 +781,9 @@ function buildProjectCreationScheduleSetup({ mode, template, anchorDate, applied
         projectDurationWorkingDays: Number(scheduled.projectDurationWorkingDays) || 0,
         tasks: scheduled.tasks.map(task => ({
             id: String(task.id),
-            name: STEPS_DATA.find(step => String(step.id) === String(task.id))?.title || `Bước ${task.id}`,
+            name: customWorkflowSteps[String(task.id)]?.title
+                || STEPS_DATA.find(step => String(step.id) === String(task.id))?.title
+                || `Bước ${task.id}`,
             plannedStart: task.plannedStart,
             plannedFinish: task.plannedFinish,
             durationWorkingDays: task.durationWorkingDays,
@@ -783,6 +792,7 @@ function buildProjectCreationScheduleSetup({ mode, template, anchorDate, applied
     };
     return {
         workflowStepIds: scheduled.template.workflowStepIds.map(Number),
+        customWorkflowSteps,
         startDates,
         deadlines,
         stepDurations,
@@ -877,24 +887,68 @@ const deletedProjectsViewState = {
     returnFocus: null
 };
 
+function getProjectCustomWorkflowSteps(project) {
+    const raw = project?.customWorkflowSteps;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const normalized = {};
+    Object.entries(raw).slice(0, MAX_CUSTOM_TRACKER_STEPS).forEach(([rawStepId, rawStep]) => {
+        const stepId = Number(rawStepId);
+        const title = String(rawStep?.title || '').trim();
+        if (
+            Number.isInteger(stepId) &&
+            stepId >= CUSTOM_TRACKER_STEP_ID_MIN &&
+            stepId <= CUSTOM_TRACKER_STEP_ID_MAX &&
+            title.length >= 3 &&
+            title.length <= 120 &&
+            !/[\u0000-\u001F\u007F]/.test(title)
+        ) {
+            normalized[stepId] = { title };
+        }
+    });
+    return normalized;
+}
+
+function getProjectWorkflowAvailableSteps(project) {
+    const customSteps = getProjectCustomWorkflowSteps(project);
+    return [
+        ...STEPS_DATA.filter(step => TRACKER_STEP_IDS.includes(step.id)),
+        ...Object.keys(customSteps)
+            .sort((left, right) => Number(left) - Number(right))
+            .map(rawStepId => ({
+                id: Number(rawStepId),
+                title: customSteps[rawStepId].title,
+                isCustomWorkflowStep: true
+            }))
+    ];
+}
+
 function getProjectWorkflowStepIds(project) {
     if (!project || !Array.isArray(project.workflowStepIds)) return [...TRACKER_STEP_IDS];
+    const customSteps = getProjectCustomWorkflowSteps(project);
     const normalized = [...new Set(project.workflowStepIds
         .map(Number)
-        .filter(stepId => Number.isInteger(stepId) && TRACKER_STEP_IDS.includes(stepId))
+        .filter(stepId => Number.isInteger(stepId) && (
+            TRACKER_STEP_IDS.includes(stepId) || Object.hasOwn(customSteps, stepId)
+        ))
     )].sort((left, right) => left - right);
     return normalized.length ? normalized : [...TRACKER_STEP_IDS];
 }
 
-function normalizeProjectInitialWorkflowStepSelection(selectedStepIds) {
+function isProjectCustomWorkflowStep(project, stepId) {
+    return Object.hasOwn(getProjectCustomWorkflowSteps(project), Number(stepId));
+}
+
+function normalizeProjectInitialWorkflowStepSelection(selectedStepIds, project = null) {
+    const availableStepIds = new Set((project ? getProjectWorkflowAvailableSteps(project) : STEPS_DATA)
+        .map(step => Number(step.id)));
     return [...new Set(Array.from(selectedStepIds || [])
         .map(Number)
-        .filter(stepId => Number.isInteger(stepId) && TRACKER_STEP_IDS.includes(stepId))
+        .filter(stepId => Number.isInteger(stepId) && availableStepIds.has(stepId))
     )].sort((left, right) => left - right);
 }
 
 function applyProjectInitialWorkflowStepSelection(project, selectedStepIds) {
-    const stepIds = normalizeProjectInitialWorkflowStepSelection(selectedStepIds);
+    const stepIds = normalizeProjectInitialWorkflowStepSelection(selectedStepIds, project);
     if (!project || !stepIds.length) {
         return { ok: false, stepIds: getProjectWorkflowStepIds(project) };
     }
@@ -910,7 +964,8 @@ function getProjectWorkflowFallbackStepId(project, currentStepId) {
 
 function getTrackerSteps(project = null) {
     const stepIds = project ? getProjectWorkflowStepIds(project) : TRACKER_STEP_IDS;
-    return STEPS_DATA.filter(step => stepIds.includes(step.id));
+    const stepsById = new Map(getProjectWorkflowAvailableSteps(project).map(step => [Number(step.id), step]));
+    return stepIds.map(stepId => stepsById.get(stepId)).filter(Boolean);
 }
 
 function isProjectWorkflowStepEnabled(project, stepId) {
@@ -918,6 +973,7 @@ function isProjectWorkflowStepEnabled(project, stepId) {
 }
 
 function getTrackerStepTitle(step) {
+    if (String(step?.title || '').trim()) return String(step.title).trim();
     if (step.id === 1) return 'Giấy tờ pháp lý của Chủ đầu tư';
     if (step.id === 2) return 'Quy hoạch dự án 1/500';
     if (step.id === 8) return 'Giấy phép xây dựng và Thông báo khởi công';
@@ -2375,11 +2431,19 @@ function getDerivedProjectWorkflowProjection(projectOrId) {
             .map((item, itemIndex) => ({ item, itemIndex }))
             .filter(({ item, itemIndex }) => !isItemNotApplicable(project, stepId, itemIndex, item));
         const completed = applicable.filter(({ item, itemIndex }) => isItemCompleted(project, stepId, itemIndex, item));
+        if (applicable.length === 0 && isProjectCustomWorkflowStep(project, stepId)) {
+            // Thủ tục bổ sung không có checklist mặc định. Cho đến khi người dùng
+            // thêm và hoàn thành ít nhất một đầu việc, nó vẫn nằm trong tiến độ.
+            totalItems += 1;
+            return;
+        }
         totalItems += applicable.length;
         completedItems += completed.length;
         if (applicable.length === 0 || completed.length === applicable.length) completedSteps.push(stepId);
     });
-    const activeStep = projectStepIds.find(stepId => !completedSteps.includes(stepId)) || 9;
+    const activeStep = projectStepIds.find(stepId => !completedSteps.includes(stepId))
+        || projectStepIds[projectStepIds.length - 1]
+        || TRACKER_STEP_IDS[0];
     return {
         projectId: String(project.id),
         completedSteps,
@@ -2901,7 +2965,7 @@ function getFilteredTrackerProjects() {
     return projects.filter(project => {
         const status = getTrackerProjectStatus(project);
         const activeStepId = getDerivedProjectActiveStepId(project);
-        const activeStep = STEPS_DATA.find(s => s.id === activeStepId);
+        const activeStep = getTrackerSteps(project).find(s => s.id === activeStepId);
         const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : '';
         const projectProvince = getProjectProvince(project);
         const constructionLevel = project.constructionLevel || 'cap-ii';
@@ -3641,7 +3705,7 @@ function renderTracker() {
             const status = getTrackerProjectStatus(project);
             const summary = getProjectProcedureSummary(project);
             const activeStepId = getDerivedProjectActiveStepId(project);
-            const activeStep = STEPS_DATA.find(s => s.id === activeStepId);
+            const activeStep = getTrackerSteps(project).find(s => s.id === activeStepId);
             const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : `Bước ${activeStepId}`;
             const statusClass = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
             const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
@@ -5469,9 +5533,10 @@ function getComplianceStepViewState(project, step, status) {
         PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED
     ].includes(record.status));
     const applicableEntries = entries.filter(({ record }) => record.status !== PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE);
-    const isComplete = applicableEntries.length === 0 || applicableEntries.every(({ item, record }) => (
+    const isCustomProcedureWithoutItems = Boolean(step?.isCustomWorkflowStep) && entries.length === 0;
+    const isComplete = !isCustomProcedureWithoutItems && (applicableEntries.length === 0 || applicableEntries.every(({ item, record }) => (
         isProjectWorkItemCompletionConfirmed(record, item)
-    ));
+    )));
     const isActive = !isComplete && (step.id === getDerivedProjectActiveStepId(project) || hasActivity);
     const startDate = project.startDates?.[step.id] || '';
     const deadline = project.deadlines?.[step.id] || '';
@@ -6552,10 +6617,12 @@ function getProjectWorkflowStepsModalTabConfig(modal, tabId = modal?.dataset.act
 
 function getProjectWorkflowStepsModalSelectedStepIds(modal, tabId) {
     const config = getProjectWorkflowStepsModalTabConfig(modal, tabId);
+    const project = getProjectById(modal?.dataset?.projectId);
+    const allowedStepIds = new Set(getProjectWorkflowAvailableSteps(project).map(step => Number(step.id)));
     return config?.panel
         ? [...config.panel.querySelectorAll(`${config.inputSelector}:checked`)]
             .map(input => Number(input.value))
-            .filter(stepId => Number.isInteger(stepId) && TRACKER_STEP_IDS.includes(stepId))
+            .filter(stepId => Number.isInteger(stepId) && allowedStepIds.has(stepId))
         : [];
 }
 
@@ -6631,7 +6698,7 @@ function openProjectWorkflowStepsModal(projId) {
     const modal = ensureProjectWorkflowStepsModal();
     modal.dataset.projectId = String(project.id);
     const amendmentSteps = getTrackerSteps(project);
-    const initialSteps = STEPS_DATA.filter(step => TRACKER_STEP_IDS.includes(step.id));
+    const initialSteps = getProjectWorkflowAvailableSteps(project);
     const enabledStepIds = new Set(getProjectWorkflowStepIds(project));
 
     modal.querySelector('[data-workflow-amendment-list]').innerHTML = amendmentSteps.map(step => {
@@ -7349,17 +7416,63 @@ function instantiateTemplateFromReferenceStep(templateApi, template, referenceSt
         scheduled = resolveTemplateCascadeSchedule(templateApi, template, anchorDate, calendar, scheduleEngine);
         const referenceTask = scheduled.tasks.find(task => String(task.id) === String(referenceStepId));
         if (!referenceTask) {
-            throw new Error(`Mẫu tiến độ chưa bật ${getTemplateProposalTaskName(referenceStepId)}.`);
+            throw new Error(`Mẫu tiến độ chưa bật ${getTemplateProposalTaskName(referenceStepId, template)}.`);
         }
         const offset = scheduleEngine.workingDayOffset(referenceTask.plannedStart, referenceStartDate, calendar);
         if (offset === 0) return scheduled;
         anchorDate = shiftScheduleTemplateWorkingDate(anchorDate, offset, scheduleEngine, calendar);
     }
-    throw new Error(`Không thể đặt ${getTemplateProposalTaskName(referenceStepId)} làm mốc cho mẫu tiến độ hiện tại.`);
+    throw new Error(`Không thể đặt ${getTemplateProposalTaskName(referenceStepId, template)} làm mốc cho mẫu tiến độ hiện tại.`);
 }
 
-function getTemplateProposalTaskName(stepId) {
+function getTemplateProposalTaskName(stepId, template = null) {
+    const customTitle = String(template?.customSteps?.[String(stepId)]?.title || '').trim();
+    if (customTitle) return customTitle;
     return getTrackerStepTitle(STEPS_DATA.find(step => String(step.id) === String(stepId)) || { id: stepId });
+}
+
+function getProjectTemplateCascadeSnapshot(project, templateApi = getProjectCreationScheduleApi()) {
+    const activeStepIds = getProjectWorkflowStepIds(project).map(String);
+    const storedTasks = project?.schedule?.tasks;
+    if (!activeStepIds.length || !storedTasks || typeof storedTasks !== 'object' || Array.isArray(storedTasks)) {
+        return null;
+    }
+    const tasks = {};
+    for (const stepId of activeStepIds) {
+        const task = storedTasks[stepId];
+        if (!task || typeof task !== 'object') return null;
+        tasks[stepId] = {
+            durationWorkingDays: Number(task.durationWorkingDays),
+            dependencies: Array.isArray(task.dependencies)
+                ? task.dependencies.map(dependency => ({
+                    predecessorId: String(dependency?.predecessorId || ''),
+                    type: String(dependency?.type || 'FS').toUpperCase(),
+                    lagWorkingDays: Number(dependency?.lagWorkingDays)
+                }))
+                : []
+        };
+    }
+    const templateMeta = project?.schedule?.template || {};
+    const storedAnchorStepId = String(templateMeta.anchorStepId || '');
+    const candidate = {
+        schemaVersion: 1,
+        id: String(templateMeta.id || 'default'),
+        name: String(templateMeta.name || 'Mẫu tiến độ của dự án'),
+        revision: Number(templateMeta.revision) || 0,
+        workflowStepIds: activeStepIds,
+        anchorStepId: activeStepIds.includes(storedAnchorStepId) ? storedAnchorStepId : activeStepIds[0],
+        customSteps: Object.fromEntries(Object.entries(getProjectCustomWorkflowSteps(project))
+            .map(([stepId, step]) => [String(stepId), { title: String(step?.title || '').trim() }])
+            .filter(([, step]) => step.title)),
+        tasks
+    };
+    try {
+        return typeof templateApi?.validateScheduleTemplate === 'function'
+            ? templateApi.validateScheduleTemplate(candidate)
+            : candidate;
+    } catch (error) {
+        return null;
+    }
 }
 
 function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedule, template, createdAt = new Date().toISOString()) {
@@ -7382,9 +7495,11 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
 
     const calendar = getScheduleTemplateCalendar(changedStart);
     if (!calendar) throw new Error('Bộ máy lịch chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
-    const templateForCascade = JSON.parse(JSON.stringify(template));
+    const templateForCascade = JSON.parse(JSON.stringify(
+        getProjectTemplateCascadeSnapshot(project, templateApi) || template
+    ));
     if (!templateForCascade?.tasks?.[normalizedChangedStepId]) {
-        throw new Error(`Mẫu tiến độ chưa bật ${getTemplateProposalTaskName(normalizedChangedStepId)}.`);
+        throw new Error(`Mẫu tiến độ chưa bật ${getTemplateProposalTaskName(normalizedChangedStepId, templateForCascade)}.`);
     }
     // Bước mốc được người dùng vừa nhập là dữ liệu thực tế. Giữ thời lượng đó
     // để mọi liên kết sau mốc được tính từ đúng lịch đã lưu, thay vì giả định
@@ -7415,11 +7530,11 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
                 ? existing
                 : scheduledTask;
         if (!source?.plannedStart || !source?.plannedFinish || !source?.durationWorkingDays) {
-            throw new Error(`Không thể lập lịch chuẩn cho ${getTemplateProposalTaskName(stepId)}.`);
+            throw new Error(`Không thể lập lịch chuẩn cho ${getTemplateProposalTaskName(stepId, templateForCascade)}.`);
         }
         return {
             id: stepId,
-            name: getTemplateProposalTaskName(stepId),
+            name: getTemplateProposalTaskName(stepId, templateForCascade),
             plannedStart: source.plannedStart,
             plannedFinish: source.plannedFinish,
             durationWorkingDays: Number(source.durationWorkingDays),
@@ -7437,7 +7552,7 @@ function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedul
         status: 'draft',
         createdAt,
         createdBy: 'Hệ thống',
-        reason: `Áp dụng mẫu tiến độ sau khi điều chỉnh ${getTemplateProposalTaskName(normalizedChangedStepId)}.`,
+        reason: `Áp dụng mẫu tiến độ sau khi điều chỉnh ${getTemplateProposalTaskName(normalizedChangedStepId, templateForCascade)}.`,
         template: {
             id: String(scheduled.template.id || 'default'),
             revision: Number(scheduled.template.revision) || 0,
@@ -7776,10 +7891,11 @@ async function applyTemplateCascadeAfterAnchorSave(project, stepId, stepSchedule
     const acceptProposal = window.dLegalCloudStore?.acceptProjectScheduleProposal;
     const flush = window.flushDLegalProjectChanges;
     const applyAggregate = window.applyDLegalProjectAggregateMutation;
-    if (typeof loadTemplate !== 'function' || typeof acceptProposal !== 'function' || typeof flush !== 'function' || typeof applyAggregate !== 'function') {
+    const projectTemplate = getProjectTemplateCascadeSnapshot(project);
+    if (typeof acceptProposal !== 'function' || typeof flush !== 'function' || typeof applyAggregate !== 'function' || (!projectTemplate && typeof loadTemplate !== 'function')) {
         throw new Error('Dịch vụ áp dụng tiến độ chuẩn chưa sẵn sàng. Lịch của bước mốc đã được lưu; hãy thử lại sau.');
     }
-    const template = await loadTemplate();
+    const template = projectTemplate || await loadTemplate();
     const proposal = buildTemplateCascadeProposal(project, stepId, stepSchedule, template);
     project.schedule = project.schedule || {};
     project.schedule.proposals = [...(project.schedule.proposals || []), proposal];
@@ -7866,7 +7982,7 @@ async function saveStepScheduleDraft(projId, stepId) {
         );
         return;
     }
-    const stepName = getTrackerStepTitle(STEPS_DATA.find(step => step.id === stepId) || {});
+    const stepName = getTrackerStepTitle(getTrackerSteps(proj).find(step => step.id === stepId) || {});
     const reason = hasPlan
         ? String(window.prompt('Lý do điều chỉnh kế hoạch:', `Điều chỉnh lịch: ${stepName}`) || '').trim()
         : 'Khởi tạo kế hoạch';
@@ -11198,6 +11314,7 @@ async function createNewProject() {
         air: 'small',
         completedSteps: [],
         workflowStepIds: scheduleSetup.workflowStepIds,
+        customWorkflowSteps: scheduleSetup.customWorkflowSteps,
         startDates: scheduleSetup.startDates,
         deadlines: scheduleSetup.deadlines,
         stepDurations: scheduleSetup.stepDurations,

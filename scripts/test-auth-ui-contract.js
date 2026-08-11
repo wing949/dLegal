@@ -225,6 +225,10 @@ assert.match(
 );
 assert.match(authCss, /\.admin-schedule-template-revision\s*\{[^}]*font-size:\s*var\(--font-size-xs\)\s*;/, 'Revision của mẫu phải giữ cỡ chữ mobile hiện có.');
 assert.match(adminClient, /admin-schedule-step-controls/, 'Mỗi thủ tục phải có vùng điều khiển riêng để tách hàng tiêu đề khỏi hàng ngày và liên kết.');
+assert.match(admin, /id="scheduleTemplateAddStepButton"/, 'Nút thêm thủ tục phải có định danh để nhận thao tác.' );
+assert.doesNotMatch(admin, /id="scheduleTemplateAddStepButton"[^>]*\bdisabled\b/, 'Nút thêm thủ tục không được bị khóa khi Admin có quyền quản lý mẫu.');
+assert.match(admin, /id="scheduleTemplateAddStepDialog"/, 'Admin phải có biểu mẫu nhập tên và thời lượng cho thủ tục bổ sung.');
+assert.match(adminClient, /function addScheduleTemplateCustomStep\(/, 'Client phải thêm thủ tục vào bản nháp thay vì chỉ đổi giao diện.');
 assert.match(
     adminClient,
     /option\.textContent\s*=\s*`B\$\{id\}`/,
@@ -247,8 +251,8 @@ assert.match(
 );
 assert.match(
     adminClient,
-    /const taskById = new Map\(tasks\.map\(task => \[String\(task\.id\), task\]\)\);[\s\S]*?Object\.keys\(SCHEDULE_STEP_LABELS\)\.map\(stepId =>/,
-    'Gantt phải dựng cả hàng trống cho thủ tục đang tắt để các hàng còn lại luôn thẳng với Danh sách thủ tục.'
+    /const taskById = new Map\(tasks\.map\(task => \[String\(task\.id\), task\]\)\);[\s\S]*?scheduleTemplateStepIds\(\)\.map\(stepId =>/,
+    'Gantt phải dựng cả hàng trống cho thủ tục đang tắt, kể cả thủ tục bổ sung, để các hàng còn lại luôn thẳng với Danh sách thủ tục.'
 );
 assert.match(
     authCss,

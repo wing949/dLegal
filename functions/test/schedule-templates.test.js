@@ -116,6 +116,33 @@ test("lưu mẫu tạo revision snapshot và không cho ghi đè revision cũ", 
   );
 });
 
+test("lưu mẫu giữ thủ tục bổ sung để dự án mới có thể kế thừa", async () => {
+  const db = new Db();
+  const template = await getDefaultScheduleTemplate({ db, actor: creator });
+  template.workflowStepIds.push("10");
+  template.customSteps = {
+    "10": { title: "Thỏa thuận cấp điện cho dự án" },
+  };
+  template.tasks["10"] = {
+    durationWorkingDays: 12,
+    dependencies: [{ predecessorId: "2", type: "FS", lagWorkingDays: 0 }],
+  };
+  const saved = await saveDefaultScheduleTemplate({
+    db,
+    actor: owner,
+    template,
+    expectedRevision: 0,
+    reason: "Bổ sung thủ tục cấp điện vào mẫu dự án mới.",
+    now: new Date("2026-08-11T08:00:00.000Z"),
+  });
+  assert.equal(saved.customSteps["10"].title, "Thỏa thuận cấp điện cho dự án");
+  assert.equal(saved.tasks["10"].durationWorkingDays, 12);
+  assert.equal(
+    db.docs.get("dlegal_schedule_templates/default/revisions/1").customSteps["10"].title,
+    "Thỏa thuận cấp điện cho dự án",
+  );
+});
+
 test("snapshot revision bất biến khi bản ghi mẫu chính bị lệch", async () => {
   const seed = await getDefaultScheduleTemplate({ db: new Db(), actor: creator });
   const db = new Db({

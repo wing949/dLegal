@@ -1,6 +1,6 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 10/08/2026
+- Cập nhật: 11/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
 
@@ -47,6 +47,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 - Ô phần trăm thủ tục trong bảng tiến độ và ma trận mở thẳng đúng dự án, đúng bước thủ tục; không thêm control mới vào giao diện.
 - Sidebar và chiều cao dashboard đã được ổn định giữa các tab.
 - Có thể tùy chỉnh thêm/bớt bước thủ tục theo từng dự án.
+- Owner/Admin có quyền quản lý Mẫu tiến độ có thể thêm tối đa 12 thủ tục bổ sung vào mẫu (mã nội bộ 10–99; mã 9 dành cho checklist thi công cũ), tên và thời lượng tham khảo. Sau khi lưu mẫu, dự án tạo mới nhận bản sao `workflowStepIds`, `customWorkflowSteps` và lịch gợi ý độc lập; dự án đã có không bị thay đổi.
 - Popup **Tùy chỉnh thủ tục** có hai tab: **Điều chỉnh giấy phép** vẫn tạo đợt `amendment_N` độc lập; **Giấy phép cấp mới lần đầu** lưu các bước đang áp dụng trong `workflowStepIds`. Bỏ chọn chỉ ẩn bước khỏi luồng hiện hành, không xóa đầu việc, revision, hồ sơ, comment, lịch hoặc đợt điều chỉnh; chọn lại sẽ khôi phục dữ liệu.
 - Deadline đầu việc bị giới hạn trong khoảng thời gian thủ tục.
 - Xuất báo cáo riêng từng dự án, có Gantt và bảng chi tiết đầu việc.
@@ -142,6 +143,7 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 - 11/08/2026: danh sách Người dùng trong Quản trị ưu tiên hiển thị Avatar thật, dự phòng bằng chữ viết tắt. Popup quản lý người dùng cho Owner/Admin chọn, xem trước, lưu hoặc bỏ ảnh cho đúng nhóm vai trò được phép quản lý; cập nhật/xóa Avatar đều yêu cầu xác thực quản trị gần đây và được audit.
 - 11/08/2026: tạo dự án luôn nhận bản sao **Mẫu tiến độ mặc định**, lấy ngày hiện tại làm mốc Bước 2 và không còn lựa chọn khởi tạo tiến độ trong biểu mẫu. Khi sửa lịch CP lần đầu ở Bước 1 hoặc 2, người dùng chọn áp dụng mẫu cho các thủ tục còn lại hoặc tự đặt lịch; lựa chọn áp dụng tạo và xác nhận đề xuất riêng, chỉ chạy sau khi bước mốc đã lưu, hỗ trợ cả khi Admin đổi bước neo/liên kết của mẫu. RPC chấp nhận đề xuất đồng thời cập nhật lịch thủ tục canonical để lần đồng bộ đầu việc không khôi phục ngày cũ; deadline đầu việc đặt riêng vẫn được giữ để người dùng điều chỉnh tiếp. Trang quản trị chuyển sang menu trái Người dùng/Quyền vai trò/Mẫu tiến độ; Gantt mẫu hiển thị đường phụ thuộc theo tọa độ hàng thực tế.
+- 11/08/2026: nút **Thêm bước thủ tục** trong Mẫu tiến độ mở biểu mẫu nhập tên/thời lượng, thêm thủ tục vào bản nháp rồi yêu cầu lưu mẫu kèm lý do. Dữ liệu custom được backend kiểm tra chặt chẽ và được sao chép vào dự án tạo sau đó; không tạo hoặc sửa ngầm thủ tục của dự án cũ.
 - 10/08/2026: popup Tùy chỉnh thủ tục được tách thành tab Điều chỉnh giấy phép và Giấy phép cấp mới lần đầu. Dự án có thể chỉ áp dụng các bước được chọn; dự án cũ và dự án mới vẫn mặc định đủ 8 bước khi chưa có cấu hình riêng.
 - 10/08/2026: thêm tổng hợp Kết quả thủ tục theo đợt; có cache theo dự án, trạng thái tải/lỗi/thử lại, chống phản hồi chậm ghi đè dự án khác, mở đúng đầu việc nguồn hoặc báo khi nguồn đã xóa. Cache stylesheet quy trình cũng đã được làm mới để ô ngày Check-in hiển thị `dd/mm/yyyy` thay vì định dạng locale của trình duyệt.
 - 10/08/2026: thêm một **Mẫu tiến độ mặc định** tại Quản trị hệ thống. Owner luôn có quyền `schedule.template.manage`; Admin có quyền mặc định nhưng Owner có thể thu hồi trong Chính sách quyền. Mẫu `default` và snapshot revision chỉ đọc/ghi qua Auth RPC (`getDefaultScheduleTemplate`, `saveDefaultScheduleTemplate`), Firestore client bị chặn trực tiếp. Tạo dự án cho chọn áp dụng mẫu (nhập ngày mốc neo và lưu bản sao độc lập + **Kế hoạch ban đầu**) hoặc tự lập kế hoạch không có ngày. Mẫu dùng FS/SS/FF/SF, trễ 0–365 ngày làm việc; lịch dự án cũ không bị sửa. Trong Lịch sử kế hoạch & thực tế, đề xuất từ mẫu/dự báo trễ chỉ là bản nháp; chỉ RPC `acceptProjectScheduleProposal` được phép chấp nhận với quyền `schedule.manage`, revision hiện hành và lý do 5–500 ký tự. Lưu aggregate chung không thể giả chấp nhận đề xuất hoặc sửa trường kế hoạch khi thiếu quyền quản lý lịch.

@@ -11,6 +11,12 @@
 
     const TEMPLATE_ID = 'default';
     const STEP_IDS = Object.freeze(['1', '2', '3', '4', '5', '6', '7', '8']);
+    // Mã 9 thuộc checklist thi công/nghiệm thu lịch sử; giữ riêng để thủ tục
+    // cấu hình không bao giờ bị đọc nhầm thành checklist này.
+    const CUSTOM_STEP_ID_MIN = 10;
+    const CUSTOM_STEP_ID_MAX = 99;
+    const MAX_CUSTOM_STEPS = 12;
+    const MAX_WORKFLOW_STEPS = STEP_IDS.length + MAX_CUSTOM_STEPS;
     const DEPENDENCY_TYPES = Object.freeze(['FS', 'SS', 'FF', 'SF']);
     const DEFAULT_TASKS = Object.freeze({
         '1': Object.freeze({ durationWorkingDays: 45, dependencies: Object.freeze([]) }),
@@ -55,16 +61,69 @@
         return JSON.parse(JSON.stringify(value));
     }
 
-    function normalizeStepIds(value) {
+    function normalizeCustomStepId(value) {
+        const id = Number(value);
+        if (!Number.isInteger(id) || id < CUSTOM_STEP_ID_MIN || id > CUSTOM_STEP_ID_MAX) {
+            fail('Mã thủ tục bổ sung không hợp lệ.', 'SCHEDULE_TEMPLATE_INVALID_CUSTOM_STEP', { stepId: value });
+        }
+        return String(id);
+    }
+
+    function normalizeCustomStepTitle(value, stepId) {
+        const title = String(value || '').trim().normalize('NFC');
+        if (title.length < 3 || title.length > 120 || /[\u0000-\u001F\u007F]/.test(title)) {
+            fail('Tên thủ tục bổ sung phải từ 3 đến 120 ký tự.', 'SCHEDULE_TEMPLATE_INVALID_CUSTOM_STEP', { stepId });
+        }
+        return title;
+    }
+
+    function normalizeCustomSteps(value) {
+        if (value === undefined || value === null) return {};
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            fail('Danh sách thủ tục bổ sung không hợp lệ.', 'SCHEDULE_TEMPLATE_INVALID_CUSTOM_STEP');
+        }
+        const entries = Object.entries(value);
+        if (entries.length > MAX_CUSTOM_STEPS) {
+            fail(`Mẫu chỉ hỗ trợ tối đa ${MAX_CUSTOM_STEPS} thủ tục bổ sung.`, 'SCHEDULE_TEMPLATE_TOO_MANY_STEPS');
+        }
+        const customSteps = {};
+        entries.forEach(([rawId, rawStep]) => {
+            const id = normalizeCustomStepId(rawId);
+            if (Object.hasOwn(customSteps, id)) {
+                fail('Mã thủ tục bổ sung bị trùng.', 'SCHEDULE_TEMPLATE_INVALID_CUSTOM_STEP', { stepId: id });
+            }
+            customSteps[id] = {
+                title: normalizeCustomStepTitle(rawStep?.title, id)
+            };
+        });
+        return Object.fromEntries(Object.keys(customSteps)
+            .sort((left, right) => Number(left) - Number(right))
+            .map(id => [id, customSteps[id]]));
+    }
+
+    function normalizeStepIds(value, customSteps) {
         if (!Array.isArray(value)) fail('Danh sách thủ tục của mẫu không hợp lệ.', 'SCHEDULE_TEMPLATE_INVALID_STEPS');
         const seen = new Set();
         value.forEach(rawId => {
-            const id = String(rawId || '').trim();
-            if (!STEP_IDS.includes(id)) fail('Mẫu chứa thủ tục không được hỗ trợ.', 'SCHEDULE_TEMPLATE_INVALID_STEP', { stepId: id });
+            const numericId = Number(rawId);
+            const id = Number.isInteger(numericId) ? String(numericId) : String(rawId || '').trim();
+            if (!STEP_IDS.includes(id) && !Object.hasOwn(customSteps, id)) {
+                fail(
+                    STEP_IDS.includes(id) ? 'Mẫu chứa thủ tục không được hỗ trợ.' : 'Mẫu chứa thủ tục bổ sung không có tên hợp lệ.',
+                    STEP_IDS.includes(id) ? 'SCHEDULE_TEMPLATE_INVALID_STEP' : 'SCHEDULE_TEMPLATE_INVALID_CUSTOM_STEP',
+                    { stepId: id }
+                );
+            }
             seen.add(id);
         });
-        const normalized = STEP_IDS.filter(id => seen.has(id));
+        const normalized = [
+            ...STEP_IDS.filter(id => seen.has(id)),
+            ...Object.keys(customSteps).filter(id => seen.has(id))
+        ];
         if (!normalized.length) fail('Mẫu cần ít nhất một thủ tục.', 'SCHEDULE_TEMPLATE_EMPTY');
+        if (normalized.length > MAX_WORKFLOW_STEPS) {
+            fail(`Mẫu chỉ hỗ trợ tối đa ${MAX_WORKFLOW_STEPS} thủ tục.`, 'SCHEDULE_TEMPLATE_TOO_MANY_STEPS');
+        }
         return normalized;
     }
 
@@ -107,6 +166,7 @@
             revision: 0,
             workflowStepIds: [...STEP_IDS],
             anchorStepId: '2',
+            customSteps: {},
             tasks: clone(DEFAULT_TASKS)
         };
     }
@@ -119,7 +179,8 @@
         if (String(raw.id || TEMPLATE_ID) !== TEMPLATE_ID) {
             fail('Chỉ hỗ trợ mẫu tiến độ mặc định.', 'SCHEDULE_TEMPLATE_INVALID_ID');
         }
-        const workflowStepIds = normalizeStepIds(raw.workflowStepIds);
+        const customSteps = normalizeCustomSteps(raw.customSteps);
+        const workflowStepIds = normalizeStepIds(raw.workflowStepIds, customSteps);
         const anchorStepId = String(raw.anchorStepId || '').trim();
         if (!workflowStepIds.includes(anchorStepId)) {
             fail('Bước mốc neo phải đang được bật trong mẫu.', 'SCHEDULE_TEMPLATE_ANCHOR_DISABLED', { anchorStepId });
@@ -147,6 +208,7 @@
             revision: Number.isInteger(raw.revision) && raw.revision >= 0 ? raw.revision : 0,
             workflowStepIds,
             anchorStepId,
+            customSteps,
             tasks
         };
     }
@@ -232,6 +294,7 @@
         });
         return {
             workflowStepIds: [...scheduled.template.workflowStepIds],
+            customWorkflowSteps: clone(scheduled.template.customSteps),
             startDates,
             deadlines,
             stepDurations,
@@ -249,6 +312,9 @@
 
     return Object.freeze({
         DEPENDENCY_TYPES,
+        CUSTOM_STEP_ID_MAX,
+        CUSTOM_STEP_ID_MIN,
+        MAX_CUSTOM_STEPS,
         STEP_IDS,
         TEMPLATE_ID,
         ScheduleTemplateError,

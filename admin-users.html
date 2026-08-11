@@ -275,7 +275,7 @@
                             </div>
                             <div class="admin-schedule-grid" id="scheduleTemplateGrid" aria-live="polite"></div>
                             <div class="admin-schedule-grid-card-footer">
-                                <button type="button" class="admin-schedule-add-step-btn" disabled aria-label="Thêm bước thủ tục">
+                                <button type="button" class="admin-schedule-add-step-btn" id="scheduleTemplateAddStepButton" aria-label="Thêm bước thủ tục">
                                     <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm bước thủ tục
                                 </button>
                             </div>
@@ -307,6 +307,42 @@
         </div>
         </div>
     </main>
+
+    <dialog class="auth-dialog" id="scheduleTemplateAddStepDialog" aria-labelledby="scheduleTemplateAddStepTitle">
+        <div class="auth-dialog-header">
+            <div>
+                <h2 id="scheduleTemplateAddStepTitle">Thêm thủ tục bổ sung</h2>
+                <p>Thủ tục này sẽ được đưa vào các dự án mới sau khi bạn lưu Mẫu tiến độ.</p>
+            </div>
+            <button class="auth-dialog-close" type="button" data-close-dialog="scheduleTemplateAddStepDialog" aria-label="Đóng">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form id="scheduleTemplateAddStepForm" novalidate>
+            <div class="auth-dialog-body">
+                <div class="auth-field">
+                    <label class="auth-label" for="scheduleTemplateNewStepTitle">Tên thủ tục</label>
+                    <input class="auth-input" id="scheduleTemplateNewStepTitle" type="text" maxlength="120"
+                        placeholder="Ví dụ: Thỏa thuận cấp điện cho dự án" required>
+                    <span class="admin-muted">Từ 3 đến 120 ký tự.</span>
+                </div>
+                <div class="auth-field">
+                    <label class="auth-label" for="scheduleTemplateNewStepDuration">Thời lượng tham khảo (ngày làm việc)</label>
+                    <input class="auth-input" id="scheduleTemplateNewStepDuration" type="number" min="1" max="365" value="15" required>
+                    <span class="admin-muted">Sau khi thêm, bạn có thể đặt tiền nhiệm và độ trễ trong danh sách.</span>
+                </div>
+                <div class="auth-alert" id="scheduleTemplateAddStepError" role="alert" hidden>
+                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
+                </div>
+            </div>
+            <div class="auth-dialog-footer">
+                <button class="auth-button auth-button-secondary" type="button" data-close-dialog="scheduleTemplateAddStepDialog">Hủy</button>
+                <button class="auth-button auth-button-primary" id="scheduleTemplateAddStepSubmit" type="submit">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm thủ tục
+                </button>
+            </div>
+        </form>
+    </dialog>
 
     <dialog class="auth-dialog" id="createMemberDialog" aria-labelledby="createMemberTitle">
         <div class="auth-dialog-header">
@@ -528,6 +564,6 @@
     <script src="/assets/js/firebase-config.js?v=20260723-05"></script>
     <script src="/assets/js/schedule-engine.js?v=20260810-01"></script>
     <script src="/assets/js/schedule-template.js?v=20260810-01"></script>
-    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260811-02"></script>
+    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260811-03"></script>
 </body>
 </html>
