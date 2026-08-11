@@ -13,11 +13,13 @@
     const ROLE_ORDER = Object.freeze(['owner', 'admin', 'editor', 'viewer']);
     const MAX_CSV_ROWS = 500;
     const MAX_CSV_BYTES = 2 * 1024 * 1024;
+    const MEMBER_LIST_PAGE_SIZE = 50;
     const elements = {};
     let members = [];
     let currentMember = null;
     let currentUser = null;
     let selectedMember = null;
+    let pendingMemberAvatarImageData = '';
     let parsedCsvRows = [];
     let pendingConfirmAction = null;
     let authUnsubscribe = null;
@@ -59,7 +61,9 @@
             'csvDropzone', 'csvFileSummary',
             'downloadCsvTemplate', 'csvImportError', 'csvPreview', 'csvPreviewBody', 'importMembersSubmit',
             'memberActionsDialog', 'memberActionsSubtitle', 'memberActionName', 'saveMemberName', 'memberActionRole',
-            'saveMemberRole', 'reauthenticateMemberAction', 'memberReauthenticatePanel', 'memberReauthenticatePassword',
+            'saveMemberRole', 'memberAvatarPreview', 'memberAvatarPreviewImage', 'memberAvatarPreviewFallback',
+            'memberAvatarFileInput', 'chooseMemberAvatar', 'memberAvatarFileSummary', 'saveMemberAvatar',
+            'removeMemberAvatar', 'reauthenticateMemberAction', 'memberReauthenticatePanel', 'memberReauthenticatePassword',
             'confirmMemberReauthenticate', 'resendSetupAction', 'revokeSessionsAction', 'toggleMemberStatusAction',
             'toggleMemberStatusTitle', 'toggleMemberStatusDescription', 'memberActionError', 'confirmAdminActionDialog',
             'confirmAdminActionTitle', 'confirmAdminActionSubtitle', 'confirmAdminActionMessage',
@@ -113,6 +117,8 @@
             emailVerified: raw?.emailVerified === true || authInfo.emailVerified === true,
             permissions: [...(Array.isArray(raw?.permissions) ? raw.permissions : [])],
             policyRevision: Number(raw?.policyRevision || 0),
+            avatarImageData: normalizeMemberAvatarImage(raw?.avatarImageData),
+            avatarPresent: raw?.avatarPresent === true || Boolean(normalizeMemberAvatarImage(raw?.avatarImageData)),
             lastSignInAt: normalizeDate(raw?.lastSignInAt || raw?.lastLoginAt || authInfo.lastSignInTime),
             createdAt: normalizeDate(raw?.createdAt || authInfo.creationTime)
         };
@@ -123,6 +129,68 @@
         const parts = source.split(/\s+/).filter(Boolean);
         const selected = parts.length > 1 ? [parts[0], parts.at(-1)] : parts;
         return selected.map(part => part.charAt(0).toLocaleUpperCase('vi')).join('').slice(0, 2) || 'U';
+    }
+
+    function normalizeMemberAvatarImage(value) {
+        const imageData = String(value || '').trim();
+        return window.DLegalProfileAvatar?.isValidImageData?.(imageData) && imageData.length <= 24000
+            ? imageData
+            : '';
+    }
+
+    function createMemberAvatar(member) {
+        const avatar = document.createElement('span');
+        avatar.className = 'admin-member-avatar';
+        const imageData = normalizeMemberAvatarImage(member?.avatarImageData);
+        if (imageData) {
+            const image = document.createElement('img');
+            image.src = imageData;
+            image.alt = '';
+            image.width = 35;
+            image.height = 35;
+            image.addEventListener('error', () => {
+                avatar.replaceChildren();
+                avatar.textContent = initials(member?.displayName, member?.email);
+            }, { once: true });
+            avatar.appendChild(image);
+        } else {
+            avatar.textContent = initials(member?.displayName, member?.email);
+        }
+        return avatar;
+    }
+
+    function setMemberAvatarPreview(member, imageData = '') {
+        const resolvedImageData = normalizeMemberAvatarImage(imageData || member?.avatarImageData);
+        const fallback = initials(member?.displayName, member?.email);
+        elements.memberAvatarPreviewFallback.textContent = fallback;
+        elements.memberAvatarPreviewImage.hidden = !resolvedImageData;
+        elements.memberAvatarPreviewFallback.hidden = Boolean(resolvedImageData);
+        if (resolvedImageData) {
+            elements.memberAvatarPreviewImage.src = resolvedImageData;
+            elements.memberAvatarPreviewImage.onerror = () => {
+                elements.memberAvatarPreviewImage.hidden = true;
+                elements.memberAvatarPreviewImage.removeAttribute('src');
+                elements.memberAvatarPreviewFallback.hidden = false;
+            };
+        } else {
+            elements.memberAvatarPreviewImage.onerror = null;
+            elements.memberAvatarPreviewImage.removeAttribute('src');
+        }
+    }
+
+    function resetMemberAvatarEditor(member, manageable) {
+        pendingMemberAvatarImageData = '';
+        elements.memberAvatarFileInput.value = '';
+        elements.memberAvatarFileInput.disabled = !manageable;
+        elements.chooseMemberAvatar.disabled = !manageable;
+        elements.saveMemberAvatar.disabled = true;
+        elements.removeMemberAvatar.disabled = !manageable || member?.avatarPresent !== true;
+        elements.memberAvatarFileSummary.textContent = !manageable
+            ? 'Bạn không có quyền cập nhật ảnh của người dùng này.'
+            : member?.avatarPresent && !normalizeMemberAvatarImage(member?.avatarImageData)
+                ? 'Ảnh hiện có cần được thay bằng ảnh đã tối ưu để hiển thị trong danh sách.'
+                : 'JPG, PNG hoặc WebP, tối đa 5 MB.';
+        setMemberAvatarPreview(member);
     }
 
     function displayNameFromEmail(email) {
@@ -295,9 +363,7 @@
         const identityCell = document.createElement('td');
         const identity = document.createElement('div');
         identity.className = 'admin-member';
-        const avatar = document.createElement('span');
-        avatar.className = 'admin-member-avatar';
-        avatar.textContent = initials(member.displayName, member.email);
+        const avatar = createMemberAvatar(member);
         const identityCopy = document.createElement('span');
         identityCopy.className = 'admin-member-copy';
         const name = document.createElement('strong');
@@ -1396,7 +1462,7 @@
             let cursor = null;
             let pageCount = 0;
             do {
-                const result = await client.call('listWorkspaceMembers', { pageSize: 100, cursor });
+                const result = await client.call('listWorkspaceMembers', { pageSize: MEMBER_LIST_PAGE_SIZE, cursor });
                 rawMembers.push(...(Array.isArray(result?.members) ? result.members : []));
                 cursor = result?.nextCursor || null;
                 pageCount += 1;
@@ -1722,6 +1788,7 @@
         elements.memberActionName.disabled = !manageable;
         elements.saveMemberName.disabled = !manageable;
         elements.saveMemberRole.disabled = !manageable;
+        resetMemberAvatarEditor(member, manageable);
         elements.reauthenticateMemberAction.disabled = !manageable;
         setMemberReauthenticationPanel(false);
         elements.resendSetupAction.disabled = !manageable || member.status !== 'pending';
@@ -1821,6 +1888,38 @@
         }
     }
 
+    async function prepareMemberAvatarSelection() {
+        const file = elements.memberAvatarFileInput.files?.[0];
+        if (!file || !selectedMember || !canManage(selectedMember)) return;
+        const selectedUid = selectedMember.uid;
+        elements.memberActionError.hidden = true;
+        pendingMemberAvatarImageData = '';
+        elements.saveMemberAvatar.disabled = true;
+        setButtonBusy(elements.chooseMemberAvatar, true, 'Đang tối ưu…');
+        try {
+            const imageData = await window.DLegalProfileAvatar?.prepareImage?.(file, {
+                maxImageDataChars: window.DLegalProfileAvatar?.MAX_LISTED_IMAGE_DATA_CHARS || 24000,
+            });
+            const normalizedImageData = normalizeMemberAvatarImage(imageData);
+            if (!normalizedImageData) {
+                throw new Error('Không thể tối ưu ảnh về dung lượng an toàn. Vui lòng chọn ảnh khác.');
+            }
+            if (!selectedMember || selectedMember.uid !== selectedUid) return;
+            pendingMemberAvatarImageData = normalizedImageData;
+            elements.memberAvatarFileSummary.textContent = `Đã chọn: ${String(file.name || 'ảnh đại diện').slice(0, 120)}`;
+            setMemberAvatarPreview(selectedMember, normalizedImageData);
+            elements.saveMemberAvatar.disabled = false;
+        } catch (error) {
+            elements.memberAvatarFileInput.value = '';
+            setMemberAvatarPreview(selectedMember);
+            elements.memberAvatarFileSummary.textContent = 'JPG, PNG hoặc WebP, tối đa 5 MB.';
+            elements.memberActionError.querySelector('span').textContent = apiErrorMessage(error);
+            elements.memberActionError.hidden = false;
+        } finally {
+            setButtonBusy(elements.chooseMemberAvatar, false);
+        }
+    }
+
     function bindMemberActions() {
         elements.reauthenticateMemberAction.addEventListener('click', () => {
             elements.memberActionError.hidden = true;
@@ -1846,6 +1945,37 @@
             } finally {
                 setButtonBusy(elements.confirmMemberReauthenticate, false);
             }
+        });
+        elements.chooseMemberAvatar.addEventListener('click', () => {
+            elements.memberAvatarFileInput.click();
+        });
+        elements.memberAvatarFileInput.addEventListener('change', prepareMemberAvatarSelection);
+        elements.saveMemberAvatar.addEventListener('click', () => {
+            if (!pendingMemberAvatarImageData) return;
+            runMemberAction(
+                elements.saveMemberAvatar,
+                () => client.call('saveMemberAvatar', {
+                    uid: selectedMember.uid,
+                    imageData: pendingMemberAvatarImageData,
+                }),
+                'Đã cập nhật ảnh đại diện.'
+            );
+        });
+        elements.removeMemberAvatar.addEventListener('click', () => {
+            const member = selectedMember;
+            if (!member?.avatarPresent) return;
+            askConfirmation({
+                title: 'Bỏ ảnh đại diện',
+                subtitle: member.email,
+                message: 'Ảnh đại diện sẽ được bỏ và danh sách sẽ hiển thị chữ viết tắt thay thế.',
+                label: 'Bỏ ảnh',
+                requireReason: false,
+                action: () => runMemberAction(
+                    elements.removeMemberAvatar,
+                    () => client.call('removeMemberAvatar', { uid: member.uid }),
+                    'Đã bỏ ảnh đại diện.'
+                )
+            });
         });
         elements.saveMemberName.addEventListener('click', () => {
             const displayName = elements.memberActionName.value.trim();

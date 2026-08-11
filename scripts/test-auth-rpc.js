@@ -77,6 +77,15 @@ class FakeDocumentReference {
     this.db._set(this.collectionName, this.id, { ...current, ...patch });
   }
 
+  async set(value, options = {}) {
+    const current = this.db._get(this.collectionName, this.id);
+    this.db._set(
+      this.collectionName,
+      this.id,
+      options.merge && current ? { ...current, ...value } : { ...value },
+    );
+  }
+
   async delete() {
     this.db._collection(this.collectionName).delete(this.id);
   }
@@ -264,6 +273,8 @@ function member(uid, email, role = "viewer", status = "active", extras = {}) {
     ...extras,
   };
 }
+
+const VALID_WEBP_AVATAR = "data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAADQAQCdASoBAAEAAUAmJaQAA3AA/vuUAAA=";
 
 function decodedToken(overrides = {}) {
   return {
@@ -1606,6 +1617,137 @@ test("listWorkspaceMembers cho phép phiên manager cũ và chỉ trả trang gi
   assert.equal(response.json().data.nextCursor, "owner@dacvn.com.vn");
 });
 
+test("Owner/Admin quản lý avatar thành viên qua RPC, còn danh sách chỉ trả ảnh WebP an toàn", async () => {
+  const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
+  const editor = member("editor-1", "editor@dinco.com.vn", "editor", "active");
+  const legacy = member("legacy-1", "legacy@dinco.com.vn", "editor", "active");
+  const ownerAvatar = VALID_WEBP_AVATAR;
+  const editorAvatar = VALID_WEBP_AVATAR;
+  const db = new FakeFirestore({
+    [COLLECTIONS.members]: { "owner-1": owner, "editor-1": editor, "legacy-1": legacy },
+    dlegal_user_avatars: {
+      "owner-1": { schemaVersion: 1, uid: "owner-1", imageData: ownerAvatar },
+      "editor-1": { schemaVersion: 1, uid: "editor-1", imageData: "data:image/png;base64,QUJD" },
+      "legacy-1": {
+        schemaVersion: 1,
+        uid: "legacy-1",
+        imageData: `${VALID_WEBP_AVATAR.replace(/=+$/, "")}${"A".repeat(24_000)}`,
+      },
+    },
+  });
+  const auth = new FakeAuth({
+    "owner-1": { email: owner.email, emailVerified: true },
+    "editor-1": { email: editor.email, emailVerified: true },
+    "legacy-1": { email: legacy.email, emailVerified: true },
+  });
+  const audits = [];
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken(),
+    writeAudit: async (_db, actor, action, target) => audits.push({ actor, action, target }),
+  });
+
+  const listResponse = new MockResponse();
+  await handler(request({ body: { action: "listWorkspaceMembers", data: {} } }), listResponse);
+  assert.equal(listResponse.statusCode, 200);
+  assert.equal(
+    listResponse.json().data.members.find((item) => item.uid === "owner-1").avatarImageData,
+    ownerAvatar,
+  );
+  assert.equal(listResponse.json().data.members.find((item) => item.uid === "owner-1").avatarPresent, true);
+  assert.equal(
+    Object.hasOwn(listResponse.json().data.members.find((item) => item.uid === "editor-1"), "avatarImageData"),
+    false,
+  );
+  const legacyResult = listResponse.json().data.members.find((item) => item.uid === "legacy-1");
+  assert.equal(legacyResult.avatarPresent, true);
+  assert.equal(Object.hasOwn(legacyResult, "avatarImageData"), false);
+
+  const saveResponse = new MockResponse();
+  await handler(request({
+    body: { action: "saveMemberAvatar", data: { uid: "editor-1", imageData: editorAvatar } },
+  }), saveResponse);
+  assert.equal(saveResponse.statusCode, 200);
+  assert.deepEqual(saveResponse.json().data, { uid: "editor-1", avatarImageData: editorAvatar });
+  assert.deepEqual(db._get("dlegal_user_avatars", "editor-1"), {
+    schemaVersion: 1,
+    uid: "editor-1",
+    imageData: editorAvatar,
+    updatedAt: db._get("dlegal_user_avatars", "editor-1").updatedAt,
+  });
+  assert.equal(typeof db._get("dlegal_user_avatars", "editor-1").updatedAt?.toMillis, "function");
+  assert.equal(audits.at(-1).action, "workspace_member.avatar_update");
+
+  const removeResponse = new MockResponse();
+  await handler(request({ body: { action: "removeMemberAvatar", data: { uid: "editor-1" } } }), removeResponse);
+  assert.equal(removeResponse.statusCode, 200);
+  assert.deepEqual(removeResponse.json().data, { uid: "editor-1", removed: true });
+  assert.equal(db._get("dlegal_user_avatars", "editor-1"), undefined);
+  assert.equal(audits.at(-1).action, "workspace_member.avatar_remove");
+
+  const invalidResponse = new MockResponse();
+  await handler(request({
+    body: { action: "saveMemberAvatar", data: { uid: "editor-1", imageData: "data:image/png;base64,QUJD" } },
+  }), invalidResponse);
+  assertErrorShape(invalidResponse, 400, "invalid-argument");
+
+  const corruptWebpResponse = new MockResponse();
+  await handler(request({
+    body: { action: "saveMemberAvatar", data: { uid: "editor-1", imageData: "data:image/webp;base64,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=" } },
+  }), corruptWebpResponse);
+  assertErrorShape(corruptWebpResponse, 400, "invalid-argument");
+
+  const adminHandler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken({
+      uid: "admin-1", sub: "admin-1", email: "admin@dacvn.com.vn",
+    }),
+    writeAudit: async () => undefined,
+  });
+  db._set(COLLECTIONS.members, "admin-1", member("admin-1", "admin@dacvn.com.vn", "admin", "active"));
+  auth.users.set("admin-1", {
+    uid: "admin-1", email: "admin@dacvn.com.vn", emailVerified: true,
+    disabled: false, customClaims: {}, metadata: {}, multiFactor: { enrolledFactors: [] },
+  });
+  const deniedResponse = new MockResponse();
+  await adminHandler(request({
+    body: { action: "saveMemberAvatar", data: { uid: "owner-1", imageData: editorAvatar } },
+  }), deniedResponse);
+  assertErrorShape(deniedResponse, 403, "permission-denied");
+});
+
+test("listWorkspaceMembers trả Avatar an toàn cho mọi người dùng trong trang", async () => {
+  const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active");
+  const members = { "owner-1": owner };
+  const avatars = {};
+  const largeAvatar = `data:image/webp;base64,${VALID_WEBP_AVATAR.split(",", 2)[1].replace(/=+$/, "")}${"A".repeat(23_900)}`;
+  for (let index = 1; index <= 30; index += 1) {
+    const uid = `editor-${index}`;
+    members[uid] = member(uid, `editor${index}@dinco.com.vn`, "editor", "active");
+    avatars[uid] = { schemaVersion: 1, uid, imageData: largeAvatar };
+  }
+  const db = new FakeFirestore({ [COLLECTIONS.members]: members, dlegal_user_avatars: avatars });
+  const auth = new FakeAuth(Object.fromEntries(Object.values(members).map((item) => [item.uid, {
+    email: item.email,
+    emailVerified: true,
+  }])));
+  const handler = workspaceHandler({
+    db,
+    auth,
+    tokenProvider: () => decodedToken(),
+    writeAudit: async () => undefined,
+  });
+  const response = new MockResponse();
+  await handler(request({ body: { action: "listWorkspaceMembers", data: { pageSize: 100 } } }), response);
+  assert.equal(response.statusCode, 200);
+  const result = response.json().data.members;
+  assert.equal(result.length, 31);
+  assert.equal(result.filter((item) => item.avatarPresent).length, 30);
+  assert.equal(result.filter((item) => item.avatarImageData).length, 30);
+});
+
 test("listAssignableMembers cho phép giao việc trước kích hoạt mà không lộ email", async () => {
   const owner = member("owner-1", "owner@dacvn.com.vn", "owner", "active", {
     displayName: "Chủ tài khoản",
@@ -1653,7 +1795,7 @@ test("listAssignableMembers cho phép giao việc trước kích hoạt mà khô
       "editor-1": {
         schemaVersion: 1,
         uid: "editor-1",
-        imageData: "data:image/webp;base64,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=",
+        imageData: VALID_WEBP_AVATAR,
       },
     },
   });
@@ -1682,7 +1824,7 @@ test("listAssignableMembers cho phép giao việc trước kích hoạt mà khô
         displayName: "Nguyễn An",
         role: "editor",
         activationPending: false,
-        avatarImageData: "data:image/webp;base64,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=",
+        avatarImageData: VALID_WEBP_AVATAR,
       },
     ],
     nextCursor: null,

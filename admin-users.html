@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/00-design-tokens.css?v=20260731-01">
-    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260811-05">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260811-06">
 </head>
 <body class="auth-page admin-page">
     <header class="admin-topbar">
@@ -438,6 +438,26 @@
                     <button class="auth-button auth-button-secondary" id="saveMemberRole" type="button">Lưu quyền</button>
                 </div>
             </div>
+            <div class="auth-field admin-member-avatar-field">
+                <span class="auth-label">Ảnh đại diện</span>
+                <div class="admin-member-avatar-editor">
+                    <span class="admin-member-avatar admin-member-avatar-preview" id="memberAvatarPreview">
+                        <img id="memberAvatarPreviewImage" alt="" width="48" height="48" hidden>
+                        <span id="memberAvatarPreviewFallback" aria-hidden="true">U</span>
+                    </span>
+                    <div class="admin-member-avatar-controls">
+                        <input class="sr-only" id="memberAvatarFileInput" type="file" accept="image/jpeg,image/png,image/webp">
+                        <button class="auth-button auth-button-secondary auth-button-small" id="chooseMemberAvatar" type="button">
+                            <i class="fa-solid fa-image" aria-hidden="true"></i> Chọn ảnh
+                        </button>
+                        <span class="admin-muted" id="memberAvatarFileSummary" aria-live="polite">JPG, PNG hoặc WebP, tối đa 5 MB.</span>
+                    </div>
+                    <div class="admin-member-avatar-actions">
+                        <button class="auth-button auth-button-primary auth-button-small" id="saveMemberAvatar" type="button" disabled>Lưu ảnh</button>
+                        <button class="auth-button auth-button-secondary auth-button-small" id="removeMemberAvatar" type="button">Bỏ ảnh</button>
+                    </div>
+                </div>
+            </div>
             <div class="admin-actions-list">
                 <button class="admin-action-item" id="reauthenticateMemberAction" type="button">
                     <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
@@ -508,6 +528,6 @@
     <script src="/assets/js/firebase-config.js?v=20260723-05"></script>
     <script src="/assets/js/schedule-engine.js?v=20260810-01"></script>
     <script src="/assets/js/schedule-template.js?v=20260810-01"></script>
-    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260811-01"></script>
+    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260811-02"></script>
 </body>
 </html>

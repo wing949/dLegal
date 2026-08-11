@@ -899,11 +899,51 @@ body.auth-page.auth-landing-page .auth-login-shell {
     height: 35px;
     place-items: center;
     flex: 0 0 auto;
-    border-radius: var(--radius-control);
+    overflow: hidden;
+    border-radius: 50%;
     color: #1f55d5;
     background: #eaf1ff;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-bold);
+}
+
+.admin-member-avatar > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.admin-member-avatar-field {
+    padding-top: 2px;
+}
+
+.admin-member-avatar-editor,
+.admin-member-avatar-controls,
+.admin-member-avatar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-member-avatar-editor {
+    flex-wrap: wrap;
+}
+
+.admin-member-avatar-preview {
+    width: 48px;
+    height: 48px;
+    font-size: var(--font-size-base);
+}
+
+.admin-member-avatar-controls {
+    min-width: min(100%, 240px);
+    flex: 1 1 240px;
+    flex-wrap: wrap;
+}
+
+.admin-member-avatar-actions {
+    flex: 0 0 auto;
 }
 
 .admin-member-copy strong,

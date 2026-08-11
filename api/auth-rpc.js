@@ -106,8 +106,10 @@ const MAX_BODY_BYTES = 512 * 1024;
 const PREAUTH_WINDOW_MS = 60 * 1000;
 const PREAUTH_MAX_REQUESTS = 120;
 const RATE_LIMIT_COLLECTION = "dlegal_auth_rpc_rate_limits";
+const AVATAR_MAX_CHARS = 90_000;
 const ASSIGNABLE_AVATAR_MAX_CHARS = 24_000;
 const ASSIGNABLE_AVATAR_PATTERN = /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/;
+const AVATAR_DATA_PREFIX = "data:image/webp;base64,";
 const ACTIONS = new Set([
   "createWorkspaceMember",
   "listRolePolicies",
@@ -118,6 +120,8 @@ const ACTIONS = new Set([
   "resendSetupEmail",
   "listWorkspaceMembers",
   "listAssignableMembers",
+  "saveMemberAvatar",
+  "removeMemberAvatar",
   "saveOrganization",
   "archiveOrganization",
   "getOrganizationAttachmentUrl",
@@ -153,6 +157,8 @@ const ADMIN_ACTIONS = new Set([
   "resendSetupEmail",
   "listWorkspaceMembers",
   "listAssignableMembers",
+  "saveMemberAvatar",
+  "removeMemberAvatar",
   "saveOrganization",
   "archiveOrganization",
   "deleteProjectWithHistory",
@@ -175,6 +181,8 @@ const ACTION_DATA_FIELDS = Object.freeze({
   resendSetupEmail: ["uid"],
   listWorkspaceMembers: ["pageSize", "limit", "cursor"],
   listAssignableMembers: ["pageSize", "cursor"],
+  saveMemberAvatar: ["uid", "imageData"],
+  removeMemberAvatar: ["uid"],
   saveOrganization: ORGANIZATION_SAVE_FIELDS,
   archiveOrganization: ORGANIZATION_ARCHIVE_FIELDS,
   getOrganizationAttachmentUrl: ["organizationId", "fileId"],
@@ -218,10 +226,50 @@ const preauthRateStore = new Map();
 
 function safeAssignableAvatarImage(value) {
   const imageData = String(value || "").trim();
-  return imageData.length <= ASSIGNABLE_AVATAR_MAX_CHARS
+  return imageData.length >= 30 && imageData.length <= ASSIGNABLE_AVATAR_MAX_CHARS
     && ASSIGNABLE_AVATAR_PATTERN.test(imageData)
+    && isWebpContainer(imageData)
     ? imageData
     : "";
+}
+
+function isWebpContainer(imageData) {
+  try {
+    const bytes = Buffer.from(imageData.slice(AVATAR_DATA_PREFIX.length), "base64");
+    const chunkType = bytes.subarray(12, 16).toString("ascii");
+    return bytes.length >= 16 && bytes.subarray(0, 4).toString("ascii") === "RIFF" &&
+      bytes.subarray(8, 12).toString("ascii") === "WEBP" &&
+      ["VP8 ", "VP8L", "VP8X"].includes(chunkType);
+  } catch {
+    return false;
+  }
+}
+
+function normalizeMemberAvatarImage(value) {
+  const imageData = safeAssignableAvatarImage(value);
+  if (!imageData) {
+    fail("invalid-argument", "Ảnh đại diện phải là ảnh WebP đã tối ưu và không vượt quá 24 KB.");
+  }
+  return imageData;
+}
+
+async function loadSafeMemberAvatarImage(db, uid) {
+  return (await loadMemberAvatarSummary(db, uid)).avatarImageData;
+}
+
+async function loadMemberAvatarSummary(db, uid) {
+  try {
+    const avatarSnapshot = await db.collection("dlegal_user_avatars").doc(uid).get();
+    const rawImageData = String(avatarSnapshot.data()?.imageData || "").trim();
+    return {
+      avatarImageData: safeAssignableAvatarImage(rawImageData),
+      avatarPresent: rawImageData.length >= 30 && rawImageData.length <= AVATAR_MAX_CHARS &&
+        ASSIGNABLE_AVATAR_PATTERN.test(rawImageData),
+    };
+  } catch {
+    // Avatar is optional. A failed lookup must never block member management.
+    return { avatarImageData: "", avatarPresent: false };
+  }
 }
 
 function getHeader(req, name) {
@@ -1123,9 +1171,18 @@ function createActionExecutor(overrides = {}) {
         ? await dependencies.auth.getUsers(pageDocs.map((doc) => ({ uid: doc.id })))
         : { users: [] };
       const authByUid = new Map(authResult.users.map((user) => [user.uid, user]));
-      const members = pageDocs.map(
-        (doc) => memberResult(doc.id, doc.data(), authByUid.get(doc.id)),
-      );
+      const memberAvatars = await mapConcurrent(pageDocs, 12, async (doc) => {
+        const avatar = await loadMemberAvatarSummary(dependencies.db, doc.id);
+        return {
+          ...memberResult(doc.id, doc.data(), authByUid.get(doc.id)),
+          avatarImageData: avatar.avatarImageData,
+          ...(avatar.avatarPresent ? { avatarPresent: true } : {}),
+        };
+      });
+      const members = memberAvatars.map(({ avatarImageData, ...member }) => ({
+        ...member,
+        ...(avatarImageData ? { avatarImageData } : {}),
+      }));
       return {
         members,
         nextCursor: snapshot.docs.length > pageSize ? members.at(-1)?.email || null : null,
@@ -1171,16 +1228,7 @@ function createActionExecutor(overrides = {}) {
           member.displayName.length <= LIMITS.displayName
         ))
       const members = (await Promise.all(eligibleMembers.map(async ({ docId, data: member }) => {
-        let avatarImageData = "";
-        try {
-          const avatarSnapshot = await dependencies.db
-            .collection("dlegal_user_avatars")
-            .doc(docId)
-            .get();
-          avatarImageData = safeAssignableAvatarImage(avatarSnapshot.data()?.imageData);
-        } catch {
-          // Avatar is optional. A failed avatar lookup must never block assignment.
-        }
+        const avatarImageData = await loadSafeMemberAvatarImage(dependencies.db, docId);
         return {
           uid: docId,
           displayName: member.displayName,
@@ -1657,6 +1705,46 @@ function createActionExecutor(overrides = {}) {
         safeTarget(target),
       );
       return { uid: target.uid, displayName };
+    }
+
+    if (action === "saveMemberAvatar") {
+      const actor = await manager(identity, dependencies);
+      const target = await dependencies.loadMember(
+        dependencies.db,
+        normalizeTargetUid(data.uid),
+      );
+      assertMayManageTarget(actor.role, target.role);
+      const imageData = normalizeMemberAvatarImage(data.imageData);
+      await dependencies.db.collection("dlegal_user_avatars").doc(target.uid).set({
+        schemaVersion: 1,
+        uid: target.uid,
+        imageData,
+        updatedAt: Timestamp.now(),
+      });
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "workspace_member.avatar_update",
+        safeTarget(target),
+      );
+      return { uid: target.uid, avatarImageData: imageData };
+    }
+
+    if (action === "removeMemberAvatar") {
+      const actor = await manager(identity, dependencies);
+      const target = await dependencies.loadMember(
+        dependencies.db,
+        normalizeTargetUid(data.uid),
+      );
+      assertMayManageTarget(actor.role, target.role);
+      await dependencies.db.collection("dlegal_user_avatars").doc(target.uid).delete();
+      await dependencies.writeAudit(
+        dependencies.db,
+        actor,
+        "workspace_member.avatar_remove",
+        safeTarget(target),
+      );
+      return { uid: target.uid, removed: true };
     }
 
     if (action === "updateMemberRole") {
