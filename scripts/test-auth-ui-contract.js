@@ -316,12 +316,25 @@ assert.match(
 assert.match(authCss, /\.admin-schedule-gantt-timeline\s*\{[^}]*grid-template-rows:\s*18px\s+30px\s*;/, 'Trục Gantt phải hiển thị riêng hàng tháng và hàng mốc ngày.');
 assert.match(
     authCss,
-    /\.admin-schedule-gantt-label\s*\{[^}]*flex-direction:\s*column\s*;/,
-    'Nhãn Gantt phải xếp tên thủ tục và “Bước N” theo hai hàng như mẫu tham chiếu.'
+    /\.admin-schedule-gantt-label\s*\{[^}]*flex-direction:\s*row\s*;/,
+    'Nhãn Gantt phải đặt số bước trước tên thủ tục trên cùng một hàng như Danh sách thủ tục.'
 );
 assert.match(adminClient, /admin-schedule-gantt-links/, 'Gantt mẫu tiến độ phải render lớp đường liên kết giữa các bước');
 assert.match(adminClient, /track[?][.]getBoundingClientRect[?][.]/, 'Đường liên kết Gantt phải lấy tọa độ hàng thực tế để không bị lệch');
 assert.match(adminClient, /const bodyRect = body[.]getBoundingClientRect\(\)/, 'Đường liên kết phải quy đổi vị trí thanh theo đúng vùng Gantt thay vì offset lồng nhau');
+assert.match(adminClient, /const workingDaysPerWeek\s*=\s*5\s*;/, 'Trục Gantt phải chia theo tuần làm việc gồm năm ngày.');
+assert.match(adminClient, /label:\s*`Tuần \$\{index \+ 1\}`/, 'Mốc thời gian Gantt phải hiển thị rõ từng tuần.');
+assert.match(adminClient, /const timelineDaySpan\s*=\s*timeline[.]periods[.]length\s*\*\s*timeline[.]workingDaysPerWeek\s*;/, 'Thanh Gantt phải dùng đúng độ dài đã làm tròn theo tuần để bám vạch lưới.');
+assert.match(
+    authCss,
+    /\.admin-schedule-gantt-track\s*\{[^}]*background-size:\s*calc\(100% \/ var\(--admin-schedule-gantt-period-count, 8\)\) 100%\s*;/,
+    'Nền Gantt phải kẻ một đường phân định cho từng tuần.'
+);
+assert.match(
+    authCss,
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-schedule-template-copy p\s*\{[^}]*display:\s*none\s*;/,
+    'Header Mẫu tiến độ desktop phải ẩn dòng mô tả phụ để tránh khoảng trống dọc không cần thiết.'
+);
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*true/, 'Tải lại mẫu phải khóa mốc neo cho tới khi có draft mới.');
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*false/, 'Mốc neo chỉ được hiện lại sau khi tải thành công draft mới.');
 assert.match(authCss, /[.]admin-schedule-gantt-links\s*\{[^}]*z-index:\s*3;/s, 'Đường liên kết Gantt phải nằm trên nền thanh để luôn quan sát được');

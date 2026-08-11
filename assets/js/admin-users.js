@@ -922,13 +922,14 @@
     }
 
     function buildSchedulePreviewTimeline(start, daySpan, calendar) {
-        const periodCount = Math.min(16, Math.max(8, Math.ceil(daySpan / 10)));
+        const workingDaysPerWeek = 5;
+        const periodCount = Math.max(1, Math.ceil(daySpan / workingDaysPerWeek));
         const periods = Array.from({ length: periodCount }, (_value, index) => {
-            const offset = Math.min(daySpan - 1, Math.floor(index * daySpan / periodCount));
+            const offset = Math.min(daySpan - 1, index * workingDaysPerWeek);
             const date = shiftPreviewWorkingDate(start, offset, calendar);
             return {
                 date,
-                label: formatSchedulePreviewDate(date),
+                label: `Tuần ${index + 1}`,
                 monthKey: String(date).slice(0, 7),
                 monthLabel: formatSchedulePreviewMonth(date)
             };
@@ -942,7 +943,7 @@
             }
             return groups;
         }, []);
-        return { periods, months };
+        return { periods, months, workingDaysPerWeek };
     }
 
     function previewCalendar() {
@@ -1144,13 +1145,14 @@
             const finish = tasks.map(task => task.plannedFinish).sort().at(-1);
             const daySpan = Math.max(1, engine.workingDayOffset(start, finish, calendar) + 1);
             const timeline = buildSchedulePreviewTimeline(start, daySpan, calendar);
+            const timelineDaySpan = timeline.periods.length * timeline.workingDaysPerWeek;
             elements.scheduleTemplateGantt.style.setProperty(
                 '--admin-schedule-gantt-period-count',
                 String(timeline.periods.length)
             );
             elements.scheduleTemplateGantt.style.setProperty(
                 '--admin-schedule-gantt-timeline-min-width',
-                `${timeline.periods.length * 44}px`
+                `${timeline.periods.length * 56}px`
             );
             const axis = document.createElement('div');
             axis.className = 'admin-schedule-gantt-axis';
@@ -1201,8 +1203,8 @@
                 const track = document.createElement('div');
                 track.className = `admin-schedule-gantt-track${task ? '' : ' is-disabled'}`;
                 if (task) {
-                    const left = Math.max(0, engine.workingDayOffset(start, task.plannedStart, calendar) / daySpan * 100);
-                    const width = Math.max(1, task.durationWorkingDays / daySpan * 100);
+                    const left = Math.max(0, engine.workingDayOffset(start, task.plannedStart, calendar) / timelineDaySpan * 100);
+                    const width = Math.max(1, task.durationWorkingDays / timelineDaySpan * 100);
                     const bar = document.createElement('div');
                     bar.className = 'admin-schedule-gantt-bar';
                     bar.style.left = `${left}%`;
@@ -1217,7 +1219,7 @@
                     resize.className = 'admin-schedule-gantt-resize';
                     resize.setAttribute('aria-label', `Đổi thời lượng Bước ${task.id}`);
                     bar.append(barLabel, resize);
-                    bindGanttBar(bar, String(task.id), preview, calendar, daySpan);
+                    bindGanttBar(bar, String(task.id), preview, calendar, timelineDaySpan);
                     track.append(bar);
                     rowsByTaskId.set(stepId, row);
                 }
@@ -1249,7 +1251,7 @@
                 elements.scheduleTemplateGantt,
                 start,
                 calendar,
-                daySpan,
+                timelineDaySpan,
                 engine
             );
             elements.scheduleTemplateGantt.prepend(links);

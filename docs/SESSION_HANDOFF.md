@@ -141,6 +141,7 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 11/08/2026: header Mẫu tiến độ desktop chỉ giữ tên/revision và tiêu đề để tránh khoảng trống dọc; Gantt xem trước chia mốc, đường lưới theo tuần làm việc và đặt badge Bước trước tên thủ tục trên cùng một hàng.
 - 11/08/2026: các control desktop trong thanh Người dùng và Mẫu tiến độ dùng chiều cao compact `36px` như vùng tạo dự án; mobile vẫn giữ tối thiểu `44px` để đảm bảo vùng chạm.
 - 11/08/2026: danh sách Người dùng trong Quản trị ưu tiên hiển thị Avatar thật, dự phòng bằng chữ viết tắt. Popup quản lý người dùng cho Owner/Admin chọn, xem trước, lưu hoặc bỏ ảnh cho đúng nhóm vai trò được phép quản lý; cập nhật/xóa Avatar đều yêu cầu xác thực quản trị gần đây và được audit.
 - 11/08/2026: tạo dự án luôn nhận bản sao **Mẫu tiến độ mặc định**, lấy ngày hiện tại làm mốc Bước 2 và không còn lựa chọn khởi tạo tiến độ trong biểu mẫu. Khi sửa lịch CP lần đầu ở Bước 1 hoặc 2, người dùng chọn áp dụng mẫu cho các thủ tục còn lại hoặc tự đặt lịch; lựa chọn áp dụng tạo và xác nhận đề xuất riêng, chỉ chạy sau khi bước mốc đã lưu, hỗ trợ cả khi Admin đổi bước neo/liên kết của mẫu. RPC chấp nhận đề xuất đồng thời cập nhật lịch thủ tục canonical để lần đồng bộ đầu việc không khôi phục ngày cũ; deadline đầu việc đặt riêng vẫn được giữ để người dùng điều chỉnh tiếp. Trang quản trị chuyển sang menu trái Người dùng/Quyền vai trò/Mẫu tiến độ; Gantt mẫu hiển thị đường phụ thuộc theo tọa độ hàng thực tế.

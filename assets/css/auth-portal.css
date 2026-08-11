@@ -2017,7 +2017,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
     height: 30px;
     overflow: hidden;
     border-radius: var(--radius-control);
-    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--auth-blue) 2%, var(--auth-surface)) 0, color-mix(in srgb, var(--auth-blue) 2%, var(--auth-surface)) calc(25% - 1px), color-mix(in srgb, var(--auth-border) 70%, var(--auth-surface)) calc(25% - 1px), color-mix(in srgb, var(--auth-border) 70%, var(--auth-surface)) 25%);
+    background-color: color-mix(in srgb, var(--auth-blue) 2%, var(--auth-surface));
+    background-image: linear-gradient(90deg, transparent calc(100% - 1px), color-mix(in srgb, var(--auth-border) 70%, var(--auth-surface)) calc(100% - 1px));
+    background-size: calc(100% / var(--admin-schedule-gantt-period-count, 8)) 100%;
 }
 
 .admin-schedule-gantt-bar {
@@ -2155,6 +2157,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
         flex-wrap: wrap;
     }
 
+    .admin-schedule-template-header {
+        padding-block: 8px;
+    }
+
+    .admin-schedule-template-copy p {
+        display: none;
+    }
+
     .admin-toolbar-group {
         flex: 1 1 676px;
     }
@@ -2224,7 +2234,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-schedule-gantt-label {
         align-items: stretch;
-        flex-direction: column;
+        flex-direction: row;
         justify-content: center;
     }
 
@@ -2275,7 +2285,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
         height: 100%;
         min-height: 0;
         border-radius: 0;
-        background: repeating-linear-gradient(90deg, transparent 0, transparent calc(25% - 1px), color-mix(in srgb, var(--auth-border) 78%, transparent) calc(25% - 1px), color-mix(in srgb, var(--auth-border) 78%, transparent) 25%);
+        background-color: transparent;
+        background-image: linear-gradient(90deg, transparent calc(100% - 1px), color-mix(in srgb, var(--auth-border) 78%, transparent) calc(100% - 1px));
+        background-size: calc(100% / var(--admin-schedule-gantt-period-count, 8)) 100%;
     }
 
     .admin-schedule-gantt-bar {
