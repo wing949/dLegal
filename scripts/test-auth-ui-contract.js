@@ -34,6 +34,7 @@ assert.doesNotMatch(landing, /auth-intro|loginIntroTitle/);
 assert.equal(fs.existsSync('scripts/dev-server.js'), true);
 assert.match(action, /auth-action-entry[.]mjs/);
 assert.match(admin, /admin-users-entry[.]mjs/);
+assert.match(admin, /assets\/js\/firebase-config[.]js/, 'Trang quản trị phải nạp cấu hình Firebase trước auth-client modular.');
 for (const html of [landing, application, action, admin]) {
     assert.match(html, /data-language-switcher/, 'Các bề mặt chính phải có bộ chọn ngôn ngữ.');
     assert.match(html, /assets\/js\/i18n[.]js/, 'Các bề mặt chính phải nạp DLegalI18n.');
@@ -45,6 +46,7 @@ assert.match(adminClient, /Kích hoạt tài khoản/);
 assert.match(adminClient, /member[.]status === 'active' [?] 'suspended' : 'active'/);
 for (const html of [landing, action, admin]) {
     assert.doesNotMatch(html, /firebase-auth-compat/);
+    assert.doesNotMatch(html, /firebase-(?:app|firestore|storage)-compat/);
     assert.doesNotMatch(html, /auth-client[.]js/);
 }
 
