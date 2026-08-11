@@ -2207,8 +2207,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-schedule-gantt-axis,
     .admin-schedule-gantt-row {
-        grid-template-columns: 170px minmax(var(--admin-schedule-gantt-timeline-min-width, 352px), 1fr);
-        min-width: calc(170px + var(--admin-schedule-gantt-timeline-min-width, 352px));
+        grid-template-columns: 170px minmax(0, 1fr);
+        min-width: 0;
         gap: 0;
     }
 
@@ -2233,9 +2233,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-schedule-gantt-label {
-        align-items: stretch;
+        align-items: center;
         flex-direction: row;
-        justify-content: center;
+        justify-content: flex-start;
     }
 
     .admin-schedule-gantt-timeline {
@@ -2245,11 +2245,18 @@ body.auth-page.auth-landing-page .auth-login-shell {
     .admin-schedule-gantt-months,
     .admin-schedule-gantt-ticks {
         align-items: stretch;
+        grid-template-columns: repeat(var(--admin-schedule-gantt-period-count, 8), minmax(0, 1fr));
     }
 
     .admin-schedule-gantt-months span,
     .admin-schedule-gantt-ticks span {
         padding: 0 4px;
+    }
+
+    .admin-schedule-gantt-months span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .admin-schedule-gantt-row {
@@ -2304,9 +2311,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
         display: grid;
         grid-template-columns: 220px minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr);
+        min-height: calc(100dvh - 68px);
         width: 100%;
         margin: 0;
-        padding: 0 0 48px;
+        padding: 0;
+        box-sizing: border-box;
     }
 
     .admin-workspace-layout {

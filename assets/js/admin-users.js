@@ -929,7 +929,7 @@
             const date = shiftPreviewWorkingDate(start, offset, calendar);
             return {
                 date,
-                label: `Tuần ${index + 1}`,
+                label: `T${index + 1}`,
                 monthKey: String(date).slice(0, 7),
                 monthLabel: formatSchedulePreviewMonth(date)
             };

@@ -190,7 +190,12 @@ assert.match(
     'Desktop phải thu gọn menu trái để dành thêm chiều ngang cho vùng quản trị.'
 );
 assert.match(authCss, /\.admin-workspace-layout\s*\{\s*display:\s*contents\s*;\s*\}/, 'Desktop phải đưa menu và vùng nội dung vào cùng lưới quản trị.');
-assert.match(authCss, /\.admin-side-nav-shell\s*\{[^}]*grid-column:\s*1\s*;[^}]*grid-row:\s*1\s*;/, 'Menu quản trị phải cố định ở cột trái đầy chiều cao vùng quản trị.');
+assert.match(authCss, /\.admin-side-nav-shell\s*\{[^}]*grid-column:\s*1\s*;[^}]*grid-row:\s*1\s*;[^}]*align-self:\s*stretch\s*;/, 'Menu quản trị phải cố định ở cột trái đầy chiều cao vùng quản trị.');
+assert.match(
+    authCss,
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-main\s*\{[^}]*min-height:\s*calc\(100dvh\s*-\s*68px\)\s*;[^}]*box-sizing:\s*border-box\s*;/,
+    'Menu quản trị desktop phải kéo hết chiều cao viewport dưới header.'
+);
 assert.match(authCss, /\.admin-workspace-content\s*\{[^}]*grid-column:\s*2\s*;[^}]*grid-row:\s*1\s*;[^}]*padding:\s*0\s+24px\s*48px\s*;/, 'Nội dung quản trị phải chiếm toàn bộ không gian còn lại bên phải.');
 assert.match(authCss, /\.admin-section-tabs\.admin-side-nav\s*\{[^}]*position:\s*sticky\s*;[^}]*top:\s*calc\(68px\s*\+\s*18px\)\s*;/, 'Menu sticky phải nằm dưới header quản trị khi cuộn trang.');
 assert.match(
@@ -319,11 +324,16 @@ assert.match(
     /\.admin-schedule-gantt-label\s*\{[^}]*flex-direction:\s*row\s*;/,
     'Nhãn Gantt phải đặt số bước trước tên thủ tục trên cùng một hàng như Danh sách thủ tục.'
 );
+assert.match(
+    authCss,
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-schedule-gantt-label\s*\{[^}]*justify-content:\s*flex-start\s*;/,
+    'Badge Bước trong Gantt desktop phải thẳng một lề trái thay vì căn theo độ dài tên thủ tục.'
+);
 assert.match(adminClient, /admin-schedule-gantt-links/, 'Gantt mẫu tiến độ phải render lớp đường liên kết giữa các bước');
 assert.match(adminClient, /track[?][.]getBoundingClientRect[?][.]/, 'Đường liên kết Gantt phải lấy tọa độ hàng thực tế để không bị lệch');
 assert.match(adminClient, /const bodyRect = body[.]getBoundingClientRect\(\)/, 'Đường liên kết phải quy đổi vị trí thanh theo đúng vùng Gantt thay vì offset lồng nhau');
 assert.match(adminClient, /const workingDaysPerWeek\s*=\s*5\s*;/, 'Trục Gantt phải chia theo tuần làm việc gồm năm ngày.');
-assert.match(adminClient, /label:\s*`Tuần \$\{index \+ 1\}`/, 'Mốc thời gian Gantt phải hiển thị rõ từng tuần.');
+assert.match(adminClient, /label:\s*`T\$\{index \+ 1\}`/, 'Mốc thời gian Gantt phải viết tắt rõ từng tuần thành T1, T2….');
 assert.match(adminClient, /const timelineDaySpan\s*=\s*timeline[.]periods[.]length\s*\*\s*timeline[.]workingDaysPerWeek\s*;/, 'Thanh Gantt phải dùng đúng độ dài đã làm tròn theo tuần để bám vạch lưới.');
 assert.match(
     authCss,
@@ -334,6 +344,16 @@ assert.match(
     authCss,
     /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-schedule-template-copy p\s*\{[^}]*display:\s*none\s*;/,
     'Header Mẫu tiến độ desktop phải ẩn dòng mô tả phụ để tránh khoảng trống dọc không cần thiết.'
+);
+assert.match(
+    authCss,
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-schedule-gantt-axis,[\s\S]*?grid-template-columns:\s*170px\s+minmax\(0,\s*1fr\)\s*;[^}]*min-width:\s*0\s*;/,
+    'Gantt desktop phải ép timeline vừa section, không tạo thanh cuộn ngang.'
+);
+assert.match(
+    authCss,
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-schedule-gantt-months,[\s\S]*?grid-template-columns:\s*repeat\(var\(--admin-schedule-gantt-period-count,\s*8\),\s*minmax\(0,\s*1fr\)\)\s*;/,
+    'Các cột tuần Gantt desktop phải tự co vừa timeline.'
 );
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*true/, 'Tải lại mẫu phải khóa mốc neo cho tới khi có draft mới.');
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*false/, 'Mốc neo chỉ được hiện lại sau khi tải thành công draft mới.');

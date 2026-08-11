@@ -141,6 +141,7 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 11/08/2026: Gantt Mẫu tiến độ desktop dùng nhãn tuần gọn `T1`, `T2`… và tự co các cột vừa section, badge bước luôn thẳng lề trái; side menu quản trị kéo hết viewport dưới header.
 - 11/08/2026: header Mẫu tiến độ desktop chỉ giữ tên/revision và tiêu đề để tránh khoảng trống dọc; Gantt xem trước chia mốc, đường lưới theo tuần làm việc và đặt badge Bước trước tên thủ tục trên cùng một hàng.
 - 11/08/2026: các control desktop trong thanh Người dùng và Mẫu tiến độ dùng chiều cao compact `36px` như vùng tạo dự án; mobile vẫn giữ tối thiểu `44px` để đảm bảo vùng chạm.
 - 11/08/2026: danh sách Người dùng trong Quản trị ưu tiên hiển thị Avatar thật, dự phòng bằng chữ viết tắt. Popup quản lý người dùng cho Owner/Admin chọn, xem trước, lưu hoặc bỏ ảnh cho đúng nhóm vai trò được phép quản lý; cập nhật/xóa Avatar đều yêu cầu xác thực quản trị gần đây và được audit.
