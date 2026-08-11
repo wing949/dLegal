@@ -1742,6 +1742,7 @@ async function run() {
         { uid: 'viewer', email: 'viewer@dacvn.com.vn', role: 'viewer' },
         { uid: 'editor', email: 'editor@dinco.com.vn', role: 'editor' },
         { uid: 'editor-2', email: 'editor-2@dacvn.com.vn', role: 'editor' },
+        { uid: 'moderator', email: 'moderator@dacvn.com.vn', role: 'moderator' },
         { uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin' },
         { uid: 'owner-uid', email: 'owner@dinco.com.vn', role: 'owner' },
         { uid: 'pending', email: 'pending@dacvn.com.vn', role: 'viewer', status: 'pending' },
@@ -1848,6 +1849,7 @@ async function run() {
     const viewer = makeToken({ uid: 'viewer', email: 'viewer@dacvn.com.vn' });
     const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn' });
     const editor2 = makeToken({ uid: 'editor-2', email: 'editor-2@dacvn.com.vn' });
+    const moderator = makeToken({ uid: 'moderator', email: 'moderator@dacvn.com.vn' });
     const admin = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn' });
     const adminWithLegacyTotp = makeToken({
         uid: 'admin',
@@ -1872,6 +1874,7 @@ async function run() {
     await expectStatus('Unauthenticated app-state read denied', fetch(documentUrl('dlegal/app_state')), 403);
     await expectStatus('Viewer app-state read allowed', fetch(documentUrl('dlegal/app_state'), { headers: headers(viewer) }), 200);
     await expectStatus('Editor app-state read allowed', fetch(documentUrl('dlegal/app_state'), { headers: headers(editor) }), 200);
+    await expectStatus('Moderator app-state read allowed', fetch(documentUrl('dlegal/app_state'), { headers: headers(moderator) }), 200);
     await expectStatus('Admin password-only app-state read allowed', fetch(documentUrl('dlegal/app_state'), { headers: headers(admin) }), 200);
     await expectStatus('Owner password-only app-state read allowed', fetch(documentUrl('dlegal/app_state'), { headers: headers(owner) }), 200);
     await expectStatus('Legacy TOTP token remains compatible', fetch(documentUrl('dlegal/app_state'), { headers: headers(adminWithLegacyTotp) }), 200);

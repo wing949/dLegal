@@ -17,9 +17,11 @@
     const ROLE_LABELS = Object.freeze({
         owner: 'Owner',
         admin: 'Admin',
+        moderator: 'Moderator',
         editor: 'Editor',
         viewer: 'Viewer'
     });
+    const roleLabel = role => window.DLegalI18n?.t?.(`role.${role}`, {}, ROLE_LABELS[role] || role) || ROLE_LABELS[role] || role;
 
     function getAuthErrorMessage(error) {
         const code = String(error?.code || '');
@@ -358,7 +360,7 @@
             const role = byId('authRoleBadge');
             if (name) name.textContent = currentState.user.displayName || 'Tài khoản DLegal';
             if (email) email.textContent = currentState.user.email || '';
-            if (role) role.textContent = ROLE_LABELS[currentState.role] || 'Chưa cấp quyền';
+            if (role) role.textContent = roleLabel(currentState.role || 'viewer');
         }
         if (signInButton) signInButton.hidden = Boolean(currentState.user);
         if (signOutButton) signOutButton.hidden = !currentState.user;
@@ -408,6 +410,7 @@
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && byId('authModal')?.classList.contains('is-open')) closeModal();
         });
+        document.addEventListener('dlegal:locale-change', () => setState({ ...currentState }));
         setState(currentState);
     }
 

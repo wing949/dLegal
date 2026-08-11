@@ -14,7 +14,7 @@ const ORGANIZATION_TYPES = Object.freeze([
   "geological_survey_consultant",
   "environment_irc_erc_consultant",
 ]);
-const EDITOR_ROLES = Object.freeze(["owner", "admin", "editor"]);
+const EDITOR_ROLES = Object.freeze(["owner", "admin", "moderator", "editor"]);
 const MANAGER_ROLES = Object.freeze(["owner", "admin"]);
 const SAVE_FIELDS = Object.freeze([
   "id",

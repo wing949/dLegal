@@ -17,6 +17,7 @@ const PERMISSIONS = Object.freeze({
   ORGANIZATION_ARCHIVE: "organization.archive",
   WORK_ITEM_ASSIGN: "work_item.assign",
   WORK_ITEM_CHECK_IN: "work_item.check_in",
+  WORK_ITEM_CHECK_IN_ANY: "work_item.check_in_any",
   SCHEDULE_MANAGE: "schedule.manage",
   SCHEDULE_TEMPLATE_MANAGE: "schedule.template.manage",
   MEMBER_MANAGE: "member.manage",
@@ -74,6 +75,13 @@ const PERMISSION_CATALOG = Object.freeze([
     groupLabel: "Đầu việc & tiến độ",
     label: "Check-in đầu việc",
     description: "Bắt đầu, check-in, cập nhật hồ sơ và kết quả đầu việc được giao.",
+  }),
+  Object.freeze({
+    id: PERMISSIONS.WORK_ITEM_CHECK_IN_ANY,
+    group: "work",
+    groupLabel: "Đầu việc & tiến độ",
+    label: "Check-in thay người phụ trách",
+    description: "Check-in, mở lại và cập nhật hồ sơ đầu việc được giao cho người khác.",
   }),
   Object.freeze({
     id: PERMISSIONS.SCHEDULE_MANAGE,
@@ -171,6 +179,16 @@ const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.ORGANIZATION_UPDATE,
     PERMISSIONS.WORK_ITEM_CHECK_IN,
   ]),
+  moderator: Object.freeze([
+    PERMISSIONS.WORKSPACE_ACCESS,
+    PERMISSIONS.PROJECT_CREATE,
+    PERMISSIONS.PROJECT_UPDATE,
+    PERMISSIONS.LIBRARY_UPLOAD,
+    PERMISSIONS.ORGANIZATION_CREATE,
+    PERMISSIONS.ORGANIZATION_UPDATE,
+    PERMISSIONS.WORK_ITEM_CHECK_IN,
+    PERMISSIONS.WORK_ITEM_CHECK_IN_ANY,
+  ]),
   viewer: Object.freeze([
     PERMISSIONS.WORKSPACE_ACCESS,
   ]),
@@ -182,6 +200,7 @@ const REQUIRED_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.ROLE_POLICY_MANAGE,
   ]),
   admin: Object.freeze([PERMISSIONS.WORKSPACE_ACCESS]),
+  moderator: Object.freeze([PERMISSIONS.WORKSPACE_ACCESS]),
   editor: Object.freeze([PERMISSIONS.WORKSPACE_ACCESS]),
   viewer: Object.freeze([PERMISSIONS.WORKSPACE_ACCESS]),
 });

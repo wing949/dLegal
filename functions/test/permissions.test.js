@@ -56,7 +56,7 @@ const owner = {
 test("catalog quyền là duy nhất và mặc định giữ quyền truy cập workspace", () => {
   assert.equal(new Set(PERMISSION_CATALOG.map(item => item.id)).size, PERMISSION_CATALOG.length);
   assert.deepEqual(ALL_PERMISSION_IDS, PERMISSION_CATALOG.map(item => item.id));
-  ["owner", "admin", "editor", "viewer"].forEach(role => {
+  ["owner", "admin", "moderator", "editor", "viewer"].forEach(role => {
     assert.equal(DEFAULT_ROLE_PERMISSIONS[role].includes(PERMISSIONS.WORKSPACE_ACCESS), true);
   });
   assert.equal(DEFAULT_ROLE_PERMISSIONS.viewer.length, 1);
@@ -67,6 +67,13 @@ test("catalog quyền là duy nhất và mặc định giữ quyền truy cập 
   assert.equal(PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "schedule.template.manage");
   assert.equal(DEFAULT_ROLE_PERMISSIONS.admin.includes(PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE), true);
   assert.equal(DEFAULT_ROLE_PERMISSIONS.editor.includes(PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE), false);
+  assert.equal(PERMISSIONS.WORK_ITEM_CHECK_IN_ANY, "work_item.check_in_any");
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.WORK_ITEM_CHECK_IN), true);
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.WORK_ITEM_CHECK_IN_ANY), true);
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.WORK_ITEM_ASSIGN), false);
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.SCHEDULE_MANAGE), false);
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.MEMBER_MANAGE), false);
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.ROLE_POLICY_MANAGE), false);
   assert.equal(
     PERMISSION_CATALOG.some(item => item.id === PERMISSIONS.INTERNAL_DATA_UPLOAD),
     true,
@@ -156,7 +163,7 @@ test("chỉ actor có role_policy.manage được xem và sửa chính sách", a
   );
   const result = await listRolePolicies({ db, actor: owner });
   assert.equal(result.schemaVersion, 1);
-  assert.deepEqual(result.policies.map(policy => policy.role), ["owner", "admin", "editor", "viewer"]);
+  assert.deepEqual(result.policies.map(policy => policy.role), ["owner", "admin", "moderator", "editor", "viewer"]);
   assert.equal(
     db.docs.has(`${COLLECTIONS.rolePolicies}/owner`),
     false,

@@ -105,7 +105,7 @@ function normalizedActor(actor, { manager = false } = {}) {
     .replace(/\s+/g, " ")
     .normalize("NFC")
     .slice(0, 120);
-  if (!uid || uid.length > 128 || !["owner", "admin", "editor", "viewer"].includes(role)) {
+  if (!uid || uid.length > 128 || !["owner", "admin", "moderator", "editor", "viewer"].includes(role)) {
     fail("permission-denied", "Tài khoản không có quyền truy cập lịch sử dự án.");
   }
   if (manager && !["owner", "admin"].includes(role)) {

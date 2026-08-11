@@ -5,7 +5,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'dlegal-7678-c7a28';
 const ALLOWED_EMAIL_DOMAINS = new Set(['dacvn.com.vn', 'dinco.com.vn']);
-const ACTIVE_ROLES = new Set(['owner', 'admin', 'editor', 'viewer']);
+const ACTIVE_ROLES = new Set(['owner', 'admin', 'moderator', 'editor', 'viewer']);
 
 function readServiceAccount() {
     const raw = String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim();

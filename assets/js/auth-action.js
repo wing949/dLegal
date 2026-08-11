@@ -7,6 +7,8 @@
     let actionMode = '';
     let actionCode = '';
 
+    const t = (key, fallback) => window.DLegalI18n?.t?.(key, {}, fallback) || fallback;
+
     function byId(id) {
         return document.getElementById(id);
     }
@@ -44,7 +46,7 @@
         if (!button.dataset.defaultLabel) button.dataset.defaultLabel = button.textContent.trim();
         button.disabled = Boolean(busy);
         button.innerHTML = busy
-            ? '<span class="auth-spinner" aria-hidden="true"></span><span class="auth-button-label">Đang lưu…</span>'
+            ? `<span class="auth-spinner" aria-hidden="true"></span><span class="auth-button-label">${t('auth.saving', 'Đang lưu…')}</span>`
             : `<span class="auth-button-label">${button.dataset.defaultLabel}</span>`;
     }
 

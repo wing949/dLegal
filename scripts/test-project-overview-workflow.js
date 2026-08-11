@@ -413,8 +413,10 @@ function testContracts() {
     includes(sync, 'async function startWorkItem(', 'Cloud Store phải có transition bắt đầu revision');
     includes(tracker, 'function getProjectWorkItemRevisionCycle(', 'UI phải dùng một helper duy nhất để diễn giải vòng đời revision');
     includes(tracker, "{ id: 'revisions', label: 'Check-in',", 'Tab Phiên bản phải được đổi nhãn thành Check-in');
-    includes(tracker, 'Check-in nhanh ${', 'Tab Check-in phải có thao tác check-in nhanh theo đúng revision');
-    includes(tracker, 'Xác nhận check-in ${', 'Check-in nhanh phải xác nhận inline trước khi ghi');
+    includes(tracker, 'const checkInLabel = projectWorkflowText(', 'Tab Check-in phải có thao tác check-in nhanh theo đúng revision');
+    includes(tracker, 'Xác nhận ${escapeHtml(checkInLabel.toLowerCase())}', 'Check-in nhanh phải xác nhận inline trước khi ghi');
+    includes(tracker, "hasProjectWorkflowPermission('work_item.check_in_any')", 'Moderator phải dùng quyền check-in thay thay vì kiểm tra role cứng');
+    includes(tracker, 'renderProjectWorkItemDelegatedCheckInNotice', 'UI phải cảnh báo khi check-in thay người phụ trách');
     includes(tracker, 'pwi-revision-form-details', 'Form check-in đầy đủ phải được thu gọn trong disclosure');
     includes(tracker, 'Bỏ chọn tất cả', 'Picker người phụ trách phải cho phép bỏ toàn bộ phân công');
     includes(tracker, 'PROJECT_ASSIGNABLE_MEMBERS_TTL_MS', 'Danh sách người phụ trách không được cache vô thời hạn');

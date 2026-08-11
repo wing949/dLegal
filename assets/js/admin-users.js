@@ -2,15 +2,17 @@
     'use strict';
 
     const client = window.DLegalAuthClient;
-    const ROLE_LABELS = Object.freeze({ owner: 'Owner', admin: 'Admin', editor: 'Editor', viewer: 'Viewer' });
+    const ROLE_LABELS = Object.freeze({ owner: 'Owner', admin: 'Admin', moderator: 'Moderator', editor: 'Editor', viewer: 'Viewer' });
+    const roleLabel = role => window.DLegalI18n?.t?.(`role.${role}`, {}, ROLE_LABELS[role] || role) || ROLE_LABELS[role] || role;
     const ROLE_DESCRIPTIONS = Object.freeze({
         owner: 'Chủ sở hữu hệ thống, luôn có toàn bộ quyền và không thể chỉnh sửa.',
         admin: 'Quản trị vận hành, người dùng và các nghiệp vụ được Owner cấp.',
+        moderator: 'Nhân viên pháp lý, có toàn bộ quyền Editor và quyền check-in thay người phụ trách.',
         editor: 'Thành viên trực tiếp cập nhật dự án, hồ sơ và đầu việc.',
         viewer: 'Vai trò đọc dữ liệu; có thể được cấp thêm từng quyền khi cần.'
     });
     const STATUS_LABELS = Object.freeze({ active: 'Hoạt động', pending: 'Chờ kích hoạt', suspended: 'Đã khóa' });
-    const ROLE_ORDER = Object.freeze(['owner', 'admin', 'editor', 'viewer']);
+    const ROLE_ORDER = Object.freeze(['owner', 'admin', 'moderator', 'editor', 'viewer']);
     const MAX_CSV_ROWS = 500;
     const MAX_CSV_BYTES = 2 * 1024 * 1024;
     const MEMBER_LIST_PAGE_SIZE = 50;
@@ -233,11 +235,13 @@
         if (isOwner()) return true;
         return hasCurrentPermission('member.manage') &&
             currentMember.role === 'admin' &&
-            (member.role === 'editor' || member.role === 'viewer');
+            (member.role === 'moderator' || member.role === 'editor' || member.role === 'viewer');
     }
 
     function availableRoles() {
-        return isOwner() ? ['owner', 'admin', 'editor', 'viewer'] : ['editor', 'viewer'];
+        return isOwner()
+            ? ['owner', 'admin', 'moderator', 'editor', 'viewer']
+            : ['moderator', 'editor', 'viewer'];
     }
 
     function setButtonBusy(button, busy, busyLabel = 'Đang xử lý…') {
@@ -299,14 +303,14 @@
         availableRoles().forEach(role => {
             const option = document.createElement('option');
             option.value = role;
-            option.textContent = ROLE_LABELS[role];
+            option.textContent = roleLabel(role);
             option.selected = role === selectedRole;
             select.appendChild(option);
         });
         if (selectedRole && !availableRoles().includes(selectedRole)) {
             const option = document.createElement('option');
             option.value = selectedRole;
-            option.textContent = ROLE_LABELS[selectedRole] || selectedRole;
+            option.textContent = roleLabel(selectedRole);
             option.selected = true;
             select.prepend(option);
         }
@@ -315,7 +319,7 @@
 
     function renderCurrentUser() {
         elements.currentUserName.textContent = currentMember.displayName || currentUser.displayName || currentMember.email;
-        elements.currentUserRole.textContent = ROLE_LABELS[currentMember.role] || currentMember.role;
+        elements.currentUserRole.textContent = roleLabel(currentMember.role);
         elements.currentUserAvatarFallback.textContent = initials(currentMember.displayName, currentMember.email);
         elements.currentUserChip.hidden = false;
         elements.adminPrimaryActions.hidden = !hasCurrentPermission('member.manage');
@@ -383,7 +387,7 @@
         const roleCell = document.createElement('td');
         const role = document.createElement('span');
         role.className = 'admin-role';
-        role.textContent = ROLE_LABELS[member.role] || member.role;
+        role.textContent = roleLabel(member.role);
         roleCell.appendChild(role);
 
         const statusCell = document.createElement('td');
@@ -1398,7 +1402,7 @@
             button.setAttribute('aria-pressed', String(role === selectedPolicyRole));
             const copy = document.createElement('span');
             const title = document.createElement('strong');
-            title.textContent = ROLE_LABELS[role];
+            title.textContent = roleLabel(role);
             const source = document.createElement('small');
             source.textContent = policy.locked
                 ? 'Quyền hệ thống'
@@ -1448,7 +1452,7 @@
         elements.rolePolicySelectedEyebrow.textContent = policy.locked
             ? 'Vai trò hệ thống · Không thể sửa'
             : policy.source === 'custom' ? `Chính sách tùy chỉnh · Revision ${policy.revision}` : 'Chính sách mặc định';
-        elements.rolePolicySelectedTitle.textContent = ROLE_LABELS[policy.role] || policy.role;
+        elements.rolePolicySelectedTitle.textContent = roleLabel(policy.role);
         elements.rolePolicySelectedDescription.textContent = ROLE_DESCRIPTIONS[policy.role] || '';
         elements.rolePolicyGuardrail.hidden = false;
 
@@ -1537,7 +1541,7 @@
             elements.rolePolicyReason.value = '';
             renderRolePolicyEditor();
             showToast(
-                `Đã lưu quyền ${ROLE_LABELS[updated.role]}. Áp dụng cho ${Number(result?.affectedMemberCount || 0)} thành viên.`,
+                `Đã lưu quyền ${roleLabel(updated.role)}. Áp dụng cho ${Number(result?.affectedMemberCount || 0)} thành viên.`,
                 'success'
             );
         } catch (error) {
@@ -1785,7 +1789,7 @@
         elements.csvPreviewBody.replaceChildren();
         parsedCsvRows.forEach(item => {
             const row = document.createElement('tr');
-            [item.line, item.displayName, item.email, ROLE_LABELS[item.role] || item.role].forEach(value => {
+            [item.line, item.displayName, item.email, roleLabel(item.role)].forEach(value => {
                 const cell = document.createElement('td');
                 cell.textContent = String(value || '—');
                 row.appendChild(cell);
@@ -2109,7 +2113,7 @@
             askConfirmation({
                 title: 'Thay đổi vai trò',
                 subtitle: member.email,
-                message: `Vai trò sẽ đổi từ ${ROLE_LABELS[member.role]} sang ${ROLE_LABELS[role]}. Các phiên hiện tại sẽ bị thu hồi.`,
+                message: `Vai trò sẽ đổi từ ${roleLabel(member.role)} sang ${roleLabel(role)}. Các phiên hiện tại sẽ bị thu hồi.`,
                 label: 'Lưu vai trò',
                 action: reason => runMemberAction(
                     elements.saveMemberRole,
@@ -2263,6 +2267,11 @@
     function init() {
         cacheElements();
         bindEvents();
+        document.addEventListener('dlegal:locale-change', () => {
+            if (currentMember) renderCurrentUser();
+            renderMembers();
+            if (rolePoliciesLoaded) renderRolePolicyEditor();
+        });
         try {
             client.init();
             authUnsubscribe = client.subscribeAuthState(

@@ -219,6 +219,7 @@ function objectUrl(name, altMedia = false) {
 async function run() {
     await seedMember({ uid: 'viewer', email: 'viewer@dacvn.com.vn', role: 'viewer' });
     await seedMember({ uid: 'editor', email: 'editor@dinco.com.vn', role: 'editor' });
+    await seedMember({ uid: 'moderator', email: 'moderator@dacvn.com.vn', role: 'moderator' });
     await seedMember({ uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin' });
     await seedMember({ uid: 'editor-2', email: 'editor2@dinco.com.vn', role: 'editor' });
     await seedMember({ uid: 'demoted-viewer', email: 'demoted-viewer@dacvn.com.vn', role: 'viewer' });
@@ -238,6 +239,7 @@ async function run() {
 
     const viewer = makeToken({ uid: 'viewer', email: 'viewer@dacvn.com.vn', role: 'viewer' });
     const editor = makeToken({ uid: 'editor', email: 'editor@dinco.com.vn', role: 'editor' });
+    const moderator = makeToken({ uid: 'moderator', email: 'moderator@dacvn.com.vn', role: 'moderator' });
     const admin = makeToken({ uid: 'admin', email: 'admin@dacvn.com.vn', role: 'admin' });
     const editor2 = makeToken({ uid: 'editor-2', email: 'editor2@dinco.com.vn', role: 'editor' });
     const demotedViewerWithStaleAdminClaims = makeToken({
@@ -619,6 +621,33 @@ async function run() {
         metadata: { ...revisionMetadata, uploaderUid: 'editor-2' },
         token: editor2
     }), 403);
+    const moderatorRevisionPath = `private/projects/project-1/work-items/${workItemId}/revision/rev_moderator/file_moderator`;
+    await expectStatus('Moderator uploads a work-item file for another assignee', multipartUpload({
+        name: moderatorRevisionPath,
+        contentType: 'application/pdf',
+        metadata: {
+            ...revisionMetadata,
+            recordId: 'rev_moderator',
+            fileId: 'file_moderator',
+            originalName: 'moderator-checkin.pdf',
+            uploaderUid: 'moderator'
+        },
+        token: moderator
+    }), 200);
+    await seedRolePolicy('moderator', ['workspace.access', 'work_item.check_in']);
+    await expectStatus('Moderator without check_in_any cannot upload another assignee work-item file', multipartUpload({
+        name: `private/projects/project-1/work-items/${workItemId}/revision/rev_moderator_denied/file_moderator_denied`,
+        contentType: 'application/pdf',
+        metadata: {
+            ...revisionMetadata,
+            recordId: 'rev_moderator_denied',
+            fileId: 'file_moderator_denied',
+            originalName: 'moderator-denied.pdf',
+            uploaderUid: 'moderator'
+        },
+        token: moderator
+    }), 403);
+    await deleteRolePolicy('moderator');
     await expectStatus('Assigned editor uploads immutable work-item file', multipartUpload({
         name: revisionPath,
         contentType: 'application/pdf',

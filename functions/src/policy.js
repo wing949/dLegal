@@ -20,7 +20,7 @@ function assertManagerRole(role) {
 function assertMayAssignRole(actorRole, role) {
   assertManagerRole(actorRole);
   if (actorRole === "admin" && !ADMIN_ASSIGNABLE_ROLES.includes(role)) {
-    fail("permission-denied", "Admin chỉ được cấp vai trò Editor hoặc Viewer.");
+    fail("permission-denied", "Admin chỉ được cấp vai trò Moderator, Editor hoặc Viewer.");
   }
 }
 

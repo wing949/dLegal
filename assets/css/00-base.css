@@ -194,6 +194,77 @@
             margin-left: auto;
         }
 
+        .dlegal-language-switcher {
+            position: relative;
+            flex: 0 0 auto;
+        }
+
+        .dlegal-language-trigger {
+            display: inline-flex;
+            min-width: 42px;
+            height: 38px;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 0 10px;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-control);
+            color: var(--text-primary);
+            background: var(--panel-bg);
+            font: inherit;
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-bold);
+            cursor: pointer;
+        }
+
+        .dlegal-language-trigger:hover,
+        .dlegal-language-switcher.is-open .dlegal-language-trigger {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .dlegal-language-menu {
+            position: absolute;
+            z-index: 80;
+            top: calc(100% + 6px);
+            right: 0;
+            display: none;
+            width: max-content;
+            min-width: 132px;
+            padding: 4px;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-card);
+            background: var(--panel-bg);
+            box-shadow: var(--shadow-md);
+        }
+
+        .dlegal-language-switcher.is-open .dlegal-language-menu {
+            display: grid;
+            gap: 2px;
+        }
+
+        .dlegal-language-menu button {
+            min-height: 32px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: var(--radius-control);
+            color: var(--text-primary);
+            background: transparent;
+            font: inherit;
+            font-size: var(--font-size-sm);
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .dlegal-language-menu button:hover,
+        .dlegal-language-menu button:focus-visible,
+        .dlegal-language-menu button.is-selected {
+            color: #ffffff;
+            background: var(--accent-blue);
+            outline: 2px solid var(--accent-blue);
+            outline-offset: 2px;
+        }
+
         .global-search-wrap,
         .header-alert-wrap {
             position: relative;

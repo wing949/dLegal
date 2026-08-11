@@ -20,6 +20,7 @@
         ORGANIZATION_ARCHIVE: 'organization.archive',
         WORK_ITEM_ASSIGN: 'work_item.assign',
         WORK_ITEM_CHECK_IN: 'work_item.check_in',
+        WORK_ITEM_CHECK_IN_ANY: 'work_item.check_in_any',
         SCHEDULE_MANAGE: 'schedule.manage',
         SCHEDULE_TEMPLATE_MANAGE: 'schedule.template.manage',
         MEMBER_MANAGE: 'member.manage',
@@ -38,6 +39,16 @@
             ACCESS_PERMISSIONS.ORGANIZATION_UPDATE,
             ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN
         ],
+        moderator: [
+            ACCESS_PERMISSIONS.WORKSPACE_ACCESS,
+            ACCESS_PERMISSIONS.PROJECT_CREATE,
+            ACCESS_PERMISSIONS.PROJECT_UPDATE,
+            ACCESS_PERMISSIONS.LIBRARY_UPLOAD,
+            ACCESS_PERMISSIONS.ORGANIZATION_CREATE,
+            ACCESS_PERMISSIONS.ORGANIZATION_UPDATE,
+            ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN,
+            ACCESS_PERMISSIONS.WORK_ITEM_CHECK_IN_ANY
+        ],
         viewer: [ACCESS_PERMISSIONS.WORKSPACE_ACCESS]
     });
     const MAX_WORK_ITEM_FILE_BYTES = 50 * 1024 * 1024;
@@ -50,7 +61,7 @@
     const AUTH_CLIENT_READY_TIMEOUT_MS = 5000;
     const CLIENT_APP_NAME = 'dlegal-client';
     const ALLOWED_DOMAINS = new Set(['dacvn.com.vn', 'dinco.com.vn']);
-    const ACTIVE_ROLES = new Set(['owner', 'admin', 'editor', 'viewer']);
+    const ACTIVE_ROLES = new Set(['owner', 'admin', 'moderator', 'editor', 'viewer']);
     const MEMBER_RECORD_KEYS = Object.freeze([
         'schemaVersion', 'uid', 'email', 'normalizedEmail', 'displayName',
         'role', 'status', 'emailVerified', 'mfaRequired', 'mfaEnrolled',

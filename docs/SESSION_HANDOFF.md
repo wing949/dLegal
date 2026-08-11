@@ -141,6 +141,8 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 11/08/2026: thêm role `moderator` (giữa Admin và Editor). Moderator kế thừa quyền Editor và có permission `work_item.check_in_any` để check-in, mở lại, lưu hồ sơ/tệp thay người phụ trách; không có `work_item.assign`, `schedule.manage`, `member.manage` hoặc `role_policy.manage`. Backend, Auth RPC, Firebase claims, Firestore/Storage Rules và UI cùng dùng policy permission; audit vẫn lưu `actorUid`/`actorName` và không thay người phụ trách. Script `scripts/migrate-admin-check-in-any-policy.js` hỗ trợ `--dry-run`/`--apply` để nâng custom Admin policy đang có `work_item.check_in`.
+- 11/08/2026: thêm `window.DLegalI18n` (`t`, `setLocale`, `getLocale`, format ngày/số) với locale `vi`, `en`, `zh-CN`; lựa chọn lưu ở `localStorage` và cập nhật `html[lang]`, title, ARIA/placeholder. Bộ chọn ngôn ngữ có tại `/app`, Quản trị, đăng nhập và đặt lại mật khẩu. Chỉ chuỗi UI được kiểm soát mới dịch; tên dự án, hồ sơ, bình luận, tệp, nội dung pháp luật, audit, import/export và câu trả lời AI giữ nguyên ngôn ngữ gốc.
 - 11/08/2026: Gantt Mẫu tiến độ desktop dùng nhãn tuần gọn `T1`, `T2`… và tự co các cột vừa section, badge bước luôn thẳng lề trái; side menu quản trị kéo hết viewport dưới header.
 - 11/08/2026: header Mẫu tiến độ desktop chỉ giữ tên/revision và tiêu đề để tránh khoảng trống dọc; Gantt xem trước chia mốc, đường lưới theo tuần làm việc và đặt badge Bước trước tên thủ tục trên cùng một hàng.
 - 11/08/2026: các control desktop trong thanh Người dùng và Mẫu tiến độ dùng chiều cao compact `36px` như vùng tạo dự án; mobile vẫn giữ tối thiểu `44px` để đảm bảo vùng chạm.

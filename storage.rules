@@ -62,7 +62,7 @@ service firebase.storage {
             'workspace.access', 'project.create', 'project.update',
             'project.delete', 'project.history.view', 'library.upload',
             'library.delete', 'internal_data.upload', 'organization.create', 'organization.update',
-            'organization.archive', 'work_item.assign', 'work_item.check_in',
+            'organization.archive', 'work_item.assign', 'work_item.check_in', 'work_item.check_in_any',
             'schedule.manage', 'member.manage'
           ]
         ) ||
@@ -71,6 +71,13 @@ service firebase.storage {
             'workspace.access', 'project.create', 'project.update',
             'library.upload', 'organization.create', 'organization.update',
             'work_item.check_in'
+          ]
+        ) ||
+        (
+          role == 'moderator' && permission in [
+            'workspace.access', 'project.create', 'project.update',
+            'library.upload', 'organization.create', 'organization.update',
+            'work_item.check_in', 'work_item.check_in_any'
           ]
         ) ||
         (role == 'viewer' && permission == 'workspace.access');
@@ -217,7 +224,7 @@ service firebase.storage {
       return isProjectActive(projectId, projectMarkerId) && item != null &&
         item.projectId == projectId && item.projectMarkerId == projectMarkerId &&
         hasPermission('work_item.check_in') &&
-        (hasPermission('work_item.assign') || workItemAssignedTo(item, request.auth.uid));
+        (hasPermission('work_item.check_in_any') || workItemAssignedTo(item, request.auth.uid));
     }
 
     function workItemRevisionPath(workItemId, recordId) {

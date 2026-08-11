@@ -15,11 +15,11 @@ const ALLOWED_DOMAINS = Object.freeze([
   "dinco.com.vn",
 ]);
 
-const ROLES = Object.freeze(["owner", "admin", "editor", "viewer"]);
+const ROLES = Object.freeze(["owner", "admin", "moderator", "editor", "viewer"]);
 const MEMBER_STATUSES = Object.freeze(["pending", "active", "suspended"]);
 const MANAGER_ROLES = Object.freeze(["owner", "admin"]);
-const EDITOR_ROLES = Object.freeze(["owner", "admin", "editor"]);
-const ADMIN_ASSIGNABLE_ROLES = Object.freeze(["editor", "viewer"]);
+const EDITOR_ROLES = Object.freeze(["owner", "admin", "moderator", "editor"]);
+const ADMIN_ASSIGNABLE_ROLES = Object.freeze(["moderator", "editor", "viewer"]);
 
 const TTL_DAYS = Object.freeze({
   provisionJob: 30,

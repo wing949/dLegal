@@ -19,6 +19,7 @@ const adminClient = read('assets/js/admin-users.js');
 const authCss = read('assets/css/auth-portal.css');
 const authUi = read('assets/js/auth-ui.js');
 const chatbot = read('assets/js/chatbot.js');
+const i18n = read('assets/js/i18n.js');
 const library = read('assets/js/library.js');
 const firebaseConfig = read('assets/js/firebase-config.js');
 const firebaseJson = JSON.parse(read('firebase.json'));
@@ -33,6 +34,12 @@ assert.doesNotMatch(landing, /auth-intro|loginIntroTitle/);
 assert.equal(fs.existsSync('scripts/dev-server.js'), true);
 assert.match(action, /auth-action-entry[.]mjs/);
 assert.match(admin, /admin-users-entry[.]mjs/);
+for (const html of [landing, application, action, admin]) {
+    assert.match(html, /data-language-switcher/, 'Các bề mặt chính phải có bộ chọn ngôn ngữ.');
+    assert.match(html, /assets\/js\/i18n[.]js/, 'Các bề mặt chính phải nạp DLegalI18n.');
+}
+assert.match(i18n, /DLegalI18n/);
+assert.match(i18n, /['"]zh-CN['"]/);
 assert.match(admin, /id="toggleMemberStatusAction"/);
 assert.match(adminClient, /Kích hoạt tài khoản/);
 assert.match(adminClient, /member[.]status === 'active' [?] 'suspended' : 'active'/);

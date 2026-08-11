@@ -18,6 +18,17 @@
 </head>
 <body class="auth-page auth-landing-page">
     <main class="auth-login-shell">
+        <div class="auth-language-slot">
+            <div class="dlegal-language-switcher" data-language-switcher>
+                <button class="dlegal-language-trigger" type="button" data-language-trigger aria-haspopup="listbox"
+                    aria-expanded="false" data-i18n-aria-label="language.label"><i class="fa-solid fa-language" aria-hidden="true"></i><span data-language-current>VI</span></button>
+                <div class="dlegal-language-menu" data-language-menu role="listbox" data-i18n-aria-label="language.label">
+                    <button type="button" role="option" data-dlegal-locale="vi" data-i18n="language.vi">Tiếng Việt</button>
+                    <button type="button" role="option" data-dlegal-locale="en" data-i18n="language.en">English</button>
+                    <button type="button" role="option" data-dlegal-locale="zh-CN" data-i18n="language.zh-CN">简体中文</button>
+                </div>
+            </div>
+        </div>
         <section class="auth-form-pane" aria-labelledby="loginTitle">
             <div class="auth-form-wrap">
                 <div class="auth-brand-wrapper">
@@ -25,7 +36,7 @@
                         <span class="auth-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
                         <span class="auth-brand-copy">
                             <strong>DLegal</strong>
-                            <span>Quản lý pháp lý dự án đầu tư</span>
+                            <span data-i18n="brand.tagline">Quản lý pháp lý dự án đầu tư</span>
                         </span>
                     </a>
                 </div>
@@ -33,23 +44,23 @@
 
                 <form class="auth-form" id="loginForm" novalidate>
                     <div class="auth-field">
-                        <label class="auth-label" for="loginEmail">Email công ty</label>
+                        <label class="auth-label" for="loginEmail" data-i18n="auth.email">Email công ty</label>
                         <input class="auth-input" id="loginEmail" name="email" type="email"
                             inputmode="email" autocomplete="username" maxlength="254"
-                            placeholder="ten@dacvn.com.vn hoặc ten@dinco.com.vn" required>
+                            placeholder="ten@dacvn.com.vn hoặc ten@dinco.com.vn" data-i18n-placeholder="auth.emailPlaceholder" required>
                     </div>
 
                     <div class="auth-field">
                         <div class="auth-field-row">
-                            <label class="auth-label" for="loginPassword">Mật khẩu</label>
-                            <button class="auth-link-button" id="forgotPasswordButton" type="button">Quên mật khẩu?</button>
+                            <label class="auth-label" for="loginPassword" data-i18n="auth.password">Mật khẩu</label>
+                            <button class="auth-link-button" id="forgotPasswordButton" type="button" data-i18n="auth.forgotPassword">Quên mật khẩu?</button>
                         </div>
                         <div class="auth-input-wrap">
                             <input class="auth-input has-trailing-button" id="loginPassword" name="password"
                                 type="password" autocomplete="current-password" maxlength="128"
-                                placeholder="Nhập mật khẩu" required>
+                                placeholder="Nhập mật khẩu" data-i18n-placeholder="auth.passwordPlaceholder" required>
                             <button class="auth-input-icon-button" id="toggleLoginPassword" type="button"
-                                aria-label="Hiện mật khẩu" aria-pressed="false">
+                                aria-label="Hiện mật khẩu" data-i18n-aria-label="auth.showPassword" aria-pressed="false">
                                 <i class="fa-regular fa-eye" aria-hidden="true"></i>
                             </button>
                         </div>
@@ -61,7 +72,7 @@
                     </div>
 
                     <button class="auth-button auth-button-primary auth-button-block" id="loginSubmit" type="submit">
-                        <span class="auth-button-label">Đăng nhập</span>
+                        <span class="auth-button-label" data-i18n="auth.login">Đăng nhập</span>
                     </button>
                 </form>
             </div>
@@ -89,19 +100,19 @@
         <form id="forgotPasswordForm" novalidate>
             <div class="auth-dialog-body">
                 <div class="auth-field" id="forgotPasswordFields">
-                    <label class="auth-label" for="forgotEmail">Email công ty</label>
+                    <label class="auth-label" for="forgotEmail" data-i18n="auth.email">Email công ty</label>
                     <input class="auth-input" id="forgotEmail" type="email" inputmode="email"
                         autocomplete="username" maxlength="254"
-                        placeholder="ten@dacvn.com.vn hoặc ten@dinco.com.vn" required>
+                        placeholder="ten@dacvn.com.vn hoặc ten@dinco.com.vn" data-i18n-placeholder="auth.emailPlaceholder" required>
                 </div>
                 <div class="auth-alert auth-alert-success" id="forgotPasswordSuccess" role="status" hidden>
                     <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                    <span>Nếu email hợp lệ và đã được cấp quyền, bạn sẽ nhận được hướng dẫn đặt lại mật khẩu.</span>
+                    <span data-i18n="auth.resetInstructions">Nếu email hợp lệ và đã được cấp quyền, bạn sẽ nhận được hướng dẫn đặt lại mật khẩu.</span>
                 </div>
             </div>
             <div class="auth-dialog-footer">
-                <button class="auth-button auth-button-secondary" type="button" data-close-dialog="forgotPasswordDialog">Đóng</button>
-                <button class="auth-button auth-button-primary" id="forgotPasswordSubmit" type="submit">Gửi hướng dẫn</button>
+                <button class="auth-button auth-button-secondary" type="button" data-close-dialog="forgotPasswordDialog" data-i18n="auth.close">Đóng</button>
+                <button class="auth-button auth-button-primary" id="forgotPasswordSubmit" type="submit" data-i18n="auth.sendInstructions">Gửi hướng dẫn</button>
             </div>
         </form>
     </dialog>
@@ -109,6 +120,7 @@
     <div class="auth-toast-region" id="authToastRegion" aria-live="polite" aria-atomic="true"></div>
 
     <script src="./assets/js/auth-local-guard.js?v=20260717-04"></script>
+    <script src="./assets/js/i18n.js?v=20260811-01"></script>
     <script src="./assets/js/firebase-config.js?v=20260723-05"></script>
     <script type="module" src="./assets/js/auth-landing-entry.mjs?v=20260729-02"></script>
 </body>

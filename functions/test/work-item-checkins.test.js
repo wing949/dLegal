@@ -159,7 +159,7 @@ function bucketFor(inputValue, overrides = {}) {
       recordId: inputValue.revisionId,
       fileId: descriptor.id,
       originalName: descriptor.name,
-      uploaderUid: actor.uid,
+      uploaderUid: descriptor.uploaderUid,
       classification: "internal",
       firebaseStorageDownloadTokens: "persistent-token",
     },
@@ -357,6 +357,74 @@ test("editor khác không thể check-in và không được chạm Storage", as
     error => error.code === "permission-denied",
   );
   assert.equal(bucket.calls.setMetadata.length, 0);
+});
+
+test("Moderator có thể check-in thay, giữ nguyên người phụ trách và lưu đúng actor", async () => {
+  const moderator = {
+    uid: "moderator-1",
+    role: "moderator",
+    displayName: "Pháp lý kiểm duyệt",
+    email: "moderator@dacvn.com.vn",
+    permissions: ["work_item.check_in", "work_item.check_in_any"],
+  };
+  const db = new Db(seed({ workItem: {
+    assigneeUid: "editor-2",
+    assigneeName: "Người phụ trách",
+    assignees: { "editor-2": "Người phụ trách" },
+  } }));
+  const result = await checkInWorkItem({
+    db,
+    actor: moderator,
+    input: input({ mode: "quick_no_change", revisionId: "rev_moderator" }),
+    now,
+    eventIdFactory: () => "evt_moderator",
+  });
+  assert.equal(result.revision.createdBy, moderator.uid);
+  assert.equal(db.docs.get(workItemPath).assigneeUid, "editor-2");
+  assert.deepEqual(db.docs.get(workItemPath).assignees, { "editor-2": "Người phụ trách" });
+  assert.equal(db.docs.get(`${workItemPath}/events/evt_moderator`).actorUid, moderator.uid);
+  assert.equal(db.docs.get(`${workItemPath}/events/evt_moderator`).actorName, moderator.displayName);
+});
+
+test("Moderator mất check_in_any không thể check-in đầu việc người khác", async () => {
+  await assert.rejects(
+    checkInWorkItem({
+      db: new Db(seed({ workItem: { assigneeUid: "editor-2", assignees: { "editor-2": "Người phụ trách" } } })),
+      actor: {
+        uid: "moderator-1",
+        role: "moderator",
+        displayName: "Pháp lý kiểm duyệt",
+        permissions: ["work_item.check_in"],
+      },
+      input: input({ mode: "quick_no_change", revisionId: "rev_moderator_denied" }),
+      now,
+    }),
+    error => error.code === "permission-denied",
+  );
+});
+
+test("Moderator có thể check-in thay kèm tệp đã tải", async () => {
+  const checkedInput = input({ revisionId: "rev_moderator_file" });
+  checkedInput.files = [fileInput({
+    revisionId: "rev_moderator_file",
+    uploaderUid: "moderator-1",
+    storagePath: `private/projects/project-1/work-items/${workItemId}/revision/rev_moderator_file/file_first`,
+  })];
+  const bucket = bucketFor(checkedInput);
+  const db = new Db(seed({ workItem: {
+    assigneeUid: "editor-2",
+    assignees: { "editor-2": "Người phụ trách" },
+  } }));
+  const moderator = {
+    uid: "moderator-1",
+    role: "moderator",
+    displayName: "Pháp lý kiểm duyệt",
+    permissions: ["work_item.check_in", "work_item.check_in_any"],
+  };
+  const result = await checkInWorkItem({ db, bucket, actor: moderator, input: checkedInput, now });
+  assert.equal(result.revision.files.length, 1);
+  assert.equal(bucket.calls.setMetadata.length, 1);
+  assert.equal(db.docs.get(workItemPath).assigneeUid, "editor-2");
 });
 
 test("revision cần sửa không được đi đường check-in nhanh", async () => {

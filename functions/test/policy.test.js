@@ -11,7 +11,9 @@ const {
   buildDlegalClaims,
 } = require("../src/policy");
 
-test("Admin chỉ quản lý và cấp Editor hoặc Viewer", () => {
+test("Admin chỉ quản lý và cấp Moderator, Editor hoặc Viewer", () => {
+  assert.doesNotThrow(() => assertMayAssignRole("admin", "moderator"));
+  assert.doesNotThrow(() => assertMayManageTarget("admin", "moderator"));
   assert.doesNotThrow(() => assertMayAssignRole("admin", "editor"));
   assert.doesNotThrow(() => assertMayManageTarget("admin", "viewer"));
   assert.throws(() => assertMayAssignRole("admin", "admin"), { code: "permission-denied" });

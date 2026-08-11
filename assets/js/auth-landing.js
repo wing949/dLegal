@@ -6,6 +6,8 @@
     let authUnsubscribe = null;
     let handlingAuthenticatedUser = false;
 
+    const t = (key, fallback) => window.DLegalI18n?.t?.(key, {}, fallback) || fallback;
+
     function byId(id) {
         return document.getElementById(id);
     }
@@ -105,11 +107,11 @@
         const email = client.normalizeEmail(elements.loginEmail.value);
         const password = elements.loginPassword.value;
         if (!email || !password) {
-            showLoginError('Vui lòng nhập email và mật khẩu.');
+            showLoginError(t('auth.requiredCredentials', 'Vui lòng nhập email và mật khẩu.'));
             return;
         }
 
-        setButtonBusy(elements.loginSubmit, true, 'Đang đăng nhập…');
+        setButtonBusy(elements.loginSubmit, true, t('auth.signingIn', 'Đang đăng nhập…'));
         try {
             await client.signIn(email, password);
             await handleAuthenticatedUser();
@@ -128,7 +130,7 @@
             return;
         }
 
-        setButtonBusy(elements.forgotPasswordSubmit, true, 'Đang gửi…');
+        setButtonBusy(elements.forgotPasswordSubmit, true, t('auth.sending', 'Đang gửi…'));
         try {
             if (client.isCompanyEmail(email)) {
                 await client.sendPasswordReset(email).catch(() => {});

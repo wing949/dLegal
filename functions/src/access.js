@@ -40,7 +40,7 @@ function isCanonicalMemberRecord(uid, data) {
     data.email === normalizedEmail && data.normalizedEmail === normalizedEmail &&
     typeof data.displayName === "string" && data.displayName.length >= 1 &&
     data.displayName.length <= 120 && data.displayName.trim() === data.displayName &&
-    ["owner", "admin", "editor", "viewer"].includes(data.role) &&
+    ["owner", "admin", "moderator", "editor", "viewer"].includes(data.role) &&
     ["pending", "active", "suspended"].includes(data.status) &&
     typeof data.emailVerified === "boolean" && typeof data.mfaRequired === "boolean" &&
     typeof data.mfaEnrolled === "boolean" && isTimestamp(data.createdAt) &&

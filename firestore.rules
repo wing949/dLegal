@@ -6,7 +6,7 @@ rules_version = '2';
 // dlegal_workspace_members/{uid}: exact, server-managed allowlist record.
 // Required fields: schemaVersion (1), uid (document id), email and
 // normalizedEmail (same lowercase company email, <=254), displayName (1..120),
-// role (owner|admin|editor|viewer), status (pending|active|suspended),
+// role (owner|admin|moderator|editor|viewer), status (pending|active|suspended),
 // emailVerified/mfaRequired/mfaEnrolled (bool), createdAt/updatedAt
 // (timestamp), createdBy/updatedBy (UID), activatedAt/lastSignInAt
 // (timestamp|null). Client access is self-get only; Admin SDK owns all writes.
@@ -114,7 +114,7 @@ service cloud.firestore {
         data.schemaVersion == 1 && data.uid == uid &&
         validString(data.uid, 1, 128) && validCompanyEmail(data.email) &&
         data.normalizedEmail == data.email && validString(data.displayName, 1, 120) &&
-        data.role in ['owner', 'admin', 'editor', 'viewer'] &&
+        data.role in ['owner', 'admin', 'moderator', 'editor', 'viewer'] &&
         data.status in ['pending', 'active', 'suspended'] &&
         data.emailVerified is bool && data.mfaRequired is bool &&
         data.mfaEnrolled is bool && data.createdAt is timestamp &&
@@ -154,7 +154,7 @@ service cloud.firestore {
             'workspace.access', 'project.create', 'project.update',
             'project.delete', 'project.history.view', 'library.upload',
             'library.delete', 'internal_data.upload', 'organization.create', 'organization.update',
-            'organization.archive', 'work_item.assign', 'work_item.check_in',
+            'organization.archive', 'work_item.assign', 'work_item.check_in', 'work_item.check_in_any',
             'schedule.manage', 'schedule.template.manage', 'member.manage'
           ]
         ) ||
@@ -163,6 +163,13 @@ service cloud.firestore {
             'workspace.access', 'project.create', 'project.update',
             'library.upload', 'organization.create', 'organization.update',
             'work_item.check_in'
+          ]
+        ) ||
+        (
+          role == 'moderator' && permission in [
+            'workspace.access', 'project.create', 'project.update',
+            'library.upload', 'organization.create', 'organization.update',
+            'work_item.check_in', 'work_item.check_in_any'
           ]
         ) ||
         (role == 'viewer' && permission == 'workspace.access');
@@ -187,7 +194,7 @@ service cloud.firestore {
       // Firestore's 1,000-expression ceiling.
       return memberExists(uid) && hasCanonicalWorkspaceMemberEnvelope(data) &&
         data.schemaVersion == 1 && data.uid == uid &&
-        data.role in ['owner', 'admin', 'editor', 'viewer'] &&
+        data.role in ['owner', 'admin', 'moderator', 'editor', 'viewer'] &&
         data.status == 'active' && data.emailVerified == true &&
         tokenMatchesMember(data) &&
         roleHasPermission(data.role, permission);
@@ -283,7 +290,7 @@ service cloud.firestore {
       // members cannot access or act on the item until workspace access allows it.
       return data is map && data.schemaVersion == 1 && data.uid == uid &&
         data.status in ['pending', 'active'] &&
-        data.role in ['owner', 'admin', 'editor', 'viewer'] &&
+        data.role in ['owner', 'admin', 'moderator', 'editor', 'viewer'] &&
         validString(data.displayName, 1, 120) && data.displayName == name;
     }
 
@@ -335,14 +342,14 @@ service cloud.firestore {
           get(path).data.permissions is list &&
           get(path).data.permissions.hasAny(['work_item.check_in']) &&
           (
-            get(path).data.permissions.hasAny(['work_item.assign']) ||
+            get(path).data.permissions.hasAny(['work_item.check_in_any']) ||
             workItemAssignedTo(data, request.auth.uid)
           )
           )
           : (
           legacyRoleHasPermission(role, 'work_item.check_in') &&
           (
-            legacyRoleHasPermission(role, 'work_item.assign') ||
+            legacyRoleHasPermission(role, 'work_item.check_in_any') ||
             workItemAssignedTo(data, request.auth.uid)
           )
           ));
@@ -749,7 +756,7 @@ service cloud.firestore {
     }
 
     match /dlegal_project_work_items/{workItemId} {
-      allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']) &&
+      allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'moderator', 'editor', 'viewer']) &&
         isReadableActiveWorkItem(resource.data);
       allow create: if mayAdministerWorkItems() &&
         isProjectActive(
@@ -764,7 +771,7 @@ service cloud.firestore {
       allow delete: if false;
 
       match /revisions/{revisionId} {
-        allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']) &&
+        allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'moderator', 'editor', 'viewer']) &&
           isReadableActiveWorkItemChild(workItemId);
         // Parent mutation is mandatory in the same atomic request; the parent
         // rule owns the active-project marker check.
@@ -775,7 +782,7 @@ service cloud.firestore {
       }
 
       match /documents/{documentId} {
-        allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']) &&
+        allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'moderator', 'editor', 'viewer']) &&
           isReadableActiveWorkItemChild(workItemId);
         // Backend RPC validates organization/document/revision references and
         // commits parent, document and audit event atomically.
@@ -783,7 +790,7 @@ service cloud.firestore {
       }
 
       match /events/{eventId} {
-        allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']) &&
+        allow get, list: if hasVerifiedWorkspaceRole(['owner', 'admin', 'moderator', 'editor', 'viewer']) &&
           isReadableActiveWorkItemChild(workItemId);
         allow create: if parentWorkItemCreatedOrAdvanced(workItemId) &&
           isAuthenticated() &&
@@ -793,12 +800,12 @@ service cloud.firestore {
     }
 
     match /dlegal_organizations/{organizationId} {
-      allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+      allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'moderator', 'editor', 'viewer']);
       // Tất cả mutation đi qua Vercel RPC dùng Admin SDK. Client chỉ được đọc.
       allow create, update, delete: if false;
 
       match /snapshots/{snapshotId} {
-        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'editor', 'viewer']);
+        allow read: if hasVerifiedWorkspaceRole(['owner', 'admin', 'moderator', 'editor', 'viewer']);
         allow create, update, delete: if false;
       }
     }

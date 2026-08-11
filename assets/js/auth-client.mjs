@@ -38,6 +38,22 @@ let persistenceReady = Promise.resolve();
 let persistenceGate = null;
 let currentMember = null;
 
+function uiText(key, fallback, params = {}) {
+    return window.DLegalI18n?.t?.(key, params, fallback) || fallback;
+}
+
+function localizedApiError(code, fallback) {
+    const keys = {
+        'api/unauthenticated': 'error.unauthenticated',
+        'api/permission-denied': 'error.permissionDenied',
+        'api/unavailable': 'error.unavailable',
+        'api/deadline-exceeded': 'error.deadline',
+        'auth/invalid-credential': 'error.invalidCredential',
+        'auth/wrong-password': 'error.invalidCredential',
+    };
+    return uiText(keys[code] || 'error.generic', fallback);
+}
+
 function initAppCheck(firebaseApp) {
     if (appCheck) return appCheck;
     const siteKey = String(window.DLEGAL_FIREBASE_CONFIG?.recaptchaEnterpriseSiteKey || '').trim();
@@ -139,10 +155,13 @@ function normalizeRpcCode(value, status = 0) {
 
 function createRpcError(errorPayload, status = 0) {
     const source = errorPayload && typeof errorPayload === 'object' ? errorPayload : {};
-    const message = String(source.message || '').trim() || 'Không thể hoàn tất yêu cầu.';
+    const code = normalizeRpcCode(source.code, status);
+    const sourceMessage = String(source.message || '').trim() || 'Không thể hoàn tất yêu cầu.';
+    const message = localizedApiError(code, sourceMessage);
     const error = new Error(message);
     error.name = 'DLegalApiError';
-    error.code = normalizeRpcCode(source.code, status);
+    error.code = code;
+    error.messageKey = String(source.messageKey || `api.${code.slice(4)}`);
     error.status = Number(status || source.status || 0);
     error.details = source.details && typeof source.details === 'object'
         ? source.details
@@ -459,23 +478,23 @@ async function getAppCheckToken(forceRefresh = false) {
 function friendlyAuthError(error) {
     const code = String(error?.code || '');
     if (code === 'auth/too-many-requests' || code === 'api/resource-exhausted') {
-        return 'Có quá nhiều lần thử. Vui lòng chờ ít phút rồi thử lại.';
+        return uiText('error.generic', 'Có quá nhiều lần thử. Vui lòng chờ ít phút rồi thử lại.');
     }
     if (code === 'auth/network-request-failed' || code === 'api/unavailable') {
-        return 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.';
+        return uiText('error.unavailable', 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.');
     }
     if (code === 'api/deadline-exceeded') {
-        return 'Hệ thống xác thực phản hồi chậm. Vui lòng bấm thử lại.';
+        return uiText('error.deadline', 'Hệ thống xác thực phản hồi chậm. Vui lòng bấm thử lại.');
     }
     if (code === 'api/app-check-invalid') {
         return 'Không thể xác minh trình duyệt. Vui lòng tải lại trang rồi thử lại.';
     }
     if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
-        return 'Mật khẩu hiện tại không đúng. Vui lòng thử lại.';
+        return uiText('error.invalidCredential', 'Mật khẩu hiện tại không đúng. Vui lòng thử lại.');
     }
-    if (code === 'api/unauthenticated') return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
-    if (code === 'api/permission-denied') return 'Bạn không có quyền thực hiện thao tác này.';
-    return 'Không thể hoàn tất yêu cầu. Vui lòng kiểm tra thông tin hoặc liên hệ quản trị viên.';
+    if (code === 'api/unauthenticated') return uiText('error.unauthenticated', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+    if (code === 'api/permission-denied') return uiText('error.permissionDenied', 'Bạn không có quyền thực hiện thao tác này.');
+    return uiText('error.generic', 'Không thể hoàn tất yêu cầu. Vui lòng kiểm tra thông tin hoặc liên hệ quản trị viên.');
 }
 
 function isFatalSessionError(error) {

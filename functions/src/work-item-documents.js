@@ -2,6 +2,7 @@
 
 const crypto = require("node:crypto");
 const { DomainError, fail } = require("./errors");
+const { PERMISSIONS, hasPermission } = require("./permissions");
 const {
   discardUnreferencedFinalizedWorkItemFiles,
   finalizeStoredWorkItemFile,
@@ -217,10 +218,11 @@ function workItemAssigneeUids(workItem) {
 function assertMayWork(actor, workItem) {
   const uid = String(actor?.uid || "").trim();
   const role = String(actor?.role || "").trim();
-  if (!uid || !["owner", "admin", "editor"].includes(role)) {
+  if (!uid || !hasPermission(actor, PERMISSIONS.WORK_ITEM_CHECK_IN)) {
     fail("permission-denied", "Tài khoản không có quyền cập nhật đầu việc.");
   }
-  if (!["owner", "admin"].includes(role) && !workItemAssigneeUids(workItem).includes(uid)) {
+  if (!workItemAssigneeUids(workItem).includes(uid) &&
+      !hasPermission(actor, PERMISSIONS.WORK_ITEM_CHECK_IN_ANY)) {
     fail("permission-denied", "Bạn không phải người phụ trách đầu việc này.");
   }
   return { uid, role, displayName: text(actor.displayName || actor.email || uid, 120, { required: true }) };

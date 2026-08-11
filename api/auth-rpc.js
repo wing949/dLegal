@@ -289,6 +289,7 @@ function errorPayload(code, message, details = null) {
   return {
     error: {
       code,
+      messageKey: `api.${String(code || "internal").trim().toLowerCase()}`,
       message,
       details: details === undefined ? null : details,
     },
@@ -1214,7 +1215,7 @@ function createActionExecutor(overrides = {}) {
       const snapshot = await query.get();
       const pageDocs = snapshot.docs.slice(0, pageSize);
       const rolePolicies = new Map(await Promise.all(
-        ["owner", "admin", "editor", "viewer"].map(async (role) => {
+        ["owner", "admin", "moderator", "editor", "viewer"].map(async (role) => {
           const policy = await loadRolePolicy(dependencies.db, role);
           return [role, policy];
         }),
@@ -2065,12 +2066,14 @@ function publicError(error, id) {
   if (error instanceof DomainError) {
     return {
       code: error.code,
+      messageKey: `api.${String(error.code || "internal").trim().toLowerCase()}`,
       message: error.message,
       details: error.details === undefined ? null : error.details,
     };
   }
   return {
     code: "internal",
+    messageKey: "api.internal",
     message: "Không thể hoàn tất yêu cầu lúc này.",
     details: { requestId: id },
   };

@@ -317,8 +317,9 @@ function assertErrorShape(response, statusCode, code) {
   assert.equal(response.statusCode, statusCode);
   const body = response.json();
   assert.deepEqual(Object.keys(body), ["error"]);
-  assert.deepEqual(Object.keys(body.error).sort(), ["code", "details", "message"]);
+  assert.deepEqual(Object.keys(body.error).sort(), ["code", "details", "message", "messageKey"]);
   assert.equal(body.error.code, code);
+  assert.equal(body.error.messageKey, `api.${code}`);
   assert.equal(typeof body.error.message, "string");
   assert.ok(body.error.message.length > 0);
   assert.ok(body.error.details === null || typeof body.error.details === "object");

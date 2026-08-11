@@ -2752,7 +2752,7 @@ function filterProjectWorkItemAssigneeOptions(input) {
 }
 
 function getProjectMemberRoleLabel(role) {
-    const labels = { owner: 'Chủ sở hữu', admin: 'Quản trị viên', editor: 'Biên tập viên', viewer: 'Chỉ xem' };
+    const labels = { owner: 'Chủ sở hữu', admin: 'Quản trị viên', moderator: 'Kiểm duyệt viên', editor: 'Biên tập viên', viewer: 'Chỉ xem' };
     return labels[role] || role || 'Thành viên';
 }
 
@@ -5604,6 +5604,11 @@ function projectWorkflowTimestampToDate(value) {
 function formatProjectWorkflowDateTime(value, fallback = 'Chưa cập nhật') {
     const date = projectWorkflowTimestampToDate(value);
     if (!date) return fallback;
+    if (window.DLegalI18n?.formatDate) {
+        return window.DLegalI18n.formatDate(date, {
+            day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+    }
     return new Intl.DateTimeFormat('vi-VN', {
         day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
     }).format(date);
@@ -5612,7 +5617,12 @@ function formatProjectWorkflowDateTime(value, fallback = 'Chưa cập nhật') {
 function formatProjectWorkflowDate(value, fallback = 'Chưa cập nhật') {
     const normalized = String(value || '').trim();
     const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalized);
-    if (dateOnly) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
+    if (dateOnly) {
+        const date = new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]));
+        return window.DLegalI18n?.formatDate
+            ? window.DLegalI18n.formatDate(date, { day: '2-digit', month: '2-digit', year: 'numeric' })
+            : `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
+    }
     const date = projectWorkflowTimestampToDate(value);
     if (!date) return fallback;
     return new Intl.DateTimeFormat('vi-VN', {
@@ -5829,15 +5839,20 @@ function renderProjectWorkItemActionControl(project, step, item, itemIndex, reco
     let standardAction = '';
     if (!item.isAutoFromStep1 && record.status !== PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE && canUpdateProjectWorkItem(record, item)) {
         const revisionLabel = getProjectWorkItemRevisionLabel(record);
+        const delegatedCheckIn = isProjectWorkItemDelegatedCheckIn(record);
+        const checkInLabel = projectWorkflowText(
+            delegatedCheckIn ? 'workflow.checkInAny' : 'workflow.checkIn',
+            delegatedCheckIn ? 'Check-in thay' : 'Check-in',
+        );
         const quickAllowed = [PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)
             && !String(record.reopenReason || '').trim();
         if (quickAllowed) {
             standardAction = `
                 <button type="button" class="pwi-work-action pwi-work-action--quick"
-                        title="Check-in ${escapeHtml(revisionLabel)} không cần ghi chú hoặc tệp"
-                        aria-label="Check-in nhanh ${escapeHtml(revisionLabel)} cho đầu việc: ${escapeHtml(item.text)}"
+                        title="${escapeHtml(checkInLabel)} ${escapeHtml(revisionLabel)} không cần ghi chú hoặc tệp"
+                        aria-label="${escapeHtml(checkInLabel)} nhanh ${escapeHtml(revisionLabel)} cho đầu việc: ${escapeHtml(item.text)}"
                         onclick="event.stopPropagation(); openProjectWorkItemQuickCheckIn(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
-                    <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><span>Check-in ${escapeHtml(revisionLabel)}</span>
+                    <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><span>${escapeHtml(checkInLabel)} ${escapeHtml(revisionLabel)}</span>
                 </button>
             `;
         } else if ([PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)) {
@@ -8429,7 +8444,7 @@ async function ensureProjectAssignableMembers({ force = false } = {}) {
         const members = await listMembers();
         if (requestToken !== projectWorkflowState.membersRequestToken || !canManageProjectWorkItems()) return;
         projectWorkflowState.members = (Array.isArray(members) ? members : [])
-            .filter(member => member?.uid && ['owner', 'admin', 'editor', 'viewer'].includes(member.role))
+            .filter(member => member?.uid && ['owner', 'admin', 'moderator', 'editor', 'viewer'].includes(member.role))
             .map(member => ({
                 uid: String(member.uid),
                 displayName: String(member.displayName || 'Người dùng'),
@@ -9633,8 +9648,22 @@ function canUpdateProjectWorkItem(record, item) {
     if (!hasProjectWorkItemAssignees(record) || item?.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return false;
     const access = getProjectWorkflowAccessState();
     if (!canCheckInProjectWorkItems()) return false;
-    return ['owner', 'admin'].includes(access.role) ||
+    return hasProjectWorkflowPermission('work_item.check_in_any') ||
         isProjectWorkItemAssignedTo(record, getProjectWorkflowCurrentUserId());
+}
+
+function isProjectWorkItemDelegatedCheckIn(record) {
+    const uid = getProjectWorkflowCurrentUserId();
+    return Boolean(uid && hasProjectWorkflowPermission('work_item.check_in_any') &&
+        !isProjectWorkItemAssignedTo(record, uid));
+}
+
+function projectWorkflowText(key, fallback, params = {}) {
+    return window.DLegalI18n?.t?.(key, params, fallback) || fallback;
+}
+
+function renderProjectWorkItemDelegatedCheckInNotice() {
+    return `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>${escapeHtml(projectWorkflowText('workflow.delegated.title', 'Check-in thay người phụ trách'))}</strong><span>${escapeHtml(projectWorkflowText('workflow.delegated.message', 'Người phụ trách vẫn được giữ nguyên; lịch sử sẽ ghi nhận chính xác bạn là người thực hiện.'))}</span></div>`;
 }
 
 function canPromptProjectWorkItemResult(record, item) {
@@ -9845,6 +9874,7 @@ function renderProjectWorkItemOverview(target, record, history) {
         ${renderProjectWorkItemScheduleSummary(target, record)}
         ${legacyWarning}
         ${autoNotice}
+        ${isProjectWorkItemDelegatedCheckIn(record) ? renderProjectWorkItemDelegatedCheckInNotice() : ''}
         ${[PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status) && record.reopenReason ? `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>Lý do cần chỉnh sửa</strong><span>${escapeHtml(record.reopenReason)}</span></div>` : ''}
         ${renderProjectWorkItemReferencePanel(target, comment)}
         <details class="pwi-disclosure" open>
@@ -9869,6 +9899,11 @@ function renderProjectWorkItemActionForms(target, record) {
     }
 
     const revisionCycle = getProjectWorkItemRevisionCycle(record);
+    const delegatedCheckIn = isProjectWorkItemDelegatedCheckIn(record);
+    const checkInLabel = projectWorkflowText(
+        delegatedCheckIn ? 'workflow.checkInAny' : 'workflow.checkIn',
+        delegatedCheckIn ? 'Check-in thay' : 'Check-in',
+    );
     const revisionLabel = `R${revisionCycle.revisionNo || getProjectWorkItemLatestRevisionNo(record) + 1}`;
     const canCheckIn = ![PROJECT_WORK_ITEM_STATUS.AWAITING_RESULT, PROJECT_WORK_ITEM_STATUS.COMPLETED].includes(record.status);
     const canReopen = [PROJECT_WORK_ITEM_STATUS.AWAITING_RESULT, PROJECT_WORK_ITEM_STATUS.COMPLETED].includes(record.status);
@@ -9882,6 +9917,7 @@ function renderProjectWorkItemActionForms(target, record) {
         && projectWorkflowState.drawer.openQuickCheckIn === true;
     const canRecordResult = canPromptProjectWorkItemResult(record, target.item);
     return `
+        ${delegatedCheckIn ? renderProjectWorkItemDelegatedCheckInNotice() : ''}
         ${canCheckIn ? `<section class="pwi-current-revision pwi-current-revision--${escapeHtml(revisionCycle.tone)}">
             <div class="pwi-current-revision-main">
                 <div class="pwi-current-revision-heading">
@@ -9896,7 +9932,7 @@ function renderProjectWorkItemActionForms(target, record) {
                 <p id="${escapeHtml(quickDescriptionId)}"><strong>Không có nội dung hoặc file thay đổi?</strong><span>Hệ thống vẫn tạo ${escapeHtml(revisionLabel)} và ghi đầy đủ người thực hiện, thời gian trong audit log.</span></p>
                 <div>
                     <button type="button" class="pwi-button pwi-button--ghost" onclick="toggleProjectWorkItemQuickCheckIn(this)">Hủy</button>
-                    <button type="button" class="pwi-button pwi-button--primary" data-pwi-quick-confirm aria-describedby="${escapeHtml(quickDescriptionId)}" onclick="confirmProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Xác nhận check-in ${escapeHtml(revisionLabel)}</button>
+                    <button type="button" class="pwi-button pwi-button--primary" data-pwi-quick-confirm aria-describedby="${escapeHtml(quickDescriptionId)}" onclick="confirmProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Xác nhận ${escapeHtml(checkInLabel.toLowerCase())} ${escapeHtml(revisionLabel)}</button>
                 </div>
             </div>` : ''}
             <details class="pwi-disclosure pwi-disclosure--form pwi-revision-form-details" open>
@@ -9921,7 +9957,7 @@ function renderProjectWorkItemActionForms(target, record) {
                                 <input name="files" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip" style="height:38px; min-height:38px; box-sizing:border-box;">
                             </label>
                             <button type="submit" class="pwi-button pwi-button--primary" style="height:38px; min-height:38px; padding:0 16px; white-space:nowrap; margin:0; align-self:flex-end; flex:0 0 auto; box-sizing:border-box;">
-                                <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Check-in ${escapeHtml(revisionLabel)}
+                                <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> ${escapeHtml(checkInLabel)} ${escapeHtml(revisionLabel)}
                             </button>
                         </div>
                     </form>
