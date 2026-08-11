@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/00-design-tokens.css?v=20260731-01">
-    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260811-04">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260811-05">
 </head>
 <body class="auth-page admin-page">
     <header class="admin-topbar">
@@ -238,22 +238,20 @@
             <section class="admin-card admin-schedule-template-card">
                 <header class="admin-permission-header admin-schedule-template-header">
                     <div class="admin-schedule-template-copy">
-                        <div class="admin-schedule-template-title-row">
-                            <div class="admin-schedule-template-title-copy">
-                                <span class="admin-eyebrow" id="scheduleTemplateName">Mẫu tiến độ mặc định</span>
-                                <span class="admin-schedule-template-revision" id="scheduleTemplateRevision">Revision 0</span>
-                                <h2>Gantt tham khảo cho dự án mới</h2>
-                            </div>
-                            <label class="auth-field admin-schedule-anchor-field" id="scheduleTemplateAnchorField" hidden>
-                                <span class="auth-label">Bước mốc neo</span>
-                                <select class="auth-select" id="scheduleTemplateAnchor"></select>
-                            </label>
-                        </div>
+                        <span class="admin-eyebrow" id="scheduleTemplateName">Mẫu tiến độ mặc định</span>
+                        <span class="admin-schedule-template-revision" id="scheduleTemplateRevision">Revision 0</span>
+                        <h2>Gantt tham khảo cho dự án mới</h2>
                         <p>Mỗi dự án nhận một bản sao độc lập; thay đổi tại đây không sửa lịch dự án đã có.</p>
                     </div>
-                    <button class="auth-button auth-button-secondary auth-button-small" id="refreshScheduleTemplateButton" type="button">
-                        <i class="fa-solid fa-rotate" aria-hidden="true"></i> Làm mới
-                    </button>
+                    <div class="admin-schedule-template-actions">
+                        <label class="auth-field admin-schedule-anchor-field" id="scheduleTemplateAnchorField" hidden>
+                            <span class="sr-only">Bước mốc neo</span>
+                            <select class="auth-select" id="scheduleTemplateAnchor" aria-label="Bước mốc neo"></select>
+                        </label>
+                        <button class="auth-button auth-button-secondary" id="refreshScheduleTemplateButton" type="button">
+                            <i class="fa-solid fa-rotate" aria-hidden="true"></i> Làm mới
+                        </button>
+                    </div>
                 </header>
                 <div class="admin-permission-loading" id="scheduleTemplateLoadingState">
                     <span class="auth-spinner" aria-hidden="true"></span><span>Đang tải mẫu tiến độ…</span>
@@ -276,8 +274,8 @@
                         </section>
                         <section class="admin-schedule-gantt" id="scheduleTemplateGanttPanel" aria-label="Gantt xem trước">
                             <div class="admin-schedule-gantt-head">
-                                <strong>Gantt xem trước</strong>
-                                <span>Mốc thời gian mô phỏng · Kéo thanh để điều chỉnh độ trễ hoặc thời lượng</span>
+                                <strong><i class="fa-solid fa-chart-column" aria-hidden="true"></i> Biểu đồ tiến độ (xem trước)</strong>
+                                <span><i class="fa-solid fa-computer-mouse" aria-hidden="true"></i> Kéo thanh để điều chỉnh độ trễ hoặc thời lượng</span>
                             </div>
                             <div class="admin-schedule-gantt-body" id="scheduleTemplateGantt"></div>
                         </section>
