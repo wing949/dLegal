@@ -1609,6 +1609,45 @@ body.auth-page.auth-landing-page .auth-login-shell {
     background: var(--auth-surface);
 }
 
+.admin-schedule-grid-card-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--auth-border);
+    background: var(--auth-surface);
+}
+
+.admin-schedule-grid-card-head h3 {
+    margin: 0;
+    color: var(--auth-text);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+}
+
+.admin-schedule-grid-card-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--auth-border);
+    background: var(--auth-surface);
+}
+
+.admin-schedule-add-step-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 1px dashed var(--auth-border);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--auth-muted);
+    font-size: var(--font-size-compact);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-schedule-add-step-btn:hover:not(:disabled) {
+    color: var(--auth-blue);
+    border-color: var(--auth-blue);
+    background: color-mix(in srgb, var(--auth-blue) 4%, transparent);
+}
+
 .admin-schedule-grid {
     display: grid;
 }
@@ -1616,20 +1655,18 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-schedule-grid-head,
 .admin-schedule-grid-row {
     display: grid;
-    grid-template-columns: 32px minmax(160px, 1fr) 92px minmax(196px, 1.25fr);
+    grid-template-columns: 28px minmax(130px, 1fr) 76px 64px 76px 64px 28px;
     align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
+    gap: 6px;
+    padding: 10px 12px;
 }
 
 .admin-schedule-grid-head {
     border-bottom: 1px solid var(--auth-border);
     color: var(--auth-muted);
     background: color-mix(in srgb, var(--auth-blue) 3%, var(--auth-surface));
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-bold);
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
 }
 
 .admin-schedule-grid-row + .admin-schedule-grid-row {
@@ -1637,7 +1674,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-schedule-grid-row {
-    min-height: 58px;
+    min-height: 52px;
 }
 
 .admin-schedule-step-controls {
@@ -1655,24 +1692,45 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-schedule-step-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     min-width: 0;
 }
 
-.admin-schedule-step-title strong,
-.admin-schedule-step-title span {
+.admin-schedule-step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--auth-blue) 14%, var(--auth-surface));
+    color: var(--auth-blue-dark);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+}
+
+.admin-schedule-step-text-wrap {
+    min-width: 0;
+}
+
+.admin-schedule-step-text-wrap strong {
     display: block;
-}
-
-.admin-schedule-step-title strong {
-    overflow-wrap: anywhere;
+    overflow: hidden;
     color: var(--auth-text);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-compact);
+    font-weight: var(--font-weight-semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.admin-schedule-step-title span {
-    margin-top: 2px;
+.admin-schedule-step-text-wrap span {
+    display: block;
+    margin-top: 1px;
     color: var(--auth-muted);
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-xs);
 }
 
 .admin-schedule-duration {
@@ -1682,73 +1740,73 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-schedule-duration input {
-    min-width: 0;
-    height: 34px;
-    padding: 0 7px;
+    width: 44px;
+    height: 32px;
+    padding: 0 4px;
     border: 1px solid var(--auth-border);
     border-radius: var(--radius-control);
+    text-align: center;
+    font-size: var(--font-size-compact);
 }
 
 .admin-schedule-duration span {
     color: var(--auth-muted);
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-xs);
     white-space: nowrap;
 }
 
 .admin-schedule-dependencies {
-    display: grid;
-    gap: 5px;
+    display: contents;
 }
 
 .admin-schedule-dependency-line {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 54px 46px 28px;
-    align-items: center;
-    gap: 4px;
+    display: contents;
 }
 
 .admin-schedule-dependency-line select,
-.admin-schedule-dependency-line input,
-.admin-schedule-add-dependency {
+.admin-schedule-dependency-line input {
     min-width: 0;
-    height: 30px;
-    padding: 0 6px;
+    height: 32px;
+    padding: 0 4px;
     border: 1px solid var(--auth-border);
     border-radius: var(--radius-control);
     color: var(--auth-text);
     background: var(--auth-surface);
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-compact);
+    text-align: center;
 }
 
 .admin-schedule-remove-dependency,
 .admin-schedule-add-dependency {
-    display: inline-grid;
-    place-items: center;
-    cursor: pointer;
-}
-
-.admin-schedule-remove-dependency {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 28px;
     height: 28px;
     padding: 0;
-    border: 0;
+    border: 1px solid var(--auth-border);
     border-radius: var(--radius-control);
+    color: var(--auth-blue);
+    background: var(--auth-surface);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-schedule-remove-dependency {
+    border-color: transparent;
     color: var(--auth-muted);
     background: transparent;
 }
 
-.admin-schedule-remove-dependency:hover,
-.admin-schedule-add-dependency:hover {
-    color: var(--auth-blue-dark);
-    border-color: color-mix(in srgb, var(--auth-blue) 35%, var(--auth-border));
-    background: color-mix(in srgb, var(--auth-blue) 3%, var(--auth-surface));
+.admin-schedule-remove-dependency:hover {
+    color: #ef4444;
+    background: color-mix(in srgb, #ef4444 8%, var(--auth-surface));
 }
 
-.admin-schedule-add-dependency {
-    justify-self: start;
-    min-width: 92px;
-    gap: 4px;
-    font-weight: var(--font-weight-semibold);
+.admin-schedule-add-dependency:hover:not(:disabled) {
+    color: var(--auth-blue-dark);
+    border-color: color-mix(in srgb, var(--auth-blue) 40%, var(--auth-border));
+    background: color-mix(in srgb, var(--auth-blue) 8%, var(--auth-surface));
 }
 
 .admin-schedule-gantt-head {
@@ -1756,7 +1814,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 10px;
+    padding: 10px 14px;
     border-bottom: 1px solid var(--auth-border);
     background: color-mix(in srgb, var(--auth-blue) 3%, var(--auth-surface));
 }
@@ -1772,15 +1830,15 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-schedule-gantt-body {
     position: relative;
     overflow-x: auto;
-    padding: 10px;
+    padding: 10px 14px;
 }
 
 .admin-schedule-gantt-axis,
 .admin-schedule-gantt-row {
     display: grid;
-    grid-template-columns: 150px minmax(var(--admin-schedule-gantt-timeline-min-width, 352px), 1fr);
-    min-width: calc(150px + var(--admin-schedule-gantt-timeline-min-width, 352px));
-    gap: 8px;
+    grid-template-columns: 180px minmax(var(--admin-schedule-gantt-timeline-min-width, 352px), 1fr);
+    min-width: calc(180px + var(--admin-schedule-gantt-timeline-min-width, 352px));
+    gap: 12px;
 }
 
 .admin-schedule-gantt-axis,
@@ -1802,14 +1860,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-schedule-gantt-link {
     fill: none;
-    stroke: color-mix(in srgb, var(--auth-blue-dark) 58%, var(--auth-border));
-    stroke-width: 3;
+    stroke: var(--auth-blue);
+    stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
 .admin-schedule-gantt-arrow {
-    fill: color-mix(in srgb, var(--auth-blue-dark) 58%, var(--auth-border));
+    fill: var(--auth-blue);
 }
 
 .admin-schedule-gantt-axis {
@@ -1819,7 +1877,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-schedule-gantt-axis-label {
     color: var(--auth-muted);
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
 }
 
 .admin-schedule-gantt-timeline {
@@ -1833,7 +1892,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: grid;
     grid-template-columns: repeat(var(--admin-schedule-gantt-period-count, 8), minmax(44px, 1fr));
     color: var(--auth-muted);
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-xs);
 }
 
 .admin-schedule-gantt-months span,
@@ -1857,53 +1916,59 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-schedule-gantt-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.admin-schedule-gantt-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--auth-blue) 14%, var(--auth-surface));
+    color: var(--auth-blue-dark);
+    font-size: 11px;
+    font-weight: var(--font-weight-bold);
+}
+
+.admin-schedule-gantt-title-text {
     overflow: hidden;
     color: var(--auth-text);
-}
-
-.admin-schedule-gantt-label strong,
-.admin-schedule-gantt-label small {
-    display: block;
-    min-width: 0;
-}
-
-.admin-schedule-gantt-label strong {
-    overflow: hidden;
     font-size: var(--font-size-xs);
-    line-height: var(--line-height-normal);
+    font-weight: var(--font-weight-medium);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.admin-schedule-gantt-label small {
-    margin-top: 2px;
-    color: var(--auth-muted);
-    font-size: var(--font-size-label);
-}
-
 .admin-schedule-gantt-track {
     position: relative;
-    height: 28px;
+    height: 30px;
     overflow: hidden;
     border-radius: var(--radius-control);
-    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--auth-blue) 3%, var(--auth-surface)) 0, color-mix(in srgb, var(--auth-blue) 3%, var(--auth-surface)) calc(25% - 1px), color-mix(in srgb, var(--auth-border) 75%, var(--auth-surface)) calc(25% - 1px), color-mix(in srgb, var(--auth-border) 75%, var(--auth-surface)) 25%);
+    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--auth-blue) 2%, var(--auth-surface)) 0, color-mix(in srgb, var(--auth-blue) 2%, var(--auth-surface)) calc(25% - 1px), color-mix(in srgb, var(--auth-border) 70%, var(--auth-surface)) calc(25% - 1px), color-mix(in srgb, var(--auth-border) 70%, var(--auth-surface)) 25%);
 }
 
 .admin-schedule-gantt-bar {
     position: absolute;
-    top: 4px;
-    bottom: 4px;
+    top: 3px;
+    bottom: 3px;
     min-width: 7px;
-    border: 1px solid color-mix(in srgb, var(--auth-blue) 55%, var(--auth-border));
+    border: 1px solid color-mix(in srgb, var(--auth-blue) 40%, var(--auth-border));
     border-radius: var(--radius-control);
-    color: var(--auth-surface);
-    background: color-mix(in srgb, var(--auth-blue) 58%, var(--auth-surface));
+    background: color-mix(in srgb, var(--auth-blue) 25%, var(--auth-surface));
+    color: var(--auth-blue-dark);
     cursor: grab;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: center;
     overflow: hidden;
-    padding: 0 18px 0 10px;
+    padding: 0 8px;
 }
 
 .admin-schedule-gantt-bar:active {
@@ -1913,13 +1978,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-schedule-gantt-bar[data-anchor="true"] {
     border-color: var(--auth-blue-dark);
     background: var(--auth-blue);
+    color: var(--auth-surface);
 }
 
 .admin-schedule-gantt-bar-label {
     position: relative;
     z-index: 1;
-    color: var(--auth-text);
-    font-size: var(--font-size-label);
+    color: inherit;
+    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-semibold);
     line-height: 1;
     max-width: 100%;
@@ -1927,10 +1993,6 @@ body.auth-page.auth-landing-page .auth-login-shell {
     pointer-events: none;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.admin-schedule-gantt-bar[data-anchor="true"] .admin-schedule-gantt-bar-label {
-    color: var(--auth-surface);
 }
 
 .admin-schedule-gantt-resize {
@@ -1951,11 +2013,38 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px 14px;
-    padding: 10px 12px;
+    gap: 12px 18px;
+    padding: 10px 14px;
     border-top: 1px solid var(--auth-border);
     color: var(--auth-muted);
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-xs);
+}
+
+.admin-schedule-gantt-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.admin-schedule-gantt-legend-item i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+.admin-schedule-gantt-legend-item i.is-anchor {
+    background: var(--auth-blue);
+}
+
+.admin-schedule-gantt-legend-item i.is-template {
+    background: color-mix(in srgb, var(--auth-blue) 25%, var(--auth-surface));
+    border: 1px solid color-mix(in srgb, var(--auth-blue) 40%, var(--auth-border));
+}
+
+.admin-schedule-gantt-legend-dependencies {
+    color: var(--auth-muted);
+    font-size: var(--font-size-xs);
 }
 
 .admin-schedule-gantt-legend-item,

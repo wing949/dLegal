@@ -458,18 +458,26 @@
         }));
     }
 
-    function makeDependencyLine(stepId, dependency, index) {
+    function makeDependencyLine(stepId, dependency, index, canAddMore) {
         const line = document.createElement('div');
         line.className = 'admin-schedule-dependency-line';
+
         const predecessor = document.createElement('select');
         predecessor.setAttribute('aria-label', `Tiền nhiệm của Bước ${stepId}`);
-        predecessor.replaceChildren(...activeScheduleStepIds().filter(id => id !== stepId).map(id => {
+
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = '-';
+        predecessor.append(emptyOpt);
+
+        activeScheduleStepIds().filter(id => id !== stepId).forEach(id => {
             const option = document.createElement('option');
             option.value = id;
-            option.textContent = `B${id}`;
+            option.textContent = id;
             option.selected = id === String(dependency.predecessorId);
-            return option;
-        }));
+            predecessor.append(option);
+        });
+
         const type = document.createElement('select');
         type.setAttribute('aria-label', `Loại liên kết của Bước ${stepId}`);
         ['FS', 'SS', 'FF', 'SF'].forEach(value => {
@@ -479,49 +487,85 @@
             option.selected = value === String(dependency.type || 'FS').toUpperCase();
             type.append(option);
         });
+
         const lag = document.createElement('input');
         lag.type = 'number';
         lag.min = '0';
         lag.max = '365';
         lag.value = String(Number(dependency.lagWorkingDays || 0));
         lag.setAttribute('aria-label', `Độ trễ ngày làm việc của Bước ${stepId}`);
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'admin-schedule-remove-dependency';
-        remove.setAttribute('aria-label', `Bỏ liên kết tiền nhiệm ${index + 1} của Bước ${stepId}`);
-        remove.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+
         const update = () => {
-            const dependencies = scheduleTemplateDraft.tasks[stepId].dependencies;
-            dependencies[index] = {
-                predecessorId: predecessor.value,
-                type: type.value,
-                lagWorkingDays: Number(lag.value)
-            };
+            if (!predecessor.value) {
+                scheduleTemplateDraft.tasks[stepId].dependencies.splice(index, 1);
+            } else {
+                scheduleTemplateDraft.tasks[stepId].dependencies[index] = {
+                    predecessorId: predecessor.value,
+                    type: type.value || 'FS',
+                    lagWorkingDays: Number(lag.value)
+                };
+            }
             renderScheduleTemplateEditor();
         };
+
         predecessor.addEventListener('change', update);
         type.addEventListener('change', update);
         lag.addEventListener('change', update);
-        remove.addEventListener('click', () => {
-            scheduleTemplateDraft.tasks[stepId].dependencies.splice(index, 1);
-            renderScheduleTemplateEditor();
-        });
-        line.append(predecessor, type, lag, remove);
+
+        if (index > 0 || !canAddMore) {
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'admin-schedule-remove-dependency';
+            remove.setAttribute('aria-label', `Bỏ liên kết tiền nhiệm ${index + 1} của Bước ${stepId}`);
+            remove.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+            remove.addEventListener('click', () => {
+                scheduleTemplateDraft.tasks[stepId].dependencies.splice(index, 1);
+                renderScheduleTemplateEditor();
+            });
+            line.append(predecessor, type, lag, remove);
+        } else {
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'admin-schedule-add-dependency';
+            add.setAttribute('aria-label', `Thêm tiền nhiệm cho Bước ${stepId}`);
+            add.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i>';
+            const currentDeps = scheduleTemplateDraft.tasks?.[stepId]?.dependencies || [];
+            const candidates = activeScheduleStepIds().filter(id => id !== stepId && !currentDeps.some(item => String(item.predecessorId) === id));
+            add.addEventListener('click', () => {
+                if (candidates.length) {
+                    scheduleTemplateDraft.tasks[stepId].dependencies.push({ predecessorId: candidates[0], type: 'FS', lagWorkingDays: 0 });
+                    renderScheduleTemplateEditor();
+                }
+            });
+            line.append(predecessor, type, lag, add);
+        }
+
         return line;
     }
 
     function renderScheduleTemplateGrid() {
         const head = document.createElement('div');
         head.className = 'admin-schedule-grid-head';
-        ['Dùng', 'Thủ tục', 'Thời lượng', 'Liên kết phụ thuộc'].forEach(label => {
+        [
+            ['admin-schedule-col-check', ''],
+            ['admin-schedule-col-title', 'Thủ tục'],
+            ['admin-schedule-col-duration', 'Thời lượng'],
+            ['admin-schedule-col-predecessor', 'Phụ thuộc'],
+            ['admin-schedule-col-type', 'Loại liên kết'],
+            ['admin-schedule-col-lag', 'Trễ (ngày)'],
+            ['admin-schedule-col-action', '']
+        ].forEach(([colClass, label]) => {
             const cell = document.createElement('span');
+            cell.className = colClass;
             cell.textContent = label;
             head.append(cell);
         });
+
         const rows = Object.keys(SCHEDULE_STEP_LABELS).map(stepId => {
             const enabled = activeScheduleStepIds().includes(stepId);
             const row = document.createElement('div');
             row.className = `admin-schedule-grid-row${enabled ? '' : ' is-disabled'}`;
+
             const toggle = document.createElement('label');
             toggle.className = 'admin-schedule-step-toggle';
             const input = document.createElement('input');
@@ -552,13 +596,24 @@
                 renderScheduleTemplateEditor();
             });
             toggle.append(input);
+
             const title = document.createElement('div');
             title.className = 'admin-schedule-step-title';
+            const badge = document.createElement('span');
+            badge.className = 'admin-schedule-step-badge';
+            badge.textContent = stepId;
+            const textWrap = document.createElement('div');
+            textWrap.className = 'admin-schedule-step-text-wrap';
             const strong = document.createElement('strong');
             strong.textContent = SCHEDULE_STEP_LABELS[stepId];
             const meta = document.createElement('span');
             meta.textContent = `Bước ${stepId}`;
-            title.append(strong, meta);
+            textWrap.append(strong, meta);
+            title.append(badge, textWrap);
+
+            const controls = document.createElement('div');
+            controls.className = 'admin-schedule-step-controls';
+
             const duration = document.createElement('label');
             duration.className = 'admin-schedule-duration';
             const durationInput = document.createElement('input');
@@ -575,29 +630,67 @@
             const unit = document.createElement('span');
             unit.textContent = 'ngày';
             duration.append(durationInput, unit);
+
             const dependencies = document.createElement('div');
             dependencies.className = 'admin-schedule-dependencies';
             dependencies.hidden = !enabled;
+
             const currentDependencies = scheduleTemplateDraft.tasks?.[stepId]?.dependencies || [];
-            dependencies.append(...currentDependencies.map((dependency, index) => makeDependencyLine(stepId, dependency, index)));
             const candidates = activeScheduleStepIds().filter(id => id !== stepId && !currentDependencies.some(item => String(item.predecessorId) === id));
-            if (candidates.length) {
+
+            if (currentDependencies.length === 0) {
+                const emptyLine = document.createElement('div');
+                emptyLine.className = 'admin-schedule-dependency-line is-empty';
+
+                const predecessor = document.createElement('select');
+                predecessor.setAttribute('aria-label', `Tiền nhiệm của Bước ${stepId}`);
+                predecessor.disabled = true;
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = '-';
+                predecessor.append(opt);
+
+                const type = document.createElement('select');
+                type.setAttribute('aria-label', `Loại liên kết của Bước ${stepId}`);
+                type.disabled = true;
+                const typeOpt = document.createElement('option');
+                typeOpt.value = '';
+                typeOpt.textContent = '-';
+                type.append(typeOpt);
+
+                const lag = document.createElement('input');
+                lag.type = 'number';
+                lag.value = '0';
+                lag.disabled = true;
+                lag.setAttribute('aria-label', `Độ trễ ngày làm việc của Bước ${stepId}`);
+
                 const add = document.createElement('button');
                 add.type = 'button';
                 add.className = 'admin-schedule-add-dependency';
-                add.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i> Tiền nhiệm';
-                add.addEventListener('click', () => {
-                    scheduleTemplateDraft.tasks[stepId].dependencies.push({ predecessorId: candidates[0], type: 'FS', lagWorkingDays: 0 });
-                    renderScheduleTemplateEditor();
+                add.setAttribute('aria-label', `Thêm tiền nhiệm cho Bước ${stepId}`);
+                add.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i>';
+                add.disabled = !enabled || !candidates.length;
+                if (candidates.length) {
+                    add.addEventListener('click', () => {
+                        scheduleTemplateDraft.tasks[stepId].dependencies.push({ predecessorId: candidates[0], type: 'FS', lagWorkingDays: 0 });
+                        renderScheduleTemplateEditor();
+                    });
+                }
+
+                emptyLine.append(predecessor, type, lag, add);
+                dependencies.append(emptyLine);
+            } else {
+                currentDependencies.forEach((dependency, index) => {
+                    const line = makeDependencyLine(stepId, dependency, index, index === currentDependencies.length - 1 && candidates.length > 0);
+                    dependencies.append(line);
                 });
-                dependencies.append(add);
             }
-            const controls = document.createElement('div');
-            controls.className = 'admin-schedule-step-controls';
+
             controls.append(duration, dependencies);
             row.append(toggle, title, controls);
             return row;
         });
+
         elements.scheduleTemplateGrid.replaceChildren(head, ...rows);
     }
 
@@ -861,11 +954,16 @@
                 row.className = 'admin-schedule-gantt-row';
                 const label = document.createElement('div');
                 label.className = 'admin-schedule-gantt-label';
+                const labelBadge = document.createElement('span');
+                labelBadge.className = 'admin-schedule-gantt-badge';
+                labelBadge.textContent = String(task.id);
                 const labelTitle = document.createElement('strong');
-                labelTitle.textContent = `${task.id}. ${SCHEDULE_STEP_LABELS[task.id]}`;
+                labelTitle.className = 'admin-schedule-gantt-title-text';
+                labelTitle.textContent = SCHEDULE_STEP_LABELS[task.id];
                 const labelMeta = document.createElement('small');
+                labelMeta.className = 'sr-only';
                 labelMeta.textContent = `Bước ${task.id}`;
-                label.append(labelTitle, labelMeta);
+                label.append(labelBadge, labelTitle, labelMeta);
                 const track = document.createElement('div');
                 track.className = 'admin-schedule-gantt-track';
                 const left = Math.max(0, engine.workingDayOffset(start, task.plannedStart, calendar) / daySpan * 100);
@@ -892,8 +990,8 @@
             const legend = document.createElement('div');
             legend.className = 'admin-schedule-gantt-legend';
             [
-                ['is-anchor', 'Bước mốc neo'],
-                ['is-template', 'Thủ tục theo mẫu']
+                ['is-anchor', 'Đang thực hiện'],
+                ['is-template', 'Chưa bắt đầu']
             ].forEach(([tone, text]) => {
                 const item = document.createElement('span');
                 item.className = 'admin-schedule-gantt-legend-item';
@@ -902,10 +1000,13 @@
                 item.append(mark, document.createTextNode(text));
                 legend.append(item);
             });
-            const dependencyLegend = document.createElement('span');
-            dependencyLegend.className = 'admin-schedule-gantt-legend-dependencies';
-            dependencyLegend.textContent = 'FS: Kết thúc → Bắt đầu · SS: Bắt đầu → Bắt đầu';
-            legend.append(dependencyLegend);
+            const dependencyLegendFS = document.createElement('span');
+            dependencyLegendFS.className = 'admin-schedule-gantt-legend-dependencies';
+            dependencyLegendFS.textContent = 'FS: Kết thúc – Bắt đầu';
+            const dependencyLegendSS = document.createElement('span');
+            dependencyLegendSS.className = 'admin-schedule-gantt-legend-dependencies';
+            dependencyLegendSS.textContent = 'SS: Bắt đầu – Bắt đầu';
+            legend.append(dependencyLegendFS, dependencyLegendSS);
             elements.scheduleTemplateGantt.replaceChildren(axis, ...rows, legend);
             const links = renderScheduleTemplateGanttLinks(
                 tasks,
