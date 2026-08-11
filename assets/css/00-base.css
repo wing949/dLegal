@@ -199,6 +199,27 @@
             flex: 0 0 auto;
         }
 
+        .dlegal-language-switcher--app {
+            order: 10;
+        }
+
+        .dlegal-language-switcher--app .dlegal-language-trigger {
+            width: 36px;
+            min-width: 36px;
+            padding: 0;
+            border-radius: 50%;
+        }
+
+        .dlegal-language-switcher--app [data-language-current] {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+        }
+
         .dlegal-language-trigger {
             display: inline-flex;
             min-width: 42px;

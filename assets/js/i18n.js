@@ -309,6 +309,10 @@
 
     let locale = readStoredLocale();
     let observer = null;
+    const extensionCatalog = Object.fromEntries(LOCALES.map(value => [value, Object.create(null)]));
+    const legacyTextCatalog = new Map();
+    const textNodeBaselines = new WeakMap();
+    const attributeBaselines = new WeakMap();
 
     function normalizeLocale(value) {
         const candidate = String(value || '').trim();
@@ -329,10 +333,77 @@
         ));
     }
 
-    function t(key, params = {}, fallback = '') {
+    function getTranslation(targetLocale, key, fallback = '') {
         const normalizedKey = String(key || '').trim();
-        const value = CATALOG[locale]?.[normalizedKey] ?? CATALOG.vi[normalizedKey] ?? fallback ?? normalizedKey;
+        return CATALOG[targetLocale]?.[normalizedKey]
+            ?? extensionCatalog[targetLocale]?.[normalizedKey]
+            ?? CATALOG.vi[normalizedKey]
+            ?? extensionCatalog.vi[normalizedKey]
+            ?? fallback
+            ?? normalizedKey;
+    }
+
+    function tForLocale(targetLocale, key, params = {}, fallback = '') {
+        const value = getTranslation(normalizeLocale(targetLocale), key, fallback);
         return interpolate(value, params);
+    }
+
+    function t(key, params = {}, fallback = '') {
+        return tForLocale(locale, key, params, fallback);
+    }
+
+    function registerCatalog(namespace, catalog) {
+        const catalogName = String(namespace || '').trim();
+        if (!catalogName || !catalog || typeof catalog !== 'object') {
+            throw new TypeError('DLegalI18n.registerCatalog requires a named locale catalog.');
+        }
+        const referenceKeys = Object.keys(catalog.vi || {}).sort();
+        LOCALES.forEach(targetLocale => {
+            const keys = Object.keys(catalog[targetLocale] || {}).sort();
+            if (keys.length !== referenceKeys.length || keys.some((key, index) => key !== referenceKeys[index])) {
+                throw new Error(`DLegalI18n catalog ${catalogName} must contain the same keys for every locale.`);
+            }
+        });
+        referenceKeys.forEach(key => {
+            if (CATALOG.vi[key] !== undefined || extensionCatalog.vi[key] !== undefined) {
+                throw new Error(`DLegalI18n catalog key already registered: ${key}`);
+            }
+            LOCALES.forEach(targetLocale => {
+                extensionCatalog[targetLocale][key] = String(catalog[targetLocale][key]);
+            });
+        });
+        translateDocument();
+        return catalogName;
+    }
+
+    function registerTextCatalog(namespace, entries) {
+        const catalogName = String(namespace || '').trim();
+        if (!catalogName || !entries || typeof entries !== 'object') {
+            throw new TypeError('DLegalI18n.registerTextCatalog requires named Vietnamese UI text entries.');
+        }
+        Object.entries(entries).forEach(([source, translations]) => {
+            if (!translations || typeof translations !== 'object') {
+                throw new TypeError(`DLegalI18n text entry ${source} must define every locale.`);
+            }
+            const normalizedSource = String(source);
+            const record = {};
+            LOCALES.forEach(targetLocale => {
+                if (typeof translations[targetLocale] !== 'string') {
+                    throw new TypeError(`DLegalI18n text entry ${source} is missing ${targetLocale}.`);
+                }
+                record[targetLocale] = translations[targetLocale];
+            });
+            if (record.vi !== normalizedSource) {
+                throw new Error(`DLegalI18n text entry ${source} must preserve its Vietnamese source exactly.`);
+            }
+            const existing = legacyTextCatalog.get(normalizedSource);
+            if (existing && JSON.stringify(existing) !== JSON.stringify(record)) {
+                throw new Error(`DLegalI18n text entry already registered: ${source}`);
+            }
+            legacyTextCatalog.set(normalizedSource, Object.freeze(record));
+        });
+        translateDocument();
+        return catalogName;
     }
 
     function pageTitle() {
@@ -359,6 +430,69 @@
         });
     }
 
+    function splitWhitespace(value) {
+        const source = String(value || '');
+        const leading = source.match(/^\s*/)?.[0] || '';
+        const trailing = source.match(/\s*$/)?.[0] || '';
+        return {
+            leading,
+            content: source.slice(leading.length, source.length - trailing.length),
+            trailing,
+        };
+    }
+
+    function findLegacyTextTranslation(value) {
+        const { leading, content, trailing } = splitWhitespace(value);
+        const translation = legacyTextCatalog.get(content);
+        if (!translation) return null;
+        return `${leading}${translation[locale] || translation.vi}${trailing}`;
+    }
+
+    function shouldSkipLegacyElement(element) {
+        return !element
+            || element.closest?.('[data-i18n-skip], [data-i18n], script, style, template, textarea, pre, code, [contenteditable="true"]');
+    }
+
+    function translateLegacyTextNode(node) {
+        if (!node || node.nodeType !== 3 || shouldSkipLegacyElement(node.parentElement)) return;
+        const baseline = textNodeBaselines.get(node) ?? node.nodeValue;
+        if (!textNodeBaselines.has(node)) textNodeBaselines.set(node, baseline);
+        const translated = findLegacyTextTranslation(baseline);
+        if (translated !== null && node.nodeValue !== translated) node.nodeValue = translated;
+    }
+
+    function translateLegacyAttribute(element, attribute) {
+        if (!element || shouldSkipLegacyElement(element) || element.dataset?.[`i18n${attribute.replace(/(^|-)([a-z])/g, (_match, _dash, char) => char.toUpperCase())}`]) return;
+        const current = element.getAttribute(attribute);
+        if (current === null) return;
+        let baselines = attributeBaselines.get(element);
+        if (!baselines) {
+            baselines = Object.create(null);
+            attributeBaselines.set(element, baselines);
+        }
+        const baseline = baselines[attribute] ?? current;
+        if (baselines[attribute] === undefined) baselines[attribute] = baseline;
+        const translated = findLegacyTextTranslation(baseline);
+        if (translated !== null && current !== translated) element.setAttribute(attribute, translated);
+    }
+
+    function translateLegacyInterface(scope) {
+        if (!scope || !root.document?.createTreeWalker) return;
+        const textWalker = root.document.createTreeWalker(scope, root.NodeFilter?.SHOW_TEXT || 4);
+        let node = textWalker.nextNode();
+        while (node) {
+            translateLegacyTextNode(node);
+            node = textWalker.nextNode();
+        }
+        const attributeSelector = '[title], [aria-label], [placeholder]';
+        if (scope.nodeType === 1 && scope.matches?.(attributeSelector)) {
+            ['title', 'aria-label', 'placeholder'].forEach(attribute => translateLegacyAttribute(scope, attribute));
+        }
+        scope.querySelectorAll?.(attributeSelector).forEach(element => {
+            ['title', 'aria-label', 'placeholder'].forEach(attribute => translateLegacyAttribute(element, attribute));
+        });
+    }
+
     function translateDocument(scope = root.document) {
         if (!scope?.querySelectorAll) return;
         if (scope.matches?.('[data-i18n]')) translateElement(scope);
@@ -372,6 +506,7 @@
             button.setAttribute('aria-selected', String(selected));
             button.classList.toggle('is-selected', selected);
         });
+        translateLegacyInterface(scope);
     }
 
     function notifyLocaleChange() {
@@ -456,6 +591,7 @@
                     translateDocument(node);
                     bindLanguageSwitcher();
                 }
+                if (node.nodeType === 3) translateLegacyTextNode(node);
             }));
         });
         observer.observe(root.document.body, { childList: true, subtree: true });
@@ -463,12 +599,16 @@
 
     root.DLegalI18n = Object.freeze({
         t,
+        tForLocale,
         setLocale,
         getLocale,
         formatDate,
         formatNumber,
+        registerCatalog,
+        registerTextCatalog,
         translateDocument,
         __catalog: CATALOG,
+        __extensions: extensionCatalog,
     });
 
     if (root.document?.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start, { once: true });

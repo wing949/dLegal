@@ -26,7 +26,7 @@ assert(
     'Tracker stylesheet cache version must include the industrial-zone mobile styles.'
 );
 assert(
-    /assets\/css\/60-mobile\.css\?v=20260811-02/.test(appHtml),
+    /assets\/css\/60-mobile\.css\?v=20260811-03/.test(appHtml),
     'Mobile stylesheet cache version must include the industrial-zone touch target styles.'
 );
 assert(

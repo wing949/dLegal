@@ -9109,6 +9109,74 @@ function getProjectReportStatusLabel(project) {
     return projection.completedItems > 0 ? 'Đang thực hiện' : 'Chưa bắt đầu';
 }
 
+function getProjectReportLocales() {
+    const selectedLocale = window.DLegalI18n?.getLocale?.() || 'vi';
+    return {
+        primary: 'vi',
+        secondary: selectedLocale === 'vi' ? 'en' : selectedLocale,
+    };
+}
+
+function getProjectReportText(locale, key, fallback, params = {}) {
+    return window.DLegalI18n?.tForLocale?.(locale, key, params, fallback) || fallback;
+}
+
+function renderProjectReportBilingualValue(vietnamese, secondary, secondaryLocale, className = 'report-bilingual-label') {
+    return `<span class="${className}"><span class="report-bilingual-label__vi" lang="vi">${escapeHtml(vietnamese)}</span><span class="report-bilingual-label__secondary" lang="${escapeHtml(secondaryLocale)}">${escapeHtml(secondary)}</span></span>`;
+}
+
+function renderProjectReportLabel(key, fallback, params = {}, className = 'report-bilingual-label') {
+    const locales = getProjectReportLocales();
+    return renderProjectReportBilingualValue(
+        getProjectReportText(locales.primary, key, fallback, params),
+        getProjectReportText(locales.secondary, key, fallback, params),
+        locales.secondary,
+        className
+    );
+}
+
+function renderProjectReportStatus(value) {
+    const reportStatusKeys = {
+        'Hoàn thành': 'report.status.completed',
+        'Quá hạn': 'report.status.overdue',
+        'Sắp đến hạn': 'report.status.warning',
+        'Đang thực hiện': 'report.status.inProgress',
+        'Chưa bắt đầu': 'report.status.notStarted',
+        'Đang bị trễ': 'report.status.delayed',
+        'Cần chỉnh sửa': 'report.status.revisionRequired',
+        'Chờ xử lý': 'report.status.pending',
+        'Đã check-in': 'report.status.checkedIn',
+        'Không áp dụng': 'report.status.notApplicable',
+        'Đã quá hạn': 'report.status.pastDue',
+        'Đến hạn hôm nay': 'report.status.dueToday',
+    };
+    const normalizedValue = String(value || '').trim();
+    const key = reportStatusKeys[normalizedValue];
+    if (key) return renderProjectReportLabel(key, normalizedValue);
+    const relativeStatus = normalizedValue.match(/^(Trễ|Xong trễ|Xong sớm) (\d+) ngày$/);
+    if (relativeStatus) {
+        const relativeKeys = {
+            'Trễ': 'report.status.daysLate',
+            'Xong trễ': 'report.status.finishedLate',
+            'Xong sớm': 'report.status.finishedEarly',
+        };
+        return renderProjectReportLabel(relativeKeys[relativeStatus[1]], normalizedValue, { days: relativeStatus[2] });
+    }
+    return escapeHtml(value);
+}
+
+function formatProjectReportMonth(date) {
+    const locales = getProjectReportLocales();
+    const vietnamese = `Tháng ${date.getMonth() + 1}/${date.getFullYear()}`;
+    let secondary = vietnamese;
+    try {
+        secondary = new Intl.DateTimeFormat(locales.secondary, { month: 'short', year: 'numeric' }).format(date);
+    } catch (_error) {
+        // The Vietnamese label remains available when a browser locale is unavailable.
+    }
+    return renderProjectReportBilingualValue(vietnamese, secondary, locales.secondary, 'report-bilingual-label report-bilingual-label--month');
+}
+
 function getProjectReportGanttModel(project, projectStatus = getTrackerProjectStatus(project)) {
     const toDayNumber = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
     const diffDays = (start, end) => Math.round(toDayNumber(end) - toDayNumber(start));
@@ -9143,6 +9211,7 @@ function getProjectReportGanttModel(project, projectStatus = getTrackerProjectSt
         const left = toPercent((diffDays(rangeStart, monthStart) / totalDays) * 100);
         const width = toPercent(((diffDays(monthStart, monthEnd) + 1) / totalDays) * 100);
         months.push({
+            date: new Date(cursor),
             label: `Tháng ${cursor.getMonth() + 1}/${cursor.getFullYear()}`,
             left,
             width
@@ -9166,10 +9235,10 @@ function getProjectReportGanttModel(project, projectStatus = getTrackerProjectSt
 function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectStatus(project)) {
     const model = getProjectReportGanttModel(project, projectStatus);
     if (model.empty) {
-        return '<div class="report-gantt-empty">Chưa có kế hoạch thời gian để hiển thị Gantt chart.</div>';
+        return `<div class="report-gantt-empty">${renderProjectReportLabel('report.gantt.empty', 'Chưa có kế hoạch thời gian để hiển thị Gantt chart.')}</div>`;
     }
     const monthBands = model.months.map(month => `
-        <span style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;">${escapeHtml(month.label)}</span>
+        <span style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;">${formatProjectReportMonth(month.date)}</span>
     `).join('');
     const monthGrid = model.months.map(month => `
         <i style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;" aria-hidden="true"></i>
@@ -9177,9 +9246,9 @@ function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectS
     const rows = model.rows.map(row => `
         <div class="report-gantt-row">
             <div class="report-gantt-label">
-                <span>Bước ${row.step.id}</span>
+                <span>${renderProjectReportLabel('report.gantt.step', 'Bước {step}', { step: row.step.id })}</span>
                 <strong>${escapeHtml(getTrackerStepTitle(row.step))}</strong>
-                <small>${escapeHtml(formatProjectWorkflowDate(row.state.startDate, 'Chưa đặt'))} – ${escapeHtml(formatProjectWorkflowDate(row.state.deadline, 'Chưa đặt'))}</small>
+                <small>${escapeHtml(formatProjectWorkflowDate(row.state.startDate, '—'))} – ${escapeHtml(formatProjectWorkflowDate(row.state.deadline, '—'))}</small>
             </div>
             <div class="report-gantt-timeline">
                 <div class="report-gantt-grid" aria-hidden="true">${monthGrid}</div>
@@ -9188,14 +9257,14 @@ function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectS
                          style="left:${row.left.toFixed(4)}%;width:${row.width.toFixed(4)}%;--gantt-progress:${row.state.progress}%;">
                         <span></span><strong>${row.state.progress}%</strong>
                     </div>
-                ` : '<span class="report-gantt-unscheduled">Chưa đặt lịch</span>'}
+                ` : `<span class="report-gantt-unscheduled">${renderProjectReportLabel('report.unscheduled', 'Chưa đặt lịch')}</span>`}
             </div>
         </div>
     `).join('');
     return `
-        <div class="report-gantt" role="img" aria-label="Gantt chart tiến độ các thủ tục">
+        <div class="report-gantt" role="img" aria-label="${escapeHtml(getProjectReportText('vi', 'report.gantt.aria', 'Gantt chart tiến độ các thủ tục'))} / ${escapeHtml(getProjectReportText(getProjectReportLocales().secondary, 'report.gantt.aria', 'Gantt chart tiến độ các thủ tục'))}">
             <div class="report-gantt-head">
-                <span>Thủ tục</span>
+                <span>${renderProjectReportLabel('report.gantt.procedures', 'Thủ tục')}</span>
                 <div class="report-gantt-months">${monthBands}</div>
             </div>
             ${rows}
@@ -9215,7 +9284,8 @@ function buildProjectReportHtml(project) {
     const sourceUrl = String(window.location?.href || '').split(/[?#]/)[0];
     const projectCode = String(project.code || `DA-${project.id || ''}`).trim() || 'Chưa cập nhật';
     const activeStep = STEPS_DATA.find(step => step.id === projection.activeStep);
-    const reportTitle = `Báo cáo dự án ${projectCode}`;
+    const reportLocales = getProjectReportLocales();
+    const reportTitle = `${getProjectReportText('vi', 'report.title', 'Báo cáo dự án {projectCode}', { projectCode })} | ${getProjectReportText(reportLocales.secondary, 'report.title', 'Báo cáo dự án {projectCode}', { projectCode })}`;
     const investorLogoUrl = getProjectLogoUrl(project);
     const procedureRows = getTrackerSteps(project).map(step => {
         const state = getComplianceStepViewState(project, step, projectStatus);
@@ -9226,7 +9296,7 @@ function buildProjectReportHtml(project) {
                 <td><strong>${escapeHtml(getTrackerStepTitle(step))}</strong></td>
                 <td class="cell-center">${completedCount}/${state.items.length}</td>
                 <td class="cell-center"><strong>${state.progress}%</strong></td>
-                <td>${escapeHtml(state.badgeText)}</td>
+                <td>${renderProjectReportStatus(state.badgeText)}</td>
                 <td class="cell-center">${state.assignment.assigned}/${state.assignment.total}</td>
                 <td class="cell-center">${escapeHtml(formatProjectWorkflowDate(state.startDate, '—'))}</td>
                 <td class="cell-center">${escapeHtml(formatProjectWorkflowDate(state.deadline, '—'))}</td>
@@ -9243,13 +9313,13 @@ function buildProjectReportHtml(project) {
             const status = getProjectWorkItemStatusMeta(record.status);
             const screenStepCell = itemIndex === 0 ? `
                     <td class="work-step-cell work-step-cell--screen" rowspan="${stepItems.length}">
-                        <span class="step-reference">Bước ${step.id}</span>
+                        <span class="step-reference">${renderProjectReportLabel('report.gantt.step', 'Bước {step}', { step: step.id })}</span>
                         <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
                     </td>
             ` : '';
             const printStepCell = `
                     <td class="work-step-cell work-step-cell--print">
-                        <span class="step-reference">Bước ${step.id}</span>
+                        <span class="step-reference">${renderProjectReportLabel('report.gantt.step', 'Bước {step}', { step: step.id })}</span>
                     </td>
             `;
             workItemRows.push(`
@@ -9262,29 +9332,31 @@ function buildProjectReportHtml(project) {
                         ${record.legacyComment ? `<small>${escapeHtml(record.legacyComment)}</small>` : ''}
                     </td>
                     <td>${escapeHtml(getProjectWorkItemAssigneeLabel(record))}</td>
-                    <td>${escapeHtml(status.label)}</td>
+                    <td>${renderProjectReportStatus(status.label)}</td>
                     <td class="cell-center">${escapeHtml(revision)}</td>
                     <td>
                         <strong>${escapeHtml(deadlineMeta.dateLabel)}</strong>
-                        <small>${escapeHtml(deadlineMeta.statusLabel)}</small>
+                        <small>${renderProjectReportStatus(deadlineMeta.statusLabel)}</small>
                     </td>
                 </tr>
             `);
         });
     });
     const infoRows = [
-        ['Tên dự án', project.name || 'Chưa cập nhật'],
-        ['Chủ đầu tư', getProjectOwner(project)],
-        ['Địa chỉ dự án', project.address || 'Chưa cập nhật'],
-        ['Tỉnh/Thành', getProjectProvince(project)],
-        ['Khu công nghiệp', project.industrialPark || 'Không áp dụng / Chưa cập nhật'],
-        ['Quy mô', project.scaleDescription || 'Chưa cập nhật'],
-        ['Cấp công trình', getConstructionLevelLabel(project.constructionLevel)],
-        ['Giai đoạn hiện tại', activeStep ? `Bước ${activeStep.id}: ${getTrackerStepTitle(activeStep)}` : 'Đã hoàn thành']
-    ].map(([label, value]) => `
+        ['report.projectName', 'Tên dự án', project.name || renderProjectReportLabel('report.notUpdated', 'Chưa cập nhật'), Boolean(project.name)],
+        ['report.investor', 'Chủ đầu tư', getProjectOwner(project), true],
+        ['report.projectAddress', 'Địa chỉ dự án', project.address || renderProjectReportLabel('report.notUpdated', 'Chưa cập nhật'), Boolean(project.address)],
+        ['report.province', 'Tỉnh/Thành', getProjectProvince(project), true],
+        ['report.industrialPark', 'Khu công nghiệp', project.industrialPark || renderProjectReportLabel('report.notApplicable', 'Không áp dụng / Chưa cập nhật'), Boolean(project.industrialPark)],
+        ['report.scale', 'Quy mô', project.scaleDescription || renderProjectReportLabel('report.notUpdated', 'Chưa cập nhật'), Boolean(project.scaleDescription)],
+        ['report.constructionLevel', 'Cấp công trình', getConstructionLevelLabel(project.constructionLevel), true],
+        ['report.currentPhase', 'Giai đoạn hiện tại', activeStep
+            ? `${renderProjectReportLabel('report.gantt.step', 'Bước {step}', { step: activeStep.id })}: ${escapeHtml(getTrackerStepTitle(activeStep))}`
+            : renderProjectReportLabel('report.completed', 'Đã hoàn thành'), false]
+    ].map(([key, label, value, escapeValue]) => `
         <div class="info-item">
-            <span>${escapeHtml(label)}</span>
-            <strong>${escapeHtml(value)}</strong>
+            ${renderProjectReportLabel(key, label)}
+            <strong>${escapeValue ? escapeHtml(value) : value}</strong>
         </div>
     `).join('');
 
@@ -9311,7 +9383,10 @@ function buildProjectReportHtml(project) {
         .report-project-code { display:inline; margin-right:8px; color:var(--blue); font-size:var(--font-size-lg); font-weight:var(--font-weight-bold); white-space:nowrap; }
         .report-investor-logo-wrap { display:flex; align-items:center; justify-content:flex-end; min-height:68px; }
         .report-investor-logo { display:block; max-width:100%; max-height:68px; object-fit:contain; object-position:right top; }
-        .info-item span, .metric span { display:block; color:var(--muted); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
+        .info-item > span, .metric > span { display:block; color:var(--muted); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
+        .report-bilingual-label { display:inline-grid; gap:1px; line-height:1.16; letter-spacing:normal; text-transform:none; }
+        .report-bilingual-label__vi, .report-bilingual-label__secondary { display:block; }
+        .report-bilingual-label__secondary { color:var(--muted); font-size:var(--font-size-label); font-weight:var(--font-weight-regular); }
         .report-meta { margin:7px 0 0; color:var(--muted); }
         .metrics { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin:16px 0; }
         .metric { min-height:68px; padding:12px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--soft); }
@@ -9350,7 +9425,8 @@ function buildProjectReportHtml(project) {
         .report-gantt-head { min-height:38px; color:#304764; background:#edf4fb; font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
         .report-gantt-head > span { display:flex; align-items:center; padding:8px 12px; border-right:1px solid var(--line); }
         .report-gantt-months, .report-gantt-timeline { position:relative; min-width:0; }
-        .report-gantt-months span { position:absolute; inset-block:0; display:flex; align-items:center; justify-content:center; border-right:1px solid var(--line); }
+        .report-gantt-months > span { position:absolute; inset-block:0; display:flex; align-items:center; justify-content:center; border-right:1px solid var(--line); }
+        .report-gantt-months .report-bilingual-label { justify-items:center; text-align:center; }
         .report-gantt-row { min-height:54px; border-top:1px solid var(--line); }
         .report-gantt-label { display:grid; align-content:center; gap:2px; padding:7px 12px; border-right:1px solid var(--line); }
         .report-gantt-label > span { color:var(--blue); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); text-transform:uppercase; }
@@ -9415,53 +9491,53 @@ function buildProjectReportHtml(project) {
 </head>
 <body>
     <div class="report-toolbar">
-        <strong>Báo cáo đã sẵn sàng để in hoặc lưu thành PDF</strong>
-        <button type="button" onclick="window.print()">In / Lưu PDF</button>
+        <strong>${renderProjectReportLabel('report.ready', 'Báo cáo đã sẵn sàng để in hoặc lưu thành PDF')}</strong>
+        <button type="button" onclick="window.print()">${renderProjectReportLabel('report.print', 'In / Lưu PDF')}</button>
     </div>
     <main class="report-shell">
         <header class="report-header">
             <div>
-                <span class="report-kicker">Báo cáo tiến độ pháp lý dự án</span>
-                <h1><span class="report-project-code">${escapeHtml(projectCode)}</span>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</h1>
-                <p class="report-meta">Thời điểm xuất: ${escapeHtml(generatedAt)}</p>
+                <span class="report-kicker">${renderProjectReportLabel('report.kicker', 'Báo cáo tiến độ pháp lý dự án')}</span>
+                <h1><span class="report-project-code">${escapeHtml(projectCode)}</span>${escapeHtml(project.name || getProjectReportText('vi', 'report.unnamedProject', 'Dự án chưa đặt tên'))}</h1>
+                <p class="report-meta">${renderProjectReportLabel('report.generatedAt', 'Thời điểm xuất')}: ${escapeHtml(generatedAt)}</p>
             </div>
             ${investorLogoUrl ? `
-                <aside class="report-investor-logo-wrap" aria-label="Logo Chủ đầu tư">
-                    <img class="report-investor-logo" src="${escapeHtml(investorLogoUrl)}" alt="Logo Chủ đầu tư">
+                <aside class="report-investor-logo-wrap" aria-label="${escapeHtml(getProjectReportText('vi', 'report.logoInvestor', 'Logo Chủ đầu tư'))} / ${escapeHtml(getProjectReportText(reportLocales.secondary, 'report.logoInvestor', 'Logo Chủ đầu tư'))}">
+                    <img class="report-investor-logo" src="${escapeHtml(investorLogoUrl)}" alt="${escapeHtml(getProjectReportText('vi', 'report.logoInvestor', 'Logo Chủ đầu tư'))} / ${escapeHtml(getProjectReportText(reportLocales.secondary, 'report.logoInvestor', 'Logo Chủ đầu tư'))}">
                 </aside>
             ` : ''}
         </header>
-        <section class="metrics" aria-label="Tóm tắt tiến độ">
-            <div class="metric"><span>Tiến độ tổng thể</span><strong>${projection.progress}%</strong></div>
-            <div class="metric"><span>Đầu việc hoàn thành</span><strong>${projection.completedItems}/${projection.totalItems}</strong></div>
-            <div class="metric"><span>Thủ tục hoàn thành</span><strong>${projection.completedSteps.length}/${getTrackerSteps(project).length}</strong></div>
-            <div class="metric status--${escapeHtml(projectStatus)}"><span>Trạng thái dự án</span><strong>${escapeHtml(getProjectReportStatusLabel(project))}</strong></div>
+        <section class="metrics" aria-label="${escapeHtml(getProjectReportText('vi', 'report.progressSummary', 'Tóm tắt tiến độ'))} / ${escapeHtml(getProjectReportText(reportLocales.secondary, 'report.progressSummary', 'Tóm tắt tiến độ'))}">
+            <div class="metric">${renderProjectReportLabel('report.overallProgress', 'Tiến độ tổng thể')}<strong>${projection.progress}%</strong></div>
+            <div class="metric">${renderProjectReportLabel('report.completedWorkItems', 'Đầu việc hoàn thành')}<strong>${projection.completedItems}/${projection.totalItems}</strong></div>
+            <div class="metric">${renderProjectReportLabel('report.completedProcedures', 'Thủ tục hoàn thành')}<strong>${projection.completedSteps.length}/${getTrackerSteps(project).length}</strong></div>
+            <div class="metric status--${escapeHtml(projectStatus)}">${renderProjectReportLabel('report.projectStatus', 'Trạng thái dự án')}<strong>${renderProjectReportStatus(getProjectReportStatusLabel(project))}</strong></div>
         </section>
-        <section class="info-grid" aria-label="Thông tin dự án">${infoRows}</section>
+        <section class="info-grid" aria-label="${escapeHtml(getProjectReportText('vi', 'report.projectInformation', 'Thông tin dự án'))} / ${escapeHtml(getProjectReportText(reportLocales.secondary, 'report.projectInformation', 'Thông tin dự án'))}">${infoRows}</section>
         <section class="report-section">
-            <h2>1. Tổng hợp các bước thủ tục</h2>
-            <p class="report-section-note">Tiến độ và lịch thủ tục tại thời điểm xuất báo cáo.</p>
+            <h2>${renderProjectReportLabel('report.section.procedures', '1. Tổng hợp các bước thủ tục')}</h2>
+            <p class="report-section-note">${renderProjectReportLabel('report.note.procedures', 'Tiến độ và lịch thủ tục tại thời điểm xuất báo cáo.')}</p>
             <table class="procedure-table">
-                <thead><tr><th>STT</th><th>Bước thủ tục</th><th>Hoàn thành</th><th>Tiến độ</th><th>Trạng thái</th><th>Đã giao</th><th>Bắt đầu</th><th>Deadline</th></tr></thead>
+                <thead><tr><th>${renderProjectReportLabel('report.table.no', 'STT')}</th><th>${renderProjectReportLabel('report.table.procedureStep', 'Bước thủ tục')}</th><th>${renderProjectReportLabel('report.table.completed', 'Hoàn thành')}</th><th>${renderProjectReportLabel('report.table.progress', 'Tiến độ')}</th><th>${renderProjectReportLabel('report.table.status', 'Trạng thái')}</th><th>${renderProjectReportLabel('report.table.assigned', 'Đã giao')}</th><th>${renderProjectReportLabel('report.table.start', 'Bắt đầu')}</th><th>${renderProjectReportLabel('report.table.deadline', 'Deadline')}</th></tr></thead>
                 <tbody>${procedureRows}</tbody>
             </table>
         </section>
         <section class="report-section">
-            <h2>2. Tiến độ tổng quan theo thời gian (Gantt chart)</h2>
-            <p class="report-section-note">Thời gian kế hoạch và tỷ lệ hoàn thành của từng thủ tục.</p>
+            <h2>${renderProjectReportLabel('report.section.gantt', '2. Tiến độ tổng quan theo thời gian (Gantt chart)')}</h2>
+            <p class="report-section-note">${renderProjectReportLabel('report.note.gantt', 'Thời gian kế hoạch và tỷ lệ hoàn thành của từng thủ tục.')}</p>
             ${buildProjectReportGanttHtml(project, projectStatus)}
         </section>
         <section class="report-section">
-            <h2>3. Chi tiết đầu việc</h2>
-            <p class="report-section-note">Danh sách đầu việc, người phụ trách, revision và deadline hiện hành.</p>
+            <h2>${renderProjectReportLabel('report.section.workItems', '3. Chi tiết đầu việc')}</h2>
+            <p class="report-section-note">${renderProjectReportLabel('report.note.workItems', 'Danh sách đầu việc, người phụ trách, revision và deadline hiện hành.')}</p>
             <table class="work-table">
-                <thead><tr><th>STT</th><th>Bước thủ tục</th><th>Đầu việc</th><th>Người phụ trách</th><th>Trạng thái</th><th>Revision</th><th>Deadline</th></tr></thead>
+                <thead><tr><th>${renderProjectReportLabel('report.table.no', 'STT')}</th><th>${renderProjectReportLabel('report.table.procedureStep', 'Bước thủ tục')}</th><th>${renderProjectReportLabel('report.table.workItem', 'Đầu việc')}</th><th>${renderProjectReportLabel('report.table.assignee', 'Người phụ trách')}</th><th>${renderProjectReportLabel('report.table.status', 'Trạng thái')}</th><th>${renderProjectReportLabel('report.table.revision', 'Revision')}</th><th>${renderProjectReportLabel('report.table.deadline', 'Deadline')}</th></tr></thead>
                 <tbody>${workItemRows.join('')}</tbody>
             </table>
         </section>
         <footer class="report-footer">
-            <span>Nguồn: ${escapeHtml(sourceUrl || 'DLegal')}</span>
-            <span>Báo cáo được tạo tự động từ dữ liệu DLegal tại thời điểm xuất.</span>
+            <span>${renderProjectReportLabel('report.source', 'Nguồn')}: ${escapeHtml(sourceUrl || 'DLegal')}</span>
+            <span>${renderProjectReportLabel('report.generatedFooter', 'Báo cáo được tạo tự động từ dữ liệu DLegal tại thời điểm xuất.')}</span>
         </footer>
     </main>
 </body>

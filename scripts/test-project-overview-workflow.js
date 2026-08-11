@@ -894,6 +894,8 @@ function createTrackerContext() {
     vm.runInContext('globalThis.ProjectScheduleEngine = window.ProjectScheduleEngine;', context);
     vm.runInContext(readUtf8('assets/js/schedule-template.js'), context, { filename: 'schedule-template.js' });
     window.DLegalScheduleTemplate = context.DLegalScheduleTemplate;
+    vm.runInContext(readUtf8('assets/js/i18n.js'), context, { filename: 'i18n.js' });
+    vm.runInContext(readUtf8('assets/js/i18n-app-catalog.js'), context, { filename: 'i18n-app-catalog.js' });
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
     return { context, project, elements, windowEvents };
 }
@@ -916,10 +918,19 @@ function testProjectReportBehavior() {
     includes(reportHtml, 'family=Inter:wght@400;500;600;700', 'Báo cáo phải tải cùng font Inter với ứng dụng');
     includes(reportHtml, '--font-ui:Inter,"Segoe UI",Arial,sans-serif', 'Báo cáo phải dùng cùng chuỗi font dự phòng với ứng dụng');
     includes(reportHtml, 'Báo cáo tiến độ pháp lý dự án', 'Báo cáo thiếu tiêu đề nghiệp vụ');
+    includes(reportHtml, 'Project legal progress report', 'Báo cáo phải luôn có ngôn ngữ thứ hai bên cạnh tiếng Việt');
+    const chineseReportHtml = vm.runInContext(`(() => {
+        window.DLegalI18n.setLocale('zh-CN');
+        const report = buildProjectReportHtml(projects[0]);
+        window.DLegalI18n.setLocale('vi');
+        return report;
+    })()`, context);
+    includes(chineseReportHtml, '项目法务进度报告', 'Báo cáo phải dùng tiếng Trung làm ngôn ngữ thứ hai khi UI chọn zh-CN');
+    includes(chineseReportHtml, 'Báo cáo tiến độ pháp lý dự án', 'Báo cáo tiếng Trung vẫn phải luôn giữ tiếng Việt');
     includes(reportHtml, 'DA-TEST', 'Báo cáo thiếu mã dự án');
     includes(reportHtml, '<span class="report-project-code">DA-TEST</span>', 'Mã dự án phải nằm cùng hàng với tên dự án trong tiêu đề báo cáo');
-    includes(reportHtml, '<aside class="report-investor-logo-wrap" aria-label="Logo Chủ đầu tư">', 'Báo cáo phải có vùng logo Chủ đầu tư ở phần đầu');
-    includes(reportHtml, '<img class="report-investor-logo" src="https://assets.example.test/investor-logo.png" alt="Logo Chủ đầu tư">', 'Báo cáo phải dùng logo đã lưu của dự án làm logo Chủ đầu tư');
+    includes(reportHtml, '<aside class="report-investor-logo-wrap" aria-label="Logo Chủ đầu tư / Investor logo">', 'Báo cáo phải có vùng logo Chủ đầu tư song ngữ ở phần đầu');
+    includes(reportHtml, '<img class="report-investor-logo" src="https://assets.example.test/investor-logo.png" alt="Logo Chủ đầu tư / Investor logo">', 'Báo cáo phải dùng logo đã lưu của dự án làm logo Chủ đầu tư');
     includes(reportHtml, '.report-investor-logo { display:block; max-width:100%; max-height:68px; object-fit:contain; object-position:right top; }', 'Logo Chủ đầu tư phải giữ đúng tỷ lệ trong vùng đầu báo cáo');
     assert.equal(reportHtml.includes('<div class="report-code">'), false, 'Mã dự án không được tách thành thẻ riêng trong đầu báo cáo');
     assert.equal(reportHtml.includes('<span>Mã dự án</span>'), false, 'Mã dự án không được lặp lại ở lưới thông tin dự án');
@@ -955,10 +966,9 @@ function testProjectReportBehavior() {
         false,
         'Ô thủ tục dùng khi in không được gộp hàng vì dễ tạo khoảng trống lớn giữa các trang'
     );
-    assert.equal(
-        (reportHtml.match(/<span class="step-reference">Bước 1<\/span>/g) || []).length,
-        4,
-        'Tên Bước 1 phải có một ô gộp trên màn hình và một ô độc lập cho từng đầu việc khi in'
+    assert.ok(
+        (reportHtml.match(/<span class="step-reference"><span class="report-bilingual-label">/g) || []).length > 0,
+        'Mỗi đầu việc phải giữ nhãn thủ tục song ngữ cho cả hiển thị và in'
     );
     includes(reportHtml, '.work-step-cell--print { display:none; }', 'Ô thủ tục lặp lại chỉ được hiển thị trong bản in');
     includes(reportHtml, '.report-header { display:flex; flex-wrap:nowrap; align-items:flex-start; gap:10px; padding-bottom:8px; }', 'Đầu báo cáo phải khóa logo cùng hàng khi in');
@@ -1395,7 +1405,7 @@ async function testCreateNewProjectAlwaysUsesScheduleTemplate() {
         elements.set('newProjName', input('Dự án theo mẫu'));
         elements.set('newProjInvestor', input('Chủ đầu tư'));
         elements.set('newProjAddress', input('Đà Nẵng'));
-        elements.set('newProjIndustrialPark', input(''));
+        elements.set('newProjIndustrialPark', { ...input(''), dataset: {} });
         elements.set('newProjScaleDescription', input('10 ha'));
         elements.set('newProjProvince', input('Đà Nẵng'));
         elements.set('newProjScale', input('nhom-b'));

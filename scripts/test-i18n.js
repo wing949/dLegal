@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const source = fs.readFileSync("assets/js/i18n.js", "utf8");
+const appCatalogSource = fs.readFileSync("assets/js/i18n-app-catalog.js", "utf8");
 const storage = new Map();
 const window = {
   localStorage: {
@@ -15,17 +16,28 @@ const window = {
   Date,
 };
 vm.runInNewContext(source, { window }, { filename: "assets/js/i18n.js" });
+vm.runInNewContext(appCatalogSource, { window }, { filename: "assets/js/i18n-app-catalog.js" });
 
 const i18n = window.DLegalI18n;
 assert.equal(typeof i18n?.t, "function");
 assert.equal(typeof i18n?.setLocale, "function");
 assert.equal(typeof i18n?.getLocale, "function");
+assert.equal(typeof i18n?.tForLocale, "function");
+assert.equal(typeof i18n?.registerCatalog, "function");
+assert.equal(typeof i18n?.registerTextCatalog, "function");
 assert.equal(i18n.getLocale(), "vi");
 
 const referenceKeys = Object.keys(i18n.__catalog.vi).sort();
 for (const locale of ["en", "zh-CN"]) {
   assert.deepEqual(Object.keys(i18n.__catalog[locale]).sort(), referenceKeys, `${locale} thiếu hoặc thừa key i18n.`);
 }
+
+const extensionKeys = Object.keys(i18n.__extensions.vi).sort();
+for (const locale of ["en", "zh-CN"]) {
+  assert.deepEqual(Object.keys(i18n.__extensions[locale]).sort(), extensionKeys, `${locale} thiếu hoặc thừa key i18n mở rộng.`);
+}
+assert.equal(i18n.tForLocale("en", "report.kicker"), "Project legal progress report");
+assert.equal(i18n.tForLocale("zh-CN", "report.table.assignee"), "负责人");
 
 i18n.setLocale("en");
 assert.equal(i18n.getLocale(), "en");
@@ -41,5 +53,13 @@ for (const file of ["app.html", "index.html", "auth-action.html", "admin-users.h
   assert.match(html, /data-language-switcher/, `${file} phải có bộ chọn ngôn ngữ.`);
   assert.match(html, /assets\/js\/i18n[.]js/, `${file} phải tải DLegalI18n.`);
 }
+
+const app = fs.readFileSync("app.html", "utf8");
+const baseCss = fs.readFileSync("assets/css/00-base.css", "utf8");
+const mobileCss = fs.readFileSync("assets/css/60-mobile.css", "utf8");
+assert.match(app, /dlegal-language-switcher--app/, "Ứng dụng phải dùng bộ chọn ngôn ngữ toàn cục.");
+assert.match(app, /i18n-app-catalog[.]js/, "Ứng dụng phải tải catalog giao diện riêng.");
+assert.match(baseCss, /dlegal-language-switcher--app [^{]*\{[\s\S]*border-radius:\s*50%/, "Nút ngôn ngữ ứng dụng phải là icon tròn.");
+assert.match(mobileCss, /dlegal-language-switcher--app [^{]*\{[\s\S]*width:\s*38px/, "Nút ngôn ngữ mobile phải đồng bộ kích thước với nút giao diện cạnh nó.");
 
 console.log("I18n contract tests passed.");
