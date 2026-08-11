@@ -73,6 +73,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 
 - Firebase Authentication cho email công ty.
 - Owner quản trị user, mật khẩu khởi tạo, vai trò, kích hoạt user và thu hồi phiên.
+- Owner/Admin có thể thêm, thay hoặc bỏ Avatar của người dùng trong phạm vi vai trò được phép quản lý; ảnh đi qua Auth RPC, được kiểm tra WebP đã tối ưu và ghi audit. Firestore client vẫn chỉ cho người dùng tự quản lý ảnh của chính mình.
 - User đăng nhập lần đầu được kích hoạt; Owner cũng có thể kích hoạt thủ công.
 - Quyền vai trò có thể cấu hình trong trang quản trị, gồm tạo/xóa dự án, thư viện, đối tác và các thao tác quản lý khác.
 
@@ -139,6 +140,7 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 11/08/2026: danh sách Người dùng trong Quản trị ưu tiên hiển thị Avatar thật, dự phòng bằng chữ viết tắt. Popup quản lý người dùng cho Owner/Admin chọn, xem trước, lưu hoặc bỏ ảnh cho đúng nhóm vai trò được phép quản lý; cập nhật/xóa Avatar đều yêu cầu xác thực quản trị gần đây và được audit.
 - 11/08/2026: tạo dự án luôn nhận bản sao **Mẫu tiến độ mặc định**, lấy ngày hiện tại làm mốc Bước 2 và không còn lựa chọn khởi tạo tiến độ trong biểu mẫu. Khi sửa lịch CP lần đầu ở Bước 1 hoặc 2, người dùng chọn áp dụng mẫu cho các thủ tục còn lại hoặc tự đặt lịch; lựa chọn áp dụng tạo và xác nhận đề xuất riêng, chỉ chạy sau khi bước mốc đã lưu, hỗ trợ cả khi Admin đổi bước neo/liên kết của mẫu. RPC chấp nhận đề xuất đồng thời cập nhật lịch thủ tục canonical để lần đồng bộ đầu việc không khôi phục ngày cũ; deadline đầu việc đặt riêng vẫn được giữ để người dùng điều chỉnh tiếp. Trang quản trị chuyển sang menu trái Người dùng/Quyền vai trò/Mẫu tiến độ; Gantt mẫu hiển thị đường phụ thuộc theo tọa độ hàng thực tế.
 - 10/08/2026: popup Tùy chỉnh thủ tục được tách thành tab Điều chỉnh giấy phép và Giấy phép cấp mới lần đầu. Dự án có thể chỉ áp dụng các bước được chọn; dự án cũ và dự án mới vẫn mặc định đủ 8 bước khi chưa có cấu hình riêng.
 - 10/08/2026: thêm tổng hợp Kết quả thủ tục theo đợt; có cache theo dự án, trạng thái tải/lỗi/thử lại, chống phản hồi chậm ghi đè dự án khác, mở đúng đầu việc nguồn hoặc báo khi nguồn đã xóa. Cache stylesheet quy trình cũng đã được làm mới để ô ngày Check-in hiển thị `dd/mm/yyyy` thay vì định dạng locale của trình duyệt.

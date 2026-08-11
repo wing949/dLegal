@@ -10,6 +10,7 @@ import {
 const AVATAR_COLLECTION = 'dlegal_user_avatars';
 const MAX_SOURCE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_DATA_CHARS = 90_000;
+const MAX_LISTED_IMAGE_DATA_CHARS = 24_000;
 const MAX_SOURCE_PIXELS = 40_000_000;
 const OUTPUT_SIZES = Object.freeze([192, 160, 128]);
 const OUTPUT_QUALITIES = Object.freeze([0.86, 0.74, 0.62]);
@@ -133,7 +134,11 @@ function renderSquareWebp(source, size, quality) {
     return canvas.toDataURL('image/webp', quality);
 }
 
-async function prepareImage(file) {
+async function prepareImage(file, { maxImageDataChars = MAX_IMAGE_DATA_CHARS } = {}) {
+    const outputLimit = Math.min(MAX_IMAGE_DATA_CHARS, Number(maxImageDataChars));
+    if (!Number.isInteger(outputLimit) || outputLimit < 30) {
+        throw new Error('Dung lượng ảnh đầu ra không hợp lệ.');
+    }
     if (!(file instanceof Blob) || !file.size) throw new Error('Vui lòng chọn một tệp ảnh.');
     if (!ACCEPTED_SOURCE_TYPES.has(String(file.type || '').toLowerCase())) {
         throw new Error('Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.');
@@ -148,7 +153,7 @@ async function prepareImage(file) {
         for (const size of OUTPUT_SIZES) {
             for (const quality of OUTPUT_QUALITIES) {
                 const imageData = renderSquareWebp(source, size, quality);
-                if (isValidImageData(imageData)) return imageData;
+                if (isValidImageData(imageData) && imageData.length <= outputLimit) return imageData;
             }
         }
         throw new Error('Không thể thu nhỏ ảnh xuống dung lượng an toàn.');
@@ -159,6 +164,7 @@ async function prepareImage(file) {
 
 const DLegalProfileAvatar = Object.freeze({
     MAX_IMAGE_DATA_CHARS,
+    MAX_LISTED_IMAGE_DATA_CHARS,
     MAX_SOURCE_BYTES,
     isValidImageData,
     loadOwnAvatar,
