@@ -713,8 +713,21 @@
         links.append(defs);
         const taskIndex = new Map(tasks.map((task, index) => [String(task.id), index]));
         const tracks = rows.map(row => row.querySelector('.admin-schedule-gantt-track'));
+        const bodyRect = body.getBoundingClientRect();
+        const trackMetrics = tracks.map(track => {
+            const rect = track?.getBoundingClientRect?.();
+            if (!rect) return null;
+            return {
+                left: rect.left - bodyRect.left + Number(body.scrollLeft || 0),
+                top: rect.top - bodyRect.top + Number(body.scrollTop || 0),
+                width: rect.width,
+                height: rect.height
+            };
+        });
         const hasTrackGeometry = tracks.every(track => (
             track && Number(track.offsetWidth) > 0 && Number(track.offsetHeight) > 0
+        )) && trackMetrics.every(metric => (
+            metric && Number(metric.width) > 0 && Number(metric.height) > 0
         ));
         const overlayWidth = Math.max(1, Number(body.scrollWidth) || Number(body.clientWidth) || 0);
         const overlayHeight = Math.max(1, Number(body.scrollHeight) || Number(body.clientHeight) || 0);
@@ -729,9 +742,9 @@
         }
         const edge = (task, side) => {
             const taskIndexValue = taskIndex.get(String(task.id));
-            const track = tracks[taskIndexValue];
-            const trackWidth = hasTrackGeometry ? Number(track.offsetWidth) : 1000;
-            const trackLeft = hasTrackGeometry ? Number(track.offsetLeft) : 0;
+            const metric = trackMetrics[taskIndexValue];
+            const trackWidth = hasTrackGeometry ? Number(metric.width) : 1000;
+            const trackLeft = hasTrackGeometry ? Number(metric.left) : 0;
             const left = trackLeft + engine.workingDayOffset(start, task.plannedStart, calendar) / daySpan * trackWidth;
             const width = task.durationWorkingDays / daySpan * trackWidth;
             return side === 'finish' ? left + width : left;
@@ -745,10 +758,10 @@
                 const sourceX = edge(predecessor, ['FS', 'FF'].includes(type) ? 'finish' : 'start');
                 const targetX = edge(task, ['FF', 'SF'].includes(type) ? 'finish' : 'start');
                 const sourceY = hasTrackGeometry
-                    ? Number(tracks[predecessorIndex].offsetTop) + Number(tracks[predecessorIndex].offsetHeight) / 2
+                    ? Number(trackMetrics[predecessorIndex].top) + Number(trackMetrics[predecessorIndex].height) / 2
                     : predecessorIndex * 34 + 14;
                 const targetY = hasTrackGeometry
-                    ? Number(tracks[successorIndex].offsetTop) + Number(tracks[successorIndex].offsetHeight) / 2
+                    ? Number(trackMetrics[successorIndex].top) + Number(trackMetrics[successorIndex].height) / 2
                     : successorIndex * 34 + 14;
                 const maximumX = hasTrackGeometry ? overlayWidth - 8 : 980;
                 const bendX = Math.max(sourceX + 10, Math.min(maximumX, (sourceX + targetX) / 2));
