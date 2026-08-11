@@ -67,6 +67,9 @@ test("catalog quyền là duy nhất và mặc định giữ quyền truy cập 
   assert.equal(PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "schedule.template.manage");
   assert.equal(DEFAULT_ROLE_PERMISSIONS.admin.includes(PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE), true);
   assert.equal(DEFAULT_ROLE_PERMISSIONS.editor.includes(PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE), false);
+  assert.equal(PERMISSIONS.MASTER_DATA_MANAGE, "master_data.manage");
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.admin.includes(PERMISSIONS.MASTER_DATA_MANAGE), true);
+  assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.MASTER_DATA_MANAGE), false);
   assert.equal(PERMISSIONS.WORK_ITEM_CHECK_IN_ANY, "work_item.check_in_any");
   assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.WORK_ITEM_CHECK_IN), true);
   assert.equal(DEFAULT_ROLE_PERMISSIONS.moderator.includes(PERMISSIONS.WORK_ITEM_CHECK_IN_ANY), true);

@@ -1347,6 +1347,162 @@ function syncProjectImageFileInputLabel(input) {
     if (label) label.textContent = getProjectImageFileSelectionLabel(input);
 }
 
+let industrialZoneCatalog = [];
+let industrialZoneCatalogPromise = null;
+
+function normalizeIndustrialZoneSearch(value) {
+    return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/gi, 'd')
+        .toLocaleLowerCase('vi')
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim()
+        .replace(/\s+/g, ' ');
+}
+
+async function loadIndustrialZoneCatalog() {
+    if (industrialZoneCatalogPromise) return industrialZoneCatalogPromise;
+    const load = window.dLegalCloudStore?.listIndustrialZones;
+    if (typeof load !== 'function') return industrialZoneCatalog;
+    industrialZoneCatalogPromise = load().then(result => {
+        industrialZoneCatalog = Array.isArray(result?.zones) ? result.zones : [];
+        return industrialZoneCatalog;
+    }).catch(error => {
+        industrialZoneCatalogPromise = null;
+        console.warn('Không thể tải danh mục KCN/CCN.', error);
+        return industrialZoneCatalog;
+    });
+    return industrialZoneCatalogPromise;
+}
+
+function rankIndustrialZoneMatches(query, province) {
+    const normalizedQuery = normalizeIndustrialZoneSearch(query);
+    if (normalizedQuery.length < 2) return [];
+    const queryTokens = normalizedQuery.split(' ').filter(Boolean);
+    const provinceKey = normalizeIndustrialZoneSearch(province);
+    return industrialZoneCatalog.map(zone => {
+        const searchable = normalizeIndustrialZoneSearch([zone.name, ...(zone.aliases || [])].join(' '));
+        const startsWith = searchable.startsWith(normalizedQuery);
+        const includes = searchable.includes(normalizedQuery);
+        const hasTokens = queryTokens.every(token => searchable.includes(token));
+        if (!startsWith && !includes && !hasTokens) return null;
+        const provinceMatch = provinceKey && normalizeIndustrialZoneSearch(zone.province) === provinceKey;
+        return { zone, score: (startsWith ? 100 : includes ? 70 : 40) + (provinceMatch ? 25 : 0) };
+    }).filter(Boolean).sort((left, right) => (
+        right.score - left.score || left.zone.name.localeCompare(right.zone.name, 'vi')
+    )).slice(0, 8).map(item => item.zone);
+}
+
+function renderIndustrialZoneMenu(container, input, provinceSelect) {
+    const menu = container?.querySelector('.industrial-zone-menu');
+    if (!menu) return;
+    const matches = rankIndustrialZoneMatches(input.value, provinceSelect?.value || '');
+    menu.replaceChildren();
+    if (!matches.length) {
+        menu.hidden = true;
+        input.setAttribute('aria-expanded', 'false');
+        return;
+    }
+    matches.forEach(zone => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'industrial-zone-option';
+        option.setAttribute('role', 'option');
+        const name = document.createElement('strong');
+        name.textContent = zone.name;
+        const location = document.createElement('span');
+        location.textContent = `${zone.kind === 'industrial_cluster' ? 'CCN' : 'KCN'} · ${zone.province}`;
+        option.append(name, location);
+        option.addEventListener('pointerdown', event => {
+            event.preventDefault();
+            input.value = zone.name;
+            input.dataset.industrialZoneId = zone.id;
+            input.dataset.industrialZoneName = zone.name;
+            menu.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        menu.appendChild(option);
+    });
+    menu.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+}
+
+function setupIndustrialZoneAutocomplete(container, provinceSelect) {
+    const input = container?.querySelector?.('[data-industrial-zone-input]');
+    const menu = container?.querySelector?.('.industrial-zone-menu');
+    if (!input || !menu || container.dataset.industrialZoneReady === 'true') return;
+    container.dataset.industrialZoneReady = 'true';
+    input.setAttribute('aria-expanded', 'false');
+    const refresh = () => renderIndustrialZoneMenu(container, input, provinceSelect);
+    input.addEventListener('input', () => {
+        if (input.dataset.industrialZoneName !== input.value) {
+            delete input.dataset.industrialZoneId;
+            delete input.dataset.industrialZoneName;
+        }
+        void loadIndustrialZoneCatalog().then(refresh);
+    });
+    input.addEventListener('focus', () => {
+        if (input.value.trim().length >= 2) void loadIndustrialZoneCatalog().then(refresh);
+    });
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            menu.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+        }
+    });
+    input.addEventListener('blur', () => {
+        window.setTimeout(() => {
+            if (!container.contains(document.activeElement)) {
+                menu.hidden = true;
+                input.setAttribute('aria-expanded', 'false');
+            }
+        }, 120);
+    });
+    provinceSelect?.addEventListener('change', () => {
+        const selectedZone = industrialZoneCatalog.find(zone => zone.id === input.dataset.industrialZoneId);
+        if (
+            selectedZone &&
+            normalizeIndustrialZoneSearch(selectedZone.province) !== normalizeIndustrialZoneSearch(provinceSelect.value)
+        ) {
+            delete input.dataset.industrialZoneId;
+            delete input.dataset.industrialZoneName;
+        }
+        if (document.activeElement === input) refresh();
+    });
+    void loadIndustrialZoneCatalog();
+}
+
+function setupProjectIndustrialZoneAutocomplete(root = document, provinceSelect = null) {
+    const container = root?.querySelector?.('[data-industrial-zone-autocomplete]');
+    const province = provinceSelect || root?.querySelector?.('#newProjProvince, select[name="province"]');
+    setupIndustrialZoneAutocomplete(container, province);
+}
+
+async function submitIndustrialZoneSuggestionIfNeeded({ industrialPark, province, industrialZoneId }) {
+    if (!industrialPark || industrialZoneId || !province) return;
+    const submit = window.dLegalCloudStore?.submitIndustrialZoneSuggestion;
+    if (typeof submit !== 'function') return;
+    try {
+        const result = await submit({ name: industrialPark, province });
+        if (result?.created) {
+            showProjectWorkflowToast('Đã gửi tên KCN/CCN mới để quản trị viên duyệt.', 'info');
+        }
+    } catch (error) {
+        console.warn('Không thể gửi tên KCN/CCN chờ duyệt.', error);
+    }
+}
+
+if (typeof document !== 'undefined') {
+    const initializeProjectIndustrialZoneAutocomplete = () => setupProjectIndustrialZoneAutocomplete(document);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeProjectIndustrialZoneAutocomplete, { once: true });
+    } else {
+        initializeProjectIndustrialZoneAutocomplete();
+    }
+}
+
 if (typeof document !== 'undefined' && !window.__trackerProjectImageFileInputListenerAttached) {
     window.__trackerProjectImageFileInputListenerAttached = true;
     document.addEventListener('change', event => {
@@ -1403,7 +1559,15 @@ function openProjectEditModal(projId) {
                 </label>
                 <label class="project-edit-field">
                     <span>Khu công nghiệp</span>
-                    <input type="text" name="industrialPark" value="${escapeHtml(project.industrialPark || '')}" maxlength="240" placeholder="Tên KCN/CCN hoặc để trống">
+                    <span class="industrial-zone-autocomplete" data-industrial-zone-autocomplete>
+                        <input type="text" name="industrialPark" value="${escapeHtml(project.industrialPark || '')}" maxlength="240" autocomplete="off"
+                            data-industrial-zone-input data-industrial-zone-id="${escapeHtml(project.industrialZoneId || '')}"
+                            data-industrial-zone-name="${escapeHtml(project.industrialPark || '')}"
+                            aria-autocomplete="list" aria-controls="projectEditIndustrialZoneResults"
+                            placeholder="Gõ tên KCN/CCN hoặc để trống">
+                        <span class="industrial-zone-menu" id="projectEditIndustrialZoneResults" role="listbox" hidden></span>
+                    </span>
+                    <small class="industrial-zone-hint">Chọn tên chuẩn hoặc nhập mới để gửi duyệt.</small>
                 </label>
                 <label class="project-edit-field">
                     <span>Quy mô</span>
@@ -1473,6 +1637,7 @@ function openProjectEditModal(projId) {
     });
     document.body.appendChild(modal);
     setupSquareMetersInputHandler(modal.querySelector('input[name="scaleDescription"]'));
+    setupProjectIndustrialZoneAutocomplete(modal, modal.querySelector('select[name="province"]'));
     modal.querySelector('input[name="name"]')?.focus({ preventScroll: true });
 }
 
@@ -1495,6 +1660,7 @@ async function saveProjectEditModal(projId) {
     const address = String(fields.get('address') || '').trim();
     const scaleDescription = String(fields.get('scaleDescription') || '').trim();
     const industrialPark = String(fields.get('industrialPark') || '').trim();
+    const industrialZoneId = String(form.querySelector('[data-industrial-zone-input]')?.dataset.industrialZoneId || '').trim();
     const province = String(fields.get('province') || '').trim();
     const scale = String(fields.get('scale') || 'nhom-b');
     const constructionLevel = String(fields.get('constructionLevel') || 'cap-ii');
@@ -1544,6 +1710,8 @@ async function saveProjectEditModal(projId) {
             constructionLevel,
             location: industrialPark ? 'kcn' : 'non-kcn'
         });
+        if (industrialZoneId) project.industrialZoneId = industrialZoneId;
+        else delete project.industrialZoneId;
         saveProjectsState();
         if (typeof window.flushDLegalProjectChanges === 'function') {
             const initialSync = await window.flushDLegalProjectChanges();
@@ -1551,6 +1719,7 @@ async function saveProjectEditModal(projId) {
                 throw new Error(initialSync?.error?.message || 'Không thể đồng bộ thông tin dự án trước khi tải tệp.');
             }
         }
+        await submitIndustrialZoneSuggestionIfNeeded({ industrialPark, province, industrialZoneId });
 
         if (logoFile || renderingFiles.length) {
             const [newLogo, newRenderings] = await Promise.all([
@@ -11272,6 +11441,7 @@ async function createNewProject() {
     const investor = document.getElementById('newProjInvestor')?.value.trim() || '';
     const address = document.getElementById('newProjAddress')?.value.trim() || '';
     const industrialPark = document.getElementById('newProjIndustrialPark')?.value.trim() || '';
+    const industrialZoneId = String(document.getElementById('newProjIndustrialPark')?.dataset.industrialZoneId || '').trim();
     const scaleDescription = document.getElementById('newProjScaleDescription')?.value.trim() || '';
     const province = document.getElementById('newProjProvince')?.value || '';
     const scale = document.getElementById('newProjScale').value;
@@ -11339,6 +11509,7 @@ async function createNewProject() {
         investor: investor,
         address: address,
         industrialPark: industrialPark,
+        ...(industrialZoneId ? { industrialZoneId } : {}),
         scaleDescription: scaleDescription,
         province: province,
         location: industrialPark ? 'kcn' : 'non-kcn',
@@ -11384,6 +11555,8 @@ async function createNewProject() {
         return;
     }
 
+    await submitIndustrialZoneSuggestionIfNeeded({ industrialPark, province, industrialZoneId });
+
     if (logoFile || renderingFiles.length) {
         try {
             const [logo, renderings] = await Promise.all([
@@ -11419,6 +11592,8 @@ async function createNewProject() {
     document.getElementById('newProjName').value = '';
     document.getElementById('newProjInvestor').value = '';
     document.getElementById('newProjIndustrialPark').value = '';
+    delete document.getElementById('newProjIndustrialPark').dataset.industrialZoneId;
+    delete document.getElementById('newProjIndustrialPark').dataset.industrialZoneName;
     document.getElementById('newProjScaleDescription').value = '';
     if (logoInput) logoInput.value = '';
     if (renderingInput) renderingInput.value = '';

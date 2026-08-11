@@ -2603,6 +2603,71 @@ test("RPC chấp nhận đề xuất tiến độ chuyển quyền, lý do và a
   assert.equal(audits[0][4].revision, 12);
 });
 
+test("RPC danh mục KCN/CCN giữ schema hẹp, xác thực gần đây và audit", async () => {
+  assert.equal(rpc.ACTIONS.has("listIndustrialZones"), true);
+  assert.equal(rpc.ACTIONS.has("saveIndustrialZone"), true);
+  assert.equal(rpc.ACTIONS.has("setIndustrialZoneStatus"), true);
+  assert.equal(rpc.ACTIONS.has("submitIndustrialZoneSuggestion"), true);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.listIndustrialZones, []);
+  assert.deepEqual(
+    rpc.ACTION_DATA_FIELDS.saveIndustrialZone,
+    ["id", "expectedRevision", "name", "province", "kind", "status", "aliases"],
+  );
+  const calls = [];
+  const audits = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    loadCaller: async (_db, _request, options) => ({
+      uid: "admin-1",
+      role: "admin",
+      permissions: ["workspace.access", "master_data.manage", "project.update"],
+      recentAuth: options.recentAuth,
+    }),
+    listIndustrialZones: async input => {
+      calls.push({ action: "list", input });
+      return { zones: [] };
+    },
+    saveIndustrialZone: async input => {
+      calls.push({ action: "save", input });
+      return { operation: "create", zone: { id: "iz_0123456789abcdef0123", status: "approved" } };
+    },
+    setIndustrialZoneStatus: async input => {
+      calls.push({ action: "status", input });
+      return { zone: { id: input.id, status: input.status } };
+    },
+    submitIndustrialZoneSuggestion: async input => {
+      calls.push({ action: "suggestion", input });
+      return { created: true, zone: { id: "iz_0123456789abcdef0123" } };
+    },
+    writeAudit: async (...args) => audits.push(args),
+  });
+  const identity = { callableRequest: {}, token: { email_verified: true } };
+  await execute("listIndustrialZones", {}, identity);
+  await execute("saveIndustrialZone", {
+    expectedRevision: 0,
+    name: "KCN VSIP Quảng Ngãi",
+    province: "Tỉnh Quảng Ngãi",
+    kind: "industrial_park",
+    status: "approved",
+    aliases: ["VSIP Quảng Ngãi"],
+  }, identity);
+  await execute("setIndustrialZoneStatus", {
+    id: "iz_0123456789abcdef0123", expectedRevision: 1, status: "hidden",
+  }, identity);
+  await execute("submitIndustrialZoneSuggestion", {
+    name: "CCN Mới", province: "Tỉnh Quảng Ngãi", kind: "industrial_cluster",
+  }, identity);
+  assert.equal(calls[0].input.actor.recentAuth, false);
+  assert.equal(calls[1].input.actor.recentAuth, true);
+  assert.equal(calls[2].input.actor.recentAuth, true);
+  assert.equal(calls[3].input.actor.recentAuth, false);
+  assert.deepEqual(audits.map(item => item[2]), [
+    "industrial_zone.create",
+    "industrial_zone.status_hidden",
+    "industrial_zone.suggestion_create",
+  ]);
+});
+
 async function main() {
   let passed = 0;
   for (const item of tests) {

@@ -24,6 +24,9 @@ rules_version = '2';
 // Immutable revisions/documents/events are stored in its subcollections.
 // dlegal_organizations/{organizationId}: client-readable workspace directory.
 // Vercel Admin SDK owns all writes and immutable snapshots in /snapshots/{snapshotId}.
+// dlegal_industrial_zones/{zoneId}: KCN/CCN master data. The Vercel RPC
+// validates policy, revision and project synchronization; direct client access
+// remains blocked, including for admins.
 // dlegal_bot_quality_logs/{logId}: immutable redacted event, TTL about 180 days.
 // dlegal_user_avatars/{uid}: self-owned WebP avatar separated from member PII
 // and project state. Required fields: schemaVersion (1), uid (document id),
@@ -941,6 +944,10 @@ service cloud.firestore {
     }
 
     match /dlegal_access_audit/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /dlegal_industrial_zones/{zoneId} {
       allow read, write: if false;
     }
 

@@ -37,6 +37,8 @@
     "deploy:storage-rules": "cmd /c npx firebase deploy --only storage --project dlegal-7678-c7a28",
     "migrate:moderator-policy": "node scripts/migrate-admin-check-in-any-policy.js --dry-run",
     "test:moderator-migration": "node scripts/test-migrate-admin-check-in-any-policy.js",
+    "import:industrial-zones": "node scripts/import-industrial-zones.js --dry-run --file data/industrial-zones-baseline.template.csv",
+    "test:industrial-zone-import": "node scripts/test-import-industrial-zones.js",
     "test:i18n": "node scripts/test-i18n.js"
   },
   "devDependencies": {

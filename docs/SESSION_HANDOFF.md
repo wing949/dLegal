@@ -43,6 +43,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 ### Dự án và tiến độ
 
 - Tạo dự án có Chủ đầu tư, quy mô, KCN, tỉnh/thành, nhóm, cấp công trình và ảnh phối cảnh.
+- Danh mục KCN/CCN dùng collection `dlegal_industrial_zones`, chỉ Vercel Auth RPC được đọc/ghi. `master_data.manage` là quyền mặc định của Owner/Admin để quản lý danh mục; Editor/Moderator có thể chọn tên đã duyệt hoặc gửi tên tự gõ vào hàng `pending`. ID danh mục ổn định, sửa tên chuẩn sẽ đồng bộ dự án liên kết theo ID hoặc tên cũ cùng tỉnh trong transaction. Tab **Danh mục KCN/CCN** nằm trong `admin-users.html`; ẩn là soft-delete và không làm hỏng liên kết cũ. `scripts/import-industrial-zones.js` nhập CSV UTF-8 theo `--dry-run`/`--apply --firebase-cli-auth`; file `data/industrial-zones-baseline.template.csv` chỉ là mẫu, không phải baseline 400+ đã được phê duyệt.
 - Dashboard có ma trận tiến độ, Gantt, điểm nghẽn, lịch sắp tới và “Công việc của tôi”.
 - Ô phần trăm thủ tục trong bảng tiến độ và ma trận mở thẳng đúng dự án, đúng bước thủ tục; không thêm control mới vào giao diện.
 - Sidebar và chiều cao dashboard đã được ổn định giữa các tab.
@@ -141,6 +142,7 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 11/08/2026: triển khai Giai đoạn 1 trong `implementation_plan_adcp.md`: autocomplete KCN/CCN không dấu, ưu tiên tỉnh đã chọn, hàng chờ duyệt cho tên tự do và quản trị danh mục qua Auth RPC có revision/audit. Giai đoạn 2–4 (Roadmap/legal master, cảnh báo/AI, ma trận quyền/audit analytics) chưa triển khai; cần được tách thành các đợt có mô hình dữ liệu và chính sách quyền riêng.
 - 11/08/2026: thêm role `moderator` (giữa Admin và Editor). Moderator kế thừa quyền Editor và có permission `work_item.check_in_any` để check-in, mở lại, lưu hồ sơ/tệp thay người phụ trách; không có `work_item.assign`, `schedule.manage`, `member.manage` hoặc `role_policy.manage`. Backend, Auth RPC, Firebase claims, Firestore/Storage Rules và UI cùng dùng policy permission; audit vẫn lưu `actorUid`/`actorName` và không thay người phụ trách. Script `scripts/migrate-admin-check-in-any-policy.js` hỗ trợ `--dry-run`/`--apply` để nâng custom Admin policy đang có `work_item.check_in`.
 - 11/08/2026: thêm `window.DLegalI18n` (`t`, `setLocale`, `getLocale`, format ngày/số) với locale `vi`, `en`, `zh-CN`; lựa chọn lưu ở `localStorage` và cập nhật `html[lang]`, title, ARIA/placeholder. Bộ chọn ngôn ngữ có tại `/app`, Quản trị, đăng nhập và đặt lại mật khẩu. Chỉ chuỗi UI được kiểm soát mới dịch; tên dự án, hồ sơ, bình luận, tệp, nội dung pháp luật, audit, import/export và câu trả lời AI giữ nguyên ngôn ngữ gốc.
 - 11/08/2026: Gantt Mẫu tiến độ desktop dùng nhãn tuần gọn `T1`, `T2`… và tự co các cột vừa section, badge bước luôn thẳng lề trái; side menu quản trị kéo hết viewport dưới header.

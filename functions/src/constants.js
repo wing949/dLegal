@@ -6,6 +6,7 @@ const COLLECTIONS = Object.freeze({
   members: "dlegal_workspace_members",
   rolePolicies: "dlegal_role_policies",
   scheduleTemplates: "dlegal_schedule_templates",
+  industrialZones: "dlegal_industrial_zones",
   provisionJobs: "dlegal_user_provision_jobs",
   audit: "dlegal_access_audit",
 });

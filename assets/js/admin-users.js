@@ -34,6 +34,8 @@
     let scheduleTemplateDraft = null;
     let scheduleTemplateLoaded = false;
     let scheduleTemplateMobileView = 'config';
+    let industrialZones = [];
+    let industrialZonesLoaded = false;
     const SCHEDULE_STEP_LABELS = Object.freeze({
         '1': 'Giấy tờ pháp lý của Chủ đầu tư',
         '2': 'Quy hoạch dự án 1/500',
@@ -85,6 +87,13 @@
             'scheduleTemplateSaveError', 'scheduleTemplateAddStepButton', 'scheduleTemplateAddStepDialog',
             'scheduleTemplateAddStepForm', 'scheduleTemplateNewStepTitle', 'scheduleTemplateNewStepDuration',
             'scheduleTemplateAddStepError', 'scheduleTemplateAddStepSubmit',
+            'industrialZoneAdminTab', 'industrialZoneAdminPanel', 'industrialZoneSearch', 'industrialZoneStatusFilter',
+            'refreshIndustrialZonesButton', 'openIndustrialZoneDialog', 'industrialZoneLoadingState',
+            'industrialZoneErrorState', 'industrialZoneErrorMessage', 'industrialZoneErrorRetry',
+            'industrialZoneEmptyState', 'industrialZoneTablePanel', 'industrialZoneTableBody', 'industrialZoneResultCount',
+            'industrialZoneDialog', 'industrialZoneForm', 'industrialZoneDialogTitle', 'industrialZoneId',
+            'industrialZoneRevision', 'industrialZoneName', 'industrialZoneProvince', 'industrialZoneKind',
+            'industrialZoneStatus', 'industrialZoneAliases', 'industrialZoneSaveError', 'industrialZoneSaveButton',
             'rolePolicyLoadingState', 'rolePolicyErrorState', 'rolePolicyErrorMessage', 'rolePolicyEditor',
             'rolePolicyRoleList', 'rolePolicySelectedEyebrow', 'rolePolicySelectedTitle',
             'rolePolicySelectedDescription', 'rolePolicyPermissionCount', 'rolePolicyGuardrail',
@@ -435,11 +444,207 @@
         elements.memberTablePanel.hidden = filtered.length === 0;
     }
 
+    function industrialZoneStatusLabel(status) {
+        return ({ approved: 'Đã duyệt', pending: 'Chờ duyệt', hidden: 'Đã ẩn' })[status] || status;
+    }
+
+    function industrialZoneKindLabel(kind) {
+        return kind === 'industrial_cluster' ? 'CCN' : 'KCN';
+    }
+
+    function normalizeIndustrialZone(raw) {
+        return {
+            id: String(raw?.id || ''),
+            name: String(raw?.name || '').trim(),
+            province: String(raw?.province || '').trim(),
+            kind: raw?.kind === 'industrial_cluster' ? 'industrial_cluster' : 'industrial_park',
+            status: ['approved', 'pending', 'hidden'].includes(raw?.status) ? raw.status : 'pending',
+            aliases: Array.isArray(raw?.aliases) ? raw.aliases.map(alias => String(alias || '').trim()).filter(Boolean) : [],
+            revision: Number.isInteger(raw?.revision) ? raw.revision : 0,
+            projectCount: Number.isInteger(raw?.projectCount) ? raw.projectCount : 0
+        };
+    }
+
+    function filteredIndustrialZones() {
+        const query = String(elements.industrialZoneSearch.value || '').trim().toLocaleLowerCase('vi');
+        const status = elements.industrialZoneStatusFilter.value;
+        return industrialZones.filter(zone => {
+            const searchText = [zone.name, zone.province, ...zone.aliases].join(' ').toLocaleLowerCase('vi');
+            return (!query || searchText.includes(query)) && (!status || zone.status === status);
+        });
+    }
+
+    function createIndustrialZoneAction(icon, label, action) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'admin-icon-button';
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.innerHTML = `<i class="fa-solid fa-${icon}" aria-hidden="true"></i>`;
+        button.addEventListener('click', action);
+        return button;
+    }
+
+    function renderIndustrialZoneRow(zone) {
+        const row = document.createElement('tr');
+        const nameCell = document.createElement('td');
+        nameCell.dataset.label = 'Tên chuẩn';
+        const copy = document.createElement('div');
+        copy.className = 'admin-industrial-zone-name';
+        const name = document.createElement('strong');
+        name.textContent = zone.name;
+        const aliases = document.createElement('span');
+        aliases.textContent = zone.aliases.length ? zone.aliases.join(' · ') : 'Không có tên gọi khác';
+        copy.append(name, aliases);
+        nameCell.append(copy);
+
+        const provinceCell = document.createElement('td');
+        provinceCell.dataset.label = 'Tỉnh/thành';
+        provinceCell.textContent = zone.province;
+
+        const kindCell = document.createElement('td');
+        kindCell.dataset.label = 'Loại';
+        kindCell.append(createBadge(industrialZoneKindLabel(zone.kind), 'admin-badge-blue'));
+
+        const projectsCell = document.createElement('td');
+        projectsCell.dataset.label = 'Dự án';
+        projectsCell.textContent = String(zone.projectCount);
+
+        const statusCell = document.createElement('td');
+        statusCell.dataset.label = 'Trạng thái';
+        const statusClasses = { approved: 'admin-badge-success', pending: 'admin-badge-warning', hidden: 'admin-badge-danger' };
+        statusCell.append(createBadge(industrialZoneStatusLabel(zone.status), statusClasses[zone.status]));
+
+        const actionsCell = document.createElement('td');
+        actionsCell.dataset.label = 'Thao tác';
+        const actions = document.createElement('div');
+        actions.className = 'admin-row-actions';
+        actions.append(createIndustrialZoneAction('pen', `Sửa ${zone.name}`, () => openIndustrialZoneEditor(zone)));
+        if (zone.status === 'pending') {
+            actions.append(createIndustrialZoneAction('circle-check', `Duyệt ${zone.name}`, () => {
+                confirmIndustrialZoneStatus(zone, 'approved');
+            }));
+        }
+        actions.append(createIndustrialZoneAction(
+            zone.status === 'hidden' ? 'eye' : 'eye-slash',
+            zone.status === 'hidden' ? `Khôi phục ${zone.name}` : `Ẩn ${zone.name}`,
+            () => confirmIndustrialZoneStatus(zone, zone.status === 'hidden' ? 'approved' : 'hidden')
+        ));
+        actionsCell.append(actions);
+        row.append(nameCell, provinceCell, kindCell, projectsCell, statusCell, actionsCell);
+        return row;
+    }
+
+    function renderIndustrialZones() {
+        const zones = filteredIndustrialZones();
+        elements.industrialZoneTableBody.replaceChildren(...zones.map(renderIndustrialZoneRow));
+        elements.industrialZoneResultCount.textContent = `${zones.length} KCN/CCN`;
+        elements.industrialZoneLoadingState.hidden = true;
+        elements.industrialZoneErrorState.hidden = true;
+        elements.industrialZoneEmptyState.hidden = zones.length !== 0;
+        elements.industrialZoneTablePanel.hidden = zones.length === 0;
+    }
+
+    async function loadIndustrialZones() {
+        if (!hasCurrentPermission('master_data.manage')) return;
+        elements.industrialZoneLoadingState.hidden = false;
+        elements.industrialZoneErrorState.hidden = true;
+        elements.industrialZoneEmptyState.hidden = true;
+        elements.industrialZoneTablePanel.hidden = true;
+        setButtonBusy(elements.refreshIndustrialZonesButton, true, 'Đang tải…');
+        try {
+            const result = await client.call('listIndustrialZones', {});
+            industrialZones = (Array.isArray(result?.zones) ? result.zones : []).map(normalizeIndustrialZone);
+            industrialZonesLoaded = true;
+            renderIndustrialZones();
+        } catch (error) {
+            industrialZonesLoaded = false;
+            elements.industrialZoneLoadingState.hidden = true;
+            elements.industrialZoneErrorMessage.textContent = apiErrorMessage(error);
+            elements.industrialZoneErrorState.hidden = false;
+        } finally {
+            setButtonBusy(elements.refreshIndustrialZonesButton, false);
+        }
+    }
+
+    function openIndustrialZoneEditor(zone = null) {
+        elements.industrialZoneForm.reset();
+        elements.industrialZoneSaveError.hidden = true;
+        elements.industrialZoneId.value = zone?.id || '';
+        elements.industrialZoneRevision.value = String(zone?.revision || 0);
+        elements.industrialZoneName.value = zone?.name || '';
+        elements.industrialZoneProvince.value = zone?.province || '';
+        elements.industrialZoneKind.value = zone?.kind || 'industrial_park';
+        elements.industrialZoneStatus.value = zone?.status || 'approved';
+        elements.industrialZoneAliases.value = (zone?.aliases || []).join('\n');
+        elements.industrialZoneDialogTitle.textContent = zone ? 'Chỉnh sửa KCN/CCN' : 'Thêm KCN/CCN';
+        openDialog(elements.industrialZoneDialog);
+        window.setTimeout(() => elements.industrialZoneName.focus(), 50);
+    }
+
+    async function saveIndustrialZone(event) {
+        event.preventDefault();
+        if (!elements.industrialZoneForm.reportValidity()) return;
+        const aliases = elements.industrialZoneAliases.value
+            .split(/[\n,]/)
+            .map(item => item.trim())
+            .filter(Boolean);
+        const payload = {
+            expectedRevision: Number(elements.industrialZoneRevision.value || 0),
+            name: elements.industrialZoneName.value.trim(),
+            province: elements.industrialZoneProvince.value.trim(),
+            kind: elements.industrialZoneKind.value,
+            status: elements.industrialZoneStatus.value,
+            aliases
+        };
+        if (elements.industrialZoneId.value) payload.id = elements.industrialZoneId.value;
+        elements.industrialZoneSaveError.hidden = true;
+        setButtonBusy(elements.industrialZoneSaveButton, true, 'Đang lưu…');
+        try {
+            const result = await client.call('saveIndustrialZone', payload);
+            closeDialog(elements.industrialZoneDialog);
+            showToast(result?.operation === 'create' ? 'Đã thêm danh mục KCN/CCN.' : 'Đã cập nhật danh mục KCN/CCN.', 'success');
+            await loadIndustrialZones();
+        } catch (error) {
+            elements.industrialZoneSaveError.querySelector('span').textContent = apiErrorMessage(error);
+            elements.industrialZoneSaveError.hidden = false;
+        } finally {
+            setButtonBusy(elements.industrialZoneSaveButton, false);
+        }
+    }
+
+    function confirmIndustrialZoneStatus(zone, status) {
+        const isHidden = status === 'hidden';
+        askConfirmation({
+            title: isHidden ? 'Ẩn danh mục KCN/CCN' : status === 'approved' && zone.status === 'pending' ? 'Duyệt KCN/CCN' : 'Khôi phục danh mục KCN/CCN',
+            subtitle: zone.name,
+            message: isHidden
+                ? 'Tên này sẽ không còn xuất hiện trong gợi ý. Các dự án đã liên kết vẫn được giữ nguyên.'
+                : 'Tên này sẽ xuất hiện trong gợi ý khi tạo và chỉnh sửa dự án.',
+            label: isHidden ? 'Ẩn danh mục' : status === 'approved' && zone.status === 'pending' ? 'Duyệt danh mục' : 'Khôi phục',
+            requireReason: false,
+            action: async () => {
+                try {
+                    await client.call('setIndustrialZoneStatus', {
+                        id: zone.id,
+                        expectedRevision: zone.revision,
+                        status
+                    });
+                    showToast(isHidden ? 'Đã ẩn danh mục KCN/CCN.' : 'Đã cập nhật trạng thái danh mục.', 'success');
+                    await loadIndustrialZones();
+                } catch (error) {
+                    showToast(apiErrorMessage(error), 'error');
+                }
+            }
+        });
+    }
+
     function switchAdminSection(section) {
         const showMembers = section === 'members' && hasCurrentPermission('member.manage');
         const showPermissions = section === 'permissions' && hasCurrentPermission('role_policy.manage');
         const showScheduleTemplate = section === 'schedule-template' && hasCurrentPermission('schedule.template.manage');
-        const activeSection = showPermissions ? 'permissions' : showScheduleTemplate ? 'schedule-template' : 'members';
+        const showIndustrialZones = section === 'industrial-zones' && hasCurrentPermission('master_data.manage');
+        const activeSection = showPermissions ? 'permissions' : showScheduleTemplate ? 'schedule-template' : showIndustrialZones ? 'industrial-zones' : 'members';
         const isMembers = activeSection === 'members';
         elements.memberAdminTab.classList.toggle('is-active', isMembers);
         elements.memberAdminTab.setAttribute('aria-selected', String(isMembers));
@@ -447,12 +652,16 @@
         elements.rolePermissionAdminTab.setAttribute('aria-selected', String(activeSection === 'permissions'));
         elements.scheduleTemplateAdminTab.classList.toggle('is-active', activeSection === 'schedule-template');
         elements.scheduleTemplateAdminTab.setAttribute('aria-selected', String(activeSection === 'schedule-template'));
+        elements.industrialZoneAdminTab.classList.toggle('is-active', activeSection === 'industrial-zones');
+        elements.industrialZoneAdminTab.setAttribute('aria-selected', String(activeSection === 'industrial-zones'));
         elements.memberAdminPanel.hidden = !isMembers;
         elements.rolePermissionAdminPanel.hidden = activeSection !== 'permissions';
         elements.scheduleTemplateAdminPanel.hidden = activeSection !== 'schedule-template';
+        elements.industrialZoneAdminPanel.hidden = activeSection !== 'industrial-zones';
         elements.adminPrimaryActions.hidden = !isMembers || !hasCurrentPermission('member.manage');
         if (activeSection === 'permissions' && !rolePoliciesLoaded) void loadRolePolicies();
         if (activeSection === 'schedule-template' && !scheduleTemplateLoaded) void loadScheduleTemplate();
+        if (activeSection === 'industrial-zones' && !industrialZonesLoaded) void loadIndustrialZones();
     }
 
     function cloneScheduleTemplate(value) {
@@ -1612,7 +1821,8 @@
             const canManageMembers = hasCurrentPermission('member.manage');
             const canManagePolicies = hasCurrentPermission('role_policy.manage');
             const canManageScheduleTemplate = hasCurrentPermission('schedule.template.manage');
-            if ((!canManageMembers && !canManagePolicies && !canManageScheduleTemplate) || currentMember.status !== 'active') {
+            const canManageIndustrialZones = hasCurrentPermission('master_data.manage');
+            if ((!canManageMembers && !canManagePolicies && !canManageScheduleTemplate && !canManageIndustrialZones) || currentMember.status !== 'active') {
                 window.location.replace('/app');
                 return;
             }
@@ -1620,7 +1830,8 @@
             elements.rolePermissionAdminTab.hidden = !canManagePolicies;
             elements.memberAdminTab.hidden = !canManageMembers;
             elements.scheduleTemplateAdminTab.hidden = !canManageScheduleTemplate;
-            switchAdminSection(canManageMembers ? 'members' : canManageScheduleTemplate ? 'schedule-template' : 'permissions');
+            elements.industrialZoneAdminTab.hidden = !canManageIndustrialZones;
+            switchAdminSection(canManageMembers ? 'members' : canManageScheduleTemplate ? 'schedule-template' : canManageIndustrialZones ? 'industrial-zones' : 'permissions');
             if (canManageMembers) await loadMembers();
         } catch (error) {
             showMemberLoadError(error);
@@ -2180,9 +2391,16 @@
         elements.memberAdminTab.addEventListener('click', () => switchAdminSection('members'));
         elements.rolePermissionAdminTab.addEventListener('click', () => switchAdminSection('permissions'));
         elements.scheduleTemplateAdminTab.addEventListener('click', () => switchAdminSection('schedule-template'));
+        elements.industrialZoneAdminTab.addEventListener('click', () => switchAdminSection('industrial-zones'));
         elements.refreshRolePoliciesButton.addEventListener('click', loadRolePolicies);
         elements.saveRolePolicyButton.addEventListener('click', saveSelectedRolePolicy);
         elements.refreshScheduleTemplateButton.addEventListener('click', loadScheduleTemplate);
+        elements.refreshIndustrialZonesButton.addEventListener('click', loadIndustrialZones);
+        elements.industrialZoneErrorRetry.addEventListener('click', loadIndustrialZones);
+        elements.industrialZoneSearch.addEventListener('input', renderIndustrialZones);
+        elements.industrialZoneStatusFilter.addEventListener('change', renderIndustrialZones);
+        elements.openIndustrialZoneDialog.addEventListener('click', () => openIndustrialZoneEditor());
+        elements.industrialZoneForm.addEventListener('submit', saveIndustrialZone);
         elements.saveScheduleTemplateButton.addEventListener('click', saveScheduleTemplate);
         elements.scheduleTemplateAddStepButton.addEventListener('click', openScheduleTemplateAddStepDialog);
         elements.scheduleTemplateAddStepForm.addEventListener('submit', addScheduleTemplateCustomStep);
@@ -2270,6 +2488,7 @@
         document.addEventListener('dlegal:locale-change', () => {
             if (currentMember) renderCurrentUser();
             renderMembers();
+            if (industrialZonesLoaded) renderIndustrialZones();
             if (rolePoliciesLoaded) renderRolePolicyEditor();
         });
         try {

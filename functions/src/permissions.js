@@ -21,6 +21,7 @@ const PERMISSIONS = Object.freeze({
   SCHEDULE_MANAGE: "schedule.manage",
   SCHEDULE_TEMPLATE_MANAGE: "schedule.template.manage",
   MEMBER_MANAGE: "member.manage",
+  MASTER_DATA_MANAGE: "master_data.manage",
   ROLE_POLICY_MANAGE: "role_policy.manage",
 });
 
@@ -148,6 +149,14 @@ const PERMISSION_CATALOG = Object.freeze([
     groupLabel: "Quản trị",
     label: "Quản lý người dùng",
     description: "Thêm người dùng, đổi vai trò, khóa tài khoản và thu hồi phiên.",
+    sensitive: true,
+  }),
+  Object.freeze({
+    id: PERMISSIONS.MASTER_DATA_MANAGE,
+    group: "administration",
+    groupLabel: "Quản trị",
+    label: "Quản lý danh mục chuẩn",
+    description: "Quản lý danh mục KCN/CCN chuẩn và các tên chờ duyệt từ dự án.",
     sensitive: true,
   }),
   Object.freeze({

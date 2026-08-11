@@ -24,6 +24,7 @@
         SCHEDULE_MANAGE: 'schedule.manage',
         SCHEDULE_TEMPLATE_MANAGE: 'schedule.template.manage',
         MEMBER_MANAGE: 'member.manage',
+        MASTER_DATA_MANAGE: 'master_data.manage',
         ROLE_POLICY_MANAGE: 'role_policy.manage'
     });
     const ALL_PERMISSION_IDS = Object.freeze(Object.values(ACCESS_PERMISSIONS));
@@ -574,6 +575,29 @@
             throw new Error('Dịch vụ tải mẫu tiến độ chưa sẵn sàng.');
         }
         return window.DLegalAuthClient.call('getDefaultScheduleTemplate', {});
+    }
+
+    async function listIndustrialZones() {
+        const profile = await ensureCloudAccess('read');
+        if (!profile) throw new Error('Bạn không có quyền xem danh mục KCN/CCN.');
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ danh mục KCN/CCN chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('listIndustrialZones', {});
+    }
+
+    async function submitIndustrialZoneSuggestion(input = {}) {
+        const profile = await ensureCloudAccess('read');
+        if (!profile || (
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE) &&
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_UPDATE)
+        )) {
+            throw new Error('Bạn không có quyền đề xuất KCN/CCN từ dự án.');
+        }
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ danh mục KCN/CCN chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('submitIndustrialZoneSuggestion', input);
     }
 
     async function saveDefaultScheduleTemplate(input = {}) {
@@ -2055,6 +2079,8 @@
         signOut: signOutUser,
         loadProjects,
         saveProjects,
+        listIndustrialZones,
+        submitIndustrialZoneSuggestion,
         getDefaultScheduleTemplate,
         saveDefaultScheduleTemplate,
         acceptProjectScheduleProposal,

@@ -99,6 +99,14 @@ const {
   saveDefaultScheduleTemplate: saveDefaultScheduleTemplateRecord,
 } = require("../functions/src/schedule-templates");
 const {
+  SAVE_FIELDS: INDUSTRIAL_ZONE_SAVE_FIELDS,
+  SUGGESTION_FIELDS: INDUSTRIAL_ZONE_SUGGESTION_FIELDS,
+  listIndustrialZones: listIndustrialZonesRecord,
+  saveIndustrialZone: saveIndustrialZoneRecord,
+  setIndustrialZoneStatus: setIndustrialZoneStatusRecord,
+  submitIndustrialZoneSuggestion: submitIndustrialZoneSuggestionRecord,
+} = require("../functions/src/industrial-zones");
+const {
   disableFirebasePasswordPolicyEnforcement,
 } = require("../functions/src/firebase-password-policy");
 
@@ -116,6 +124,10 @@ const ACTIONS = new Set([
   "updateRolePolicy",
   "getDefaultScheduleTemplate",
   "saveDefaultScheduleTemplate",
+  "listIndustrialZones",
+  "saveIndustrialZone",
+  "setIndustrialZoneStatus",
+  "submitIndustrialZoneSuggestion",
   "importWorkspaceMembers",
   "resendSetupEmail",
   "listWorkspaceMembers",
@@ -177,6 +189,10 @@ const ACTION_DATA_FIELDS = Object.freeze({
   updateRolePolicy: ["role", "permissions", "expectedRevision", "reason"],
   getDefaultScheduleTemplate: [],
   saveDefaultScheduleTemplate: ["template", "expectedRevision", "reason"],
+  listIndustrialZones: [],
+  saveIndustrialZone: INDUSTRIAL_ZONE_SAVE_FIELDS,
+  setIndustrialZoneStatus: ["id", "expectedRevision", "status"],
+  submitIndustrialZoneSuggestion: INDUSTRIAL_ZONE_SUGGESTION_FIELDS,
   importWorkspaceMembers: ["rows", "members", "idempotencyKey"],
   resendSetupEmail: ["uid"],
   listWorkspaceMembers: ["pageSize", "limit", "cursor"],
@@ -883,11 +899,99 @@ function createActionExecutor(overrides = {}) {
       overrides.getDefaultScheduleTemplate || getDefaultScheduleTemplateRecord,
     saveDefaultScheduleTemplate:
       overrides.saveDefaultScheduleTemplate || saveDefaultScheduleTemplateRecord,
+    listIndustrialZones: overrides.listIndustrialZones || listIndustrialZonesRecord,
+    saveIndustrialZone: overrides.saveIndustrialZone || saveIndustrialZoneRecord,
+    setIndustrialZoneStatus: overrides.setIndustrialZoneStatus || setIndustrialZoneStatusRecord,
+    submitIndustrialZoneSuggestion:
+      overrides.submitIndustrialZoneSuggestion || submitIndustrialZoneSuggestionRecord,
     app: overrides.app,
     bucket: overrides.bucket,
   };
 
   return async function executeAction(action, data, identity) {
+    if (action === "listIndustrialZones") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.listIndustrialZones({ db: dependencies.db, actor });
+    }
+
+    if (action === "saveIndustrialZone") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: true },
+      );
+      const result = await dependencies.saveIndustrialZone({
+        db: dependencies.db,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        `industrial_zone.${result.operation}`,
+        {
+          zoneRef: hashIdentifier(result.zone.id),
+          status: result.zone.status,
+          projectsRevision: result.projectsRevision || null,
+        },
+      );
+      return result;
+    }
+
+    if (action === "setIndustrialZoneStatus") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: true },
+      );
+      const result = await dependencies.setIndustrialZoneStatus({
+        db: dependencies.db,
+        actor,
+        id: data.id,
+        expectedRevision: data.expectedRevision,
+        status: data.status,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        `industrial_zone.status_${result.zone.status}`,
+        {
+          zoneRef: hashIdentifier(result.zone.id),
+          projectsRevision: result.projectsRevision || null,
+        },
+      );
+      return result;
+    }
+
+    if (action === "submitIndustrialZoneSuggestion") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.submitIndustrialZoneSuggestion({
+        db: dependencies.db,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      if (result.created) {
+        await writeOperationalAudit(
+          dependencies,
+          actor,
+          "industrial_zone.suggestion_create",
+          { zoneRef: hashIdentifier(result.zone.id) },
+        );
+      }
+      return result;
+    }
+
     if (action === "getDefaultScheduleTemplate") {
       const actor = await dependencies.loadCaller(
         dependencies.db,
