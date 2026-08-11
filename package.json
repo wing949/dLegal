@@ -39,6 +39,7 @@
     "test:moderator-migration": "node scripts/test-migrate-admin-check-in-any-policy.js",
     "import:industrial-zones": "node scripts/import-industrial-zones.js --dry-run --file data/industrial-zones-baseline.template.csv",
     "test:industrial-zone-import": "node scripts/test-import-industrial-zones.js",
+    "test:industrial-zones-mobile": "node scripts/test-industrial-zones-mobile.js",
     "test:i18n": "node scripts/test-i18n.js"
   },
   "devDependencies": {

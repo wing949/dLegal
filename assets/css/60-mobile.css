@@ -192,6 +192,11 @@
         height: 36px;
     }
 
+    .industrial-zone-autocomplete .tracker-filter-input {
+        min-height: 44px;
+        height: 44px;
+    }
+
     .tracker-main,
     .roadmap-workspace,
     .main-content-panel {

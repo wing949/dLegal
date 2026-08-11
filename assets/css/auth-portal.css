@@ -2731,6 +2731,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
         display: none;
     }
 
+    .admin-industrial-zone-table .admin-icon-button {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+    }
+
     .admin-industrial-zone-form {
         grid-template-columns: 1fr;
     }
