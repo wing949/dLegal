@@ -704,8 +704,7 @@ const projectWorkflowState = {
 };
 
 const PROJECT_CREATION_SCHEDULE_MODE = Object.freeze({
-    TEMPLATE: 'template',
-    MANUAL: 'manual'
+    TEMPLATE: 'template'
 });
 
 const projectCreationScheduleState = {
@@ -714,13 +713,6 @@ const projectCreationScheduleState = {
     error: '',
     requestToken: 0
 };
-
-function getProjectCreationScheduleMode() {
-    const selected = document.querySelector('input[name="newProjectScheduleMode"]:checked');
-    return selected?.value === PROJECT_CREATION_SCHEDULE_MODE.MANUAL
-        ? PROJECT_CREATION_SCHEDULE_MODE.MANUAL
-        : PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE;
-}
 
 function getProjectCreationScheduleApi() {
     return window.DLegalScheduleTemplate || globalThis.DLegalScheduleTemplate || null;
@@ -734,24 +726,6 @@ function getProjectCreationScheduleCalendar(anchorDate) {
 }
 
 function buildProjectCreationScheduleSetup({ mode, template, anchorDate, appliedAt } = {}) {
-    const normalizedMode = mode === PROJECT_CREATION_SCHEDULE_MODE.MANUAL
-        ? PROJECT_CREATION_SCHEDULE_MODE.MANUAL
-        : PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE;
-    if (normalizedMode === PROJECT_CREATION_SCHEDULE_MODE.MANUAL) {
-        return {
-            workflowStepIds: [...TRACKER_STEP_IDS],
-            startDates: {},
-            deadlines: {},
-            stepDurations: {},
-            schedule: {
-                mode: PROJECT_CREATION_SCHEDULE_MODE.MANUAL,
-                tasks: {},
-                planVersions: [],
-                proposals: []
-            }
-        };
-    }
-
     const scheduleTemplate = getProjectCreationScheduleApi();
     if (typeof scheduleTemplate?.instantiateScheduleTemplate !== 'function') {
         throw new Error('Mẫu tiến độ chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
@@ -823,51 +797,8 @@ function buildProjectCreationScheduleSetup({ mode, template, anchorDate, applied
 }
 
 function renderProjectCreationSchedulePreview() {
-    const preview = document.getElementById('newProjSchedulePreview');
-    const anchorField = document.getElementById('newProjScheduleAnchorField');
-    const templateNotice = document.getElementById('newProjScheduleTemplateNotice');
-    const retryButton = document.querySelector('#newProjScheduleTemplateNotice .tracker-create-schedule-retry');
-    const mode = getProjectCreationScheduleMode();
-    if (anchorField) anchorField.hidden = mode !== PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE;
-    if (templateNotice) templateNotice.hidden = mode !== PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE;
-    if (retryButton) retryButton.hidden = mode !== PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE || projectCreationScheduleState.status !== 'error';
-    if (!preview) return;
-    if (mode === PROJECT_CREATION_SCHEDULE_MODE.MANUAL) {
-        preview.textContent = 'Dự án sẽ không có ngày kế hoạch. Bạn có thể lập lịch riêng trong phần Lịch sau khi tạo.';
-        preview.dataset.state = 'manual';
-        return;
-    }
-    if (projectCreationScheduleState.status === 'loading') {
-        preview.textContent = 'Đang tải mẫu tiến độ…';
-        preview.dataset.state = 'loading';
-        return;
-    }
-    if (projectCreationScheduleState.status === 'error') {
-        preview.textContent = projectCreationScheduleState.error || 'Không thể tải mẫu tiến độ. Vui lòng thử lại.';
-        preview.dataset.state = 'error';
-        return;
-    }
-    const anchorDate = document.getElementById('newProjScheduleAnchor')?.value || '';
-    if (!anchorDate || !projectCreationScheduleState.template) {
-        preview.textContent = 'Chọn ngày bắt đầu dự kiến của bước mốc neo để xem lịch gợi ý.';
-        preview.dataset.state = 'idle';
-        return;
-    }
-    try {
-        const setup = buildProjectCreationScheduleSetup({
-            mode,
-            template: projectCreationScheduleState.template,
-            anchorDate,
-            appliedAt: 'preview'
-        });
-        const first = Object.values(setup.startDates).sort()[0];
-        const finish = Object.values(setup.deadlines).sort().at(-1);
-        preview.textContent = `${setup.workflowStepIds.length} thủ tục · ${formatVietnamDate(first)} – ${formatVietnamDate(finish)} · Mẫu revision ${projectCreationScheduleState.template.revision}.`;
-        preview.dataset.state = 'ready';
-    } catch (error) {
-        preview.textContent = error?.message || 'Không thể lập lịch gợi ý từ mẫu.';
-        preview.dataset.state = 'error';
-    }
+    // Mẫu được áp dụng tự động khi tạo dự án; biểu mẫu không còn hiển thị
+    // lựa chọn hoặc ngày mốc nên không có phần xem trước cần render.
 }
 
 async function ensureProjectCreationScheduleTemplate({ force = false } = {}) {
@@ -903,10 +834,7 @@ async function ensureProjectCreationScheduleTemplate({ force = false } = {}) {
 }
 
 function updateProjectCreationScheduleMode() {
-    if (getProjectCreationScheduleMode() === PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE) {
-        void ensureProjectCreationScheduleTemplate();
-    }
-    renderProjectCreationSchedulePreview();
+    void ensureProjectCreationScheduleTemplate();
 }
 
 function retryProjectCreationScheduleTemplate() {
@@ -3651,13 +3579,7 @@ function renderTracker() {
             canCreateProjectWorkspace()
         );
         if (!createPanel.hidden) {
-            const anchorInput = document.getElementById('newProjScheduleAnchor');
-            if (anchorInput && !anchorInput.value) anchorInput.value = formatDateInputValue(getLocalToday());
-            if (getProjectCreationScheduleMode() === PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE) {
-                void ensureProjectCreationScheduleTemplate();
-            } else {
-                renderProjectCreationSchedulePreview();
-            }
+            void ensureProjectCreationScheduleTemplate();
         }
     }
     renderTrackerProjectsSubNav();
@@ -7389,7 +7311,217 @@ function refreshProjectScheduleViews(projId) {
     if (drawerTargetsProject) renderProjectWorkItemDrawer();
 }
 
-function beginStepScheduleAdjustment(projId, stepId) {
+function getScheduleTemplateCalendar(anchorDate) {
+    return getProjectCreationScheduleCalendar(anchorDate);
+}
+
+function shiftScheduleTemplateWorkingDate(value, offset, scheduleEngine, calendar) {
+    const movement = Number(offset) || 0;
+    if (!movement) return scheduleEngine.toISODate(scheduleEngine.addWorkingDays(value, 1, calendar));
+    if (movement > 0) {
+        return scheduleEngine.toISODate(scheduleEngine.addWorkingDays(value, movement + 1, calendar));
+    }
+    return scheduleEngine.toISODate(scheduleEngine.subtractWorkingDays(value, Math.abs(movement) + 1, calendar));
+}
+
+function resolveTemplateCascadeSchedule(templateApi, template, anchorDate, calendar, scheduleEngine) {
+    const seeded = templateApi.instantiateScheduleTemplate(template, anchorDate, { calendar });
+    const seededById = new Map(seeded.tasks.map(task => [String(task.id), task]));
+    const firstStart = seeded.tasks.map(task => task.plannedStart).sort()[0];
+    const scheduled = scheduleEngine.scheduleProject(template.workflowStepIds.map(stepId => {
+        const id = String(stepId);
+        const task = template.tasks[id];
+        const seededTask = seededById.get(id);
+        return {
+            id,
+            name: `Bước ${id}`,
+            // Các bước có tiền nhiệm chỉ nhận mốc sớm nhất. Ngày của chúng
+            // phải do liên kết trong mẫu quyết định, không bị ngày neo cũ
+            // giữ lại khi Owner/Admin đổi bước neo của mẫu.
+            start: task.dependencies.length ? firstStart : seededTask.plannedStart,
+            durationWorkingDays: task.durationWorkingDays,
+            dependencies: task.dependencies
+        };
+    }), { calendar });
+    return { ...scheduled, template: seeded.template, anchorDate: seeded.anchorDate };
+}
+
+function instantiateTemplateFromReferenceStep(templateApi, template, referenceStepId, referenceStartDate, calendar, scheduleEngine) {
+    let anchorDate = referenceStartDate;
+    let scheduled = null;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+        scheduled = resolveTemplateCascadeSchedule(templateApi, template, anchorDate, calendar, scheduleEngine);
+        const referenceTask = scheduled.tasks.find(task => String(task.id) === String(referenceStepId));
+        if (!referenceTask) {
+            throw new Error(`Mẫu tiến độ chưa bật ${getTemplateProposalTaskName(referenceStepId)}.`);
+        }
+        const offset = scheduleEngine.workingDayOffset(referenceTask.plannedStart, referenceStartDate, calendar);
+        if (offset === 0) return scheduled;
+        anchorDate = shiftScheduleTemplateWorkingDate(anchorDate, offset, scheduleEngine, calendar);
+    }
+    throw new Error(`Không thể đặt ${getTemplateProposalTaskName(referenceStepId)} làm mốc cho mẫu tiến độ hiện tại.`);
+}
+
+function getTemplateProposalTaskName(stepId) {
+    return getTrackerStepTitle(STEPS_DATA.find(step => String(step.id) === String(stepId)) || { id: stepId });
+}
+
+function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedule, template, createdAt = new Date().toISOString()) {
+    const templateApi = getProjectCreationScheduleApi();
+    const scheduleEngine = window.ProjectScheduleEngine || globalThis.ProjectScheduleEngine;
+    const activeStepIds = getProjectWorkflowStepIds(project).map(String);
+    const normalizedChangedStepId = String(changedStepId);
+    const changedStart = String(changedStepSchedule?.plannedStartDate || '');
+    const changedFinish = String(changedStepSchedule?.plannedDeadlineDate || '');
+    const changedDuration = Number(changedStepSchedule?.plannedDurationWorkingDays) || 0;
+    if (!['1', '2'].includes(normalizedChangedStepId) || !activeStepIds.includes(normalizedChangedStepId)) {
+        throw new Error('Chỉ Bước 1 hoặc Bước 2 mới có thể làm mốc áp dụng tiến độ chuẩn.');
+    }
+    if (!changedStart || !changedFinish || !changedDuration || !templateApi?.instantiateScheduleTemplate || !scheduleEngine?.toISODate) {
+        throw new Error('Lịch của bước mốc chưa đủ thông tin để áp dụng tiến độ chuẩn.');
+    }
+    if (normalizedChangedStepId === '1' && !activeStepIds.includes('2')) {
+        throw new Error('Cần áp dụng Bước 2 để tính các thủ tục còn lại từ mốc Bước 1.');
+    }
+
+    const calendar = getScheduleTemplateCalendar(changedStart);
+    if (!calendar) throw new Error('Bộ máy lịch chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
+    const templateForCascade = JSON.parse(JSON.stringify(template));
+    if (!templateForCascade?.tasks?.[normalizedChangedStepId]) {
+        throw new Error(`Mẫu tiến độ chưa bật ${getTemplateProposalTaskName(normalizedChangedStepId)}.`);
+    }
+    // Bước mốc được người dùng vừa nhập là dữ liệu thực tế. Giữ thời lượng đó
+    // để mọi liên kết sau mốc được tính từ đúng lịch đã lưu, thay vì giả định
+    // thời lượng cũ trong mẫu chung.
+    templateForCascade.tasks[normalizedChangedStepId].durationWorkingDays = changedDuration;
+    const scheduled = instantiateTemplateFromReferenceStep(
+        templateApi,
+        templateForCascade,
+        normalizedChangedStepId,
+        changedStart,
+        calendar,
+        scheduleEngine
+    );
+    const scheduledById = new Map(scheduled.tasks.map(task => [String(task.id), task]));
+    const existingTask = stepId => ({
+        plannedStart: String(project.startDates?.[stepId] || project.schedule?.tasks?.[stepId]?.plannedStart || ''),
+        plannedFinish: String(project.deadlines?.[stepId] || project.schedule?.tasks?.[stepId]?.plannedFinish || ''),
+        durationWorkingDays: Number(project.stepDurations?.[stepId] || project.schedule?.tasks?.[stepId]?.durationWorkingDays) || 0
+    });
+    const toProposalTask = stepId => {
+        const scheduledTask = scheduledById.get(stepId);
+        const existing = existingTask(stepId);
+        const useCurrentAnchor = stepId === normalizedChangedStepId;
+        const preserveEarlierAnchor = normalizedChangedStepId === '2' && stepId === '1' && existing.plannedStart && existing.plannedFinish && existing.durationWorkingDays;
+        const source = useCurrentAnchor
+            ? { plannedStart: changedStart, plannedFinish: changedFinish, durationWorkingDays: changedDuration }
+            : preserveEarlierAnchor
+                ? existing
+                : scheduledTask;
+        if (!source?.plannedStart || !source?.plannedFinish || !source?.durationWorkingDays) {
+            throw new Error(`Không thể lập lịch chuẩn cho ${getTemplateProposalTaskName(stepId)}.`);
+        }
+        return {
+            id: stepId,
+            name: getTemplateProposalTaskName(stepId),
+            plannedStart: source.plannedStart,
+            plannedFinish: source.plannedFinish,
+            durationWorkingDays: Number(source.durationWorkingDays),
+            dependencies: (scheduledTask?.dependencies || [])
+                .filter(dependency => activeStepIds.includes(String(dependency.predecessorId)))
+                .map(dependency => ({ ...dependency }))
+        };
+    };
+    const tasks = activeStepIds.map(toProposalTask);
+    const projectStart = tasks.map(task => task.plannedStart).sort()[0];
+    const projectFinish = tasks.map(task => task.plannedFinish).sort().at(-1);
+    return {
+        id: `template_cascade_${String(project.id)}_${Date.now()}`,
+        type: 'template',
+        status: 'draft',
+        createdAt,
+        createdBy: 'Hệ thống',
+        reason: `Áp dụng mẫu tiến độ sau khi điều chỉnh ${getTemplateProposalTaskName(normalizedChangedStepId)}.`,
+        template: {
+            id: String(scheduled.template.id || 'default'),
+            revision: Number(scheduled.template.revision) || 0,
+            name: String(scheduled.template.name || 'Mẫu tiến độ mặc định'),
+            anchorStepId: String(scheduled.template.anchorStepId || '2'),
+            anchorDate: scheduled.anchorDate,
+            createdAt
+        },
+        workflowStepIds: activeStepIds.map(Number),
+        proposedSchedule: {
+            projectStart,
+            projectFinish,
+            projectDurationWorkingDays: Number(scheduled.projectDurationWorkingDays) || 0,
+            tasks
+        }
+    };
+}
+
+function showTemplateCascadeChoice(project, stepId) {
+    if (typeof document === 'undefined' || !document.body?.appendChild) {
+        return Promise.resolve(Boolean(window.confirm?.('Áp dụng tiến độ chuẩn cho các thủ tục còn lại sau khi lưu bước mốc này?')));
+    }
+    let modal = document.getElementById('trackerTemplateCascadeModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'trackerTemplateCascadeModal';
+        modal.className = 'comment-modal-overlay hidden';
+        modal.innerHTML = `
+            <div class="comment-modal-box tracker-template-cascade-box" role="dialog" aria-modal="true" aria-labelledby="trackerTemplateCascadeTitle">
+                <div class="comment-modal-head">
+                    <div><strong id="trackerTemplateCascadeTitle">Áp dụng tiến độ chuẩn?</strong><span>Tiến độ dự án</span></div>
+                    <button type="button" class="comment-modal-close" aria-label="Tự đặt lịch"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                </div>
+                <div class="comment-modal-body"><p class="tracker-template-cascade-message"></p></div>
+                <div class="comment-modal-actions">
+                    <button type="button" class="comment-secondary-btn" data-template-cascade-choice="manual">Tự đặt lịch</button>
+                    <button type="button" class="comment-primary-btn" data-template-cascade-choice="template">Áp dụng tiến độ chuẩn</button>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
+    }
+    const title = getTemplateProposalTaskName(stepId);
+    modal.querySelector('.tracker-template-cascade-message').textContent = `Sau khi lưu ${title}, bạn có muốn áp dụng mẫu tiến độ chuẩn cho các thủ tục còn lại không? Bạn vẫn có thể sửa từng lịch sau đó.`;
+    modal.classList.remove('hidden');
+    return new Promise(resolve => {
+        let settled = false;
+        const onKeydown = event => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                finish(false);
+            }
+        };
+        const finish = value => {
+            if (settled) return;
+            settled = true;
+            modal.removeEventListener('keydown', onKeydown);
+            modal.classList.add('hidden');
+            resolve(value);
+        };
+        const close = modal.querySelector('.comment-modal-close');
+        const manual = modal.querySelector('[data-template-cascade-choice="manual"]');
+        const templateButton = modal.querySelector('[data-template-cascade-choice="template"]');
+        close.onclick = () => finish(false);
+        manual.onclick = () => finish(false);
+        templateButton.onclick = () => finish(true);
+        modal.onclick = event => { if (event.target === modal) finish(false); };
+        modal.addEventListener('keydown', onKeydown);
+        templateButton.focus?.({ preventScroll: true });
+    });
+}
+
+function canOfferTemplateCascade(project, stepId) {
+    const id = String(stepId);
+    return ['1', '2'].includes(id)
+        && isBaseProcedureIteration(getStepActiveIteration(project, Number(stepId)))
+        && getProjectWorkflowStepIds(project).includes(Number(stepId))
+        && (id === '2' || getProjectWorkflowStepIds(project).includes(2));
+}
+
+async function beginStepScheduleAdjustment(projId, stepId) {
     if (!requireProjectScheduleManageAccess()) return;
     const proj = projects.find(project => project.id === projId);
     if (!proj) return;
@@ -7398,11 +7530,16 @@ function beginStepScheduleAdjustment(projId, stepId) {
         showProjectWorkflowToast('Đang đồng bộ kế hoạch deadline. Vui lòng thử lại sau giây lát.', 'warning');
         return;
     }
+    const shouldOfferTemplate = canOfferTemplateCascade(proj, stepId);
+    const applyTemplateCascade = shouldOfferTemplate
+        ? await showTemplateCascadeChoice(proj, stepId)
+        : false;
     const draft = getScheduleDraft(proj);
     draft.adjustingSteps = draft.adjustingSteps || {};
     draft.adjustingSteps[stepId] = {
         startedAt: new Date().toISOString(),
-        expectedScheduleRevision: getProjectWorkItemScheduleExpectedRevision(proj, stepId)
+        expectedScheduleRevision: getProjectWorkItemScheduleExpectedRevision(proj, stepId),
+        applyTemplateCascade
     };
     refreshProjectScheduleViews(projId);
     requestAnimationFrame(() => focusStepSchedule(projId, stepId));
@@ -7638,6 +7775,39 @@ function applyProjectWorkItemScheduleResult(project, stepId, payload, result = {
     });
 }
 
+async function applyTemplateCascadeAfterAnchorSave(project, stepId, stepSchedule) {
+    const loadTemplate = window.dLegalCloudStore?.getDefaultScheduleTemplate;
+    const acceptProposal = window.dLegalCloudStore?.acceptProjectScheduleProposal;
+    const flush = window.flushDLegalProjectChanges;
+    const applyAggregate = window.applyDLegalProjectAggregateMutation;
+    if (typeof loadTemplate !== 'function' || typeof acceptProposal !== 'function' || typeof flush !== 'function' || typeof applyAggregate !== 'function') {
+        throw new Error('Dịch vụ áp dụng tiến độ chuẩn chưa sẵn sàng. Lịch của bước mốc đã được lưu; hãy thử lại sau.');
+    }
+    const template = await loadTemplate();
+    const proposal = buildTemplateCascadeProposal(project, stepId, stepSchedule, template);
+    project.schedule = project.schedule || {};
+    project.schedule.proposals = [...(project.schedule.proposals || []), proposal];
+    saveProjectsState();
+    const savedDraft = await flush();
+    if (!savedDraft?.ok) {
+        throw new Error(savedDraft?.error?.message || 'Không thể lưu đề xuất tiến độ chuẩn.');
+    }
+    const expectedRevision = window.getDLegalProjectsRevision?.();
+    if (!Number.isInteger(expectedRevision)) {
+        throw new Error('Không thể xác nhận revision dữ liệu dự án hiện tại.');
+    }
+    const accepted = await acceptProposal({
+        projectId: project.id,
+        proposalId: proposal.id,
+        expectedRevision,
+        reason: proposal.reason
+    });
+    if (!accepted?.ok || !applyAggregate(accepted)) {
+        throw new Error(accepted?.error?.message || 'Không thể áp dụng tiến độ chuẩn cho các thủ tục còn lại.');
+    }
+    return accepted;
+}
+
 async function saveStepScheduleDraft(projId, stepId) {
     if (!requireProjectScheduleManageAccess()) return;
     const proj = projects.find(project => project.id === projId);
@@ -7652,6 +7822,7 @@ async function saveStepScheduleDraft(projId, stepId) {
         showTrackerScheduleNotice('Chưa có thay đổi', 'Bạn chưa thay đổi lịch của thủ tục này.');
         return;
     }
+    const cascadeRequested = draft.adjustingSteps?.[stepId]?.applyTemplateCascade === true;
     const payload = buildProjectWorkItemSchedulePayload(proj, stepId, '');
     const hasIncompleteStepSchedule = !payload.stepSchedule.plannedStartDate
         || !payload.stepSchedule.plannedDeadlineDate
@@ -7724,18 +7895,30 @@ async function saveStepScheduleDraft(projId, stepId) {
         showTrackerScheduleNotice('Chưa thể lưu kế hoạch', 'Dịch vụ lưu kế hoạch chưa sẵn sàng. Bản nháp vẫn được giữ trên màn hình và chưa thay đổi dữ liệu chính thức.');
         return;
     }
+    let anchorSaved = false;
     try {
         const result = await saveSchedule(String(proj.id), payload);
         if (!result || result.ok === false) throw new Error(result?.message || 'Máy chủ không xác nhận kế hoạch.');
         applyProjectWorkItemScheduleResult(proj, stepId, payload, result);
+        anchorSaved = true;
+        if (cascadeRequested) {
+            await applyTemplateCascadeAfterAnchorSave(proj, stepId, payload.stepSchedule);
+        }
         refreshProjectScheduleViews(projId);
         showTrackerScheduleNotice(
             hasPlan ? `Đã lưu điều chỉnh ${Math.max(1, Number(result.version) || 1)}` : 'Đã lưu kế hoạch ban đầu',
-            `${payload.workItems.length} deadline đầu việc đã được liên kết với lịch thủ tục.`
+            cascadeRequested
+                ? 'Tiến độ chuẩn đã được áp dụng cho các thủ tục còn lại. Bạn vẫn có thể sửa từng lịch khi cần.'
+                : `${payload.workItems.length} deadline đầu việc đã được liên kết với lịch thủ tục.`
         );
     } catch (error) {
         console.error('Không thể lưu kế hoạch deadline đầu việc.', error);
-        showTrackerScheduleNotice('Không thể lưu kế hoạch', error?.message || 'Vui lòng tải lại dữ liệu và thử lại.');
+        showTrackerScheduleNotice(
+            cascadeRequested && anchorSaved ? 'Đã lưu bước mốc, chưa áp dụng được mẫu' : 'Không thể lưu kế hoạch',
+            cascadeRequested && anchorSaved
+                ? `${error?.message || 'Không thể áp dụng tiến độ chuẩn cho các thủ tục còn lại.'} Bạn có thể thử lại khi sửa lịch bước mốc.`
+                : (error?.message || 'Vui lòng tải lại dữ liệu và thử lại.')
+        );
     }
 }
 
@@ -10975,25 +11158,20 @@ async function createNewProject() {
         return;
     }
 
-    const scheduleMode = getProjectCreationScheduleMode();
     let scheduleSetup;
     try {
-        if (scheduleMode === PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE) {
-            const template = projectCreationScheduleState.template
-                || await ensureProjectCreationScheduleTemplate();
-            if (!template) {
-                alert(projectCreationScheduleState.error || 'Không thể tải mẫu tiến độ. Vui lòng thử lại.');
-                return;
-            }
-            scheduleSetup = buildProjectCreationScheduleSetup({
-                mode: scheduleMode,
-                template,
-                anchorDate: document.getElementById('newProjScheduleAnchor')?.value || '',
-                appliedAt: new Date().toISOString()
-            });
-        } else {
-            scheduleSetup = buildProjectCreationScheduleSetup({ mode: scheduleMode });
+        const template = projectCreationScheduleState.template
+            || await ensureProjectCreationScheduleTemplate();
+        if (!template) {
+            alert(projectCreationScheduleState.error || 'Không thể tải mẫu tiến độ chuẩn. Vui lòng thử lại.');
+            return;
         }
+        scheduleSetup = buildProjectCreationScheduleSetup({
+            mode: PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE,
+            template,
+            anchorDate: formatDateInputValue(getLocalToday()),
+            appliedAt: new Date().toISOString()
+        });
     } catch (error) {
         alert(error?.message || 'Không thể tạo lịch dự án từ mẫu đã chọn.');
         return;
@@ -11099,12 +11277,6 @@ async function createNewProject() {
     if (provinceSelect) provinceSelect.value = '';
     const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
     if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
-    const templateModeInput = document.querySelector('input[name="newProjectScheduleMode"][value="template"]');
-    if (templateModeInput) templateModeInput.checked = true;
-    const scheduleAnchor = document.getElementById('newProjScheduleAnchor');
-    if (scheduleAnchor) scheduleAnchor.value = formatDateInputValue(getLocalToday());
-    renderProjectCreationSchedulePreview();
-
     renderTracker();
     selectProject(newId);
 }

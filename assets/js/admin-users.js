@@ -513,7 +513,7 @@
     function renderScheduleTemplateGrid() {
         const head = document.createElement('div');
         head.className = 'admin-schedule-grid-head';
-        ['Dùng', 'Thủ tục', 'Ngày', 'Tiền nhiệm · liên kết · trễ'].forEach(label => {
+        ['Dùng', 'Thủ tục', 'Thời lượng', 'Liên kết phụ thuộc'].forEach(label => {
             const cell = document.createElement('span');
             cell.textContent = label;
             head.append(cell);
@@ -692,6 +692,76 @@
         });
     }
 
+    function renderScheduleTemplateGanttLinks(tasks, rows, body, start, calendar, daySpan, engine) {
+        const links = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        links.classList.add('admin-schedule-gantt-links');
+        links.setAttribute('aria-hidden', 'true');
+        const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+        marker.id = 'adminScheduleGanttArrow';
+        marker.setAttribute('viewBox', '0 0 8 8');
+        marker.setAttribute('refX', '7');
+        marker.setAttribute('refY', '4');
+        marker.setAttribute('markerWidth', '5');
+        marker.setAttribute('markerHeight', '5');
+        marker.setAttribute('orient', 'auto');
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        arrow.setAttribute('d', 'M 0 0 L 8 4 L 0 8 z');
+        arrow.setAttribute('class', 'admin-schedule-gantt-arrow');
+        marker.append(arrow);
+        const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+        defs.append(marker);
+        links.append(defs);
+        const taskIndex = new Map(tasks.map((task, index) => [String(task.id), index]));
+        const tracks = rows.map(row => row.querySelector('.admin-schedule-gantt-track'));
+        const hasTrackGeometry = tracks.every(track => (
+            track && Number(track.offsetWidth) > 0 && Number(track.offsetHeight) > 0
+        ));
+        const overlayWidth = Math.max(1, Number(body.scrollWidth) || Number(body.clientWidth) || 0);
+        const overlayHeight = Math.max(1, Number(body.scrollHeight) || Number(body.clientHeight) || 0);
+        if (hasTrackGeometry) {
+            links.setAttribute('viewBox', `0 0 ${overlayWidth} ${overlayHeight}`);
+            links.setAttribute('preserveAspectRatio', 'none');
+            links.style.width = `${overlayWidth}px`;
+            links.style.height = `${overlayHeight}px`;
+        } else {
+            links.setAttribute('viewBox', `0 0 1000 ${Math.max(1, tasks.length) * 34}`);
+            links.setAttribute('preserveAspectRatio', 'none');
+        }
+        const edge = (task, side) => {
+            const taskIndexValue = taskIndex.get(String(task.id));
+            const track = tracks[taskIndexValue];
+            const trackWidth = hasTrackGeometry ? Number(track.offsetWidth) : 1000;
+            const trackLeft = hasTrackGeometry ? Number(track.offsetLeft) : 0;
+            const left = trackLeft + engine.workingDayOffset(start, task.plannedStart, calendar) / daySpan * trackWidth;
+            const width = task.durationWorkingDays / daySpan * trackWidth;
+            return side === 'finish' ? left + width : left;
+        };
+        tasks.forEach((task, successorIndex) => {
+            (task.dependencies || []).forEach(dependency => {
+                const predecessorIndex = taskIndex.get(String(dependency.predecessorId));
+                if (predecessorIndex === undefined) return;
+                const predecessor = tasks[predecessorIndex];
+                const type = String(dependency.type || 'FS').toUpperCase();
+                const sourceX = edge(predecessor, ['FS', 'FF'].includes(type) ? 'finish' : 'start');
+                const targetX = edge(task, ['FF', 'SF'].includes(type) ? 'finish' : 'start');
+                const sourceY = hasTrackGeometry
+                    ? Number(tracks[predecessorIndex].offsetTop) + Number(tracks[predecessorIndex].offsetHeight) / 2
+                    : predecessorIndex * 34 + 14;
+                const targetY = hasTrackGeometry
+                    ? Number(tracks[successorIndex].offsetTop) + Number(tracks[successorIndex].offsetHeight) / 2
+                    : successorIndex * 34 + 14;
+                const maximumX = hasTrackGeometry ? overlayWidth - 8 : 980;
+                const bendX = Math.max(sourceX + 10, Math.min(maximumX, (sourceX + targetX) / 2));
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('class', 'admin-schedule-gantt-link');
+                path.setAttribute('marker-end', 'url(#adminScheduleGanttArrow)');
+                path.setAttribute('d', `M ${sourceX} ${sourceY} H ${bendX} V ${targetY} H ${targetX}`);
+                links.append(path);
+            });
+        });
+        return links;
+    }
+
     function renderScheduleTemplateGantt() {
         const Template = window.DLegalScheduleTemplate;
         const engine = window.ProjectScheduleEngine;
@@ -745,6 +815,16 @@
                 return row;
             });
             elements.scheduleTemplateGantt.replaceChildren(axis, ...rows);
+            const links = renderScheduleTemplateGanttLinks(
+                tasks,
+                rows,
+                elements.scheduleTemplateGantt,
+                start,
+                calendar,
+                daySpan,
+                engine
+            );
+            elements.scheduleTemplateGantt.prepend(links);
         } catch (error) {
             elements.scheduleTemplateGantt.textContent = error?.message || 'Mẫu tiến độ không hợp lệ.';
         }

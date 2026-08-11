@@ -208,27 +208,6 @@
                             </select>
                         </label>
                     </div>
-                    <fieldset class="tracker-create-schedule" id="newProjScheduleSection">
-                        <legend>Khởi tạo tiến độ</legend>
-                        <div class="tracker-create-schedule-modes" role="radiogroup" aria-label="Cách lập tiến độ dự án">
-                            <label class="tracker-create-schedule-mode">
-                                <input type="radio" name="newProjectScheduleMode" value="template" checked onchange="updateProjectCreationScheduleMode()">
-                                <span><strong>Áp dụng mẫu tiến độ</strong><small>Nhận lịch gợi ý; vẫn có thể điều chỉnh sau.</small></span>
-                            </label>
-                            <label class="tracker-create-schedule-mode">
-                                <input type="radio" name="newProjectScheduleMode" value="manual" onchange="updateProjectCreationScheduleMode()">
-                                <span><strong>Tự lập kế hoạch</strong><small>Tạo dự án không có ngày kế hoạch.</small></span>
-                            </label>
-                        </div>
-                        <label class="tracker-create-field" id="newProjScheduleAnchorField">
-                            <span>Ngày bắt đầu dự kiến Bước 2 — Quy hoạch 1/500</span>
-                            <input type="date" id="newProjScheduleAnchor" class="tracker-filter-input" onchange="renderProjectCreationSchedulePreview()">
-                        </label>
-                        <div class="tracker-create-schedule-notice" id="newProjScheduleTemplateNotice">
-                            <span id="newProjSchedulePreview" aria-live="polite">Đang tải mẫu tiến độ…</span>
-                            <button type="button" class="tracker-create-schedule-retry" onclick="retryProjectCreationScheduleTemplate()">Thử lại</button>
-                        </div>
-                    </fieldset>
                     <label class="tracker-create-field tracker-rendering-upload">
                         <span>Logo dự án</span>
                         <span class="tracker-file-input-control">
@@ -958,7 +937,7 @@
     <script src="assets/js/schedule-template.js?v=20260810-01"></script>
     <script src="assets/js/schedule-manager.js?v=20260810-02"></script>
     <script src="assets/js/core.js?v=20260810-02"></script>
-    <script src="assets/js/tracker.js?v=20260810-06"></script>
+    <script src="assets/js/tracker.js?v=20260811-01"></script>
     <script src="assets/js/roadmap.js?v=20260730-05"></script>
     <script src="assets/js/library.js?v=20260803-03"></script>
     <script src="assets/js/internal-data.js?v=20260805-09"></script>

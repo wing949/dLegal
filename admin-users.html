@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/00-design-tokens.css?v=20260731-01">
-    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260727-01">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260811-01">
 </head>
 <body class="auth-page admin-page">
     <header class="admin-topbar">
@@ -59,7 +59,9 @@
             </div>
         </div>
 
-        <nav class="admin-section-tabs" role="tablist" aria-label="Nội dung quản trị">
+        <div class="admin-workspace-layout">
+        <aside class="admin-side-nav-shell" aria-label="Điều hướng quản trị">
+        <nav class="admin-section-tabs admin-side-nav" role="tablist" aria-label="Nội dung quản trị">
             <button class="admin-section-tab is-active" id="memberAdminTab" type="button" role="tab"
                 aria-selected="true" aria-controls="memberAdminPanel">
                 <i class="fa-solid fa-users" aria-hidden="true"></i> Người dùng
@@ -73,6 +75,8 @@
                 <i class="fa-solid fa-chart-gantt" aria-hidden="true"></i> Mẫu tiến độ
             </button>
         </nav>
+        </aside>
+        <div class="admin-workspace-content">
 
         <section id="memberAdminPanel" role="tabpanel" aria-labelledby="memberAdminTab">
         <section class="admin-stats" aria-label="Thống kê người dùng">
@@ -300,6 +304,8 @@
                 </div>
             </section>
         </section>
+        </div>
+        </div>
     </main>
 
     <dialog class="auth-dialog" id="createMemberDialog" aria-labelledby="createMemberTitle">
@@ -502,6 +508,6 @@
     <script src="/assets/js/firebase-config.js?v=20260723-05"></script>
     <script src="/assets/js/schedule-engine.js?v=20260810-01"></script>
     <script src="/assets/js/schedule-template.js?v=20260810-01"></script>
-    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260810-01"></script>
+    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260811-01"></script>
 </body>
 </html>

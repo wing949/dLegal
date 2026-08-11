@@ -744,6 +744,23 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 8px;
 }
 
+.admin-workspace-layout {
+    display: grid;
+    grid-template-columns: 212px minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+}
+
+.admin-side-nav-shell {
+    position: sticky;
+    top: 18px;
+    min-width: 0;
+}
+
+.admin-workspace-content {
+    min-width: 0;
+}
+
 .admin-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1208,6 +1225,17 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-bottom: 1px solid var(--auth-border);
 }
 
+.admin-section-tabs.admin-side-nav {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-card);
+    background: var(--auth-surface);
+    box-shadow: var(--shadow-sm);
+}
+
 .admin-section-tab {
     display: inline-flex;
     min-height: 40px;
@@ -1230,6 +1258,19 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-section-tab.is-active {
     border-bottom-color: var(--auth-blue);
+}
+
+.admin-side-nav .admin-section-tab {
+    width: 100%;
+    justify-content: flex-start;
+    border: 1px solid transparent;
+    border-bottom: 1px solid transparent;
+    border-radius: var(--radius-control);
+}
+
+.admin-side-nav .admin-section-tab.is-active {
+    border-color: color-mix(in srgb, var(--auth-blue) 34%, var(--auth-border));
+    background: var(--auth-blue-soft);
 }
 
 .admin-permission-card {
@@ -1560,7 +1601,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-schedule-template-layout {
     display: grid;
-    grid-template-columns: minmax(430px, .95fr) minmax(480px, 1.05fr);
+    grid-template-columns: minmax(450px, .92fr) minmax(500px, 1.08fr);
     gap: 12px;
 }
 
@@ -1580,7 +1621,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-schedule-grid-head,
 .admin-schedule-grid-row {
     display: grid;
-    grid-template-columns: 32px minmax(150px, 1fr) 78px minmax(180px, 1.4fr);
+    grid-template-columns: 32px minmax(160px, 1fr) 92px minmax(196px, 1.25fr);
     align-items: center;
     gap: 8px;
     padding: 8px 10px;
@@ -1598,6 +1639,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-schedule-grid-row + .admin-schedule-grid-row {
     border-top: 1px solid color-mix(in srgb, var(--auth-border) 70%, var(--auth-surface));
+}
+
+.admin-schedule-grid-row {
+    min-height: 58px;
 }
 
 .admin-schedule-grid-row.is-disabled {
@@ -1723,6 +1768,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-schedule-gantt-body {
+    position: relative;
     overflow-x: auto;
     padding: 10px;
 }
@@ -1733,6 +1779,35 @@ body.auth-page.auth-landing-page .auth-login-shell {
     grid-template-columns: 150px minmax(360px, 1fr);
     min-width: 520px;
     gap: 8px;
+}
+
+.admin-schedule-gantt-axis,
+.admin-schedule-gantt-row {
+    position: relative;
+    z-index: 2;
+}
+
+.admin-schedule-gantt-links {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.admin-schedule-gantt-link {
+    fill: none;
+    stroke: color-mix(in srgb, var(--auth-blue-dark) 58%, var(--auth-border));
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.admin-schedule-gantt-arrow {
+    fill: color-mix(in srgb, var(--auth-blue-dark) 58%, var(--auth-border));
 }
 
 .admin-schedule-gantt-axis {
@@ -1819,6 +1894,32 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 @media (max-width: 900px) {
+    .admin-workspace-layout {
+        display: block;
+    }
+
+    .admin-side-nav-shell {
+        position: static;
+        margin-bottom: 14px;
+    }
+
+    .admin-section-tabs.admin-side-nav {
+        display: flex;
+        overflow-x: auto;
+        padding: 4px;
+        border-radius: var(--radius-control);
+        scrollbar-width: none;
+    }
+
+    .admin-section-tabs.admin-side-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .admin-side-nav .admin-section-tab {
+        width: auto;
+        flex: 0 0 auto;
+    }
+
     .admin-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
