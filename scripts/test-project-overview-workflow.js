@@ -589,6 +589,10 @@ function testContracts() {
     const equalHeightControlRule = getCssRuleBody(workflowCss, equalHeightControlSelector);
     assert.match(equalHeightControlRule, /height:\s*30px\s*;/, 'Điều khiển trong ba cột phải cao bằng nhau');
     assert.match(equalHeightControlRule, /min-height:\s*30px\s*;/, 'Chiều cao điều khiển không được co theo nội dung');
+    const avatarOnlyAssigneeRule = getCssRuleBody(workflowCss, '.pwi-work-assignee-cell > .pwi-assignee.pwi-assignee--avatar-only');
+    assert.match(avatarOnlyAssigneeRule, /height:\s*41px\s*;/, 'Nút avatar phải đủ cao cho hình tròn 37px và padding dọc.');
+    assert.match(avatarOnlyAssigneeRule, /min-height:\s*41px\s*;/, 'Avatar không được co về chiều cao badge 30px.');
+    assert.doesNotMatch(avatarOnlyAssigneeRule, /overflow:\s*visible\s*;/, 'Avatar không được tràn ngang sang cột Trạng thái khi có nhiều người phụ trách.');
     const workListShellRule = getCssRuleBody(workflowCss, '.pending-docs-panel.compliance-detail-docs');
     assert.match(workListShellRule, /flex:\s*1\s+1\s+auto\s*;/, 'Khung danh sách phải phủ phần chiều cao còn lại của section');
     assert.match(workListShellRule, /margin:\s*0\s*;/, 'Khung danh sách không được có lề thụt ngoài');
