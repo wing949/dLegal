@@ -5283,10 +5283,6 @@ function renderRoadmapWorkMatrix() {
                     </div>
                     <div class="roadmap-mindmap-scroll">
                         <div class="roadmap-mindmap">
-                            <div class="mindmap-root">
-                                <h5>Quy trình đầu tư xây dựng</h5>
-                                <span>Luồng pháp lý dự án từ chuẩn bị đầu tư đến thi công, nghiệm thu và vận hành.</span>
-                            </div>
                             <div class="mindmap-branches">
                                 ${stepNodes || '<div class="mindmap-step"><div class="mindmap-step-title">Không có dữ liệu phù hợp với bộ lọc hiện tại.</div></div>'}
                             </div>
