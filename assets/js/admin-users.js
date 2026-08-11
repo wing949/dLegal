@@ -69,7 +69,7 @@
             'scheduleTemplateAdminTab', 'scheduleTemplateAdminPanel', 'refreshScheduleTemplateButton',
             'scheduleTemplateLoadingState', 'scheduleTemplateErrorState', 'scheduleTemplateErrorMessage',
             'scheduleTemplateEditor', 'scheduleTemplateName', 'scheduleTemplateRevision',
-            'scheduleTemplateAnchor', 'scheduleTemplateConfigTab', 'scheduleTemplateGanttTab',
+            'scheduleTemplateAnchorField', 'scheduleTemplateAnchor', 'scheduleTemplateConfigTab', 'scheduleTemplateGanttTab',
             'scheduleTemplateConfigPanel', 'scheduleTemplateGanttPanel', 'scheduleTemplateGrid',
             'scheduleTemplateGantt', 'scheduleTemplateReason', 'saveScheduleTemplateButton',
             'scheduleTemplateSaveError',
@@ -865,6 +865,8 @@
         elements.scheduleTemplateLoadingState.hidden = false;
         elements.scheduleTemplateErrorState.hidden = true;
         elements.scheduleTemplateEditor.hidden = true;
+        elements.scheduleTemplateAnchorField.hidden = true;
+        elements.scheduleTemplateAnchor.disabled = true;
         setButtonBusy(elements.refreshScheduleTemplateButton, true, 'Đang tải…');
         try {
             const result = await client.call('getDefaultScheduleTemplate', {});
@@ -874,6 +876,8 @@
             elements.scheduleTemplateReason.value = '';
             elements.scheduleTemplateLoadingState.hidden = true;
             elements.scheduleTemplateEditor.hidden = false;
+            elements.scheduleTemplateAnchorField.hidden = false;
+            elements.scheduleTemplateAnchor.disabled = false;
             setScheduleTemplateError('');
             renderScheduleTemplateEditor();
         } catch (error) {
