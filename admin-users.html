@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/00-design-tokens.css?v=20260731-01">
-    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260811-03">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260811-04">
 </head>
 <body class="auth-page admin-page">
     <header class="admin-topbar">
@@ -44,21 +44,6 @@
     </header>
 
     <main class="admin-main">
-        <div class="admin-heading-row">
-            <div class="admin-heading">
-                <h1>Quản trị hệ thống</h1>
-                <p>Quản lý thành viên và cấu hình quyền thực tế của từng vai trò trong workspace.</p>
-            </div>
-            <div class="admin-primary-actions" id="adminPrimaryActions" hidden>
-                <button class="auth-button auth-button-secondary" id="openImportDialog" type="button">
-                    <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Nhập CSV
-                </button>
-                <button class="auth-button auth-button-primary" id="openCreateMemberDialog" type="button">
-                    <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Thêm người dùng
-                </button>
-            </div>
-        </div>
-
         <div class="admin-workspace-layout">
         <aside class="admin-side-nav-shell" aria-label="Điều hướng quản trị">
         <nav class="admin-section-tabs admin-side-nav" role="tablist" aria-label="Nội dung quản trị">
@@ -116,9 +101,19 @@
                         <option value="suspended">Đã khóa</option>
                     </select>
                 </div>
-                <button class="auth-button auth-button-secondary auth-button-small" id="refreshMembersButton" type="button">
-                    <i class="fa-solid fa-rotate" aria-hidden="true"></i> Làm mới
-                </button>
+                <div class="admin-toolbar-actions">
+                    <button class="auth-button auth-button-secondary auth-button-small" id="refreshMembersButton" type="button">
+                        <i class="fa-solid fa-rotate" aria-hidden="true"></i> Làm mới
+                    </button>
+                    <div class="admin-primary-actions" id="adminPrimaryActions" hidden>
+                        <button class="auth-button auth-button-secondary" id="openImportDialog" type="button">
+                            <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Nhập CSV
+                        </button>
+                        <button class="auth-button auth-button-primary" id="openCreateMemberDialog" type="button">
+                            <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Thêm người dùng
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <div class="admin-loading" id="memberLoadingState">
@@ -241,10 +236,19 @@
 
         <section id="scheduleTemplateAdminPanel" role="tabpanel" aria-labelledby="scheduleTemplateAdminTab" hidden>
             <section class="admin-card admin-schedule-template-card">
-                <header class="admin-permission-header">
-                    <div>
-                        <span class="admin-eyebrow">Mẫu tiến độ mặc định</span>
-                        <h2>Gantt tham khảo cho dự án mới</h2>
+                <header class="admin-permission-header admin-schedule-template-header">
+                    <div class="admin-schedule-template-copy">
+                        <div class="admin-schedule-template-title-row">
+                            <div class="admin-schedule-template-title-copy">
+                                <span class="admin-eyebrow" id="scheduleTemplateName">Mẫu tiến độ mặc định</span>
+                                <span class="admin-schedule-template-revision" id="scheduleTemplateRevision">Revision 0</span>
+                                <h2>Gantt tham khảo cho dự án mới</h2>
+                            </div>
+                            <label class="auth-field admin-schedule-anchor-field" id="scheduleTemplateAnchorField" hidden>
+                                <span class="auth-label">Bước mốc neo</span>
+                                <select class="auth-select" id="scheduleTemplateAnchor"></select>
+                            </label>
+                        </div>
                         <p>Mỗi dự án nhận một bản sao độc lập; thay đổi tại đây không sửa lịch dự án đã có.</p>
                     </div>
                     <button class="auth-button auth-button-secondary auth-button-small" id="refreshScheduleTemplateButton" type="button">
@@ -262,16 +266,6 @@
                     </div>
                 </div>
                 <div id="scheduleTemplateEditor" hidden>
-                    <div class="admin-schedule-template-head">
-                        <div>
-                            <strong id="scheduleTemplateName">Mẫu tiến độ mặc định</strong>
-                            <span id="scheduleTemplateRevision">Revision 0</span>
-                        </div>
-                        <label class="auth-field admin-schedule-anchor-field">
-                            <span class="auth-label">Bước mốc neo</span>
-                            <select class="auth-select" id="scheduleTemplateAnchor"></select>
-                        </label>
-                    </div>
                     <div class="admin-schedule-mobile-tabs" role="tablist" aria-label="Chế độ mẫu tiến độ">
                         <button type="button" class="is-active" id="scheduleTemplateConfigTab" role="tab" aria-selected="true">Cấu hình</button>
                         <button type="button" id="scheduleTemplateGanttTab" role="tab" aria-selected="false">Gantt</button>
