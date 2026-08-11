@@ -2071,9 +2071,18 @@ body.auth-page.auth-landing-page .auth-login-shell {
     .admin-schedule-gantt-label {
         display: flex;
         min-width: 0;
-        align-items: center;
         padding: 0 10px;
         border-right: 1px solid var(--auth-border);
+    }
+
+    .admin-schedule-gantt-axis-label {
+        align-items: center;
+    }
+
+    .admin-schedule-gantt-label {
+        align-items: stretch;
+        flex-direction: column;
+        justify-content: center;
     }
 
     .admin-schedule-gantt-timeline {
