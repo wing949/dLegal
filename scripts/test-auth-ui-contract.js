@@ -237,6 +237,11 @@ assert.match(
     'Trục và hàng Gantt phải cùng dùng chiều rộng tối thiểu để mobile cuộn mà không lệch ngày với thanh.'
 );
 assert.match(authCss, /\.admin-schedule-gantt-timeline\s*\{[^}]*grid-template-rows:\s*18px\s+30px\s*;/, 'Trục Gantt phải hiển thị riêng hàng tháng và hàng mốc ngày.');
+assert.match(
+    authCss,
+    /\.admin-schedule-gantt-label\s*\{[^}]*flex-direction:\s*column\s*;/,
+    'Nhãn Gantt phải xếp tên thủ tục và “Bước N” theo hai hàng như mẫu tham chiếu.'
+);
 assert.match(adminClient, /admin-schedule-gantt-links/, 'Gantt mẫu tiến độ phải render lớp đường liên kết giữa các bước');
 assert.match(adminClient, /track[?][.]getBoundingClientRect[?][.]/, 'Đường liên kết Gantt phải lấy tọa độ hàng thực tế để không bị lệch');
 assert.match(adminClient, /const bodyRect = body[.]getBoundingClientRect\(\)/, 'Đường liên kết phải quy đổi vị trí thanh theo đúng vùng Gantt thay vì offset lồng nhau');
