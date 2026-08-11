@@ -473,7 +473,7 @@
         activeScheduleStepIds().filter(id => id !== stepId).forEach(id => {
             const option = document.createElement('option');
             option.value = id;
-            option.textContent = id;
+            option.textContent = `B${id}`;
             option.selected = id === String(dependency.predecessorId);
             predecessor.append(option);
         });

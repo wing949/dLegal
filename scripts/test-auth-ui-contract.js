@@ -159,8 +159,8 @@ assert.match(admin, /id="scheduleTemplateAnchorField" hidden/, 'Mốc neo phải
 assert.doesNotMatch(admin, /class="admin-schedule-template-head"/, 'Không được giữ lại hàng tiêu đề mẫu tiến độ cũ, vốn làm phần đầu trang quá cao.');
 assert.match(
     authCss,
-    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-main\s*\{[^}]*display:\s*grid\s*;[^}]*grid-template-columns:\s*270px\s+minmax\(0,\s*1fr\)\s*;[^}]*width:\s*100%\s*;/,
-    'Desktop phải dùng cùng bố cục sidebar trái và workspace phải như ứng dụng chính.'
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-main\s*\{[^}]*display:\s*grid\s*;[^}]*grid-template-columns:\s*220px\s+minmax\(0,\s*1fr\)\s*;[^}]*width:\s*100%\s*;/,
+    'Desktop phải thu gọn menu trái để dành thêm chiều ngang cho vùng quản trị.'
 );
 assert.match(authCss, /\.admin-workspace-layout\s*\{\s*display:\s*contents\s*;\s*\}/, 'Desktop phải đưa menu và vùng nội dung vào cùng lưới quản trị.');
 assert.match(authCss, /\.admin-side-nav-shell\s*\{[^}]*grid-column:\s*1\s*;[^}]*grid-row:\s*1\s*;/, 'Menu quản trị phải cố định ở cột trái đầy chiều cao vùng quản trị.');
@@ -188,8 +188,8 @@ assert.match(
 );
 assert.match(
     authCss,
-    /\.admin-schedule-template-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*3fr\)\s+minmax\(0,\s*7fr\)\s*;/,
-    'Mẫu tiến độ trên desktop rộng phải ưu tiên cột cấu hình và Gantt theo tỷ lệ 3/7.'
+    /\.admin-schedule-template-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*4fr\)\s+minmax\(0,\s*6fr\)\s*;/,
+    'Mẫu tiến độ trên desktop rộng phải ưu tiên đủ chiều ngang cho Danh sách thủ tục và vẫn giữ Gantt ở bên phải.'
 );
 assert.match(
     authCss,
@@ -213,6 +213,11 @@ assert.match(
 );
 assert.match(authCss, /\.admin-schedule-template-revision\s*\{[^}]*font-size:\s*var\(--font-size-xs\)\s*;/, 'Revision của mẫu phải giữ cỡ chữ mobile hiện có.');
 assert.match(adminClient, /admin-schedule-step-controls/, 'Mỗi thủ tục phải có vùng điều khiển riêng để tách hàng tiêu đề khỏi hàng ngày và liên kết.');
+assert.match(
+    adminClient,
+    /option\.textContent\s*=\s*`B\$\{id\}`/,
+    'Tiền nhiệm phải hiển thị rõ mã B6/B7 thay vì chỉ hiện số hoặc bị hiểu nhầm là trùng lặp.'
+);
 assert.match(
     authCss,
     /\.admin-schedule-grid-head,\s*\.admin-schedule-grid-row\s*\{[^}]*grid-template-columns:/,

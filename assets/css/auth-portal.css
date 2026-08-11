@@ -832,6 +832,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
     color: #8492a6;
 }
 
+.admin-toolbar .auth-input,
+.admin-toolbar .auth-select,
+.admin-toolbar .auth-button {
+    height: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+
 .admin-search .auth-input {
     padding-left: 37px;
 }
@@ -1929,7 +1937,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-radius: 50%;
     background: color-mix(in srgb, var(--auth-blue) 14%, var(--auth-surface));
     color: var(--auth-blue-dark);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
 }
 
@@ -2092,7 +2100,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-schedule-template-layout {
-        grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+        grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
     }
 
     .admin-schedule-gantt-head {
@@ -2197,7 +2205,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-main {
         display: grid;
-        grid-template-columns: 270px minmax(0, 1fr);
+        grid-template-columns: 220px minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr);
         width: 100%;
         margin: 0;
