@@ -3470,9 +3470,36 @@ function testDeletedProjectsPurgeBehavior() {
     assert.equal(revoked.membersRequestToken > 0, true, 'Mất quyền Admin phải vô hiệu yêu cầu thành viên đang chạy');
 }
 
+function testRoadmapMindmapRemovesRedundantRootCard() {
+    const { context, elements } = createTrackerContext();
+    const holder = { innerHTML: '' };
+    elements.set('roadmapWorkMatrix', holder);
+
+    vm.runInContext(`
+        STEPS_DATA[0].title = 'Giấy tờ pháp lý của Chủ đầu tư';
+        STEPS_DATA[0].items = [{
+            text: 'Hồ sơ pháp lý áp dụng',
+            law_basis: 'Điều 1 Luật Đầu tư'
+        }];
+    `, context);
+
+    vm.runInContext('renderRoadmapWorkMatrix()', context);
+
+    assert.match(holder.innerHTML, /<h4>Quy trình pháp lý đầu tư dự án xây dựng<\/h4>/, 'Mindmap phải giữ tiêu đề khung.');
+    assert.match(holder.innerHTML, /href="mindmap\.html"/, 'Mindmap phải giữ liên kết Mindmap Tổng thể.');
+    assert.match(holder.innerHTML, /class="mindmap-branches"/, 'Mindmap phải giữ các nhánh thủ tục.');
+    assert.match(holder.innerHTML, /class="mindmap-step"/, 'Mindmap phải render ít nhất một nhánh thủ tục.');
+    assert.equal(
+        holder.innerHTML.includes('class="mindmap-root"'),
+        false,
+        'Mindmap không được render thẻ mô tả quy trình trùng với tiêu đề khung.'
+    );
+}
+
 async function run() {
     testContracts();
     testProjectImageFileControlBehavior();
+    testRoadmapMindmapRemovesRedundantRootCard();
     testProjectionBehavior();
     testConfigurableProjectWorkflowBehavior();
     testProjectCreationScheduleBehavior();
