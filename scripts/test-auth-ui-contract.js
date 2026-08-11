@@ -139,6 +139,20 @@ assert.match(admin, /Không gửi mật khẩu qua email/);
 assert.match(admin, /id="rolePermissionAdminTab"/);
 assert.match(admin, /class="admin-workspace-layout"/, 'Trang quản trị phải có bố cục menu trái và vùng nội dung riêng');
 assert.match(admin, /class="[^"]*\badmin-side-nav\b/, 'Các tab quản trị phải hiển thị trong menu ép cạnh trái trên desktop');
+assert.match(
+    authCss,
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-main\s*\{[^}]*display:\s*grid\s*;[^}]*grid-template-columns:\s*270px\s+minmax\(0,\s*1fr\)\s*;[^}]*width:\s*100%\s*;/,
+    'Desktop phải dùng cùng bố cục sidebar trái và workspace phải như ứng dụng chính.'
+);
+assert.match(authCss, /\.admin-workspace-layout\s*\{\s*display:\s*contents\s*;\s*\}/, 'Desktop phải đưa menu và vùng nội dung vào cùng lưới quản trị.');
+assert.match(authCss, /\.admin-side-nav-shell\s*\{[^}]*grid-column:\s*1\s*;[^}]*grid-row:\s*1\s*\/\s*span\s+2\s*;/, 'Menu quản trị phải cố định ở cột trái đầy chiều cao vùng quản trị.');
+assert.match(authCss, /\.admin-workspace-content\s*\{[^}]*grid-column:\s*2\s*;[^}]*padding:\s*0\s+24px\s*48px\s*;/, 'Nội dung quản trị phải chiếm toàn bộ không gian còn lại bên phải.');
+assert.match(authCss, /\.admin-section-tabs\.admin-side-nav\s*\{[^}]*position:\s*sticky\s*;[^}]*top:\s*calc\(68px\s*\+\s*18px\)\s*;/, 'Menu sticky phải nằm dưới header quản trị khi cuộn trang.');
+assert.match(
+    authCss,
+    /@media\s*\(min-width:\s*901px\)\s*and\s*\(max-width:\s*1300px\)\s*\{[\s\S]*?\.admin-schedule-template-layout\s*\{\s*grid-template-columns:\s*1fr\s*;\s*\}/,
+    'Laptop hẹp phải xếp dọc cấu hình và Gantt để sidebar mới không làm tràn ngang trang.'
+);
 assert.match(adminClient, /admin-schedule-gantt-links/, 'Gantt mẫu tiến độ phải render lớp đường liên kết giữa các bước');
 assert.match(adminClient, /track[?][.]getBoundingClientRect[?][.]/, 'Đường liên kết Gantt phải lấy tọa độ hàng thực tế để không bị lệch');
 assert.match(adminClient, /const bodyRect = body[.]getBoundingClientRect\(\)/, 'Đường liên kết phải quy đổi vị trí thanh theo đúng vùng Gantt thay vì offset lồng nhau');

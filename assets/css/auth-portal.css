@@ -1893,6 +1893,63 @@ body.auth-page.auth-landing-page .auth-login-shell {
     background: #fff9ef;
 }
 
+@media (min-width: 901px) {
+    .admin-main {
+        display: grid;
+        grid-template-columns: 270px minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        width: 100%;
+        margin: 0;
+        padding: 0 0 48px;
+    }
+
+    .admin-heading-row {
+        grid-column: 2;
+        grid-row: 1;
+        margin: 0;
+        padding: 28px 24px 20px;
+    }
+
+    .admin-workspace-layout {
+        display: contents;
+    }
+
+    .admin-side-nav-shell {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        align-self: stretch;
+        position: static;
+        min-width: 0;
+        padding: 22px 14px;
+        border-right: 1px solid var(--auth-border);
+        background: var(--auth-surface);
+    }
+
+    .admin-section-tabs.admin-side-nav {
+        position: sticky;
+        top: calc(68px + 18px);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .admin-workspace-content {
+        grid-column: 2;
+        grid-row: 2;
+        min-width: 0;
+        padding: 0 24px 48px;
+    }
+}
+
+@media (min-width: 901px) and (max-width: 1300px) {
+    .admin-schedule-template-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 900px) {
     .admin-workspace-layout {
         display: block;
