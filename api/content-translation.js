@@ -89,13 +89,18 @@ function resolveNvidiaEndpoint(value = process.env.NVIDIA_API_URL) {
   return DEFAULT_NVIDIA_ENDPOINT;
 }
 
-function resolveNvidiaModel(value = process.env.NVIDIA_AI_MODEL) {
-  const configured = normalizedEnvironment(value);
-  const allowlist = String(process.env.NVIDIA_ALLOWED_MODELS || "")
+function resolveNvidiaModel(
+  value = process.env.NVIDIA_AI_MODEL,
+  legacyValue = process.env.Z_AI_MODEL,
+  allowedModels = process.env.NVIDIA_ALLOWED_MODELS,
+) {
+  const legacyModel = normalizedEnvironment(legacyValue);
+  const configured = normalizedEnvironment(value) || legacyModel;
+  const allowlist = String(allowedModels || "")
     .split(",")
     .map(item => item.trim())
     .filter(Boolean);
-  const allowed = new Set([DEFAULT_MODEL, ...allowlist]);
+  const allowed = new Set([DEFAULT_MODEL, legacyModel, ...allowlist]);
   return configured && allowed.has(configured) ? configured : DEFAULT_MODEL;
 }
 
@@ -325,6 +330,7 @@ module.exports.__test__ = {
   normalizeLocale,
   parseNvidiaSsePayload,
   parseTranslationPayload,
+  resolveNvidiaModel,
   requestModelTranslation,
   resetRateLimitStore: () => rateLimitStore.clear(),
   translateContents,

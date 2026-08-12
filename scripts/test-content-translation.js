@@ -107,6 +107,14 @@ test("content translation preserves source text for Vietnamese and rejects inval
   );
 });
 
+test("content translation honors the legacy configured NVIDIA model", () => {
+  assert.equal(
+    translationApi.__test__.resolveNvidiaModel("", "meta/llama-3.3-70b-instruct", "meta/llama-3.3-70b-instruct"),
+    "meta/llama-3.3-70b-instruct",
+    "Production chỉ còn Z_AI_MODEL phải không bị thay bằng model mặc định.",
+  );
+});
+
 test("content translation supports a bounded upstream timeout for a slow but valid model response", async () => {
   const delayedFetch = (_url, request) => new Promise((resolve, reject) => {
     request.signal.addEventListener("abort", () => {
