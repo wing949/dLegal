@@ -56,7 +56,7 @@ test("content translation caches a safe result and does not send cached text to 
       const payload = JSON.parse(request.body);
       assert.equal(payload.messages.at(-1).content.includes("Tiến độ tổng thể"), true);
       assert.match(payload.messages.at(0).content, /descriptive project, procedure, work-item, document/i, "Tên dự án/đầu việc mô tả phải được dịch; chỉ tên riêng được giữ nguyên.");
-      assert.equal(payload.stream, false, "Dịch nội dung phải nhận toàn bộ JSON thay vì chờ luồng suy luận dài.");
+      assert.equal(payload.stream, true, "Dịch nội dung phải nhận phản hồi luồng để không chờ JSON hoàn tất.");
       assert.deepEqual(payload.chat_template_kwargs, { enable_thinking: false }, "Dịch UI phải tắt chế độ suy luận dài của mô hình.");
       assert.equal(payload.max_tokens, 2000, "Ngân sách đầu ra cần đủ cho một lô UI nhưng không tạo phản hồi quá dài.");
       return nvidiaResponse(["Overall progress", "Actual completion date"]);
@@ -125,6 +125,31 @@ test("content translation supports a bounded upstream timeout for a slow but val
     timeoutMs: 50,
   });
 
+  assert.deepEqual(translated, ["Overall progress"]);
+});
+
+test("content translation reads a streamed model response without waiting for non-stream JSON completion", async () => {
+  let requestBody = null;
+  const translated = await translationApi.__test__.requestModelTranslation({
+    targetLocale: "en",
+    contents: ["Tiến độ tổng thể"],
+    apiKey: "test-key",
+    fetchImpl: async (_url, request) => {
+      requestBody = JSON.parse(request.body);
+      return {
+        ok: true,
+        headers: { get: () => "text/event-stream" },
+        text: async () => [
+          'data: {"choices":[{"delta":{"content":"{\\"translations\\":[\\"Overall progress\\"]}"}}]}',
+          "",
+          "data: [DONE]",
+          "",
+        ].join("\n"),
+      };
+    },
+  });
+
+  assert.equal(requestBody.stream, true, "Dịch nội dung phải yêu cầu phản hồi luồng để nhận byte đầu tiên sớm.");
   assert.deepEqual(translated, ["Overall progress"]);
 });
 
