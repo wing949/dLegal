@@ -135,6 +135,17 @@ function testContracts() {
     }
     includes(app, 'assets/js/schedule-template.js?v=20260810-01', 'Ứng dụng phải tải mẫu tiến độ sau bộ máy lịch');
     includes(tracker, 'function buildProjectCreationScheduleSetup(', 'Tạo dự án phải tạo snapshot lịch từ mẫu thay vì sinh hạn tuần tự');
+    includes(tracker, 'function ensureWorkspaceDeadlineNotificationsSubscription()', 'Cảnh báo phải có helper subscribe dùng chung, không phụ thuộc vào thao tác tạo dự án');
+    assert.match(
+        tracker,
+        /window\.addEventListener\('dlegal:project-access',[\s\S]*?if \(access\.canRead\) ensureWorkspaceDeadlineNotificationsSubscription\(\);/,
+        'Người dùng phải bắt đầu nhận cảnh báo ngay khi có quyền đọc workspace'
+    );
+    assert.doesNotMatch(
+        tracker,
+        /if \(!stopWorkspaceDeadlineNotifications && typeof window\.DLegalCloudStore\?\.subscribeWorkspaceNotifications === 'function'\)/,
+        'Không được chỉ subscribe cảnh báo sau khi tạo một dự án mới'
+    );
     assert.equal(app.includes('newProjectScheduleMode'), false, 'Biểu mẫu thêm dự án không được hiển thị lựa chọn khởi tạo tiến độ');
     assert.equal(app.includes('newProjScheduleAnchor'), false, 'Biểu mẫu thêm dự án không được yêu cầu nhập ngày mốc tiến độ');
     includes(tracker, 'function buildTemplateCascadeProposal(', 'Sửa mốc Bước 1 hoặc 2 phải tạo lịch còn lại từ mẫu chuẩn');

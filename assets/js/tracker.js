@@ -8,6 +8,7 @@ let trackerChartGanttPendingScrollRatio = null;
 let trackerChartViewMode = localStorage.getItem('tracker_chart_view_mode') || 'progress';
 let workspaceDeadlineNotifications = [];
 let stopWorkspaceDeadlineNotifications = null;
+let workspaceDeadlineNotificationsSubscription = null;
 
 if (!['day', 'week', 'month'].includes(trackerChartGanttGranularity)) {
     trackerChartGanttGranularity = 'day';
@@ -3223,6 +3224,28 @@ function showTrackerAlerts() {
     currentProjFilter = 'overdue';
     resetTrackerChartPaging();
     renderTracker();
+}
+
+function ensureWorkspaceDeadlineNotificationsSubscription() {
+    if (stopWorkspaceDeadlineNotifications || workspaceDeadlineNotificationsSubscription) return;
+    const subscribe = window.DLegalCloudStore?.subscribeWorkspaceNotifications;
+    if (typeof subscribe !== 'function') return;
+    const request = Promise.resolve(subscribe(notifications => {
+        workspaceDeadlineNotifications = Array.isArray(notifications) ? notifications : [];
+        updateNotificationBadge();
+        if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
+    })).then(unsubscribe => {
+        if (workspaceDeadlineNotificationsSubscription !== request) {
+            if (typeof unsubscribe === 'function') unsubscribe();
+            return;
+        }
+        stopWorkspaceDeadlineNotifications = typeof unsubscribe === 'function' ? unsubscribe : null;
+    }).catch(() => {}).finally(() => {
+        if (workspaceDeadlineNotificationsSubscription === request) {
+            workspaceDeadlineNotificationsSubscription = null;
+        }
+    });
+    workspaceDeadlineNotificationsSubscription = request;
 }
 
 function getReadNotificationIds() {
@@ -11353,6 +11376,7 @@ window.addEventListener('dlegal:project-access', event => {
     const deletedProjectsButton = document.getElementById('trackerDeletedProjectsButton');
     if (deletedProjectsButton) deletedProjectsButton.hidden = access.canAdmin !== true;
     if (!access.canRead) {
+        workspaceDeadlineNotificationsSubscription = null;
         stopWorkspaceDeadlineNotifications?.();
         stopWorkspaceDeadlineNotifications = null;
         workspaceDeadlineNotifications = [];
@@ -11390,6 +11414,7 @@ window.addEventListener('dlegal:project-access', event => {
         projectWorkflowState.membersLoadedAt = 0;
         return;
     }
+    if (access.canRead) ensureWorkspaceDeadlineNotificationsSubscription();
     if (!access.canAdmin) {
         closeDeletedProjectsModal();
         purgeDeletedProjectsViewState();
@@ -11654,15 +11679,7 @@ async function createNewProject() {
         );
         return;
     }
-    if (!stopWorkspaceDeadlineNotifications && typeof window.DLegalCloudStore?.subscribeWorkspaceNotifications === 'function') {
-        window.DLegalCloudStore.subscribeWorkspaceNotifications(notifications => {
-            workspaceDeadlineNotifications = Array.isArray(notifications) ? notifications : [];
-            updateNotificationBadge();
-            if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
-        }).then(unsubscribe => {
-            stopWorkspaceDeadlineNotifications = typeof unsubscribe === 'function' ? unsubscribe : null;
-        }).catch(() => {});
-    }
+    ensureWorkspaceDeadlineNotificationsSubscription();
 
     await submitIndustrialZoneSuggestionIfNeeded({ industrialPark, province, industrialZoneId });
 

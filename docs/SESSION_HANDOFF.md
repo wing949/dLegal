@@ -1,6 +1,6 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 11/08/2026
+- Cập nhật: 12/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
 
@@ -32,6 +32,7 @@ Git là nguồn chuẩn cho commit mới nhất. Không dò lại toàn bộ rep
 | Firebase đồng bộ | `assets/js/firebase-sync.js`, `firestore.rules`, `storage.rules` |
 | Đăng nhập/phiên | `assets/js/auth-client.mjs`, `assets/js/auth-ui.js`, `api/auth-rpc.js` |
 | Quản trị user/quyền | `admin-users.html`, `assets/js/admin-users.js` |
+| Quản trị nâng cao/cảnh báo | `assets/js/admin-governance.js`, `functions/src/governance.js`, `functions/src/notifications.js`, `api/notification-cron.js` |
 | Báo cáo dự án | logic xuất báo cáo trong `tracker.js`, CSS print |
 | API bảo trì tệp | `api/project-file-maintenance.js`, `api/_project-file-maintenance.js` |
 
@@ -56,6 +57,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 ### Đầu việc và check-in
 
 - Giao trách nhiệm ở cấp đầu việc; hỗ trợ nhiều người phụ trách.
+- Cảnh báo trước hạn/quá hạn chạy mỗi ngày, ghi thông báo nội bộ theo từng đầu việc và tự gửi cho tất cả người phụ trách đang được giao. Deadline riêng của đầu việc được ưu tiên; nếu chưa có projection riêng, hệ thống dùng deadline thủ tục của dự án. Không có danh sách người nhận thủ công; đầu việc chưa phân công không gửi cảnh báo.
 - Có check-in nhanh và check-in đầy đủ, revision, file, kết quả cuối cùng, comment và audit log.
 - Ngày hoàn thành thực tế trong Check-in hiển thị và nhập theo `dd/mm/yyyy`; trước khi lưu vẫn được chuẩn hóa thành `yyyy-mm-dd`.
 - Đầu vào, kết quả, văn bản đến/đi hỗ trợ file và link SharePoint.
@@ -166,8 +168,9 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 - PR #109–#111: thiết kế lại card Thư viện văn bản mobile và căn nhãn phân loại.
 - Bản kế tiếp: chuẩn hóa chiều rộng card biểu mẫu giữa mọi nhóm thủ tục; nhóm thiếu card vẫn giữ các ô trống thay vì kéo giãn card còn lại.
 
-- 12/08/2026: hoàn tất các giai đoạn ADCP còn lại. Governance vận hành qua Auth RPC và collection riêng: roadmap/taxonomy, cảnh báo deadline có escalation idempotent, AI prompt/model/RAG, phòng ban có Trưởng phòng và Phó phòng, quyền Editor theo từng dự án, audit có IP/request ID và analytics điểm nghẽn. Tệp biểu mẫu/RAG của Governance dùng signed upload URL 10 phút rồi xác nhận lại metadata ở backend; không nạp Firebase compat trong Admin. Mobile biến bảng roadmap thành các biểu mẫu dọc để không mất trường hoặc tạo cuộn ngang.
-- 12/08/2026: audit lại toàn bộ Governance sau ADCP: mẫu cảnh báo đã tắt không còn rơi về mẫu mặc định, analytics tổng hợp toàn bộ dự án thay vì 20 hàng hiển thị, model AI bị giới hạn theo `NVIDIA_NIM_ALLOWED_MODELS`, tài nguyên roadmap/RAG có metadata tải xuống an toàn và upload RAG chỉ nhận TXT/DOCX/XLSX. UI dùng biểu mẫu gọn, checkbox người nhận, bộ chọn tệp tùy biến, trạng thái tải/lỗi/rỗng, chống gửi lặp và giữ bản nháp khi chuyển tab/ngôn ngữ; cả 8 tab không tràn ngang ở 390 px và mọi vùng chạm đạt tối thiểu 44 px.
+- 12/08/2026: hoàn tất các giai đoạn ADCP còn lại. Governance vận hành qua Auth RPC và collection riêng: roadmap/taxonomy, cảnh báo deadline idempotent theo đầu việc, AI prompt/model/RAG, phòng ban có Trưởng phòng và Phó phòng, quyền Editor theo từng dự án, audit có IP/request ID và analytics điểm nghẽn. Tệp biểu mẫu/RAG của Governance dùng signed upload URL 10 phút rồi xác nhận lại metadata ở backend; không nạp Firebase compat trong Admin. Mobile biến bảng roadmap thành các biểu mẫu dọc để không mất trường hoặc tạo cuộn ngang.
+- 12/08/2026: audit lại toàn bộ Governance sau ADCP: mẫu cảnh báo đã tắt không còn rơi về mẫu mặc định, analytics tổng hợp toàn bộ dự án thay vì 20 hàng hiển thị, model AI bị giới hạn theo `NVIDIA_NIM_ALLOWED_MODELS`, tài nguyên roadmap/RAG có metadata tải xuống an toàn và upload RAG chỉ nhận TXT/DOCX/XLSX. UI dùng biểu mẫu gọn, bộ chọn tệp tùy biến, trạng thái tải/lỗi/rỗng, chống gửi lặp và giữ bản nháp khi chuyển tab/ngôn ngữ; cả 8 tab không tràn ngang ở 390 px và mọi vùng chạm đạt tối thiểu 44 px.
+- 12/08/2026: sửa cảnh báo deadline: client subscribe thông báo ngay khi có quyền đọc workspace, thay vì chỉ sau khi vừa tạo dự án. Cảnh báo luôn đến người phụ trách của đầu việc; danh sách người nhận quá hạn thủ công đã loại bỏ. Khi đầu việc chưa có deadline projection riêng, cron dùng deadline của thủ tục trong trạng thái dự án, nên giao việc sau khi đã lập lịch vẫn nhận cảnh báo.
 
 Baseline ngay trước đợt audit này: `ff706fd`. Dùng `git log` để lấy trạng thái mới hơn.
 

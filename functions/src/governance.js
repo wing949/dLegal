@@ -132,7 +132,6 @@ function defaultNotifications() {
   return {
     reminderDays: [7, 3, 1],
     escalationDays: 3,
-    escalationRecipientUids: [],
     templates: [
       { key: "deadline_reminder", subject: "Nhắc deadline công việc", body: "Đầu việc {{workItem}} sẽ đến hạn vào {{deadline}}.", enabled: true },
       { key: "deadline_overdue", subject: "Đầu việc quá hạn", body: "Đầu việc {{workItem}} đã quá hạn {{daysOverdue}} ngày.", enabled: true },
@@ -235,14 +234,6 @@ function normalizeNotifications(value) {
   if (!Number.isInteger(escalationDays) || escalationDays < 1 || escalationDays > 365) {
     fail("invalid-argument", "Escalation days are invalid.");
   }
-  const rawEscalationRecipientUids = input.escalationRecipientUids === undefined
-    ? []
-    : input.escalationRecipientUids;
-  if (!Array.isArray(rawEscalationRecipientUids) || rawEscalationRecipientUids.length > 100) {
-    fail("invalid-argument", "Escalation recipients are invalid.");
-  }
-  const escalationRecipientUids = [...new Set(rawEscalationRecipientUids
-    .map(uid => id(uid, "Escalation recipient", 128)))];
   if (!Array.isArray(input.templates) || input.templates.length > 20) {
     fail("invalid-argument", "Notification templates are invalid.");
   }
@@ -259,7 +250,7 @@ function normalizeNotifications(value) {
       enabled: item.enabled !== false,
     };
   });
-  return { reminderDays, escalationDays, escalationRecipientUids, templates };
+  return { reminderDays, escalationDays, templates };
 }
 
 function normalizeAi(value) {
