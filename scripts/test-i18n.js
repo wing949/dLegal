@@ -55,12 +55,21 @@ assert.equal(i18n.translateText("Khởi tạo dự án mới"), "Create new proj
 assert.equal(i18n.translateText("Tự động nếu để trống"), "Auto-generate if blank");
 assert.equal(i18n.translateText("Giấy tờ pháp lý của Chủ đầu tư"), "Investor legal documents");
 assert.equal(i18n.translateText("Chọn tệp"), "Choose file");
+assert.equal(i18n.translateText("Tìm kiếm dự án, thủ tục, văn bản…"), "Search projects, procedures, documents…");
 assert.equal(i18n.getOverflowMode({ tagName: "BUTTON" }), "compact");
 assert.equal(i18n.getOverflowMode({ tagName: "LABEL" }), "wrap", "Nhãn biểu mẫu dài phải xuống dòng thay vì che toàn bộ trường nhập.");
 assert.equal(i18n.getOverflowMode({ tagName: "TH" }), "wrap");
 assert.equal(i18n.isManagedInterfaceText("Project overview"), true, "Nhãn giao diện đã có catalog không được dịch động lần nữa.");
 assert.equal(i18n.isManagedInterfaceText("Quy trình đầu\n tư"), true, "Nhãn UI có khoảng trắng template không được gửi sai sang dịch nội dung.");
 assert.equal(i18n.isManagedInterfaceText("Nhà máy gia công dự án mới"), false, "Nội dung dự án vẫn được đưa vào luồng dịch động.");
+const lateAttributeInput = {
+  dataset: {},
+  attributes: { placeholder: "Ví dụ: 15.000 m²" },
+  getAttribute(attribute) { return this.attributes[attribute] ?? null; },
+  setAttribute(attribute, value) { this.attributes[attribute] = value; },
+};
+i18n.translateAttribute(lateAttributeInput, "placeholder");
+assert.equal(lateAttributeInput.attributes.placeholder, "Example: 15,000 m²", "Thuộc tính được render muộn phải được dịch lại theo locale hiện hành.");
 i18n.setLocale("zh-CN");
 assert.equal(i18n.t("auth.login"), "登录");
 assert.equal(i18n.setLocale("unsupported"), "vi");

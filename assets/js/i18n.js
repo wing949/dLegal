@@ -314,6 +314,7 @@
     const managedInterfaceTexts = new Set();
     const textNodeBaselines = new WeakMap();
     const attributeBaselines = new WeakMap();
+    const LEGACY_TRANSLATABLE_ATTRIBUTES = Object.freeze(['title', 'aria-label', 'placeholder', 'alt']);
 
     function normalizeLocale(value) {
         const candidate = String(value || '').trim();
@@ -523,12 +524,12 @@
             translateLegacyTextNode(node);
             node = textWalker.nextNode();
         }
-        const attributeSelector = '[title], [aria-label], [placeholder]';
+        const attributeSelector = '[title], [aria-label], [placeholder], [alt]';
         if (scope.nodeType === 1 && scope.matches?.(attributeSelector)) {
-            ['title', 'aria-label', 'placeholder'].forEach(attribute => translateLegacyAttribute(scope, attribute));
+            LEGACY_TRANSLATABLE_ATTRIBUTES.forEach(attribute => translateLegacyAttribute(scope, attribute));
         }
         scope.querySelectorAll?.(attributeSelector).forEach(element => {
-            ['title', 'aria-label', 'placeholder'].forEach(attribute => translateLegacyAttribute(element, attribute));
+            LEGACY_TRANSLATABLE_ATTRIBUTES.forEach(attribute => translateLegacyAttribute(element, attribute));
         });
     }
 
@@ -625,15 +626,26 @@
         bindLanguageSwitcher();
         if (observer || !root.MutationObserver) return;
         observer = new root.MutationObserver(records => {
-            records.forEach(record => record.addedNodes.forEach(node => {
-                if (node.nodeType === 1) {
-                    translateDocument(node);
-                    bindLanguageSwitcher();
+            records.forEach(record => {
+                if (record.type === 'attributes' && LEGACY_TRANSLATABLE_ATTRIBUTES.includes(record.attributeName)) {
+                    translateLegacyAttribute(record.target, record.attributeName);
+                    return;
                 }
-                if (node.nodeType === 3) translateLegacyTextNode(node);
-            }));
+                record.addedNodes.forEach(node => {
+                    if (node.nodeType === 1) {
+                        translateDocument(node);
+                        bindLanguageSwitcher();
+                    }
+                    if (node.nodeType === 3) translateLegacyTextNode(node);
+                });
+            });
         });
-        observer.observe(root.document.body, { childList: true, subtree: true });
+        observer.observe(root.document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: LEGACY_TRANSLATABLE_ATTRIBUTES,
+        });
     }
 
     root.DLegalI18n = Object.freeze({
@@ -648,6 +660,7 @@
         isManagedInterfaceText,
         getOverflowMode,
         translateText: findLegacyTextTranslation,
+        translateAttribute: translateLegacyAttribute,
         translateDocument,
         __catalog: CATALOG,
         __extensions: extensionCatalog,

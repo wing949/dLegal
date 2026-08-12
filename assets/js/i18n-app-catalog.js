@@ -207,6 +207,9 @@
     i18n.registerTextCatalog('app-shell', {
         'Thông tin pháp lý dự án đầu tư xây dựng': { vi: 'Thông tin pháp lý dự án đầu tư xây dựng', en: 'Investment project legal information', 'zh-CN': '投资建设项目法律信息' },
         'Quản lý văn bản, quy trình, tiến độ và cảnh báo pháp lý dự án': { vi: 'Quản lý văn bản, quy trình, tiến độ và cảnh báo pháp lý dự án', en: 'Manage project documents, workflows, schedules, and legal alerts', 'zh-CN': '管理项目文件、流程、进度和法律提醒' },
+        'Tìm kiếm dự án, thủ tục, văn bản…': { vi: 'Tìm kiếm dự án, thủ tục, văn bản…', en: 'Search projects, procedures, documents…', 'zh-CN': '搜索项目、流程、文件…' },
+        'Xem thông báo': { vi: 'Xem thông báo', en: 'View notifications', 'zh-CN': '查看通知' },
+        'Ảnh đại diện người dùng': { vi: 'Ảnh đại diện người dùng', en: 'User avatar', 'zh-CN': '用户头像' },
         'Tổng quan dự án': { vi: 'Tổng quan dự án', en: 'Project overview', 'zh-CN': '项目概览' },
         'Công việc của tôi': { vi: 'Công việc của tôi', en: 'My work', 'zh-CN': '我的工作' },
         'Quy trình đầu tư': { vi: 'Quy trình đầu tư', en: 'Investment workflow', 'zh-CN': '投资流程' },
