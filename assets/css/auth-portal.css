@@ -1751,10 +1751,35 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-bottom: 0;
 }
 
+@media (min-width: 1280px) {
+    .admin-governance-section-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .admin-governance-section {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid var(--auth-border);
+        border-radius: var(--radius-card);
+        background: var(--auth-surface);
+    }
+
+    .admin-governance-section:last-child {
+        border-bottom: 1px solid var(--auth-border);
+    }
+
+    .admin-governance-section[open] {
+        grid-column: 1 / -1;
+    }
+}
+
 .admin-governance-section-summary {
     display: grid;
     min-height: 64px;
-    grid-template-columns: 28px minmax(0, 1fr) 18px;
+    grid-template-columns: 34px minmax(0, 1fr) 18px;
     align-items: center;
     gap: 10px;
     padding: 10px 20px;
@@ -1769,8 +1794,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-governance-section-summary > i:first-child {
     display: grid;
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
     place-items: center;
     border-radius: var(--radius-control);
     background: var(--auth-blue-soft);
@@ -3434,6 +3459,13 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-governance-card .auth-button {
         min-height: 44px;
+    }
+
+    .admin-governance-table .admin-governance-row-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, 44px);
+        justify-content: start;
+        width: 100%;
     }
 
     .admin-governance-table td:last-child .auth-button {
