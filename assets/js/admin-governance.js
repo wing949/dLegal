@@ -40,7 +40,6 @@
         status: null,
         expandedRoadmapId: '',
         templateStageId: '',
-        editingDepartment: null,
         auditEvents: null,
         auditNextCursor: '',
         analytics: null,
@@ -299,13 +298,8 @@
         const overview = state.overview || {};
         state.drafts = {
             roadmap: clone(overview.roadmap || { nodes: [] }),
-            taxonomy: {
-                documentTypes: (overview.taxonomy?.documentTypes || []).join('\n'),
-                fields: (overview.taxonomy?.fields || []).join('\n'),
-            },
             notifications: clone(overview.notifications || {}),
             ai: clone(overview.ai || {}),
-            organization: { code: '', name: '', parentId: '', managerUid: '', deputyUid: '', active: true },
             access: { projectId: '', uid: '', role: 'viewer' },
         };
         state.templateStageId = overview.roadmap?.nodes?.some(node => node.id === state.templateStageId)
@@ -520,44 +514,6 @@
         );
         panel.append(upload);
         appendReasonAndSave(panel, 'save-roadmap', tr('governance.saveRoadmap', 'Lưu lộ trình'));
-        return panel;
-    }
-
-    function parseTaxonomyList(value) {
-        return [...new Set(String(value || '').split(/[\n,]/).map(item => item.trim()).filter(Boolean))];
-    }
-
-    function renderTaxonomy() {
-        const panel = document.createElement('section');
-        panel.className = 'admin-governance-view';
-        const data = state.drafts.taxonomy || {};
-        panel.append(sectionHeader(
-            tr('governance.taxonomy.title', 'Danh mục pháp lý'),
-            tr('governance.taxonomy.description', 'Chuẩn hóa loại văn bản và lĩnh vực để gợi ý khi người dùng thêm văn bản trong Thư viện.')
-        ));
-        const grid = formGrid();
-        const documentTypes = input(data.documentTypes || '', { textarea: true, rows: 5, maxlength: 4000, placeholder: tr('governance.taxonomy.documentTypesPlaceholder', 'Mỗi dòng một loại văn bản') });
-        documentTypes.id = 'governanceTaxonomyDocumentTypes';
-        const fields = input(data.fields || '', { textarea: true, rows: 5, maxlength: 4000, placeholder: tr('governance.taxonomy.fieldsPlaceholder', 'Mỗi dòng một lĩnh vực') });
-        fields.id = 'governanceTaxonomyFields';
-        grid.append(
-            label(tr('governance.taxonomy.documentTypes', 'Loại văn bản'), documentTypes),
-            label(tr('governance.taxonomy.fields', 'Lĩnh vực pháp lý'), fields),
-        );
-        const userAppHint = document.createElement('p');
-        userAppHint.className = 'admin-governance-taxonomy-hint';
-        userAppHint.textContent = tr(
-            'governance.taxonomy.userAppHint',
-            'Danh mục này xuất hiện dưới dạng gợi ý khi người dùng thêm văn bản trong Thư viện.'
-        );
-        const lifecycle = document.createElement('p');
-        lifecycle.className = 'admin-governance-taxonomy-system-status';
-        lifecycle.textContent = tr(
-            'governance.taxonomy.systemStatus',
-            'Trạng thái văn bản do hệ thống quản lý: Bản nháp, Đang áp dụng và Lưu trữ.'
-        );
-        panel.append(grid, userAppHint, lifecycle);
-        appendReasonAndSave(panel, 'save-taxonomy', tr('governance.saveTaxonomy', 'Lưu danh mục'));
         return panel;
     }
 
@@ -782,52 +738,6 @@
         }))];
     }
 
-    function renderOrganization() {
-        const panel = document.createElement('section');
-        panel.className = 'admin-governance-view';
-        panel.append(sectionHeader(
-            tr('governance.organization.title', 'Cơ cấu đội ngũ'),
-            tr('governance.organization.description', 'Thiết lập phòng ban, cấp quản lý và trạng thái hoạt động của đơn vị.')
-        ));
-        const departments = Array.isArray(state.overview.departments) ? state.overview.departments : [];
-        const form = formGrid();
-        const editing = state.editingDepartment || null;
-        const draft = state.drafts.organization || {};
-        const code = input(draft.code || '', { maxlength: 40, placeholder: 'LEGAL' }); code.id = 'governanceDepartmentCode';
-        const name = input(draft.name || '', { maxlength: 160, placeholder: tr('governance.organization.namePlaceholder', 'Phòng Pháp chế') }); name.id = 'governanceDepartmentName';
-        const parent = select([{ value: '', label: tr('governance.organization.noParent', 'Không có đơn vị cha') }, ...departments.filter(department => department.id !== editing?.id).map(department => ({ value: department.id, label: department.name }))], draft.parentId || ''); parent.id = 'governanceDepartmentParent';
-        const manager = select(memberOptions(), draft.managerUid || ''); manager.id = 'governanceDepartmentManager';
-        const deputy = select(memberOptions(), draft.deputyUid || ''); deputy.id = 'governanceDepartmentDeputy';
-        const active = document.createElement('input'); active.type = 'checkbox'; active.className = 'admin-governance-switch-input'; active.id = 'governanceDepartmentActive'; active.checked = draft.active !== false; active.setAttribute('role', 'switch');
-        const activeTrack = document.createElement('span'); activeTrack.className = 'admin-governance-switch-track'; activeTrack.setAttribute('aria-hidden', 'true');
-        const activeLabel = document.createElement('label'); activeLabel.className = 'admin-governance-toggle admin-governance-switch'; activeLabel.append(active, activeTrack, document.createTextNode(tr('governance.organization.active', 'Đang hoạt động')));
-        form.append(label(tr('governance.organization.code', 'Mã đơn vị'), code), label(tr('governance.organization.name', 'Tên đơn vị'), name), label(tr('governance.organization.parent', 'Đơn vị cha'), parent), label(tr('governance.organization.manager', 'Trưởng phòng'), manager), label(tr('governance.organization.deputy', 'Phó phòng'), deputy), activeLabel);
-        const formActions = document.createElement('div'); formActions.className = 'admin-governance-form-actions';
-        formActions.append(button(editing ? tr('governance.organization.update', 'Lưu phòng ban') : tr('governance.organization.add', 'Thêm phòng ban'), 'save-department', editing ? 'floppy-disk' : 'plus'));
-        if (editing) formActions.append(button(tr('governance.cancel', 'Hủy'), 'cancel-department-edit', 'xmark', true));
-        panel.append(form, formActions);
-        const list = document.createElement('div');
-        list.className = 'admin-governance-list';
-        if (!departments.length) list.append(emptyState(tr('governance.organization.empty', 'Chưa có phòng ban.'), 'sitemap'));
-        departments.forEach(department => {
-            const row = document.createElement('article');
-            row.className = 'admin-governance-list-row';
-            const copy = document.createElement('div');
-            const title = document.createElement('strong'); title.textContent = `${department.code} - ${department.name}`;
-            if (department.active === false) title.classList.add('is-muted');
-            const meta = document.createElement('span');
-            const managerName = state.members.find(member => member.uid === department.managerUid)?.displayName || department.managerUid || tr('governance.member.none', 'Chưa chọn');
-            const deputyName = state.members.find(member => member.uid === department.deputyUid)?.displayName || department.deputyUid || tr('governance.member.none', 'Chưa chọn');
-            meta.textContent = `${tr('governance.organization.manager', 'Trưởng phòng')}: ${managerName} · ${tr('governance.organization.deputy', 'Phó phòng')}: ${deputyName}`;
-            copy.append(title, meta);
-            const edit = button(tr('governance.edit', 'Chỉnh sửa'), 'edit-department', 'pen', true); edit.dataset.departmentId = department.id;
-            row.append(copy, edit);
-            list.append(row);
-        });
-        panel.append(list);
-        return panel;
-    }
-
     function renderProjectAccess() {
         const panel = document.createElement('section');
         panel.className = 'admin-governance-view';
@@ -976,10 +886,8 @@
         const groups = document.createElement('div'); groups.className = `admin-governance-section-list is-columns-${state.layoutColumns}`;
         const sections = [
             ['roadmap', 'fa-diagram-project', tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'), tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.'), renderRoadmap],
-            ['taxonomy', 'fa-tags', tr('governance.taxonomy.title', 'Danh mục pháp lý'), tr('governance.taxonomy.description', 'Chuẩn hóa loại văn bản và lĩnh vực để gợi ý khi người dùng thêm văn bản trong Thư viện.'), renderTaxonomy],
             ['notifications', 'fa-bell', tr('governance.notifications.title', 'Cảnh báo thời hạn'), tr('governance.notifications.description', 'Thiết lập mốc nhắc việc và cảnh báo cho người phụ trách.'), renderNotifications],
             ['ai', 'fa-wand-magic-sparkles', tr('governance.ai.title', 'Cấu hình AI và tri thức nội bộ'), tr('governance.ai.description', 'Chọn mô hình, phong cách trả lời và tài liệu ngữ cảnh.'), renderAi],
-            ['organization', 'fa-sitemap', tr('governance.organization.title', 'Cơ cấu đội ngũ'), tr('governance.organization.description', 'Thiết lập phòng ban, cấp quản lý và trạng thái hoạt động.'), renderOrganization],
             ['projectAccess', 'fa-user-shield', tr('governance.access.title', 'Truy cập theo dự án'), tr('governance.access.description', 'Cấp quyền riêng cho từng dự án khi cần.'), renderProjectAccess],
             ['audit', 'fa-clipboard-list', tr('governance.audit.title', 'Nhật ký hệ thống'), tr('governance.audit.description', 'Theo dõi thao tác và thông tin truy vết.'), renderAudit],
             ['analytics', 'fa-chart-line', tr('governance.analytics.title', 'Phân tích điểm nghẽn'), tr('governance.analytics.description', 'Tổng hợp dự án và đầu việc cần theo dõi.'), renderAnalytics],
@@ -1028,12 +936,6 @@
             state.drafts.roadmap.nodes = collectRoadmapNodes();
             state.templateStageId = byId('governanceTemplateStage')?.value || state.templateStageId;
         }
-        if (byId('governanceTaxonomyDocumentTypes')) {
-            state.drafts.taxonomy = {
-                documentTypes: byId('governanceTaxonomyDocumentTypes')?.value || '',
-                fields: byId('governanceTaxonomyFields')?.value || '',
-            };
-        }
         if (byId('governanceReminderDays')) {
             state.drafts.notifications = {
                 ...state.drafts.notifications,
@@ -1055,16 +957,6 @@
                 systemPrompt: byId('governanceAiPrompt')?.value || '',
             };
         }
-        if (byId('governanceDepartmentCode')) {
-            state.drafts.organization = {
-                code: byId('governanceDepartmentCode')?.value || '',
-                name: byId('governanceDepartmentName')?.value || '',
-                parentId: byId('governanceDepartmentParent')?.value || '',
-                managerUid: byId('governanceDepartmentManager')?.value || '',
-                deputyUid: byId('governanceDepartmentDeputy')?.value || '',
-                active: byId('governanceDepartmentActive')?.checked !== false,
-            };
-        }
         if (byId('governanceAccessProject')) {
             state.drafts.access = {
                 projectId: byId('governanceAccessProject')?.value || '',
@@ -1084,21 +976,6 @@
         captureDrafts();
         const result = await client().call('saveRoadmap', { nodes: collectRoadmapNodes(), expectedRevision: state.overview.roadmap.revision || 0, reason });
         state.overview.roadmap = result; state.drafts.roadmap = clone(result); state.reasons['save-roadmap'] = ''; showToast(tr('governance.saved', 'Đã lưu thay đổi.')); render();
-    }
-
-    async function saveTaxonomy() {
-        const reason = reasonFor('save-taxonomy');
-        if (reason.length < 5) return setStatus(tr('governance.reason.required', 'Vui lòng nhập lý do cập nhật tối thiểu 5 ký tự.'), 'error');
-        captureDrafts();
-        const value = {
-            documentTypes: parseTaxonomyList(state.drafts.taxonomy.documentTypes),
-            fields: parseTaxonomyList(state.drafts.taxonomy.fields),
-        };
-        state.overview.taxonomy = await client().call('saveGovernanceSetting', {
-            scope: 'taxonomy', value, expectedRevision: state.overview.taxonomy.revision || 0, reason,
-        });
-        state.drafts.taxonomy = { documentTypes: value.documentTypes.join('\n'), fields: value.fields.join('\n') };
-        state.reasons['save-taxonomy'] = ''; showToast(tr('governance.saved', 'Đã lưu thay đổi.')); render();
     }
 
     async function saveNotifications() {
@@ -1164,17 +1041,6 @@
         }
         state.pendingFiles[kind] = []; state.reasons[reasonAction] = '';
         showToast(tr('governance.upload.success', 'Đã tải và áp dụng tài liệu.')); render();
-    }
-
-    async function saveDepartment() {
-        captureDrafts();
-        const code = state.drafts.organization.code.trim(); const name = state.drafts.organization.name.trim();
-        if (!code || !name) return setStatus(tr('governance.organization.required', 'Vui lòng nhập mã và tên đơn vị.'), 'error');
-        const editing = state.editingDepartment || null;
-        await client().call('saveDepartment', { department: { id: editing?.id || '', code, name, parentId: state.drafts.organization.parentId || '', managerUid: state.drafts.organization.managerUid || '', deputyUid: state.drafts.organization.deputyUid || '', active: state.drafts.organization.active !== false, expectedRevision: editing?.revision || 0 } });
-        state.editingDepartment = null;
-        state.drafts.organization = { code: '', name: '', parentId: '', managerUid: '', deputyUid: '', active: true };
-        await loadOverview({ preserveDrafts: true }); showToast(tr('governance.saved', 'Đã lưu thay đổi.'));
     }
 
     async function saveProjectAccess() {
@@ -1244,25 +1110,10 @@
                 const link = document.createElement('a'); link.href = result.url; link.download = result.fileName || ''; link.rel = 'noopener'; document.body.append(link); link.click(); link.remove(); return;
             }
             if (action === 'save-roadmap') return saveRoadmap();
-            if (action === 'save-taxonomy') return saveTaxonomy();
             if (action === 'save-notifications') return saveNotifications();
             if (action === 'save-ai') return saveAi();
             if (action === 'upload-template-assets') return uploadAssets('template');
             if (action === 'upload-rag-assets') return uploadAssets('rag');
-            if (action === 'save-department') return saveDepartment();
-            if (action === 'edit-department') {
-                captureDrafts();
-                state.editingDepartment = (state.overview.departments || []).find(item => item.id === element.dataset.departmentId) || null;
-                state.drafts.organization = clone(state.editingDepartment || { code: '', name: '', parentId: '', managerUid: '', deputyUid: '', active: true });
-                render();
-                return;
-            }
-            if (action === 'cancel-department-edit') {
-                captureDrafts();
-                state.editingDepartment = null;
-                state.drafts.organization = { code: '', name: '', parentId: '', managerUid: '', deputyUid: '', active: true };
-                render(); return;
-            }
             if (action === 'save-project-access') return saveProjectAccess();
             if (action === 'remove-project-access') {
                 if (!window.confirm(tr('governance.access.removeConfirm', 'Thu hồi quyền riêng theo dự án này?'))) return;

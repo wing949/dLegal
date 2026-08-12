@@ -6,6 +6,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(path.join(root, "assets/js/admin-governance.js"), "utf8");
+const catalog = fs.readFileSync(path.join(root, "assets/js/i18n-governance-catalog.js"), "utf8");
 const styles = fs.readFileSync(path.join(root, "assets/css/auth-portal.css"), "utf8");
 const fixture = fs.readFileSync(path.join(root, "scripts/fixtures/governance-ui.html"), "utf8");
 const app = fs.readFileSync(path.join(root, "app.html"), "utf8");
@@ -21,6 +22,11 @@ assert.match(source, /dlegal:locale-change[\s\S]*captureDrafts/, "Changing local
 assert.doesNotMatch(source, /admin-governance-tab(?:bar|s)?\b|data-governance-view|activeView/, "Governance must not split its workspace into child tabs.");
 assert.match(source, /admin-governance-section-list/, "Governance must render one compact configuration workspace with grouped content.");
 assert.match(source, /const group = document[.]createElement\('section'\)/, "Every permitted Governance group must render as an always-visible section card.");
+const governanceCardViews = [...source.matchAll(/\['([^']+)',\s*'fa-[^']+'/g)].map(([, view]) => view);
+assert.deepEqual(governanceCardViews, ['roadmap', 'notifications', 'ai', 'projectAccess', 'audit', 'analytics'], "Advanced Administration must render only the six approved configuration areas.");
+assert.doesNotMatch(source, /function renderTaxonomy|function saveTaxonomy|governanceTaxonomyDocumentTypes/, "Retired legal taxonomy controls must not remain in the Governance client.");
+assert.doesNotMatch(source, /function renderOrganization|function saveDepartment|governanceDepartmentCode/, "Retired team structure controls must not remain in the Governance client.");
+assert.doesNotMatch(catalog, /governance[.](taxonomy|organization)/, "Retired Governance labels must not remain in the translation catalog.");
 assert.doesNotMatch(source, /HTMLDetailsElement|expandedSections|data-governance-section|document[.]addEventListener\('toggle'/, "Governance must not hide configuration behind disclosure controls.");
 assert.match(source, /layoutColumns:\s*readGovernanceLayoutColumns\(\)/, "The workspace must retain the selected two- or three-column layout.");
 assert.match(source, /set-governance-layout-2[\s\S]*set-governance-layout-3/, "The workspace must offer explicit two- and three-column layout actions.");
@@ -38,7 +44,6 @@ assert.match(source, /admin-governance-file-control/, "Governance file inputs mu
 assert.match(source, /admin-governance-switch/, "Governance enabled settings must use an accessible switch control.");
 assert.doesNotMatch(source, /governanceTaxonomyStatuses/, "Lifecycle status codes must not be editable as a legal taxonomy field.");
 assert.doesNotMatch(source, /taxonomy:\s*\{[\s\S]{0,300}statuses:/, "The Admin draft must not retain an editable lifecycle status field.");
-assert.match(source, /Danh mục này xuất hiện dưới dạng gợi ý khi người dùng thêm văn bản trong Thư viện\./, "Legal taxonomy must explain where users receive the updated values.");
 assert.match(source, /RAG_CONTENT_TYPES[\s\S]*ragUnsupported/, "AI knowledge uploads must enforce formats the chat service can read.");
 
 assert.match(styles, /[.]admin-governance-card [.]admin-icon-button\s*\{[\s\S]*min-width:\s*44px;[\s\S]*height:\s*44px;/, "Mobile icon controls must be at least 44px.");
