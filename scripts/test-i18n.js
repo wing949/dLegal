@@ -73,6 +73,11 @@ assert.equal(i18n.t("schedule.daysRemaining", { days: 10 }), "10 days remaining"
 assert.equal(i18n.t("schedule.dueSoon", { days: 2 }), "Due soon · 2 days remaining");
 assert.equal(i18n.translateText("Chọn tệp"), "Choose file");
 assert.equal(i18n.translateText("Tìm kiếm dự án, thủ tục, văn bản…"), "Search projects, procedures, documents…");
+assert.equal(i18n.translateText("Tìm kiếm dự án, thủ tục, văn bản"), "Search projects, procedures, documents");
+assert.equal(i18n.translateText("Nhóm B"), "Group B");
+assert.equal(i18n.translateText("Cấp II"), "Level II");
+assert.equal(i18n.translateText("Bước thủ tục"), "Procedure step");
+assert.equal(i18n.translateText("Thao tác"), "Actions");
 assert.equal(i18n.getOverflowMode({ tagName: "BUTTON" }), "compact");
 assert.equal(i18n.getOverflowMode({ tagName: "LABEL" }), "wrap", "Nhãn biểu mẫu dài phải xuống dòng thay vì che toàn bộ trường nhập.");
 assert.equal(i18n.getOverflowMode({ tagName: "TH" }), "wrap");
