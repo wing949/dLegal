@@ -4717,7 +4717,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                             </article>
 
                             <article class="tracker-chart-card tracker-chart-upcoming-card">
-                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(${upcomingPreview.length || 0} mục)</small></span><button type="button" class="tracker-chart-inline-link" onclick="filterProjects('warning')">Xem tất cả <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></div>
+                                <div class="tracker-chart-head"><span>Lịch sắp tới <small>(${escapeHtml(projectWorkflowText('dashboard.itemCount', `${upcomingPreview.length || 0} mục`, { count: upcomingPreview.length || 0 }))})</small></span><button type="button" class="tracker-chart-inline-link" onclick="filterProjects('warning')">Xem tất cả <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></div>
                                 <div class="tracker-chart-timeline">
                                     ${upcomingPreview.map(item => `
                                         <button type="button" class="tracker-chart-timeline-item" onclick="openDashboardProject(${item.project.id})" aria-label="Mở dự án ${escapeHtml(item.project.name)}">
@@ -4974,28 +4974,28 @@ function renderTrackerRiskList() {
         {
             type: 'red',
             icon: 'fa-circle-exclamation',
-            title: `${overdueProjects} dự án đang trễ hạn`,
+            title: projectWorkflowText('dashboard.overdueProjects', `${overdueProjects} dự án đang trễ hạn`, { count: overdueProjects }),
             note: 'Cần rà soát hạn chốt và đầu việc bị kẹt',
             action: "filterProjects('overdue')"
         },
         {
             type: 'orange',
             icon: 'fa-user-clock',
-            title: `${unassignedProjects} dự án chưa rõ phụ trách`,
+            title: projectWorkflowText('dashboard.unassignedProjects', `${unassignedProjects} dự án chưa rõ phụ trách`, { count: unassignedProjects }),
             note: 'Cần phân công nhân sự để tránh đứt luồng xử lý',
             action: "filterProjectBottleneck('unassigned')"
         },
         {
             type: 'orange',
             icon: 'fa-chart-line',
-            title: `${lowProgressProjects} dự án tiến độ dưới 25%`,
+            title: projectWorkflowText('dashboard.lowProgressProjects', `${lowProgressProjects} dự án tiến độ dưới 25%`, { count: lowProgressProjects }),
             note: 'Cần ưu tiên tháo gỡ các hồ sơ đầu tuyến',
             action: "filterProjectBottleneck('low-progress')"
         },
         {
             type: 'red',
             icon: 'fa-hourglass-start',
-            title: `${unstartedProjects} dự án chưa khởi động hồ sơ`,
+            title: projectWorkflowText('dashboard.unstartedProjects', `${unstartedProjects} dự án chưa khởi động hồ sơ`, { count: unstartedProjects }),
             note: 'Cần kiểm tra dữ liệu đầu vào và người phụ trách',
             action: "filterProjectBottleneck('unstarted')"
         }
@@ -5703,8 +5703,8 @@ function getProjectWorkItemRevisionCycle(record) {
     return {
         revisionNo: nextRevisionNo,
         shortLabel: `R${nextRevisionNo}`,
-        stateLabel: 'Dự kiến',
-        label: `R${nextRevisionNo} dự kiến`,
+        stateLabel: projectWorkflowText('revision.planned', 'Dự kiến', { revision: '' }).trim(),
+        label: projectWorkflowText('revision.planned', `R${nextRevisionNo} dự kiến`, { revision: `R${nextRevisionNo}` }),
         tone: 'neutral',
         isVerifiedComplete: false,
         isLegacyComplete: false
