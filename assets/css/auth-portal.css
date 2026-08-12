@@ -3640,3 +3640,17 @@ body.auth-page.auth-landing-page .auth-login-shell {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Quản trị Nâng cao — High-Density UI Layout Extensions */
+.admin-governance-access-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1.2fr 120px auto;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.admin-governance-file-hint {
+    font-size: var(--font-size-xs);
+    color: var(--auth-muted);
+    margin-left: 2px;
+}

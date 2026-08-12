@@ -337,7 +337,7 @@
         saveBar.className = 'admin-governance-savebar';
         const reason = input(state.reasons[action] || '', { maxlength: 500, placeholder: tr('governance.reason.placeholder', 'Lý do cập nhật (tối thiểu 5 ký tự)') });
         reason.dataset.governanceReason = action;
-        saveBar.append(label(tr('governance.reason', 'Lý do cập nhật'), reason), button(saveAction, action, 'floppy-disk'));
+        saveBar.append(label(tr('governance.reason', 'Lý do cập nhật'), reason), button(saveAction, action, 'floppy-disk', true));
         container.append(saveBar);
     }
 
@@ -404,11 +404,8 @@
         trigger.htmlFor = id;
         const triggerButton = document.createElement('span');
         triggerButton.className = 'admin-governance-file-trigger';
-        const glyph = document.createElement('i');
-        glyph.className = 'fa-solid fa-paperclip';
-        glyph.setAttribute('aria-hidden', 'true');
-        const triggerText = document.createTextNode(` ${tr('governance.file.choose', 'Chọn tệp')}`);
-        triggerButton.append(glyph, triggerText);
+        const triggerText = document.createTextNode(tr('governance.file.choose', 'Chọn tệp'));
+        triggerButton.append(triggerText);
         const summary = document.createElement('span');
         summary.className = 'admin-governance-file-summary';
         summary.setAttribute('aria-live', 'polite');
@@ -417,7 +414,10 @@
             ? tr('governance.file.selected', 'Đã chọn {count} tệp', { count: pending.length })
             : tr('governance.file.none', 'Chưa chọn tệp');
         summary.title = summary.textContent;
-        trigger.append(triggerButton, summary);
+        const hint = document.createElement('span');
+        hint.className = 'admin-governance-file-hint';
+        hint.textContent = kind === 'template' ? '(PDF/DOCX/XLSX, max 50MB)' : '(TXT/DOCX/XLSX, max 50MB)';
+        trigger.append(triggerButton, summary, hint);
         wrapper.append(fileInput, trigger);
         if (pending.length) {
             const clear = iconButton(tr('governance.file.clear', 'Bỏ tệp đã chọn'), `clear-${kind}-files`, 'xmark');
@@ -750,9 +750,10 @@
         const form = formGrid();
         const project = select([{ value: '', label: tr('governance.access.chooseProject', 'Chọn dự án') }, ...projects.map(item => ({ value: item.id, label: [item.code, item.name].filter(Boolean).join(' - ') || item.id }))], draft.projectId || ''); project.id = 'governanceAccessProject';
         const user = select(memberOptions(), draft.uid || ''); user.id = 'governanceAccessMember';
-        const role = select([{ value: 'viewer', label: tr('governance.access.viewer', 'Chỉ xem') }, { value: 'editor', label: tr('governance.access.editor', 'Chỉnh sửa') }], draft.role || 'viewer'); role.id = 'governanceAccessRole';
-        form.append(label(tr('governance.access.project', 'Dự án'), project), label(tr('governance.access.member', 'Thành viên'), user), label(tr('governance.access.role', 'Quyền dự án'), role));
-        panel.append(form, button(tr('governance.access.save', 'Cấp quyền'), 'save-project-access', 'user-plus'));
+        const role = select([{ value: 'viewer', label: tr('governance.access.viewer', 'Chỉ xem - Viewer') }, { value: 'editor', label: tr('governance.access.editor', 'Chỉnh sửa - Editor') }], draft.role || 'editor'); role.id = 'governanceAccessRole';
+        form.className = 'admin-governance-access-grid';
+        form.append(label(tr('governance.access.project', 'Dự án'), project), label(tr('governance.access.member', 'Thành viên'), user), label(tr('governance.access.role', 'Quyền vai trò'), role), button(tr('governance.access.save', 'Cấp quyền'), 'save-project-access', 'user-plus', true));
+        panel.append(form);
         const list = document.createElement('div');
         list.className = 'admin-governance-list';
         if (!(state.overview.projectAccess || []).length) list.append(emptyState(tr('governance.access.empty', 'Chưa có quyền riêng theo dự án.'), 'user-shield'));
@@ -870,12 +871,15 @@
         const copy = document.createElement('div'); copy.className = 'admin-governance-workspace-copy';
         const eyebrow = document.createElement('span'); eyebrow.textContent = tr('governance.label', 'Quản trị nâng cao');
         const title = document.createElement('h1'); title.textContent = tr('governance.workspace.title', 'Cấu hình vận hành');
-        const description = document.createElement('p'); description.textContent = tr('governance.workspace.description', 'Tất cả cấu hình quản trị được hiển thị trong một lưới cố định để theo dõi và chỉnh sửa liền mạch.');
+        const description = document.createElement('p'); description.textContent = tr('governance.workspace.description', 'Tất cả cấu hình quản trị được hiển thị trong một lưới phẳng đồng bộ và chuyên nghiệp.');
         copy.append(eyebrow, title, description);
         const controls = document.createElement('div'); controls.className = 'admin-governance-workspace-actions';
+        const saveAllBtn = button(tr('governance.saveAll', 'Lưu tất cả'), 'save-all', 'floppy-disk');
+        saveAllBtn.classList.remove('auth-button-secondary');
+        saveAllBtn.classList.add('auth-button-primary');
         const layoutControls = document.createElement('div'); layoutControls.className = 'admin-governance-layout-toggle'; layoutControls.setAttribute('role', 'group'); layoutControls.setAttribute('aria-label', tr('governance.workspace.layout', 'Bố cục hiển thị'));
         layoutControls.append(layoutButton('2'), layoutButton('3'));
-        controls.append(layoutControls, iconButton(tr('governance.refresh', 'Làm mới'), 'refresh-governance', 'rotate'));
+        controls.append(saveAllBtn, layoutControls, iconButton(tr('governance.refresh', 'Làm mới'), 'refresh-governance', 'rotate'));
         header.append(copy, controls);
         const status = document.createElement('p'); status.dataset.governanceStatus = ''; status.className = 'admin-governance-status'; status.hidden = true;
         if (state.status?.message) {
@@ -894,6 +898,8 @@
         ];
         sections.filter(([view]) => allowed(view)).forEach(([view, icon, heading, note, renderer]) => {
             const group = document.createElement('section'); group.className = 'admin-governance-section'; group.dataset.governanceCard = view;
+            if (view === 'audit') group.classList.add('admin-governance-field-wide');
+            if (view === 'analytics') group.hidden = true;
             const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
             const glyph = document.createElement('i'); glyph.className = `fa-solid ${icon}`; glyph.setAttribute('aria-hidden', 'true');
             const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
@@ -1005,6 +1011,30 @@
         state.drafts.ai = clone(state.overview.ai); state.reasons['save-ai'] = ''; showToast(tr('governance.saved', 'Đã lưu thay đổi.')); render();
     }
 
+    async function saveAll() {
+        captureDrafts();
+        let savedCount = 0;
+        if (state.reasons['save-roadmap'] && state.reasons['save-roadmap'].length >= 5) {
+            await client().call('saveRoadmap', { nodes: collectRoadmapNodes(), expectedRevision: state.overview.roadmap.revision || 0, reason: state.reasons['save-roadmap'] });
+            state.reasons['save-roadmap'] = '';
+            savedCount++;
+        }
+        if (state.reasons['save-notifications'] && state.reasons['save-notifications'].length >= 5) {
+            const value = { reminderDays: state.drafts.notifications.reminderDays, escalationDays: state.drafts.notifications.escalationDays, templates: state.drafts.notifications.templates };
+            await client().call('saveGovernanceSetting', { scope: 'notifications', value, expectedRevision: state.overview.notifications.revision || 0, reason: state.reasons['save-notifications'] });
+            state.reasons['save-notifications'] = '';
+            savedCount++;
+        }
+        if (state.reasons['save-ai'] && state.reasons['save-ai'].length >= 5) {
+            const value = { style: state.drafts.ai.style || 'professional', model: state.drafts.ai.model || '', systemPrompt: state.drafts.ai.systemPrompt || '', ragResources: state.drafts.ai.ragResources || [] };
+            await client().call('saveGovernanceSetting', { scope: 'ai', value, expectedRevision: state.overview.ai.revision || 0, reason: state.reasons['save-ai'] });
+            state.reasons['save-ai'] = '';
+            savedCount++;
+        }
+        await loadOverview({ preserveDrafts: true });
+        showToast(savedCount > 0 ? tr('governance.saveAllSuccess', 'Đã lưu toàn bộ cấu hình!') : tr('governance.saveAllNotice', 'Vui lòng nhập lý do cập nhật cho phần cần lưu.'));
+    }
+
     async function uploadAssets(kind) {
         const isTemplate = kind === 'template';
         const reasonAction = isTemplate ? 'save-roadmap' : 'save-ai';
@@ -1109,6 +1139,7 @@
                 const result = await client().call('getSharedResourceDownloadUrl', { resourceId: element.dataset.resourceId, fileId: element.dataset.fileId });
                 const link = document.createElement('a'); link.href = result.url; link.download = result.fileName || ''; link.rel = 'noopener'; document.body.append(link); link.click(); link.remove(); return;
             }
+            if (action === 'save-all') return saveAll();
             if (action === 'save-roadmap') return saveRoadmap();
             if (action === 'save-notifications') return saveNotifications();
             if (action === 'save-ai') return saveAi();

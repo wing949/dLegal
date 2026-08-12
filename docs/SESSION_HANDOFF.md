@@ -205,3 +205,13 @@ Chỉ cập nhật khi có thay đổi ảnh hưởng session sau:
 - blocker/rủi ro Production.
 
 Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các thay đổi gần đây”, cập nhật trạng thái tính năng liên quan và ghi baseline trước commit tài liệu.
+
+## 10. Tái thiết kế UI Quản trị Nâng cao (12/08/2026)
+
+- Đã tái cấu trúc phẳng giao diện Quản trị Nâng cao (`assets/js/admin-governance.js` & `assets/css/auth-portal.css`) theo đúng mẫu preview đã duyệt [preview-admin-advanced.html](file:///c:/Users/TVCHUONG/Desktop/AI/01_Legal/preview-admin-advanced.html):
+  1. Nút `Lưu tất cả` chính được đưa lên thanh Banner Header; tất cả các nút bấm con phụ (*Lưu lộ trình*, *Lưu cảnh báo*, *Lưu cấu hình AI*, *Cấp quyền*) được chuyển sang style trung tính nền trắng (`auth-button-secondary`).
+  2. Nút `+ Thêm nhánh` đưa lên Card Header của Lộ trình & Biểu mẫu pháp lý.
+  3. Cột Phải được gộp 3 khối (*Cảnh báo thời hạn*, *Cấu hình AI và tri thức nội bộ*, *Truy cập theo dự án*) vào chung 1 thẻ Section Card duy nhất.
+  4. Cấp quyền riêng dự án mở rộng đủ 3 ô điều hướng: Dự án, Thành viên, Quyền vai trò (`Chỉnh sửa - Editor` / `Chỉ xem - Viewer`).
+  5. Ô chọn tệp biểu mẫu được thiết kế chuẩn khung nét đứt 1 hàng ngang với nút pill `Chọn tệp`, nhãn `Chưa chọn tệp`, và ghi chú định dạng.
+  6. Nhật ký hệ thống nằm trải rộng full 2 cột ở dưới cùng.
