@@ -7,6 +7,7 @@ const vm = require("node:vm");
 const source = fs.readFileSync("assets/js/i18n.js", "utf8");
 const appCatalogSource = fs.readFileSync("assets/js/i18n-app-catalog.js", "utf8");
 const roadmapCatalogSource = fs.readFileSync("assets/js/i18n-roadmap-catalog.js", "utf8");
+const projectWorkflowCatalogSource = fs.readFileSync("assets/js/i18n-project-workflow-catalog.js", "utf8");
 const governanceCatalogSource = fs.readFileSync("assets/js/i18n-governance-catalog.js", "utf8");
 const storage = new Map();
 const window = {
@@ -20,6 +21,7 @@ const window = {
 vm.runInNewContext(source, { window }, { filename: "assets/js/i18n.js" });
 vm.runInNewContext(appCatalogSource, { window }, { filename: "assets/js/i18n-app-catalog.js" });
 vm.runInNewContext(roadmapCatalogSource, { window }, { filename: "assets/js/i18n-roadmap-catalog.js" });
+vm.runInNewContext(projectWorkflowCatalogSource, { window }, { filename: "assets/js/i18n-project-workflow-catalog.js" });
 vm.runInNewContext(governanceCatalogSource, { window }, { filename: "assets/js/i18n-governance-catalog.js" });
 
 const i18n = window.DLegalI18n;
@@ -48,6 +50,21 @@ i18n.setLocale("en");
 assert.equal(i18n.getLocale(), "en");
 assert.equal(storage.get("dlegal:locale"), "en");
 assert.equal(i18n.t("workflow.confirmCheckIn", { revision: "R2" }), "Confirm check-in R2");
+assert.equal(i18n.t("workflow.checkInRevision", { revision: "R1" }), "Check-in R1", "Nút check-in phải dùng cùng nhãn cố định ở mọi ngôn ngữ, không thêm \"for\" hoặc \"thay\".");
+assert.equal(i18n.t("projectWorkflow.recordCount", { count: 13 }), "13 records", "Số hồ sơ động phải dùng mẫu i18n thay vì ghép chuỗi tiếng Việt.");
+assert.equal(i18n.t("projectWorkflow.resultCount", { count: 0 }), "0 results", "Số kết quả động phải dùng mẫu i18n thay vì ghép chuỗi tiếng Việt.");
+assert.equal(i18n.t("projectWorkflow.assignedWorkItems", { assigned: 0, total: 12 }), "Assigned 0/12 work items", "Tóm tắt đầu việc được giao phải dịch cả phần câu cố định.");
+assert.equal(i18n.t("projectWorkflow.eventCount", { count: 2 }), "2 events", "Số sự kiện audit phải dùng mẫu i18n.");
+assert.equal(i18n.t("projectWorkflow.plan.forecastAdjustment", { days: 3, name: "Initial plan" }), "The current forecast is 3 working days late compared with Initial plan.", "Thông báo đề xuất lịch có số liệu động phải dùng mẫu i18n.");
+assert.equal(i18n.t("projectWorkflow.plan.versionOriginal"), "Original plan", "Nhãn phiên bản lịch phải dùng ngôn ngữ đích.");
+assert.equal(i18n.t("projectWorkflow.plan.actualInProgress"), "In progress", "Trạng thái thực tế trong lịch phải dùng ngôn ngữ đích.");
+assert.equal(i18n.t("projectWorkflow.plan.workingDays", { count: 15 }), "15 working days", "Đơn vị ngày làm việc phải dùng mẫu i18n.");
+assert.equal(i18n.t("projectWorkflow.plan.saveInitial"), "Save original plan", "Nút lưu kế hoạch gốc phải dùng ngôn ngữ đích.");
+assert.equal(i18n.translateText("Chờ xử lý"), "Pending", "Badge trạng thái thủ tục phải được dịch sau khi render.");
+assert.equal(i18n.translateText("Các bước pháp lý"), "Legal procedures", "Tiêu đề sidebar thủ tục phải được dịch sau khi render.");
+assert.equal(i18n.translateText("Lịch sử kế hoạch & thực tế"), "Plan & actual history", "Tiêu đề lịch sử kế hoạch phải được dịch sau khi render.");
+assert.equal(i18n.translateText("Kết quả thủ tục"), "Procedure results", "Tiêu đề tổng hợp kết quả phải được dịch sau khi render.");
+assert.equal(i18n.translateText("Thực tế hoàn thành"), "Actual completion", "Cột thực tế trong lịch phải được dịch sau khi render.");
 assert.equal(
   i18n.translateText("  Quy trình đầu\n    tư  "),
   "  Investment workflow  ",
@@ -128,6 +145,8 @@ i18n.translateAttribute(lateAttributeInput, "placeholder");
 assert.equal(lateAttributeInput.attributes.placeholder, "Example: 15,000 m²", "Thuộc tính được render muộn phải được dịch lại theo locale hiện hành.");
 i18n.setLocale("zh-CN");
 assert.equal(i18n.t("auth.login"), "登录");
+assert.equal(i18n.t("workflow.checkInRevision", { revision: "R1" }), "Check-in R1", "Nhãn Check-in revision giữ thống nhất ở tiếng Trung.");
+assert.equal(i18n.t("projectWorkflow.recordCount", { count: 13 }), "13 份资料", "Mẫu số hồ sơ phải có bản dịch tiếng Trung.");
 assert.equal(i18n.setLocale("unsupported"), "vi");
 assert.equal(i18n.t("role.moderator"), "Kiểm duyệt viên");
 
@@ -146,6 +165,8 @@ const mobileCss = fs.readFileSync("assets/css/60-mobile.css", "utf8");
 assert.match(app, /dlegal-language-switcher--app/, "Ứng dụng phải dùng bộ chọn ngôn ngữ toàn cục.");
 assert.match(app, /i18n-app-catalog[.]js/, "Ứng dụng phải tải catalog giao diện riêng.");
 assert.match(app, /i18n-roadmap-catalog[.]js/, "Ứng dụng phải tải catalog tĩnh cho nội dung Quy trình đầu tư và đầu việc chuẩn.");
+assert.match(app, /i18n-roadmap-catalog[.]js/, "Ứng dụng phải tải catalog tĩnh cho nội dung Quy trình đầu tư và đầu việc chuẩn.");
+assert.match(app, /i18n-project-workflow-catalog[.]js/, "Ứng dụng phải tải catalog riêng cho chi tiết dự án và đầu việc.");
 assert.match(core, /addEventListener\('dlegal:locale-change'/, "Đổi ngôn ngữ phải dựng lại tab đang mở để nội suy nhãn cố định trong template JavaScript.");
 for (const renderer of ["showProjectDashboard", "runSimulation", "renderLibrary", "renderInternalData"]) {
   assert.match(core, new RegExp(`${renderer}\\(`), `Đổi ngôn ngữ phải làm mới ${renderer} khi tab tương ứng đang mở.`);

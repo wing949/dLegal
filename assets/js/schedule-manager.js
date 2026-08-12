@@ -6,6 +6,10 @@
         return String(value || '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' }[char]));
     }
 
+    function uiText(key, fallback, params = {}) {
+        return global.DLegalI18n?.t?.(key, params, fallback) || fallback;
+    }
+
     function formatDate(value) {
         const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
         return match ? `${match[3]}/${match[2]}/${match[1]}` : (value ? String(value) : '—');
@@ -25,7 +29,7 @@
     }
 
     function formatRange(start, finish) {
-        return start || finish ? `${formatDate(start)} → ${formatDate(finish)}` : 'Chưa đặt';
+        return start || finish ? `${formatDate(start)} → ${formatDate(finish)}` : uiText('schedule.notScheduled', 'Chưa đặt');
     }
 
     function vietnamToday() {
@@ -174,6 +178,15 @@
             project.schedule.legacyPlansMigratedAt = new Date().toISOString();
         }
         return plans;
+    }
+
+    function planDisplayName(plan) {
+        const name = String(plan?.name || '');
+        if (name === 'Kế hoạch ban đầu') return uiText('projectWorkflow.plan.versionOriginal', name);
+        const amendment = name.match(/^Điều chỉnh lần\s+(\d+)$/u);
+        return amendment
+            ? uiText('projectWorkflow.plan.versionAmendment', name, { version: amendment[1] })
+            : name;
     }
 
     function planFromSchedule(project, schedule, version, reason, createdBy) {
@@ -343,28 +356,28 @@
 
     function renderProposalCard(proposal, editable) {
         const changes = (proposal?.changes || []).slice(0, 4).map(change => `
-            <li><strong>${escapeHtml(change.name || `Bước ${change.stepId}`)}</strong><span>${escapeHtml(change.before)} → ${escapeHtml(change.after)}</span></li>
+            <li><strong>${escapeHtml(change.name || uiText('projectWorkflow.procedureStep', `Thủ tục ${change.stepId}`, { step: change.stepId }))}</strong><span>${escapeHtml(change.before)} → ${escapeHtml(change.after)}</span></li>
         `).join('');
         const extraCount = Math.max(0, (proposal?.changes || []).length - 4);
         const title = proposal?.type === 'forecast_adjustment'
-            ? 'Đề xuất điều chỉnh theo thực tế'
-            : 'Đề xuất từ mẫu tiến độ';
+            ? uiText('projectWorkflow.plan.forecastProposal', 'Đề xuất điều chỉnh theo thực tế')
+            : uiText('projectWorkflow.plan.templateProposal', 'Đề xuất từ mẫu tiến độ');
         const actions = editable
-            ? `<div class="plan-proposal-actions"><button type="button" class="action-btn-custom" data-plan-action="discard-proposal" data-proposal-id="${escapeHtml(proposal.id)}">Bỏ qua</button><button type="button" class="action-btn-custom primary" data-plan-action="accept-proposal" data-proposal-id="${escapeHtml(proposal.id)}">Xem và chấp nhận</button></div>`
-            : '<p class="plan-proposal-readonly">Chỉ người có quyền quản lý lịch mới có thể chấp nhận hoặc bỏ qua đề xuất này.</p>';
+            ? `<div class="plan-proposal-actions"><button type="button" class="action-btn-custom" data-plan-action="discard-proposal" data-proposal-id="${escapeHtml(proposal.id)}">${escapeHtml(uiText('projectWorkflow.plan.dismissProposal', 'Bỏ qua'))}</button><button type="button" class="action-btn-custom primary" data-plan-action="accept-proposal" data-proposal-id="${escapeHtml(proposal.id)}">${escapeHtml(uiText('projectWorkflow.plan.reviewAccept', 'Xem và chấp nhận'))}</button></div>`
+            : `<p class="plan-proposal-readonly">${escapeHtml(uiText('projectWorkflow.plan.proposalReadOnly', 'Chỉ người có quyền quản lý lịch mới có thể chấp nhận hoặc bỏ qua đề xuất này.'))}</p>`;
         return `<section class="plan-proposal-card" aria-label="${escapeHtml(title)}">
-            <div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(proposal?.reason || 'Bạn cần xem và xác nhận trước khi tạo phiên bản kế hoạch mới.')}</p></div>
-            ${changes ? `<ul class="plan-proposal-changes">${changes}${extraCount ? `<li><span>… và ${extraCount} bước khác</span></li>` : ''}</ul>` : ''}
+            <div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(proposal?.reason || uiText('projectWorkflow.plan.proposalConfirmation', 'Bạn cần xem và xác nhận trước khi tạo phiên bản kế hoạch mới.'))}</p></div>
+            ${changes ? `<ul class="plan-proposal-changes">${changes}${extraCount ? `<li><span>${escapeHtml(uiText('projectWorkflow.plan.moreSteps', `… và ${extraCount} bước khác`, { count: extraCount }))}</span></li>` : ''}</ul>` : ''}
             ${actions}
         </section>`;
     }
 
     function renderTemplateSuggestionCard(editable) {
         const actions = editable
-            ? '<div class="plan-proposal-actions"><button type="button" class="action-btn-custom primary" data-plan-action="template-proposal"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Dùng mẫu làm gợi ý</button><button type="button" class="action-btn-custom" data-plan-action="manual-plan">Tự lập kế hoạch</button></div>'
-            : '<p class="plan-proposal-readonly">Bạn có thể xem lịch; cần quyền quản lý lịch để tạo đề xuất hoặc tự lập kế hoạch.</p>';
+            ? `<div class="plan-proposal-actions"><button type="button" class="action-btn-custom primary" data-plan-action="template-proposal"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> ${escapeHtml(uiText('projectWorkflow.plan.useTemplate', 'Dùng mẫu làm gợi ý'))}</button><button type="button" class="action-btn-custom" data-plan-action="manual-plan">${escapeHtml(uiText('projectWorkflow.plan.manual', 'Tự lập kế hoạch'))}</button></div>`
+            : `<p class="plan-proposal-readonly">${escapeHtml(uiText('projectWorkflow.plan.suggestionReadOnly', 'Bạn có thể xem lịch; cần quyền quản lý lịch để tạo đề xuất hoặc tự lập kế hoạch.'))}</p>`;
         return `<section class="plan-proposal-card plan-proposal-card--suggestion">
-            <div><strong>Chưa có kế hoạch</strong><p>Dùng mẫu để tạo một đề xuất có thể xem trước, hoặc tự lập lịch trong phần Lịch. Không lựa chọn nào tự ghi đè dữ liệu hiện có.</p></div>
+            <div><strong>${escapeHtml(uiText('projectWorkflow.plan.noPlan', 'Chưa có kế hoạch'))}</strong><p>${escapeHtml(uiText('projectWorkflow.plan.noPlanDescription', 'Dùng mẫu để tạo một đề xuất có thể xem trước, hoặc tự lập lịch trong phần Lịch. Không lựa chọn nào tự ghi đè dữ liệu hiện có.'))}</p></div>
             ${actions}
         </section>`;
     }
@@ -437,7 +450,7 @@
         try {
             schedule = calculate(project, Engine, true);
         } catch (error) {
-            host.innerHTML = `<section class="project-schedule-panel"><h3>Lịch sử kế hoạch &amp; thực tế</h3><p class="schedule-error">${escapeHtml(error.message || 'Không thể tính lịch.')}</p></section>`;
+            host.innerHTML = `<section class="project-schedule-panel"><h3>${escapeHtml(uiText('projectWorkflow.plan.title', 'Lịch sử kế hoạch & thực tế'))}</h3><p class="schedule-error">${escapeHtml(error.message || 'Không thể tính lịch.')}</p></section>`;
             return;
         }
         const plans = legacyPlans(project);
@@ -448,27 +461,31 @@
         const hasWorkItemPlan = Number(project.schedule?.workItemScheduleRevision || 0) > 0;
         const allActual = completedFinish(project, schedule.tasks);
         const headerSummary = latest
-            ? `Hạn theo ${latest.name}: <strong>${formatDate(latest.projectFinish)}</strong> · ${allActual ? `Thực tế hoàn thành: <strong>${formatDate(allActual)}</strong>` : `Dự báo tạm tính: <strong>${formatDate(schedule.forecastProjectFinish)}</strong>`}`
+            ? `${escapeHtml(uiText('projectWorkflow.plan.deadlineFor', 'Hạn theo'))} ${escapeHtml(planDisplayName(latest))}: <strong>${formatDate(latest.projectFinish)}</strong> · ${escapeHtml(allActual ? uiText('projectWorkflow.plan.actualCompletion', 'Thực tế hoàn thành') : uiText('projectWorkflow.plan.forecast', 'Dự báo tạm tính'))}: <strong>${formatDate(allActual || schedule.forecastProjectFinish)}</strong>`
             : hasWorkItemPlan
-                ? `Kế hoạch deadline đang được quản lý tại từng thủ tục · Dự báo tạm tính: <strong>${formatDate(schedule.forecastProjectFinish)}</strong>`
-                : `Chưa có kế hoạch đã lưu · Dự báo tạm tính: <strong>${formatDate(schedule.forecastProjectFinish)}</strong>`;
-        const versionHeaders = plans.map(plan => `<th title="${escapeHtml(plan.reason || 'Không nêu lý do điều chỉnh')}">${escapeHtml(plan.version === 0 ? 'KH gốc' : `ĐC ${plan.version}`)}<small>${escapeHtml(formatDateTimeLocal(plan.createdAt))}</small></th>`).join('');
+                ? uiText('projectWorkflow.plan.deadlinesManaged', `Kế hoạch deadline đang được quản lý tại từng thủ tục · Dự báo tạm tính: ${formatDate(schedule.forecastProjectFinish)}`, { date: formatDate(schedule.forecastProjectFinish) })
+                : uiText('projectWorkflow.plan.notSavedForecast', `Chưa có kế hoạch đã lưu · Dự báo tạm tính: ${formatDate(schedule.forecastProjectFinish)}`, { date: formatDate(schedule.forecastProjectFinish) });
+        const versionHeaders = plans.map(plan => `<th title="${escapeHtml(plan.reason || uiText('projectWorkflow.plan.noReason', 'Không nêu lý do điều chỉnh'))}">${escapeHtml(plan.version === 0 ? uiText('projectWorkflow.plan.versionOriginal', 'KH gốc') : uiText('projectWorkflow.plan.versionAmendment', `ĐC ${plan.version}`, { version: plan.version }))}<small>${escapeHtml(formatDateTimeLocal(plan.createdAt))}</small></th>`).join('');
         const rows = schedule.tasks.map(task => {
             const actual = workflowStepActual(project, task.id);
             const derivedStep = global.dLegalProjectWorkflowProjection?.getStepActual?.(project, task.id);
             const stepComplete = derivedStep?.isComplete === true || (project.completedSteps || []).includes(Number(task.id));
             const actualText = actual?.actualFinish
-                ? `${formatDate(actual.actualFinish)}${actual.isWorkflowDerived ? '<small>Từ check-in đầu việc</small>' : actual.needsReview ? '<small>Cần rà soát</small>' : ''}`
-                : (stepComplete ? 'Chưa ghi nhận' : 'Đang thực hiện');
+                ? `${formatDate(actual.actualFinish)}${actual.isWorkflowDerived ? `<small>${escapeHtml(uiText('projectWorkflow.plan.actualFromCheckin', 'Từ check-in đầu việc'))}</small>` : actual.needsReview ? `<small>${escapeHtml(uiText('projectWorkflow.plan.needsReview', 'Cần rà soát'))}</small>` : ''}`
+                : escapeHtml(stepComplete ? uiText('projectWorkflow.plan.actualNotRecorded', 'Chưa ghi nhận') : uiText('projectWorkflow.plan.actualInProgress', 'Đang thực hiện'));
             const canClearActual = canEditWorkspace() && actual?.actualFinish && !actual.isWorkflowDerived && project.schedule?.actuals?.[task.id]?.actualFinish;
-            return `<tr><th scope="row">${escapeHtml(task.name)}<small>${task.isBlocked ? 'Bị chặn' : `${task.durationWorkingDays} ngày làm việc`}</small></th>${plans.map(plan => `<td>${escapeHtml(planCell(plan, task.id))}</td>`).join('')}<td class="plan-actual-cell">${actualText}${canClearActual ? `<button type="button" class="plan-clear-actual" data-step-id="${escapeHtml(task.id)}">Xóa ngày</button>` : ''}</td></tr>`;
+            return `<tr><th scope="row">${escapeHtml(task.name)}<small>${escapeHtml(task.isBlocked ? uiText('projectWorkflow.plan.blocked', 'Bị chặn') : uiText('projectWorkflow.plan.workingDays', `${task.durationWorkingDays} ngày làm việc`, { count: task.durationWorkingDays }))}</small></th>${plans.map(plan => `<td>${escapeHtml(planCell(plan, task.id))}</td>`).join('')}<td class="plan-actual-cell">${actualText}${canClearActual ? `<button type="button" class="plan-clear-actual" data-step-id="${escapeHtml(task.id)}">${escapeHtml(uiText('projectWorkflow.plan.clearActual', 'Xóa ngày'))}</button>` : ''}</td></tr>`;
         }).join('');
         const comparisons = plans.length ? plans.map(plan => {
             const outcome = outcomeFor(plan, schedule, project);
             const state = outcome.delta > 0 ? 'late' : 'on-time';
-            const text = outcome.delta > 0 ? `trễ ${outcome.delta} ngày (${outcome.percent}%)` : outcome.delta < 0 ? `sớm ${Math.abs(outcome.delta)} ngày (${Math.abs(outcome.percent)}%)` : 'đúng hạn (0%)';
-            return `<span class="plan-variance ${state}"><b>${escapeHtml(plan.version === 0 ? 'KH gốc' : `ĐC ${plan.version}`)}:</b> ${text}</span>`;
-        }).join('') : '<span class="plan-variance">Lưu kế hoạch ban đầu để bắt đầu so sánh.</span>';
+            const text = outcome.delta > 0
+                ? uiText('projectWorkflow.plan.lateVariance', `trễ ${outcome.delta} ngày (${outcome.percent}%)`, { days: outcome.delta, percent: outcome.percent })
+                : outcome.delta < 0
+                    ? uiText('projectWorkflow.plan.earlyVariance', `sớm ${Math.abs(outcome.delta)} ngày (${Math.abs(outcome.percent)}%)`, { days: Math.abs(outcome.delta), percent: Math.abs(outcome.percent) })
+                    : uiText('projectWorkflow.plan.onTimeVariance', 'đúng hạn (0%)');
+            return `<span class="plan-variance ${state}"><b>${escapeHtml(plan.version === 0 ? uiText('projectWorkflow.plan.versionOriginal', 'KH gốc') : uiText('projectWorkflow.plan.versionAmendment', `ĐC ${plan.version}`, { version: plan.version }))}:</b> ${escapeHtml(text)}</span>`;
+        }).join('') : `<span class="plan-variance">${escapeHtml(uiText('projectWorkflow.plan.comparisonStart', 'Lưu kế hoạch ban đầu để bắt đầu so sánh.'))}</span>`;
         const draftProposal = pendingProposal(project);
         const latestOutcome = latest ? outcomeFor(latest, schedule, project) : null;
         const startupSuggestion = !plans.length && !hasWorkItemPlan && project.schedule?.planningChoice !== 'manual' && !draftProposal
@@ -477,20 +494,20 @@
         const proposalContent = draftProposal
             ? renderProposalCard(draftProposal, editable)
             : latestOutcome?.delta > 0
-                ? `<section class="plan-proposal-card plan-proposal-card--late"><div><strong>Đề xuất điều chỉnh</strong><p>Dự báo hiện tại trễ ${latestOutcome.delta} ngày làm việc so với ${escapeHtml(latest.name)}. Hệ thống chưa thay đổi lịch; hãy tạo đề xuất để xem các bước cần điều chỉnh.</p></div>${editable ? '<div class="plan-proposal-actions"><button type="button" class="action-btn-custom primary" data-plan-action="forecast-proposal">Tạo đề xuất điều chỉnh</button></div>' : '<p class="plan-proposal-readonly">Cần quyền quản lý lịch để tạo đề xuất điều chỉnh.</p>'}</section>`
+                ? `<section class="plan-proposal-card plan-proposal-card--late"><div><strong>${escapeHtml(uiText('projectWorkflow.plan.forecastProposal', 'Đề xuất điều chỉnh theo thực tế'))}</strong><p>${escapeHtml(uiText('projectWorkflow.plan.forecastAdjustment', `Dự báo hiện tại trễ ${latestOutcome.delta} ngày làm việc so với ${latest.name}.`, { days: latestOutcome.delta, name: planDisplayName(latest) }))} ${escapeHtml(uiText('projectWorkflow.plan.forecastAdjustmentDescription', 'Hệ thống chưa thay đổi lịch; hãy tạo đề xuất để xem các bước cần điều chỉnh.'))}</p></div>${editable ? `<div class="plan-proposal-actions"><button type="button" class="action-btn-custom primary" data-plan-action="forecast-proposal">${escapeHtml(uiText('projectWorkflow.plan.createForecastProposal', 'Tạo đề xuất điều chỉnh'))}</button></div>` : `<p class="plan-proposal-readonly">${escapeHtml(uiText('projectWorkflow.plan.scheduleManageRequired', 'Cần quyền quản lý lịch để tạo đề xuất điều chỉnh.'))}</p>`}</section>`
                 : '';
         const historyContent = plans.length
-            ? `<div class="plan-history-scroll"><table class="plan-history-table" style="--plan-version-count:${Math.max(1, plans.length)}"><thead><tr><th>Thủ tục</th>${versionHeaders}<th>Thực tế hoàn thành</th></tr></thead><tbody>${rows || '<tr><td colspan="3">Chưa có thủ tục để hiển thị.</td></tr>'}</tbody></table></div>`
-            : `<div class="plan-empty-state"><i class="fa-regular fa-calendar-plus"></i><div><strong>${hasWorkItemPlan ? 'Kế hoạch deadline đã được chốt' : 'Chưa có kế hoạch được chốt'}</strong><p>${workflowManaged ? 'Dùng <b>Sửa kế hoạch</b> và <b>Lưu lịch</b> tại thủ tục đang mở để quản lý đồng thời lịch thủ tục và deadline từng đầu việc.' : 'Chốt lịch hiện tại thành <b>Kế hoạch ban đầu</b> để theo dõi các lần điều chỉnh và kết quả thực tế.'}</p></div></div>`;
-        const summaryContent = plans.length ? `<div class="plan-summary"><div><span>Hạn mới nhất</span><strong>${formatDate(latest?.projectFinish)}</strong></div><div><span>Kết quả</span><strong>${formatDate(allActual || schedule.forecastProjectFinish)}${allActual ? '' : ' · Dự báo tạm tính'}</strong></div><div class="plan-variance-list"><span>So với kế hoạch</span>${comparisons}</div></div>` : '';
+            ? `<div class="plan-history-scroll"><table class="plan-history-table" style="--plan-version-count:${Math.max(1, plans.length)}"><thead><tr><th>${escapeHtml(uiText('projectWorkflow.plan.procedure', 'Thủ tục'))}</th>${versionHeaders}<th>${escapeHtml(uiText('projectWorkflow.plan.actualCompletion', 'Thực tế hoàn thành'))}</th></tr></thead><tbody>${rows || `<tr><td colspan="3">${escapeHtml(uiText('projectWorkflow.plan.noProcedure', 'Chưa có thủ tục để hiển thị.'))}</td></tr>`}</tbody></table></div>`
+            : `<div class="plan-empty-state"><i class="fa-regular fa-calendar-plus"></i><div><strong>${escapeHtml(hasWorkItemPlan ? uiText('projectWorkflow.plan.deadlineConfirmed', 'Kế hoạch deadline đã được chốt') : uiText('projectWorkflow.plan.notConfirmed', 'Chưa có kế hoạch được chốt'))}</strong><p>${escapeHtml(workflowManaged ? uiText('projectWorkflow.plan.managedHint', 'Dùng Sửa kế hoạch và Lưu lịch tại thủ tục đang mở để quản lý đồng thời lịch thủ tục và deadline từng đầu việc.') : uiText('projectWorkflow.plan.commitCurrent', 'Chốt lịch hiện tại thành Kế hoạch ban đầu để theo dõi các lần điều chỉnh và kết quả thực tế.'))}</p></div></div>`;
+        const summaryContent = plans.length ? `<div class="plan-summary"><div><span>${escapeHtml(uiText('projectWorkflow.plan.latestDeadline', 'Hạn mới nhất'))}</span><strong>${formatDate(latest?.projectFinish)}</strong></div><div><span>${escapeHtml(uiText('projectWorkflow.plan.result', 'Kết quả'))}</span><strong>${formatDate(allActual || schedule.forecastProjectFinish)}${allActual ? '' : ` · ${escapeHtml(uiText('projectWorkflow.plan.forecast', 'Dự báo tạm tính'))}`}</strong></div><div class="plan-variance-list"><span>${escapeHtml(uiText('projectWorkflow.plan.compareWithPlan', 'So với kế hoạch'))}</span>${comparisons}</div></div>` : '';
         const planTools = workflowManaged
-            ? '<span class="plan-draft-status">Lưu tại thủ tục phía trên</span>'
+            ? `<span class="plan-draft-status">${escapeHtml(uiText('projectWorkflow.plan.toolsStoredAbove', 'Lưu tại thủ tục phía trên'))}</span>`
             : editable
-                ? `<button type="button" class="action-btn-custom" data-plan-action="discard" ${draft ? '' : 'disabled'}>Hủy thay đổi</button><button type="button" class="action-btn-custom primary" data-plan-action="save" ${draft || !plans.length ? '' : 'disabled'}><i class="fa-solid fa-floppy-disk"></i> ${plans.length ? 'Lưu kế hoạch' : 'Lưu kế hoạch ban đầu'}</button>`
+                ? `<button type="button" class="action-btn-custom" data-plan-action="discard" ${draft ? '' : 'disabled'}>${escapeHtml(uiText('projectWorkflow.plan.cancelChanges', 'Hủy thay đổi'))}</button><button type="button" class="action-btn-custom primary" data-plan-action="save" ${draft || !plans.length ? '' : 'disabled'}><i class="fa-solid fa-floppy-disk"></i> ${escapeHtml(plans.length ? uiText('projectWorkflow.plan.save', 'Lưu kế hoạch') : uiText('projectWorkflow.plan.saveInitial', 'Lưu kế hoạch ban đầu'))}</button>`
                 : '';
 
         host.innerHTML = `<section class="project-schedule-panel plan-history-panel">
-            <div class="project-schedule-head"><div><h3>Lịch sử kế hoạch &amp; thực tế</h3><p>${headerSummary}</p></div><div class="project-schedule-tools"><span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${draft ? 'Có thay đổi chưa lưu' : (plans.length ? `${plans.length} phiên bản kế hoạch` : hasWorkItemPlan ? 'Đã chốt deadline' : 'Chưa chốt kế hoạch')}</span>${planTools}</div></div>
+            <div class="project-schedule-head"><div><h3>${escapeHtml(uiText('projectWorkflow.plan.title', 'Lịch sử kế hoạch & thực tế'))}</h3><p>${headerSummary}</p></div><div class="project-schedule-tools"><span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${escapeHtml(draft ? uiText('projectWorkflow.plan.unsavedChanges', 'Có thay đổi chưa lưu') : (plans.length ? uiText('projectWorkflow.plan.planVersionCount', `${plans.length} phiên bản kế hoạch`, { count: plans.length }) : hasWorkItemPlan ? uiText('projectWorkflow.plan.deadlineConfirmed', 'Đã chốt deadline') : uiText('projectWorkflow.plan.noPlanStatus', 'Chưa chốt kế hoạch')))}</span>${planTools}</div></div>
             ${summaryContent}
             ${startupSuggestion}
             ${proposalContent}
@@ -528,7 +545,7 @@
         host.querySelectorAll('.plan-clear-actual').forEach(button => button.addEventListener('click', () => {
             if (!requireEditAccess()) return;
             const stepId = button.dataset.stepId;
-            if (!global.confirm('Xóa ngày thực tế của thủ tục này? Lịch sử kế hoạch không bị ảnh hưởng.')) return;
+            if (!global.confirm(uiText('projectWorkflow.plan.clearActualConfirm', 'Xóa ngày thực tế của thủ tục này? Lịch sử kế hoạch không bị ảnh hưởng.'))) return;
             delete project.schedule.actuals[stepId];
             global.saveProjectsState?.();
             global.selectProject?.(project.id);
