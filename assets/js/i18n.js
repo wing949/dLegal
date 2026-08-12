@@ -671,7 +671,7 @@
         scope.querySelectorAll('[data-i18n], [data-i18n-label], [data-i18n-title], [data-i18n-aria-label], [data-i18n-placeholder]')
             .forEach(translateElement);
         scope.querySelectorAll('[data-language-current]').forEach(element => {
-            element.textContent = locale === 'zh-CN' ? '中' : locale.toUpperCase();
+            element.textContent = locale === 'zh-CN' ? 'CN' : locale.toUpperCase();
         });
         scope.querySelectorAll('[data-dlegal-locale]').forEach(button => {
             const selected = button.dataset.dlegalLocale === locale;

@@ -1301,9 +1301,9 @@ function setupSquareMetersInputHandler(inputEl) {
 
 function getProjectImageFileSelectionLabel(input) {
     const files = Array.from(input?.files || []);
-    if (!files.length) return 'No file chosen';
-    if (files.length === 1) return String(files[0]?.name || 'No file chosen');
-    return `${files.length} files selected`;
+    if (!files.length) return projectWorkflowText('file.noneChosen', 'Chưa chọn tệp');
+    if (files.length === 1) return String(files[0]?.name || projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'));
+    return projectWorkflowText('file.selectedCount', '{count} tệp đã chọn', { count: files.length });
 }
 
 function syncProjectImageFileInputLabel(input) {
@@ -10105,7 +10105,13 @@ function renderProjectWorkItemActionForms(target, record) {
                             </label>
                             <label class="pwi-field" style="flex:2 1 240px; margin:0;">
                                 <span>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.completionFile', 'File hoàn thành (nếu có)'))}</span>
-                                <input name="files" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip" style="height:38px; min-height:38px; box-sizing:border-box;">
+                                <span class="tracker-file-input-control">
+                                    <input name="files" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip" onchange="syncProjectImageFileInputLabel(this)">
+                                    <span class="tracker-file-input-surface" aria-hidden="true">
+                                        <span class="tracker-file-input-button">${escapeHtml(projectWorkflowText('file.choose', 'Chọn tệp'))}</span>
+                                        <span class="tracker-file-input-name">${escapeHtml(projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'))}</span>
+                                    </span>
+                                </span>
                             </label>
                             <button type="submit" class="pwi-button pwi-button--primary" style="height:38px; min-height:38px; padding:0 16px; white-space:nowrap; margin:0; align-self:flex-end; flex:0 0 auto; box-sizing:border-box;">
                                 <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> ${escapeHtml(checkInLabel)}
@@ -10356,7 +10362,17 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                 </div>
                 <div class="pwi-form-grid">
                     <label class="pwi-field pwi-field--wide"><span>Tiêu đề / trích yếu kết quả <em>*</em></span><input name="subject" required maxlength="300" placeholder="Ví dụ: Quyết định phê duyệt Quy hoạch 1/500"></label>
-                    <label class="pwi-field pwi-field--wide"><span>File kết quả</span><input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Chọn file, nhập Link SharePoint bên dưới hoặc dùng cả hai. Tối đa 10 file, 50 MB mỗi file.</small></label>
+                    <label class="pwi-field pwi-field--wide">
+                        <span>File kết quả</span>
+                        <span class="tracker-file-input-control">
+                            <input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip" onchange="syncProjectImageFileInputLabel(this)">
+                            <span class="tracker-file-input-surface" aria-hidden="true">
+                                <span class="tracker-file-input-button">${escapeHtml(projectWorkflowText('file.chooseMultiple', 'Chọn các tệp'))}</span>
+                                <span class="tracker-file-input-name">${escapeHtml(projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'))}</span>
+                            </span>
+                        </span>
+                        <small>Chọn file, nhập Link SharePoint bên dưới hoặc dùng cả hai. Tối đa 10 file, 50 MB mỗi file.</small>
+                    </label>
                     <label class="pwi-field pwi-field--wide"><span>Link SharePoint</span><input name="sharePointUrl" type="url" inputmode="url" maxlength="2048" autocomplete="url" placeholder="https://ten-cong-ty.sharepoint.com/..."><small>Chỉ chấp nhận link HTTPS thuộc SharePoint.</small></label>
                 </div>
                 <details class="pwi-result-optional">
@@ -10401,7 +10417,17 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                     <label class="pwi-field"><span>Phản hồi văn bản</span><select name="repliesToDocumentId"><option value="">Không liên kết</option>${documents.filter(documentItem => documentItem.direction !== 'none').map(documentItem => `<option value="${escapeHtml(documentItem.id || '')}">${escapeHtml(documentItem.number || documentItem.subject || 'Văn bản')}</option>`).join('')}</select></label>
                     <label class="pwi-field"><span>Liên quan revision</span><select name="relatedRevisionId"><option value="">Không liên kết</option>${revisions.map(revision => `<option value="${escapeHtml(revision.id || '')}">R${Number(revision.revisionNo || 0) || '?'}</option>`).join('')}</select></label>
                     <label class="pwi-field pwi-field--wide"><span>Ghi chú</span><textarea name="note" maxlength="2000" rows="3" placeholder="Thông tin theo dõi nội bộ"></textarea></label>
-                    <label class="pwi-field pwi-field--wide"><span>File đính kèm</span><input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip"><small>Chọn file, nhập Link SharePoint bên dưới hoặc dùng cả hai. Tối đa 10 file, 50 MB mỗi file.</small></label>
+                    <label class="pwi-field pwi-field--wide">
+                        <span>File đính kèm</span>
+                        <span class="tracker-file-input-control">
+                            <input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip" onchange="syncProjectImageFileInputLabel(this)">
+                            <span class="tracker-file-input-surface" aria-hidden="true">
+                                <span class="tracker-file-input-button">${escapeHtml(projectWorkflowText('file.chooseMultiple', 'Chọn các tệp'))}</span>
+                                <span class="tracker-file-input-name">${escapeHtml(projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'))}</span>
+                            </span>
+                        </span>
+                        <small>Chọn file, nhập Link SharePoint bên dưới hoặc dùng cả hai. Tối đa 10 file, 50 MB mỗi file.</small>
+                    </label>
                     <label class="pwi-field pwi-field--wide"><span>Link SharePoint</span><input name="sharePointUrl" type="url" inputmode="url" maxlength="2048" autocomplete="url" placeholder="https://ten-cong-ty.sharepoint.com/..."><small>Chỉ chấp nhận link HTTPS thuộc SharePoint.</small></label>
             </div>
             <label class="pwi-check-option pwi-reopen-option" data-reopen-allowed="true" ${defaults.direction === 'incoming' && canReopen ? '' : 'hidden'}><input type="checkbox" name="reopenForRevision" ${canReopen ? '' : 'disabled'}><span>Văn bản này yêu cầu chỉnh sửa và mở lại đầu việc</span></label>

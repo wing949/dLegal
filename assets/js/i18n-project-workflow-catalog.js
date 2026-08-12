@@ -220,6 +220,10 @@
             'projectWorkflow.legalBasis': 'Căn cứ',
             'projectWorkflow.templates': 'Biểu mẫu',
             'projectWorkflow.notes': 'Ghi chú',
+            'file.choose': 'Chọn tệp',
+            'file.chooseMultiple': 'Chọn các tệp',
+            'file.noneChosen': 'Chưa chọn tệp',
+            'file.selectedCount': '{count} tệp đã chọn',
         },
         en: {
             'workflow.checkInRevision': 'Check-in {revision}',
@@ -433,6 +437,10 @@
             'projectWorkflow.legalBasis': 'Basis',
             'projectWorkflow.templates': 'Templates',
             'projectWorkflow.notes': 'Notes',
+            'file.choose': 'Choose file',
+            'file.chooseMultiple': 'Choose files',
+            'file.noneChosen': 'No file chosen',
+            'file.selectedCount': '{count} files selected',
         },
         'zh-CN': {
             'workflow.checkInRevision': 'Check-in {revision}',
@@ -646,6 +654,10 @@
             'projectWorkflow.legalBasis': '依据',
             'projectWorkflow.templates': '模板',
             'projectWorkflow.notes': '备注',
+            'file.choose': '选择文件',
+            'file.chooseMultiple': '选择文件',
+            'file.noneChosen': '未选择文件',
+            'file.selectedCount': '已选择 {count} 个文件',
         },
     });
 
@@ -731,5 +743,8 @@
         'Tùy chỉnh thủ tục': { vi: 'Tùy chỉnh thủ tục', en: 'Customize procedures', 'zh-CN': '自定义流程' },
         'Điều chỉnh giấy phép': { vi: 'Điều chỉnh giấy phép', en: 'License amendments', 'zh-CN': '许可证调整' },
         'Giấy phép cấp mới lần đầu': { vi: 'Giấy phép cấp mới lần đầu', en: 'Initial license issuance', 'zh-CN': '首次核发许可证' },
+        'Chọn tệp': { vi: 'Chọn tệp', en: 'Choose file', 'zh-CN': '选择文件' },
+        'Chọn các tệp': { vi: 'Chọn các tệp', en: 'Choose files', 'zh-CN': '选择文件' },
+        'Chưa chọn tệp': { vi: 'Chưa chọn tệp', en: 'No file chosen', 'zh-CN': '未选择文件' },
     });
 }(window));

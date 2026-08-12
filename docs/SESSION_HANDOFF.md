@@ -251,6 +251,19 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   4. Thẻ cảnh báo hồng/đỏ đổi nhãn tiêu đề thành `Check-in thay:` (Tiếng Anh: `Delegated check-in:`, Tiếng Trung: `代签到:`), thu gọn độ cao và ép hiển thị trên 1 hàng ngang duy nhất.
 - Đã chạy thành công 100% các bộ test UI & Design System (`node scripts/test-ui-design-system.js`, `node scripts/test-i18n.js`, `node scripts/test-auth-ui-contract.js`, `node scripts/test-governance-ui-contract.js`).
 
+## 14. Tối ưu Hiển thị Nút Ngôn ngữ, Canh giữa Tiêu đề Dự án & Ô Chọn tệp Chuẩn (12/08/2026)
+
+- **Cải tiến nút chọn ngôn ngữ (Header)**:
+  1. Loại bỏ việc ẩn chữ offscreen trên giao diện app; nút chuyển đổi ngôn ngữ trên thanh header giờ đây hiển thị rõ mã ngôn ngữ **`VI`**, **`EN`**, hoặc **`CN`** dạng pill rõ ràng, đẹp mắt.
+  2. Đồng bộ mã hiển thị tiếng Trung thành `CN` thay vì `中`.
+- **Canh giữa tiêu đề cột Dự án**:
+  1. Thêm `text-align: center` cho ô tiêu đề `Dự án` (`th.project-col`) trên bảng tổng quan tiến độ các dự án (`.tracker-chart-progress-table`).
+- **Chuẩn hóa ô Chọn tệp 1 hàng ngang đồng bộ như Hình 4**:
+  1. Chuyển đổi toàn bộ ô chọn tệp trong form Check-in, form Ghi nhận kết quả và form Mở lại/Chỉnh sửa đầu việc sang control chuẩn `.tracker-file-input-control`.
+  2. Ô chọn tệp hiển thị viền nét đứt tinh tế, nút pill `Chọn tệp` / `Chọn các tệp` màu xanh lá/dương, và nhãn hiển thị tên tệp / `Chưa chọn tệp` tự động đa ngôn ngữ (`VI` / `EN` / `CN`).
+- Đã kiểm tra và vượt qua 100% các bộ test UI & i18n (`node scripts/test-ui-design-system.js`, `node scripts/test-i18n.js`).
+
+
 
 
 
