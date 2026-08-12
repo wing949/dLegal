@@ -9960,10 +9960,6 @@ function renderProjectWorkItemScheduleSummary(target, record) {
         .at(-1) || '';
     return `
         <section class="pwi-schedule-summary pwi-schedule-summary--${escapeHtml(meta.tone)}" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemPlan', 'Kế hoạch đầu việc'))}">
-            <div class="pwi-schedule-summary-title">
-                <small>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.progress', 'Tiến độ'))}</small>
-                <strong>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemPlan', 'Kế hoạch đầu việc'))}</strong>
-            </div>
             <dl class="${isEditingSchedule ? 'is-editing' : ''}">
                 <div><dt>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemStart', 'Bắt đầu đầu việc'))}</dt><dd>${escapeHtml(formatProjectWorkflowDate(schedule.plannedStartDate, projectWorkflowText('schedule.notScheduled', 'Chưa đặt')))}</dd></div>
                 <div><dt>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemDuration', 'Thời lượng đầu việc'))}</dt><dd>${schedule.plannedDurationWorkingDays ? `${schedule.plannedDurationWorkingDays} ${escapeHtml(projectWorkflowText('projectWorkflow.day', 'ngày'))}` : escapeHtml(projectWorkflowText('schedule.notScheduled', 'Chưa đặt'))}</dd></div>

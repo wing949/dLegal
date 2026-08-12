@@ -250,9 +250,9 @@
 .pwi-sync-notice,
 .pwi-inline-notice {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 8px 12px;
     border: 1px solid color-mix(in srgb, var(--accent-blue) 26%, var(--panel-border));
     border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--accent-blue) 8%, var(--card-bg));
@@ -274,8 +274,8 @@
     background: color-mix(in srgb, var(--accent-orange) 9%, var(--card-bg));
 }
 
-.pwi-inline-notice strong { color: var(--text-primary); white-space: nowrap; }
-.pwi-inline-notice span { min-width: 0; }
+.pwi-inline-notice strong { color: var(--text-primary); white-space: nowrap; flex: 0 0 auto; }
+.pwi-inline-notice span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .pwi-work-table-wrap {
     width: 100%;
@@ -1456,16 +1456,6 @@ body.pwi-drawer-open { overflow: hidden; }
     background: color-mix(in srgb, var(--accent-blue) 4%, var(--card-bg));
 }
 
-.pwi-schedule-summary-title {
-    flex: 0 0 auto;
-    display: grid;
-    gap: 2px;
-    padding-right: 14px;
-    border-right: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
-}
-.pwi-schedule-summary-title small { color: var(--text-muted); font-size: var(--font-size-label); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; }
-.pwi-schedule-summary-title strong { color: var(--text-primary); font-size: var(--font-size-sm); white-space: nowrap; }
-
 .pwi-schedule-heading-actions {
     flex: 0 0 auto;
     display: flex;
@@ -1480,19 +1470,18 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-schedule-summary--warning .pwi-schedule-state { background: color-mix(in srgb, var(--accent-orange) 10%, transparent); color: var(--accent-orange); }
 
 .pwi-schedule-summary dl {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     margin: 0;
     display: flex;
     align-items: center;
-    justify-content: space-evenly;
-    gap: 12px;
+    gap: 16px;
 }
 
 .pwi-schedule-summary dl > div {
     min-width: 0;
     display: grid;
     gap: 2px;
-    padding: 0 14px 0 0;
+    padding: 0 16px 0 0;
     border: none;
     border-right: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
     border-radius: 0;
