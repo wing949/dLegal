@@ -145,6 +145,8 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 12/08/2026: **Quản trị nâng cao** được gom về một card **Cấu hình vận hành**. Tám tab con được thay bằng các nhóm mở/đóng native trong cùng một vùng làm việc; chỉ nhóm cần xử lý mới mở để giữ bố cục chặt chẽ. Các bản nháp của mọi nhóm được giữ khi mở/đóng nhóm, thao tác cập nhật cục bộ hoặc đổi ngôn ngữ; quyền và RPC hiện hữu không thay đổi.
+
 - 12/08/2026: dọn mã còn sót của các giao diện/chức năng đã ngừng dùng: chế độ Quản lý/Chi tiết cũ, renderer ma trận roadmap legacy, control khởi tạo tiến độ cũ, control lọc/lưu trữ danh bạ đã bỏ, CSS Mindmap/revision mồ côi và các hàm không còn caller. Vẫn giữ các lớp đọc/chuyển đổi dữ liệu legacy và test default-deny của Sổ đăng ký rủi ro để không làm mất dữ liệu hoặc mở lại quyền đã khóa.
 
 - 12/08/2026: chuyển i18n ứng dụng sang catalog tĩnh đóng gói cùng mã nguồn; các trang không còn tải `content-translation.js` hoặc gửi nội dung giao diện sang mô hình AI. Nhãn, nút, tiêu đề, trạng thái, placeholder và mẫu câu có biến số dùng bản dịch đã kiểm thử cho `vi`, `en`, `zh-CN`; đổi ngôn ngữ sẽ dựng lại tab hiện hành. Tên dự án/người dùng, đầu việc do người dùng tạo, hồ sơ, bình luận, tệp, audit và dữ liệu nhập biến động giữ nguyên ngôn ngữ gốc.

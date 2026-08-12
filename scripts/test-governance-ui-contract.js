@@ -16,8 +16,15 @@ assert.doesNotMatch(source, /recipients[.]multiple\s*=\s*true/, "Native multi-se
 assert.doesNotMatch(source, /governanceEscalationRecipient/, "Deadline alerts must not require manually selected recipients.");
 assert.match(source, /governance[.]notifications[.]automaticRecipients/, "The alert screen must explain that assignees are notified automatically.");
 assert.match(source, /allowedAiModels/, "The AI model picker must use the server allowlist.");
-assert.match(source, /captureCurrentView\(\);\s*state[.]activeView/, "Changing tabs must preserve unsaved form values.");
-assert.match(source, /dlegal:locale-change[\s\S]*captureCurrentView/, "Changing locale must preserve unsaved form values.");
+assert.match(source, /function captureDrafts\(\)/, "The single Governance workspace must preserve unsaved values from every visible group.");
+assert.match(source, /dlegal:locale-change[\s\S]*captureDrafts/, "Changing locale must preserve unsaved Governance values.");
+assert.doesNotMatch(source, /admin-governance-tab(?:bar|s)?\b|data-governance-view|activeView/, "Governance must not split its workspace into child tabs.");
+assert.match(source, /admin-governance-section-list/, "Governance must render one compact configuration workspace with grouped content.");
+assert.match(source, /data-governance-section/, "Each configuration group must retain a stable disclosure identity.");
+assert.match(source, /availableSections[.]some\(\(\[view\]\) => state[.]expandedSections[.]has\(view\)\)[\s\S]*availableSections\[0\]/, "The first permitted Governance group must open when the default group is unavailable.");
+assert.match(source, /function runAction\(action, element\) \{[\s\S]*captureDrafts\(\);[\s\S]*if \(action === 'refresh-governance'\) return loadOverview\(\{ refreshMembers: true, preserveDrafts: true \}\)/, "Any Governance action, including refresh, must retain unsaved values.");
+assert.match(source, /dlegal:governance-open[\s\S]*else \{ captureDrafts\(\); render\(\); \}/, "Returning to Governance must retain unsaved values.");
+assert.match(source, /if \(action === 'load-audit'\)[\s\S]*if \(action === 'load-analytics'\)/, "Audit and analytics refresh actions must remain available in the unified workspace.");
 assert.match(source, /state[.]pendingAction/, "Governance actions must reject duplicate submissions.");
 assert.match(source, /window[.]confirm\(tr\('governance[.]roadmap[.]removeConfirm'/, "Destructive roadmap changes need confirmation.");
 assert.match(source, /getSharedResourceDownloadUrl/, "Linked Governance resources must remain downloadable.");
@@ -31,7 +38,8 @@ assert.match(source, /RAG_CONTENT_TYPES[\s\S]*ragUnsupported/, "AI knowledge upl
 
 assert.match(styles, /[.]admin-governance-card [.]admin-icon-button\s*\{[\s\S]*min-width:\s*44px;[\s\S]*height:\s*44px;/, "Mobile icon controls must be at least 44px.");
 assert.match(styles, /[.]admin-governance-card [.]auth-button\s*\{[\s\S]*min-height:\s*44px;/, "Mobile text controls must be at least 44px.");
-assert.match(styles, /[.]admin-governance-tab\s*\{[\s\S]*min-height:\s*44px;/, "Mobile Governance tabs must be at least 44px.");
+assert.doesNotMatch(styles, /[.]admin-governance-tab\b/, "Governance tab styles must be removed with the child tabs.");
+assert.match(styles, /[.]admin-governance-section-summary\s*\{[\s\S]*min-height:\s*44px;/, "Mobile Governance disclosure controls must be at least 44px.");
 assert.match(styles, /[.]admin-governance-table\s*\{[\s\S]*table-layout:\s*fixed;/, "Roadmap columns need stable widths.");
 assert.match(styles, /[.]admin-governance-file-control\s*\{[\s\S]*border:\s*1px dashed/, "Governance file pickers must use the app's dashed file-control treatment.");
 assert.match(styles, /[.]admin-governance-switch input\s*\{[\s\S]*opacity:\s*0;/, "The switch must retain a real checkbox for keyboard and assistive technology access.");
