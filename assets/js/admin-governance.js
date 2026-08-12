@@ -435,7 +435,6 @@
         list.className = 'admin-governance-resource-list';
         const ids = Array.isArray(resourceIds) ? resourceIds : [];
         if (!ids.length) {
-            list.append(emptyState(tr('governance.template.none', 'Chưa có tệp'), 'file-circle-plus'));
             return list;
         }
         ids.forEach(resourceId => {

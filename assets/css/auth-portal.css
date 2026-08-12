@@ -1989,8 +1989,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-governance-table select {
     width: 100%;
     min-width: 0;
-    height: 26px;
-    padding: 0 6px;
+    height: 32px;
+    padding: 0 8px;
     font-size: var(--font-size-xs);
 }
 
