@@ -9960,19 +9960,9 @@ function renderProjectWorkItemScheduleSummary(target, record) {
         .at(-1) || '';
     return `
         <section class="pwi-schedule-summary pwi-schedule-summary--${escapeHtml(meta.tone)}" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemPlan', 'Kế hoạch đầu việc'))}">
-            <div class="pwi-schedule-summary-heading">
-                <span><small>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.progress', 'Tiến độ'))}</small><strong>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemPlan', 'Kế hoạch đầu việc'))}</strong></span>
-                <div class="pwi-schedule-heading-actions">
-                    ${canEditSchedule ? `
-                        <button type="button" class="pwi-schedule-edit-link" onclick="${isEditingSchedule
-                            ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId})`
-                            : `editProjectWorkItemScheduleFromDrawer(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex})`}">
-                            <i class="fa-solid ${isEditingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}" aria-hidden="true"></i>
-                            ${escapeHtml(isEditingSchedule ? projectWorkflowText('projectWorkflow.cancelEdit', 'Hủy sửa') : projectWorkflowText('projectWorkflow.drawer.editPlan', 'Sửa kế hoạch'))}
-                        </button>
-                    ` : ''}
-                    <span class="pwi-schedule-state">${escapeHtml(meta.statusLabel)}</span>
-                </div>
+            <div class="pwi-schedule-summary-title">
+                <small>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.progress', 'Tiến độ'))}</small>
+                <strong>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemPlan', 'Kế hoạch đầu việc'))}</strong>
             </div>
             <dl class="${isEditingSchedule ? 'is-editing' : ''}">
                 <div><dt>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.workItemStart', 'Bắt đầu đầu việc'))}</dt><dd>${escapeHtml(formatProjectWorkflowDate(schedule.plannedStartDate, projectWorkflowText('schedule.notScheduled', 'Chưa đặt')))}</dd></div>
@@ -9986,6 +9976,17 @@ function renderProjectWorkItemScheduleSummary(target, record) {
                     </dd>
                 </div>
             </dl>
+            <div class="pwi-schedule-heading-actions">
+                ${canEditSchedule ? `
+                    <button type="button" class="pwi-schedule-edit-link" onclick="${isEditingSchedule
+                        ? `cancelStepScheduleAdjustment(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId})`
+                        : `editProjectWorkItemScheduleFromDrawer(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex})`}">
+                        <i class="fa-solid ${isEditingSchedule ? 'fa-xmark' : 'fa-pen-to-square'}" aria-hidden="true"></i>
+                        ${escapeHtml(isEditingSchedule ? projectWorkflowText('projectWorkflow.cancelEdit', 'Hủy sửa') : projectWorkflowText('projectWorkflow.drawer.editPlan', 'Sửa kế hoạch'))}
+                    </button>
+                ` : ''}
+                <span class="pwi-schedule-state">${escapeHtml(meta.statusLabel)}</span>
+            </div>
             ${isEditingSchedule ? `
                 <div class="pwi-schedule-inline-editor" role="group" aria-label="Lưu kế hoạch đầu việc">
                     <span><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Chọn deadline từ ${escapeHtml(formatProjectWorkflowDate(procedureStartDate, 'ngày bắt đầu thủ tục'))} đến ${escapeHtml(formatProjectWorkflowDate(procedureDeadlineDate, 'deadline thủ tục'))}. Muốn chọn ngoài khoảng này, hãy sửa lịch thủ tục trước.</span>

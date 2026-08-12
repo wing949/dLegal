@@ -242,3 +242,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - `node scripts/test-ui-design-system.js` (**PASS**)
   - `node scripts/test-governance-ui-contract.js` (**PASS**)
 
+## 13. Tối ưu Bố cục Khung Tiến độ Đầu việc 1 Hàng Ngang (12/08/2026)
+
+- Đã sắp xếp lại toàn bộ thẻ **Kế hoạch đầu việc** (`.pwi-schedule-summary` trong `assets/js/tracker.js` & `assets/css/90-project-workflow.css`) lên **1 hàng ngang duy nhất** theo đúng yêu cầu:
+  1. Title block `TIẾN ĐỘ / Kế hoạch đầu việc` xếp gọn bên trái với đường phân cách dọc.
+  2. 3 chỉ số tiến độ (`BẮT ĐẦU ĐẦU VIỆC`, `THỜI LƯỢNG ĐẦU VIỆC`, `DEADLINE ĐẦU VIỆC`) xếp trải đều ở giữa với các vạch ngăn dọc tinh tế.
+  3. Cụm nút thao tác `[Sửa kế hoạch]` và badge trạng thái (`Trễ 2 ngày`) đưa về góc phải (`margin-left: auto`).
+- Giữ nguyên tính năng responsive linh hoạt trên mobile dưới 430px.
+- Đã chạy thành công 100% các bộ test UI & Design System (`node scripts/test-ui-design-system.js`, `node scripts/test-i18n.js`).
+
+

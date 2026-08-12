@@ -1445,31 +1445,34 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-overview-meta dd { flex: 0 0 auto; margin: 0; color: var(--text-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: var(--line-height-heading); text-align: right; white-space: nowrap; }
 
 .pwi-schedule-summary {
-    display: grid;
-    gap: 8px;
-    padding: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 10px 14px;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--accent-blue) 4%, var(--card-bg));
 }
 
-.pwi-schedule-summary-heading {
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+.pwi-schedule-summary-title {
+    flex: 0 0 auto;
+    display: grid;
+    gap: 2px;
+    padding-right: 14px;
+    border-right: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
 }
+.pwi-schedule-summary-title small { color: var(--text-muted); font-size: var(--font-size-label); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.pwi-schedule-summary-title strong { color: var(--text-primary); font-size: var(--font-size-sm); white-space: nowrap; }
 
-.pwi-schedule-summary-heading > span:first-child { display: grid; gap: 2px; }
-.pwi-schedule-summary-heading small { color: var(--text-muted); font-size: var(--font-size-label); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; }
-.pwi-schedule-summary-heading strong { color: var(--text-primary); font-size: var(--font-size-sm); }
 .pwi-schedule-heading-actions {
-    min-width: 0;
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
+    margin-left: auto;
 }
 .pwi-schedule-state { padding: 4px 8px; border-radius: var(--radius-control); background: color-mix(in srgb, var(--accent-blue) 10%, transparent); color: var(--accent-blue); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); white-space: nowrap; }
 .pwi-schedule-summary--success .pwi-schedule-state { background: color-mix(in srgb, var(--accent-green) 10%, transparent); color: var(--accent-green); }
@@ -1477,17 +1480,19 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-schedule-summary--warning .pwi-schedule-state { background: color-mix(in srgb, var(--accent-orange) 10%, transparent); color: var(--accent-orange); }
 
 .pwi-schedule-summary dl {
+    flex: 1 1 auto;
     margin: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: 12px;
 }
 
 .pwi-schedule-summary dl > div {
     min-width: 0;
     display: grid;
-    gap: 3px;
-    padding: 4px 10px 4px 0;
+    gap: 2px;
+    padding: 0 14px 0 0;
     border: none;
     border-right: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
     border-radius: 0;
@@ -1498,8 +1503,8 @@ body.pwi-drawer-open { overflow: hidden; }
     padding-right: 0;
 }
 
-.pwi-schedule-summary dt { color: var(--text-muted); font-size: var(--font-size-label); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; }
-.pwi-schedule-summary dd { min-width: 0; margin: 0; color: var(--text-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: var(--line-height-heading); overflow-wrap: anywhere; }
+.pwi-schedule-summary dt { color: var(--text-muted); font-size: var(--font-size-label); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; white-space: nowrap; }
+.pwi-schedule-summary dd { min-width: 0; margin: 0; color: var(--text-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: var(--line-height-heading); overflow-wrap: anywhere; white-space: nowrap; }
 .pwi-schedule-summary dl > .has-conflict { border-color: color-mix(in srgb, var(--accent-red) 40%, var(--panel-border)); }
 .pwi-schedule-summary dl > .has-conflict dd { color: var(--accent-red); }
 .pwi-schedule-summary dl.is-editing > div { min-height: 68px; }
