@@ -440,7 +440,8 @@ function testContracts() {
     includes(tracker, "{ id: 'revisions', label: 'Check-in',", 'Tab Phiên bản phải được đổi nhãn thành Check-in');
     includes(tracker, 'function getProjectWorkItemCheckInLabel(', 'Tab Check-in phải có một formatter revision dùng chung.');
     includes(tracker, "'workflow.checkInRevision'", 'Tab Check-in phải dùng nhãn revision cố định thay vì ghép nhãn delegated.');
-    includes(tracker, 'Xác nhận ${escapeHtml(checkInLabel)}', 'Check-in nhanh phải xác nhận inline theo đúng nhãn revision.');
+    includes(tracker, "'workflow.confirmCheckIn'", 'Check-in nhanh phải xác nhận inline bằng mẫu i18n theo đúng revision.');
+    includes(tracker, '{ revision: revisionLabel }', 'Check-in nhanh phải truyền revision hiện hành vào mẫu xác nhận.');
     includes(tracker, "hasProjectWorkflowPermission('work_item.check_in_any')", 'Moderator phải dùng quyền check-in thay thay vì kiểm tra role cứng');
     includes(tracker, 'renderProjectWorkItemDelegatedCheckInNotice', 'UI phải cảnh báo khi check-in thay người phụ trách');
     includes(tracker, 'pwi-revision-form-details', 'Form check-in đầy đủ phải được thu gọn trong disclosure');
@@ -2858,7 +2859,7 @@ function testWorkItemPresentationBehavior() {
     assert.match(rendered.assignedOptions, /type="checkbox"[^>]*value="editor-1"[\s\S]*?checked/, 'Đầu việc đã giao phải đánh dấu đúng người phụ trách hiện tại');
 
     const plannedRevisionPanel = rendered.revisionPanels.planned;
-    includes(normalizeHtmlText(plannedRevisionPanel), 'Xác nhận Check-in R1', 'Xác nhận check-in nhanh phải nằm inline trong panel');
+    includes(normalizeHtmlText(plannedRevisionPanel), 'Xác nhận check-in R1', 'Xác nhận check-in nhanh phải nằm inline trong panel');
     const fullCheckinDisclosure = plannedRevisionPanel.match(/<details\b[^>]*class="[^"]*\bpwi-revision-form-details\b[^"]*"[^>]*>[\s\S]*?submitProjectWorkItemCheckIn[\s\S]*?<\/details>/i);
     assert.notEqual(fullCheckinDisclosure, null, 'Form cập nhật đầy đủ phải nằm trong disclosure riêng');
     assert.match(
@@ -2871,7 +2872,7 @@ function testWorkItemPresentationBehavior() {
         /name="actualCompletionDate"[^>]*type="date"/,
         'Lịch chọn ngày vẫn phải giữ giá trị ISO nội bộ cho Check-in'
     );
-    includes(normalizeHtmlText(rendered.revisionPanels.quickActive), 'Xác nhận Check-in R1', 'R1 đang thực hiện và không có yêu cầu sửa vẫn được check-in nhanh');
+    includes(normalizeHtmlText(rendered.revisionPanels.quickActive), 'Xác nhận check-in R1', 'R1 đang thực hiện và không có yêu cầu sửa vẫn được check-in nhanh');
     assert.equal(
         normalizeHtmlText(rendered.revisionPanels.required).includes('Xác nhận check-in R2'),
         false,

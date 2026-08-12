@@ -1204,16 +1204,16 @@ function renderProjectDetailToolbar(project) {
             </div>
             <div class="tracker-project-detail-actions">
                 <button class="action-btn-custom" onclick="showProjectDashboard()">
-                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại tổng quan
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('nav.backToOverview', 'Quay lại tổng quan'))}
                 </button>
                 ${canConfigureProjectWorkflow() ? `<button class="action-btn-custom" onclick="openProjectEditModal(${getInlineJavaScriptLiteral(project.id)})">
-                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Chỉnh sửa thông tin
+                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('project.action.editInfo', 'Chỉnh sửa thông tin'))}
                 </button>` : ''}
                 <button class="action-btn-custom" onclick="exportProjectReport(${getInlineJavaScriptLiteral(project.id)})">
-                    <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Xuất báo cáo
+                    <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('project.action.exportReport', 'Xuất báo cáo'))}
                 </button>
                 ${canDeleteTrackedProject() ? `<button class="action-btn-custom" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})" style="border-color:#ffb4ae; color:var(--accent-red);">
-                    <i class="fa-solid fa-trash" aria-hidden="true"></i> Xóa dự án
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('project.action.deleteProject', 'Xóa dự án'))}
                 </button>` : ''}
             </div>
         </header>
@@ -5560,7 +5560,7 @@ function renderChecklistTemplateActions(stepId, itemIndex, item) {
                             <i class="fa-regular fa-file-word" aria-hidden="true"></i> ${escapeHtml(file.label)}
                         </button>
                         <a class="checklist-template-btn" href="${encodeURI(file.path)}" download onclick="event.stopPropagation()">
-                            <i class="fa-solid fa-download" aria-hidden="true"></i> Tải
+                            <i class="fa-solid fa-download" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('common.download', 'Tải'))}
                         </a>
                     `).join('')}
                 </div>
@@ -5788,13 +5788,17 @@ function renderProjectWorkItemStatusControl(project, step, item, itemIndex, reco
         return `<span class="pwi-status-badge pwi-status-badge--${escapeHtml(displayStatus.tone)}">${escapeHtml(displayStatus.label)}</span>`;
     }
     const revisionLabel = getProjectWorkItemRevisionTableLabel(getProjectWorkItemRevisionCycle(record));
-    const resultAriaLabel = `Xem kết quả ${displayStatus.result.subject} của đầu việc ${item.text}, ${revisionLabel}`;
+    const resultAriaLabel = projectWorkflowText(
+        'projectWorkflow.action.viewResultAria',
+        `Xem kết quả ${displayStatus.result.subject} của đầu việc ${item.text}, ${revisionLabel}`,
+        { result: displayStatus.result.subject, workItem: item.text, revision: revisionLabel }
+    );
     return `
         <button type="button" class="pwi-status-badge pwi-status-badge--success pwi-result-link"
                  title="${escapeHtml(displayStatus.result.subject)}"
                 aria-label="${escapeHtml(resultAriaLabel)}"
                  onclick="event.stopPropagation(); openProjectWorkItemResult(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex}, ${getInlineJavaScriptLiteral(displayStatus.result.documentId)});">
-            <i class="fa-solid fa-link" aria-hidden="true"></i><span>Xem kết quả</span>
+            <i class="fa-solid fa-link" aria-hidden="true"></i><span>${escapeHtml(projectWorkflowText('projectWorkflow.action.viewResult', 'Xem kết quả'))}</span>
         </button>
     `;
 }
@@ -5814,8 +5818,8 @@ function renderProjectWorkItemActionControl(project, step, item, itemIndex, reco
         if (quickAllowed) {
             standardAction = `
                 <button type="button" class="pwi-work-action pwi-work-action--quick"
-                        title="${escapeHtml(checkInLabel)} không cần ghi chú hoặc tệp"
-                        aria-label="${escapeHtml(checkInLabel)} nhanh cho đầu việc: ${escapeHtml(item.text)}"
+                        title="${escapeHtml(projectWorkflowText('projectWorkflow.action.quickCheckInTitle', `${checkInLabel} không cần ghi chú hoặc tệp`, { label: checkInLabel }))}"
+                        aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.action.quickCheckInAria', `${checkInLabel} nhanh cho đầu việc: ${item.text}`, { label: checkInLabel, workItem: item.text }))}"
                         onclick="event.stopPropagation(); openProjectWorkItemQuickCheckIn(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
                     <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i><span>${escapeHtml(checkInLabel)}</span>
                 </button>
@@ -5823,18 +5827,18 @@ function renderProjectWorkItemActionControl(project, step, item, itemIndex, reco
         } else if ([PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED, PROJECT_WORK_ITEM_STATUS.IN_PROGRESS].includes(record.status)) {
             standardAction = `
                 <button type="button" class="pwi-work-action"
-                        title="Cập nhật ${escapeHtml(revisionLabel)} kèm nội dung hoặc tệp"
-                        aria-label="Mở biểu mẫu cập nhật ${escapeHtml(revisionLabel)} cho đầu việc: ${escapeHtml(item.text)}"
+                        title="${escapeHtml(projectWorkflowText('projectWorkflow.action.updateRevisionTitle', `Cập nhật ${revisionLabel} kèm nội dung hoặc tệp`, { revision: revisionLabel }))}"
+                        aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.action.updateRevisionAria', `Mở biểu mẫu cập nhật ${revisionLabel} cho đầu việc: ${item.text}`, { revision: revisionLabel, workItem: item.text }))}"
                         onclick="event.stopPropagation(); openProjectWorkItemDrawer(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex}, { tab: 'revisions' });">
-                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Cập nhật ${escapeHtml(revisionLabel)}</span>
+                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>${escapeHtml(projectWorkflowText('projectWorkflow.action.updateRevision', `Cập nhật ${revisionLabel}`, { revision: revisionLabel }))}</span>
                 </button>
             `;
         } else if (canPromptProjectWorkItemResult(record, item)) {
             standardAction = `
                 <button type="button" class="pwi-work-action pwi-work-action--result"
-                        aria-label="Ghi nhận kết quả cho đầu việc: ${escapeHtml(item.text)}"
+                        aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.action.recordResultAria', `Ghi nhận kết quả cho đầu việc: ${item.text}`, { workItem: item.text }))}"
                         onclick="event.stopPropagation(); openProjectWorkItemResultCapture(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${itemIndex});">
-                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Ghi kết quả</span>
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>${escapeHtml(projectWorkflowText('projectWorkflow.action.recordResult', 'Ghi kết quả'))}</span>
                 </button>
             `;
         }
@@ -6495,16 +6499,16 @@ function ensureProjectWorkflowStepsModal() {
     modal.hidden = true;
     modal.innerHTML = `
         <section class="project-workflow-steps-dialog" role="dialog" aria-modal="true" aria-labelledby="projectWorkflowStepsTitle">
-            <h3 id="projectWorkflowStepsTitle">Tùy chỉnh thủ tục</h3>
-            <div class="project-workflow-steps-tabs" role="tablist" aria-label="Tùy chỉnh thủ tục dự án">
-                <button type="button" class="project-workflow-steps-tab is-active" role="tab" aria-selected="true" aria-controls="projectWorkflowAmendmentPanel" id="projectWorkflowAmendmentTab" data-workflow-tab="amendment">Điều chỉnh giấy phép</button>
-                <button type="button" class="project-workflow-steps-tab" role="tab" aria-selected="false" aria-controls="projectWorkflowInitialPanel" id="projectWorkflowInitialTab" data-workflow-tab="initial" tabindex="-1">Giấy phép cấp mới lần đầu</button>
+            <h3 id="projectWorkflowStepsTitle">${escapeHtml(projectWorkflowText('projectWorkflow.customize.title', 'Tùy chỉnh thủ tục'))}</h3>
+            <div class="project-workflow-steps-tabs" role="tablist" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.customize.title', 'Tùy chỉnh thủ tục'))}">
+                <button type="button" class="project-workflow-steps-tab is-active" role="tab" aria-selected="true" aria-controls="projectWorkflowAmendmentPanel" id="projectWorkflowAmendmentTab" data-workflow-tab="amendment">${escapeHtml(projectWorkflowText('projectWorkflow.customize.amendments', 'Điều chỉnh giấy phép'))}</button>
+                <button type="button" class="project-workflow-steps-tab" role="tab" aria-selected="false" aria-controls="projectWorkflowInitialPanel" id="projectWorkflowInitialTab" data-workflow-tab="initial" tabindex="-1">${escapeHtml(projectWorkflowText('projectWorkflow.customize.initialLicense', 'Giấy phép cấp mới lần đầu'))}</button>
             </div>
             <section id="projectWorkflowAmendmentPanel" class="project-workflow-steps-tab-panel" role="tabpanel" aria-labelledby="projectWorkflowAmendmentTab" data-workflow-tab-panel="amendment">
-                <p>Chọn các bước thủ tục cần bổ sung đợt điều chỉnh giấy phép. Mỗi bước được tích chọn bên dưới sẽ được cộng thêm 1 đợt điều chỉnh mới với dữ liệu và tiến độ quản lý độc lập.</p>
+                <p>${escapeHtml(projectWorkflowText('projectWorkflow.customize.amendmentDescription', 'Chọn các bước thủ tục cần bổ sung đợt điều chỉnh giấy phép. Mỗi bước được tích chọn bên dưới sẽ được cộng thêm 1 đợt điều chỉnh mới với dữ liệu và tiến độ quản lý độc lập.'))}</p>
                 <div class="project-workflow-steps-summary">
-                    <strong data-workflow-amendment-count>0 bước thủ tục được chọn điều chỉnh</strong>
-                    <span>Tất cả dữ liệu đợt điều chỉnh cũ và bản gốc vẫn được bảo lưu nguyên vẹn.</span>
+                    <strong data-workflow-amendment-count>${escapeHtml(projectWorkflowText('projectWorkflow.customize.amendmentCount', '0 bước thủ tục được chọn điều chỉnh', { count: 0 }))}</strong>
+                    <span>${escapeHtml(projectWorkflowText('projectWorkflow.customize.amendmentHint', 'Tất cả dữ liệu đợt điều chỉnh cũ và bản gốc vẫn được bảo lưu nguyên vẹn.'))}</span>
                 </div>
                 <div class="project-workflow-steps-toolbar">
                     <label class="project-workflow-step-check-all">
@@ -6714,7 +6718,7 @@ function openProjectWorkflowStepsModal(projId) {
                     <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
                     <small>${escapeHtml(currentSummary)}</small>
                 </span>
-                <span class="project-workflow-step-state" data-workflow-step-state>Tích chọn để thêm +1 điều chỉnh</span>
+                <span class="project-workflow-step-state" data-workflow-step-state>${escapeHtml(projectWorkflowText('projectWorkflow.customize.amendmentUnselectedState', 'Tích chọn để thêm +1 điều chỉnh'))}</span>
             </label>
         `;
     }).join('');
@@ -6726,9 +6730,9 @@ function openProjectWorkflowStepsModal(projId) {
                 <span class="project-workflow-step-number">${step.id}</span>
                 <span class="project-workflow-step-copy">
                     <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
-                    <small>${isEnabled ? 'Đang áp dụng cho dự án' : 'Chưa áp dụng cho dự án'}</small>
+                    <small>${isEnabled ? escapeHtml(projectWorkflowText('projectWorkflow.customize.activeForProject', 'Đang áp dụng cho dự án')) : escapeHtml(projectWorkflowText('projectWorkflow.customize.inactiveForProject', 'Chưa áp dụng cho dự án'))}</small>
                 </span>
-                <span class="project-workflow-step-state" data-workflow-step-state>${isEnabled ? 'Áp dụng cho dự án' : 'Không áp dụng trong luồng hiện hành'}</span>
+                <span class="project-workflow-step-state" data-workflow-step-state>${isEnabled ? escapeHtml(projectWorkflowText('projectWorkflow.customize.initialSelectedState', 'Áp dụng cho dự án')) : escapeHtml(projectWorkflowText('projectWorkflow.customize.initialUnselectedState', 'Không áp dụng trong luồng hiện hành'))}</span>
             </label>
         `;
     }).join('');
@@ -7471,6 +7475,59 @@ function getProjectTemplateCascadeSnapshot(project, templateApi = getProjectCrea
     } catch (error) {
         return null;
     }
+}
+
+function showTemplateCascadeChoice(project, stepId) {
+    if (typeof document === 'undefined' || !document.body?.appendChild) {
+        return Promise.resolve(Boolean(window.confirm?.(projectWorkflowText('projectWorkflow.promptApplyTemplateConfirm', 'Áp dụng tiến độ chuẩn cho các thủ tục còn lại sau khi lưu bước mốc này?'))));
+    }
+    let modal = document.getElementById('trackerTemplateCascadeModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'trackerTemplateCascadeModal';
+        modal.className = 'comment-modal-overlay hidden';
+        modal.innerHTML = `
+            <div class="comment-modal-box tracker-template-cascade-box" role="dialog" aria-modal="true" aria-labelledby="trackerTemplateCascadeTitle">
+                <div class="comment-modal-head">
+                    <div><strong id="trackerTemplateCascadeTitle">${escapeHtml(projectWorkflowText('projectWorkflow.promptApplyTemplateTitle', 'Áp dụng tiến độ chuẩn?'))}</strong><span>${escapeHtml(projectWorkflowText('projectWorkflow.promptApplyTemplateSub', 'Tiến độ dự án'))}</span></div>
+                    <button type="button" class="comment-modal-close" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.promptSetManual', 'Tự đặt lịch'))}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                </div>
+                <div class="comment-modal-body"><p class="tracker-template-cascade-message"></p></div>
+                <div class="comment-modal-actions">
+                    <button type="button" class="comment-secondary-btn" data-template-cascade-choice="manual">${escapeHtml(projectWorkflowText('projectWorkflow.promptSetManual', 'Tự đặt lịch'))}</button>
+                    <button type="button" class="comment-primary-btn" data-template-cascade-choice="template">${escapeHtml(projectWorkflowText('projectWorkflow.promptApplyTemplateBtn', 'Áp dụng tiến độ chuẩn'))}</button>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
+    }
+    const title = getTemplateProposalTaskName(stepId);
+    modal.querySelector('.tracker-template-cascade-message').textContent = projectWorkflowText('projectWorkflow.promptApplyTemplateMsg', 'Sau khi lưu {title}, bạn có muốn áp dụng mẫu tiến độ chuẩn cho các thủ tục còn lại không? Bạn vẫn có thể sửa từng lịch sau đó.', { title });
+    modal.classList.remove('hidden');
+    return new Promise(resolve => {
+        let settled = false;
+        const onKeydown = event => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                finish(false);
+            }
+        };
+        const finish = value => {
+            if (settled) return;
+            settled = true;
+            modal.removeEventListener('keydown', onKeydown);
+            modal.classList.add('hidden');
+            resolve(value);
+        };
+        const close = modal.querySelector('.comment-modal-close');
+        const manual = modal.querySelector('[data-template-cascade-choice="manual"]');
+        const templateButton = modal.querySelector('[data-template-cascade-choice="template"]');
+        close.onclick = () => finish(false);
+        manual.onclick = () => finish(false);
+        templateButton.onclick = () => finish(true);
+        modal.onclick = event => { if (event.target === modal) finish(false); };
+        modal.addEventListener('keydown', onKeydown);
+        templateButton.focus?.({ preventScroll: true });
+    });
 }
 
 function buildTemplateCascadeProposal(project, changedStepId, changedStepSchedule, template, createdAt = new Date().toISOString()) {
@@ -9863,9 +9920,9 @@ function renderProjectWorkItemDrawer() {
 
 function renderProjectWorkItemReferencePanel(target, comment) {
     const references = [
-        ['Biểu mẫu', target.item.templateRef],
-        ['Căn cứ', target.item.legalRef],
-        ['Ghi chú', target.item.note]
+        [projectWorkflowText('projectWorkflow.templateRefLabel', 'Biểu mẫu'), target.item.templateRef],
+        [projectWorkflowText('projectWorkflow.legalBasis', 'Căn cứ'), target.item.legalRef],
+        [projectWorkflowText('projectWorkflow.noteLabel', 'Ghi chú'), target.item.note]
     ].filter(([, value]) => value);
     const templateActions = renderChecklistTemplateActions(target.stepId, target.itemIndex, target.item);
     if (!references.length && !templateActions && !comment?.text) return '';
@@ -9873,8 +9930,8 @@ function renderProjectWorkItemReferencePanel(target, comment) {
     return `
         <section class="pwi-reference-panel">
             <div class="pwi-reference-heading">
-                <span>Hồ sơ tham chiếu</span>
-                <h3>Căn cứ &amp; biểu mẫu</h3>
+                <span>${escapeHtml(projectWorkflowText('projectWorkflow.referenceRecords', 'Hồ sơ tham chiếu'))}</span>
+                <h3>${escapeHtml(projectWorkflowText('projectWorkflow.basisAndTemplates', 'Căn cứ & biểu mẫu'))}</h3>
             </div>
             ${references.length ? `<dl class="pwi-reference-list">${references.map(([label, value]) => `
                 <div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>
@@ -10029,7 +10086,7 @@ function renderProjectWorkItemActionForms(target, record) {
                 <p id="${escapeHtml(quickDescriptionId)}"><strong>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.quickNoChanges', 'Không có nội dung hoặc file thay đổi?'))}</strong><span>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.quickNoChangesDescription', `Hệ thống vẫn tạo ${revisionLabel} và ghi đầy đủ người thực hiện, thời gian trong audit log.`, { revision: revisionLabel }))}</span></p>
                 <div>
                     <button type="button" class="pwi-button pwi-button--ghost" onclick="toggleProjectWorkItemQuickCheckIn(this)">${escapeHtml(projectWorkflowText('projectWorkflow.cancel', 'Hủy'))}</button>
-                    <button type="button" class="pwi-button pwi-button--primary" data-pwi-quick-confirm aria-describedby="${escapeHtml(quickDescriptionId)}" onclick="confirmProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Xác nhận ${escapeHtml(checkInLabel)}</button>
+                    <button type="button" class="pwi-button pwi-button--primary" data-pwi-quick-confirm aria-describedby="${escapeHtml(quickDescriptionId)}" onclick="confirmProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('workflow.confirmCheckIn', `Xác nhận check-in ${revisionLabel}`, { revision: revisionLabel }))}</button>
                 </div>
             </div>` : ''}
             <details class="pwi-disclosure pwi-disclosure--form pwi-revision-form-details" open>

@@ -226,3 +226,19 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   1. **Catalog Tĩnh (Client i18n)**: Mọi nhãn UI, bảng biểu, thanh điều hướng, nút bấm, modal, badge trạng thái và thông báo hệ thống được phân tách theo 5 tệp catalog (`i18n.js`, `i18n-app-catalog.js`, `i18n-project-workflow-catalog.js`, `i18n-roadmap-catalog.js`, `i18n-governance-catalog.js`). Mọi key i18n mới của Quản trị Nâng cao (`governance.rightMerged`, `governance.saveAll`, `governance.saveAllSuccess`, `governance.saveAllNotice`) đã được bổ sung đầy đủ bản dịch tiếng Anh và tiếng Trung.
   2. **AI Content Translation (Dịch Dữ liệu Động)**: Mọi dữ liệu văn bản do người dùng tạo (tên dự án, ghi chú, trao đổi, kết quả thủ tục) được dịch tự động qua bộ quét DOM `assets/js/content-translation.js` kết hợp Vercel Function `/api/content-translation`.
   3. **Bộ Kiểm thử**: Chạy `node scripts/test-i18n.js` và `node scripts/test-roadmap-localization.js` (**PASS 100%**) đảm bảo không có key nào bị thiếu hoặc lệch ngôn ngữ giữa 3 phiên bản `vi`, `en`, và `zh-CN`.
+
+## 12. Rà soát & Khắc phục Toàn bộ Chuỗi Tiếng Việt Cứng khi Đổi Ngôn ngữ (12/08/2026)
+
+- Đã rà soát và chuyển đổi 100% các chuỗi Tiếng Việt cứng phát hiện được trong UI Chi tiết dự án, Chi tiết đầu việc và Modal Tùy chỉnh thủ tục (`assets/js/tracker.js`, `assets/js/roadmap.js`) sang các hàm i18n (`projectWorkflowText(...)` / `tr(...)`):
+  1. **Thanh nút bấm thao tác trên cùng Chi tiết dự án**: Quay lại tổng quan (`Back to overview` / `返回概览`), Chỉnh sửa thông tin (`Edit information` / `编辑信息`), Xuất báo cáo (`Export report` / `导出报告`), Xóa dự án (`Delete project` / `删除项目`).
+  2. **Modal Tùy chỉnh thủ tục**: `Tùy chỉnh thủ tục`, `Điều chỉnh giấy phép`, `Giấy phép cấp mới lần đầu`, các nhãn mô tả, badge trạng thái `Đang áp dụng cho dự án` / `Không áp dụng trong luồng hiện hành`, nút `Cập nhật thủ tục cấp mới` và `+ Thêm đợt điều chỉnh`.
+  3. **Khung Căn cứ & biểu mẫu & Hồ sơ tham chiếu**: Nhãn `Hồ sơ tham chiếu`, `Căn cứ & biểu mẫu`, `Biểu mẫu`, `Căn cứ`, `Ghi chú`, nút `Tải` (`Download` / `下载`).
+  4. **Modal Áp dụng tiến độ chuẩn?**: Tiêu đề `Áp dụng tiến độ chuẩn?`, phụ đề `Tiến độ dự án`, thông điệp mẫu tiến độ, nút `Tự đặt lịch` (`Set schedule manually` / `手动排期`) và `Áp dụng tiến độ chuẩn`.
+- Đã đăng ký bổ sung và đồng bộ toàn bộ key catalog tương ứng trên 3 ngôn ngữ (`vi`, `en`, `zh-CN`) trong `assets/js/i18n-project-workflow-catalog.js`, `assets/js/i18n-roadmap-catalog.js` và `assets/js/i18n-app-catalog.js`.
+- Đã chạy thành công 100% bộ test hợp đồng:
+  - `node scripts/test-i18n.js` (**PASS**)
+  - `node scripts/test-roadmap-localization.js` (**PASS**)
+  - `node scripts/test-auth-ui-contract.js` (**PASS**)
+  - `node scripts/test-ui-design-system.js` (**PASS**)
+  - `node scripts/test-governance-ui-contract.js` (**PASS**)
+

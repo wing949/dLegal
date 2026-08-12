@@ -46,7 +46,7 @@ function updateRoadmapHero(step = null) {
     if (!title || !description) return;
 
     if (step) {
-        title.innerText = step.title;
+        title.innerText = roadmapStaticText(step.title);
         description.innerText = getStepOverviewText(step);
         return;
     }
@@ -419,8 +419,12 @@ function toggleRoadmapTaskChildren(event, rowId) {
     button.classList.toggle('collapsed', isCollapsing);
     const currentRow = button.closest('tr[data-row-id]');
     button.setAttribute('aria-expanded', String(!isCollapsing));
-    const taskText = currentRow?.querySelector('.roadmap-task-content')?.textContent?.trim() || 'đầu việc';
-    button.setAttribute('aria-label', `${isCollapsing ? 'Mở rộng' : 'Thu gọn'} đầu việc con của ${taskText}`);
+    const taskText = currentRow?.querySelector('.roadmap-task-content')?.textContent?.trim() || roadmapText('roadmap.workItemFallback', 'đầu việc');
+    button.setAttribute('aria-label', roadmapText(
+        isCollapsing ? 'roadmap.expandChildAria' : 'roadmap.collapseChildAria',
+        isCollapsing ? 'Mở rộng đầu việc con của {task}' : 'Thu gọn đầu việc con của {task}',
+        { task: taskText }
+    ));
 
     const isDescendant = row => {
         let parentId = row.dataset.parentId;
