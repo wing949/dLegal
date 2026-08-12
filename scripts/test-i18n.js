@@ -54,6 +54,23 @@ assert.equal(
 assert.equal(i18n.translateText("Khởi tạo dự án mới"), "Create new project");
 assert.equal(i18n.translateText("Tự động nếu để trống"), "Auto-generate if blank");
 assert.equal(i18n.translateText("Giấy tờ pháp lý của Chủ đầu tư"), "Investor legal documents");
+assert.equal(i18n.translateText("Chuẩn bị đầu tư"), "Project preparation");
+assert.equal(i18n.translateText("Đấu nối hạ tầng"), "Infrastructure connection");
+assert.equal(i18n.translateText("Quy hoạch dự án 1/500"), "Project planning 1/500");
+assert.equal(i18n.translateText("Giấy phép xây dựng và Thông báo khởi công"), "Construction permit & commencement notice");
+assert.equal(i18n.translateText("Thi công, nghiệm thu, vận hành"), "Construction, acceptance & operation");
+assert.equal(i18n.translateText("Quy trình pháp lý đầu tư dự án xây dựng công nghiệp"), "Industrial investment project legal workflow");
+assert.equal(i18n.translateText("Dashboard cá nhân"), "Personal dashboard");
+assert.equal(i18n.translateText("Đã đồng bộ"), "Synced");
+assert.equal(i18n.translateText("Đã hoàn thành"), "Completed");
+assert.equal(i18n.translateText("Cần tiếp tục theo dõi"), "Needs follow-up");
+assert.equal(i18n.translateText("Mở đầu việc"), "Open work item");
+assert.equal(i18n.t("myWork.step", { step: 1 }), "Step 1");
+assert.equal(i18n.t("myWork.participation", { projects: 1, procedures: 2 }), "Involved in 1 project(s) · 2 procedures");
+assert.equal(i18n.t("myWork.itemCount", { visible: 2, total: 2 }), "2/2 work items");
+assert.equal(i18n.t("myWork.daysRemaining", { days: 10 }), "10 days remaining");
+assert.equal(i18n.t("schedule.daysRemaining", { days: 10 }), "10 days remaining");
+assert.equal(i18n.t("schedule.dueSoon", { days: 2 }), "Due soon · 2 days remaining");
 assert.equal(i18n.translateText("Chọn tệp"), "Choose file");
 assert.equal(i18n.translateText("Tìm kiếm dự án, thủ tục, văn bản…"), "Search projects, procedures, documents…");
 assert.equal(i18n.getOverflowMode({ tagName: "BUTTON" }), "compact");
@@ -61,7 +78,7 @@ assert.equal(i18n.getOverflowMode({ tagName: "LABEL" }), "wrap", "Nhãn biểu m
 assert.equal(i18n.getOverflowMode({ tagName: "TH" }), "wrap");
 assert.equal(i18n.isManagedInterfaceText("Project overview"), true, "Nhãn giao diện đã có catalog không được dịch động lần nữa.");
 assert.equal(i18n.isManagedInterfaceText("Quy trình đầu\n tư"), true, "Nhãn UI có khoảng trắng template không được gửi sai sang dịch nội dung.");
-assert.equal(i18n.isManagedInterfaceText("Nhà máy gia công dự án mới"), false, "Nội dung dự án vẫn được đưa vào luồng dịch động.");
+assert.equal(i18n.isManagedInterfaceText("Nhà máy gia công dự án mới"), false, "Dữ liệu dự án biến động không thuộc catalog nhãn giao diện cố định.");
 const lateAttributeInput = {
   dataset: {},
   attributes: { placeholder: "Ví dụ: 15.000 m²" },
@@ -79,14 +96,19 @@ for (const file of ["app.html", "index.html", "auth-action.html", "admin-users.h
   const html = fs.readFileSync(file, "utf8");
   assert.match(html, /data-language-switcher/, `${file} phải có bộ chọn ngôn ngữ.`);
   assert.match(html, /assets\/js\/i18n[.]js/, `${file} phải tải DLegalI18n.`);
-  assert.match(html, /assets\/js\/content-translation[.]js/, `${file} phải tải dịch vụ dịch nội dung động tách riêng.`);
+  assert.doesNotMatch(html, /assets\/js\/content-translation[.]js/, `${file} không được tải dịch vụ dịch nội dung động.`);
 }
 
 const app = fs.readFileSync("app.html", "utf8");
+const core = fs.readFileSync("assets/js/core.js", "utf8");
 const baseCss = fs.readFileSync("assets/css/00-base.css", "utf8");
 const mobileCss = fs.readFileSync("assets/css/60-mobile.css", "utf8");
 assert.match(app, /dlegal-language-switcher--app/, "Ứng dụng phải dùng bộ chọn ngôn ngữ toàn cục.");
 assert.match(app, /i18n-app-catalog[.]js/, "Ứng dụng phải tải catalog giao diện riêng.");
+assert.match(core, /addEventListener\('dlegal:locale-change'/, "Đổi ngôn ngữ phải dựng lại tab đang mở để nội suy nhãn cố định trong template JavaScript.");
+for (const renderer of ["showProjectDashboard", "runSimulation", "renderLibrary", "renderInternalData"]) {
+  assert.match(core, new RegExp(`${renderer}\\(`), `Đổi ngôn ngữ phải làm mới ${renderer} khi tab tương ứng đang mở.`);
+}
 const admin = fs.readFileSync("admin-users.html", "utf8");
 assert.match(admin, /i18n-governance-catalog[.]js/, "Quản trị phải tải catalog governance tách riêng.");
 assert.match(baseCss, /dlegal-language-switcher--app [^{]*\{[\s\S]*border-radius:\s*50%/, "Nút ngôn ngữ ứng dụng phải là icon tròn.");
