@@ -707,15 +707,15 @@
 
         /* Nội dung dịch động không được đẩy rộng bố cục. Giá trị đầy đủ của
            control gọn vẫn có trong title, còn nội dung đọc được sẽ tự xuống dòng. */
-        html:not([lang="vi"]) .dlegal-translated-content {
+        html:not([lang="vi"]) :is(.dlegal-translated-content, .dlegal-localized-text) {
             min-width: 0;
         }
 
-        html:not([lang="vi"]) .dlegal-translated-content--wrap {
+        html:not([lang="vi"]) :is(.dlegal-translated-content--wrap, .dlegal-localized-text--wrap) {
             overflow-wrap: anywhere;
         }
 
-        html:not([lang="vi"]) :is(a, button, label, option).dlegal-translated-content--compact {
+        html:not([lang="vi"]) :is(a, button, option):is(.dlegal-translated-content--compact, .dlegal-localized-text--compact) {
             max-inline-size: 100%;
             overflow: hidden;
             text-overflow: ellipsis;

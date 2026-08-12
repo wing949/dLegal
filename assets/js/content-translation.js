@@ -9,14 +9,27 @@
     const translationCache = new Map();
     const textRecords = new Set();
     const attributeRecords = new Set();
-    const RETRY_DELAY_MS = 5000;
+    const UPSTREAM_FAILURE_BACKOFF_MS = 10 * 60 * 1000;
     let scanTimer = null;
-    let retryTimer = null;
     let mutationObserver = null;
+    const retryBackoffUntil = new Map();
 
     function currentLocale() {
         const locale = root.DLegalI18n?.getLocale?.() || 'vi';
         return SUPPORTED_LOCALES.has(locale) ? locale : 'vi';
+    }
+
+    function now() {
+        const clock = root.Date?.now;
+        return typeof clock === 'function' ? clock.call(root.Date) : Date.now();
+    }
+
+    function isWithinRetryBackoff(locale) {
+        return (retryBackoffUntil.get(locale) || 0) > now();
+    }
+
+    function deferAfterUpstreamFailure(locale) {
+        retryBackoffUntil.set(locale, now() + UPSTREAM_FAILURE_BACKOFF_MS);
     }
 
     function normalizeText(value) {
@@ -91,7 +104,7 @@
 
     function getOverflowMode(element) {
         const tagName = String(element?.tagName || '').toUpperCase();
-        return /^(?:A|BUTTON|LABEL|OPTION)$/.test(tagName) ? 'compact' : 'wrap';
+        return /^(?:A|BUTTON|OPTION)$/.test(tagName) ? 'compact' : 'wrap';
     }
 
     function annotateTranslatedText(record, translation) {
@@ -103,14 +116,6 @@
         element.setAttribute('title', translation);
         element.dataset.contentTranslationGeneratedTitle = 'true';
         record.generatedTitle = translation;
-    }
-
-    function scheduleRetry() {
-        if (retryTimer || currentLocale() === 'vi' || typeof root.setTimeout !== 'function') return;
-        retryTimer = root.setTimeout(() => {
-            retryTimer = null;
-            scheduleTranslation();
-        }, RETRY_DELAY_MS);
     }
 
     async function requestTranslations(locale, contents) {
@@ -132,7 +137,9 @@
         });
         const payload = await response.json().catch(() => null);
         if (!response.ok || !Array.isArray(payload?.translations) || payload.translations.length !== contents.length) {
-            throw new Error('Translation response is invalid.');
+            const error = new Error('Translation response is invalid.');
+            error.status = response.status || 0;
+            throw error;
         }
         return new Map(contents.map((content, index) => [content, String(payload.translations[index] || content).trim() || content]));
     }
@@ -182,17 +189,19 @@
                 if (!translationCache.get(cacheKey(targetLocale, chunk))) missingChunks.add(chunk);
             });
         });
-        for (const batch of createRequestBatches([...missingChunks])) {
-            try {
-                const translated = await requestTranslations(targetLocale, batch);
-                translated.forEach((translation, source) => {
-                    translationCache.set(cacheKey(targetLocale, source), translation);
-                });
-            } catch (_error) {
-                // Không coi bản gốc là bản dịch: nếu dịch vụ tạm lỗi, lần quét
-                // kế tiếp phải thử lại thay vì khóa toàn bộ màn hình ở tiếng Việt.
-                scheduleRetry();
-                break;
+        if (!isWithinRetryBackoff(targetLocale)) {
+            for (const batch of createRequestBatches([...missingChunks])) {
+                try {
+                    const translated = await requestTranslations(targetLocale, batch);
+                    translated.forEach((translation, source) => {
+                        translationCache.set(cacheKey(targetLocale, source), translation);
+                    });
+                } catch (_error) {
+                    // Giữ nguyên nội dung nguồn và chỉ thử lại sau một khoảng chờ.
+                    // Điều này tránh bắn lặp request 503 chậm cho mỗi thay đổi DOM.
+                    deferAfterUpstreamFailure(targetLocale);
+                    break;
+                }
             }
         }
         plans.forEach(({ value, chunks }) => {

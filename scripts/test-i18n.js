@@ -46,7 +46,20 @@ i18n.setLocale("en");
 assert.equal(i18n.getLocale(), "en");
 assert.equal(storage.get("dlegal:locale"), "en");
 assert.equal(i18n.t("workflow.confirmCheckIn", { revision: "R2" }), "Confirm check-in R2");
+assert.equal(
+  i18n.translateText("  Quy trình đầu\n    tư  "),
+  "  Investment workflow  ",
+  "Nhãn UI được chèn qua template có xuống dòng phải vẫn khớp catalog ngôn ngữ.",
+);
+assert.equal(i18n.translateText("Khởi tạo dự án mới"), "Create new project");
+assert.equal(i18n.translateText("Tự động nếu để trống"), "Auto-generate if blank");
+assert.equal(i18n.translateText("Giấy tờ pháp lý của Chủ đầu tư"), "Investor legal documents");
+assert.equal(i18n.translateText("Chọn tệp"), "Choose file");
+assert.equal(i18n.getOverflowMode({ tagName: "BUTTON" }), "compact");
+assert.equal(i18n.getOverflowMode({ tagName: "LABEL" }), "wrap", "Nhãn biểu mẫu dài phải xuống dòng thay vì che toàn bộ trường nhập.");
+assert.equal(i18n.getOverflowMode({ tagName: "TH" }), "wrap");
 assert.equal(i18n.isManagedInterfaceText("Project overview"), true, "Nhãn giao diện đã có catalog không được dịch động lần nữa.");
+assert.equal(i18n.isManagedInterfaceText("Quy trình đầu\n tư"), true, "Nhãn UI có khoảng trắng template không được gửi sai sang dịch nội dung.");
 assert.equal(i18n.isManagedInterfaceText("Nhà máy gia công dự án mới"), false, "Nội dung dự án vẫn được đưa vào luồng dịch động.");
 i18n.setLocale("zh-CN");
 assert.equal(i18n.t("auth.login"), "登录");
