@@ -219,3 +219,10 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   4. Cấp quyền riêng dự án mở rộng đủ 3 ô điều hướng: Dự án, Thành viên, Quyền vai trò (`Chỉnh sửa - Editor` / `Chỉ xem - Viewer`).
   5. Ô chọn tệp biểu mẫu được thiết kế chuẩn khung nét đứt 1 hàng ngang với nút pill `Chọn tệp`, nhãn `Chưa chọn tệp`, và ghi chú định dạng.
   6. Nhật ký hệ thống nằm trải rộng full 2 cột ở dưới cùng.
+
+## 11. Chuẩn hóa & Hoàn thiện Hệ thống Đa ngôn ngữ (12/08/2026)
+
+- Đã kiểm tra và hoàn thiện đầy đủ hệ thống đa ngôn ngữ 3 ngôn ngữ (**Tiếng Việt - `vi`**, **English - `en`**, **简体中文 - `zh-CN`**):
+  1. **Catalog Tĩnh (Client i18n)**: Mọi nhãn UI, bảng biểu, thanh điều hướng, nút bấm, modal, badge trạng thái và thông báo hệ thống được phân tách theo 5 tệp catalog (`i18n.js`, `i18n-app-catalog.js`, `i18n-project-workflow-catalog.js`, `i18n-roadmap-catalog.js`, `i18n-governance-catalog.js`). Mọi key i18n mới của Quản trị Nâng cao (`governance.rightMerged`, `governance.saveAll`, `governance.saveAllSuccess`, `governance.saveAllNotice`) đã được bổ sung đầy đủ bản dịch tiếng Anh và tiếng Trung.
+  2. **AI Content Translation (Dịch Dữ liệu Động)**: Mọi dữ liệu văn bản do người dùng tạo (tên dự án, ghi chú, trao đổi, kết quả thủ tục) được dịch tự động qua bộ quét DOM `assets/js/content-translation.js` kết hợp Vercel Function `/api/content-translation`.
+  3. **Bộ Kiểm thử**: Chạy `node scripts/test-i18n.js` và `node scripts/test-roadmap-localization.js` (**PASS 100%**) đảm bảo không có key nào bị thiếu hoặc lệch ngôn ngữ giữa 3 phiên bản `vi`, `en`, và `zh-CN`.
