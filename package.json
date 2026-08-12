@@ -17,6 +17,7 @@
     "test:legal-provisions": "node scripts/test-legal-provisions.js",
     "test:roadmap-legal": "node scripts/test-roadmap-legal-data.js",
     "test:roadmap-ui": "node scripts/test-roadmap-ui-contract.js",
+    "test:roadmap-localization": "node scripts/test-roadmap-localization.js",
     "test:pdf-preview": "node scripts/test-pdf-inline-preview.js",
     "test:firebase-sync": "node scripts/test-firebase-project-sync.js",
     "test:schedule-template": "node scripts/test-schedule-template.js",

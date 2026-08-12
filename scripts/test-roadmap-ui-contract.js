@@ -140,7 +140,7 @@ for (const [selector, property, value] of [
     );
 }
 assert(
-    /<span class="roadmap-task-content">\$\{escapeHtml\(row\.task\)\}<\/span>\s*\$\{hierarchyControl\}/.test(roadmapJs)
+    /<span class="roadmap-task-content">\$\{escapeHtml\(roadmapStaticText\(row\.task\)\)\}<\/span>\s*\$\{hierarchyControl\}/.test(roadmapJs)
         && /class="roadmap-task-toggle-spacer"\s+aria-hidden="true"/.test(roadmapJs),
     'roadmap.js: nội dung phải đứng trước nút bên phải và hàng thường vẫn giữ cột đệm.'
 );
@@ -279,8 +279,8 @@ assert(
     'roadmap.js: mỗi hàng phải có class roadmap-task-row và data-level để giữ phân cấp.'
 );
 assert(
-    /<td class="step-stt-cell" aria-label="Đầu việc \$\{escapeHtml\(row\.displayIndex\)\}">\$\{escapeHtml\(row\.displayIndex\)\}<\/td>/.test(roadmapJs),
-    'roadmap.js: mỗi hàng phải hiển thị STT phân cấp trong cột STT.'
+    /<td class="step-stt-cell" aria-label="\$\{escapeHtml\(roadmapText\('roadmap\.taskNumberAria', 'Đầu việc \{number\}', \{ number: row\.displayIndex \}\)\)\}">\$\{escapeHtml\(row\.displayIndex\)\}<\/td>/.test(roadmapJs),
+    'roadmap.js: mỗi hàng phải hiển thị STT phân cấp bằng nhãn theo ngôn ngữ đang chọn.'
 );
 assert(
     hasDeclaration(

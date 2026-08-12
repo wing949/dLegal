@@ -3,6 +3,15 @@
 
 const ROADMAP_LEGAL_REVIEWED_AT = '16/07/2026';
 
+function roadmapText(key, fallback, params = {}) {
+    return window.DLegalI18n?.t?.(key, params, fallback) || fallback;
+}
+
+function roadmapStaticText(value) {
+    const source = String(value || '');
+    return window.DLegalI18n?.translateText?.(source) || source;
+}
+
 function renderRoadmap() {
     showRoadmapOverview(false);
     const flowBoard = document.getElementById('roadmapFlowBoard');
@@ -21,20 +30,14 @@ function getStepOverviewText(step) {
     const context = getSimulationContext();
     const taskCount = collectVisibleLegalTasks(step, context).length;
 
-    const summaries = {
-        1: "Rà soát đất đai, thủ tục đầu tư và đăng ký doanh nghiệp theo trường hợp áp dụng.",
-        2: "Phê duyệt quy hoạch chi tiết hoặc chấp thuận quy hoạch tổng mặt bằng theo trường hợp áp dụng.",
-        3: "Thỏa thuận và đấu nối điện, cấp thoát nước, giao thông, viễn thông.",
-        4: "Thẩm định ĐTM, đề nghị cấp Giấy phép môi trường hoặc đăng ký môi trường theo trường hợp áp dụng.",
-        5: "Thẩm định thiết kế cơ sở, BCNCKT và phê duyệt dự án.",
-        6: "Thẩm định, phê duyệt thiết kế xây dựng triển khai sau thiết kế cơ sở và dự toán (nếu có).",
-        7: "Thẩm định thiết kế về PCCC theo đúng thẩm quyền và trường hợp áp dụng.",
-        8: "Cấp Giấy phép xây dựng hoặc xác định trường hợp miễn giấy phép.",
-        9: "Theo dõi thi công, nghiệm thu, hoàn công và vận hành."
-    };
-
-    const focusText = summaries[step.id] || "các thủ tục pháp lý chính của giai đoạn này";
-    return `Gồm ${taskCount} đầu việc pháp lý. Trọng tâm: ${focusText}`;
+    const focusText = roadmapText(
+        `roadmap.stepOverview.${Number(step?.id)}`,
+        roadmapText('roadmap.stepOverview.fallback', 'các thủ tục pháp lý chính của giai đoạn này')
+    );
+    return roadmapText('roadmap.stepOverview', 'Gồm {count} đầu việc pháp lý. Trọng tâm: {focus}', {
+        count: taskCount,
+        focus: focusText
+    });
 }
 
 function updateRoadmapHero(step = null) {
@@ -48,8 +51,8 @@ function updateRoadmapHero(step = null) {
         return;
     }
 
-    title.innerText = 'Quy trình pháp lý đầu tư dự án xây dựng';
-    description.innerText = 'Sơ đồ pháp lý chung cho một dự án đầu tư xây dựng công nghiệp, dùng làm chuẩn tham chiếu cho tiến độ ở mục Pháp lý dự án.';
+    title.innerText = roadmapText('roadmap.hero.defaultTitle', 'Quy trình pháp lý đầu tư dự án xây dựng');
+    description.innerText = roadmapText('roadmap.hero.defaultDescription', 'Sơ đồ pháp lý chung cho một dự án đầu tư xây dựng công nghiệp, dùng làm chuẩn tham chiếu cho tiến độ ở mục Pháp lý dự án.');
 }
 
 function showRoadmapOverview(shouldScroll = true) {
@@ -254,7 +257,7 @@ function summarizeRoadmapParentBasis(row, rows) {
 function renderRoadmapBasisCell(row) {
     if (row.basis) return renderBasisCell(row.basis);
     if (row.basisSummary) {
-        return `<span class="law-basis-cell roadmap-parent-basis">${escapeHtml(row.basisSummary)}</span>`;
+        return `<span class="law-basis-cell roadmap-parent-basis">${escapeHtml(roadmapStaticText(row.basisSummary))}</span>`;
     }
     return renderBasisCell('');
 }
@@ -348,16 +351,16 @@ function selectStep(stepId) {
     const stepOverviewText = getStepOverviewText(step);
     const taskBody = taskRows.map(row => {
         const hierarchyControl = row.hasChildren
-            ? `<button type="button" class="roadmap-task-toggle" onclick="toggleRoadmapTaskChildren(event, '${row.id}')" aria-label="Thu gọn đầu việc con của ${escapeHtml(row.task)}" aria-expanded="true" title="Thu gọn/mở rộng đầu việc con"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>`
+            ? `<button type="button" class="roadmap-task-toggle" onclick="toggleRoadmapTaskChildren(event, '${row.id}')" aria-label="${escapeHtml(roadmapText('roadmap.collapseChildAria', 'Thu gọn đầu việc con của {task}', { task: row.task }))}" aria-expanded="true" title="${escapeHtml(roadmapText('roadmap.collapseChildTitle', 'Thu gọn/mở rộng đầu việc con'))}"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>`
             : '<span class="roadmap-task-toggle-spacer" aria-hidden="true"></span>';
         const groupClass = row.hasChildren && row.level > 1 ? ' is-group-row' : '';
 
         return `
                     <tr class="matrix-data-row roadmap-task-row${groupClass}" data-row-id="${row.id}" data-parent-id="${row.parentId || ''}" data-level="${row.level}" data-has-children="${row.hasChildren ? 'true' : 'false'}">
-                        <td class="step-stt-cell" aria-label="Đầu việc ${escapeHtml(row.displayIndex)}">${escapeHtml(row.displayIndex)}</td>
+                        <td class="step-stt-cell" aria-label="${escapeHtml(roadmapText('roadmap.taskNumberAria', 'Đầu việc {number}', { number: row.displayIndex }))}">${escapeHtml(row.displayIndex)}</td>
                         <td class="roadmap-task-cell">
                             <div class="roadmap-task-main">
-                                <span class="roadmap-task-content">${escapeHtml(row.task)}</span>
+                                <span class="roadmap-task-content">${escapeHtml(roadmapStaticText(row.task))}</span>
                                 ${hierarchyControl}
                             </div>
                         </td>
@@ -370,8 +373,8 @@ function selectStep(stepId) {
                 <section class="legal-work-matrix roadmap-step-detail-section">
                     <div class="legal-work-matrix-header">
                         <div>
-                            <h4>Bước ${step.id}: ${escapeHtml(stepDisplayTitle)}</h4>
-                            <span>Đầu việc và căn cứ pháp lý - ${escapeHtml(stepOverviewText)} · Rà soát ngày ${ROADMAP_LEGAL_REVIEWED_AT}</span>
+                            <h4>${escapeHtml(roadmapText('roadmap.detailTitle', 'Bước {step}: {title}', { step: step.id, title: stepDisplayTitle }))}</h4>
+                            <span>${escapeHtml(roadmapText('roadmap.detailSummary', 'Đầu việc và căn cứ pháp lý - {summary} · Rà soát ngày {date}', { summary: stepOverviewText, date: ROADMAP_LEGAL_REVIEWED_AT }))}</span>
                         </div>
                         <button type="button" class="action-btn-custom" onclick="showRoadmapOverview()">
                             <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Mindmap
@@ -379,7 +382,7 @@ function selectStep(stepId) {
                     </div>
                     <div class="legal-matrix-scroll">
                         <table class="legal-matrix-table">
-                            <caption class="roadmap-table-caption">Danh sách đầu việc pháp lý và căn cứ pháp lý của Bước ${step.id}: ${escapeHtml(stepDisplayTitle)}</caption>
+                            <caption class="roadmap-table-caption">${escapeHtml(roadmapText('roadmap.tableCaption', 'Danh sách đầu việc pháp lý và căn cứ pháp lý của Bước {step}: {title}', { step: step.id, title: stepDisplayTitle }))}</caption>
                             <colgroup>
                                 <col class="roadmap-stt-col">
                                 <col class="roadmap-task-col">
@@ -393,7 +396,7 @@ function selectStep(stepId) {
                                 </tr>
                             </thead>
                             <tbody>
-                                ${taskBody || `<tr><td colspan="${emptyColspan}" style="color:var(--text-secondary);">Không có đầu việc cụ thể cho bộ lọc hiện tại.</td></tr>`}
+                                ${taskBody || `<tr><td colspan="${emptyColspan}" style="color:var(--text-secondary);">${escapeHtml(roadmapText('roadmap.noSpecificTasks', 'Không có đầu việc cụ thể cho bộ lọc hiện tại.'))}</td></tr>`}
                             </tbody>
                         </table>
                     </div>

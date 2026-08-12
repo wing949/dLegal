@@ -6,6 +6,7 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync("assets/js/i18n.js", "utf8");
 const appCatalogSource = fs.readFileSync("assets/js/i18n-app-catalog.js", "utf8");
+const roadmapCatalogSource = fs.readFileSync("assets/js/i18n-roadmap-catalog.js", "utf8");
 const governanceCatalogSource = fs.readFileSync("assets/js/i18n-governance-catalog.js", "utf8");
 const storage = new Map();
 const window = {
@@ -18,6 +19,7 @@ const window = {
 };
 vm.runInNewContext(source, { window }, { filename: "assets/js/i18n.js" });
 vm.runInNewContext(appCatalogSource, { window }, { filename: "assets/js/i18n-app-catalog.js" });
+vm.runInNewContext(roadmapCatalogSource, { window }, { filename: "assets/js/i18n-roadmap-catalog.js" });
 vm.runInNewContext(governanceCatalogSource, { window }, { filename: "assets/js/i18n-governance-catalog.js" });
 
 const i18n = window.DLegalI18n;
@@ -100,6 +102,8 @@ assert.equal(i18n.translateText("Bộ lọc dự án"), "Project filters");
 assert.equal(i18n.translateText("Chọn mức hiển thị timeline"), "Select timeline scale");
 assert.equal(i18n.translateText("Mã dự án"), "Code");
 assert.equal(i18n.translateText("Cấp công trình"), "Cons. level");
+assert.equal(i18n.translateText("Hồ sơ quản lý chất lượng công trình"), "Construction quality management documents");
+assert.equal(i18n.t("roadmap.stepOverview.9"), "Monitor construction, acceptance, as-built records and operation.");
 assert.equal(i18n.t("dashboard.itemCount", { count: 3 }), "3 items");
 assert.equal(i18n.t("dashboard.overdueProjects", { count: 1 }), "Overdue projects: 1");
 assert.equal(i18n.t("dashboard.procedureProgress", { done: 1, total: 3, status: "Overdue" }), "1/3 records · Overdue");
@@ -141,6 +145,7 @@ const baseCss = fs.readFileSync("assets/css/00-base.css", "utf8");
 const mobileCss = fs.readFileSync("assets/css/60-mobile.css", "utf8");
 assert.match(app, /dlegal-language-switcher--app/, "Ứng dụng phải dùng bộ chọn ngôn ngữ toàn cục.");
 assert.match(app, /i18n-app-catalog[.]js/, "Ứng dụng phải tải catalog giao diện riêng.");
+assert.match(app, /i18n-roadmap-catalog[.]js/, "Ứng dụng phải tải catalog tĩnh cho nội dung Quy trình đầu tư và đầu việc chuẩn.");
 assert.match(core, /addEventListener\('dlegal:locale-change'/, "Đổi ngôn ngữ phải dựng lại tab đang mở để nội suy nhãn cố định trong template JavaScript.");
 for (const renderer of ["showProjectDashboard", "runSimulation", "renderLibrary", "renderInternalData"]) {
   assert.match(core, new RegExp(`${renderer}\\(`), `Đổi ngôn ngữ phải làm mới ${renderer} khi tab tương ứng đang mở.`);
