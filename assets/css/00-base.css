@@ -768,7 +768,6 @@
             opacity: 0.72;
         }
 
-        .dlegal-workspace-readonly #trackerProjectDetailView [onclick*="toggleProjectStep"],
         .dlegal-workspace-readonly #trackerProjectDetailView [onclick*="openProjectActions"],
         .dlegal-workspace-readonly #trackerProjectDetailView [onclick*="beginStepScheduleAdjustment"],
         .dlegal-workspace-readonly #trackerProjectDetailView [onclick*="saveStepScheduleDraft"],

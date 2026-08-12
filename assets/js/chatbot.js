@@ -246,55 +246,6 @@
         }, 0);
     }
 
-    function isTechnicalStandardsQuery(query) {
-        const normalized = normalizeSearchText(query);
-        return /\b(qcvn|tcvn|quy chuan|tieu chuan|pccc|phong chay|chua chay|moi truong|nuoc thai|khi thai|an toan chay)\b/.test(normalized);
-    }
-
-    function getDocFiles(doc) {
-        if (typeof LOCAL_DOC_FILES === 'undefined' || !doc?.stt) return '';
-        const files = LOCAL_DOC_FILES[String(doc.stt)] || [];
-        return files
-            .map(file => {
-                if (!file.path) return '';
-                const label = file.label || file.path.split('/').pop();
-                return `[Tải ${label}](/${file.path})`;
-            })
-            .filter(Boolean)
-            .join(', ');
-    }
-
-    function formatLegalDoc(doc) {
-        const filePaths = getDocFiles(doc);
-        return [
-            `- ${doc.id}: ${doc.title}`,
-            doc.type ? `loại: ${doc.type}` : '',
-            doc.field ? `lĩnh vực: ${doc.field}` : '',
-            doc.status ? `trạng thái: ${doc.status}` : '',
-            doc.effective_date ? `hiệu lực: ${doc.effective_date}` : '',
-            doc.basis ? `căn cứ/quan hệ: ${doc.basis}` : '',
-            doc.summary ? `tóm tắt: ${doc.summary}` : '',
-            filePaths ? `tải về từ repo: ${filePaths}` : ''
-        ].filter(Boolean).join('; ');
-    }
-
-    function rankItems(items, query, textBuilder, limit, fallbackLimit = limit) {
-        const tokens = tokenizeSearch(query);
-        const ranked = items
-            .map((item, index) => ({
-                item,
-                index,
-                score: scoreSearchText(textBuilder(item), tokens)
-            }))
-            .filter(entry => entry.score > 0)
-            .sort((a, b) => b.score - a.score || a.index - b.index)
-            .slice(0, limit)
-            .map(entry => entry.item);
-
-        if (ranked.length) return ranked;
-        return items.slice(0, fallbackLimit);
-    }
-
     function buildRoadmapContext(query = '') {
         if (typeof STEPS_DATA === 'undefined' || !Array.isArray(STEPS_DATA)) return '';
         const tokens = tokenizeSearch(query);
@@ -314,90 +265,6 @@
             const lines = flattenStepItems(step.items || [], 0, []).slice(0, 12);
             return `${step.id}. ${step.title}\n${lines.join('\n')}`;
         }).join('\n\n');
-    }
-
-    function buildLegalDocsContext(query = '') {
-        if (typeof LEGAL_DOCS === 'undefined' || !Array.isArray(LEGAL_DOCS)) return '';
-        const source = isTechnicalStandardsQuery(query)
-            ? LEGAL_DOCS.filter(doc => doc.type !== 'QCVN' && doc.type !== 'TCVN')
-            : LEGAL_DOCS;
-        const relevant = rankItems(
-            source,
-            query,
-            doc => `${doc.id} ${doc.type} ${doc.title} ${doc.field} ${doc.basis} ${doc.summary} ${doc.status}`,
-            isTechnicalStandardsQuery(query) ? 14 : 18,
-            18
-        );
-        const docs = relevant.filter((doc, index, array) => {
-            return array.findIndex(item => item.id === doc.id) === index;
-        }).slice(0, 18);
-
-        return docs.map(formatLegalDoc).join('\n');
-    }
-
-    function buildTechnicalStandardsContext(query = '') {
-        if (typeof LEGAL_DOCS === 'undefined' || !Array.isArray(LEGAL_DOCS)) return '';
-        const standards = LEGAL_DOCS.filter(doc => doc.type === 'QCVN' || doc.type === 'TCVN');
-        const relevant = isTechnicalStandardsQuery(query)
-            ? rankItems(
-                standards,
-                query,
-                doc => `${doc.id} ${doc.type} ${doc.title} ${doc.field} ${doc.basis} ${doc.summary} ${doc.status}`,
-                24,
-                24
-            )
-            : rankItems(
-                standards,
-                query,
-                doc => `${doc.id} ${doc.type} ${doc.title} ${doc.field} ${doc.basis} ${doc.summary} ${doc.status}`,
-                8,
-                0
-            );
-        if (!relevant.length) return '';
-        return relevant.map(formatLegalDoc).join('\n');
-    }
-
-    function buildLegalBasisContext(query = '') {
-        if (typeof LEGAL_BASIS_EXTRACTS === 'undefined' || !Array.isArray(LEGAL_BASIS_EXTRACTS)) return '';
-        const relevant = rankItems(
-            LEGAL_BASIS_EXTRACTS,
-            query,
-            item => `${item.key} ${item.content}`,
-            20,
-            12
-        );
-        
-        const enriched = [];
-        const seenKeys = new Set(relevant.map(item => item.key));
-        
-        for (const item of relevant) {
-            enriched.push(item);
-            if (!item.docId || !item.content) continue;
-            
-            // Tìm các tham chiếu "Điều X"
-            const matches = [...item.content.matchAll(/Điều\s+(\d+)/gi)];
-            for (const match of matches) {
-                const articleNum = match[1];
-                if (item.title && item.title.includes(`Điều ${articleNum}`)) continue;
-                
-                // Tìm điều được tham chiếu cùng văn bản
-                const refTarget = LEGAL_BASIS_EXTRACTS.find(x => 
-                    x.docId === item.docId && 
-                    x.title && x.title.includes(`Điều ${articleNum}.`)
-                );
-                
-                if (refTarget && !seenKeys.has(refTarget.key)) {
-                    enriched.push(refTarget);
-                    seenKeys.add(refTarget.key);
-                }
-            }
-        }
-        
-        // Giới hạn 15 kết quả xếp hàng đầu tiên để bảo đảm không vượt token limit
-        const finalRelevant = enriched.slice(0, 15);
-        return finalRelevant.map(item => {
-            return `- ${item.key}: ${item.content}`;
-        }).join('\n');
     }
 
     function buildProjectContext(query = '') {
@@ -560,20 +427,6 @@
             console.error('Lỗi khi xây dựng ngữ cảnh tiến độ dự án:', error);
             return '';
         }
-    }
-
-    function buildInternalTemplatesContext(query = '') {
-        if (typeof INTERNAL_TEMPLATE_FILES === 'undefined' || !Array.isArray(INTERNAL_TEMPLATE_FILES)) return '';
-        const relevant = rankItems(
-            INTERNAL_TEMPLATE_FILES,
-            query,
-            item => `${item.code} ${item.group} ${item.type} ${item.title} ${item.source} ${item.stage}`,
-            12,
-            6
-        );
-        return relevant.map(item => {
-            return `- Mã biểu mẫu: ${item.code}; Tiêu đề: ${item.title}; Nhóm: ${item.group}; Loại: ${item.type}; Nguồn: ${item.source}; Giai đoạn: ${item.stage}; Tải về: [Tải ${item.code}](/${item.path})`;
-        }).join('\n');
     }
 
     function toApplicationDateKey(value) {

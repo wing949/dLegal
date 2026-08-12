@@ -658,10 +658,8 @@ function switchInternalDataView(view) {
 
     const resources = document.getElementById('internalResourcesView');
     const directory = document.getElementById('internalDirectoryView');
-    const heroFilters = tab.querySelector('.internal-hero .library-hero-filters');
     if (resources) resources.hidden = normalizedView !== 'resources';
     if (directory) directory.hidden = normalizedView !== 'directory';
-    if (heroFilters) heroFilters.hidden = normalizedView !== 'resources';
 
     if (normalizedView === 'directory') {
         ensureInternalOrganizationsSubscription();
@@ -873,15 +871,11 @@ function renderInternalDirectoryFilters() {
 function getFilteredInternalOrganizations() {
     const search = normalizeInternalSearch(document.getElementById('internalOrganizationSearch')?.value);
     const type = document.getElementById('internalOrganizationTypeFilter')?.value || 'all';
-    const status = document.getElementById('internalOrganizationStatusFilter')?.value || 'all';
     const projectId = document.getElementById('internalOrganizationProjectFilter')?.value || 'all';
     const province = document.getElementById('internalOrganizationProvinceFilter')?.value || 'all';
-    const sort = document.getElementById('internalOrganizationSort')?.value || 'updated-desc';
 
     const filtered = internalDirectoryState.organizations.filter(organization => {
-        const organizationStatus = organization.archived ? 'archived' : organization.status;
         if (type !== 'all' && organization.type !== type) return false;
-        if (status !== 'all' && organizationStatus !== status) return false;
         if (projectId !== 'all' && !organization.projectIds.includes(projectId)) return false;
         if (province !== 'all' && organization.province !== province) return false;
         if (!search) return true;
@@ -901,31 +895,9 @@ function getFilteredInternalOrganizations() {
     });
 
     filtered.sort((left, right) => {
-        if (sort === 'name-asc') return left.name.localeCompare(right.name, 'vi');
-        if (sort === 'type-asc') {
-            return INTERNAL_ORGANIZATION_TYPES[left.type].localeCompare(INTERNAL_ORGANIZATION_TYPES[right.type], 'vi')
-                || left.name.localeCompare(right.name, 'vi');
-        }
-        if (sort === 'province-asc') {
-            return left.province.localeCompare(right.province, 'vi') || left.name.localeCompare(right.name, 'vi');
-        }
         return right.updatedAtValue - left.updatedAtValue || left.name.localeCompare(right.name, 'vi');
     });
     return filtered;
-}
-
-function renderInternalContactSummary(contacts) {
-    if (!contacts.length) return '<span class="internal-directory-muted">Chưa có người liên hệ</span>';
-    return contacts.slice().sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)).slice(0, 2).map(contact => `
-        <div class="internal-directory-contact">
-            <span class="internal-directory-avatar" aria-hidden="true">${internalEscapeHtml((contact.name || '?').charAt(0).toUpperCase())}</span>
-            <div>
-                <strong>${internalEscapeHtml(contact.name || 'Chưa nhập tên')}</strong>
-                <span>${internalEscapeHtml([contact.title, contact.phone, contact.email].filter(Boolean).join(' · ') || 'Chưa có thông tin liên hệ')}</span>
-            </div>
-            ${contact.isPrimary ? '<em>Chính</em>' : ''}
-        </div>
-    `).join('');
 }
 
 function parseInternalCapabilities(capabilityProfile) {
@@ -1128,7 +1100,6 @@ function renderInternalDirectory() {
 function resetInternalDirectoryFilters() {
     [
         'internalOrganizationTypeFilter',
-        'internalOrganizationStatusFilter',
         'internalOrganizationProjectFilter',
         'internalOrganizationProvinceFilter'
     ].forEach(id => {
@@ -1136,9 +1107,7 @@ function resetInternalDirectoryFilters() {
         if (element) element.value = 'all';
     });
     const search = document.getElementById('internalOrganizationSearch');
-    const sort = document.getElementById('internalOrganizationSort');
     if (search) search.value = '';
-    if (sort) sort.value = 'updated-desc';
     renderInternalDirectory();
     search?.focus();
 }
@@ -1868,59 +1837,6 @@ async function saveInternalOrganization(event) {
                 : error?.message || 'Không thể lưu tổ chức.',
             'error'
         );
-    } finally {
-        if (internalDirectoryState.formMutationToken === operationToken
-            && internalDirectoryState.drawerGeneration === operationGeneration
-            && internalDirectoryState.editingOrganizationId === operationOrganizationId) {
-            setInternalOrganizationFormBusy(false);
-        }
-    }
-}
-
-async function toggleInternalOrganizationArchive() {
-    if (!hasInternalDirectoryPermission('organization.archive') || internalDirectoryState.formBusy) return;
-    const organization = internalDirectoryState.organizations.find(
-        item => item.id === internalDirectoryState.editingOrganizationId
-    );
-    if (!organization) return;
-    if (internalDirectoryState.formDirty
-        && !window.confirm('Bạn có thay đổi chưa lưu. Tiếp tục và bỏ các thay đổi này?')) return;
-    const nextArchived = !organization.archived;
-    const confirmed = window.confirm(nextArchived
-        ? `Lưu trữ “${organization.name}”? Các dữ liệu lịch sử vẫn giữ nguyên tên tổ chức.`
-        : `Khôi phục “${organization.name}” vào danh bạ đang sử dụng?`);
-    if (!confirmed) return;
-    let reason = 'Khôi phục tổ chức để tiếp tục sử dụng.';
-    if (nextArchived) {
-        const enteredReason = window.prompt('Nhập lý do lưu trữ tổ chức:');
-        if (enteredReason === null) return;
-        reason = String(enteredReason).trim();
-        if (!reason) {
-            setInternalOrganizationFormStatus('Cần nhập lý do lưu trữ tổ chức.', 'error');
-            return;
-        }
-    }
-
-    const archive = window.dLegalCloudStore?.archiveOrganization;
-    if (typeof archive !== 'function') {
-        setInternalOrganizationFormStatus('Dịch vụ cập nhật trạng thái chưa sẵn sàng.', 'error');
-        return;
-    }
-    const operationGeneration = internalDirectoryState.drawerGeneration;
-    const operationOrganizationId = internalDirectoryState.editingOrganizationId;
-    const operationToken = ++internalDirectoryState.formMutationToken;
-    setInternalOrganizationFormBusy(true);
-    setInternalOrganizationFormStatus(nextArchived ? 'Đang lưu trữ tổ chức...' : 'Đang khôi phục tổ chức...');
-    try {
-        await archive(organization.id, nextArchived, organization.revision, reason);
-        if (internalDirectoryState.drawerGeneration !== operationGeneration
-            || internalDirectoryState.editingOrganizationId !== operationOrganizationId) return;
-        internalDirectoryState.formDirty = false;
-        closeInternalOrganizationDrawer({ force: true });
-    } catch (error) {
-        if (internalDirectoryState.drawerGeneration !== operationGeneration
-            || internalDirectoryState.editingOrganizationId !== operationOrganizationId) return;
-        setInternalOrganizationFormStatus(error?.message || 'Không thể cập nhật trạng thái tổ chức.', 'error');
     } finally {
         if (internalDirectoryState.formMutationToken === operationToken
             && internalDirectoryState.drawerGeneration === operationGeneration

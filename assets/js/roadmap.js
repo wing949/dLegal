@@ -458,26 +458,6 @@ function updateProgressStats() {
     document.getElementById('progressBar').style.width = '100%';
 }
 
-function applyQuickFilter(filter) {
-    currentFilter = filter;
-    const filterAll = document.getElementById('filterAll');
-    const filterKcn = document.getElementById('filterKcn');
-    const filterNonKcn = document.getElementById('filterNonKcn');
-    if (filterAll) filterAll.className = 'filter-chip' + (filter === 'all' ? ' active' : '');
-    if (filterKcn) filterKcn.className = 'filter-chip' + (filter === 'kcn' ? ' active' : '');
-    if (filterNonKcn) filterNonKcn.className = 'filter-chip' + (filter === 'non-kcn' ? ' active' : '');
-
-    const simLocation = document.getElementById('simLocation');
-    if (simLocation && filter === 'kcn') {
-        simLocation.value = 'kcn';
-    } else if (simLocation && filter === 'non-kcn') {
-        simLocation.value = 'non-kcn';
-    }
-
-    renderRoadmap();
-    if (currentActiveStepId) selectStep(currentActiveStepId);
-}
-
 function runSimulation() {
     const simLocation = document.getElementById('simLocation');
     const simWastewater = document.getElementById('simWastewater');
@@ -499,10 +479,6 @@ function runSimulation() {
     if (currentActiveStepId) {
         selectStep(currentActiveStepId);
     }
-}
-
-function handleSearch() {
-    renderRoadmap();
 }
 
 // -------------------------------------------------------------

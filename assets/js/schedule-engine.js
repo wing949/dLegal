@@ -224,51 +224,6 @@
         return createCalendar(settings);
     }
 
-    // Kept private only to retain the original implementation during migration.
-    function createCalendarLegacy(options) {
-        const settings = options || {};
-        const holidayMap = new Map();
-        const recurring = Array.isArray(settings.recurringHolidays) ? settings.recurringHolidays : [];
-        const holidays = Array.isArray(settings.holidays) ? settings.holidays : [];
-        holidays.forEach(item => {
-            const normalized = normalizeHoliday(item);
-            holidayMap.set(normalized.date, normalized.label);
-        });
-
-        const weekendDays = new Set(
-            Array.isArray(settings.weekendDays) && settings.weekendDays.length
-                ? settings.weekendDays.map(Number)
-                : [0, 6]
-        );
-
-        function getHoliday(date) {
-            const iso = toISODate(date);
-            if (holidayMap.has(iso)) return holidayMap.get(iso);
-            const parsed = requireDate(iso, 'Ngày');
-            const monthDay = `${String(parsed.getUTCMonth() + 1).padStart(2, '0')}-${String(parsed.getUTCDate()).padStart(2, '0')}`;
-            const match = recurring.find(item => {
-                if (typeof item === 'string') return item === monthDay;
-                return item && String(item.monthDay || '') === monthDay;
-            });
-            return match ? String(match.label || match.name || '') : null;
-        }
-
-        return Object.freeze({
-            holidays: Object.freeze([...holidayMap.entries()].map(([date, label]) => ({ date, label }))),
-            weekendDays: Object.freeze([...weekendDays]),
-            isHoliday(value) {
-                return getHoliday(value) !== null;
-            },
-            holidayLabel(value) {
-                return getHoliday(value) || '';
-            },
-            isWorkingDay(value) {
-                const date = requireDate(value, 'Ngày');
-                return !weekendDays.has(date.getUTCDay()) && getHoliday(date) === null;
-            }
-        });
-    }
-
     function isWorkingDay(value, calendar) {
         const activeCalendar = calendar || createCalendar();
         assert(

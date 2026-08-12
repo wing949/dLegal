@@ -149,10 +149,6 @@
         return labels[status] || cleanText(status, 80) || 'Chưa xác định';
     }
 
-    function hasAny(value, patterns) {
-        return patterns.some(pattern => pattern.test(value));
-    }
-
     function classifyQuestion(question) {
         const query = normalizeText(question);
         if (!query) return '';
