@@ -1781,7 +1781,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-governance-section-list.is-columns-2 {
-        grid-template-columns: 1.3fr 1fr;
+        grid-template-columns: 1.6fr 1fr;
     }
 }
 
@@ -1964,28 +1964,34 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-governance-table td {
     vertical-align: middle;
+    padding: 2px 3px;
 }
 
 .admin-governance-table th:nth-child(1) {
-    width: 65px;
+    width: 55px;
 }
 
 .admin-governance-table th:nth-child(2) {
-    width: 135px;
+    width: 115px;
+}
+
+.admin-governance-table th:nth-child(3) {
+    width: auto;
 }
 
 .admin-governance-table th:nth-child(4) {
-    width: 90px;
-}
-
-.admin-governance-table th:nth-child(5) {
-    width: 140px;
+    width: 225px;
 }
 
 .admin-governance-table .auth-input,
-.admin-governance-table .auth-select {
+.admin-governance-table .auth-select,
+.admin-governance-table input[type="text"],
+.admin-governance-table select {
     width: 100%;
     min-width: 0;
+    height: 26px;
+    padding: 0 6px;
+    font-size: var(--font-size-xs);
 }
 
 .admin-governance-assets {
