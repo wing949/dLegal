@@ -705,8 +705,8 @@
             font-size: var(--font-size-xs);
         }
 
-        /* Nội dung dịch động không được đẩy rộng bố cục. Giá trị đầy đủ của
-           control gọn vẫn có trong title, còn nội dung đọc được sẽ tự xuống dòng. */
+        /* Nhãn giao diện đã bản địa hóa không được đẩy rộng bố cục. Giá trị đầy đủ
+           của control gọn vẫn có trong title, còn nội dung đọc được sẽ tự xuống dòng. */
         html:not([lang="vi"]) :is(.dlegal-translated-content, .dlegal-localized-text) {
             min-width: 0;
         }

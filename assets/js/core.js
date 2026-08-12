@@ -932,6 +932,18 @@
         }
 
         window.switchTab = switchTab;
+        document.addEventListener('dlegal:locale-change', () => {
+            if (currentTab === 'tracker') {
+                showProjectDashboard();
+            } else if (currentTab === 'roadmap') {
+                runSimulation();
+                if (currentActiveStepId) selectStep(currentActiveStepId);
+            } else if (currentTab === 'library') {
+                renderLibrary();
+            } else if (currentTab === 'internal') {
+                renderInternalData();
+            }
+        });
         const autoTabParam = new URLSearchParams(window.location.search).get('autotab');
         if (autoTabParam) {
             window.addEventListener('load', () => {

@@ -2154,7 +2154,14 @@ function renderTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
     const visibleCount = document.getElementById('trackerMyWorkVisibleCount');
     if (!tableBody) return;
     const filteredRows = getFilteredTrackerMyWorkRows(rows);
-    if (visibleCount) visibleCount.textContent = `${filteredRows.length}/${rows.length} đầu việc`;
+    const translate = (key, fallback, params = {}) => window.DLegalI18n?.t?.(key, params, fallback) || fallback;
+    if (visibleCount) {
+        visibleCount.textContent = translate(
+            'myWork.itemCount',
+            `${filteredRows.length}/${rows.length} đầu việc`,
+            { visible: filteredRows.length, total: rows.length }
+        );
+    }
 
     if (!filteredRows.length) {
         const isStillLoading = projectWorkflowState.subscriptionPending;
@@ -2201,7 +2208,7 @@ function renderTrackerMyWorkRows(rows = getTrackerMyWorkRows()) {
             <tr class="${[row.overdue ? 'is-overdue' : '', rowIndex === 0 ? 'tracker-my-work-group-start' : ''].filter(Boolean).join(' ')}">
                 ${projectCells}
                 <td class="tracker-my-work-step-cell" data-label="Bước thủ tục">
-                    <span class="tracker-my-work-step-number">Bước ${row.step.id}</span>
+                    <span class="tracker-my-work-step-number">${escapeHtml(translate('myWork.step', `Bước ${row.step.id}`, { step: row.step.id }))}</span>
                     <strong class="tracker-my-work-step-title">${escapeHtml(getTrackerStepTitle(row.step))}</strong>
                 </td>
                 <th class="tracker-my-work-item-cell" scope="row" data-label="Đầu việc">
@@ -2245,6 +2252,7 @@ function renderTrackerPersonalDashboard() {
     const overdueCount = rows.filter(row => row.overdue).length;
     const access = getProjectWorkflowAccessState();
     const userName = String(access.user?.displayName || 'Bạn');
+    const translate = (key, fallback, params = {}) => window.DLegalI18n?.t?.(key, params, fallback) || fallback;
     const countBadge = document.getElementById('trackerMyWorkTabCount');
     if (countBadge) countBadge.textContent = String(openRows.length);
     if (
@@ -2277,8 +2285,8 @@ function renderTrackerPersonalDashboard() {
             <div class="tracker-personal-heading">
                 <div>
                     <span class="module-kicker">Dashboard cá nhân</span>
-                    <h2>Công việc của ${escapeHtml(userName)}</h2>
-                    <p>Tham gia <strong>${projectCount}</strong> dự án · <strong>${stepCount}</strong> bước thủ tục</p>
+                    <h2>${escapeHtml(translate('myWork.title', `Công việc của ${userName}`, { name: userName }))}</h2>
+                    <p>${escapeHtml(translate('myWork.participation', `Tham gia ${projectCount} dự án · ${stepCount} bước thủ tục`, { projects: projectCount, procedures: stepCount }))}</p>
                 </div>
                 <span class="tracker-personal-sync">
                     <i class="fa-solid ${projectWorkflowState.subscriptionPending ? 'fa-spinner fa-spin' : 'fa-circle-check'}" aria-hidden="true"></i>
@@ -2290,7 +2298,7 @@ function renderTrackerPersonalDashboard() {
                 <article>
                     <span>Đầu việc được giao</span>
                     <strong>${rows.length}</strong>
-                    <small>${projectCount} dự án</small>
+                    <small>${escapeHtml(translate('myWork.projectCount', `${projectCount} dự án`, { count: projectCount }))}</small>
                 </article>
                 <article class="is-active">
                     <span>Đang mở</span>
@@ -3186,7 +3194,11 @@ function getTrackerNotifications() {
                 step,
                 title: status === 'overdue' ? 'Dự án quá hạn xử lý' : 'Dự án sắp đến hạn',
                 message: `${step?.title || 'Thủ tục pháp lý'} - ${project.name}`,
-                badge: days < 0 ? `${Math.abs(days)} ngày trễ` : days === 0 ? 'Đến hạn hôm nay' : `Còn ${days} ngày`
+                badge: days < 0
+                    ? projectWorkflowText('schedule.late', `Trễ ${Math.abs(days)} ngày`, { days: Math.abs(days) })
+                    : days === 0
+                        ? projectWorkflowText('schedule.dueToday', 'Đến hạn hôm nay')
+                        : projectWorkflowText('schedule.daysRemaining', `Còn ${days} ngày`, { days })
             };
         })
         .filter(Boolean)
@@ -4714,7 +4726,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                 <strong>${escapeHtml(getTrackerStepTitle(item.step))}</strong>
                                                 <span>${escapeHtml(item.project.name)}</span>
                                             </div>
-                                            <em>Còn ${item.days} ngày</em>
+                                            <em>${escapeHtml(projectWorkflowText('schedule.daysRemaining', `Còn ${item.days} ngày`, { days: item.days }))}</em>
                                         </button>
                                     `).join('') || emptyState}
                                 </div>
@@ -4930,7 +4942,11 @@ function renderTrackerUpcomingList() {
         const date = deadline ? parseDateInput(deadline) : null;
         const day = date ? String(date.getDate()).padStart(2, '0') : '--';
         const month = date ? `THG ${date.getMonth() + 1}` : '---';
-        const badge = item.days < 0 ? `${Math.abs(item.days)} ngày trễ` : item.days === 0 ? 'Hôm nay' : `Còn ${item.days} ngày`;
+        const badge = item.days < 0
+            ? projectWorkflowText('schedule.late', `Trễ ${Math.abs(item.days)} ngày`, { days: Math.abs(item.days) })
+            : item.days === 0
+                ? projectWorkflowText('schedule.dueToday', 'Đến hạn hôm nay')
+                : projectWorkflowText('schedule.daysRemaining', `Còn ${item.days} ngày`, { days: item.days });
         const tone = item.days < 0 ? 'red' : item.days <= 7 ? 'orange' : 'blue';
         return `
                     <button type="button" class="tracker-upcoming-item" onclick="openDashboardProject(${item.project.id})">
@@ -5968,32 +5984,48 @@ function getProjectWorkItemDeadlineMeta(project, stepId, item, record, includeDr
     const procedureStart = parseDateInput(planningProject.startDates?.[stepId]);
     const procedureDeadline = parseDateInput(planningProject.deadlines?.[stepId]);
     const modeLabel = item.isAutoFromStep1
-        ? 'Theo đầu việc nguồn'
-        : 'Trong khung thủ tục';
+        ? projectWorkflowText('schedule.fromSourceWorkItem', 'Theo đầu việc nguồn')
+        : projectWorkflowText('schedule.withinProcedureWindow', 'Trong khung thủ tục');
     const conflict = Boolean(
         (start && procedureStart && start < procedureStart)
         || (deadline && procedureDeadline && deadline > procedureDeadline)
     );
 
     if (record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) {
-        return { target, deadline: null, dateLabel: '—', statusLabel: 'Không áp dụng', tone: 'muted', modeLabel, conflict: false };
+        return {
+            target,
+            deadline: null,
+            dateLabel: '—',
+            statusLabel: projectWorkflowText('schedule.notApplicable', 'Không áp dụng'),
+            tone: 'muted',
+            modeLabel,
+            conflict: false
+        };
     }
     if (!deadline) {
-        return { target, deadline: null, dateLabel: 'Chưa đặt', statusLabel: modeLabel, tone: 'neutral', modeLabel, conflict: false };
+        return {
+            target,
+            deadline: null,
+            dateLabel: projectWorkflowText('schedule.notScheduled', 'Chưa đặt'),
+            statusLabel: modeLabel,
+            tone: 'neutral',
+            modeLabel,
+            conflict: false
+        };
     }
 
     const actualFinish = parseDateInput(getProjectWorkItemActualFinish(record, item));
     if (actualFinish) {
         const variance = getWorkingDayDelta(project, deadline, actualFinish);
         const statusLabel = variance > 0
-            ? `Xong trễ ${variance} ngày`
+            ? projectWorkflowText('schedule.finishedLate', `Xong trễ ${variance} ngày`, { days: variance })
             : variance < 0
-                ? `Xong sớm ${Math.abs(variance)} ngày`
-                : 'Xong đúng hạn';
+                ? projectWorkflowText('schedule.finishedEarly', `Xong sớm ${Math.abs(variance)} ngày`, { days: Math.abs(variance) })
+                : projectWorkflowText('schedule.finishedOnTime', 'Xong đúng hạn');
         return {
             target,
             deadline,
-            dateLabel: formatProjectWorkflowDate(target.plannedDeadlineDate, 'Chưa đặt'),
+            dateLabel: formatProjectWorkflowDate(target.plannedDeadlineDate, projectWorkflowText('schedule.notScheduled', 'Chưa đặt')),
             statusLabel,
             tone: variance > 0 ? 'danger' : 'success',
             modeLabel,
@@ -6004,16 +6036,18 @@ function getProjectWorkItemDeadlineMeta(project, stepId, item, record, includeDr
     const today = getLocalToday();
     const days = getWorkingDayDelta(project, today, deadline);
     const statusLabel = deadline < today
-        ? days < 0 ? `Trễ ${Math.abs(days)} ngày` : 'Đã quá hạn'
+        ? days < 0
+            ? projectWorkflowText('schedule.late', `Trễ ${Math.abs(days)} ngày`, { days: Math.abs(days) })
+            : projectWorkflowText('schedule.pastDue', 'Đã quá hạn')
         : deadline.getTime() === today.getTime()
-            ? 'Đến hạn hôm nay'
+            ? projectWorkflowText('schedule.dueToday', 'Đến hạn hôm nay')
             : days <= 2
-                ? `Sắp hạn · Còn ${Math.max(0, days)} ngày`
-                : `Còn ${days} ngày`;
+                ? projectWorkflowText('schedule.dueSoon', `Sắp hạn · Còn ${Math.max(0, days)} ngày`, { days: Math.max(0, days) })
+                : projectWorkflowText('schedule.daysRemaining', `Còn ${days} ngày`, { days });
     return {
         target,
         deadline,
-        dateLabel: formatProjectWorkflowDate(target.plannedDeadlineDate, 'Chưa đặt'),
+        dateLabel: formatProjectWorkflowDate(target.plannedDeadlineDate, projectWorkflowText('schedule.notScheduled', 'Chưa đặt')),
         statusLabel,
         tone: deadline < today ? 'danger' : days <= 2 ? 'warning' : 'info',
         modeLabel,
@@ -6024,14 +6058,14 @@ function getProjectWorkItemDeadlineMeta(project, stepId, item, record, includeDr
 function renderProjectWorkItemDeadlineDisplay(project, step, item, record, extraClass = '') {
     const meta = getProjectWorkItemDeadlineMeta(project, step.id, item, record, true);
     const titleParts = [meta.deadline ? `Deadline ${meta.dateLabel}` : meta.dateLabel, meta.statusLabel];
-    if (meta.conflict) titleParts.push('Ngoài khung thủ tục');
+    if (meta.conflict) titleParts.push(projectWorkflowText('schedule.outsideProcedureWindow', 'Ngoài khung thủ tục'));
     return `
         <span class="pwi-deadline-display pwi-deadline-display--${escapeHtml(meta.tone)} ${escapeHtml(extraClass)}" title="${escapeHtml(titleParts.join(' · '))}">
             ${meta.deadline
                 ? `<time datetime="${escapeHtml(meta.target.plannedDeadlineDate)}">${escapeHtml(meta.dateLabel)}</time>`
                 : `<span class="pwi-deadline-empty">${escapeHtml(meta.dateLabel)}</span>`}
             <small>${escapeHtml(meta.statusLabel)}</small>
-            ${meta.conflict ? '<em><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Ngoài khung thủ tục</em>' : ''}
+            ${meta.conflict ? `<em><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('schedule.outsideProcedureWindow', 'Ngoài khung thủ tục'))}</em>` : ''}
         </span>
     `;
 }
