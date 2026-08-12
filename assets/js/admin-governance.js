@@ -592,7 +592,7 @@
         const data = state.drafts.notifications || {};
         panel.append(sectionHeader(
             tr('governance.notifications.title', 'Cảnh báo thời hạn'),
-            tr('governance.notifications.description', 'Thiết lập mốc nhắc việc và người nhận cảnh báo khi đầu việc quá hạn.')
+            tr('governance.notifications.description', 'Thiết lập mốc nhắc việc. Hệ thống tự gửi cảnh báo cho người phụ trách của từng đầu việc.')
         ));
         const grid = formGrid();
         const reminders = input(commaList(data.reminderDays), { maxlength: 80, placeholder: '7, 3, 1' });
@@ -605,41 +605,13 @@
             label(tr('governance.notifications.escalation', 'Lặp cảnh báo quá hạn sau mỗi (ngày)'), escalation),
         );
         panel.append(grid);
-        const recipientField = document.createElement('fieldset');
-        recipientField.className = 'admin-governance-member-picker';
-        const legend = document.createElement('legend');
-        legend.className = 'auth-label';
-        legend.textContent = tr('governance.notifications.recipients', 'Người nhận cảnh báo quá hạn');
-        recipientField.append(legend);
-        const selectedUids = new Set(data.escalationRecipientUids || []);
-        if (state.members.length) {
-            const options = document.createElement('div');
-            options.className = 'admin-governance-member-options';
-            state.members.forEach(member => {
-                const option = document.createElement('label');
-                option.className = 'admin-governance-check-option';
-                const checkbox = document.createElement('input');
-                checkbox.type = 'checkbox';
-                checkbox.value = member.uid;
-                checkbox.checked = selectedUids.has(member.uid);
-                checkbox.dataset.governanceEscalationRecipient = '';
-                const copy = document.createElement('span');
-                const name = document.createElement('strong');
-                name.textContent = member.displayName || member.email;
-                const email = document.createElement('small');
-                email.textContent = member.email;
-                copy.append(name, email);
-                option.append(checkbox, copy);
-                options.append(option);
-            });
-            recipientField.append(options);
-        } else {
-            recipientField.append(emptyState(
-                state.memberLoadError || tr('governance.notifications.noRecipients', 'Không có thành viên hoạt động để chọn.'),
-                'users',
-            ));
-        }
-        panel.append(recipientField);
+        const automaticRecipients = document.createElement('p');
+        automaticRecipients.className = 'admin-governance-notification-hint';
+        automaticRecipients.textContent = tr(
+            'governance.notifications.automaticRecipients',
+            'Người phụ trách của đầu việc sẽ tự nhận cảnh báo trước hạn và quá hạn. Đầu việc chưa phân công sẽ không gửi cảnh báo.'
+        );
+        panel.append(automaticRecipients);
         const templates = document.createElement('div');
         templates.className = 'admin-governance-template-list';
         (Array.isArray(data.templates) ? data.templates : []).forEach(template => {
@@ -654,9 +626,7 @@
                 : template.key === 'deadline_reminder'
                     ? tr('governance.notifications.template.reminder', 'Nhắc đầu việc sắp đến hạn')
                     : template.key;
-            const code = document.createElement('code');
-            code.textContent = template.key;
-            heading.append(title, code);
+            heading.append(title);
             const subject = input(template.subject, { maxlength: 240 });
             subject.dataset.notificationField = 'subject';
             const body = input(template.body, { textarea: true, rows: 3, maxlength: 4000 });
@@ -984,7 +954,6 @@
                 ...state.drafts.notifications,
                 reminderDays: parseCommaList(byId('governanceReminderDays')?.value).map(Number),
                 escalationDays: Number(byId('governanceEscalationDays')?.value),
-                escalationRecipientUids: Array.from(target.querySelectorAll('[data-governance-escalation-recipient]:checked')).map(element => element.value),
                 templates: Array.from(target.querySelectorAll('[data-notification-key]')).map(item => ({
                     key: item.dataset.notificationKey,
                     subject: item.querySelector('[data-notification-field="subject"]').value,
@@ -1055,7 +1024,6 @@
         const value = {
             reminderDays: state.drafts.notifications.reminderDays,
             escalationDays: state.drafts.notifications.escalationDays,
-            escalationRecipientUids: state.drafts.notifications.escalationRecipientUids,
             templates: state.drafts.notifications.templates,
         };
         state.overview.notifications = await client().call('saveGovernanceSetting', { scope: 'notifications', value, expectedRevision: state.overview.notifications.revision || 0, reason });

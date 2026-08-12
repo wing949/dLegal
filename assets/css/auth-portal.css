@@ -1789,6 +1789,17 @@ body.auth-page.auth-landing-page .auth-login-shell {
     margin: 0;
 }
 
+.admin-governance-notification-hint {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-control);
+    background: var(--auth-blue-soft);
+    color: var(--auth-ink);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+}
+
 .admin-governance-field-wide {
     grid-column: 1 / -1;
 }
@@ -1959,61 +1970,6 @@ body.auth-page.auth-landing-page .auth-login-shell {
     color: var(--auth-ink);
     font-size: var(--font-size-sm);
     white-space: nowrap;
-}
-
-.admin-governance-member-picker {
-    min-width: 0;
-    margin: 0;
-    padding: 12px 0;
-    border: 0;
-    border-top: 1px solid var(--auth-border);
-    border-bottom: 1px solid var(--auth-border);
-}
-
-.admin-governance-member-picker legend {
-    padding: 0;
-}
-
-.admin-governance-member-options {
-    display: grid;
-    max-height: 178px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 12px;
-    overflow-y: auto;
-    padding-top: 6px;
-}
-
-.admin-governance-check-option {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 9px;
-    min-height: 40px;
-    padding: 6px 8px;
-    border-radius: var(--radius-control);
-    cursor: pointer;
-}
-
-.admin-governance-check-option:hover {
-    background: var(--auth-blue-soft);
-}
-
-.admin-governance-check-option span,
-.admin-governance-check-option strong,
-.admin-governance-check-option small {
-    display: block;
-    min-width: 0;
-}
-
-.admin-governance-check-option strong,
-.admin-governance-check-option small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.admin-governance-check-option small {
-    color: var(--auth-muted);
 }
 
 .admin-governance-rag {
@@ -3156,8 +3112,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     .admin-governance-form-grid,
     .admin-governance-uploadbar,
     .admin-governance-template-fields,
-    .admin-governance-roadmap-detail,
-    .admin-governance-member-options {
+    .admin-governance-roadmap-detail {
         grid-template-columns: 1fr;
     }
 

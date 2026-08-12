@@ -3,6 +3,7 @@
 const crypto = require("node:crypto");
 const { Timestamp } = require("firebase-admin/firestore");
 const { COLLECTIONS } = require("./constants");
+const { APP_STATE_PATH } = require("./deleted-projects");
 
 const WORK_ITEMS_COLLECTION = "dlegal_project_work_items";
 const MAX_WORK_ITEMS = 4_000;
@@ -10,7 +11,6 @@ const WRITE_CONCURRENCY = 24;
 const DEFAULT_SETTINGS = Object.freeze({
   reminderDays: [7, 3, 1],
   escalationDays: 3,
-  escalationRecipientUids: [],
   templates: [
     { key: "deadline_reminder", subject: "Nhắc deadline công việc", body: "Đầu việc {{workItem}} sẽ đến hạn vào {{deadline}}.", enabled: true },
     { key: "deadline_overdue", subject: "Đầu việc quá hạn", body: "Đầu việc {{workItem}} đã quá hạn {{daysOverdue}} ngày.", enabled: true },
@@ -40,13 +40,8 @@ function normalizeSettings(value) {
   const escalationDays = Number.isInteger(source.escalationDays) && source.escalationDays > 0
     ? source.escalationDays
     : DEFAULT_SETTINGS.escalationDays;
-  const escalationRecipientUids = Array.isArray(source.escalationRecipientUids)
-    ? [...new Set(source.escalationRecipientUids
-      .map(uid => String(uid || "").trim())
-      .filter(uid => /^[A-Za-z0-9_-]{1,128}$/.test(uid)))]
-    : [...DEFAULT_SETTINGS.escalationRecipientUids];
   const templates = Array.isArray(source.templates) ? source.templates : DEFAULT_SETTINGS.templates;
-  return { reminderDays, escalationDays, escalationRecipientUids, templates };
+  return { reminderDays, escalationDays, templates };
 }
 
 function templateFor(settings, key) {
@@ -69,17 +64,20 @@ function recipientsFor(workItem) {
   return /^[A-Za-z0-9_-]{1,128}$/.test(uid) ? [uid] : [];
 }
 
-function workItemDeadline(workItem) {
-  return utcDay(workItem?.plannedDeadlineDate || workItem?.deadlineDate || workItem?.deadline || "");
+function workItemDeadline(workItem, project = null) {
+  const itemDeadline = utcDay(workItem?.plannedDeadlineDate || workItem?.deadlineDate || workItem?.deadline || "");
+  if (itemDeadline) return itemDeadline;
+  const stepId = String(workItem?.stepId || "").trim();
+  return utcDay(project?.deadlines?.[stepId] || "");
 }
 
 function isOpen(workItem) {
   return !["checked_in", "completed", "not_applicable", "cancelled"].includes(String(workItem?.status || "").toLowerCase());
 }
 
-function notificationKind(workItem, today, settings) {
+function notificationKind(workItem, today, settings, project = null) {
   if (!isOpen(workItem)) return "";
-  const deadline = workItemDeadline(workItem);
+  const deadline = workItemDeadline(workItem, project);
   if (!deadline) return "";
   const remainingDays = daysBetween(today, deadline);
   if (remainingDays >= 0 && settings.reminderDays.includes(remainingDays)) return "deadline_reminder";
@@ -96,12 +94,12 @@ function notificationId({ kind, workItemId, recipientUid, deadline, offset }) {
   return `notification_${digest}`;
 }
 
-function buildCandidate(workItem, recipientUid, today, settings) {
+function buildCandidate(workItem, recipientUid, today, settings, project = null) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(String(recipientUid || ""))) return null;
-  const deadline = workItemDeadline(workItem);
+  const deadline = workItemDeadline(workItem, project);
   if (!deadline) return null;
   const remainingDays = daysBetween(today, deadline);
-  const kind = notificationKind(workItem, today, settings);
+  const kind = notificationKind(workItem, today, settings, project);
   if (!kind) return null;
   const template = templateFor(settings, kind);
   if (!template?.subject || !template?.body) return null;
@@ -135,16 +133,30 @@ async function loadNotificationSettings(db) {
   return normalizeSettings(snapshot.exists ? snapshot.data()?.value : null);
 }
 
+async function loadProjectSchedules(db) {
+  const snapshot = await db.doc(APP_STATE_PATH).get();
+  const projects = snapshot.exists && Array.isArray(snapshot.data()?.projects)
+    ? snapshot.data().projects
+    : [];
+  return new Map(projects
+    .filter(project => project && typeof project === "object" && String(project.id || "").trim())
+    .map(project => [String(project.id), project]));
+}
+
 async function runDeadlineNotifications({ db, now = new Date(), onNotification = null }) {
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const settings = await loadNotificationSettings(db);
-  const snapshot = await db.collection(WORK_ITEMS_COLLECTION).limit(MAX_WORK_ITEMS).get();
+  const [settings, projectSchedules, snapshot] = await Promise.all([
+    loadNotificationSettings(db),
+    loadProjectSchedules(db),
+    db.collection(WORK_ITEMS_COLLECTION).limit(MAX_WORK_ITEMS).get(),
+  ]);
   const candidates = snapshot.docs.flatMap(document => {
     const workItem = { id: document.id, ...(document.data() || {}) };
-    const kind = notificationKind(workItem, today, settings);
+    const project = projectSchedules.get(String(workItem.projectId || "")) || null;
     const recipients = new Set(recipientsFor(workItem));
-    if (kind === "deadline_overdue") settings.escalationRecipientUids.forEach(uid => recipients.add(uid));
-    return [...recipients].map(recipientUid => buildCandidate(workItem, recipientUid, today, settings)).filter(Boolean);
+    return [...recipients]
+      .map(recipientUid => buildCandidate(workItem, recipientUid, today, settings, project))
+      .filter(Boolean);
   });
   let created = 0;
   let skipped = 0;
