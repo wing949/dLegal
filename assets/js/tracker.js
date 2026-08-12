@@ -4100,15 +4100,10 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
         };
         return icons[stepId] || 'fa-folder-open';
     };
-    const getCompactStepTitle = title => title
-        .replace('Giấy tờ pháp lý của ', 'Giấy tờ pháp lý<br>')
-        .replace('Giấy phép xây dựng và Thông báo khởi công', 'GPXD &<br>TB khởi công')
-        .replace('Thẩm định BCNCKT và phê duyệt dự án', 'Thẩm định<br>BCNCKT')
-        .replace('Thiết kế sau phê duyệt dự án', 'Thiết kế<br>sau phê duyệt')
-        .replace('Thi công, nghiệm thu, vận hành', 'Thi công<br>nghiệm thu')
-        .replace('Quy hoạch dự án 1/500', 'Quy hoạch<br>1/500')
-        .replace('Đấu nối hạ tầng', 'Đấu nối<br>hạ tầng')
-        .replace('Thẩm định PCCC', 'PCCC');
+    const getCompactStepTitle = step => {
+        const compactTitle = projectWorkflowText(`dashboard.compactStep.${Number(step?.id)}`, '');
+        return compactTitle || escapeHtml(getTrackerStepTitle(step));
+    };
     const emptyState = '<div class="tracker-chart-empty">Chưa có dữ liệu dự án.</div>';
     const filteredProjectIds = new Set(getFilteredTrackerProjects().map(project => project.id));
     const visibleMatrixRows = matrixRows.filter(row => filteredProjectIds.has(row.project.id));
@@ -4552,7 +4547,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                 <th>Tiến độ chung</th>
                                                 ${matrixSteps.map(step => `
                                                     <th title="${escapeHtml(getTrackerStepTitle(step))}">
-                                                        <span>${getCompactStepTitle(escapeHtml(getTrackerStepTitle(step)))}</span>
+                                                        <span>${getCompactStepTitle(step)}</span>
                                                     </th>
                                                 `).join('')}
                                                 <th class="issue-col">Vấn đề</th>
