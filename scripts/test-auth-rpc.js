@@ -39,6 +39,30 @@ test("RPC exposes scoped project access discovery without admin access", async (
   assert.equal(calls[0].actor.uid, "member-1");
 });
 
+test("RPC exposes legal taxonomy suggestions to workspace users without Admin access", async () => {
+  assert.equal(rpc.ACTIONS.has("getLegalTaxonomy"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("getLegalTaxonomy"), false);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.getLegalTaxonomy, []);
+
+  const calls = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    loadCaller: async () => ({ uid: "member-1", role: "viewer" }),
+    getLegalTaxonomy: async payload => {
+      calls.push(payload);
+      return { revision: 2, documentTypes: ["Luật"], fields: ["Quy hoạch"] };
+    },
+  });
+  const result = await execute(
+    "getLegalTaxonomy",
+    {},
+    { callableRequest: { auth: { uid: "member-1" } } },
+  );
+
+  assert.deepEqual(result, { revision: 2, documentTypes: ["Luật"], fields: ["Quy hoạch"] });
+  assert.equal(calls[0].actor.uid, "member-1");
+});
+
 test("RPC exposes the complete Governance contract through authenticated actions", async () => {
   const expectedActions = [
     "getGovernanceOverview", "saveRoadmap", "saveGovernanceSetting", "saveDepartment",

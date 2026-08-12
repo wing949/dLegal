@@ -111,6 +111,7 @@ const {
 const {
   getExecutiveAnalytics: getExecutiveAnalyticsRecord,
   getGovernanceOverview: getGovernanceOverviewRecord,
+  getLegalTaxonomy: getLegalTaxonomyRecord,
   listMyProjectAccess: listMyProjectAccessRecord,
   listAuditEvents: listAuditEventsRecord,
   removeProjectAccess: removeProjectAccessRecord,
@@ -142,6 +143,7 @@ const ACTIONS = new Set([
   "setIndustrialZoneStatus",
   "submitIndustrialZoneSuggestion",
   "listMyProjectAccess",
+  "getLegalTaxonomy",
   "getGovernanceOverview",
   "saveRoadmap",
   "saveGovernanceSetting",
@@ -226,6 +228,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   setIndustrialZoneStatus: ["id", "expectedRevision", "status"],
   submitIndustrialZoneSuggestion: INDUSTRIAL_ZONE_SUGGESTION_FIELDS,
   listMyProjectAccess: [],
+  getLegalTaxonomy: [],
   getGovernanceOverview: [],
   saveRoadmap: ["nodes", "expectedRevision", "reason"],
   saveGovernanceSetting: ["scope", "value", "expectedRevision", "reason"],
@@ -956,6 +959,7 @@ function createActionExecutor(overrides = {}) {
     submitIndustrialZoneSuggestion:
       overrides.submitIndustrialZoneSuggestion || submitIndustrialZoneSuggestionRecord,
     listMyProjectAccess: overrides.listMyProjectAccess || listMyProjectAccessRecord,
+    getLegalTaxonomy: overrides.getLegalTaxonomy || getLegalTaxonomyRecord,
     getGovernanceOverview: overrides.getGovernanceOverview || getGovernanceOverviewRecord,
     saveRoadmap: overrides.saveRoadmap || saveRoadmapRecord,
     saveGovernanceSetting: overrides.saveGovernanceSetting || saveGovernanceSettingRecord,
@@ -976,6 +980,15 @@ function createActionExecutor(overrides = {}) {
         { recentAuth: false },
       );
       return dependencies.listMyProjectAccess({ db: dependencies.db, actor });
+    }
+
+    if (action === "getLegalTaxonomy") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.getLegalTaxonomy({ db: dependencies.db, actor });
     }
 
     if (action === "getGovernanceOverview") {

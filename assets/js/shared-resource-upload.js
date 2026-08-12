@@ -22,7 +22,8 @@
         unsubscribers: { library: null, internal: null },
         started: false,
         busy: false,
-        activeScope: 'library'
+        activeScope: 'library',
+        taxonomyRequestId: 0,
     };
 
     function getScope(value) {
@@ -72,6 +73,36 @@
             issueDate: document.getElementById('sharedResourceUploadIssueDate'),
             effectiveDate: document.getElementById('sharedResourceUploadEffectiveDate')
         };
+    }
+
+    function replaceSuggestionOptions(elementId, values) {
+        const list = document.getElementById(elementId);
+        if (!list) return;
+        const fragment = document.createDocumentFragment();
+        [...new Set((Array.isArray(values) ? values : [])
+            .map(value => String(value || '').trim())
+            .filter(Boolean))]
+            .forEach(value => {
+                const option = document.createElement('option');
+                option.value = value;
+                fragment.append(option);
+            });
+        list.replaceChildren(fragment);
+    }
+
+    async function loadLegalTaxonomySuggestions() {
+        const call = window.DLegalAuthClient?.call;
+        if (typeof call !== 'function') return;
+        const requestId = ++state.taxonomyRequestId;
+        try {
+            const taxonomy = await call('getLegalTaxonomy', {});
+            if (requestId !== state.taxonomyRequestId) return;
+            replaceSuggestionOptions('sharedResourceUploadTypeOptions', taxonomy?.documentTypes);
+            replaceSuggestionOptions('sharedResourceUploadFieldOptions', taxonomy?.fields);
+        } catch (error) {
+            // Suggestions are optional; manual entry must remain available if this read fails.
+            console.warn('Không thể tải gợi ý Danh mục pháp lý.', error);
+        }
     }
 
     function setLibraryMetadataHint(message = '', tone = '') {
@@ -282,6 +313,7 @@
         clearLibraryMetadata();
         setModalStatus('');
         modal.hidden = false;
+        if (normalizedScope === 'library') void loadLegalTaxonomySuggestions();
         requestAnimationFrame(() => document.getElementById('sharedResourceUploadTitleInput')?.focus());
     }
 

@@ -786,10 +786,11 @@
                         placeholder="Ví dụ: Hướng dẫn chuẩn bị hồ sơ" required autocomplete="off">
                 </label>
                 <div class="shared-resource-upload-grid" data-shared-upload-common-grid>
-                    <label>
-                        <span id="sharedResourceUploadTypeLabel">Loại tài liệu</span>
-                        <input id="sharedResourceUploadType" type="text" maxlength="80" value="Tài liệu nội bộ"
-                            placeholder="Ví dụ: Hướng dẫn nội bộ">
+                        <label>
+                            <span id="sharedResourceUploadTypeLabel">Loại tài liệu</span>
+                            <input id="sharedResourceUploadType" type="text" maxlength="80" value="Tài liệu nội bộ"
+                                placeholder="Ví dụ: Hướng dẫn nội bộ" list="sharedResourceUploadTypeOptions">
+                            <datalist id="sharedResourceUploadTypeOptions"></datalist>
                     </label>
                     <label data-shared-upload-note>
                         <span>Nguồn / ghi chú</span>
@@ -819,7 +820,8 @@
                         <label>
                             <span>Lĩnh vực</span>
                             <input id="sharedResourceUploadField" type="text" maxlength="120"
-                                placeholder="Ví dụ: Quy hoạch" autocomplete="off">
+                                placeholder="Ví dụ: Quy hoạch" autocomplete="off" list="sharedResourceUploadFieldOptions">
+                            <datalist id="sharedResourceUploadFieldOptions"></datalist>
                         </label>
                         <label>
                             <span>Ngày ban hành</span>
@@ -960,7 +962,7 @@
     <script src="assets/js/roadmap.js?v=20260730-05"></script>
     <script src="assets/js/library.js?v=20260803-03"></script>
     <script src="assets/js/internal-data.js?v=20260805-09"></script>
-    <script src="assets/js/shared-resource-upload.js?v=20260803-04"></script>
+    <script src="assets/js/shared-resource-upload.js?v=20260812-01"></script>
     <script src="assets/js/app-intelligence.js?v=20260728-03"></script>
     <script src="assets/js/chatbot.js?v=20260729-04"></script>
 
