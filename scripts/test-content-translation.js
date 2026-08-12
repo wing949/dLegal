@@ -225,12 +225,14 @@ test("content translation client skips identifiers, restores Vietnamese source, 
   );
 });
 
-test("content translation retries after an upstream failure instead of caching Vietnamese source as English", async () => {
+test("content translation applies a cooldown after an upstream failure instead of repeatedly calling a slow provider", async () => {
   const source = fs.readFileSync("assets/js/content-translation.js", "utf8");
   let attempts = 0;
+  let now = 0;
   const window = {
     DLegalI18n: { getLocale: () => "en", isManagedInterfaceText: () => false },
     DLegalAuthClient: { getIdToken: async () => "token", getAppCheckToken: async () => "" },
+    Date: { now: () => now },
     fetch: async () => {
       attempts += 1;
       if (attempts === 1) return { ok: false, json: async () => ({ error: "upstream timeout" }) };
@@ -244,10 +246,13 @@ test("content translation retries after an upstream failure instead of caching V
   const translator = window.DLegalContentTranslation;
   const first = await translator.translateTexts(["Tiến độ tổng thể"], "en");
   const second = await translator.translateTexts(["Tiến độ tổng thể"], "en");
+  now = 10 * 60 * 1000;
+  const third = await translator.translateTexts(["Tiến độ tổng thể"], "en");
 
   assert.equal(first.get("Tiến độ tổng thể"), "Tiến độ tổng thể");
-  assert.equal(second.get("Tiến độ tổng thể"), "Overall progress");
-  assert.equal(attempts, 2, "Một lỗi tạm thời không được khóa nội dung ở tiếng Việt cho cả phiên.");
+  assert.equal(second.get("Tiến độ tổng thể"), "Tiến độ tổng thể");
+  assert.equal(third.get("Tiến độ tổng thể"), "Overall progress");
+  assert.equal(attempts, 2, "Trong thời gian chờ, ứng dụng không được gọi lặp một dịch vụ đã lỗi.");
 });
 
 test("content translation classifies compact controls and wrapping content separately", () => {
@@ -257,6 +262,7 @@ test("content translation classifies compact controls and wrapping content separ
 
   const translator = window.DLegalContentTranslation;
   assert.equal(translator.getOverflowMode({ tagName: "BUTTON" }), "compact");
+  assert.equal(translator.getOverflowMode({ tagName: "LABEL" }), "wrap");
   assert.equal(translator.getOverflowMode({ tagName: "TD" }), "wrap");
 });
 

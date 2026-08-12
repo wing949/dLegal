@@ -443,16 +443,45 @@
         };
     }
 
+    function normalizeLegacyText(value) {
+        return String(value || '').replace(/\s+/g, ' ').trim();
+    }
+
     function findLegacyTextTranslation(value) {
         const { leading, content, trailing } = splitWhitespace(value);
-        const translation = legacyTextCatalog.get(content);
+        const translation = legacyTextCatalog.get(normalizeLegacyText(content));
         if (!translation) return null;
         return `${leading}${translation[locale] || translation.vi}${trailing}`;
     }
 
     function isManagedInterfaceText(value) {
         const { content } = splitWhitespace(value);
-        return Boolean(content) && managedInterfaceTexts.has(content);
+        const normalized = normalizeLegacyText(content);
+        return Boolean(normalized) && managedInterfaceTexts.has(normalized);
+    }
+
+    function getOverflowMode(element) {
+        const tagName = String(element?.tagName || '').toUpperCase();
+        return /^(?:A|BUTTON|OPTION)$/.test(tagName) ? 'compact' : 'wrap';
+    }
+
+    function annotateLocalizedText(element, translation) {
+        const target = element?.closest?.('a, button, option') || element;
+        if (!target?.classList) return;
+        const mode = getOverflowMode(target);
+        const generatedTitle = target.dataset?.i18nGeneratedTitle === 'true';
+        if (locale === 'vi') {
+            target.classList.remove('dlegal-localized-text', 'dlegal-localized-text--compact', 'dlegal-localized-text--wrap');
+            if (generatedTitle) {
+                target.removeAttribute('title');
+                delete target.dataset.i18nGeneratedTitle;
+            }
+            return;
+        }
+        target.classList.add('dlegal-localized-text', `dlegal-localized-text--${mode}`);
+        if (mode !== 'compact' || target.getAttribute('title')) return;
+        target.setAttribute('title', normalizeLegacyText(translation));
+        target.dataset.i18nGeneratedTitle = 'true';
     }
 
     function shouldSkipLegacyElement(element) {
@@ -465,7 +494,10 @@
         const baseline = textNodeBaselines.get(node) ?? node.nodeValue;
         if (!textNodeBaselines.has(node)) textNodeBaselines.set(node, baseline);
         const translated = findLegacyTextTranslation(baseline);
-        if (translated !== null && node.nodeValue !== translated) node.nodeValue = translated;
+        if (translated !== null) {
+            annotateLocalizedText(node.parentElement, translated);
+            if (node.nodeValue !== translated) node.nodeValue = translated;
+        }
     }
 
     function translateLegacyAttribute(element, attribute) {
@@ -614,6 +646,8 @@
         registerCatalog,
         registerTextCatalog,
         isManagedInterfaceText,
+        getOverflowMode,
+        translateText: findLegacyTextTranslation,
         translateDocument,
         __catalog: CATALOG,
         __extensions: extensionCatalog,
