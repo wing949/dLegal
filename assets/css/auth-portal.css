@@ -1810,19 +1810,19 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-governance-section-headline {
     display: grid;
-    min-height: 64px;
-    grid-template-columns: 34px minmax(0, 1fr);
+    min-height: 46px;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
-    padding: 10px 20px;
+    padding: 8px 14px;
     border-bottom: 1px solid var(--auth-border);
     color: var(--auth-ink);
 }
 
 .admin-governance-section-headline > i {
     display: grid;
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
     place-items: center;
     border-radius: var(--radius-control);
     background: var(--auth-blue-soft);

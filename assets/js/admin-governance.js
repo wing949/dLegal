@@ -477,7 +477,7 @@
         panel.append(sectionHeader(
             tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'),
             tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.'),
-            [button(tr('governance.roadmap.add', 'Thêm nhánh'), 'add-roadmap-node', 'plus', true)]
+            renderingGroupedSection ? [] : [button(tr('governance.roadmap.add', 'Thêm nhánh'), 'add-roadmap-node', 'plus', true)]
         ));
         const tableWrap = document.createElement('div');
         tableWrap.className = 'admin-table-wrap admin-governance-table-wrap';
@@ -877,9 +877,7 @@
         const saveAllBtn = button(tr('governance.saveAll', 'Lưu tất cả'), 'save-all', 'floppy-disk');
         saveAllBtn.classList.remove('auth-button-secondary');
         saveAllBtn.classList.add('auth-button-primary');
-        const layoutControls = document.createElement('div'); layoutControls.className = 'admin-governance-layout-toggle'; layoutControls.setAttribute('role', 'group'); layoutControls.setAttribute('aria-label', tr('governance.workspace.layout', 'Bố cục hiển thị'));
-        layoutControls.append(layoutButton('2'), layoutButton('3'));
-        controls.append(saveAllBtn, layoutControls, iconButton(tr('governance.refresh', 'Làm mới'), 'refresh-governance', 'rotate'));
+        controls.append(saveAllBtn);
         header.append(copy, controls);
         const status = document.createElement('p'); status.dataset.governanceStatus = ''; status.className = 'admin-governance-status'; status.hidden = true;
         if (state.status?.message) {
