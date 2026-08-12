@@ -226,9 +226,9 @@ function testContracts() {
     includes(workflowCss, '@container compliance-detail (min-width: 900px) and (max-width: 960px)', 'Màn hình khoảng 1000px phải giữ lịch và tiêu đề trên cùng một hàng');
     includes(tracker, "label: 'Kế hoạch chưa chốt'", 'Dấu trạng thái đỏ phải giải thích kế hoạch chưa chốt khi hover');
     includes(tracker, "'Kế hoạch đã chốt · Kế hoạch gốc'", 'Dấu trạng thái xanh phải giải thích kế hoạch đã chốt khi hover');
-    includes(tracker, 'Số ngày:', 'Nhãn thời lượng thủ tục phải là Số ngày');
-    includes(tracker, '<span class="step-meta-label">Ngày bắt đầu:</span>', 'Nhãn Bắt đầu phải đổi thành Ngày bắt đầu');
-    includes(tracker, '<span class="step-meta-label">Ngày kết thúc:</span>', 'Nhãn deadline thủ tục phải đổi thành Ngày kết thúc');
+    includes(tracker, "projectWorkflow.schedule.days", 'Nhãn thời lượng thủ tục phải là Số ngày và có bản dịch cố định.');
+    includes(tracker, "projectWorkflow.schedule.startDate", 'Nhãn Bắt đầu phải đổi thành Ngày bắt đầu và có bản dịch cố định.');
+    includes(tracker, "projectWorkflow.schedule.endDate", 'Nhãn deadline thủ tục phải đổi thành Ngày kết thúc và có bản dịch cố định.');
     includes(workflowCss, '.pwi-assignee--button { cursor: pointer; font-family: inherit; }', 'Tên người phụ trách phải giữ cùng token cỡ chữ với Trạng thái và Revision');
     assert.equal(workflowCss.includes('.pwi-assignee--button { cursor: pointer; font: inherit; }'), false, 'Nút người phụ trách không được ghi đè toàn bộ typography bằng font kế thừa');
     includes(tracker, 'function filterProjectWorkItemAssigneeOptions(', 'Bộ chọn người phụ trách phải cho phép lọc nhanh theo tên');
@@ -438,8 +438,9 @@ function testContracts() {
     includes(sync, 'async function startWorkItem(', 'Cloud Store phải có transition bắt đầu revision');
     includes(tracker, 'function getProjectWorkItemRevisionCycle(', 'UI phải dùng một helper duy nhất để diễn giải vòng đời revision');
     includes(tracker, "{ id: 'revisions', label: 'Check-in',", 'Tab Phiên bản phải được đổi nhãn thành Check-in');
-    includes(tracker, 'const checkInLabel = projectWorkflowText(', 'Tab Check-in phải có thao tác check-in nhanh theo đúng revision');
-    includes(tracker, 'Xác nhận ${escapeHtml(checkInLabel.toLowerCase())}', 'Check-in nhanh phải xác nhận inline trước khi ghi');
+    includes(tracker, 'function getProjectWorkItemCheckInLabel(', 'Tab Check-in phải có một formatter revision dùng chung.');
+    includes(tracker, "'workflow.checkInRevision'", 'Tab Check-in phải dùng nhãn revision cố định thay vì ghép nhãn delegated.');
+    includes(tracker, 'Xác nhận ${escapeHtml(checkInLabel)}', 'Check-in nhanh phải xác nhận inline theo đúng nhãn revision.');
     includes(tracker, "hasProjectWorkflowPermission('work_item.check_in_any')", 'Moderator phải dùng quyền check-in thay thay vì kiểm tra role cứng');
     includes(tracker, 'renderProjectWorkItemDelegatedCheckInNotice', 'UI phải cảnh báo khi check-in thay người phụ trách');
     includes(tracker, 'pwi-revision-form-details', 'Form check-in đầy đủ phải được thu gọn trong disclosure');
@@ -921,7 +922,9 @@ function createTrackerContext() {
     window.DLegalScheduleTemplate = context.DLegalScheduleTemplate;
     vm.runInContext(readUtf8('assets/js/i18n.js'), context, { filename: 'i18n.js' });
     vm.runInContext(readUtf8('assets/js/i18n-app-catalog.js'), context, { filename: 'i18n-app-catalog.js' });
+    vm.runInContext(readUtf8('assets/js/i18n-project-workflow-catalog.js'), context, { filename: 'i18n-project-workflow-catalog.js' });
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
+    vm.runInContext(readUtf8('assets/js/schedule-manager.js'), context, { filename: 'schedule-manager.js' });
     return { context, project, elements, windowEvents };
 }
 
@@ -2855,7 +2858,7 @@ function testWorkItemPresentationBehavior() {
     assert.match(rendered.assignedOptions, /type="checkbox"[^>]*value="editor-1"[\s\S]*?checked/, 'Đầu việc đã giao phải đánh dấu đúng người phụ trách hiện tại');
 
     const plannedRevisionPanel = rendered.revisionPanels.planned;
-    includes(normalizeHtmlText(plannedRevisionPanel), 'Xác nhận check-in R1', 'Xác nhận check-in nhanh phải nằm inline trong panel');
+    includes(normalizeHtmlText(plannedRevisionPanel), 'Xác nhận Check-in R1', 'Xác nhận check-in nhanh phải nằm inline trong panel');
     const fullCheckinDisclosure = plannedRevisionPanel.match(/<details\b[^>]*class="[^"]*\bpwi-revision-form-details\b[^"]*"[^>]*>[\s\S]*?submitProjectWorkItemCheckIn[\s\S]*?<\/details>/i);
     assert.notEqual(fullCheckinDisclosure, null, 'Form cập nhật đầy đủ phải nằm trong disclosure riêng');
     assert.match(
@@ -2868,7 +2871,7 @@ function testWorkItemPresentationBehavior() {
         /name="actualCompletionDate"[^>]*type="date"/,
         'Lịch chọn ngày vẫn phải giữ giá trị ISO nội bộ cho Check-in'
     );
-    includes(normalizeHtmlText(rendered.revisionPanels.quickActive), 'Xác nhận check-in R1', 'R1 đang thực hiện và không có yêu cầu sửa vẫn được check-in nhanh');
+    includes(normalizeHtmlText(rendered.revisionPanels.quickActive), 'Xác nhận Check-in R1', 'R1 đang thực hiện và không có yêu cầu sửa vẫn được check-in nhanh');
     assert.equal(
         normalizeHtmlText(rendered.revisionPanels.required).includes('Xác nhận check-in R2'),
         false,
@@ -3623,6 +3626,97 @@ function testRoadmapMindmapRemovesRedundantRootCard() {
     );
 }
 
+function testProjectWorkflowTargetLocaleBehavior() {
+    const { context } = createTrackerContext();
+    const rendered = JSON.parse(vm.runInContext(`(() => {
+        window.DLegalI18n.setLocale('en');
+        const project = projects[0];
+        project.step_1_iterations = ['initial'];
+        project.startDates = { 1: '2026-08-01' };
+        project.deadlines = { 1: '2026-08-12' };
+        STEPS_DATA[0] = { id: 1, title: 'Giấy tờ pháp lý của Chủ đầu tư' };
+        const item = { key: 'erc', text: 'ERC (Giấy chứng nhận đăng ký doanh nghiệp)' };
+        const record = {
+            id: getProjectWorkItemId(project.id, 1, item.key, 'initial'),
+            projectId: String(project.id),
+            stepId: 1,
+            itemKey: item.key,
+            status: PROJECT_WORK_ITEM_STATUS.NOT_STARTED,
+            revisionNo: 0,
+            revisions: [],
+            assigneeUid: 'editor-1',
+            assigneeName: 'Quản trị',
+            assigneeUids: ['editor-1'],
+            assigneeNames: ['Quản trị']
+        };
+        getProjectWorkItemMap(project.id).set(record.id, record);
+        return JSON.stringify({
+            iteration: renderStepIterationControl(project, 1),
+            action: renderProjectWorkItemActionControl(project, STEPS_DATA[0], item, 0, record),
+            forms: renderProjectWorkItemActionForms({ project, stepId: 1, itemIndex: 0, item }, record),
+            overview: renderProjectWorkItemOverview({ project, stepId: 1, itemIndex: 0, item, record }, record, { events: [] }),
+            results: renderProjectResultPortfolio(project, { status: 'ready', documents: [] }),
+            roadmap: renderComplianceRoadmap(project, 'on-track'),
+            reassignmentNote: getProjectWorkItemDisplayNote({ note: 'Chuyển từ Nguyễn An sang Trần Bình.' })
+        });
+    })()`, context));
+
+    const allMarkup = Object.values(rendered).join('\n');
+    includes(rendered.iteration, 'License round:', 'Nhãn đợt cấp phép phải dùng ngôn ngữ đích.');
+    includes(rendered.action, 'Check-in R1', 'Nút Check-in luôn phải có dạng \"Check-in R1\".');
+    assert.equal(rendered.action.includes('Check in for R1'), false, 'Không được thêm \"for\" vào nút Check-in revision.');
+    includes(rendered.forms, 'Current revision', 'Biểu mẫu Check-in phải dùng nhãn revision theo ngôn ngữ đích.');
+    includes(rendered.forms, 'Actual completion date', 'Nhãn ngày hoàn thành thực tế phải dùng ngôn ngữ đích.');
+    includes(rendered.forms, 'Check-in R1', 'Nút Check-in trong biểu mẫu cũng phải có dạng \"Check-in R1\".');
+    includes(rendered.overview, 'Work item assessment', 'Nhãn tổng quan đầu việc phải dùng ngôn ngữ đích.');
+    includes(rendered.overview, 'Activity history', 'Tiêu đề lịch sử đầu việc phải dùng ngôn ngữ đích.');
+    includes(rendered.results, 'Procedure results', 'Section Kết quả thủ tục phải dùng ngôn ngữ đích.');
+    includes(rendered.results, 'No final result files have been recorded for this project.', 'Trạng thái rỗng Kết quả phải dùng ngôn ngữ đích.');
+    includes(rendered.roadmap, 'Legal procedures', 'Tiêu đề sidebar thủ tục phải dùng ngôn ngữ đích.');
+    includes(rendered.roadmap, 'records', 'Số hồ sơ động phải dùng ngôn ngữ đích.');
+    assert.equal(rendered.reassignmentNote, 'Changed from Nguyễn An to Trần Bình.', 'Mẫu audit phân công cũ phải dịch phần giao diện, giữ nguyên tên người dùng.');
+    assert.equal(/Chờ xử lý|hồ sơ|Đã giao|Các bước pháp lý/.test(allMarkup), false, 'Markup luồng dự án bằng tiếng Anh không được còn nhãn UI tiếng Việt.');
+}
+
+function testProjectScheduleTargetLocaleBehavior() {
+    const { context } = createTrackerContext();
+    const host = { innerHTML: '', querySelector() { return null; }, querySelectorAll() { return []; } };
+    vm.runInContext(`(() => {
+        window.DLegalI18n.setLocale('en');
+        window.canManageProjectSchedule = () => true;
+        window.canEditProjectWorkspace = () => true;
+        const project = projects[0];
+        project.startDates = { 1: '2026-08-03' };
+        project.deadlines = { 1: '2026-08-07' };
+        project.stepDurations = { 1: 5 };
+        STEPS_DATA[0] = { id: 1, title: 'Giấy tờ pháp lý của Chủ đầu tư' };
+        window.getTrackerSteps = () => [STEPS_DATA[0]];
+        window.ProjectScheduleManager.mount(project, globalThis.__scheduleHost);
+    })()`, Object.assign(context, { __scheduleHost: host }));
+
+    includes(host.innerHTML, 'Plan &amp; actual history', 'Lịch sử kế hoạch phải dùng ngôn ngữ đích.');
+    includes(host.innerHTML, 'No saved plan · Forecast:', 'Tóm tắt dự báo chưa có kế hoạch phải dùng mẫu i18n.');
+    includes(host.innerHTML, 'Use template as a guide', 'CTA dùng mẫu phải dùng ngôn ngữ đích.');
+    includes(host.innerHTML, 'Plan manually', 'CTA tự lập kế hoạch phải dùng ngôn ngữ đích.');
+    assert.equal(/Chưa có kế hoạch|Dự báo tạm tính|Dùng mẫu làm gợi ý|Tự lập kế hoạch/.test(host.innerHTML), false, 'Section lịch sử kế hoạch tiếng Anh không được còn chuỗi UI tiếng Việt.');
+
+    vm.runInContext(`(() => {
+        const project = projects[0];
+        project.schedule.planVersions = [{
+            id: 'project-localization_v0', version: 0, name: 'Kế hoạch ban đầu', reason: 'Khởi tạo kế hoạch',
+            createdAt: '2026-08-12T00:00:00.000Z', projectFinish: '2026-08-07', projectDurationWorkingDays: 5,
+            tasks: [{ id: '1', name: 'Giấy tờ pháp lý của Chủ đầu tư', plannedStart: '2026-08-03', plannedFinish: '2026-08-07', durationWorkingDays: 5 }]
+        }];
+        window.ProjectScheduleManager.mount(project, globalThis.__scheduleHost);
+    })()`, Object.assign(context, { __scheduleHost: host }));
+
+    includes(host.innerHTML, 'Original plan', 'Tên phiên bản kế hoạch gốc phải dùng ngôn ngữ đích.');
+    includes(host.innerHTML, 'Actual completion', 'Cột thực tế phải dùng ngôn ngữ đích.');
+    includes(host.innerHTML, '5 working days', 'Đơn vị ngày làm việc phải dùng ngôn ngữ đích.');
+    const remainingScheduleLabels = host.innerHTML.match(/Kế hoạch ban đầu|Thực tế hoàn thành|ngày làm việc|Hạn mới nhất|Kết quả|So với kế hoạch/g) || [];
+    assert.equal(remainingScheduleLabels.join(', '), '', 'Lịch sử kế hoạch có phiên bản không được còn nhãn UI tiếng Việt.');
+}
+
 async function run() {
     testContracts();
     testProjectImageFileControlBehavior();
@@ -3660,6 +3754,8 @@ async function run() {
     await testChecklistCommentPersistenceBehavior();
     await testChecklistCommentModalFailureBehavior();
     testDeletedProjectsPurgeBehavior();
+    testProjectWorkflowTargetLocaleBehavior();
+    testProjectScheduleTargetLocaleBehavior();
     console.log('Project overview workflow contracts and projection behavior passed.');
 }
 
