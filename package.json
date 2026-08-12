@@ -45,6 +45,7 @@
     "test:governance-ui": "node scripts/test-governance-ui-contract.js"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.1",
     "pdfjs-dist": "^4.10.38"
   },
   "dependencies": {

@@ -634,8 +634,17 @@
             'Người phụ trách của đầu việc sẽ tự nhận cảnh báo trước hạn và quá hạn. Đầu việc chưa phân công sẽ không gửi cảnh báo.'
         );
         panel.append(automaticRecipients);
+        const templatesDetails = document.createElement('details');
+        templatesDetails.className = 'admin-governance-templates-accordion';
+        templatesDetails.style.cssText = 'margin-top: 8px; border: 1px solid var(--auth-border); border-radius: var(--radius-control); padding: 6px 10px; background: #fafafa;';
+        const templatesSummary = document.createElement('summary');
+        templatesSummary.style.cssText = 'font-size: 11.5px; font-weight: 600; color: var(--auth-blue); cursor: pointer; user-select: none;';
+        templatesSummary.textContent = tr('governance.notifications.customizeTemplates', 'Mẫu nội dung thông báo (Nâng cao)');
+        templatesDetails.append(templatesSummary);
+
         const templates = document.createElement('div');
         templates.className = 'admin-governance-template-list';
+        templates.style.cssText = 'margin-top: 8px;';
         (Array.isArray(data.templates) ? data.templates : []).forEach(template => {
             const item = document.createElement('article');
             item.className = 'admin-governance-template';
@@ -651,7 +660,7 @@
             heading.append(title);
             const subject = input(template.subject, { maxlength: 240 });
             subject.dataset.notificationField = 'subject';
-            const body = input(template.body, { textarea: true, rows: 3, maxlength: 4000 });
+            const body = input(template.body, { textarea: true, rows: 2, maxlength: 4000 });
             body.dataset.notificationField = 'body';
             const enabled = document.createElement('input');
             enabled.type = 'checkbox';
@@ -675,7 +684,8 @@
             item.append(header, fields);
             templates.append(item);
         });
-        panel.append(templates);
+        templatesDetails.append(templates);
+        panel.append(templatesDetails);
         appendReasonAndSave(panel, 'save-notifications', tr('governance.saveNotifications', 'Lưu cảnh báo'));
         return panel;
     }
@@ -775,11 +785,13 @@
 
     function renderAudit() {
         const panel = document.createElement('section'); panel.className = 'admin-governance-view';
-        panel.append(sectionHeader(
-            tr('governance.audit.title', 'Nhật ký hệ thống'),
-            tr('governance.audit.description', 'Lịch sử thao tác ghi nhận người thực hiện, thời điểm và thông tin truy vết.'),
-            [button(state.auditEvents ? tr('governance.refresh', 'Làm mới') : tr('governance.audit.load', 'Tải nhật ký'), 'load-audit', 'rotate', true)]
-        ));
+        if (!renderingGroupedSection) {
+            panel.append(sectionHeader(
+                tr('governance.audit.title', 'Nhật ký hệ thống'),
+                tr('governance.audit.description', 'Lịch sử thao tác ghi nhận người thực hiện, thời điểm và thông tin truy vết.'),
+                [button(state.auditEvents ? tr('governance.refresh', 'Làm mới') : tr('governance.audit.load', 'Tải nhật ký'), 'load-audit', 'rotate', true)]
+            ));
+        }
         const target = document.createElement('div'); target.id = 'governanceAuditList'; target.className = 'admin-governance-audit-list';
         const events = Array.isArray(state.auditEvents) ? state.auditEvents : [];
         if (!state.auditEvents) target.append(emptyState(tr('governance.audit.idle', 'Chọn Tải nhật ký để xem các thao tác gần đây.'), 'clock-rotate-left'));

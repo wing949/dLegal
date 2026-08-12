@@ -1764,6 +1764,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: grid;
     gap: 12px;
     padding: 12px;
+    align-items: start;
 }
 
 .admin-governance-section {
@@ -1777,6 +1778,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 @media (min-width: 1024px) {
     .admin-governance-section-list {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-governance-section-list.is-columns-2 {
+        grid-template-columns: 1.3fr 1fr;
     }
 }
 
@@ -1952,8 +1957,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-governance-table {
+    width: 100%;
     table-layout: fixed;
-    min-width: 860px;
+    min-width: 0;
 }
 
 .admin-governance-table td {
@@ -1961,19 +1967,19 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-governance-table th:nth-child(1) {
-    width: 90px;
+    width: 65px;
 }
 
 .admin-governance-table th:nth-child(2) {
-    width: 190px;
+    width: 135px;
 }
 
 .admin-governance-table th:nth-child(4) {
-    width: 100px;
+    width: 90px;
 }
 
 .admin-governance-table th:nth-child(5) {
-    width: 150px;
+    width: 140px;
 }
 
 .admin-governance-table .auth-input,
