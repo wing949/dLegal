@@ -1919,23 +1919,27 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-governance-uploadbar {
-    align-items: end;
-    grid-template-columns: minmax(220px, .8fr) minmax(280px, 1.2fr) auto;
-    padding: 12px 0;
-    border-top: 1px solid var(--auth-border);
-    border-bottom: 1px solid var(--auth-border);
+    display: grid;
+    grid-template-columns: minmax(140px, 0.7fr) minmax(260px, 1.3fr) auto;
+    gap: 8px;
+    align-items: flex-end;
+    padding: 6px 10px;
+    background: #fff;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-control);
 }
 
 .admin-governance-uploadbar .auth-button {
     justify-self: start;
+    height: 32px;
 }
 
 .admin-governance-savebar {
     display: flex;
-    align-items: end;
-    gap: 12px;
-    padding-top: 14px;
-    border-top: 1px solid var(--auth-border);
+    align-items: flex-end;
+    gap: 8px;
+    padding-top: 4px;
+    border-top: none;
 }
 
 .admin-governance-savebar .auth-field {
@@ -2002,21 +2006,23 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: flex;
     flex: 1 1 180px;
     min-width: 0;
-    min-height: 34px;
+    height: 32px;
     align-items: center;
-    gap: 10px;
-    padding: 3px 8px;
-    border: 1px dashed color-mix(in srgb, var(--auth-blue) 40%, var(--auth-border));
+    gap: 8px;
+    padding: 0 8px;
+    border: 1px dashed #bfdbfe;
     border-radius: var(--radius-control);
-    background: color-mix(in srgb, var(--auth-blue) 3%, #fff);
+    background: #eff6ff;
     color: var(--auth-muted);
     cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
 }
 
 .admin-governance-file-control:hover,
 .admin-governance-file-picker:focus-within .admin-governance-file-control {
     border-color: var(--auth-blue);
-    background: color-mix(in srgb, var(--auth-blue) 6%, #fff);
+    background: #dbeafe;
 }
 
 .admin-governance-file-picker:focus-within .admin-governance-file-control {
@@ -2026,16 +2032,17 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-governance-file-trigger {
     display: inline-flex;
     flex: 0 0 auto;
-    min-height: 26px;
+    height: 24px;
     align-items: center;
     justify-content: center;
-    padding: 0 10px;
-    border: 1px solid color-mix(in srgb, var(--auth-blue) 30%, transparent);
+    padding: 0 8px;
+    border: 1px solid #bfdbfe;
     border-radius: var(--radius-control);
-    background: color-mix(in srgb, var(--auth-blue) 12%, #fff);
+    background: #dbeafe;
     color: var(--auth-blue);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .admin-governance-file-control:hover .admin-governance-file-trigger,
@@ -3644,7 +3651,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 /* Quản trị Nâng cao — High-Density UI Layout Extensions */
 .admin-governance-access-grid {
     display: grid;
-    grid-template-columns: 1.2fr 1.2fr 120px auto;
+    grid-template-columns: 1fr 1fr 100px auto;
     align-items: flex-end;
     gap: 8px;
 }
@@ -3653,4 +3660,51 @@ body.auth-page.auth-landing-page .auth-login-shell {
     font-size: var(--font-size-xs);
     color: var(--auth-muted);
     margin-left: 2px;
+}
+
+.admin-governance-merged-view {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.admin-governance-sub-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--auth-border);
+}
+
+.admin-governance-sub-block:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.admin-governance-sub-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-governance-sub-head i {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    background: var(--auth-blue-soft);
+    color: var(--auth-blue);
+    display: grid;
+    place-items: center;
+    font-size: var(--font-size-sm);
+}
+
+.admin-governance-sub-title {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    color: var(--auth-ink);
+}
+
+.admin-governance-sub-desc {
+    font-size: var(--font-size-xs);
+    color: var(--auth-muted);
 }
