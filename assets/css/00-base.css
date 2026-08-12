@@ -705,6 +705,23 @@
             font-size: var(--font-size-xs);
         }
 
+        /* Nội dung dịch động không được đẩy rộng bố cục. Giá trị đầy đủ của
+           control gọn vẫn có trong title, còn nội dung đọc được sẽ tự xuống dòng. */
+        html:not([lang="vi"]) .dlegal-translated-content {
+            min-width: 0;
+        }
+
+        html:not([lang="vi"]) .dlegal-translated-content--wrap {
+            overflow-wrap: anywhere;
+        }
+
+        html:not([lang="vi"]) :is(a, button, label, option).dlegal-translated-content--compact {
+            max-inline-size: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
         .auth-role-badge {
             border-radius: var(--radius-pill);
             background: color-mix(in srgb, var(--accent-blue) 12%, transparent);

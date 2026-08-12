@@ -9,7 +9,9 @@
     const translationCache = new Map();
     const textRecords = new Set();
     const attributeRecords = new Set();
+    const RETRY_DELAY_MS = 5000;
     let scanTimer = null;
+    let retryTimer = null;
     let mutationObserver = null;
 
     function currentLocale() {
@@ -85,6 +87,30 @@
         return !element || element.closest?.(
             '[data-i18n-skip], [data-content-translation-skip], [data-i18n], [data-i18n-label], [data-i18n-title], [data-i18n-aria-label], [data-i18n-placeholder], script, style, template, textarea, pre, code, [contenteditable="true"]'
         );
+    }
+
+    function getOverflowMode(element) {
+        const tagName = String(element?.tagName || '').toUpperCase();
+        return /^(?:A|BUTTON|LABEL|OPTION)$/.test(tagName) ? 'compact' : 'wrap';
+    }
+
+    function annotateTranslatedText(record, translation) {
+        const element = record?.node?.parentElement;
+        if (!element?.classList) return;
+        const mode = getOverflowMode(element);
+        element.classList.add('dlegal-translated-content', `dlegal-translated-content--${mode}`);
+        if (mode !== 'compact' || element.getAttribute('title')) return;
+        element.setAttribute('title', translation);
+        element.dataset.contentTranslationGeneratedTitle = 'true';
+        record.generatedTitle = translation;
+    }
+
+    function scheduleRetry() {
+        if (retryTimer || currentLocale() === 'vi' || typeof root.setTimeout !== 'function') return;
+        retryTimer = root.setTimeout(() => {
+            retryTimer = null;
+            scheduleTranslation();
+        }, RETRY_DELAY_MS);
     }
 
     async function requestTranslations(locale, contents) {
@@ -163,12 +189,16 @@
                     translationCache.set(cacheKey(targetLocale, source), translation);
                 });
             } catch (_error) {
-                batch.forEach(value => translationCache.set(cacheKey(targetLocale, value), value));
+                // Không coi bản gốc là bản dịch: nếu dịch vụ tạm lỗi, lần quét
+                // kế tiếp phải thử lại thay vì khóa toàn bộ màn hình ở tiếng Việt.
+                scheduleRetry();
+                break;
             }
         }
         plans.forEach(({ value, chunks }) => {
+            const complete = chunks.every(chunk => translationCache.has(cacheKey(targetLocale, chunk)));
             const translation = chunks.map(chunk => translationCache.get(cacheKey(targetLocale, chunk)) || chunk).join(' ');
-            translationCache.set(cacheKey(targetLocale, value), translation);
+            if (complete) translationCache.set(cacheKey(targetLocale, value), translation);
             result.set(value, translation);
         });
         return result;
@@ -177,6 +207,11 @@
     function restoreOriginals() {
         textRecords.forEach(record => {
             if (record.node?.isConnected) record.node.nodeValue = record.source;
+            if (record.generatedTitle && record.node?.parentElement?.getAttribute('title') === record.generatedTitle) {
+                record.node.parentElement.removeAttribute('title');
+                delete record.node.parentElement.dataset.contentTranslationGeneratedTitle;
+                delete record.generatedTitle;
+            }
         });
         attributeRecords.forEach(record => {
             if (record.element?.isConnected) record.element.setAttribute(record.attribute, record.source);
@@ -245,6 +280,7 @@
             if (record.node?.isConnected) {
                 const translation = translations.get(record.content) || record.content;
                 record.node.nodeValue = preserveOuterWhitespace(record.source, translation);
+                annotateTranslatedText(record, translation);
             }
         });
         records.attributes.forEach(record => {
@@ -287,6 +323,7 @@
 
     root.DLegalContentTranslation = Object.freeze({
         isEligibleText,
+        getOverflowMode,
         preserveOuterWhitespace,
         refresh: scheduleTranslation,
         splitTextForTranslation,
