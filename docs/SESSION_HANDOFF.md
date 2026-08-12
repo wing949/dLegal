@@ -270,6 +270,9 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   2. **Xóa bỏ khoảng trắng khổng lồ ở cột trái**: Cập nhật CSS `.admin-governance-section-list` với `align-items: start;` trong `assets/css/auth-portal.css`, giữ cho 2 cột thẻ hiển thị độ cao tự nhiên theo nội dung mà không bị kéo dãn tạo khoảng trống thừa bên dưới.
   3. **Khắc phục thanh cuộn ngang trên bảng Lộ trình**: Tối ưu lại `min-width: 0; width: 100%;` và phân bổ tỉ lệ 4 cột (`MÃ`: 65px, `NHÁNH CHA`: 135px, `TÊN LỘ TRÌNH`: auto, `BIỂU MẪU`: 140px), đảm bảo bảng lộ trình CP1-CP8 nằm vừa vặn hoàn hảo trong cột 1.3fr mà không sinh cuộn ngang ở mọi màn hình desktop (1366px-1920px).
   4. **Thu gọn phân khu mẫu nội dung thông báo**: Đưa phần chỉnh sửa tiêu đề/nội dung chi tiết của mẫu thông báo vào khung `<details>` thu gọn tinh tế `Mẫu nội dung thông báo (Nâng cao)`, giúp giữ diện tích cột phải gọn gàng, phẳng và chuẩn mực đúng tinh thần bản preview.
+  5. **Mở rộng chiều ngang cột Lộ trình lên 1.6fr & dành 225px cho cột Biểu mẫu**: Giúp ô Biểu mẫu hiển thị đầy đủ nhãn `"Chưa có tệp"` cùng 4 nút thao tác (`↑`, `↓`, `✏️`, `🗑️`) thoải mái, không bị thiếu không gian hay ngắt chữ.
+  6. **Đồng bộ chiều cao toàn bộ ô nhập (32px)**: Đã đưa 100% các ô nhập text, select, dropdown trong bảng Lộ trình và các form cấu hình về độ cao đồng nhất **`32px`** (bằng với độ cao các nút bấm action *Lưu lộ trình*, *Lưu cảnh báo*, *Lưu cấu hình AI*).
+  7. **Loại bỏ nhãn "Chưa có tệp" thừa**: Xóa bỏ dòng trạng thái rỗng trùng lặp trong phân khu *Tài liệu tri thức nội bộ*, giúp ô chọn tệp nằm sát ngay dưới tiêu đề.
 - Đã chạy thành công bộ test UI & Design System (`npm run test:ui-design` - **PASS 100%**).
 
 
