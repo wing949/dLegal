@@ -6,7 +6,7 @@
         loading: false,
         overview: null,
         members: [],
-        activeView: 'roadmap',
+        expandedSections: new Set(['roadmap']),
         drafts: {},
         reasons: {},
         pendingFiles: { template: [], rag: [] },
@@ -19,6 +19,7 @@
         auditNextCursor: '',
         analytics: null,
     };
+    let renderingGroupedSection = false;
 
     function byId(id) {
         return document.getElementById(id);
@@ -125,13 +126,6 @@
     function allowed(view) {
         const capabilities = state.overview?.capabilities || {};
         return Boolean(capabilities[view]);
-    }
-
-    function selectedView() {
-        const candidates = ['roadmap', 'taxonomy', 'notifications', 'ai', 'organization', 'projectAccess', 'audit', 'analytics'];
-        return candidates.includes(state.activeView) && allowed(state.activeView)
-            ? state.activeView
-            : candidates.find(allowed) || 'roadmap';
     }
 
     function button(label, action, icon = '', secondary = false) {
@@ -278,8 +272,9 @@
             : overview.roadmap?.nodes?.[0]?.id || '';
     }
 
-    async function loadOverview({ refreshMembers = false } = {}) {
+    async function loadOverview({ refreshMembers = false, preserveDrafts = false } = {}) {
         if (state.loading || !client()?.call) return;
+        const drafts = preserveDrafts ? clone(state.drafts) : null;
         state.loading = true;
         state.status = null;
         render();
@@ -290,8 +285,8 @@
             ]);
             state.overview = overview;
             initializeDrafts();
+            if (drafts) state.drafts = { ...state.drafts, ...drafts };
             state.loaded = true;
-            state.activeView = selectedView();
         } catch (error) {
             state.loaded = false;
             state.overview = null;
@@ -314,6 +309,18 @@
     function sectionHeader(title, description, actions = []) {
         const header = document.createElement('header');
         header.className = 'admin-governance-section-head';
+        if (renderingGroupedSection) {
+            if (!actions.length) {
+                header.hidden = true;
+                return header;
+            }
+            header.classList.add('is-controls-only');
+            const controls = document.createElement('div');
+            controls.className = 'admin-toolbar-actions';
+            controls.append(...actions);
+            header.append(controls);
+            return header;
+        }
         const copy = document.createElement('div');
         const heading = document.createElement('h2');
         heading.textContent = title;
@@ -908,34 +915,52 @@
             target.append(empty); return;
         }
         const shell = document.createElement('section'); shell.className = 'admin-card admin-governance-card';
-        const tabbar = document.createElement('div'); tabbar.className = 'admin-governance-tabbar';
-        const nav = document.createElement('nav'); nav.className = 'admin-governance-tabs'; nav.setAttribute('aria-label', tr('governance.label', 'Quản trị nâng cao'));
-        const tabs = [
-            ['roadmap', 'fa-diagram-project', tr('governance.tab.roadmap', 'Lộ trình')],
-            ['taxonomy', 'fa-tags', tr('governance.tab.taxonomy', 'Danh mục')],
-            ['notifications', 'fa-bell', tr('governance.tab.notifications', 'Cảnh báo')],
-            ['ai', 'fa-wand-magic-sparkles', tr('governance.tab.ai', 'AI')],
-            ['organization', 'fa-sitemap', tr('governance.tab.organization', 'Đội ngũ')],
-            ['projectAccess', 'fa-user-shield', tr('governance.tab.access', 'Truy cập')],
-            ['audit', 'fa-clipboard-list', tr('governance.tab.audit', 'Nhật ký')],
-            ['analytics', 'fa-chart-line', tr('governance.tab.analytics', 'Phân tích')],
-        ];
-        tabs.filter(([view]) => allowed(view)).forEach(([view, icon, labelText]) => {
-            const item = document.createElement('button'); item.type = 'button'; item.className = 'admin-governance-tab'; item.dataset.governanceView = view;
-            item.classList.toggle('is-active', selectedView() === view); item.setAttribute('aria-current', selectedView() === view ? 'page' : 'false');
-            const glyph = document.createElement('i'); glyph.className = `fa-solid ${icon}`; glyph.setAttribute('aria-hidden', 'true'); item.append(glyph, document.createTextNode(` ${labelText}`)); nav.append(item);
-        });
-        const controls = document.createElement('div'); controls.className = 'admin-governance-controls'; controls.append(iconButton(tr('governance.refresh', 'Làm mới'), 'refresh-governance', 'rotate'));
-        tabbar.append(nav, controls);
+        const header = document.createElement('header'); header.className = 'admin-governance-workspace-head';
+        const copy = document.createElement('div'); copy.className = 'admin-governance-workspace-copy';
+        const eyebrow = document.createElement('span'); eyebrow.textContent = tr('governance.label', 'Quản trị nâng cao');
+        const title = document.createElement('h1'); title.textContent = tr('governance.workspace.title', 'Cấu hình vận hành');
+        const description = document.createElement('p'); description.textContent = tr('governance.workspace.description', 'Tất cả cấu hình quản trị nằm trong một khu vực; mở nhóm cần làm việc để giữ màn hình gọn và tập trung.');
+        copy.append(eyebrow, title, description);
+        const controls = document.createElement('div'); controls.className = 'admin-governance-workspace-actions'; controls.append(iconButton(tr('governance.refresh', 'Làm mới'), 'refresh-governance', 'rotate'));
+        header.append(copy, controls);
         const status = document.createElement('p'); status.dataset.governanceStatus = ''; status.className = 'admin-governance-status'; status.hidden = true;
         if (state.status?.message) {
             status.textContent = state.status.message;
             status.dataset.variant = state.status.variant;
             status.hidden = false;
         }
-        const active = selectedView(); state.activeView = active;
-        const renderers = { roadmap: renderRoadmap, taxonomy: renderTaxonomy, notifications: renderNotifications, ai: renderAi, organization: renderOrganization, projectAccess: renderProjectAccess, audit: renderAudit, analytics: renderAnalytics };
-        shell.append(tabbar, status, renderers[active]?.() || renderRoadmap()); target.append(shell);
+        const groups = document.createElement('div'); groups.className = 'admin-governance-section-list';
+        const sections = [
+            ['roadmap', 'fa-diagram-project', tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'), tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.'), renderRoadmap],
+            ['taxonomy', 'fa-tags', tr('governance.taxonomy.title', 'Danh mục pháp lý'), tr('governance.taxonomy.description', 'Chuẩn hóa loại văn bản và lĩnh vực để gợi ý khi người dùng thêm văn bản trong Thư viện.'), renderTaxonomy],
+            ['notifications', 'fa-bell', tr('governance.notifications.title', 'Cảnh báo thời hạn'), tr('governance.notifications.description', 'Thiết lập mốc nhắc việc và cảnh báo cho người phụ trách.'), renderNotifications],
+            ['ai', 'fa-wand-magic-sparkles', tr('governance.ai.title', 'Cấu hình AI và tri thức nội bộ'), tr('governance.ai.description', 'Chọn mô hình, phong cách trả lời và tài liệu ngữ cảnh.'), renderAi],
+            ['organization', 'fa-sitemap', tr('governance.organization.title', 'Cơ cấu đội ngũ'), tr('governance.organization.description', 'Thiết lập phòng ban, cấp quản lý và trạng thái hoạt động.'), renderOrganization],
+            ['projectAccess', 'fa-user-shield', tr('governance.access.title', 'Truy cập theo dự án'), tr('governance.access.description', 'Cấp quyền riêng cho từng dự án khi cần.'), renderProjectAccess],
+            ['audit', 'fa-clipboard-list', tr('governance.audit.title', 'Nhật ký hệ thống'), tr('governance.audit.description', 'Theo dõi thao tác và thông tin truy vết.'), renderAudit],
+            ['analytics', 'fa-chart-line', tr('governance.analytics.title', 'Phân tích điểm nghẽn'), tr('governance.analytics.description', 'Tổng hợp dự án và đầu việc cần theo dõi.'), renderAnalytics],
+        ];
+        const availableSections = sections.filter(([view]) => allowed(view));
+        if (!availableSections.some(([view]) => state.expandedSections.has(view))) {
+            const firstAvailableView = availableSections[0]?.[0];
+            if (firstAvailableView) state.expandedSections.add(firstAvailableView);
+        }
+        availableSections.forEach(([view, icon, heading, note, renderer]) => {
+            const group = document.createElement('details'); group.className = 'admin-governance-section'; group.dataset.governanceSection = view;
+            group.open = state.expandedSections.has(view);
+            const summary = document.createElement('summary'); summary.className = 'admin-governance-section-summary';
+            const glyph = document.createElement('i'); glyph.className = `fa-solid ${icon}`; glyph.setAttribute('aria-hidden', 'true');
+            const sectionCopy = document.createElement('span'); sectionCopy.className = 'admin-governance-section-copy';
+            const sectionTitle = document.createElement('strong'); sectionTitle.textContent = heading;
+            const sectionDescription = document.createElement('span'); sectionDescription.textContent = note;
+            const chevron = document.createElement('i'); chevron.className = 'fa-solid fa-chevron-down'; chevron.setAttribute('aria-hidden', 'true');
+            sectionCopy.append(sectionTitle, sectionDescription); summary.append(glyph, sectionCopy, chevron);
+            renderingGroupedSection = true;
+            let content;
+            try { content = renderer(); } finally { renderingGroupedSection = false; }
+            group.append(summary, content); groups.append(group);
+        });
+        shell.append(header, status, groups); target.append(shell);
     }
 
     function collectRoadmapNodes() {
@@ -956,23 +981,23 @@
         });
     }
 
-    function captureCurrentView() {
+    function captureDrafts() {
         const target = root();
         if (!target || !state.overview) return;
         target.querySelectorAll('[data-governance-reason]').forEach(element => {
             state.reasons[element.dataset.governanceReason] = element.value;
         });
-        if (state.activeView === 'roadmap') {
+        if (target.querySelector('[data-roadmap-row="main"]')) {
             state.drafts.roadmap.nodes = collectRoadmapNodes();
             state.templateStageId = byId('governanceTemplateStage')?.value || state.templateStageId;
         }
-        if (state.activeView === 'taxonomy') {
+        if (byId('governanceTaxonomyDocumentTypes')) {
             state.drafts.taxonomy = {
                 documentTypes: byId('governanceTaxonomyDocumentTypes')?.value || '',
                 fields: byId('governanceTaxonomyFields')?.value || '',
             };
         }
-        if (state.activeView === 'notifications') {
+        if (byId('governanceReminderDays')) {
             state.drafts.notifications = {
                 ...state.drafts.notifications,
                 reminderDays: parseCommaList(byId('governanceReminderDays')?.value).map(Number),
@@ -985,7 +1010,7 @@
                 })),
             };
         }
-        if (state.activeView === 'ai') {
+        if (byId('governanceAiStyle')) {
             state.drafts.ai = {
                 ...state.drafts.ai,
                 style: byId('governanceAiStyle')?.value || 'professional',
@@ -993,7 +1018,7 @@
                 systemPrompt: byId('governanceAiPrompt')?.value || '',
             };
         }
-        if (state.activeView === 'organization') {
+        if (byId('governanceDepartmentCode')) {
             state.drafts.organization = {
                 code: byId('governanceDepartmentCode')?.value || '',
                 name: byId('governanceDepartmentName')?.value || '',
@@ -1003,7 +1028,7 @@
                 active: byId('governanceDepartmentActive')?.checked !== false,
             };
         }
-        if (state.activeView === 'projectAccess') {
+        if (byId('governanceAccessProject')) {
             state.drafts.access = {
                 projectId: byId('governanceAccessProject')?.value || '',
                 uid: byId('governanceAccessMember')?.value || '',
@@ -1019,7 +1044,7 @@
     async function saveRoadmap() {
         const reason = reasonFor('save-roadmap');
         if (reason.length < 5) return setStatus(tr('governance.reason.required', 'Vui lòng nhập lý do cập nhật từ 5 ký tự.'), 'error');
-        captureCurrentView();
+        captureDrafts();
         const result = await client().call('saveRoadmap', { nodes: collectRoadmapNodes(), expectedRevision: state.overview.roadmap.revision || 0, reason });
         state.overview.roadmap = result; state.drafts.roadmap = clone(result); state.reasons['save-roadmap'] = ''; showToast(tr('governance.saved', 'Đã lưu thay đổi.')); render();
     }
@@ -1027,7 +1052,7 @@
     async function saveTaxonomy() {
         const reason = reasonFor('save-taxonomy');
         if (reason.length < 5) return setStatus(tr('governance.reason.required', 'Vui lòng nhập lý do cập nhật tối thiểu 5 ký tự.'), 'error');
-        captureCurrentView();
+        captureDrafts();
         const value = {
             documentTypes: parseTaxonomyList(state.drafts.taxonomy.documentTypes),
             fields: parseTaxonomyList(state.drafts.taxonomy.fields),
@@ -1042,7 +1067,7 @@
     async function saveNotifications() {
         const reason = reasonFor('save-notifications');
         if (reason.length < 5) return setStatus(tr('governance.reason.required', 'Vui lòng nhập lý do cập nhật từ 5 ký tự.'), 'error');
-        captureCurrentView();
+        captureDrafts();
         const value = {
             reminderDays: state.drafts.notifications.reminderDays,
             escalationDays: state.drafts.notifications.escalationDays,
@@ -1055,7 +1080,7 @@
     async function saveAi() {
         const reason = reasonFor('save-ai');
         if (reason.length < 5) return setStatus(tr('governance.reason.required', 'Vui lòng nhập lý do cập nhật từ 5 ký tự.'), 'error');
-        captureCurrentView();
+        captureDrafts();
         const value = {
             style: state.drafts.ai.style || 'professional',
             model: state.drafts.ai.model || '',
@@ -1071,7 +1096,7 @@
         const reasonAction = isTemplate ? 'save-roadmap' : 'save-ai';
         const reason = reasonFor(reasonAction);
         if (reason.length < 5) return setStatus(tr('governance.upload.reason', 'Nhập lý do cập nhật trước khi tải và áp dụng tệp.'), 'error');
-        captureCurrentView();
+        captureDrafts();
         const files = Array.from(state.pendingFiles[kind] || []);
         if (!files.length) throw new Error(tr('governance.upload.select', 'Vui lòng chọn ít nhất một tệp.'));
         const uploaded = [];
@@ -1105,38 +1130,41 @@
     }
 
     async function saveDepartment() {
-        captureCurrentView();
+        captureDrafts();
         const code = state.drafts.organization.code.trim(); const name = state.drafts.organization.name.trim();
         if (!code || !name) return setStatus(tr('governance.organization.required', 'Vui lòng nhập mã và tên đơn vị.'), 'error');
         const editing = state.editingDepartment || null;
         await client().call('saveDepartment', { department: { id: editing?.id || '', code, name, parentId: state.drafts.organization.parentId || '', managerUid: state.drafts.organization.managerUid || '', deputyUid: state.drafts.organization.deputyUid || '', active: state.drafts.organization.active !== false, expectedRevision: editing?.revision || 0 } });
         state.editingDepartment = null;
-        await loadOverview(); showToast(tr('governance.saved', 'Đã lưu thay đổi.'));
+        state.drafts.organization = { code: '', name: '', parentId: '', managerUid: '', deputyUid: '', active: true };
+        await loadOverview({ preserveDrafts: true }); showToast(tr('governance.saved', 'Đã lưu thay đổi.'));
     }
 
     async function saveProjectAccess() {
-        captureCurrentView();
+        captureDrafts();
         const projectId = state.drafts.access.projectId || ''; const uid = state.drafts.access.uid || '';
         if (!projectId || !uid) return setStatus(tr('governance.access.required', 'Vui lòng chọn dự án và thành viên.'), 'error');
         const prior = (state.overview.projectAccess || []).find(item => item.projectId === projectId && item.uid === uid);
         await client().call('saveProjectAccess', { projectId, uid, role: state.drafts.access.role || 'viewer', expectedRevision: prior?.revision || 0 });
-        await loadOverview(); showToast(tr('governance.saved', 'Đã lưu thay đổi.'));
+        state.drafts.access = { projectId: '', uid: '', role: 'viewer' };
+        await loadOverview({ preserveDrafts: true }); showToast(tr('governance.saved', 'Đã lưu thay đổi.'));
     }
 
     async function runAction(action, element) {
         if (state.pendingAction) return;
+        captureDrafts();
         state.pendingAction = action;
         element.disabled = true;
         element.setAttribute('aria-busy', 'true');
         try {
             setStatus('');
-            if (action === 'refresh-governance') return loadOverview({ refreshMembers: true });
+            if (action === 'refresh-governance') return loadOverview({ refreshMembers: true, preserveDrafts: true });
             if (action === 'add-roadmap-node') {
-                captureCurrentView();
+                captureDrafts();
                 state.drafts.roadmap.nodes.push({ id: `roadmap_${Date.now()}`, code: `N${state.drafts.roadmap.nodes.length + 1}`, parentId: '', title: tr('governance.roadmap.newNode', 'Nhánh mới'), description: '', legalBasis: '', assetIds: [], order: state.drafts.roadmap.nodes.length + 1, active: true }); render(); return;
             }
             if (action === 'move-roadmap-up' || action === 'move-roadmap-down') {
-                captureCurrentView();
+                captureDrafts();
                 const row = element.closest('[data-roadmap-id]');
                 const index = state.drafts.roadmap.nodes.findIndex(node => node.id === row?.dataset.roadmapId);
                 const target = action === 'move-roadmap-up' ? index - 1 : index + 1;
@@ -1147,19 +1175,19 @@
                 render(); return;
             }
             if (action === 'toggle-roadmap-details') {
-                captureCurrentView();
+                captureDrafts();
                 const nodeId = element.closest('[data-roadmap-id]')?.dataset.roadmapId || '';
                 state.expandedRoadmapId = state.expandedRoadmapId === nodeId ? '' : nodeId;
                 render(); return;
             }
             if (action === 'remove-roadmap-node') {
                 if (!window.confirm(tr('governance.roadmap.removeConfirm', 'Xóa nhánh này khỏi lộ trình?'))) return;
-                captureCurrentView();
+                captureDrafts();
                 const row = element.closest('[data-roadmap-id]'); state.drafts.roadmap.nodes = state.drafts.roadmap.nodes.filter(node => node.id !== row?.dataset.roadmapId).map((node, index) => ({ ...node, parentId: node.parentId === row?.dataset.roadmapId ? '' : node.parentId, order: index + 1 })); render(); return;
             }
-            if (action === 'clear-template-files' || action === 'clear-rag-files') { state.pendingFiles[action.includes('template') ? 'template' : 'rag'] = []; render(); return; }
+            if (action === 'clear-template-files' || action === 'clear-rag-files') { captureDrafts(); state.pendingFiles[action.includes('template') ? 'template' : 'rag'] = []; render(); return; }
             if (action === 'unlink-resource') {
-                captureCurrentView();
+                captureDrafts();
                 const resourceId = element.dataset.resourceId;
                 if (element.dataset.resourceKind === 'rag') state.drafts.ai.ragResources = (state.drafts.ai.ragResources || []).filter(id => id !== resourceId);
                 else {
@@ -1180,12 +1208,14 @@
             if (action === 'upload-rag-assets') return uploadAssets('rag');
             if (action === 'save-department') return saveDepartment();
             if (action === 'edit-department') {
+                captureDrafts();
                 state.editingDepartment = (state.overview.departments || []).find(item => item.id === element.dataset.departmentId) || null;
                 state.drafts.organization = clone(state.editingDepartment || { code: '', name: '', parentId: '', managerUid: '', deputyUid: '', active: true });
                 render();
                 return;
             }
             if (action === 'cancel-department-edit') {
+                captureDrafts();
                 state.editingDepartment = null;
                 state.drafts.organization = { code: '', name: '', parentId: '', managerUid: '', deputyUid: '', active: true };
                 render(); return;
@@ -1193,7 +1223,8 @@
             if (action === 'save-project-access') return saveProjectAccess();
             if (action === 'remove-project-access') {
                 if (!window.confirm(tr('governance.access.removeConfirm', 'Thu hồi quyền riêng theo dự án này?'))) return;
-                await client().call('removeProjectAccess', { projectId: element.dataset.projectId, uid: element.dataset.memberUid, expectedRevision: Number(element.dataset.revision || 0) }); await loadOverview(); showToast(tr('governance.saved', 'Đã lưu thay đổi.')); return;
+                captureDrafts();
+                await client().call('removeProjectAccess', { projectId: element.dataset.projectId, uid: element.dataset.memberUid, expectedRevision: Number(element.dataset.revision || 0) }); await loadOverview({ preserveDrafts: true }); showToast(tr('governance.saved', 'Đã lưu thay đổi.')); return;
             }
             if (action === 'load-audit') { const result = await client().call('listAuditEvents', { pageSize: 50 }); state.auditEvents = result.events || []; state.auditNextCursor = result.nextCursor || ''; render(); return; }
             if (action === 'load-more-audit') { const result = await client().call('listAuditEvents', { pageSize: 50, cursor: state.auditNextCursor }); state.auditEvents = [...(state.auditEvents || []), ...(result.events || [])]; state.auditNextCursor = result.nextCursor || ''; render(); return; }
@@ -1206,25 +1237,29 @@
     }
 
     function bind() {
+        document.addEventListener('toggle', event => {
+            const group = event.target;
+            if (!(group instanceof HTMLDetailsElement) || !group.matches('[data-governance-section]')) return;
+            if (group.open) state.expandedSections.add(group.dataset.governanceSection);
+            else state.expandedSections.delete(group.dataset.governanceSection);
+        }, true);
         document.addEventListener('click', event => {
-            const view = event.target.closest('[data-governance-view]');
-            if (view) { captureCurrentView(); state.activeView = view.dataset.governanceView; render(); return; }
             const action = event.target.closest('[data-governance-action]');
             if (action) void runAction(action.dataset.governanceAction, action);
         });
         document.addEventListener('change', event => {
             const fileInput = event.target.closest('[data-governance-file-kind]');
             if (!fileInput) return;
-            captureCurrentView();
+            captureDrafts();
             const kind = fileInput.dataset.governanceFileKind;
             state.pendingFiles[kind] = Array.from(fileInput.files || []);
             render();
         });
         document.addEventListener('dlegal:governance-open', () => {
             if (!state.loaded && !state.loading) void loadOverview({ refreshMembers: true });
-            else render();
+            else { captureDrafts(); render(); }
         });
-        document.addEventListener('dlegal:locale-change', () => { if (state.loaded) { captureCurrentView(); render(); } });
+        document.addEventListener('dlegal:locale-change', () => { if (state.loaded) { captureDrafts(); render(); } });
     }
 
     bind();
