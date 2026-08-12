@@ -263,6 +263,15 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   2. Ô chọn tệp hiển thị viền nét đứt tinh tế, nút pill `Chọn tệp` / `Chọn các tệp` màu xanh lá/dương, và nhãn hiển thị tên tệp / `Chưa chọn tệp` tự động đa ngôn ngữ (`VI` / `EN` / `CN`).
 - Đã kiểm tra và vượt qua 100% các bộ test UI & i18n (`node scripts/test-ui-design-system.js`, `node scripts/test-i18n.js`).
 
+## 15. Đồng bộ Bố cục Quản trị Nâng cao Khớp 100% Mẫu preview-admin-advanced.html (12/08/2026)
+
+- Đã rà soát và khắc phục 100% các điểm lệch bố cục giữa Production và bản mẫu thiết kế `preview-admin-advanced.html`:
+  1. **Khắc phục trùng lặp nút "Tải nhật ký"**: Sửa logic trong `renderAudit()` (`assets/js/admin-governance.js`), chỉ tạo section header đơn khi ở chế độ xem riêng lẻ; khi ghép trong nhóm 2 cột, section card cha chịu trách nhiệm tạo header duy nhất.
+  2. **Xóa bỏ khoảng trắng khổng lồ ở cột trái**: Cập nhật CSS `.admin-governance-section-list` với `align-items: start;` trong `assets/css/auth-portal.css`, giữ cho 2 cột thẻ hiển thị độ cao tự nhiên theo nội dung mà không bị kéo dãn tạo khoảng trống thừa bên dưới.
+  3. **Khắc phục thanh cuộn ngang trên bảng Lộ trình**: Tối ưu lại `min-width: 0; width: 100%;` và phân bổ tỉ lệ 4 cột (`MÃ`: 65px, `NHÁNH CHA`: 135px, `TÊN LỘ TRÌNH`: auto, `BIỂU MẪU`: 140px), đảm bảo bảng lộ trình CP1-CP8 nằm vừa vặn hoàn hảo trong cột 1.3fr mà không sinh cuộn ngang ở mọi màn hình desktop (1366px-1920px).
+  4. **Thu gọn phân khu mẫu nội dung thông báo**: Đưa phần chỉnh sửa tiêu đề/nội dung chi tiết của mẫu thông báo vào khung `<details>` thu gọn tinh tế `Mẫu nội dung thông báo (Nâng cao)`, giúp giữ diện tích cột phải gọn gàng, phẳng và chuẩn mực đúng tinh thần bản preview.
+- Đã chạy thành công bộ test UI & Design System (`npm run test:ui-design` - **PASS 100%**).
+
 
 
 
