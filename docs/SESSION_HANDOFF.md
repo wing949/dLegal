@@ -91,7 +91,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 ### AI BOT
 
 - Provider Production: NVIDIA NIM, model mặc định `z-ai/glm-5.2`.
-- Biến chính: `NVIDIA_API_KEY`, `NVIDIA_API_URL`, `NVIDIA_AI_MODEL`; vẫn hỗ trợ tên cũ `Z_AI_API_KEY`.
+- Biến chính: `NVIDIA_API_KEY`, `NVIDIA_API_URL`, `NVIDIA_AI_MODEL`; vẫn tương thích tên cũ `Z_AI_API_KEY` và `Z_AI_MODEL`. Giá trị model kế thừa chỉ hợp lệ khi do môi trường triển khai tin cậy cấu hình; nếu NVIDIA NIM trả chậm/lỗi, không được coi dịch nội dung động là sẵn sàng.
 - Web research dùng `TAVILY_API_KEY`.
 - API đã có auth, truy xuất dữ liệu ứng dụng, thư viện văn bản và nguồn pháp lý.
 - Đây vẫn là khu vực cần live test kỹ về độ chính xác, thời gian phản hồi và việc gửi đúng tài liệu; không chỉ dựa vào unit test.
