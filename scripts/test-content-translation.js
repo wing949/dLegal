@@ -1,0 +1,178 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const translationApi = require("../api/content-translation");
+
+class Snapshot {
+  constructor(value) {
+    this.exists = value !== undefined;
+    this.value = value;
+  }
+
+  data() {
+    return this.value;
+  }
+}
+
+class TranslationDb {
+  constructor() {
+    this.records = new Map();
+  }
+
+  collection(name) {
+    return {
+      doc: id => ({
+        get: async () => new Snapshot(this.records.get(`${name}/${id}`)),
+        set: async value => this.records.set(`${name}/${id}`, value),
+      }),
+    };
+  }
+}
+
+function nvidiaResponse(translations) {
+  return {
+    ok: true,
+    headers: { get: () => "application/json" },
+    text: async () => JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ translations }) } }],
+    }),
+  };
+}
+
+test("content translation caches a safe result and does not send cached text to the model again", async () => {
+  const db = new TranslationDb();
+  let upstreamCalls = 0;
+  const options = {
+    db,
+    actor: { uid: "member-1" },
+    targetLocale: "en",
+    contents: ["Tiến độ tổng thể", "Ngày hoàn thành thực tế"],
+    fetchImpl: async (_url, request) => {
+      upstreamCalls += 1;
+      const payload = JSON.parse(request.body);
+      assert.equal(payload.messages.at(-1).content.includes("Tiến độ tổng thể"), true);
+      return nvidiaResponse(["Overall progress", "Actual completion date"]);
+    },
+    apiKey: "test-key",
+  };
+
+  const first = await translationApi.__test__.translateContents(options);
+  const second = await translationApi.__test__.translateContents({
+    ...options,
+    fetchImpl: async () => {
+      throw new Error("The cached translation must not call the model.");
+    },
+  });
+
+  assert.deepEqual(first.translations, ["Overall progress", "Actual completion date"]);
+  assert.deepEqual(second.translations, ["Overall progress", "Actual completion date"]);
+  assert.equal(upstreamCalls, 1);
+  const serializedCache = JSON.stringify([...db.records.values()]);
+  assert.equal(serializedCache.includes("Tiến độ tổng thể"), false, "Cache không được lưu nguyên văn nội dung nguồn.");
+  assert.match(serializedCache, /sourceChecksum/, "Cache phải chỉ giữ dấu vân tay của nội dung nguồn.");
+});
+
+test("content translation preserves source text for Vietnamese and rejects invalid target locales", async () => {
+  const db = new TranslationDb();
+  const source = ["Nội dung pháp lý gốc"];
+  const vietnamese = await translationApi.__test__.translateContents({
+    db,
+    actor: { uid: "member-1" },
+    targetLocale: "vi",
+    contents: source,
+    fetchImpl: async () => {
+      throw new Error("Vietnamese source must not be sent to the model.");
+    },
+    apiKey: "test-key",
+  });
+  assert.deepEqual(vietnamese.translations, source);
+
+  await assert.rejects(
+    translationApi.__test__.translateContents({
+      db,
+      actor: { uid: "member-1" },
+      targetLocale: "fr",
+      contents: source,
+      apiKey: "test-key",
+    }),
+    error => error.statusCode === 400,
+  );
+});
+
+test("content translation client skips identifiers, restores Vietnamese source, and batches duplicate text once", async () => {
+  const source = fs.readFileSync("assets/js/content-translation.js", "utf8");
+  const requests = [];
+  const window = {
+    DLegalI18n: {
+      getLocale: () => "en",
+      isManagedInterfaceText: value => value === "Tổng quan",
+    },
+    DLegalAuthClient: {
+      getIdToken: async () => "token",
+      getAppCheckToken: async () => "",
+    },
+    location: { origin: "https://legal.dacvn.top" },
+    fetch: async (_url, request) => {
+      const payload = JSON.parse(request.body);
+      requests.push(payload);
+      return {
+        ok: true,
+        headers: { get: () => "application/json" },
+        json: async () => ({
+          translations: payload.contents.map(content => content === "Tiến độ tổng thể" ? "Overall progress" : `EN ${content}`),
+        }),
+      };
+    },
+    setTimeout,
+    clearTimeout,
+    console,
+  };
+  vm.runInNewContext(source, { window, console, setTimeout, clearTimeout }, {
+    filename: "assets/js/content-translation.js",
+  });
+
+  const translator = window.DLegalContentTranslation;
+  assert.equal(translator.isEligibleText("Tiến độ tổng thể"), true);
+  assert.equal(translator.isEligibleText("member@example.com"), false);
+  assert.equal(translator.isEligibleText("D2508_FRT2"), false);
+  assert.equal(translator.isEligibleText("08/10/2026"), false);
+  assert.equal(translator.isEligibleText("Tổng quan"), false, "Nhãn đã có catalog không được dịch qua mô hình lần nữa.");
+  assert.equal(
+    translator.preserveOuterWhitespace("  Tiến độ tổng thể\n", "Overall progress"),
+    "  Overall progress\n",
+    "Dịch nội dung không được làm mất khoảng trắng bố cục của giao diện.",
+  );
+  const longContent = Array.from({ length: 260 }, () => "Nội dung pháp lý").join(" ");
+  const chunks = translator.splitTextForTranslation(longContent);
+  assert.ok(chunks.length > 1, "Đoạn nội dung dài phải được chia thành các lô dịch an toàn.");
+  assert.ok(chunks.every(chunk => chunk.length <= 2400), "Mỗi lô không được vượt giới hạn API.");
+  assert.equal(chunks.join(" "), longContent, "Chia lô không được làm thay đổi nội dung nguồn.");
+
+  const translated = await translator.translateTexts(["Tiến độ tổng thể", "Tiến độ tổng thể"], "en");
+  const original = await translator.translateTexts(["Tiến độ tổng thể"], "vi");
+  assert.deepEqual(
+    Array.from(translated.entries(), ([sourceText, translatedText]) => ({ sourceText, translatedText })),
+    [{ sourceText: "Tiến độ tổng thể", translatedText: "Overall progress" }],
+  );
+  assert.deepEqual(
+    Array.from(original.entries(), ([sourceText, translatedText]) => ({ sourceText, translatedText })),
+    [{ sourceText: "Tiến độ tổng thể", translatedText: "Tiến độ tổng thể" }],
+  );
+  assert.equal(requests.length, 1);
+  assert.deepEqual(requests[0].contents, ["Tiến độ tổng thể"]);
+
+  const longTranslation = await translator.translateTexts([longContent], "en");
+  assert.match(longTranslation.get(longContent) || "", /^EN /, "Nội dung dài vẫn phải được dịch thay vì bị bỏ qua.");
+  assert.equal(requests.length, 2, "Nội dung dài phải gửi thêm một lượt dịch đã được chia lô.");
+  assert.deepEqual(
+    [...requests[1].contents],
+    Array.from(chunks),
+    "Lượt dịch dài phải dùng đúng các lô an toàn đã tạo.",
+  );
+});
+
+console.log("Content translation contract tests passed.");

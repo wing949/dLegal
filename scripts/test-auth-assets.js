@@ -93,6 +93,25 @@ async function main() {
     const rpcBody = await rpc.json();
     assert.equal(rpcBody?.error?.code, 'unauthenticated');
 
+    const translationPreflight = await fetch(`${origin}/api/content-translation`, {
+        method: 'OPTIONS',
+        headers: {
+            Origin: origin,
+            'Access-Control-Request-Method': 'POST'
+        }
+    });
+    assert.equal(translationPreflight.status, 204, 'Dịch nội dung cục bộ phải nhận preflight an toàn');
+    assert.match(
+        translationPreflight.headers.get('access-control-allow-methods') || '',
+        /POST/,
+        'Dịch nội dung chỉ cho phép POST'
+    );
+    assert.equal(
+        translationPreflight.headers.get('x-content-type-options'),
+        'nosniff',
+        'Phản hồi dịch nội dung phải chặn suy diễn MIME'
+    );
+
     const missing = await fetch(`${origin}/assets/css/khong-ton-tai.css`);
     assert.equal(missing.status, 404);
     assert.match(missing.headers.get('content-type') || '', /^text\/plain/);

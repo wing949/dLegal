@@ -35,6 +35,7 @@ loadLocalEnv();
 const PORT = Number.parseInt(process.env.PORT || '4173', 10);
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_API_BODY_BYTES = 512 * 1024;
+const MAX_CONTENT_TRANSLATION_BODY_BYTES = 128 * 1024;
 
 const ROUTES = new Map([
     ['/', 'index.html'],
@@ -143,6 +144,34 @@ function handleApiChat(request, response) {
     request.on('error', () => sendText(response, 400, 'Bad Request'));
 }
 
+function handleContentTranslation(request, response) {
+    if (request.method !== 'POST' && request.method !== 'OPTIONS') {
+        require('../api/content-translation')(request, response);
+        return;
+    }
+
+    const chunks = [];
+    let totalBytes = 0;
+    request.on('data', chunk => {
+        totalBytes += chunk.length;
+        if (totalBytes <= MAX_CONTENT_TRANSLATION_BODY_BYTES) chunks.push(chunk);
+    });
+    request.on('end', () => {
+        if (totalBytes > MAX_CONTENT_TRANSLATION_BODY_BYTES) {
+            response.writeHead(413, {
+                'Cache-Control': 'no-store',
+                'Content-Type': 'application/json; charset=utf-8',
+                'X-Content-Type-Options': 'nosniff'
+            });
+            response.end(JSON.stringify({ error: 'Nội dung yêu cầu vượt quá giới hạn cho phép.' }));
+            return;
+        }
+        request.body = Buffer.concat(chunks).toString('utf8');
+        require('../api/content-translation')(request, response);
+    });
+    request.on('error', () => sendText(response, 400, 'Bad Request'));
+}
+
 function createDlegalServer() {
     return http.createServer((request, response) => {
     const requestUrl = new URL(request.url || '/', `http://${HOST}:${PORT}`);
@@ -152,6 +181,10 @@ function createDlegalServer() {
     }
     if (requestUrl.pathname === '/api/chat') {
         handleApiChat(request, response);
+        return;
+    }
+    if (requestUrl.pathname === '/api/content-translation') {
+        handleContentTranslation(request, response);
         return;
     }
 
