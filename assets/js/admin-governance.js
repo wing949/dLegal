@@ -887,7 +887,111 @@
             status.dataset.variant = state.status.variant;
             status.hidden = false;
         }
-        const groups = document.createElement('div'); groups.className = `admin-governance-section-list is-columns-${state.layoutColumns}`;
+        const groups = document.createElement('div'); groups.className = 'admin-governance-section-list is-columns-2';
+
+        // 1. LEFT CARD: Lộ trình và biểu mẫu pháp lý
+        if (allowed('roadmap')) {
+            const group = document.createElement('section');
+            group.className = 'admin-governance-section';
+            group.dataset.governanceCard = 'roadmap';
+
+            const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
+            const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-diagram-project'; glyph.setAttribute('aria-hidden', 'true');
+            const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
+            const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý');
+            const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.');
+            sectionCopy.append(sectionTitle, sectionDescription);
+            const addNodeBtn = button(tr('governance.roadmap.add', 'Thêm nhánh'), 'add-roadmap-node', 'plus', true);
+            headline.append(glyph, sectionCopy, addNodeBtn);
+
+            renderingGroupedSection = true;
+            let content;
+            try { content = renderRoadmap(); } finally { renderingGroupedSection = false; }
+            group.append(headline, content);
+            groups.append(group);
+        }
+
+        // 2. RIGHT CARD: MERGED RIGHT COLUMN (Cảnh báo thời hạn + Cấu hình AI + Truy cập theo dự án)
+        if (allowed('notifications') || allowed('ai') || allowed('projectAccess')) {
+            const group = document.createElement('section');
+            group.className = 'admin-governance-section';
+            group.dataset.governanceCard = 'rightMerged';
+
+            const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
+            const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-sliders'; glyph.setAttribute('aria-hidden', 'true');
+            const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
+            const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.rightMerged.title', 'Cấu hình Cảnh báo, AI & Quyền truy cập');
+            const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.rightMerged.description', 'Thiết lập mốc nhắc việc, trợ lý AI và cấp quyền riêng theo từng dự án.');
+            sectionCopy.append(sectionTitle, sectionDescription);
+            headline.append(glyph, sectionCopy);
+
+            const mergedBody = document.createElement('div');
+            mergedBody.className = 'admin-governance-merged-view';
+
+            if (allowed('notifications')) {
+                const subBlock1 = document.createElement('div'); subBlock1.className = 'admin-governance-sub-block';
+                const subHead1 = document.createElement('div'); subHead1.className = 'admin-governance-sub-head';
+                const icon1 = document.createElement('i'); icon1.className = 'fa-solid fa-bell';
+                const textWrap1 = document.createElement('div');
+                const t1 = document.createElement('div'); t1.className = 'admin-governance-sub-title'; t1.textContent = tr('governance.notifications.title', 'Cảnh báo thời hạn');
+                const d1 = document.createElement('div'); d1.className = 'admin-governance-sub-desc'; d1.textContent = tr('governance.notifications.description', 'Thiết lập mốc nhắc việc và cảnh báo cho người phụ trách.');
+                textWrap1.append(t1, d1); subHead1.append(icon1, textWrap1);
+                renderingGroupedSection = true;
+                let content1; try { content1 = renderNotifications(); } finally { renderingGroupedSection = false; }
+                subBlock1.append(subHead1, content1); mergedBody.append(subBlock1);
+            }
+
+            if (allowed('ai')) {
+                const subBlock2 = document.createElement('div'); subBlock2.className = 'admin-governance-sub-block';
+                const subHead2 = document.createElement('div'); subHead2.className = 'admin-governance-sub-head';
+                const icon2 = document.createElement('i'); icon2.className = 'fa-solid fa-wand-magic-sparkles';
+                const textWrap2 = document.createElement('div');
+                const t2 = document.createElement('div'); t2.className = 'admin-governance-sub-title'; t2.textContent = tr('governance.ai.title', 'Cấu hình AI và tri thức nội bộ');
+                const d2 = document.createElement('div'); d2.className = 'admin-governance-sub-desc'; d2.textContent = tr('governance.ai.description', 'Chọn mô hình, phong cách trả lời và tài liệu ngữ cảnh.');
+                textWrap2.append(t2, d2); subHead2.append(icon2, textWrap2);
+                renderingGroupedSection = true;
+                let content2; try { content2 = renderAi(); } finally { renderingGroupedSection = false; }
+                subBlock2.append(subHead2, content2); mergedBody.append(subBlock2);
+            }
+
+            if (allowed('projectAccess')) {
+                const subBlock3 = document.createElement('div'); subBlock3.className = 'admin-governance-sub-block';
+                const subHead3 = document.createElement('div'); subHead3.className = 'admin-governance-sub-head';
+                const icon3 = document.createElement('i'); icon3.className = 'fa-solid fa-user-shield';
+                const textWrap3 = document.createElement('div');
+                const t3 = document.createElement('div'); t3.className = 'admin-governance-sub-title'; t3.textContent = tr('governance.access.title', 'Truy cập theo dự án');
+                const d3 = document.createElement('div'); d3.className = 'admin-governance-sub-desc'; d3.textContent = tr('governance.access.description', 'Cấp quyền Viewer hoặc Editor bổ sung cho một dự án cụ thể.');
+                textWrap3.append(t3, d3); subHead3.append(icon3, textWrap3);
+                renderingGroupedSection = true;
+                let content3; try { content3 = renderProjectAccess(); } finally { renderingGroupedSection = false; }
+                subBlock3.append(subHead3, content3); mergedBody.append(subBlock3);
+            }
+
+            group.append(headline, mergedBody);
+            groups.append(group);
+        }
+
+        // 3. BOTTOM CARD: AUDIT LOG (FULL WIDTH 2 COLUMNS)
+        if (allowed('audit')) {
+            const group = document.createElement('section');
+            group.className = 'admin-governance-section admin-governance-field-wide';
+            group.dataset.governanceCard = 'audit';
+
+            const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
+            const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-clipboard-list'; glyph.setAttribute('aria-hidden', 'true');
+            const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
+            const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.audit.title', 'Nhật ký hệ thống');
+            const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.audit.description', 'Theo dõi thao tác và thông tin truy vết toàn hệ thống.');
+            sectionCopy.append(sectionTitle, sectionDescription);
+            const refreshAuditBtn = button(state.auditEvents ? tr('governance.refresh', 'Làm mới') : tr('governance.audit.load', 'Tải nhật ký'), 'load-audit', 'rotate', true);
+            headline.append(glyph, sectionCopy, refreshAuditBtn);
+
+            renderingGroupedSection = true;
+            let content; try { content = renderAudit(); } finally { renderingGroupedSection = false; }
+            group.append(headline, content);
+            groups.append(group);
+        }
+
         const sections = [
             ['roadmap', 'fa-diagram-project', tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'), tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.'), renderRoadmap],
             ['notifications', 'fa-bell', tr('governance.notifications.title', 'Cảnh báo thời hạn'), tr('governance.notifications.description', 'Thiết lập mốc nhắc việc và cảnh báo cho người phụ trách.'), renderNotifications],
@@ -896,21 +1000,7 @@
             ['audit', 'fa-clipboard-list', tr('governance.audit.title', 'Nhật ký hệ thống'), tr('governance.audit.description', 'Theo dõi thao tác và thông tin truy vết.'), renderAudit],
             ['analytics', 'fa-chart-line', tr('governance.analytics.title', 'Phân tích điểm nghẽn'), tr('governance.analytics.description', 'Tổng hợp dự án và đầu việc cần theo dõi.'), renderAnalytics],
         ];
-        sections.filter(([view]) => allowed(view)).forEach(([view, icon, heading, note, renderer]) => {
-            const group = document.createElement('section'); group.className = 'admin-governance-section'; group.dataset.governanceCard = view;
-            if (view === 'audit') group.classList.add('admin-governance-field-wide');
-            if (view === 'analytics') group.hidden = true;
-            const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
-            const glyph = document.createElement('i'); glyph.className = `fa-solid ${icon}`; glyph.setAttribute('aria-hidden', 'true');
-            const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
-            const sectionTitle = document.createElement('strong'); sectionTitle.textContent = heading;
-            const sectionDescription = document.createElement('span'); sectionDescription.textContent = note;
-            sectionCopy.append(sectionTitle, sectionDescription); headline.append(glyph, sectionCopy);
-            renderingGroupedSection = true;
-            let content;
-            try { content = renderer(); } finally { renderingGroupedSection = false; }
-            group.append(headline, content); groups.append(group);
-        });
+
         shell.append(header, status, groups); target.append(shell);
     }
 

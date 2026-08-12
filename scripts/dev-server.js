@@ -7,10 +7,15 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 
 function loadLocalEnv() {
-    const envPath = path.join(ROOT, '.env');
-    if (!fs.existsSync(envPath)) return;
-    try {
-        const content = fs.readFileSync(envPath, 'utf8');
+    // `.env.local` chứa credential chỉ dùng trên máy phát triển và đã được
+    // gitignore. `.env` giữ các mặc định không bí mật. Giá trị trong file ưu
+    // tiên hoặc process hiện tại không bị file đọc sau ghi đè.
+    const envPaths = ['.env.local', '.env'].map(fileName => path.join(ROOT, fileName));
+    const loadedKeys = new Set();
+    envPaths.forEach(envPath => {
+        if (!fs.existsSync(envPath)) return;
+        try {
+            const content = fs.readFileSync(envPath, 'utf8');
         content.split(/\r?\n/).forEach(line => {
             const trimmed = line.trim();
             if (!trimmed || trimmed.startsWith('#')) return;
@@ -21,16 +26,46 @@ function loadLocalEnv() {
                 if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
                     value = value.slice(1, -1);
                 }
-                if (!process.env[key] && value) {
+                if (!loadedKeys.has(key) && !process.env[key] && value && value !== '[SENSITIVE]') {
                     process.env[key] = value;
+                    loadedKeys.add(key);
                 }
             }
         });
-    } catch (_err) {
-        // Ignore read errors
-    }
+        } catch (_err) {
+            // Bỏ qua file local không đọc được; API sẽ trả lỗi cấu hình rõ ràng.
+        }
+    });
 }
 loadLocalEnv();
+
+function loadFirebaseCliCredential() {
+    if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.GOOGLE_APPLICATION_CREDENTIALS) return;
+    try {
+        const globalRoot = process.platform === 'win32'
+            ? path.join(process.env.APPDATA || '', 'npm', 'node_modules')
+            : path.join(process.env.HOME || '', '.npm-global', 'lib', 'node_modules');
+        const { configstore } = require(path.join(globalRoot, 'firebase-tools', 'lib', 'configstore'));
+        const firebaseApi = require(path.join(globalRoot, 'firebase-tools', 'lib', 'api'));
+        const tokens = configstore.get('tokens');
+        if (!tokens?.refresh_token) return;
+        const credential = {
+            client_id: firebaseApi.clientId(),
+            client_secret: firebaseApi.clientSecret(),
+            refresh_token: tokens.refresh_token,
+            type: 'authorized_user',
+            quota_project_id: process.env.FIREBASE_PROJECT_ID || 'dlegal-7678-c7a28'
+        };
+        const credentialDirectory = path.join(ROOT, '.firebase');
+        const credentialPath = path.join(credentialDirectory, 'dlegal-local-adc.json');
+        fs.mkdirSync(credentialDirectory, { recursive: true });
+        fs.writeFileSync(credentialPath, JSON.stringify(credential), { encoding: 'utf8', mode: 0o600 });
+        process.env.GOOGLE_APPLICATION_CREDENTIALS = credentialPath;
+    } catch (_error) {
+        // Không có Firebase CLI login: dev server sẽ báo thiếu credential khi gọi Auth RPC.
+    }
+}
+loadFirebaseCliCredential();
 
 const PORT = Number.parseInt(process.env.PORT || '4173', 10);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -84,8 +119,8 @@ function sendText(response, statusCode, message) {
 }
 
 function handleAuthRpc(request, response) {
-    if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-        console.warn('[dev-server] Cảnh báo: Thiếu FIREBASE_SERVICE_ACCOUNT_JSON. Tạo file .env từ .env.example để xác thực Firebase Auth trên localhost.');
+    if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+        console.warn('[dev-server] Cảnh báo: Thiếu Firebase Admin credential. Hãy đăng nhập Firebase CLI hoặc cấu hình FIREBASE_SERVICE_ACCOUNT_JSON.');
     }
     if (request.method !== 'POST') {
         require('../api/auth-rpc')(request, response);
