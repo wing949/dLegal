@@ -19,6 +19,7 @@ const WORK_ITEMS_COLLECTION = "dlegal_project_work_items";
 const GOVERNANCE_SETTING_IDS = Object.freeze(["roadmap", "taxonomy", "notifications", "ai"]);
 const PROJECT_ACCESS_ROLES = Object.freeze(["viewer", "editor"]);
 const AI_STYLES = Object.freeze(["professional", "concise", "detailed"]);
+const TAXONOMY_STATUS_CODES = Object.freeze(["draft", "active", "archived"]);
 const DEFAULT_AI_MODEL = "z-ai/glm-5.2";
 
 function allowedAiModels() {
@@ -125,7 +126,7 @@ function defaultRoadmap() {
 }
 
 function defaultTaxonomy() {
-  return { documentTypes: [], fields: [], statuses: ["draft", "active", "archived"] };
+  return { documentTypes: [], fields: [], statuses: [...TAXONOMY_STATUS_CODES] };
 }
 
 function defaultNotifications() {
@@ -217,7 +218,8 @@ function normalizeTaxonomy(value) {
   return {
     documentTypes: list(input.documentTypes || [], "Document types", 80),
     fields: list(input.fields || [], "Fields", 80),
-    statuses: list(input.statuses || ["draft", "active", "archived"], "Statuses", 20),
+    // Lifecycle values are system codes, not a user-managed legal taxonomy.
+    statuses: [...TAXONOMY_STATUS_CODES],
   };
 }
 
@@ -365,6 +367,17 @@ async function getGovernanceOverview({ db, actor }) {
     projectAccess: accessSnapshot ? accessSnapshot.docs.map(snapshot => publicProjectAccess(snapshot.id, snapshot.data()))
       .sort((left, right) => left.projectId.localeCompare(right.projectId, "vi") || left.uid.localeCompare(right.uid)) : [],
     projects,
+  };
+}
+
+async function getLegalTaxonomy({ db, actor }) {
+  assertPermission(actor, PERMISSIONS.WORKSPACE_ACCESS, "Workspace access is required.");
+  const snapshot = await settingsRef(db, "taxonomy").get();
+  const taxonomy = publicSettings(snapshot.exists ? snapshot.data() : null, defaultTaxonomy());
+  return {
+    revision: taxonomy.revision,
+    documentTypes: Array.isArray(taxonomy.documentTypes) ? taxonomy.documentTypes : [],
+    fields: Array.isArray(taxonomy.fields) ? taxonomy.fields : [],
   };
 }
 
@@ -729,6 +742,7 @@ module.exports = {
   allowedAiModels,
   getExecutiveAnalytics,
   getGovernanceOverview,
+  getLegalTaxonomy,
   hasProjectEditorAccess,
   listMyProjectAccess,
   listAuditEvents,

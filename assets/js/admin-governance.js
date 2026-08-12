@@ -152,7 +152,7 @@
     function iconButton(label, action, icon) {
         const element = document.createElement('button');
         element.type = 'button';
-        element.className = 'admin-icon-button';
+        element.className = 'auth-button auth-button-secondary auth-button-small admin-icon-button';
         element.dataset.governanceAction = action;
         element.title = label;
         element.setAttribute('aria-label', label);
@@ -267,7 +267,6 @@
             taxonomy: {
                 documentTypes: (overview.taxonomy?.documentTypes || []).join('\n'),
                 fields: (overview.taxonomy?.fields || []).join('\n'),
-                statuses: (overview.taxonomy?.statuses || []).join(', '),
             },
             notifications: clone(overview.notifications || {}),
             ai: clone(overview.ai || {}),
@@ -359,20 +358,25 @@
         fileInput.accept = accept;
         fileInput.dataset.governanceFileKind = kind;
         const trigger = document.createElement('label');
-        trigger.className = 'auth-button auth-button-secondary auth-button-small';
+        trigger.className = 'admin-governance-file-control';
         trigger.htmlFor = id;
+        const triggerButton = document.createElement('span');
+        triggerButton.className = 'admin-governance-file-trigger';
         const glyph = document.createElement('i');
         glyph.className = 'fa-solid fa-paperclip';
         glyph.setAttribute('aria-hidden', 'true');
         const triggerText = document.createTextNode(` ${tr('governance.file.choose', 'Chọn tệp')}`);
-        trigger.append(glyph, triggerText);
+        triggerButton.append(glyph, triggerText);
         const summary = document.createElement('span');
         summary.className = 'admin-governance-file-summary';
+        summary.setAttribute('aria-live', 'polite');
         const pending = state.pendingFiles[kind] || [];
         summary.textContent = pending.length
             ? tr('governance.file.selected', 'Đã chọn {count} tệp', { count: pending.length })
             : tr('governance.file.none', 'Chưa chọn tệp');
-        wrapper.append(fileInput, trigger, summary);
+        summary.title = summary.textContent;
+        trigger.append(triggerButton, summary);
+        wrapper.append(fileInput, trigger);
         if (pending.length) {
             const clear = iconButton(tr('governance.file.clear', 'Bỏ tệp đã chọn'), `clear-${kind}-files`, 'xmark');
             wrapper.append(clear);
@@ -481,21 +485,30 @@
         const data = state.drafts.taxonomy || {};
         panel.append(sectionHeader(
             tr('governance.taxonomy.title', 'Danh mục pháp lý'),
-            tr('governance.taxonomy.description', 'Chuẩn hóa loại văn bản, lĩnh vực và trạng thái dùng trong kho tài liệu.')
+            tr('governance.taxonomy.description', 'Chuẩn hóa loại văn bản và lĩnh vực để gợi ý khi người dùng thêm văn bản trong Thư viện.')
         ));
         const grid = formGrid();
         const documentTypes = input(data.documentTypes || '', { textarea: true, rows: 5, maxlength: 4000, placeholder: tr('governance.taxonomy.documentTypesPlaceholder', 'Mỗi dòng một loại văn bản') });
         documentTypes.id = 'governanceTaxonomyDocumentTypes';
         const fields = input(data.fields || '', { textarea: true, rows: 5, maxlength: 4000, placeholder: tr('governance.taxonomy.fieldsPlaceholder', 'Mỗi dòng một lĩnh vực') });
         fields.id = 'governanceTaxonomyFields';
-        const statuses = input(data.statuses || '', { maxlength: 500, placeholder: 'draft, active, archived' });
-        statuses.id = 'governanceTaxonomyStatuses';
         grid.append(
             label(tr('governance.taxonomy.documentTypes', 'Loại văn bản'), documentTypes),
             label(tr('governance.taxonomy.fields', 'Lĩnh vực pháp lý'), fields),
-            label(tr('governance.taxonomy.statuses', 'Trạng thái'), statuses),
         );
-        panel.append(grid);
+        const userAppHint = document.createElement('p');
+        userAppHint.className = 'admin-governance-taxonomy-hint';
+        userAppHint.textContent = tr(
+            'governance.taxonomy.userAppHint',
+            'Danh mục này xuất hiện dưới dạng gợi ý khi người dùng thêm văn bản trong Thư viện.'
+        );
+        const lifecycle = document.createElement('p');
+        lifecycle.className = 'admin-governance-taxonomy-system-status';
+        lifecycle.textContent = tr(
+            'governance.taxonomy.systemStatus',
+            'Trạng thái văn bản do hệ thống quản lý: Bản nháp, Đang áp dụng và Lưu trữ.'
+        );
+        panel.append(grid, userAppHint, lifecycle);
         appendReasonAndSave(panel, 'save-taxonomy', tr('governance.saveTaxonomy', 'Lưu danh mục'));
         return panel;
     }
@@ -556,11 +569,16 @@
         basis.dataset.roadmapField = 'legalBasis';
         const active = document.createElement('input');
         active.type = 'checkbox';
+        active.className = 'admin-governance-switch-input';
         active.checked = node.active !== false;
         active.dataset.roadmapField = 'active';
         const activeLabel = document.createElement('label');
-        activeLabel.className = 'admin-governance-toggle';
-        activeLabel.append(active, document.createTextNode(tr('governance.roadmap.active', 'Đang áp dụng')));
+        activeLabel.className = 'admin-governance-toggle admin-governance-switch';
+        active.setAttribute('role', 'switch');
+        const activeTrack = document.createElement('span');
+        activeTrack.className = 'admin-governance-switch-track';
+        activeTrack.setAttribute('aria-hidden', 'true');
+        activeLabel.append(active, activeTrack, document.createTextNode(tr('governance.roadmap.active', 'Đang áp dụng')));
         const files = document.createElement('div');
         files.className = 'admin-governance-roadmap-files';
         const filesTitle = document.createElement('span');
@@ -633,11 +651,16 @@
             body.dataset.notificationField = 'body';
             const enabled = document.createElement('input');
             enabled.type = 'checkbox';
+            enabled.className = 'admin-governance-switch-input';
             enabled.checked = template.enabled !== false;
             enabled.dataset.notificationField = 'enabled';
             const enabledLabel = document.createElement('label');
-            enabledLabel.className = 'admin-governance-toggle';
-            enabledLabel.append(enabled, document.createTextNode(tr('governance.enabled', 'Đang bật')));
+            enabledLabel.className = 'admin-governance-toggle admin-governance-switch';
+            enabled.setAttribute('role', 'switch');
+            const enabledTrack = document.createElement('span');
+            enabledTrack.className = 'admin-governance-switch-track';
+            enabledTrack.setAttribute('aria-hidden', 'true');
+            enabledLabel.append(enabled, enabledTrack, document.createTextNode(tr('governance.enabled', 'Đang bật')));
             header.append(heading, enabledLabel);
             const fields = document.createElement('div');
             fields.className = 'admin-governance-template-fields';
@@ -727,8 +750,9 @@
         const parent = select([{ value: '', label: tr('governance.organization.noParent', 'Không có đơn vị cha') }, ...departments.filter(department => department.id !== editing?.id).map(department => ({ value: department.id, label: department.name }))], draft.parentId || ''); parent.id = 'governanceDepartmentParent';
         const manager = select(memberOptions(), draft.managerUid || ''); manager.id = 'governanceDepartmentManager';
         const deputy = select(memberOptions(), draft.deputyUid || ''); deputy.id = 'governanceDepartmentDeputy';
-        const active = document.createElement('input'); active.type = 'checkbox'; active.id = 'governanceDepartmentActive'; active.checked = draft.active !== false;
-        const activeLabel = document.createElement('label'); activeLabel.className = 'admin-governance-toggle'; activeLabel.append(active, document.createTextNode(tr('governance.organization.active', 'Đang hoạt động')));
+        const active = document.createElement('input'); active.type = 'checkbox'; active.className = 'admin-governance-switch-input'; active.id = 'governanceDepartmentActive'; active.checked = draft.active !== false; active.setAttribute('role', 'switch');
+        const activeTrack = document.createElement('span'); activeTrack.className = 'admin-governance-switch-track'; activeTrack.setAttribute('aria-hidden', 'true');
+        const activeLabel = document.createElement('label'); activeLabel.className = 'admin-governance-toggle admin-governance-switch'; activeLabel.append(active, activeTrack, document.createTextNode(tr('governance.organization.active', 'Đang hoạt động')));
         form.append(label(tr('governance.organization.code', 'Mã đơn vị'), code), label(tr('governance.organization.name', 'Tên đơn vị'), name), label(tr('governance.organization.parent', 'Đơn vị cha'), parent), label(tr('governance.organization.manager', 'Trưởng phòng'), manager), label(tr('governance.organization.deputy', 'Phó phòng'), deputy), activeLabel);
         const formActions = document.createElement('div'); formActions.className = 'admin-governance-form-actions';
         formActions.append(button(editing ? tr('governance.organization.update', 'Lưu phòng ban') : tr('governance.organization.add', 'Thêm phòng ban'), 'save-department', editing ? 'floppy-disk' : 'plus'));
@@ -946,7 +970,6 @@
             state.drafts.taxonomy = {
                 documentTypes: byId('governanceTaxonomyDocumentTypes')?.value || '',
                 fields: byId('governanceTaxonomyFields')?.value || '',
-                statuses: byId('governanceTaxonomyStatuses')?.value || '',
             };
         }
         if (state.activeView === 'notifications') {
@@ -1008,12 +1031,11 @@
         const value = {
             documentTypes: parseTaxonomyList(state.drafts.taxonomy.documentTypes),
             fields: parseTaxonomyList(state.drafts.taxonomy.fields),
-            statuses: parseTaxonomyList(state.drafts.taxonomy.statuses),
         };
         state.overview.taxonomy = await client().call('saveGovernanceSetting', {
             scope: 'taxonomy', value, expectedRevision: state.overview.taxonomy.revision || 0, reason,
         });
-        state.drafts.taxonomy = { documentTypes: value.documentTypes.join('\n'), fields: value.fields.join('\n'), statuses: value.statuses.join(', ') };
+        state.drafts.taxonomy = { documentTypes: value.documentTypes.join('\n'), fields: value.fields.join('\n') };
         state.reasons['save-taxonomy'] = ''; showToast(tr('governance.saved', 'Đã lưu thay đổi.')); render();
     }
 

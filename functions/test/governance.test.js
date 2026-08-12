@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { APP_STATE_PATH } = require("../src/deleted-projects");
 const {
   allowedAiModels,
+  getLegalTaxonomy,
   getGovernanceOverview,
   hasProjectEditorAccess,
   getExecutiveAnalytics,
@@ -104,6 +105,39 @@ class Db {
 }
 
 const owner = { uid: "owner-1", role: "owner" };
+
+test("legal taxonomy is readable by workspace members and lifecycle codes remain system-controlled", async () => {
+  const db = new Db({
+    "dlegal_governance_settings/taxonomy": {
+      revision: 4,
+      value: {
+        documentTypes: ["Luật", "Nghị định"],
+        fields: ["Quy hoạch", "Xây dựng"],
+        statuses: ["custom-status"],
+      },
+    },
+  });
+  const taxonomy = await getLegalTaxonomy({ db, actor: { uid: "member-1", role: "viewer" } });
+  assert.deepEqual(taxonomy, {
+    revision: 4,
+    documentTypes: ["Luật", "Nghị định"],
+    fields: ["Quy hoạch", "Xây dựng"],
+  });
+
+  const saved = await saveGovernanceSetting({
+    db,
+    actor: owner,
+    scope: "taxonomy",
+    value: {
+      documentTypes: ["Luật"],
+      fields: ["Quy hoạch"],
+      statuses: ["custom-status"],
+    },
+    expectedRevision: 4,
+    reason: "Chuẩn hóa danh mục pháp lý.",
+  });
+  assert.deepEqual(saved.statuses, ["draft", "active", "archived"]);
+});
 
 test("department hierarchy rejects indirect cycles", async () => {
   const db = new Db({

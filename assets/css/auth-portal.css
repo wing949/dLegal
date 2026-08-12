@@ -1099,16 +1099,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-icon-button {
-    display: grid;
+    display: inline-flex;
+    flex: 0 0 34px;
     width: 34px;
     height: 34px;
     padding: 0;
-    place-items: center;
-    border: 1px solid var(--auth-border);
-    border-radius: var(--radius-control);
+    align-items: center;
+    justify-content: center;
     color: #52647b;
-    background: #fff;
-    cursor: pointer;
 }
 
 .admin-icon-button:hover {
@@ -1880,6 +1878,57 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 8px;
 }
 
+.admin-governance-file-picker {
+    flex: 1 1 240px;
+}
+
+.admin-governance-file-control {
+    display: flex;
+    flex: 1 1 180px;
+    min-width: 0;
+    min-height: 34px;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 8px;
+    border: 1px dashed color-mix(in srgb, var(--auth-blue) 40%, var(--auth-border));
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--auth-blue) 3%, #fff);
+    color: var(--auth-muted);
+    cursor: pointer;
+}
+
+.admin-governance-file-control:hover,
+.admin-governance-file-picker:focus-within .admin-governance-file-control {
+    border-color: var(--auth-blue);
+    background: color-mix(in srgb, var(--auth-blue) 6%, #fff);
+}
+
+.admin-governance-file-picker:focus-within .admin-governance-file-control {
+    box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.12);
+}
+
+.admin-governance-file-trigger {
+    display: inline-flex;
+    flex: 0 0 auto;
+    min-height: 26px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    border: 1px solid color-mix(in srgb, var(--auth-blue) 30%, transparent);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--auth-blue) 12%, #fff);
+    color: var(--auth-blue);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+}
+
+.admin-governance-file-control:hover .admin-governance-file-trigger,
+.admin-governance-file-picker:focus-within .admin-governance-file-trigger {
+    border-color: var(--auth-blue);
+    background: var(--auth-blue);
+    color: #fff;
+}
+
 .admin-governance-table .admin-governance-row-actions {
     justify-content: flex-end;
 }
@@ -1970,6 +2019,73 @@ body.auth-page.auth-landing-page .auth-login-shell {
     color: var(--auth-ink);
     font-size: var(--font-size-sm);
     white-space: nowrap;
+}
+
+.admin-governance-switch {
+    position: relative;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.admin-governance-switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    opacity: 0;
+}
+
+.admin-governance-switch-track {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    flex: 0 0 auto;
+    border-radius: var(--radius-pill);
+    background: #94a3b8;
+}
+
+.admin-governance-switch-track::after {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    content: '';
+    transition: transform 0.15s ease;
+}
+
+.admin-governance-switch input:checked + .admin-governance-switch-track {
+    background: var(--auth-blue);
+}
+
+.admin-governance-switch input:checked + .admin-governance-switch-track::after {
+    transform: translateX(16px);
+}
+
+.admin-governance-switch input:focus-visible + .admin-governance-switch-track {
+    outline: 3px solid rgba(47, 109, 246, 0.28);
+    outline-offset: 2px;
+}
+
+.admin-governance-taxonomy-hint,
+.admin-governance-taxonomy-system-status {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-control);
+    color: var(--auth-ink);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+}
+
+.admin-governance-taxonomy-hint {
+    background: var(--auth-blue-soft);
+}
+
+.admin-governance-taxonomy-system-status {
+    background: #f8fafc;
 }
 
 .admin-governance-rag {
@@ -3138,6 +3254,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-governance-file-picker .auth-button,
+    .admin-governance-file-picker .admin-governance-file-control,
     .admin-governance-resource-upload .auth-button,
     .admin-governance-form-actions .auth-button {
         width: 100%;
