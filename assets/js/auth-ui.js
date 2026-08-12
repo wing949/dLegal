@@ -23,18 +23,6 @@
     });
     const roleLabel = role => window.DLegalI18n?.t?.(`role.${role}`, {}, ROLE_LABELS[role] || role) || ROLE_LABELS[role] || role;
 
-    function getAuthErrorMessage(error) {
-        const code = String(error?.code || '');
-        const messages = {
-            'auth/popup-closed-by-user': 'Cửa sổ đăng nhập đã được đóng trước khi hoàn tất.',
-            'auth/popup-blocked': 'Trình duyệt đang chặn cửa sổ đăng nhập. Hãy cho phép popup rồi thử lại.',
-            'auth/unauthorized-domain': 'Tên miền này chưa được Firebase cho phép đăng nhập.',
-            'auth/operation-not-allowed': 'Phương thức đăng nhập Google chưa được bật.',
-            'auth/network-request-failed': 'Không thể kết nối tới dịch vụ đăng nhập. Hãy kiểm tra mạng.'
-        };
-        return messages[code] || error?.message || 'Không thể đăng nhập. Vui lòng thử lại.';
-    }
-
     function setModalError(message = '') {
         const element = byId('authModalError');
         if (!element) return;

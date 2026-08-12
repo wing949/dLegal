@@ -126,15 +126,6 @@ function isVietnamNonWorkingDay(date) {
     return years.some(year => getVietnamHolidayDates(year).has(getDateKey(date)));
 }
 
-function countWorkingDaysInclusive(startDate, endDate) {
-    if (!startDate || !endDate || endDate < startDate) return 0;
-    let count = 0;
-    for (let cursor = new Date(startDate); cursor <= endDate; cursor = addCalendarDays(cursor, 1)) {
-        if (!isVietnamNonWorkingDay(cursor)) count += 1;
-    }
-    return count;
-}
-
 function addWorkingDays(startDate, workingDays) {
     const total = Math.max(1, Number(workingDays) || 1);
     let cursor = new Date(startDate);
@@ -231,22 +222,6 @@ function renderStepDurationInput(project, stepId, startDate, deadline, disabled 
             onchange="event.stopPropagation(); updateStepDuration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, this.value);"
         >
     `;
-}
-
-function syncStepDurationFromDates(project, stepId) {
-    if (!project.stepDurations) project.stepDurations = {};
-    const start = parseDateInput(project.startDates?.[stepId]);
-    const end = parseDateInput(project.deadlines?.[stepId]);
-    if (!start || !end || end < start) {
-        delete project.stepDurations[stepId];
-        return;
-    }
-    const duration = countProjectWorkingDaysInclusive(project, start, end);
-    if (duration > 0) {
-        project.stepDurations[stepId] = duration;
-    } else {
-        delete project.stepDurations[stepId];
-    }
 }
 
 function setTrackerChartPage(kind, page) {
@@ -844,14 +819,6 @@ async function ensureProjectCreationScheduleTemplate({ force = false } = {}) {
         renderProjectCreationSchedulePreview();
         return null;
     }
-}
-
-function updateProjectCreationScheduleMode() {
-    void ensureProjectCreationScheduleTemplate();
-}
-
-function retryProjectCreationScheduleTemplate() {
-    void ensureProjectCreationScheduleTemplate({ force: true });
 }
 
 const trackerMyWorkState = {
@@ -2958,46 +2925,6 @@ function getTrackerProjectStats(projectList = projects) {
     }, { total: 0, done: 0, inProgress: 0, overdue: 0, dueSoon: 0 });
 }
 
-function updateDashboardDonutChart(stats) {
-    const totalCount = stats.total || 0;
-    const parts = [
-        { value: stats.done || 0, color: 'var(--accent-green)' },
-        { value: stats.inProgress || 0, color: 'var(--accent-orange)' },
-        { value: stats.overdue || 0, color: 'var(--accent-red)' },
-        { value: stats.dueSoon || 0, color: 'var(--accent-purple)' }
-    ];
-
-    const setText = (id, value) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = value;
-    };
-
-    setText('donutTotalCount', totalCount);
-    setText('donutDoneProcedures', `${stats.done} (${formatPercent(stats.done, totalCount)})`);
-    setText('donutInProgressProcedures', `${stats.inProgress} (${formatPercent(stats.inProgress, totalCount)})`);
-    setText('donutOverdue', `${stats.overdue} (${formatPercent(stats.overdue, totalCount)})`);
-    setText('donutDueSoonProcedures', `${stats.dueSoon} (${formatPercent(stats.dueSoon, totalCount)})`);
-    setText('donutOnTrack', stats.done);
-    setText('donutWarning', stats.dueSoon);
-
-    const svgEl = document.getElementById('donutChartSvg');
-    if (!svgEl) return;
-
-    if (totalCount === 0) {
-        svgEl.innerHTML = `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--panel-border)" stroke-width="4.5"></circle>`;
-        return;
-    }
-
-    let offset = 0;
-    svgEl.innerHTML = parts.map(part => {
-        if (!part.value) return '';
-        const percent = (part.value / totalCount) * 100;
-        const circle = `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="${part.color}" stroke-width="5" stroke-dasharray="${percent} ${100 - percent}" stroke-dashoffset="${-offset}" stroke-linecap="round"></circle>`;
-        offset += percent;
-        return circle;
-    }).join('');
-}
-
 function formatPercent(value, total) {
     if (!total) return '0%';
     return `${((value / total) * 100).toFixed(1)}%`;
@@ -3011,10 +2938,6 @@ function getProjectOwner(project) {
         3: 'Công ty CP Gamma'
     };
     return owners[project.id] || 'Chủ đầu tư đang cập nhật';
-}
-
-function getLocationLabel(location) {
-    return location === 'kcn' ? 'KCN/CCN tập trung' : 'Đất riêng lẻ';
 }
 
 function renderProjectRenderings(project) {
@@ -3180,13 +3103,6 @@ function resetTrackerFilters() {
     renderTracker();
 }
 
-function syncTrackerTableSearch(value) {
-    const tableSearch = document.getElementById('trackerTableSearchInput');
-    if (tableSearch) tableSearch.value = value;
-    resetTrackerChartPaging();
-    renderTracker();
-}
-
 function syncTrackerChartFiltersFromMain() {
     const pairs = [
         ['trackerStatusFilter', 'trackerChartStatusFilter'],
@@ -3216,14 +3132,6 @@ function handleTrackerChartFilters() {
     if (scaleFilter) scaleFilter.value = 'all';
 
     handleTrackerFilters();
-}
-
-function showTrackerAlerts() {
-    const statusFilter = document.getElementById('trackerStatusFilter');
-    if (statusFilter) statusFilter.value = 'overdue';
-    currentProjFilter = 'overdue';
-    resetTrackerChartPaging();
-    renderTracker();
 }
 
 function ensureWorkspaceDeadlineNotificationsSubscription() {
@@ -3470,17 +3378,6 @@ function openSearchDoc(sttId) {
     closeGlobalSearchResults();
     switchTab('library');
     openDocModal(sttId);
-}
-
-function showTrackerSchedule() {
-    const statusFilter = document.getElementById('trackerStatusFilter');
-    if (statusFilter) statusFilter.value = 'warning';
-    currentProjFilter = 'warning';
-    renderTracker();
-}
-
-function showTrackerHelp() {
-    alert('Dashboard Tổng quan dự án cho phép lọc dự án theo trạng thái, vị trí, quy mô; bấm từng dòng dự án để mở hồ sơ chi tiết; dùng form bên trái để khởi tạo dự án mới.');
 }
 
 function formatDeletedProjectTimestamp(value) {
@@ -4943,29 +4840,6 @@ function initTrackerGanttPan() {
     wrap.onlostpointercapture = stopPan;
 }
 
-function renderTrackerProgressBreakdown(stats) {
-    const holder = document.getElementById('trackerProgressBreakdown');
-    if (!holder) return;
-
-    const rows = [
-        { label: 'Đã hoàn thành', value: stats.done, color: 'green' },
-        { label: 'Đang thực hiện', value: stats.inProgress, color: 'orange' },
-        { label: 'Quá hạn', value: stats.overdue, color: 'red' },
-        { label: 'Sắp đến hạn (7 ngày)', value: stats.dueSoon, color: 'purple' }
-    ];
-
-    holder.innerHTML = rows.map(row => {
-        const pct = stats.total ? Math.round((row.value / stats.total) * 100) : 0;
-        return `
-                    <div class="tracker-progress-row">
-                        <span>${row.label}</span>
-                        <div class="tracker-progress-track"><i class="${row.color}" style="width:${pct}%" aria-hidden="true"></i></div>
-                        <strong>${formatPercent(row.value, stats.total)}</strong>
-                    </div>
-                `;
-    }).join('');
-}
-
 function getStepProcedureProgress(stepId, projectList = projects) {
     return projectList.reduce((acc, project) => {
         const items = getStepDocuments(project, stepId);
@@ -5214,7 +5088,6 @@ function renderPriorityActionCenter() {
                             <th style="width: 300px;">Dự án</th>
                             <th>Việc cần xử lý</th>
                             <th style="width: 120px;">Hạn xử lý</th>
-                            ${isManagerView ? '' : '<th style="width: 320px;">Căn cứ pháp lý</th>'}
                         </tr>
                     `;
         }
@@ -5223,16 +5096,14 @@ function renderPriorityActionCenter() {
     body.innerHTML = rows.map(row => {
         const urgency = row.status === 'overdue' ? 'Khẩn cấp' : row.status === 'warning' ? 'Cảnh báo' : 'Thông tin';
         const sla = row.days == null ? 'Chưa đặt' : row.days < 0 ? `${Math.abs(row.days)} ngày trễ` : `${row.days} ngày`;
-        const basis = row.firstTask?.basis || '';
         const taskText = row.activeStep ? `${row.activeStep.title}: ${row.firstTask?.task || 'Rà soát hồ sơ bước hiện tại'}` : 'Rà soát hồ sơ';
         return `
                     <tr role="button" tabindex="0" onclick="selectProject(${row.proj.id})"
                         onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectProject(${row.proj.id}); }">
                         <td><span class="status-badge ${getStatusBadgeClass(row.status)}">${urgency}</span></td>
                         <td><strong>${escapeHtml(row.proj.name)}</strong></td>
-                        <td>${renderTaskCell(taskText, basis)}</td>
+                        <td>${renderTaskCell(taskText)}</td>
                         <td><strong style="color: ${row.days < 0 ? 'var(--accent-red)' : 'var(--text-primary)'}">${escapeHtml(sla)}</strong></td>
-                        ${isManagerView ? '' : `<td>${renderBasisCell(basis)}</td>`}
                     </tr>
                 `;
     }).join('');
@@ -5275,36 +5146,8 @@ function openDashboardProject(projectId) {
     selectProject(projectId);
 }
 
-function renderTaskCell(task, basis, isBold = false) {
+function renderTaskCell(task, isBold = false) {
     return isBold ? `<strong>${escapeHtml(task)}</strong>` : escapeHtml(task);
-}
-
-function toggleViewMode() {
-    isManagerView = !isManagerView;
-
-    // Update button UI
-    const btnIcon = document.getElementById('viewModeIcon');
-    const btnText = document.getElementById('viewModeText');
-    if (btnIcon && btnText) {
-        if (isManagerView) {
-            btnIcon.className = 'fa-solid fa-user-tie';
-            btnText.innerText = 'Góc nhìn: Quản lý';
-        } else {
-            btnIcon.className = 'fa-solid fa-gavel';
-            btnText.innerText = 'Góc nhìn: Chi tiết';
-        }
-    }
-
-    // Re-render
-    renderTracker();
-    renderPriorityActionCenter();
-    renderRoadmapWorkMatrix();
-    if (currentActiveProjectId) {
-        selectProject(currentActiveProjectId);
-    }
-    if (currentActiveStepId) {
-        selectStep(currentActiveStepId);
-    }
 }
 
 function escapeHtml(value) {
@@ -5314,14 +5157,6 @@ function escapeHtml(value) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
-}
-
-function escapeJsString(value) {
-    return String(value ?? '')
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/\r/g, '\\r')
-        .replace(/\n/g, '\\n');
 }
 
 function getSimulationContext() {
@@ -5395,20 +5230,6 @@ function collectVisibleLegalTasks(step, context = getSimulationContext()) {
     return rows;
 }
 
-function findDocForBasis(basis) {
-    const basisText = String(basis || '');
-    if (!basisText) return null;
-
-    if (typeof findDocumentMentions === 'function') {
-        return findDocumentMentions(basisText, LEGAL_DOCS)
-            .map(mention => mention.doc)
-            .find(Boolean) || null;
-    }
-
-    const compactBasis = basisText.toUpperCase().replace(/\s+/g, '');
-    return LEGAL_DOCS.find(doc => compactBasis.includes(String(doc.id || '').toUpperCase().replace(/\s+/g, ''))) || null;
-}
-
 function renderBasisCell(basis) {
     if (!basis) return '<span style="color:var(--text-muted)">Chưa gắn căn cứ riêng</span>';
     return `
@@ -5416,85 +5237,6 @@ function renderBasisCell(basis) {
                 <button type="button" class="basis-popup-btn" onclick="event.stopPropagation(); openBasisPopup('${encodeURIComponent(basis)}')" title="Xem đầy đủ căn cứ pháp lý">
                     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                 </button>
-            `;
-}
-
-function renderRoadmapWorkMatrixLegacy() {
-    const holder = document.getElementById('roadmapWorkMatrix');
-    if (!holder) return;
-
-    const context = getSimulationContext();
-    let totalTasks = 0;
-    const groupColspan = isManagerView ? 1 : 2;
-
-    const tableBodyParts = STEPS_DATA.map(step => {
-        const stepRows = collectVisibleLegalTasks(step, context);
-        if (stepRows.length === 0) return '';
-
-        totalTasks += stepRows.length;
-
-        const groupHeader = `
-                    <tr class="matrix-group-row" role="button" tabindex="0" onclick="selectStep(${step.id})"
-                        onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectStep(${step.id}); }">
-                        <td colspan="${groupColspan}">
-                            <div style="display: flex; align-items: center; justify-content: space-between;">
-                                <span>
-                                    <i class="fa-solid fa-folder-open" style="margin-right: 8px; color: var(--accent-blue);" aria-hidden="true"></i>
-                                    Giai đoạn 0${step.id}: ${escapeHtml(step.title)}
-                                </span>
-                                <span class="matrix-step-chip" style="font-size: var(--font-size-xs); padding: 2px 8px;">
-                                    ${stepRows.length} đầu việc
-                                </span>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-
-        const rowsHtml = stepRows.map(row => {
-            let indentClass = 'matrix-task-level-1';
-            let icon = '';
-            if (row.level === 2) {
-                indentClass = 'matrix-task-level-2';
-                icon = '<i class="fa-solid fa-chevron-right" style="font-size: var(--font-size-xs); color: var(--accent-blue); margin-right: 8px; opacity: 0.8;" aria-hidden="true"></i>';
-            } else if (row.level === 3) {
-                indentClass = 'matrix-task-level-3';
-                icon = '<i class="fa-solid fa-circle" style="font-size: var(--icon-size-dot); color: var(--text-muted); margin-right: 8px; vertical-align: middle; opacity: 0.6;" aria-hidden="true"></i>';
-            }
-
-            return `
-                        <tr class="matrix-data-row" role="button" tabindex="0" onclick="selectStep(${row.stepId})"
-                            onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectStep(${row.stepId}); }">
-                            <td class="${indentClass}">${icon}${renderTaskCell(row.task, row.basis)}</td>
-                            ${isManagerView ? '' : `<td>${renderBasisCell(row.basis)}</td>`}
-                        </tr>
-                    `;
-        }).join('');
-
-        return groupHeader + rowsHtml;
-    }).join('');
-
-    holder.innerHTML = `
-                <section class="legal-work-matrix">
-                    <div class="legal-work-matrix-header">
-                        <div>
-                            <h4>Ma trận đầu việc và căn cứ pháp lý</h4>
-                            <span>Tóm tắt danh mục ${totalTasks} đầu việc quy trình đầu tư công nghiệp</span>
-                        </div>
-                    </div>
-                    <div class="legal-matrix-scroll">
-                        <table class="legal-matrix-table">
-                            <thead>
-                                <tr>
-                                    <th>Đầu việc pháp lý</th>
-                                    ${isManagerView ? '' : '<th style="width: 320px;">Căn cứ pháp lý</th>'}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${tableBodyParts || `<tr><td colspan="${groupColspan}" style="text-align:center; padding: 20px; color: var(--text-secondary);">Không có dữ liệu phù hợp với bộ lọc hiện tại.</td></tr>`}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
             `;
 }
 
@@ -5964,13 +5706,6 @@ function getProjectWorkItemAssigneeLabel(record) {
     if (hasProjectWorkItemAssignees(record)) return `${getProjectWorkItemAssigneeUids(record).length} người phụ trách`;
     if (record?.isLegacyFallback && record?.legacyAssigneeLabel) return String(record.legacyAssigneeLabel);
     return 'Chưa phân công';
-}
-
-function getProjectWorkItemAssigneeSummary(record) {
-    const names = getProjectWorkItemAssigneeNames(record);
-    if (!names.length) return 'Chọn người phụ trách';
-    if (names.length === 1) return names[0];
-    return `${names[0]} +${names.length - 1}`;
 }
 
 function renderProjectWorkItemAssigneeControl(project, step, item, itemIndex, record) {
@@ -10853,57 +10588,6 @@ function toggleProjectWorkItemQuickCheckIn(button) {
     else trigger?.focus({ preventScroll: true });
 }
 
-async function startProjectWorkItem(button) {
-    const target = getOpenProjectWorkItemTarget();
-    if (!target || projectWorkflowState.drawer.busy) return;
-    const record = projectWorkflowState.drawer.history?.workItem || target.record;
-    const discardsDraft = projectWorkflowState.drawer.draftDirty;
-    if (discardsDraft && !window.confirm('Bạn đang có nội dung hoặc file chưa check-in. Bắt đầu revision và bỏ các thay đổi đang nhập?')) {
-        return;
-    }
-    if (!canUpdateProjectWorkItem(record, target.item)
-        || ![PROJECT_WORK_ITEM_STATUS.NOT_STARTED, PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED].includes(record.status)) {
-        showProjectWorkflowToast('Đầu việc không còn ở trạng thái có thể bắt đầu.', 'warning');
-        return;
-    }
-    const start = window.dLegalCloudStore?.startWorkItem;
-    if (typeof start !== 'function') {
-        showProjectWorkflowToast('Chức năng bắt đầu revision chưa sẵn sàng.', 'error');
-        return;
-    }
-
-    setProjectWorkItemAssignmentBusy(true);
-    let succeeded = false;
-    try {
-        const expectedStateRevision = getExpectedProjectWorkItemStateRevision(record);
-        const result = await start({
-            workItemId: record.id,
-            ...(expectedStateRevision === undefined ? {} : { expectedStateRevision })
-        });
-        const revisionNo = Number(result?.revisionNo || getProjectWorkItemLatestRevisionNo(record) + 1);
-        updateCachedProjectWorkItem(target, {
-            status: PROJECT_WORK_ITEM_STATUS.IN_PROGRESS,
-            stateRevision: Number.isInteger(result?.stateRevision) ? result.stateRevision : record.stateRevision
-        });
-        projectWorkflowState.drawer.notice = { type: 'success', text: `Đã bắt đầu R${revisionNo}.` };
-        projectWorkflowState.drawer.draftDirty = false;
-        showProjectWorkflowToast(`R${revisionNo} đang được thực hiện.`, 'success');
-        succeeded = true;
-    } catch (error) {
-        const conflicted = isProjectWorkItemConflictError(error);
-        const latest = conflicted ? await reloadProjectWorkItemAfterConflict(target) : null;
-        const message = conflicted
-            ? `Đầu việc vừa thay đổi ở nơi khác${latest ? `; trạng thái hiện tại là ${getProjectWorkItemRevisionCycle(latest).label}` : ''}. Vui lòng kiểm tra lại.`
-            : error?.message || 'Không thể bắt đầu revision.';
-        announceProjectWorkItemDrawerNotice(conflicted ? 'warning' : 'error', message);
-        showProjectWorkflowToast(message, conflicted ? 'warning' : 'error');
-    } finally {
-        setProjectWorkItemAssignmentBusy(false);
-        if (succeeded) await loadProjectWorkItemDrawerHistory(true);
-        else button?.focus?.({ preventScroll: true });
-    }
-}
-
 async function confirmProjectWorkItemQuickCheckIn(button) {
     const target = getOpenProjectWorkItemTarget();
     if (!target || projectWorkflowState.drawer.busy) return;
@@ -11457,10 +11141,6 @@ window.addEventListener('dlegal:organizations-updated', event => {
 });
 
 // Toggle state of a project step
-function toggleProjectStep(projId, stepId) {
-    showProjectWorkflowToast('Trạng thái thủ tục được tự động tính từ các đầu việc; hãy mở từng đầu việc để check-in hoặc yêu cầu chỉnh sửa.', 'warning');
-}
-
 // Update start date of step
 function updateStepStartDate(projId, stepId, dateVal) {
     if (!requireProjectScheduleManageAccess()) return;
@@ -11531,10 +11211,6 @@ function updateStepDeadline(projId, stepId, dateVal) {
     markScheduleDraft(proj, 'deadlines', stepId, parsedDate ? formatDateInputValue(parsedDate) : '');
     if (parsedDate && startDate) markScheduleDraft(proj, 'stepDurations', stepId, Math.max(1, countProjectWorkingDaysInclusive(proj, startDate, parsedDate)));
     selectProject(projId);
-}
-
-function updateStepAssignee(projId, stepId, value) {
-    showProjectWorkflowToast('Việc phân công được thực hiện riêng trên từng đầu việc.', 'warning');
 }
 
 function generateProjectCode() {

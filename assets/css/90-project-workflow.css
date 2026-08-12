@@ -1641,8 +1641,6 @@ body.pwi-drawer-open { overflow: hidden; }
 }
 .pwi-current-revision-heading h3 { margin: 0; color: var(--text-primary); font-size: var(--font-size-md); }
 .pwi-current-revision-heading p { margin: 5px 0 0; color: var(--text-secondary); font-size: var(--font-size-sm); line-height: var(--line-height-body); }
-.pwi-current-revision-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-
 .pwi-quick-confirm {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2200,7 +2198,6 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
     .pwi-current-revision-main,
     .pwi-quick-confirm { grid-template-columns: 1fr; }
     .pwi-result-next-step { align-items: stretch; flex-direction: column; }
-    .pwi-current-revision-actions,
     .pwi-quick-confirm > div { width: 100%; flex-direction: column; }
     .pwi-record-card-heading { flex-direction: column; gap: 4px; }
     /* Giữ bảng dạng bảng trên điện thoại: chỉ cuộn ngang trong bảng,

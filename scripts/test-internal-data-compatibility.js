@@ -4,6 +4,17 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
+const internalDataSource = readUtf8('assets/js/internal-data.js');
+
+for (const retiredSource of [
+    'internalOrganizationArchiveBtn',
+    'toggleInternalOrganizationArchive',
+    'internalOrganizationStatusFilter',
+    'internalOrganizationSort',
+    ".internal-hero .library-hero-filters"
+]) {
+    assert.equal(internalDataSource.includes(retiredSource), false, `Không được giữ code control danh bạ đã xóa: ${retiredSource}`);
+}
 
 function readUtf8(relativePath) {
     const bytes = fs.readFileSync(path.join(root, relativePath));

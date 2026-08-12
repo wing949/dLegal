@@ -1648,20 +1648,6 @@
         gap: 10px;
     }
 
-    .mindmap-root {
-        display: grid;
-        gap: 4px;
-        padding: 10px 12px;
-    }
-
-    .mindmap-root h5 {
-        white-space: normal;
-    }
-
-    .mindmap-root span {
-        max-width: none;
-    }
-
     .mindmap-branches {
         grid-template-columns: 1fr;
         gap: 10px;

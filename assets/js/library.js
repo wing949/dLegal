@@ -254,31 +254,6 @@
             document.getElementById('viewerFrameWrap').innerHTML = '';
         }
 
-        function renderLocalDocPanel(doc) {
-            const files = getLocalDocFiles(doc);
-            if (!files.length) {
-                return `
-                    <div class="local-doc-panel">
-                        <h4>Hồ sơ xem online</h4>
-                        <p style="margin:0; color:var(--text-secondary); font-size:var(--font-size-sm);">Chưa gắn tệp hồ sơ cho văn bản này.</p>
-                    </div>
-                `;
-            }
-
-            const buttons = files.map((file, index) => `
-                <button class="law-open-btn" onclick="openLocalDoc(${doc.stt}, ${index})">
-                    <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i> ${escapeHtml(file.label)}
-                </button>
-            `).join('');
-
-            return `
-                <div class="local-doc-panel">
-                    <h4>Hồ sơ xem online</h4>
-                    <div class="local-doc-actions">${buttons}</div>
-                </div>
-            `;
-        }
-
         function renderLibraryDocId(docId) {
             const value = String(docId || '');
             const correctionMatch = value.match(/^(Sửa đổi 1:\d{4})\s+(QCVN\s.+)$/);
@@ -1169,23 +1144,6 @@
         }
 
         // Mở văn bản theo mã số khi bấm vào trích dẫn căn cứ pháp lý
-        function openDocById(docId) {
-            const requestedId = typeof normalizeLegalDocId === 'function'
-                ? normalizeLegalDocId(docId)
-                : String(docId || '').toUpperCase().replace(/\s+/g, '');
-            const doc = LEGAL_DOCS.find(item => {
-                const candidateId = typeof normalizeLegalDocId === 'function'
-                    ? normalizeLegalDocId(item.id)
-                    : String(item.id || '').toUpperCase().replace(/\s+/g, '');
-                return candidateId === requestedId;
-            });
-            if (doc) {
-                // Chuyển tab trước
-                switchTab('library');
-                openDocModal(doc.stt);
-            }
-        }
-
         function closeDocModal() {
             document.getElementById('docModal').style.display = 'none';
         }

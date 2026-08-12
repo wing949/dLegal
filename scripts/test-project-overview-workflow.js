@@ -82,6 +82,20 @@ function testContracts() {
     const libraryCss = sources['assets/css/20-library.css'];
     const mobileCss = sources['assets/css/60-mobile.css'];
     const workflowCss = sources['assets/css/90-project-workflow.css'];
+    for (const retiredSource of [
+        'isManagerView',
+        'toggleViewMode',
+        'renderRoadmapWorkMatrixLegacy',
+        'updateProjectCreationScheduleMode',
+        'retryProjectCreationScheduleTemplate'
+    ]) {
+        assert.equal(tracker.includes(retiredSource), false, `Không được giữ code chức năng cũ: ${retiredSource}`);
+        assert.equal(core.includes(retiredSource), false, `Core không được giữ trạng thái chức năng cũ: ${retiredSource}`);
+    }
+    assert.equal(libraryCss.includes('.mindmap-root'), false, 'Không được giữ CSS của thẻ gốc Mindmap đã xóa.');
+    assert.equal(mobileCss.includes('.mindmap-root'), false, 'Mobile không được giữ CSS của thẻ gốc Mindmap đã xóa.');
+    assert.equal(workflowCss.includes('.pwi-current-revision-actions'), false, 'Không được giữ CSS của cụm nút revision đã xóa.');
+    assert.equal(sources['assets/js/schedule-engine.js'].includes('createCalendarLegacy'), false, 'Schedule engine không được giữ implementation migration đã ngừng dùng.');
     const workflowCheckInDateInputRule = getCssRuleBody(workflowCss, '.pwi-field .pwi-checkin-date-input');
     const workflowCheckInNativeDateRule = getCssRuleBody(workflowCss, '.pwi-field .pwi-checkin-date-native-picker');
     const workflowStepsDialogRule = getCssRuleBody(workflowCss, '.project-workflow-steps-dialog');
