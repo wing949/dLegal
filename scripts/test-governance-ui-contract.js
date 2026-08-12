@@ -40,6 +40,11 @@ assert.match(styles, /[.]admin-governance-card [.]admin-icon-button\s*\{[\s\S]*m
 assert.match(styles, /[.]admin-governance-card [.]auth-button\s*\{[\s\S]*min-height:\s*44px;/, "Mobile text controls must be at least 44px.");
 assert.doesNotMatch(styles, /[.]admin-governance-tab\b/, "Governance tab styles must be removed with the child tabs.");
 assert.match(styles, /[.]admin-governance-section-summary\s*\{[\s\S]*min-height:\s*44px;/, "Mobile Governance disclosure controls must be at least 44px.");
+assert.match(styles, /[.]admin-governance-section-summary\s*\{[\s\S]*grid-template-columns:\s*34px\s+minmax\(0,\s*1fr\)\s+18px;/, "Governance group icons must use the same 34px control scale as the rest of Admin.");
+assert.match(styles, /@media\s*\(min-width:\s*1280px\)\s*\{[\s\S]*?[.]admin-governance-section-list\s*\{[\s\S]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/, "Governance must switch to two columns only when the expanded roadmap table still fits without incidental scrolling.");
+assert.match(styles, /@media\s*\(min-width:\s*1280px\)\s*\{[\s\S]*?[.]admin-governance-section\[open\]\s*\{[\s\S]*grid-column:\s*1\s*\/\s*-1;/, "An expanded Governance group must have both columns for its editing controls.");
+assert.match(styles, /[.]admin-governance-section\s*\{[\s\S]*border-radius:\s*var\(--radius-card\);/, "Governance groups must use the shared card radius rather than a control radius.");
+assert.match(styles, /@media\s*\(max-width:\s*620px\)\s*\{[\s\S]*?[.]admin-governance-table\s+[.]admin-governance-row-actions\s*\{[\s\S]*display:\s*grid;[\s\S]*grid-template-columns:\s*repeat\(auto-fit,\s*44px\);/, "Roadmap action icons must wrap instead of overlapping on narrow mobile screens.");
 assert.match(styles, /[.]admin-governance-table\s*\{[\s\S]*table-layout:\s*fixed;/, "Roadmap columns need stable widths.");
 assert.match(styles, /[.]admin-governance-file-control\s*\{[\s\S]*border:\s*1px dashed/, "Governance file pickers must use the app's dashed file-control treatment.");
 assert.match(styles, /[.]admin-governance-switch input\s*\{[\s\S]*opacity:\s*0;/, "The switch must retain a real checkbox for keyboard and assistive technology access.");
