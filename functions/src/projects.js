@@ -408,17 +408,6 @@ function buildCanonicalScheduleFromProposal({
   };
 }
 
-function assertEditor(actor) {
-  const uid = String(actor?.uid || "").trim();
-  if (!uid) fail("permission-denied", "Tài khoản không có quyền cập nhật dự án.");
-  assertPermission(
-    actor,
-    PERMISSIONS.PROJECT_UPDATE,
-    "Tài khoản không có quyền cập nhật dự án.",
-  );
-  return { ...actor, uid, role: String(actor?.role || "").trim() };
-}
-
 function normalizeActor(actor) {
   const uid = String(actor?.uid || "").trim();
   if (!uid) fail("permission-denied", "Tài khoản không có quyền cập nhật dự án.");

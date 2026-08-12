@@ -11,7 +11,6 @@
         let currentStageProjectId = null;
         let currentLibFieldFilter = 'all';
         let currentLibTypeFilter = 'all';
-        let isManagerView = true; // Góc nhìn quản lý mặc định ẩn cột căn cứ pháp lý, hiển thị icon i cạnh đầu việc
         let trackerOverviewMode = localStorage.getItem('tracker_overview_mode') || 'chart';
         let trackerDashboardScope = localStorage.getItem('tracker_dashboard_scope') === 'mine' ? 'mine' : 'portfolio';
 
@@ -946,37 +945,6 @@
         }
 
         // Helper to calculate project warning/overdue status
-        function calculateProjectStatus(project) {
-            const workflow = window.dLegalProjectWorkflowProjection;
-            if (typeof workflow?.getStatus === 'function') {
-                return workflow.getStatus(project);
-            }
-
-            const activeStep = Number(project.activeStep) || 1;
-            const completedSteps = Array.isArray(project.completedSteps) ? project.completedSteps : [];
-            if (activeStep >= 9 || completedSteps.length >= 9) {
-                return 'on-track'; // Fully completed
-            }
-
-            const deadlineStr = project.deadlines?.[activeStep];
-            if (!deadlineStr) return 'on-track';
-
-            const today = getLocalToday();
-            const deadline = parseDateInput(deadlineStr);
-            if (!deadline) return 'on-track';
-
-            const timeDiff = deadline.getTime() - today.getTime();
-            const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
-
-            if (daysDiff < 0) {
-                return 'overdue';
-            } else if (daysDiff <= 7) {
-                return 'warning';
-            } else {
-                return 'on-track';
-            }
-        }
-
         function saveProjectsState() {
             if (!canWriteProjectAggregate()) return;
             queueCloudProjectsSave();

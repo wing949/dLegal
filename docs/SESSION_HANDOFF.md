@@ -145,7 +145,11 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 12/08/2026: dọn mã còn sót của các giao diện/chức năng đã ngừng dùng: chế độ Quản lý/Chi tiết cũ, renderer ma trận roadmap legacy, control khởi tạo tiến độ cũ, control lọc/lưu trữ danh bạ đã bỏ, CSS Mindmap/revision mồ côi và các hàm không còn caller. Vẫn giữ các lớp đọc/chuyển đổi dữ liệu legacy và test default-deny của Sổ đăng ký rủi ro để không làm mất dữ liệu hoặc mở lại quyền đã khóa.
+
 - 12/08/2026: mở rộng i18n cho nội dung động bằng `assets/js/content-translation.js` và API `api/content-translation.js`. Khi giao diện là English/中文, client chỉ gửi các đoạn văn đang hiển thị theo lô nhỏ, có xác thực, giới hạn tốc độ và cache theo dấu vân tay; dữ liệu dự án/văn bản/bình luận gốc không bị sửa hay nhân bản. Nội dung biểu mẫu đang nhập, mã, email, URL, ngày tháng, tệp và mã tham chiếu được giữ nguyên.
+
+- 12/08/2026: live test cho thấy NVIDIA NIM hiện trả `503` sau khoảng 55 giây ngay cả với một đoạn dịch ngắn. Nhãn giao diện đã có catalog vẫn dịch cục bộ, kể cả khi HTML có xuống dòng; client chờ 10 phút sau một lỗi upstream để không gọi lặp dịch vụ chậm. Dịch nội dung tự do (tên dự án, hồ sơ, bình luận, văn bản) chỉ được bật đáng tin cậy sau khi cấu hình một provider phản hồi ổn định và được phê duyệt để nhận dữ liệu đó.
 
 - 11/08/2026: triển khai Giai đoạn 1 trong `implementation_plan_adcp.md`: autocomplete KCN/CCN không dấu, ưu tiên tỉnh đã chọn, hàng chờ duyệt cho tên tự do và quản trị danh mục qua Auth RPC có revision/audit. Giai đoạn 2–4 (Roadmap/legal master, cảnh báo/AI, ma trận quyền/audit analytics) chưa triển khai; cần được tách thành các đợt có mô hình dữ liệu và chính sách quyền riêng.
 - 11/08/2026: thêm role `moderator` (giữa Admin và Editor). Moderator kế thừa quyền Editor và có permission `work_item.check_in_any` để check-in, mở lại, lưu hồ sơ/tệp thay người phụ trách; không có `work_item.assign`, `schedule.manage`, `member.manage` hoặc `role_policy.manage`. Backend, Auth RPC, Firebase claims, Firestore/Storage Rules và UI cùng dùng policy permission; audit vẫn lưu `actorUid`/`actorName` và không thay người phụ trách. Script `scripts/migrate-admin-check-in-any-policy.js` hỗ trợ `--dry-run`/`--apply` để nâng custom Admin policy đang có `work_item.check_in`.

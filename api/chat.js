@@ -1284,20 +1284,6 @@ function compactKnowledgeForModel(knowledge) {
     };
 }
 
-function formatWebResults(results) {
-    if (!Array.isArray(results) || !results.length) return '';
-    return results.slice(0, MAX_WEB_RESULTS).map((item, index) => {
-        const title = item?.title || item?.url || `Kết quả ${index + 1}`;
-        const url = item?.url || '';
-        const content = item?.content || item?.snippet || item?.raw_content || '';
-        return [
-            `${index + 1}. ${title}`,
-            url ? `URL: ${url}` : '',
-            content ? `Tóm tắt: ${String(content).slice(0, 900)}` : ''
-        ].filter(Boolean).join('\n');
-    }).join('\n\n');
-}
-
 function formatWebSources(results) {
     if (!Array.isArray(results)) return [];
     return results.slice(0, MAX_WEB_RESULTS).map((item, index) => {

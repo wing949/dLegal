@@ -196,19 +196,6 @@ function normalizeArchiveInput(value) {
   };
 }
 
-function assertActorRole(actor, allowedRoles, message) {
-  if (
-    !actor ||
-    typeof actor.uid !== "string" ||
-    !actor.uid.trim() ||
-    actor.uid.length > 128 ||
-    /[\u0000-\u001F\u007F]/.test(actor.uid) ||
-    !allowedRoles.includes(actor.role)
-  ) {
-    fail("permission-denied", message);
-  }
-}
-
 function existingRevision(current, organizationId) {
   if (!current) return 0;
   if (
