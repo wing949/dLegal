@@ -27,6 +27,7 @@ assert.equal(typeof i18n?.getLocale, "function");
 assert.equal(typeof i18n?.tForLocale, "function");
 assert.equal(typeof i18n?.registerCatalog, "function");
 assert.equal(typeof i18n?.registerTextCatalog, "function");
+assert.equal(typeof i18n?.isManagedInterfaceText, "function");
 assert.equal(i18n.getLocale(), "vi");
 
 const referenceKeys = Object.keys(i18n.__catalog.vi).sort();
@@ -45,6 +46,8 @@ i18n.setLocale("en");
 assert.equal(i18n.getLocale(), "en");
 assert.equal(storage.get("dlegal:locale"), "en");
 assert.equal(i18n.t("workflow.confirmCheckIn", { revision: "R2" }), "Confirm check-in R2");
+assert.equal(i18n.isManagedInterfaceText("Project overview"), true, "Nhãn giao diện đã có catalog không được dịch động lần nữa.");
+assert.equal(i18n.isManagedInterfaceText("Nhà máy gia công dự án mới"), false, "Nội dung dự án vẫn được đưa vào luồng dịch động.");
 i18n.setLocale("zh-CN");
 assert.equal(i18n.t("auth.login"), "登录");
 assert.equal(i18n.setLocale("unsupported"), "vi");
@@ -54,6 +57,7 @@ for (const file of ["app.html", "index.html", "auth-action.html", "admin-users.h
   const html = fs.readFileSync(file, "utf8");
   assert.match(html, /data-language-switcher/, `${file} phải có bộ chọn ngôn ngữ.`);
   assert.match(html, /assets\/js\/i18n[.]js/, `${file} phải tải DLegalI18n.`);
+  assert.match(html, /assets\/js\/content-translation[.]js/, `${file} phải tải dịch vụ dịch nội dung động tách riêng.`);
 }
 
 const app = fs.readFileSync("app.html", "utf8");

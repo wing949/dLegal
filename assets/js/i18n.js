@@ -311,6 +311,7 @@
     let observer = null;
     const extensionCatalog = Object.fromEntries(LOCALES.map(value => [value, Object.create(null)]));
     const legacyTextCatalog = new Map();
+    const managedInterfaceTexts = new Set();
     const textNodeBaselines = new WeakMap();
     const attributeBaselines = new WeakMap();
 
@@ -401,6 +402,7 @@
                 throw new Error(`DLegalI18n text entry already registered: ${source}`);
             }
             legacyTextCatalog.set(normalizedSource, Object.freeze(record));
+            LOCALES.forEach(targetLocale => managedInterfaceTexts.add(record[targetLocale]));
         });
         translateDocument();
         return catalogName;
@@ -446,6 +448,11 @@
         const translation = legacyTextCatalog.get(content);
         if (!translation) return null;
         return `${leading}${translation[locale] || translation.vi}${trailing}`;
+    }
+
+    function isManagedInterfaceText(value) {
+        const { content } = splitWhitespace(value);
+        return Boolean(content) && managedInterfaceTexts.has(content);
     }
 
     function shouldSkipLegacyElement(element) {
@@ -606,6 +613,7 @@
         formatNumber,
         registerCatalog,
         registerTextCatalog,
+        isManagedInterfaceText,
         translateDocument,
         __catalog: CATALOG,
         __extensions: extensionCatalog,
