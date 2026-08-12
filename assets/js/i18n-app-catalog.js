@@ -295,6 +295,7 @@
         'Tất cả cấp công trình': { vi: 'Tất cả cấp công trình', en: 'All construction levels', 'zh-CN': '全部工程等级' },
         'Đang thực hiện': { vi: 'Đang thực hiện', en: 'In progress', 'zh-CN': '进行中' },
         'Hoàn thành': { vi: 'Hoàn thành', en: 'Completed', 'zh-CN': '已完成' },
+        'Hoàn thành (100%)': { vi: 'Hoàn thành (100%)', en: 'Completed (100%)', 'zh-CN': '已完成（100%）' },
         'Đã hoàn thành': { vi: 'Đã hoàn thành', en: 'Completed', 'zh-CN': '已完成' },
         'Quá hạn': { vi: 'Quá hạn', en: 'Overdue', 'zh-CN': '已逾期' },
         'Sắp đến hạn': { vi: 'Sắp đến hạn', en: 'Due soon', 'zh-CN': '即将到期' },
