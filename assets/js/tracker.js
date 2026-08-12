@@ -4004,7 +4004,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                     total: 0,
                     pct: 0,
                     state: 'not-applicable',
-                    label: 'Không áp dụng',
+                    label: projectWorkflowText('schedule.notApplicable', 'Không áp dụng'),
                     startDate: '',
                     deadline: '',
                     assignee: 'Không thuộc lộ trình dự án'
@@ -4018,27 +4018,27 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
             const isActive = getDerivedProjectActiveStepId(row.project) === step.id;
             const isStarted = done > 0 || items.some((item, index) => [PROJECT_WORK_ITEM_STATUS.IN_PROGRESS, PROJECT_WORK_ITEM_STATUS.REVISION_REQUIRED].includes(getProjectWorkItemRecord(row.project, step.id, index, item).status));
             let state = 'idle';
-            let label = 'Chưa chạy';
+            let label = projectWorkflowText('dashboard.status.notStarted', 'Chưa chạy');
             if (isComplete) {
                 state = 'complete';
-                label = 'Hoàn thành';
+                label = projectWorkflowText('dashboard.status.completed', 'Hoàn thành');
             } else if (isActive && row.status === 'overdue') {
                 state = 'overdue';
-                label = 'Quá hạn';
+                label = projectWorkflowText('dashboard.status.overdue', 'Quá hạn');
             } else if (isActive && row.status === 'warning') {
                 state = 'warning';
-                label = 'Sắp đến hạn';
+                label = projectWorkflowText('dashboard.status.dueSoon', 'Sắp đến hạn');
             } else if (isActive) {
                 state = 'active';
-                label = 'Đang thực hiện';
+                label = projectWorkflowText('dashboard.status.inProgress', 'Đang thực hiện');
             } else if (isStarted) {
                 state = 'started';
-                label = 'Đã khởi động';
+                label = projectWorkflowText('dashboard.status.started', 'Đã khởi động');
             }
             const startDate = row.project.startDates?.[step.id] || '';
             const deadline = row.project.deadlines?.[step.id] || '';
             const assignment = getStepAssignmentSummary(row.project, step.id);
-            const assignee = `${assignment.assigned}/${assignment.total} đầu việc đã giao`;
+            const assignee = projectWorkflowText('dashboard.assignedWorkItems', `${assignment.assigned}/${assignment.total} đầu việc đã giao`, assignment);
             return { step, title: getTrackerStepTitle(step), done, total, pct, state, label, startDate, deadline, assignee };
         })
     }));
@@ -4062,8 +4062,8 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
     const formatDate = value => formatVietnamDate(value);
     const renderTimelineDate = value => {
         const date = parseDateInput(value);
-        if (!date) return '<strong>--</strong><span>THG --</span>';
-        return `<strong>${date.getDate()}</strong><span>THG ${date.getMonth() + 1}</span>`;
+        if (!date) return '<strong>--</strong><span>---</span>';
+        return `<strong>${date.getDate()}</strong><span>${escapeHtml(formatProjectWorkflowMonthShort(date))}</span>`;
     };
     const getStepTone = cell => {
         if (cell.state === 'not-applicable') return 'not-applicable';
@@ -4615,7 +4615,9 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                                             <span>
                                                                 <i class="fa-solid ${getStepIcon(cell.step.id)}" aria-hidden="true"></i>
                                                                 <b>${escapeHtml(cell.title)}</b>
-                                                                <small>${cell.state === 'not-applicable' ? 'Không áp dụng cho dự án' : `${cell.done}/${cell.total} hồ sơ · ${escapeHtml(cell.label)}`}</small>
+                                                                <small>${cell.state === 'not-applicable'
+                                                                    ? escapeHtml(projectWorkflowText('dashboard.notApplicableProject', 'Không áp dụng cho dự án'))
+                                                                    : escapeHtml(projectWorkflowText('dashboard.procedureProgress', `${cell.done}/${cell.total} hồ sơ · ${cell.label}`, { done: cell.done, total: cell.total, status: cell.label }))}</small>
                                                             </span>
                                                             <strong>${cell.state === 'not-applicable' ? '—' : `${cell.pct}%`}</strong>
                                                             ${cell.state === 'not-applicable' ? '' : `<div><i style="width:${cell.pct}%" aria-hidden="true"></i></div>`}
@@ -4702,7 +4704,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                 <div class="tracker-chart-head"><span>Điểm nghẽn dự án</span><button type="button" class="tracker-chart-inline-link" onclick="filterProjectBottleneck('issues')">Xem chi tiết <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></div>
                                 <div class="tracker-chart-risk-layout">
                                     <div class="tracker-chart-donut risk" style="--chart:${buildConicGradient(riskRows)}">
-                                        <div><strong>${formatCompact(riskTotal)}</strong><span>điểm nghẽn<br>cần xử lý</span></div>
+                                        <div><strong>${formatCompact(riskTotal)}</strong><span>${escapeHtml(projectWorkflowText('dashboard.bottleneckSummary', `${riskTotal} điểm nghẽn cần xử lý`, { count: riskTotal })).replace(/^\d+\s*/, '')}</span></div>
                                     </div>
                                     <div class="tracker-chart-risk-list">
                                         ${riskRows.map(row => `
@@ -4941,7 +4943,7 @@ function renderTrackerUpcomingList() {
         const deadline = item.deadline || '';
         const date = deadline ? parseDateInput(deadline) : null;
         const day = date ? String(date.getDate()).padStart(2, '0') : '--';
-        const month = date ? `THG ${date.getMonth() + 1}` : '---';
+        const month = date ? formatProjectWorkflowMonthShort(date) : '---';
         const badge = item.days < 0
             ? projectWorkflowText('schedule.late', `Trễ ${Math.abs(item.days)} ngày`, { days: Math.abs(item.days) })
             : item.days === 0
@@ -9718,6 +9720,14 @@ function isProjectWorkItemDelegatedCheckIn(record) {
 
 function projectWorkflowText(key, fallback, params = {}) {
     return window.DLegalI18n?.t?.(key, params, fallback) || fallback;
+}
+
+function formatProjectWorkflowMonthShort(value) {
+    const date = value instanceof Date ? value : parseDateInput(value);
+    if (!date) return '---';
+    const localized = window.DLegalI18n?.formatDate?.(date, { month: 'short' });
+    if (localized) return String(localized).replace(/\.$/, '').toUpperCase();
+    return `THG ${date.getMonth() + 1}`;
 }
 
 function renderProjectWorkItemDelegatedCheckInNotice() {
