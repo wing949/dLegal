@@ -145,6 +145,8 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 12/08/2026: Tab **Quản trị nâng cao** bỏ hai khu vực **Danh mục pháp lý** và **Cơ cấu đội ngũ**. Client không còn render, lưu hoặc giữ bản nháp cho hai cấu hình này; dữ liệu danh mục/phòng ban đã có và phần gợi ý danh mục trong Thư viện vẫn không bị xóa hay thay đổi.
+
 - 12/08/2026: **Quản trị nâng cao** được gom về một card **Cấu hình vận hành**. Tám tab con được thay bằng các card luôn hiển thị; Desktop dùng lưới cố định 2 cột từ 1024px và có tùy chọn 3 cột từ 1600px (chỉ lưu sở thích hiển thị cục bộ), Mobile giữ một cột. Các bản nháp của mọi nhóm được giữ khi đổi bố cục, thao tác cập nhật cục bộ hoặc đổi ngôn ngữ; quyền và RPC hiện hữu không thay đổi.
 
 - 12/08/2026: dọn mã còn sót của các giao diện/chức năng đã ngừng dùng: chế độ Quản lý/Chi tiết cũ, renderer ma trận roadmap legacy, control khởi tạo tiến độ cũ, control lọc/lưu trữ danh bạ đã bỏ, CSS Mindmap/revision mồ côi và các hàm không còn caller. Vẫn giữ các lớp đọc/chuyển đổi dữ liệu legacy và test default-deny của Sổ đăng ký rủi ro để không làm mất dữ liệu hoặc mở lại quyền đã khóa.
