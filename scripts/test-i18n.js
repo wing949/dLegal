@@ -61,6 +61,7 @@ assert.equal(i18n.t("projectWorkflow.plan.actualInProgress"), "In progress", "Tr
 assert.equal(i18n.t("projectWorkflow.plan.workingDays", { count: 15 }), "15 working days", "Đơn vị ngày làm việc phải dùng mẫu i18n.");
 assert.equal(i18n.t("projectWorkflow.plan.saveInitial"), "Save original plan", "Nút lưu kế hoạch gốc phải dùng ngôn ngữ đích.");
 assert.equal(i18n.translateText("Chờ xử lý"), "Pending", "Badge trạng thái thủ tục phải được dịch sau khi render.");
+assert.equal(i18n.translateText("Hoàn thành (100%)"), "Completed (100%)", "Nhãn chú giải tiến độ hoàn thành phải dùng ngôn ngữ đích.");
 assert.equal(i18n.translateText("Các bước pháp lý"), "Legal procedures", "Tiêu đề sidebar thủ tục phải được dịch sau khi render.");
 assert.equal(i18n.translateText("Lịch sử kế hoạch & thực tế"), "Plan & actual history", "Tiêu đề lịch sử kế hoạch phải được dịch sau khi render.");
 assert.equal(i18n.translateText("Kết quả thủ tục"), "Procedure results", "Tiêu đề tổng hợp kết quả phải được dịch sau khi render.");
