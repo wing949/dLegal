@@ -11,7 +11,7 @@ const MAX_CONTENT_LENGTH = 2400;
 const MAX_TOTAL_LENGTH = 24000;
 const MAX_BODY_BYTES = 128 * 1024;
 const MAX_OUTPUT_TOKENS = 2000;
-const REQUEST_TIMEOUT_MS = 20 * 1000;
+const REQUEST_TIMEOUT_MS = 55 * 1000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
 const DEFAULT_NVIDIA_ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
@@ -159,11 +159,14 @@ function parseTranslationPayload(value, expectedLength) {
   return translations.map(item => item.trim());
 }
 
-async function requestModelTranslation({ targetLocale, contents, fetchImpl = fetch, apiKey, model, endpoint }) {
+async function requestModelTranslation({ targetLocale, contents, fetchImpl = fetch, apiKey, model, endpoint, timeoutMs = REQUEST_TIMEOUT_MS }) {
   const key = normalizedEnvironment(apiKey || process.env.NVIDIA_API_KEY || process.env.Z_AI_API_KEY);
   if (!key) throw requestError("Dịch vụ dịch chưa được cấu hình.", 503);
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const effectiveTimeoutMs = Number.isFinite(timeoutMs)
+    ? Math.max(1, Math.min(Math.trunc(timeoutMs), REQUEST_TIMEOUT_MS))
+    : REQUEST_TIMEOUT_MS;
+  const timeout = setTimeout(() => controller.abort(), effectiveTimeoutMs);
   const language = targetLocale === "en" ? "English" : "Simplified Chinese";
   try {
     const response = await fetchImpl(endpoint || resolveNvidiaEndpoint(), {
@@ -294,6 +297,7 @@ module.exports.__test__ = {
   normalizeContents,
   normalizeLocale,
   parseTranslationPayload,
+  requestModelTranslation,
   resetRateLimitStore: () => rateLimitStore.clear(),
   translateContents,
 };

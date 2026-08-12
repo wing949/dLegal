@@ -11,6 +11,9 @@
     "api/chat.js": {
       "maxDuration": 300
     },
+    "api/content-translation.js": {
+      "maxDuration": 90
+    },
     "api/project-file-maintenance.js": {
       "maxDuration": 60
     },

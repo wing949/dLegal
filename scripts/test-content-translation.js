@@ -107,6 +107,27 @@ test("content translation preserves source text for Vietnamese and rejects inval
   );
 });
 
+test("content translation supports a bounded upstream timeout for a slow but valid model response", async () => {
+  const delayedFetch = (_url, request) => new Promise((resolve, reject) => {
+    request.signal.addEventListener("abort", () => {
+      const error = new Error("aborted");
+      error.name = "AbortError";
+      reject(error);
+    }, { once: true });
+    setTimeout(() => resolve(nvidiaResponse(["Overall progress"])), 25);
+  });
+
+  const translated = await translationApi.__test__.requestModelTranslation({
+    targetLocale: "en",
+    contents: ["Tiến độ tổng thể"],
+    fetchImpl: delayedFetch,
+    apiKey: "test-key",
+    timeoutMs: 50,
+  });
+
+  assert.deepEqual(translated, ["Overall progress"]);
+});
+
 test("content translation client skips identifiers, restores Vietnamese source, and batches duplicate text once", async () => {
   const source = fs.readFileSync("assets/js/content-translation.js", "utf8");
   const requests = [];
