@@ -159,6 +159,29 @@ function parseTranslationPayload(value, expectedLength) {
   return translations.map(item => item.trim());
 }
 
+function parseNvidiaSsePayload(rawPayload) {
+  let content = "";
+  for (const block of String(rawPayload || "").split(/\r?\n\r?\n/)) {
+    const dataLines = block
+      .split(/\r?\n/)
+      .filter(line => line.startsWith("data:"))
+      .map(line => line.slice(5).trim())
+      .filter(Boolean);
+    for (const dataLine of dataLines) {
+      if (dataLine === "[DONE]") continue;
+      try {
+        const event = JSON.parse(dataLine);
+        const choice = event?.choices?.[0] || {};
+        const delta = choice.delta || choice.message || {};
+        content += String(delta.content || choice.text || "");
+      } catch (_error) {
+        // Bỏ qua heartbeat hoặc sự kiện không phải JSON của upstream.
+      }
+    }
+  }
+  return content;
+}
+
 async function requestModelTranslation({ targetLocale, contents, fetchImpl = fetch, apiKey, model, endpoint, timeoutMs = REQUEST_TIMEOUT_MS }) {
   const key = normalizedEnvironment(apiKey || process.env.NVIDIA_API_KEY || process.env.Z_AI_API_KEY);
   if (!key) throw requestError("Dịch vụ dịch chưa được cấu hình.", 503);
@@ -174,10 +197,11 @@ async function requestModelTranslation({ targetLocale, contents, fetchImpl = fet
       headers: {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
+        Accept: "text/event-stream",
       },
       body: JSON.stringify({
         model: model || resolveNvidiaModel(),
-        stream: false,
+        stream: true,
         // GLM ưu tiên suy luận dài theo mặc định. Dịch nhãn/nội dung UI không
         // cần chuỗi suy luận và phải phản hồi nhanh để không giữ nguyên tiếng Việt.
         chat_template_kwargs: { enable_thinking: false },
@@ -201,7 +225,10 @@ async function requestModelTranslation({ targetLocale, contents, fetchImpl = fet
       payload = {};
     }
     if (!response.ok) throw requestError("Dịch vụ dịch tạm thời không phản hồi.", 503);
-    const content = payload?.choices?.[0]?.message?.content || payload?.choices?.[0]?.text || "";
+    const contentType = String(response.headers?.get?.("content-type") || "").toLowerCase();
+    const content = contentType.includes("text/event-stream")
+      ? parseNvidiaSsePayload(raw)
+      : payload?.choices?.[0]?.message?.content || payload?.choices?.[0]?.text || "";
     return parseTranslationPayload(content, contents.length);
   } catch (error) {
     if (error?.statusCode) throw error;
@@ -296,6 +323,7 @@ module.exports.__test__ = {
   cacheId,
   normalizeContents,
   normalizeLocale,
+  parseNvidiaSsePayload,
   parseTranslationPayload,
   requestModelTranslation,
   resetRateLimitStore: () => rateLimitStore.clear(),
