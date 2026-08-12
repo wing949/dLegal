@@ -124,7 +124,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 | Auth | `npm run test:auth-ui`, `npm run test:api-auth`, `npm run test:auth-rpc` |
 | Quản trị nâng cao | `npm run test:governance-ui`, `npm --prefix functions test` |
 | Tổng quan/đầu việc | `node scripts/test-project-overview-workflow.js` |
-| Quy trình | `npm run test:roadmap-ui`, `npm run test:roadmap-legal` |
+| Quy trình | `npm run test:roadmap-ui`, `npm run test:roadmap-legal`, `npm run test:roadmap-localization` |
 | Firebase | dùng test Rules/Storage/Sync tương ứng trong `package.json` |
 
 Mọi thay đổi text phải kiểm tra UTF-8. Mọi thay đổi phải chạy `git diff --check`.
@@ -150,6 +150,8 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 - 12/08/2026: dọn mã còn sót của các giao diện/chức năng đã ngừng dùng: chế độ Quản lý/Chi tiết cũ, renderer ma trận roadmap legacy, control khởi tạo tiến độ cũ, control lọc/lưu trữ danh bạ đã bỏ, CSS Mindmap/revision mồ côi và các hàm không còn caller. Vẫn giữ các lớp đọc/chuyển đổi dữ liệu legacy và test default-deny của Sổ đăng ký rủi ro để không làm mất dữ liệu hoặc mở lại quyền đã khóa.
 
 - 12/08/2026: chuyển i18n ứng dụng sang catalog tĩnh đóng gói cùng mã nguồn; các trang không còn tải `content-translation.js` hoặc gửi nội dung giao diện sang mô hình AI. Nhãn, nút, tiêu đề, trạng thái, placeholder và mẫu câu có biến số dùng bản dịch đã kiểm thử cho `vi`, `en`, `zh-CN`; đổi ngôn ngữ sẽ dựng lại tab hiện hành. Tên dự án/người dùng, đầu việc do người dùng tạo, hồ sơ, bình luận, tệp, audit và dữ liệu nhập biến động giữ nguyên ngôn ngữ gốc.
+
+- 12/08/2026: `assets/js/i18n-roadmap-catalog.js` chứa bản dịch tĩnh của toàn bộ 502 chuỗi chuẩn cho **Tổng quan dự án** và **Quy trình đầu tư**: tên thủ tục, đầu việc, mô tả, căn cứ pháp lý chuẩn, mindmap, Gantt/flow và bảng chi tiết. Catalog chỉ áp dụng với dữ liệu chuẩn đóng gói; tên dự án, đầu việc tùy chỉnh, file, comment và audit do người dùng tạo vẫn giữ nguyên. `npm run test:roadmap-localization` kiểm tra không sót chuỗi chuẩn ở `en` hoặc `zh-CN`.
 
 - 11/08/2026: triển khai Giai đoạn 1 trong `implementation_plan_adcp.md`: autocomplete KCN/CCN không dấu, ưu tiên tỉnh đã chọn, hàng chờ duyệt cho tên tự do và quản trị danh mục qua Auth RPC có revision/audit. Giai đoạn 2–4 (Roadmap/legal master, cảnh báo/AI, ma trận quyền/audit analytics) chưa triển khai; cần được tách thành các đợt có mô hình dữ liệu và chính sách quyền riêng.
 - 11/08/2026: thêm role `moderator` (giữa Admin và Editor). Moderator kế thừa quyền Editor và có permission `work_item.check_in_any` để check-in, mở lại, lưu hồ sơ/tệp thay người phụ trách; không có `work_item.assign`, `schedule.manage`, `member.manage` hoặc `role_policy.manage`. Backend, Auth RPC, Firebase claims, Firestore/Storage Rules và UI cùng dùng policy permission; audit vẫn lưu `actorUid`/`actorName` và không thay người phụ trách. Script `scripts/migrate-admin-check-in-any-policy.js` hỗ trợ `--dry-run`/`--apply` để nâng custom Admin policy đang có `work_item.check_in`.

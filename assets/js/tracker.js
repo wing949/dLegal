@@ -5244,9 +5244,9 @@ function collectVisibleLegalTasks(step, context = getSimulationContext()) {
 }
 
 function renderBasisCell(basis) {
-    if (!basis) return '<span style="color:var(--text-muted)">Chưa gắn căn cứ riêng</span>';
+    if (!basis) return `<span style="color:var(--text-muted)">${escapeHtml(projectWorkflowText('roadmap.unlinkedBasis', 'Chưa gắn căn cứ riêng'))}</span>`;
     return `
-                <span class="law-basis-cell">${escapeHtml(basis)}</span>
+                <span class="law-basis-cell">${escapeHtml(projectWorkflowStaticText(basis))}</span>
                 <button type="button" class="basis-popup-btn" onclick="event.stopPropagation(); openBasisPopup('${encodeURIComponent(basis)}')" title="Xem đầy đủ căn cứ pháp lý">
                     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                 </button>
@@ -5274,10 +5274,12 @@ function renderRoadmapWorkMatrix() {
             const summarizedBasis = row.basis || (typeof summarizeRoadmapParentBasis === 'function'
                 ? summarizeRoadmapParentBasis(row, stepRows)
                 : '');
-            const basis = summarizedBasis ? escapeHtml(summarizedBasis) : 'Căn cứ tại các đầu việc chi tiết';
+            const basis = summarizedBasis
+                ? escapeHtml(projectWorkflowStaticText(summarizedBasis))
+                : escapeHtml(projectWorkflowText('roadmap.detailBasisFallback', 'Căn cứ tại các đầu việc chi tiết'));
             return `
                         <div class="mindmap-task">
-                            <strong>${escapeHtml(row.task)}</strong>
+                            <strong>${escapeHtml(projectWorkflowStaticText(row.task))}</strong>
                             <span><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> ${basis}</span>
                         </div>
                     `;
@@ -5290,13 +5292,13 @@ function renderRoadmapWorkMatrix() {
                         <div class="mindmap-step-head">
                             <span class="mindmap-step-index">${step.id}</span>
                             <div>
-                                <div class="mindmap-step-title">${escapeHtml(getTrackerStepTitle(step))}</div>
-                                <div class="mindmap-step-count">${stepRows.length} đầu việc áp dụng</div>
+                                <div class="mindmap-step-title">${escapeHtml(projectWorkflowStaticText(getTrackerStepTitle(step)))}</div>
+                                <div class="mindmap-step-count">${escapeHtml(projectWorkflowText('roadmap.appliedCount', '{count} đầu việc áp dụng', { count: stepRows.length }))}</div>
                             </div>
                         </div>
                         <div class="mindmap-task-list">
-                            ${branchHtml || '<div class="mindmap-task"><strong>Không có đầu việc phù hợp bộ lọc</strong></div>'}
-                            ${moreCount > 0 ? `<div class="mindmap-more">+ ${moreCount} đầu việc khác, bấm để xem chi tiết</div>` : ''}
+                            ${branchHtml || `<div class="mindmap-task"><strong>${escapeHtml(projectWorkflowText('roadmap.noMatchingTasks', 'Không có đầu việc phù hợp bộ lọc'))}</strong></div>`}
+                            ${moreCount > 0 ? `<div class="mindmap-more">${escapeHtml(projectWorkflowText('roadmap.moreTasks', '+ {count} đầu việc khác, bấm để xem chi tiết', { count: moreCount }))}</div>` : ''}
                         </div>
                     </article>
                 `;
@@ -5306,8 +5308,8 @@ function renderRoadmapWorkMatrix() {
                 <section class="legal-work-matrix">
                     <div class="legal-work-matrix-header">
                         <div>
-                            <h4>Quy trình pháp lý đầu tư dự án xây dựng</h4>
-                            <span>Mindmap ${totalTasks} đầu việc và căn cứ pháp lý theo giai đoạn.</span>
+                            <h4>${escapeHtml(projectWorkflowStaticText('Quy trình pháp lý đầu tư dự án xây dựng'))}</h4>
+                            <span>${escapeHtml(projectWorkflowText('roadmap.mindmapSummary', 'Mindmap {count} đầu việc và căn cứ pháp lý theo giai đoạn.', { count: totalTasks }))}</span>
                         </div>
                         <a class="action-btn-custom roadmap-full-mindmap-btn" href="mindmap.html" target="_blank" rel="noopener noreferrer">
                             <i class="fa-solid fa-diagram-project" aria-hidden="true"></i> Mindmap Tổng thể
@@ -5316,7 +5318,7 @@ function renderRoadmapWorkMatrix() {
                     <div class="roadmap-mindmap-scroll">
                         <div class="roadmap-mindmap">
                             <div class="mindmap-branches">
-                                ${stepNodes || '<div class="mindmap-step"><div class="mindmap-step-title">Không có dữ liệu phù hợp với bộ lọc hiện tại.</div></div>'}
+                                ${stepNodes || `<div class="mindmap-step"><div class="mindmap-step-title">${escapeHtml(projectWorkflowText('roadmap.noFilteredData', 'Không có dữ liệu phù hợp với bộ lọc hiện tại.'))}</div></div>`}
                             </div>
                         </div>
                     </div>
@@ -5343,26 +5345,30 @@ function renderFlowBoard(options = {}) {
 
     const nodes = flowSteps.map(step => {
         let nodeState = isProjectProgress ? 'pending' : 'overview';
-        let meta = isProjectProgress ? 'Chưa tới bước' : 'Bước quy trình';
+        let meta = isProjectProgress
+            ? projectWorkflowText('roadmap.flow.next', 'Chưa tới bước')
+            : projectWorkflowText('roadmap.flow.step', 'Bước quy trình');
         const stepIcons = ['file-shield', 'clipboard-list', 'comments', 'seedling', 'shield-halved', 'compass-drafting', 'magnifying-glass', 'helmet-safety', 'industry'];
         const stepIcon = stepIcons[step.id - 1] || 'route';
-        const nodeTitle = getTrackerStepTitle(step);
+        const nodeTitle = projectWorkflowStaticText(getTrackerStepTitle(step));
 
         if (isProjectProgress) {
             const stepState = getComplianceStepViewState(project, step, status);
             if (stepState.isDone) {
                 nodeState = 'done';
-                meta = 'Đã hoàn thành';
+                meta = projectWorkflowText('roadmap.flow.done', 'Đã hoàn thành');
             } else if (stepState.isOverdue) {
                 nodeState = 'overdue';
-                meta = 'Đang bị trễ';
+                meta = projectWorkflowText('roadmap.flow.overdue', 'Đang bị trễ');
             } else if (stepState.isActive) {
                 nodeState = 'current';
-                meta = 'Đang thực hiện';
+                meta = projectWorkflowText('roadmap.flow.current', 'Đang thực hiện');
             }
         } else {
             nodeState = activeStepId && step.id === currentStep ? 'viewing' : 'overview';
-            meta = activeStepId && step.id === currentStep ? 'Đang xem' : 'Bước quy trình';
+            meta = activeStepId && step.id === currentStep
+                ? projectWorkflowText('roadmap.flow.viewing', 'Đang xem')
+                : projectWorkflowText('roadmap.flow.step', 'Bước quy trình');
         }
 
         const isSelected = step.id === currentStep;
@@ -5385,17 +5391,17 @@ function renderFlowBoard(options = {}) {
     return `
                 <section class="flow-board ${compact ? 'compact' : ''}">
                     <div class="flow-board-title">
-                        <h4>${title}</h4>
+                        <h4>${escapeHtml(projectWorkflowStaticText(title))}</h4>
                         ${isProjectProgress ? `
                             <div class="flow-legend">
-                                <span><i class="legend-dot done" aria-hidden="true"></i> Xong</span>
-                                <span><i class="legend-dot current" aria-hidden="true"></i> Đang thực hiện</span>
-                                <span><i class="legend-dot warning" aria-hidden="true"></i> Cảnh báo</span>
-                                <span><i class="legend-dot overdue" aria-hidden="true"></i> Trễ</span>
+                                <span><i class="legend-dot done" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('roadmap.flow.legend.done', 'Xong'))}</span>
+                                <span><i class="legend-dot current" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('roadmap.flow.legend.current', 'Đang thực hiện'))}</span>
+                                <span><i class="legend-dot warning" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('roadmap.flow.legend.warning', 'Cảnh báo'))}</span>
+                                <span><i class="legend-dot overdue" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('roadmap.flow.legend.overdue', 'Trễ'))}</span>
                             </div>
                         ` : `
                             <div class="flow-legend">
-                                <span>Bấm vào từng khối để xem đầu việc và căn cứ pháp lý; sơ đồ này không thể hiện tiến độ dự án</span>
+                                <span>${escapeHtml(projectWorkflowText('roadmap.flow.help', 'Bấm vào từng khối để xem đầu việc và căn cứ pháp lý; sơ đồ này không thể hiện tiến độ dự án'))}</span>
                             </div>
                         `}
                     </div>
@@ -9715,6 +9721,11 @@ function isProjectWorkItemDelegatedCheckIn(record) {
 
 function projectWorkflowText(key, fallback, params = {}) {
     return window.DLegalI18n?.t?.(key, params, fallback) || fallback;
+}
+
+function projectWorkflowStaticText(value) {
+    const source = String(value || '');
+    return window.DLegalI18n?.translateText?.(source) || source;
 }
 
 function formatProjectWorkflowMonthShort(value) {
