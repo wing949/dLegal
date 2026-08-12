@@ -244,12 +244,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 
 ## 13. Tối ưu Bố cục Khung Tiến độ Đầu việc & Thông báo 1 Hàng Ngang (12/08/2026)
 
-- Đã sắp xếp lại toàn bộ thẻ **Kế hoạch đầu việc** (`.pwi-schedule-summary` trong `assets/js/tracker.js` & `assets/css/90-project-workflow.css`) và thẻ cảnh báo **Check-in thay người phụ trách** (`.pwi-inline-notice`) nằm gọn trên **1 hàng ngang duy nhất**:
+- Đã sắp xếp lại toàn bộ thẻ **Kế hoạch đầu việc** (`.pwi-schedule-summary` trong `assets/js/tracker.js` & `assets/css/90-project-workflow.css`) và thẻ cảnh báo **Check-in thay** (`.pwi-inline-notice`) nằm gọn trên **1 hàng ngang duy nhất**:
   1. Loại bỏ title block thừa `TIẾN ĐỘ / Kế hoạch đầu việc`.
   2. 3 chỉ số tiến độ (`BẮT ĐẦU ĐẦU VIỆC`, `THỜI LƯỢNG ĐẦU VIỆC`, `DEADLINE ĐẦU VIỆC`) xếp trải đều bên trái với các vạch ngăn dọc tinh tế.
   3. Cụm nút thao tác `[Sửa kế hoạch]` và badge trạng thái (`Trễ 25 ngày`) nằm cùng hàng ngang ở góc phải ngoài cùng.
-  4. Thẻ cảnh báo hồng/đỏ (`Check-in thay người phụ trách`) thu gọn độ cao và ép hiển thị trên 1 hàng ngang duy nhất (`align-items: center`, `white-space: nowrap`, `text-overflow: ellipsis`).
+  4. Thẻ cảnh báo hồng/đỏ đổi nhãn tiêu đề thành `Check-in thay:` (Tiếng Anh: `Delegated check-in:`, Tiếng Trung: `代签到:`), thu gọn độ cao và ép hiển thị trên 1 hàng ngang duy nhất.
 - Đã chạy thành công 100% các bộ test UI & Design System (`node scripts/test-ui-design-system.js`, `node scripts/test-i18n.js`, `node scripts/test-auth-ui-contract.js`, `node scripts/test-governance-ui-contract.js`).
+
 
 
 

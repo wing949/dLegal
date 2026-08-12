@@ -9816,7 +9816,7 @@ function formatProjectWorkflowMonthShort(value) {
 }
 
 function renderProjectWorkItemDelegatedCheckInNotice() {
-    return `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>${escapeHtml(projectWorkflowText('workflow.delegated.title', 'Check-in thay người phụ trách'))}</strong><span>${escapeHtml(projectWorkflowText('workflow.delegated.message', 'Người phụ trách vẫn được giữ nguyên; lịch sử sẽ ghi nhận chính xác bạn là người thực hiện.'))}</span></div>`;
+    return `<div class="pwi-inline-notice pwi-inline-notice--warning"><strong>${escapeHtml(projectWorkflowText('workflow.delegated.title', 'Check-in thay:'))}</strong><span>${escapeHtml(projectWorkflowText('workflow.delegated.message', 'Người phụ trách vẫn được giữ nguyên; lịch sử sẽ ghi nhận chính xác bạn là người thực hiện.'))}</span></div>`;
 }
 
 function canPromptProjectWorkItemResult(record, item) {
