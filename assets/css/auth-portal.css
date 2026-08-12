@@ -1737,62 +1737,89 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
+    gap: 8px;
+}
+
+.admin-governance-layout-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-control);
+    background: var(--auth-page);
+}
+
+.admin-governance-layout-button {
+    min-width: 72px;
+}
+
+.admin-governance-layout-button.is-active {
+    border-color: var(--auth-blue);
+    color: #fff;
+    background: var(--auth-blue);
 }
 
 .admin-governance-section-list {
     display: grid;
+    gap: 12px;
+    padding: 12px;
 }
 
 .admin-governance-section {
-    border-bottom: 1px solid var(--auth-border);
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-card);
+    background: var(--auth-surface);
 }
 
-.admin-governance-section:last-child {
-    border-bottom: 0;
-}
-
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
     .admin-governance-section-list {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
-        gap: 12px;
-        padding: 12px;
-    }
-
-    .admin-governance-section {
-        min-width: 0;
-        overflow: hidden;
-        border: 1px solid var(--auth-border);
-        border-radius: var(--radius-card);
-        background: var(--auth-surface);
-    }
-
-    .admin-governance-section:last-child {
-        border-bottom: 1px solid var(--auth-border);
-    }
-
-    .admin-governance-section[open] {
-        grid-column: 1 / -1;
     }
 }
 
-.admin-governance-section-summary {
+@media (min-width: 1600px) {
+    .admin-governance-section-list.is-columns-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .admin-governance-section-list.is-columns-3 .admin-governance-form-grid,
+    .admin-governance-section-list.is-columns-3 .admin-governance-roadmap-detail,
+    .admin-governance-section-list.is-columns-3 .admin-governance-uploadbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-governance-section-list.is-columns-3 .admin-governance-uploadbar .auth-button {
+        justify-self: stretch;
+    }
+}
+
+@media (max-width: 1599px) {
+    .admin-governance-layout-button[data-layout-columns="3"] {
+        display: none;
+    }
+}
+
+@media (max-width: 1023px) {
+    .admin-governance-layout-toggle {
+        display: none;
+    }
+}
+
+.admin-governance-section-headline {
     display: grid;
     min-height: 64px;
-    grid-template-columns: 34px minmax(0, 1fr) 18px;
+    grid-template-columns: 34px minmax(0, 1fr);
     align-items: center;
     gap: 10px;
     padding: 10px 20px;
+    border-bottom: 1px solid var(--auth-border);
     color: var(--auth-ink);
-    cursor: pointer;
-    list-style: none;
 }
 
-.admin-governance-section-summary::-webkit-details-marker {
-    display: none;
-}
-
-.admin-governance-section-summary > i:first-child {
+.admin-governance-section-headline > i {
     display: grid;
     width: 34px;
     height: 34px;
@@ -1826,29 +1853,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
     font-size: var(--font-size-sm);
 }
 
-.admin-governance-section-summary > i:last-child {
-    color: var(--auth-muted);
-    font-size: var(--font-size-xs);
-    transition: transform 0.15s ease;
-}
-
-.admin-governance-section[open] > .admin-governance-section-summary {
-    background: color-mix(in srgb, var(--auth-blue) 4%, transparent);
-}
-
-.admin-governance-section[open] > .admin-governance-section-summary > i:last-child {
-    transform: rotate(180deg);
-}
-
-.admin-governance-section-summary:focus-visible {
-    outline: 2px solid var(--auth-blue);
-    outline-offset: -2px;
-}
-
 .admin-governance-view {
     display: grid;
     gap: 14px;
-    padding: 0 20px 20px;
+    padding: 18px 20px 20px;
 }
 
 .admin-governance-section-head {
@@ -3446,8 +3454,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
         justify-content: flex-end;
     }
 
-    .admin-governance-section-summary {
-        min-height: 44px;
+    .admin-governance-section-headline {
+        min-height: 64px;
         padding-inline: 14px;
     }
 

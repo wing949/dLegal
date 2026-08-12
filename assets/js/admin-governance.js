@@ -1,12 +1,38 @@
 (function () {
     'use strict';
 
+    const GOVERNANCE_LAYOUT_STORAGE_KEY = 'dlegal-governance-layout-columns';
+
+    function readGovernanceLayoutColumns() {
+        try {
+            return window.localStorage?.getItem(GOVERNANCE_LAYOUT_STORAGE_KEY) === '3' ? '3' : '2';
+        } catch (_) {
+            return '2';
+        }
+    }
+
+    function saveGovernanceLayoutColumns(columns) {
+        try {
+            window.localStorage?.setItem(GOVERNANCE_LAYOUT_STORAGE_KEY, columns);
+        } catch (_) {
+            // Layout preference is optional and must not block Governance.
+        }
+    }
+
+    function supportsGovernanceThreeColumns() {
+        return Boolean(window.matchMedia?.('(min-width: 1600px)').matches);
+    }
+
+    function effectiveGovernanceLayoutColumns() {
+        return state.layoutColumns === '3' && supportsGovernanceThreeColumns() ? '3' : '2';
+    }
+
     const state = {
         loaded: false,
         loading: false,
         overview: null,
         members: [],
-        expandedSections: new Set(['roadmap']),
+        layoutColumns: readGovernanceLayoutColumns(),
         drafts: {},
         reasons: {},
         pendingFiles: { template: [], rag: [] },
@@ -154,6 +180,21 @@
         glyph.className = `fa-solid fa-${icon}`;
         glyph.setAttribute('aria-hidden', 'true');
         element.append(glyph);
+        return element;
+    }
+
+    function layoutButton(columns) {
+        const isThreeColumns = columns === '3';
+        const label = tr(
+            isThreeColumns ? 'governance.workspace.columnsThree' : 'governance.workspace.columnsTwo',
+            isThreeColumns ? '3 cột' : '2 cột'
+        );
+        const element = button(label, `set-governance-layout-${columns}`, isThreeColumns ? 'table-cells-large' : 'table-columns', true);
+        const effectiveColumns = effectiveGovernanceLayoutColumns();
+        element.classList.add('admin-governance-layout-button');
+        element.classList.toggle('is-active', effectiveColumns === columns);
+        element.dataset.layoutColumns = columns;
+        element.setAttribute('aria-pressed', String(effectiveColumns === columns));
         return element;
     }
 
@@ -919,9 +960,12 @@
         const copy = document.createElement('div'); copy.className = 'admin-governance-workspace-copy';
         const eyebrow = document.createElement('span'); eyebrow.textContent = tr('governance.label', 'Quản trị nâng cao');
         const title = document.createElement('h1'); title.textContent = tr('governance.workspace.title', 'Cấu hình vận hành');
-        const description = document.createElement('p'); description.textContent = tr('governance.workspace.description', 'Tất cả cấu hình quản trị nằm trong một khu vực; mở nhóm cần làm việc để giữ màn hình gọn và tập trung.');
+        const description = document.createElement('p'); description.textContent = tr('governance.workspace.description', 'Tất cả cấu hình quản trị được hiển thị trong một lưới cố định để theo dõi và chỉnh sửa liền mạch.');
         copy.append(eyebrow, title, description);
-        const controls = document.createElement('div'); controls.className = 'admin-governance-workspace-actions'; controls.append(iconButton(tr('governance.refresh', 'Làm mới'), 'refresh-governance', 'rotate'));
+        const controls = document.createElement('div'); controls.className = 'admin-governance-workspace-actions';
+        const layoutControls = document.createElement('div'); layoutControls.className = 'admin-governance-layout-toggle'; layoutControls.setAttribute('role', 'group'); layoutControls.setAttribute('aria-label', tr('governance.workspace.layout', 'Bố cục hiển thị'));
+        layoutControls.append(layoutButton('2'), layoutButton('3'));
+        controls.append(layoutControls, iconButton(tr('governance.refresh', 'Làm mới'), 'refresh-governance', 'rotate'));
         header.append(copy, controls);
         const status = document.createElement('p'); status.dataset.governanceStatus = ''; status.className = 'admin-governance-status'; status.hidden = true;
         if (state.status?.message) {
@@ -929,7 +973,7 @@
             status.dataset.variant = state.status.variant;
             status.hidden = false;
         }
-        const groups = document.createElement('div'); groups.className = 'admin-governance-section-list';
+        const groups = document.createElement('div'); groups.className = `admin-governance-section-list is-columns-${state.layoutColumns}`;
         const sections = [
             ['roadmap', 'fa-diagram-project', tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'), tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.'), renderRoadmap],
             ['taxonomy', 'fa-tags', tr('governance.taxonomy.title', 'Danh mục pháp lý'), tr('governance.taxonomy.description', 'Chuẩn hóa loại văn bản và lĩnh vực để gợi ý khi người dùng thêm văn bản trong Thư viện.'), renderTaxonomy],
@@ -940,25 +984,18 @@
             ['audit', 'fa-clipboard-list', tr('governance.audit.title', 'Nhật ký hệ thống'), tr('governance.audit.description', 'Theo dõi thao tác và thông tin truy vết.'), renderAudit],
             ['analytics', 'fa-chart-line', tr('governance.analytics.title', 'Phân tích điểm nghẽn'), tr('governance.analytics.description', 'Tổng hợp dự án và đầu việc cần theo dõi.'), renderAnalytics],
         ];
-        const availableSections = sections.filter(([view]) => allowed(view));
-        if (!availableSections.some(([view]) => state.expandedSections.has(view))) {
-            const firstAvailableView = availableSections[0]?.[0];
-            if (firstAvailableView) state.expandedSections.add(firstAvailableView);
-        }
-        availableSections.forEach(([view, icon, heading, note, renderer]) => {
-            const group = document.createElement('details'); group.className = 'admin-governance-section'; group.dataset.governanceSection = view;
-            group.open = state.expandedSections.has(view);
-            const summary = document.createElement('summary'); summary.className = 'admin-governance-section-summary';
+        sections.filter(([view]) => allowed(view)).forEach(([view, icon, heading, note, renderer]) => {
+            const group = document.createElement('section'); group.className = 'admin-governance-section'; group.dataset.governanceCard = view;
+            const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
             const glyph = document.createElement('i'); glyph.className = `fa-solid ${icon}`; glyph.setAttribute('aria-hidden', 'true');
-            const sectionCopy = document.createElement('span'); sectionCopy.className = 'admin-governance-section-copy';
+            const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
             const sectionTitle = document.createElement('strong'); sectionTitle.textContent = heading;
             const sectionDescription = document.createElement('span'); sectionDescription.textContent = note;
-            const chevron = document.createElement('i'); chevron.className = 'fa-solid fa-chevron-down'; chevron.setAttribute('aria-hidden', 'true');
-            sectionCopy.append(sectionTitle, sectionDescription); summary.append(glyph, sectionCopy, chevron);
+            sectionCopy.append(sectionTitle, sectionDescription); headline.append(glyph, sectionCopy);
             renderingGroupedSection = true;
             let content;
             try { content = renderer(); } finally { renderingGroupedSection = false; }
-            group.append(summary, content); groups.append(group);
+            group.append(headline, content); groups.append(group);
         });
         shell.append(header, status, groups); target.append(shell);
     }
@@ -1158,6 +1195,12 @@
         element.setAttribute('aria-busy', 'true');
         try {
             setStatus('');
+            if (action === 'set-governance-layout-2' || action === 'set-governance-layout-3') {
+                state.layoutColumns = action.endsWith('-3') ? '3' : '2';
+                saveGovernanceLayoutColumns(state.layoutColumns);
+                render();
+                return;
+            }
             if (action === 'refresh-governance') return loadOverview({ refreshMembers: true, preserveDrafts: true });
             if (action === 'add-roadmap-node') {
                 captureDrafts();
@@ -1237,12 +1280,11 @@
     }
 
     function bind() {
-        document.addEventListener('toggle', event => {
-            const group = event.target;
-            if (!(group instanceof HTMLDetailsElement) || !group.matches('[data-governance-section]')) return;
-            if (group.open) state.expandedSections.add(group.dataset.governanceSection);
-            else state.expandedSections.delete(group.dataset.governanceSection);
-        }, true);
+        window.matchMedia?.('(min-width: 1600px)')?.addEventListener?.('change', () => {
+            if (!state.loaded || state.loading) return;
+            captureDrafts();
+            render();
+        });
         document.addEventListener('click', event => {
             const action = event.target.closest('[data-governance-action]');
             if (action) void runAction(action.dataset.governanceAction, action);
