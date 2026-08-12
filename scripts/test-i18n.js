@@ -100,6 +100,9 @@ assert.equal(i18n.translateText("Bộ lọc dự án"), "Project filters");
 assert.equal(i18n.translateText("Chọn mức hiển thị timeline"), "Select timeline scale");
 assert.equal(i18n.t("dashboard.itemCount", { count: 3 }), "3 items");
 assert.equal(i18n.t("dashboard.overdueProjects", { count: 1 }), "Overdue projects: 1");
+assert.equal(i18n.t("dashboard.procedureProgress", { done: 1, total: 3, status: "Overdue" }), "1/3 records · Overdue");
+assert.equal(i18n.t("dashboard.bottleneckSummary", { count: 9 }), "9 bottlenecks need attention");
+assert.equal(i18n.t("dashboard.assignedWorkItems", { assigned: 1, total: 3 }), "1/3 work items assigned");
 assert.equal(i18n.t("revision.planned", { revision: "R1" }), "R1 planned");
 assert.equal(i18n.getOverflowMode({ tagName: "BUTTON" }), "compact");
 assert.equal(i18n.getOverflowMode({ tagName: "LABEL" }), "wrap", "Nhãn biểu mẫu dài phải xuống dòng thay vì che toàn bộ trường nhập.");
@@ -129,6 +132,7 @@ for (const file of ["app.html", "index.html", "auth-action.html", "admin-users.h
 
 const app = fs.readFileSync("app.html", "utf8");
 const core = fs.readFileSync("assets/js/core.js", "utf8");
+const tracker = fs.readFileSync("assets/js/tracker.js", "utf8");
 const baseCss = fs.readFileSync("assets/css/00-base.css", "utf8");
 const mobileCss = fs.readFileSync("assets/css/60-mobile.css", "utf8");
 assert.match(app, /dlegal-language-switcher--app/, "Ứng dụng phải dùng bộ chọn ngôn ngữ toàn cục.");
@@ -137,6 +141,9 @@ assert.match(core, /addEventListener\('dlegal:locale-change'/, "Đổi ngôn ng�
 for (const renderer of ["showProjectDashboard", "runSimulation", "renderLibrary", "renderInternalData"]) {
   assert.match(core, new RegExp(`${renderer}\\(`), `Đổi ngôn ngữ phải làm mới ${renderer} khi tab tương ứng đang mở.`);
 }
+assert.match(tracker, /dashboard[.]procedureProgress/, "Chuỗi tiến độ có số liệu động phải dùng mẫu dịch cố định.");
+assert.match(tracker, /dashboard[.]bottleneckSummary/, "Tóm tắt điểm nghẽn phải dùng một mẫu dịch cố định.");
+assert.match(tracker, /formatProjectWorkflowMonthShort/, "Tháng trong tile lịch phải theo locale đang chọn.");
 const admin = fs.readFileSync("admin-users.html", "utf8");
 assert.match(admin, /i18n-governance-catalog[.]js/, "Quản trị phải tải catalog governance tách riêng.");
 assert.match(baseCss, /dlegal-language-switcher--app [^{]*\{[\s\S]*border-radius:\s*50%/, "Nút ngôn ngữ ứng dụng phải là icon tròn.");
