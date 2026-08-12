@@ -1696,55 +1696,134 @@ body.auth-page.auth-landing-page .auth-login-shell {
     padding: 0;
 }
 
-.admin-governance-tabbar {
+.admin-governance-workspace-head {
     display: flex;
-    align-items: stretch;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
     border-bottom: 1px solid var(--auth-border);
 }
 
-.admin-governance-tabs {
-    display: flex;
+.admin-governance-workspace-copy {
+    display: grid;
     min-width: 0;
-    flex: 1 1 auto;
     gap: 4px;
-    overflow-x: auto;
-    padding: 10px 12px 0;
-    scrollbar-width: thin;
 }
 
-.admin-governance-tab {
-    min-height: 36px;
-    flex: 0 0 auto;
-    padding: 0 11px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-control) var(--radius-control) 0 0;
+.admin-governance-workspace-copy > span {
     color: var(--auth-muted);
-    background: transparent;
-    font: inherit;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-label);
     font-weight: var(--font-weight-semibold);
-    cursor: pointer;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
-.admin-governance-tab:hover,
-.admin-governance-tab.is-active {
-    color: var(--auth-blue);
-    border-color: color-mix(in srgb, var(--auth-blue) 28%, var(--auth-border));
-    background: var(--auth-blue-soft);
+.admin-governance-workspace-copy h1 {
+    margin: 0;
+    color: var(--auth-ink);
+    font-size: var(--font-size-lg);
 }
 
-.admin-governance-controls {
+.admin-governance-workspace-copy p {
+    max-width: 760px;
+    margin: 0;
+    color: var(--auth-muted);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+}
+
+.admin-governance-workspace-actions {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    padding: 8px 12px;
-    border-left: 1px solid var(--auth-border);
+}
+
+.admin-governance-section-list {
+    display: grid;
+}
+
+.admin-governance-section {
+    border-bottom: 1px solid var(--auth-border);
+}
+
+.admin-governance-section:last-child {
+    border-bottom: 0;
+}
+
+.admin-governance-section-summary {
+    display: grid;
+    min-height: 64px;
+    grid-template-columns: 28px minmax(0, 1fr) 18px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    color: var(--auth-ink);
+    cursor: pointer;
+    list-style: none;
+}
+
+.admin-governance-section-summary::-webkit-details-marker {
+    display: none;
+}
+
+.admin-governance-section-summary > i:first-child {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    border-radius: var(--radius-control);
+    background: var(--auth-blue-soft);
+    color: var(--auth-blue);
+    font-size: var(--font-size-sm);
+}
+
+.admin-governance-section-copy {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+}
+
+.admin-governance-section-copy strong,
+.admin-governance-section-copy span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-governance-section-copy strong {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+}
+
+.admin-governance-section-copy span {
+    color: var(--auth-muted);
+    font-size: var(--font-size-sm);
+}
+
+.admin-governance-section-summary > i:last-child {
+    color: var(--auth-muted);
+    font-size: var(--font-size-xs);
+    transition: transform 0.15s ease;
+}
+
+.admin-governance-section[open] > .admin-governance-section-summary {
+    background: color-mix(in srgb, var(--auth-blue) 4%, transparent);
+}
+
+.admin-governance-section[open] > .admin-governance-section-summary > i:last-child {
+    transform: rotate(180deg);
+}
+
+.admin-governance-section-summary:focus-visible {
+    outline: 2px solid var(--auth-blue);
+    outline-offset: -2px;
 }
 
 .admin-governance-view {
     display: grid;
     gap: 14px;
-    padding: 18px 20px 20px;
+    padding: 0 20px 20px;
 }
 
 .admin-governance-section-head {
@@ -1752,6 +1831,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
+}
+
+.admin-governance-section-head.is-controls-only {
+    justify-content: flex-end;
 }
 
 .admin-governance-section-head h2,
@@ -3328,16 +3411,19 @@ body.auth-page.auth-landing-page .auth-login-shell {
         grid-column: auto;
     }
 
-    .admin-governance-tabbar {
-        align-items: center;
+    .admin-governance-workspace-head {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 14px;
     }
 
-    .admin-governance-tab {
+    .admin-governance-workspace-actions {
+        justify-content: flex-end;
+    }
+
+    .admin-governance-section-summary {
         min-height: 44px;
-    }
-
-    .admin-governance-controls {
-        padding-inline: 8px;
+        padding-inline: 14px;
     }
 
     .admin-governance-card .admin-icon-button {

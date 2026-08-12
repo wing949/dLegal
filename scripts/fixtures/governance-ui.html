@@ -111,8 +111,6 @@
     <script src="/assets/js/admin-governance.js"></script>
     <script>
         document.dispatchEvent(new CustomEvent('dlegal:governance-open'));
-        const requestedView = new URLSearchParams(location.search).get('view');
-        if (requestedView) setTimeout(() => document.querySelector(`[data-governance-view="${requestedView}"]`)?.click(), 50);
     </script>
 </body>
 </html>
