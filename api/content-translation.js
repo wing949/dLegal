@@ -10,7 +10,7 @@ const MAX_CONTENTS = 40;
 const MAX_CONTENT_LENGTH = 2400;
 const MAX_TOTAL_LENGTH = 24000;
 const MAX_BODY_BYTES = 128 * 1024;
-const MAX_OUTPUT_TOKENS = 3000;
+const MAX_OUTPUT_TOKENS = 2000;
 const REQUEST_TIMEOUT_MS = 20 * 1000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
@@ -174,12 +174,16 @@ async function requestModelTranslation({ targetLocale, contents, fetchImpl = fet
       },
       body: JSON.stringify({
         model: model || resolveNvidiaModel(),
+        stream: false,
+        // GLM ưu tiên suy luận dài theo mặc định. Dịch nhãn/nội dung UI không
+        // cần chuỗi suy luận và phải phản hồi nhanh để không giữ nguyên tiếng Việt.
+        chat_template_kwargs: { enable_thinking: false },
         temperature: 0,
         max_tokens: MAX_OUTPUT_TOKENS,
         messages: [
           {
             role: "system",
-            content: `Translate each input into ${language}. Return only a JSON object with a translations array in the same order. Preserve numbers, dates, names, email addresses, URLs, file names, codes, legal citations, placeholders such as {name}, and bracketed reference IDs exactly. Do not add commentary.`,
+            content: `Translate each input into ${language}. Translate descriptive project, procedure, work-item, document, and legal prose titles too. Preserve only personal and organization proper names, numbers, dates, email addresses, URLs, file names, codes, legal citations, placeholders such as {name}, and bracketed reference IDs exactly. Return only a JSON object with a translations array in the same order. Do not add commentary.`,
           },
           { role: "user", content: JSON.stringify({ contents }) },
         ],

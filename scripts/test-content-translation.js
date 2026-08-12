@@ -55,6 +55,10 @@ test("content translation caches a safe result and does not send cached text to 
       upstreamCalls += 1;
       const payload = JSON.parse(request.body);
       assert.equal(payload.messages.at(-1).content.includes("Tiến độ tổng thể"), true);
+      assert.match(payload.messages.at(0).content, /descriptive project, procedure, work-item, document/i, "Tên dự án/đầu việc mô tả phải được dịch; chỉ tên riêng được giữ nguyên.");
+      assert.equal(payload.stream, false, "Dịch nội dung phải nhận toàn bộ JSON thay vì chờ luồng suy luận dài.");
+      assert.deepEqual(payload.chat_template_kwargs, { enable_thinking: false }, "Dịch UI phải tắt chế độ suy luận dài của mô hình.");
+      assert.equal(payload.max_tokens, 2000, "Ngân sách đầu ra cần đủ cho một lô UI nhưng không tạo phản hồi quá dài.");
       return nvidiaResponse(["Overall progress", "Actual completion date"]);
     },
     apiKey: "test-key",
@@ -173,6 +177,41 @@ test("content translation client skips identifiers, restores Vietnamese source, 
     Array.from(chunks),
     "Lượt dịch dài phải dùng đúng các lô an toàn đã tạo.",
   );
+});
+
+test("content translation retries after an upstream failure instead of caching Vietnamese source as English", async () => {
+  const source = fs.readFileSync("assets/js/content-translation.js", "utf8");
+  let attempts = 0;
+  const window = {
+    DLegalI18n: { getLocale: () => "en", isManagedInterfaceText: () => false },
+    DLegalAuthClient: { getIdToken: async () => "token", getAppCheckToken: async () => "" },
+    fetch: async () => {
+      attempts += 1;
+      if (attempts === 1) return { ok: false, json: async () => ({ error: "upstream timeout" }) };
+      return { ok: true, json: async () => ({ translations: ["Overall progress"] }) };
+    },
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+  };
+  vm.runInNewContext(source, { window, setTimeout, clearTimeout }, { filename: "assets/js/content-translation.js" });
+
+  const translator = window.DLegalContentTranslation;
+  const first = await translator.translateTexts(["Tiến độ tổng thể"], "en");
+  const second = await translator.translateTexts(["Tiến độ tổng thể"], "en");
+
+  assert.equal(first.get("Tiến độ tổng thể"), "Tiến độ tổng thể");
+  assert.equal(second.get("Tiến độ tổng thể"), "Overall progress");
+  assert.equal(attempts, 2, "Một lỗi tạm thời không được khóa nội dung ở tiếng Việt cho cả phiên.");
+});
+
+test("content translation classifies compact controls and wrapping content separately", () => {
+  const source = fs.readFileSync("assets/js/content-translation.js", "utf8");
+  const window = { DLegalI18n: { getLocale: () => "vi", isManagedInterfaceText: () => false } };
+  vm.runInNewContext(source, { window, setTimeout, clearTimeout }, { filename: "assets/js/content-translation.js" });
+
+  const translator = window.DLegalContentTranslation;
+  assert.equal(translator.getOverflowMode({ tagName: "BUTTON" }), "compact");
+  assert.equal(translator.getOverflowMode({ tagName: "TD" }), "wrap");
 });
 
 console.log("Content translation contract tests passed.");
