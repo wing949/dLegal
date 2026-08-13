@@ -84,6 +84,26 @@ test("người tạo dự án nhận mẫu mặc định khi chưa có cấu hì
   assert.equal(forExistingProject.id, "default");
 });
 
+test("mẫu tiến độ trả về revision Mẫu lộ trình đang làm nguồn", async () => {
+  const db = new Db({
+    "dlegal_governance_settings/roadmap": { revision: 4 },
+  });
+  const initial = await getDefaultScheduleTemplate({ db, actor: creator });
+  assert.equal(initial.roadmapRevision, 4);
+  assert.equal(initial.roadmapCurrentRevision, 4);
+
+  const saved = await saveDefaultScheduleTemplate({
+    db,
+    actor: owner,
+    template: initial,
+    expectedRevision: 0,
+    reason: "Gắn mẫu tiến độ với lộ trình đang áp dụng.",
+    now: new Date("2026-08-13T08:00:00.000Z"),
+  });
+  assert.equal(saved.roadmapRevision, 4);
+  assert.equal(db.docs.get("dlegal_schedule_templates/default").roadmapRevision, 4);
+});
+
 test("invalid template data is returned as a safe RPC input error", async () => {
   const db = new Db();
   const template = await getDefaultScheduleTemplate({ db, actor: creator });

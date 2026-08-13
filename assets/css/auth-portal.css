@@ -2692,6 +2692,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
     font-size: var(--font-size-xs);
 }
 
+.admin-schedule-template-roadmap {
+    display: inline-block;
+    margin-left: 8px;
+    color: var(--auth-muted);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+}
+
 .admin-schedule-gantt-head span {
     color: var(--auth-muted);
     font-size: var(--font-size-xs);
@@ -2729,17 +2737,25 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-schedule-template-layout {
     display: grid;
-    grid-template-columns: minmax(450px, .92fr) minmax(500px, 1.08fr);
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-card);
+    background: var(--auth-surface);
 }
 
 .admin-schedule-grid-wrap,
 .admin-schedule-gantt {
     min-width: 0;
     overflow: hidden;
-    border: 1px solid var(--auth-border);
-    border-radius: var(--radius-control);
+    border: 0;
+    border-radius: 0;
     background: var(--auth-surface);
+}
+
+.admin-schedule-gantt {
+    border-left: 1px solid var(--auth-border);
 }
 
 .admin-schedule-grid-card-head {
@@ -2808,7 +2824,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-schedule-grid-row {
-    min-height: 52px;
+    min-height: var(--admin-schedule-row-height, 58px);
+    box-sizing: border-box;
 }
 
 .admin-schedule-step-controls {
@@ -2966,9 +2983,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-schedule-gantt-axis,
 .admin-schedule-gantt-row {
     display: grid;
-    grid-template-columns: 180px minmax(var(--admin-schedule-gantt-timeline-min-width, 352px), 1fr);
-    min-width: calc(180px + var(--admin-schedule-gantt-timeline-min-width, 352px));
-    gap: 12px;
+    grid-template-columns: minmax(var(--admin-schedule-gantt-timeline-min-width, 352px), 1fr);
+    min-width: var(--admin-schedule-gantt-timeline-min-width, 352px);
+    gap: 0;
 }
 
 .admin-schedule-gantt-axis,
@@ -3005,12 +3022,6 @@ body.auth-page.auth-landing-page .auth-login-shell {
     margin-bottom: 7px;
 }
 
-.admin-schedule-gantt-axis-label {
-    color: var(--auth-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
-}
-
 .admin-schedule-gantt-timeline {
     display: grid;
     min-width: 0;
@@ -3039,41 +3050,6 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-schedule-gantt-ticks span {
     border-right: 1px solid color-mix(in srgb, var(--auth-border) 70%, transparent);
-}
-
-.admin-schedule-gantt-row + .admin-schedule-gantt-row {
-    margin-top: 6px;
-}
-
-.admin-schedule-gantt-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    overflow: hidden;
-}
-
-.admin-schedule-gantt-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--auth-blue) 14%, var(--auth-surface));
-    color: var(--auth-blue-dark);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-bold);
-}
-
-.admin-schedule-gantt-title-text {
-    overflow: hidden;
-    color: var(--auth-text);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .admin-schedule-gantt-track {
@@ -3243,7 +3219,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-schedule-template-layout {
-        grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     }
 
     .admin-schedule-grid-head {
@@ -3271,39 +3247,21 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-schedule-gantt-axis,
     .admin-schedule-gantt-row {
-        grid-template-columns: 170px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
         min-width: 0;
         gap: 0;
     }
 
     .admin-schedule-gantt-axis {
-        min-height: 36px;
+        min-height: 41px;
         align-items: stretch;
         margin-bottom: 0;
         border-bottom: 1px solid var(--auth-border);
         background: color-mix(in srgb, var(--auth-blue) 3%, var(--auth-surface));
     }
 
-    .admin-schedule-gantt-axis-label,
-    .admin-schedule-gantt-label {
-        display: flex;
-        min-width: 0;
-        padding: 0 10px;
-        border-right: 1px solid var(--auth-border);
-    }
-
-    .admin-schedule-gantt-axis-label {
-        align-items: center;
-    }
-
-    .admin-schedule-gantt-label {
-        align-items: center;
-        flex-direction: row;
-        justify-content: flex-start;
-    }
-
     .admin-schedule-gantt-timeline {
-        grid-template-rows: 18px 30px;
+        grid-template-rows: 16px 25px;
     }
 
     .admin-schedule-gantt-months,
@@ -3336,12 +3294,6 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-schedule-gantt-row:last-of-type {
         border-bottom: 0;
-    }
-
-    .admin-schedule-gantt-label {
-        height: 100%;
-        min-height: 0;
-        line-height: var(--line-height-normal);
     }
 
     .admin-schedule-gantt-link {
@@ -3416,9 +3368,59 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 }
 
+@media (min-width: 1201px) {
+    .admin-schedule-template-header {
+        flex-wrap: nowrap;
+        padding: 8px 16px;
+    }
+
+    .admin-schedule-template-copy {
+        flex: 0 1 320px;
+    }
+
+    .admin-schedule-template-actions {
+        flex: 1 1 auto;
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    .admin-schedule-revision-field {
+        display: flex;
+        min-width: 214px;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .admin-schedule-revision-field .auth-label,
+    .admin-schedule-reason-field .auth-label {
+        font-size: var(--font-size-xs);
+    }
+
+    .admin-schedule-template-actions .admin-schedule-reason-field {
+        min-width: 220px;
+        flex: 1 1 300px;
+        gap: 6px;
+    }
+
+    .admin-schedule-anchor-field {
+        width: 280px;
+        flex: 0 1 280px;
+    }
+
+    .admin-schedule-template-actions .auth-button {
+        flex: 0 0 auto;
+        padding-inline: 12px;
+    }
+}
+
 @media (min-width: 901px) and (max-width: 1685px) {
     .admin-schedule-template-layout {
         grid-template-columns: 1fr;
+    }
+
+    .admin-schedule-gantt {
+        border-top: 1px solid var(--auth-border);
+        border-left: 0;
     }
 }
 
@@ -3494,6 +3496,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-schedule-template-layout {
         grid-template-columns: 1fr;
+    }
+
+    .admin-schedule-gantt {
+        border-top: 1px solid var(--auth-border);
+        border-left: 0;
     }
 
     .admin-schedule-mobile-tabs {

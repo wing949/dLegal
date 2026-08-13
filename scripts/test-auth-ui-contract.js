@@ -195,6 +195,7 @@ assert.doesNotMatch(
 );
 assert.match(admin, /id="scheduleTemplateAnchorField" hidden/, 'Mốc neo phải ẩn trong khi mẫu tiến độ đang tải để không nhận thao tác vào dữ liệu cũ.');
 assert.match(admin, /id="scheduleTemplateRevisionSelect"/, 'Mẫu tiến độ phải có dropdown chọn revision.');
+assert.match(admin, /id="scheduleTemplateRoadmapRevision"/, 'Mẫu tiến độ phải hiển thị revision Mẫu lộ trình đang làm nguồn.');
 assert.match(admin, /id="applyScheduleTemplateRevisionButton"/, 'Mẫu tiến độ phải có thao tác áp dụng revision cũ.');
 assert.match(admin, /id="deleteScheduleTemplateRevisionButton"/, 'Mẫu tiến độ phải có thao tác xóa revision cũ.');
 assert.match(admin, /id="roadmapTemplateSubtab"/, 'Mẫu tiến độ phải có tab con Mẫu lộ trình.');
@@ -241,7 +242,7 @@ assert.match(
 );
 assert.match(
     authCss,
-    /\.admin-schedule-template-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*4fr\)\s+minmax\(0,\s*6fr\)\s*;/,
+    /\.admin-schedule-template-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1\.15fr\)\s*;/,
     'Mẫu tiến độ trên desktop rộng phải ưu tiên đủ chiều ngang cho Danh sách thủ tục và vẫn giữ Gantt ở bên phải.'
 );
 assert.match(
@@ -335,17 +336,8 @@ assert.match(
     'Trục và hàng Gantt phải cùng dùng chiều rộng tối thiểu để mobile cuộn mà không lệch ngày với thanh.'
 );
 assert.match(authCss, /\.admin-schedule-gantt-timeline\s*\{[^}]*grid-template-rows:\s*18px\s+30px\s*;/, 'Trục Gantt phải hiển thị riêng hàng tháng và hàng mốc ngày.');
-assert.match(
-    authCss,
-    /\.admin-schedule-gantt-label\s*\{[^}]*flex-direction:\s*row\s*;/,
-    'Nhãn Gantt phải đặt số bước trước tên thủ tục trên cùng một hàng như Danh sách thủ tục.'
-);
-assert.match(
-    authCss,
-    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-schedule-gantt-label\s*\{[^}]*justify-content:\s*flex-start\s*;/,
-    'Badge Bước trong Gantt desktop phải thẳng một lề trái thay vì căn theo độ dài tên thủ tục.'
-);
 assert.match(adminClient, /admin-schedule-gantt-links/, 'Gantt mẫu tiến độ phải render lớp đường liên kết giữa các bước');
+assert.doesNotMatch(adminClient, /label\.className\s*=\s*['"]admin-schedule-gantt-label/, 'Gantt không lặp lại cột tên thủ tục trong timeline.');
 assert.match(adminClient, /track[?][.]getBoundingClientRect[?][.]/, 'Đường liên kết Gantt phải lấy tọa độ hàng thực tế để không bị lệch');
 assert.match(adminClient, /const bodyRect = body[.]getBoundingClientRect\(\)/, 'Đường liên kết phải quy đổi vị trí thanh theo đúng vùng Gantt thay vì offset lồng nhau');
 assert.match(adminClient, /const workingDaysPerWeek\s*=\s*5\s*;/, 'Trục Gantt phải chia theo tuần làm việc gồm năm ngày.');
@@ -363,7 +355,7 @@ assert.match(
 );
 assert.match(
     authCss,
-    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-schedule-gantt-axis,[\s\S]*?grid-template-columns:\s*170px\s+minmax\(0,\s*1fr\)\s*;[^}]*min-width:\s*0\s*;/,
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-schedule-gantt-axis,[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s*;[^}]*min-width:\s*0\s*;/,
     'Gantt desktop phải ép timeline vừa section, không tạo thanh cuộn ngang.'
 );
 assert.match(
@@ -373,6 +365,7 @@ assert.match(
 );
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*true/, 'Tải lại mẫu phải khóa mốc neo cho tới khi có draft mới.');
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*false/, 'Mốc neo chỉ được hiện lại sau khi tải thành công draft mới.');
+assert.match(adminClient, /scheduleTemplateRoadmapRevision[.]textContent/, 'Mẫu tiến độ phải cập nhật nhãn revision Mẫu lộ trình nguồn.');
 assert.match(authCss, /[.]admin-schedule-gantt-links\s*\{[^}]*z-index:\s*3;/s, 'Đường liên kết Gantt phải nằm trên nền thanh để luôn quan sát được');
 assert.match(admin, /id="rolePolicyPermissionGroups"/);
 assert.match(admin, /id="rolePolicyReason"/);

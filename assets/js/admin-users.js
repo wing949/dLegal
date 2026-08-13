@@ -83,7 +83,7 @@
             'memberAdminPanel', 'rolePermissionAdminPanel', 'refreshRolePoliciesButton',
             'scheduleTemplateAdminTab', 'scheduleTemplateAdminPanel', 'refreshScheduleTemplateButton',
             'scheduleTemplateLoadingState', 'scheduleTemplateErrorState', 'scheduleTemplateErrorMessage',
-            'scheduleTemplateEditor', 'scheduleTemplateName', 'scheduleTemplateRevision',
+            'scheduleTemplateEditor', 'scheduleTemplateName', 'scheduleTemplateRevision', 'scheduleTemplateRoadmapRevision',
             'scheduleTemplateSubtab', 'roadmapTemplateSubtab', 'scheduleTemplateSubpanel', 'roadmapTemplateSubpanel', 'roadmapTemplateRoot',
             'scheduleTemplateRevisionSelect', 'applyScheduleTemplateRevisionButton', 'deleteScheduleTemplateRevisionButton',
             'scheduleTemplateAnchorField', 'scheduleTemplateAnchor', 'scheduleTemplateConfigTab', 'scheduleTemplateGanttTab',
@@ -1398,9 +1398,6 @@
             );
             const axis = document.createElement('div');
             axis.className = 'admin-schedule-gantt-axis';
-            const blank = document.createElement('span');
-            blank.className = 'admin-schedule-gantt-axis-label';
-            blank.textContent = 'Thủ tục';
             const timelineAxis = document.createElement('div');
             timelineAxis.className = 'admin-schedule-gantt-timeline';
             const months = document.createElement('div');
@@ -1419,7 +1416,7 @@
                 ticks.append(tick);
             });
             timelineAxis.append(months, ticks);
-            axis.append(blank, timelineAxis);
+            axis.append(timelineAxis);
             const taskById = new Map(tasks.map(task => [String(task.id), task]));
             const rowsByTaskId = new Map();
             const rows = scheduleTemplateStepIds().map(stepId => {
@@ -1427,21 +1424,10 @@
                 const dependencies = task?.dependencies || scheduleTemplateDraft.tasks?.[stepId]?.dependencies || [];
                 const row = document.createElement('div');
                 row.className = `admin-schedule-gantt-row${task ? '' : ' is-disabled'}`;
+                row.setAttribute('aria-label', `${task ? 'Bước' : 'Bước không áp dụng'} ${stepId}: ${scheduleTemplateStepTitle(stepId)}`);
                 const dependencyCount = Array.isArray(dependencies) ? dependencies.length : 0;
                 const scheduleRowHeight = 58 + Math.max(0, dependencyCount - 1) * 40;
                 row.style.setProperty('--admin-schedule-row-height', `${scheduleRowHeight}px`);
-                const label = document.createElement('div');
-                label.className = 'admin-schedule-gantt-label';
-                const labelBadge = document.createElement('span');
-                labelBadge.className = 'admin-schedule-gantt-badge';
-                labelBadge.textContent = stepId;
-                const labelTitle = document.createElement('strong');
-                labelTitle.className = 'admin-schedule-gantt-title-text';
-                labelTitle.textContent = scheduleTemplateStepTitle(stepId);
-                const labelMeta = document.createElement('small');
-                labelMeta.className = 'sr-only';
-                labelMeta.textContent = task ? `Bước ${stepId}` : `Bước ${stepId} không áp dụng`;
-                label.append(labelBadge, labelTitle, labelMeta);
                 const track = document.createElement('div');
                 track.className = `admin-schedule-gantt-track${task ? '' : ' is-disabled'}`;
                 if (task) {
@@ -1465,7 +1451,7 @@
                     track.append(bar);
                     rowsByTaskId.set(stepId, row);
                 }
-                row.append(label, track);
+                row.append(track);
                 return row;
             });
             [
@@ -1506,6 +1492,19 @@
         if (!scheduleTemplateDraft) return;
         elements.scheduleTemplateName.textContent = scheduleTemplateDraft.name || 'Mẫu tiến độ mặc định';
         elements.scheduleTemplateRevision.textContent = `Revision ${Number(scheduleTemplate?.revision || 0)}`;
+        const linkedRoadmapRevision = Number.isInteger(scheduleTemplate?.roadmapRevision)
+            ? scheduleTemplate.roadmapRevision
+            : null;
+        const currentRoadmapRevision = Number.isInteger(scheduleTemplate?.roadmapCurrentRevision)
+            ? scheduleTemplate.roadmapCurrentRevision
+            : null;
+        if (linkedRoadmapRevision === null) {
+            elements.scheduleTemplateRoadmapRevision.textContent = 'Lộ trình nguồn: Chưa liên kết';
+        } else if (currentRoadmapRevision !== null && linkedRoadmapRevision !== currentRoadmapRevision) {
+            elements.scheduleTemplateRoadmapRevision.textContent = `Lộ trình nguồn: Revision ${linkedRoadmapRevision} · hiện tại Revision ${currentRoadmapRevision}`;
+        } else {
+            elements.scheduleTemplateRoadmapRevision.textContent = `Lộ trình nguồn: Revision ${linkedRoadmapRevision} · Đang áp dụng`;
+        }
         renderScheduleTemplateRevisions();
         renderScheduleTemplateAnchor();
         renderScheduleTemplateGrid();

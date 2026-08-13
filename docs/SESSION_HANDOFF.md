@@ -339,6 +339,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - ID resource của đầu việc được lưu trong `workItems[].assetIds`, được kiểm tra ở Governance backend, truyền qua RPC mẫu lộ trình và snapshot `workflowWorkItems` khi tạo dự án. Dự án đã có vẫn giữ dữ liệu cũ; asset cấp thủ tục cũ được giữ để tương thích nhưng không còn hiển thị trong UI mới.
 - Giao diện thủ tục chỉ còn mã, tên và thao tác; phần mô tả/căn cứ/switch cấp thủ tục và thanh upload cấp thủ tục đã bỏ vì nội dung quản lý nằm ở đầu việc.
 
+## 23. Liên kết Mẫu tiến độ với revision Mẫu lộ trình (13/08/2026)
+
+- Mỗi lần lưu Mẫu tiến độ ghi lại `roadmapRevision` của Mẫu lộ trình đang áp dụng tại thời điểm lưu; snapshot lịch sử giữ nguyên liên kết này.
+- RPC đọc Mẫu tiến độ trả thêm `roadmapRevision` và `roadmapCurrentRevision`, giúp nhận biết mẫu đang dùng lộ trình nào và cảnh báo khi lộ trình hiện tại đã đổi revision.
+- Giao diện Mẫu tiến độ hiển thị nhãn **Lộ trình nguồn: Revision N · Đang áp dụng** hoặc trạng thái revision cũ/chưa liên kết.
+- Bảng cấu hình và Gantt dùng chung một khung kiểu Microsoft Project; Gantt không lặp lại cột tên thủ tục, timeline chiếm toàn bộ cột phải và hàng được căn theo cùng biến chiều cao.
+
 
 
 

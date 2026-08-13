@@ -46,30 +46,46 @@ function revisionRef(db, revision) {
   return templateRef(db).collection("revisions").doc(String(revision));
 }
 
+function roadmapRef(db) {
+  return db.collection(COLLECTIONS.governanceSettings).doc("roadmap");
+}
+
+function roadmapRevision(data) {
+  return data && Number.isInteger(data.revision) && data.revision >= 0 && data.revision <= MAX_REVISION
+    ? data.revision
+    : 0;
+}
+
 function currentRevision(data) {
   return data && Number.isInteger(data.revision) && data.revision >= 0 && data.revision <= MAX_REVISION
     ? data.revision
     : 0;
 }
 
-function makeStoredTemplate(template, revision, actor, reason, now) {
+function makeStoredTemplate(template, revision, actor, reason, now, linkedRoadmapRevision) {
   return {
     ...asPlainTemplate({ ...template, revision }),
     revision,
+    roadmapRevision: roadmapRevision({ revision: linkedRoadmapRevision }),
     updatedAt: now,
     updatedBy: actor.uid,
     reason,
   };
 }
 
-function publicTemplate(data) {
+function publicTemplate(data, currentRoadmapRevision = null) {
   const template = asPlainTemplate(data);
+  const linkedRoadmapRevision = Number.isInteger(data?.roadmapRevision)
+    ? data.roadmapRevision
+    : currentRoadmapRevision;
   return {
     ...template,
     revision: currentRevision(data),
     updatedAt: data?.updatedAt || null,
     updatedBy: String(data?.updatedBy || ""),
     reason: String(data?.reason || ""),
+    roadmapRevision: Number.isInteger(linkedRoadmapRevision) ? linkedRoadmapRevision : null,
+    roadmapCurrentRevision: Number.isInteger(currentRoadmapRevision) ? currentRoadmapRevision : null,
   };
 }
 
@@ -79,6 +95,7 @@ function publicRevisionSummary(data) {
     reason: String(data?.reason || ""),
     updatedAt: data?.updatedAt || null,
     updatedBy: String(data?.updatedBy || ""),
+    roadmapRevision: Number.isInteger(data?.roadmapRevision) ? data.roadmapRevision : null,
   };
 }
 
@@ -94,9 +111,13 @@ function assertTemplateViewer(actor) {
 
 async function getDefaultScheduleTemplate({ db, actor }) {
   assertTemplateViewer(actor);
-  const snapshot = await templateRef(db).get();
-  if (!snapshot.exists) return Template.createDefaultScheduleTemplate();
-  return publicTemplate(snapshot.data());
+  const [snapshot, roadmapSnapshot] = await Promise.all([
+    templateRef(db).get(),
+    roadmapRef(db).get(),
+  ]);
+  const currentRoadmapRevision = roadmapRevision(roadmapSnapshot.data());
+  if (!snapshot.exists) return publicTemplate(Template.createDefaultScheduleTemplate(), currentRoadmapRevision);
+  return publicTemplate(snapshot.data(), currentRoadmapRevision);
 }
 
 async function listDefaultScheduleTemplateRevisions({ db, actor }) {
@@ -112,9 +133,12 @@ async function getDefaultScheduleTemplateRevision({ db, actor, revision }) {
   assertPermission(actor, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "Bạn không có quyền quản lý revision mẫu tiến độ.");
   const normalizedRevision = normalizeExpectedRevision(revision);
   if (normalizedRevision < 1) fail("invalid-argument", "Revision mẫu tiến độ phải lớn hơn 0.");
-  const snapshot = await revisionRef(db, normalizedRevision).get();
+  const [snapshot, roadmapSnapshot] = await Promise.all([
+    revisionRef(db, normalizedRevision).get(),
+    roadmapRef(db).get(),
+  ]);
   if (!snapshot.exists) fail("not-found", "Không tìm thấy revision mẫu tiến độ.");
-  return publicTemplate(snapshot.data());
+  return publicTemplate(snapshot.data(), roadmapRevision(roadmapSnapshot.data()));
 }
 
 async function deleteDefaultScheduleTemplateRevision({ db, actor, revision }) {
@@ -145,7 +169,10 @@ async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevisi
   let saved;
   await db.runTransaction(async transaction => {
     const ref = templateRef(db);
-    const snapshot = await transaction.get(ref);
+    const [snapshot, roadmapSnapshot] = await Promise.all([
+      transaction.get(ref),
+      transaction.get(roadmapRef(db)),
+    ]);
     const actualRevision = snapshot.exists ? currentRevision(snapshot.data()) : 0;
     if (actualRevision !== expected) {
       fail("failed-precondition", "Mẫu tiến độ đã được cập nhật ở phiên khác.", {
@@ -160,13 +187,20 @@ async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevisi
         revision: actualRevision + 1,
       });
     }
-    saved = makeStoredTemplate(candidate, actualRevision + 1, actor, normalizedReason, now);
+    saved = makeStoredTemplate(
+      candidate,
+      actualRevision + 1,
+      actor,
+      normalizedReason,
+      now,
+      roadmapRevision(roadmapSnapshot.data()),
+    );
     transaction.set(ref, saved, { merge: false });
     // Snapshot revision is append-only. A damaged primary document must never
     // silently overwrite the existing audit history for the same revision.
     transaction.create(nextRevisionRef, saved);
   });
-  return publicTemplate(saved);
+  return publicTemplate(saved, saved.roadmapRevision);
 }
 
 module.exports = {
