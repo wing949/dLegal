@@ -353,6 +353,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Mỗi danh mục hiển thị khu vực **Quy định quản lý KCN/CCN**. Tệp được tải qua luồng `uploadSharedResource` ở scope `internal`, gắn `stage: KCN/CCN`, `group: zone.id` và loại tài liệu riêng; tài liệu được mở bằng URL có chữ ký và không bị trộn vào danh sách biểu mẫu nội bộ chung.
 - Không tạo schema hoặc API ghi mới cho danh mục; chỉ bổ sung client store cho hai RPC đã có. Dữ liệu dự án cũ vẫn liên kết theo ID danh mục và không bị xóa khi ẩn.
 
+## 25. Gỡ Lộ trình khỏi Quản trị nâng cao (13/08/2026)
+
+- Card **Lộ trình và biểu mẫu pháp lý** không còn được render trong **Quản trị nâng cao**; khu vực này chỉ giữ các cấu hình vận hành còn lại.
+- Trình biên tập Lộ trình vẫn được giữ trong tab **Mẫu tiến độ / Lộ trình** và tiếp tục dùng `openRoadmapEditor` cho panel chuyên dụng, nên không ảnh hưởng dữ liệu, revision hoặc thao tác lưu mẫu.
+
 
 
 

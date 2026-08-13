@@ -23,8 +23,7 @@ assert.match(source, /dlegal:locale-change[\s\S]*captureDrafts/, "Changing local
 assert.doesNotMatch(source, /admin-governance-tab(?:bar|s)?\b|data-governance-view|activeView/, "Governance must not split its workspace into child tabs.");
 assert.match(source, /admin-governance-section-list/, "Governance must render one compact configuration workspace with grouped content.");
 assert.match(source, /const group = document[.]createElement\('section'\)/, "Every permitted Governance group must render as an always-visible section card.");
-const governanceCardViews = [...source.matchAll(/\['([^']+)',\s*'fa-[^']+'/g)].map(([, view]) => view);
-assert.deepEqual(governanceCardViews, ['roadmap', 'notifications', 'ai', 'projectAccess', 'audit', 'analytics'], "Advanced Administration must render only the six approved configuration areas.");
+assert.doesNotMatch(source, /showRoadmapInGovernance|dataset\.governanceCard\s*=\s*['\"]roadmap['\"]/, "Advanced Administration must not render the roadmap editor as a Governance card.");
 assert.doesNotMatch(source, /function renderTaxonomy|function saveTaxonomy|governanceTaxonomyDocumentTypes/, "Retired legal taxonomy controls must not remain in the Governance client.");
 assert.doesNotMatch(source, /governance[.]roadmap[.]parent|Nhánh cha/, "Roadmap procedures must not expose a parent-branch editor; work items are the procedure's children.");
 assert.doesNotMatch(source, /function renderOrganization|function saveDepartment|governanceDepartmentCode/, "Retired team structure controls must not remain in the Governance client.");

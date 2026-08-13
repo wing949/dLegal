@@ -1040,37 +1040,17 @@
         }
         const groups = document.createElement('div'); groups.className = 'admin-governance-section-list is-columns-2';
 
-        // 1. LEFT CARD: ROADMAP + PROJECT ACCESS + AI KNOWLEDGE
-        const showRoadmapInGovernance = allowed('roadmap') && !allowed('scheduleTemplate');
-        if (showRoadmapInGovernance || allowed('projectAccess') || allowed('ai')) {
+        // 1. LEFT CARD: PROJECT ACCESS + AI KNOWLEDGE
+        if (allowed('projectAccess') || allowed('ai')) {
             const group = document.createElement('section');
             group.className = 'admin-governance-section';
             group.dataset.governanceCard = 'leftAccessAi';
 
-            const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
-            if (showRoadmapInGovernance) {
-                const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-diagram-project'; glyph.setAttribute('aria-hidden', 'true');
-                const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
-                const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý');
-                const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.roadmap.description', 'Quản lý thủ tục, toàn bộ đầu việc và biểu mẫu áp dụng cho Tổng quan dự án.');
-                sectionCopy.append(sectionTitle, sectionDescription);
-                const addNodeBtn = button(tr('governance.roadmap.add', 'Thêm nhánh'), 'add-roadmap-node', 'plus', true);
-                headline.append(glyph, sectionCopy, addNodeBtn);
-            }
-
             const leftBody = document.createElement('div');
             leftBody.className = 'admin-governance-merged-view';
 
-            if (allowed('roadmap') && !allowed('scheduleTemplate')) {
-                renderingGroupedSection = true;
-                let content;
-                try { content = renderRoadmap(); } finally { renderingGroupedSection = false; }
-                leftBody.append(content);
-            }
-
             if (allowed('projectAccess')) {
                 const subBlock3 = document.createElement('div'); subBlock3.className = 'admin-governance-sub-block';
-                subBlock3.style.cssText = showRoadmapInGovernance ? 'margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--auth-border);' : '';
                 const subHead3 = document.createElement('div'); subHead3.className = 'admin-governance-sub-head';
                 const icon3 = document.createElement('i'); icon3.className = 'fa-solid fa-user-shield';
                 const textWrap3 = document.createElement('div');
@@ -1096,7 +1076,7 @@
                 subBlock4.append(subHead4, content4); leftBody.append(subBlock4);
             }
 
-            group.append(...(showRoadmapInGovernance ? [headline] : []), leftBody);
+            group.append(leftBody);
             groups.append(group);
         }
 
@@ -1161,15 +1141,6 @@
             group.append(headline, content);
             groups.append(group);
         }
-
-        const sections = [
-            ['roadmap', 'fa-diagram-project', tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'), tr('governance.roadmap.description', 'Quản lý thủ tục, toàn bộ đầu việc và biểu mẫu áp dụng cho Tổng quan dự án.'), renderRoadmap],
-            ['notifications', 'fa-bell', tr('governance.notifications.title', 'Cảnh báo thời hạn'), tr('governance.notifications.description', 'Thiết lập mốc nhắc việc và cảnh báo cho người phụ trách.'), renderNotifications],
-            ['ai', 'fa-wand-magic-sparkles', tr('governance.ai.title', 'Cấu hình AI và tri thức nội bộ'), tr('governance.ai.description', 'Chọn mô hình, phong cách trả lời và tài liệu ngữ cảnh.'), renderAi],
-            ['projectAccess', 'fa-user-shield', tr('governance.access.title', 'Truy cập theo dự án'), tr('governance.access.description', 'Cấp quyền riêng cho từng dự án khi cần.'), renderProjectAccess],
-            ['audit', 'fa-clipboard-list', tr('governance.audit.title', 'Nhật ký hệ thống'), tr('governance.audit.description', 'Theo dõi thao tác và thông tin truy vết.'), renderAudit],
-            ['analytics', 'fa-chart-line', tr('governance.analytics.title', 'Phân tích điểm nghẽn'), tr('governance.analytics.description', 'Tổng hợp dự án và đầu việc cần theo dõi.'), renderAnalytics],
-        ];
 
         shell.append(header, status, groups); target.append(shell);
     }
