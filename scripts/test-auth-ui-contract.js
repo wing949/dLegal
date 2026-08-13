@@ -194,6 +194,10 @@ assert.doesNotMatch(
     'Nút Làm mới của mẫu tiến độ phải dùng chiều cao chuẩn để bằng ô Bước mốc neo.'
 );
 assert.match(admin, /id="scheduleTemplateAnchorField" hidden/, 'Mốc neo phải ẩn trong khi mẫu tiến độ đang tải để không nhận thao tác vào dữ liệu cũ.');
+assert.match(admin, /id="scheduleTemplateRevisionSelect"/, 'Mẫu tiến độ phải có dropdown chọn revision.');
+assert.match(admin, /id="applyScheduleTemplateRevisionButton"/, 'Mẫu tiến độ phải có thao tác áp dụng revision cũ.');
+assert.match(admin, /id="deleteScheduleTemplateRevisionButton"/, 'Mẫu tiến độ phải có thao tác xóa revision cũ.');
+assert.match(admin, /id="roadmapTemplateSubtab"/, 'Mẫu tiến độ phải có tab con Mẫu lộ trình.');
 assert.doesNotMatch(admin, /class="admin-schedule-template-head"/, 'Không được giữ lại hàng tiêu đề mẫu tiến độ cũ, vốn làm phần đầu trang quá cao.');
 assert.match(
     authCss,

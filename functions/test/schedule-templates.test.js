@@ -4,6 +4,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   getDefaultScheduleTemplate,
+  getDefaultScheduleTemplateRevision,
+  listDefaultScheduleTemplateRevisions,
+  deleteDefaultScheduleTemplateRevision,
   saveDefaultScheduleTemplate,
 } = require("../src/schedule-templates");
 const { PERMISSIONS } = require("../src/permissions");
@@ -17,7 +20,15 @@ class Ref {
     return { exists: this.db.docs.has(this.path), data: () => this.db.docs.get(this.path) };
   }
   collection(name) {
-    return { doc: id => new Ref(this.db, `${this.path}/${name}/${id}`) };
+    const prefix = `${this.path}/${name}/`;
+    return {
+      doc: id => new Ref(this.db, `${prefix}${id}`),
+      get: async () => ({
+        docs: [...this.db.docs.entries()]
+          .filter(([path]) => path.startsWith(prefix) && !path.slice(prefix.length).includes("/"))
+          .map(([path, data]) => ({ id: path.slice(prefix.length), exists: true, data: () => data })),
+      }),
+    };
   }
 }
 
@@ -34,6 +45,7 @@ class Db {
       get: async ref => ({ exists: this.docs.has(ref.path), data: () => this.docs.get(ref.path) }),
       set: (ref, data) => writes.push({ ref, data, create: false }),
       create: (ref, data) => writes.push({ ref, data, create: true }),
+      delete: ref => writes.push({ ref, delete: true }),
     };
     const result = await worker(transaction);
     writes.filter(write => write.create).forEach(write => {
@@ -43,7 +55,10 @@ class Db {
         throw error;
       }
     });
-    writes.forEach(({ ref, data }) => this.docs.set(ref.path, data));
+    writes.forEach(({ ref, data, delete: shouldDelete }) => {
+      if (shouldDelete) this.docs.delete(ref.path);
+      else this.docs.set(ref.path, data);
+    });
     return result;
   }
 }
@@ -141,6 +156,30 @@ test("lưu mẫu giữ thủ tục bổ sung để dự án mới có thể kế
     db.docs.get("dlegal_schedule_templates/default/revisions/1").customSteps["10"].title,
     "Thỏa thuận cấp điện cho dự án",
   );
+});
+
+test("liệt kê, đọc và xóa revision cũ của mẫu nhưng không xóa revision hiện hành", async () => {
+  const db = new Db();
+  const initial = await getDefaultScheduleTemplate({ db, actor: creator });
+  const first = await saveDefaultScheduleTemplate({
+    db, actor: owner, template: initial, expectedRevision: 0,
+    reason: "Tạo revision đầu tiên cho mẫu tiến độ.", now: new Date("2026-08-10T07:00:00.000Z"),
+  });
+  const second = await saveDefaultScheduleTemplate({
+    db, actor: owner, template: first, expectedRevision: 1,
+    reason: "Cập nhật revision thứ hai cho mẫu tiến độ.", now: new Date("2026-08-11T07:00:00.000Z"),
+  });
+  const revisions = await listDefaultScheduleTemplateRevisions({ db, actor: owner });
+  assert.deepEqual(revisions.map(item => item.revision), [2, 1]);
+  const loaded = await getDefaultScheduleTemplateRevision({ db, actor: owner, revision: 1 });
+  assert.equal(loaded.revision, 1);
+  await assert.rejects(
+    deleteDefaultScheduleTemplateRevision({ db, actor: owner, revision: second.revision }),
+    error => error.code === "failed-precondition",
+  );
+  const deleted = await deleteDefaultScheduleTemplateRevision({ db, actor: owner, revision: first.revision });
+  assert.equal(deleted.revision, 1);
+  assert.equal(db.docs.has("dlegal_schedule_templates/default/revisions/1"), false);
 });
 
 test("snapshot revision bất biến khi bản ghi mẫu chính bị lệch", async () => {

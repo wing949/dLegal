@@ -2607,9 +2607,18 @@ test("Owner quản lý policy vai trò, giữ phiên đăng nhập và ghi audit
 
 test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc định", async () => {
   assert.equal(rpc.ACTIONS.has("getDefaultScheduleTemplate"), true);
+  assert.equal(rpc.ACTIONS.has("listDefaultScheduleTemplateRevisions"), true);
+  assert.equal(rpc.ACTIONS.has("getDefaultScheduleTemplateRevision"), true);
+  assert.equal(rpc.ACTIONS.has("deleteDefaultScheduleTemplateRevision"), true);
   assert.equal(rpc.ACTIONS.has("saveDefaultScheduleTemplate"), true);
   assert.equal(rpc.ADMIN_ACTIONS.has("saveDefaultScheduleTemplate"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("listDefaultScheduleTemplateRevisions"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("getDefaultScheduleTemplateRevision"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("deleteDefaultScheduleTemplateRevision"), true);
   assert.deepEqual(rpc.ACTION_DATA_FIELDS.getDefaultScheduleTemplate, []);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.listDefaultScheduleTemplateRevisions, []);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.getDefaultScheduleTemplateRevision, ["revision"]);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.deleteDefaultScheduleTemplateRevision, ["revision"]);
   assert.deepEqual(
     rpc.ACTION_DATA_FIELDS.saveDefaultScheduleTemplate,
     ["template", "expectedRevision", "reason"],
@@ -2629,25 +2638,43 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
       calls.push({ type: "get", input });
       return { id: "default", revision: 2 };
     },
+    listDefaultScheduleTemplateRevisions: async input => {
+      calls.push({ type: "list", input });
+      return [{ revision: 2 }];
+    },
+    getDefaultScheduleTemplateRevision: async input => {
+      calls.push({ type: "getRevision", input });
+      return { id: "default", revision: input.revision };
+    },
     saveDefaultScheduleTemplate: async input => {
       calls.push({ type: "save", input });
       return { id: "default", revision: 3 };
+    },
+    deleteDefaultScheduleTemplateRevision: async input => {
+      calls.push({ type: "deleteRevision", input });
+      return { revision: input.revision };
     },
     writeAudit: async (...args) => audits.push(args),
   });
   const identity = { callableRequest: {}, token: { email_verified: true } };
   const loaded = await execute("getDefaultScheduleTemplate", {}, identity);
+  const revisions = await execute("listDefaultScheduleTemplateRevisions", {}, identity);
+  const historical = await execute("getDefaultScheduleTemplateRevision", { revision: 1 }, identity);
   const saved = await execute("saveDefaultScheduleTemplate", {
     template: { id: "default" },
     expectedRevision: 2,
     reason: "Cập nhật thời lượng gợi ý của mẫu tiến độ.",
   }, identity);
+  const deleted = await execute("deleteDefaultScheduleTemplateRevision", { revision: 1 }, identity);
 
   assert.equal(loaded.revision, 2);
+  assert.equal(revisions[0].revision, 2);
+  assert.equal(historical.revision, 1);
   assert.equal(saved.revision, 3);
-  assert.equal(calls[0].input.actor.recentAuth, false);
-  assert.equal(calls[1].input.actor.recentAuth, true);
-  assert.equal(calls[1].input.expectedRevision, 2);
+  assert.equal(deleted.revision, 1);
+  assert.equal(calls.find(call => call.type === "get").input.actor.recentAuth, false);
+  assert.equal(calls.find(call => call.type === "save").input.actor.recentAuth, true);
+  assert.equal(calls.find(call => call.type === "save").input.expectedRevision, 2);
   assert.equal(audits[0][2], "schedule_template.default_update");
   assert.equal(audits[0][4].revision, 3);
 });

@@ -1682,6 +1682,65 @@ body.auth-page.auth-landing-page .auth-login-shell {
     min-width: 0;
 }
 
+.admin-template-subtabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px 20px 0;
+    border-bottom: 1px solid var(--auth-border);
+}
+
+.admin-template-subtabs button {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--auth-muted);
+    background: transparent;
+    font: inherit;
+    font-size: var(--font-size-compact);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+}
+
+.admin-template-subtabs button.is-active {
+    border-bottom-color: var(--auth-blue);
+    color: var(--auth-blue);
+}
+
+.admin-roadmap-template-root {
+    min-width: 0;
+    padding: 16px 20px 20px;
+}
+
+.admin-governance-revision-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-control);
+    background: var(--auth-surface-subtle);
+}
+
+.admin-governance-revision-bar .auth-label {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.admin-governance-revision-bar .auth-select {
+    min-width: 180px;
+    min-height: 36px;
+}
+
+.admin-schedule-revision-field {
+    min-width: 150px;
+}
+
+.admin-schedule-revision-field .auth-label {
+    white-space: nowrap;
+}
+
 .admin-schedule-template-header {
     align-items: center;
     flex-wrap: wrap;
@@ -3818,6 +3877,53 @@ body.auth-page.auth-landing-page .auth-login-shell {
     font-weight: var(--font-weight-bold);
     color: var(--auth-ink);
     line-height: 1.2;
+}
+
+@media (max-width: 900px) {
+    .admin-schedule-template-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .admin-schedule-template-copy,
+    .admin-schedule-template-actions {
+        width: 100%;
+    }
+
+    .admin-schedule-template-actions {
+        align-items: stretch;
+        flex: 0 0 auto;
+        flex-direction: column;
+    }
+
+    .admin-schedule-template-actions .admin-schedule-reason-field {
+        width: 100%;
+        min-width: 0;
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .admin-schedule-template-actions .auth-button,
+    .admin-schedule-template-actions .auth-select {
+        width: 100%;
+    }
+
+    .admin-template-subtabs {
+        padding-inline: 12px;
+    }
+
+    .admin-roadmap-template-root {
+        padding: 12px;
+    }
+
+    .admin-governance-revision-bar {
+        align-items: stretch;
+        flex-wrap: wrap;
+    }
+
+    .admin-governance-revision-bar .auth-select {
+        flex: 1 1 180px;
+    }
 }
 
 @media (min-width: 1024px) {

@@ -73,7 +73,16 @@ function publicTemplate(data) {
   };
 }
 
-async function getDefaultScheduleTemplate({ db, actor }) {
+function publicRevisionSummary(data) {
+  return {
+    revision: currentRevision(data),
+    reason: String(data?.reason || ""),
+    updatedAt: data?.updatedAt || null,
+    updatedBy: String(data?.updatedBy || ""),
+  };
+}
+
+function assertTemplateViewer(actor) {
   if (
     !hasPermission(actor, PERMISSIONS.PROJECT_CREATE) &&
     !hasPermission(actor, PERMISSIONS.SCHEDULE_MANAGE) &&
@@ -81,9 +90,51 @@ async function getDefaultScheduleTemplate({ db, actor }) {
   ) {
     fail("permission-denied", "Bạn không có quyền xem mẫu tiến độ.");
   }
+}
+
+async function getDefaultScheduleTemplate({ db, actor }) {
+  assertTemplateViewer(actor);
   const snapshot = await templateRef(db).get();
   if (!snapshot.exists) return Template.createDefaultScheduleTemplate();
   return publicTemplate(snapshot.data());
+}
+
+async function listDefaultScheduleTemplateRevisions({ db, actor }) {
+  assertPermission(actor, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "Bạn không có quyền quản lý revision mẫu tiến độ.");
+  const snapshots = await templateRef(db).collection("revisions").get();
+  return snapshots.docs
+    .map(snapshot => publicRevisionSummary(snapshot.data()))
+    .filter(item => item.revision > 0)
+    .sort((left, right) => right.revision - left.revision);
+}
+
+async function getDefaultScheduleTemplateRevision({ db, actor, revision }) {
+  assertPermission(actor, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "Bạn không có quyền quản lý revision mẫu tiến độ.");
+  const normalizedRevision = normalizeExpectedRevision(revision);
+  if (normalizedRevision < 1) fail("invalid-argument", "Revision mẫu tiến độ phải lớn hơn 0.");
+  const snapshot = await revisionRef(db, normalizedRevision).get();
+  if (!snapshot.exists) fail("not-found", "Không tìm thấy revision mẫu tiến độ.");
+  return publicTemplate(snapshot.data());
+}
+
+async function deleteDefaultScheduleTemplateRevision({ db, actor, revision }) {
+  assertPermission(actor, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "Bạn không có quyền quản lý revision mẫu tiến độ.");
+  const normalizedRevision = normalizeExpectedRevision(revision);
+  if (normalizedRevision < 1) fail("invalid-argument", "Revision mẫu tiến độ phải lớn hơn 0.");
+  const ref = templateRef(db);
+  const revisionDocument = revisionRef(db, normalizedRevision);
+  await db.runTransaction(async transaction => {
+    const [currentSnapshot, revisionSnapshot] = await Promise.all([
+      transaction.get(ref),
+      transaction.get(revisionDocument),
+    ]);
+    if (!revisionSnapshot.exists) fail("not-found", "Không tìm thấy revision mẫu tiến độ.");
+    if (currentRevision(currentSnapshot.data()) === normalizedRevision) {
+      fail("failed-precondition", "Không thể xóa revision mẫu đang được áp dụng.");
+    }
+    transaction.delete(revisionDocument);
+  });
+  return { revision: normalizedRevision };
 }
 
 async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevision, reason, now = new Date() }) {
@@ -120,6 +171,9 @@ async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevisi
 
 module.exports = {
   TEMPLATE_ID,
+  deleteDefaultScheduleTemplateRevision,
   getDefaultScheduleTemplate,
+  getDefaultScheduleTemplateRevision,
+  listDefaultScheduleTemplateRevisions,
   saveDefaultScheduleTemplate,
 };

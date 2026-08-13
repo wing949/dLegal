@@ -5,6 +5,7 @@
 
     const rows = [
         ['nav.governance', 'Quản trị nâng cao', 'Advanced administration', '高级管理'],
+        ['nav.roadmapTemplate', 'Mẫu lộ trình', 'Roadmap template', '路线图模板'],
         ['governance.label', 'Quản trị nâng cao', 'Advanced administration', '高级管理'],
         ['governance.workspace.title', 'Cấu hình vận hành', 'Operations configuration', '运营配置'],
         ['governance.workspace.description', 'Tất cả cấu hình quản trị được hiển thị trong một lưới cố định để theo dõi và chỉnh sửa liền mạch.', 'All administration settings are visible in a fixed grid for continuous review and editing.', '所有管理配置均显示在固定网格中，便于连续查看和编辑。'],
@@ -44,6 +45,14 @@
         ['governance.template.none', 'Chưa có tệp', 'No files yet', '暂无文件'],
         ['governance.template.count', '{count} tệp', '{count} files', '{count} 个文件'],
         ['governance.saveRoadmap', 'Lưu lộ trình', 'Save roadmap', '保存路线图'],
+        ['governance.revision.label', 'Revision lộ trình', 'Roadmap revision', '路线图版本'],
+        ['governance.revision.current', 'Đang áp dụng', 'Currently applied', '当前应用'],
+        ['governance.revision.apply', 'Áp dụng revision', 'Apply revision', '应用版本'],
+        ['governance.revision.delete', 'Xóa revision', 'Delete revision', '删除版本'],
+        ['governance.revision.deleteConfirm', 'Xóa revision cũ này? Dữ liệu dự án đã tạo không bị ảnh hưởng.', 'Delete this old revision? Existing projects are not affected.', '删除此旧版本？已创建的项目不会受到影响。'],
+        ['governance.revision.applied', 'Đã áp dụng revision mới cho cấu hình hiện hành.', 'The revision has been applied as a new current configuration.', '已将该版本应用为新的当前配置。'],
+        ['governance.revision.deleted', 'Đã xóa revision cũ.', 'The old revision was deleted.', '旧版本已删除。'],
+        ['schedule.revision.label', 'Revision mẫu', 'Template revision', '模板版本'],
         ['governance.notifications.title', 'Cảnh báo thời hạn', 'Deadline alerts', '截止日期提醒'],
         ['governance.notifications.description', 'Thiết lập mốc nhắc việc. Hệ thống tự gửi cảnh báo cho người phụ trách của từng đầu việc.', 'Set reminder milestones. The system automatically alerts each work item assignee.', '设置提醒节点。系统会自动提醒每个工作项负责人。'],
         ['governance.notifications.reminders', 'Nhắc trước hạn (ngày)', 'Reminder days before due date', '截止日前提醒天数'],

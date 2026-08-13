@@ -38,6 +38,8 @@ assert.match(source, /dlegal:governance-open[\s\S]*else \{ captureDrafts\(\); re
 assert.match(source, /if \(action === 'load-audit'\)[\s\S]*if \(action === 'load-analytics'\)/, "Audit and analytics refresh actions must remain available in the unified workspace.");
 assert.match(source, /state[.]pendingAction/, "Governance actions must reject duplicate submissions.");
 assert.match(source, /window[.]confirm\(tr\('governance[.]roadmap[.]removeConfirm'/, "Destructive roadmap changes need confirmation.");
+assert.match(source, /listRoadmapRevisions/, "Roadmap revisions must be loaded for the revision selector.");
+assert.match(source, /deleteRoadmapRevision/, "Old roadmap revisions must have a guarded delete action.");
 assert.match(source, /getSharedResourceDownloadUrl/, "Linked Governance resources must remain downloadable.");
 assert.match(source, /className = 'sr-only';[\s\S]*type = 'file'/, "Native file inputs must be visually replaced.");
 assert.match(source, /admin-governance-file-control/, "Governance file inputs must use the shared in-app file control surface.");

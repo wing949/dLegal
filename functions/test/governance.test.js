@@ -14,6 +14,9 @@ const {
   saveDepartment,
   saveGovernanceSetting,
   saveProjectAccess,
+  listRoadmapRevisions,
+  getRoadmapRevision,
+  deleteRoadmapRevision,
   saveRoadmap,
 } = require("../src/governance");
 
@@ -26,6 +29,18 @@ class Ref {
 
   async get() {
     return this.db.snapshot(this);
+  }
+
+  collection(name) {
+    const prefix = `${this.path}/${name}/`;
+    return {
+      doc: id => new Ref(this.db, `${prefix}${id}`),
+      get: async () => ({
+        docs: [...this.db.docs.entries()]
+          .filter(([path]) => path.startsWith(prefix) && !path.slice(prefix.length).includes("/"))
+          .map(([path, data]) => ({ id: path.slice(prefix.length), exists: true, data: () => data })),
+      }),
+    };
   }
 }
 
@@ -93,6 +108,7 @@ class Db {
     const transaction = {
       get: ref => this.snapshot(ref),
       set: (ref, data) => writes.push({ type: "set", ref, data }),
+      create: (ref, data) => writes.push({ type: "set", ref, data }),
       delete: ref => writes.push({ type: "delete", ref }),
     };
     const result = await worker(transaction);
@@ -338,4 +354,28 @@ test("roadmap governance limits template assets per node", async () => {
     }),
     error => error.code === "invalid-argument" && /too many template assets/i.test(error.message),
   );
+});
+
+test("roadmap revisions can be selected and old snapshots can be deleted safely", async () => {
+  const db = new Db();
+  const nodes = [{
+    id: "cp1", code: "CP1", parentId: "", title: "Legal documents", description: "", legalBasis: "",
+    assetIds: [], order: 1, active: true,
+  }];
+  const first = await saveRoadmap({ db, actor: owner, nodes, expectedRevision: 0, reason: "Tạo revision lộ trình đầu tiên." });
+  const second = await saveRoadmap({
+    db, actor: owner,
+    nodes: [{ ...nodes[0], title: "Updated legal documents" }],
+    expectedRevision: first.revision,
+    reason: "Cập nhật revision lộ trình thứ hai.",
+  });
+  const revisions = await listRoadmapRevisions({ db, actor: owner });
+  assert.deepEqual(revisions.map(item => item.revision), [2, 1]);
+  assert.equal((await getRoadmapRevision({ db, actor: owner, revision: 1 })).nodes[0].title, "Legal documents");
+  await assert.rejects(
+    deleteRoadmapRevision({ db, actor: owner, revision: second.revision }),
+    error => error.code === "failed-precondition",
+  );
+  await deleteRoadmapRevision({ db, actor: owner, revision: first.revision });
+  assert.equal(db.docs.has("dlegal_governance_settings/roadmap/revisions/1"), false);
 });

@@ -97,7 +97,10 @@ const {
   saveWorkItemSchedulePlan: saveWorkItemSchedulePlanRecord,
 } = require("../functions/src/work-item-schedules");
 const {
+  deleteDefaultScheduleTemplateRevision: deleteDefaultScheduleTemplateRevisionRecord,
   getDefaultScheduleTemplate: getDefaultScheduleTemplateRecord,
+  getDefaultScheduleTemplateRevision: getDefaultScheduleTemplateRevisionRecord,
+  listDefaultScheduleTemplateRevisions: listDefaultScheduleTemplateRevisionsRecord,
   saveDefaultScheduleTemplate: saveDefaultScheduleTemplateRecord,
 } = require("../functions/src/schedule-templates");
 const {
@@ -112,6 +115,9 @@ const {
   getExecutiveAnalytics: getExecutiveAnalyticsRecord,
   getGovernanceOverview: getGovernanceOverviewRecord,
   getLegalTaxonomy: getLegalTaxonomyRecord,
+  deleteRoadmapRevision: deleteRoadmapRevisionRecord,
+  getRoadmapRevision: getRoadmapRevisionRecord,
+  listRoadmapRevisions: listRoadmapRevisionsRecord,
   listMyProjectAccess: listMyProjectAccessRecord,
   listAuditEvents: listAuditEventsRecord,
   removeProjectAccess: removeProjectAccessRecord,
@@ -137,7 +143,10 @@ const ACTIONS = new Set([
   "listRolePolicies",
   "updateRolePolicy",
   "getDefaultScheduleTemplate",
+  "listDefaultScheduleTemplateRevisions",
+  "getDefaultScheduleTemplateRevision",
   "saveDefaultScheduleTemplate",
+  "deleteDefaultScheduleTemplateRevision",
   "listIndustrialZones",
   "saveIndustrialZone",
   "setIndustrialZoneStatus",
@@ -145,6 +154,9 @@ const ACTIONS = new Set([
   "listMyProjectAccess",
   "getLegalTaxonomy",
   "getGovernanceOverview",
+  "listRoadmapRevisions",
+  "getRoadmapRevision",
+  "deleteRoadmapRevision",
   "saveRoadmap",
   "saveGovernanceSetting",
   "saveDepartment",
@@ -190,8 +202,14 @@ const ADMIN_ACTIONS = new Set([
   "listRolePolicies",
   "updateRolePolicy",
   "saveDefaultScheduleTemplate",
+  "listDefaultScheduleTemplateRevisions",
+  "getDefaultScheduleTemplateRevision",
+  "deleteDefaultScheduleTemplateRevision",
   "getGovernanceOverview",
   "saveRoadmap",
+  "listRoadmapRevisions",
+  "getRoadmapRevision",
+  "deleteRoadmapRevision",
   "saveGovernanceSetting",
   "saveDepartment",
   "saveProjectAccess",
@@ -220,7 +238,10 @@ const ACTION_DATA_FIELDS = Object.freeze({
   listRolePolicies: [],
   updateRolePolicy: ["role", "permissions", "expectedRevision", "reason"],
   getDefaultScheduleTemplate: [],
+  listDefaultScheduleTemplateRevisions: [],
+  getDefaultScheduleTemplateRevision: ["revision"],
   saveDefaultScheduleTemplate: ["template", "expectedRevision", "reason"],
+  deleteDefaultScheduleTemplateRevision: ["revision"],
   listIndustrialZones: [],
   saveIndustrialZone: INDUSTRIAL_ZONE_SAVE_FIELDS,
   setIndustrialZoneStatus: ["id", "expectedRevision", "status"],
@@ -228,6 +249,9 @@ const ACTION_DATA_FIELDS = Object.freeze({
   listMyProjectAccess: [],
   getLegalTaxonomy: [],
   getGovernanceOverview: [],
+  listRoadmapRevisions: [],
+  getRoadmapRevision: ["revision"],
+  deleteRoadmapRevision: ["revision"],
   saveRoadmap: ["nodes", "expectedRevision", "reason"],
   saveGovernanceSetting: ["scope", "value", "expectedRevision", "reason"],
   saveDepartment: ["department"],
@@ -948,8 +972,14 @@ function createActionExecutor(overrides = {}) {
     updateRolePolicy: overrides.updateRolePolicy || updateRolePolicyRecord,
     getDefaultScheduleTemplate:
       overrides.getDefaultScheduleTemplate || getDefaultScheduleTemplateRecord,
+    listDefaultScheduleTemplateRevisions:
+      overrides.listDefaultScheduleTemplateRevisions || listDefaultScheduleTemplateRevisionsRecord,
+    getDefaultScheduleTemplateRevision:
+      overrides.getDefaultScheduleTemplateRevision || getDefaultScheduleTemplateRevisionRecord,
     saveDefaultScheduleTemplate:
       overrides.saveDefaultScheduleTemplate || saveDefaultScheduleTemplateRecord,
+    deleteDefaultScheduleTemplateRevision:
+      overrides.deleteDefaultScheduleTemplateRevision || deleteDefaultScheduleTemplateRevisionRecord,
     listIndustrialZones: overrides.listIndustrialZones || listIndustrialZonesRecord,
     saveIndustrialZone: overrides.saveIndustrialZone || saveIndustrialZoneRecord,
     setIndustrialZoneStatus: overrides.setIndustrialZoneStatus || setIndustrialZoneStatusRecord,
@@ -958,6 +988,9 @@ function createActionExecutor(overrides = {}) {
     listMyProjectAccess: overrides.listMyProjectAccess || listMyProjectAccessRecord,
     getLegalTaxonomy: overrides.getLegalTaxonomy || getLegalTaxonomyRecord,
     getGovernanceOverview: overrides.getGovernanceOverview || getGovernanceOverviewRecord,
+    listRoadmapRevisions: overrides.listRoadmapRevisions || listRoadmapRevisionsRecord,
+    getRoadmapRevision: overrides.getRoadmapRevision || getRoadmapRevisionRecord,
+    deleteRoadmapRevision: overrides.deleteRoadmapRevision || deleteRoadmapRevisionRecord,
     saveRoadmap: overrides.saveRoadmap || saveRoadmapRecord,
     saveGovernanceSetting: overrides.saveGovernanceSetting || saveGovernanceSettingRecord,
     saveDepartment: overrides.saveDepartment || saveDepartmentRecord,
@@ -1219,6 +1252,16 @@ function createActionExecutor(overrides = {}) {
       });
     }
 
+    if (action === "listDefaultScheduleTemplateRevisions") {
+      const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: false });
+      return dependencies.listDefaultScheduleTemplateRevisions({ db: dependencies.db, actor });
+    }
+
+    if (action === "getDefaultScheduleTemplateRevision") {
+      const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: true });
+      return dependencies.getDefaultScheduleTemplateRevision({ db: dependencies.db, actor, revision: data.revision });
+    }
+
     if (action === "saveDefaultScheduleTemplate") {
       const actor = await dependencies.loadCaller(
         dependencies.db,
@@ -1239,6 +1282,30 @@ function createActionExecutor(overrides = {}) {
         "schedule_template.default_update",
         { revision: result.revision },
       );
+      return result;
+    }
+
+    if (action === "listRoadmapRevisions") {
+      const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: false });
+      return dependencies.listRoadmapRevisions({ db: dependencies.db, actor });
+    }
+
+    if (action === "getRoadmapRevision") {
+      const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: true });
+      return dependencies.getRoadmapRevision({ db: dependencies.db, actor, revision: data.revision });
+    }
+
+    if (action === "deleteRoadmapRevision") {
+      const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: true });
+      const result = await dependencies.deleteRoadmapRevision({ db: dependencies.db, actor, revision: data.revision });
+      await writeOperationalAudit(dependencies, actor, "governance.roadmap_revision_delete", { revision: result.revision });
+      return result;
+    }
+
+    if (action === "deleteDefaultScheduleTemplateRevision") {
+      const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: true });
+      const result = await dependencies.deleteDefaultScheduleTemplateRevision({ db: dependencies.db, actor, revision: data.revision });
+      await writeOperationalAudit(dependencies, actor, "schedule_template.default_revision_delete", { revision: result.revision });
       return result;
     }
 
