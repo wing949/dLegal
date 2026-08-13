@@ -637,17 +637,15 @@
             'Người phụ trách của đầu việc sẽ tự nhận cảnh báo trước hạn và quá hạn. Đầu việc chưa phân công sẽ không gửi cảnh báo.'
         );
         panel.append(automaticRecipients);
-        const templatesDetails = document.createElement('details');
-        templatesDetails.className = 'admin-governance-templates-accordion';
-        templatesDetails.style.cssText = 'margin-top: 8px; border: 1px solid var(--auth-border); border-radius: var(--radius-control); padding: 6px 10px; background: #fafafa;';
-        const templatesSummary = document.createElement('summary');
-        templatesSummary.style.cssText = 'font-size: 11.5px; font-weight: 600; color: var(--auth-blue); cursor: pointer; user-select: none;';
-        templatesSummary.textContent = tr('governance.notifications.customizeTemplates', 'Mẫu nội dung thông báo (Nâng cao)');
-        templatesDetails.append(templatesSummary);
+
+        const templatesHeader = document.createElement('div');
+        templatesHeader.className = 'admin-governance-templates-head';
+        templatesHeader.style.cssText = 'margin-top: 10px; margin-bottom: 6px; font-size: 11.5px; font-weight: 700; color: var(--auth-ink);';
+        templatesHeader.textContent = tr('governance.notifications.customizeTemplates', 'Mẫu nội dung thông báo');
+        panel.append(templatesHeader);
 
         const templates = document.createElement('div');
         templates.className = 'admin-governance-template-list';
-        templates.style.cssText = 'margin-top: 8px;';
         (Array.isArray(data.templates) ? data.templates : []).forEach(template => {
             const item = document.createElement('article');
             item.className = 'admin-governance-template';
@@ -687,8 +685,7 @@
             item.append(header, fields);
             templates.append(item);
         });
-        templatesDetails.append(templates);
-        panel.append(templatesDetails);
+        panel.append(templates);
         appendReasonAndSave(panel, 'save-notifications', tr('governance.saveNotifications', 'Lưu cảnh báo'));
         return panel;
     }
