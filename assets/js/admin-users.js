@@ -30,6 +30,8 @@
     let selectedPolicyRole = 'admin';
     let draftPolicyPermissions = new Set();
     let rolePoliciesLoaded = false;
+    let memberListRequestToken = 0;
+    let authorizationToken = 0;
     let scheduleTemplate = null;
     let scheduleTemplateDraft = null;
     let scheduleTemplateLoaded = false;
@@ -306,6 +308,20 @@
         ]);
         if (safeCodes.has(String(error?.code || '')) && detailsMessage) return String(detailsMessage).slice(0, 240);
         return client.friendlyAuthError(error);
+    }
+
+    function importFailureMessage(item) {
+        const label = item?.email || (item?.rowNumber ? `Dòng ${item.rowNumber}` : 'Dòng dữ liệu');
+        const messages = {
+            'already-exists': 'email đã tồn tại',
+            'invalid-argument': 'dữ liệu không hợp lệ',
+            'permission-denied': 'không có quyền tạo người dùng',
+            'resource-exhausted': 'đã vượt giới hạn thao tác',
+        };
+        const reason = messages[String(item?.errorCode || '')]
+            || String(item?.error || '').trim()
+            || 'không thể tạo người dùng';
+        return `${label}: ${reason}`;
     }
 
     function populateRoleSelect(select, selectedRole, disabled = false) {
@@ -1788,6 +1804,8 @@
     }
 
     async function loadMembers() {
+        const requestToken = ++memberListRequestToken;
+        const expectedUid = String(currentUser?.uid || '');
         elements.memberLoadingState.hidden = false;
         elements.memberErrorState.hidden = true;
         elements.memberEmptyState.hidden = true;
@@ -1803,13 +1821,15 @@
                 cursor = result?.nextCursor || null;
                 pageCount += 1;
             } while (cursor && pageCount < 20);
+            if (requestToken !== memberListRequestToken || expectedUid !== String(currentUser?.uid || '')) return;
             members = rawMembers.map(normalizeMember).filter(member => member.uid && member.email)
                 .sort((a, b) => a.displayName.localeCompare(b.displayName, 'vi'));
             renderMembers();
         } catch (error) {
+            if (requestToken !== memberListRequestToken || expectedUid !== String(currentUser?.uid || '')) return;
             showMemberLoadError(error);
         } finally {
-            setButtonBusy(elements.refreshMembersButton, false);
+            if (requestToken === memberListRequestToken) setButtonBusy(elements.refreshMembersButton, false);
         }
     }
 
@@ -1824,9 +1844,11 @@
     }
 
     async function authorize(user) {
+        const requestToken = ++authorizationToken;
         currentUser = user;
         try {
             const session = await client.bootstrapSession();
+            if (requestToken !== authorizationToken || String(currentUser?.uid || '') !== String(user?.uid || '')) return;
             currentMember = memberFromSession(session);
             const canManageMembers = hasCurrentPermission('member.manage');
             const canManagePolicies = hasCurrentPermission('role_policy.manage');
@@ -1849,7 +1871,7 @@
             switchAdminSection(canManageMembers ? 'members' : canManageScheduleTemplate ? 'schedule-template' : canManageIndustrialZones ? 'industrial-zones' : canManageGovernance ? 'governance' : 'permissions');
             if (canManageMembers) await loadMembers();
         } catch (error) {
-            showMemberLoadError(error);
+            if (requestToken === authorizationToken) showMemberLoadError(error);
         }
     }
 
@@ -2093,12 +2115,27 @@
                 idempotencyKey: requestId
             });
             const failed = Number(result?.summary?.failed || result?.failedCount || result?.failed?.length || 0);
+            if (failed > 0) {
+                const failedItems = Array.isArray(result?.results)
+                    ? result.results.filter(item => item?.status === 'failed')
+                    : [];
+                const details = failedItems.slice(0, 8).map(importFailureMessage).join(' · ');
+                const remaining = Math.max(0, failedItems.length - 8);
+                elements.csvImportError.querySelector('span').textContent = [
+                    `Đã xử lý ${validRows.length} dòng; ${failed} dòng không thể tạo.`,
+                    details,
+                    remaining > 0 ? `Còn ${remaining} dòng lỗi khác.` : '',
+                    'Bạn có thể sửa tệp rồi nhập lại.'
+                ].filter(Boolean).join(' ');
+                elements.csvImportError.hidden = false;
+                elements.csvFileSummary.textContent = `${validRows.length} dòng đã xử lý · ${failed} dòng lỗi`;
+                await loadMembers();
+                return;
+            }
             closeDialog(elements.importMembersDialog);
             showToast(
-                failed > 0
-                    ? `Đã xử lý danh sách; ${failed} dòng không thể tạo. Xem báo cáo tác vụ để kiểm tra.`
-                    : `Đã thêm ${validRows.length} người dùng và gửi email thiết lập.`,
-                failed > 0 ? 'info' : 'success'
+                `Đã thêm ${validRows.length} người dùng và gửi email thiết lập.`,
+                'success'
             );
             await loadMembers();
         } catch (error) {
@@ -2352,7 +2389,7 @@
             runMemberAction(
                 elements.resendSetupAction,
                 () => client.call('resendSetupEmail', { uid: selectedMember.uid }),
-                'Đã gửi email đặt lại mật khẩu.'
+                'Đã gửi lại email kích hoạt.'
             );
         });
         elements.revokeSessionsAction.addEventListener('click', () => {

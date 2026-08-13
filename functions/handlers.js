@@ -481,23 +481,6 @@ exports.revokeMemberSessions = callable(ADMIN_OPTIONS, async (request) => {
   return { uid: target.uid, revoked: true };
 });
 
-exports.resetMemberMfa = callable(ADMIN_OPTIONS, async (request) => {
-  const actor = await manager(request);
-  const data = asObject(request.data);
-  const target = await loadMember(db, normalizeTargetUid(data.uid));
-  assertMayManageTarget(actor.role, target.role);
-  const reason = normalizeReason(data.reason);
-  await auth.updateUser(target.uid, { multiFactor: { enrolledFactors: [] } });
-  await auth.revokeRefreshTokens(target.uid);
-  await target.ref.update({
-    mfaEnrolled: false,
-    updatedAt: Timestamp.now(),
-    updatedBy: actor.uid,
-  });
-  await writeAudit(db, actor, "workspace_member.mfa_reset", safeTarget(target), { reason });
-  return { uid: target.uid, reset: true, sessionsRevoked: true };
-});
-
 function assertPasswordSession(token) {
   if (token?.firebase?.sign_in_provider !== "password") {
     fail("permission-denied", "DLegal chỉ chấp nhận đăng nhập bằng email và mật khẩu.");

@@ -14,6 +14,12 @@ function test(name, fn) {
   tests.push({ name, fn });
 }
 
+test("MFA quản trị đã loại bỏ không còn được công bố qua Auth RPC", async () => {
+  assert.equal(rpc.ACTIONS.has("resetMemberMfa"), false);
+  assert.equal(rpc.ADMIN_ACTIONS.has("resetMemberMfa"), false);
+  assert.equal(Object.hasOwn(rpc.ACTION_DATA_FIELDS, "resetMemberMfa"), false);
+});
+
 test("RPC exposes scoped project access discovery without admin access", async () => {
   assert.equal(rpc.ACTIONS.has("listMyProjectAccess"), true);
   assert.equal(rpc.ADMIN_ACTIONS.has("listMyProjectAccess"), false);

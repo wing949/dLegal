@@ -181,7 +181,6 @@ const ACTIONS = new Set([
   "updateMemberRole",
   "setMemberStatus",
   "revokeMemberSessions",
-  "resetMemberMfa",
   "disableFirebasePasswordPolicyEnforcement",
   "completeFirstActivation",
   "bootstrapSession",
@@ -214,7 +213,6 @@ const ADMIN_ACTIONS = new Set([
   "updateMemberRole",
   "setMemberStatus",
   "revokeMemberSessions",
-  "resetMemberMfa",
   "disableFirebasePasswordPolicyEnforcement",
 ]);
 const ACTION_DATA_FIELDS = Object.freeze({
@@ -283,7 +281,6 @@ const ACTION_DATA_FIELDS = Object.freeze({
   updateMemberRole: ["uid", "role", "reason"],
   setMemberStatus: ["uid", "status", "reason"],
   revokeMemberSessions: ["uid", "reason"],
-  resetMemberMfa: ["uid", "reason"],
   disableFirebasePasswordPolicyEnforcement: [],
   completeFirstActivation: [],
   bootstrapSession: [],
@@ -648,7 +645,7 @@ function ratePolicy(action) {
   if (action === "createWorkspaceMember") {
     return { windowMs: 10 * 60 * 1000, maximum: 30 };
   }
-  if (action === "revokeMemberSessions" || action === "resetMemberMfa") {
+  if (action === "revokeMemberSessions") {
     return { windowMs: 60 * 1000, maximum: 10 };
   }
   if (ADMIN_ACTIONS.has(action)) {
@@ -2250,34 +2247,6 @@ function createActionExecutor(overrides = {}) {
         { reason },
       );
       return { uid: target.uid, revoked: true };
-    }
-
-    if (action === "resetMemberMfa") {
-      const actor = await manager(identity, dependencies);
-      const target = await dependencies.loadMember(
-        dependencies.db,
-        normalizeTargetUid(data.uid),
-      );
-      assertMayManageTarget(actor.role, target.role);
-      const reason = normalizeReason(data.reason);
-      await dependencies.auth.updateUser(
-        target.uid,
-        { multiFactor: { enrolledFactors: [] } },
-      );
-      await dependencies.auth.revokeRefreshTokens(target.uid);
-      await target.ref.update({
-        mfaEnrolled: false,
-        updatedAt: Timestamp.now(),
-        updatedBy: actor.uid,
-      });
-      await dependencies.writeAudit(
-        dependencies.db,
-        actor,
-        "workspace_member.mfa_reset",
-        safeTarget(target),
-        { reason },
-      );
-      return { uid: target.uid, reset: true, sessionsRevoked: true };
     }
 
     if (action === "completeFirstActivation") {

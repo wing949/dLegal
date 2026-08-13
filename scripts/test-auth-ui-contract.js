@@ -42,6 +42,8 @@ for (const html of [landing, application, action, admin]) {
 assert.match(i18n, /DLegalI18n/);
 assert.match(i18n, /['"]zh-CN['"]/);
 assert.match(admin, /id="toggleMemberStatusAction"/);
+assert.match(admin, /Gửi lại email kích hoạt/, 'Nút resendSetupEmail phải mô tả đúng email kích hoạt, không gọi nhầm là đặt lại mật khẩu.');
+assert.doesNotMatch(admin, /Gửi email đặt lại mật khẩu/, 'Không được hiển thị nhãn đặt lại mật khẩu cho luồng chỉ gửi email kích hoạt.');
 assert.match(adminClient, /Kích hoạt tài khoản/);
 assert.match(adminClient, /member[.]status === 'active' [?] 'suspended' : 'active'/);
 for (const html of [landing, action, admin]) {
