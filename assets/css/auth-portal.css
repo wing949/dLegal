@@ -1981,6 +1981,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-governance-table th:nth-child(4) {
     width: 225px;
+    text-align: right;
 }
 
 .admin-governance-table .auth-input,

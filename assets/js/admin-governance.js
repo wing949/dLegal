@@ -489,7 +489,6 @@
             tr('governance.roadmap.parent', 'Nhánh cha'),
             tr('governance.roadmap.name', 'Tên lộ trình'),
             tr('governance.roadmap.assets', 'Biểu mẫu'),
-            '',
         ].forEach(labelText => {
             const cell = document.createElement('th');
             cell.textContent = labelText;
@@ -544,12 +543,17 @@
         up.disabled = index === 0;
         down.disabled = index === allNodes.length - 1;
         actions.append(up, down, details, remove);
+
+        const templateCellWrap = document.createElement('div');
+        templateCellWrap.className = 'admin-governance-template-cell-wrap';
+        templateCellWrap.style.cssText = 'display: flex; align-items: center; justify-content: flex-end; gap: 6px;';
+        templateCellWrap.append(assets, actions);
+
         [
             [code, tr('governance.roadmap.code', 'Mã')],
             [parent, tr('governance.roadmap.parent', 'Nhánh cha')],
             [title, tr('governance.roadmap.name', 'Tên lộ trình')],
-            [assets, tr('governance.roadmap.assets', 'Biểu mẫu')],
-            [actions, tr('governance.roadmap.actions', 'Thao tác')],
+            [templateCellWrap, tr('governance.roadmap.assets', 'Biểu mẫu')],
         ]
             .forEach(([content, labelText]) => {
                 const cell = document.createElement('td');
