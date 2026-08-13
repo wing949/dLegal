@@ -1903,7 +1903,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 12px;
 }
 
+.admin-governance-form-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.3fr;
+    gap: 8px;
+}
+
 .admin-governance-form-grid .auth-field,
+.admin-governance-form-grid-3 .auth-field,
 .admin-governance-uploadbar .auth-field {
     margin: 0;
 }
@@ -2141,11 +2148,16 @@ body.auth-page.auth-landing-page .auth-login-shell {
     margin-bottom: 6px;
 }
 
-.admin-governance-list,
-.admin-governance-audit-list {
+.admin-governance-list {
     display: grid;
     gap: 0;
     border-top: 1px solid var(--auth-border);
+}
+
+.admin-governance-audit-list {
+    display: grid;
+    gap: 0;
+    border-top: none;
 }
 
 .admin-governance-template {
@@ -3765,9 +3777,27 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-governance-sub-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-bold);
     color: var(--auth-ink);
+    line-height: 1.2;
+}
+
+.admin-governance-info-tooltip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: var(--font-size-sm);
+    cursor: help;
+    transition: color 0.15s ease;
+}
+
+.admin-governance-info-tooltip:hover {
+    color: var(--auth-blue);
 }
 
 .admin-governance-sub-desc {

@@ -616,7 +616,6 @@
         icon.className = 'fa-solid fa-circle-info admin-governance-info-tooltip';
         icon.title = text;
         icon.setAttribute('aria-label', text);
-        icon.style.cssText = 'margin-left: 5px; color: #94a3b8; font-size: 12px; cursor: help; vertical-align: middle; transition: color 0.15s ease;';
         return icon;
     }
 
@@ -700,7 +699,8 @@
             tr('governance.ai.title', 'Cấu hình AI và tri thức nội bộ'),
             tr('governance.ai.description', 'Chọn mô hình được hệ thống cho phép, phong cách trả lời và tài liệu nội bộ làm ngữ cảnh.')
         ));
-        const grid = formGrid();
+        const grid = document.createElement('div');
+        grid.className = 'admin-governance-form-grid-3';
         const style = select([
             { value: 'professional', label: tr('governance.ai.style.professional', 'Chuyên nghiệp') },
             { value: 'concise', label: tr('governance.ai.style.concise', 'Ngắn gọn') },
@@ -714,32 +714,39 @@
         }
         const model = select(modelOptions, data.model || allowedModels[0] || '');
         model.id = 'governanceAiModel';
-        const prompt = input(data.systemPrompt || '', { textarea: true, rows: 6, maxlength: 8000, placeholder: tr('governance.ai.promptPlaceholder', 'Chỉ dẫn bổ sung cho trợ lý AI') });
+        const prompt = input(data.systemPrompt || '', { maxlength: 1000, placeholder: tr('governance.ai.promptPlaceholder', 'Chỉ dẫn bổ sung cho trợ lý AI') });
         prompt.id = 'governanceAiPrompt';
-        const promptField = label(tr('governance.ai.prompt', 'Chỉ dẫn hệ thống bổ sung'), prompt);
-        promptField.classList.add('admin-governance-field-wide');
         grid.append(
             label(tr('governance.ai.style', 'Phong cách trả lời'), style),
             label(tr('governance.ai.model', 'Mô hình AI'), model),
-            promptField,
+            label(tr('governance.ai.prompt', 'Chỉ dẫn hệ thống bổ sung'), prompt),
         );
         panel.append(grid);
         const rag = document.createElement('section');
         rag.className = 'admin-governance-rag';
-        const heading = document.createElement('header');
-        const title = document.createElement('h3');
-        title.textContent = tr('governance.ai.knowledge', 'Tài liệu tri thức nội bộ');
-        heading.append(title);
+        const heading = document.createElement('div');
+        heading.className = 'admin-governance-rag-head';
+        heading.style.cssText = 'margin-top: 6px; margin-bottom: 4px; font-size: 11.5px; font-weight: 700; color: var(--auth-ink);';
+        heading.textContent = tr('governance.ai.knowledge', 'Tài liệu tri thức nội bộ');
         const resources = Array.isArray(data.ragResources) ? data.ragResources : [];
-        const uploader = document.createElement('div');
-        uploader.className = 'admin-governance-resource-upload';
-        uploader.append(
-            filePicker('governanceRagFiles', '.txt,.docx,.xlsx', 'rag'),
-            button(tr('governance.ai.upload', 'Tải và áp dụng'), 'upload-rag-assets', 'upload', true),
-        );
-        rag.append(heading, resourceList(resources, 'rag'), uploader);
+        rag.append(heading, resourceList(resources, 'rag'));
         panel.append(rag);
-        appendReasonAndSave(panel, 'save-ai', tr('governance.saveAi', 'Lưu cấu hình AI'));
+
+        const combinedBar = document.createElement('div');
+        combinedBar.className = 'admin-governance-savebar admin-governance-combined-bar';
+        combinedBar.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-top: 4px;';
+
+        const picker = filePicker('governanceRagFiles', '.txt,.docx,.xlsx', 'rag');
+        picker.style.cssText = 'flex: 1.2; min-width: 0; margin: 0;';
+
+        const reason = input('', { maxlength: 500, placeholder: tr('governance.reasonPlaceholder', 'Lý do cập nhật (tối thiểu 5 ký tự)') });
+        reason.dataset.governanceReason = 'save-ai';
+        reason.style.cssText = 'flex: 1; min-width: 0; height: 32px;';
+
+        const saveBtn = button(tr('governance.saveAi', 'Lưu cấu hình AI'), 'save-ai', 'floppy-disk');
+
+        combinedBar.append(picker, reason, saveBtn);
+        panel.append(combinedBar);
         return panel;
     }
 
@@ -883,10 +890,9 @@
         const shell = document.createElement('section'); shell.className = 'admin-card admin-governance-card';
         const header = document.createElement('header'); header.className = 'admin-governance-workspace-head';
         const copy = document.createElement('div'); copy.className = 'admin-governance-workspace-copy';
-        const eyebrow = document.createElement('span'); eyebrow.textContent = tr('governance.label', 'Quản trị nâng cao');
         const title = document.createElement('h1'); title.textContent = tr('governance.workspace.title', 'Cấu hình vận hành');
         const description = document.createElement('p'); description.textContent = tr('governance.workspace.description', 'Tất cả cấu hình quản trị được hiển thị trong một lưới phẳng đồng bộ và chuyên nghiệp.');
-        copy.append(eyebrow, title, description);
+        copy.append(title, description);
         const controls = document.createElement('div'); controls.className = 'admin-governance-workspace-actions';
         const saveAllBtn = button(tr('governance.saveAll', 'Lưu tất cả'), 'save-all', 'floppy-disk');
         saveAllBtn.classList.remove('auth-button-secondary');
