@@ -1909,14 +1909,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-governance-notification-hint {
-    margin: 0;
-    padding: 10px 12px;
+    margin: 2px 0 4px 0;
+    padding: 4px 8px;
     border: 1px solid var(--auth-border);
     border-radius: var(--radius-control);
     background: var(--auth-blue-soft);
     color: var(--auth-ink);
-    font-size: var(--font-size-sm);
-    line-height: 1.5;
+    font-size: var(--font-size-xs);
+    line-height: 1.35;
 }
 
 .admin-governance-field-wide {
@@ -1962,6 +1962,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
     min-width: 0;
 }
 
+.admin-governance-table th {
+    background: transparent !important;
+    border-bottom: none;
+    padding: 2px 3px 6px 3px;
+}
+
 .admin-governance-table td {
     vertical-align: middle;
     padding: 2px 3px;
@@ -1973,7 +1979,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-governance-table th:nth-child(2) {
-    width: 105px;
+    width: 155px;
 }
 
 .admin-governance-table th:nth-child(3) {

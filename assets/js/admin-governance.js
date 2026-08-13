@@ -611,6 +611,15 @@
         return [...new Set(String(value || '').split(',').map(item => item.trim()).filter(Boolean))];
     }
 
+    function infoTooltip(text) {
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-circle-info admin-governance-info-tooltip';
+        icon.title = text;
+        icon.setAttribute('aria-label', text);
+        icon.style.cssText = 'margin-left: 5px; color: #94a3b8; font-size: 12px; cursor: help; vertical-align: middle; transition: color 0.15s ease;';
+        return icon;
+    }
+
     function renderNotifications() {
         const panel = document.createElement('section');
         panel.className = 'admin-governance-view';
@@ -630,17 +639,10 @@
             label(tr('governance.notifications.escalation', 'Lặp cảnh báo quá hạn sau mỗi (ngày)'), escalation),
         );
         panel.append(grid);
-        const automaticRecipients = document.createElement('p');
-        automaticRecipients.className = 'admin-governance-notification-hint';
-        automaticRecipients.textContent = tr(
-            'governance.notifications.automaticRecipients',
-            'Người phụ trách của đầu việc sẽ tự nhận cảnh báo trước hạn và quá hạn. Đầu việc chưa phân công sẽ không gửi cảnh báo.'
-        );
-        panel.append(automaticRecipients);
 
         const templatesHeader = document.createElement('div');
         templatesHeader.className = 'admin-governance-templates-head';
-        templatesHeader.style.cssText = 'margin-top: 10px; margin-bottom: 6px; font-size: 11.5px; font-weight: 700; color: var(--auth-ink);';
+        templatesHeader.style.cssText = 'margin-top: 6px; margin-bottom: 4px; font-size: 11.5px; font-weight: 700; color: var(--auth-ink);';
         templatesHeader.textContent = tr('governance.notifications.customizeTemplates', 'Mẫu nội dung thông báo');
         panel.append(templatesHeader);
 
@@ -943,7 +945,14 @@
                 const subHead1 = document.createElement('div'); subHead1.className = 'admin-governance-sub-head';
                 const icon1 = document.createElement('i'); icon1.className = 'fa-solid fa-bell';
                 const textWrap1 = document.createElement('div');
-                const t1 = document.createElement('div'); t1.className = 'admin-governance-sub-title'; t1.textContent = tr('governance.notifications.title', 'Cảnh báo thời hạn');
+                const t1 = document.createElement('div'); t1.className = 'admin-governance-sub-title';
+                t1.append(
+                    document.createTextNode(tr('governance.notifications.title', 'Cảnh báo thời hạn') + ' '),
+                    infoTooltip(tr(
+                        'governance.notifications.automaticRecipients',
+                        'Người phụ trách của đầu việc sẽ tự nhận cảnh báo trước hạn và quá hạn. Đầu việc chưa phân công sẽ không gửi cảnh báo.'
+                    ))
+                );
                 const d1 = document.createElement('div'); d1.className = 'admin-governance-sub-desc'; d1.textContent = tr('governance.notifications.description', 'Thiết lập mốc nhắc việc và cảnh báo cho người phụ trách.');
                 textWrap1.append(t1, d1); subHead1.append(icon1, textWrap1);
                 renderingGroupedSection = true;
