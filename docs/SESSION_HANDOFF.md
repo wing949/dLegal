@@ -324,6 +324,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Cột phải chỉ còn **Cảnh báo thời hạn**, tránh tiêu đề AI xuất hiện ở hai nơi và giúp phân khu rõ ràng hơn.
 - Lưới Governance desktop dùng `align-items: stretch` để hai card trái/phải có cùng chiều cao; breakpoint mobile vẫn giữ bố cục một cột và không thay đổi typography.
 
+## 21. Mở rộng sidebar quản trị cho nhãn Mẫu tiến độ / Lộ trình (13/08/2026)
+
+- Sidebar quản trị desktop tăng lên `248px`, đủ để nhãn **Mẫu tiến độ / Lộ trình** nằm trên một hàng.
+- Các nhãn trong menu giữ `white-space: nowrap`; menu mobile vẫn cuộn ngang theo cơ chế cũ.
+- Phần biên tập Mẫu tiến độ/Gantt vẫn giữ lưới và breakpoint hiện có, không bị thay đổi tỷ lệ cấu hình–Gantt.
+
 
 
 
