@@ -332,6 +332,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Các nhãn trong menu giữ `white-space: nowrap`; menu mobile vẫn cuộn ngang theo cơ chế cũ.
 - Phần biên tập Mẫu tiến độ/Gantt vẫn giữ lưới và breakpoint hiện có, không bị thay đổi tỷ lệ cấu hình–Gantt.
 
+## 22. Biểu mẫu gắn theo từng đầu việc trong Mẫu lộ trình (13/08/2026)
+
+- Biểu mẫu không còn được tải lên ở cấp thủ tục. Mỗi đầu việc trong Mẫu lộ trình hiển thị danh sách tệp đang áp dụng, tên/dung lượng tệp và nút **Thêm tệp** hoặc **Thay tệp**.
+- Tệp mới được chọn theo từng đầu việc, hiển thị trạng thái chờ áp dụng, sau đó lưu bằng cùng lý do cập nhật của revision lộ trình. Thêm tệp nối vào danh sách hiện hành; thay tệp tạo danh sách áp dụng mới nhưng không xóa resource lịch sử.
+- ID resource của đầu việc được lưu trong `workItems[].assetIds`, được kiểm tra ở Governance backend, truyền qua RPC mẫu lộ trình và snapshot `workflowWorkItems` khi tạo dự án. Dự án đã có vẫn giữ dữ liệu cũ; asset cấp thủ tục cũ được giữ để tương thích nhưng không còn hiển thị trong UI mới.
+- Giao diện thủ tục chỉ còn mã, tên và thao tác; phần mô tả/căn cứ/switch cấp thủ tục và thanh upload cấp thủ tục đã bỏ vì nội dung quản lý nằm ở đầu việc.
+
 
 
 

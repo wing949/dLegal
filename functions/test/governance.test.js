@@ -377,6 +377,7 @@ test("roadmap stores the full editable work-item catalog per procedure", async (
           parentId: "",
           title: "Chuẩn bị hồ sơ",
           legalBasis: "Luật đầu tư",
+          assetIds: ["shared-work-item-template"],
           context: "both",
           order: 1,
           active: true,
@@ -402,6 +403,7 @@ test("roadmap stores the full editable work-item catalog per procedure", async (
   assert.deepEqual(result.nodes[0].workItems.map(item => item.key), ["preparation", "evidence"]);
   assert.equal(result.nodes[0].workItems[1].parentId, "cp1_item_1");
   assert.equal(result.nodes[0].workItems[1].context, "kcn");
+  assert.deepEqual(result.nodes[0].workItems[0].assetIds, ["shared-work-item-template"]);
 });
 
 test("project creators receive the roadmap work-item catalog, not investment-roadmap children", async () => {
@@ -411,7 +413,7 @@ test("project creators receive the roadmap work-item catalog, not investment-roa
       value: {
         nodes: [{
           id: "cp1", code: "CP1", title: "Giấy tờ pháp lý", active: true,
-          workItems: [{ id: "cp1_irc", key: "irc", title: "ERC", legalBasis: "", active: true, order: 1 }],
+          workItems: [{ id: "cp1_irc", key: "irc", title: "ERC", legalBasis: "", assetIds: ["shared-work-item-template"], active: true, order: 1 }],
         }],
       },
     },
@@ -423,6 +425,7 @@ test("project creators receive the roadmap work-item catalog, not investment-roa
   assert.equal(template.revision, 7);
   assert.deepEqual(template.nodes[0].workItems.map(item => item.key), ["irc"]);
   assert.equal("children" in template.nodes[0].workItems[0], false);
+  assert.deepEqual(template.nodes[0].workItems[0].assetIds, ["shared-work-item-template"]);
 });
 
 test("roadmap revisions can be selected and old snapshots can be deleted safely", async () => {

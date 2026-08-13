@@ -146,6 +146,7 @@ async function getDefaultProjectWorkflowTemplate({ db, actor }) {
         legalBasis: String(item.legalBasis || ""),
         completionRequirement: String(item.completionRequirement || ""),
         templateRef: String(item.templateRef || ""),
+        assetIds: Array.isArray(item.assetIds) ? [...new Set(item.assetIds.map(String))] : [],
         active: item.active !== false,
         order: Number.isInteger(item.order) ? item.order : 0,
       })),
@@ -212,6 +213,8 @@ function normalizeRoadmapNodes(value) {
       if (!Number.isInteger(itemOrder) || itemOrder < 0 || itemOrder > 100_000) fail("invalid-argument", "Roadmap work item order is invalid.");
       const context = String(workItem.context || "both").trim();
       if (!["both", "kcn", "non-kcn"].includes(context)) fail("invalid-argument", "Roadmap work item context is invalid.");
+      const rawWorkItemAssetIds = Array.isArray(workItem.assetIds) ? workItem.assetIds : [];
+      if (rawWorkItemAssetIds.length > MAX_ROADMAP_ASSETS_PER_NODE) fail("invalid-argument", "Roadmap work item has too many template assets.");
       return {
         id: workItemId,
         key: workItemKey,
@@ -220,6 +223,7 @@ function normalizeRoadmapNodes(value) {
         legalBasis: text(workItem.legalBasis ?? workItem.lawBasis, "Roadmap work item legal basis", 1_500, { multiline: true }),
         completionRequirement: text(workItem.completionRequirement, "Roadmap completion requirement", 120),
         templateRef: text(workItem.templateRef, "Roadmap template reference", 500),
+        assetIds: [...new Set(rawWorkItemAssetIds.map(asset => id(asset, "Roadmap work item template asset", 360)))],
         context,
         order: itemOrder,
         active: workItem.active !== false,
@@ -252,7 +256,7 @@ function normalizeRoadmapNodes(value) {
     };
   });
   const ids = new Set(nodes.map(node => node.id));
-  if (nodes.reduce((total, node) => total + node.assetIds.length, 0) > MAX_ROADMAP_ASSETS) {
+  if (nodes.reduce((total, node) => total + node.assetIds.length + node.workItems.reduce((sum, workItem) => sum + workItem.assetIds.length, 0), 0) > MAX_ROADMAP_ASSETS) {
     fail("invalid-argument", "Roadmap has too many template assets.");
   }
   if (nodes.reduce((total, node) => total + node.workItems.length, 0) > MAX_ROADMAP_WORK_ITEMS) {

@@ -164,6 +164,9 @@ function normalizeProjectWorkflowItems(value, workflowStepIds, customWorkflowSte
         completionRequirement: String(rawItem.completionRequirement || "").trim().slice(0, 120),
         templateRef: String(rawItem.templateRef || "").trim().slice(0, 500),
         templateFiles: Array.isArray(rawItem.templateFiles) ? rawItem.templateFiles : [],
+        assetIds: Array.isArray(rawItem.assetIds)
+          ? [...new Set(rawItem.assetIds.map(value => String(value).trim()).filter(Boolean))].slice(0, 50)
+          : [],
         active: rawItem.active !== false,
         order: Number.isInteger(rawItem.order) ? rawItem.order : index + 1,
       };

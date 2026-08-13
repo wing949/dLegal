@@ -729,6 +729,7 @@ function buildProjectWorkflowItemsSnapshot(roadmapTemplate, workflowStepIds) {
             completionRequirement: String(item?.completionRequirement || '').trim(),
             templateRef: String(item?.templateRef || '').trim(),
             templateFiles: Array.isArray(item?.templateFiles) ? item.templateFiles.map(file => ({ ...file })) : [],
+            assetIds: Array.isArray(item?.assetIds) ? [...new Set(item.assetIds.map(String).filter(Boolean))] : [],
             active: item?.active !== false,
             order: Number.isInteger(item?.order) ? item.order : index + 1,
         })).filter(item => item.text && item.active !== false);

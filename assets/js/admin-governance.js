@@ -35,11 +35,10 @@
         layoutColumns: readGovernanceLayoutColumns(),
         drafts: {},
         reasons: {},
-        pendingFiles: { template: [], rag: [] },
+        pendingFiles: { rag: [], roadmapWorkItems: {} },
         pendingAction: '',
         status: null,
         expandedRoadmapId: '',
-        templateStageId: '',
         roadmapRevisions: [],
         roadmapOnlyTarget: null,
         auditEvents: null,
@@ -304,9 +303,6 @@
             ai: clone(overview.ai || {}),
             access: { projectId: '', uid: '', role: 'viewer' },
         };
-        state.templateStageId = overview.roadmap?.nodes?.some(node => node.id === state.templateStageId)
-            ? state.templateStageId
-            : overview.roadmap?.nodes?.[0]?.id || '';
     }
 
     async function loadOverview({ refreshMembers = false, preserveDrafts = false } = {}) {
@@ -477,11 +473,6 @@
         const panel = document.createElement('section');
         panel.className = 'admin-governance-view';
         const nodes = Array.isArray(state.drafts.roadmap?.nodes) ? state.drafts.roadmap.nodes : [];
-        panel.append(sectionHeader(
-            tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'),
-            tr('governance.roadmap.description', 'Quản lý thủ tục, toàn bộ đầu việc và biểu mẫu áp dụng cho Tổng quan dự án.'),
-            renderingGroupedSection ? [] : [button(tr('governance.roadmap.add', 'Thêm nhánh'), 'add-roadmap-node', 'plus', true)]
-        ));
         const revisionBar = document.createElement('div');
         revisionBar.className = 'admin-governance-revision-bar';
         const revisionLabel = document.createElement('span');
@@ -512,7 +503,11 @@
             deleteRevision.disabled = Number(revisionSelect.value) === Number(state.overview?.roadmap?.revision || 0) || Number(revisionSelect.value) < 1;
         });
         revisionBar.append(revisionLabel, revisionSelect, applyRevision, deleteRevision);
-        panel.append(revisionBar);
+        panel.append(sectionHeader(
+            tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'),
+            tr('governance.roadmap.description', 'Quản lý thủ tục, toàn bộ đầu việc và biểu mẫu áp dụng cho Tổng quan dự án.'),
+            renderingGroupedSection ? [] : [revisionBar, button(tr('governance.roadmap.add', 'Thêm thủ tục'), 'add-roadmap-node', 'plus', true)]
+        ));
         const tableWrap = document.createElement('div');
         tableWrap.className = 'admin-table-wrap admin-governance-table-wrap';
         const table = document.createElement('table');
@@ -522,7 +517,7 @@
         [
             tr('governance.roadmap.code', 'Mã'),
             tr('governance.roadmap.name', 'Tên lộ trình'),
-            tr('governance.roadmap.assets', 'Biểu mẫu'),
+            tr('governance.roadmap.actions', 'Thao tác'),
         ].forEach(labelText => {
             const cell = document.createElement('th');
             cell.textContent = labelText;
@@ -534,17 +529,6 @@
         table.append(header, body);
         tableWrap.append(table);
         panel.append(tableWrap);
-        const upload = document.createElement('div');
-        upload.className = 'admin-governance-uploadbar';
-        const stage = select(nodes.map(node => ({ value: node.id, label: `${node.code} - ${node.title}` })), state.templateStageId || nodes[0]?.id || '');
-        stage.id = 'governanceTemplateStage';
-        const picker = filePicker('governanceTemplateFiles', '.pdf,.doc,.docx,.xls,.xlsx', 'template');
-        upload.append(
-            label(tr('governance.template.stage', 'Mốc áp dụng'), stage),
-            field(tr('governance.template.files', 'Tệp biểu mẫu'), picker),
-            button(tr('governance.template.upload', 'Tải và áp dụng'), 'upload-template-assets', 'upload', true),
-        );
-        panel.append(upload);
         appendReasonAndSave(panel, 'save-roadmap', tr('governance.saveRoadmap', 'Lưu lộ trình'));
         return panel;
     }
@@ -582,6 +566,14 @@
             : defaultRoadmapWorkItems(node);
     }
 
+    function roadmapWorkItemOwnerId(nodeId, itemId) {
+        return `${nodeId}::${itemId}`;
+    }
+
+    function roadmapWorkItemPending(nodeId, itemId) {
+        return state.pendingFiles.roadmapWorkItems[roadmapWorkItemOwnerId(nodeId, itemId)] || null;
+    }
+
     function appendRoadmapWorkItems(container, node) {
         const workItems = roadmapWorkItemsForNode(node);
         const section = document.createElement('section');
@@ -601,6 +593,7 @@
             tr('governance.roadmap.workItemTitle', 'Tên đầu việc'),
             tr('governance.roadmap.workItemBasis', 'Căn cứ pháp lý (nếu có)'),
             tr('governance.roadmap.workItemContext', 'Phạm vi áp dụng'),
+            tr('governance.roadmap.workItemFiles', 'Biểu mẫu / tệp'),
             tr('governance.roadmap.workItemEnabled', 'Dùng'),
             tr('governance.remove', 'Xóa'),
         ].forEach(textValue => {
@@ -617,6 +610,7 @@
             row.dataset.roadmapWorkItem = 'true';
             row.dataset.roadmapWorkItemId = item.id;
             row.dataset.roadmapWorkItemKey = item.key || '';
+            row.dataset.roadmapWorkItemAssetIds = JSON.stringify(Array.isArray(item.assetIds) ? item.assetIds : []);
             const order = document.createElement('span');
             order.className = 'admin-roadmap-work-item-order';
             order.textContent = String(item.order || list.children.length + 1);
@@ -637,24 +631,49 @@
             active.checked = item.active !== false;
             active.dataset.roadmapWorkItemField = 'active';
             active.setAttribute('aria-label', tr('governance.roadmap.workItemActive', 'Đầu việc đang áp dụng'));
+            const fileCell = document.createElement('div');
+            fileCell.className = 'admin-roadmap-work-item-files';
+            const existing = Array.isArray(item.assetIds) ? item.assetIds : [];
+            if (existing.length) {
+                const currentLabel = document.createElement('span');
+                currentLabel.className = 'admin-roadmap-work-item-file-state';
+                currentLabel.textContent = tr('governance.roadmap.workItemFileApplied', 'Đang áp dụng: {count} tệp', { count: existing.length });
+                fileCell.append(currentLabel, resourceList(existing, 'template', roadmapWorkItemOwnerId(node.id, item.id)));
+            } else {
+                const emptyLabel = document.createElement('span');
+                emptyLabel.className = 'admin-roadmap-work-item-file-state is-empty';
+                emptyLabel.textContent = tr('governance.roadmap.workItemFileNone', 'Chưa có biểu mẫu');
+                fileCell.append(emptyLabel);
+            }
+            const addFile = button(tr('governance.roadmap.workItemFileAdd', 'Thêm tệp'), 'pick-roadmap-work-item-file', 'plus', true);
+            addFile.dataset.roadmapWorkItemId = item.id;
+            addFile.dataset.roadmapNodeId = node.id;
+            addFile.dataset.roadmapFileMode = 'add';
+            const replaceFile = button(tr('governance.roadmap.workItemFileReplace', 'Thay tệp'), 'pick-roadmap-work-item-file', 'rotate', true);
+            replaceFile.dataset.roadmapWorkItemId = item.id;
+            replaceFile.dataset.roadmapNodeId = node.id;
+            replaceFile.dataset.roadmapFileMode = 'replace';
+            const pending = roadmapWorkItemPending(node.id, item.id);
+            if (pending?.files?.length) {
+                const pendingLabel = document.createElement('span');
+                pendingLabel.className = 'admin-roadmap-work-item-file-state is-pending';
+                pendingLabel.textContent = tr('governance.roadmap.workItemFileNew', 'Tệp mới: {count} (chưa áp dụng)', { count: pending.files.length });
+                const apply = button(tr('governance.roadmap.workItemFileApply', 'Áp dụng tệp mới'), 'upload-roadmap-work-item-files', 'upload', false);
+                apply.dataset.roadmapWorkItemId = item.id;
+                apply.dataset.roadmapNodeId = node.id;
+                apply.dataset.roadmapFileMode = pending.mode;
+                fileCell.append(pendingLabel, apply);
+            }
+            fileCell.append(addFile, replaceFile);
             const remove = iconButton(tr('governance.remove', 'Xóa'), 'remove-roadmap-work-item', 'trash-can');
-            row.append(order, title, basis, context, active, remove);
+            row.append(order, title, basis, context, fileCell, active, remove);
             list.append(row);
         };
         workItems.forEach(appendItem);
         const add = button(tr('governance.roadmap.addWorkItem', 'Thêm đầu việc'), 'add-roadmap-work-item', 'plus', false);
         add.addEventListener('click', event => {
             event.stopPropagation();
-            appendItem({
-                id: `${node.id}_item_${Date.now()}`,
-                key: `custom_${Date.now()}`,
-                parentId: '',
-                title: '',
-                legalBasis: '',
-                context: 'both',
-                order: list.children.length + 1,
-                active: true,
-            });
+            appendItem({ id: `${node.id}_item_${Date.now()}`, key: `custom_${Date.now()}`, parentId: '', title: '', legalBasis: '', context: 'both', order: list.children.length + 1, active: true, assetIds: [] });
         });
         list.addEventListener('click', event => {
             const removeButton = event.target.closest('[data-governance-action="remove-roadmap-work-item"]');
@@ -675,12 +694,6 @@
         code.dataset.roadmapField = 'code';
         const title = input(node.title, { maxlength: 240 });
         title.dataset.roadmapField = 'title';
-        const assets = document.createElement('div');
-        assets.className = 'admin-governance-assets';
-        const ids = Array.isArray(node.assetIds) ? node.assetIds : [];
-        assets.textContent = ids.length
-            ? tr('governance.template.count', '{count} tệp', { count: ids.length })
-            : tr('governance.template.none', 'Chưa có tệp');
         const actions = document.createElement('div');
         actions.className = 'admin-governance-row-actions';
         const up = iconButton(tr('governance.roadmap.moveUp', 'Đưa lên'), 'move-roadmap-up', 'arrow-up');
@@ -691,15 +704,12 @@
         down.disabled = index === allNodes.length - 1;
         actions.append(up, down, details, remove);
 
-        const templateCellWrap = document.createElement('div');
-        templateCellWrap.className = 'admin-governance-template-cell-wrap';
-        templateCellWrap.style.cssText = 'display: flex; align-items: center; justify-content: flex-end; gap: 6px;';
-        templateCellWrap.append(assets, actions);
+        actions.classList.add('admin-governance-template-cell-wrap');
 
         [
             [code, tr('governance.roadmap.code', 'Mã')],
             [title, tr('governance.roadmap.name', 'Tên lộ trình')],
-            [templateCellWrap, tr('governance.roadmap.assets', 'Biểu mẫu')],
+            [actions, tr('governance.roadmap.actions', 'Thao tác')],
         ]
             .forEach(([content, labelText]) => {
                 const cell = document.createElement('td');
@@ -716,34 +726,6 @@
         detailCell.colSpan = 3;
         const detailGrid = document.createElement('div');
         detailGrid.className = 'admin-governance-roadmap-detail';
-        const description = input(node.description || '', { textarea: true, rows: 2, maxlength: 1500, placeholder: tr('governance.roadmap.descriptionPlaceholder', 'Mô tả nội dung và kết quả cần đạt') });
-        description.dataset.roadmapField = 'description';
-        const basis = input(node.legalBasis || '', { textarea: true, rows: 2, maxlength: 500, placeholder: tr('governance.roadmap.basisPlaceholder', 'Luật, nghị định hoặc hướng dẫn áp dụng') });
-        basis.dataset.roadmapField = 'legalBasis';
-        const active = document.createElement('input');
-        active.type = 'checkbox';
-        active.className = 'admin-governance-switch-input';
-        active.checked = node.active !== false;
-        active.dataset.roadmapField = 'active';
-        const activeLabel = document.createElement('label');
-        activeLabel.className = 'admin-governance-toggle admin-governance-switch';
-        active.setAttribute('role', 'switch');
-        const activeTrack = document.createElement('span');
-        activeTrack.className = 'admin-governance-switch-track';
-        activeTrack.setAttribute('aria-hidden', 'true');
-        activeLabel.append(active, activeTrack, document.createTextNode(tr('governance.roadmap.active', 'Đang áp dụng')));
-        const files = document.createElement('div');
-        files.className = 'admin-governance-roadmap-files';
-        const filesTitle = document.createElement('span');
-        filesTitle.className = 'auth-label';
-        filesTitle.textContent = tr('governance.roadmap.assets', 'Biểu mẫu');
-        files.append(filesTitle, resourceList(ids, 'template', node.id));
-        detailGrid.append(
-            label(tr('governance.roadmap.nodeDescription', 'Mô tả'), description),
-            label(tr('governance.roadmap.basis', 'Căn cứ pháp lý'), basis),
-            activeLabel,
-            files,
-        );
         appendRoadmapWorkItems(detailGrid, node);
         detailCell.append(detailGrid);
         detailRow.append(detailCell);
@@ -1197,8 +1179,6 @@
             const current = (state.drafts.roadmap?.nodes || []).find(node => node.id === row.dataset.roadmapId) || {};
             const read = name => row.querySelector(`[data-roadmap-field="${name}"]`)?.value || '';
             const detail = row.nextElementSibling?.dataset.roadmapDetailId === row.dataset.roadmapId ? row.nextElementSibling : null;
-            const detailValue = name => detail?.querySelector(`[data-roadmap-field="${name}"]`)?.value;
-            const active = detail?.querySelector('[data-roadmap-field="active"]');
             const workItems = detail
                 ? Array.from(detail.querySelectorAll('[data-roadmap-work-item="true"]')).map((item, itemIndex) => ({
                     id: item.dataset.roadmapWorkItemId || `${current.id || row.dataset.roadmapId}_item_${itemIndex + 1}`,
@@ -1207,6 +1187,7 @@
                     title: item.querySelector('[data-roadmap-work-item-field="title"]')?.value || '',
                     legalBasis: item.querySelector('[data-roadmap-work-item-field="legalBasis"]')?.value || '',
                     context: item.querySelector('[data-roadmap-work-item-field="context"]')?.value || 'both',
+                    assetIds: (() => { try { return JSON.parse(item.dataset.roadmapWorkItemAssetIds || '[]'); } catch (_) { return []; } })(),
                     order: itemIndex + 1,
                     active: item.querySelector('[data-roadmap-work-item-field="active"]')?.checked !== false,
                 }))
@@ -1215,10 +1196,10 @@
                 ...current,
                 id: current.id || `roadmap_${Date.now()}_${index}`,
                 code: read('code'), parentId: current.parentId || '', title: read('title'),
-                description: detailValue('description') ?? current.description ?? '',
-                legalBasis: detailValue('legalBasis') ?? current.legalBasis ?? '',
+                description: current.description ?? '',
+                legalBasis: current.legalBasis ?? '',
                 workItems,
-                order: index + 1, active: active ? active.checked : current.active !== false,
+                order: index + 1, active: current.active !== false,
             };
         });
     }
@@ -1231,7 +1212,6 @@
         });
         if (target.querySelector('[data-roadmap-row="main"]')) {
             state.drafts.roadmap.nodes = collectRoadmapNodes();
-            state.templateStageId = byId('governanceTemplateStage')?.value || state.templateStageId;
         }
         if (byId('governanceReminderDays')) {
             state.drafts.notifications = {
@@ -1354,8 +1334,7 @@
     }
 
     async function uploadAssets(kind) {
-        const isTemplate = kind === 'template';
-        const reasonAction = isTemplate ? 'save-roadmap' : 'save-ai';
+        const reasonAction = 'save-ai';
         const reason = reasonFor(reasonAction);
         if (reason.length < 5) return setStatus(tr('governance.upload.reason', 'Nhập lý do cập nhật trước khi tải và áp dụng tệp.'), 'error');
         captureDrafts();
@@ -1364,31 +1343,63 @@
         const uploaded = [];
         for (const file of files) {
             if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > 50 * 1024 * 1024) throw new Error(tr('governance.upload.size', 'Mỗi tệp phải có dung lượng từ 1 B đến 50 MB.'));
-            if (!isTemplate && !RAG_CONTENT_TYPES.has(contentTypeForFile(file))) throw new Error(tr('governance.upload.ragUnsupported', 'Nguồn AI chỉ hỗ trợ TXT, DOCX và XLSX.'));
+            if (!RAG_CONTENT_TYPES.has(contentTypeForFile(file))) throw new Error(tr('governance.upload.ragUnsupported', 'Nguồn AI chỉ hỗ trợ TXT, DOCX và XLSX.'));
             const result = await uploadGovernanceResource({
                 title: file.name.replace(/\.[^.]+$/, '') || file.name,
-                type: isTemplate ? 'Biểu mẫu checkpoint' : 'Tri thức AI',
-                source: isTemplate ? 'Governance' : 'AI Governance',
-                stage: isTemplate ? (state.drafts.roadmap.nodes || []).find(node => node.id === state.templateStageId)?.code || '' : '',
-                group: isTemplate ? 'ADCP template asset' : 'AI knowledge', file,
+                type: 'Tri thức AI',
+                source: 'AI Governance',
+                stage: '',
+                group: 'AI knowledge', file,
             });
             uploaded.push(result);
         }
         state.overview.resources = [...(state.overview.resources || []), ...uploaded];
-        if (isTemplate) {
-            const selected = state.templateStageId || byId('governanceTemplateStage')?.value;
-            const node = state.drafts.roadmap.nodes.find(item => item.id === selected);
-            if (node) node.assetIds = [...new Set([...(node.assetIds || []), ...uploaded.map(item => item.id)])];
-            state.overview.roadmap = await client().call('saveRoadmap', { nodes: state.drafts.roadmap.nodes, expectedRevision: state.overview.roadmap.revision || 0, reason });
-            state.drafts.roadmap = clone(state.overview.roadmap);
-        } else {
-            state.drafts.ai.ragResources = [...new Set([...(state.drafts.ai.ragResources || []), ...uploaded.map(item => item.id)])];
-            const value = { style: state.drafts.ai.style || 'professional', model: state.drafts.ai.model || '', systemPrompt: state.drafts.ai.systemPrompt || '', ragResources: state.drafts.ai.ragResources };
-            state.overview.ai = await client().call('saveGovernanceSetting', { scope: 'ai', value, expectedRevision: state.overview.ai.revision || 0, reason });
-            state.drafts.ai = clone(state.overview.ai);
-        }
+        state.drafts.ai.ragResources = [...new Set([...(state.drafts.ai.ragResources || []), ...uploaded.map(item => item.id)])];
+        const value = { style: state.drafts.ai.style || 'professional', model: state.drafts.ai.model || '', systemPrompt: state.drafts.ai.systemPrompt || '', ragResources: state.drafts.ai.ragResources };
+        state.overview.ai = await client().call('saveGovernanceSetting', { scope: 'ai', value, expectedRevision: state.overview.ai.revision || 0, reason });
+        state.drafts.ai = clone(state.overview.ai);
         state.pendingFiles[kind] = []; state.reasons[reasonAction] = '';
         showToast(tr('governance.upload.success', 'Đã tải và áp dụng tài liệu.')); render();
+    }
+
+    async function uploadRoadmapWorkItemFiles(nodeId, workItemId, mode) {
+        const reason = reasonFor('save-roadmap');
+        if (reason.length < 5) return setStatus(tr('governance.upload.reason', 'Nhập lý do cập nhật trước khi tải và áp dụng tệp.'), 'error');
+        captureDrafts();
+        const ownerId = roadmapWorkItemOwnerId(nodeId, workItemId);
+        const pending = state.pendingFiles.roadmapWorkItems[ownerId];
+        const files = Array.from(pending?.files || []);
+        if (!files.length) throw new Error(tr('governance.upload.select', 'Vui lòng chọn ít nhất một tệp.'));
+        const node = state.drafts.roadmap.nodes.find(item => item.id === nodeId);
+        const workItem = node?.workItems?.find(item => item.id === workItemId);
+        if (!node || !workItem) throw new Error(tr('governance.roadmap.workItemMissing', 'Không tìm thấy đầu việc cần cập nhật.'));
+        const uploaded = [];
+        for (const file of files) {
+            if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > 50 * 1024 * 1024) throw new Error(tr('governance.upload.size', 'Mỗi tệp phải có dung lượng từ 1 B đến 50 MB.'));
+            uploaded.push(await uploadGovernanceResource({
+                file,
+                title: file.name.replace(/\.[^.]+$/, '') || file.name,
+                type: 'Biểu mẫu đầu việc',
+                source: 'Governance',
+                stage: `${node.code}:${workItem.key}`,
+                group: 'ADCP work-item template asset',
+            }));
+        }
+        state.overview.resources = [...(state.overview.resources || []), ...uploaded];
+        const uploadedIds = uploaded.map(item => item.id);
+        workItem.assetIds = mode === 'replace'
+            ? uploadedIds
+            : [...new Set([...(workItem.assetIds || []), ...uploadedIds])];
+        state.overview.roadmap = await client().call('saveRoadmap', {
+            nodes: state.drafts.roadmap.nodes,
+            expectedRevision: state.overview.roadmap.revision || 0,
+            reason,
+        });
+        state.drafts.roadmap = clone(state.overview.roadmap);
+        delete state.pendingFiles.roadmapWorkItems[ownerId];
+        state.reasons['save-roadmap'] = '';
+        showToast(tr('governance.upload.success', 'Đã tải và áp dụng tài liệu.'));
+        render();
     }
 
     async function saveProjectAccess() {
@@ -1442,16 +1453,39 @@
                 captureDrafts();
                 const row = element.closest('[data-roadmap-id]'); state.drafts.roadmap.nodes = state.drafts.roadmap.nodes.filter(node => node.id !== row?.dataset.roadmapId).map((node, index) => ({ ...node, parentId: node.parentId === row?.dataset.roadmapId ? '' : node.parentId, order: index + 1 })); render(); return;
             }
-            if (action === 'clear-template-files' || action === 'clear-rag-files') { captureDrafts(); state.pendingFiles[action.includes('template') ? 'template' : 'rag'] = []; render(); return; }
+            if (action === 'clear-rag-files') { captureDrafts(); state.pendingFiles.rag = []; render(); return; }
             if (action === 'unlink-resource') {
                 captureDrafts();
                 const resourceId = element.dataset.resourceId;
                 if (element.dataset.resourceKind === 'rag') state.drafts.ai.ragResources = (state.drafts.ai.ragResources || []).filter(id => id !== resourceId);
                 else {
-                    const node = state.drafts.roadmap.nodes.find(item => item.id === element.dataset.ownerId);
-                    if (node) node.assetIds = (node.assetIds || []).filter(id => id !== resourceId);
+                    const ownerId = String(element.dataset.ownerId || '');
+                    const [nodeId, workItemId] = ownerId.split('::');
+                    const node = state.drafts.roadmap.nodes.find(item => item.id === nodeId);
+                    const workItem = node?.workItems?.find(item => item.id === workItemId);
+                    if (workItem) workItem.assetIds = (workItem.assetIds || []).filter(id => id !== resourceId);
+                    else if (node) node.assetIds = (node.assetIds || []).filter(id => id !== resourceId);
                 }
                 render(); return;
+            }
+            if (action === 'pick-roadmap-work-item-file') {
+                const nodeId = element.dataset.roadmapNodeId || '';
+                const workItemId = element.dataset.roadmapWorkItemId || '';
+                const ownerId = roadmapWorkItemOwnerId(nodeId, workItemId);
+                const mode = element.dataset.roadmapFileMode === 'replace' ? 'replace' : 'add';
+                const picker = document.createElement('input');
+                picker.type = 'file';
+                picker.multiple = true;
+                picker.accept = '.pdf,.doc,.docx,.xls,.xlsx';
+                picker.className = 'sr-only';
+                picker.addEventListener('change', () => {
+                    state.pendingFiles.roadmapWorkItems[ownerId] = { mode, files: Array.from(picker.files || []) };
+                    picker.remove();
+                    render();
+                }, { once: true });
+                document.body.append(picker);
+                picker.click();
+                return;
             }
             if (action === 'download-resource') {
                 const result = await client().call('getSharedResourceDownloadUrl', { resourceId: element.dataset.resourceId, fileId: element.dataset.fileId });
@@ -1463,7 +1497,7 @@
             if (action === 'delete-roadmap-revision') return deleteRoadmapRevision(element.dataset.revision);
             if (action === 'save-notifications') return saveNotifications();
             if (action === 'save-ai') return saveAi();
-            if (action === 'upload-template-assets') return uploadAssets('template');
+            if (action === 'upload-roadmap-work-item-files') return uploadRoadmapWorkItemFiles(element.dataset.roadmapNodeId || '', element.dataset.roadmapWorkItemId || '', element.dataset.roadmapFileMode || 'add');
             if (action === 'upload-rag-assets') return uploadAssets('rag');
             if (action === 'save-project-access') return saveProjectAccess();
             if (action === 'remove-project-access') {

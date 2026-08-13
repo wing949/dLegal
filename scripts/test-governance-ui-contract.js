@@ -49,6 +49,10 @@ assert.match(source, /admin-roadmap-work-items/, "Each roadmap procedure must ex
 assert.match(source, /admin-roadmap-work-items-columns/, "Roadmap work-item fields must have visible column labels.");
 assert.match(source, /add-roadmap-work-item/, "Roadmap administrators must be able to add a work item.");
 assert.match(source, /roadmap-work-item-field/, "Roadmap work-item fields must be collected into the saved revision.");
+assert.match(source, /pick-roadmap-work-item-file/, "Template files must be selected from the work-item row.");
+assert.match(source, /upload-roadmap-work-item-files/, "Work-item template files must have an explicit apply action.");
+assert.match(source, /roadmapWorkItemAssetIds/, "Applied work-item template IDs must be preserved when collecting the draft.");
+assert.doesNotMatch(source, /governanceTemplateStage|upload-template-assets/, "Procedure-level template upload controls must not remain in Governance.");
 assert.match(source, /getSharedResourceDownloadUrl/, "Linked Governance resources must remain downloadable.");
 assert.match(source, /className = 'sr-only';[\s\S]*type = 'file'/, "Native file inputs must be visually replaced.");
 assert.match(source, /admin-governance-file-control/, "Governance file inputs must use the shared in-app file control surface.");
