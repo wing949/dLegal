@@ -66,7 +66,7 @@
             </button>
             <button class="admin-section-tab" id="scheduleTemplateAdminTab" type="button" role="tab"
                 aria-selected="false" aria-controls="scheduleTemplateAdminPanel" hidden>
-                <i class="fa-solid fa-chart-gantt" aria-hidden="true"></i> <span data-i18n="nav.scheduleTemplate">Mẫu tiến độ</span>
+                <i class="fa-solid fa-chart-gantt" aria-hidden="true"></i> <span data-i18n="nav.scheduleTemplateRoadmap">Mẫu tiến độ / Lộ trình</span>
             </button>
             <button class="admin-section-tab" id="industrialZoneAdminTab" type="button" role="tab"
                 aria-selected="false" aria-controls="industrialZoneAdminPanel" hidden>
@@ -254,6 +254,11 @@
 
         <section id="scheduleTemplateAdminPanel" role="tabpanel" aria-labelledby="scheduleTemplateAdminTab" hidden>
             <section class="admin-card admin-schedule-template-card">
+                <div class="admin-template-subtabs" role="tablist" aria-label="Mẫu tiến độ và lộ trình">
+                    <button type="button" class="is-active" id="scheduleTemplateSubtab" role="tab" aria-selected="true" aria-controls="scheduleTemplateSubpanel" data-i18n="nav.scheduleTemplate">Mẫu tiến độ</button>
+                    <button type="button" id="roadmapTemplateSubtab" role="tab" aria-selected="false" aria-controls="roadmapTemplateSubpanel" data-i18n="nav.roadmapTemplate">Mẫu lộ trình</button>
+                </div>
+                <div id="scheduleTemplateSubpanel">
                 <header class="admin-permission-header admin-schedule-template-header">
                     <div class="admin-schedule-template-copy">
                         <span class="admin-eyebrow" id="scheduleTemplateName">Mẫu tiến độ mặc định</span>
@@ -262,6 +267,12 @@
                         <p>Mỗi dự án nhận một bản sao độc lập; thay đổi tại đây không sửa lịch dự án đã có.</p>
                     </div>
                     <div class="admin-schedule-template-actions">
+                        <label class="auth-field admin-schedule-revision-field">
+                            <span class="auth-label" data-i18n="schedule.revision.label">Revision mẫu</span>
+                            <select class="auth-select" id="scheduleTemplateRevisionSelect" aria-label="Chọn revision mẫu tiến độ"></select>
+                        </label>
+                        <button class="auth-button auth-button-secondary" id="applyScheduleTemplateRevisionButton" type="button" disabled data-i18n="governance.revision.apply">Áp dụng revision</button>
+                        <button class="auth-button auth-button-secondary" id="deleteScheduleTemplateRevisionButton" type="button" disabled aria-label="Xóa revision mẫu tiến độ"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
                         <label class="auth-field admin-policy-reason admin-schedule-reason-field">
                             <span class="auth-label">Lý do cập nhật</span>
                             <input class="auth-input" id="scheduleTemplateReason" type="text" minlength="5" maxlength="500"
@@ -317,6 +328,10 @@
                         <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
                     </div>
                 </div>
+                </div>
+                <section id="roadmapTemplateSubpanel" hidden>
+                    <div id="roadmapTemplateRoot" class="admin-roadmap-template-root" aria-live="polite"></div>
+                </section>
             </section>
         </section>
 

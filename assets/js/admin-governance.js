@@ -40,6 +40,8 @@
         status: null,
         expandedRoadmapId: '',
         templateStageId: '',
+        roadmapRevisions: [],
+        roadmapOnlyTarget: null,
         auditEvents: null,
         auditNextCursor: '',
         analytics: null,
@@ -145,7 +147,7 @@
     }
 
     function root() {
-        return byId('governanceAdminRoot');
+        return state.roadmapOnlyTarget || byId('governanceAdminRoot');
     }
 
     function allowed(view) {
@@ -314,11 +316,13 @@
         state.status = null;
         render();
         try {
-            const [overview] = await Promise.all([
+            const [overview, roadmapRevisions] = await Promise.all([
                 client().call('getGovernanceOverview', {}),
+                client().call('listRoadmapRevisions', {}).catch(() => []),
                 refreshMembers || !state.members.length ? loadMembers() : Promise.resolve(),
             ]);
             state.overview = overview;
+            state.roadmapRevisions = Array.isArray(roadmapRevisions) ? roadmapRevisions : [];
             initializeDrafts();
             if (drafts) state.drafts = { ...state.drafts, ...drafts };
             state.loaded = true;
@@ -478,6 +482,37 @@
             tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.'),
             renderingGroupedSection ? [] : [button(tr('governance.roadmap.add', 'Thêm nhánh'), 'add-roadmap-node', 'plus', true)]
         ));
+        const revisionBar = document.createElement('div');
+        revisionBar.className = 'admin-governance-revision-bar';
+        const revisionLabel = document.createElement('span');
+        revisionLabel.className = 'auth-label';
+        revisionLabel.textContent = tr('governance.revision.label', 'Revision lộ trình');
+        const revisionSelect = document.createElement('select');
+        revisionSelect.className = 'auth-select';
+        revisionSelect.dataset.roadmapRevisionSelect = 'true';
+        const revisions = state.roadmapRevisions.length
+            ? state.roadmapRevisions
+            : [{ revision: Number(state.overview?.roadmap?.revision || 0), reason: tr('governance.revision.current', 'Đang áp dụng') }];
+        revisions.forEach(item => {
+            const option = document.createElement('option');
+            option.value = String(item.revision);
+            option.textContent = `Revision ${item.revision}${item.revision === Number(state.overview?.roadmap?.revision || 0) ? ` · ${tr('governance.revision.current', 'Đang áp dụng')}` : ''}`;
+            option.title = item.reason || '';
+            revisionSelect.append(option);
+        });
+        revisionSelect.value = String(state.overview?.roadmap?.revision || revisions[0]?.revision || 0);
+        const applyRevision = button(tr('governance.revision.apply', 'Áp dụng revision'), 'apply-roadmap-revision', 'rotate', true);
+        applyRevision.dataset.revision = revisionSelect.value;
+        const deleteRevision = button(tr('governance.revision.delete', 'Xóa revision'), 'delete-roadmap-revision', 'trash-can', true);
+        deleteRevision.dataset.revision = revisionSelect.value;
+        deleteRevision.disabled = Number(revisionSelect.value) === Number(state.overview?.roadmap?.revision || 0) || Number(revisionSelect.value) < 1;
+        revisionSelect.addEventListener('change', () => {
+            applyRevision.dataset.revision = revisionSelect.value;
+            deleteRevision.dataset.revision = revisionSelect.value;
+            deleteRevision.disabled = Number(revisionSelect.value) === Number(state.overview?.roadmap?.revision || 0) || Number(revisionSelect.value) < 1;
+        });
+        revisionBar.append(revisionLabel, revisionSelect, applyRevision, deleteRevision);
+        panel.append(revisionBar);
         const tableWrap = document.createElement('div');
         tableWrap.className = 'admin-table-wrap admin-governance-table-wrap';
         const table = document.createElement('table');
@@ -873,6 +908,10 @@
     function render() {
         const target = root(); if (!target) return;
         target.replaceChildren();
+        if (state.roadmapOnlyTarget && state.overview && !state.loading) {
+            target.append(renderRoadmap());
+            return;
+        }
         if (state.loading) {
             const loading = document.createElement('section'); loading.className = 'admin-card admin-governance-loading';
             const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-circle-notch fa-spin'; glyph.setAttribute('aria-hidden', 'true');
@@ -908,24 +947,27 @@
         const groups = document.createElement('div'); groups.className = 'admin-governance-section-list is-columns-2';
 
         // 1. LEFT CARD: ROADMAP + PROJECT ACCESS
-        if (allowed('roadmap') || allowed('projectAccess')) {
+        const showRoadmapInGovernance = allowed('roadmap') && !allowed('scheduleTemplate');
+        if (showRoadmapInGovernance || allowed('projectAccess')) {
             const group = document.createElement('section');
             group.className = 'admin-governance-section';
             group.dataset.governanceCard = 'leftRoadmap';
 
             const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
-            const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-diagram-project'; glyph.setAttribute('aria-hidden', 'true');
-            const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
-            const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý');
-            const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.');
-            sectionCopy.append(sectionTitle, sectionDescription);
-            const addNodeBtn = button(tr('governance.roadmap.add', 'Thêm nhánh'), 'add-roadmap-node', 'plus', true);
-            headline.append(glyph, sectionCopy, addNodeBtn);
+            if (showRoadmapInGovernance) {
+                const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-diagram-project'; glyph.setAttribute('aria-hidden', 'true');
+                const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
+                const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý');
+                const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.');
+                sectionCopy.append(sectionTitle, sectionDescription);
+                const addNodeBtn = button(tr('governance.roadmap.add', 'Thêm nhánh'), 'add-roadmap-node', 'plus', true);
+                headline.append(glyph, sectionCopy, addNodeBtn);
+            }
 
             const leftBody = document.createElement('div');
             leftBody.className = 'admin-governance-merged-view';
 
-            if (allowed('roadmap')) {
+            if (allowed('roadmap') && !allowed('scheduleTemplate')) {
                 renderingGroupedSection = true;
                 let content;
                 try { content = renderRoadmap(); } finally { renderingGroupedSection = false; }
@@ -946,7 +988,7 @@
                 subBlock3.append(subHead3, content3); leftBody.append(subBlock3);
             }
 
-            group.append(headline, leftBody);
+            group.append(...(showRoadmapInGovernance ? [headline] : []), leftBody);
             groups.append(group);
         }
 
@@ -1107,6 +1149,33 @@
         state.overview.roadmap = result; state.drafts.roadmap = clone(result); state.reasons['save-roadmap'] = ''; showToast(tr('governance.saved', 'Đã lưu thay đổi.')); render();
     }
 
+    async function applyRoadmapRevision(revisionNumber) {
+        const revisionValue = Number(revisionNumber);
+        if (!Number.isInteger(revisionValue) || revisionValue < 1) return;
+        const historical = await client().call('getRoadmapRevision', { revision: revisionValue });
+        const reason = `Áp dụng lại revision lộ trình ${revisionValue}.`;
+        const result = await client().call('saveRoadmap', {
+            nodes: historical.nodes,
+            expectedRevision: Number(state.overview.roadmap.revision || 0),
+            reason,
+        });
+        state.overview.roadmap = result;
+        state.drafts.roadmap = clone(result);
+        state.roadmapRevisions = await client().call('listRoadmapRevisions', {});
+        showToast(tr('governance.revision.applied', 'Đã áp dụng revision mới cho cấu hình hiện hành.'));
+        render();
+    }
+
+    async function deleteRoadmapRevision(revisionNumber) {
+        const revisionValue = Number(revisionNumber);
+        if (!Number.isInteger(revisionValue) || revisionValue < 1) return;
+        if (!window.confirm(tr('governance.revision.deleteConfirm', 'Xóa revision cũ này? Dữ liệu dự án đã tạo không bị ảnh hưởng.'))) return;
+        await client().call('deleteRoadmapRevision', { revision: revisionValue });
+        state.roadmapRevisions = await client().call('listRoadmapRevisions', {});
+        showToast(tr('governance.revision.deleted', 'Đã xóa revision cũ.'));
+        render();
+    }
+
     async function saveNotifications() {
         const reason = reasonFor('save-notifications');
         if (reason.length < 5) return setStatus(tr('governance.reason.required', 'Vui lòng nhập lý do cập nhật từ 5 ký tự.'), 'error');
@@ -1264,6 +1333,8 @@
             }
             if (action === 'save-all') return saveAll();
             if (action === 'save-roadmap') return saveRoadmap();
+            if (action === 'apply-roadmap-revision') return applyRoadmapRevision(element.dataset.revision);
+            if (action === 'delete-roadmap-revision') return deleteRoadmapRevision(element.dataset.revision);
             if (action === 'save-notifications') return saveNotifications();
             if (action === 'save-ai') return saveAi();
             if (action === 'upload-template-assets') return uploadAssets('template');
@@ -1303,6 +1374,7 @@
             render();
         });
         document.addEventListener('dlegal:governance-open', () => {
+            state.roadmapOnlyTarget = null;
             if (!state.loaded && !state.loading) void loadOverview({ refreshMembers: true });
             else { captureDrafts(); render(); }
         });
@@ -1310,4 +1382,12 @@
     }
 
     bind();
+
+    window.DLegalGovernance = Object.freeze({
+        openRoadmapEditor(target) {
+            state.roadmapOnlyTarget = target || null;
+            if (!state.loaded && !state.loading) void loadOverview({ refreshMembers: true });
+            else { captureDrafts(); render(); }
+        },
+    });
 })();

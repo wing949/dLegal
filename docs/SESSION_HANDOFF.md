@@ -310,6 +310,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Bỏ khoảng trống dành cho danh sách tài liệu tri thức khi danh sách rỗng; tiêu đề `Tài liệu tri thức nội bộ` dùng spacing gọn, không còn margin inline dư thừa.
 - Trên desktop, ô nội dung hai mẫu thông báo được nâng lên 115px để cột Cảnh báo/AI cân bằng chiều cao với cột Lộ trình/Truy cập theo dự án. Mobile giữ nguyên cách xếp dọc và không nhận thay đổi chiều cao desktop.
 
+## 19. Revision Mẫu tiến độ và Mẫu lộ trình (13/08/2026)
+
+- Trang quản trị gộp thành tab **Mẫu tiến độ / Lộ trình**, có hai tab con **Mẫu tiến độ** và **Mẫu lộ trình**. Lộ trình không còn hiển thị trùng trong thẻ Quản trị nâng cao khi người dùng có quyền quản lý Mẫu tiến độ; thẻ Quản trị nâng cao vẫn giữ các cấu hình vận hành còn lại.
+- Mỗi lần lưu Mẫu tiến độ tạo snapshot bất biến trong `dlegal_schedule_templates/default/revisions/{revision}`; mỗi lần lưu Lộ trình tạo snapshot trong `dlegal_governance_settings/roadmap/revisions/{revision}`. Dropdown revision cho phép xem, áp dụng lại thành một revision mới và xóa revision cũ.
+- Revision hiện hành không thể xóa. Xóa chỉ gỡ snapshot lịch sử, không ảnh hưởng dự án đã tạo vì dự án đã nhận bản sao độc lập. Các RPC mới đều yêu cầu quyền quản lý tương ứng và ghi audit khi xóa.
+
 
 
 

@@ -348,6 +348,7 @@ async function getGovernanceOverview({ db, actor }) {
   return {
     capabilities: {
       roadmap: can(PERMISSIONS.ROADMAP_MANAGE),
+      scheduleTemplate: can(PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE),
       taxonomy: can(PERMISSIONS.ROADMAP_MANAGE),
       notifications: can(PERMISSIONS.NOTIFICATION_MANAGE),
       ai: can(PERMISSIONS.AI_GOVERNANCE_MANAGE),
@@ -401,8 +402,56 @@ async function saveRoadmap({ db, actor, nodes, expectedRevision, reason, now = T
       updatedBy: actor.uid,
     };
     transaction.set(ref, saved, { merge: false });
+    transaction.create(ref.collection("revisions").doc(String(actual + 1)), saved);
   });
   return publicSettings(saved, defaultRoadmap());
+}
+
+function publicRoadmapRevisionSummary(data) {
+  return {
+    revision: safeSettingRevision(data),
+    reason: String(data?.reason || ""),
+    updatedAt: iso(data?.updatedAt),
+    updatedBy: String(data?.updatedBy || ""),
+  };
+}
+
+async function listRoadmapRevisions({ db, actor }) {
+  assertPermission(actor, PERMISSIONS.ROADMAP_MANAGE, "Roadmap management permission is required.");
+  const snapshot = await settingsRef(db, "roadmap").collection("revisions").get();
+  return snapshot.docs
+    .map(document => publicRoadmapRevisionSummary(document.data()))
+    .filter(item => item.revision > 0)
+    .sort((left, right) => right.revision - left.revision);
+}
+
+async function getRoadmapRevision({ db, actor, revision: requestedRevision }) {
+  assertPermission(actor, PERMISSIONS.ROADMAP_MANAGE, "Roadmap management permission is required.");
+  const requested = revision(requestedRevision);
+  if (requested < 1) fail("invalid-argument", "Revision lộ trình phải lớn hơn 0.");
+  const snapshot = await settingsRef(db, "roadmap").collection("revisions").doc(String(requested)).get();
+  if (!snapshot.exists) fail("not-found", "Không tìm thấy revision lộ trình.");
+  return publicSettings(snapshot.data(), defaultRoadmap());
+}
+
+async function deleteRoadmapRevision({ db, actor, revision: requestedRevision }) {
+  assertPermission(actor, PERMISSIONS.ROADMAP_MANAGE, "Roadmap management permission is required.");
+  const requested = revision(requestedRevision);
+  if (requested < 1) fail("invalid-argument", "Revision lộ trình phải lớn hơn 0.");
+  const ref = settingsRef(db, "roadmap");
+  const revisionDocument = ref.collection("revisions").doc(String(requested));
+  await db.runTransaction(async transaction => {
+    const [currentSnapshot, revisionSnapshot] = await Promise.all([
+      transaction.get(ref),
+      transaction.get(revisionDocument),
+    ]);
+    if (!revisionSnapshot.exists) fail("not-found", "Không tìm thấy revision lộ trình.");
+    if (safeSettingRevision(currentSnapshot.data()) === requested) {
+      fail("failed-precondition", "Không thể xóa revision lộ trình đang được áp dụng.");
+    }
+    transaction.delete(revisionDocument);
+  });
+  return { revision: requested };
 }
 
 async function saveGovernanceSetting({ db, actor, scope, value, expectedRevision, reason, now = Timestamp.now() }) {
@@ -740,10 +789,13 @@ module.exports = {
   AI_STYLES,
   PROJECT_ACCESS_ROLES,
   allowedAiModels,
+  deleteRoadmapRevision,
   getExecutiveAnalytics,
   getGovernanceOverview,
   getLegalTaxonomy,
+  getRoadmapRevision,
   hasProjectEditorAccess,
+  listRoadmapRevisions,
   listMyProjectAccess,
   listAuditEvents,
   projectAccessId,
