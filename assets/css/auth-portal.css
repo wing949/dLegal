@@ -2017,8 +2017,20 @@ body.auth-page.auth-landing-page .auth-login-shell {
     min-height: 32px;
     height: 32px;
     padding: 0 10px;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-compact);
+    line-height: var(--line-height-tight);
     box-sizing: border-box;
+}
+
+.admin-governance-root .auth-label {
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-tight);
+}
+
+.admin-governance-root .admin-governance-section-copy span,
+.admin-governance-root .admin-governance-sub-desc {
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-body);
 }
 
 .admin-governance-assets {
@@ -2154,6 +2166,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-top: 1px solid var(--auth-border);
 }
 
+.admin-governance-sub-block > .admin-governance-view > .admin-governance-list {
+    border-top: none;
+}
+
 .admin-governance-audit-list {
     display: grid;
     gap: 0;
@@ -2281,6 +2297,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 10px;
     padding-top: 12px;
     border-top: 1px solid var(--auth-border);
+}
+
+.admin-governance-sub-block > .admin-governance-view > .admin-governance-rag {
+    padding-top: 8px;
+    border-top: none;
 }
 
 .admin-governance-rag h3 {
@@ -3763,7 +3784,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 10px;
 }
 
-.admin-governance-sub-head i {
+.admin-governance-sub-head > i:first-child {
     width: 28px;
     height: 28px;
     min-width: 28px;
@@ -3780,7 +3801,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-base);
     font-weight: var(--font-weight-bold);
     color: var(--auth-ink);
     line-height: 1.2;
@@ -3794,6 +3815,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
     font-size: var(--font-size-sm);
     cursor: help;
     transition: color 0.15s ease;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    background: transparent;
+    border-radius: 0;
 }
 
 .admin-governance-info-tooltip:hover {
