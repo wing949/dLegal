@@ -853,10 +853,11 @@ async function ensureProjectCreationScheduleTemplate({ force = false } = {}) {
             }
         }
         if (requestToken !== projectCreationScheduleState.requestToken) return null;
-        projectCreationScheduleState.template = { ...template, roadmapTemplate };
+        const mergedTemplate = { ...template, roadmapTemplate };
+        projectCreationScheduleState.template = mergedTemplate;
         projectCreationScheduleState.status = 'ready';
         renderProjectCreationSchedulePreview();
-        return template;
+        return mergedTemplate;
     } catch (error) {
         if (requestToken !== projectCreationScheduleState.requestToken) return null;
         projectCreationScheduleState.status = 'error';
