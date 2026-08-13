@@ -283,6 +283,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   15. **Tooltip (i) bên cạnh Cảnh báo thời hạn**: Loại bỏ khung thông báo xanh rườm rà, thay bằng biểu tượng thông tin `(i)` (`.admin-governance-info-tooltip`) nằm ngay bên cạnh tiêu đề *"Cảnh báo thời hạn"*, rê chuột hiển thị đầy đủ thông điệp hướng dẫn tự động.
   16. **Icon thẳng hàng dọc 100%**: Căn thẳng hàng dọc tuyệt đối giữa icon tiêu đề chính phía trên và các icon sub-block phía dưới (*Cái chuông*, *Cây đũa thần*, *Khiên bảo vệ*) với cùng padding-left `14px` và kích thước chuẩn `28px x 28px`.
   17. **Tách "Truy cập theo dự án" sang Cột 1**: Chuyển phân khu *Truy cập theo dự án* sang nằm trong **Cột 1** (sát bên dưới phân khu Lộ trình & biểu mẫu pháp lý), giúp bố cục 2 cột đạt trạng thái cân bằng tuyệt đối về chiều cao và độ thẩm mỹ.
+  18. **Thu gọn khoảng cách dãn hàng (High-density Spacing)**: Loại bỏ các thẻ `<header>` rỗng ẩn làm thưa dãn dòng, nén khoảng cách giữa tiêu đề phụ và ô nhập về `4px`, nén khoảng cách giữa các sub-block về `6px` chuẩn mượt theo `preview-admin-advanced.html`.
 - Đã chạy thành công bộ test UI & Design System (`npm run test:ui-design` - **PASS 100%**).
 
 
