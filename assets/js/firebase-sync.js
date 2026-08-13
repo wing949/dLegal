@@ -613,6 +613,28 @@
         return window.DLegalAuthClient.call('listIndustrialZones', {});
     }
 
+    async function saveIndustrialZone(input = {}) {
+        await requireAccessPermission(
+            ACCESS_PERMISSIONS.MASTER_DATA_MANAGE,
+            'Bạn không có quyền quản lý danh mục KCN/CCN.'
+        );
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ danh mục KCN/CCN chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('saveIndustrialZone', input);
+    }
+
+    async function setIndustrialZoneStatus(input = {}) {
+        await requireAccessPermission(
+            ACCESS_PERMISSIONS.MASTER_DATA_MANAGE,
+            'Bạn không có quyền cập nhật trạng thái KCN/CCN.'
+        );
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ danh mục KCN/CCN chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('setIndustrialZoneStatus', input);
+    }
+
     async function submitIndustrialZoneSuggestion(input = {}) {
         const profile = await ensureCloudAccess('read');
         if (!profile || (
@@ -2137,6 +2159,8 @@
         loadProjects,
         saveProjects,
         listIndustrialZones,
+        saveIndustrialZone,
+        setIndustrialZoneStatus,
         submitIndustrialZoneSuggestion,
         getDefaultScheduleTemplate,
         getDefaultProjectWorkflowTemplate,

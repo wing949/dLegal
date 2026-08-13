@@ -44,7 +44,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 ### Dự án và tiến độ
 
 - Tạo dự án có Chủ đầu tư, quy mô, KCN, tỉnh/thành, nhóm, cấp công trình và ảnh phối cảnh.
-- Danh mục KCN/CCN dùng collection `dlegal_industrial_zones`, chỉ Vercel Auth RPC được đọc/ghi. `master_data.manage` là quyền mặc định của Owner/Admin để quản lý danh mục; Editor/Moderator có thể chọn tên đã duyệt hoặc gửi tên tự gõ vào hàng `pending`. ID danh mục ổn định, sửa tên chuẩn sẽ đồng bộ dự án liên kết theo ID hoặc tên cũ cùng tỉnh trong transaction. Tab **Danh mục KCN/CCN** nằm trong `admin-users.html`; ẩn là soft-delete và không làm hỏng liên kết cũ. `scripts/import-industrial-zones.js` nhập CSV UTF-8 theo `--dry-run`/`--apply --firebase-cli-auth`; file `data/industrial-zones-baseline.template.csv` chỉ là mẫu, không phải baseline 400+ đã được phê duyệt.
+- Danh mục KCN/CCN dùng collection `dlegal_industrial_zones`, chỉ Vercel Auth RPC được đọc/ghi. `master_data.manage` là quyền mặc định của Owner/Admin để quản lý danh mục; Editor/Moderator có thể chọn tên đã duyệt hoặc gửi tên tự gõ vào hàng `pending`. ID danh mục ổn định, sửa tên chuẩn sẽ đồng bộ dự án liên kết theo ID hoặc tên cũ cùng tỉnh trong transaction. Danh mục được quản lý tại tab **Danh mục KCN/CCN** bên trong **Dữ liệu nội bộ**; ẩn là soft-delete và không làm hỏng liên kết cũ. `scripts/import-industrial-zones.js` nhập CSV UTF-8 theo `--dry-run`/`--apply --firebase-cli-auth`; file `data/industrial-zones-baseline.template.csv` chỉ là mẫu, không phải baseline 400+ đã được phê duyệt.
 - Dashboard có ma trận tiến độ, Gantt, điểm nghẽn, lịch sắp tới và “Công việc của tôi”.
 - Ô phần trăm thủ tục trong bảng tiến độ và ma trận mở thẳng đúng dự án, đúng bước thủ tục; không thêm control mới vào giao diện.
 - Sidebar và chiều cao dashboard đã được ổn định giữa các tab.
@@ -345,6 +345,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - RPC đọc Mẫu tiến độ trả thêm `roadmapRevision` và `roadmapCurrentRevision`, giúp nhận biết mẫu đang dùng lộ trình nào và cảnh báo khi lộ trình hiện tại đã đổi revision.
 - Giao diện Mẫu tiến độ hiển thị nhãn **Lộ trình nguồn: Revision N · Đang áp dụng** hoặc trạng thái revision cũ/chưa liên kết.
 - Bảng cấu hình và Gantt dùng chung một khung kiểu Microsoft Project; Gantt không lặp lại cột tên thủ tục, timeline chiếm toàn bộ cột phải và hàng được căn theo cùng biến chiều cao.
+
+## 24. Chuyển Danh mục KCN/CCN vào Dữ liệu nội bộ (13/08/2026)
+
+- Gỡ tab, panel và dialog **Danh mục KCN/CCN** cũ khỏi `admin-users.html` và client quản trị; không còn hai nơi chỉnh sửa cùng một danh mục.
+- Dữ liệu nội bộ có tab con **Danh mục KCN/CCN**, dùng lại RPC `listIndustrialZones`, `saveIndustrialZone` và `setIndustrialZoneStatus` với quyền `master_data.manage`. Có tìm kiếm, lọc trạng thái, thêm/sửa, duyệt, ẩn/khôi phục và chống ghi đè khi tải lại chậm.
+- Mỗi danh mục hiển thị khu vực **Quy định quản lý KCN/CCN**. Tệp được tải qua luồng `uploadSharedResource` ở scope `internal`, gắn `stage: KCN/CCN`, `group: zone.id` và loại tài liệu riêng; tài liệu được mở bằng URL có chữ ký và không bị trộn vào danh sách biểu mẫu nội bộ chung.
+- Không tạo schema hoặc API ghi mới cho danh mục; chỉ bổ sung client store cho hai RPC đã có. Dữ liệu dự án cũ vẫn liên kết theo ID danh mục và không bị xóa khi ẩn.
 
 
 

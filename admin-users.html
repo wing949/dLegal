@@ -68,10 +68,6 @@
                 aria-selected="false" aria-controls="scheduleTemplateAdminPanel" hidden>
                 <i class="fa-solid fa-chart-gantt" aria-hidden="true"></i> <span data-i18n="nav.scheduleTemplateRoadmap">Mẫu tiến độ / Lộ trình</span>
             </button>
-            <button class="admin-section-tab" id="industrialZoneAdminTab" type="button" role="tab"
-                aria-selected="false" aria-controls="industrialZoneAdminPanel" hidden>
-                <i class="fa-solid fa-industry" aria-hidden="true"></i> <span data-i18n="nav.industrialZones">Danh mục KCN/CCN</span>
-            </button>
             <button class="admin-section-tab" id="governanceAdminTab" type="button" role="tab"
                 aria-selected="false" aria-controls="governanceAdminPanel" hidden>
                 <i class="fa-solid fa-sliders" aria-hidden="true"></i> <span data-i18n="nav.governance">Quản trị nâng cao</span>
@@ -336,113 +332,12 @@
             </section>
         </section>
 
-        <section id="industrialZoneAdminPanel" role="tabpanel" aria-labelledby="industrialZoneAdminTab" hidden>
-            <section class="admin-card admin-industrial-zone-card" aria-labelledby="industrialZoneTitle">
-                <header class="admin-permission-header admin-industrial-zone-header">
-                    <div>
-                        <span class="admin-eyebrow">Dữ liệu chuẩn toàn hệ thống</span>
-                        <h2 id="industrialZoneTitle">Danh mục KCN/CCN</h2>
-                        <p>Tên chuẩn được đề xuất khi tạo dự án. Tên nhập mới sẽ chờ duyệt trước khi hiển thị cho mọi người dùng.</p>
-                    </div>
-                </header>
-                <div class="admin-toolbar admin-industrial-zone-toolbar">
-                    <div class="admin-toolbar-group">
-                        <div class="admin-search">
-                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                            <input class="auth-input" id="industrialZoneSearch" type="search" maxlength="240"
-                                placeholder="Tìm KCN/CCN hoặc tỉnh/thành" aria-label="Tìm danh mục KCN/CCN">
-                        </div>
-                        <select class="auth-select admin-filter" id="industrialZoneStatusFilter" aria-label="Lọc theo trạng thái">
-                            <option value="">Tất cả trạng thái</option>
-                            <option value="approved">Đã duyệt</option>
-                            <option value="pending">Chờ duyệt</option>
-                            <option value="hidden">Đã ẩn</option>
-                        </select>
-                    </div>
-                    <div class="admin-toolbar-actions">
-                        <button class="auth-button auth-button-secondary" id="refreshIndustrialZonesButton" type="button">
-                            <i class="fa-solid fa-rotate" aria-hidden="true"></i> Làm mới
-                        </button>
-                        <button class="auth-button auth-button-primary" id="openIndustrialZoneDialog" type="button">
-                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm KCN/CCN
-                        </button>
-                    </div>
-                </div>
-                <div class="admin-loading" id="industrialZoneLoadingState">
-                    <div class="admin-state-content">
-                        <span class="admin-state-icon"><span class="auth-spinner" aria-hidden="true"></span></span>
-                        <h3>Đang tải danh mục</h3>
-                        <p>Hệ thống đang tải các tên chuẩn và tên chờ duyệt.</p>
-                    </div>
-                </div>
-                <div class="admin-error-state" id="industrialZoneErrorState" hidden>
-                    <div class="admin-state-content">
-                        <span class="admin-state-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
-                        <h3>Không thể tải danh mục</h3>
-                        <p id="industrialZoneErrorMessage">Vui lòng kiểm tra kết nối và thử lại.</p>
-                        <button class="auth-button auth-button-primary auth-button-small" id="industrialZoneErrorRetry" type="button">Thử lại</button>
-                    </div>
-                </div>
-                <div class="admin-empty" id="industrialZoneEmptyState" hidden>
-                    <div class="admin-state-content">
-                        <span class="admin-state-icon"><i class="fa-solid fa-industry" aria-hidden="true"></i></span>
-                        <h3>Chưa có KCN/CCN phù hợp</h3>
-                        <p>Thêm tên chuẩn hoặc duyệt một tên do người dùng đề xuất.</p>
-                    </div>
-                </div>
-                <div class="admin-table-wrap" id="industrialZoneTablePanel" hidden>
-                    <table class="admin-table admin-industrial-zone-table">
-                        <thead><tr><th scope="col">Tên chuẩn</th><th scope="col">Tỉnh/thành</th><th scope="col">Loại</th><th scope="col">Dự án</th><th scope="col">Trạng thái</th><th scope="col"><span class="sr-only">Thao tác</span></th></tr></thead>
-                        <tbody id="industrialZoneTableBody"></tbody>
-                    </table>
-                    <div class="admin-table-footer"><span id="industrialZoneResultCount">0 KCN/CCN</span><span>Ẩn danh mục không làm thay đổi dữ liệu dự án đã liên kết.</span></div>
-                </div>
-            </section>
-        </section>
         <section id="governanceAdminPanel" role="tabpanel" aria-labelledby="governanceAdminTab" hidden>
             <div id="governanceAdminRoot" class="admin-governance-root" aria-live="polite"></div>
         </section>
         </div>
         </div>
     </main>
-
-    <dialog class="auth-dialog" id="industrialZoneDialog" aria-labelledby="industrialZoneDialogTitle">
-        <div class="auth-dialog-header">
-            <div>
-                <h2 id="industrialZoneDialogTitle">Thêm KCN/CCN</h2>
-                <p>Tên chuẩn sẽ được dùng trong gợi ý khi tạo và chỉnh sửa dự án.</p>
-            </div>
-            <button class="auth-dialog-close" type="button" data-close-dialog="industrialZoneDialog" aria-label="Đóng">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-            </button>
-        </div>
-        <form id="industrialZoneForm" novalidate>
-            <div class="auth-dialog-body admin-industrial-zone-form">
-                <input id="industrialZoneId" type="hidden">
-                <input id="industrialZoneRevision" type="hidden" value="0">
-                <label class="auth-field" for="industrialZoneName"><span class="auth-label">Tên chuẩn</span>
-                    <input class="auth-input" id="industrialZoneName" type="text" maxlength="240" placeholder="Ví dụ: KCN VSIP Quảng Ngãi" required>
-                </label>
-                <label class="auth-field" for="industrialZoneProvince"><span class="auth-label">Tỉnh/thành</span>
-                    <input class="auth-input" id="industrialZoneProvince" type="text" maxlength="120" placeholder="Ví dụ: Tỉnh Quảng Ngãi" required>
-                </label>
-                <label class="auth-field" for="industrialZoneKind"><span class="auth-label">Loại danh mục</span>
-                    <select class="auth-select" id="industrialZoneKind"><option value="industrial_park">Khu công nghiệp (KCN)</option><option value="industrial_cluster">Cụm công nghiệp (CCN)</option></select>
-                </label>
-                <label class="auth-field" for="industrialZoneStatus"><span class="auth-label">Trạng thái</span>
-                    <select class="auth-select" id="industrialZoneStatus"><option value="approved">Đã duyệt</option><option value="pending">Chờ duyệt</option><option value="hidden">Đã ẩn</option></select>
-                </label>
-                <label class="auth-field admin-industrial-zone-aliases" for="industrialZoneAliases"><span class="auth-label">Tên gọi khác</span>
-                    <textarea class="auth-input" id="industrialZoneAliases" maxlength="2000" rows="2" placeholder="Mỗi tên một dòng, ví dụ: VSIP Quảng Ngãi"></textarea>
-                </label>
-                <div class="auth-alert" id="industrialZoneSaveError" role="alert" hidden><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span></div>
-            </div>
-            <div class="auth-dialog-footer">
-                <button class="auth-button auth-button-secondary" type="button" data-close-dialog="industrialZoneDialog">Hủy</button>
-                <button class="auth-button auth-button-primary" id="industrialZoneSaveButton" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu danh mục</button>
-            </div>
-        </form>
-    </dialog>
 
     <dialog class="auth-dialog" id="scheduleTemplateAddStepDialog" aria-labelledby="scheduleTemplateAddStepTitle">
         <div class="auth-dialog-header">
