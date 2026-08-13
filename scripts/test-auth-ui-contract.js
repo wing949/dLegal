@@ -242,7 +242,7 @@ assert.match(
 );
 assert.match(
     authCss,
-    /\.admin-schedule-template-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1\.15fr\)\s*;/,
+    /\.admin-schedule-template-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*4fr\)\s+minmax\(0,\s*6fr\)\s*;/,
     'Mẫu tiến độ trên desktop rộng phải ưu tiên đủ chiều ngang cho Danh sách thủ tục và vẫn giữ Gantt ở bên phải.'
 );
 assert.match(
