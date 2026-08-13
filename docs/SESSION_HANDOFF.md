@@ -284,6 +284,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   16. **Icon thẳng hàng dọc 100%**: Căn thẳng hàng dọc tuyệt đối giữa icon tiêu đề chính phía trên và các icon sub-block phía dưới (*Cái chuông*, *Cây đũa thần*, *Khiên bảo vệ*) với cùng padding-left `14px` và kích thước chuẩn `28px x 28px`.
   17. **Tách "Truy cập theo dự án" sang Cột 1**: Chuyển phân khu *Truy cập theo dự án* sang nằm trong **Cột 1** (sát bên dưới phân khu Lộ trình & biểu mẫu pháp lý), giúp bố cục 2 cột đạt trạng thái cân bằng tuyệt đối về chiều cao và độ thẩm mỹ.
   18. **Thu gọn khoảng cách dãn hàng (High-density Spacing)**: Loại bỏ các thẻ `<header>` rỗng ẩn làm thưa dãn dòng, nén khoảng cách giữa tiêu đề phụ và ô nhập về `4px`, nén khoảng cách giữa các sub-block về `6px` chuẩn mượt theo `preview-admin-advanced.html`.
+  19. **Bỏ chữ "QUẢN TRỊ NÂNG CAO"**: Xóa bỏ nhãn eyebrow trên đầu trang, giữ lại tiêu đề *Cấu hình vận hành* phẳng gọn.
+  20. **Tooltip (i) nằm cùng hàng**: Căn biểu tượng `(i)` nằm inline ngang cùng hàng bên phải tiêu đề *Cảnh báo thời hạn*, dùng style icon `#94a3b8` đồng bộ hệ thống.
+  21. **3 trường AI trên 1 hàng ngang**: Đưa *Phong cách trả lời*, *Mô hình AI* và *Chỉ dẫn hệ thống bổ sung* về chung 1 hàng 3 cột (`1fr 1fr 1.3fr`).
+  22. **Gộp chọn tệp & lưu AI trên 1 hàng ngang**: Gộp khung chọn tệp tri thức, ô nhập Lý do cập nhật và nút *Lưu cấu hình AI* nằm trên **1 hàng ngang duy nhất**.
+  23. **Xóa line phân cách Nhật ký hệ thống**: Loại bỏ đường kẻ ngang thừa (`border-top: none`) phía trên danh sách nhật ký hệ thống.
 - Đã chạy thành công bộ test UI & Design System (`npm run test:ui-design` - **PASS 100%**).
 
 
