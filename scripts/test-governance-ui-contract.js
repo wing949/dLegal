@@ -59,6 +59,11 @@ assert.match(styles, /[.]admin-governance-table\s*\{[\s\S]*table-layout:\s*fixed
 assert.match(styles, /[.]admin-governance-file-control\s*\{[\s\S]*border:\s*1px dashed/, "Governance file pickers must use the app's dashed file-control treatment.");
 assert.match(styles, /[.]admin-governance-switch input\s*\{[\s\S]*opacity:\s*0;/, "The switch must retain a real checkbox for keyboard and assistive technology access.");
 assert.match(styles, /[.]admin-governance-switch input:checked \+ [.]admin-governance-switch-track/, "The switch must visibly represent its enabled state.");
+assert.match(styles, /[.]admin-governance-root [.]auth-input,[\s\S]*font-size:\s*var\(--font-size-compact\);[\s\S]*line-height:\s*var\(--line-height-tight\);/, "Governance controls must use the compact app scale with a consistent control line height.");
+assert.match(styles, /[.]admin-governance-root [.]auth-label\s*\{[^}]*font-size:\s*var\(--font-size-sm\);[^}]*line-height:\s*var\(--line-height-tight\);/, "Governance labels must use the shared label scale.");
+assert.match(styles, /[.]admin-governance-sub-title\s*\{[^}]*font-size:\s*var\(--font-size-base\);/, "Governance subsection titles must use the shared base heading scale.");
+assert.match(styles, /[.]admin-governance-sub-block\s*>\s*[.]admin-governance-view\s*>\s*[.]admin-governance-list\s*\{[^}]*border-top:\s*none;/, "Project access must not add a second divider inside its grouped block.");
+assert.match(styles, /[.]admin-governance-sub-block\s*>\s*[.]admin-governance-view\s*>\s*[.]admin-governance-rag\s*\{[^}]*border-top:\s*none;/, "AI knowledge must use the grouped divider instead of a nested divider.");
 
 assert.match(app, /<datalist id="sharedResourceUploadTypeOptions">/, "The Library upload form needs legal type suggestions from Governance.");
 assert.match(app, /<datalist id="sharedResourceUploadFieldOptions">/, "The Library upload form needs legal field suggestions from Governance.");

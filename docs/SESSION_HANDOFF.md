@@ -299,6 +299,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Đổi nhãn `Gửi email đặt lại mật khẩu` thành `Gửi lại email kích hoạt` đúng với RPC `resendSetupEmail`.
 - `Tài liệu tri thức nội bộ` là nguồn RAG tùy chọn, có quyền và phiên bản riêng trong Governance; không thay thế corpus pháp lý đã build từ repo và không tự động đọc toàn bộ mã nguồn.
 
+## 17. Chuẩn hóa divider và typography Quản trị nâng cao (13/08/2026)
+
+- Gỡ đường phân cách lồng nhau trong các nhóm **Truy cập theo dự án** và **Cấu hình AI & tri thức nội bộ**; mỗi nhóm chỉ còn một đường kẻ ở cấp sub-block, tránh chỗ đậm chỗ nhạt.
+- Đồng bộ cỡ chữ bằng design token: control dùng `compact` 13px với line-height chặt, nhãn dùng `sm` 12px, tiêu đề phân khu dùng `base` 14px; phần mô tả dùng cùng nhịp dòng để không bị rời rạc.
+- Bổ sung contract test cho divider và typography trong `scripts/test-governance-ui-contract.js`. Đã kiểm tra giao diện ở desktop 1750px và mobile 390px, không phát sinh cuộn ngang.
+
 
 
 
