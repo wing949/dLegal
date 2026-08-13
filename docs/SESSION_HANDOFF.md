@@ -291,6 +291,14 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   23. **Xóa line phân cách Nhật ký hệ thống**: Loại bỏ đường kẻ ngang thừa (`border-top: none`) phía trên danh sách nhật ký hệ thống.
 - Đã chạy thành công bộ test UI & Design System (`npm run test:ui-design` - **PASS 100%**).
 
+## 16. Rà soát trang Quản trị người dùng (13/08/2026)
+
+- Loại bỏ hoàn toàn Auth RPC/backend `resetMemberMfa` đã không còn giao diện sử dụng; giữ các trường MFA lịch sử trong dữ liệu để tương thích nhưng không còn công bố thao tác quản trị đã bị bỏ.
+- `loadMembers()` và bootstrap phiên quản trị có token chống race: phản hồi của phiên cũ hoặc yêu cầu tải cũ không được ghi đè danh sách/ngữ cảnh của phiên hiện tại.
+- Luồng nhập CSV giữ hộp thoại khi backend trả về dòng lỗi, hiển thị email/dòng và nguyên nhân ngay trong giao diện; không còn trỏ tới “báo cáo tác vụ” không tồn tại.
+- Đổi nhãn `Gửi email đặt lại mật khẩu` thành `Gửi lại email kích hoạt` đúng với RPC `resendSetupEmail`.
+- `Tài liệu tri thức nội bộ` là nguồn RAG tùy chọn, có quyền và phiên bản riêng trong Governance; không thay thế corpus pháp lý đã build từ repo và không tự động đọc toàn bộ mã nguồn.
+
 
 
 
