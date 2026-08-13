@@ -342,20 +342,20 @@
     }
 
     function sectionHeader(title, description, actions = []) {
-        const header = document.createElement('header');
-        header.className = 'admin-governance-section-head';
         if (renderingGroupedSection) {
             if (!actions.length) {
-                header.hidden = true;
-                return header;
+                return document.createDocumentFragment();
             }
-            header.classList.add('is-controls-only');
+            const header = document.createElement('header');
+            header.className = 'admin-governance-section-head is-controls-only';
             const controls = document.createElement('div');
             controls.className = 'admin-toolbar-actions';
             controls.append(...actions);
             header.append(controls);
             return header;
         }
+        const header = document.createElement('header');
+        header.className = 'admin-governance-section-head';
         const copy = document.createElement('div');
         const heading = document.createElement('h2');
         heading.textContent = title;
@@ -928,7 +928,7 @@
 
             if (allowed('projectAccess')) {
                 const subBlock3 = document.createElement('div'); subBlock3.className = 'admin-governance-sub-block';
-                subBlock3.style.cssText = 'margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--auth-border);';
+                subBlock3.style.cssText = 'margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--auth-border);';
                 const subHead3 = document.createElement('div'); subHead3.className = 'admin-governance-sub-head';
                 const icon3 = document.createElement('i'); icon3.className = 'fa-solid fa-user-shield';
                 const textWrap3 = document.createElement('div');
