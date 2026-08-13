@@ -901,11 +901,11 @@
         }
         const groups = document.createElement('div'); groups.className = 'admin-governance-section-list is-columns-2';
 
-        // 1. LEFT CARD: Lộ trình và biểu mẫu pháp lý
-        if (allowed('roadmap')) {
+        // 1. LEFT CARD: ROADMAP + PROJECT ACCESS
+        if (allowed('roadmap') || allowed('projectAccess')) {
             const group = document.createElement('section');
             group.className = 'admin-governance-section';
-            group.dataset.governanceCard = 'roadmap';
+            group.dataset.governanceCard = 'leftRoadmap';
 
             const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
             const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-diagram-project'; glyph.setAttribute('aria-hidden', 'true');
@@ -916,15 +916,36 @@
             const addNodeBtn = button(tr('governance.roadmap.add', 'Thêm nhánh'), 'add-roadmap-node', 'plus', true);
             headline.append(glyph, sectionCopy, addNodeBtn);
 
-            renderingGroupedSection = true;
-            let content;
-            try { content = renderRoadmap(); } finally { renderingGroupedSection = false; }
-            group.append(headline, content);
+            const leftBody = document.createElement('div');
+            leftBody.className = 'admin-governance-merged-view';
+
+            if (allowed('roadmap')) {
+                renderingGroupedSection = true;
+                let content;
+                try { content = renderRoadmap(); } finally { renderingGroupedSection = false; }
+                leftBody.append(content);
+            }
+
+            if (allowed('projectAccess')) {
+                const subBlock3 = document.createElement('div'); subBlock3.className = 'admin-governance-sub-block';
+                subBlock3.style.cssText = 'margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--auth-border);';
+                const subHead3 = document.createElement('div'); subHead3.className = 'admin-governance-sub-head';
+                const icon3 = document.createElement('i'); icon3.className = 'fa-solid fa-user-shield';
+                const textWrap3 = document.createElement('div');
+                const t3 = document.createElement('div'); t3.className = 'admin-governance-sub-title'; t3.textContent = tr('governance.access.title', 'Truy cập theo dự án');
+                const d3 = document.createElement('div'); d3.className = 'admin-governance-sub-desc'; d3.textContent = tr('governance.access.description', 'Cấp quyền Viewer hoặc Editor bổ sung cho một dự án cụ thể.');
+                textWrap3.append(t3, d3); subHead3.append(icon3, textWrap3);
+                renderingGroupedSection = true;
+                let content3; try { content3 = renderProjectAccess(); } finally { renderingGroupedSection = false; }
+                subBlock3.append(subHead3, content3); leftBody.append(subBlock3);
+            }
+
+            group.append(headline, leftBody);
             groups.append(group);
         }
 
-        // 2. RIGHT CARD: MERGED RIGHT COLUMN (Cảnh báo thời hạn + Cấu hình AI + Truy cập theo dự án)
-        if (allowed('notifications') || allowed('ai') || allowed('projectAccess')) {
+        // 2. RIGHT CARD: MERGED RIGHT COLUMN (Cảnh báo thời hạn + Cấu hình AI)
+        if (allowed('notifications') || allowed('ai')) {
             const group = document.createElement('section');
             group.className = 'admin-governance-section';
             group.dataset.governanceCard = 'rightMerged';
@@ -932,8 +953,8 @@
             const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
             const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-sliders'; glyph.setAttribute('aria-hidden', 'true');
             const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
-            const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.rightMerged.title', 'Cấu hình Cảnh báo, AI & Quyền truy cập');
-            const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.rightMerged.description', 'Thiết lập mốc nhắc việc, trợ lý AI và cấp quyền riêng theo từng dự án.');
+            const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.rightMerged.title', 'Cấu hình Cảnh báo & Trợ lý AI');
+            const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.rightMerged.description', 'Thiết lập mốc nhắc việc, trợ lý AI và tài liệu ngữ cảnh.');
             sectionCopy.append(sectionTitle, sectionDescription);
             headline.append(glyph, sectionCopy);
 
@@ -971,19 +992,6 @@
                 renderingGroupedSection = true;
                 let content2; try { content2 = renderAi(); } finally { renderingGroupedSection = false; }
                 subBlock2.append(subHead2, content2); mergedBody.append(subBlock2);
-            }
-
-            if (allowed('projectAccess')) {
-                const subBlock3 = document.createElement('div'); subBlock3.className = 'admin-governance-sub-block';
-                const subHead3 = document.createElement('div'); subHead3.className = 'admin-governance-sub-head';
-                const icon3 = document.createElement('i'); icon3.className = 'fa-solid fa-user-shield';
-                const textWrap3 = document.createElement('div');
-                const t3 = document.createElement('div'); t3.className = 'admin-governance-sub-title'; t3.textContent = tr('governance.access.title', 'Truy cập theo dự án');
-                const d3 = document.createElement('div'); d3.className = 'admin-governance-sub-desc'; d3.textContent = tr('governance.access.description', 'Cấp quyền Viewer hoặc Editor bổ sung cho một dự án cụ thể.');
-                textWrap3.append(t3, d3); subHead3.append(icon3, textWrap3);
-                renderingGroupedSection = true;
-                let content3; try { content3 = renderProjectAccess(); } finally { renderingGroupedSection = false; }
-                subBlock3.append(subHead3, content3); mergedBody.append(subBlock3);
             }
 
             group.append(headline, mergedBody);
