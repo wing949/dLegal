@@ -127,6 +127,32 @@ function defaultRoadmap() {
   };
 }
 
+async function getDefaultProjectWorkflowTemplate({ db, actor }) {
+  assertPermission(actor, PERMISSIONS.PROJECT_CREATE, "Bạn không có quyền tạo dự án.");
+  const snapshot = await settingsRef(db, "roadmap").get();
+  const roadmap = publicSettings(snapshot.exists ? snapshot.data() : null, defaultRoadmap());
+  return {
+    revision: roadmap.revision,
+    updatedAt: roadmap.updatedAt,
+    nodes: (Array.isArray(roadmap.nodes) ? roadmap.nodes : []).map(node => ({
+      id: String(node.id || ""),
+      code: String(node.code || ""),
+      title: String(node.title || ""),
+      active: node.active !== false,
+      workItems: (Array.isArray(node.workItems) ? node.workItems : []).map(item => ({
+        id: String(item.id || ""),
+        key: String(item.key || item.id || ""),
+        title: String(item.title || ""),
+        legalBasis: String(item.legalBasis || ""),
+        completionRequirement: String(item.completionRequirement || ""),
+        templateRef: String(item.templateRef || ""),
+        active: item.active !== false,
+        order: Number.isInteger(item.order) ? item.order : 0,
+      })),
+    })),
+  };
+}
+
 function defaultTaxonomy() {
   return { documentTypes: [], fields: [], statuses: [...TAXONOMY_STATUS_CODES] };
 }
@@ -172,11 +198,15 @@ function normalizeRoadmapNodes(value) {
     const rawWorkItems = Array.isArray(item.workItems) ? item.workItems : [];
     if (rawWorkItems.length > MAX_ROADMAP_WORK_ITEMS_PER_NODE) fail("invalid-argument", "Roadmap node has too many work items.");
     const workItemIds = new Set();
+    const workItemKeys = new Set();
     const workItems = rawWorkItems.map((rawWorkItem, workItemIndex) => {
       const workItem = asObject(rawWorkItem, "Roadmap work item");
       const workItemId = id(workItem.id || `${nodeId}_item_${workItemIndex + 1}`, "Roadmap work item id", 120);
+      const workItemKey = text(workItem.key || workItemId, "Roadmap work item key", 160, { required: true });
       if (workItemIds.has(workItemId)) fail("invalid-argument", "Roadmap work item ids must be unique.");
+      if (workItemKeys.has(workItemKey.toLowerCase())) fail("invalid-argument", "Roadmap work item keys must be unique.");
       workItemIds.add(workItemId);
+      workItemKeys.add(workItemKey.toLowerCase());
       const parentWorkItemId = workItem.parentId ? id(workItem.parentId, "Roadmap work item parent id", 120) : "";
       const itemOrder = Number(workItem.order);
       if (!Number.isInteger(itemOrder) || itemOrder < 0 || itemOrder > 100_000) fail("invalid-argument", "Roadmap work item order is invalid.");
@@ -184,9 +214,12 @@ function normalizeRoadmapNodes(value) {
       if (!["both", "kcn", "non-kcn"].includes(context)) fail("invalid-argument", "Roadmap work item context is invalid.");
       return {
         id: workItemId,
+        key: workItemKey,
         parentId: parentWorkItemId,
         title: text(workItem.title ?? workItem.text, "Roadmap work item title", 500, { required: true }),
         legalBasis: text(workItem.legalBasis ?? workItem.lawBasis, "Roadmap work item legal basis", 1_500, { multiline: true }),
+        completionRequirement: text(workItem.completionRequirement, "Roadmap completion requirement", 120),
+        templateRef: text(workItem.templateRef, "Roadmap template reference", 500),
         context,
         order: itemOrder,
         active: workItem.active !== false,
@@ -833,6 +866,7 @@ module.exports = {
   allowedAiModels,
   deleteRoadmapRevision,
   getExecutiveAnalytics,
+  getDefaultProjectWorkflowTemplate,
   getGovernanceOverview,
   getLegalTaxonomy,
   getRoadmapRevision,

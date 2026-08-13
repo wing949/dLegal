@@ -28,6 +28,7 @@ const CUSTOM_PROJECT_WORKFLOW_STEP_ID_MAX = 99;
 const MAX_CUSTOM_PROJECT_WORKFLOW_STEPS = 12;
 const MAX_PROJECT_WORKFLOW_STEPS = DEFAULT_PROJECT_WORKFLOW_STEP_IDS.length + MAX_CUSTOM_PROJECT_WORKFLOW_STEPS;
 const PROJECT_SCHEDULE_COLLECTION = "dlegal_project_schedules";
+const MAX_WORKFLOW_ITEMS_PER_STEP = 120;
 
 function normalizeExpectedRevision(value) {
   if (!Number.isInteger(value) || value < 0 || value > 1000000) {
@@ -132,6 +133,45 @@ function normalizeProjectWorkflowStepIds(value, customWorkflowSteps = {}) {
   return normalized.sort((left, right) => left - right);
 }
 
+function normalizeProjectWorkflowItems(value, workflowStepIds, customWorkflowSteps = {}) {
+  if (value === undefined || value === null) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) {
+    fail("invalid-argument", "Danh sách đầu việc mẫu của dự án không hợp lệ.");
+  }
+  const allowed = new Set(workflowStepIds.map(String));
+  Object.keys(customWorkflowSteps).forEach(stepId => allowed.add(String(stepId)));
+  const normalized = {};
+  Object.entries(value).forEach(([rawStepId, rawItems]) => {
+    const stepId = String(Number(rawStepId));
+    if (!allowed.has(stepId) || !Array.isArray(rawItems) || rawItems.length > MAX_WORKFLOW_ITEMS_PER_STEP) {
+      fail("invalid-argument", "Danh sách đầu việc mẫu chứa thủ tục không hợp lệ.");
+    }
+    const keys = new Set();
+    normalized[stepId] = rawItems.map((rawItem, index) => {
+      if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) {
+        fail("invalid-argument", "Đầu việc mẫu không hợp lệ.");
+      }
+      const key = String(rawItem.key || `item_${index + 1}`).trim().normalize("NFC");
+      const text = String(rawItem.text || rawItem.title || "").trim().normalize("NFC");
+      if (!key || key.length > 160 || keys.has(key) || !text || text.length > 500) {
+        fail("invalid-argument", "Đầu việc mẫu thiếu mã hoặc tên hợp lệ.");
+      }
+      keys.add(key);
+      return {
+        text,
+        key,
+        legalRef: String(rawItem.legalRef || rawItem.legalBasis || "").trim().slice(0, 1500),
+        completionRequirement: String(rawItem.completionRequirement || "").trim().slice(0, 120),
+        templateRef: String(rawItem.templateRef || "").trim().slice(0, 500),
+        templateFiles: Array.isArray(rawItem.templateFiles) ? rawItem.templateFiles : [],
+        active: rawItem.active !== false,
+        order: Number.isInteger(rawItem.order) ? rawItem.order : index + 1,
+      };
+    });
+  });
+  return normalized;
+}
+
 function normalizeProjects(value) {
   if (!Array.isArray(value) || value.length > MAX_PROJECTS) {
     fail("invalid-argument", `Danh sách dự án phải có tối đa ${MAX_PROJECTS} bản ghi.`);
@@ -156,6 +196,9 @@ function normalizeProjects(value) {
       delete project.customWorkflowSteps;
     }
     project.workflowStepIds = normalizeProjectWorkflowStepIds(project.workflowStepIds, customWorkflowSteps);
+    const workflowWorkItems = normalizeProjectWorkflowItems(project.workflowWorkItems, project.workflowStepIds, customWorkflowSteps);
+    if (workflowWorkItems === undefined) delete project.workflowWorkItems;
+    else project.workflowWorkItems = workflowWorkItems;
   });
   return { projects: cloned, ids };
 }

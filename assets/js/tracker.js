@@ -351,7 +351,8 @@ function setTrackerChartViewMode(mode) {
     renderTrackerChartView(getTrackerProcedureStats(projects));
 }
 
-const STEP_DOCUMENTS = {
+// Prefer the shared project-overview catalog; keep the inline literal as a compatibility fallback for cached/embedded builds.
+const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
     1: [
         { text: "IRC (Chấp thuận chủ trương đầu tư)", key: "irc" },
         { text: "ERC (Giấy chứng nhận đăng ký doanh nghiệp)", key: "erc" },
@@ -707,6 +708,34 @@ function getProjectCreationScheduleCalendar(anchorDate) {
     return engine.createVietnamCalendar({ vietnamHolidayYears: [year - 1, year, year + 1] });
 }
 
+function buildProjectWorkflowItemsSnapshot(roadmapTemplate, workflowStepIds) {
+    const configuredNodes = Array.isArray(roadmapTemplate?.nodes) ? roadmapTemplate.nodes : [];
+    const fallbackCatalog = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {};
+    const result = {};
+    (Array.isArray(workflowStepIds) ? workflowStepIds : []).forEach(rawStepId => {
+        const stepId = String(rawStepId);
+        const node = configuredNodes.find(candidate => (
+            String(candidate?.id || '') === stepId
+            || String(candidate?.code || '').replace(/^CP/i, '') === stepId
+        ));
+        const configuredItems = node && Array.isArray(node.workItems) ? node.workItems : [];
+        const sourceItems = configuredItems.length
+            ? configuredItems
+            : (Array.isArray(fallbackCatalog[stepId]) ? fallbackCatalog[stepId] : []);
+        result[stepId] = sourceItems.map((item, index) => ({
+            text: String(item?.text || item?.title || '').trim(),
+            key: String(item?.key || `item_${index + 1}`).trim(),
+            legalRef: String(item?.legalRef || item?.legalBasis || '').trim(),
+            completionRequirement: String(item?.completionRequirement || '').trim(),
+            templateRef: String(item?.templateRef || '').trim(),
+            templateFiles: Array.isArray(item?.templateFiles) ? item.templateFiles.map(file => ({ ...file })) : [],
+            active: item?.active !== false,
+            order: Number.isInteger(item?.order) ? item.order : index + 1,
+        })).filter(item => item.text && item.active !== false);
+    });
+    return result;
+}
+
 function buildProjectCreationScheduleSetup({ mode, template, anchorDate, appliedAt } = {}) {
     const scheduleTemplate = getProjectCreationScheduleApi();
     if (typeof scheduleTemplate?.instantiateScheduleTemplate !== 'function') {
@@ -771,6 +800,10 @@ function buildProjectCreationScheduleSetup({ mode, template, anchorDate, applied
     return {
         workflowStepIds: scheduled.template.workflowStepIds.map(Number),
         customWorkflowSteps,
+        workflowWorkItems: buildProjectWorkflowItemsSnapshot(template.roadmapTemplate, scheduled.template.workflowStepIds),
+        roadmapRevision: Number.isInteger(template.roadmapTemplate?.revision)
+            ? template.roadmapTemplate.revision
+            : 0,
         startDates,
         deadlines,
         stepDurations,
@@ -808,7 +841,19 @@ async function ensureProjectCreationScheduleTemplate({ force = false } = {}) {
     try {
         const template = await loadTemplate();
         if (requestToken !== projectCreationScheduleState.requestToken) return null;
-        projectCreationScheduleState.template = template;
+        let roadmapTemplate = null;
+        const loadRoadmap = window.dLegalCloudStore?.getDefaultProjectWorkflowTemplate;
+        if (typeof loadRoadmap === 'function') {
+            try {
+                roadmapTemplate = await loadRoadmap();
+            } catch (error) {
+                // Older deployments may not expose the optional catalog RPC;
+                // the bundled project-overview catalog remains a safe fallback.
+                console.warn('Không thể tải revision Mẫu Lộ trình, dùng catalog tích hợp.', error);
+            }
+        }
+        if (requestToken !== projectCreationScheduleState.requestToken) return null;
+        projectCreationScheduleState.template = { ...template, roadmapTemplate };
         projectCreationScheduleState.status = 'ready';
         renderProjectCreationSchedulePreview();
         return template;
@@ -5441,7 +5486,15 @@ function requireProjectCreateAccess() {
 
 function getStepDocuments(project, stepId, iterationId = null) {
     const numStepId = Number(stepId);
-    const rawBaseItems = STEP_DOCUMENTS[numStepId] || STEP_DOCUMENTS[stepId] || [];
+    const configuredItems = project?.workflowWorkItems && typeof project.workflowWorkItems === 'object'
+        ? project.workflowWorkItems[String(numStepId)]
+        : undefined;
+    // A project snapshot may intentionally contain an empty configured list
+    // (all items disabled). Only projects without a snapshot fall back to the
+    // bundled catalog, preserving legacy projects and their existing records.
+    const rawBaseItems = Array.isArray(configuredItems)
+        ? configuredItems
+        : (STEP_DOCUMENTS[numStepId] || STEP_DOCUMENTS[stepId] || []);
     const baseItems = rawBaseItems.map((item, idx) => ({
         ...item,
         isBase: true,
@@ -11480,6 +11533,8 @@ async function createNewProject() {
         completedSteps: [],
         workflowStepIds: scheduleSetup.workflowStepIds,
         customWorkflowSteps: scheduleSetup.customWorkflowSteps,
+        workflowWorkItems: scheduleSetup.workflowWorkItems,
+        roadmapRevision: scheduleSetup.roadmapRevision,
         startDates: scheduleSetup.startDates,
         deadlines: scheduleSetup.deadlines,
         stepDurations: scheduleSetup.stepDurations,

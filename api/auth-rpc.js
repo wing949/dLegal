@@ -113,6 +113,7 @@ const {
 } = require("../functions/src/industrial-zones");
 const {
   getExecutiveAnalytics: getExecutiveAnalyticsRecord,
+  getDefaultProjectWorkflowTemplate: getDefaultProjectWorkflowTemplateRecord,
   getGovernanceOverview: getGovernanceOverviewRecord,
   getLegalTaxonomy: getLegalTaxonomyRecord,
   deleteRoadmapRevision: deleteRoadmapRevisionRecord,
@@ -143,6 +144,7 @@ const ACTIONS = new Set([
   "listRolePolicies",
   "updateRolePolicy",
   "getDefaultScheduleTemplate",
+  "getDefaultProjectWorkflowTemplate",
   "listDefaultScheduleTemplateRevisions",
   "getDefaultScheduleTemplateRevision",
   "saveDefaultScheduleTemplate",
@@ -238,6 +240,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   listRolePolicies: [],
   updateRolePolicy: ["role", "permissions", "expectedRevision", "reason"],
   getDefaultScheduleTemplate: [],
+  getDefaultProjectWorkflowTemplate: [],
   listDefaultScheduleTemplateRevisions: [],
   getDefaultScheduleTemplateRevision: ["revision"],
   saveDefaultScheduleTemplate: ["template", "expectedRevision", "reason"],
@@ -988,6 +991,8 @@ function createActionExecutor(overrides = {}) {
     listMyProjectAccess: overrides.listMyProjectAccess || listMyProjectAccessRecord,
     getLegalTaxonomy: overrides.getLegalTaxonomy || getLegalTaxonomyRecord,
     getGovernanceOverview: overrides.getGovernanceOverview || getGovernanceOverviewRecord,
+    getDefaultProjectWorkflowTemplate:
+      overrides.getDefaultProjectWorkflowTemplate || getDefaultProjectWorkflowTemplateRecord,
     listRoadmapRevisions: overrides.listRoadmapRevisions || listRoadmapRevisionsRecord,
     getRoadmapRevision: overrides.getRoadmapRevision || getRoadmapRevisionRecord,
     deleteRoadmapRevision: overrides.deleteRoadmapRevision || deleteRoadmapRevisionRecord,
@@ -1247,6 +1252,18 @@ function createActionExecutor(overrides = {}) {
         { recentAuth: false },
       );
       return dependencies.getDefaultScheduleTemplate({
+        db: dependencies.db,
+        actor,
+      });
+    }
+
+    if (action === "getDefaultProjectWorkflowTemplate") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.getDefaultProjectWorkflowTemplate({
         db: dependencies.db,
         actor,
       });

@@ -100,6 +100,28 @@ test("RPC exposes the complete Governance contract through authenticated actions
   assert.equal(calls[0].actor.uid, "owner-1");
 });
 
+test("RPC exposes the project-overview roadmap template to project creators", async () => {
+  assert.equal(rpc.ACTIONS.has("getDefaultProjectWorkflowTemplate"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("getDefaultProjectWorkflowTemplate"), false);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.getDefaultProjectWorkflowTemplate, []);
+  const calls = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    loadCaller: async () => ({ uid: "editor-1", role: "editor" }),
+    getDefaultProjectWorkflowTemplate: async payload => {
+      calls.push(payload);
+      return { revision: 3, nodes: [{ code: "CP1", workItems: [{ key: "erc" }] }] };
+    },
+  });
+  const result = await execute(
+    "getDefaultProjectWorkflowTemplate",
+    {},
+    { callableRequest: { auth: { uid: "editor-1" } } },
+  );
+  assert.equal(result.revision, 3);
+  assert.equal(calls[0].actor.uid, "editor-1");
+});
+
 class MockResponse {
   constructor() {
     this.statusCode = 200;

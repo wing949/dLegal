@@ -10,6 +10,7 @@ const catalog = fs.readFileSync(path.join(root, "assets/js/i18n-governance-catal
 const styles = fs.readFileSync(path.join(root, "assets/css/auth-portal.css"), "utf8");
 const fixture = fs.readFileSync(path.join(root, "scripts/fixtures/governance-ui.html"), "utf8");
 const app = fs.readFileSync(path.join(root, "app.html"), "utf8");
+const adminPage = fs.readFileSync(path.join(root, "admin-users.html"), "utf8");
 const sharedResourceUpload = fs.readFileSync(path.join(root, "assets/js/shared-resource-upload.js"), "utf8");
 
 assert.match(source, /do\s*\{[\s\S]*listWorkspaceMembers[\s\S]*\}\s*while\s*\(cursor/, "Governance must load every member page.");
@@ -41,7 +42,9 @@ assert.match(source, /state[.]pendingAction/, "Governance actions must reject du
 assert.match(source, /window[.]confirm\(tr\('governance[.]roadmap[.]removeConfirm'/, "Destructive roadmap changes need confirmation.");
 assert.match(source, /listRoadmapRevisions/, "Roadmap revisions must be loaded for the revision selector.");
 assert.match(source, /deleteRoadmapRevision/, "Old roadmap revisions must have a guarded delete action.");
-assert.match(source, /DLEGAL_ROADMAP_STEPS_DATA/, "The roadmap editor must reuse the canonical legal workflow catalog.");
+assert.match(source, /DLEGAL_PROJECT_WORKFLOW_STEPS/, "The roadmap editor must reuse the canonical project-overview workflow catalog.");
+assert.match(adminPage, /assets\/js\/data\/project-workflow-catalog[.]js[?]v=20260813-01/, "Admin must load the project-overview workflow catalog before the roadmap editor.");
+assert.doesNotMatch(source, /DLEGAL_ROADMAP_STEPS_DATA/, "The project template must not reuse the unrelated investment-roadmap child catalog.");
 assert.match(source, /admin-roadmap-work-items/, "Each roadmap procedure must expose its editable work-item section.");
 assert.match(source, /admin-roadmap-work-items-columns/, "Roadmap work-item fields must have visible column labels.");
 assert.match(source, /add-roadmap-work-item/, "Roadmap administrators must be able to add a work item.");

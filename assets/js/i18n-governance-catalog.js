@@ -29,7 +29,7 @@
         ['governance.reason.placeholder', 'Lý do cập nhật (tối thiểu 5 ký tự)', 'Reason for update (at least 5 characters)', '更新原因（至少 5 个字符）'],
         ['governance.reason.required', 'Vui lòng nhập lý do cập nhật từ 5 ký tự.', 'Enter an update reason with at least 5 characters.', '请输入至少 5 个字符的更新原因。'],
         ['governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý', 'Legal roadmap and templates', '法律路线图与模板'],
-        ['governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.', 'Manage the hierarchy, legal milestones, and templates for each procedure.', '管理层级、法律节点及各流程模板。'],
+        ['governance.roadmap.description', 'Quản lý thủ tục, toàn bộ đầu việc và biểu mẫu áp dụng cho Tổng quan dự án.', 'Manage procedures, their complete work-item catalog, and templates used by Project overview.', '管理项目总览使用的流程、完整工作项目录及模板。'],
         ['governance.roadmap.add', 'Thêm nhánh', 'Add branch', '添加分支'],
         ['governance.roadmap.newNode', 'Nhánh mới', 'New branch', '新分支'],
         ['governance.roadmap.code', 'Mã', 'Code', '编码'],

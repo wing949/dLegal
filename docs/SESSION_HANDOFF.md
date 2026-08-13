@@ -145,6 +145,8 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 13/08/2026: sửa liên kết **Mẫu Lộ trình** theo đúng mục tiêu Tổng quan dự án. Trình biên tập không còn lấy nhầm catalog đầu việc con của `roadmap.js`/Quy trình đầu tư; dùng catalog chung `assets/js/data/project-workflow-catalog.js` của 8 thủ tục trong `tracker.js`. Revision lộ trình được đọc qua RPC `getDefaultProjectWorkflowTemplate` (chỉ thành viên có quyền tạo dự án), snapshot vào `workflowWorkItems` và `roadmapRevision` khi tạo dự án; `getStepDocuments` ưu tiên snapshot riêng của dự án rồi mới fallback dữ liệu chuẩn. Dữ liệu revision cũ không có `key` được dựng lại từ catalog đúng, không xóa dữ liệu dự án hiện có.
+
 - 12/08/2026: Tab **Quản trị nâng cao** bỏ hai khu vực **Danh mục pháp lý** và **Cơ cấu đội ngũ**. Client không còn render, lưu hoặc giữ bản nháp cho hai cấu hình này; dữ liệu danh mục/phòng ban đã có và phần gợi ý danh mục trong Thư viện vẫn không bị xóa hay thay đổi.
 
 - 12/08/2026: **Quản trị nâng cao** được gom về một card **Cấu hình vận hành**. Tám tab con được thay bằng các card luôn hiển thị; Desktop dùng lưới cố định 2 cột từ 1024px và có tùy chọn 3 cột từ 1600px (chỉ lưu sở thích hiển thị cục bộ), Mobile giữ một cột. Các bản nháp của mọi nhóm được giữ khi đổi bố cục, thao tác cập nhật cục bộ hoặc đổi ngôn ngữ; quyền và RPC hiện hữu không thay đổi.

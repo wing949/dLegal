@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { APP_STATE_PATH } = require("../src/deleted-projects");
 const {
   allowedAiModels,
+  getDefaultProjectWorkflowTemplate,
   getLegalTaxonomy,
   getGovernanceOverview,
   hasProjectEditorAccess,
@@ -372,6 +373,7 @@ test("roadmap stores the full editable work-item catalog per procedure", async (
       workItems: [
         {
           id: "cp1_item_1",
+          key: "preparation",
           parentId: "",
           title: "Chuẩn bị hồ sơ",
           legalBasis: "Luật đầu tư",
@@ -381,6 +383,7 @@ test("roadmap stores the full editable work-item catalog per procedure", async (
         },
         {
           id: "cp1_item_2",
+          key: "evidence",
           parentId: "cp1_item_1",
           title: "Thu thập tài liệu chứng minh",
           legalBasis: "",
@@ -396,8 +399,30 @@ test("roadmap stores the full editable work-item catalog per procedure", async (
     reason: "Lưu đầy đủ đầu việc lộ trình.",
   });
   assert.deepEqual(result.nodes[0].workItems.map(item => item.id), ["cp1_item_1", "cp1_item_2"]);
+  assert.deepEqual(result.nodes[0].workItems.map(item => item.key), ["preparation", "evidence"]);
   assert.equal(result.nodes[0].workItems[1].parentId, "cp1_item_1");
   assert.equal(result.nodes[0].workItems[1].context, "kcn");
+});
+
+test("project creators receive the roadmap work-item catalog, not investment-roadmap children", async () => {
+  const db = new Db({
+    "dlegal_governance_settings/roadmap": {
+      revision: 7,
+      value: {
+        nodes: [{
+          id: "cp1", code: "CP1", title: "Giấy tờ pháp lý", active: true,
+          workItems: [{ id: "cp1_irc", key: "irc", title: "ERC", legalBasis: "", active: true, order: 1 }],
+        }],
+      },
+    },
+  });
+  const template = await getDefaultProjectWorkflowTemplate({
+    db,
+    actor: { uid: "editor-1", role: "editor", permissions: ["project.create"] },
+  });
+  assert.equal(template.revision, 7);
+  assert.deepEqual(template.nodes[0].workItems.map(item => item.key), ["irc"]);
+  assert.equal("children" in template.nodes[0].workItems[0], false);
 });
 
 test("roadmap revisions can be selected and old snapshots can be deleted safely", async () => {

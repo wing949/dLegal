@@ -479,7 +479,7 @@
         const nodes = Array.isArray(state.drafts.roadmap?.nodes) ? state.drafts.roadmap.nodes : [];
         panel.append(sectionHeader(
             tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'),
-            tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.'),
+            tr('governance.roadmap.description', 'Quản lý thủ tục, toàn bộ đầu việc và biểu mẫu áp dụng cho Tổng quan dự án.'),
             renderingGroupedSection ? [] : [button(tr('governance.roadmap.add', 'Thêm nhánh'), 'add-roadmap-node', 'plus', true)]
         ));
         const revisionBar = document.createElement('div');
@@ -555,31 +555,30 @@
     }
 
     function defaultRoadmapWorkItems(node) {
-        const source = window.DLEGAL_ROADMAP_STEPS_DATA?.find(step => step.id === roadmapNodeStepNumber(node));
-        if (!source) return [];
-        const result = [];
-        let sequence = 0;
-        const visit = (items, parentId = '') => (Array.isArray(items) ? items : []).forEach(item => {
-            sequence += 1;
-            const id = `${node.id}_item_${sequence}`;
-            result.push({
-                id,
-                parentId,
-                title: String(item.text || '').trim(),
-                legalBasis: String(item.law_basis || '').trim(),
-                context: ['both', 'kcn', 'non-kcn'].includes(item.context) ? item.context : 'both',
-                order: sequence,
-                active: true,
-            });
-            visit(item.children, id);
-        });
-        visit(source.items);
-        return result;
+        const stepNumber = roadmapNodeStepNumber(node);
+        const source = window.DLEGAL_PROJECT_WORKFLOW_STEPS?.[stepNumber];
+        if (!Array.isArray(source)) return [];
+        return source.map((item, index) => ({
+            id: `${node.id}_${item.key || `item_${index + 1}`}`,
+            key: String(item.key || `item_${index + 1}`).trim(),
+            parentId: '',
+            title: String(item.text || '').trim(),
+            legalBasis: String(item.legalRef || '').trim(),
+            context: 'both',
+            order: index + 1,
+            active: true,
+            completionRequirement: String(item.completionRequirement || '').trim(),
+            templateRef: String(item.templateRef || '').trim(),
+        }));
     }
 
     function roadmapWorkItemsForNode(node) {
-        return Array.isArray(node?.workItems) && node.workItems.length
-            ? node.workItems
+        const stored = Array.isArray(node?.workItems) ? node.workItems : [];
+        // Revisions saved by the old investment-roadmap editor had no stable
+        // catalog key. Do not keep presenting that unrelated child tree as a
+        // project-overview template; rebuild it from the canonical catalog.
+        return stored.length && stored.every(item => String(item?.key || '').trim())
+            ? stored
             : defaultRoadmapWorkItems(node);
     }
 
@@ -614,10 +613,10 @@
         list.className = 'admin-roadmap-work-items-list';
         const appendItem = item => {
             const row = document.createElement('div');
-            row.className = `admin-roadmap-work-item${item.parentId ? ' is-child' : ''}`;
+            row.className = 'admin-roadmap-work-item';
             row.dataset.roadmapWorkItem = 'true';
             row.dataset.roadmapWorkItemId = item.id;
-            row.dataset.roadmapWorkItemParentId = item.parentId || '';
+            row.dataset.roadmapWorkItemKey = item.key || '';
             const order = document.createElement('span');
             order.className = 'admin-roadmap-work-item-order';
             order.textContent = String(item.order || list.children.length + 1);
@@ -648,6 +647,7 @@
             event.stopPropagation();
             appendItem({
                 id: `${node.id}_item_${Date.now()}`,
+                key: `custom_${Date.now()}`,
                 parentId: '',
                 title: '',
                 legalBasis: '',
@@ -1070,7 +1070,7 @@
                 const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-diagram-project'; glyph.setAttribute('aria-hidden', 'true');
                 const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
                 const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý');
-                const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.');
+                const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.roadmap.description', 'Quản lý thủ tục, toàn bộ đầu việc và biểu mẫu áp dụng cho Tổng quan dự án.');
                 sectionCopy.append(sectionTitle, sectionDescription);
                 const addNodeBtn = button(tr('governance.roadmap.add', 'Thêm nhánh'), 'add-roadmap-node', 'plus', true);
                 headline.append(glyph, sectionCopy, addNodeBtn);
@@ -1181,7 +1181,7 @@
         }
 
         const sections = [
-            ['roadmap', 'fa-diagram-project', tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'), tr('governance.roadmap.description', 'Quản lý cây cấp độ, mốc pháp lý và biểu mẫu theo từng thủ tục.'), renderRoadmap],
+            ['roadmap', 'fa-diagram-project', tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'), tr('governance.roadmap.description', 'Quản lý thủ tục, toàn bộ đầu việc và biểu mẫu áp dụng cho Tổng quan dự án.'), renderRoadmap],
             ['notifications', 'fa-bell', tr('governance.notifications.title', 'Cảnh báo thời hạn'), tr('governance.notifications.description', 'Thiết lập mốc nhắc việc và cảnh báo cho người phụ trách.'), renderNotifications],
             ['ai', 'fa-wand-magic-sparkles', tr('governance.ai.title', 'Cấu hình AI và tri thức nội bộ'), tr('governance.ai.description', 'Chọn mô hình, phong cách trả lời và tài liệu ngữ cảnh.'), renderAi],
             ['projectAccess', 'fa-user-shield', tr('governance.access.title', 'Truy cập theo dự án'), tr('governance.access.description', 'Cấp quyền riêng cho từng dự án khi cần.'), renderProjectAccess],
@@ -1202,7 +1202,8 @@
             const workItems = detail
                 ? Array.from(detail.querySelectorAll('[data-roadmap-work-item="true"]')).map((item, itemIndex) => ({
                     id: item.dataset.roadmapWorkItemId || `${current.id || row.dataset.roadmapId}_item_${itemIndex + 1}`,
-                    parentId: item.dataset.roadmapWorkItemParentId || '',
+                    key: item.dataset.roadmapWorkItemKey || `custom_${itemIndex + 1}`,
+                    parentId: '',
                     title: item.querySelector('[data-roadmap-work-item-field="title"]')?.value || '',
                     legalBasis: item.querySelector('[data-roadmap-work-item-field="legalBasis"]')?.value || '',
                     context: item.querySelector('[data-roadmap-work-item-field="context"]')?.value || 'both',

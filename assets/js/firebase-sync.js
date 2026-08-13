@@ -593,6 +593,17 @@
         return window.DLegalAuthClient.call('getDefaultScheduleTemplate', {});
     }
 
+    async function getDefaultProjectWorkflowTemplate() {
+        const profile = await ensureCloudAccess('read');
+        if (!profile || !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE)) {
+            throw new Error('Bạn không có quyền xem mẫu lộ trình dự án.');
+        }
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ tải mẫu lộ trình chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('getDefaultProjectWorkflowTemplate', {});
+    }
+
     async function listIndustrialZones() {
         const profile = await ensureCloudAccess('read');
         if (!profile) throw new Error('Bạn không có quyền xem danh mục KCN/CCN.');
@@ -2128,6 +2139,7 @@
         listIndustrialZones,
         submitIndustrialZoneSuggestion,
         getDefaultScheduleTemplate,
+        getDefaultProjectWorkflowTemplate,
         saveDefaultScheduleTemplate,
         acceptProjectScheduleProposal,
         saveProjectComment,
