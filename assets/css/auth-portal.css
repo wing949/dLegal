@@ -1965,14 +1965,15 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-governance-table td {
     vertical-align: middle;
     padding: 2px 3px;
+    border-bottom: none;
 }
 
 .admin-governance-table th:nth-child(1) {
-    width: 55px;
+    width: 50px;
 }
 
 .admin-governance-table th:nth-child(2) {
-    width: 115px;
+    width: 105px;
 }
 
 .admin-governance-table th:nth-child(3) {
@@ -1980,7 +1981,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-governance-table th:nth-child(4) {
-    width: 200px;
+    width: 220px;
     text-align: right;
 }
 
@@ -2009,8 +2010,24 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-governance-assets {
     color: var(--auth-muted);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     white-space: nowrap;
+    flex-shrink: 0;
+    margin-right: 4px;
+}
+
+.admin-governance-table .admin-governance-row-actions {
+    justify-content: flex-end;
+    gap: 3px;
+}
+
+.admin-governance-table .admin-governance-row-actions .auth-icon-button {
+    min-width: 26px;
+    width: 26px;
+    min-height: 26px;
+    height: 26px;
+    padding: 0;
+    font-size: var(--font-size-xs);
 }
 
 .admin-governance-row-actions,
