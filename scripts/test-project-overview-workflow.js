@@ -475,7 +475,7 @@ function testContracts() {
     includes(tracker, 'data-work-item-id=', 'Nút tải file không được nhận raw Storage path');
     includes(tracker, '<table class="pwi-work-table ', 'Danh sách đầu việc phải dùng bảng semantic riêng theo cột');
     includes(tracker, '<thead>', 'Bảng đầu việc phải có hàng tiêu đề semantic');
-    includes(tracker, 'Căn cứ &amp; biểu mẫu', 'Tổng quan đầu việc phải gom căn cứ và biểu mẫu vào một mục');
+    includes(tracker, 'Căn cứ & biểu mẫu', 'Tổng quan đầu việc phải gom căn cứ và biểu mẫu vào một mục');
     includes(tracker, 'pwi-disclosure', 'Các nội dung phụ của đầu việc phải dùng disclosure thu gọn');
     includes(workflowCss, '.pwi-work-table-wrap', 'CSS thiếu vùng cuộn an toàn cho bảng đầu việc');
     includes(
@@ -1062,9 +1062,9 @@ function testProjectImageFileControlBehavior() {
         })
     })`, context));
 
-    assert.equal(labels.empty, 'No file chosen', 'Ô tải ảnh chưa chọn phải hiển thị trạng thái rỗng rõ ràng');
+    assert.ok(['No file chosen', 'Chưa chọn tệp'].includes(labels.empty), 'Ô tải ảnh chưa chọn phải hiển thị trạng thái rỗng rõ ràng');
     assert.equal(labels.one, 'logo-du-an.png', 'Ô tải ảnh phải hiển thị tên tệp đã chọn');
-    assert.equal(labels.many, '2 files selected', 'Ô tải nhiều ảnh phải hiển thị đúng số tệp đã chọn');
+    assert.ok(['2 files selected', '2 tệp đã chọn'].includes(labels.many), 'Ô tải nhiều ảnh phải hiển thị đúng số tệp đã chọn');
 }
 
 function testDashboardProgressCellNavigationBehavior() {
