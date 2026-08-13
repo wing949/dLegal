@@ -358,6 +358,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Card **Lộ trình và biểu mẫu pháp lý** không còn được render trong **Quản trị nâng cao**; khu vực này chỉ giữ các cấu hình vận hành còn lại.
 - Trình biên tập Lộ trình vẫn được giữ trong tab **Mẫu tiến độ / Lộ trình** và tiếp tục dùng `openRoadmapEditor` cho panel chuyên dụng, nên không ảnh hưởng dữ liệu, revision hoặc thao tác lưu mẫu.
 
+## 26. Thu gọn nhãn thao tác Mẫu tiến độ (13/08/2026)
+
+- Nhãn **Revision mẫu** và **Lý do cập nhật** trong thanh đầu trang được xếp phía trên ô điều khiển tương ứng để dễ đọc và không bị dồn ngang.
+- Nút **Áp dụng revision** đổi thành **Áp dụng**; nút **Lưu mẫu tiến độ** đổi thành **Lưu mẫu**. Bản dịch tĩnh `vi`/`en`/`zh-CN` được cập nhật đồng bộ.
+- Chỉ thay đổi bố cục thanh thao tác; tỷ lệ Danh sách thủ tục/Gantt và bố cục mobile giữ nguyên.
+
 
 
 

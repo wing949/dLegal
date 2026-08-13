@@ -197,6 +197,18 @@ assert.match(admin, /id="scheduleTemplateAnchorField" hidden/, 'Mốc neo phải
 assert.match(admin, /id="scheduleTemplateRevisionSelect"/, 'Mẫu tiến độ phải có dropdown chọn revision.');
 assert.match(admin, /id="scheduleTemplateRoadmapRevision"/, 'Mẫu tiến độ phải hiển thị revision Mẫu lộ trình đang làm nguồn.');
 assert.match(admin, /id="applyScheduleTemplateRevisionButton"/, 'Mẫu tiến độ phải có thao tác áp dụng revision cũ.');
+assert.match(
+    admin,
+    /id="applyScheduleTemplateRevisionButton"[^>]*data-i18n="governance\.revision\.apply">Áp dụng<\/button>/,
+    'Nút áp dụng revision phải dùng nhãn ngắn Áp dụng.'
+);
+assert.match(
+    admin,
+    /id="saveScheduleTemplateButton"[\s\S]*?data-i18n="governance\.schedule\.save">Lưu mẫu<\/span>/,
+    'Nút lưu mẫu tiến độ phải dùng nhãn ngắn Lưu mẫu.'
+);
+assert.doesNotMatch(admin, /Áp dụng revision<\/button>/, 'Không được giữ nhãn dài Áp dụng revision trong nút mẫu tiến độ.');
+assert.doesNotMatch(admin, /Lưu mẫu tiến độ<\/span>/, 'Không được giữ nhãn dài Lưu mẫu tiến độ trong nút mẫu tiến độ.');
 assert.match(admin, /id="deleteScheduleTemplateRevisionButton"/, 'Mẫu tiến độ phải có thao tác xóa revision cũ.');
 assert.match(admin, /id="roadmapTemplateSubtab"/, 'Mẫu tiến độ phải có tab con Mẫu lộ trình.');
 assert.doesNotMatch(admin, /class="admin-schedule-template-head"/, 'Không được giữ lại hàng tiêu đề mẫu tiến độ cũ, vốn làm phần đầu trang quá cao.');
@@ -266,6 +278,16 @@ assert.match(
     'Các hàng Gantt desktop phải liền nhau bằng đường kẻ như bảng tiến độ tổng quan.'
 );
 assert.match(authCss, /\.admin-schedule-template-revision\s*\{[^}]*font-size:\s*var\(--font-size-xs\)\s*;/, 'Revision của mẫu phải giữ cỡ chữ mobile hiện có.');
+assert.match(
+    authCss,
+    /\.admin-schedule-revision-field\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;[^}]*align-items:\s*stretch;/,
+    'Nhãn Revision mẫu phải nằm phía trên ô chọn revision.'
+);
+assert.match(
+    authCss,
+    /\.admin-schedule-template-actions \.admin-schedule-reason-field\s*\{[^}]*flex-direction:\s*column;[^}]*align-items:\s*stretch;/,
+    'Nhãn Lý do cập nhật phải nằm phía trên ô nhập lý do.'
+);
 assert.match(adminClient, /admin-schedule-step-controls/, 'Mỗi thủ tục phải có vùng điều khiển riêng để tách hàng tiêu đề khỏi hàng ngày và liên kết.');
 assert.match(admin, /id="scheduleTemplateAddStepButton"/, 'Nút thêm thủ tục phải có định danh để nhận thao tác.' );
 assert.doesNotMatch(admin, /id="scheduleTemplateAddStepButton"[^>]*\bdisabled\b/, 'Nút thêm thủ tục không được bị khóa khi Admin có quyền quản lý mẫu.');
