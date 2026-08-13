@@ -305,6 +305,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Đồng bộ cỡ chữ bằng design token: control dùng `compact` 13px với line-height chặt, nhãn dùng `sm` 12px, tiêu đề phân khu dùng `base` 14px; phần mô tả dùng cùng nhịp dòng để không bị rời rạc.
 - Bổ sung contract test cho divider và typography trong `scripts/test-governance-ui-contract.js`. Đã kiểm tra giao diện ở desktop 1750px và mobile 390px, không phát sinh cuộn ngang.
 
+## 18. Cân bằng khối Tri thức nội bộ và mẫu thông báo (13/08/2026)
+
+- Bỏ khoảng trống dành cho danh sách tài liệu tri thức khi danh sách rỗng; tiêu đề `Tài liệu tri thức nội bộ` dùng spacing gọn, không còn margin inline dư thừa.
+- Trên desktop, ô nội dung hai mẫu thông báo được nâng lên 115px để cột Cảnh báo/AI cân bằng chiều cao với cột Lộ trình/Truy cập theo dự án. Mobile giữ nguyên cách xếp dọc và không nhận thay đổi chiều cao desktop.
+
 
 
 
