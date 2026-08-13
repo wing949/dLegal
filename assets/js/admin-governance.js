@@ -726,7 +726,7 @@
         rag.className = 'admin-governance-rag';
         const heading = document.createElement('div');
         heading.className = 'admin-governance-rag-head';
-        heading.style.cssText = 'margin-top: 6px; margin-bottom: 4px; font-size: 11.5px; font-weight: 700; color: var(--auth-ink);';
+        heading.style.cssText = 'font-weight: 700; color: var(--auth-ink);';
         heading.textContent = tr('governance.ai.knowledge', 'Tài liệu tri thức nội bộ');
         const resources = Array.isArray(data.ragResources) ? data.ragResources : [];
         rag.append(heading, resourceList(resources, 'rag'));

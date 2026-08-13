@@ -62,6 +62,9 @@ assert.match(styles, /[.]admin-governance-switch input:checked \+ [.]admin-gover
 assert.match(styles, /[.]admin-governance-root [.]auth-input,[\s\S]*font-size:\s*var\(--font-size-compact\);[\s\S]*line-height:\s*var\(--line-height-tight\);/, "Governance controls must use the compact app scale with a consistent control line height.");
 assert.match(styles, /[.]admin-governance-root [.]auth-label\s*\{[^}]*font-size:\s*var\(--font-size-sm\);[^}]*line-height:\s*var\(--line-height-tight\);/, "Governance labels must use the shared label scale.");
 assert.match(styles, /[.]admin-governance-sub-title\s*\{[^}]*font-size:\s*var\(--font-size-base\);/, "Governance subsection titles must use the shared base heading scale.");
+assert.match(styles, /[.]admin-governance-rag-head\s*\{[^}]*margin:\s*0;[^}]*font-size:\s*var\(--font-size-sm\);/, "The internal knowledge heading must not carry an oversized inline margin.");
+assert.match(styles, /[.]admin-governance-resource-list:empty\s*\{[^}]*display:\s*none;/, "An empty internal knowledge list must not reserve a blank divider row.");
+assert.match(styles, /@media\s*\(min-width:\s*1024px\)\s*\{[\s\S]*?[.]admin-governance-template textarea[.]auth-textarea\s*\{[^}]*min-height:\s*115px;[^}]*height:\s*115px;/, "Desktop notification content fields must be tall enough to balance the two Governance columns.");
 assert.match(styles, /[.]admin-governance-sub-block\s*>\s*[.]admin-governance-view\s*>\s*[.]admin-governance-list\s*\{[^}]*border-top:\s*none;/, "Project access must not add a second divider inside its grouped block.");
 assert.match(styles, /[.]admin-governance-sub-block\s*>\s*[.]admin-governance-view\s*>\s*[.]admin-governance-rag\s*\{[^}]*border-top:\s*none;/, "AI knowledge must use the grouped divider instead of a nested divider.");
 

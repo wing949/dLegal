@@ -2300,8 +2300,21 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-governance-sub-block > .admin-governance-view > .admin-governance-rag {
-    padding-top: 8px;
+    gap: 4px;
+    padding-top: 0;
     border-top: none;
+}
+
+.admin-governance-rag-head {
+    margin: 0;
+    color: var(--auth-ink);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-tight);
+}
+
+.admin-governance-resource-list:empty {
+    display: none;
 }
 
 .admin-governance-rag h3 {
@@ -3805,6 +3818,13 @@ body.auth-page.auth-landing-page .auth-login-shell {
     font-weight: var(--font-weight-bold);
     color: var(--auth-ink);
     line-height: 1.2;
+}
+
+@media (min-width: 1024px) {
+    .admin-governance-template textarea.auth-textarea {
+        min-height: 115px;
+        height: 115px;
+    }
 }
 
 .admin-governance-info-tooltip {
