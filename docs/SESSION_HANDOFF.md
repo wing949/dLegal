@@ -277,6 +277,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   9. **Loại bỏ đường phân cách cột thừa**: Gộp trạng thái biểu mẫu ("Chưa có tệp") và cụm 4 nút thao tác (`↑`, `↓`, `✏️`, `🗑️`) về chung **1 cột BIỂU MẪU duy nhất** (chuẩn 4 cột như `preview-admin-advanced.html`), xóa bỏ hoàn toàn cột thứ 5 cùng đường gạch phân cách dư thừa.
   10. **Cân bằng tỉ lệ 2 cột (50% / 50%)**: Cấu hình 2 cột chính của giao diện về tỉ lệ bằng nhau `grid-template-columns: repeat(2, minmax(0, 1fr));`, giúp ô nhập Tên lộ trình co hẹp vừa vặn, phẳng đẹp.
   11. **Xóa đường kẻ ngang hàng & tối ưu nhãn "Chưa có tệp"**: Loại bỏ hoàn toàn đường kẻ ngang phân cách giữa các hàng (`border-bottom: none;`) và thu gọn nút icon thao tác (`26px`), dành trọn không gian cho nhãn `"Chưa có tệp"` hiển thị đầy đủ 100%.
+  12. **Tối ưu Cột 2 phẳng & gọn**: Loại bỏ khung thu gọn `<details>`, mở trực tiếp phân khu *Mẫu nội dung thông báo* và đặt 2 mẫu *"Nhắc đầu việc sắp đến hạn"* & *"Đầu việc quá hạn"* nằm **song song trên cùng 1 hàng ngang** (2-column layout), giúp giao diện cột 2 siêu gọn gàng, phẳng và chuẩn mượt theo `preview-admin-advanced.html`.
 - Đã chạy thành công bộ test UI & Design System (`npm run test:ui-design` - **PASS 100%**).
 
 
