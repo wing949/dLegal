@@ -808,7 +808,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-workspace-layout {
     display: grid;
-    grid-template-columns: 212px minmax(0, 1fr);
+    grid-template-columns: 248px minmax(0, 1fr);
     align-items: start;
     gap: 16px;
 }
@@ -1381,6 +1381,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border: 1px solid transparent;
     border-bottom: 1px solid transparent;
     border-radius: var(--radius-control);
+    white-space: nowrap;
 }
 
 .admin-side-nav .admin-section-tab.is-active {
@@ -3332,7 +3333,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-main {
         display: grid;
-        grid-template-columns: 220px minmax(0, 1fr);
+        grid-template-columns: 248px minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr);
         min-height: calc(100dvh - 68px);
         width: 100%;

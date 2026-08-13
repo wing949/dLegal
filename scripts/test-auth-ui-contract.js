@@ -201,9 +201,10 @@ assert.match(admin, /id="roadmapTemplateSubtab"/, 'Mẫu tiến độ phải có
 assert.doesNotMatch(admin, /class="admin-schedule-template-head"/, 'Không được giữ lại hàng tiêu đề mẫu tiến độ cũ, vốn làm phần đầu trang quá cao.');
 assert.match(
     authCss,
-    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-main\s*\{[^}]*display:\s*grid\s*;[^}]*grid-template-columns:\s*220px\s+minmax\(0,\s*1fr\)\s*;[^}]*width:\s*100%\s*;/,
-    'Desktop phải thu gọn menu trái để dành thêm chiều ngang cho vùng quản trị.'
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-main\s*\{[^}]*display:\s*grid\s*;[^}]*grid-template-columns:\s*248px\s+minmax\(0,\s*1fr\)\s*;[^}]*width:\s*100%\s*;/,
+    'Desktop phải mở rộng menu trái đủ để nhãn Mẫu tiến độ / Lộ trình nằm trên một hàng.'
 );
+assert.match(authCss, /\.admin-side-nav \.admin-section-tab\s*\{[\s\S]*white-space:\s*nowrap;/, 'Nhãn menu quản trị không được tự xuống dòng khi sidebar đã đủ rộng.');
 assert.match(authCss, /\.admin-workspace-layout\s*\{\s*display:\s*contents\s*;\s*\}/, 'Desktop phải đưa menu và vùng nội dung vào cùng lưới quản trị.');
 assert.match(authCss, /\.admin-side-nav-shell\s*\{[^}]*grid-column:\s*1\s*;[^}]*grid-row:\s*1\s*;[^}]*align-self:\s*stretch\s*;/, 'Menu quản trị phải cố định ở cột trái đầy chiều cao vùng quản trị.');
 assert.match(
