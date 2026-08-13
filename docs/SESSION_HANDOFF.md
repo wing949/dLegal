@@ -274,6 +274,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   6. **Đồng bộ chiều cao toàn bộ ô nhập (32px)**: Đã đưa 100% các ô nhập text, select, dropdown trong bảng Lộ trình và các form cấu hình về độ cao đồng nhất **`32px`** (bằng với độ cao các nút bấm action *Lưu lộ trình*, *Lưu cảnh báo*, *Lưu cấu hình AI*).
   7. **Loại bỏ nhãn "Chưa có tệp" thừa**: Xóa bỏ dòng trạng thái rỗng trùng lặp trong phân khu *Tài liệu tri thức nội bộ*, giúp ô chọn tệp nằm sát ngay dưới tiêu đề.
   8. **Cân bằng chiều cao hiển thị (32px) & chữ 12px**: Đã đưa nút bấm và các ô nhập/dropdown (`CP1-CP8`, `Nhánh gốc`, `Tên lộ trình`, `Mốc áp dụng`) về độ cao hiển thị **`32px`** trùng khớp tuyệt đối, đồng thời cập nhật cỡ chữ bảng Lộ trình lên **`12px`** (`var(--font-size-sm)`).
+  9. **Loại bỏ đường phân cách cột thừa**: Gộp trạng thái biểu mẫu ("Chưa có tệp") và cụm 4 nút thao tác (`↑`, `↓`, `✏️`, `🗑️`) về chung **1 cột BIỂU MẪU duy nhất** (chuẩn 4 cột như `preview-admin-advanced.html`), xóa bỏ hoàn toàn cột thứ 5 cùng đường gạch phân cách dư thừa.
 - Đã chạy thành công bộ test UI & Design System (`npm run test:ui-design` - **PASS 100%**).
 
 
