@@ -1058,12 +1058,12 @@
         }
         const groups = document.createElement('div'); groups.className = 'admin-governance-section-list is-columns-2';
 
-        // 1. LEFT CARD: ROADMAP + PROJECT ACCESS
+        // 1. LEFT CARD: ROADMAP + PROJECT ACCESS + AI KNOWLEDGE
         const showRoadmapInGovernance = allowed('roadmap') && !allowed('scheduleTemplate');
-        if (showRoadmapInGovernance || allowed('projectAccess')) {
+        if (showRoadmapInGovernance || allowed('projectAccess') || allowed('ai')) {
             const group = document.createElement('section');
             group.className = 'admin-governance-section';
-            group.dataset.governanceCard = 'leftRoadmap';
+            group.dataset.governanceCard = 'leftAccessAi';
 
             const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
             if (showRoadmapInGovernance) {
@@ -1088,7 +1088,7 @@
 
             if (allowed('projectAccess')) {
                 const subBlock3 = document.createElement('div'); subBlock3.className = 'admin-governance-sub-block';
-                subBlock3.style.cssText = 'margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--auth-border);';
+                subBlock3.style.cssText = showRoadmapInGovernance ? 'margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--auth-border);' : '';
                 const subHead3 = document.createElement('div'); subHead3.className = 'admin-governance-sub-head';
                 const icon3 = document.createElement('i'); icon3.className = 'fa-solid fa-user-shield';
                 const textWrap3 = document.createElement('div');
@@ -1100,21 +1100,35 @@
                 subBlock3.append(subHead3, content3); leftBody.append(subBlock3);
             }
 
+            if (allowed('ai')) {
+                const subBlock4 = document.createElement('div'); subBlock4.className = 'admin-governance-sub-block';
+                subBlock4.style.cssText = allowed('projectAccess') ? 'margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--auth-border);' : '';
+                const subHead4 = document.createElement('div'); subHead4.className = 'admin-governance-sub-head';
+                const icon4 = document.createElement('i'); icon4.className = 'fa-solid fa-wand-magic-sparkles';
+                const textWrap4 = document.createElement('div');
+                const t4 = document.createElement('div'); t4.className = 'admin-governance-sub-title'; t4.textContent = tr('governance.ai.title', 'Cấu hình AI và tri thức nội bộ');
+                const d4 = document.createElement('div'); d4.className = 'admin-governance-sub-desc'; d4.textContent = tr('governance.ai.description', 'Chọn mô hình, phong cách trả lời và tài liệu ngữ cảnh.');
+                textWrap4.append(t4, d4); subHead4.append(icon4, textWrap4);
+                renderingGroupedSection = true;
+                let content4; try { content4 = renderAi(); } finally { renderingGroupedSection = false; }
+                subBlock4.append(subHead4, content4); leftBody.append(subBlock4);
+            }
+
             group.append(...(showRoadmapInGovernance ? [headline] : []), leftBody);
             groups.append(group);
         }
 
-        // 2. RIGHT CARD: MERGED RIGHT COLUMN (Cảnh báo thời hạn + Cấu hình AI)
-        if (allowed('notifications') || allowed('ai')) {
+        // 2. RIGHT CARD: DEADLINE NOTIFICATIONS
+        if (allowed('notifications')) {
             const group = document.createElement('section');
             group.className = 'admin-governance-section';
-            group.dataset.governanceCard = 'rightMerged';
+            group.dataset.governanceCard = 'rightNotifications';
 
             const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
-            const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-sliders'; glyph.setAttribute('aria-hidden', 'true');
+            const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-bell'; glyph.setAttribute('aria-hidden', 'true');
             const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
-            const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.rightMerged.title', 'Cấu hình Cảnh báo & Trợ lý AI');
-            const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.rightMerged.description', 'Thiết lập mốc nhắc việc, trợ lý AI và tài liệu ngữ cảnh.');
+            const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.notifications.title', 'Cảnh báo thời hạn');
+            const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.notifications.description', 'Thiết lập mốc nhắc việc và cảnh báo cho người phụ trách.');
             sectionCopy.append(sectionTitle, sectionDescription);
             headline.append(glyph, sectionCopy);
 
@@ -1139,19 +1153,6 @@
                 renderingGroupedSection = true;
                 let content1; try { content1 = renderNotifications(); } finally { renderingGroupedSection = false; }
                 subBlock1.append(subHead1, content1); mergedBody.append(subBlock1);
-            }
-
-            if (allowed('ai')) {
-                const subBlock2 = document.createElement('div'); subBlock2.className = 'admin-governance-sub-block';
-                const subHead2 = document.createElement('div'); subHead2.className = 'admin-governance-sub-head';
-                const icon2 = document.createElement('i'); icon2.className = 'fa-solid fa-wand-magic-sparkles';
-                const textWrap2 = document.createElement('div');
-                const t2 = document.createElement('div'); t2.className = 'admin-governance-sub-title'; t2.textContent = tr('governance.ai.title', 'Cấu hình AI và tri thức nội bộ');
-                const d2 = document.createElement('div'); d2.className = 'admin-governance-sub-desc'; d2.textContent = tr('governance.ai.description', 'Chọn mô hình, phong cách trả lời và tài liệu ngữ cảnh.');
-                textWrap2.append(t2, d2); subHead2.append(icon2, textWrap2);
-                renderingGroupedSection = true;
-                let content2; try { content2 = renderAi(); } finally { renderingGroupedSection = false; }
-                subBlock2.append(subHead2, content2); mergedBody.append(subBlock2);
             }
 
             group.append(headline, mergedBody);

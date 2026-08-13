@@ -77,6 +77,10 @@ assert.match(styles, /[.]admin-governance-resource-list:empty\s*\{[^}]*display:\
 assert.match(styles, /@media\s*\(min-width:\s*1024px\)\s*\{[\s\S]*?[.]admin-governance-template textarea[.]auth-textarea\s*\{[^}]*min-height:\s*115px;[^}]*height:\s*115px;/, "Desktop notification content fields must be tall enough to balance the two Governance columns.");
 assert.match(styles, /[.]admin-governance-sub-block\s*>\s*[.]admin-governance-view\s*>\s*[.]admin-governance-list\s*\{[^}]*border-top:\s*none;/, "Project access must not add a second divider inside its grouped block.");
 assert.match(styles, /[.]admin-governance-sub-block\s*>\s*[.]admin-governance-view\s*>\s*[.]admin-governance-rag\s*\{[^}]*border-top:\s*none;/, "AI knowledge must use the grouped divider instead of a nested divider.");
+assert.match(source, /dataset[.]governanceCard\s*=\s*'leftAccessAi'/, "Project access and AI configuration must share the left Governance section.");
+assert.match(source, /subBlock3\.append\(subHead3, content3\);\s*leftBody[.]append\(subBlock3\)[\s\S]*?if \(allowed\('ai'\)\)/, "The AI configuration must render alongside project access.");
+assert.doesNotMatch(source, /dataset[.]governanceCard\s*=\s*'rightMerged'[\s\S]*?if \(allowed\('ai'\)\)/, "The right Governance section must no longer own the AI configuration.");
+assert.match(styles, /[.]admin-governance-section-list\s*\{[\s\S]*align-items:\s*stretch;/, "Desktop Governance columns must stretch to the same height.");
 
 assert.match(app, /<datalist id="sharedResourceUploadTypeOptions">/, "The Library upload form needs legal type suggestions from Governance.");
 assert.match(app, /<datalist id="sharedResourceUploadFieldOptions">/, "The Library upload form needs legal field suggestions from Governance.");
