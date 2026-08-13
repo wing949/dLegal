@@ -25,6 +25,7 @@ assert.match(source, /const group = document[.]createElement\('section'\)/, "Eve
 const governanceCardViews = [...source.matchAll(/\['([^']+)',\s*'fa-[^']+'/g)].map(([, view]) => view);
 assert.deepEqual(governanceCardViews, ['roadmap', 'notifications', 'ai', 'projectAccess', 'audit', 'analytics'], "Advanced Administration must render only the six approved configuration areas.");
 assert.doesNotMatch(source, /function renderTaxonomy|function saveTaxonomy|governanceTaxonomyDocumentTypes/, "Retired legal taxonomy controls must not remain in the Governance client.");
+assert.doesNotMatch(source, /governance[.]roadmap[.]parent|Nhánh cha/, "Roadmap procedures must not expose a parent-branch editor; work items are the procedure's children.");
 assert.doesNotMatch(source, /function renderOrganization|function saveDepartment|governanceDepartmentCode/, "Retired team structure controls must not remain in the Governance client.");
 assert.doesNotMatch(catalog, /governance[.](taxonomy|organization)/, "Retired Governance labels must not remain in the translation catalog.");
 assert.doesNotMatch(source, /HTMLDetailsElement|expandedSections|data-governance-section|document[.]addEventListener\('toggle'/, "Governance must not hide configuration behind disclosure controls.");
@@ -40,6 +41,11 @@ assert.match(source, /state[.]pendingAction/, "Governance actions must reject du
 assert.match(source, /window[.]confirm\(tr\('governance[.]roadmap[.]removeConfirm'/, "Destructive roadmap changes need confirmation.");
 assert.match(source, /listRoadmapRevisions/, "Roadmap revisions must be loaded for the revision selector.");
 assert.match(source, /deleteRoadmapRevision/, "Old roadmap revisions must have a guarded delete action.");
+assert.match(source, /DLEGAL_ROADMAP_STEPS_DATA/, "The roadmap editor must reuse the canonical legal workflow catalog.");
+assert.match(source, /admin-roadmap-work-items/, "Each roadmap procedure must expose its editable work-item section.");
+assert.match(source, /admin-roadmap-work-items-columns/, "Roadmap work-item fields must have visible column labels.");
+assert.match(source, /add-roadmap-work-item/, "Roadmap administrators must be able to add a work item.");
+assert.match(source, /roadmap-work-item-field/, "Roadmap work-item fields must be collected into the saved revision.");
 assert.match(source, /getSharedResourceDownloadUrl/, "Linked Governance resources must remain downloadable.");
 assert.match(source, /className = 'sr-only';[\s\S]*type = 'file'/, "Native file inputs must be visually replaced.");
 assert.match(source, /admin-governance-file-control/, "Governance file inputs must use the shared in-app file control surface.");
@@ -59,6 +65,8 @@ assert.match(styles, /[.]admin-governance-section\s*\{[\s\S]*border-radius:\s*va
 assert.match(styles, /@media\s*\(max-width:\s*620px\)\s*\{[\s\S]*?[.]admin-governance-table\s+[.]admin-governance-row-actions\s*\{[\s\S]*display:\s*grid;[\s\S]*grid-template-columns:\s*repeat\(auto-fit,\s*44px\);/, "Roadmap action icons must wrap instead of overlapping on narrow mobile screens.");
 assert.match(styles, /[.]admin-governance-table\s*\{[\s\S]*table-layout:\s*fixed;/, "Roadmap columns need stable widths.");
 assert.match(styles, /[.]admin-governance-file-control\s*\{[\s\S]*border:\s*1px dashed/, "Governance file pickers must use the app's dashed file-control treatment.");
+assert.match(styles, /[.]admin-roadmap-work-item\s*\{[\s\S]*grid-template-columns:/, "Roadmap work items need a stable editable grid on desktop.");
+assert.match(styles, /@media\s*\(max-width:\s*900px\)\s*\{[\s\S]*?[.]admin-roadmap-work-item\s*\{[\s\S]*grid-template-columns:\s*28px\s+minmax\(0,\s*1fr\)\s+32px;/, "Roadmap work items must stack safely on mobile.");
 assert.match(styles, /[.]admin-governance-switch input\s*\{[\s\S]*opacity:\s*0;/, "The switch must retain a real checkbox for keyboard and assistive technology access.");
 assert.match(styles, /[.]admin-governance-switch input:checked \+ [.]admin-governance-switch-track/, "The switch must visibly represent its enabled state.");
 assert.match(styles, /[.]admin-governance-root [.]auth-input,[\s\S]*font-size:\s*var\(--font-size-compact\);[\s\S]*line-height:\s*var\(--line-height-tight\);/, "Governance controls must use the compact app scale with a consistent control line height.");

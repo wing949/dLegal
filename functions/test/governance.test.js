@@ -356,6 +356,50 @@ test("roadmap governance limits template assets per node", async () => {
   );
 });
 
+test("roadmap stores the full editable work-item catalog per procedure", async () => {
+  const db = new Db();
+  const result = await saveRoadmap({
+    db,
+    actor: owner,
+    nodes: [{
+      id: "cp1",
+      code: "CP1",
+      parentId: "",
+      title: "Giấy tờ pháp lý của Chủ đầu tư",
+      description: "",
+      legalBasis: "",
+      assetIds: [],
+      workItems: [
+        {
+          id: "cp1_item_1",
+          parentId: "",
+          title: "Chuẩn bị hồ sơ",
+          legalBasis: "Luật đầu tư",
+          context: "both",
+          order: 1,
+          active: true,
+        },
+        {
+          id: "cp1_item_2",
+          parentId: "cp1_item_1",
+          title: "Thu thập tài liệu chứng minh",
+          legalBasis: "",
+          context: "kcn",
+          order: 2,
+          active: true,
+        },
+      ],
+      order: 1,
+      active: true,
+    }],
+    expectedRevision: 0,
+    reason: "Lưu đầy đủ đầu việc lộ trình.",
+  });
+  assert.deepEqual(result.nodes[0].workItems.map(item => item.id), ["cp1_item_1", "cp1_item_2"]);
+  assert.equal(result.nodes[0].workItems[1].parentId, "cp1_item_1");
+  assert.equal(result.nodes[0].workItems[1].context, "kcn");
+});
+
 test("roadmap revisions can be selected and old snapshots can be deleted safely", async () => {
   const db = new Db();
   const nodes = [{

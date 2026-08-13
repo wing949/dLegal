@@ -11,6 +11,8 @@ const MAX_REVISION = 1_000_000;
 const MAX_ROADMAP_NODES = 120;
 const MAX_ROADMAP_ASSETS_PER_NODE = 50;
 const MAX_ROADMAP_ASSETS = 500;
+const MAX_ROADMAP_WORK_ITEMS_PER_NODE = 120;
+const MAX_ROADMAP_WORK_ITEMS = 4_000;
 const MAX_DEPARTMENTS = 200;
 const MAX_PROJECT_ACCESS = 2_000;
 const MAX_AUDIT_PAGE = 100;
@@ -167,6 +169,42 @@ function normalizeRoadmapNodes(value) {
     if (!Number.isInteger(order) || order < 0 || order > 10_000) fail("invalid-argument", "Roadmap order is invalid.");
     const rawAssetIds = Array.isArray(item.assetIds) ? item.assetIds : [];
     if (rawAssetIds.length > MAX_ROADMAP_ASSETS_PER_NODE) fail("invalid-argument", "Roadmap node has too many template assets.");
+    const rawWorkItems = Array.isArray(item.workItems) ? item.workItems : [];
+    if (rawWorkItems.length > MAX_ROADMAP_WORK_ITEMS_PER_NODE) fail("invalid-argument", "Roadmap node has too many work items.");
+    const workItemIds = new Set();
+    const workItems = rawWorkItems.map((rawWorkItem, workItemIndex) => {
+      const workItem = asObject(rawWorkItem, "Roadmap work item");
+      const workItemId = id(workItem.id || `${nodeId}_item_${workItemIndex + 1}`, "Roadmap work item id", 120);
+      if (workItemIds.has(workItemId)) fail("invalid-argument", "Roadmap work item ids must be unique.");
+      workItemIds.add(workItemId);
+      const parentWorkItemId = workItem.parentId ? id(workItem.parentId, "Roadmap work item parent id", 120) : "";
+      const itemOrder = Number(workItem.order);
+      if (!Number.isInteger(itemOrder) || itemOrder < 0 || itemOrder > 100_000) fail("invalid-argument", "Roadmap work item order is invalid.");
+      const context = String(workItem.context || "both").trim();
+      if (!["both", "kcn", "non-kcn"].includes(context)) fail("invalid-argument", "Roadmap work item context is invalid.");
+      return {
+        id: workItemId,
+        parentId: parentWorkItemId,
+        title: text(workItem.title ?? workItem.text, "Roadmap work item title", 500, { required: true }),
+        legalBasis: text(workItem.legalBasis ?? workItem.lawBasis, "Roadmap work item legal basis", 1_500, { multiline: true }),
+        context,
+        order: itemOrder,
+        active: workItem.active !== false,
+      };
+    });
+    workItems.forEach(workItem => {
+      if (workItem.parentId && (!workItemIds.has(workItem.parentId) || workItem.parentId === workItem.id)) {
+        fail("invalid-argument", "Roadmap work item parent is invalid.");
+      }
+      const ancestors = new Set([workItem.id]);
+      let current = workItem;
+      while (current.parentId) {
+        if (ancestors.has(current.parentId)) fail("invalid-argument", "Roadmap work items cannot contain a cycle.");
+        ancestors.add(current.parentId);
+        current = workItems.find(candidate => candidate.id === current.parentId);
+        if (!current) break;
+      }
+    });
     return {
       id: nodeId,
       code,
@@ -175,6 +213,7 @@ function normalizeRoadmapNodes(value) {
       description: text(item.description, "Roadmap description", 1_500, { multiline: true }),
       legalBasis: text(item.legalBasis, "Roadmap legal basis", 500, { multiline: true }),
       assetIds: [...new Set(rawAssetIds.map(asset => id(asset, "Roadmap template asset", 360)))],
+      workItems: workItems.sort((left, right) => left.order - right.order || left.id.localeCompare(right.id)),
       order,
       active: item.active !== false,
     };
@@ -182,6 +221,9 @@ function normalizeRoadmapNodes(value) {
   const ids = new Set(nodes.map(node => node.id));
   if (nodes.reduce((total, node) => total + node.assetIds.length, 0) > MAX_ROADMAP_ASSETS) {
     fail("invalid-argument", "Roadmap has too many template assets.");
+  }
+  if (nodes.reduce((total, node) => total + node.workItems.length, 0) > MAX_ROADMAP_WORK_ITEMS) {
+    fail("invalid-argument", "Roadmap has too many work items.");
   }
   nodes.forEach(node => {
     if (node.parentId && (!ids.has(node.parentId) || node.parentId === node.id)) {

@@ -315,6 +315,8 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Trang quản trị gộp thành tab **Mẫu tiến độ / Lộ trình**, có hai tab con **Mẫu tiến độ** và **Mẫu lộ trình**. Lộ trình không còn hiển thị trùng trong thẻ Quản trị nâng cao khi người dùng có quyền quản lý Mẫu tiến độ; thẻ Quản trị nâng cao vẫn giữ các cấu hình vận hành còn lại.
 - Mỗi lần lưu Mẫu tiến độ tạo snapshot bất biến trong `dlegal_schedule_templates/default/revisions/{revision}`; mỗi lần lưu Lộ trình tạo snapshot trong `dlegal_governance_settings/roadmap/revisions/{revision}`. Dropdown revision cho phép xem, áp dụng lại thành một revision mới và xóa revision cũ.
 - Revision hiện hành không thể xóa. Xóa chỉ gỡ snapshot lịch sử, không ảnh hưởng dự án đã tạo vì dự án đã nhận bản sao độc lập. Các RPC mới đều yêu cầu quyền quản lý tương ứng và ghi audit khi xóa.
+- Mẫu lộ trình hiện hiển thị toàn bộ đầu việc chuẩn đang có trong `assets/js/data/roadmap-steps.js` dưới từng thủ tục (bao gồm đầu việc con, căn cứ pháp lý và phạm vi KCN/CCN). Owner/Admin có thể sửa tên, căn cứ, phạm vi, bật/tắt, thêm hoặc xóa đầu việc; dữ liệu được lưu cùng revision roadmap qua `saveRoadmap` và backend giới hạn kích thước/ID/chu trình.
+- UI lộ trình không còn biên tập “Nhánh cha” cho thủ tục; quan hệ cha/con chỉ dùng trong danh sách đầu việc. Các trường `parentId` cũ của thủ tục vẫn được giữ khi lưu để không phá dữ liệu lịch sử.
 
 
 
