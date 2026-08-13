@@ -1482,3 +1482,6 @@ const STEPS_DATA = [
     ]
   }
 ];
+
+// The admin editor reuses the same canonical legal workflow instead of maintaining a second task catalog.
+window.DLEGAL_ROADMAP_STEPS_DATA = STEPS_DATA;
