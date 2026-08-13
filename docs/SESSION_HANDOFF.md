@@ -281,6 +281,8 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   13. **Header bảng Lộ trình phẳng trong suốt (Chuẩn Hình 2)**: Chuyển background của hàng tiêu đề bảng (`MÃ`, `NHÁNH CHA`, `TÊN LỘ TRÌNH`, `BIỂU MẪU`) về `background: transparent !important;`, giúp tiêu đề đồng màu nền trắng phẳng với khung card.
   14. **Tăng width cột Nhánh cha (+50%)**: Tăng chiều rộng cột *Nhánh cha* lên **`155px`** (từ `105px`) và co hẹp tương ứng cột *Tên lộ trình* (`334px`), giúp ô dropdown chọn nhánh cha hiển thị cực kỳ thoải mái và rõ ràng.
   15. **Tooltip (i) bên cạnh Cảnh báo thời hạn**: Loại bỏ khung thông báo xanh rườm rà, thay bằng biểu tượng thông tin `(i)` (`.admin-governance-info-tooltip`) nằm ngay bên cạnh tiêu đề *"Cảnh báo thời hạn"*, rê chuột hiển thị đầy đủ thông điệp hướng dẫn tự động.
+  16. **Icon thẳng hàng dọc 100%**: Căn thẳng hàng dọc tuyệt đối giữa icon tiêu đề chính phía trên và các icon sub-block phía dưới (*Cái chuông*, *Cây đũa thần*, *Khiên bảo vệ*) với cùng padding-left `14px` và kích thước chuẩn `28px x 28px`.
+  17. **Tách "Truy cập theo dự án" sang Cột 1**: Chuyển phân khu *Truy cập theo dự án* sang nằm trong **Cột 1** (sát bên dưới phân khu Lộ trình & biểu mẫu pháp lý), giúp bố cục 2 cột đạt trạng thái cân bằng tuyệt đối về chiều cao và độ thẩm mỹ.
 - Đã chạy thành công bộ test UI & Design System (`npm run test:ui-design` - **PASS 100%**).
 
 
