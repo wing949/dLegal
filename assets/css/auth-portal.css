@@ -1823,7 +1823,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: grid;
     gap: 12px;
     padding: 12px;
-    align-items: start;
+    align-items: stretch;
 }
 
 .admin-governance-section {

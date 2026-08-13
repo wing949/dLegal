@@ -318,6 +318,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Mẫu lộ trình hiện hiển thị toàn bộ đầu việc chuẩn đang có trong `assets/js/data/roadmap-steps.js` dưới từng thủ tục (bao gồm đầu việc con, căn cứ pháp lý và phạm vi KCN/CCN). Owner/Admin có thể sửa tên, căn cứ, phạm vi, bật/tắt, thêm hoặc xóa đầu việc; dữ liệu được lưu cùng revision roadmap qua `saveRoadmap` và backend giới hạn kích thước/ID/chu trình.
 - UI lộ trình không còn biên tập “Nhánh cha” cho thủ tục; quan hệ cha/con chỉ dùng trong danh sách đầu việc. Các trường `parentId` cũ của thủ tục vẫn được giữ khi lưu để không phá dữ liệu lịch sử.
 
+## 20. Gom Cấu hình AI với Truy cập theo dự án (13/08/2026)
+
+- Khối **Cấu hình AI và tri thức nội bộ** được đưa về cùng card với **Truy cập theo dự án** ở cột trái để hai nhóm quyền và ngữ cảnh quản trị nằm cùng một khu vực.
+- Cột phải chỉ còn **Cảnh báo thời hạn**, tránh tiêu đề AI xuất hiện ở hai nơi và giúp phân khu rõ ràng hơn.
+- Lưới Governance desktop dùng `align-items: stretch` để hai card trái/phải có cùng chiều cao; breakpoint mobile vẫn giữ bố cục một cột và không thay đổi typography.
+
 
 
 
