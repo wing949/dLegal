@@ -3719,6 +3719,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    padding: 10px 14px 14px 14px;
 }
 
 .admin-governance-sub-block {
@@ -3737,13 +3738,15 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-governance-sub-head {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
 }
 
 .admin-governance-sub-head i {
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    border-radius: var(--radius-control);
     background: var(--auth-blue-soft);
     color: var(--auth-blue);
     display: grid;
