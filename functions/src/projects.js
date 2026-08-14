@@ -13,6 +13,7 @@ const {
   tombstoneIdForProject,
 } = require("./deleted-projects");
 const { hasProjectEditorAccess } = require("./governance");
+const ProjectRequirements = require("../../assets/js/data/project-requirements");
 
 const MAX_PROJECTS = 200;
 const MAX_AGGREGATE_BYTES = 450 * 1024;
@@ -29,6 +30,43 @@ const MAX_CUSTOM_PROJECT_WORKFLOW_STEPS = 12;
 const MAX_PROJECT_WORKFLOW_STEPS = DEFAULT_PROJECT_WORKFLOW_STEP_IDS.length + MAX_CUSTOM_PROJECT_WORKFLOW_STEPS;
 const PROJECT_SCHEDULE_COLLECTION = "dlegal_project_schedules";
 const MAX_WORKFLOW_ITEMS_PER_STEP = 120;
+
+function normalizeProjectWorkflowRequirements(project, workflowStepIds, customWorkflowSteps) {
+  const hasRequirementInput = project && (
+    Object.hasOwn(project, "workflowRequirementProfile") ||
+    Object.hasOwn(project, "landAreaHa") ||
+    Object.hasOwn(project, "constructionGroup") ||
+    Object.hasOwn(project, "planningRoute") ||
+    Object.hasOwn(project, "permitAssessment")
+  );
+  if (!hasRequirementInput) return;
+  const derived = ProjectRequirements.deriveProjectRequirements({
+    scaleDescription: project.scaleDescription,
+    landAreaHa: project.landAreaHa,
+    constructionGroup: project.constructionGroup,
+    planningRoute: project.planningRoute,
+    permitAssessment: project.permitAssessment,
+    hasApprovedUpperPlan: project.hasApprovedUpperPlan,
+    singleInvestor: project.singleInvestor,
+  });
+  const actualIds = new Set(workflowStepIds.map(String));
+  const expectedCanonicalIds = new Set(derived.workflowStepIds.map(String));
+  if ([...expectedCanonicalIds].some(stepId => !actualIds.has(stepId))) {
+    fail("invalid-argument", "Lộ trình dự án chưa áp dụng đủ thủ tục theo thông tin đầu vào.");
+  }
+  if (!derived.permit.includeStep && actualIds.has("8")) {
+    fail("invalid-argument", "Dự án đã xác nhận miễn GPXD không được giữ bước GPXD trong lộ trình khởi tạo.");
+  }
+  project.workflowRequirementProfile = derived;
+  project.workflowStepOverrides = derived.workflowStepOverrides;
+  project.landAreaHa = derived.input.landAreaHa;
+  project.constructionGroup = derived.input.constructionGroup;
+  project.planningRoute = derived.input.planningRoute;
+  project.permitAssessment = derived.input.permitAssessment;
+  project.hasApprovedUpperPlan = derived.input.hasApprovedUpperPlan;
+  project.singleInvestor = derived.input.singleInvestor;
+  void customWorkflowSteps;
+}
 
 function normalizeExpectedRevision(value) {
   if (!Number.isInteger(value) || value < 0 || value > 1000000) {
@@ -199,6 +237,7 @@ function normalizeProjects(value) {
       delete project.customWorkflowSteps;
     }
     project.workflowStepIds = normalizeProjectWorkflowStepIds(project.workflowStepIds, customWorkflowSteps);
+    normalizeProjectWorkflowRequirements(project, project.workflowStepIds, customWorkflowSteps);
     const workflowWorkItems = normalizeProjectWorkflowItems(project.workflowWorkItems, project.workflowStepIds, customWorkflowSteps);
     if (workflowWorkItems === undefined) delete project.workflowWorkItems;
     else project.workflowWorkItems = workflowWorkItems;
@@ -933,6 +972,7 @@ module.exports = {
   cloneSafeJson,
   normalizeExpectedRevision,
   normalizeProjectCommentInput,
+  normalizeProjectWorkflowRequirements,
   normalizeProjectWorkflowStepIds,
   normalizeCustomWorkflowSteps,
   normalizeProjects,

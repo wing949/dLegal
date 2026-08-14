@@ -176,7 +176,8 @@
     }
 
     .tracker-create-fields .tracker-create-field-row,
-    .tracker-create-panel h3 {
+    .tracker-create-panel h3,
+    .tracker-create-fields .tracker-create-requirements-preview {
         grid-column: 1 / -1;
     }
 

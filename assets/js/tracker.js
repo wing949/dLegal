@@ -823,6 +823,30 @@ function renderProjectCreationSchedulePreview() {
     // lựa chọn hoặc ngày mốc nên không có phần xem trước cần render.
 }
 
+function buildProjectCreationTemplateForRequirements(template, requirements) {
+    if (!template || !requirements) return template;
+    const allowedCanonical = new Set((requirements.workflowStepIds || []).map(String));
+    const workflowStepIds = (template.workflowStepIds || [])
+        .map(String)
+        .filter(stepId => !['1', '2', '3', '4', '5', '6', '7', '8'].includes(stepId) || allowedCanonical.has(stepId));
+    const safeIds = workflowStepIds.length ? workflowStepIds : ['1'];
+    const tasks = Object.fromEntries(safeIds.map(stepId => {
+        const task = template.tasks?.[stepId];
+        return [stepId, task ? { ...task, dependencies: Array.isArray(task.dependencies) ? task.dependencies.map(dependency => ({ ...dependency })) : [] } : null];
+    }).filter(([, task]) => task));
+    const enabled = new Set(safeIds);
+    Object.values(tasks).forEach(task => {
+        task.dependencies = (Array.isArray(task.dependencies) ? task.dependencies : [])
+            .filter(dependency => enabled.has(String(dependency.predecessorId)));
+    });
+    return {
+        ...template,
+        workflowStepIds: safeIds,
+        anchorStepId: safeIds.includes(String(template.anchorStepId)) ? template.anchorStepId : safeIds[0],
+        tasks
+    };
+}
+
 async function ensureProjectCreationScheduleTemplate({ force = false } = {}) {
     if (!force && (projectCreationScheduleState.status === 'loading' || projectCreationScheduleState.status === 'ready')) {
         renderProjectCreationSchedulePreview();
@@ -927,8 +951,14 @@ function getProjectCustomWorkflowSteps(project) {
 
 function getProjectWorkflowAvailableSteps(project) {
     const customSteps = getProjectCustomWorkflowSteps(project);
+    const stepOverrides = project?.workflowStepOverrides && typeof project.workflowStepOverrides === 'object'
+        ? project.workflowStepOverrides
+        : {};
     return [
-        ...STEPS_DATA.filter(step => TRACKER_STEP_IDS.includes(step.id)),
+        ...STEPS_DATA.filter(step => TRACKER_STEP_IDS.includes(step.id)).map(step => ({
+            ...step,
+            title: String(stepOverrides[String(step.id)]?.title || step.title || '').trim() || step.title
+        })),
         ...Object.keys(customSteps)
             .sort((left, right) => Number(left) - Number(right))
             .map(rawStepId => ({
@@ -5220,6 +5250,63 @@ function getSimulationContext() {
         wastewater: document.getElementById('simWastewater')?.value || 'all',
         air: document.getElementById('simAir')?.value || 'small'
     };
+}
+
+function getNewProjectRequirementInput() {
+    return {
+        scaleDescription: document.getElementById('newProjScaleDescription')?.value || '',
+        landAreaHa: document.getElementById('newProjLandAreaHa')?.value || '',
+        constructionGroup: document.getElementById('newProjConstructionGroup')?.value || 'other',
+        planningRoute: document.getElementById('newProjPlanningRoute')?.value || 'auto',
+        permitAssessment: document.getElementById('newProjPermitAssessment')?.value || 'auto',
+        hasApprovedUpperPlan: document.getElementById('newProjHasApprovedUpperPlan')?.value || 'unknown',
+        singleInvestor: document.getElementById('newProjSingleInvestor')?.value || 'unknown'
+    };
+}
+
+function getNewProjectRequirements() {
+    return window.DLegalProjectRequirements?.deriveProjectRequirements?.(getNewProjectRequirementInput()) || null;
+}
+
+function renderNewProjectRequirementsPreview() {
+    const holder = document.getElementById('newProjRequirementsPreview');
+    const list = holder?.querySelector('.tracker-create-requirements-list');
+    if (!holder || !list) return;
+    const requirements = getNewProjectRequirements();
+    if (!requirements) return;
+    const planningTone = requirements.planning.requiresReview ? 'Cần rà soát' : 'Đề xuất';
+    const permitTone = requirements.permit.includeStep ? 'Giữ bước' : 'Tạm ẩn bước';
+    list.innerHTML = `
+        <div class="tracker-create-requirement">
+            <strong>Bước 2 · ${escapeHtml(requirements.planning.title)} <small>${escapeHtml(planningTone)}</small></strong>
+            <small>${escapeHtml(requirements.planning.basis)}</small>
+        </div>
+        <div class="tracker-create-requirement">
+            <strong>Bước 8 · Giấy phép xây dựng <small>${escapeHtml(permitTone)}</small></strong>
+            <small>${escapeHtml(requirements.permit.basis)}</small>
+        </div>
+        <div class="tracker-create-requirement">
+            <strong>${requirements.workflowStepIds.length} bước thủ tục sẽ được tạo</strong>
+            <small>Hệ thống lưu cả quyết định đầu vào để có thể rà soát và điều chỉnh sau.</small>
+        </div>
+    `;
+}
+
+if (typeof document !== 'undefined') {
+    const setupNewProjectRequirementsPreview = () => {
+        const panel = document.getElementById('trackerCreatePanel');
+        if (!panel || panel.dataset.requirementsBound === 'true') return;
+        panel.dataset.requirementsBound = 'true';
+        panel.addEventListener('input', event => {
+            if (event.target.matches('#newProjScaleDescription, #newProjLandAreaHa')) renderNewProjectRequirementsPreview();
+        });
+        panel.addEventListener('change', event => {
+            if (event.target.matches('select')) renderNewProjectRequirementsPreview();
+        });
+        renderNewProjectRequirementsPreview();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupNewProjectRequirementsPreview, { once: true });
+    else setupNewProjectRequirementsPreview();
 }
 
 function shouldShowLegalItem(text, stepId, context) {
@@ -11456,6 +11543,12 @@ async function createNewProject() {
     const industrialPark = document.getElementById('newProjIndustrialPark')?.value.trim() || '';
     const industrialZoneId = String(document.getElementById('newProjIndustrialPark')?.dataset.industrialZoneId || '').trim();
     const scaleDescription = document.getElementById('newProjScaleDescription')?.value.trim() || '';
+    const landAreaHa = document.getElementById('newProjLandAreaHa')?.value || '';
+    const constructionGroup = document.getElementById('newProjConstructionGroup')?.value || 'other';
+    const planningRoute = document.getElementById('newProjPlanningRoute')?.value || 'auto';
+    const permitAssessment = document.getElementById('newProjPermitAssessment')?.value || 'auto';
+    const hasApprovedUpperPlan = document.getElementById('newProjHasApprovedUpperPlan')?.value || 'unknown';
+    const singleInvestor = document.getElementById('newProjSingleInvestor')?.value || 'unknown';
     const province = document.getElementById('newProjProvince')?.value || '';
     const scale = document.getElementById('newProjScale').value;
     const constructionLevel = document.getElementById('newProjConstructionLevel')?.value || 'cap-ii';
@@ -11489,6 +11582,21 @@ async function createNewProject() {
         return;
     }
 
+    const requirementsApi = window.DLegalProjectRequirements;
+    const workflowRequirements = requirementsApi?.deriveProjectRequirements?.({
+        scaleDescription,
+        landAreaHa,
+        constructionGroup,
+        planningRoute,
+        permitAssessment,
+        hasApprovedUpperPlan,
+        singleInvestor
+    });
+    if (!workflowRequirements) {
+        alert('Bộ suy luận thủ tục chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
+        return;
+    }
+
     let scheduleSetup;
     try {
         const template = projectCreationScheduleState.template
@@ -11499,7 +11607,7 @@ async function createNewProject() {
         }
         scheduleSetup = buildProjectCreationScheduleSetup({
             mode: PROJECT_CREATION_SCHEDULE_MODE.TEMPLATE,
-            template,
+            template: buildProjectCreationTemplateForRequirements(template, workflowRequirements),
             anchorDate: formatDateInputValue(getLocalToday()),
             appliedAt: new Date().toISOString()
         });
@@ -11528,6 +11636,14 @@ async function createNewProject() {
         location: industrialPark ? 'kcn' : 'non-kcn',
         scale: scale,
         constructionLevel: constructionLevel,
+        landAreaHa: workflowRequirements.input.landAreaHa,
+        constructionGroup: workflowRequirements.input.constructionGroup,
+        planningRoute: workflowRequirements.input.planningRoute,
+        permitAssessment: workflowRequirements.input.permitAssessment,
+        hasApprovedUpperPlan: workflowRequirements.input.hasApprovedUpperPlan,
+        singleInvestor: workflowRequirements.input.singleInvestor,
+        workflowRequirementProfile: workflowRequirements,
+        workflowStepOverrides: workflowRequirements.workflowStepOverrides,
         activeStep: scheduleSetup.workflowStepIds[0] || 1,
         startDate: scheduleSetup.startDates[String(scheduleSetup.workflowStepIds[0] || '')] || '',
         wastewater: 'direct',
@@ -11611,12 +11727,19 @@ async function createNewProject() {
     delete document.getElementById('newProjIndustrialPark').dataset.industrialZoneId;
     delete document.getElementById('newProjIndustrialPark').dataset.industrialZoneName;
     document.getElementById('newProjScaleDescription').value = '';
+    const landAreaInput = document.getElementById('newProjLandAreaHa');
+    if (landAreaInput) landAreaInput.value = '';
     if (logoInput) logoInput.value = '';
     if (renderingInput) renderingInput.value = '';
     const provinceSelect = document.getElementById('newProjProvince');
     if (provinceSelect) provinceSelect.value = '';
     const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
     if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
+    ['newProjConstructionGroup', 'newProjPlanningRoute', 'newProjPermitAssessment', 'newProjHasApprovedUpperPlan', 'newProjSingleInvestor']
+        .forEach(id => {
+            const input = document.getElementById(id);
+            if (input) input.selectedIndex = 0;
+        });
     renderTracker();
     selectProject(newId);
 }

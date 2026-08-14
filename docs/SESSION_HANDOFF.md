@@ -365,6 +365,14 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Nút **Áp dụng revision** đổi thành **Áp dụng**; nút **Lưu mẫu tiến độ** đổi thành **Lưu mẫu**. Bản dịch tĩnh `vi`/`en`/`zh-CN` được cập nhật đồng bộ.
 - Chỉ thay đổi bố cục thanh thao tác; tỷ lệ Danh sách thủ tục/Gantt và bố cục mobile giữ nguyên.
 
+## 27. Tự suy luận thủ tục khi khởi tạo dự án (14/08/2026)
+
+- Form **Khởi tạo dự án mới** nhận thêm diện tích đất (ha), nhóm công trình, nhánh quy hoạch, đánh giá GPXD, tình trạng quy hoạch cấp trên và mô hình một chủ đầu tư.
+- Bộ suy luận dùng chung tại `assets/js/data/project-requirements.js` được gọi ở client và backend. Với dữ liệu đủ, hệ thống đề xuất **Quy hoạch tổng mặt bằng** hoặc **Quy hoạch chi tiết xây dựng 1/500**; nếu thiếu dữ liệu thì giữ nhánh hiện hữu và yêu cầu rà soát.
+- Bước GPXD chỉ bị loại khỏi lộ trình khi người dùng chọn **Đã xác nhận miễn GPXD**. Mặc định và lựa chọn “có dấu hiệu miễn” vẫn giữ bước để tránh kết luận pháp lý tự động khi chưa có căn cứ.
+- Dự án mới lưu `workflowRequirementProfile`, `workflowStepOverrides` và các đầu vào chuẩn hóa; backend kiểm tra lộ trình nhận được khớp quyết định trước khi ghi Firestore. Dự án cũ không có các trường này vẫn được đọc tương thích.
+- Preview form đã kiểm tra không tràn tại 1366px, 390px và 360px; test chính: `functions/test/project-requirements.test.js`, `npm run test:ui-design`, `npm run test:i18n`.
+
 
 
 
