@@ -424,6 +424,13 @@ assert.match(chatbot, /historyProof:\s*normalizeHistoryProof\(message[.]historyP
 assert.match(chatbot, /historyProof:\s*normalizeHistoryProof\(data[.]historyProof\)/);
 assert.match(authUi, /sendPasswordReset\(email\)/);
 assert.match(authClient, /await waitForPersistence\(\);\s*if \(typeof auth[?][.]authStateReady/);
+assert.match(authCss, /@media\s*\(max-width:\s*620px\)\s*\{[\s\S]*?[.]admin-governance-access-grid,[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\);/, 'Quyền theo dự án phải xếp một cột trên mobile.');
+assert.match(authCss, /@media\s*\(max-width:\s*620px\)\s*\{[\s\S]*?[.]admin-governance-template-list\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\);/, 'Các mẫu thông báo phải xếp một cột trên mobile.');
+assert.match(authCss, /@media\s*\(max-width:\s*620px\)\s*\{[\s\S]*?[.]admin-schedule-step-controls\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*74px\s+minmax\(0,\s*1fr\);/, 'Điều khiển mẫu tiến độ phải có vùng phụ thuộc riêng trên mobile.');
+assert.match(authCss, /@media\s*\(max-width:\s*620px\)\s*\{[\s\S]*?[.]admin-schedule-dependency-line\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+64px\s+64px\s+44px;/, 'Các ô phụ thuộc mẫu tiến độ không được rơi vào cột checkbox trên mobile.');
+assert.match(authCss, /@media\s*\(max-width:\s*620px\)\s*\{[\s\S]*?[.]admin-topbar\s+[.]admin-user-copy\s*\{[\s\S]*?display:\s*none;/, 'Header quản trị phải thu gọn thông tin người dùng trên mobile.');
+assert.match(authCss, /@media\s*\(max-width:\s*620px\)\s*\{[\s\S]*?[.]admin-stats\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/, 'Ba thẻ thống kê quản trị phải nằm cùng một hàng trên mobile.');
+assert.match(authCss, /@media\s*\(max-width:\s*620px\)\s*\{[\s\S]*?[.]admin-toolbar-group,[\s\S]*?[.]admin-toolbar-actions\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/, 'Bộ lọc và nhóm thao tác quản trị phải chia thành hai hàng ba cột trên mobile.');
 
 assert.equal(firebaseJson.auth.providers.emailPassword, true);
 assert.equal(Object.hasOwn(firebaseJson.auth.providers, 'googleSignIn'), false);

@@ -480,6 +480,7 @@
         revisionLabel.textContent = tr('governance.revision.label', 'Revision lộ trình');
         const revisionSelect = document.createElement('select');
         revisionSelect.className = 'auth-select';
+        revisionSelect.setAttribute('aria-label', tr('governance.revision.label', 'Revision lộ trình'));
         revisionSelect.dataset.roadmapRevisionSelect = 'true';
         const revisions = state.roadmapRevisions.length
             ? state.roadmapRevisions
@@ -493,8 +494,12 @@
         });
         revisionSelect.value = String(state.overview?.roadmap?.revision || revisions[0]?.revision || 0);
         const applyRevision = button(tr('governance.revision.apply', 'Áp dụng revision'), 'apply-roadmap-revision', 'rotate', true);
+        applyRevision.setAttribute('aria-label', tr('governance.revision.apply', 'Áp dụng revision'));
+        applyRevision.title = tr('governance.revision.apply', 'Áp dụng revision');
         applyRevision.dataset.revision = revisionSelect.value;
         const deleteRevision = button(tr('governance.revision.delete', 'Xóa revision'), 'delete-roadmap-revision', 'trash-can', true);
+        deleteRevision.setAttribute('aria-label', tr('governance.revision.delete', 'Xóa revision'));
+        deleteRevision.title = tr('governance.revision.delete', 'Xóa revision');
         deleteRevision.dataset.revision = revisionSelect.value;
         deleteRevision.disabled = Number(revisionSelect.value) === Number(state.overview?.roadmap?.revision || 0) || Number(revisionSelect.value) < 1;
         revisionSelect.addEventListener('change', () => {
@@ -503,10 +508,13 @@
             deleteRevision.disabled = Number(revisionSelect.value) === Number(state.overview?.roadmap?.revision || 0) || Number(revisionSelect.value) < 1;
         });
         revisionBar.append(revisionLabel, revisionSelect, applyRevision, deleteRevision);
+        const addRoadmapButton = button(tr('governance.roadmap.add', 'Thêm thủ tục'), 'add-roadmap-node', 'plus', true);
+        addRoadmapButton.setAttribute('aria-label', tr('governance.roadmap.add', 'Thêm thủ tục'));
+        addRoadmapButton.title = tr('governance.roadmap.add', 'Thêm thủ tục');
         panel.append(sectionHeader(
             tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'),
             tr('governance.roadmap.description', 'Quản lý thủ tục, toàn bộ đầu việc và biểu mẫu áp dụng cho Tổng quan dự án.'),
-            renderingGroupedSection ? [] : [revisionBar, button(tr('governance.roadmap.add', 'Thêm thủ tục'), 'add-roadmap-node', 'plus', true)]
+            renderingGroupedSection ? [] : [revisionBar, addRoadmapButton]
         ));
         const tableWrap = document.createElement('div');
         tableWrap.className = 'admin-table-wrap admin-governance-table-wrap';

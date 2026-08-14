@@ -30,7 +30,7 @@ assert(
     'Mobile stylesheet cache version must include the industrial-zone touch target styles.'
 );
 assert(
-    /assets\/css\/auth-portal\.css\?v=20260811-08/.test(adminHtml),
+    /assets\/css\/auth-portal\.css\?v=20260814-01/.test(adminHtml),
     'Admin stylesheet cache version must include the industrial-zone action touch target styles.'
 );
 assert(

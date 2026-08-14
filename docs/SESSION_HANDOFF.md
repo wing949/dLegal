@@ -373,6 +373,14 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Dự án mới lưu `workflowRequirementProfile`, `workflowStepOverrides` và các đầu vào chuẩn hóa; backend kiểm tra lộ trình nhận được khớp quyết định trước khi ghi Firestore. Dự án cũ không có các trường này vẫn được đọc tương thích.
 - Preview form đã kiểm tra không tràn tại 1366px, 390px và 360px; test chính: `functions/test/project-requirements.test.js`, `npm run test:ui-design`, `npm run test:i18n`.
 
+## 28. Thu gọn giao diện quản trị mobile (14/08/2026)
+
+- Panel Người dùng trên mobile hiển thị ba thẻ thống kê trên cùng một hàng; nhóm tìm kiếm/bộ lọc và nhóm thao tác chia thành hai hàng, mỗi hàng ba ô, không ảnh hưởng bố cục Desktop.
+- Thanh Revision của Lộ trình trên mobile gom ô chọn revision, áp dụng, xóa và thêm thủ tục về một hàng nút gọn; nút biểu tượng vẫn có `aria-label`/tooltip đầy đủ.
+- Các dòng CP của Lộ trình xếp Mã và Tên lộ trình cùng hàng, Thao tác ở hàng kế tiếp; các lưới Governance dài, mẫu thông báo và quyền theo dự án tiếp tục xếp dọc ở 390/360px.
+- Mẫu tiến độ mobile có vùng điều khiển phụ thuộc riêng, không còn làm select rơi vào cột checkbox rộng 28px; Gantt chỉ cuộn bên trong panel khi timeline cần chiều rộng tối thiểu.
+- Kiểm tra fixture tại 390px và 360px không có horizontal overflow; Desktop 1280/1366/1920 giữ nguyên selector ngoài breakpoint mobile.
+
 
 
 

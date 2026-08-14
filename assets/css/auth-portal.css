@@ -4126,3 +4126,248 @@ body.auth-page.auth-landing-page .auth-login-shell {
     font-size: var(--font-size-xs);
     color: var(--auth-muted);
 }
+
+@media (max-width: 620px) {
+    .admin-topbar-actions {
+        min-width: 0;
+        gap: 6px;
+    }
+
+    .admin-topbar .dlegal-language-trigger,
+    .admin-topbar .admin-icon-button {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+    }
+
+    .admin-topbar .admin-user-chip {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        box-sizing: border-box;
+        justify-content: center;
+        padding: 4px;
+    }
+
+    .admin-topbar .admin-user-copy {
+        display: none;
+    }
+
+    .admin-section-tab,
+    .admin-template-subtabs button,
+    .admin-schedule-mobile-tabs button {
+        min-height: 44px;
+    }
+
+    .admin-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .admin-stat {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+        padding: 11px;
+    }
+
+    .admin-stat-copy {
+        min-width: 0;
+        width: 100%;
+    }
+
+    #memberAdminPanel .admin-toolbar-group,
+    #memberAdminPanel .admin-toolbar-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    #memberAdminPanel .admin-toolbar-group {
+        align-items: stretch;
+    }
+
+    #memberAdminPanel .admin-toolbar-actions {
+        align-items: stretch;
+    }
+
+    #memberAdminPanel .admin-search,
+    #memberAdminPanel .admin-filter,
+    #memberAdminPanel .admin-toolbar-actions > .auth-button,
+    #memberAdminPanel .admin-primary-actions .auth-button {
+        width: 100%;
+        min-width: 0;
+    }
+
+    #memberAdminPanel .admin-primary-actions {
+        display: contents;
+    }
+
+    .admin-governance-access-grid,
+    .admin-governance-template-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-governance-access-grid {
+        align-items: stretch;
+    }
+
+    .admin-governance-access-grid .auth-button {
+        width: 100%;
+    }
+
+    .admin-governance-root .auth-input,
+    .admin-governance-root .auth-select,
+    .admin-governance-root select,
+    .admin-governance-root input[type="text"] {
+        min-height: 44px;
+        height: 44px;
+    }
+
+    .admin-governance-file-control {
+        min-height: 44px;
+        height: auto;
+        align-items: flex-start;
+        padding-block: 7px;
+        white-space: normal;
+    }
+
+    .admin-roadmap-work-item .auth-input,
+    .admin-roadmap-work-item .auth-select {
+        min-height: 44px;
+        height: 44px;
+    }
+
+    .admin-schedule-grid-row {
+        grid-template-columns: 28px minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-items: start;
+    }
+
+    .admin-schedule-step-toggle {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .admin-schedule-step-title {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .admin-schedule-step-controls {
+        display: grid;
+        grid-column: 2;
+        grid-row: 2;
+        grid-template-columns: 74px minmax(0, 1fr);
+        align-items: start;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .admin-schedule-dependencies {
+        display: grid;
+        grid-column: 2;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .admin-schedule-dependency-line {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 64px 64px 44px;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .admin-schedule-dependency-line select,
+    .admin-schedule-dependency-line input,
+    .admin-schedule-add-dependency,
+    .admin-schedule-remove-dependency {
+        width: 100%;
+        min-height: 44px;
+        height: 44px;
+    }
+
+    .auth-dialog {
+        width: calc(100% - 24px);
+        max-height: calc(100dvh - 24px);
+    }
+
+    .auth-dialog-close {
+        width: 44px;
+        height: 44px;
+    }
+
+    .admin-governance-section-head > .admin-toolbar-actions:has(.admin-governance-revision-bar) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
+        width: 100%;
+        align-items: stretch;
+        gap: 6px;
+    }
+
+    .admin-governance-section-head > .admin-toolbar-actions:has(.admin-governance-revision-bar) > .admin-governance-revision-bar {
+        display: contents;
+    }
+
+    .admin-governance-section-head > .admin-toolbar-actions:has(.admin-governance-revision-bar) .auth-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .admin-governance-section-head > .admin-toolbar-actions:has(.admin-governance-revision-bar) .auth-select {
+        width: 100%;
+        min-width: 0;
+        flex: 0 1 auto;
+    }
+
+    .admin-governance-section-head > .admin-toolbar-actions:has(.admin-governance-revision-bar) > .auth-button,
+    .admin-governance-section-head > .admin-toolbar-actions:has(.admin-governance-revision-bar) .admin-governance-revision-bar .auth-button {
+        width: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        height: 44px;
+        padding: 0;
+        color: transparent;
+    }
+
+    .admin-governance-section-head > .admin-toolbar-actions:has(.admin-governance-revision-bar) .auth-button i {
+        font-size: var(--font-size-sm);
+        color: var(--auth-text);
+    }
+
+    .admin-governance-section-head > .admin-toolbar-actions > .auth-button {
+        width: 100%;
+    }
+
+    .admin-governance-table tbody tr[data-roadmap-row="main"] {
+        grid-template-columns: 72px minmax(0, 1fr);
+        align-items: end;
+    }
+
+    .admin-governance-table tbody tr[data-roadmap-row="main"] td {
+        min-width: 0;
+    }
+
+    .admin-governance-table tbody tr[data-roadmap-row="main"] td:nth-child(1) {
+        grid-column: 1;
+    }
+
+    .admin-governance-table tbody tr[data-roadmap-row="main"] td:nth-child(2) {
+        grid-column: 2;
+    }
+
+    .admin-governance-table tbody tr[data-roadmap-row="main"] td:nth-child(3) {
+        grid-column: 1 / -1;
+    }
+
+    .admin-governance-table tbody tr[data-roadmap-row="main"] .admin-governance-row-actions {
+        grid-template-columns: repeat(4, 44px);
+        justify-content: start;
+    }
+}
