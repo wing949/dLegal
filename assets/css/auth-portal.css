@@ -4243,6 +4243,47 @@ body.auth-page.auth-landing-page .auth-login-shell {
         align-items: start;
     }
 
+    .admin-schedule-template-header {
+        height: auto;
+        min-height: 0;
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .admin-schedule-template-copy {
+        flex: 0 0 auto;
+    }
+
+    .admin-schedule-template-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        justify-content: initial;
+        gap: 8px;
+        flex: 0 0 auto;
+        min-height: 0;
+    }
+
+    .admin-schedule-template-actions .admin-schedule-revision-field,
+    .admin-schedule-template-actions .admin-schedule-reason-field,
+    .admin-schedule-template-actions .admin-schedule-anchor-field {
+        grid-column: 1 / -1;
+    }
+
+    .admin-schedule-template-actions .admin-schedule-revision-field,
+    .admin-schedule-template-actions .admin-schedule-reason-field {
+        width: auto;
+    }
+
+    .admin-schedule-template-actions .auth-button {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .admin-schedule-template-card #scheduleTemplateEditor {
+        min-width: 0;
+    }
+
     .admin-schedule-step-toggle {
         grid-column: 1;
         grid-row: 1;
@@ -4272,9 +4313,13 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-schedule-dependency-line {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 64px 64px 44px;
+        grid-template-columns: minmax(0, 1fr) 52px 52px 44px;
         gap: 6px;
         min-width: 0;
+    }
+
+    .admin-schedule-dependency-line.is-empty:not(:has(> button)) {
+        grid-template-columns: minmax(0, 1fr) 52px 52px;
     }
 
     .admin-schedule-dependency-line select,

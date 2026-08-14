@@ -381,6 +381,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Mẫu tiến độ mobile có vùng điều khiển phụ thuộc riêng, không còn làm select rơi vào cột checkbox rộng 28px; Gantt chỉ cuộn bên trong panel khi timeline cần chiều rộng tối thiểu.
 - Kiểm tra fixture tại 390px và 360px không có horizontal overflow; Desktop 1280/1366/1920 giữ nguyên selector ngoài breakpoint mobile.
 
+## 29. Sửa Mẫu tiến độ mobile (14/08/2026)
+
+- Header **Mẫu tiến độ** trên mobile tự co theo nội dung; Revision, Áp dụng, Xóa revision, Lý do cập nhật, Lưu mẫu và Làm mới không còn tạo khoảng trống dọc lớn, các nút thao tác nằm lưới hai cột.
+- Dòng phụ thuộc dùng kích thước cột theo số control thực tế: dòng có 3 control không chừa cột thao tác giả, dòng có nút thêm/xóa vẫn giữ vùng chạm riêng. Điều này sửa lỗi select tiền nhiệm bị co còn vài pixel ở 360px.
+- Phạm vi chỉ nằm trong `@media (max-width: 620px)`; cấu hình desktop và tỷ lệ layout Gantt desktop không đổi.
+
 
 
 
