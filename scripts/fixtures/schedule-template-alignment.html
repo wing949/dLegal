@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Schedule template alignment fixture</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/00-design-tokens.css">
+    <link rel="stylesheet" href="/assets/css/00-base.css">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css">
+</head>
+<body class="auth-page admin-page">
+    <main class="fixture-shell">
+        <section class="admin-card admin-schedule-template-card">
+            <header class="admin-permission-header admin-schedule-template-header">
+                <div class="admin-schedule-template-copy">
+                    <span class="admin-eyebrow">MẪU TIẾN ĐỘ MẶC ĐỊNH</span>
+                    <span class="admin-schedule-template-revision">Revision 0</span>
+                    <h2>Gantt tham khảo cho dự án mới</h2>
+                </div>
+                <div class="admin-schedule-template-actions">
+                    <label class="auth-field admin-schedule-revision-field">
+                        <span class="auth-label">Revision mẫu</span>
+                        <select class="auth-select"><option>Revision 0 · Đang áp dụng</option></select>
+                    </label>
+                    <button class="auth-button auth-button-secondary" type="button">Áp dụng</button>
+                    <button class="auth-button auth-button-secondary" type="button" aria-label="Xóa revision"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+                    <label class="auth-field admin-policy-reason admin-schedule-reason-field">
+                        <span class="auth-label">Lý do cập nhật</span>
+                        <input class="auth-input" type="text" placeholder="Ví dụ: Điều chỉnh thời lượng tham khảo">
+                    </label>
+                    <button class="auth-button auth-button-primary" type="button"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu mẫu</button>
+                    <button class="auth-button auth-button-secondary" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Làm mới</button>
+                </div>
+            </header>
+            <div class="admin-schedule-template-layout">
+                <section class="admin-schedule-grid-wrap">
+                    <div class="admin-schedule-grid-card-head"><h3>Danh sách thủ tục</h3><button class="admin-schedule-add-step-btn" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm bước thủ tục</button></div>
+                    <div class="admin-schedule-grid">
+                        <div class="admin-schedule-grid-head"><span class="admin-schedule-col-check"></span><span class="admin-schedule-col-title">Thủ tục</span><span class="admin-schedule-col-duration">Thời lượng</span><span class="admin-schedule-col-predecessor">Phụ thuộc</span><span class="admin-schedule-col-type">Loại liên kết</span><span class="admin-schedule-col-lag">Trễ (ngày)</span><span class="admin-schedule-col-action"></span></div>
+                        <div class="admin-schedule-grid-row" style="--admin-schedule-row-height:58px"><label class="admin-schedule-step-toggle"><input type="checkbox" checked aria-label="Bước 1"></label><div class="admin-schedule-step-title"><span class="admin-schedule-step-badge">1</span><div class="admin-schedule-step-text-wrap"><strong>Giấy tờ pháp lý của Chủ đầu tư</strong></div></div><div class="admin-schedule-step-controls"><label class="admin-schedule-duration"><input type="number" value="45"><span>ngày</span></label><div class="admin-schedule-dependencies"><div class="admin-schedule-dependency-line is-empty"><select disabled><option>-</option></select><select disabled><option>-</option></select><input type="number" value="0" disabled></div></div></div></div>
+                        <div class="admin-schedule-grid-row" style="--admin-schedule-row-height:58px"><label class="admin-schedule-step-toggle"><input type="checkbox" checked aria-label="Bước 2"></label><div class="admin-schedule-step-title"><span class="admin-schedule-step-badge">2</span><div class="admin-schedule-step-text-wrap"><strong>Quy hoạch dự án 1/500</strong></div></div><div class="admin-schedule-step-controls"><label class="admin-schedule-duration"><input type="number" value="45"><span>ngày</span></label><div class="admin-schedule-dependencies"><div class="admin-schedule-dependency-line"><select><option>B1</option></select><select><option>FS</option></select><input type="number" value="0"></div></div></div></div>
+                        <div class="admin-schedule-grid-row" style="--admin-schedule-row-height:58px"><label class="admin-schedule-step-toggle"><input type="checkbox" checked aria-label="Bước 3"></label><div class="admin-schedule-step-title"><span class="admin-schedule-step-badge">3</span><div class="admin-schedule-step-text-wrap"><strong>Đấu nối hạ tầng</strong></div></div><div class="admin-schedule-step-controls"><label class="admin-schedule-duration"><input type="number" value="30"><span>ngày</span></label><div class="admin-schedule-dependencies"><div class="admin-schedule-dependency-line"><select><option>B2</option></select><select><option>SS</option></select><input type="number" value="0"></div></div></div></div>
+                        <div class="admin-schedule-grid-row" style="--admin-schedule-row-height:58px"><label class="admin-schedule-step-toggle"><input type="checkbox" checked aria-label="Bước 4"></label><div class="admin-schedule-step-title"><span class="admin-schedule-step-badge">4</span><div class="admin-schedule-step-text-wrap"><strong>Môi trường</strong></div></div><div class="admin-schedule-step-controls"><label class="admin-schedule-duration"><input type="number" value="45"><span>ngày</span></label><div class="admin-schedule-dependencies"><div class="admin-schedule-dependency-line"><select><option>B2</option></select><select><option>SS</option></select><input type="number" value="0"></div></div></div></div>
+                        <div class="admin-schedule-grid-row" style="--admin-schedule-row-height:58px"><label class="admin-schedule-step-toggle"><input type="checkbox" checked aria-label="Bước 5"></label><div class="admin-schedule-step-title"><span class="admin-schedule-step-badge">5</span><div class="admin-schedule-step-text-wrap"><strong>Thẩm định BCNCKT và phê duyệt dự án</strong></div></div><div class="admin-schedule-step-controls"><label class="admin-schedule-duration"><input type="number" value="35"><span>ngày</span></label><div class="admin-schedule-dependencies"><div class="admin-schedule-dependency-line"><select><option>B2</option></select><select><option>SS</option></select><input type="number" value="15"></div></div></div></div>
+                        <div class="admin-schedule-grid-row" style="--admin-schedule-row-height:58px"><label class="admin-schedule-step-toggle"><input type="checkbox" checked aria-label="Bước 6"></label><div class="admin-schedule-step-title"><span class="admin-schedule-step-badge">6</span><div class="admin-schedule-step-text-wrap"><strong>Thiết kế sau phê duyệt dự án</strong></div></div><div class="admin-schedule-step-controls"><label class="admin-schedule-duration"><input type="number" value="30"><span>ngày</span></label><div class="admin-schedule-dependencies"><div class="admin-schedule-dependency-line"><select><option>B5</option></select><select><option>FS</option></select><input type="number" value="0"></div></div></div></div>
+                        <div class="admin-schedule-grid-row" style="--admin-schedule-row-height:58px"><label class="admin-schedule-step-toggle"><input type="checkbox" checked aria-label="Bước 7"></label><div class="admin-schedule-step-title"><span class="admin-schedule-step-badge">7</span><div class="admin-schedule-step-text-wrap"><strong>Thẩm định PCCC</strong></div></div><div class="admin-schedule-step-controls"><label class="admin-schedule-duration"><input type="number" value="20"><span>ngày</span></label><div class="admin-schedule-dependencies"><div class="admin-schedule-dependency-line"><select><option>B5</option></select><select><option>FS</option></select><input type="number" value="0"></div></div></div></div>
+                        <div class="admin-schedule-grid-row" style="--admin-schedule-row-height:98px"><label class="admin-schedule-step-toggle"><input type="checkbox" checked aria-label="Bước 8"></label><div class="admin-schedule-step-title"><span class="admin-schedule-step-badge">8</span><div class="admin-schedule-step-text-wrap"><strong>Giấy phép xây dựng và Thông báo khởi công</strong></div></div><div class="admin-schedule-step-controls"><label class="admin-schedule-duration"><input type="number" value="15"><span>ngày</span></label><div class="admin-schedule-dependencies"><div class="admin-schedule-dependency-line"><select><option>B6</option></select><select><option>FS</option></select><input type="number" value="0"></div><div class="admin-schedule-dependency-line"><select><option>B7</option></select><select><option>FS</option></select><input type="number" value="0"></div></div></div></div>
+                    </div>
+                </section>
+                <section class="admin-schedule-gantt">
+                    <div class="admin-schedule-gantt-head"><strong><i class="fa-solid fa-chart-column" aria-hidden="true"></i> Biểu đồ tiến độ (xem trước)</strong><div class="admin-schedule-gantt-legend"><span class="admin-schedule-gantt-legend-item"><i class="is-anchor"></i> Đang thực hiện</span><span class="admin-schedule-gantt-legend-item"><i class="is-template"></i> Chưa bắt đầu</span></div></div>
+                    <div class="admin-schedule-gantt-body" style="--admin-schedule-gantt-period-count:28">
+                        <div class="admin-schedule-gantt-axis"><div class="admin-schedule-gantt-timeline"><div class="admin-schedule-gantt-months"><span style="grid-column:span 4">Tháng 6</span><span style="grid-column:span 4">Tháng 7</span><span style="grid-column:span 4">Tháng 8</span><span style="grid-column:span 4">Tháng 9</span><span style="grid-column:span 4">Tháng 10</span><span style="grid-column:span 4">Tháng 11</span><span style="grid-column:span 4">Tháng 12</span></div><div class="admin-schedule-gantt-ticks"><span>T1</span><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>T8</span><span>T9</span><span>T10</span><span>T11</span><span>T12</span><span>T13</span><span>T14</span><span>T15</span><span>T16</span><span>T17</span><span>T18</span><span>T19</span><span>T20</span><span>T21</span><span>T22</span><span>T23</span><span>T24</span><span>T25</span><span>T26</span><span>T27</span><span>T28</span></div></div></div>
+                        <div class="admin-schedule-gantt-row" style="--admin-schedule-row-height:58px"><div class="admin-schedule-gantt-track"><div class="admin-schedule-gantt-bar" style="left:0;width:25%"><span class="admin-schedule-gantt-bar-label">45 ngày</span></div></div></div>
+                        <div class="admin-schedule-gantt-row" style="--admin-schedule-row-height:58px"><div class="admin-schedule-gantt-track"><div class="admin-schedule-gantt-bar" style="left:25%;width:25%"><span class="admin-schedule-gantt-bar-label">45 ngày</span></div></div></div>
+                        <div class="admin-schedule-gantt-row" style="--admin-schedule-row-height:58px"><div class="admin-schedule-gantt-track"><div class="admin-schedule-gantt-bar" style="left:25%;width:18%"><span class="admin-schedule-gantt-bar-label">30 ngày</span></div></div></div>
+                        <div class="admin-schedule-gantt-row" style="--admin-schedule-row-height:58px"><div class="admin-schedule-gantt-track"><div class="admin-schedule-gantt-bar" style="left:25%;width:25%"><span class="admin-schedule-gantt-bar-label">45 ngày</span></div></div></div>
+                        <div class="admin-schedule-gantt-row" style="--admin-schedule-row-height:58px"><div class="admin-schedule-gantt-track"><div class="admin-schedule-gantt-bar" style="left:35%;width:20%"><span class="admin-schedule-gantt-bar-label">35 ngày</span></div></div></div>
+                        <div class="admin-schedule-gantt-row" style="--admin-schedule-row-height:58px"><div class="admin-schedule-gantt-track"><div class="admin-schedule-gantt-bar" style="left:50%;width:20%"><span class="admin-schedule-gantt-bar-label">30 ngày</span></div></div></div>
+                        <div class="admin-schedule-gantt-row" style="--admin-schedule-row-height:58px"><div class="admin-schedule-gantt-track"><div class="admin-schedule-gantt-bar" style="left:50%;width:18%"><span class="admin-schedule-gantt-bar-label">20 ngày</span></div></div></div>
+                        <div class="admin-schedule-gantt-row" style="--admin-schedule-row-height:98px"><div class="admin-schedule-gantt-track"><div class="admin-schedule-gantt-bar" style="left:70%;width:14%"><span class="admin-schedule-gantt-bar-label">15 ngày</span></div></div></div>
+                    </div>
+                </section>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

@@ -320,7 +320,7 @@ assert.match(
 );
 assert.match(
     authCss,
-    /\.admin-schedule-grid-head\s*\{[^}]*min-height:\s*41px\s*;/,
+    /\.admin-schedule-grid-head\s*\{[^}]*height:\s*42px\s*;[^}]*min-height:\s*42px\s*;/,
     'Phần đầu Danh sách thủ tục phải bù đúng chiều cao để hàng đầu tiên thẳng với Gantt.'
 );
 assert.match(
@@ -340,8 +340,8 @@ assert.match(
 );
 assert.match(
     authCss,
-    /\.admin-schedule-template-actions\s*\{[^}]*align-items:\s*center\s*;/,
-    'Mốc neo và nút Làm mới phải căn giữa theo cùng một hàng.'
+    /\.admin-schedule-template-actions\s*\{[^}]*align-items:\s*flex-end\s*;/,
+    'Các control Revision, Lý do, Lưu mẫu và Làm mới phải căn cùng đáy.'
 );
 assert.match(adminClient, /admin-schedule-gantt-months/, 'Gantt xem trước phải có trục tháng.');
 assert.match(adminClient, /admin-schedule-gantt-bar-label/, 'Thanh Gantt phải hiển thị thời lượng ngay trên biểu đồ.');
