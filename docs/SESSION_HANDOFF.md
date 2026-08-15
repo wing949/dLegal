@@ -406,6 +406,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Khối ảnh đại diện trong popup tài khoản dùng khoảng đệm, khoảng cách và nút compact hơn; trạng thái trống không còn giữ khoảng không thừa.
 - Liên kết trong popup đổi thành “Quản trị hệ thống”; URL và quyền truy cập không thay đổi.
 
+## 33. Danh sách phân quyền dự án có vùng cuộn (15/08/2026)
+
+- Trong Quản trị nâng cao, danh sách quyền theo dự án ở cột trái được giới hạn theo vùng hiển thị; nhiều bản ghi sẽ cuộn nội bộ thay vì kéo giãn toàn bộ thẻ.
+- Đường phân cách được đặt ngay trước Cấu hình AI; bố cục mobile giữ nguyên cách xếp dọc và không thay đổi typography.
+
 
 
 

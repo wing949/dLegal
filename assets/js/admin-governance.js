@@ -1058,7 +1058,7 @@
             leftBody.className = 'admin-governance-merged-view';
 
             if (allowed('projectAccess')) {
-                const subBlock3 = document.createElement('div'); subBlock3.className = 'admin-governance-sub-block';
+                const subBlock3 = document.createElement('div'); subBlock3.className = 'admin-governance-sub-block admin-governance-sub-block-project-access';
                 const subHead3 = document.createElement('div'); subHead3.className = 'admin-governance-sub-head';
                 const icon3 = document.createElement('i'); icon3.className = 'fa-solid fa-user-shield';
                 const textWrap3 = document.createElement('div');

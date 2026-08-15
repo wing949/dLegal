@@ -59,6 +59,10 @@ assert.match(application, /id="authAdminUsersLink"[\s\S]*?Quản trị hệ th�
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-editor\s*\{[\s\S]*?gap:\s*6px\s+10px;[\s\S]*?padding:\s*8px\s+10px;/);
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-button\s*\{[\s\S]*?min-height:\s*32px;[\s\S]*?padding:\s*0\s+9px;/);
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-status\s*\{[\s\S]*?min-height:\s*0;/);
+assert.match(read('assets/js/admin-governance.js'), /admin-governance-sub-block-project-access/);
+assert.match(read('assets/css/auth-portal.css'), /\.admin-governance-sub-block-project-access[\s\S]*?border-bottom:\s*none;/);
+assert.match(read('assets/css/auth-portal.css'), /\.admin-governance-sub-block-project-access\s*\+\s*\.admin-governance-sub-block-ai[\s\S]*?border-top:\s*1px\s+solid/);
+assert.match(read('assets/css/auth-portal.css'), /\.admin-governance-sub-block-project-access\s*>\s*\.admin-governance-view\s*>\s*\.admin-governance-list[\s\S]*?max-height:\s*clamp\(144px,\s*22vh,\s*190px\);[\s\S]*?overflow-y:\s*auto;/);
 assert.match(application, /id="authChangePasswordBtn"/);
 assert.match(application, /id="authPasswordChangeStatus"/);
 assert.match(application, /id="headerAccountAvatarImage"/);

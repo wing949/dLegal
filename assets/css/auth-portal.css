@@ -4024,6 +4024,36 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 @media (min-width: 1024px) {
+    .admin-governance-sub-block-project-access {
+        flex: 1 1 auto;
+        min-height: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+
+    .admin-governance-sub-block-project-access > .admin-governance-view {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .admin-governance-sub-block-project-access > .admin-governance-view > .admin-governance-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: clamp(144px, 22vh, 190px);
+        overflow-y: auto;
+        padding-right: 4px;
+        scrollbar-gutter: stable;
+    }
+
+    .admin-governance-sub-block-project-access + .admin-governance-sub-block-ai {
+        flex: 0 0 auto;
+        margin-top: 0;
+        padding-top: 8px;
+        border-top: 1px solid var(--auth-border);
+    }
+}
+
+@media (min-width: 1024px) {
     .admin-governance-section[data-governance-card="leftAccessAi"] {
         display: flex;
         flex-direction: column;
