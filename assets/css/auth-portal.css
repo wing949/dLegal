@@ -4019,6 +4019,22 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-bottom: none;
 }
 
+.admin-governance-sub-block-ai {
+    margin-top: auto;
+}
+
+@media (min-width: 1024px) {
+    .admin-governance-section[data-governance-card="leftAccessAi"] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .admin-governance-section[data-governance-card="leftAccessAi"] > .admin-governance-merged-view {
+        flex: 1;
+        min-height: 0;
+    }
+}
+
 .admin-governance-sub-head {
     display: flex;
     align-items: center;

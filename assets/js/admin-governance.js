@@ -1071,8 +1071,7 @@
             }
 
             if (allowed('ai')) {
-                const subBlock4 = document.createElement('div'); subBlock4.className = 'admin-governance-sub-block';
-                subBlock4.style.cssText = allowed('projectAccess') ? 'margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--auth-border);' : '';
+                const subBlock4 = document.createElement('div'); subBlock4.className = 'admin-governance-sub-block admin-governance-sub-block-ai';
                 const subHead4 = document.createElement('div'); subHead4.className = 'admin-governance-sub-head';
                 const icon4 = document.createElement('i'); icon4.className = 'fa-solid fa-wand-magic-sparkles';
                 const textWrap4 = document.createElement('div');

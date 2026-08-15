@@ -387,6 +387,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Dòng phụ thuộc dùng kích thước cột theo số control thực tế: dòng có 3 control không chừa cột thao tác giả, dòng có nút thêm/xóa vẫn giữ vùng chạm riêng. Điều này sửa lỗi select tiền nhiệm bị co còn vài pixel ở 360px.
 - Phạm vi chỉ nằm trong `@media (max-width: 620px)`; cấu hình desktop và tỷ lệ layout Gantt desktop không đổi.
 
+## 30. Chừa không gian cho phân quyền dự án (15/08/2026)
+
+- Trên desktop, card ghép **Truy cập theo dự án** và **Cấu hình AI** dùng flex column; khối AI được ghim xuống đáy, để khoảng giữa dành cho danh sách phân quyền dự án mở rộng.
+- Mobile giữ bố cục một cột tự nhiên; không thay đổi typography hoặc chiều rộng giao diện.
+
 
 
 
