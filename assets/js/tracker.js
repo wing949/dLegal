@@ -5252,63 +5252,6 @@ function getSimulationContext() {
     };
 }
 
-function getNewProjectRequirementInput() {
-    return {
-        scaleDescription: document.getElementById('newProjScaleDescription')?.value || '',
-        landAreaHa: document.getElementById('newProjLandAreaHa')?.value || '',
-        constructionGroup: document.getElementById('newProjConstructionGroup')?.value || 'other',
-        planningRoute: 'auto',
-        permitAssessment: 'auto',
-        hasApprovedUpperPlan: 'yes',
-        singleInvestor: 'yes'
-    };
-}
-
-function getNewProjectRequirements() {
-    return window.DLegalProjectRequirements?.deriveProjectRequirements?.(getNewProjectRequirementInput()) || null;
-}
-
-function renderNewProjectRequirementsPreview() {
-    const holder = document.getElementById('newProjRequirementsPreview');
-    const list = holder?.querySelector('.tracker-create-requirements-list');
-    if (!holder || !list) return;
-    const requirements = getNewProjectRequirements();
-    if (!requirements) return;
-    const planningTone = requirements.planning.requiresReview ? 'Cần rà soát' : 'Đề xuất';
-    const permitTone = requirements.permit.includeStep ? 'Giữ bước' : 'Tạm ẩn bước';
-    list.innerHTML = `
-        <div class="tracker-create-requirement">
-            <strong>Bước 2 · ${escapeHtml(requirements.planning.title)} <small>${escapeHtml(planningTone)}</small></strong>
-            <small>${escapeHtml(requirements.planning.basis)}</small>
-        </div>
-        <div class="tracker-create-requirement">
-            <strong>Bước 8 · Giấy phép xây dựng <small>${escapeHtml(permitTone)}</small></strong>
-            <small>${escapeHtml(requirements.permit.basis)}</small>
-        </div>
-        <div class="tracker-create-requirement">
-            <strong>${requirements.workflowStepIds.length} bước thủ tục sẽ được tạo</strong>
-            <small>Hệ thống lưu cả quyết định đầu vào để có thể rà soát và điều chỉnh sau.</small>
-        </div>
-    `;
-}
-
-if (typeof document !== 'undefined') {
-    const setupNewProjectRequirementsPreview = () => {
-        const panel = document.getElementById('trackerCreatePanel');
-        if (!panel || panel.dataset.requirementsBound === 'true') return;
-        panel.dataset.requirementsBound = 'true';
-        panel.addEventListener('input', event => {
-            if (event.target.matches('#newProjScaleDescription, #newProjLandAreaHa')) renderNewProjectRequirementsPreview();
-        });
-        panel.addEventListener('change', event => {
-            if (event.target.matches('select')) renderNewProjectRequirementsPreview();
-        });
-        renderNewProjectRequirementsPreview();
-    };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupNewProjectRequirementsPreview, { once: true });
-    else setupNewProjectRequirementsPreview();
-}
-
 function shouldShowLegalItem(text, stepId, context) {
     const lower = String(text || '').toLowerCase();
     if (context.location === 'kcn' && lower.includes('ngoài kcn')) return false;

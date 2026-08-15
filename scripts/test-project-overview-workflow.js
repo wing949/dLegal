@@ -170,8 +170,9 @@ function testContracts() {
     assert.equal(app.includes('id="newProjPermitAssessment"'), false, 'Biểu mẫu không nên hiển tùy chọn đánh giá GPXD cho người dùng');
     assert.equal(app.includes('id="newProjHasApprovedUpperPlan"'), false, 'Biểu mẫu không nên hỏi lại quy hoạch phân khu đã có');
     assert.equal(app.includes('id="newProjSingleInvestor"'), false, 'Biểu mẫu không nên hỏi lại số chủ đầu tư');
-    includes(tracker, "hasApprovedUpperPlan: 'yes'", 'Luồng tạo dự án phải gửi mặc định quy hoạch phân khu đã có');
-    includes(tracker, "singleInvestor: 'yes'", 'Luồng tạo dự án phải gửi mặc định một chủ đầu tư');
+    assert.equal(app.includes('id="newProjRequirementsPreview"'), false, 'Biểu mẫu không nên hiển thị thẻ thủ tục dự kiến');
+    includes(tracker, "const hasApprovedUpperPlan = 'yes';", 'Luồng tạo dự án phải gửi mặc định quy hoạch phân khu đã có');
+    includes(tracker, "const singleInvestor = 'yes';", 'Luồng tạo dự án phải gửi mặc định một chủ đầu tư');
     includes(tracker, 'function buildTemplateCascadeProposal(', 'Sửa mốc Bước 1 hoặc 2 phải tạo lịch còn lại từ mẫu chuẩn');
     includes(tracker, 'function showTemplateCascadeChoice(', 'Sửa lịch tại hai bước mốc phải hỏi người dùng có áp dụng mẫu chuẩn hay không');
     includes(tracker, 'let anchorSaved = false;', 'Thông báo áp dụng mẫu phải phân biệt lỗi lưu bước mốc với lỗi cascade');

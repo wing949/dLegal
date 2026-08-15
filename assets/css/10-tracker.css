@@ -1321,50 +1321,6 @@
             box-shadow: 0 6px 16px rgba(47, 109, 246, 0.2);
         }
 
-        .tracker-create-requirements-preview {
-            display: grid;
-            gap: 8px;
-            padding: 10px;
-            border: 1px solid var(--panel-border);
-            border-radius: var(--radius-control);
-            background: var(--card-bg);
-        }
-
-        .tracker-create-requirements-heading {
-            display: grid;
-            gap: 2px;
-        }
-
-        .tracker-create-requirements-heading span,
-        .tracker-create-requirement small {
-            color: var(--text-muted);
-            font-size: var(--font-size-xs);
-            line-height: var(--line-height-tight);
-        }
-
-        .tracker-create-requirements-list {
-            display: grid;
-            gap: 6px;
-        }
-
-        .tracker-create-requirement {
-            display: grid;
-            gap: 2px;
-            padding-top: 6px;
-            border-top: 1px solid var(--panel-border);
-        }
-
-        .tracker-create-requirement:first-child {
-            padding-top: 0;
-            border-top: 0;
-        }
-
-        .tracker-create-requirement strong {
-            color: var(--text-primary);
-            font-size: var(--font-size-sm);
-            line-height: var(--line-height-tight);
-        }
-
         .tracker-filter-select,
         .tracker-filter-input {
             width: 100%;
