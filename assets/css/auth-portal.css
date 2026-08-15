@@ -2331,6 +2331,30 @@ body.auth-page.auth-landing-page .auth-login-shell {
     min-height: 32px;
 }
 
+@media (min-width: 901px) {
+    .admin-governance-table tr[data-roadmap-row="main"] .auth-input,
+    .admin-roadmap-work-items-table .auth-input,
+    .admin-roadmap-work-items-table .auth-select {
+        border-color: transparent;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .admin-governance-table tr[data-roadmap-row="main"] > td {
+        border-bottom: 1px solid var(--auth-border);
+    }
+
+    .admin-governance-table tr[data-roadmap-row="main"] .auth-input:focus,
+    .admin-roadmap-work-items-table .auth-input:focus,
+    .admin-roadmap-work-items-table .auth-select:focus {
+        border-color: var(--auth-blue);
+        border-radius: var(--radius-control);
+        background: var(--auth-surface);
+        box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.1);
+    }
+}
+
 .admin-roadmap-work-item.is-child .admin-roadmap-work-item-title {
     padding-left: 20px;
 }
