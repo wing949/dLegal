@@ -1295,12 +1295,16 @@
         elements.scheduleTemplateName.textContent = scheduleTemplateDraft.name || 'Mẫu tiến độ mặc định';
         elements.scheduleTemplateRevision.textContent = `Revision ${Number(scheduleTemplate?.revision || 0)}`;
         const { linked: linkedRoadmapRevision, current: currentRoadmapRevision } = effectiveScheduleTemplateRoadmapRevision();
+        elements.scheduleTemplateRoadmapRevision.classList.toggle(
+            'is-stale',
+            linkedRoadmapRevision !== null && currentRoadmapRevision !== null && linkedRoadmapRevision !== currentRoadmapRevision,
+        );
         if (linkedRoadmapRevision === null) {
-            elements.scheduleTemplateRoadmapRevision.textContent = 'Lộ trình nguồn: Mặc định sẽ dùng revision hiện hành';
+            elements.scheduleTemplateRoadmapRevision.textContent = 'Nguồn lộ trình: Tự động dùng Mẫu lộ trình mặc định · revision hiện hành';
         } else if (currentRoadmapRevision !== null && linkedRoadmapRevision !== currentRoadmapRevision) {
-            elements.scheduleTemplateRoadmapRevision.textContent = `Lộ trình nguồn: Revision ${linkedRoadmapRevision} · hiện tại Revision ${currentRoadmapRevision}`;
+            elements.scheduleTemplateRoadmapRevision.textContent = `Nguồn lộ trình: Mẫu lộ trình revision ${linkedRoadmapRevision} · hiện tại revision ${currentRoadmapRevision}`;
         } else {
-            elements.scheduleTemplateRoadmapRevision.textContent = `Lộ trình nguồn: Revision ${linkedRoadmapRevision} · Mặc định đang áp dụng`;
+            elements.scheduleTemplateRoadmapRevision.textContent = `Nguồn lộ trình: Mẫu lộ trình mặc định · revision ${linkedRoadmapRevision} đang áp dụng`;
         }
         renderScheduleTemplateRevisions();
         renderScheduleTemplateAnchor();

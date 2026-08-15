@@ -59,6 +59,9 @@ assert.match(application, /id="authAdminUsersLink"[\s\S]*?Quản trị hệ th�
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-editor\s*\{[\s\S]*?gap:\s*6px\s+10px;[\s\S]*?padding:\s*8px\s+10px;/);
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-button\s*\{[\s\S]*?min-height:\s*32px;[\s\S]*?padding:\s*0\s+9px;/);
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-status\s*\{[\s\S]*?min-height:\s*0;/);
+assert.match(admin, /id="scheduleTemplateRoadmapRevision"/);
+assert.match(authCss, /\.admin-schedule-template-roadmap\s*\{[\s\S]*?display:\s*block;[\s\S]*?border:\s*1px\s+solid\s+#bfdbfe;[\s\S]*?background:\s*#eff6ff;/, 'Mẫu tiến độ phải hiển thị rõ Mẫu lộ trình nguồn.');
+assert.match(adminClient, /classList\.toggle\(\s*['"]is-stale['"]/,'Revision lộ trình cũ phải có trạng thái nhìn thấy được.');
 assert.match(read('assets/js/admin-governance.js'), /admin-governance-sub-block-project-access/);
 assert.match(read('assets/css/auth-portal.css'), /\.admin-governance-sub-block-project-access[\s\S]*?border-bottom:\s*none;/);
 assert.match(read('assets/css/auth-portal.css'), /\.admin-governance-sub-block-project-access\s*\+\s*\.admin-governance-sub-block-ai[\s\S]*?border-top:\s*1px\s+solid/);

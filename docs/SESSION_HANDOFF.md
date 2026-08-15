@@ -422,6 +422,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Danh sách đầu việc trong Lộ trình và biểu mẫu pháp lý chuyển sang các dòng có đường phân cách ngang, không tạo cảm giác mỗi đầu việc là một thẻ riêng; bố cục responsive và trường dữ liệu không đổi.
 - Nút mũi tên, mô tả và xóa ở cột thao tác dùng đúng `admin-icon-button` nên đồng bộ kích thước, viền và vùng bấm với các nút biểu tượng khác của Admin.
 
+## 36. Làm rõ nguồn lộ trình và hoàn thiện hiển thị dòng (15/08/2026)
+
+- Nhãn nguồn được đưa thành badge riêng bên dưới mô tả của Mẫu tiến độ, hiển thị rõ trường hợp tự động dùng Mẫu lộ trình mặc định và revision đang áp dụng.
+- Khi Mẫu tiến độ tham chiếu revision cũ, badge chuyển sang trạng thái cảnh báo để người quản trị nhận biết trước khi lưu hoặc áp dụng.
+- Phần chi tiết đầu việc trong Mẫu lộ trình dùng nền chung và các dòng ngang liên tục; nút thao tác desktop tăng về kích thước chuẩn của Admin, còn breakpoint mobile vẫn giữ vùng bấm 44px.
+- Tăng phiên bản cache của stylesheet và entry module Admin để trình duyệt không giữ giao diện cũ sau khi triển khai.
+
 
 
 

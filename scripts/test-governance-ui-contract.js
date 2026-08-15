@@ -74,7 +74,9 @@ assert.match(styles, /[.]admin-governance-file-control\s*\{[\s\S]*border:\s*1px 
 assert.match(styles, /[.]admin-roadmap-work-item\s*\{[\s\S]*grid-template-columns:/, "Roadmap work items need a stable editable grid on desktop.");
 assert.match(styles, /[.]admin-roadmap-work-items-list\s*\{[\s\S]*gap:\s*0;[\s\S]*border-top:\s*1px solid var\(--auth-border\);/, "Roadmap work items must use horizontal separators instead of stacked cards.");
 assert.match(styles, /[.]admin-roadmap-work-item\s*\{[\s\S]*padding:\s*8px 0;[\s\S]*border-bottom:\s*1px solid var\(--auth-border\);/, "Each roadmap work-item row must align with the shared line-based list style.");
-assert.match(styles, /[.]admin-governance-table\s+[.]admin-governance-row-actions\s+[.]admin-icon-button\s*\{/, "Roadmap action buttons must use the shared Admin icon-button style.");
+assert.match(styles, /[.]admin-governance-table\s+[.]admin-governance-row-actions\s+[.]admin-icon-button\s*\{[\s\S]*?min-width:\s*34px;[\s\S]*?height:\s*34px;/, "Roadmap action buttons must use the shared Admin icon-button style.");
+assert.match(styles, /[.]admin-governance-roadmap-detail-row\s*>\s*td\s*\{[\s\S]*?background:\s*var\(--auth-surface\);/, "Expanded roadmap work items must share the app surface instead of a nested card background.");
+assert.match(styles, /[.]admin-roadmap-work-item:last-child\s*\{[\s\S]*?border-bottom:\s*0;/, "The line-based roadmap list must close cleanly without a trailing divider.");
 assert.match(styles, /@media\s*\(max-width:\s*900px\)\s*\{[\s\S]*?[.]admin-roadmap-work-item\s*\{[\s\S]*grid-template-columns:\s*28px\s+minmax\(0,\s*1fr\)\s+32px;/, "Roadmap work items must stack safely on mobile.");
 assert.match(styles, /[.]admin-governance-switch input\s*\{[\s\S]*opacity:\s*0;/, "The switch must retain a real checkbox for keyboard and assistive technology access.");
 assert.match(styles, /[.]admin-governance-switch input:checked \+ [.]admin-governance-switch-track/, "The switch must visibly represent its enabled state.");

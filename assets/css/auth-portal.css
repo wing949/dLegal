@@ -2110,12 +2110,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-governance-table .admin-governance-row-actions .admin-icon-button {
-    min-width: 26px;
-    width: 26px;
-    min-height: 26px;
-    height: 26px;
+    min-width: 34px;
+    width: 34px;
+    min-height: 34px;
+    height: 34px;
     padding: 0;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
 }
 
 .admin-governance-row-actions,
@@ -2188,14 +2188,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-governance-roadmap-detail-row > td {
     padding: 0;
-    background: var(--auth-page);
+    background: var(--auth-surface);
 }
 
 .admin-governance-roadmap-detail {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    padding: 14px 16px;
+    display: block;
+    padding: 10px 12px 12px;
 }
 
 .admin-governance-roadmap-detail .auth-field {
@@ -2208,8 +2206,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-work-items {
     grid-column: 1 / -1;
-    margin-top: 2px;
-    padding-top: 10px;
+    margin-top: 0;
+    padding-top: 8px;
     border-top: 1px solid var(--auth-border);
 }
 
@@ -2261,6 +2259,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     padding: 8px 0;
     border-bottom: 1px solid var(--auth-border);
+}
+
+.admin-roadmap-work-item:last-child {
+    border-bottom: 0;
 }
 
 .admin-roadmap-work-item-files {
@@ -2696,11 +2698,25 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-schedule-template-roadmap {
-    display: inline-block;
-    margin-left: 8px;
-    color: var(--auth-muted);
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 6px;
+    padding: 4px 8px;
+    border: 1px solid #bfdbfe;
+    border-radius: var(--radius-control);
+    color: var(--auth-blue-dark);
+    background: #eff6ff;
     font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
     white-space: nowrap;
+}
+
+.admin-schedule-template-roadmap.is-stale {
+    border-color: #fed7aa;
+    color: #9a3412;
+    background: #fff7ed;
 }
 
 .admin-schedule-gantt-head span {
