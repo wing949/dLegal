@@ -1093,14 +1093,6 @@
             group.className = 'admin-governance-section';
             group.dataset.governanceCard = 'rightNotifications';
 
-            const headline = document.createElement('header'); headline.className = 'admin-governance-section-headline';
-            const glyph = document.createElement('i'); glyph.className = 'fa-solid fa-bell'; glyph.setAttribute('aria-hidden', 'true');
-            const sectionCopy = document.createElement('div'); sectionCopy.className = 'admin-governance-section-copy';
-            const sectionTitle = document.createElement('strong'); sectionTitle.textContent = tr('governance.notifications.title', 'Cảnh báo thời hạn');
-            const sectionDescription = document.createElement('span'); sectionDescription.textContent = tr('governance.notifications.description', 'Thiết lập mốc nhắc việc và cảnh báo cho người phụ trách.');
-            sectionCopy.append(sectionTitle, sectionDescription);
-            headline.append(glyph, sectionCopy);
-
             const mergedBody = document.createElement('div');
             mergedBody.className = 'admin-governance-merged-view';
 
@@ -1124,7 +1116,7 @@
                 subBlock1.append(subHead1, content1); mergedBody.append(subBlock1);
             }
 
-            group.append(headline, mergedBody);
+            group.append(mergedBody);
             groups.append(group);
         }
 

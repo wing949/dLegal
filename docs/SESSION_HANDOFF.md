@@ -411,6 +411,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Trong Quản trị nâng cao, danh sách quyền theo dự án ở cột trái được giới hạn theo vùng hiển thị; nhiều bản ghi sẽ cuộn nội bộ thay vì kéo giãn toàn bộ thẻ.
 - Đường phân cách được đặt ngay trước Cấu hình AI; bố cục mobile giữ nguyên cách xếp dọc và không thay đổi typography.
 
+## 34. Bỏ tiêu đề cảnh báo thời hạn bị lặp (15/08/2026)
+
+- Card **Cảnh báo thời hạn** chỉ giữ tiêu đề trong phân khu cấu hình có chú giải tự động; tiêu đề cấp card phía trên đã được bỏ để không lặp thông tin.
+- Các trường nhắc trước hạn, lặp cảnh báo, mẫu nội dung, công tắc bật/tắt và luồng lưu cấu hình không thay đổi; mobile vẫn dùng cùng một phân khu.
+
 
 
 
