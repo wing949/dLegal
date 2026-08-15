@@ -5503,6 +5503,10 @@
             text-transform: uppercase;
         }
 
+        .project-edit-field > .tracker-file-input-control {
+            text-transform: none;
+        }
+
         .project-edit-field > span b {
             color: var(--accent-red);
         }

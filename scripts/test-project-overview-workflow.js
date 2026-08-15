@@ -302,6 +302,9 @@ function testContracts() {
     );
     includes(app, 'class="tracker-file-input-control"', 'Ô tải ảnh tạo dự án phải dùng bề mặt tệp do ứng dụng quản lý');
     includes(tracker, 'class="tracker-file-input-control"', 'Ô tải ảnh chỉnh sửa dự án phải dùng bề mặt tệp do ứng dụng quản lý');
+    assert.doesNotMatch(tracker, /tracker-file-input-button">Choose Files?<\/span>/, 'Popup chỉnh sửa không được để nhãn tệp tiếng Anh cố định');
+    includes(tracker, "projectWorkflowText('file.choose'", 'Nhãn chọn tệp phải đi qua bản dịch ứng dụng');
+    includes(tracker, "projectWorkflowText('file.chooseMultiple'", 'Nhãn chọn nhiều tệp phải đi qua bản dịch ứng dụng');
     assert.match(
         getCssRuleBody(trackerCss, '.tracker-rendering-upload .tracker-file-input-control'),
         /display:\s*flex\s*;[\s\S]*?align-items:\s*center\s*;/,
@@ -311,6 +314,11 @@ function testContracts() {
         getCssRuleBody(trackerCss, '.tracker-rendering-upload .tracker-file-input-control'),
         /text-transform:\s*none\s*;/,
         'Nhãn Choose File và tên tệp phải giữ chữ hoa/thường tự nhiên, không kế thừa viết hoa từ nhãn trường'
+    );
+    assert.match(
+        getCssRuleBody(trackerCss, '.project-edit-field > .tracker-file-input-control'),
+        /text-transform:\s*none\s*;/,
+        'Nhãn tệp trong popup chỉnh sửa phải giữ chữ thường tự nhiên'
     );
     assert.match(
         getCssRuleBody(trackerCss, '.tracker-rendering-upload .tracker-file-input-control input[type="file"]'),

@@ -1641,8 +1641,8 @@ function openProjectEditModal(projId) {
                     <span class="tracker-file-input-control">
                         <input type="file" name="logo" accept="image/png,image/jpeg" aria-label="Chọn ảnh logo dự án" data-project-image-file-input>
                         <span class="tracker-file-input-surface" aria-hidden="true">
-                            <span class="tracker-file-input-button">Choose File</span>
-                            <span class="tracker-file-input-name">No file chosen</span>
+                            <span class="tracker-file-input-button">${escapeHtml(projectWorkflowText('file.choose', 'Chọn tệp'))}</span>
+                            <span class="tracker-file-input-name">${escapeHtml(projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'))}</span>
                         </span>
                     </span>
                     <small>${getProjectLogoUrl(project) ? 'Đã có logo (tệp mới sẽ thay thế); PNG/JPEG, tối đa 10 MB.' : 'PNG/JPEG, tối đa 10 MB.'}</small>
@@ -1652,8 +1652,8 @@ function openProjectEditModal(projId) {
                     <span class="tracker-file-input-control">
                         <input type="file" name="renderings" accept="image/png,image/jpeg" multiple aria-label="Chọn ảnh phối cảnh dự án" data-project-image-file-input>
                         <span class="tracker-file-input-surface" aria-hidden="true">
-                            <span class="tracker-file-input-button">Choose Files</span>
-                            <span class="tracker-file-input-name">No file chosen</span>
+                            <span class="tracker-file-input-button">${escapeHtml(projectWorkflowText('file.chooseMultiple', 'Chọn các tệp'))}</span>
+                            <span class="tracker-file-input-name">${escapeHtml(projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'))}</span>
                         </span>
                     </span>
                     <small>${Array.isArray(project.renderings) ? project.renderings.length : 0} ảnh đã lưu (Ảnh đã có không bị thay thế); PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
