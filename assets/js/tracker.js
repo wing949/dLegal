@@ -11486,8 +11486,7 @@ async function createNewProject() {
     const industrialPark = document.getElementById('newProjIndustrialPark')?.value.trim() || '';
     const industrialZoneId = String(document.getElementById('newProjIndustrialPark')?.dataset.industrialZoneId || '').trim();
     const scaleDescription = document.getElementById('newProjScaleDescription')?.value.trim() || '';
-    const landAreaHa = document.getElementById('newProjLandAreaHa')?.value || '';
-    const constructionGroup = document.getElementById('newProjConstructionGroup')?.value || 'other';
+    const constructionGroup = 'industrial';
     const planningRoute = 'auto';
     const permitAssessment = 'auto';
     const hasApprovedUpperPlan = 'yes';
@@ -11528,7 +11527,6 @@ async function createNewProject() {
     const requirementsApi = window.DLegalProjectRequirements;
     const workflowRequirements = requirementsApi?.deriveProjectRequirements?.({
         scaleDescription,
-        landAreaHa,
         constructionGroup,
         planningRoute,
         permitAssessment,
@@ -11670,19 +11668,12 @@ async function createNewProject() {
     delete document.getElementById('newProjIndustrialPark').dataset.industrialZoneId;
     delete document.getElementById('newProjIndustrialPark').dataset.industrialZoneName;
     document.getElementById('newProjScaleDescription').value = '';
-    const landAreaInput = document.getElementById('newProjLandAreaHa');
-    if (landAreaInput) landAreaInput.value = '';
     if (logoInput) logoInput.value = '';
     if (renderingInput) renderingInput.value = '';
     const provinceSelect = document.getElementById('newProjProvince');
     if (provinceSelect) provinceSelect.value = '';
     const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
     if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
-    ['newProjConstructionGroup']
-        .forEach(id => {
-            const input = document.getElementById(id);
-            if (input) input.selectedIndex = 0;
-        });
     renderTracker();
     selectProject(newId);
 }

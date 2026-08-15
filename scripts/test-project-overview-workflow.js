@@ -171,6 +171,8 @@ function testContracts() {
     assert.equal(app.includes('id="newProjHasApprovedUpperPlan"'), false, 'Biểu mẫu không nên hỏi lại quy hoạch phân khu đã có');
     assert.equal(app.includes('id="newProjSingleInvestor"'), false, 'Biểu mẫu không nên hỏi lại số chủ đầu tư');
     assert.equal(app.includes('id="newProjRequirementsPreview"'), false, 'Biểu mẫu không nên hiển thị thẻ thủ tục dự kiến');
+    assert.equal(app.includes('id="newProjLandAreaHa"'), false, 'Biểu mẫu không nên lặp lại trường diện tích đất');
+    assert.equal(app.includes('id="newProjConstructionGroup"'), false, 'Biểu mẫu không nên yêu cầu chọn nhóm công trình');
     includes(tracker, "const hasApprovedUpperPlan = 'yes';", 'Luồng tạo dự án phải gửi mặc định quy hoạch phân khu đã có');
     includes(tracker, "const singleInvestor = 'yes';", 'Luồng tạo dự án phải gửi mặc định một chủ đầu tư');
     includes(tracker, 'function buildTemplateCascadeProposal(', 'Sửa mốc Bước 1 hoặc 2 phải tạo lịch còn lại từ mẫu chuẩn');

@@ -126,9 +126,10 @@
     function deriveProjectRequirements(input = {}) {
         const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
         const areaHa = parseAreaHa(source.landAreaHa, source.scaleDescription);
-        const group = Object.values(CONSTRUCTION_GROUPS).includes(text(source.constructionGroup).toLowerCase())
-            ? text(source.constructionGroup).toLowerCase()
-            : CONSTRUCTION_GROUPS.OTHER;
+        const sourceGroup = text(source.constructionGroup).toLowerCase();
+        const group = Object.values(CONSTRUCTION_GROUPS).includes(sourceGroup)
+            ? sourceGroup
+            : CONSTRUCTION_GROUPS.INDUSTRIAL;
         const hasApprovedUpperPlan = normalizeBooleanChoice(source.hasApprovedUpperPlan == null || text(source.hasApprovedUpperPlan) === ''
             ? 'yes'
             : source.hasApprovedUpperPlan);

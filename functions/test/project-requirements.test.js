@@ -32,11 +32,12 @@ test("giữ nhánh 1/500 khi diện tích vượt ngưỡng tham chiếu", () =>
 
 test("tự phân loại dùng mặc định quy hoạch phân khu và một chủ đầu tư", () => {
   const result = Requirements.deriveProjectRequirements({
-    landAreaHa: 8,
-    constructionGroup: "industrial",
+    scaleDescription: "8 ha",
   });
   assert.equal(result.input.hasApprovedUpperPlan, "yes");
   assert.equal(result.input.singleInvestor, "yes");
+  assert.equal(result.input.constructionGroup, "industrial");
+  assert.equal(result.input.landAreaHa, 8);
   assert.equal(result.planning.route, "master_plan");
   assert.equal(result.planning.status, "derived");
 });

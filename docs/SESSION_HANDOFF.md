@@ -397,8 +397,9 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Form tạo dự án không còn yêu cầu người dùng chọn nhánh quy hoạch, đánh giá GPXD, tình trạng quy hoạch cấp trên hoặc mô hình số chủ đầu tư.
 - Client chỉ gửi dữ liệu nghiệp vụ cần thiết; bộ suy luận ở backend tự xác định lộ trình và kiểm tra lại danh sách thủ tục trước khi ghi dự án.
 - Khi thiếu dữ liệu, hệ thống mặc định dự án đã có quy hoạch phân khu phù hợp và do một chủ đầu tư thực hiện; các giá trị cũ `no`/`unknown` vẫn được đọc tương thích khi có trong dữ liệu lịch sử.
-- Diện tích đất và nhóm công trình vẫn là đầu vào để phân loại; kết quả suy luận chỉ được dùng nội bộ để tạo dự án và kiểm tra ở backend.
+- Quy mô hiện có được dùng để suy ra diện tích khi cần; kết quả suy luận chỉ được dùng nội bộ để tạo dự án và kiểm tra ở backend.
 - Form không hiển thị thẻ “Thủ tục dự kiến”, tránh tạo cảm giác người dùng phải xác nhận một danh sách thủ công.
+- Form dùng trường **Quy mô** hiện có để suy ra diện tích khi cần; không lặp lại trường diện tích đất và không hiển thị dropdown nhóm công trình. Backend mặc định nhóm `industrial`, phù hợp phạm vi dự án công nghiệp/FDI; dữ liệu cũ có nhóm cụ thể vẫn được giữ.
 
 
 
