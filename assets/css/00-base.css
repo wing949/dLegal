@@ -604,8 +604,8 @@
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto;
             align-items: center;
-            gap: 8px 12px;
-            padding: 12px;
+            gap: 6px 10px;
+            padding: 8px 10px;
             border: 1px solid var(--panel-border);
             border-radius: var(--radius-control);
             background: color-mix(in srgb, var(--card-bg) 92%, var(--accent-blue) 8%);
@@ -631,12 +631,12 @@
 
         .auth-avatar-editor-actions {
             display: flex;
-            gap: 8px;
+            gap: 6px;
         }
 
         .auth-avatar-button {
-            min-height: 34px;
-            padding: 0 10px;
+            min-height: 32px;
+            padding: 0 9px;
             border: 1px solid var(--panel-border);
             border-radius: var(--radius-control);
             background: var(--card-bg);
@@ -659,7 +659,7 @@
 
         .auth-avatar-status {
             grid-column: 1 / -1;
-            min-height: 17px;
+            min-height: 0;
             margin: 0;
         }
 

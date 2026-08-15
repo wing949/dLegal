@@ -55,6 +55,10 @@ for (const html of [landing, action, admin]) {
 assert.match(application, /<html[^>]+dlegal-auth-pending/);
 assert.match(application, /app-session-entry[.]mjs/);
 assert.match(application, /id="authAdminUsersLink"/);
+assert.match(application, /id="authAdminUsersLink"[\s\S]*?Quản trị hệ thống/);
+assert.match(read('assets/css/00-base.css'), /\.auth-avatar-editor\s*\{[\s\S]*?gap:\s*6px\s+10px;[\s\S]*?padding:\s*8px\s+10px;/);
+assert.match(read('assets/css/00-base.css'), /\.auth-avatar-button\s*\{[\s\S]*?min-height:\s*32px;[\s\S]*?padding:\s*0\s+9px;/);
+assert.match(read('assets/css/00-base.css'), /\.auth-avatar-status\s*\{[\s\S]*?min-height:\s*0;/);
 assert.match(application, /id="authChangePasswordBtn"/);
 assert.match(application, /id="authPasswordChangeStatus"/);
 assert.match(application, /id="headerAccountAvatarImage"/);

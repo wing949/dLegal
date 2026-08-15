@@ -401,6 +401,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Form không hiển thị thẻ “Thủ tục dự kiến”, tránh tạo cảm giác người dùng phải xác nhận một danh sách thủ công.
 - Form dùng trường **Quy mô** hiện có để suy ra diện tích khi cần; không lặp lại trường diện tích đất và không hiển thị dropdown nhóm công trình. Backend mặc định nhóm `industrial`, phù hợp phạm vi dự án công nghiệp/FDI; dữ liệu cũ có nhóm cụ thể vẫn được giữ.
 
+## 32. Thu gọn popup tài khoản và đổi nhãn quản trị (15/08/2026)
+
+- Khối ảnh đại diện trong popup tài khoản dùng khoảng đệm, khoảng cách và nút compact hơn; trạng thái trống không còn giữ khoảng không thừa.
+- Liên kết trong popup đổi thành “Quản trị hệ thống”; URL và quyền truy cập không thay đổi.
+
 
 
 
