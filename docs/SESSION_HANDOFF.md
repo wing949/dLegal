@@ -392,6 +392,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Trên desktop, card ghép **Truy cập theo dự án** và **Cấu hình AI** dùng flex column; khối AI được ghim xuống đáy, để khoảng giữa dành cho danh sách phân quyền dự án mở rộng.
 - Mobile giữ bố cục một cột tự nhiên; không thay đổi typography hoặc chiều rộng giao diện.
 
+## 31. Tự phân loại thủ tục khi tạo dự án (15/08/2026)
+
+- Form tạo dự án không còn yêu cầu người dùng chọn nhánh quy hoạch, đánh giá GPXD, tình trạng quy hoạch cấp trên hoặc mô hình số chủ đầu tư.
+- Client chỉ gửi dữ liệu nghiệp vụ cần thiết; bộ suy luận ở backend tự xác định lộ trình và kiểm tra lại danh sách thủ tục trước khi ghi dự án.
+- Khi thiếu dữ liệu, hệ thống mặc định dự án đã có quy hoạch phân khu phù hợp và do một chủ đầu tư thực hiện; các giá trị cũ `no`/`unknown` vẫn được đọc tương thích khi có trong dữ liệu lịch sử.
+- Preview trong form chỉ giải thích kết quả suy luận, không phải nơi cấu hình thủ công; diện tích đất và nhóm công trình vẫn là đầu vào để phân loại.
+
 
 
 

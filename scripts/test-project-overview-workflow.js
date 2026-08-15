@@ -166,6 +166,12 @@ function testContracts() {
     );
     assert.equal(app.includes('newProjectScheduleMode'), false, 'Biểu mẫu thêm dự án không được hiển thị lựa chọn khởi tạo tiến độ');
     assert.equal(app.includes('newProjScheduleAnchor'), false, 'Biểu mẫu thêm dự án không được yêu cầu nhập ngày mốc tiến độ');
+    assert.equal(app.includes('id="newProjPlanningRoute"'), false, 'Biểu mẫu không nên hiển tùy chọn nhánh quy hoạch cho người dùng');
+    assert.equal(app.includes('id="newProjPermitAssessment"'), false, 'Biểu mẫu không nên hiển tùy chọn đánh giá GPXD cho người dùng');
+    assert.equal(app.includes('id="newProjHasApprovedUpperPlan"'), false, 'Biểu mẫu không nên hỏi lại quy hoạch phân khu đã có');
+    assert.equal(app.includes('id="newProjSingleInvestor"'), false, 'Biểu mẫu không nên hỏi lại số chủ đầu tư');
+    includes(tracker, "hasApprovedUpperPlan: 'yes'", 'Luồng tạo dự án phải gửi mặc định quy hoạch phân khu đã có');
+    includes(tracker, "singleInvestor: 'yes'", 'Luồng tạo dự án phải gửi mặc định một chủ đầu tư');
     includes(tracker, 'function buildTemplateCascadeProposal(', 'Sửa mốc Bước 1 hoặc 2 phải tạo lịch còn lại từ mẫu chuẩn');
     includes(tracker, 'function showTemplateCascadeChoice(', 'Sửa lịch tại hai bước mốc phải hỏi người dùng có áp dụng mẫu chuẩn hay không');
     includes(tracker, 'let anchorSaved = false;', 'Thông báo áp dụng mẫu phải phân biệt lỗi lưu bước mốc với lỗi cascade');
@@ -928,6 +934,8 @@ function createTrackerContext() {
     vm.runInContext(readUtf8('assets/js/i18n.js'), context, { filename: 'i18n.js' });
     vm.runInContext(readUtf8('assets/js/i18n-app-catalog.js'), context, { filename: 'i18n-app-catalog.js' });
     vm.runInContext(readUtf8('assets/js/i18n-project-workflow-catalog.js'), context, { filename: 'i18n-project-workflow-catalog.js' });
+    vm.runInContext(readUtf8('assets/js/data/project-requirements.js'), context, { filename: 'project-requirements.js' });
+    window.DLegalProjectRequirements = context.DLegalProjectRequirements;
     vm.runInContext(readUtf8('assets/js/tracker.js'), context, { filename: 'tracker.js' });
     vm.runInContext(readUtf8('assets/js/schedule-manager.js'), context, { filename: 'schedule-manager.js' });
     return { context, project, elements, windowEvents };
@@ -1460,7 +1468,11 @@ async function testCreateNewProjectAlwaysUsesScheduleTemplate() {
 
     const templated = await createProject();
     assert.equal(templated.schedule.mode, 'template');
-    assert.equal(templated.startDates['2'], vm.runInContext('formatDateInputValue(getLocalToday())', createTrackerContext().context), 'Tạo dự án phải lấy ngày hiện tại làm mốc tiêu chuẩn khi không hiển thị tùy chọn');
+    const expectedAnchor = vm.runInContext(
+        'DLegalScheduleTemplate.instantiateScheduleTemplate(DLegalScheduleTemplate.createDefaultScheduleTemplate(), formatDateInputValue(getLocalToday()), { calendar: getProjectCreationScheduleCalendar(formatDateInputValue(getLocalToday())) }).anchorDate',
+        createTrackerContext().context,
+    );
+    assert.equal(templated.startDates['2'], expectedAnchor, 'Tạo dự án phải lấy ngày hiện tại làm mốc chuẩn rồi chuẩn hóa sang ngày làm việc');
     assert.equal(templated.schedule.template.revision, 3);
     assert.equal(templated.schedule.planVersions[0].id, `${templated.id}_v0`, 'Baseline tạo dự án phải có ID riêng theo dự án');
     assert.equal(templated.startDates['9'], undefined, 'Không được giữ logic cũ tạo hạn cho Bước 9 không tồn tại');

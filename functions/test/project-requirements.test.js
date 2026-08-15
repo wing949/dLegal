@@ -30,6 +30,17 @@ test("giữ nhánh 1/500 khi diện tích vượt ngưỡng tham chiếu", () =>
   assert.equal(result.workflowStepIds.includes(8), true);
 });
 
+test("tự phân loại dùng mặc định quy hoạch phân khu và một chủ đầu tư", () => {
+  const result = Requirements.deriveProjectRequirements({
+    landAreaHa: 8,
+    constructionGroup: "industrial",
+  });
+  assert.equal(result.input.hasApprovedUpperPlan, "yes");
+  assert.equal(result.input.singleInvestor, "yes");
+  assert.equal(result.planning.route, "master_plan");
+  assert.equal(result.planning.status, "derived");
+});
+
 test("chỉ bỏ bước GPXD khi người dùng xác nhận đã có căn cứ miễn", () => {
   const review = Requirements.deriveProjectRequirements({ permitAssessment: "exempt_review" });
   const confirmed = Requirements.deriveProjectRequirements({ permitAssessment: "exempt_confirmed" });

@@ -76,8 +76,12 @@
         }
 
         const threshold = getThreshold(group);
-        const hasUpperPlan = normalizeBooleanChoice(input.hasApprovedUpperPlan);
-        const singleInvestor = normalizeBooleanChoice(input.singleInvestor);
+        const hasUpperPlan = normalizeBooleanChoice(input.hasApprovedUpperPlan == null || text(input.hasApprovedUpperPlan) === ''
+            ? 'yes'
+            : input.hasApprovedUpperPlan);
+        const singleInvestor = normalizeBooleanChoice(input.singleInvestor == null || text(input.singleInvestor) === ''
+            ? 'yes'
+            : input.singleInvestor);
         if (areaHa != null && areaHa < threshold && hasUpperPlan === 'yes' && singleInvestor === 'yes') {
             return {
                 route: PLANNING_ROUTES.MASTER_PLAN,
@@ -125,6 +129,12 @@
         const group = Object.values(CONSTRUCTION_GROUPS).includes(text(source.constructionGroup).toLowerCase())
             ? text(source.constructionGroup).toLowerCase()
             : CONSTRUCTION_GROUPS.OTHER;
+        const hasApprovedUpperPlan = normalizeBooleanChoice(source.hasApprovedUpperPlan == null || text(source.hasApprovedUpperPlan) === ''
+            ? 'yes'
+            : source.hasApprovedUpperPlan);
+        const singleInvestor = normalizeBooleanChoice(source.singleInvestor == null || text(source.singleInvestor) === ''
+            ? 'yes'
+            : source.singleInvestor);
         const planning = derivePlanning(source, areaHa, group);
         const permit = derivePermit(source);
         const workflowStepIds = DEFAULT_WORKFLOW_STEP_IDS.filter(stepId => stepId !== 8 || permit.includeStep);
@@ -136,8 +146,8 @@
                 constructionGroup: group,
                 planningRoute: text(source.planningRoute || PLANNING_ROUTES.AUTO).toLowerCase() || PLANNING_ROUTES.AUTO,
                 permitAssessment: text(source.permitAssessment || PERMIT_ASSESSMENTS.AUTO).toLowerCase() || PERMIT_ASSESSMENTS.AUTO,
-                hasApprovedUpperPlan: normalizeBooleanChoice(source.hasApprovedUpperPlan),
-                singleInvestor: normalizeBooleanChoice(source.singleInvestor)
+                hasApprovedUpperPlan,
+                singleInvestor
             },
             planning,
             permit,

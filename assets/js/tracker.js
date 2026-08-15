@@ -5257,10 +5257,10 @@ function getNewProjectRequirementInput() {
         scaleDescription: document.getElementById('newProjScaleDescription')?.value || '',
         landAreaHa: document.getElementById('newProjLandAreaHa')?.value || '',
         constructionGroup: document.getElementById('newProjConstructionGroup')?.value || 'other',
-        planningRoute: document.getElementById('newProjPlanningRoute')?.value || 'auto',
-        permitAssessment: document.getElementById('newProjPermitAssessment')?.value || 'auto',
-        hasApprovedUpperPlan: document.getElementById('newProjHasApprovedUpperPlan')?.value || 'unknown',
-        singleInvestor: document.getElementById('newProjSingleInvestor')?.value || 'unknown'
+        planningRoute: 'auto',
+        permitAssessment: 'auto',
+        hasApprovedUpperPlan: 'yes',
+        singleInvestor: 'yes'
     };
 }
 
@@ -11545,10 +11545,10 @@ async function createNewProject() {
     const scaleDescription = document.getElementById('newProjScaleDescription')?.value.trim() || '';
     const landAreaHa = document.getElementById('newProjLandAreaHa')?.value || '';
     const constructionGroup = document.getElementById('newProjConstructionGroup')?.value || 'other';
-    const planningRoute = document.getElementById('newProjPlanningRoute')?.value || 'auto';
-    const permitAssessment = document.getElementById('newProjPermitAssessment')?.value || 'auto';
-    const hasApprovedUpperPlan = document.getElementById('newProjHasApprovedUpperPlan')?.value || 'unknown';
-    const singleInvestor = document.getElementById('newProjSingleInvestor')?.value || 'unknown';
+    const planningRoute = 'auto';
+    const permitAssessment = 'auto';
+    const hasApprovedUpperPlan = 'yes';
+    const singleInvestor = 'yes';
     const province = document.getElementById('newProjProvince')?.value || '';
     const scale = document.getElementById('newProjScale').value;
     const constructionLevel = document.getElementById('newProjConstructionLevel')?.value || 'cap-ii';
@@ -11735,7 +11735,7 @@ async function createNewProject() {
     if (provinceSelect) provinceSelect.value = '';
     const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
     if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
-    ['newProjConstructionGroup', 'newProjPlanningRoute', 'newProjPermitAssessment', 'newProjHasApprovedUpperPlan', 'newProjSingleInvestor']
+    ['newProjConstructionGroup']
         .forEach(id => {
             const input = document.getElementById(id);
             if (input) input.selectedIndex = 0;
