@@ -1280,22 +1280,27 @@
         }
     }
 
+    function effectiveScheduleTemplateRoadmapRevision() {
+        const current = Number.isInteger(scheduleTemplate?.roadmapCurrentRevision)
+            ? scheduleTemplate.roadmapCurrentRevision
+            : null;
+        const linked = Number.isInteger(scheduleTemplate?.roadmapRevision)
+            ? scheduleTemplate.roadmapRevision
+            : current;
+        return { linked, current };
+    }
+
     function renderScheduleTemplateEditor() {
         if (!scheduleTemplateDraft) return;
         elements.scheduleTemplateName.textContent = scheduleTemplateDraft.name || 'Mẫu tiến độ mặc định';
         elements.scheduleTemplateRevision.textContent = `Revision ${Number(scheduleTemplate?.revision || 0)}`;
-        const linkedRoadmapRevision = Number.isInteger(scheduleTemplate?.roadmapRevision)
-            ? scheduleTemplate.roadmapRevision
-            : null;
-        const currentRoadmapRevision = Number.isInteger(scheduleTemplate?.roadmapCurrentRevision)
-            ? scheduleTemplate.roadmapCurrentRevision
-            : null;
+        const { linked: linkedRoadmapRevision, current: currentRoadmapRevision } = effectiveScheduleTemplateRoadmapRevision();
         if (linkedRoadmapRevision === null) {
-            elements.scheduleTemplateRoadmapRevision.textContent = 'Lộ trình nguồn: Chưa liên kết';
+            elements.scheduleTemplateRoadmapRevision.textContent = 'Lộ trình nguồn: Mặc định sẽ dùng revision hiện hành';
         } else if (currentRoadmapRevision !== null && linkedRoadmapRevision !== currentRoadmapRevision) {
             elements.scheduleTemplateRoadmapRevision.textContent = `Lộ trình nguồn: Revision ${linkedRoadmapRevision} · hiện tại Revision ${currentRoadmapRevision}`;
         } else {
-            elements.scheduleTemplateRoadmapRevision.textContent = `Lộ trình nguồn: Revision ${linkedRoadmapRevision} · Đang áp dụng`;
+            elements.scheduleTemplateRoadmapRevision.textContent = `Lộ trình nguồn: Revision ${linkedRoadmapRevision} · Mặc định đang áp dụng`;
         }
         renderScheduleTemplateRevisions();
         renderScheduleTemplateAnchor();

@@ -396,6 +396,11 @@ assert.match(
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*true/, 'Tải lại mẫu phải khóa mốc neo cho tới khi có draft mới.');
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*false/, 'Mốc neo chỉ được hiện lại sau khi tải thành công draft mới.');
 assert.match(adminClient, /scheduleTemplateRoadmapRevision[.]textContent/, 'Mẫu tiến độ phải cập nhật nhãn revision Mẫu lộ trình nguồn.');
+assert.match(
+    adminClient,
+    /function effectiveScheduleTemplateRoadmapRevision\(\)[\s\S]*roadmapCurrentRevision[\s\S]*roadmapRevision/,
+    'Mẫu tiến độ phải tự dùng revision Mẫu lộ trình mặc định hiện hành khi dữ liệu cũ chưa lưu liên kết.'
+);
 assert.match(authCss, /[.]admin-schedule-gantt-links\s*\{[^}]*z-index:\s*3;/s, 'Đường liên kết Gantt phải nằm trên nền thanh để luôn quan sát được');
 assert.match(admin, /id="rolePolicyPermissionGroups"/);
 assert.match(admin, /id="rolePolicyReason"/);

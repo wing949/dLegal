@@ -2109,7 +2109,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 3px;
 }
 
-.admin-governance-table .admin-governance-row-actions .auth-icon-button {
+.admin-governance-table .admin-governance-row-actions .admin-icon-button {
     min-width: 26px;
     width: 26px;
     min-height: 26px;
@@ -2233,7 +2233,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-work-items-list {
     display: grid;
-    gap: 5px;
+    gap: 0;
+    border-top: 1px solid var(--auth-border);
 }
 
 .admin-roadmap-work-items-columns {
@@ -2258,6 +2259,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     grid-template-columns: 28px minmax(180px, 1.1fr) minmax(150px, 1fr) 140px minmax(190px, 1.15fr) 22px 32px;
     gap: 6px;
     align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--auth-border);
 }
 
 .admin-roadmap-work-item-files {

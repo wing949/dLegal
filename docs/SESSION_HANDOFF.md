@@ -416,6 +416,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Card **Cảnh báo thời hạn** chỉ giữ tiêu đề trong phân khu cấu hình có chú giải tự động; tiêu đề cấp card phía trên đã được bỏ để không lặp thông tin.
 - Các trường nhắc trước hạn, lặp cảnh báo, mẫu nội dung, công tắc bật/tắt và luồng lưu cấu hình không thay đổi; mobile vẫn dùng cùng một phân khu.
 
+## 35. Liên kết mặc định Mẫu tiến độ – Mẫu lộ trình và danh sách dòng (15/08/2026)
+
+- Mẫu tiến độ luôn hiển thị revision Mẫu lộ trình nguồn. Với dữ liệu lịch sử chưa có `roadmapRevision`, giao diện tự dùng `roadmapCurrentRevision` của Mẫu lộ trình mặc định thay vì báo “Chưa liên kết”. Khi nguồn đã cũ, vẫn hiển thị đồng thời revision nguồn và revision hiện hành để tránh hiểu nhầm.
+- Danh sách đầu việc trong Lộ trình và biểu mẫu pháp lý chuyển sang các dòng có đường phân cách ngang, không tạo cảm giác mỗi đầu việc là một thẻ riêng; bố cục responsive và trường dữ liệu không đổi.
+- Nút mũi tên, mô tả và xóa ở cột thao tác dùng đúng `admin-icon-button` nên đồng bộ kích thước, viền và vùng bấm với các nút biểu tượng khác của Admin.
+
 
 
 
