@@ -594,9 +594,13 @@
         headingCount.textContent = tr('governance.roadmap.workItemCount', '{count} đầu việc', { count: workItems.length });
         heading.append(headingText, headingCount);
         section.append(heading);
-        const columns = document.createElement('div');
-        columns.className = 'admin-roadmap-work-items-columns';
-        [
+        const tableWrap = document.createElement('div');
+        tableWrap.className = 'admin-table-wrap admin-roadmap-work-items-table-wrap';
+        const table = document.createElement('table');
+        table.className = 'admin-table admin-roadmap-work-items-table';
+        const tableHead = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+        const columnLabels = [
             tr('governance.roadmap.workItemOrder', 'STT'),
             tr('governance.roadmap.workItemTitle', 'Tên đầu việc'),
             tr('governance.roadmap.workItemBasis', 'Căn cứ pháp lý (nếu có)'),
@@ -604,16 +608,20 @@
             tr('governance.roadmap.workItemFiles', 'Biểu mẫu / tệp'),
             tr('governance.roadmap.workItemEnabled', 'Dùng'),
             tr('governance.remove', 'Xóa'),
-        ].forEach(textValue => {
-            const cell = document.createElement('span');
+        ];
+        columnLabels.forEach(textValue => {
+            const cell = document.createElement('th');
+            cell.scope = 'col';
             cell.textContent = textValue;
-            columns.append(cell);
+            headerRow.append(cell);
         });
-        section.append(columns);
-        const list = document.createElement('div');
-        list.className = 'admin-roadmap-work-items-list';
+        tableHead.append(headerRow);
+        const list = document.createElement('tbody');
+        table.append(tableHead, list);
+        tableWrap.append(table);
+        section.append(tableWrap);
         const appendItem = item => {
-            const row = document.createElement('div');
+            const row = document.createElement('tr');
             row.className = 'admin-roadmap-work-item';
             row.dataset.roadmapWorkItem = 'true';
             row.dataset.roadmapWorkItemId = item.id;
@@ -674,7 +682,21 @@
             }
             fileCell.append(addFile, replaceFile);
             const remove = iconButton(tr('governance.remove', 'Xóa'), 'remove-roadmap-work-item', 'trash-can');
-            row.append(order, title, basis, context, fileCell, active, remove);
+            [
+                [order, columnLabels[0], 'admin-roadmap-work-item-order-cell'],
+                [title, columnLabels[1], 'admin-roadmap-work-item-title-cell'],
+                [basis, columnLabels[2], 'admin-roadmap-work-item-basis-cell'],
+                [context, columnLabels[3], 'admin-roadmap-work-item-context-cell'],
+                [fileCell, columnLabels[4], 'admin-roadmap-work-item-files-cell'],
+                [active, columnLabels[5], 'admin-roadmap-work-item-active-cell'],
+                [remove, columnLabels[6], 'admin-roadmap-work-item-remove-cell'],
+            ].forEach(([content, labelText, className]) => {
+                const cell = document.createElement('td');
+                cell.className = className;
+                cell.dataset.label = labelText;
+                cell.append(content);
+                row.append(cell);
+            });
             list.append(row);
         };
         workItems.forEach(appendItem);
@@ -690,7 +712,7 @@
                 removeButton.closest('[data-roadmap-work-item]')?.remove();
             }
         });
-        section.append(list, add);
+        section.append(add);
         container.append(section);
     }
 

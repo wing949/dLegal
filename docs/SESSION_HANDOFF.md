@@ -1,6 +1,6 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 12/08/2026
+- Cập nhật: 15/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
 
@@ -144,6 +144,10 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 - Không hỏi lại cho các bước GitHub/Vercel thông thường. Chỉ cần xác nhận riêng nếu có xóa dữ liệu thực, thay đổi quyền truy cập, cấu hình bí mật hoặc tác động ngoài phạm vi repo.
 
 ## 7. Các thay đổi gần đây
+
+- 15/08/2026: **Mẫu tiến độ** có dropdown **Nguồn lộ trình** cạnh **Revision mẫu**. Liên kết lưu trường `roadmapRevision`; backend xác thực revision nguồn còn tồn tại và trả kèm đúng snapshot `roadmapTemplate` khi người dùng tạo dự án. Client ưu tiên snapshot này, không tải revision lộ trình hiện hành để ghi đè. Revision lộ trình được bất kỳ Mẫu tiến độ hiện hành hoặc snapshot lịch sử nào sử dụng đều không thể bị xóa; revision `0`/dữ liệu cũ được coi là chưa khóa nguồn và tiếp tục theo revision Mẫu lộ trình hiện hành. Người có `schedule.template.manage` được xem danh sách revision nguồn nhưng không mặc nhiên có quyền sửa Mẫu lộ trình.
+
+- 15/08/2026: danh sách đầu việc trong **Mẫu lộ trình** dùng bảng ngữ nghĩa liên tục (`thead`/`tbody`/`tr`) với đường kẻ ngang và nút thao tác chung của Admin, thay cho các hàng `div` rời. Desktop giữ bảng đầy đủ; ở 900px trở xuống tiêu đề cột ẩn, từng dòng chuyển thành lưới có nhãn trường hiển thị rõ và không tràn ngang.
 
 - 13/08/2026: sửa liên kết **Mẫu Lộ trình** theo đúng mục tiêu Tổng quan dự án. Trình biên tập không còn lấy nhầm catalog đầu việc con của `roadmap.js`/Quy trình đầu tư; dùng catalog chung `assets/js/data/project-workflow-catalog.js` của 8 thủ tục trong `tracker.js`. Revision lộ trình được đọc qua RPC `getDefaultProjectWorkflowTemplate` (chỉ thành viên có quyền tạo dự án), snapshot vào `workflowWorkItems` và `roadmapRevision` khi tạo dự án; `getStepDocuments` ưu tiên snapshot riêng của dự án rồi mới fallback dữ liệu chuẩn. Dữ liệu revision cũ không có `key` được dựng lại từ catalog đúng, không xóa dữ liệu dự án hiện có.
 

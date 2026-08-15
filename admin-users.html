@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/00-design-tokens.css?v=20260731-01">
-    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260815-04">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260815-05">
 </head>
 <body class="auth-page admin-page">
     <header class="admin-topbar">
@@ -261,12 +261,15 @@
                         <span class="admin-schedule-template-revision" id="scheduleTemplateRevision">Revision 0</span>
                         <h2>Gantt tham khảo cho dự án mới</h2>
                         <p>Mỗi dự án nhận một bản sao độc lập; thay đổi tại đây không sửa lịch dự án đã có.</p>
-                        <span class="admin-schedule-template-roadmap" id="scheduleTemplateRoadmapRevision">Nguồn lộ trình: Tự động dùng Mẫu lộ trình mặc định · revision hiện hành</span>
                     </div>
                     <div class="admin-schedule-template-actions">
                         <label class="auth-field admin-schedule-revision-field">
                             <span class="auth-label" data-i18n="schedule.revision.label">Revision mẫu</span>
                             <select class="auth-select" id="scheduleTemplateRevisionSelect" aria-label="Chọn revision mẫu tiến độ"></select>
+                        </label>
+                        <label class="auth-field admin-schedule-roadmap-field">
+                            <span class="auth-label">Nguồn lộ trình</span>
+                            <select class="auth-select" id="scheduleTemplateRoadmapRevisionSelect" aria-label="Chọn revision Mẫu lộ trình nguồn"></select>
                         </label>
                         <button class="auth-button auth-button-secondary" id="applyScheduleTemplateRevisionButton" type="button" disabled data-i18n="governance.revision.apply">Áp dụng</button>
                         <button class="auth-button auth-button-secondary" id="deleteScheduleTemplateRevisionButton" type="button" disabled aria-label="Xóa revision mẫu tiến độ"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
@@ -600,6 +603,6 @@
     <script src="/assets/js/schedule-template.js?v=20260810-01"></script>
     <script src="/assets/js/data/roadmap-steps.js?v=20260813-01"></script>
     <script src="/assets/js/data/project-workflow-catalog.js?v=20260813-01"></script>
-    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260815-04"></script>
+    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260815-05"></script>
 </body>
 </html>

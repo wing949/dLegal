@@ -3,6 +3,7 @@
 const { COLLECTIONS } = require("./constants");
 const { fail } = require("./errors");
 const { PERMISSIONS, assertPermission, hasPermission } = require("./permissions");
+const { publicProjectWorkflowTemplate } = require("./governance");
 const Template = require("../../assets/js/schedule-template");
 
 const TEMPLATE_ID = Template.TEMPLATE_ID;
@@ -50,6 +51,10 @@ function roadmapRef(db) {
   return db.collection(COLLECTIONS.governanceSettings).doc("roadmap");
 }
 
+function roadmapRevisionRef(db, revision) {
+  return roadmapRef(db).collection("revisions").doc(String(revision));
+}
+
 function roadmapRevision(data) {
   return data && Number.isInteger(data.revision) && data.revision >= 0 && data.revision <= MAX_REVISION
     ? data.revision
@@ -60,6 +65,12 @@ function currentRevision(data) {
   return data && Number.isInteger(data.revision) && data.revision >= 0 && data.revision <= MAX_REVISION
     ? data.revision
     : 0;
+}
+
+function effectiveRoadmapRevision(data, currentRoadmapRevision) {
+  return Number.isInteger(data?.roadmapRevision) && data.roadmapRevision > 0
+    ? data.roadmapRevision
+    : currentRoadmapRevision;
 }
 
 function makeStoredTemplate(template, revision, actor, reason, now, linkedRoadmapRevision) {
@@ -75,9 +86,7 @@ function makeStoredTemplate(template, revision, actor, reason, now, linkedRoadma
 
 function publicTemplate(data, currentRoadmapRevision = null) {
   const template = asPlainTemplate(data);
-  const linkedRoadmapRevision = Number.isInteger(data?.roadmapRevision)
-    ? data.roadmapRevision
-    : currentRoadmapRevision;
+  const linkedRoadmapRevision = effectiveRoadmapRevision(data, currentRoadmapRevision);
   return {
     ...template,
     revision: currentRevision(data),
@@ -109,15 +118,36 @@ function assertTemplateViewer(actor) {
   }
 }
 
+async function publicTemplateWithRoadmap({ db, templateData, roadmapData }) {
+  const currentRoadmapRevision = roadmapRevision(roadmapData);
+  const linkedRoadmapRevision = effectiveRoadmapRevision(templateData, currentRoadmapRevision);
+  let linkedRoadmapData = roadmapData;
+  if (linkedRoadmapRevision !== currentRoadmapRevision) {
+    const linkedRoadmapSnapshot = await roadmapRevisionRef(db, linkedRoadmapRevision).get();
+    if (!linkedRoadmapSnapshot.exists) {
+      fail("failed-precondition", "Revision Mẫu lộ trình của Mẫu tiến độ không còn tồn tại.", {
+        roadmapRevision: linkedRoadmapRevision,
+      });
+    }
+    linkedRoadmapData = linkedRoadmapSnapshot.data();
+  }
+  return {
+    ...publicTemplate(templateData, currentRoadmapRevision),
+    roadmapTemplate: publicProjectWorkflowTemplate(linkedRoadmapData),
+  };
+}
+
 async function getDefaultScheduleTemplate({ db, actor }) {
   assertTemplateViewer(actor);
   const [snapshot, roadmapSnapshot] = await Promise.all([
     templateRef(db).get(),
     roadmapRef(db).get(),
   ]);
-  const currentRoadmapRevision = roadmapRevision(roadmapSnapshot.data());
-  if (!snapshot.exists) return publicTemplate(Template.createDefaultScheduleTemplate(), currentRoadmapRevision);
-  return publicTemplate(snapshot.data(), currentRoadmapRevision);
+  return publicTemplateWithRoadmap({
+    db,
+    templateData: snapshot.exists ? snapshot.data() : Template.createDefaultScheduleTemplate(),
+    roadmapData: roadmapSnapshot.exists ? roadmapSnapshot.data() : null,
+  });
 }
 
 async function listDefaultScheduleTemplateRevisions({ db, actor }) {
@@ -138,7 +168,11 @@ async function getDefaultScheduleTemplateRevision({ db, actor, revision }) {
     roadmapRef(db).get(),
   ]);
   if (!snapshot.exists) fail("not-found", "Không tìm thấy revision mẫu tiến độ.");
-  return publicTemplate(snapshot.data(), roadmapRevision(roadmapSnapshot.data()));
+  return publicTemplateWithRoadmap({
+    db,
+    templateData: snapshot.data(),
+    roadmapData: roadmapSnapshot.exists ? roadmapSnapshot.data() : null,
+  });
 }
 
 async function deleteDefaultScheduleTemplateRevision({ db, actor, revision }) {
@@ -165,8 +199,12 @@ async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevisi
   assertPermission(actor, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "Bạn không có quyền cập nhật mẫu tiến độ.");
   const expected = normalizeExpectedRevision(expectedRevision);
   const normalizedReason = normalizeReason(reason);
+  const requestedRoadmapRevision = Number.isInteger(template?.roadmapRevision)
+    ? normalizeExpectedRevision(template.roadmapRevision)
+    : null;
   const candidate = asPlainTemplate(template);
   let saved;
+  let currentRoadmapRevision = 0;
   await db.runTransaction(async transaction => {
     const ref = templateRef(db);
     const [snapshot, roadmapSnapshot] = await Promise.all([
@@ -174,11 +212,23 @@ async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevisi
       transaction.get(roadmapRef(db)),
     ]);
     const actualRevision = snapshot.exists ? currentRevision(snapshot.data()) : 0;
+    currentRoadmapRevision = roadmapRevision(roadmapSnapshot.data());
     if (actualRevision !== expected) {
       fail("failed-precondition", "Mẫu tiến độ đã được cập nhật ở phiên khác.", {
         expectedRevision: expected,
         actualRevision,
       });
+    }
+    const linkedRoadmapRevision = requestedRoadmapRevision > 0
+      ? requestedRoadmapRevision
+      : currentRoadmapRevision;
+    if (linkedRoadmapRevision !== currentRoadmapRevision) {
+      const linkedRoadmapSnapshot = await transaction.get(roadmapRevisionRef(db, linkedRoadmapRevision));
+      if (!linkedRoadmapSnapshot.exists) {
+        fail("not-found", "Không tìm thấy revision Mẫu lộ trình đã chọn.", {
+          roadmapRevision: linkedRoadmapRevision,
+        });
+      }
     }
     const nextRevisionRef = revisionRef(db, actualRevision + 1);
     const revisionSnapshot = await transaction.get(nextRevisionRef);
@@ -193,14 +243,14 @@ async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevisi
       actor,
       normalizedReason,
       now,
-      roadmapRevision(roadmapSnapshot.data()),
+      linkedRoadmapRevision,
     );
     transaction.set(ref, saved, { merge: false });
     // Snapshot revision is append-only. A damaged primary document must never
     // silently overwrite the existing audit history for the same revision.
     transaction.create(nextRevisionRef, saved);
   });
-  return publicTemplate(saved, saved.roadmapRevision);
+  return publicTemplate(saved, currentRoadmapRevision);
 }
 
 module.exports = {

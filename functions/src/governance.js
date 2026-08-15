@@ -127,10 +127,8 @@ function defaultRoadmap() {
   };
 }
 
-async function getDefaultProjectWorkflowTemplate({ db, actor }) {
-  assertPermission(actor, PERMISSIONS.PROJECT_CREATE, "Bạn không có quyền tạo dự án.");
-  const snapshot = await settingsRef(db, "roadmap").get();
-  const roadmap = publicSettings(snapshot.exists ? snapshot.data() : null, defaultRoadmap());
+function publicProjectWorkflowTemplate(data) {
+  const roadmap = publicSettings(data, defaultRoadmap());
   return {
     revision: roadmap.revision,
     updatedAt: roadmap.updatedAt,
@@ -152,6 +150,12 @@ async function getDefaultProjectWorkflowTemplate({ db, actor }) {
       })),
     })),
   };
+}
+
+async function getDefaultProjectWorkflowTemplate({ db, actor }) {
+  assertPermission(actor, PERMISSIONS.PROJECT_CREATE, "Bạn không có quyền tạo dự án.");
+  const snapshot = await settingsRef(db, "roadmap").get();
+  return publicProjectWorkflowTemplate(snapshot.exists ? snapshot.data() : null);
 }
 
 function defaultTaxonomy() {
@@ -496,7 +500,11 @@ function publicRoadmapRevisionSummary(data) {
 }
 
 async function listRoadmapRevisions({ db, actor }) {
-  assertPermission(actor, PERMISSIONS.ROADMAP_MANAGE, "Roadmap management permission is required.");
+  assertOneOfPermissions(
+    actor,
+    [PERMISSIONS.ROADMAP_MANAGE, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE],
+    "Bạn không có quyền xem lịch sử Mẫu lộ trình.",
+  );
   const snapshot = await settingsRef(db, "roadmap").collection("revisions").get();
   return snapshot.docs
     .map(document => publicRoadmapRevisionSummary(document.data()))
@@ -519,14 +527,26 @@ async function deleteRoadmapRevision({ db, actor, revision: requestedRevision })
   if (requested < 1) fail("invalid-argument", "Revision lộ trình phải lớn hơn 0.");
   const ref = settingsRef(db, "roadmap");
   const revisionDocument = ref.collection("revisions").doc(String(requested));
+  const scheduleTemplateDocument = db.collection(COLLECTIONS.scheduleTemplates).doc("default");
+  const scheduleTemplateRevisions = scheduleTemplateDocument.collection("revisions");
   await db.runTransaction(async transaction => {
-    const [currentSnapshot, revisionSnapshot] = await Promise.all([
+    const [currentSnapshot, revisionSnapshot, scheduleTemplateSnapshot, scheduleRevisionSnapshots] = await Promise.all([
       transaction.get(ref),
       transaction.get(revisionDocument),
+      transaction.get(scheduleTemplateDocument),
+      transaction.get(scheduleTemplateRevisions),
     ]);
     if (!revisionSnapshot.exists) fail("not-found", "Không tìm thấy revision lộ trình.");
     if (safeSettingRevision(currentSnapshot.data()) === requested) {
       fail("failed-precondition", "Không thể xóa revision lộ trình đang được áp dụng.");
+    }
+    const currentScheduleUsesRevision = scheduleTemplateSnapshot.exists &&
+      scheduleTemplateSnapshot.data()?.roadmapRevision === requested;
+    const historicalScheduleUsesRevision = scheduleRevisionSnapshots.docs.some(document =>
+      document.data()?.roadmapRevision === requested,
+    );
+    if (currentScheduleUsesRevision || historicalScheduleUsesRevision) {
+      fail("failed-precondition", "Không thể xóa revision lộ trình đang được Mẫu tiến độ sử dụng.");
     }
     transaction.delete(revisionDocument);
   });
@@ -879,6 +899,7 @@ module.exports = {
   listMyProjectAccess,
   listAuditEvents,
   projectAccessId,
+  publicProjectWorkflowTemplate,
   removeProjectAccess,
   saveDepartment,
   saveGovernanceSetting,

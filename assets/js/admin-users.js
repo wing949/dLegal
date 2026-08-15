@@ -37,6 +37,7 @@
     let scheduleTemplateLoaded = false;
     let scheduleTemplateMobileView = 'config';
     let scheduleTemplateRevisions = [];
+    let scheduleTemplateRoadmapRevisions = [];
     const SCHEDULE_STEP_LABELS = Object.freeze({
         '1': 'Giấy tờ pháp lý của Chủ đầu tư',
         '2': 'Quy hoạch dự án 1/500',
@@ -81,7 +82,7 @@
             'memberAdminPanel', 'rolePermissionAdminPanel', 'refreshRolePoliciesButton',
             'scheduleTemplateAdminTab', 'scheduleTemplateAdminPanel', 'refreshScheduleTemplateButton',
             'scheduleTemplateLoadingState', 'scheduleTemplateErrorState', 'scheduleTemplateErrorMessage',
-            'scheduleTemplateEditor', 'scheduleTemplateName', 'scheduleTemplateRevision', 'scheduleTemplateRoadmapRevision',
+            'scheduleTemplateEditor', 'scheduleTemplateName', 'scheduleTemplateRevision', 'scheduleTemplateRoadmapRevisionSelect',
             'scheduleTemplateSubtab', 'roadmapTemplateSubtab', 'scheduleTemplateSubpanel', 'roadmapTemplateSubpanel', 'roadmapTemplateRoot',
             'scheduleTemplateRevisionSelect', 'applyScheduleTemplateRevisionButton', 'deleteScheduleTemplateRevisionButton',
             'scheduleTemplateAnchorField', 'scheduleTemplateAnchor', 'scheduleTemplateConfigTab', 'scheduleTemplateGanttTab',
@@ -564,6 +565,7 @@
             id: 'default',
             name: String(scheduleTemplateDraft.name || 'Mẫu tiến độ mặc định').trim(),
             revision: Number(scheduleTemplate?.revision || 0),
+            roadmapRevision: Number(scheduleTemplateDraft.roadmapRevision ?? scheduleTemplateDraft.roadmapCurrentRevision ?? 0),
             workflowStepIds: enabled,
             anchorStepId: String(scheduleTemplateDraft.anchorStepId || ''),
             customSteps: normalizeScheduleTemplateCustomSteps(scheduleTemplateDraft.customSteps),
@@ -592,6 +594,7 @@
             id: 'default',
             name: String(raw.name || 'Mẫu tiến độ mặc định').trim(),
             revision: Number(raw.revision || 0),
+            roadmapRevision: Number(raw.roadmapRevision ?? raw.roadmapCurrentRevision ?? 0),
             workflowStepIds,
             anchorStepId: String(raw.anchorStepId || ''),
             customSteps: normalizeScheduleTemplateCustomSteps(raw.customSteps),
@@ -1283,30 +1286,39 @@
     function effectiveScheduleTemplateRoadmapRevision() {
         const current = Number.isInteger(scheduleTemplate?.roadmapCurrentRevision)
             ? scheduleTemplate.roadmapCurrentRevision
-            : null;
-        const linked = Number.isInteger(scheduleTemplate?.roadmapRevision)
-            ? scheduleTemplate.roadmapRevision
+            : 0;
+        const linked = Number.isInteger(scheduleTemplateDraft?.roadmapRevision)
+            && scheduleTemplateDraft.roadmapRevision > 0
+            ? scheduleTemplateDraft.roadmapRevision
             : current;
         return { linked, current };
+    }
+
+    function renderScheduleTemplateRoadmapRevisions() {
+        if (!elements.scheduleTemplateRoadmapRevisionSelect) return;
+        const { linked, current } = effectiveScheduleTemplateRoadmapRevision();
+        const revisions = new Map(scheduleTemplateRoadmapRevisions.map(item => [Number(item.revision), item]));
+        if (!revisions.has(current)) revisions.set(current, { revision: current, reason: '' });
+        if (!revisions.has(linked)) revisions.set(linked, { revision: linked, reason: '', unavailable: true });
+        const ordered = [...revisions.values()].sort((left, right) => Number(right.revision) - Number(left.revision));
+        elements.scheduleTemplateRoadmapRevisionSelect.replaceChildren(...ordered.map(item => {
+            const revision = Number(item.revision);
+            const option = document.createElement('option');
+            option.value = String(revision);
+            option.textContent = `Revision ${revision}${revision === current ? ' · Đang áp dụng' : item.unavailable ? ' · Không còn trong lịch sử' : ''}`;
+            option.title = String(item.reason || '');
+            return option;
+        }));
+        elements.scheduleTemplateRoadmapRevisionSelect.value = String(linked);
+        elements.scheduleTemplateRoadmapRevisionSelect.classList.toggle('is-stale', linked !== current);
     }
 
     function renderScheduleTemplateEditor() {
         if (!scheduleTemplateDraft) return;
         elements.scheduleTemplateName.textContent = scheduleTemplateDraft.name || 'Mẫu tiến độ mặc định';
         elements.scheduleTemplateRevision.textContent = `Revision ${Number(scheduleTemplate?.revision || 0)}`;
-        const { linked: linkedRoadmapRevision, current: currentRoadmapRevision } = effectiveScheduleTemplateRoadmapRevision();
-        elements.scheduleTemplateRoadmapRevision.classList.toggle(
-            'is-stale',
-            linkedRoadmapRevision !== null && currentRoadmapRevision !== null && linkedRoadmapRevision !== currentRoadmapRevision,
-        );
-        if (linkedRoadmapRevision === null) {
-            elements.scheduleTemplateRoadmapRevision.textContent = 'Nguồn lộ trình: Tự động dùng Mẫu lộ trình mặc định · revision hiện hành';
-        } else if (currentRoadmapRevision !== null && linkedRoadmapRevision !== currentRoadmapRevision) {
-            elements.scheduleTemplateRoadmapRevision.textContent = `Nguồn lộ trình: Mẫu lộ trình revision ${linkedRoadmapRevision} · hiện tại revision ${currentRoadmapRevision}`;
-        } else {
-            elements.scheduleTemplateRoadmapRevision.textContent = `Nguồn lộ trình: Mẫu lộ trình mặc định · revision ${linkedRoadmapRevision} đang áp dụng`;
-        }
         renderScheduleTemplateRevisions();
+        renderScheduleTemplateRoadmapRevisions();
         renderScheduleTemplateAnchor();
         renderScheduleTemplateGrid();
         renderScheduleTemplateGantt();
@@ -1348,13 +1360,15 @@
         elements.scheduleTemplateAnchor.disabled = true;
         setButtonBusy(elements.refreshScheduleTemplateButton, true, 'Đang tải…');
         try {
-            const [result, revisions] = await Promise.all([
+            const [result, revisions, roadmapRevisions] = await Promise.all([
                 client.call('getDefaultScheduleTemplate', {}),
                 client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []),
+                client.call('listRoadmapRevisions', {}).catch(() => []),
             ]);
             scheduleTemplate = cloneScheduleTemplate(result);
             scheduleTemplateDraft = cloneScheduleTemplate(result);
             scheduleTemplateRevisions = Array.isArray(revisions) ? revisions : [];
+            scheduleTemplateRoadmapRevisions = Array.isArray(roadmapRevisions) ? roadmapRevisions : [];
             scheduleTemplateLoaded = true;
             elements.scheduleTemplateReason.value = '';
             elements.scheduleTemplateLoadingState.hidden = true;
@@ -2322,11 +2336,23 @@
         elements.saveScheduleTemplateButton.addEventListener('click', saveScheduleTemplate);
         elements.applyScheduleTemplateRevisionButton.addEventListener('click', applyScheduleTemplateRevision);
         elements.deleteScheduleTemplateRevisionButton.addEventListener('click', deleteScheduleTemplateRevision);
+        elements.scheduleTemplateRevisionSelect.addEventListener('change', () => {
+            const selected = Number(elements.scheduleTemplateRevisionSelect.value);
+            const current = Number(scheduleTemplate?.revision || 0);
+            elements.applyScheduleTemplateRevisionButton.disabled = !selected || selected === current;
+            elements.deleteScheduleTemplateRevisionButton.disabled = !selected || selected === current || selected < 1;
+        });
         elements.scheduleTemplateAddStepButton.addEventListener('click', openScheduleTemplateAddStepDialog);
         elements.scheduleTemplateAddStepForm.addEventListener('submit', addScheduleTemplateCustomStep);
         elements.scheduleTemplateAnchor.addEventListener('change', () => {
             if (!scheduleTemplateDraft) return;
             scheduleTemplateDraft.anchorStepId = elements.scheduleTemplateAnchor.value;
+            setScheduleTemplateError('');
+            renderScheduleTemplateEditor();
+        });
+        elements.scheduleTemplateRoadmapRevisionSelect.addEventListener('change', () => {
+            if (!scheduleTemplateDraft) return;
+            scheduleTemplateDraft.roadmapRevision = Number(elements.scheduleTemplateRoadmapRevisionSelect.value);
             setScheduleTemplateError('');
             renderScheduleTemplateEditor();
         });

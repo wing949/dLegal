@@ -151,6 +151,7 @@ function testContracts() {
     includes(app, 'assets/js/data/project-workflow-catalog.js?v=20260813-01', 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
     includes(tracker, 'function buildProjectCreationScheduleSetup(', 'Tạo dự án phải tạo snapshot lịch từ mẫu thay vì sinh hạn tuần tự');
     includes(tracker, 'buildProjectWorkflowItemsSnapshot', 'Tạo dự án phải snapshot đầu việc từ Mẫu Lộ trình/Tổng quan dự án');
+    includes(tracker, 'template.roadmapTemplate?.nodes', 'Tạo dự án phải ưu tiên đúng revision Mẫu lộ trình đã được backend gắn vào Mẫu tiến độ');
     includes(tracker, 'workflowWorkItems: scheduleSetup.workflowWorkItems', 'Dự án mới phải lưu snapshot đầu việc độc lập của Mẫu Lộ trình');
     includes(tracker, 'project?.workflowWorkItems', 'Tổng quan dự án phải đọc snapshot đầu việc của dự án trước catalog fallback');
     includes(tracker, 'function ensureWorkspaceDeadlineNotificationsSubscription()', 'Cảnh báo phải có helper subscribe dùng chung, không phụ thuộc vào thao tác tạo dự án');

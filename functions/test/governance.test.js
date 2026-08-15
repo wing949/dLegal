@@ -107,7 +107,7 @@ class Db {
   async runTransaction(worker) {
     const writes = [];
     const transaction = {
-      get: ref => this.snapshot(ref),
+      get: ref => (typeof ref?.get === "function" && !ref.path ? ref.get() : this.snapshot(ref)),
       set: (ref, data) => writes.push({ type: "set", ref, data }),
       create: (ref, data) => writes.push({ type: "set", ref, data }),
       delete: ref => writes.push({ type: "delete", ref }),
@@ -448,6 +448,43 @@ test("roadmap revisions can be selected and old snapshots can be deleted safely"
     deleteRoadmapRevision({ db, actor: owner, revision: second.revision }),
     error => error.code === "failed-precondition",
   );
+
+  db.docs.set("dlegal_schedule_templates/default", { revision: 5, roadmapRevision: first.revision });
+  await assert.rejects(
+    deleteRoadmapRevision({ db, actor: owner, revision: first.revision }),
+    error => error.code === "failed-precondition",
+  );
+  db.docs.delete("dlegal_schedule_templates/default");
+
+  db.docs.set("dlegal_schedule_templates/default/revisions/3", {
+    revision: 3,
+    roadmapRevision: first.revision,
+  });
+  await assert.rejects(
+    deleteRoadmapRevision({ db, actor: owner, revision: first.revision }),
+    error => error.code === "failed-precondition",
+  );
+  db.docs.delete("dlegal_schedule_templates/default/revisions/3");
   await deleteRoadmapRevision({ db, actor: owner, revision: first.revision });
   assert.equal(db.docs.has("dlegal_governance_settings/roadmap/revisions/1"), false);
+});
+
+test("schedule template managers can list roadmap revisions without roadmap edit permission", async () => {
+  const db = new Db({
+    "dlegal_governance_settings/roadmap/revisions/1": {
+      revision: 1,
+      reason: "Nguồn lộ trình đã duyệt.",
+    },
+  });
+  const scheduleTemplateManager = {
+    uid: "schedule-template-manager",
+    role: "editor",
+    permissions: ["schedule.template.manage"],
+  };
+  const revisions = await listRoadmapRevisions({ db, actor: scheduleTemplateManager });
+  assert.deepEqual(revisions.map(item => item.revision), [1]);
+  await assert.rejects(
+    getRoadmapRevision({ db, actor: scheduleTemplateManager, revision: 1 }),
+    error => error.code === "permission-denied",
+  );
 });

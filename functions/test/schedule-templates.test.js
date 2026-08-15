@@ -104,6 +104,88 @@ test("mẫu tiến độ trả về revision Mẫu lộ trình đang làm nguồ
   assert.equal(db.docs.get("dlegal_schedule_templates/default").roadmapRevision, 4);
 });
 
+test("roadmap revision 0 follows the current roadmap after the first roadmap revision is created", async () => {
+  const db = new Db();
+  const initial = await getDefaultScheduleTemplate({ db, actor: owner });
+  const saved = await saveDefaultScheduleTemplate({
+    db,
+    actor: owner,
+    template: initial,
+    expectedRevision: 0,
+    reason: "Lưu trước khi có revision lộ trình đầu tiên.",
+    now: new Date("2026-08-15T02:00:00.000Z"),
+  });
+  assert.equal(saved.roadmapRevision, 0);
+
+  db.docs.set("dlegal_governance_settings/roadmap", {
+    revision: 1,
+    value: {
+      nodes: [{
+        id: "cp1",
+        code: "CP1",
+        title: "Lộ trình đầu tiên",
+        workItems: [{ id: "cp1_erc", key: "erc", title: "ERC", active: true, order: 1 }],
+      }],
+    },
+  });
+  const loaded = await getDefaultScheduleTemplate({ db, actor: creator });
+  assert.equal(loaded.roadmapRevision, 1);
+  assert.equal(loaded.roadmapCurrentRevision, 1);
+  assert.equal(loaded.roadmapTemplate.revision, 1);
+  assert.deepEqual(loaded.roadmapTemplate.nodes[0].workItems.map(item => item.key), ["erc"]);
+});
+
+test("mẫu tiến độ lưu đúng revision Mẫu lộ trình được chọn và chặn revision không tồn tại", async () => {
+  const db = new Db({
+    "dlegal_governance_settings/roadmap": {
+      revision: 4,
+      value: { nodes: [{ id: "cp1", code: "CP1", title: "Lộ trình hiện hành", workItems: [] }] },
+    },
+    "dlegal_governance_settings/roadmap/revisions/2": {
+      revision: 2,
+      value: {
+        nodes: [{
+          id: "cp1",
+          code: "CP1",
+          title: "Lộ trình đã duyệt",
+          workItems: [{ id: "cp1_erc", key: "erc", title: "ERC", active: true, order: 1 }],
+        }],
+      },
+    },
+  });
+  const template = await getDefaultScheduleTemplate({ db, actor: owner });
+  template.roadmapRevision = 2;
+  const saved = await saveDefaultScheduleTemplate({
+    db,
+    actor: owner,
+    template,
+    expectedRevision: 0,
+    reason: "Dùng revision lộ trình đã được kiểm duyệt.",
+    now: new Date("2026-08-15T03:00:00.000Z"),
+  });
+  assert.equal(saved.roadmapRevision, 2);
+  assert.equal(saved.roadmapCurrentRevision, 4);
+  assert.equal(db.docs.get("dlegal_schedule_templates/default").roadmapRevision, 2);
+
+  const loadedForProject = await getDefaultScheduleTemplate({ db, actor: creator });
+  assert.equal(loadedForProject.roadmapTemplate.revision, 2);
+  assert.equal(loadedForProject.roadmapTemplate.nodes[0].title, "Lộ trình đã duyệt");
+  assert.deepEqual(loadedForProject.roadmapTemplate.nodes[0].workItems.map(item => item.key), ["erc"]);
+
+  const invalid = { ...saved, roadmapRevision: 3 };
+  await assert.rejects(
+    saveDefaultScheduleTemplate({
+      db,
+      actor: owner,
+      template: invalid,
+      expectedRevision: 1,
+      reason: "Không cho dùng revision lộ trình đã mất.",
+      now: new Date("2026-08-15T04:00:00.000Z"),
+    }),
+    error => error.code === "not-found",
+  );
+});
+
 test("invalid template data is returned as a safe RPC input error", async () => {
   const db = new Db();
   const template = await getDefaultScheduleTemplate({ db, actor: creator });

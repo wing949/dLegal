@@ -59,9 +59,9 @@ assert.match(application, /id="authAdminUsersLink"[\s\S]*?Quản trị hệ th�
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-editor\s*\{[\s\S]*?gap:\s*6px\s+10px;[\s\S]*?padding:\s*8px\s+10px;/);
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-button\s*\{[\s\S]*?min-height:\s*32px;[\s\S]*?padding:\s*0\s+9px;/);
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-status\s*\{[\s\S]*?min-height:\s*0;/);
-assert.match(admin, /id="scheduleTemplateRoadmapRevision"/);
-assert.match(authCss, /\.admin-schedule-template-roadmap\s*\{[\s\S]*?display:\s*block;[\s\S]*?border:\s*1px\s+solid\s+#bfdbfe;[\s\S]*?background:\s*#eff6ff;/, 'Mẫu tiến độ phải hiển thị rõ Mẫu lộ trình nguồn.');
-assert.match(adminClient, /classList\.toggle\(\s*['"]is-stale['"]/,'Revision lộ trình cũ phải có trạng thái nhìn thấy được.');
+assert.match(admin, /id="scheduleTemplateRoadmapRevisionSelect"/, 'Nguồn lộ trình phải là dropdown có thể chọn cạnh Revision mẫu.');
+assert.doesNotMatch(admin, /id="scheduleTemplateRoadmapRevision"/, 'Không giữ nhãn nguồn lộ trình tĩnh sau khi đã có dropdown.');
+assert.match(authCss, /\.admin-schedule-roadmap-field\s*\{[\s\S]*?min-width:/, 'Dropdown nguồn lộ trình phải có vùng hiển thị đủ rõ trên desktop.');
 assert.match(read('assets/js/admin-governance.js'), /admin-governance-sub-block-project-access/);
 assert.match(read('assets/css/auth-portal.css'), /\.admin-governance-sub-block-project-access[\s\S]*?border-bottom:\s*none;/);
 assert.match(read('assets/css/auth-portal.css'), /\.admin-governance-sub-block-project-access\s*\+\s*\.admin-governance-sub-block-ai[\s\S]*?border-top:\s*1px\s+solid/);
@@ -206,7 +206,7 @@ assert.doesNotMatch(
 );
 assert.match(admin, /id="scheduleTemplateAnchorField" hidden/, 'Mốc neo phải ẩn trong khi mẫu tiến độ đang tải để không nhận thao tác vào dữ liệu cũ.');
 assert.match(admin, /id="scheduleTemplateRevisionSelect"/, 'Mẫu tiến độ phải có dropdown chọn revision.');
-assert.match(admin, /id="scheduleTemplateRoadmapRevision"/, 'Mẫu tiến độ phải hiển thị revision Mẫu lộ trình đang làm nguồn.');
+assert.match(admin, /id="scheduleTemplateRoadmapRevisionSelect"/, 'Mẫu tiến độ phải cho chọn revision Mẫu lộ trình đang làm nguồn.');
 assert.match(admin, /id="applyScheduleTemplateRevisionButton"/, 'Mẫu tiến độ phải có thao tác áp dụng revision cũ.');
 assert.match(
     admin,
@@ -398,7 +398,10 @@ assert.match(
 );
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*true/, 'Tải lại mẫu phải khóa mốc neo cho tới khi có draft mới.');
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*false/, 'Mốc neo chỉ được hiện lại sau khi tải thành công draft mới.');
-assert.match(adminClient, /scheduleTemplateRoadmapRevision[.]textContent/, 'Mẫu tiến độ phải cập nhật nhãn revision Mẫu lộ trình nguồn.');
+assert.match(adminClient, /client[.]call\(['"]listRoadmapRevisions['"]/, 'Mẫu tiến độ phải tải danh sách revision Mẫu lộ trình cho dropdown nguồn.');
+assert.match(adminClient, /scheduleTemplateRoadmapRevisionSelect[.]replaceChildren/, 'Dropdown nguồn lộ trình phải được dựng từ danh sách revision thật.');
+assert.match(adminClient, /scheduleTemplateDraft[.]roadmapRevision\s*=\s*Number\(elements[.]scheduleTemplateRoadmapRevisionSelect[.]value\)/, 'Đổi nguồn lộ trình phải cập nhật draft trước khi lưu.');
+assert.match(adminClient, /roadmapRevision:\s*Number\(scheduleTemplateDraft[.]roadmapRevision/, 'Payload lưu mẫu phải gửi revision nguồn đã chọn.');
 assert.match(
     adminClient,
     /function effectiveScheduleTemplateRoadmapRevision\(\)[\s\S]*roadmapCurrentRevision[\s\S]*roadmapRevision/,

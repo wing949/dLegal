@@ -866,9 +866,11 @@ async function ensureProjectCreationScheduleTemplate({ force = false } = {}) {
     try {
         const template = await loadTemplate();
         if (requestToken !== projectCreationScheduleState.requestToken) return null;
-        let roadmapTemplate = null;
+        let roadmapTemplate = Array.isArray(template.roadmapTemplate?.nodes)
+            ? template.roadmapTemplate
+            : null;
         const loadRoadmap = window.dLegalCloudStore?.getDefaultProjectWorkflowTemplate;
-        if (typeof loadRoadmap === 'function') {
+        if (!roadmapTemplate && typeof loadRoadmap === 'function') {
             try {
                 roadmapTemplate = await loadRoadmap();
             } catch (error) {
