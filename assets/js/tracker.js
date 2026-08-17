@@ -1579,6 +1579,7 @@ function openProjectEditModal(projId) {
     const modal = document.createElement('div');
     modal.id = 'projectEditModal';
     modal.className = 'project-edit-modal';
+    const industrialParkPlaceholder = escapeHtml(projectWorkflowStaticText('Chọn tên chuẩn hoặc nhập mới để gửi duyệt'));
     modal.innerHTML = `
         <form class="project-edit-dialog" data-project-edit-form aria-modal="true" aria-labelledby="projectEditTitle">
             <button type="button" class="project-edit-close" aria-label="Đóng" onclick="closeProjectEditModal()">
@@ -1615,10 +1616,9 @@ function openProjectEditModal(projId) {
                             data-industrial-zone-input data-industrial-zone-id="${escapeHtml(project.industrialZoneId || '')}"
                             data-industrial-zone-name="${escapeHtml(project.industrialPark || '')}"
                             aria-autocomplete="list" aria-controls="projectEditIndustrialZoneResults"
-                            placeholder="Gõ tên KCN/CCN hoặc để trống">
+                            placeholder="${industrialParkPlaceholder}">
                         <span class="industrial-zone-menu" id="projectEditIndustrialZoneResults" role="listbox" hidden></span>
                     </span>
-                    <small class="industrial-zone-hint">Chọn tên chuẩn hoặc nhập mới để gửi duyệt.</small>
                 </label>
                 <label class="project-edit-field">
                     <span>Quy mô</span>
@@ -5231,8 +5231,7 @@ function renderTrackerUpcomingList() {
     holder.innerHTML = upcoming.map(item => {
         const deadline = item.deadline || '';
         const date = deadline ? parseDateInput(deadline) : null;
-        const day = date ? String(date.getDate()).padStart(2, '0') : '--';
-        const month = date ? formatProjectWorkflowMonthShort(date) : '---';
+        const dateLabel = date ? `${date.getDate()}/${date.getMonth() + 1}` : '--/--';
         const badge = item.days < 0
             ? projectWorkflowText('schedule.late', `Trễ ${Math.abs(item.days)} ngày`, { days: Math.abs(item.days) })
             : item.days === 0
@@ -5241,7 +5240,7 @@ function renderTrackerUpcomingList() {
         const tone = item.days < 0 ? 'red' : item.days <= 7 ? 'orange' : 'blue';
         return `
                     <button type="button" class="tracker-upcoming-item" onclick="openDashboardProject(${item.project.id})">
-                        <div class="tracker-date-tile ${tone}"><strong>${day}</strong><span>${month}</span></div>
+                        <div class="tracker-date-tile ${tone}" aria-label="${escapeHtml(dateLabel)}"><strong>${dateLabel}</strong></div>
                         <div>
                             <strong>${escapeHtml(getTrackerStepTitle(item.step) || 'Thủ tục pháp lý')}</strong>
                             <span>${escapeHtml(item.project.name)}</span>

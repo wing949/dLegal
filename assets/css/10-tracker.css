@@ -7060,8 +7060,7 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
     white-space: nowrap;
 }
 
-.industrial-zone-option span,
-.industrial-zone-hint {
+.industrial-zone-option span {
     color: var(--text-muted);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-regular);
@@ -7074,10 +7073,6 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
     color: inherit;
     letter-spacing: 0;
     text-transform: none;
-}
-
-.project-edit-field .industrial-zone-hint {
-    min-height: 0;
 }
 
 @media (max-width: 640px) {

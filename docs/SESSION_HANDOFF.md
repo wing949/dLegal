@@ -496,6 +496,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Nút **Mở đầu việc** và **Cập nhật kết quả** dùng chung `.project-result-source-button`, chiếm toàn bộ bề rộng ô **Thao tác**, căn giữa nội dung và tính cả padding trong kích thước. Vì vậy các nhãn tiếng Việt/Anh/Trung vẫn thẳng hàng theo cùng một thẻ nút.
 - Tăng cache-buster `10-tracker.css` lên `20260817-04`; không thay đổi cột, dữ liệu kết quả hoặc quyền thao tác.
 
+## 46. Chuẩn hóa ngày Lịch sắp tới và hướng dẫn KCN/CCN (17/08/2026)
+
+- Các ô ngày trong **Lịch sắp tới** dùng một nhãn duy nhất theo dạng `ngày/tháng` không thêm số 0 ở đầu, ví dụ `27/8`; trạng thái màu, liên kết mở dự án và kích thước tile không thay đổi.
+- Popup **Chỉnh sửa thông tin dự án** đưa hướng dẫn KCN/CCN vào placeholder của ô nhập, bỏ dòng chú thích lặp bên dưới. Placeholder dùng catalog dịch chung để đổi đúng theo ngôn ngữ hiện tại, còn cơ chế autocomplete và dữ liệu đã lưu giữ nguyên.
+- Tăng cache-buster `assets/css/10-tracker.css` lên `20260817-05` và `assets/js/tracker.js` lên `20260817-09` trong `app.html`.
+
 
 
 

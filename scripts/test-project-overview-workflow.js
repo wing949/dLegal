@@ -3220,6 +3220,21 @@ function testProjectAcceptanceResultDialogPresentationContract() {
     assert.match(resultActionRule, /box-sizing:\s*border-box\s*;/, 'Chiều rộng nút Kết quả phải bao gồm padding để hai nút khớp chính xác.');
 }
 
+function testUpcomingDateAndIndustrialParkPresentationContract() {
+    const tracker = readUtf8('assets/js/tracker.js');
+    const upcomingStart = tracker.indexOf('function renderTrackerUpcomingList()');
+    const upcomingEnd = tracker.indexOf('\nfunction ', upcomingStart + 1);
+    assert.ok(upcomingStart >= 0 && upcomingEnd > upcomingStart, 'Phải tìm được renderer Lịch sắp tới để kiểm tra định dạng ngày.');
+    const upcoming = tracker.slice(upcomingStart, upcomingEnd);
+    includes(upcoming, 'const dateLabel = date ? `${date.getDate()}/${date.getMonth() + 1}` : \'--/--\';', 'Lịch sắp tới phải hiển thị ngày theo dạng ngày/tháng như 27/8.');
+    includes(upcoming, '<strong>${dateLabel}</strong>', 'Ô ngày Lịch sắp tới phải dùng một nhãn ngày/tháng duy nhất.');
+    assert.equal(upcoming.includes('formatProjectWorkflowMonthShort(date)'), false, 'Lịch sắp tới không được tách tháng thành dòng tiếng Việt riêng.');
+
+    includes(tracker, "const industrialParkPlaceholder = escapeHtml(projectWorkflowStaticText('Chọn tên chuẩn hoặc nhập mới để gửi duyệt'));", 'Hướng dẫn KCN/CCN trong popup sửa dự án phải dùng catalog ngôn ngữ chung.');
+    includes(tracker, 'placeholder="${industrialParkPlaceholder}"', 'Ô KCN/CCN trong popup sửa dự án phải chứa hướng dẫn ngay trong placeholder.');
+    assert.equal(tracker.includes('class="industrial-zone-hint">Chọn tên chuẩn hoặc nhập mới để gửi duyệt.</small>'), false, 'Popup sửa dự án không được lặp hướng dẫn KCN/CCN bên dưới ô nhập.');
+}
+
 async function testProjectResultPortfolioAsyncSafety() {
     const { context } = createTrackerContext();
     const getElementById = context.document.getElementById;
@@ -3828,6 +3843,7 @@ async function run() {
     testWorkItemPresentationBehavior();
     testProjectResultPortfolioBehavior();
     testProjectAcceptanceResultDialogPresentationContract();
+    testUpcomingDateAndIndustrialParkPresentationContract();
     await testProjectResultPortfolioAsyncSafety();
     testProjectReportBehavior();
     testDashboardProgressCellNavigationBehavior();
