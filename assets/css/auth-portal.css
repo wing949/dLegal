@@ -2258,37 +2258,37 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-work-items-table th:nth-child(1) {
-    width: 55px;
+    width: 48px;
     text-align: center;
 }
 
 .admin-roadmap-work-items-table th:nth-child(2) {
-    width: 27%;
+    width: 22%;
     text-align: left;
 }
 
 .admin-roadmap-work-items-table th:nth-child(3) {
-    width: 50px;
+    width: 46px;
     text-align: center;
 }
 
 .admin-roadmap-work-items-table th:nth-child(4) {
-    width: 20%;
+    width: 24%;
     text-align: left;
 }
 
 .admin-roadmap-work-items-table th:nth-child(5) {
-    width: 15%;
+    width: 17%;
     text-align: left;
 }
 
 .admin-roadmap-work-items-table th:nth-child(6) {
-    width: 270px;
+    width: 260px;
     text-align: left;
 }
 
 .admin-roadmap-work-items-table th:nth-child(7) {
-    width: 80px;
+    width: 78px;
     text-align: center;
     padding-right: 8px;
 }
@@ -2320,32 +2320,32 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-left: 3px solid var(--auth-blue);
     border-right: 1px solid var(--auth-border);
     vertical-align: top;
-    padding: 10px 12px;
+    padding: 8px 8px;
     box-sizing: border-box;
 }
 
 .admin-roadmap-parent-block {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
 }
 
 .admin-roadmap-parent-head-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
     width: 100%;
 }
 
 .admin-roadmap-parent-head-row .admin-roadmap-code-input {
-    width: 58px;
-    min-width: 58px;
-    max-width: 58px;
+    width: 46px;
+    min-width: 46px;
+    max-width: 46px;
     font-weight: var(--font-weight-bold);
     color: var(--auth-blue);
     text-align: center;
-    padding: 4px 6px;
+    padding: 3px 2px;
     flex-shrink: 0;
 }
 
@@ -2359,7 +2359,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-roadmap-parent-row-actions {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 3px;
     flex-wrap: nowrap;
     white-space: nowrap;
     width: 100%;
@@ -2368,31 +2368,31 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-roadmap-parent-row-actions .admin-roadmap-count-tag {
     flex-shrink: 0;
     white-space: nowrap;
-    font-size: var(--font-size-xs);
-    padding: 3px 6px;
+    font-size: 11px;
+    padding: 2px 4px;
     background: #eef2ff;
     color: #3b82f6;
     border-radius: var(--radius-control);
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
 }
 
 .admin-roadmap-parent-row-actions .admin-roadmap-add-item-btn {
     flex-shrink: 0;
     white-space: nowrap;
-    font-size: var(--font-size-xs);
-    padding: 2px 7px;
-    min-height: 28px;
-    height: 28px;
+    font-size: 11px;
+    padding: 2px 5px;
+    min-height: 26px;
+    height: 26px;
 }
 
 .admin-roadmap-parent-row-actions .admin-icon-button {
     flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    min-height: 28px;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
     padding: 0;
 }
 
