@@ -452,3 +452,14 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Nút **Mở workbook** mở tệp Excel đầy đủ trong cửa sổ riêng qua Office Online; URL luôn trỏ tệp tĩnh ở Production để Office Online có thể truy cập. Nút **Tải workbook** tải nguyên file Excel nguồn tương ứng.
 - `scripts/build-project-statutory-approval-guide.js` là nguồn tạo duy nhất cho catalog, hai bản sao workbook và hai ảnh sơ đồ. Không sửa thủ công `assets/js/data/project-statutory-approval-guides.js`, `assets/downloads/` hoặc `assets/images/project-statutory-approval-flowchart-*.png`; chạy script rồi dùng `--check` để xác minh nguồn không bị lệch.
 
+## 41. Tối ưu bố cục Bảng Mẫu Lộ trình & Biểu mẫu pháp lý (17/08/2026)
+
+- Cụm thẻ thao tác thủ tục mở rộng (`.admin-roadmap-parent-row-actions`) căn lề trái (`justify-content: flex-start !important;`, `align-items: flex-start;`), đặt ngay ngắn dưới mã thủ tục (CP1–CP8).
+- Tỷ lệ các cột trên Desktop được tinh chỉnh:
+  - Cột **Tên lộ trình**: Mở rộng 370px, cho phép cụm thẻ thao tác hiển thị trọn vẹn trên cùng 1 hàng.
+  - Cột **Biểu mẫu / Tệp**: Mở rộng từ 200px lên 290px và bật `flex-wrap: nowrap;` để các nhãn trạng thái và nút *Thêm tệp*, *Thay tệp* hiển thị trên cùng 1 hàng.
+  - Cột **Căn cứ pháp lý**: Điều chỉnh về 14% để nhường không gian cho cột Biểu mẫu / Tệp mà vẫn hiển thị đầy đủ văn bản căn cứ.
+- Bộ test `npm run test:ui-design` kiểm tra thông qua 100% không còn lỗi token font-size.
+- Tăng cache-buster `auth-portal.css?v=20260817-31` trên `admin-users.html`.
+
+
