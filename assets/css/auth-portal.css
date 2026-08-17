@@ -2327,16 +2327,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-work-items-table th:nth-child(5) {
-    width: 14%;
+    width: 440px;
     text-align: left;
 }
 
 .admin-roadmap-work-items-table th:nth-child(6) {
-    width: 290px;
-    text-align: left;
-}
-
-.admin-roadmap-work-items-table th:nth-child(7) {
     width: 78px;
     text-align: center;
     padding-right: 8px;
@@ -5112,25 +5107,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
         min-width: 0;
     }
 
-    .admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-work-item-basis-cell {
-        grid-column: 1 / -1;
-        grid-row: 4;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 4px 12px;
-        background: #fff;
-        border-left: 3px solid var(--auth-blue);
-        border-right: 1px solid var(--auth-border);
-        box-sizing: border-box;
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-    }
-
     .admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-work-item-files-cell {
         grid-column: 1 / -1;
-        grid-row: 5;
+        grid-row: 4;
         display: flex;
         flex-direction: column;
         gap: 4px;
@@ -5216,24 +5195,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
         box-sizing: border-box;
     }
 
-    .admin-roadmap-work-items-table tr.admin-roadmap-work-item > td.admin-roadmap-work-item-basis-cell {
-        grid-column: 1 / -1;
-        grid-row: 3;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-        box-sizing: border-box;
-    }
-
     .admin-roadmap-work-items-table tr.admin-roadmap-work-item > td.admin-roadmap-work-item-files-cell {
         grid-column: 1 / -1;
-        grid-row: 4;
+        grid-row: 3;
         display: flex;
         flex-direction: column;
         gap: 4px;

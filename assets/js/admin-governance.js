@@ -542,8 +542,7 @@
             tr('governance.roadmap.name', 'Tên thủ tục'),
             tr('governance.roadmap.workItemOrder', 'STT đầu việc'),
             tr('governance.roadmap.workItemTitle', 'Tên đầu việc'),
-            tr('governance.roadmap.workItemBasis', 'Căn cứ pháp lý (nếu có)'),
-            tr('governance.roadmap.workItemFiles', 'Biểu mẫu'),
+            tr('governance.roadmap.workItemFiles', 'Biểu mẫu / Tệp'),
             tr('governance.roadmap.actions', 'Thao tác'),
         ].forEach(labelText => {
             const cell = document.createElement('th');
@@ -664,10 +663,6 @@
         title.dataset.roadmapWorkItemField = 'title';
         title.classList.add('admin-roadmap-work-item-title');
 
-        const basis = input(item.legalBasis || '', { maxlength: 1500, placeholder: tr('governance.roadmap.workItemBasis', 'Căn cứ pháp lý (nếu có)') });
-        basis.classList.add('admin-roadmap-work-item-basis');
-        basis.dataset.roadmapWorkItemField = 'legalBasis';
-
         const fileCell = document.createElement('div');
         fileCell.className = 'admin-roadmap-work-item-files';
         const existing = Array.isArray(item.assetIds) ? item.assetIds : [];
@@ -742,8 +737,7 @@
         return [
             { content: order, label: tr('governance.roadmap.workItemOrder', 'STT đầu việc'), className: 'admin-roadmap-work-item-order-cell' },
             { content: title, label: tr('governance.roadmap.workItemTitle', 'Tên đầu việc'), className: 'admin-roadmap-work-item-title-cell' },
-            { content: basis, label: tr('governance.roadmap.workItemBasis', 'Căn cứ pháp lý (nếu có)'), className: 'admin-roadmap-work-item-basis-cell' },
-            { content: fileCell, label: tr('governance.roadmap.workItemFiles', 'Biểu mẫu'), className: 'admin-roadmap-work-item-files-cell' },
+            { content: fileCell, label: tr('governance.roadmap.workItemFiles', 'Biểu mẫu / Tệp'), className: 'admin-roadmap-work-item-files-cell' },
             { content: actionsCell, label: tr('governance.roadmap.actions', 'Thao tác'), className: 'admin-roadmap-work-item-actions-td' },
         ].map(def => {
             const td = document.createElement('td');
@@ -810,22 +804,18 @@
             const cellItemTitle = document.createElement('td');
             cellItemTitle.className = 'admin-roadmap-collapsed-empty-cell';
 
-            // Cột 5: Căn cứ pháp lý (trống)
-            const cellBasis = document.createElement('td');
-            cellBasis.className = 'admin-roadmap-collapsed-empty-cell';
-
-            // Cột 6: Biểu mẫu (trống)
+            // Cột 5: Biểu mẫu (trống)
             const cellFiles = document.createElement('td');
             cellFiles.className = 'admin-roadmap-collapsed-empty-cell';
 
-            // Cột 7: Thao tác thủ tục
+            // Cột 6: Thao tác thủ tục
             const cellActions = document.createElement('td');
             cellActions.dataset.label = tr('governance.roadmap.actions', 'Thao tác');
             cellActions.className = 'admin-roadmap-parent-actions-cell';
             actions.append(up, down, remove);
             cellActions.append(actions);
 
-            row.append(cellCode, cellTitle, cellOrder, cellItemTitle, cellBasis, cellFiles, cellActions);
+            row.append(cellCode, cellTitle, cellOrder, cellItemTitle, cellFiles, cellActions);
             body.append(row);
             return;
         }
@@ -886,6 +876,7 @@
             mainRow.dataset.roadmapWorkItem = 'true';
             mainRow.dataset.roadmapWorkItemId = firstItem.id;
             mainRow.dataset.roadmapWorkItemKey = firstItem.key || '';
+            mainRow.dataset.roadmapWorkItemLegalBasis = firstItem.legalBasis || '';
             mainRow.dataset.roadmapWorkItemContext = firstItem.context || 'both';
             mainRow.dataset.roadmapWorkItemAssetIds = JSON.stringify(Array.isArray(firstItem.assetIds) ? firstItem.assetIds : []);
 
@@ -893,7 +884,7 @@
             firstCells.forEach(cell => mainRow.append(cell));
         } else {
             const emptyCell = document.createElement('td');
-            emptyCell.colSpan = 5;
+            emptyCell.colSpan = 4;
             emptyCell.className = 'admin-roadmap-item-empty';
             emptyCell.textContent = tr('governance.roadmap.noWorkItems', 'Chưa có đầu việc nào.');
             mainRow.append(emptyCell);
@@ -908,6 +899,7 @@
             itemRow.dataset.roadmapWorkItem = 'true';
             itemRow.dataset.roadmapWorkItemId = item.id;
             itemRow.dataset.roadmapWorkItemKey = item.key || '';
+            itemRow.dataset.roadmapWorkItemLegalBasis = item.legalBasis || '';
             itemRow.dataset.roadmapWorkItemContext = item.context || 'both';
             itemRow.dataset.roadmapWorkItemAssetIds = JSON.stringify(Array.isArray(item.assetIds) ? item.assetIds : []);
             itemRow.className = 'admin-roadmap-work-item';
@@ -1353,7 +1345,7 @@
                     key: item.dataset.roadmapWorkItemKey || `custom_${itemIndex + 1}`,
                     parentId: '',
                     title: item.querySelector('[data-roadmap-work-item-field="title"]')?.value || '',
-                    legalBasis: item.querySelector('[data-roadmap-work-item-field="legalBasis"]')?.value || '',
+                    legalBasis: item.querySelector('[data-roadmap-work-item-field="legalBasis"]')?.value || item.dataset.roadmapWorkItemLegalBasis || '',
                     context: item.dataset.roadmapWorkItemContext || item.querySelector('[data-roadmap-work-item-field="context"]')?.value || 'both',
                     assetIds: (() => { try { return JSON.parse(item.dataset.roadmapWorkItemAssetIds || '[]'); } catch (_) { return []; } })(),
                     order: itemIndex + 1,

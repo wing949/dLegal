@@ -470,7 +470,20 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - Đồng bộ `border: 1px solid var(--auth-border);`, `border-radius: var(--radius-control);` (khớp với nút *Về ứng dụng* và design system DLegal).
   - Áp dụng nền `var(--auth-surface)` sắc nét, loại bỏ khung viền vuông mặc định của trình duyệt.
   - Thêm hiệu ứng hover/active mượt mà (`--auth-blue-soft` cho nút thao tác và `--auth-danger` dịu nhẹ cho nút Đăng xuất).
-- Tăng cache-buster `auth-portal.css?v=20260817-33` trên `admin-users.html`.
+
+## 43. Loại bỏ cột Căn cứ pháp lý, mở rộng cột Biểu mẫu / Tệp trong Mẫu lộ trình (17/08/2026)
+
+- Loại bỏ cột **Căn cứ pháp lý (nếu có)** khỏi Bảng Mẫu Lộ trình & Biểu mẫu pháp lý (`admin-governance.js`), chuyển bảng thành cấu trúc 6 cột chuẩn:
+  1. `MÃ` (52px)
+  2. `TÊN LỘ TRÌNH` (370px)
+  3. `STT` (50px)
+  4. `TÊN ĐẦU VIỆC` (auto)
+  5. `BIỂU MẪU / TỆP` (Mở rộng lên 440px)
+  6. `THAO TÁC` (78px)
+- Dữ liệu `legalBasis` vẫn được lưu trữ và bảo toàn an toàn trong dataset (`roadmapWorkItemLegalBasis`) khi đọc/lưu cấu hình quản trị.
+- Cập nhật responsive mobile (@media max-width: 900px) khớp 4 hàng lưới card: hàng 1 (STT + Thao tác), hàng 2 (Tên đầu việc), hàng 3 (Biểu mẫu / Tệp).
+- Tăng cache-buster `auth-portal.css?v=20260817-34` trên `admin-users.html`.
+
 
 
 
