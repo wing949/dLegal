@@ -2263,7 +2263,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-work-items-table th:nth-child(2) {
-    width: 285px;
+    width: 370px;
     text-align: left;
 }
 
@@ -2283,7 +2283,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-work-items-table th:nth-child(6) {
-    width: 260px;
+    width: 200px;
     text-align: left;
 }
 
@@ -2372,49 +2372,52 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 4px;
-    flex-wrap: wrap;
+    gap: 3px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
     width: 100%;
     margin: 0;
     padding: 0;
+    overflow: visible;
 }
 
 .admin-roadmap-parent-row-actions .admin-roadmap-count-tag {
     flex-shrink: 0;
     white-space: nowrap;
-    font-size: var(--font-size-xs);
-    padding: 3px 6px;
+    font-size: 11px;
+    padding: 2px 5px;
     background: #eef2ff;
     color: #3b82f6;
     border-radius: var(--radius-control);
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    height: 28px;
+    gap: 3px;
+    height: 26px;
     box-sizing: border-box;
 }
 
 .admin-roadmap-parent-row-actions .admin-roadmap-add-item-btn {
     flex-shrink: 0;
     white-space: nowrap;
-    font-size: var(--font-size-xs);
-    padding: 3px 8px;
-    min-height: 28px;
-    height: 28px;
+    font-size: 11px;
+    padding: 2px 6px;
+    min-height: 26px;
+    height: 26px;
     box-sizing: border-box;
 }
 
 .admin-roadmap-parent-row-actions .admin-icon-button {
     flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    min-height: 28px;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
     padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
+    font-size: 12px;
 }
 
 .admin-roadmap-work-item-actions-cell {
@@ -2433,9 +2436,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 6px;
-    flex-wrap: nowrap;
-    white-space: nowrap;
+    gap: 4px;
+    flex-wrap: wrap;
+    overflow: hidden;
 }
 
 .admin-roadmap-work-item-file-state {
