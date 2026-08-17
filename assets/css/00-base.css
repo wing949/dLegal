@@ -225,6 +225,16 @@
             letter-spacing: 0.04em;
         }
 
+        .dlegal-flag-icon {
+            display: inline-block;
+            width: 20px;
+            height: 14px;
+            border-radius: var(--radius-indicator);
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+            vertical-align: middle;
+            flex-shrink: 0;
+        }
+
         .dlegal-language-trigger {
             display: inline-flex;
             min-width: 42px;

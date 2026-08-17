@@ -446,7 +446,7 @@
             name: member.displayName || member.email
         }, `Quản lý ${member.displayName || member.email}`));
         actionsButton.disabled = !canManage(member);
-        actionsButton.innerHTML = '<i class="fa-solid fa-ellipsis" aria-hidden="true"></i>';
+        actionsButton.innerHTML = '<i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>';
         actionsButton.addEventListener('click', () => openMemberActions(member));
         actions.appendChild(actionsButton);
         actionsCell.appendChild(actions);

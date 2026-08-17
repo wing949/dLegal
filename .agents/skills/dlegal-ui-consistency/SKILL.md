@@ -8,8 +8,8 @@ description: Giữ giao diện DLegal đồng bộ, ổn định và có thể k
 ## Quy trình bắt buộc
 
 1. Đọc `docs/SESSION_HANDOFF.md`.
-2. Đọc `references/ui-contract.md` trước khi sửa giao diện.
-3. Xác định component và stylesheet sở hữu nó; tìm rule hiện có trước khi thêm rule mới.
+2. Đọc `references/ui-contract.md` và `references/component-catalog.md` trước khi sửa hoặc thêm giao diện mới.
+3. Xác định component và stylesheet sở hữu nó; tìm rule và component class hiện có trước khi thêm mới.
 4. Thực hiện thay đổi nhỏ nhất giải quyết đúng lỗi gốc.
 5. Phân tách tuyệt đối giữa Desktop và Mobile: Yêu cầu sửa Desktop chỉ thay đổi giao diện Desktop, tuyệt đối không ảnh hưởng Mobile; ngược lại yêu cầu sửa Mobile chỉ thay đổi Mobile, tuyệt đối không ảnh hưởng Desktop.
 6. Giữ nguyên typography giữa các breakpoint; mobile chỉ tái sắp xếp bố cục.
