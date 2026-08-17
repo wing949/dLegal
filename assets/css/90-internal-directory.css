@@ -82,6 +82,126 @@
     gap: 12px;
 }
 
+.internal-statutory-guide {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.internal-statutory-guide__head {
+    align-items: flex-start;
+}
+
+.internal-statutory-guide__actions {
+    display: flex;
+    align-items: end;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.internal-statutory-guide__sheet-picker {
+    min-width: 260px;
+}
+
+.internal-statutory-guide__sheet-picker > span {
+    display: block;
+    margin-bottom: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.internal-statutory-guide__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--accent-blue) 5%, var(--card-bg));
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.internal-statutory-guide__meta span {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.internal-statutory-guide__meta i {
+    color: var(--accent-blue);
+}
+
+.internal-statutory-guide__intro {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border-left: 3px solid var(--accent-blue);
+    background: color-mix(in srgb, var(--accent-blue) 4%, transparent);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-body);
+}
+
+.internal-statutory-guide__intro p {
+    margin: 0;
+}
+
+.internal-statutory-guide__table-scroll {
+    overflow: auto;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-card);
+    background: var(--panel-bg);
+}
+
+.internal-statutory-guide__table {
+    width: 100%;
+    min-width: 960px;
+    border-collapse: collapse;
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-body);
+}
+
+.internal-statutory-guide__table th,
+.internal-statutory-guide__table td {
+    min-width: 150px;
+    padding: var(--space-2) var(--space-3);
+    border-right: 1px solid var(--panel-border);
+    border-bottom: 1px solid var(--panel-border);
+    vertical-align: top;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.internal-statutory-guide__table th {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    background: color-mix(in srgb, var(--accent-blue) 10%, var(--card-bg));
+    color: var(--text-primary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.internal-statutory-guide__table th:first-child,
+.internal-statutory-guide__table td:first-child {
+    min-width: 58px;
+    text-align: center;
+}
+
+.internal-statutory-guide__table tr:last-child td {
+    border-bottom: 0;
+}
+
+.internal-statutory-guide__table th:last-child,
+.internal-statutory-guide__table td:last-child {
+    border-right: 0;
+}
+
 .internal-directory {
     overflow: visible;
     border: 0;
@@ -1454,6 +1574,18 @@ body.internal-directory-drawer-open {
 }
 
 @media (max-width: 760px) {
+    .internal-statutory-guide__head,
+    .internal-statutory-guide__actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .internal-statutory-guide__sheet-picker,
+    .internal-statutory-guide__actions .internal-directory-btn {
+        width: 100%;
+        min-width: 0;
+    }
+
     .internal-data-subtabs {
         padding-right: 8px;
         padding-left: 8px;

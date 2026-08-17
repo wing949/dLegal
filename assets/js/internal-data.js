@@ -162,6 +162,96 @@ const INTERNAL_TEMPLATE_STAGE_ORDER = Object.freeze([
     'Giấy phép xây dựng và thông báo khởi công'
 ]);
 
+function getInternalStatutoryGuideLocale(locale = window.DLegalI18n?.getLocale?.()) {
+    return String(locale || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+}
+
+function getInternalStatutoryGuide(locale = getInternalStatutoryGuideLocale()) {
+    const guides = typeof PROJECT_STATUTORY_APPROVAL_GUIDES !== 'undefined'
+        ? PROJECT_STATUTORY_APPROVAL_GUIDES
+        : null;
+    const normalizedLocale = getInternalStatutoryGuideLocale(locale);
+    return {
+        locale: normalizedLocale,
+        ...(guides?.workbooks?.[normalizedLocale] || { fileName: '', downloadPath: '', sheets: [] })
+    };
+}
+
+function getInternalStatutoryGuideText(key, fallback) {
+    return window.DLegalI18n?.t?.(key, {}, fallback) || fallback;
+}
+
+function getInternalStatutoryGuideHeaderIndex(rows) {
+    return Math.max(0, rows.findIndex(row => row.filter(Boolean).length >= 3));
+}
+
+function getInternalStatutoryGuideSheet(guide) {
+    const sheets = Array.isArray(guide?.sheets) ? guide.sheets : [];
+    const selected = sheets.find(sheet => sheet.id === internalDirectoryState.statutoryGuideSheetId);
+    return selected || sheets[1] || sheets[0] || null;
+}
+
+function renderInternalStatutoryGuide() {
+    const view = document.getElementById('internalStatutoryGuideView');
+    if (!view) return;
+    const guide = getInternalStatutoryGuide();
+    const sheet = getInternalStatutoryGuideSheet(guide);
+    if (!sheet) {
+        view.innerHTML = `<div class="internal-directory-empty"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><strong>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.unavailable', 'Chưa thể tải hướng dẫn pháp lý.'))}</strong></div>`;
+        return;
+    }
+
+    internalDirectoryState.statutoryGuideSheetId = sheet.id;
+    const rows = Array.isArray(sheet.rows) ? sheet.rows : [];
+    const headerIndex = getInternalStatutoryGuideHeaderIndex(rows);
+    const introRows = rows.slice(0, headerIndex).filter(row => row.some(Boolean));
+    const header = rows[headerIndex] || [];
+    const bodyRows = rows.slice(headerIndex + 1).filter(row => row.some(Boolean));
+    const columnCount = Math.max(1, header.length, ...bodyRows.map(row => row.length));
+    const renderCells = (row, cellTag) => Array.from({ length: columnCount }, (_value, index) => (
+        `<${cellTag}>${internalEscapeHtml(row[index] || '').replace(/\n/g, '<br>')}</${cellTag}>`
+    )).join('');
+    const workbookLanguage = guide.locale === 'zh'
+        ? getInternalStatutoryGuideText('internal.guide.vnZh', 'Việt – Trung')
+        : getInternalStatutoryGuideText('internal.guide.vnEn', 'Việt – Anh');
+
+    view.innerHTML = `
+        <section class="internal-statutory-guide" aria-labelledby="internalStatutoryGuideTitle">
+            <header class="internal-directory-head internal-statutory-guide__head">
+                <div>
+                    <span class="internal-directory-eyebrow">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.kicker', 'Hướng dẫn pháp lý'))}</span>
+                    <h3 id="internalStatutoryGuideTitle">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.title', 'Cẩm nang phê duyệt pháp lý dự án'))}</h3>
+                    <p>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.description', 'Xem trước đầy đủ các sheet của workbook nguồn; phiên bản hiển thị thay đổi theo ngôn ngữ ứng dụng.'))}</p>
+                </div>
+                <div class="internal-statutory-guide__actions">
+                    <label class="internal-directory-control internal-statutory-guide__sheet-picker">
+                        <span>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.sheet', 'Sheet nội dung'))}</span>
+                        <select id="internalStatutoryGuideSheet" aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.sheet', 'Sheet nội dung'))}">
+                            ${guide.sheets.map(item => `<option value="${internalEscapeHtml(item.id)}"${item.id === sheet.id ? ' selected' : ''}>${internalEscapeHtml(item.name)}</option>`).join('')}
+                        </select>
+                    </label>
+                    <a class="internal-directory-btn internal-directory-btn--primary" href="${encodeURI(guide.downloadPath)}" download>
+                        <i class="fa-solid fa-download" aria-hidden="true"></i>
+                        ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.download', 'Tải workbook'))}
+                    </a>
+                </div>
+            </header>
+            <div class="internal-statutory-guide__meta" role="status">
+                <span><i class="fa-solid fa-language" aria-hidden="true"></i> ${internalEscapeHtml(workbookLanguage)}</span>
+                <span><i class="fa-solid fa-table-list" aria-hidden="true"></i> ${guide.sheets.length} ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.sheets', 'sheet'))}</span>
+                <span><i class="fa-solid fa-file-excel" aria-hidden="true"></i> ${internalEscapeHtml(guide.fileName)}</span>
+            </div>
+            ${introRows.length ? `<div class="internal-statutory-guide__intro">${introRows.map(row => `<p>${internalEscapeHtml(row.filter(Boolean).join(' · ')).replace(/\n/g, '<br>')}</p>`).join('')}</div>` : ''}
+            <div class="internal-statutory-guide__table-scroll" tabindex="0" aria-label="${internalEscapeHtml(`${getInternalStatutoryGuideText('internal.guide.preview', 'Xem trước')} ${sheet.name}`)}">
+                <table class="internal-statutory-guide__table">
+                    <thead><tr>${renderCells(header, 'th')}</tr></thead>
+                    <tbody>${bodyRows.map(row => `<tr>${renderCells(row, 'td')}</tr>`).join('')}</tbody>
+                </table>
+            </div>
+        </section>
+    `;
+}
+
 function getUploadedInternalTemplates() {
     const resources = window.dLegalSharedResources?.get?.('internal') || [];
     return resources.filter(resource => !isIndustrialZoneRegulationResource(resource)).map(resource => ({
@@ -362,6 +452,7 @@ const INTERNAL_MAX_ORGANIZATION_ATTACHMENTS = 10;
 
 const internalDirectoryState = {
     activeView: 'resources',
+    statutoryGuideSheetId: 'sheet-2',
     industrialZones: [],
     industrialZonesLoading: false,
     industrialZonesError: '',
@@ -539,6 +630,12 @@ function createInternalDataShell() {
             <span>Đối tác &amp; cơ quan</span>
         </button>
         <button type="button" class="internal-data-subtab" role="tab"
+            id="internalStatutoryGuideTab" aria-controls="internalStatutoryGuideView" aria-selected="false" tabindex="-1"
+            data-internal-view="statutory-guide">
+            <i class="fa-solid fa-book-bookmark" aria-hidden="true"></i>
+            <span>Hướng dẫn pháp lý</span>
+        </button>
+        <button type="button" class="internal-data-subtab" role="tab"
             id="internalIndustrialZonesTab" aria-controls="internalIndustrialZonesView" aria-selected="false" tabindex="-1"
             data-internal-view="industrial-zones">
             <i class="fa-solid fa-industry" aria-hidden="true"></i>
@@ -609,6 +706,14 @@ function createInternalDataShell() {
     `;
     resourceView.insertAdjacentElement('afterend', directoryView);
 
+    const statutoryGuideView = document.createElement('section');
+    statutoryGuideView.id = 'internalStatutoryGuideView';
+    statutoryGuideView.className = 'internal-data-view internal-directory';
+    statutoryGuideView.setAttribute('role', 'tabpanel');
+    statutoryGuideView.setAttribute('aria-labelledby', 'internalStatutoryGuideTab');
+    statutoryGuideView.hidden = true;
+    directoryView.insertAdjacentElement('afterend', statutoryGuideView);
+
     const industrialZonesView = document.createElement('section');
     industrialZonesView.id = 'internalIndustrialZonesView';
     industrialZonesView.className = 'internal-data-view internal-industrial-zones';
@@ -647,7 +752,7 @@ function createInternalDataShell() {
         <div class="internal-directory-notice" id="internalIndustrialZoneNotice" role="status" aria-live="polite" hidden></div>
         <div class="internal-industrial-zones__grid" id="internalIndustrialZoneGrid"></div>
     `;
-    directoryView.insertAdjacentElement('afterend', industrialZonesView);
+    statutoryGuideView.insertAdjacentElement('afterend', industrialZonesView);
 
     createInternalOrganizationDrawer();
     createInternalIndustrialZoneDialog();
@@ -674,6 +779,12 @@ function bindInternalDirectoryEvents(tab) {
         if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
         tabs[nextIndex].focus();
         switchInternalDataView(tabs[nextIndex].dataset.internalView);
+    });
+
+    tab.addEventListener('change', event => {
+        if (event.target?.id !== 'internalStatutoryGuideSheet') return;
+        internalDirectoryState.statutoryGuideSheetId = String(event.target.value || 'sheet-2');
+        renderInternalStatutoryGuide();
     });
 
     const filterIds = [
@@ -1035,7 +1146,7 @@ async function handleInternalIndustrialZoneClick(event) {
 }
 
 function switchInternalDataView(view) {
-    const normalizedView = ['directory', 'industrial-zones'].includes(view) ? view : 'resources';
+    const normalizedView = ['directory', 'industrial-zones', 'statutory-guide'].includes(view) ? view : 'resources';
     const tab = createInternalDataShell();
     if (!tab) return;
     internalDirectoryState.activeView = normalizedView;
@@ -1049,9 +1160,11 @@ function switchInternalDataView(view) {
 
     const resources = document.getElementById('internalResourcesView');
     const directory = document.getElementById('internalDirectoryView');
+    const statutoryGuide = document.getElementById('internalStatutoryGuideView');
     const industrialZones = document.getElementById('internalIndustrialZonesView');
     if (resources) resources.hidden = normalizedView !== 'resources';
     if (directory) directory.hidden = normalizedView !== 'directory';
+    if (statutoryGuide) statutoryGuide.hidden = normalizedView !== 'statutory-guide';
     if (industrialZones) industrialZones.hidden = normalizedView !== 'industrial-zones';
 
     if (normalizedView === 'directory') {
@@ -1061,6 +1174,8 @@ function switchInternalDataView(view) {
     } else if (normalizedView === 'industrial-zones') {
         ensureInternalIndustrialZonesLoaded();
         renderInternalIndustrialZones();
+    } else if (normalizedView === 'statutory-guide') {
+        renderInternalStatutoryGuide();
     } else {
         renderInternalTemplates();
     }
@@ -2262,6 +2377,8 @@ function renderInternalData() {
         renderInternalDirectory();
     } else if (internalDirectoryState.activeView === 'industrial-zones') {
         renderInternalIndustrialZones();
+    } else if (internalDirectoryState.activeView === 'statutory-guide') {
+        renderInternalStatutoryGuide();
     } else {
         renderInternalTemplates();
     }
@@ -2297,7 +2414,9 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         INTERNAL_TEMPLATE_FILES,
         INTERNAL_TEMPLATE_STAGE_ORDER,
-        groupInternalTemplatesByStage
+        groupInternalTemplatesByStage,
+        getInternalStatutoryGuideLocale,
+        getInternalStatutoryGuide
     };
 } else if (typeof window !== 'undefined') {
     window.addEventListener('dlegal:shared-resources-updated', event => {
