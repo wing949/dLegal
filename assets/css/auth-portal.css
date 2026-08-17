@@ -737,6 +737,36 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 8px;
 }
 
+.admin-signout-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-control);
+    background: var(--auth-surface);
+    color: #52647b;
+    cursor: pointer;
+    font-size: var(--font-size-base);
+    box-sizing: border-box;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.admin-signout-btn:hover {
+    border-color: color-mix(in srgb, var(--auth-danger, #ef4444) 40%, var(--auth-border));
+    color: var(--auth-danger, #ef4444);
+    background: color-mix(in srgb, var(--auth-danger, #ef4444) 8%, var(--auth-surface));
+    transform: translateY(-1px);
+}
+
+.admin-signout-btn:active {
+    transform: translateY(0);
+}
+
 .admin-user-chip {
     display: flex;
     min-width: 0;
@@ -1105,16 +1135,35 @@ body.auth-page.auth-landing-page .auth-login-shell {
     flex: 0 0 34px;
     width: 34px;
     height: 34px;
+    min-width: 34px;
+    min-height: 34px;
     padding: 0;
     align-items: center;
     justify-content: center;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-control);
+    background: var(--auth-surface);
     color: #52647b;
+    cursor: pointer;
+    font-size: var(--font-size-base);
+    box-sizing: border-box;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
 }
 
-.admin-icon-button:hover {
-    border-color: #b9c9e2;
+.admin-icon-button:hover:not(:disabled) {
+    border-color: var(--auth-blue);
     color: var(--auth-blue);
-    background: #f7f9fd;
+    background: var(--auth-blue-soft);
+    transform: translateY(-1px);
+}
+
+.admin-icon-button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.admin-icon-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 .admin-empty,
@@ -4446,7 +4495,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-topbar .dlegal-language-trigger,
-    .admin-topbar .admin-icon-button {
+    .admin-topbar .admin-icon-button,
+    .admin-topbar .admin-signout-btn {
         width: 44px;
         min-width: 44px;
         height: 44px;

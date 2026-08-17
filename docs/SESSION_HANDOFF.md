@@ -463,8 +463,15 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - Khắc phục lỗi tràn viền phải trên các dòng card đầu việc con trong `@media (max-width: 900px)`.
   - Cập nhật selector `table.admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-parent-cell` để card header thủ tục mở rộng full-width (`grid-column: 1 / -1;`).
   - `.admin-roadmap-work-item-files` trên mobile được bật `flex-wrap: wrap !important;` với `min-width: 0;` và `box-sizing: border-box;`, các nút bấm tự động xuống hàng khi hẹp mà không gây horizontal overflow.
-- Bộ test `npm run test:ui-design` kiểm tra thông qua 100% không còn lỗi token font-size.
-- Tăng cache-buster `auth-portal.css?v=20260817-32` trên `admin-users.html`.
+
+## 42. Đồng bộ giao diện Nút bấm Cổng Quản trị (17/08/2026)
+
+- Chuẩn hóa nút Đăng xuất topbar (`.admin-signout-btn`) và nút thao tác 3 chấm trên danh sách người dùng (`.admin-icon-button`):
+  - Đồng bộ `border: 1px solid var(--auth-border);`, `border-radius: var(--radius-control);` (khớp với nút *Về ứng dụng* và design system DLegal).
+  - Áp dụng nền `var(--auth-surface)` sắc nét, loại bỏ khung viền vuông mặc định của trình duyệt.
+  - Thêm hiệu ứng hover/active mượt mà (`--auth-blue-soft` cho nút thao tác và `--auth-danger` dịu nhẹ cho nút Đăng xuất).
+- Tăng cache-buster `auth-portal.css?v=20260817-33` trên `admin-users.html`.
+
 
 
 
