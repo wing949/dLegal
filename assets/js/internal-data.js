@@ -209,7 +209,6 @@ function renderInternalStatutoryGuide() {
                     <p>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.description', 'Xem trước đầy đủ các sheet của workbook nguồn; phiên bản hiển thị thay đổi theo ngôn ngữ ứng dụng.'))}</p>
                 </div>
                 <div class="internal-statutory-guide__actions">
-                <div class="internal-statutory-guide__actions">
                     <a class="internal-directory-btn internal-directory-btn--quiet" href="${internalEscapeHtml(embedUrl)}" target="_blank" rel="noopener noreferrer">
                         <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                         ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.open', 'Mở workbook'))}

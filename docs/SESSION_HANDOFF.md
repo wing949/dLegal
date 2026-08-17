@@ -446,3 +446,9 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Bảng bổ sung ba hạng mục chỉ theo dõi kết quả nghiệm thu: **Nghiệm thu hoàn thành công trình đưa vào sử dụng**, **Nghiệm thu PCCC** và **Chạy thử môi trường**. Chúng được tách rõ là hạng mục chưa có đầu việc nguồn, nên không tự tạo đầu việc hay thay đổi lộ trình/Gantt hiện có.
 - Tệp kết quả và liên kết SharePoint tiếp tục dùng luồng tải có chữ ký; với đầu việc còn tồn tại, nút **Mở đầu việc** vẫn điều hướng đúng thủ tục/đợt. Đầu việc/đợt đã xóa vẫn giữ hồ sơ để tải và báo rõ không còn vị trí nguồn.
 
+## 40. Cẩm nang phê duyệt pháp lý từ workbook nguồn (17/08/2026)
+
+- Trong **Dữ liệu nội bộ**, tab **Hướng dẫn pháp lý** chỉ hiển thị sơ đồ khối quy trình, lấy đúng ảnh sơ đồ gốc từ workbook đã được chọn theo ngôn ngữ ứng dụng: Việt–Anh mặc định và Việt–Trung khi chọn tiếng Trung.
+- Nút **Mở workbook** mở tệp Excel đầy đủ trong cửa sổ riêng qua Office Online; URL luôn trỏ tệp tĩnh ở Production để Office Online có thể truy cập. Nút **Tải workbook** tải nguyên file Excel nguồn tương ứng.
+- `scripts/build-project-statutory-approval-guide.js` là nguồn tạo duy nhất cho catalog, hai bản sao workbook và hai ảnh sơ đồ. Không sửa thủ công `assets/js/data/project-statutory-approval-guides.js`, `assets/downloads/` hoặc `assets/images/project-statutory-approval-flowchart-*.png`; chạy script rồi dùng `--check` để xác minh nguồn không bị lệch.
+

@@ -2322,6 +2322,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     vertical-align: top;
     padding: 10px 10px;
     box-sizing: border-box;
+    overflow: visible;
 }
 
 .admin-roadmap-parent-block {
@@ -2354,7 +2355,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-parent-head-row .admin-roadmap-title-input {
-    flex: 1 1 auto;
+    flex: 1 1 0%;
     min-width: 0;
     font-weight: var(--font-weight-semibold);
     color: var(--auth-text);
@@ -2363,6 +2364,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-radius: var(--radius-control);
     background: var(--auth-surface);
     box-sizing: border-box;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .admin-roadmap-parent-row-actions {
@@ -2370,8 +2373,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     justify-content: flex-start;
     gap: 4px;
-    flex-wrap: nowrap;
-    white-space: nowrap;
+    flex-wrap: wrap;
     width: 100%;
     margin: 0;
     padding: 0;
