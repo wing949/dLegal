@@ -6690,9 +6690,15 @@
 .project-detail-information-panel .project-result-portfolio { margin: 0; padding: 12px 16px; border: 0; border-radius: 0; }
 
 /* Bảng tổng hợp hồ sơ Kết quả: cùng pattern table với đầu việc và Thư viện văn bản. */
-.project-result-portfolio-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-.project-result-portfolio-head h3 { margin: 0; font-size: var(--font-size-md); }
-.project-result-portfolio-head p { margin: 4px 0 0; color: var(--text-secondary); font-size: var(--font-size-sm); }
+.project-result-portfolio-summary { display: flex; align-items: center; gap: var(--space-3); cursor: pointer; list-style: none; }
+.project-result-portfolio-summary::-webkit-details-marker { display: none; }
+.project-result-portfolio-heading { display: grid; min-width: 0; gap: var(--space-1); }
+.project-result-portfolio-heading strong { color: var(--text-primary); font-size: var(--font-size-md); line-height: var(--line-height-heading); }
+.project-result-portfolio-heading span { color: var(--text-secondary); font-size: var(--font-size-sm); line-height: var(--line-height-body); }
+.project-result-portfolio-toggle { margin-left: auto; color: var(--text-secondary); font-size: var(--font-size-sm); transition: transform 0.15s ease; }
+.project-result-portfolio[open] .project-result-portfolio-toggle { transform: rotate(180deg); }
+.project-result-portfolio-summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: var(--space-1); }
+.project-result-portfolio-content { padding-top: var(--space-3); }
 .project-result-portfolio-count { flex: 0 0 auto; border-radius: var(--radius-pill); padding: 5px 8px; background: rgba(22, 163, 74, .12); color: var(--accent-green, #15803d); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
 .project-result-portfolio-state { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 12px; border: 1px dashed var(--panel-border); border-radius: var(--radius-control); color: var(--text-secondary); font-size: var(--font-size-sm); }
 .project-result-portfolio-state > i { color: var(--accent-blue); }
@@ -6726,12 +6732,29 @@
 .project-result-empty-note small { font-size: var(--font-size-sm); }
 .project-result-source-button { min-height: 36px; white-space: nowrap; }
 .project-result-source-unavailable { display: inline-flex; align-items: flex-start; gap: 6px; color: var(--text-secondary); font-size: var(--font-size-xs); line-height: var(--line-height-normal); }
+
+/* Dialog cập nhật Kết quả nghiệm thu: dùng cùng khung form, action và file input chuẩn của ứng dụng. */
+.project-acceptance-result-modal { z-index: var(--z-modal); }
+.comment-modal-box.project-acceptance-result-dialog { width: min(640px, 100%); max-height: calc(100vh - var(--space-6) * 2); display: flex; flex-direction: column; }
+.project-acceptance-result-dialog form { min-height: 0; display: flex; flex-direction: column; }
+.project-acceptance-result-dialog .comment-modal-body { display: grid; gap: var(--space-4); overflow-y: auto; padding: var(--space-5); }
+.project-acceptance-result-dialog .comment-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.project-acceptance-result-dialog .comment-field-group { display: grid; gap: var(--space-2); }
+.project-acceptance-result-dialog .comment-field-group > label { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: var(--line-height-tight); }
+.project-acceptance-result-dialog .comment-modal-input { width: 100%; min-height: var(--control-height-md); padding: var(--space-2) var(--space-3); border: 1px solid var(--panel-border); border-radius: var(--radius-control); background: var(--input-bg, var(--panel-bg)); color: var(--text-primary); font: inherit; font-size: var(--font-size-base); box-sizing: border-box; }
+.project-acceptance-result-dialog .comment-modal-input:hover { border-color: color-mix(in srgb, var(--text-secondary) 40%, var(--panel-border)); }
+.project-acceptance-result-dialog .comment-modal-input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent); }
+.project-acceptance-result-dialog .project-acceptance-result-file-control { min-height: var(--control-height-md); height: var(--control-height-md); }
+.project-acceptance-result-dialog .tracker-file-input-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-acceptance-result-dialog #projectAcceptanceResultCurrentFiles { min-height: var(--font-size-sm); font-size: var(--font-size-sm); line-height: var(--line-height-body); }
+.project-acceptance-result-dialog .comment-modal-actions { padding: var(--space-3) var(--space-5) var(--space-4); }
 @media (max-width: 760px) {
     .project-detail-information-tabs { overflow-x: auto; padding: 0 8px; }
     .project-detail-information-tab { flex: 0 0 auto; min-height: 44px; }
     .project-detail-information-panel .project-schedule-panel,
     .project-detail-information-panel .project-result-portfolio { padding: 12px; }
-    .project-result-portfolio-head { align-items: stretch; flex-direction: column; }
+    .project-result-portfolio-summary { align-items: flex-start; }
+    .project-result-portfolio-heading { flex: 1 1 auto; }
     .project-result-portfolio-count { align-self: flex-start; }
     .project-result-portfolio-state--error { align-items: flex-start; flex-wrap: wrap; }
     .project-result-portfolio-state--error .action-btn-custom { margin-left: 0; min-height: 44px; }

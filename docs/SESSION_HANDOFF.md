@@ -484,6 +484,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Cập nhật responsive mobile (@media max-width: 900px) khớp 4 hàng lưới card: hàng 1 (STT + Thao tác), hàng 2 (Tên đầu việc), hàng 3 (Biểu mẫu / Tệp).
 - Tăng cache-buster `auth-portal.css?v=20260817-34` trên `admin-users.html`.
 
+## 44. Popup cập nhật kết quả và disclosure Kết quả thủ tục (17/08/2026)
+
+- **Kết quả thủ tục** trong chi tiết dự án giữ tab mặc định nhưng phần nội dung được thu gọn mặc định bằng disclosure ngữ nghĩa. Tiêu đề, mô tả, số lượng kết quả và chevron vẫn hiển thị; người dùng mở bằng chuột hoặc bàn phím khi cần xem bảng.
+- Popup **Cập nhật kết quả nghiệm thu** có modifier riêng, rộng 640px trên desktop và một cột trên mobile; không còn kế thừa khung *Thêm đầu việc* hẹp. Các trường, khoảng cách, focus và action dùng token/form pattern của ứng dụng.
+- Bộ chọn tệp trong popup tái dùng `tracker-file-input-control` thay vì input native. Nhãn nút và trạng thái chưa chọn tệp lấy qua catalog i18n (`file.chooseMultiple`, `file.noneChosen`), nên đổi đúng theo ngôn ngữ ứng dụng.
+- Tăng cache-buster `10-tracker.css`, `60-mobile.css` và `tracker.js` trên `app.html` để client nhận popup và disclosure mới.
+
 
 
 

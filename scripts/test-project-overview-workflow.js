@@ -3169,7 +3169,9 @@ function testProjectResultPortfolioBehavior() {
     const text = normalizeHtmlText(rendered.html);
     includes(text, 'Kết quả thủ tục', 'Section tổng hợp Kết quả phải có tiêu đề rõ ràng');
     includes(rendered.html, 'project-result-table', 'Kết quả phải dùng bảng chung thay vì các thẻ disclosure rời.');
-    assert.equal(rendered.html.includes('<details'), false, 'Bảng Kết quả không được dùng disclosure card cũ.');
+    includes(rendered.html, '<details class="project-result-portfolio"', 'Section Kết quả phải dùng disclosure ngữ nghĩa để mặc định thu gọn.');
+    assert.equal(rendered.html.includes('<details class="project-result-portfolio" open'), false, 'Kết quả thủ tục phải thu gọn mặc định.');
+    includes(rendered.html, 'project-result-portfolio-summary', 'Disclosure Kết quả phải có summary riêng để mở bằng chuột và bàn phím.');
     includes(text, 'Bước 2', 'Kết quả phải được nhóm theo thủ tục');
     includes(text, 'CP lần đầu', 'Kết quả gốc phải nằm trong đợt CP lần đầu');
     includes(text, 'Điều chỉnh 1', 'Kết quả phải phân biệt Điều chỉnh 1');
@@ -3199,6 +3201,20 @@ function testProjectResultPortfolioBehavior() {
     assert.equal(rendered.activeIteration, 'amendment_1', 'Mở nguồn phải chuyển đúng đợt điều chỉnh');
     assert.equal(rendered.missingSource, false, 'Đầu việc đã xóa không được điều hướng tới chỉ số sai');
     includes(rendered.warning, 'không còn trong quy trình', 'Đầu việc đã xóa phải báo rõ lý do không mở được');
+}
+
+function testProjectAcceptanceResultDialogPresentationContract() {
+    const tracker = readUtf8('assets/js/tracker.js');
+    const trackerCss = readUtf8('assets/css/10-tracker.css');
+    includes(tracker, 'project-acceptance-result-dialog', 'Popup Cập nhật kết quả phải có modifier riêng, không dùng khung Thêm đầu việc chật.');
+    includes(tracker, 'tracker-file-input-control', 'Popup Cập nhật kết quả phải tái dùng control chọn tệp chuẩn của ứng dụng.');
+    includes(tracker, "projectWorkflowText('file.chooseMultiple'", 'Nút chọn nhiều tệp phải lấy nhãn theo ngôn ngữ ứng dụng.');
+    includes(tracker, "projectWorkflowText('file.noneChosen'", 'Trạng thái chưa chọn tệp phải lấy nhãn theo ngôn ngữ ứng dụng.');
+    includes(tracker, 'syncProjectImageFileInputLabel(this)', 'Tên tệp đã chọn trong popup phải được cập nhật qua luồng file control dùng chung.');
+    assert.equal(tracker.includes('id="projectAcceptanceResultFiles" class="comment-modal-input" type="file"'), false, 'Popup không được để input file native lộ ra ngoài giao diện.');
+    includes(trackerCss, '.project-acceptance-result-dialog', 'Popup Cập nhật kết quả phải có CSS giới hạn trong component sở hữu.');
+    const acceptanceDialogRule = getCssRuleBody(trackerCss, '.comment-modal-box.project-acceptance-result-dialog');
+    assert.match(acceptanceDialogRule, /width:\s*min\(640px,\s*100%\)\s*;/, 'Popup Kết quả phải thắng rule modal chung để có chiều rộng form chuẩn.');
 }
 
 async function testProjectResultPortfolioAsyncSafety() {
@@ -3808,6 +3824,7 @@ async function run() {
     testPersonalDashboardProjectionBehavior();
     testWorkItemPresentationBehavior();
     testProjectResultPortfolioBehavior();
+    testProjectAcceptanceResultDialogPresentationContract();
     await testProjectResultPortfolioAsyncSafety();
     testProjectReportBehavior();
     testDashboardProgressCellNavigationBehavior();
