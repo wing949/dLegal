@@ -656,6 +656,7 @@ const projectWorkflowState = {
     projectStatus: new Map(),
     itemsByProject: new Map(),
     resultPortfoliosByProject: new Map(),
+    detailTabByProject: new Map(),
     scheduleHydrationByProject: new Map(),
     scheduleSubscriptionProjectId: '',
     scheduleSubscriptionPending: false,
@@ -1969,72 +1970,128 @@ function getProjectResultPortfolioGroups(project, documents) {
     return groups;
 }
 
-function renderProjectResultPortfolioDocument(entry) {
+const PROJECT_ACCEPTANCE_RESULT_ITEMS = Object.freeze([
+    { id: 'acceptance-completion', title: 'Nghiệm thu hoàn thành công trình đưa vào sử dụng' },
+    { id: 'acceptance-fire-safety', title: 'Nghiệm thu PCCC' },
+    { id: 'acceptance-environment-trial', title: 'Chạy thử môi trường' }
+]);
+
+function getProjectResultRowSource(project, stepId, iterationId) {
+    const records = [...getProjectWorkItemMap(project?.id).values()];
+    const record = records.find(candidate => {
+        if (Number(candidate?.stepId) !== Number(stepId)) return false;
+        const source = getProjectResultSourceIteration(candidate?.itemKey);
+        return source.iterationId === iterationId;
+    });
+    return record ? getProjectResultSource(project, record.id) : null;
+}
+
+function getProjectResultPortfolioRows(project, documents) {
+    const groups = getProjectResultPortfolioGroups(project, documents);
+    const groupsByKey = new Map(groups.map(group => [`${group.stepId}::${group.iterationId}`, group]));
+    const rows = [];
+    getTrackerSteps(project).forEach(step => {
+        getStepIterations(project, step.id).forEach(iterationId => {
+            const key = `${step.id}::${iterationId}`;
+            const group = groupsByKey.get(key) || {
+                stepId: step.id,
+                stepTitle: step.title || `Thủ tục ${step.id}`,
+                iterationId,
+                iterationLabel: getProcedureIterationLabel(iterationId),
+                isArchivedIteration: false,
+                entries: []
+            };
+            groupsByKey.delete(key);
+            rows.push({ type: 'procedure', group, source: group.entries[0]?.source || getProjectResultRowSource(project, step.id, iterationId) });
+        });
+    });
+    [...groupsByKey.values()].forEach(group => rows.push({
+        type: 'procedure', group, source: group.entries[0]?.source || null
+    }));
+    PROJECT_ACCEPTANCE_RESULT_ITEMS.forEach(item => rows.push({ type: 'acceptance', item, group: { entries: [] } }));
+    return rows;
+}
+
+function renderProjectResultDocumentSummary(entry) {
     const documentItem = entry.document || {};
-    const source = entry.source || {};
-    const displayDate = formatProjectWorkflowDate(
-        documentItem.issueDate || documentItem.receivedDate || documentItem.createdAt
-    );
-    const sourceAction = source.isAvailable
-        ? `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectResultSource(${getInlineJavaScriptLiteral(source.record.projectId)}, ${getInlineJavaScriptLiteral(source.record.id)}, ${getInlineJavaScriptLiteral(documentItem.id)})"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('projectWorkflow.result.openSource', 'Mở đầu việc'))}</button>`
-        : `<span class="project-result-source-unavailable"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('projectWorkflow.result.sourceUnavailable', 'Đầu việc không còn trong quy trình'))}</span>`;
-    return `
-        <article class="project-result-document-card">
-            <div class="project-result-document-head">
-                <div>
-                    <span class="project-result-document-number">${escapeHtml(documentItem.number || projectWorkflowText('projectWorkflow.result.noNumber', 'Không số'))}</span>
-                    <h4>${escapeHtml(documentItem.subject || projectWorkflowText('projectWorkflow.result.fallbackTitle', 'Kết quả thủ tục'))}</h4>
-                    <p>${escapeHtml(source.record?.title || projectWorkflowText('projectWorkflow.result.fallbackSource', 'Đầu việc nguồn'))}</p>
-                </div>
-                <div class="project-result-document-status">
-                    ${entry.isCurrent ? `<span class="pwi-status-badge pwi-status-badge--success">${escapeHtml(projectWorkflowText('projectWorkflow.result.current', 'Kết quả hiện hành'))}</span>` : `<span class="pwi-status-badge pwi-status-badge--muted">${escapeHtml(projectWorkflowText('projectWorkflow.result.history', 'Lịch sử revision'))}</span>`}
-                    <time>${escapeHtml(displayDate)}</time>
-                </div>
-            </div>
-            <div class="project-result-document-body">
-                ${renderProjectWorkItemSharePointLink(documentItem.sharePointUrl)}
-                ${Array.isArray(documentItem.files) && documentItem.files.length ? renderProjectWorkItemFiles(documentItem.files, {
-                    workItemId: source.record?.id,
-                    recordType: 'document',
-                    recordId: documentItem.id
-                }) : (documentItem.sharePointUrl ? '' : `<span class="pwi-no-files">${escapeHtml(projectWorkflowText('projectWorkflow.result.noFiles', 'Không có file hoặc Link SharePoint'))}</span>`)}
-            </div>
-            <div class="project-result-document-actions">${sourceAction}</div>
-        </article>
-    `;
+    return `<div class="project-result-document-summary">
+        <strong>${escapeHtml(documentItem.number || projectWorkflowText('projectWorkflow.result.noNumber', 'Không số'))}</strong>
+        <span>${escapeHtml(documentItem.subject || projectWorkflowText('projectWorkflow.result.fallbackTitle', 'Kết quả thủ tục'))}</span>
+        <em>${escapeHtml(entry.isCurrent ? projectWorkflowText('projectWorkflow.result.current', 'Kết quả hiện hành') : projectWorkflowText('projectWorkflow.result.history', 'Lịch sử revision'))}</em>
+    </div>`;
+}
+
+function renderProjectResultFilesCell(entries, source) {
+    return entries.map(entry => {
+        const documentItem = entry.document || {};
+        const files = Array.isArray(documentItem.files) && documentItem.files.length
+            ? renderProjectWorkItemFiles(documentItem.files, { workItemId: source?.record?.id, recordType: 'document', recordId: documentItem.id })
+            : (documentItem.sharePointUrl ? '' : `<span class="pwi-no-files">${escapeHtml(projectWorkflowText('projectWorkflow.result.noFiles', 'Không có file hoặc Link SharePoint'))}</span>`);
+        return `${renderProjectWorkItemSharePointLink(documentItem.sharePointUrl)}${files}`;
+    }).join('') || `<span class="project-result-empty-note"><strong>${escapeHtml(projectWorkflowText('projectWorkflow.result.noResult', 'Chưa có kết quả'))}</strong><small>${escapeHtml(projectWorkflowText('projectWorkflow.result.noResultDescription', 'Chưa có hồ sơ Kết quả được xác nhận cho đầu mục này.'))}</small></span>`;
+}
+
+function renderProjectResultPortfolioRow(row, index) {
+    const group = row.group || { entries: [] };
+    const entries = Array.isArray(group.entries) ? group.entries : [];
+    const source = row.source;
+    const procedure = row.type === 'acceptance'
+        ? `<strong>${escapeHtml(projectWorkflowText(`projectWorkflow.result.${row.item.id}`, row.item.title))}</strong><small>${escapeHtml(projectWorkflowText('projectWorkflow.result.acceptanceGroup', 'Hạng mục nghiệm thu công trình'))}</small>`
+        : `<strong>${escapeHtml(group.stepTitle)}</strong><small>${escapeHtml(group.iterationLabel)}${group.isArchivedIteration ? ` · ${escapeHtml(projectWorkflowText('projectWorkflow.result.archivedIteration', 'Đã xóa khỏi quy trình'))}` : ''}</small>`;
+    const sourceCell = row.type === 'acceptance'
+        ? `<span class="project-result-source-unavailable"><i class="fa-solid fa-list-check" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.acceptanceNoSource', 'Hạng mục theo dõi riêng, chưa có đầu việc nguồn.'))}</span>`
+        : source?.record
+            ? escapeHtml(source.record.title || projectWorkflowText('projectWorkflow.result.fallbackSource', 'Đầu việc nguồn'))
+            : `<span class="project-result-source-unavailable">${escapeHtml(projectWorkflowText('projectWorkflow.result.noSource', 'Chưa có đầu việc nguồn'))}</span>`;
+    const dates = entries.map(entry => `<time>${escapeHtml(formatProjectWorkflowDate(entry.document?.issueDate || entry.document?.receivedDate || entry.document?.createdAt))}</time>`).join('') || '—';
+    const action = source?.isAvailable
+        ? `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectResultSource(${getInlineJavaScriptLiteral(source.record.projectId)}, ${getInlineJavaScriptLiteral(source.record.id)}, ${getInlineJavaScriptLiteral(entries[0]?.document?.id || '')})"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.openSource', 'Mở đầu việc'))}</button>`
+        : source?.record
+            ? `<span class="project-result-source-unavailable"><i class="fa-solid fa-box-archive" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.sourceUnavailable', 'Đầu việc không còn trong quy trình'))}</span>`
+            : '—';
+    return `<tr class="${entries.length ? '' : 'is-empty'}"><td>${index + 1}</td><th scope="row">${procedure}</th><td>${sourceCell}</td><td>${entries.length ? entries.map(renderProjectResultDocumentSummary).join('') : `<span class="project-result-empty-note"><strong>${escapeHtml(projectWorkflowText('projectWorkflow.result.noResult', 'Chưa có kết quả'))}</strong><small>${escapeHtml(projectWorkflowText('projectWorkflow.result.noResultDescription', 'Chưa có hồ sơ Kết quả được xác nhận cho đầu mục này.'))}</small></span>`}</td><td>${dates}</td><td>${renderProjectResultFilesCell(entries, source)}</td><td>${action}</td></tr>`;
 }
 
 function renderProjectResultPortfolio(project, state = {}) {
     const status = String(state.status || 'idle');
-    const groups = status === 'ready' ? getProjectResultPortfolioGroups(project, state.documents) : [];
-    const resultCount = groups.reduce((total, group) => total + group.entries.length, 0);
+    const rows = status === 'ready' ? getProjectResultPortfolioRows(project, state.documents) : [];
+    const resultCount = rows.reduce((total, row) => total + (row.group?.entries?.length || 0), 0);
     const content = status === 'loading' || status === 'idle'
         ? `<div class="project-result-portfolio-state" role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>${escapeHtml(projectWorkflowText('projectWorkflow.result.loading', 'Đang tải kết quả thủ tục...'))}</span></div>`
         : status === 'error'
             ? `<div class="project-result-portfolio-state project-result-portfolio-state--error" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>${escapeHtml(state.error || projectWorkflowText('projectWorkflow.result.loadError', 'Không thể tải kết quả thủ tục.'))}</span><button type="button" class="action-btn-custom" onclick="retryProjectResultPortfolio(${getInlineJavaScriptLiteral(project?.id)})">${escapeHtml(projectWorkflowText('projectWorkflow.action.retry', 'Thử lại'))}</button></div>`
-            : groups.length
-                ? `<div class="project-result-procedure-list">${groups.map((group, index) => `
-                    <details class="project-result-procedure" ${index === 0 ? 'open' : ''}>
-                        <summary>
-                            <span><small>${escapeHtml(projectWorkflowText('projectWorkflow.procedureStep', `Thủ tục ${group.stepId}`, { step: group.stepId }))}</small><strong>${escapeHtml(group.stepTitle)}</strong></span>
-                            <span class="project-result-procedure-count">${escapeHtml(projectWorkflowText('projectWorkflow.resultCount', `${group.entries.length} kết quả`, { count: group.entries.length }))} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
-                        </summary>
-                        <div class="project-result-iteration">
-                            <div class="project-result-iteration-head"><strong>${escapeHtml(group.iterationLabel)}${group.isArchivedIteration ? ` · ${escapeHtml(projectWorkflowText('projectWorkflow.result.archivedIteration', 'Đã xóa khỏi quy trình'))}` : ''}</strong><span>${escapeHtml(projectWorkflowText('projectWorkflow.recordCount', `${group.entries.length} hồ sơ`, { count: group.entries.length }))}</span></div>
-                            <div class="project-result-document-list">${group.entries.map(renderProjectResultPortfolioDocument).join('')}</div>
-                        </div>
-                    </details>
-                `).join('')}</div>`
-                : `<div class="project-result-portfolio-state"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><span>${escapeHtml(projectWorkflowText('projectWorkflow.result.empty', 'Chưa có file Kết quả nào được ghi nhận cho dự án.'))}</span></div>`;
-    return `
-        <section class="project-result-portfolio" aria-labelledby="projectResultPortfolioTitle">
-            <div class="project-result-portfolio-head">
-                <div><h3 id="projectResultPortfolioTitle">${escapeHtml(projectWorkflowText('projectWorkflow.result.title', 'Kết quả thủ tục'))}</h3><p>${escapeHtml(projectWorkflowText('projectWorkflow.result.description', 'Tổng hợp file Kết quả từ các bước thủ tục và từng đợt điều chỉnh.'))}</p></div>
-                ${status === 'ready' ? `<span class="project-result-portfolio-count">${escapeHtml(projectWorkflowText('projectWorkflow.resultCount', `${resultCount} kết quả`, { count: resultCount }))}</span>` : ''}
-            </div>
-            ${content}
-        </section>
-    `;
+            : `<div class="project-result-table-scroll"><table class="project-result-table"><thead><tr><th>${escapeHtml(projectWorkflowText('projectWorkflow.result.tableNo', 'STT'))}</th><th>${escapeHtml(projectWorkflowText('projectWorkflow.result.tableProcedure', 'Thủ tục / đợt'))}</th><th>${escapeHtml(projectWorkflowText('projectWorkflow.result.tableSource', 'Đầu việc nguồn'))}</th><th>${escapeHtml(projectWorkflowText('projectWorkflow.result.tableDocument', 'Kết quả'))}</th><th>${escapeHtml(projectWorkflowText('projectWorkflow.result.tableDate', 'Ngày'))}</th><th>${escapeHtml(projectWorkflowText('projectWorkflow.result.tableFiles', 'Tệp / Link'))}</th><th>${escapeHtml(projectWorkflowText('projectWorkflow.result.tableActions', 'Thao tác'))}</th></tr></thead><tbody>${rows.map(renderProjectResultPortfolioRow).join('')}</tbody></table></div>`;
+    return `<section class="project-result-portfolio" aria-labelledby="projectResultPortfolioTitle"><div class="project-result-portfolio-head"><div><h3 id="projectResultPortfolioTitle">${escapeHtml(projectWorkflowText('projectWorkflow.result.title', 'Kết quả thủ tục'))}</h3><p>${escapeHtml(projectWorkflowText('projectWorkflow.result.description', 'Tổng hợp file Kết quả từ các bước thủ tục và từng đợt điều chỉnh.'))}</p></div>${status === 'ready' ? `<span class="project-result-portfolio-count">${escapeHtml(projectWorkflowText('projectWorkflow.resultCount', `${resultCount} kết quả`, { count: resultCount }))}</span>` : ''}</div>${content}</section>`;
+}
+
+function setProjectDetailInformationTab(projectId, tabId, host = document.getElementById('projectDetailInformationPanel')) {
+    const normalizedTab = tabId === 'plan' ? 'plan' : 'results';
+    const normalizedProjectId = String(projectId || '');
+    if (!normalizedProjectId || !host) return;
+    projectWorkflowState.detailTabByProject.set(normalizedProjectId, normalizedTab);
+    host.querySelectorAll('[data-project-detail-tab]').forEach(button => {
+        const isActive = button.dataset.projectDetailTab === normalizedTab;
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-selected', String(isActive));
+        button.tabIndex = isActive ? 0 : -1;
+    });
+    host.querySelectorAll('[data-project-detail-panel]').forEach(panel => {
+        panel.hidden = panel.dataset.projectDetailPanel !== normalizedTab;
+    });
+}
+
+function mountProjectDetailInformationPanel(project, host) {
+    if (!project || !host) return;
+    const projectId = String(project.id || '');
+    const resultTabId = `projectDetailResultsTab_${projectId}`;
+    const planTabId = `projectDetailPlanTab_${projectId}`;
+    host.innerHTML = `<section class="project-detail-information-panel" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.detailInformationTabs', 'Thông tin dự án'))}"><div class="project-detail-information-tabs" role="tablist"><button type="button" class="project-detail-information-tab" id="${escapeHtml(resultTabId)}" role="tab" data-project-detail-tab="results" aria-controls="projectResultPortfolioPanel">${escapeHtml(projectWorkflowText('projectWorkflow.result.title', 'Kết quả thủ tục'))}</button><button type="button" class="project-detail-information-tab" id="${escapeHtml(planTabId)}" role="tab" data-project-detail-tab="plan" aria-controls="projectSchedulePanel">${escapeHtml(projectWorkflowText('projectWorkflow.plan.title', 'Lịch sử kế hoạch & thực tế'))}</button></div><div id="projectResultPortfolioPanel" data-project-detail-panel="results" role="tabpanel" aria-labelledby="${escapeHtml(resultTabId)}"></div><div id="projectSchedulePanel" data-project-detail-panel="plan" role="tabpanel" aria-labelledby="${escapeHtml(planTabId)}"></div></section>`;
+    host.querySelectorAll('[data-project-detail-tab]').forEach(button => button.addEventListener('click', () => {
+        setProjectDetailInformationTab(projectId, button.dataset.projectDetailTab, host);
+    }));
+    window.ProjectScheduleManager?.mount(project, host.querySelector('#projectSchedulePanel'));
+    mountProjectResultPortfolio(project, host.querySelector('#projectResultPortfolioPanel'));
+    setProjectDetailInformationTab(projectId, projectWorkflowState.detailTabByProject.get(projectId) || 'results', host);
 }
 
 function renderProjectResultPortfolioInto(project, host) {
@@ -8517,8 +8574,7 @@ function flushProjectWorkflowViews() {
     const roadmap = detailView?.querySelector('.compliance-roadmap');
     if (roadmap && detailView.classList.contains('active')) {
         roadmap.innerHTML = renderComplianceRoadmap(getPlanningView(project), getTrackerProjectStatus(project));
-        window.ProjectScheduleManager?.mount(project, detailView.querySelector('#projectSchedulePanel'));
-        mountProjectResultPortfolio(project, detailView.querySelector('#projectResultPortfolioPanel'));
+        mountProjectDetailInformationPanel(project, detailView.querySelector('#projectDetailInformationPanel'));
     }
 
     const drawer = document.getElementById('projectWorkItemDrawer');
@@ -9063,12 +9119,10 @@ function selectProject(projId, options = {}) {
                     </div>
                 </div>
                 ${renderProjectRenderings(proj)}
-                <div id="projectSchedulePanel"></div>
-                <div id="projectResultPortfolioPanel"></div>
+                <div id="projectDetailInformationPanel"></div>
             `;
     hydrateProjectRenderings(detailView);
-    window.ProjectScheduleManager?.mount(proj, detailView.querySelector('#projectSchedulePanel'));
-    mountProjectResultPortfolio(proj, detailView.querySelector('#projectResultPortfolioPanel'));
+    mountProjectDetailInformationPanel(proj, detailView.querySelector('#projectDetailInformationPanel'));
     ensureProjectWorkItemsSubscription(proj.id);
     if (canManageProjectWorkItems()) ensureProjectAssignableMembers();
 }

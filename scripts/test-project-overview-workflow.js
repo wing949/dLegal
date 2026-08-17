@@ -495,7 +495,7 @@ function testContracts() {
     includes(tracker, 'setProjectWorkItemAssignmentBusy(true)', 'Giao việc phải khóa drawer để tránh tranh chấp với check-in');
     includes(tracker, "closeProjectWorkItemDrawer({ force: true, restoreFocus: false })", 'Mất quyền phải đóng drawer mà không hỏi lại');
     assert.equal(tracker.includes('trackerProjectActiveStepLabel'), false, 'Header chi tiết chỉ hiển thị tên dự án, không lặp giai đoạn hiện tại');
-    includes(tracker, "ProjectScheduleManager?.mount(project, detailView.querySelector('#projectSchedulePanel'))", 'Lịch dự án phải làm mới theo đầu việc realtime');
+    includes(tracker, "mountProjectDetailInformationPanel(project, detailView.querySelector('#projectDetailInformationPanel'))", 'Lịch dự án phải làm mới theo đầu việc realtime trong section thông tin chung.');
     includes(tracker, 'formatProjectWorkflowDate(dateOnly)', 'Ngày văn bản dạng date-only không được hiển thị giờ giả');
     includes(tracker, 'Phản hồi:', 'Thẻ văn bản phải hiển thị liên kết văn bản phản hồi');
     includes(tracker, 'Liên quan:', 'Thẻ văn bản phải hiển thị revision liên quan');
@@ -3146,6 +3146,8 @@ function testProjectResultPortfolioBehavior() {
 
     const text = normalizeHtmlText(rendered.html);
     includes(text, 'Kết quả thủ tục', 'Section tổng hợp Kết quả phải có tiêu đề rõ ràng');
+    includes(rendered.html, 'project-result-table', 'Kết quả phải dùng bảng chung thay vì các thẻ disclosure rời.');
+    assert.equal(rendered.html.includes('<details'), false, 'Bảng Kết quả không được dùng disclosure card cũ.');
     includes(text, 'Bước 2', 'Kết quả phải được nhóm theo thủ tục');
     includes(text, 'CP lần đầu', 'Kết quả gốc phải nằm trong đợt CP lần đầu');
     includes(text, 'Điều chỉnh 1', 'Kết quả phải phân biệt Điều chỉnh 1');
@@ -3157,6 +3159,10 @@ function testProjectResultPortfolioBehavior() {
     includes(rendered.html, 'downloadProjectWorkItemFile(this)', 'File kết quả phải dùng luồng tải có chữ ký hiện có');
     includes(rendered.html, 'Mở trên SharePoint', 'Kết quả chỉ có SharePoint vẫn phải hiển thị');
     includes(rendered.html, 'openProjectResultSource', 'Kết quả phải có thao tác mở đúng đầu việc nguồn');
+    includes(text, 'Chưa có kết quả', 'Các thủ tục chưa có hồ sơ Kết quả phải vẫn có một dòng trong bảng.');
+    includes(text, 'Nghiệm thu hoàn thành công trình đưa vào sử dụng', 'Bảng Kết quả phải có đầu mục nghiệm thu hoàn thành.');
+    includes(text, 'Nghiệm thu PCCC', 'Bảng Kết quả phải có đầu mục nghiệm thu PCCC.');
+    includes(text, 'Chạy thử môi trường', 'Bảng Kết quả phải có đầu mục chạy thử môi trường.');
     assert.equal(rendered.html.includes('Không phải kết quả'), false, 'Section tổng hợp không được lẫn hồ sơ không phải Kết quả');
     assert.equal(rendered.openedSource, true, 'Mở nguồn kết quả của đợt hiện hành phải thành công');
     assert.deepEqual(rendered.opened, ['Dự án KCN 1', 2, 0, 'result-amendment']);
@@ -3705,7 +3711,7 @@ function testProjectWorkflowTargetLocaleBehavior() {
     includes(rendered.overview, 'Work item assessment', 'Nhãn tổng quan đầu việc phải dùng ngôn ngữ đích.');
     includes(rendered.overview, 'Activity history', 'Tiêu đề lịch sử đầu việc phải dùng ngôn ngữ đích.');
     includes(rendered.results, 'Procedure results', 'Section Kết quả thủ tục phải dùng ngôn ngữ đích.');
-    includes(rendered.results, 'No final result files have been recorded for this project.', 'Trạng thái rỗng Kết quả phải dùng ngôn ngữ đích.');
+    includes(rendered.results, 'No result yet', 'Trạng thái rỗng Kết quả phải dùng ngôn ngữ đích.');
     includes(rendered.roadmap, 'Legal procedures', 'Tiêu đề sidebar thủ tục phải dùng ngôn ngữ đích.');
     includes(rendered.roadmap, 'records', 'Số hồ sơ động phải dùng ngôn ngữ đích.');
     assert.equal(rendered.reassignmentNote, 'Changed from Nguyễn An to Trần Bình.', 'Mẫu audit phân công cũ phải dịch phần giao diện, giữ nguyên tên người dùng.');

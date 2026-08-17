@@ -439,3 +439,10 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Quyền workspace đang có luôn được giữ nguyên. Grant dự án chỉ cộng thêm quyền cho đúng `projectId`; không hạ quyền, không ghi đè vai trò chung và không có hiệu lực với dự án khác.
 - Các RPC check-in, hồ sơ/kết quả, xác nhận tệp, giao đầu việc, lưu lịch và chấp nhận đề xuất lịch đều kiểm tra lại quyền scoped trong transaction. Client nhận danh sách quyền đã lọc theo phạm vi để chỉ hiển thị thao tác hợp lệ; backend vẫn là nguồn quyết định cuối cùng.
 
+## 39. Gộp Lịch sử kế hoạch và Kết quả thủ tục (17/08/2026)
+
+- Chi tiết dự án dùng một section chung với hai tab: **Kết quả thủ tục** (mặc định) và **Lịch sử kế hoạch & thực tế**. Luồng lịch, bản nháp, đề xuất và lịch sử kế hoạch cũ không đổi; chỉ được đưa vào tab thứ hai.
+- Kết quả thủ tục đổi từ disclosure card sang bảng theo pattern của đầu việc/Thư viện văn bản. Bảng luôn hiển thị mọi thủ tục và đợt đang áp dụng, các đợt/hồ sơ lịch sử còn lại, cùng trạng thái rõ ràng **Chưa có kết quả** cho từng dòng chưa có hồ sơ `final_result`.
+- Bảng bổ sung ba hạng mục chỉ theo dõi kết quả nghiệm thu: **Nghiệm thu hoàn thành công trình đưa vào sử dụng**, **Nghiệm thu PCCC** và **Chạy thử môi trường**. Chúng được tách rõ là hạng mục chưa có đầu việc nguồn, nên không tự tạo đầu việc hay thay đổi lộ trình/Gantt hiện có.
+- Tệp kết quả và liên kết SharePoint tiếp tục dùng luồng tải có chữ ký; với đầu việc còn tồn tại, nút **Mở đầu việc** vẫn điều hướng đúng thủ tục/đợt. Đầu việc/đợt đã xóa vẫn giữ hồ sơ để tải và báo rõ không còn vị trí nguồn.
+
