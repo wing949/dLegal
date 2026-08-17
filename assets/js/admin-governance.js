@@ -936,14 +936,18 @@
         panel.className = 'admin-governance-view';
         panel.append(sectionHeader(
             tr('governance.access.title', 'Truy cập theo dự án'),
-            tr('governance.access.description', 'Cấp quyền Viewer hoặc Editor bổ sung cho một dự án cụ thể. Quyền workspace hiện hữu vẫn được giữ nguyên.')
+            tr('governance.access.description', 'Gán vai trò trong đúng dự án; quyền workspace hiện hữu luôn được giữ nguyên. Chủ sở hữu và Quản trị viên chỉ được cấp ở workspace.')
         ));
         const projects = Array.isArray(state.overview.projects) ? state.overview.projects : [];
         const draft = state.drafts.access || {};
         const form = formGrid();
         const project = select([{ value: '', label: tr('governance.access.chooseProject', 'Chọn dự án') }, ...projects.map(item => ({ value: item.id, label: [item.code, item.name].filter(Boolean).join(' - ') || item.id }))], draft.projectId || ''); project.id = 'governanceAccessProject';
         const user = select(memberOptions(), draft.uid || ''); user.id = 'governanceAccessMember';
-        const role = select([{ value: 'viewer', label: tr('governance.access.viewer', 'Chỉ xem - Viewer') }, { value: 'editor', label: tr('governance.access.editor', 'Chỉnh sửa - Editor') }], draft.role || 'editor'); role.id = 'governanceAccessRole';
+        const role = select([
+            { value: 'viewer', label: tr('governance.access.projectViewer', 'Theo dõi') },
+            { value: 'editor', label: tr('governance.access.projectEditor', 'Chuyên viên') },
+            { value: 'moderator', label: tr('governance.access.projectModerator', 'Điều phối') },
+        ], draft.role || 'editor'); role.id = 'governanceAccessRole';
         form.className = 'admin-governance-access-grid';
         form.append(label(tr('governance.access.project', 'Dự án'), project), label(tr('governance.access.member', 'Thành viên'), user), label(tr('governance.access.role', 'Quyền vai trò'), role), button(tr('governance.access.save', 'Cấp quyền'), 'save-project-access', 'user-plus', true));
         panel.append(form);
@@ -956,7 +960,12 @@
             const member = state.members.find(item => item.uid === grant.uid);
             const projectData = projects.find(item => item.id === grant.projectId);
             const title = document.createElement('strong'); title.textContent = `${[projectData?.code, projectData?.name].filter(Boolean).join(' - ') || grant.projectId} · ${member?.displayName || grant.uid}`;
-            const meta = document.createElement('span'); meta.textContent = grant.role === 'editor' ? tr('governance.access.editor', 'Chỉnh sửa') : tr('governance.access.viewer', 'Chỉ xem');
+            const roleLabels = {
+                moderator: tr('governance.access.projectModerator', 'Điều phối'),
+                editor: tr('governance.access.projectEditor', 'Chuyên viên'),
+                viewer: tr('governance.access.projectViewer', 'Theo dõi'),
+            };
+            const meta = document.createElement('span'); meta.textContent = roleLabels[grant.role] || roleLabels.viewer;
             copy.append(title, meta);
             const remove = dangerButton(tr('governance.remove', 'Xóa'), 'remove-project-access', 'trash-can');
             remove.dataset.projectId = grant.projectId; remove.dataset.memberUid = grant.uid; remove.dataset.revision = String(grant.revision || 0);
@@ -1100,7 +1109,7 @@
                 const icon3 = document.createElement('i'); icon3.className = 'fa-solid fa-user-shield';
                 const textWrap3 = document.createElement('div');
                 const t3 = document.createElement('div'); t3.className = 'admin-governance-sub-title'; t3.textContent = tr('governance.access.title', 'Truy cập theo dự án');
-                const d3 = document.createElement('div'); d3.className = 'admin-governance-sub-desc'; d3.textContent = tr('governance.access.description', 'Cấp quyền Viewer hoặc Editor bổ sung cho một dự án cụ thể.');
+                const d3 = document.createElement('div'); d3.className = 'admin-governance-sub-desc'; d3.textContent = tr('governance.access.description', 'Gán vai trò trong đúng dự án; quyền workspace hiện hữu luôn được giữ nguyên. Chủ sở hữu và Quản trị viên chỉ được cấp ở workspace.');
                 textWrap3.append(t3, d3); subHead3.append(icon3, textWrap3);
                 renderingGroupedSection = true;
                 let content3; try { content3 = renderProjectAccess(); } finally { renderingGroupedSection = false; }

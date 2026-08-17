@@ -261,6 +261,12 @@
             (Array.isArray(profile?.permissions) && profile.permissions.includes(permission));
     }
 
+    function hasProjectAccessPermission(grant, permission) {
+        if (Array.isArray(grant?.permissions)) return grant.permissions.includes(permission);
+        // Giữ tương thích với grant cũ trong lúc client/backend được triển khai lệch phiên bản.
+        return grant?.role === 'editor' && permission === ACCESS_PERMISSIONS.PROJECT_UPDATE;
+    }
+
     async function getAccessProfile(user = auth?.currentUser, forceRefresh = false) {
         if (!initStore()) return emptyAccessProfile('unavailable');
         if (!user || user.isAnonymous === true) {
@@ -320,7 +326,7 @@
         const profileForChecks = { role, permissions };
         const canEdit = canRead && (
             hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.PROJECT_UPDATE) ||
-            projectAccess.some(grant => grant?.role === 'editor')
+            projectAccess.some(grant => hasProjectAccessPermission(grant, ACCESS_PERMISSIONS.PROJECT_UPDATE))
         );
         const canAdmin = canRead && (
             hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.MEMBER_MANAGE) ||

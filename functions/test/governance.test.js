@@ -9,6 +9,7 @@ const {
   getLegalTaxonomy,
   getGovernanceOverview,
   hasProjectEditorAccess,
+  hasProjectRolePermission,
   getExecutiveAnalytics,
   listMyProjectAccess,
   projectAccessId,
@@ -404,6 +405,39 @@ test("roadmap stores the full editable work-item catalog per procedure", async (
   assert.equal(result.nodes[0].workItems[1].parentId, "cp1_item_1");
   assert.equal(result.nodes[0].workItems[1].context, "kcn");
   assert.deepEqual(result.nodes[0].workItems[0].assetIds, ["shared-work-item-template"]);
+});
+
+test("project roles reuse their policy only within the granted project", async () => {
+  const db = new Db({
+    [APP_STATE_PATH]: { schemaVersion: 1, revision: 2, projects: [{ id: "project-a", name: "Project A" }] },
+    "dlegal_workspace_members/member-1": { status: "active" },
+    "dlegal_role_policies/moderator": {
+      schemaVersion: 1,
+      role: "moderator",
+      permissions: ["workspace.access", "work_item.check_in_any", "member.manage"],
+      revision: 1,
+      updatedBy: "owner-1",
+      reason: "Kiểm thử chặn quyền workspace qua cấp dự án.",
+    },
+  });
+  const grant = await saveProjectAccess({
+    db,
+    actor: owner,
+    input: { projectId: "project-a", uid: "member-1", role: "moderator", expectedRevision: 0 },
+  });
+
+  assert.equal(grant.role, "moderator");
+  assert.equal(await hasProjectRolePermission({
+    db, projectId: "project-a", uid: "member-1", permission: "work_item.check_in_any",
+  }), true);
+  assert.equal(await hasProjectRolePermission({
+    db, projectId: "project-b", uid: "member-1", permission: "work_item.check_in_any",
+  }), false);
+  assert.equal(await hasProjectRolePermission({
+    db, projectId: "project-a", uid: "member-1", permission: "member.manage",
+  }), false);
+  const listed = await listMyProjectAccess({ db, actor: { uid: "member-1", role: "viewer" } });
+  assert.deepEqual(listed.grants[0].permissions, ["work_item.check_in_any"]);
 });
 
 test("project creators receive the roadmap work-item catalog, not investment-roadmap children", async () => {

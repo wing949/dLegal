@@ -109,7 +109,7 @@ const librarySource = fs.readFileSync('assets/js/library.js', 'utf8');
 const coreSource = fs.readFileSync('assets/js/core.js', 'utf8');
 assert.match(coreSource, /addEventListener\('popstate'/, 'Back/Forward phải khôi phục tab từ URL.');
 assert.match(coreSource, /switchTab\(nextState[.]tab, \{ syncHistory: false \}\)/, 'Khôi phục tab không được tạo thêm history entry.');
-assert.match(appHtml, /assets\/js\/core[.]js\?v=20260817-02/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/core[.]js\?v=20260817-03/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/library[.]js\?v=20260817-04/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=20260817-01/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
 assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=20260817-04/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn phân trang.');
@@ -130,7 +130,8 @@ for (const assetPath of [
     assert.match(appHtml, new RegExp(`${escapedPath}[?]v=20260817-01`), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }
 assert.match(appHtml, /assets\/css\/00-base[.]css\?v=20260817-02/, 'CSS modal chuẩn phải tăng phiên bản cache khi sửa lớp hiển thị.');
-assert.match(appHtml, /assets\/js\/tracker[.]js\?v=20260817-02/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/tracker[.]js\?v=20260817-03/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/firebase-sync[.]js\?v=20260817-05/, 'Đồng bộ quyền theo dự án phải tải Firebase Sync mới.');
 const syncLibraryUrlBody = librarySource.match(/function syncLibraryUrlState\(\)\s*\{([\s\S]*?)\n\s*\}/)?.[1] || '';
 assert.doesNotMatch(syncLibraryUrlBody, /\btab\s*:/, 'Render dữ liệu Thư viện ở nền không được tự chuyển tab hiện hành sang Thư viện.');
 assert.match(librarySource, /library[.]pagination[.]summary/, 'Phân trang Thư viện phải dùng catalog i18n thay vì chuỗi tiếng Việt cố định.');

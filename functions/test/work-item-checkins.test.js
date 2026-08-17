@@ -245,6 +245,34 @@ test("người phụ trách thứ hai có thể check-in cùng đầu việc", a
   assert.equal(db.docs.get(`${workItemPath}/events/evt_second_assignee`).actorUid, secondActor.uid);
 });
 
+test("Editor theo dự án có thể check-in đầu việc được giao trong đúng dự án", async () => {
+  const projectEditor = {
+    uid: "project-editor-1",
+    role: "viewer",
+    permissions: ["workspace.access"],
+    displayName: "Nguyễn An",
+    email: "project-editor-1@dacvn.com.vn",
+  };
+  const db = new Db(seed({ workItem: {
+    assigneeUid: projectEditor.uid,
+    assigneeName: projectEditor.displayName,
+    assignees: { [projectEditor.uid]: projectEditor.displayName },
+  } }));
+  db.docs.set(`dlegal_project_access/${require("../src/governance").projectAccessId("project-1", projectEditor.uid)}`, {
+    projectId: "project-1", uid: projectEditor.uid, role: "editor", revision: 1,
+  });
+
+  const result = await checkInWorkItem({
+    db,
+    actor: projectEditor,
+    input: input({ mode: "quick_no_change", revisionId: "rev_project_editor" }),
+    now,
+    eventIdFactory: () => "evt_project_editor",
+  });
+  assert.equal(result.status, "awaiting_result");
+  assert.equal(db.docs.get(workItemPath).updatedBy, projectEditor.uid);
+});
+
 test("đầu việc thông thường hoàn thành ngay sau check-in backend", async () => {
   const db = new Db(seed({ workItem: { stepId: 3, itemKey: "technical_report" } }));
   const result = await checkInWorkItem({

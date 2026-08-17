@@ -1167,7 +1167,7 @@ function getProcedureIterationLabel(iterId) {
 function renderStepIterationControl(project, stepId) {
     const iterations = getStepIterations(project, stepId);
     const activeIter = getStepActiveIteration(project, stepId);
-    const canConfig = canConfigureProjectWorkflow();
+    const canConfig = canConfigureProjectWorkflow(project.id);
     const canDelete = canConfig && !isBaseProcedureIteration(activeIter) && iterations.length > 1;
 
     return `
@@ -1247,31 +1247,38 @@ function getProjectWorkflowAccessState() {
         : { canRead: false, canEdit: false, canAdmin: false, permissions: [], role: '', user: null };
 }
 
-function hasProjectWorkflowPermission(permission) {
+function getProjectWorkflowPermissionProjectId(projectId = '') {
+    return String(projectId || projectWorkflowState?.activeProject?.id || '').trim();
+}
+
+function hasProjectWorkflowPermission(permission, projectId = '') {
     const access = getProjectWorkflowAccessState();
+    const targetProjectId = getProjectWorkflowPermissionProjectId(projectId);
+    if (typeof window.hasDLegalProjectPermission === 'function') {
+        return window.hasDLegalProjectPermission(permission, targetProjectId);
+    }
     return access.role === 'owner' ||
         (Array.isArray(access.permissions) && access.permissions.includes(permission));
 }
 
-function canManageProjectWorkItems() {
-    const access = getProjectWorkflowAccessState();
-    return access.canEdit === true || access.canAdmin === true || ['owner', 'admin'].includes(access.role) || hasProjectWorkflowPermission('work_item.assign');
+function canManageProjectWorkItems(projectId = '') {
+    return hasProjectWorkflowPermission('work_item.assign', projectId);
 }
 
-function canCheckInProjectWorkItems() {
-    return hasProjectWorkflowPermission('work_item.check_in');
+function canCheckInProjectWorkItems(projectId = '') {
+    return hasProjectWorkflowPermission('work_item.check_in', projectId);
 }
 
-function canManageProjectSchedule() {
-    return hasProjectWorkflowPermission('schedule.manage');
+function canManageProjectSchedule(projectId = '') {
+    return hasProjectWorkflowPermission('schedule.manage', projectId);
 }
 
-function canDeleteTrackedProject() {
-    return hasProjectWorkflowPermission('project.delete');
+function canDeleteTrackedProject(projectId = '') {
+    return hasProjectWorkflowPermission('project.delete', projectId);
 }
 
-function canConfigureProjectWorkflow() {
-    return hasProjectWorkflowPermission('project.update');
+function canConfigureProjectWorkflow(projectId = '') {
+    return hasProjectWorkflowPermission('project.update', projectId);
 }
 
 function renderProjectDetailToolbar(project) {
@@ -6393,8 +6400,8 @@ function renderComplianceRoadmap(project, status) {
         || workItemPlanVersion > 0
         || Array.isArray(project.schedule?.baselines) && project.schedule.baselines.length > 0;
     const isAdjustingSchedule = Boolean(project.schedule?.draft?.adjustingSteps?.[selectedStep.id]);
-    const canManageSchedule = canManageProjectSchedule();
-    const canManageWorkItems = canManageProjectWorkItems();
+    const canManageSchedule = canManageProjectSchedule(project.id);
+    const canManageWorkItems = canManageProjectWorkItems(project.id);
     const scheduleHydrationState = getProjectWorkItemScheduleHydrationState(project.id);
     const scheduleHydrationReady = scheduleHydrationState === 'ready';
     const latestPlanVersion = Math.max(workItemPlanVersion, Math.max(0, planVersions.length - 1));
@@ -9878,14 +9885,14 @@ function renderProjectWorkItemAudit(events, limit = 0) {
 function canUpdateProjectWorkItem(record, item) {
     if (!hasProjectWorkItemAssignees(record) || item?.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return false;
     const access = getProjectWorkflowAccessState();
-    if (!canCheckInProjectWorkItems()) return false;
-    return hasProjectWorkflowPermission('work_item.check_in_any') ||
+    if (!canCheckInProjectWorkItems(record?.projectId)) return false;
+    return hasProjectWorkflowPermission('work_item.check_in_any', record?.projectId) ||
         isProjectWorkItemAssignedTo(record, getProjectWorkflowCurrentUserId());
 }
 
 function isProjectWorkItemDelegatedCheckIn(record) {
     const uid = getProjectWorkflowCurrentUserId();
-    return Boolean(uid && hasProjectWorkflowPermission('work_item.check_in_any') &&
+    return Boolean(uid && hasProjectWorkflowPermission('work_item.check_in_any', record?.projectId) &&
         !isProjectWorkItemAssignedTo(record, uid));
 }
 

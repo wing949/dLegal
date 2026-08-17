@@ -267,6 +267,18 @@
             );
         }
 
+        function hasDLegalProjectPermission(permission, projectId) {
+            if (!canAccessProjectWorkspace()) return false;
+            if (hasDLegalPermission(permission)) return true;
+            const normalizedProjectId = String(projectId || '').trim();
+            if (!normalizedProjectId) return false;
+            return Array.isArray(projectAccessState.projectAccess) && projectAccessState.projectAccess.some(grant => (
+                String(grant?.projectId || '') === normalizedProjectId &&
+                Array.isArray(grant?.permissions) &&
+                grant.permissions.includes(permission)
+            ));
+        }
+
         function canCreateProjectWorkspace() {
             return hasDLegalPermission('project.create');
         }
@@ -279,6 +291,7 @@
         window.canEditProjectWorkspace = canEditProjectWorkspace;
         window.canCreateProjectWorkspace = canCreateProjectWorkspace;
         window.hasDLegalPermission = hasDLegalPermission;
+        window.hasDLegalProjectPermission = hasDLegalProjectPermission;
 
         function updateProjectStorageNote(state) {
             return;
@@ -288,13 +301,15 @@
             const permissions = Array.isArray(projectAccessState.permissions)
                 ? projectAccessState.permissions
                 : [];
-            const hasProjectEditorGrant = Array.isArray(projectAccessState.projectAccess) &&
-                projectAccessState.projectAccess.some(grant => grant?.role === 'editor');
+            const hasProjectUpdateGrant = Array.isArray(projectAccessState.projectAccess) &&
+                projectAccessState.projectAccess.some(grant => (
+                    Array.isArray(grant?.permissions) && grant.permissions.includes('project.update')
+                ));
             const isOwner = projectAccessState.role === 'owner';
             updateProjectAccessState({
                 phase: 'ready',
                 canRead: true,
-                canEdit: isOwner || permissions.includes('project.update') || hasProjectEditorGrant,
+                canEdit: isOwner || permissions.includes('project.update') || hasProjectUpdateGrant,
                 canAdmin: isOwner || permissions.includes('member.manage') || permissions.includes('schedule.template.manage'),
                 canCreateProject: isOwner || permissions.includes('project.create'),
                 stale: false,

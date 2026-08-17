@@ -2,6 +2,7 @@
 
 const { fail } = require("./errors");
 const { PERMISSIONS, hasPermission } = require("./permissions");
+const { hasProjectRolePermission } = require("./governance");
 const {
   assertProjectActive,
   projectMarkerIdForProject,
@@ -170,13 +171,26 @@ function workItemAssigneeUids(workItem) {
   return [...new Set(source.map(value => String(value || "").trim()).filter(Boolean))];
 }
 
-function assertMayFinalizeUpload(actor, workItem) {
+async function hasEffectiveProjectPermission({ db, actor, workItem, permission }) {
+  return hasPermission(actor, permission) || hasProjectRolePermission({
+    db,
+    projectId: workItem?.projectId,
+    uid: actor?.uid,
+    permission,
+  });
+}
+
+async function assertMayFinalizeUpload({ db, actor, workItem }) {
   const uid = String(actor?.uid || "").trim();
-  if (!uid || !hasPermission(actor, PERMISSIONS.WORK_ITEM_CHECK_IN)) {
+  if (!uid || !await hasEffectiveProjectPermission({
+    db, actor, workItem, permission: PERMISSIONS.WORK_ITEM_CHECK_IN,
+  })) {
     fail("permission-denied", "Tài khoản không có quyền tải tệp đầu việc.");
   }
   if (!workItemAssigneeUids(workItem).includes(uid) &&
-      !hasPermission(actor, PERMISSIONS.WORK_ITEM_CHECK_IN_ANY)) {
+      !await hasEffectiveProjectPermission({
+        db, actor, workItem, permission: PERMISSIONS.WORK_ITEM_CHECK_IN_ANY,
+      })) {
     fail("permission-denied", "Bạn không phải người phụ trách đầu việc này.");
   }
   return uid;
@@ -341,7 +355,7 @@ async function finalizeWorkItemUpload({ db, bucket, actor, input }) {
   const workItemSnapshot = await workItemRef.get();
   if (!workItemSnapshot.exists) fail("not-found", "Không tìm thấy đầu việc.");
   const workItem = { id: workItemSnapshot.id, ...(workItemSnapshot.data() || {}) };
-  const actorUid = assertMayFinalizeUpload(actor, workItem);
+  const actorUid = await assertMayFinalizeUpload({ db, actor, workItem });
   const expectedMarkerId = projectMarkerIdForProject(workItem.projectId);
   if (String(workItem.projectMarkerId || "") !== expectedMarkerId) {
     fail("failed-precondition", "Marker hoạt động của đầu việc không khớp dự án.");

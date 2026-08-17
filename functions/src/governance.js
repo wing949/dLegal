@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const { Timestamp } = require("firebase-admin/firestore");
 const { COLLECTIONS } = require("./constants");
 const { fail } = require("./errors");
-const { PERMISSIONS, assertPermission, hasPermission } = require("./permissions");
+const { PERMISSIONS, assertPermission, hasPermission, loadRolePolicy } = require("./permissions");
 const { APP_STATE_PATH, normalizeProjectId } = require("./deleted-projects");
 
 const MAX_REVISION = 1_000_000;
@@ -19,7 +19,16 @@ const MAX_AUDIT_PAGE = 100;
 const MAX_ANALYTICS_WORK_ITEMS = 4_000;
 const WORK_ITEMS_COLLECTION = "dlegal_project_work_items";
 const GOVERNANCE_SETTING_IDS = Object.freeze(["roadmap", "taxonomy", "notifications", "ai"]);
-const PROJECT_ACCESS_ROLES = Object.freeze(["viewer", "editor"]);
+// Owner/Admin remain workspace-only roles. Project grants can only reuse the
+// scoped policies that are safe to delegate for one project.
+const PROJECT_ACCESS_ROLES = Object.freeze(["viewer", "editor", "moderator"]);
+const PROJECT_SCOPED_PERMISSION_SET = new Set([
+  PERMISSIONS.PROJECT_UPDATE,
+  PERMISSIONS.WORK_ITEM_ASSIGN,
+  PERMISSIONS.WORK_ITEM_CHECK_IN,
+  PERMISSIONS.WORK_ITEM_CHECK_IN_ANY,
+  PERMISSIONS.SCHEDULE_MANAGE,
+]);
 const AI_STYLES = Object.freeze(["professional", "concise", "detailed"]);
 const TAXONOMY_STATUS_CODES = Object.freeze(["draft", "active", "archived"]);
 const DEFAULT_AI_MODEL = "z-ai/glm-5.2";
@@ -756,9 +765,24 @@ async function removeProjectAccess({ db, actor, projectId, uid, expectedRevision
 }
 
 async function hasProjectEditorAccess({ db, projectId, uid, transaction = null }) {
+  return hasProjectRolePermission({
+    db,
+    projectId,
+    uid,
+    permission: PERMISSIONS.PROJECT_UPDATE,
+    transaction,
+  });
+}
+
+async function hasProjectRolePermission({ db, projectId, uid, permission, transaction = null }) {
+  if (!PROJECT_SCOPED_PERMISSION_SET.has(permission)) return false;
   const ref = db.collection(COLLECTIONS.projectAccess).doc(projectAccessId(normalizeProjectId(projectId), id(uid, "Member id", 128)));
   const snapshot = transaction ? await transaction.get(ref) : await ref.get();
-  return snapshot.exists && snapshot.data()?.role === "editor";
+  if (!snapshot.exists) return false;
+  const role = String(snapshot.data()?.role || "").trim();
+  if (!PROJECT_ACCESS_ROLES.includes(role)) return false;
+  const policy = await loadRolePolicy(db, role, { transaction });
+  return hasPermission({ role, permissions: policy.permissions }, permission);
 }
 
 async function listMyProjectAccess({ db, actor }) {
@@ -768,9 +792,14 @@ async function listMyProjectAccess({ db, actor }) {
     .limit(MAX_PROJECT_ACCESS)
     .get();
   return {
-    grants: snapshot.docs
-      .map(document => publicProjectAccess(document.id, document.data()))
-      .sort((left, right) => left.projectId.localeCompare(right.projectId, "vi")),
+    grants: (await Promise.all(snapshot.docs.map(async document => {
+      const grant = publicProjectAccess(document.id, document.data());
+      const policy = await loadRolePolicy(db, grant.role);
+      return {
+        ...grant,
+        permissions: policy.permissions.filter(permission => PROJECT_SCOPED_PERMISSION_SET.has(permission)),
+      };
+    }))).sort((left, right) => left.projectId.localeCompare(right.projectId, "vi")),
   };
 }
 
@@ -895,6 +924,7 @@ module.exports = {
   getLegalTaxonomy,
   getRoadmapRevision,
   hasProjectEditorAccess,
+  hasProjectRolePermission,
   listRoadmapRevisions,
   listMyProjectAccess,
   listAuditEvents,

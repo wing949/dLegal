@@ -3,6 +3,7 @@
 const crypto = require("node:crypto");
 const { DomainError, fail } = require("./errors");
 const { PERMISSIONS, hasPermission } = require("./permissions");
+const { hasProjectRolePermission } = require("./governance");
 const {
   discardUnreferencedFinalizedWorkItemFiles,
   finalizeStoredWorkItemFile,
@@ -215,14 +216,28 @@ function workItemAssigneeUids(workItem) {
   return [...new Set(source.map(value => String(value || "").trim()).filter(Boolean))];
 }
 
-function assertMayWork(actor, workItem) {
+async function hasEffectiveProjectPermission({ db, actor, workItem, permission, transaction = null }) {
+  return hasPermission(actor, permission) || hasProjectRolePermission({
+    db,
+    projectId: workItem?.projectId,
+    uid: actor?.uid,
+    permission,
+    transaction,
+  });
+}
+
+async function assertMayWork({ db, actor, workItem, transaction = null }) {
   const uid = String(actor?.uid || "").trim();
   const role = String(actor?.role || "").trim();
-  if (!uid || !hasPermission(actor, PERMISSIONS.WORK_ITEM_CHECK_IN)) {
+  if (!uid || !await hasEffectiveProjectPermission({
+    db, actor, workItem, permission: PERMISSIONS.WORK_ITEM_CHECK_IN, transaction,
+  })) {
     fail("permission-denied", "Tài khoản không có quyền cập nhật đầu việc.");
   }
   if (!workItemAssigneeUids(workItem).includes(uid) &&
-      !hasPermission(actor, PERMISSIONS.WORK_ITEM_CHECK_IN_ANY)) {
+      !await hasEffectiveProjectPermission({
+        db, actor, workItem, permission: PERMISSIONS.WORK_ITEM_CHECK_IN_ANY, transaction,
+      })) {
     fail("permission-denied", "Bạn không phải người phụ trách đầu việc này.");
   }
   return { uid, role, displayName: text(actor.displayName || actor.email || uid, 120, { required: true }) };
@@ -271,7 +286,7 @@ async function saveWorkItemDocument({
   const preliminarySnapshot = await workItemRef.get();
   if (!preliminarySnapshot.exists) fail("not-found", "Không tìm thấy đầu việc.");
   const preliminary = { id: preliminarySnapshot.id, ...(preliminarySnapshot.data() || {}) };
-  const preliminaryActor = assertMayWork(actor, preliminary);
+  const preliminaryActor = await assertMayWork({ db, actor, workItem: preliminary });
   const expectedMarkerId = projectMarkerIdForProject(preliminary.projectId);
   if (String(preliminary.projectMarkerId || "") !== expectedMarkerId) {
     fail("failed-precondition", "Marker hoạt động của đầu việc không khớp dự án.");
@@ -347,7 +362,7 @@ async function saveWorkItemDocument({
     if (!workItemSnapshot.exists) fail("not-found", "Không tìm thấy đầu việc.");
     if (existingDocument.exists) fail("already-exists", "Mã văn bản đã tồn tại.");
     const current = { id: workItemSnapshot.id, ...(workItemSnapshot.data() || {}) };
-    const normalizedActor = assertMayWork(actor, current);
+    const normalizedActor = await assertMayWork({ db, actor, workItem: current, transaction });
     if (String(current.projectId || "") !== document.projectId) {
       fail("failed-precondition", "Dự án của đầu việc đã thay đổi.");
     }

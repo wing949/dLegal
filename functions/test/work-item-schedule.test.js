@@ -13,6 +13,7 @@ const {
 } = require("../src/work-item-schedules");
 const { projectMarkerIdForProject } = require("../src/deleted-projects");
 const { WORK_ITEM_CATALOG } = require("../src/work-item-catalog");
+const { projectAccessId } = require("../src/governance");
 
 class Ref {
   constructor(db, path) {
@@ -215,6 +216,36 @@ test("chuẩn hóa quan hệ ngày bắt đầu, thời lượng và deadline th
   assert.equal(normalized.stepSchedule.plannedDurationWorkingDays, 10);
   assert.equal(normalized.workItems[0].plannedDurationWorkingDays, 5);
   assert.equal(normalized.workItems[1].scheduleMode, "fixed");
+});
+
+test("vai trò dự án chỉ được lưu lịch khi chính sách vai trò cấp quyền quản lý lịch", async () => {
+  const data = seed({
+    [`dlegal_project_access/${projectAccessId(projectId, "scheduler-1")}`]: {
+      id: projectAccessId(projectId, "scheduler-1"),
+      projectId,
+      uid: "scheduler-1",
+      role: "moderator",
+      revision: 1,
+    },
+    "dlegal_role_policies/moderator": {
+      schemaVersion: 1,
+      role: "moderator",
+      permissions: ["workspace.access", "schedule.manage"],
+      revision: 1,
+      updatedBy: "owner-1",
+      reason: "Điều phối dự án được quản lý lịch.",
+    },
+  });
+  const result = await save(new Db(data), {}, {
+    actor: {
+      uid: "scheduler-1",
+      role: "viewer",
+      permissions: ["workspace.access"],
+      displayName: "Điều phối lịch",
+    },
+  });
+
+  assert.equal(result.ok, true);
 });
 
 test("Owner lưu nguyên tử kế hoạch, snapshot, audit và projection đầu việc", async () => {

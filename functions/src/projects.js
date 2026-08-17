@@ -12,7 +12,7 @@ const {
   projectMarkerIdForProject,
   tombstoneIdForProject,
 } = require("./deleted-projects");
-const { hasProjectEditorAccess } = require("./governance");
+const { hasProjectEditorAccess, hasProjectRolePermission } = require("./governance");
 const ProjectRequirements = require("../../assets/js/data/project-requirements");
 
 const MAX_PROJECTS = 200;
@@ -511,6 +511,19 @@ async function assertProjectUpdateAccess({ db, transaction, actor, projectIds })
   fail("permission-denied", "Tài khoản không có quyền cập nhật dự án được chọn.");
 }
 
+async function assertProjectScheduleManageAccess({ db, transaction, actor, projectIds }) {
+  if (hasPermission(actor, PERMISSIONS.SCHEDULE_MANAGE)) return;
+  const allowed = await Promise.all(projectIds.map(projectId => hasProjectRolePermission({
+    db,
+    transaction,
+    projectId,
+    uid: actor.uid,
+    permission: PERMISSIONS.SCHEDULE_MANAGE,
+  })));
+  if (allowed.length && allowed.every(Boolean)) return;
+  fail("permission-denied", "Tài khoản không có quyền sửa hoặc chấp nhận kế hoạch tiến độ.");
+}
+
 function currentState(snapshot) {
   if (!snapshot.exists) return { schemaVersion: 1, projects: [], revision: 0 };
   const data = snapshot.data() || {};
@@ -693,11 +706,12 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         nextById.get(projectId),
       ));
       if (scheduleChangedIds.length) {
-        assertPermission(
-          actor,
-          PERMISSIONS.SCHEDULE_MANAGE,
-          "Tài khoản không có quyền sửa hoặc chấp nhận kế hoạch tiến độ.",
-        );
+        await assertProjectScheduleManageAccess({
+          db,
+          transaction,
+          actor: normalizedActor,
+          projectIds: scheduleChangedIds,
+        });
         scheduleChangedIds.forEach(projectId => {
           assertProposalAcceptanceUsesDedicatedRpc(
             previousById.get(projectId),
@@ -799,11 +813,6 @@ async function acceptProjectScheduleProposal({
     fail("failed-precondition", "Firestore chưa sẵn sàng.");
   }
   const normalizedActor = normalizeActor(actor);
-  assertPermission(
-    normalizedActor,
-    PERMISSIONS.SCHEDULE_MANAGE,
-    "Tài khoản không có quyền chấp nhận đề xuất tiến độ.",
-  );
   const normalizedProjectId = normalizeProjectId(projectId);
   const normalizedProposalId = normalizeProposalId(proposalId);
   const revision = normalizeExpectedRevision(expectedRevision);
@@ -812,11 +821,25 @@ async function acceptProjectScheduleProposal({
   const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
   const canonicalScheduleRef = db.collection(PROJECT_SCHEDULE_COLLECTION).doc(projectMarkerId);
 
+  const assertMayManageProposal = async (transaction = null) => {
+    if (hasPermission(normalizedActor, PERMISSIONS.SCHEDULE_MANAGE)) return;
+    const allowed = await hasProjectRolePermission({
+      db,
+      transaction,
+      projectId: normalizedProjectId,
+      uid: normalizedActor.uid,
+      permission: PERMISSIONS.SCHEDULE_MANAGE,
+    });
+    if (allowed) return;
+    fail("permission-denied", "Tài khoản không có quyền chấp nhận đề xuất tiến độ.");
+  };
+
   return db.runTransaction(async transaction => {
     const [snapshot, canonicalScheduleSnapshot] = await Promise.all([
       transaction.get(stateRef),
       transaction.get(canonicalScheduleRef),
     ]);
+    await assertMayManageProposal(transaction);
     const state = currentState(snapshot);
     if (state.revision !== revision) {
       fail("failed-precondition", "Dữ liệu dự án đã thay đổi trên thiết bị khác.", {

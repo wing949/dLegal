@@ -197,6 +197,33 @@ test("project editor grant only permits changes to the assigned project", async 
   );
 });
 
+test("project moderator inherits project update only for its assigned project", async () => {
+  const grantedActor = { uid: "grant-moderator-1", role: "viewer", permissions: ["workspace.access"] };
+  const db = new Db({
+    [APP_STATE_PATH]: state([{ id: 1, name: "Project one" }, { id: 2, name: "Project two" }]),
+    [`dlegal_project_access/${projectAccessId("1", grantedActor.uid)}`]: {
+      id: projectAccessId("1", grantedActor.uid), projectId: "1", uid: grantedActor.uid, role: "moderator", revision: 1,
+    },
+  });
+
+  const saved = await saveProjectsAggregate({
+    db,
+    actor: grantedActor,
+    projects: [{ id: 1, name: "Project one coordinated" }, { id: 2, name: "Project two" }],
+    expectedRevision: 4,
+  });
+  assert.equal(saved.revision, 5);
+  await assert.rejects(
+    saveProjectsAggregate({
+      db,
+      actor: grantedActor,
+      projects: [{ id: 1, name: "Project one coordinated" }, { id: 2, name: "Project two changed" }],
+      expectedRevision: 5,
+    }),
+    error => error.code === "permission-denied",
+  );
+});
+
 test("chặn xóa vòng qua save chung", async () => {
   const db = new Db({ [APP_STATE_PATH]: state([{ id: 1 }, { id: 2 }]) });
   await assert.rejects(
@@ -411,6 +438,45 @@ test("chấp nhận đề xuất tiến độ chạy nguyên tử, cần schedul
     }),
     error => error.code === "invalid-argument",
   );
+});
+
+test("quyền quản lý lịch theo dự án được áp dụng khi chấp nhận đề xuất", async () => {
+  const project = {
+    id: 1,
+    name: "Dự án có đề xuất",
+    schedule: { proposals: [draftScheduleProposal()] },
+  };
+  const actor = {
+    uid: "project-scheduler-1",
+    role: "viewer",
+    permissions: ["workspace.access"],
+    displayName: "Điều phối lịch dự án",
+  };
+  const db = new Db({
+    [APP_STATE_PATH]: state([project]),
+    [`dlegal_project_access/${projectAccessId("1", actor.uid)}`]: {
+      id: projectAccessId("1", actor.uid), projectId: "1", uid: actor.uid, role: "moderator", revision: 1,
+    },
+    "dlegal_role_policies/moderator": {
+      schemaVersion: 1,
+      role: "moderator",
+      permissions: ["workspace.access", "schedule.manage"],
+      revision: 1,
+      updatedBy: "owner-1",
+      reason: "Điều phối dự án được chấp nhận lịch.",
+    },
+  });
+
+  const result = await acceptProjectScheduleProposal({
+    db,
+    actor,
+    projectId: 1,
+    proposalId: "template_1",
+    expectedRevision: 4,
+    reason: "Chấp nhận lịch trong phạm vi dự án đã được giao.",
+  });
+
+  assert.equal(result.revision, 5);
 });
 
 test("chấp nhận đề xuất cập nhật lịch thủ tục canonical nhưng giữ đầu việc đã lập riêng", async () => {

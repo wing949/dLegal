@@ -181,6 +181,7 @@ function finalizeDb({
   assignees = { [assigneeUid]: "Người phụ trách" },
   recordExists = false,
   markerExists = true,
+  projectAccessRole = "",
 } = {}) {
   const workItem = {
     id: "work-item-1",
@@ -209,6 +210,35 @@ function finalizeDb({
                     sourceStateRevision: 1,
                   }),
                 };
+              },
+            };
+          },
+        };
+      }
+      if (name === "dlegal_project_access") {
+        return {
+          doc() {
+            return {
+              async get() {
+                return {
+                  exists: Boolean(projectAccessRole),
+                  data: () => ({
+                    projectId: "project-1",
+                    uid: "editor-1",
+                    role: projectAccessRole,
+                  }),
+                };
+              },
+            };
+          },
+        };
+      }
+      if (name === "dlegal_role_policies") {
+        return {
+          doc() {
+            return {
+              async get() {
+                return { exists: false, data: () => ({}) };
               },
             };
           },
@@ -311,6 +341,23 @@ test("RPC xác nhận upload xóa token lâu dài và khóa object bằng precon
   assert.equal(bucket.calls.setMetadata[0].patch.metadata.firebaseStorageDownloadTokens, null);
   assert.equal(bucket.state.metadata.finalized, "true");
   assert.equal("firebaseStorageDownloadTokens" in bucket.state.metadata, false);
+});
+
+test("Chuyên viên theo dự án được xác nhận tệp của đầu việc được giao", async () => {
+  const bucket = finalizeBucket();
+  const result = await finalizeWorkItemUpload({
+    db: finalizeDb({ projectAccessRole: "editor" }),
+    bucket,
+    actor: {
+      uid: "editor-1",
+      role: "viewer",
+      permissions: ["workspace.access"],
+    },
+    input: finalizeInput(),
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(bucket.calls.setMetadata.length, 1);
 });
 
 test("RPC xác nhận upload chặn metadata giả mạo và lỗi cạnh tranh", async () => {

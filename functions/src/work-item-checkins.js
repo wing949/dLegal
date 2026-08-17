@@ -11,6 +11,7 @@ const {
   assertProjectActive,
   projectMarkerIdForProject,
 } = require("./deleted-projects");
+const { hasProjectRolePermission } = require("./governance");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
@@ -109,13 +110,27 @@ function workItemAssigneeUids(workItem) {
   return [...new Set(source.map(value => String(value || "").trim()).filter(Boolean))];
 }
 
-function assertMayCheckIn(actor, workItem) {
+async function hasEffectiveProjectPermission({ db, actor, workItem, permission, transaction = null }) {
+  return hasPermission(actor, permission) || hasProjectRolePermission({
+    db,
+    projectId: workItem.projectId,
+    uid: actor?.uid,
+    permission,
+    transaction,
+  });
+}
+
+async function assertMayCheckIn({ db, actor, workItem, transaction = null }) {
   const uid = String(actor?.uid || "").trim();
-  if (!uid || !hasPermission(actor, PERMISSIONS.WORK_ITEM_CHECK_IN)) {
+  if (!uid || !await hasEffectiveProjectPermission({
+    db, actor, workItem, permission: PERMISSIONS.WORK_ITEM_CHECK_IN, transaction,
+  })) {
     fail("permission-denied", "Tài khoản không có quyền check-in đầu việc.");
   }
   if (!workItemAssigneeUids(workItem).includes(uid) &&
-      !hasPermission(actor, PERMISSIONS.WORK_ITEM_CHECK_IN_ANY)) {
+      !await hasEffectiveProjectPermission({
+        db, actor, workItem, permission: PERMISSIONS.WORK_ITEM_CHECK_IN_ANY, transaction,
+      })) {
     fail("permission-denied", "Bạn không phải người phụ trách đầu việc này.");
   }
   return {
@@ -176,7 +191,7 @@ async function checkInWorkItem({
   const preliminarySnapshot = await workItemRef.get();
   if (!preliminarySnapshot.exists) fail("not-found", "Không tìm thấy đầu việc.");
   const preliminary = { id: preliminarySnapshot.id, ...(preliminarySnapshot.data() || {}) };
-  const preliminaryActor = assertMayCheckIn(actor, preliminary);
+  const preliminaryActor = await assertMayCheckIn({ db, actor, workItem: preliminary });
   assertCheckInState(preliminary, normalized);
   const expectedMarkerId = projectMarkerIdForProject(preliminary.projectId);
   if (String(preliminary.projectMarkerId || "") !== expectedMarkerId) {
@@ -219,7 +234,7 @@ async function checkInWorkItem({
       const existingRevision = await transaction.get(revisionRef);
       if (existingRevision.exists) fail("already-exists", "Mã revision đã tồn tại.");
       const current = { id: currentSnapshot.id, ...(currentSnapshot.data() || {}) };
-      const currentActor = assertMayCheckIn(actor, current);
+      const currentActor = await assertMayCheckIn({ db, actor, workItem: current, transaction });
       assertCheckInState(current, normalized);
       if (String(current.projectId || "") !== String(preliminary.projectId || "")) {
         fail("failed-precondition", "Dự án của đầu việc đã thay đổi.");

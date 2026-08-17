@@ -432,3 +432,10 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Modal primitive dùng `--z-modal`, không còn nằm dưới drawer/dialog; cache key của Roadmap, Thư viện, catalog và module Admin được tăng cùng thay đổi sản xuất.
 - Revision Mẫu lộ trình đang được Mẫu tiến độ hiện hành hoặc snapshot Mẫu tiến độ lịch sử tham chiếu không thể bị xóa; dữ liệu cũ có `roadmapRevision: 0` tự theo revision Mẫu lộ trình hiện hành.
 
+## 38. Vai trò theo dự án là quyền cộng thêm, không thay quyền workspace (17/08/2026)
+
+- Trong **Truy cập theo dự án**, Owner/Admin chỉ có thể cấp ba vai trò phạm vi dự án: **Theo dõi** (`viewer`), **Chuyên viên** (`editor`) và **Điều phối** (`moderator`). Owner/Admin vẫn chỉ được gán tại workspace.
+- Vai trò dự án lấy quyền từ Chính sách quyền cùng tên nhưng backend chỉ cho dùng tập quyền có thể giới hạn theo một dự án: cập nhật dự án, giao đầu việc, check-in/check-in thay và quản lý lịch. Các quyền quản trị thành viên, chính sách vai trò, dữ liệu chung, tạo/xóa dự án và quản trị workspace không thể phát sinh từ grant dự án.
+- Quyền workspace đang có luôn được giữ nguyên. Grant dự án chỉ cộng thêm quyền cho đúng `projectId`; không hạ quyền, không ghi đè vai trò chung và không có hiệu lực với dự án khác.
+- Các RPC check-in, hồ sơ/kết quả, xác nhận tệp, giao đầu việc, lưu lịch và chấp nhận đề xuất lịch đều kiểm tra lại quyền scoped trong transaction. Client nhận danh sách quyền đã lọc theo phạm vi để chỉ hiển thị thao tác hợp lệ; backend vẫn là nguồn quyết định cuối cùng.
+

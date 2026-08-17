@@ -4,7 +4,8 @@ const crypto = require("node:crypto");
 const { COLLECTIONS } = require("./constants");
 const { fail } = require("./errors");
 const { assertProjectActive, projectMarkerIdForProject } = require("./deleted-projects");
-const { loadRolePolicy, PERMISSIONS, assertPermission } = require("./permissions");
+const { loadRolePolicy, PERMISSIONS, hasPermission } = require("./permissions");
+const { hasProjectRolePermission } = require("./governance");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
@@ -132,8 +133,19 @@ function assignmentNote(previous, current) {
 
 async function assignWorkItem({ db, actor, input, now = new Date(), eventIdFactory = () => nextId("evt") }) {
   if (!db?.runTransaction || !db?.collection) fail("failed-precondition", "Firestore chưa sẵn sàng.");
-  assertPermission(actor, PERMISSIONS.WORK_ITEM_ASSIGN, "Bạn không có quyền giao đầu việc.");
   const normalized = normalizeInput(input);
+  const mayAssign = async transaction => (
+    hasPermission(actor, PERMISSIONS.WORK_ITEM_ASSIGN) || hasProjectRolePermission({
+      db,
+      projectId: normalized.projectId,
+      uid: actor?.uid,
+      permission: PERMISSIONS.WORK_ITEM_ASSIGN,
+      transaction,
+    })
+  );
+  if (!await mayAssign()) {
+    fail("permission-denied", "Bạn không có quyền giao đầu việc.");
+  }
   const selected = await loadAssignees(db, normalized.assigneeUids);
   const projectMarkerId = projectMarkerIdForProject(normalized.projectId);
   await assertProjectActive({ db, projectId: normalized.projectId, projectMarkerId });
@@ -143,6 +155,9 @@ async function assignWorkItem({ db, actor, input, now = new Date(), eventIdFacto
 
   return db.runTransaction(async transaction => {
     const snapshot = await transaction.get(workItemRef);
+    if (!await mayAssign(transaction)) {
+      fail("permission-denied", "Bạn không có quyền giao đầu việc.");
+    }
     await assertProjectActive({
       db,
       projectId: normalized.projectId,

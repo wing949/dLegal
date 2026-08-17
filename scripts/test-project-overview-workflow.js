@@ -453,7 +453,7 @@ function testContracts() {
     includes(tracker, 'function getProjectWorkflowStepIds(project)', 'Thiếu bộ lọc bước thủ tục riêng theo dự án');
     includes(tracker, 'function openProjectWorkflowStepsModal(projId)', 'Thiếu hộp thoại bổ sung đợt điều chỉnh thủ tục');
     includes(tracker, 'Tất cả dữ liệu đợt điều chỉnh cũ và bản gốc vẫn được bảo lưu nguyên vẹn.', 'UI phải giải thích rõ cơ chế bảo toàn dữ liệu');
-    includes(tracker, "hasProjectWorkflowPermission('project.update')", 'Chỉ người có quyền sửa dự án mới được đổi lộ trình');
+    includes(tracker, "hasProjectWorkflowPermission('project.update', projectId)", 'Chỉ người có quyền sửa dự án tại đúng dự án mới được đổi lộ trình');
     includes(workflowCss, '.project-workflow-steps-dialog {', 'Hộp thoại lộ trình phải có style đồng bộ');
     includes(tracker, 'getStepActual: getDerivedProjectStepActual', 'Projection phải cung cấp ngày thực tế cho lịch');
     includes(tracker, 'const newId = generateUniqueProjectId()', 'Dự án mới phải dùng ID không tái sử dụng');
@@ -469,7 +469,7 @@ function testContracts() {
     includes(tracker, "'workflow.checkInRevision'", 'Tab Check-in phải dùng nhãn revision cố định thay vì ghép nhãn delegated.');
     includes(tracker, "'workflow.confirmCheckIn'", 'Check-in nhanh phải xác nhận inline bằng mẫu i18n theo đúng revision.');
     includes(tracker, '{ revision: revisionLabel }', 'Check-in nhanh phải truyền revision hiện hành vào mẫu xác nhận.');
-    includes(tracker, "hasProjectWorkflowPermission('work_item.check_in_any')", 'Moderator phải dùng quyền check-in thay thay vì kiểm tra role cứng');
+    includes(tracker, "hasProjectWorkflowPermission('work_item.check_in_any', record?.projectId)", 'Moderator phải dùng quyền check-in thay theo đúng dự án thay vì kiểm tra role cứng');
     includes(tracker, 'renderProjectWorkItemDelegatedCheckInNotice', 'UI phải cảnh báo khi check-in thay người phụ trách');
     includes(tracker, 'pwi-revision-form-details', 'Form check-in đầy đủ phải được thu gọn trong disclosure');
     includes(tracker, 'Bỏ chọn tất cả', 'Picker người phụ trách phải cho phép bỏ toàn bộ phân công');

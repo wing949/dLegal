@@ -12,7 +12,8 @@ const {
   getWorkItemCatalogEntry,
   legacyWorkItemStatus,
 } = require("./work-item-catalog");
-const { PERMISSIONS, assertPermission } = require("./permissions");
+const { PERMISSIONS, hasPermission } = require("./permissions");
+const { hasProjectRolePermission } = require("./governance");
 
 const PROJECT_SCHEDULE_COLLECTION = "dlegal_project_schedules";
 const WORK_ITEM_SCHEDULE_PLAN_COLLECTION = "dlegal_work_item_schedule_plans";
@@ -386,11 +387,6 @@ function normalizeScheduleInput(value) {
 function assertManager(actor) {
   const uid = normalizedText(actor?.uid, 128, "Tài khoản", { required: true });
   const role = normalizedText(actor?.role, 30, "Vai trò", { required: true });
-  assertPermission(
-    actor,
-    PERMISSIONS.SCHEDULE_MANAGE,
-    "Bạn không có quyền thay đổi deadline đầu việc.",
-  );
   return {
     uid,
     role,
@@ -552,6 +548,18 @@ async function saveWorkItemSchedulePlan({
   const manager = assertManager(actor);
   const normalizedProjectId = normalizeProjectId(projectId);
   const normalized = normalizeScheduleInput(input);
+  const mayManageSchedule = async transaction => (
+    hasPermission(actor, PERMISSIONS.SCHEDULE_MANAGE) || hasProjectRolePermission({
+      db,
+      projectId: normalizedProjectId,
+      uid: actor?.uid,
+      permission: PERMISSIONS.SCHEDULE_MANAGE,
+      transaction,
+    })
+  );
+  if (!await mayManageSchedule()) {
+    fail("permission-denied", "Bạn không có quyền thay đổi deadline đầu việc.");
+  }
   const projectMarkerId = projectMarkerIdForProject(normalizedProjectId);
   const effectiveItemKeys = normalized.workItems.map(item => (
     assertDeterministicWorkItemId(item.workItemId, normalizedProjectId, normalized.stepId)
@@ -568,6 +576,9 @@ async function saveWorkItemSchedulePlan({
     const scheduleSnapshot = await transaction.get(scheduleRef);
     const workItemSnapshots = [];
     for (const reference of workItemRefs) workItemSnapshots.push(await transaction.get(reference));
+    if (!await mayManageSchedule(transaction)) {
+      fail("permission-denied", "Bạn không có quyền thay đổi deadline đầu việc.");
+    }
     await assertProjectActive({
       db,
       projectId: normalizedProjectId,

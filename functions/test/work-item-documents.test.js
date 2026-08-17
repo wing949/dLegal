@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { normalizeDocument, saveWorkItemDocument, storageProjectId } = require("../src/work-item-documents");
 const { projectMarkerIdForProject } = require("../src/deleted-projects");
+const { projectAccessId } = require("../src/governance");
 
 class Ref {
   constructor(db, path) {
@@ -251,6 +252,34 @@ test("backend xác minh liên kết và lưu document + parent + event nguyên t
     db.docs.get("dlegal_organizations/org_so_xay_dung/snapshots/r000002").operation,
     "project_link",
   );
+});
+
+test("vai trò Chuyên viên theo dự án được lưu hồ sơ của đầu việc được giao", async () => {
+  const scopedActor = {
+    uid: "editor-1",
+    role: "viewer",
+    permissions: ["workspace.access"],
+    displayName: "Trần Dũng",
+    email: "editor@dacvn.com.vn",
+  };
+  const data = seed();
+  data[`dlegal_project_access/${projectAccessId("project-1", "editor-1")}`] = {
+    id: projectAccessId("project-1", "editor-1"),
+    projectId: "project-1",
+    uid: "editor-1",
+    role: "editor",
+  };
+
+  const result = await saveWorkItemDocument({
+    db: new Db(data),
+    bucket: bucketForDocument(),
+    actor: scopedActor,
+    input: documentInput(),
+    now,
+    eventIdFactory: () => "evt_project_editor_document",
+  });
+
+  assert.equal(result.document.id, "doc_feedback");
 });
 
 test("văn bản chỉ có Link SharePoint vẫn lưu đủ hồ sơ và audit mà không cần Storage", async () => {

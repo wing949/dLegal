@@ -351,10 +351,11 @@ function defaultPolicy(role) {
   };
 }
 
-async function loadRolePolicy(db, role) {
+async function loadRolePolicy(db, role, { transaction = null } = {}) {
   const normalizedRole = normalizeRoleId(role);
   if (normalizedRole === "owner") return defaultPolicy(normalizedRole);
-  const snapshot = await db.collection(COLLECTIONS.rolePolicies).doc(normalizedRole).get();
+  const ref = db.collection(COLLECTIONS.rolePolicies).doc(normalizedRole);
+  const snapshot = transaction ? await transaction.get(ref) : await ref.get();
   if (!snapshot.exists || !isCanonicalPolicy(snapshot.data(), normalizedRole)) {
     return defaultPolicy(normalizedRole);
   }

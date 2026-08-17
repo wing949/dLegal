@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { projectMarkerIdForProject } = require("../src/deleted-projects");
 const { assignWorkItem } = require("../src/work-item-assignments");
+const { projectAccessId } = require("../src/governance");
 
 class Ref {
   constructor(db, path) {
@@ -135,6 +136,41 @@ test("giao đầu việc đầu tiên cho dự án mới không phụ thuộc Fi
   assert.equal(workItem.createdBy, actor.uid);
   assert.equal(workItem.stateRevision, 1);
   assert.equal(db.docs.get(`dlegal_project_work_items/${workItemId}/events/evt_first`).type, "assignment");
+});
+
+test("vai trò dự án chỉ được giao đầu việc khi chính sách vai trò cấp quyền đó", async () => {
+  const data = seed();
+  data[`dlegal_project_access/${projectAccessId(projectId, "moderator-1")}`] = {
+    id: projectAccessId(projectId, "moderator-1"),
+    projectId,
+    uid: "moderator-1",
+    role: "moderator",
+    revision: 1,
+  };
+  data["dlegal_role_policies/moderator"] = {
+    schemaVersion: 1,
+    role: "moderator",
+    permissions: ["workspace.access", "work_item.assign"],
+    revision: 1,
+    updatedBy: "owner-1",
+    reason: "Điều phối dự án được giao đầu việc.",
+  };
+  const scopedActor = {
+    uid: "moderator-1",
+    role: "viewer",
+    permissions: ["workspace.access"],
+    displayName: "Điều phối dự án",
+  };
+
+  const result = await assignWorkItem({
+    db: new Db(data),
+    actor: scopedActor,
+    input: input(),
+    now,
+    eventIdFactory: () => "evt_project_moderator_assignment",
+  });
+
+  assert.equal(result.ok, true);
 });
 
 test("giao nhiều người giữ nguyên trạng thái đầu việc và tăng revision", async () => {
