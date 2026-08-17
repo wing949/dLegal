@@ -173,7 +173,7 @@ function getInternalStatutoryGuide(locale = getInternalStatutoryGuideLocale()) {
     const normalizedLocale = getInternalStatutoryGuideLocale(locale);
     return {
         locale: normalizedLocale,
-        ...(guides?.workbooks?.[normalizedLocale] || { fileName: '', downloadPath: '', sheets: [] })
+        ...(guides?.workbooks?.[normalizedLocale] || { fileName: '', downloadPath: '', flowchartPath: '', sheets: [] })
     };
 }
 
@@ -209,10 +209,16 @@ function renderInternalStatutoryGuide() {
                     <p>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.description', 'Xem trước đầy đủ các sheet của workbook nguồn; phiên bản hiển thị thay đổi theo ngôn ngữ ứng dụng.'))}</p>
                 </div>
                 <div class="internal-statutory-guide__actions">
-                    <a class="internal-directory-btn internal-directory-btn--primary" href="${encodeURI(guide.downloadPath)}" download>
-                        <i class="fa-solid fa-download" aria-hidden="true"></i>
-                        ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.download', 'Tải workbook'))}
+                <div class="internal-statutory-guide__actions">
+                    <a class="internal-directory-btn internal-directory-btn--quiet" href="${internalEscapeHtml(embedUrl)}" target="_blank" rel="noopener noreferrer">
+                        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                        ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.open', 'Mở workbook'))}
                     </a>
+                    <a class="internal-directory-btn internal-directory-btn--primary" href="${encodeURI(guide.downloadPath)}" download>
+                    <i class="fa-solid fa-download" aria-hidden="true"></i>
+                    ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.download', 'Tải workbook'))}
+                    </a>
+                </div>
                 </div>
             </header>
             <div class="internal-statutory-guide__meta" role="status">
@@ -220,7 +226,9 @@ function renderInternalStatutoryGuide() {
                 <span><i class="fa-solid fa-table-list" aria-hidden="true"></i> ${guide.sheets.length} ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.sheets', 'sheet'))}</span>
                 <span><i class="fa-solid fa-file-excel" aria-hidden="true"></i> ${internalEscapeHtml(guide.fileName)}</span>
             </div>
-            <iframe class="internal-statutory-guide__workbook" title="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.preview', 'Xem trước'))}: ${internalEscapeHtml(guide.fileName)}" src="${internalEscapeHtml(embedUrl)}" loading="eager" referrerpolicy="no-referrer"></iframe>
+            <figure class="internal-statutory-guide__flowchart">
+                <img src="${encodeURI(guide.flowchartPath)}" alt="${internalEscapeHtml(`${getInternalStatutoryGuideText('internal.guide.preview', 'Xem trước')}: ${guide.fileName}`)}" loading="eager">
+            </figure>
         </section>
     `;
 }

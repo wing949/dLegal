@@ -85,6 +85,8 @@
 .internal-statutory-guide {
     display: grid;
     gap: var(--space-3);
+    min-width: 0;
+    width: 100%;
 }
 
 .internal-statutory-guide__head {
@@ -102,6 +104,8 @@
 
 .internal-statutory-guide__meta {
     display: flex;
+    min-width: 0;
+    width: 100%;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
@@ -118,18 +122,31 @@
     min-width: 0;
     align-items: center;
     gap: var(--space-1);
+    overflow-wrap: anywhere;
 }
 
 .internal-statutory-guide__meta i {
     color: var(--accent-blue);
 }
 
-.internal-statutory-guide__workbook {
+.internal-statutory-guide__flowchart {
     width: 100%;
-    min-height: 720px;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    display: block;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-card);
     background: var(--panel-bg);
+    margin: 0;
+    overflow: auto;
+}
+
+.internal-statutory-guide__flowchart img {
+    display: block;
+    width: 100%;
+    min-width: 760px;
+    height: auto;
 }
 
 .internal-directory {
@@ -1515,8 +1532,8 @@ body.internal-directory-drawer-open {
         min-width: 0;
     }
 
-    .internal-statutory-guide__workbook {
-        min-height: 600px;
+    .internal-statutory-guide__flowchart img {
+        min-width: 620px;
     }
 
     .internal-data-subtabs {
