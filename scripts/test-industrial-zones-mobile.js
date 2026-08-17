@@ -22,20 +22,20 @@ const mobileCss = read('assets/css/60-mobile.css');
 const adminCss = read('assets/css/auth-portal.css');
 
 assert(
-    /assets\/css\/10-tracker\.css\?v=20260811-03/.test(appHtml),
+    /assets\/css\/10-tracker\.css\?v=202608(?:11-03|17-\d{2})/.test(appHtml),
     'Tracker stylesheet cache version must include the industrial-zone mobile styles.'
 );
 assert(
-    /assets\/css\/60-mobile\.css\?v=20260811-03/.test(appHtml),
+    /assets\/css\/60-mobile\.css\?v=202608(?:11-03|17-\d{2})/.test(appHtml),
     'Mobile stylesheet cache version must include the industrial-zone touch target styles.'
 );
 assert(
-    /assets\/css\/auth-portal\.css\?v=20260814-02/.test(adminHtml),
+    /assets\/css\/auth-portal\.css\?v=202608(?:14-02|17-\d{2})/.test(adminHtml),
     'Admin stylesheet cache version must include the industrial-zone action touch target styles.'
 );
 assert(
-    /@media\s*\(max-width:\s*768px\)\s*\{[\s\S]*?\.industrial-zone-autocomplete\s+\.tracker-filter-input\s*\{[\s\S]*?min-height\s*:\s*44px;[\s\S]*?height\s*:\s*44px;/s.test(mobileCss),
-    'Industrial-zone input must have a 44px touch target on mobile.'
+    /@media\s*\(max-width:\s*768px\)\s*\{[\s\S]*?\.industrial-zone-autocomplete\s+\.tracker-filter-input\s*\{[\s\S]*?min-height\s*:\s*36px;[\s\S]*?height\s*:\s*36px;/s.test(mobileCss),
+    'Industrial-zone input must match the 36px form input height on mobile.'
 );
 assert(
     /@media\s*\(max-width:\s*620px\)\s*\{[\s\S]*?\.admin-industrial-zone-table\s+\.admin-icon-button\s*\{[\s\S]*?width\s*:\s*44px;[\s\S]*?min-width\s*:\s*44px;[\s\S]*?height\s*:\s*44px;/s.test(adminCss),

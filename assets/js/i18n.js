@@ -668,18 +668,43 @@
         });
     }
 
+    const FLAG_SVGS = {
+        vi: '<svg class="dlegal-flag-icon" viewBox="0 0 30 20" width="20" height="14" aria-hidden="true"><rect width="30" height="20" fill="#da251d" rx="2"/><polygon points="15,4 16.5,8.8 21.5,8.8 17.5,11.8 19,16.6 15,13.6 11,16.6 12.5,11.8 8.5,8.8 13.5,8.8" fill="#ffff00"/></svg>',
+        en: '<svg class="dlegal-flag-icon" viewBox="0 0 60 40" width="20" height="14" aria-hidden="true"><clipPath id="dlegal-flag-uk"><rect width="60" height="40" rx="3"/></clipPath><g clip-path="url(#dlegal-flag-uk)"><rect width="60" height="40" fill="#012169"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#fff" stroke-width="8"/><path d="M0,0 L60,40" stroke="#C8102E" stroke-width="4"/><path d="M60,0 L0,40" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v40 M0,20 h60" stroke="#fff" stroke-width="12"/><path d="M30,0 v40 M0,20 h60" stroke="#C8102E" stroke-width="7"/></g></svg>',
+        'zh-CN': '<svg class="dlegal-flag-icon" viewBox="0 0 30 20" width="20" height="14" aria-hidden="true"><rect width="30" height="20" fill="#de2910" rx="2"/><polygon points="5,2.5 5.9,5.2 8.8,5.2 6.4,6.9 7.3,9.6 5,7.9 2.7,9.6 3.6,6.9 1.2,5.2 4.1,5.2" fill="#ffde00"/><polygon points="10,1.5 10.3,2.4 11.2,2.4 10.5,3 10.8,3.8 10,3.3 9.2,3.8 9.5,3 8.8,2.4 9.7,2.4" fill="#ffde00"/><polygon points="12,3.5 12.3,4.4 13.2,4.4 12.5,5 12.8,5.8 12,5.3 11.2,5.8 11.5,5 10.8,4.4 11.7,4.4" fill="#ffde00"/><polygon points="12,6.5 12.3,7.4 13.2,7.4 12.5,8 12.8,8.8 12,8.3 11.2,8.8 11.5,8 10.8,7.4 11.7,7.4" fill="#ffde00"/><polygon points="10,8.5 10.3,9.4 11.2,9.4 10.5,10 10.8,10.8 10,10.3 9.2,10.8 9.5,10 8.8,9.4 9.7,9.4" fill="#ffde00"/></svg>',
+    };
+
     function translateDocument(scope = root.document) {
         if (!scope?.querySelectorAll) return;
         if (scope.matches?.('[data-i18n]')) translateElement(scope);
         scope.querySelectorAll('[data-i18n], [data-i18n-label], [data-i18n-title], [data-i18n-aria-label], [data-i18n-placeholder]')
             .forEach(translateElement);
         scope.querySelectorAll('[data-language-current]').forEach(element => {
-            element.textContent = locale === 'zh-CN' ? 'CN' : locale.toUpperCase();
+            element.textContent = locale === 'zh-CN' ? 'ZH' : locale.toUpperCase();
+        });
+        const currentFlagHtml = FLAG_SVGS[locale] || FLAG_SVGS.vi;
+        scope.querySelectorAll('.dlegal-language-trigger').forEach(trigger => {
+            const flagEl = trigger.querySelector('.dlegal-flag-icon, .dlegal-flag-wrap');
+            if (flagEl) {
+                flagEl.outerHTML = currentFlagHtml;
+            } else {
+                const iconFa = trigger.querySelector('.fa-language');
+                if (iconFa) {
+                    iconFa.outerHTML = currentFlagHtml;
+                }
+            }
         });
         scope.querySelectorAll('[data-dlegal-locale]').forEach(button => {
-            const selected = button.dataset.dlegalLocale === locale;
+            const btnLocale = button.dataset.dlegalLocale;
+            const selected = btnLocale === locale;
             button.setAttribute('aria-selected', String(selected));
             button.classList.toggle('is-selected', selected);
+            if (!button.querySelector('.dlegal-flag-icon')) {
+                const flag = FLAG_SVGS[btnLocale];
+                if (flag) {
+                    button.insertAdjacentHTML('afterbegin', flag + ' ');
+                }
+            }
         });
         translateLegacyInterface(scope);
     }

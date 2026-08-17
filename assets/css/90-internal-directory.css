@@ -823,14 +823,46 @@
     }
 
     .internal-industrial-zones__head .internal-directory-toolbar {
-        width: 100%;
+        display: flex;
         flex-wrap: wrap;
+        gap: 6px;
         margin-left: 0;
+        width: 100%;
     }
 
-    .internal-industrial-zones__head .internal-directory-control {
-        flex: 1 1 150px;
+    .internal-industrial-zones__head .internal-directory-control--search {
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .internal-industrial-zones__head .internal-directory-control:not(.internal-directory-control--search) {
+        flex: 1.1 1 0;
+        min-width: 0;
         max-width: none;
+    }
+
+    .internal-industrial-zones__head .internal-directory-control select {
+        width: 100%;
+        min-width: 0;
+        padding-left: 6px;
+        padding-right: 18px;
+        font-size: var(--font-size-xs);
+        text-overflow: ellipsis;
+    }
+
+    .internal-industrial-zones__head .internal-directory-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 0 6px;
+        white-space: nowrap;
+        justify-content: center;
+        font-size: var(--font-size-xs);
+        gap: 4px;
+    }
+
+    .internal-industrial-zones__head .internal-directory-btn--primary {
+        flex: 1.15 1 0;
     }
 
     .internal-industrial-zones__grid {

@@ -36,12 +36,13 @@ Chỉ dùng weight 400/500/600/700 qua token. Không đặt `font-size` trực t
 
 ## 3. Hình học component
 
-- Card lớn: `--radius-card` = 16px.
-- Input, button, thẻ con: `--radius-control` = 8px.
+- Card lớn: `--radius-card` = 6px.
+- Input, button, thẻ con: `--radius-control` = 5px.
 - Badge trạng thái: `--radius-pill`.
-- Khoảng giữa tiêu đề/tabbar và nội dung: 12px.
-- Khoảng giữa trường trong grid: 8px.
-- Nút thao tác chính trên mobile: cao tối thiểu 44px.
+- Khoảng cách chỉ dùng `--space-1` đến `--space-6` (4/8/12/16/20/24px).
+- Chiều cao control gọn/chuẩn/touch lần lượt dùng `--control-height-sm`, `--control-height-md`, `--control-height-touch` (32/38/44px).
+- Lớp nổi dùng `--z-sticky`, `--z-popover`, `--z-modal`, `--z-toast`; không tự đặt số z-index mới.
+- Nút thao tác chính trên mobile dùng `--control-height-touch`.
 - Cột cùng chức năng trong một bảng phải có cùng chiều rộng và căn giữa tiêu đề.
 - Table phải nằm trong section; đường ngang chạy hết chiều rộng table nhưng không tràn section.
 

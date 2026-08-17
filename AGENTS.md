@@ -29,9 +29,11 @@ Mọi thay đổi HTML, CSS, giao diện sinh từ JavaScript, responsive, bản
 - Không dùng `transition: all`, không tắt focus outline và không dùng `!important` cho typography.
 - Trước khi kết luận, kiểm tra ít nhất desktop 1920/1366 px và mobile 390/360 px khi thay đổi có liên quan.
 - Chạy `npm run test:ui-design` cho mọi thay đổi UI.
+- Tuân thủ quy tắc component dùng chung tại `.agents/rules/ui-consistency-rules.md`.
 
-Chi tiết kỹ thuật nằm trong:
-`/.agents/skills/dlegal-ui-consistency/references/ui-contract.md`.
+Chi tiết kỹ thuật và catalog component nằm trong:
+- `/.agents/skills/dlegal-ui-consistency/references/ui-contract.md`
+- `/.agents/skills/dlegal-ui-consistency/references/component-catalog.md`
 
 ## 4. Kiểm thử theo phạm vi
 
