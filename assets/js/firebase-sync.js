@@ -1619,6 +1619,67 @@
         return documentSets.flat();
     }
 
+    async function loadProjectAcceptanceResults(projectId) {
+        if (!await ensureCloudAccess('read')) return [];
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ tải kết quả nghiệm thu chưa sẵn sàng.');
+        const result = await window.DLegalAuthClient.call('listProjectAcceptanceResults', {
+            projectId: storageProjectPathSegment(projectId)
+        });
+        return Array.isArray(result?.results) ? result.results : [];
+    }
+
+    async function uploadProjectAcceptanceResultFile(input = {}) {
+        const profile = await ensureCloudAccess('read');
+        if (!profile || !window.DLegalAuthClient?.call) throw new Error('Dịch vụ tải kết quả nghiệm thu chưa sẵn sàng.');
+        const projectId = storageProjectPathSegment(input.projectId);
+        const itemId = pathSegment(input.itemId, 'Mã hạng mục nghiệm thu');
+        const file = input.file;
+        const contentType = preferredContentType(file);
+        if (!file || !Number.isInteger(file.size) || file.size < 1 || file.size > MAX_WORK_ITEM_FILE_BYTES) {
+            throw new Error('Tệp phải có dung lượng từ 1 byte đến 50 MB.');
+        }
+        if (!isAllowedWorkItemFile(file, contentType)) throw new Error('Định dạng tệp không được hỗ trợ.');
+        const fileId = makeRecordId('acceptance');
+        const name = boundedText(file.name, 240, { required: true });
+        const intent = { projectId, itemId, fileId, name, contentType, size: file.size };
+        const upload = await window.DLegalAuthClient.call('createProjectAcceptanceResultUploadUrl', intent);
+        if (!upload?.url || !upload?.headers || typeof fetch !== 'function') throw new Error('Không thể tạo liên kết tải tệp an toàn.');
+        const response = await fetch(upload.url, {
+            method: 'PUT',
+            headers: upload.headers,
+            body: file
+        });
+        if (!response.ok) throw new Error('Không thể tải tệp kết quả lên máy chủ.');
+        const finalized = await window.DLegalAuthClient.call('finalizeProjectAcceptanceResultUpload', intent);
+        if (!finalized?.file) throw new Error('Không thể xác nhận tệp kết quả vừa tải lên.');
+        return finalized.file;
+    }
+
+    async function saveProjectAcceptanceResult(input = {}) {
+        if (!await ensureCloudAccess('read')) throw new Error('Bạn không có quyền cập nhật kết quả nghiệm thu.');
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ lưu kết quả nghiệm thu chưa sẵn sàng.');
+        return window.DLegalAuthClient.call('saveProjectAcceptanceResult', {
+            projectId: storageProjectPathSegment(input.projectId),
+            itemId: pathSegment(input.itemId, 'Mã hạng mục nghiệm thu'),
+            expectedStateRevision: Number(input.expectedStateRevision || 0),
+            number: boundedText(input.number, 120),
+            subject: boundedText(input.subject, 240, { required: true }),
+            sharePointUrl: boundedText(input.sharePointUrl, 1200),
+            files: normalizeFileDescriptors(input.files || [], { maximum: 10 })
+        });
+    }
+
+    async function getProjectAcceptanceResultFileUrl(input = {}) {
+        if (!await ensureCloudAccess('read')) return '';
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ tải tệp chưa sẵn sàng.');
+        const result = await window.DLegalAuthClient.call('getProjectAcceptanceResultDownloadUrl', {
+            projectId: storageProjectPathSegment(input.projectId),
+            itemId: pathSegment(input.itemId, 'Mã hạng mục nghiệm thu'),
+            fileId: pathSegment(input.fileId, 'Mã tệp')
+        });
+        return String(result?.url || '');
+    }
+
     async function getWorkItemFileUrl(input = {}) {
         if (!await ensureCloudAccess('read')) return '';
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ tải tệp chưa sẵn sàng.');
@@ -2204,6 +2265,10 @@
         saveWorkItemDocument,
         loadWorkItemHistory,
         loadProjectResultDocuments,
+        loadProjectAcceptanceResults,
+        uploadProjectAcceptanceResultFile,
+        saveProjectAcceptanceResult,
+        getProjectAcceptanceResultFileUrl,
         getWorkItemFileUrl,
         listAssignableMembers,
         subscribeOrganizations,

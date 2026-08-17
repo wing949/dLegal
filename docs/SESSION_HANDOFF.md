@@ -64,7 +64,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 - Hoàn thành đầu việc được gắn với kết quả cuối cùng.
 - Mỗi lần điều chỉnh thủ tục có đầu việc, phân công, lịch và comment tách biệt bằng hậu tố `__amendment_N`; dữ liệu cũ chưa tách lần được đọc tương thích rồi copy-on-write khi sửa.
 - API comment chấp nhận `iterationId` tùy chọn; `initial`/`original` tiếp tục dùng khóa bước cũ, còn `amendment_N` phải tồn tại trong dự án.
-- Chi tiết dự án có section **Kết quả thủ tục** ngay dưới lịch sử kế hoạch & thực tế: tổng hợp mọi hồ sơ `final_result` theo thủ tục/đợt, giữ cả lịch sử revision và nguồn đã xóa; đọc qua các work-item đang hoạt động để giữ đúng Firestore Rules, tải file vẫn dùng URL có chữ ký.
+- Chi tiết dự án gộp **Kết quả thủ tục** và **Lịch sử kế hoạch & thực tế** trong một section có tab, mặc định mở Kết quả. Bảng Kết quả chỉ hiển thị **một kết quả chốt** cho từng thủ tục/đợt; lịch sử `final_result` chi tiết vẫn được bảo toàn trong drawer đầu việc. Ba hạng mục theo dõi độc lập — nghiệm thu hoàn thành đưa vào sử dụng, nghiệm thu PCCC và chạy thử môi trường — lưu một kết quả trực tiếp theo dự án/hạng mục qua collection `dlegal_project_acceptance_results`; chỉ người có `project.update` toàn workspace hoặc theo đúng dự án được tải/lưu. Tệp dùng upload và URL tải có chữ ký, bị khóa path `private/projects/{projectId}/acceptance-results/{itemId}/{fileId}` và không công khai Storage path.
 
 ### Thư viện và quy trình pháp lý
 

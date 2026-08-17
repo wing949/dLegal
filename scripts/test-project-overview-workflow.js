@@ -3098,6 +3098,14 @@ function testProjectResultPortfolioBehavior() {
                 createdAt: '2026-08-01T08:30:00.000Z',
                 files: [{ id: 'base-pdf', name: 'quyet-dinh-goc.pdf', size: 2048 }]
             }, {
+                id: 'result-base-history',
+                projectId: String(project.id),
+                workItemId: baseRecord.id,
+                purpose: 'final_result',
+                subject: 'Kết quả lịch sử không được lặp lại ở thủ tục',
+                createdAt: '2026-07-31T08:30:00.000Z',
+                files: []
+            }, {
                 id: 'result-amendment',
                 projectId: String(project.id),
                 workItemId: amendmentRecord.id,
@@ -3133,8 +3141,22 @@ function testProjectResultPortfolioBehavior() {
         showProjectWorkflowToast = message => { warning = message; };
         const openedSource = openProjectResultSource(project.id, amendmentRecord.id, 'result-amendment');
         const missingSource = openProjectResultSource(project.id, archivedRecord.id, 'result-archived');
+        const acceptanceHtml = renderProjectResultPortfolio(project, {
+            status: 'ready',
+            documents: [],
+            acceptanceResults: [{
+                id: 'acceptance-project-result',
+                projectId: String(project.id),
+                itemId: 'acceptance-fire-safety',
+                number: 'VBNT-PCCC-01',
+                subject: 'Văn bản nghiệm thu PCCC',
+                sharePointUrl: 'https://contoso.sharepoint.com/sites/project/fire-safety',
+                files: []
+            }]
+        });
         return JSON.stringify({
             html,
+            acceptanceHtml,
             openedSource,
             missingSource,
             opened,
@@ -3154,15 +3176,22 @@ function testProjectResultPortfolioBehavior() {
     includes(text, 'Điều chỉnh 9 · Đã xóa khỏi quy trình', 'Kết quả của đợt đã xóa vẫn phải giữ để tra cứu lịch sử');
     includes(text, 'Quyết định phê duyệt quy hoạch gốc', 'Section phải hiển thị kết quả thuộc CP lần đầu');
     includes(text, 'Quyết định phê duyệt điều chỉnh', 'Section phải hiển thị kết quả thuộc đợt điều chỉnh');
+    assert.equal(text.includes('Kết quả lịch sử không được lặp lại ở thủ tục'), false, 'Mỗi thủ tục chỉ hiển thị một kết quả cuối cùng, không lặp lịch sử đầu việc.');
     includes(rendered.html, 'quyet-dinh-goc.pdf', 'File kết quả phải hiển thị tên tệp');
     includes(rendered.html, 'data-work-item-id=', 'Nút tải phải dùng mã đầu việc, không lộ Storage path');
     includes(rendered.html, 'downloadProjectWorkItemFile(this)', 'File kết quả phải dùng luồng tải có chữ ký hiện có');
     includes(rendered.html, 'Mở trên SharePoint', 'Kết quả chỉ có SharePoint vẫn phải hiển thị');
     includes(rendered.html, 'openProjectResultSource', 'Kết quả phải có thao tác mở đúng đầu việc nguồn');
+    includes(rendered.html, 'openProjectAcceptanceResultDialog', 'Ba hạng mục nghiệm thu phải có thao tác tải kết quả trực tiếp.');
+    assert.equal(rendered.html.includes('projectWorkflow.result.tableSource'), false, 'Bảng kết quả không được còn cột Đầu việc nguồn.');
+    assert.equal(rendered.html.includes('projectWorkflow.result.tableDate'), false, 'Bảng kết quả không được tách cột Ngày.');
+    assert.equal(rendered.html.includes('projectWorkflow.result.tableFiles'), false, 'Bảng kết quả không được tách cột Tệp/Link.');
     includes(text, 'Chưa có kết quả', 'Các thủ tục chưa có hồ sơ Kết quả phải vẫn có một dòng trong bảng.');
     includes(text, 'Nghiệm thu hoàn thành công trình đưa vào sử dụng', 'Bảng Kết quả phải có đầu mục nghiệm thu hoàn thành.');
     includes(text, 'Nghiệm thu PCCC', 'Bảng Kết quả phải có đầu mục nghiệm thu PCCC.');
     includes(text, 'Chạy thử môi trường', 'Bảng Kết quả phải có đầu mục chạy thử môi trường.');
+    includes(rendered.acceptanceHtml, 'Văn bản nghiệm thu PCCC', 'Hạng mục nghiệm thu phải hiển thị kết quả được tải trực tiếp.');
+    includes(rendered.acceptanceHtml, 'Mở trên SharePoint', 'Kết quả nghiệm thu trực tiếp phải hiển thị Link SharePoint an toàn.');
     assert.equal(rendered.html.includes('Không phải kết quả'), false, 'Section tổng hợp không được lẫn hồ sơ không phải Kết quả');
     assert.equal(rendered.openedSource, true, 'Mở nguồn kết quả của đợt hiện hành phải thành công');
     assert.deepEqual(rendered.opened, ['Dự án KCN 1', 2, 0, 'result-amendment']);

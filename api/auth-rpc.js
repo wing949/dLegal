@@ -91,6 +91,13 @@ const {
   finalizeSharedResourceUpload: finalizeSharedResourceUploadRecord,
 } = require("../functions/src/shared-resources");
 const { saveWorkItemDocument: saveWorkItemDocumentRecord } = require("../functions/src/work-item-documents");
+const {
+  createProjectAcceptanceResultUploadUrl: createProjectAcceptanceResultUploadUrlRecord,
+  finalizeProjectAcceptanceResultUpload: finalizeProjectAcceptanceResultUploadRecord,
+  getProjectAcceptanceResultDownloadUrl: getProjectAcceptanceResultDownloadUrlRecord,
+  listProjectAcceptanceResults: listProjectAcceptanceResultsRecord,
+  saveProjectAcceptanceResult: saveProjectAcceptanceResultRecord,
+} = require("../functions/src/project-acceptance-results");
 const { checkInWorkItem: checkInWorkItemRecord } = require("../functions/src/work-item-checkins");
 const { assignWorkItem: assignWorkItemRecord } = require("../functions/src/work-item-assignments");
 const {
@@ -188,6 +195,11 @@ const ACTIONS = new Set([
   "finalizeWorkItemUpload",
   "getWorkItemDownloadUrl",
   "saveWorkItemDocument",
+  "listProjectAcceptanceResults",
+  "createProjectAcceptanceResultUploadUrl",
+  "finalizeProjectAcceptanceResultUpload",
+  "saveProjectAcceptanceResult",
+  "getProjectAcceptanceResultDownloadUrl",
   "assignWorkItem",
   "checkInWorkItem",
   "saveWorkItemSchedulePlan",
@@ -295,6 +307,11 @@ const ACTION_DATA_FIELDS = Object.freeze({
   ],
   getWorkItemDownloadUrl: ["workItemId", "recordType", "recordId", "fileId"],
   saveWorkItemDocument: ["workItemId", "document", "reopenForRevision", "expectedStateRevision"],
+  listProjectAcceptanceResults: ["projectId"],
+  createProjectAcceptanceResultUploadUrl: ["projectId", "itemId", "fileId", "name", "contentType", "size"],
+  finalizeProjectAcceptanceResultUpload: ["projectId", "itemId", "fileId", "name", "contentType", "size"],
+  saveProjectAcceptanceResult: ["projectId", "itemId", "expectedStateRevision", "number", "subject", "sharePointUrl", "files"],
+  getProjectAcceptanceResultDownloadUrl: ["projectId", "itemId", "fileId"],
   assignWorkItem: [
     "projectId", "stepId", "itemKey", "title", "assigneeUids", "expectedStateRevision",
     "legacyAssigneeLabel", "legacyComment",
@@ -963,6 +980,16 @@ function createActionExecutor(overrides = {}) {
       overrides.finalizeWorkItemUpload || finalizeWorkItemUploadRecord,
     saveWorkItemDocument:
       overrides.saveWorkItemDocument || saveWorkItemDocumentRecord,
+    listProjectAcceptanceResults:
+      overrides.listProjectAcceptanceResults || listProjectAcceptanceResultsRecord,
+    createProjectAcceptanceResultUploadUrl:
+      overrides.createProjectAcceptanceResultUploadUrl || createProjectAcceptanceResultUploadUrlRecord,
+    finalizeProjectAcceptanceResultUpload:
+      overrides.finalizeProjectAcceptanceResultUpload || finalizeProjectAcceptanceResultUploadRecord,
+    saveProjectAcceptanceResult:
+      overrides.saveProjectAcceptanceResult || saveProjectAcceptanceResultRecord,
+    getProjectAcceptanceResultDownloadUrl:
+      overrides.getProjectAcceptanceResultDownloadUrl || getProjectAcceptanceResultDownloadUrlRecord,
     assignWorkItem:
       overrides.assignWorkItem || assignWorkItemRecord,
     checkInWorkItem:
@@ -2029,6 +2056,77 @@ function createActionExecutor(overrides = {}) {
           expiresAt: result.expiresAt,
         },
       );
+      return result;
+    }
+
+    if (action === "listProjectAcceptanceResults") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      return dependencies.listProjectAcceptanceResults({
+        db: dependencies.db,
+        actor,
+        rawProjectId: data.projectId,
+      });
+    }
+
+    if (action === "createProjectAcceptanceResultUploadUrl" || action === "finalizeProjectAcceptanceResultUpload") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      if (!dependencies.bucket) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+      const service = action === "createProjectAcceptanceResultUploadUrl"
+        ? dependencies.createProjectAcceptanceResultUploadUrl
+        : dependencies.finalizeProjectAcceptanceResultUpload;
+      const result = await service({ db: dependencies.db, bucket: dependencies.bucket, actor, input: data });
+      await writeOperationalAudit(dependencies, actor, `project_acceptance_result.${action === "createProjectAcceptanceResultUploadUrl" ? "upload_url" : "upload_finalize"}`, {
+        projectRef: hashIdentifier(data.projectId),
+        itemId: data.itemId,
+      });
+      return result;
+    }
+
+    if (action === "saveProjectAcceptanceResult") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.saveProjectAcceptanceResult({
+        db: dependencies.db,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, "project_acceptance_result.save", {
+        projectRef: hashIdentifier(data.projectId),
+        itemId: data.itemId,
+        stateRevision: result.result?.stateRevision,
+      });
+      return result;
+    }
+
+    if (action === "getProjectAcceptanceResultDownloadUrl") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      if (!dependencies.bucket) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
+      const result = await dependencies.getProjectAcceptanceResultDownloadUrl({
+        db: dependencies.db,
+        bucket: dependencies.bucket,
+        actor,
+        input: data,
+      });
+      await writeOperationalAudit(dependencies, actor, "project_acceptance_result.download_url_issue", {
+        projectRef: hashIdentifier(data.projectId),
+        itemId: data.itemId,
+      });
       return result;
     }
 
