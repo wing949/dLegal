@@ -789,15 +789,12 @@
             cellTitle.className = 'admin-roadmap-parent-title-cell';
             const titleClickable = document.createElement('div');
             titleClickable.className = 'admin-roadmap-procedure-title-clickable';
-            const chevronIcon = document.createElement('i');
-            chevronIcon.className = 'fa-solid fa-chevron-right admin-roadmap-chevron-icon';
-            chevronIcon.setAttribute('aria-hidden', 'true');
             const titleText = document.createElement('span');
             titleText.className = 'admin-roadmap-title-text';
             titleText.textContent = node.title || '';
             const hiddenTitle = input(node.title, { type: 'hidden' });
             hiddenTitle.dataset.roadmapField = 'title';
-            titleClickable.append(chevronIcon, titleText, hiddenTitle);
+            titleClickable.append(titleText, hiddenTitle);
             cellTitle.append(titleClickable);
 
             // Cột 3: STT đầu việc (hiển thị badge tóm tắt số lượng đầu việc)
@@ -841,6 +838,19 @@
         mainRow.dataset.roadmapRow = 'main';
         mainRow.classList.add('is-expanded', 'admin-roadmap-row-expanded-head');
 
+        const cellParent = document.createElement('td');
+        cellParent.colSpan = 2;
+        cellParent.rowSpan = totalRows;
+        cellParent.dataset.label = tr('governance.roadmap.name', 'Tên thủ tục');
+        cellParent.className = 'admin-roadmap-parent-cell is-rowspan';
+
+        const parentBlock = document.createElement('div');
+        parentBlock.className = 'admin-roadmap-parent-block';
+
+        // Hàng 1 (Header): Mã thủ tục bên trái + Tên thủ tục bên phải
+        const parentHeadRow = document.createElement('div');
+        parentHeadRow.className = 'admin-roadmap-parent-head-row';
+
         const codeInput = input(node.code, { maxlength: 40 });
         codeInput.dataset.roadmapField = 'code';
         codeInput.classList.add('admin-roadmap-code-input');
@@ -849,20 +859,9 @@
         titleInput.dataset.roadmapField = 'title';
         titleInput.classList.add('admin-roadmap-title-input');
 
-        const cellCode = document.createElement('td');
-        cellCode.rowSpan = totalRows;
-        cellCode.dataset.label = tr('governance.roadmap.code', 'STT thủ tục');
-        cellCode.className = 'admin-roadmap-parent-code-cell is-rowspan';
-        cellCode.append(codeInput);
+        parentHeadRow.append(codeInput, titleInput);
 
-        const cellTitle = document.createElement('td');
-        cellTitle.rowSpan = totalRows;
-        cellTitle.dataset.label = tr('governance.roadmap.name', 'Tên thủ tục');
-        cellTitle.className = 'admin-roadmap-parent-title-cell is-rowspan';
-        const titleWrap = document.createElement('div');
-        titleWrap.className = 'admin-roadmap-parent-title-wrap';
-        titleWrap.append(titleInput);
-
+        // Hàng 2 (Actions): Cụm thẻ tóm tắt + nút thêm + điều hướng + thu gọn + xóa
         const parentActions = document.createElement('div');
         parentActions.className = 'admin-governance-row-actions admin-roadmap-parent-row-actions';
 
@@ -876,10 +875,11 @@
 
         const collapseBtn = iconButton(tr('governance.roadmap.collapse', 'Thu gọn'), 'toggle-roadmap-details', 'chevron-up');
         parentActions.append(countTag, addBtn, up, down, collapseBtn, remove);
-        titleWrap.append(parentActions);
-        cellTitle.append(titleWrap);
 
-        mainRow.append(cellCode, cellTitle);
+        parentBlock.append(parentHeadRow, parentActions);
+        cellParent.append(parentBlock);
+
+        mainRow.append(cellParent);
 
         if (workItems.length > 0) {
             const firstItem = workItems[0];

@@ -181,39 +181,24 @@ function getInternalStatutoryGuideText(key, fallback) {
     return window.DLegalI18n?.t?.(key, {}, fallback) || fallback;
 }
 
-function getInternalStatutoryGuideHeaderIndex(rows) {
-    return Math.max(0, rows.findIndex(row => row.filter(Boolean).length >= 3));
-}
-
-function getInternalStatutoryGuideSheet(guide) {
-    const sheets = Array.isArray(guide?.sheets) ? guide.sheets : [];
-    const selected = sheets.find(sheet => sheet.id === internalDirectoryState.statutoryGuideSheetId);
-    return selected || sheets[1] || sheets[0] || null;
+function getInternalStatutoryGuideEmbedUrl(guide = {}) {
+    const publicFileUrl = new URL(String(guide.downloadPath || ''), 'https://legal.dacvn.top/').toString();
+    return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(publicFileUrl)}`;
 }
 
 function renderInternalStatutoryGuide() {
     const view = document.getElementById('internalStatutoryGuideView');
     if (!view) return;
     const guide = getInternalStatutoryGuide();
-    const sheet = getInternalStatutoryGuideSheet(guide);
-    if (!sheet) {
+    if (!guide.downloadPath) {
         view.innerHTML = `<div class="internal-directory-empty"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><strong>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.unavailable', 'Chưa thể tải hướng dẫn pháp lý.'))}</strong></div>`;
         return;
     }
 
-    internalDirectoryState.statutoryGuideSheetId = sheet.id;
-    const rows = Array.isArray(sheet.rows) ? sheet.rows : [];
-    const headerIndex = getInternalStatutoryGuideHeaderIndex(rows);
-    const introRows = rows.slice(0, headerIndex).filter(row => row.some(Boolean));
-    const header = rows[headerIndex] || [];
-    const bodyRows = rows.slice(headerIndex + 1).filter(row => row.some(Boolean));
-    const columnCount = Math.max(1, header.length, ...bodyRows.map(row => row.length));
-    const renderCells = (row, cellTag) => Array.from({ length: columnCount }, (_value, index) => (
-        `<${cellTag}>${internalEscapeHtml(row[index] || '').replace(/\n/g, '<br>')}</${cellTag}>`
-    )).join('');
     const workbookLanguage = guide.locale === 'zh'
         ? getInternalStatutoryGuideText('internal.guide.vnZh', 'Việt – Trung')
         : getInternalStatutoryGuideText('internal.guide.vnEn', 'Việt – Anh');
+    const embedUrl = getInternalStatutoryGuideEmbedUrl(guide);
 
     view.innerHTML = `
         <section class="internal-statutory-guide" aria-labelledby="internalStatutoryGuideTitle">
@@ -224,12 +209,6 @@ function renderInternalStatutoryGuide() {
                     <p>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.description', 'Xem trước đầy đủ các sheet của workbook nguồn; phiên bản hiển thị thay đổi theo ngôn ngữ ứng dụng.'))}</p>
                 </div>
                 <div class="internal-statutory-guide__actions">
-                    <label class="internal-directory-control internal-statutory-guide__sheet-picker">
-                        <span>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.sheet', 'Sheet nội dung'))}</span>
-                        <select id="internalStatutoryGuideSheet" aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.sheet', 'Sheet nội dung'))}">
-                            ${guide.sheets.map(item => `<option value="${internalEscapeHtml(item.id)}"${item.id === sheet.id ? ' selected' : ''}>${internalEscapeHtml(item.name)}</option>`).join('')}
-                        </select>
-                    </label>
                     <a class="internal-directory-btn internal-directory-btn--primary" href="${encodeURI(guide.downloadPath)}" download>
                         <i class="fa-solid fa-download" aria-hidden="true"></i>
                         ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.download', 'Tải workbook'))}
@@ -241,13 +220,7 @@ function renderInternalStatutoryGuide() {
                 <span><i class="fa-solid fa-table-list" aria-hidden="true"></i> ${guide.sheets.length} ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.sheets', 'sheet'))}</span>
                 <span><i class="fa-solid fa-file-excel" aria-hidden="true"></i> ${internalEscapeHtml(guide.fileName)}</span>
             </div>
-            ${introRows.length ? `<div class="internal-statutory-guide__intro">${introRows.map(row => `<p>${internalEscapeHtml(row.filter(Boolean).join(' · ')).replace(/\n/g, '<br>')}</p>`).join('')}</div>` : ''}
-            <div class="internal-statutory-guide__table-scroll" tabindex="0" aria-label="${internalEscapeHtml(`${getInternalStatutoryGuideText('internal.guide.preview', 'Xem trước')} ${sheet.name}`)}">
-                <table class="internal-statutory-guide__table">
-                    <thead><tr>${renderCells(header, 'th')}</tr></thead>
-                    <tbody>${bodyRows.map(row => `<tr>${renderCells(row, 'td')}</tr>`).join('')}</tbody>
-                </table>
-            </div>
+            <iframe class="internal-statutory-guide__workbook" title="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.preview', 'Xem trước'))}: ${internalEscapeHtml(guide.fileName)}" src="${internalEscapeHtml(embedUrl)}" loading="eager" referrerpolicy="no-referrer"></iframe>
         </section>
     `;
 }
@@ -452,7 +425,6 @@ const INTERNAL_MAX_ORGANIZATION_ATTACHMENTS = 10;
 
 const internalDirectoryState = {
     activeView: 'resources',
-    statutoryGuideSheetId: 'sheet-2',
     industrialZones: [],
     industrialZonesLoading: false,
     industrialZonesError: '',
@@ -633,7 +605,7 @@ function createInternalDataShell() {
             id="internalStatutoryGuideTab" aria-controls="internalStatutoryGuideView" aria-selected="false" tabindex="-1"
             data-internal-view="statutory-guide">
             <i class="fa-solid fa-book-bookmark" aria-hidden="true"></i>
-            <span>Hướng dẫn pháp lý</span>
+            <span data-i18n="internal.guide.tab">Hướng dẫn pháp lý</span>
         </button>
         <button type="button" class="internal-data-subtab" role="tab"
             id="internalIndustrialZonesTab" aria-controls="internalIndustrialZonesView" aria-selected="false" tabindex="-1"
@@ -643,6 +615,7 @@ function createInternalDataShell() {
         </button>
     `;
     main.prepend(tabList);
+    window.DLegalI18n?.translateDocument?.(tabList);
 
     const resourceView = document.createElement('div');
     resourceView.id = 'internalResourcesView';
@@ -779,12 +752,6 @@ function bindInternalDirectoryEvents(tab) {
         if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
         tabs[nextIndex].focus();
         switchInternalDataView(tabs[nextIndex].dataset.internalView);
-    });
-
-    tab.addEventListener('change', event => {
-        if (event.target?.id !== 'internalStatutoryGuideSheet') return;
-        internalDirectoryState.statutoryGuideSheetId = String(event.target.value || 'sheet-2');
-        renderInternalStatutoryGuide();
     });
 
     const filterIds = [
@@ -2416,7 +2383,8 @@ if (typeof module !== 'undefined' && module.exports) {
         INTERNAL_TEMPLATE_STAGE_ORDER,
         groupInternalTemplatesByStage,
         getInternalStatutoryGuideLocale,
-        getInternalStatutoryGuide
+        getInternalStatutoryGuide,
+        getInternalStatutoryGuideEmbedUrl
     };
 } else if (typeof window !== 'undefined') {
     window.addEventListener('dlegal:shared-resources-updated', event => {

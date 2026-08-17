@@ -2258,37 +2258,37 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-work-items-table th:nth-child(1) {
-    width: 60px;
+    width: 55px;
     text-align: center;
 }
 
 .admin-roadmap-work-items-table th:nth-child(2) {
-    width: 23%;
+    width: 27%;
     text-align: left;
 }
 
 .admin-roadmap-work-items-table th:nth-child(3) {
-    width: 65px;
+    width: 50px;
     text-align: center;
 }
 
 .admin-roadmap-work-items-table th:nth-child(4) {
-    width: 23%;
+    width: 20%;
     text-align: left;
 }
 
 .admin-roadmap-work-items-table th:nth-child(5) {
-    width: 18%;
+    width: 15%;
     text-align: left;
 }
 
 .admin-roadmap-work-items-table th:nth-child(6) {
-    width: 210px;
+    width: 270px;
     text-align: left;
 }
 
 .admin-roadmap-work-items-table th:nth-child(7) {
-    width: 85px;
+    width: 80px;
     text-align: center;
     padding-right: 8px;
 }
@@ -2315,34 +2315,85 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 4px;
 }
 
-.admin-roadmap-parent-code-cell.is-rowspan {
-    background: color-mix(in srgb, var(--auth-blue) 4%, var(--auth-surface));
+.admin-roadmap-parent-cell.is-rowspan {
+    background: color-mix(in srgb, var(--auth-blue) 3%, var(--auth-surface));
     border-left: 3px solid var(--auth-blue);
-    vertical-align: top;
-    text-align: center;
-    font-weight: var(--font-weight-bold);
-    color: var(--auth-blue);
-    padding-top: 14px;
-}
-
-.admin-roadmap-parent-title-cell.is-rowspan {
-    background: color-mix(in srgb, var(--auth-blue) 2%, var(--auth-surface));
     border-right: 1px solid var(--auth-border);
     vertical-align: top;
-    padding: 12px 10px;
+    padding: 10px 12px;
+    box-sizing: border-box;
 }
 
-.admin-roadmap-parent-title-wrap {
+.admin-roadmap-parent-block {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    width: 100%;
+}
+
+.admin-roadmap-parent-head-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.admin-roadmap-parent-head-row .admin-roadmap-code-input {
+    width: 58px;
+    min-width: 58px;
+    max-width: 58px;
+    font-weight: var(--font-weight-bold);
+    color: var(--auth-blue);
+    text-align: center;
+    padding: 4px 6px;
+    flex-shrink: 0;
+}
+
+.admin-roadmap-parent-head-row .admin-roadmap-title-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: var(--font-weight-semibold);
+    color: var(--auth-text);
 }
 
 .admin-roadmap-parent-row-actions {
     display: flex;
     align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    width: 100%;
+}
+
+.admin-roadmap-parent-row-actions .admin-roadmap-count-tag {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: var(--font-size-xs);
+    padding: 3px 6px;
+    background: #eef2ff;
+    color: #3b82f6;
+    border-radius: var(--radius-control);
+    display: inline-flex;
+    align-items: center;
     gap: 4px;
-    flex-wrap: wrap;
+}
+
+.admin-roadmap-parent-row-actions .admin-roadmap-add-item-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: var(--font-size-xs);
+    padding: 2px 7px;
+    min-height: 28px;
+    height: 28px;
+}
+
+.admin-roadmap-parent-row-actions .admin-icon-button {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
 }
 
 .admin-roadmap-work-item-actions-cell {
@@ -2358,10 +2409,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-work-item-files {
     min-width: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    display: flex;
     align-items: center;
-    gap: 4px;
+    justify-content: flex-start;
+    gap: 6px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
 }
 
 .admin-roadmap-work-item-file-state {
@@ -2369,24 +2422,28 @@ body.auth-page.auth-landing-page .auth-login-shell {
     color: var(--auth-muted);
     font-size: var(--font-size-xs);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow: visible;
+    text-overflow: clip;
+    flex-shrink: 0;
 }
 
 .admin-roadmap-work-item-file-state.is-pending {
     color: var(--auth-blue-dark);
-    grid-column: 1 / -1;
 }
 
 .admin-roadmap-work-item-files .admin-governance-resource-list {
-    grid-column: 1 / -1;
     max-height: 60px;
     overflow: auto;
+    flex-shrink: 0;
 }
 
 .admin-roadmap-work-item-files .auth-button {
-    min-height: 30px;
+    min-height: 28px;
+    height: 28px;
+    padding: 2px 8px;
+    font-size: var(--font-size-xs);
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .admin-roadmap-work-item-order {
