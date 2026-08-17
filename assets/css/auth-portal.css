@@ -4909,6 +4909,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     /* Card Header của Thủ tục (Giấy tờ pháp lý của Chủ đầu tư + Cụm nút thao tác) */
+    table.admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-parent-cell,
     table.admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-parent-title-cell {
         grid-column: 1 / -1;
         grid-row: 1;
@@ -4927,9 +4928,19 @@ body.auth-page.auth-landing-page .auth-login-shell {
         box-sizing: border-box;
     }
 
+    .admin-roadmap-work-items-table tr.is-expanded .admin-roadmap-parent-block,
     .admin-roadmap-work-items-table tr.is-expanded .admin-roadmap-parent-title-wrap {
         display: flex;
         flex-direction: column;
+        gap: 8px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .admin-roadmap-work-items-table tr.is-expanded .admin-roadmap-parent-head-row {
+        display: flex;
+        align-items: center;
         gap: 8px;
         width: 100%;
         max-width: 100%;
@@ -5203,23 +5214,26 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-roadmap-work-items-table .admin-roadmap-work-item-files {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: wrap !important;
+        white-space: normal !important;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-start;
         gap: 6px 8px;
         width: 100%;
         max-width: 100%;
+        min-width: 0;
         box-sizing: border-box;
     }
 
     .admin-roadmap-work-items-table .admin-roadmap-work-item-file-state {
         color: var(--auth-muted);
         font-size: var(--font-size-xs);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        flex: 1 1 auto;
-        min-width: fit-content;
+        white-space: normal;
+        overflow: visible;
+        flex: 1 1 100%;
+        min-width: 0;
+        max-width: 100%;
+        word-break: break-word;
     }
 
     .admin-roadmap-work-items-table .admin-roadmap-work-item-file-state.is-pending {
@@ -5229,15 +5243,16 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-roadmap-work-items-table .admin-roadmap-work-item-files .auth-button,
     .admin-roadmap-work-items-table .admin-roadmap-file-btn {
-        height: 32px;
-        min-height: 32px;
-        padding: 0 10px;
+        height: 30px;
+        min-height: 30px;
+        padding: 0 8px;
         font-size: var(--font-size-xs);
         display: inline-flex;
         align-items: center;
         gap: 4px;
         flex: 0 0 auto;
         white-space: nowrap;
+        box-sizing: border-box;
     }
 
     .admin-roadmap-work-items-table .admin-roadmap-work-item-file-list {

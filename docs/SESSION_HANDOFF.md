@@ -459,7 +459,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - Cột **Tên lộ trình**: Mở rộng 370px, cho phép cụm thẻ thao tác hiển thị trọn vẹn trên cùng 1 hàng.
   - Cột **Biểu mẫu / Tệp**: Mở rộng từ 200px lên 290px và bật `flex-wrap: nowrap;` để các nhãn trạng thái và nút *Thêm tệp*, *Thay tệp* hiển thị trên cùng 1 hàng.
   - Cột **Căn cứ pháp lý**: Điều chỉnh về 14% để nhường không gian cho cột Biểu mẫu / Tệp mà vẫn hiển thị đầy đủ văn bản căn cứ.
+- **Giao diện Mobile**:
+  - Khắc phục lỗi tràn viền phải trên các dòng card đầu việc con trong `@media (max-width: 900px)`.
+  - Cập nhật selector `table.admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-parent-cell` để card header thủ tục mở rộng full-width (`grid-column: 1 / -1;`).
+  - `.admin-roadmap-work-item-files` trên mobile được bật `flex-wrap: wrap !important;` với `min-width: 0;` và `box-sizing: border-box;`, các nút bấm tự động xuống hàng khi hẹp mà không gây horizontal overflow.
 - Bộ test `npm run test:ui-design` kiểm tra thông qua 100% không còn lỗi token font-size.
-- Tăng cache-buster `auth-portal.css?v=20260817-31` trên `admin-users.html`.
+- Tăng cache-buster `auth-portal.css?v=20260817-32` trên `admin-users.html`.
+
 
 
