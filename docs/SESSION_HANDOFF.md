@@ -491,6 +491,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Bộ chọn tệp trong popup tái dùng `tracker-file-input-control` thay vì input native. Nhãn nút và trạng thái chưa chọn tệp lấy qua catalog i18n (`file.chooseMultiple`, `file.noneChosen`), nên đổi đúng theo ngôn ngữ ứng dụng.
 - Tăng cache-buster `10-tracker.css`, `60-mobile.css` và `tracker.js` trên `app.html` để client nhận popup và disclosure mới.
 
+## 45. Đồng nhất nút thao tác trong bảng Kết quả thủ tục (17/08/2026)
+
+- Nút **Mở đầu việc** và **Cập nhật kết quả** dùng chung `.project-result-source-button`, chiếm toàn bộ bề rộng ô **Thao tác**, căn giữa nội dung và tính cả padding trong kích thước. Vì vậy các nhãn tiếng Việt/Anh/Trung vẫn thẳng hàng theo cùng một thẻ nút.
+- Tăng cache-buster `10-tracker.css` lên `20260817-04`; không thay đổi cột, dữ liệu kết quả hoặc quyền thao tác.
+
 
 
 

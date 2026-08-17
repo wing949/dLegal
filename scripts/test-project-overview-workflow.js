@@ -3215,6 +3215,9 @@ function testProjectAcceptanceResultDialogPresentationContract() {
     includes(trackerCss, '.project-acceptance-result-dialog', 'Popup Cập nhật kết quả phải có CSS giới hạn trong component sở hữu.');
     const acceptanceDialogRule = getCssRuleBody(trackerCss, '.comment-modal-box.project-acceptance-result-dialog');
     assert.match(acceptanceDialogRule, /width:\s*min\(640px,\s*100%\)\s*;/, 'Popup Kết quả phải thắng rule modal chung để có chiều rộng form chuẩn.');
+    const resultActionRule = getCssRuleBody(trackerCss, '.project-result-source-button');
+    assert.match(resultActionRule, /width:\s*100%\s*;/, 'Nút Mở đầu việc và Cập nhật kết quả phải dùng cùng chiều rộng trong cột Thao tác.');
+    assert.match(resultActionRule, /box-sizing:\s*border-box\s*;/, 'Chiều rộng nút Kết quả phải bao gồm padding để hai nút khớp chính xác.');
 }
 
 async function testProjectResultPortfolioAsyncSafety() {
