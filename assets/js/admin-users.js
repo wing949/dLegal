@@ -2,6 +2,8 @@
     'use strict';
 
     const client = window.DLegalAuthClient;
+    const t = (key, params = {}, fallback = '') => window.DLegalI18n?.t?.(key, params, fallback) || fallback || key;
+    const staticText = source => window.DLegalI18n?.translateText?.(source) || source;
     const ROLE_LABELS = Object.freeze({ owner: 'Owner', admin: 'Admin', moderator: 'Moderator', editor: 'Editor', viewer: 'Viewer' });
     const roleLabel = role => window.DLegalI18n?.t?.(`role.${role}`, {}, ROLE_LABELS[role] || role) || ROLE_LABELS[role] || role;
     const ROLE_DESCRIPTIONS = Object.freeze({
@@ -12,6 +14,7 @@
         viewer: 'Vai trò đọc dữ liệu; có thể được cấp thêm từng quyền khi cần.'
     });
     const STATUS_LABELS = Object.freeze({ active: 'Hoạt động', pending: 'Chờ kích hoạt', suspended: 'Đã khóa' });
+    const statusLabel = status => t(`admin.members.status.${status}`, {}, STATUS_LABELS[status] || status);
     const ROLE_ORDER = Object.freeze(['owner', 'admin', 'moderator', 'editor', 'viewer']);
     const MAX_CSV_ROWS = 500;
     const MAX_CSV_BYTES = 2 * 1024 * 1024;
@@ -223,7 +226,10 @@
 
     function formatDateTime(value) {
         const date = normalizeDate(value);
-        if (!date) return 'Chưa đăng nhập';
+        if (!date) return t('admin.members.lastSignIn.never', {}, 'Chưa đăng nhập');
+        if (window.DLegalI18n?.formatDate) return window.DLegalI18n.formatDate(date, {
+            day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
         return new Intl.DateTimeFormat('vi-VN', {
             day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
         }).format(date);
@@ -398,7 +404,7 @@
         const identityCopy = document.createElement('span');
         identityCopy.className = 'admin-member-copy';
         const name = document.createElement('strong');
-        name.textContent = member.displayName || 'Chưa cập nhật tên';
+        name.textContent = member.displayName || t('admin.members.name.missing', {}, 'Chưa cập nhật tên');
         const email = document.createElement('span');
         email.textContent = member.email;
         identityCopy.append(name, email);
@@ -413,11 +419,13 @@
 
         const statusCell = document.createElement('td');
         const statusClasses = { active: 'admin-badge-success', pending: 'admin-badge-warning', suspended: 'admin-badge-danger' };
-        statusCell.appendChild(createBadge(STATUS_LABELS[member.status] || member.status, statusClasses[member.status]));
+        statusCell.appendChild(createBadge(statusLabel(member.status), statusClasses[member.status]));
 
         const emailCell = document.createElement('td');
         emailCell.appendChild(createBadge(
-            member.emailVerified ? 'Đã xác minh' : 'Chưa xác minh',
+            member.emailVerified
+                ? t('admin.members.email.verified', {}, 'Đã xác minh')
+                : t('admin.members.email.unverified', {}, 'Chưa xác minh'),
             member.emailVerified ? 'admin-badge-success' : 'admin-badge-warning'
         ));
 
@@ -433,8 +441,10 @@
         const actionsButton = document.createElement('button');
         actionsButton.className = 'admin-icon-button';
         actionsButton.type = 'button';
-        actionsButton.title = 'Quản lý người dùng';
-        actionsButton.setAttribute('aria-label', `Quản lý ${member.displayName || member.email}`);
+        actionsButton.title = t('admin.members.action.manage', {}, 'Quản lý người dùng');
+        actionsButton.setAttribute('aria-label', t('admin.members.action.manageNamed', {
+            name: member.displayName || member.email
+        }, `Quản lý ${member.displayName || member.email}`));
         actionsButton.disabled = !canManage(member);
         actionsButton.innerHTML = '<i class="fa-solid fa-ellipsis" aria-hidden="true"></i>';
         actionsButton.addEventListener('click', () => openMemberActions(member));
@@ -449,7 +459,7 @@
         renderStats();
         const filtered = getFilteredMembers();
         elements.memberTableBody.replaceChildren(...filtered.map(renderMemberRow));
-        elements.memberResultCount.textContent = `${filtered.length} người dùng`;
+        elements.memberResultCount.textContent = t('admin.members.resultCount', { count: filtered.length }, `${filtered.length} người dùng`);
         elements.memberLoadingState.hidden = true;
         elements.memberErrorState.hidden = true;
         elements.memberEmptyState.hidden = filtered.length !== 0;
@@ -522,9 +532,9 @@
 
     function scheduleTemplateStepTitle(stepId) {
         const id = String(stepId);
-        return normalizeScheduleTemplateCustomSteps(scheduleTemplateDraft?.customSteps)[id]?.title
-            || SCHEDULE_STEP_LABELS[id]
-            || `Bước ${id}`;
+        const customTitle = normalizeScheduleTemplateCustomSteps(scheduleTemplateDraft?.customSteps)[id]?.title;
+        if (customTitle) return customTitle;
+        return staticText(SCHEDULE_STEP_LABELS[id] || t('admin.schedule.step', { step: id }, `Bước ${id}`));
     }
 
     function activeScheduleStepIds() {
@@ -633,7 +643,7 @@
         if (!scheduleTemplateDraft) return;
         const customCount = Object.keys(normalizeScheduleTemplateCustomSteps(scheduleTemplateDraft.customSteps)).length;
         if (customCount >= MAX_CUSTOM_SCHEDULE_STEPS || !nextScheduleTemplateCustomStepId()) {
-            setScheduleTemplateError(`Mẫu chỉ hỗ trợ tối đa ${MAX_CUSTOM_SCHEDULE_STEPS} thủ tục bổ sung.`);
+            setScheduleTemplateError(t('admin.schedule.customLimit', { count: MAX_CUSTOM_SCHEDULE_STEPS }, `Mẫu chỉ hỗ trợ tối đa ${MAX_CUSTOM_SCHEDULE_STEPS} thủ tục bổ sung.`));
             return;
         }
         elements.scheduleTemplateAddStepForm.reset();
@@ -649,18 +659,18 @@
         const title = String(elements.scheduleTemplateNewStepTitle.value || '').trim().normalize('NFC');
         const durationWorkingDays = Number(elements.scheduleTemplateNewStepDuration.value);
         if (title.length < 3 || title.length > 120 || /[\u0000-\u001F\u007F]/.test(title)) {
-            setScheduleTemplateAddStepError('Tên thủ tục phải từ 3 đến 120 ký tự.');
+            setScheduleTemplateAddStepError(t('admin.schedule.titleLengthError', {}, 'Tên thủ tục phải từ 3 đến 120 ký tự.'));
             elements.scheduleTemplateNewStepTitle.focus();
             return;
         }
         if (!Number.isInteger(durationWorkingDays) || durationWorkingDays < 1 || durationWorkingDays > 365) {
-            setScheduleTemplateAddStepError('Thời lượng phải từ 1 đến 365 ngày làm việc.');
+            setScheduleTemplateAddStepError(t('admin.schedule.durationRangeError', {}, 'Thời lượng phải từ 1 đến 365 ngày làm việc.'));
             elements.scheduleTemplateNewStepDuration.focus();
             return;
         }
         const stepId = nextScheduleTemplateCustomStepId();
         if (!stepId) {
-            setScheduleTemplateAddStepError(`Mẫu chỉ hỗ trợ tối đa ${MAX_CUSTOM_SCHEDULE_STEPS} thủ tục bổ sung.`);
+            setScheduleTemplateAddStepError(t('admin.schedule.customLimit', { count: MAX_CUSTOM_SCHEDULE_STEPS }, `Mẫu chỉ hỗ trợ tối đa ${MAX_CUSTOM_SCHEDULE_STEPS} thủ tục bổ sung.`));
             return;
         }
         scheduleTemplateDraft.customSteps = {
@@ -690,7 +700,7 @@
         elements.scheduleTemplateAnchor.replaceChildren(...enabled.map(id => {
             const option = document.createElement('option');
             option.value = id;
-            option.textContent = `Bước ${id} · ${scheduleTemplateStepTitle(id)}`;
+            option.textContent = `${t('admin.schedule.step', { step: id }, `Bước ${id}`)} · ${scheduleTemplateStepTitle(id)}`;
             option.selected = id === String(scheduleTemplateDraft.anchorStepId);
             return option;
         }));
@@ -707,7 +717,7 @@
         ]);
 
         const predecessor = document.createElement('select');
-        predecessor.setAttribute('aria-label', `Tiền nhiệm của Bước ${stepId}`);
+        predecessor.setAttribute('aria-label', t('admin.schedule.predecessorAria', { step: stepId }, `Tiền nhiệm của Bước ${stepId}`));
 
         const emptyOpt = document.createElement('option');
         emptyOpt.value = '';
@@ -723,7 +733,7 @@
         });
 
         const type = document.createElement('select');
-        type.setAttribute('aria-label', `Loại liên kết của Bước ${stepId}`);
+        type.setAttribute('aria-label', t('admin.schedule.linkTypeAria', { step: stepId }, `Loại liên kết của Bước ${stepId}`));
         ['FS', 'SS', 'FF', 'SF'].forEach(value => {
             const option = document.createElement('option');
             option.value = value;
@@ -737,12 +747,12 @@
         lag.min = '0';
         lag.max = '365';
         lag.value = String(Number(dependency.lagWorkingDays || 0));
-        lag.setAttribute('aria-label', `Độ trễ ngày làm việc của Bước ${stepId}`);
+        lag.setAttribute('aria-label', t('admin.schedule.lagAria', { step: stepId }, `Độ trễ ngày làm việc của Bước ${stepId}`));
 
         const update = () => {
             if (predecessor.value && wouldCreateScheduleTemplateDependencyCycle(stepId, predecessor.value)) {
                 predecessor.value = String(dependency.predecessorId || '');
-                setScheduleTemplateError('Không thể thêm tiền nhiệm vì sẽ tạo vòng lặp phụ thuộc.');
+                setScheduleTemplateError(t('admin.schedule.cycleError', {}, 'Không thể thêm tiền nhiệm vì sẽ tạo vòng lặp phụ thuộc.'));
                 return;
             }
             if (!predecessor.value) {
@@ -765,7 +775,7 @@
             const remove = document.createElement('button');
             remove.type = 'button';
             remove.className = 'admin-schedule-remove-dependency';
-            remove.setAttribute('aria-label', `Bỏ liên kết tiền nhiệm ${index + 1} của Bước ${stepId}`);
+            remove.setAttribute('aria-label', t('admin.schedule.removePredecessorAria', { index: index + 1, step: stepId }, `Bỏ liên kết tiền nhiệm ${index + 1} của Bước ${stepId}`));
             remove.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
             remove.addEventListener('click', () => {
                 scheduleTemplateDraft.tasks[stepId].dependencies.splice(index, 1);
@@ -776,10 +786,10 @@
             const add = document.createElement('button');
             add.type = 'button';
             add.className = 'admin-schedule-add-dependency';
-            add.setAttribute('aria-label', `Thêm tiền nhiệm cho Bước ${stepId}`);
+            add.setAttribute('aria-label', t('admin.schedule.addPredecessorAria', { step: stepId }, `Thêm tiền nhiệm cho Bước ${stepId}`));
             add.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i>';
             const candidates = scheduleTemplateDependencyCandidates(stepId, currentDependencies);
-            add.title = 'Thêm tiền nhiệm khi thủ tục cần chờ nhiều bước';
+            add.title = t('admin.schedule.addPredecessorTitle', {}, 'Thêm tiền nhiệm khi thủ tục cần chờ nhiều bước');
             add.addEventListener('click', () => {
                 if (candidates.length) {
                     scheduleTemplateDraft.tasks[stepId].dependencies.push({ predecessorId: candidates[0], type: 'FS', lagWorkingDays: 0 });
@@ -797,11 +807,11 @@
         head.className = 'admin-schedule-grid-head';
         [
             ['admin-schedule-col-check', ''],
-            ['admin-schedule-col-title', 'Thủ tục'],
-            ['admin-schedule-col-duration', 'Thời lượng'],
-            ['admin-schedule-col-predecessor', 'Phụ thuộc'],
-            ['admin-schedule-col-type', 'Loại liên kết'],
-            ['admin-schedule-col-lag', 'Trễ (ngày)'],
+            ['admin-schedule-col-title', t('admin.schedule.column.procedure', {}, 'Thủ tục')],
+            ['admin-schedule-col-duration', t('admin.schedule.column.duration', {}, 'Thời lượng')],
+            ['admin-schedule-col-predecessor', t('admin.schedule.column.predecessor', {}, 'Phụ thuộc')],
+            ['admin-schedule-col-type', t('admin.schedule.column.linkType', {}, 'Loại liên kết')],
+            ['admin-schedule-col-lag', t('admin.schedule.column.lag', {}, 'Trễ (ngày)')],
             ['admin-schedule-col-action', '']
         ].forEach(([colClass, label]) => {
             const cell = document.createElement('span');
@@ -820,11 +830,14 @@
             const input = document.createElement('input');
             input.type = 'checkbox';
             input.checked = enabled;
-            input.setAttribute('aria-label', `${enabled ? 'Bỏ dùng' : 'Dùng'} Bước ${stepId}`);
+            input.setAttribute('aria-label', t('admin.schedule.enableAria', {
+                action: t(enabled ? 'admin.schedule.action.disable' : 'admin.schedule.action.enable', {}, enabled ? 'Bỏ dùng' : 'Dùng'),
+                step: stepId
+            }, `${enabled ? 'Bỏ dùng' : 'Dùng'} Bước ${stepId}`));
             input.addEventListener('change', () => {
                 if (!input.checked && activeScheduleStepIds().length === 1) {
                     input.checked = true;
-                    setScheduleTemplateError('Mẫu cần tối thiểu một thủ tục.');
+                    setScheduleTemplateError(t('admin.schedule.minimumOne', {}, 'Mẫu cần tối thiểu một thủ tục.'));
                     return;
                 }
                 const ids = new Set(activeScheduleStepIds());
@@ -869,13 +882,13 @@
             durationInput.max = '365';
             durationInput.value = String(scheduleTemplateDraft.tasks?.[stepId]?.durationWorkingDays || 1);
             durationInput.disabled = !enabled;
-            durationInput.setAttribute('aria-label', `Thời lượng Bước ${stepId}`);
+            durationInput.setAttribute('aria-label', t('admin.schedule.durationAria', { step: stepId }, `Thời lượng Bước ${stepId}`));
             durationInput.addEventListener('change', () => {
                 scheduleTemplateDraft.tasks[stepId].durationWorkingDays = Number(durationInput.value);
                 renderScheduleTemplateEditor();
             });
             const unit = document.createElement('span');
-            unit.textContent = 'ngày';
+            unit.textContent = t('admin.schedule.day', {}, 'ngày');
             duration.append(durationInput, unit);
 
             const dependencies = document.createElement('div');
@@ -892,7 +905,7 @@
                 emptyLine.className = 'admin-schedule-dependency-line is-empty';
 
                 const predecessor = document.createElement('select');
-                predecessor.setAttribute('aria-label', `Tiền nhiệm của Bước ${stepId}`);
+                predecessor.setAttribute('aria-label', t('admin.schedule.predecessorAria', { step: stepId }, `Tiền nhiệm của Bước ${stepId}`));
                 predecessor.disabled = true;
                 const opt = document.createElement('option');
                 opt.value = '';
@@ -900,7 +913,7 @@
                 predecessor.append(opt);
 
                 const type = document.createElement('select');
-                type.setAttribute('aria-label', `Loại liên kết của Bước ${stepId}`);
+                type.setAttribute('aria-label', t('admin.schedule.linkTypeAria', { step: stepId }, `Loại liên kết của Bước ${stepId}`));
                 type.disabled = true;
                 const typeOpt = document.createElement('option');
                 typeOpt.value = '';
@@ -911,15 +924,15 @@
                 lag.type = 'number';
                 lag.value = '0';
                 lag.disabled = true;
-                lag.setAttribute('aria-label', `Độ trễ ngày làm việc của Bước ${stepId}`);
+                lag.setAttribute('aria-label', t('admin.schedule.lagAria', { step: stepId }, `Độ trễ ngày làm việc của Bước ${stepId}`));
 
                 const add = document.createElement('button');
                 add.type = 'button';
                 add.className = 'admin-schedule-add-dependency';
-                add.setAttribute('aria-label', `Thêm tiền nhiệm cho Bước ${stepId}`);
+                add.setAttribute('aria-label', t('admin.schedule.addPredecessorAria', { step: stepId }, `Thêm tiền nhiệm cho Bước ${stepId}`));
                 add.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i>';
                 if (enabled && candidates.length) {
-                    add.title = 'Thêm tiền nhiệm khi thủ tục cần chờ nhiều bước';
+                    add.title = t('admin.schedule.addPredecessorTitle', {}, 'Thêm tiền nhiệm khi thủ tục cần chờ nhiều bước');
                     add.addEventListener('click', () => {
                         scheduleTemplateDraft.tasks[stepId].dependencies.push({ predecessorId: candidates[0], type: 'FS', lagWorkingDays: 0 });
                         renderScheduleTemplateEditor();
@@ -946,7 +959,8 @@
 
     function formatSchedulePreviewDate(value) {
         const date = new Date(`${value}T00:00:00Z`);
-        return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('vi-VN', {
+        const locale = window.DLegalI18n?.getLocale?.() || 'vi';
+        return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat(locale, {
             day: '2-digit', month: '2-digit'
         }).format(date);
     }
@@ -954,8 +968,9 @@
     function formatSchedulePreviewMonth(value) {
         const date = new Date(`${value}T00:00:00Z`);
         if (Number.isNaN(date.getTime())) return '—';
-        const label = new Intl.DateTimeFormat('vi-VN', { month: 'long' }).format(date);
-        return `${label.charAt(0).toLocaleUpperCase('vi')}${label.slice(1)}`;
+        const locale = window.DLegalI18n?.getLocale?.() || 'vi';
+        const label = new Intl.DateTimeFormat(locale, { month: 'long' }).format(date);
+        return `${label.charAt(0).toLocaleUpperCase(locale)}${label.slice(1)}`;
     }
 
     function buildSchedulePreviewTimeline(start, daySpan, calendar) {
@@ -1006,7 +1021,7 @@
         const task = preview.taskById[stepId];
         const dependencies = scheduleTemplateDraft.tasks[stepId].dependencies || [];
         if (!dependencies.length) {
-            setScheduleTemplateError('Bước không có tiền nhiệm không thể đổi mốc trong mẫu. Hãy đổi bước mốc neo khi tạo dự án.');
+            setScheduleTemplateError(t('admin.schedule.noPredecessorMove', {}, 'Bước không có tiền nhiệm không thể đổi mốc trong mẫu. Hãy đổi bước mốc neo khi tạo dự án.'));
             return;
         }
         const desiredFinish = engine.toISODate(engine.addWorkingDays(
@@ -1028,7 +1043,7 @@
             return engine.workingDayOffset(base, target, calendar);
         });
         if (lags.some(lag => !Number.isInteger(lag) || lag < 0 || lag > 365)) {
-            setScheduleTemplateError('Không thể kéo sớm hơn điều kiện tiền nhiệm hoặc vượt quá 365 ngày trễ.');
+            setScheduleTemplateError(t('admin.schedule.lagRangeError', {}, 'Không thể kéo sớm hơn điều kiện tiền nhiệm hoặc vượt quá 365 ngày trễ.'));
             return;
         }
         dependencies.forEach((dependency, index) => { dependency.lagWorkingDays = lags[index]; });
@@ -1172,7 +1187,7 @@
         const calendar = previewCalendar();
         elements.scheduleTemplateGanttLegend.replaceChildren();
         if (!Template || !engine || !calendar) {
-            elements.scheduleTemplateGantt.textContent = 'Bộ máy Gantt chưa sẵn sàng.';
+            elements.scheduleTemplateGantt.textContent = t('admin.schedule.engineUnavailable', {}, 'Bộ máy Gantt chưa sẵn sàng.');
             return;
         }
         try {
@@ -1219,7 +1234,11 @@
                 const dependencies = task?.dependencies || scheduleTemplateDraft.tasks?.[stepId]?.dependencies || [];
                 const row = document.createElement('div');
                 row.className = `admin-schedule-gantt-row${task ? '' : ' is-disabled'}`;
-                row.setAttribute('aria-label', `${task ? 'Bước' : 'Bước không áp dụng'} ${stepId}: ${scheduleTemplateStepTitle(stepId)}`);
+                row.setAttribute('aria-label', t(
+                    task ? 'admin.schedule.applicableStepAria' : 'admin.schedule.disabledStepAria',
+                    { step: stepId, title: scheduleTemplateStepTitle(stepId) },
+                    `${task ? 'Bước' : 'Bước không áp dụng'} ${stepId}: ${scheduleTemplateStepTitle(stepId)}`
+                ));
                 const dependencyCount = Array.isArray(dependencies) ? dependencies.length : 0;
                 const scheduleRowHeight = 58 + Math.max(0, dependencyCount - 1) * 40;
                 row.style.setProperty('--admin-schedule-row-height', `${scheduleRowHeight}px`);
@@ -1233,14 +1252,18 @@
                     bar.style.left = `${left}%`;
                     bar.style.width = `${width}%`;
                     bar.dataset.anchor = String(task.id === String(scheduleTemplateDraft.anchorStepId));
-                    bar.title = `${formatSchedulePreviewDate(task.plannedStart)} – ${formatSchedulePreviewDate(task.plannedFinish)} · ${task.durationWorkingDays} ngày làm việc`;
+                    bar.title = t('admin.schedule.barTitle', {
+                        start: formatSchedulePreviewDate(task.plannedStart),
+                        finish: formatSchedulePreviewDate(task.plannedFinish),
+                        duration: task.durationWorkingDays
+                    }, `${formatSchedulePreviewDate(task.plannedStart)} – ${formatSchedulePreviewDate(task.plannedFinish)} · ${task.durationWorkingDays} ngày làm việc`);
                     const barLabel = document.createElement('span');
                     barLabel.className = 'admin-schedule-gantt-bar-label';
-                    barLabel.textContent = `${task.durationWorkingDays} ngày`;
+                    barLabel.textContent = `${task.durationWorkingDays} ${t('admin.schedule.day', {}, 'ngày')}`;
                     const resize = document.createElement('button');
                     resize.type = 'button';
                     resize.className = 'admin-schedule-gantt-resize';
-                    resize.setAttribute('aria-label', `Đổi thời lượng Bước ${task.id}`);
+                    resize.setAttribute('aria-label', t('admin.schedule.resizeAria', { step: task.id }, `Đổi thời lượng Bước ${task.id}`));
                     bar.append(barLabel, resize);
                     bindGanttBar(bar, String(task.id), preview, calendar, timelineDaySpan);
                     track.append(bar);
@@ -1250,8 +1273,8 @@
                 return row;
             });
             [
-                ['is-anchor', 'Đang thực hiện'],
-                ['is-template', 'Chưa bắt đầu']
+                ['is-anchor', t('admin.schedule.legend.inProgress', {}, 'Đang thực hiện')],
+                ['is-template', t('admin.schedule.legend.notStarted', {}, 'Chưa bắt đầu')]
             ].forEach(([tone, text]) => {
                 const item = document.createElement('span');
                 item.className = 'admin-schedule-gantt-legend-item';
@@ -1262,10 +1285,10 @@
             });
             const dependencyLegendFS = document.createElement('span');
             dependencyLegendFS.className = 'admin-schedule-gantt-legend-dependencies';
-            dependencyLegendFS.textContent = 'FS: Kết thúc – Bắt đầu';
+            dependencyLegendFS.textContent = t('admin.schedule.legend.fs', {}, 'FS: Kết thúc – Bắt đầu');
             const dependencyLegendSS = document.createElement('span');
             dependencyLegendSS.className = 'admin-schedule-gantt-legend-dependencies';
-            dependencyLegendSS.textContent = 'SS: Bắt đầu – Bắt đầu';
+            dependencyLegendSS.textContent = t('admin.schedule.legend.ss', {}, 'SS: Bắt đầu – Bắt đầu');
             elements.scheduleTemplateGanttLegend.append(dependencyLegendFS, dependencyLegendSS);
             elements.scheduleTemplateGantt.replaceChildren(axis, ...rows);
             const links = renderScheduleTemplateGanttLinks(
@@ -1279,7 +1302,7 @@
             );
             elements.scheduleTemplateGantt.prepend(links);
         } catch (error) {
-            elements.scheduleTemplateGantt.textContent = error?.message || 'Mẫu tiến độ không hợp lệ.';
+            elements.scheduleTemplateGantt.textContent = error?.message || t('admin.schedule.invalid', {}, 'Mẫu tiến độ không hợp lệ.');
         }
     }
 
@@ -1305,7 +1328,11 @@
             const revision = Number(item.revision);
             const option = document.createElement('option');
             option.value = String(revision);
-            option.textContent = `Revision ${revision}${revision === current ? ' · Đang áp dụng' : item.unavailable ? ' · Không còn trong lịch sử' : ''}`;
+            option.textContent = revision === current
+                ? t('admin.schedule.currentRevision', { revision }, `Revision ${revision} · Đang áp dụng`)
+                : item.unavailable
+                    ? t('admin.schedule.unavailableRevision', { revision }, `Revision ${revision} · Không còn trong lịch sử`)
+                    : t('admin.schedule.revision', { revision }, `Revision ${revision}`);
             option.title = String(item.reason || '');
             return option;
         }));
@@ -1315,8 +1342,8 @@
 
     function renderScheduleTemplateEditor() {
         if (!scheduleTemplateDraft) return;
-        elements.scheduleTemplateName.textContent = scheduleTemplateDraft.name || 'Mẫu tiến độ mặc định';
-        elements.scheduleTemplateRevision.textContent = `Revision ${Number(scheduleTemplate?.revision || 0)}`;
+        elements.scheduleTemplateName.textContent = scheduleTemplateDraft.name || t('admin.schedule.defaultName', {}, 'Mẫu tiến độ mặc định');
+        elements.scheduleTemplateRevision.textContent = t('admin.schedule.revision', { revision: Number(scheduleTemplate?.revision || 0) }, `Revision ${Number(scheduleTemplate?.revision || 0)}`);
         renderScheduleTemplateRevisions();
         renderScheduleTemplateRoadmapRevisions();
         renderScheduleTemplateAnchor();
@@ -1337,11 +1364,13 @@
         const currentRevision = Number(scheduleTemplate?.revision || 0);
         const revisions = scheduleTemplateRevisions.length
             ? scheduleTemplateRevisions
-            : [{ revision: currentRevision, reason: 'Đang áp dụng' }];
+            : [{ revision: currentRevision, reason: t('admin.schedule.currentRevision', { revision: currentRevision }, `Revision ${currentRevision} · Đang áp dụng`) }];
         elements.scheduleTemplateRevisionSelect.replaceChildren(...revisions.map(item => {
             const option = document.createElement('option');
             option.value = String(item.revision);
-            option.textContent = `Revision ${item.revision}${Number(item.revision) === currentRevision ? ' · Đang áp dụng' : ''}`;
+            option.textContent = Number(item.revision) === currentRevision
+                ? t('admin.schedule.currentRevision', { revision: item.revision }, `Revision ${item.revision} · Đang áp dụng`)
+                : t('admin.schedule.revision', { revision: item.revision }, `Revision ${item.revision}`);
             option.title = String(item.reason || '');
             return option;
         }));
@@ -1358,7 +1387,7 @@
         elements.scheduleTemplateEditor.hidden = true;
         elements.scheduleTemplateAnchorField.hidden = true;
         elements.scheduleTemplateAnchor.disabled = true;
-        setButtonBusy(elements.refreshScheduleTemplateButton, true, 'Đang tải…');
+        setButtonBusy(elements.refreshScheduleTemplateButton, true, t('admin.schedule.loadingBusy', {}, 'Đang tải…'));
         try {
             const [result, revisions, roadmapRevisions] = await Promise.all([
                 client.call('getDefaultScheduleTemplate', {}),
@@ -1391,12 +1420,12 @@
         if (!scheduleTemplateDraft || !scheduleTemplateIsDirty()) return;
         const reason = elements.scheduleTemplateReason.value.trim();
         if (reason.length < 5 || reason.length > 500) {
-            setScheduleTemplateError('Vui lòng nhập lý do cập nhật từ 5 đến 500 ký tự.');
+            setScheduleTemplateError(t('admin.schedule.reasonRangeError', {}, 'Vui lòng nhập lý do cập nhật từ 5 đến 500 ký tự.'));
             elements.scheduleTemplateReason.focus();
             return;
         }
         setScheduleTemplateError('');
-        setButtonBusy(elements.saveScheduleTemplateButton, true, 'Đang lưu…');
+        setButtonBusy(elements.saveScheduleTemplateButton, true, t('admin.schedule.savingBusy', {}, 'Đang lưu…'));
         try {
             const saved = await client.call('saveDefaultScheduleTemplate', {
                 template: scheduleTemplatePayload(),
@@ -1408,7 +1437,7 @@
             scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
             elements.scheduleTemplateReason.value = '';
             renderScheduleTemplateEditor();
-            showToast(`Đã lưu mẫu tiến độ revision ${saved.revision}. Dự án đã có không bị thay đổi.`, 'success');
+            showToast(t('admin.schedule.savedToast', { revision: saved.revision }, `Đã lưu mẫu tiến độ revision ${saved.revision}. Dự án đã có không bị thay đổi.`), 'success');
         } catch (error) {
             setScheduleTemplateError(apiErrorMessage(error));
         } finally {
@@ -1422,7 +1451,7 @@
         const current = Number(scheduleTemplate?.revision || 0);
         if (!Number.isInteger(selected) || selected < 1 || selected === current) return;
         const historical = await client.call('getDefaultScheduleTemplateRevision', { revision: selected });
-        const reason = `Áp dụng lại revision mẫu tiến độ ${selected}.`;
+        const reason = t('admin.schedule.reapplyReason', { revision: selected }, `Áp dụng lại revision mẫu tiến độ ${selected}.`);
         const saved = await client.call('saveDefaultScheduleTemplate', {
             template: historical,
             expectedRevision: current,
@@ -1432,18 +1461,18 @@
         scheduleTemplateDraft = cloneScheduleTemplate(saved);
         scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
         renderScheduleTemplateEditor();
-        showToast(`Đã áp dụng revision mẫu tiến độ ${selected}.`, 'success');
+        showToast(t('admin.schedule.appliedToast', { revision: selected }, `Đã áp dụng revision mẫu tiến độ ${selected}.`), 'success');
     }
 
     async function deleteScheduleTemplateRevision() {
         const selected = Number(elements.scheduleTemplateRevisionSelect.value);
         const current = Number(scheduleTemplate?.revision || 0);
         if (!Number.isInteger(selected) || selected < 1 || selected === current) return;
-        if (!window.confirm('Xóa revision mẫu tiến độ cũ này? Dự án đã tạo không bị ảnh hưởng.')) return;
+        if (!window.confirm(t('admin.schedule.deleteConfirm', {}, 'Xóa revision mẫu tiến độ cũ này? Dự án đã tạo không bị ảnh hưởng.'))) return;
         await client.call('deleteDefaultScheduleTemplateRevision', { revision: selected });
         scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
         renderScheduleTemplateEditor();
-        showToast('Đã xóa revision cũ.', 'success');
+        showToast(t('admin.schedule.deletedToast', {}, 'Đã xóa revision cũ.'), 'success');
     }
 
     function normalizeRolePolicy(raw) {
@@ -2435,6 +2464,7 @@
             if (currentMember) renderCurrentUser();
             renderMembers();
             if (rolePoliciesLoaded) renderRolePolicyEditor();
+            if (scheduleTemplateLoaded) renderScheduleTemplateEditor();
         });
         try {
             client.init();

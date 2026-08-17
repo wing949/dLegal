@@ -17,18 +17,18 @@
     <!-- FontAwesome for Icons -->
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
 
-    <link rel="stylesheet" href="assets/css/00-design-tokens.css?v=20260731-01">
-    <link rel="stylesheet" href="assets/css/00-base.css?v=20260815-01">
-    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260811-03">
-    <link rel="stylesheet" href="assets/css/20-library.css?v=20260811-01">
-    <link rel="stylesheet" href="assets/css/30-roadmap.css?v=20260730-05">
-    <link rel="stylesheet" href="assets/css/40-print-forms.css">
-    <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260728-04">
-    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260811-03">
-    <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260708-03">
-    <link rel="stylesheet" href="assets/css/90-project-workflow.css?v=20260811-01">
-    <link rel="stylesheet" href="assets/css/90-internal-directory.css?v=20260806-16">
-    <link rel="stylesheet" href="assets/css/app-auth-gate.css?v=20260717-01">
+    <link rel="stylesheet" href="assets/css/00-design-tokens.css?v=20260817-01">
+    <link rel="stylesheet" href="assets/css/00-base.css?v=20260817-02">
+    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260817-01">
+    <link rel="stylesheet" href="assets/css/20-library.css?v=20260817-01">
+    <link rel="stylesheet" href="assets/css/30-roadmap.css?v=20260817-01">
+    <link rel="stylesheet" href="assets/css/40-print-forms.css?v=20260817-01">
+    <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260817-01">
+    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260817-01">
+    <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260817-01">
+    <link rel="stylesheet" href="assets/css/90-project-workflow.css?v=20260817-01">
+    <link rel="stylesheet" href="assets/css/90-internal-directory.css?v=20260817-01">
+    <link rel="stylesheet" href="assets/css/app-auth-gate.css?v=20260817-01">
 
 </head>
 
@@ -536,24 +536,24 @@
         <main class="main-content-panel">
             <section class="module-hero">
                 <div>
-                    <h2>Thư viện văn bản pháp lý dự án</h2>
-                    <p>Tra cứu nhanh văn bản theo số hiệu, lĩnh vực, hiệu lực và phần căn cứ đang được dùng trong quy
+                    <h2 data-i18n="library.title">Thư viện văn bản pháp lý dự án</h2>
+                    <p data-i18n="library.description">Tra cứu nhanh văn bản theo số hiệu, lĩnh vực, hiệu lực và phần căn cứ đang được dùng trong quy
                         trình nội bộ.</p>
                 </div>
-                <div class="library-hero-filters" aria-label="Bộ lọc thư viện văn bản">
+                <div class="library-hero-filters" aria-label="Bộ lọc thư viện văn bản" data-i18n-aria-label="library.filtersAria">
                     <div class="library-filter-control library-filter-search">
                         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                         <input type="search" id="libSearchInput" name="legal-library-search"
-                            placeholder="Tìm số hiệu, từ khóa…" aria-label="Tìm trong thư viện văn bản"
+                            placeholder="Tìm số hiệu, từ khóa…" data-i18n-placeholder="library.searchPlaceholder" aria-label="Tìm trong thư viện văn bản" data-i18n-aria-label="library.searchAria"
                             autocomplete="off" spellcheck="false" oninput="handleLibSearch()">
                     </div>
                     <select id="libFieldSelect" class="library-filter-control" onchange="filterLibraryField(this.value)"
-                        aria-label="Lọc theo lĩnh vực">
-                        <option value="all">Tất cả lĩnh vực</option>
+                        aria-label="Lọc theo lĩnh vực" data-i18n-aria-label="library.fieldFilterAria">
+                        <option value="all" data-i18n="library.allFields">Tất cả lĩnh vực</option>
                     </select>
                     <select id="libTypeSelect" class="library-filter-control" onchange="filterLibraryType(this.value)"
-                        aria-label="Lọc theo loại văn bản">
-                        <option value="all">Tất cả loại văn bản</option>
+                        aria-label="Lọc theo loại văn bản" data-i18n-aria-label="library.typeFilterAria">
+                        <option value="all" data-i18n="library.allTypes">Tất cả loại văn bản</option>
                         <option value="Luật">Luật</option>
                         <option value="Nghị định">Nghị định</option>
                         <option value="Nghị quyết">Nghị quyết</option>
@@ -564,7 +564,7 @@
                     </select>
                     <button type="button" class="law-open-btn library-upload-btn" id="libraryUploadTrigger"
                         data-shared-upload-trigger data-shared-upload-scope="library" hidden>
-                        <i class="fa-solid fa-upload" aria-hidden="true"></i> Thêm văn bản
+                        <i class="fa-solid fa-upload" aria-hidden="true"></i> <span data-i18n="library.addDocument">Thêm văn bản</span>
                     </button>
                 </div>
             </section>
@@ -573,15 +573,15 @@
                 <table class="custom-table" id="libraryTable">
                     <thead>
                         <tr>
-                            <th style="width: 40px;">STT</th>
-                            <th style="width: 110px; white-space: nowrap;">Số hiệu</th>
-                            <th style="width: 80px; white-space: nowrap;">Loại</th>
-                            <th style="min-width: 200px; max-width: 380px;">Tên văn bản</th>
-                            <th style="width: 110px; white-space: nowrap;">Lĩnh vực</th>
-                            <th style="width: 150px; white-space: nowrap;">Căn cứ</th>
-                            <th style="width: 85px; white-space: nowrap;">Ban hành</th>
-                            <th style="width: 85px; white-space: nowrap;">Hiệu lực</th>
-                            <th style="width: 95px; text-align: center; white-space: nowrap;">Tra cứu</th>
+                            <th style="width: 40px;" data-i18n="library.column.no">STT</th>
+                            <th style="width: 110px; white-space: nowrap;" data-i18n="library.column.number">Số hiệu</th>
+                            <th style="width: 80px; white-space: nowrap;" data-i18n="library.column.type">Loại</th>
+                            <th style="min-width: 200px; max-width: 380px;" data-i18n="library.column.title">Tên văn bản</th>
+                            <th style="width: 110px; white-space: nowrap;" data-i18n="library.column.field">Lĩnh vực</th>
+                            <th style="width: 150px; white-space: nowrap;" data-i18n="library.column.basis">Căn cứ</th>
+                            <th style="width: 85px; white-space: nowrap;" data-i18n="library.column.issueDate">Ban hành</th>
+                            <th style="width: 85px; white-space: nowrap;" data-i18n="library.column.effectiveDate">Hiệu lực</th>
+                            <th style="width: 95px; text-align: center; white-space: nowrap;" data-i18n="library.column.lookup">Tra cứu</th>
                         </tr>
                     </thead>
                     <tbody id="libraryTableBody">
@@ -589,6 +589,8 @@
                     </tbody>
                 </table>
             </div>
+            <nav class="library-pagination" id="libraryPagination" aria-label="Phân trang thư viện văn bản"
+                data-i18n-aria-label="library.pagination.navAria" hidden></nav>
         </main>
     </div>
 
@@ -943,16 +945,16 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
     <script src="assets/js/i18n.js?v=20260812-07"></script>
-    <script src="assets/js/i18n-app-catalog.js?v=20260812-10"></script>
-    <script src="assets/js/i18n-roadmap-catalog.js?v=20260812-01"></script>
+    <script src="assets/js/i18n-app-catalog.js?v=20260817-04"></script>
+    <script src="assets/js/i18n-roadmap-catalog.js?v=20260817-01"></script>
     <script src="assets/js/i18n-project-workflow-catalog.js?v=20260812-01"></script>
     <script src="assets/js/firebase-config.js?v=20260723-05"></script>
     <script type="module" src="assets/js/app-session-entry.mjs?v=20260729-02"></script>
     <script src="assets/js/firebase-sync.js?v=20260811-04"></script>
     <script src="assets/js/auth-ui.js?v=20260729-01"></script>
 
-    <script src="assets/js/data/roadmap-steps.js?v=20260716-01"></script>
-    <script src="assets/js/data/project-workflow-catalog.js?v=20260813-01"></script>
+    <script src="assets/js/data/roadmap-steps.js?v=20260817-01"></script>
+    <script src="assets/js/data/project-workflow-catalog.js?v=20260817-01"></script>
     <script src="assets/js/data/project-requirements.js?v=20260814-01"></script>
     <script src="assets/js/data/legal-docs.js?v=20260716-02"></script>
     <script src="assets/js/data/legal-basis-extracts.js"></script>
@@ -961,11 +963,12 @@
     <script src="assets/js/schedule-engine.js?v=20260715-01"></script>
     <script src="assets/js/schedule-template.js?v=20260810-01"></script>
     <script src="assets/js/schedule-manager.js?v=20260812-03"></script>
-    <script src="assets/js/core.js?v=20260812-01"></script>
-    <script src="assets/js/tracker.js?v=20260812-04"></script>
-    <script src="assets/js/roadmap.js?v=20260730-05"></script>
-    <script src="assets/js/library.js?v=20260803-03"></script>
-    <script src="assets/js/internal-data.js?v=20260805-09"></script>
+    <script src="assets/js/ui-state.js?v=20260817-02"></script>
+    <script src="assets/js/core.js?v=20260817-02"></script>
+    <script src="assets/js/tracker.js?v=20260817-02"></script>
+    <script src="assets/js/roadmap.js?v=20260817-01"></script>
+    <script src="assets/js/library.js?v=20260817-04"></script>
+    <script src="assets/js/internal-data.js?v=20260817-01"></script>
     <script src="assets/js/shared-resource-upload.js?v=20260812-01"></script>
     <script src="assets/js/app-intelligence.js?v=20260728-03"></script>
     <script src="assets/js/chatbot.js?v=20260729-04"></script>

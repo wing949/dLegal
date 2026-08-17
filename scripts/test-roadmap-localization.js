@@ -18,7 +18,7 @@ function loadTrackerWorkItems() {
   const source = fs.readFileSync("assets/js/tracker.js", "utf8");
   const match = source.match(/const STEP_DOCUMENTS = ([\s\S]*?);\r?\n\r?\nconst TRACKER_STEP_IDS/);
   assert.ok(match, "Không đọc được danh sách đầu việc chuẩn.");
-  const sandbox = {};
+  const sandbox = { window: {} };
   vm.createContext(sandbox);
   vm.runInContext(`globalThis.__items = ${match[1]}`, sandbox, { filename: "assets/js/tracker.js" });
   return sandbox.__items;

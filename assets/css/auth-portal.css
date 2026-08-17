@@ -1,17 +1,17 @@
 :root {
-    --auth-blue: #2f6df6;
-    --auth-blue-dark: #1f55d5;
-    --auth-blue-soft: #eef4ff;
-    --auth-ink: #0f172a;
-    --auth-text: #334155;
-    --auth-muted: #64748b;
-    --auth-border: #dbe5f3;
-    --auth-surface: #ffffff;
-    --auth-page: #f4f7fb;
-    --auth-success: #0f8a5f;
-    --auth-warning: #b86908;
-    --auth-danger: #dc2626;
-    --auth-shadow: 0 24px 70px rgba(15, 35, 75, 0.14);
+    --auth-blue: var(--accent-blue, #2f6df6);
+    --auth-blue-dark: color-mix(in srgb, var(--accent-blue, #2f6df6) 80%, black);
+    --auth-blue-soft: color-mix(in srgb, var(--accent-blue, #2f6df6) 12%, transparent);
+    --auth-ink: var(--text-primary, #0f172a);
+    --auth-text: var(--text-secondary, #334155);
+    --auth-muted: var(--text-muted, #64748b);
+    --auth-border: var(--panel-border, rgba(0, 0, 0, 0.08));
+    --auth-surface: var(--panel-bg, #ffffff);
+    --auth-page: var(--bg-color, #f4f7fb);
+    --auth-success: var(--accent-green, #0f8a5f);
+    --auth-warning: var(--accent-orange, #b86908);
+    --auth-danger: var(--accent-red, #dc2626);
+    --auth-shadow: var(--shadow-lg, 0 24px 70px rgba(15, 35, 75, 0.14));
     color-scheme: light;
 }
 
@@ -435,22 +435,24 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .auth-button-secondary {
     border-color: var(--auth-border);
     color: var(--auth-text);
-    background: #fff;
+    background: var(--auth-surface);
 }
 
 .auth-button-secondary:hover:not(:disabled) {
-    border-color: #b9c9e2;
-    background: #f8faff;
+    border-color: var(--auth-blue);
+    background: var(--auth-blue-soft);
+    color: var(--auth-blue);
 }
 
 .auth-button-danger {
-    border-color: #fecaca;
-    color: #b91c1c;
-    background: #fff7f7;
+    border-color: color-mix(in srgb, var(--auth-danger) 30%, transparent);
+    color: var(--auth-danger);
+    background: color-mix(in srgb, var(--auth-danger) 12%, transparent);
 }
 
 .auth-button-danger:hover:not(:disabled) {
-    background: #fff0f0;
+    background: var(--auth-danger);
+    color: #ffffff;
 }
 
 .auth-button-quiet {
@@ -1300,7 +1302,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .auth-toast-region {
     position: fixed;
-    z-index: 1000;
+    z-index: var(--z-popover);
     right: 18px;
     bottom: 18px;
     display: grid;
@@ -2140,9 +2142,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     gap: 8px;
     padding: 0 8px;
-    border: 1px dashed #bfdbfe;
+    border: 1px dashed color-mix(in srgb, var(--auth-blue) 40%, var(--auth-border));
     border-radius: var(--radius-control);
-    background: #eff6ff;
+    background: var(--auth-blue-soft);
     color: var(--auth-muted);
     cursor: pointer;
     transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
@@ -2152,7 +2154,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-governance-file-control:hover,
 .admin-governance-file-picker:focus-within .admin-governance-file-control {
     border-color: var(--auth-blue);
-    background: #dbeafe;
+    background: var(--auth-blue-soft);
 }
 
 .admin-governance-file-picker:focus-within .admin-governance-file-control {
@@ -2166,9 +2168,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     justify-content: center;
     padding: 0 8px;
-    border: 1px solid #bfdbfe;
+    border: 1px solid color-mix(in srgb, var(--auth-blue) 30%, transparent);
     border-radius: var(--radius-control);
-    background: #dbeafe;
+    background: var(--auth-blue-soft);
     color: var(--auth-blue);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
@@ -2180,10 +2182,6 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-color: var(--auth-blue);
     background: var(--auth-blue);
     color: #fff;
-}
-
-.admin-governance-table .admin-governance-row-actions {
-    justify-content: flex-end;
 }
 
 .admin-governance-roadmap-detail-row > td {
@@ -3192,7 +3190,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: inline-block;
     width: 12px;
     height: 12px;
-    border-radius: 2px;
+    border-radius: var(--radius-indicator);
 }
 
 .admin-schedule-gantt-legend-item i.is-anchor {
@@ -3590,7 +3588,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
         flex: 1;
         min-height: 38px;
         border: 0;
-        border-radius: 6px;
+        border-radius: var(--radius-card);
         color: var(--auth-muted);
         background: transparent;
         cursor: pointer;

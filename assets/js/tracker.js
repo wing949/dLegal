@@ -364,7 +364,7 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
             key: "submission",
             completionRequirement: "final_result",
             templateRef: "Mẫu số 05, 07 Phụ lục III",
-            legalRef: "Thông tư 43/2025/TT-BXD",
+            legalRef: "Thông tư 16/2025/TT-BXD",
             note: "Dự án trong KCN/CCN đã có quy hoạch phân khu thường không phải lập Nhiệm vụ quy hoạch.",
             templateFiles: [
                 {
@@ -384,7 +384,7 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
             text: "Dự thảo quyết định phê duyệt Quy hoạch tổng mặt bằng hoặc quy hoạch chi tiết xây dựng của cơ quan chuyên môn",
             key: "draft_approval",
             templateRef: "Mẫu số 08 Phụ lục III",
-            legalRef: "Thông tư 43/2025/TT-BXD",
+            legalRef: "Thông tư 16/2025/TT-BXD",
             templateFiles: [
                 {
                     label: "Mẫu 08 - Quyết định phê duyệt quy hoạch đô thị và nông thôn",
@@ -404,7 +404,7 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
             key: "infra_submission",
             completionRequirement: "final_result",
             templateRef: "Mẫu HTKT",
-            legalRef: "Hồ sơ đấu nối"
+            legalRef: "Điểm đ khoản 2 Điều 35 NĐ 217/2026/NĐ-CP"
         },
         { text: "Bản vẽ thỏa thuận TMB và đấu nối HTKT", key: "infra_drawings" }
     ],
@@ -512,7 +512,7 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
     ],
     7: [
         {
-            text: "Văn bản đề nghị thẩm duyệt thiết kế về phòng cháy và chữa cháy",
+            text: "Văn bản đề nghị thẩm định thiết kế về phòng cháy và chữa cháy",
             key: "fire_request",
             templateRef: "Mẫu PC11",
             legalRef: "Nghị định 105/2025/NĐ-CP"
@@ -581,15 +581,15 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
         { text: "Văn bản thỏa thuận, xác nhận về việc đấu nối hạ tầng kỹ thuật của dự án (điện, nước, giao thông...)", key: "permit_technical_infrastructure_connection_agreement" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
-        { text: "DTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường", key: "env_permit" },
+        { text: "ĐTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường", key: "env_permit" },
         { text: "Thẩm định thiết kế hệ thống PCCC kèm bản vẽ thẩm định", key: "fire_approval" },
         { text: "Thông báo khởi công gửi cơ quan thẩm quyền", key: "start_notice" }
     ],
     9: [
         { text: "Hồ sơ quản lý chất lượng công trình", key: "quality_docs" },
         { text: "Hồ sơ hoàn công", key: "as_built_drawings" },
-        { text: "Văn bản chấp thuận nghiệm thu PCCC", key: "fire_acceptance" },
-        { text: "Giấy phép/Văn bản chấp thuận nghiệm thu bảo vệ môi trường", key: "env_acceptance" },
+        { text: "Văn bản nghiệm thu về PCCC của Chủ đầu tư (Mẫu PC18 NĐ 105/2025 / NQ 66.18)", key: "fire_acceptance" },
+        { text: "Báo cáo kết quả vận hành thử nghiệm công trình xử lý chất thải theo GPMT", key: "env_acceptance" },
         { text: "Báo cáo kết quả kiểm tra công tác nghiệm thu của Cơ quan chuyên môn", key: "inspection_report" },
         { text: "Bàn giao đưa công trình vào vận hành", key: "handover" }
     ]
@@ -895,9 +895,9 @@ async function ensureProjectCreationScheduleTemplate({ force = false } = {}) {
 }
 
 const trackerMyWorkState = {
-    status: 'open',
-    projectId: 'all',
-    query: ''
+    status: window.DLegalUiState?.readUiState?.(window.location.search)?.myWorkStatus || 'open',
+    projectId: window.DLegalUiState?.readUiState?.(window.location.search)?.myWorkProject || 'all',
+    query: window.DLegalUiState?.readUiState?.(window.location.search)?.myWorkQuery || ''
 };
 
 function getProjectWorkItemScheduleHydrationState(projectId) {
@@ -1291,7 +1291,7 @@ function renderProjectDetailToolbar(project) {
                 <button class="action-btn-custom" onclick="exportProjectReport(${getInlineJavaScriptLiteral(project.id)})">
                     <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('project.action.exportReport', 'Xuất báo cáo'))}
                 </button>
-                ${canDeleteTrackedProject() ? `<button class="action-btn-custom" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})" style="border-color:#ffb4ae; color:var(--accent-red);">
+                ${canDeleteTrackedProject() ? `<button class="action-btn-custom tracker-danger-outline" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})">
                     <i class="fa-solid fa-trash" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('project.action.deleteProject', 'Xóa dự án'))}
                 </button>` : ''}
             </div>
@@ -2403,7 +2403,7 @@ function renderTrackerPersonalDashboard() {
                         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                         <input id="trackerMyWorkSearchInput" type="search"
                                value="${escapeHtml(trackerMyWorkState.query)}"
-                               placeholder="Tìm dự án, thủ tục, đầu việc..."
+                               placeholder="Tìm dự án, thủ tục, đầu việc…"
                                oninput="updateTrackerMyWorkFilter('query', this.value)">
                     </label>
                     <select aria-label="Lọc dự án của tôi" onchange="updateTrackerMyWorkFilter('projectId', this.value)">
@@ -2448,6 +2448,11 @@ function renderTrackerPersonalDashboard() {
 function updateTrackerMyWorkFilter(field, value) {
     if (!Object.prototype.hasOwnProperty.call(trackerMyWorkState, field)) return;
     trackerMyWorkState[field] = String(value || '');
+    window.DLegalUiState?.replaceUiState?.({
+        myWorkStatus: trackerMyWorkState.status,
+        myWorkProject: trackerMyWorkState.projectId,
+        myWorkQuery: trackerMyWorkState.query
+    });
     renderTrackerMyWorkRows();
 }
 
@@ -3962,6 +3967,7 @@ function renderTracker() {
 function setTrackerDashboardScope(scope) {
     trackerDashboardScope = scope === 'mine' ? 'mine' : 'portfolio';
     localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
+    window.DLegalUiState?.replaceUiState?.({ scope: trackerDashboardScope, tab: 'tracker' });
     updateTrackerDashboardScopeUI();
     updateTrackerOverviewModeUI();
     if (trackerDashboardScope === 'mine') renderTrackerPersonalDashboard();
@@ -4006,7 +4012,7 @@ function updateTrackerOverviewModeUI() {
     if (btn) {
         btn.hidden = !isTrackerTab || isPersonalScope;
         btn.classList.toggle('active', isTrackerTab && isChartMode && !isPersonalScope);
-        btn.title = isChartMode ? 'Chuyển sang dạng chi tiết' : 'Chuyển sang dạng biểu đồ';
+        btn.title = projectWorkflowStaticText(isChartMode ? 'Chuyển sang dạng chi tiết' : 'Chuyển sang dạng biểu đồ');
         btn.setAttribute('aria-label', btn.title);
     }
     if (icon) {
@@ -4777,7 +4783,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
                                     <div class="tracker-chart-risk-list">
                                         ${riskRows.map(row => `
                                             <button type="button" class="tracker-chart-risk-item" onclick="${row.action}" aria-label="Lọc ${escapeHtml(row.label)}">
-                                                <i style="background:${row.color}" aria-hidden="true"></i>
+                                                <i style="--legend-color:${row.color}" aria-hidden="true"></i>
                                                 <span>${row.label}</span>
                                                 <strong>${formatCompact(row.value)}</strong>
                                             </button>
@@ -5170,10 +5176,10 @@ function renderPriorityActionCenter() {
         if (thead) {
             thead.innerHTML = `
                         <tr>
-                            <th style="width: 120px;">Tình trạng</th>
-                            <th style="width: 300px;">Dự án</th>
+                            <th class="priority-col-status">Tình trạng</th>
+                            <th class="priority-col-project">Dự án</th>
                             <th>Việc cần xử lý</th>
-                            <th style="width: 120px;">Hạn xử lý</th>
+                            <th class="priority-col-deadline">Hạn xử lý</th>
                         </tr>
                     `;
         }
@@ -5189,7 +5195,7 @@ function renderPriorityActionCenter() {
                         <td><span class="status-badge ${getStatusBadgeClass(row.status)}">${urgency}</span></td>
                         <td><strong>${escapeHtml(row.proj.name)}</strong></td>
                         <td>${renderTaskCell(taskText)}</td>
-                        <td><strong style="color: ${row.days < 0 ? 'var(--accent-red)' : 'var(--text-primary)'}">${escapeHtml(sla)}</strong></td>
+                        <td><strong class="priority-sla ${row.days < 0 ? 'priority-sla--overdue' : ''}">${escapeHtml(sla)}</strong></td>
                     </tr>
                 `;
     }).join('');
@@ -5317,7 +5323,7 @@ function collectVisibleLegalTasks(step, context = getSimulationContext()) {
 }
 
 function renderBasisCell(basis) {
-    if (!basis) return `<span style="color:var(--text-muted)">${escapeHtml(projectWorkflowText('roadmap.unlinkedBasis', 'Chưa gắn căn cứ riêng'))}</span>`;
+    if (!basis) return `<span class="law-basis-empty">${escapeHtml(projectWorkflowText('roadmap.unlinkedBasis', 'Chưa gắn căn cứ riêng'))}</span>`;
     return `
                 <span class="law-basis-cell">${escapeHtml(projectWorkflowStaticText(basis))}</span>
                 <button type="button" class="basis-popup-btn" onclick="event.stopPropagation(); openBasisPopup('${encodeURIComponent(basis)}')" title="Xem đầy đủ căn cứ pháp lý">
@@ -5933,7 +5939,7 @@ function renderProjectWorkItemActionControl(project, step, item, itemIndex, reco
 
     if (item.isCustom) {
         return `
-            <div class="pwi-work-action-group" style="display:inline-flex; align-items:center; gap:6px;">
+            <div class="pwi-work-action-group">
                 ${standardAction}
                 <button type="button" class="pwi-work-action pwi-work-action--danger"
                         title="Xóa đầu việc tùy chỉnh này"
@@ -6247,7 +6253,7 @@ function renderComplianceStepChecklist(project, step, state) {
         return `
             <tr class="pwi-work-row pwi-work-row--${statusMeta.tone} ${isLocked ? 'pwi-work-row--locked' : ''} ${comment?.text ? 'pwi-work-row--has-comment' : ''}" data-work-item-id="${escapeHtml(record.id)}">
                 ${isDeleteMode ? `
-                    <td class="pwi-work-select-cell" style="width:44px; text-align:center; vertical-align:middle;">
+                    <td class="pwi-work-select-cell">
                         <input type="checkbox"
                                class="pwi-delete-item-checkbox"
                                data-item-index="${idx}"
@@ -6262,7 +6268,6 @@ function renderComplianceStepChecklist(project, step, state) {
                                    class="pwi-edit-item-title-input"
                                    data-item-index="${idx}"
                                    value="${escapeHtml(item.text)}"
-                                   style="width:100%; max-width:540px; padding:6px 10px; border:1px solid var(--accent-blue); border-radius:var(--radius-control); font:inherit; font-size:var(--font-size-base); font-weight:var(--font-weight-semibold); background:var(--card-bg); color:var(--text-primary);"
                                    onclick="event.stopPropagation();">
                         ` : `
                             <button type="button" class="pwi-work-title-button" onclick="event.stopPropagation(); openProjectWorkItemDrawer(${getInlineJavaScriptLiteral(project.id)}, ${step.id}, ${idx});" aria-label="Mở chi tiết đầu việc: ${escapeHtml(item.text)}" title="Mở chi tiết đầu việc">
@@ -6344,7 +6349,7 @@ function renderComplianceStepChecklist(project, step, state) {
                     <table class="pwi-work-table ${isAdjustingSchedule ? 'is-schedule-editing' : ''} ${isDeleteMode ? 'is-delete-mode' : ''}">
                         <caption class="pwi-visually-hidden">Danh sách đầu việc: ${escapeHtml(getTrackerStepTitle(step))}</caption>
                         <colgroup>
-                            ${isDeleteMode ? '<col class="pwi-work-col-select" style="width:44px;">' : ''}
+                            ${isDeleteMode ? '<col class="pwi-work-col-select">' : ''}
                             <col class="pwi-work-col-index">
                             <col class="pwi-work-col-title">
                             <col class="pwi-work-col-assignee">
@@ -6355,7 +6360,7 @@ function renderComplianceStepChecklist(project, step, state) {
                         </colgroup>
                         <thead>
                             <tr>
-                                ${isDeleteMode ? '<th scope="col" style="width:44px; text-align:center;"><input type="checkbox" aria-label="Chọn tất cả" title="Chọn tất cả đầu việc tùy chỉnh" onchange="toggleSelectAllDeleteItems(this)"></th>' : ''}
+                                ${isDeleteMode ? '<th scope="col" class="pwi-work-select-head"><input type="checkbox" aria-label="Chọn tất cả" title="Chọn tất cả đầu việc tùy chỉnh" onchange="toggleSelectAllDeleteItems(this)"></th>' : ''}
                                 <th scope="col">STT</th>
                                 <th scope="col">Đầu việc</th>
                                 <th scope="col">Người phụ trách</th>
@@ -6478,7 +6483,7 @@ function renderComplianceRoadmap(project, status) {
                                     <span class="compliance-detail-progress-circle-text">${selectedStep.id}</span>
                                 </div>
                                 <div>
-                                    <h3 style="margin:0 0 4px 0;">${escapeHtml(getTrackerStepTitle(selectedStep))}</h3>
+                                    <h3 class="compliance-detail-title">${escapeHtml(getTrackerStepTitle(selectedStep))}</h3>
                                     <p class="compliance-detail-summary">
                                         <span>${escapeHtml(projectWorkflowText('projectWorkflow.recordCount', `${selectedState.items.length} hồ sơ`, { count: selectedState.items.length }))}</span>
                                         <span class="compliance-detail-summary-separator" aria-hidden="true">·</span>
@@ -6525,7 +6530,7 @@ function renderComplianceRoadmap(project, status) {
                         <div class="pending-docs-panel compliance-detail-docs">
                             <div class="pending-docs-head">
                             <span>${escapeHtml(projectWorkflowText('projectWorkflow.workItemListCount', `Danh sách đầu việc (${selectedState.items.length})`, { count: selectedState.items.length }))}</span>
-                                <div class="pending-docs-actions" style="display:inline-flex; align-items:center; gap:8px;">
+                                <div class="pending-docs-actions">
                                     ${canManageWorkItems ? (
                                         projectWorkflowState.isDeleteMode && projectWorkflowState.deleteModeStepId === Number(selectedStep.id) ? `
                                             <button type="button" class="action-btn-custom primary pwi-header-btn pwi-delete-confirm-btn" onclick="confirmBatchDeleteWorkItems(${getInlineJavaScriptLiteral(project.id)}, ${selectedStep.id})">
@@ -6947,18 +6952,18 @@ function ensureAddCustomWorkItemModal() {
                 <input type="hidden" id="addCustomWorkItemStepId">
                 <div class="comment-modal-body">
                     <div class="comment-field-group">
-                        <label for="addCustomWorkItemTextInput">Tên đầu việc mới <span style="color:var(--accent-red)">*</span></label>
-                        <input type="text" id="addCustomWorkItemTextInput" class="comment-modal-input" placeholder="Ví dụ: Bản vẽ thỏa thuận TMB và đấu nối HTKT..." required autocomplete="off">
+                        <label for="addCustomWorkItemTextInput">Tên đầu việc mới <span class="form-required-marker">*</span></label>
+                        <input type="text" id="addCustomWorkItemTextInput" class="comment-modal-input" placeholder="Ví dụ: Bản vẽ thỏa thuận TMB và đấu nối HTKT…" required autocomplete="off">
                     </div>
                     <div class="comment-field-row">
                         <div class="comment-field-group">
-                            <label for="addCustomWorkItemAssigneeInput">Người phụ trách <small style="color:var(--text-secondary)">(tùy chọn)</small></label>
+                            <label for="addCustomWorkItemAssigneeInput">Người phụ trách <small class="form-optional-note">(tùy chọn)</small></label>
                             <select id="addCustomWorkItemAssigneeInput" class="comment-modal-input">
                                 <option value="">-- Chưa chọn người phụ trách --</option>
                             </select>
                         </div>
                         <div class="comment-field-group">
-                            <label for="addCustomWorkItemDeadlineTextInput">Deadline hoàn thành <small style="color:var(--text-secondary)">(tùy chọn)</small></label>
+                            <label for="addCustomWorkItemDeadlineTextInput">Deadline hoàn thành <small class="form-optional-note">(tùy chọn)</small></label>
                             <div class="tracker-date-picker-wrap">
                                 <input type="text" id="addCustomWorkItemDeadlineTextInput" inputmode="numeric" placeholder="dd/mm/yyyy" class="comment-modal-input" autocomplete="off" onchange="const p = parseDateInput(this.value); if(p){ this.value = formatVietnamDate(p); const n = this.parentElement.querySelector('.tracker-date-native-picker'); if(n) n.value = formatDateInputValue(p); }">
                                 <input type="date" id="addCustomWorkItemDeadlineNativeInput" class="tracker-date-native-picker" tabindex="-1" aria-hidden="true" onchange="if(this.value){ const t = this.parentElement.querySelector('#addCustomWorkItemDeadlineTextInput'); if(t) t.value = formatVietnamDate(this.value); }">
@@ -8434,6 +8439,7 @@ async function ensureProjectWorkItemsSubscription(projectId) {
     try {
         const onItems = workItems => {
             if (token !== projectWorkflowState.subscriptionToken) return;
+            projectWorkflowState.subscriptionPending = false;
             const groupedItems = new Map(projects.map(project => [String(project.id), new Map()]));
             (Array.isArray(workItems) ? workItems : []).forEach(record => {
                 if (!record?.id || !record.projectId) return;
@@ -8453,6 +8459,7 @@ async function ensureProjectWorkItemsSubscription(projectId) {
         };
         const onError = error => {
             if (token !== projectWorkflowState.subscriptionToken) return;
+            projectWorkflowState.subscriptionPending = false;
             const affectedIds = usePortfolioSubscription ? projects.map(project => String(project.id)) : [normalizedProjectId];
             affectedIds.forEach(id => projectWorkflowState.projectStatus.set(id, {
                 status: 'error', message: error?.message || 'Không thể đồng bộ đầu việc dự án.'
@@ -8469,6 +8476,7 @@ async function ensureProjectWorkItemsSubscription(projectId) {
         }
         projectWorkflowState.unsubscribe = typeof unsubscribe === 'function' ? unsubscribe : null;
         projectWorkflowState.subscriptionPending = false;
+        refreshProjectWorkflowView();
     } catch (error) {
         if (token !== projectWorkflowState.subscriptionToken) return;
         projectWorkflowState.subscriptionPending = false;
@@ -9041,8 +9049,8 @@ function selectProject(projId, options = {}) {
                     ${renderProjectDetailToolbar(proj)}
 
                     <!-- Compliance Roadmap Section -->
-                    <div style="display: flex; flex-direction: column; gap: 12px;">
-                        <div class="compliance-roadmap" style="padding: 0;">
+                    <div class="project-detail-roadmap-wrap">
+                        <div class="compliance-roadmap compliance-roadmap--flush">
                             ${renderComplianceRoadmap(planningProj, status)}
                         </div>
                     </div>
@@ -10181,8 +10189,8 @@ function renderProjectWorkItemActionForms(target, record) {
                 <div class="pwi-disclosure-body">
                     <form class="pwi-form" onsubmit="submitProjectWorkItemCheckIn(event)">
                         <label class="pwi-field"><span>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.updateDetails', 'Nội dung cập nhật'))} <em>*</em></span><textarea name="note" required maxlength="2000" rows="3" placeholder="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.notePlaceholder', `Mô tả nội dung đã cập nhật trong ${revisionLabel}`, { revision: revisionLabel }))}"></textarea></label>
-                        <div class="pwi-checkin-controls-row" style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;">
-                            <label class="pwi-field" style="flex:1 1 180px; margin:0;">
+                        <div class="pwi-checkin-controls-row">
+                            <label class="pwi-field pwi-checkin-date-field">
                                 <span>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.actualCompletionDate', 'Ngày hoàn thành thực tế'))}</span>
                                 <div class="pwi-checkin-date-picker">
                                     <input name="actualCompletionDateDisplay" type="text" inputmode="numeric" class="pwi-checkin-date-input" placeholder="dd/mm/yyyy" autocomplete="off" value="${escapeHtml(formatVietnamDate(getLocalToday()))}" onchange="syncProjectWorkItemCompletionDate(this)">
@@ -10190,7 +10198,7 @@ function renderProjectWorkItemActionForms(target, record) {
                                     <button type="button" class="pwi-checkin-date-picker-btn" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.chooseActualCompletionDate', 'Chọn ngày hoàn thành thực tế'))}" onclick="openProjectWorkItemCompletionDatePicker(this)"><i class="fa-regular fa-calendar" aria-hidden="true"></i></button>
                                 </div>
                             </label>
-                            <label class="pwi-field" style="flex:2 1 240px; margin:0;">
+                            <label class="pwi-field pwi-checkin-file-field">
                                 <span>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.completionFile', 'File hoàn thành (nếu có)'))}</span>
                                 <span class="tracker-file-input-control">
                                     <input name="files" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip" onchange="syncProjectImageFileInputLabel(this)">
@@ -10200,7 +10208,7 @@ function renderProjectWorkItemActionForms(target, record) {
                                     </span>
                                 </span>
                             </label>
-                            <button type="submit" class="pwi-button pwi-button--primary" style="height:38px; min-height:38px; padding:0 16px; white-space:nowrap; margin:0; align-self:flex-end; flex:0 0 auto; box-sizing:border-box;">
+                            <button type="submit" class="pwi-button pwi-button--primary pwi-checkin-submit">
                                 <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> ${escapeHtml(checkInLabel)}
                             </button>
                         </div>
@@ -10460,7 +10468,7 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                         </span>
                         <small>Chọn file, nhập Link SharePoint bên dưới hoặc dùng cả hai. Tối đa 10 file, 50 MB mỗi file.</small>
                     </label>
-                    <label class="pwi-field pwi-field--wide"><span>Link SharePoint</span><input name="sharePointUrl" type="url" inputmode="url" maxlength="2048" autocomplete="url" placeholder="https://ten-cong-ty.sharepoint.com/..."><small>Chỉ chấp nhận link HTTPS thuộc SharePoint.</small></label>
+                    <label class="pwi-field pwi-field--wide"><span>Link SharePoint</span><input name="sharePointUrl" type="url" inputmode="url" maxlength="2048" autocomplete="url" placeholder="https://ten-cong-ty.sharepoint.com/…"><small>Chỉ chấp nhận link HTTPS thuộc SharePoint.</small></label>
                 </div>
                 <details class="pwi-result-optional">
                     <summary><span>Thông tin văn bản</span><small>Không bắt buộc</small></summary>
@@ -10515,7 +10523,7 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                         </span>
                         <small>Chọn file, nhập Link SharePoint bên dưới hoặc dùng cả hai. Tối đa 10 file, 50 MB mỗi file.</small>
                     </label>
-                    <label class="pwi-field pwi-field--wide"><span>Link SharePoint</span><input name="sharePointUrl" type="url" inputmode="url" maxlength="2048" autocomplete="url" placeholder="https://ten-cong-ty.sharepoint.com/..."><small>Chỉ chấp nhận link HTTPS thuộc SharePoint.</small></label>
+                    <label class="pwi-field pwi-field--wide"><span>Link SharePoint</span><input name="sharePointUrl" type="url" inputmode="url" maxlength="2048" autocomplete="url" placeholder="https://ten-cong-ty.sharepoint.com/…"><small>Chỉ chấp nhận link HTTPS thuộc SharePoint.</small></label>
             </div>
             <label class="pwi-check-option pwi-reopen-option" data-reopen-allowed="true" ${defaults.direction === 'incoming' && canReopen ? '' : 'hidden'}><input type="checkbox" name="reopenForRevision" ${canReopen ? '' : 'disabled'}><span>Văn bản này yêu cầu chỉnh sửa và mở lại đầu việc</span></label>
             <button type="submit" class="pwi-button pwi-button--primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu tài liệu</button>

@@ -149,8 +149,8 @@
 .roadmap-hero .flow-board .flow-node {
     min-width: 112px;
     min-height: 104px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: var(--card-bg);
+    border: 1px solid var(--panel-border);
     border-radius: var(--radius-control);
     box-shadow: 0 4px 10px rgba(15, 23, 42, 0.02);
     padding: 22px 10px 12px;
@@ -165,14 +165,14 @@
 }
 
 [data-theme="light"] .roadmap-hero .flow-board .flow-node {
-    background: #ffffff;
-    border-color: #cbd8e6;
+    background: var(--card-bg);
+    border-color: var(--panel-border);
 }
 
 body[data-theme="dark"] .roadmap-hero .flow-board .flow-node {
-    background: #1e293b;
-    border-color: #334155;
-    color: #f8fafc;
+    background: var(--card-bg);
+    border-color: var(--panel-border);
+    color: var(--text-primary);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
@@ -266,8 +266,8 @@ body[data-theme="dark"] .roadmap-hero .flow-node-icon {
 .roadmap-hero .flow-board .flow-node.overdue,
 .roadmap-hero .flow-board .flow-node.pending,
 .roadmap-hero .flow-board .flow-node.overview {
-    border: 1px solid #cbd8e6;
-    background: #ffffff;
+    border: 1px solid var(--panel-border);
+    background: var(--card-bg);
     box-shadow: 0 4px 10px rgba(15, 23, 42, 0.02);
 }
 
@@ -278,8 +278,8 @@ body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.warning,
 body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overdue,
 body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.pending,
 body[data-theme="dark"] .roadmap-hero .flow-board .flow-node.overview {
-    border: 1px solid #334155;
-    background: #1e293b;
+    border: 1px solid var(--panel-border);
+    background: var(--card-bg);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 

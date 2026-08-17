@@ -816,7 +816,7 @@
             width: 30px;
             height: 30px;
             min-width: 30px;
-            border-radius: 8px;
+            border-radius: var(--radius-control);
             font-size: var(--font-size-xs);
             font-weight: var(--font-weight-bold);
             flex-shrink: 0;
@@ -1044,6 +1044,16 @@
             backdrop-filter: blur(10px);
         }
 
+        .project-detail-roadmap-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3);
+        }
+
+        .compliance-roadmap--flush {
+            padding: 0;
+        }
+
         .tracker-project-detail-toolbar {
             display: flex;
             align-items: center;
@@ -1080,6 +1090,32 @@
         .tracker-project-detail-actions .action-btn-custom {
             min-height: 30px;
             padding: 4px 10px;
+        }
+
+        .tracker-danger-outline {
+            border-color: color-mix(in srgb, var(--accent-red) 40%, var(--panel-border));
+            color: var(--accent-red);
+        }
+
+        .priority-col-status,
+        .priority-col-deadline {
+            width: 120px;
+        }
+
+        .priority-col-project {
+            width: 300px;
+        }
+
+        .priority-sla {
+            color: var(--text-primary);
+        }
+
+        .priority-sla--overdue {
+            color: var(--accent-red);
+        }
+
+        .law-basis-empty {
+            color: var(--text-muted);
         }
 
         @media (max-width: 900px) {
@@ -2319,7 +2355,7 @@
             gap: 9px;
             padding: 8px 10px;
             border: 0;
-            border-radius: 6px;
+            border-radius: var(--radius-card);
             background: transparent;
             color: var(--text-primary);
             font: inherit;
@@ -3763,6 +3799,10 @@
             border-radius: 50%;
         }
 
+        .tracker-chart-risk-item i {
+            background: var(--legend-color, var(--text-muted));
+        }
+
         .tracker-chart-link {
             width: 100%;
             min-height: 32px;
@@ -5187,7 +5227,7 @@
         .deleted-projects-modal {
             position: fixed;
             inset: 0;
-            z-index: 10020;
+            z-index: var(--z-modal-elevated);
             display: grid;
             place-items: center;
             padding: 20px;
@@ -5419,7 +5459,7 @@
         .project-edit-modal {
             position: fixed;
             inset: 0;
-            z-index: 9999;
+            z-index: var(--z-modal);
             display: grid;
             place-items: center;
             padding: 18px;
@@ -5618,7 +5658,7 @@
         .project-delete-modal {
             position: fixed;
             inset: 0;
-            z-index: 9999;
+            z-index: var(--z-modal);
             display: grid;
             place-items: center;
             padding: 18px;

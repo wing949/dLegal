@@ -12,6 +12,7 @@ const fixture = fs.readFileSync(path.join(root, "scripts/fixtures/governance-ui.
 const app = fs.readFileSync(path.join(root, "app.html"), "utf8");
 const adminPage = fs.readFileSync(path.join(root, "admin-users.html"), "utf8");
 const sharedResourceUpload = fs.readFileSync(path.join(root, "assets/js/shared-resource-upload.js"), "utf8");
+const adminEntry = fs.readFileSync(path.join(root, "assets/js/admin-users-entry.mjs"), "utf8");
 
 assert.match(source, /do\s*\{[\s\S]*listWorkspaceMembers[\s\S]*\}\s*while\s*\(cursor/, "Governance must load every member page.");
 assert.doesNotMatch(source, /recipients[.]multiple\s*=\s*true/, "Native multi-select must not return to Governance.");
@@ -42,7 +43,7 @@ assert.match(source, /window[.]confirm\(tr\('governance[.]roadmap[.]removeConfir
 assert.match(source, /listRoadmapRevisions/, "Roadmap revisions must be loaded for the revision selector.");
 assert.match(source, /deleteRoadmapRevision/, "Old roadmap revisions must have a guarded delete action.");
 assert.match(source, /DLEGAL_PROJECT_WORKFLOW_STEPS/, "The roadmap editor must reuse the canonical project-overview workflow catalog.");
-assert.match(adminPage, /assets\/js\/data\/project-workflow-catalog[.]js[?]v=20260813-01/, "Admin must load the project-overview workflow catalog before the roadmap editor.");
+assert.match(adminPage, /assets\/js\/data\/project-workflow-catalog[.]js[?]v=20260817-01/, "Admin must load the project-overview workflow catalog before the roadmap editor.");
 assert.doesNotMatch(source, /DLEGAL_ROADMAP_STEPS_DATA/, "The project template must not reuse the unrelated investment-roadmap child catalog.");
 assert.match(source, /admin-roadmap-work-items/, "Each roadmap procedure must expose its editable work-item section.");
 assert.match(source, /admin-table admin-roadmap-work-items-table/, "Roadmap work items must use the same semantic table pattern as the document library.");
@@ -58,6 +59,8 @@ assert.match(source, /getSharedResourceDownloadUrl/, "Linked Governance resource
 assert.match(source, /className = 'sr-only';[\s\S]*type = 'file'/, "Native file inputs must be visually replaced.");
 assert.match(source, /admin-governance-file-control/, "Governance file inputs must use the shared in-app file control surface.");
 assert.match(source, /admin-governance-switch/, "Governance enabled settings must use an accessible switch control.");
+assert.doesNotMatch(source, /className\s*=\s*['"`][^'"`]*\bbtn(?:-|\s)/, "Governance must use Admin-owned auth-button primitives instead of app-only .btn classes.");
+assert.match(adminEntry, /admin-governance[.]js[?]v=20260817-02/, "Admin Governance must bump its module cache key after changing control primitives.");
 assert.doesNotMatch(source, /governanceTaxonomyStatuses/, "Lifecycle status codes must not be editable as a legal taxonomy field.");
 assert.doesNotMatch(source, /taxonomy:\s*\{[\s\S]{0,300}statuses:/, "The Admin draft must not retain an editable lifecycle status field.");
 assert.match(source, /RAG_CONTENT_TYPES[\s\S]*ragUnsupported/, "AI knowledge uploads must enforce formats the chat service can read.");

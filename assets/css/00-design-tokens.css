@@ -27,9 +27,31 @@
     --tracking-normal: 0;
     --tracking-label: 0.06em;
 
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+
+    --control-height-sm: 32px;
+    --control-height-md: 38px;
+    --control-height-touch: 44px;
+
     --radius-card: 6px;
     --radius-control: 5px;
+    --radius-indicator: 2px;
     --radius-pill: 999px;
+
+    --z-sticky: 100;
+    --z-popover: 1000;
+    --z-drawer: 1500;
+    --z-toast: 1700;
+    --z-dialog-secondary: 1900;
+    --z-dialog: 2000;
+    --z-modal: 10000;
+    --z-modal-elevated: 10020;
+    --z-notification: 10100;
 
     --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
     --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.12);

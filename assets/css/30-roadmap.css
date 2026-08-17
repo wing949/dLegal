@@ -398,3 +398,6 @@
             color: var(--text-muted);
             font-size: var(--font-size-base);
         }
+.roadmap-table-empty {
+    color: var(--text-secondary);
+}

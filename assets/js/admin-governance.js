@@ -169,6 +169,21 @@
         return element;
     }
 
+    function dangerButton(label, action, icon = '') {
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.className = 'auth-button auth-button-danger auth-button-small';
+        element.dataset.governanceAction = action;
+        if (icon) {
+            const glyph = document.createElement('i');
+            glyph.className = `fa-solid fa-${icon}`;
+            glyph.setAttribute('aria-hidden', 'true');
+            element.append(glyph, document.createTextNode(' '));
+        }
+        element.append(document.createTextNode(label));
+        return element;
+    }
+
     function iconButton(label, action, icon) {
         const element = document.createElement('button');
         element.type = 'button';
@@ -337,7 +352,7 @@
         saveBar.className = 'admin-governance-savebar';
         const reason = input(state.reasons[action] || '', { maxlength: 500, placeholder: tr('governance.reason.placeholder', 'Lý do cập nhật (tối thiểu 5 ký tự)') });
         reason.dataset.governanceReason = action;
-        saveBar.append(label(tr('governance.reason', 'Lý do cập nhật'), reason), button(saveAction, action, 'floppy-disk', true));
+        saveBar.append(label(tr('governance.reason', 'Lý do cập nhật'), reason), button(saveAction, action, 'floppy-disk', false));
         container.append(saveBar);
     }
 
@@ -497,7 +512,7 @@
         applyRevision.setAttribute('aria-label', tr('governance.revision.apply', 'Áp dụng revision'));
         applyRevision.title = tr('governance.revision.apply', 'Áp dụng revision');
         applyRevision.dataset.revision = revisionSelect.value;
-        const deleteRevision = button(tr('governance.revision.delete', 'Xóa revision'), 'delete-roadmap-revision', 'trash-can', true);
+        const deleteRevision = dangerButton(tr('governance.revision.delete', 'Xóa revision'), 'delete-roadmap-revision', 'trash-can');
         deleteRevision.setAttribute('aria-label', tr('governance.revision.delete', 'Xóa revision'));
         deleteRevision.title = tr('governance.revision.delete', 'Xóa revision');
         deleteRevision.dataset.revision = revisionSelect.value;
@@ -943,7 +958,7 @@
             const title = document.createElement('strong'); title.textContent = `${[projectData?.code, projectData?.name].filter(Boolean).join(' - ') || grant.projectId} · ${member?.displayName || grant.uid}`;
             const meta = document.createElement('span'); meta.textContent = grant.role === 'editor' ? tr('governance.access.editor', 'Chỉnh sửa') : tr('governance.access.viewer', 'Chỉ xem');
             copy.append(title, meta);
-            const remove = button(tr('governance.remove', 'Xóa'), 'remove-project-access', 'trash-can', true);
+            const remove = dangerButton(tr('governance.remove', 'Xóa'), 'remove-project-access', 'trash-can');
             remove.dataset.projectId = grant.projectId; remove.dataset.memberUid = grant.uid; remove.dataset.revision = String(grant.revision || 0);
             row.append(copy, remove); list.append(row);
         });

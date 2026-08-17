@@ -9,6 +9,8 @@ const appCatalogSource = fs.readFileSync("assets/js/i18n-app-catalog.js", "utf8"
 const roadmapCatalogSource = fs.readFileSync("assets/js/i18n-roadmap-catalog.js", "utf8");
 const projectWorkflowCatalogSource = fs.readFileSync("assets/js/i18n-project-workflow-catalog.js", "utf8");
 const governanceCatalogSource = fs.readFileSync("assets/js/i18n-governance-catalog.js", "utf8");
+const adminCatalogSource = fs.readFileSync("assets/js/i18n-admin-catalog.js", "utf8");
+const adminUsersSource = fs.readFileSync("assets/js/admin-users.js", "utf8");
 const storage = new Map();
 const window = {
   localStorage: {
@@ -23,6 +25,7 @@ vm.runInNewContext(appCatalogSource, { window }, { filename: "assets/js/i18n-app
 vm.runInNewContext(roadmapCatalogSource, { window }, { filename: "assets/js/i18n-roadmap-catalog.js" });
 vm.runInNewContext(projectWorkflowCatalogSource, { window }, { filename: "assets/js/i18n-project-workflow-catalog.js" });
 vm.runInNewContext(governanceCatalogSource, { window }, { filename: "assets/js/i18n-governance-catalog.js" });
+vm.runInNewContext(adminCatalogSource, { window }, { filename: "assets/js/i18n-admin-catalog.js" });
 
 const i18n = window.DLegalI18n;
 assert.equal(typeof i18n?.t, "function");
@@ -45,12 +48,26 @@ for (const locale of ["en", "zh-CN"]) {
 }
 assert.equal(i18n.tForLocale("en", "report.kicker"), "Project legal progress report");
 assert.equal(i18n.tForLocale("zh-CN", "report.table.assignee"), "负责人");
+assert.equal(i18n.tForLocale("en", "admin.members.stats.total"), "Total users");
+assert.equal(i18n.tForLocale("en", "admin.members.status.active"), "Active");
+assert.equal(i18n.tForLocale("en", "admin.members.email.verified"), "Verified");
+assert.equal(i18n.tForLocale("en", "admin.members.lastSignIn.never"), "Never signed in");
+assert.equal(i18n.tForLocale("en", "admin.members.resultCount", { count: 21 }), "21 users");
+assert.equal(i18n.tForLocale("zh-CN", "admin.members.action.add"), "添加用户");
 
 i18n.setLocale("en");
 assert.equal(i18n.getLocale(), "en");
 assert.equal(storage.get("dlegal:locale"), "en");
 assert.equal(i18n.t("workflow.confirmCheckIn", { revision: "R2" }), "Confirm check-in R2");
 assert.equal(i18n.t("workflow.checkInRevision", { revision: "R1" }), "Check-in R1", "Nút check-in phải dùng cùng nhãn cố định ở mọi ngôn ngữ, không thêm \"for\" hoặc \"thay\".");
+assert.equal(i18n.t("library.pagination.summary", { start: 1, end: 12, total: 31 }), "1–12 / 31 documents", "Tóm tắt phân trang Thư viện phải dùng ngôn ngữ đích.");
+assert.equal(i18n.t("library.pagination.previous"), "Previous", "Nút lùi trang Thư viện phải dùng ngôn ngữ đích.");
+assert.equal(i18n.t("library.pagination.page", { page: 2, pageCount: 3 }), "Page 2/3", "Chỉ báo trang Thư viện phải dùng ngôn ngữ đích.");
+assert.equal(i18n.t("library.pagination.next"), "Next", "Nút tiến trang Thư viện phải dùng ngôn ngữ đích.");
+assert.equal(i18n.t("library.title"), "Project legal document library", "Tiêu đề Thư viện phải dùng ngôn ngữ đích.");
+assert.equal(i18n.t("library.allFields"), "All fields", "Bộ lọc lĩnh vực Thư viện phải dùng ngôn ngữ đích.");
+assert.equal(i18n.t("library.column.number"), "Number", "Tiêu đề cột Thư viện phải dùng ngôn ngữ đích.");
+assert.equal(i18n.t("library.mobile.openDocument"), "Open document", "Nút mở văn bản trên mobile phải dùng ngôn ngữ đích.");
 assert.equal(i18n.translateText("Check-in"), "Check-in", "Nhãn Check-in dạng text node cũng phải giữ gạch nối.");
 assert.equal(i18n.t("projectWorkflow.action.updateRevision", { revision: "R1" }), "Update R1", "Nút cập nhật revision phải dùng ngôn ngữ đích.");
 assert.equal(i18n.t("projectWorkflow.action.recordResult"), "Record result", "Nút ghi kết quả phải dùng ngôn ngữ đích.");
@@ -171,7 +188,10 @@ const baseCss = fs.readFileSync("assets/css/00-base.css", "utf8");
 const mobileCss = fs.readFileSync("assets/css/60-mobile.css", "utf8");
 assert.match(app, /dlegal-language-switcher--app/, "Ứng dụng phải dùng bộ chọn ngôn ngữ toàn cục.");
 assert.match(app, /i18n-app-catalog[.]js/, "Ứng dụng phải tải catalog giao diện riêng.");
-assert.match(app, /i18n-app-catalog[.]js\?v=20260812-10/, "Bản dịch catalog mới phải có URL phiên bản mới để không bị trình duyệt giữ bản cũ.");
+assert.match(app, /i18n-app-catalog[.]js\?v=20260817-04/, "Bản dịch catalog mới phải có URL phiên bản mới để không bị trình duyệt giữ bản cũ.");
+assert.match(app, /data-i18n="library[.]title"/, "Tiêu đề Thư viện phải liên kết catalog ngôn ngữ.");
+assert.match(app, /data-i18n-placeholder="library[.]searchPlaceholder"/, "Ô tìm kiếm Thư viện phải dùng placeholder theo ngôn ngữ.");
+assert.match(app, /data-i18n="library[.]column[.]number"/, "Các cột cố định của Thư viện phải liên kết catalog ngôn ngữ.");
 assert.match(app, /i18n-roadmap-catalog[.]js/, "Ứng dụng phải tải catalog tĩnh cho nội dung Quy trình đầu tư và đầu việc chuẩn.");
 assert.match(app, /i18n-roadmap-catalog[.]js/, "Ứng dụng phải tải catalog tĩnh cho nội dung Quy trình đầu tư và đầu việc chuẩn.");
 assert.match(app, /i18n-project-workflow-catalog[.]js/, "Ứng dụng phải tải catalog riêng cho chi tiết dự án và đầu việc.");
@@ -182,9 +202,40 @@ for (const renderer of ["showProjectDashboard", "runSimulation", "renderLibrary"
 assert.match(tracker, /dashboard[.]procedureProgress/, "Chuỗi tiến độ có số liệu động phải dùng mẫu dịch cố định.");
 assert.match(tracker, /dashboard[.]bottleneckSummary/, "Tóm tắt điểm nghẽn phải dùng một mẫu dịch cố định.");
 assert.match(tracker, /formatProjectWorkflowMonthShort/, "Tháng trong tile lịch phải theo locale đang chọn.");
+assert.match(tracker, /btn[.]title = projectWorkflowStaticText\(isChartMode/, "Nút đổi dạng Tổng quan phải dịch lại nhãn động theo locale hiện hành.");
 assert.match(tracker, /dashboard[.]compactStep/, "Tên thủ tục rút gọn trong Dashboard phải là nhãn tĩnh theo ngôn ngữ.");
 const admin = fs.readFileSync("admin-users.html", "utf8");
 assert.match(admin, /i18n-governance-catalog[.]js/, "Quản trị phải tải catalog governance tách riêng.");
+assert.match(admin, /i18n-admin-catalog[.]js[?]v=20260817-04/, "Quản trị phải tải bản mới của catalog riêng cho giao diện người dùng.");
+assert.match(admin, /admin-users-entry[.]mjs[?]v=20260817-06/, "Quản trị phải làm mới module entry khi thay đổi module con.");
+assert.match(adminCatalogSource, /admin[.]schedule[.]column[.]duration/, "Catalog Admin phải dịch tiêu đề cột Mẫu tiến độ.");
+assert.match(adminCatalogSource, /admin[.]schedule[.]dragHint/, "Catalog Admin phải dịch hướng dẫn kéo Gantt.");
+for (const key of [
+  'engineUnavailable', 'applicableStepAria', 'disabledStepAria', 'barTitle',
+  'savedToast', 'reapplyReason', 'appliedToast', 'deleteConfirm', 'deletedToast'
+]) {
+  assert.match(adminCatalogSource, new RegExp(`admin[.]schedule[.]${key}`), `Catalog Admin thiếu nhãn động ${key}.`);
+}
+const scheduleRegion = adminUsersSource.slice(
+  adminUsersSource.indexOf('function renderScheduleTemplatePreview'),
+  adminUsersSource.indexOf('function normalizeRolePolicy'),
+);
+assert.doesNotMatch(scheduleRegion, /textContent\s*=\s*['"]Bộ máy Gantt chưa sẵn sàng[.]?['"]/, "Lỗi Gantt động phải dùng catalog i18n.");
+assert.doesNotMatch(scheduleRegion, /showToast\(`Đã |window[.]confirm\('Xóa revision mẫu tiến độ/, "Thông báo thao tác revision Mẫu tiến độ phải dùng catalog i18n.");
+assert.match(adminUsersSource, /staticText\(SCHEDULE_STEP_LABELS/, "Tên thủ tục chuẩn trong Mẫu tiến độ phải đi qua catalog giao diện.");
+assert.match(adminUsersSource, /admin[.]schedule[.]barTitle/, "Tooltip thanh Gantt phải đi qua catalog giao diện.");
+assert.match(adminUsersSource, /if \(scheduleTemplateLoaded\) renderScheduleTemplateEditor\(\)/, "Đổi ngôn ngữ phải dựng lại nội dung động của Mẫu tiến độ.");
+const scheduleAxisSource = adminUsersSource.match(/function formatSchedulePreviewDate[\s\S]*?function buildSchedulePreviewTimeline/)?.[0] || '';
+assert.doesNotMatch(scheduleAxisSource, /Intl[.]DateTimeFormat\('vi-VN'/, "Trục thời gian Admin không được khóa locale tiếng Việt.");
+for (const key of ['customLimit', 'titleLengthError', 'durationRangeError', 'noPredecessorMove', 'lagRangeError', 'reasonRangeError']) {
+  assert.match(adminUsersSource, new RegExp(`admin[.]schedule[.]${key}`), `Thông báo động ${key} phải đi qua catalog.`);
+}
+assert.match(admin, /data-i18n="admin[.]members[.]stats[.]total"/, "Thống kê người dùng phải dùng key i18n cố định.");
+assert.match(admin, /data-i18n-placeholder="admin[.]members[.]searchPlaceholder"/, "Ô tìm kiếm người dùng phải dịch placeholder.");
+const adminUsersClient = fs.readFileSync("assets/js/admin-users.js", "utf8");
+assert.match(adminUsersClient, /admin[.]members[.]resultCount/, "Số lượng người dùng động phải dùng mẫu i18n.");
+assert.match(adminUsersClient, /admin[.]members[.]lastSignIn[.]never/, "Trạng thái chưa đăng nhập phải dùng i18n.");
+assert.match(adminUsersClient, /dlegal:locale-change[\s\S]*renderMembers/, "Đổi locale phải render lại danh sách người dùng động.");
 assert.match(baseCss, /dlegal-language-switcher--app [^{]*\{[\s\S]*border-radius:\s*50%/, "Nút ngôn ngữ ứng dụng phải là icon tròn.");
 assert.match(mobileCss, /dlegal-language-switcher--app [^{]*\{[\s\S]*width:\s*38px/, "Nút ngôn ngữ mobile phải đồng bộ kích thước với nút giao diện cạnh nó.");
 

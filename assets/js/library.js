@@ -1,6 +1,62 @@
 // PHÂN HỆ 3: THƯ VIỆN VĂN BẢN PHÁP LÝ (LEGAL LIBRARY LOGIC)
         // -------------------------------------------------------------
 
+        const LIBRARY_MOBILE_PAGE_SIZE = 12;
+        let currentLibraryPage = 1;
+        let libraryCompactMode = window.matchMedia?.('(max-width: 600px)')?.matches === true;
+
+        function libraryT(key, params, fallback) {
+            return window.DLegalI18n?.t?.(key, params || {}, fallback) || fallback;
+        }
+
+        function matchesLegalLibraryDocument(doc, searchValue) {
+            if (currentLibFieldFilter !== 'all' && doc.field !== currentLibFieldFilter) return false;
+            if (currentLibTypeFilter !== 'all' && doc.type !== currentLibTypeFilter) return false;
+            if (!searchValue) return true;
+            return [doc.id, doc.title, doc.summary, doc.field]
+                .some(value => String(value || '').toLocaleLowerCase('vi').includes(searchValue));
+        }
+
+        function syncLibraryUrlState() {
+            const query = document.getElementById('libSearchInput')?.value || '';
+            window.DLegalUiState?.replaceUiState?.({
+                libField: currentLibFieldFilter,
+                libType: currentLibTypeFilter,
+                libQuery: query
+            });
+        }
+
+        function renderLibraryPagination(pagination, compactMode) {
+            const holder = document.getElementById('libraryPagination');
+            if (!holder) return;
+            holder.hidden = !compactMode || pagination.total <= pagination.pageSize;
+            if (holder.hidden) {
+                holder.innerHTML = '';
+                return;
+            }
+            const t = (key, params, fallback) => window.DLegalI18n?.t?.(key, params, fallback) || fallback;
+            holder.innerHTML = `
+                <span class="library-pagination-summary">${t('library.pagination.summary', pagination, `${pagination.start}–${pagination.end} / ${pagination.total} văn bản`)}</span>
+                <div class="library-pagination-actions">
+                    <button type="button" class="law-open-btn" ${pagination.page <= 1 ? 'disabled' : ''}
+                            onclick="setLibraryPage(${pagination.page - 1})" aria-label="${t('library.pagination.previousAria', {}, 'Trang thư viện trước')}">
+                        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span>${t('library.pagination.previous', {}, 'Trước')}</span>
+                    </button>
+                    <span aria-live="polite">${t('library.pagination.page', pagination, `Trang ${pagination.page}/${pagination.pageCount}`)}</span>
+                    <button type="button" class="law-open-btn" ${pagination.page >= pagination.pageCount ? 'disabled' : ''}
+                            onclick="setLibraryPage(${pagination.page + 1})" aria-label="${t('library.pagination.nextAria', {}, 'Trang thư viện tiếp theo')}">
+                        <span>${t('library.pagination.next', {}, 'Sau')}</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function setLibraryPage(page) {
+            currentLibraryPage = Math.max(1, Number(page) || 1);
+            renderLibrary();
+            document.getElementById('tabLibrary')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        }
+
         function getLocalDocFiles(doc) {
             if (!doc) return [];
             return LOCAL_DOC_FILES[doc.stt] || [];
@@ -109,7 +165,7 @@
         function renderOnlineFileActions(doc) {
             const files = getLocalDocFiles(doc);
             if (!files.length) {
-                return '<span style="color:var(--text-secondary);">Chưa gắn tệp hồ sơ cho văn bản này.</span>';
+                return '<span class="library-file-empty">Chưa gắn tệp hồ sơ cho văn bản này.</span>';
             }
 
             return `
@@ -189,7 +245,7 @@
                 <div class="viewer-fallback">
                     <div class="viewer-fallback-inner">
                         <h4>Chưa xem trực tiếp được định dạng ${escapeHtml(extension.toUpperCase() || 'FILE')}</h4>
-                        <p style="margin-bottom:14px;">PDF có thể xem trực tiếp trong trang. DOCX/XLSX sẽ xem online khi app được deploy lên địa chỉ HTTPS công khai như GitHub Pages.</p>
+                        <p class="library-viewer-note">PDF có thể xem trực tiếp trong trang. DOCX/XLSX sẽ xem online khi app được deploy lên địa chỉ HTTPS công khai như GitHub Pages.</p>
                         <button class="law-open-btn" data-file-path="${escapeHtml(encodedPath)}" onclick="openSafeLocalAsset(this.dataset.filePath)">
                             <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> Mở trong tab mới
                         </button>
@@ -302,42 +358,38 @@
             const safeResourceId = escapeHtml(resource.id);
             const tr = document.createElement('tr');
             tr.className = 'library-doc-row library-uploaded-doc-row';
-            tr.onclick = () => window.dLegalSharedResources?.open?.('library', resource.id);
             tr.innerHTML = `
                 <td>${displayIndex}</td>
                 <td><strong>${escapeHtml(documentNumber)}</strong></td>
                 <td>${escapeHtml(getLibraryTypeLabel(type))}</td>
-                <td><div style="font-weight:var(--font-weight-medium); color:var(--text-primary); margin-bottom:2px;">${escapeHtml(title)}</div><span style="font-size:var(--font-size-sm); color:var(--text-muted); line-height:var(--line-height-heading); display:block;">${escapeHtml(resource.file?.name || '')}</span></td>
-                <td><span class="status-badge" style="background:rgba(47,109,246,0.08); color:var(--accent-blue); border:1px solid rgba(47,109,246,0.2);">${escapeHtml(field)}</span></td>
+                <td><div class="library-table-doc-title">${escapeHtml(title)}</div><span class="library-table-doc-summary">${escapeHtml(resource.file?.name || '')}</span></td>
+                <td><span class="status-badge library-field-badge library-field-badge--uploaded">${escapeHtml(field)}</span></td>
                 <td>${escapeHtml(basis)}</td>
                 <td>${escapeHtml(issueDate)}</td>
                 <td>${escapeHtml(effectiveDate)}</td>
-                <td style="text-align:center;">
-                    <button class="action-btn-custom" onclick="event.stopPropagation(); window.dLegalSharedResources?.open?.('library', '${safeResourceId}')" style="border-color:var(--accent-blue); color:var(--accent-blue); font-size:var(--font-size-xs); padding:4px 8px; justify-content:center;">
-                        Mở tệp <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                <td class="library-table-action-cell">
+                    <button class="action-btn-custom library-table-open-button" onclick="event.stopPropagation(); window.dLegalSharedResources?.open?.('library', '${safeResourceId}')">
+                        ${libraryT('library.mobile.openFile', {}, 'Mở tệp')} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                     </button>
                 </td>
                 <td class="library-mobile-card-cell" colspan="9">
-                    <article class="library-mobile-doc-card"
-                             onclick="event.stopPropagation(); window.dLegalSharedResources?.open?.('library', '${safeResourceId}')"
-                             role="button" tabindex="0" style="cursor:pointer;"
-                             aria-label="${escapeHtml(title)}">
+                    <article class="library-mobile-doc-card" aria-label="${escapeHtml(title)}">
                         <header class="library-mobile-doc-head">
                             <span class="library-mobile-doc-icon" aria-hidden="true"><i class="fa-regular fa-file-lines" aria-hidden="true"></i></span>
                             <div class="library-mobile-doc-heading">
                                 <h3>${escapeHtml(title)}</h3>
                                 <p>${escapeHtml(documentNumber)}</p>
                             </div>
-                            <span class="library-mobile-doc-index" aria-label="Số thứ tự ${displayIndex}">${displayIndex}</span>
+                            <span class="library-mobile-doc-index" aria-label="${escapeHtml(libraryT('library.mobile.indexAria', { index: displayIndex }, `Số thứ tự ${displayIndex}`))}">${displayIndex}</span>
                         </header>
                         <p class="library-mobile-doc-summary">${escapeHtml(resource.file?.name || 'Tài liệu nội bộ')}</p>
                         <dl class="library-mobile-doc-meta">
-                            <div class="library-mobile-doc-meta-row basis"><dt><i class="fa-solid fa-landmark" aria-hidden="true"></i><span>Căn cứ</span></dt><dd>${escapeHtml(basis)}</dd></div>
-                            <div class="library-mobile-doc-meta-row type"><dt><i class="fa-solid fa-file-contract" aria-hidden="true"></i><span>Loại văn bản</span></dt><dd><span class="library-tag-type-badge">${escapeHtml(getLibraryTypeLabel(type))}</span></dd></div>
-                            <div class="library-mobile-doc-meta-row field"><dt><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Lĩnh vực</span></dt><dd>${escapeHtml(field)}</dd></div>
-                            <div class="library-mobile-doc-meta-row dates"><dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i></dt><dd>Ban hành: ${escapeHtml(issueDate)} <span class="library-doc-meta-divider">|</span> Hiệu lực: ${escapeHtml(effectiveDate)}</dd></div>
+                            <div class="library-mobile-doc-meta-row basis"><dt><i class="fa-solid fa-landmark" aria-hidden="true"></i><span>${libraryT('library.mobile.basis', {}, 'Căn cứ')}</span></dt><dd>${escapeHtml(basis)}</dd></div>
+                            <div class="library-mobile-doc-meta-row type"><dt><i class="fa-solid fa-file-contract" aria-hidden="true"></i><span>${libraryT('library.mobile.type', {}, 'Loại văn bản')}</span></dt><dd><span class="library-tag-type-badge">${escapeHtml(getLibraryTypeLabel(type))}</span></dd></div>
+                            <div class="library-mobile-doc-meta-row field"><dt><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>${libraryT('library.mobile.field', {}, 'Lĩnh vực')}</span></dt><dd>${escapeHtml(field)}</dd></div>
+                            <div class="library-mobile-doc-meta-row dates"><dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i></dt><dd>${escapeHtml(libraryT('library.mobile.dates', { issueDate, effectiveDate }, `Ban hành: ${issueDate} | Hiệu lực: ${effectiveDate}`))}</dd></div>
                         </dl>
-                        <button type="button" class="library-mobile-doc-open" onclick="event.stopPropagation(); window.dLegalSharedResources?.open?.('library', '${safeResourceId}')"><span>Mở tệp</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></button>
+                        <button type="button" class="library-mobile-doc-open" onclick="event.stopPropagation(); window.dLegalSharedResources?.open?.('library', '${safeResourceId}')"><span>${libraryT('library.mobile.openFile', {}, 'Mở tệp')}</span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></button>
                     </article>
                 </td>
             `;
@@ -350,11 +402,36 @@
             const tableBody = document.getElementById('libraryTableBody');
             tableBody.innerHTML = '';
 
-            const searchVal = document.getElementById('libSearchInput')?.value.toLowerCase().trim() || '';
+            const searchInput = document.getElementById('libSearchInput');
+            if (searchInput && !searchInput.dataset.urlStateApplied) {
+                searchInput.value = window.DLegalUiState?.readUiState?.(window.location.search)?.libQuery || '';
+                searchInput.dataset.urlStateApplied = 'true';
+            }
+            const searchVal = searchInput?.value.toLocaleLowerCase('vi').trim() || '';
 
-            let sttCounter = 1;
+            const legalEntries = LEGAL_DOCS
+                .filter(doc => matchesLegalLibraryDocument(doc, searchVal))
+                .map(doc => ({ kind: 'legal', value: doc }));
+            const uploadedEntries = getUploadedLibraryResources()
+                .filter(resource => matchesUploadedLibraryResource(resource, searchVal))
+                .map(resource => ({ kind: 'uploaded', value: resource }));
+            const entries = [...legalEntries, ...uploadedEntries]
+                .map((entry, index) => ({ ...entry, displayIndex: index + 1 }));
+            const compactMode = window.matchMedia?.('(max-width: 600px)')?.matches === true;
+            const pageSize = compactMode ? LIBRARY_MOBILE_PAGE_SIZE : Math.max(1, entries.length);
+            const pagination = window.DLegalUiState?.paginateItems?.(entries, currentLibraryPage, pageSize) || {
+                items: entries,
+                page: 1,
+                pageSize,
+                pageCount: 1,
+                total: entries.length,
+                start: entries.length ? 1 : 0,
+                end: entries.length
+            };
+            currentLibraryPage = pagination.page;
 
-            LEGAL_DOCS.forEach(doc => {
+            pagination.items.filter(entry => entry.kind === 'legal').forEach(entry => {
+                const doc = entry.value;
                 // Lọc theo lĩnh vực
                 if (currentLibFieldFilter !== 'all' && doc.field !== currentLibFieldFilter) {
                     return;
@@ -376,23 +453,21 @@
 
                 const tr = document.createElement('tr');
                 const hasLocalFiles = getLocalDocFiles(doc).length > 0;
-                const displayIndex = sttCounter++;
+                const displayIndex = entry.displayIndex;
                 const mobileDisplayTitle = getMobileLibraryTitle(doc);
                 tr.className = 'library-doc-row';
-                tr.onclick = () => openDocModal(doc.stt);
-
                 tr.innerHTML = `
                     <td>${displayIndex}</td>
                     <td><strong>${renderLibraryDocId(doc.id)}</strong></td>
                     <td>${escapeHtml(getLibraryTypeLabel(doc.type))}</td>
-                    <td><div style="font-weight:var(--font-weight-medium); color:var(--text-primary); margin-bottom:2px;">${escapeHtml(doc.title)}</div><span style="font-size: var(--font-size-sm); color:var(--text-muted); line-height:var(--line-height-heading); display:block;">${escapeHtml(doc.summary)}</span></td>
-                    <td><span class="status-badge" style="background:rgba(255,255,255,0.05); color:var(--text-secondary); border:1px solid rgba(255,255,255,0.1);">${escapeHtml(doc.field)}</span></td>
+                    <td><div class="library-table-doc-title">${escapeHtml(doc.title)}</div><span class="library-table-doc-summary">${escapeHtml(doc.summary)}</span></td>
+                    <td><span class="status-badge library-field-badge">${escapeHtml(doc.field)}</span></td>
                     <td>${escapeHtml(doc.basis)}</td>
                     <td>${escapeHtml(doc.issue_date)}</td>
                     <td>${escapeHtml(doc.effective_date)}</td>
-                    <td style="text-align:center;">
-                        <button class="action-btn-custom" onclick="event.stopPropagation(); ${hasLocalFiles ? `openLocalDoc(${doc.stt})` : `openDocModal(${doc.stt})`}" style="border-color:var(--accent-blue); color:var(--accent-blue); font-size: var(--font-size-xs); padding:4px 8px; justify-content:center;">
-                            Mở văn bản <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    <td class="library-table-action-cell">
+                        <button class="action-btn-custom library-table-open-button" onclick="event.stopPropagation(); ${hasLocalFiles ? `openLocalDoc(${doc.stt})` : `openDocModal(${doc.stt})`}">
+                            ${libraryT('library.mobile.openDocument', {}, 'Mở văn bản')} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                         </button>
                     </td>
                     <td class="library-mobile-card-cell" colspan="9">
@@ -405,32 +480,32 @@
                                     <h3>${escapeHtml(mobileDisplayTitle)}</h3>
                                     <p>${renderLibraryDocId(doc.id)}</p>
                                 </div>
-                                <span class="library-mobile-doc-index" aria-label="Số thứ tự ${displayIndex}">${displayIndex}</span>
+                                <span class="library-mobile-doc-index" aria-label="${escapeHtml(libraryT('library.mobile.indexAria', { index: displayIndex }, `Số thứ tự ${displayIndex}`))}">${displayIndex}</span>
                             </header>
                             <p class="library-mobile-doc-summary">${escapeHtml(doc.summary)}</p>
                             <dl class="library-mobile-doc-meta">
                                 <div class="library-mobile-doc-meta-row basis">
-                                    <dt><i class="fa-solid fa-landmark" aria-hidden="true"></i><span>Căn cứ</span></dt>
+                                    <dt><i class="fa-solid fa-landmark" aria-hidden="true"></i><span>${libraryT('library.mobile.basis', {}, 'Căn cứ')}</span></dt>
                                     <dd>${escapeHtml(doc.basis)}</dd>
                                 </div>
                                 <div class="library-mobile-doc-meta-row type">
-                                    <dt><i class="fa-solid fa-file-contract" aria-hidden="true"></i><span>Loại văn bản</span></dt>
+                                    <dt><i class="fa-solid fa-file-contract" aria-hidden="true"></i><span>${libraryT('library.mobile.type', {}, 'Loại văn bản')}</span></dt>
                                     <dd><span class="library-tag-type-badge">${escapeHtml(getLibraryTypeLabel(doc.type))}</span></dd>
                                 </div>
                                 <div class="library-mobile-doc-meta-row field">
-                                    <dt><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Lĩnh vực</span></dt>
+                                    <dt><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>${libraryT('library.mobile.field', {}, 'Lĩnh vực')}</span></dt>
                                     <dd>${escapeHtml(doc.field)}</dd>
                                 </div>
                                 <div class="library-mobile-doc-meta-row dates">
                                     <dt><i class="fa-regular fa-calendar-days" aria-hidden="true"></i></dt>
-                                    <dd>Ban hành: ${escapeHtml(doc.issue_date)} <span class="library-doc-meta-divider">|</span> Hiệu lực: ${escapeHtml(doc.effective_date)}</dd>
+                                    <dd>${escapeHtml(libraryT('library.mobile.dates', { issueDate: doc.issue_date, effectiveDate: doc.effective_date }, `Ban hành: ${doc.issue_date} | Hiệu lực: ${doc.effective_date}`))}</dd>
                                 </div>
                             </dl>
                             <button type="button"
                                     class="library-mobile-doc-open"
-                                    aria-label="Mở văn bản ${escapeHtml(doc.title)}"
+                                    aria-label="${escapeHtml(libraryT('library.mobile.openDocumentAria', { title: doc.title }, `Mở văn bản ${doc.title}`))}"
                                     onclick="event.stopPropagation(); ${hasLocalFiles ? `openLocalDoc(${doc.stt})` : `openDocModal(${doc.stt})`}">
-                                <span>Mở văn bản</span>
+                                <span>${libraryT('library.mobile.openDocument', {}, 'Mở văn bản')}</span>
                                 <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                             </button>
                         </article>
@@ -440,10 +515,11 @@
                 tableBody.appendChild(tr);
             });
 
-            getUploadedLibraryResources().forEach(resource => {
-                if (!matchesUploadedLibraryResource(resource, searchVal)) return;
-                appendUploadedLibraryResource(tableBody, resource, sttCounter++);
+            pagination.items.filter(entry => entry.kind === 'uploaded').forEach(entry => {
+                appendUploadedLibraryResource(tableBody, entry.value, entry.displayIndex);
             });
+            renderLibraryPagination(pagination, compactMode);
+            syncLibraryUrlState();
         }
 
         function getLibraryFieldOptions() {
@@ -462,7 +538,7 @@
             const fieldSelect = document.getElementById('libFieldSelect');
             if (fieldSelect) {
                 const currentValue = currentLibFieldFilter;
-                fieldSelect.innerHTML = '<option value="all">Tất cả lĩnh vực</option>' +
+                fieldSelect.innerHTML = `<option value="all">${libraryT('library.allFields', {}, 'Tất cả lĩnh vực')}</option>` +
                     fields.map(field => `<option value="${escapeHtml(field)}">${escapeHtml(field)}</option>`).join('');
                 fieldSelect.value = fields.includes(currentValue) ? currentValue : 'all';
             }
@@ -473,7 +549,7 @@
                     ...LEGAL_DOCS.map(doc => doc.type),
                     ...getUploadedLibraryResources().map(resource => resource.type || 'Tài liệu nội bộ')
                 ].filter(Boolean))];
-                typeSelect.innerHTML = '<option value="all">Tất cả loại văn bản</option>' +
+                typeSelect.innerHTML = `<option value="all">${libraryT('library.allTypes', {}, 'Tất cả loại văn bản')}</option>` +
                     types.map(type => `<option value="${escapeHtml(type)}">${escapeHtml(type)}</option>`).join('');
                 typeSelect.value = types.includes(currentLibTypeFilter) ? currentLibTypeFilter : 'all';
             }
@@ -481,17 +557,28 @@
 
         function filterLibraryField(fieldVal) {
             currentLibFieldFilter = fieldVal;
+            currentLibraryPage = 1;
             renderLibrary();
         }
 
         function filterLibraryType(typeVal) {
             currentLibTypeFilter = typeVal;
+            currentLibraryPage = 1;
             renderLibrary();
         }
 
         function handleLibSearch() {
+            currentLibraryPage = 1;
             renderLibrary();
         }
+
+        window.addEventListener('resize', () => {
+            const nextCompactMode = window.matchMedia?.('(max-width: 600px)')?.matches === true;
+            if (nextCompactMode === libraryCompactMode) return;
+            libraryCompactMode = nextCompactMode;
+            currentLibraryPage = 1;
+            renderLibrary();
+        });
 
         // -------------------------------------------------------------
         // MODAL DOCUMENT READER LOGIC
@@ -946,16 +1033,16 @@
                 const itemText = trimLegalSegment(text.slice(marker.contentStart, nextStart));
                 if (!itemText) return '';
                 return `
-                    <div class="${listClass}" style="display:grid; grid-template-columns:36px minmax(0,1fr); gap:10px; align-items:start; padding:9px 12px; border-top:1px solid rgba(148,163,184,0.24);">
-                        <span style="display:inline-flex; align-items:flex-start; justify-content:flex-start; min-width:28px; color:var(--text-secondary); font-weight:var(--font-weight-semibold); line-height:var(--line-height-reading);">${escapeHtml(`${marker.marker})`)}</span>
-                        <div style="line-height:1.62; color:var(--text-secondary); text-align:justify; text-justify:inter-word;">${escapeHtml(itemText)}</div>
+                    <div class="${listClass} library-provision-list-item">
+                        <span class="library-provision-list-marker">${escapeHtml(`${marker.marker})`)}</span>
+                        <div class="library-provision-list-copy">${escapeHtml(itemText)}</div>
                     </div>
                 `;
             }).join('');
 
             return `
-                ${preamble ? `<p style="font-size:var(--font-size-base); line-height:var(--line-height-reading); margin:0 12px 10px; color:var(--text-secondary); text-align:justify; text-justify:inter-word;">${escapeHtml(preamble)}</p>` : ''}
-                <div style="margin-top:${preamble ? '4px' : '0'};">${items}</div>
+                ${preamble ? `<p class="library-provision-preamble">${escapeHtml(preamble)}</p>` : ''}
+                <div class="library-provision-list${preamble ? ' library-provision-list--after-preamble' : ''}">${items}</div>
             `;
         }
 
@@ -978,11 +1065,11 @@
                 : [];
             if (semicolonParts.length > 1) {
                 return semicolonParts.map(part => `
-                    <p style="font-size:var(--font-size-base); line-height:var(--line-height-reading); margin:0 0 8px; color:var(--text-secondary);">${escapeHtml(part)};</p>
+                    <p class="library-provision-paragraph library-provision-paragraph--spaced">${escapeHtml(part)};</p>
                 `).join('');
             }
 
-            return `<p style="font-size:var(--font-size-base); line-height:var(--line-height-reading); margin:0; color:var(--text-secondary);">${escapeHtml(text)}</p>`;
+            return `<p class="library-provision-paragraph">${escapeHtml(text)}</p>`;
         }
 
         function formatVerifiedLegalProvisionHtml(item) {
@@ -1103,7 +1190,7 @@
                     `).join('')}
                 </div>
             ` : `
-                <p style="color:var(--text-secondary);">Chưa tìm thấy văn bản tương ứng trong thư viện số hóa.</p>
+                <p class="library-file-empty">Chưa tìm thấy văn bản tương ứng trong thư viện số hóa.</p>
             `;
 
             document.getElementById('modalDocId').innerText = 'Căn cứ pháp lý';
@@ -1115,8 +1202,8 @@
 
             document.getElementById('modalDocBody').innerHTML = `
                 <div class="legal-basis-detail-panel">
-                    <h4 style="margin:0 0 6px;">Trích dẫn căn cứ</h4>
-                    <div style="font-size:var(--font-size-sm); color:var(--text-muted); line-height:var(--line-height-body);">${escapeHtml(basis || 'Chưa gắn căn cứ riêng')}</div>
+                    <h4 class="library-basis-title">Trích dẫn căn cứ</h4>
+                    <div class="library-basis-meta">${escapeHtml(basis || 'Chưa gắn căn cứ riêng')}</div>
                     ${detailHtml}
                 </div>
                 ${relatedDocsHtml}
@@ -1136,7 +1223,7 @@
                 ${renderDocInfoTable(doc)}
 
                 <h4>Tóm tắt nội dung văn bản pháp lý</h4>
-                <p style="margin-bottom:14px;">${escapeHtml(doc.summary)}</p>
+                <p class="library-document-summary">${escapeHtml(doc.summary)}</p>
             `;
 
             document.getElementById('modalDocBody').innerHTML = detailBody;
@@ -1171,7 +1258,7 @@
             if (typeof initProjectCloudSync === 'function') {
                 await initProjectCloudSync();
             }
-            switchTab('tracker');
+            switchTab(window.DLegalUiState?.readUiState?.(window.location.search)?.tab || 'tracker');
         }
 
         if (document.readyState === 'loading') {
