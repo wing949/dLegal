@@ -2278,12 +2278,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-work-items-table th:nth-child(5) {
-    width: 18%;
+    width: 14%;
     text-align: left;
 }
 
 .admin-roadmap-work-items-table th:nth-child(6) {
-    width: 200px;
+    width: 290px;
     text-align: left;
 }
 
@@ -2330,6 +2330,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     flex-direction: column;
     gap: 8px;
     width: 100%;
+    align-items: flex-start;
 }
 
 .admin-roadmap-parent-head-row {
@@ -2368,15 +2369,18 @@ body.auth-page.auth-landing-page .auth-login-shell {
     text-overflow: ellipsis;
 }
 
+.admin-roadmap-work-items-table .admin-roadmap-parent-row-actions,
+.admin-governance-table .admin-roadmap-parent-row-actions,
 .admin-roadmap-parent-row-actions {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: flex-start !important;
     gap: 3px;
     flex-wrap: nowrap;
     white-space: nowrap;
     width: 100%;
     margin: 0;
+    margin-right: auto;
     padding: 0;
     overflow: visible;
 }
@@ -2384,7 +2388,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-roadmap-parent-row-actions .admin-roadmap-count-tag {
     flex-shrink: 0;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     padding: 2px 5px;
     background: #eef2ff;
     color: #3b82f6;
@@ -2399,7 +2403,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-roadmap-parent-row-actions .admin-roadmap-add-item-btn {
     flex-shrink: 0;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     padding: 2px 6px;
     min-height: 26px;
     height: 26px;
@@ -2417,7 +2421,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
 }
 
 .admin-roadmap-work-item-actions-cell {
@@ -2436,9 +2440,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 4px;
-    flex-wrap: wrap;
-    overflow: hidden;
+    gap: 6px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    overflow: visible;
 }
 
 .admin-roadmap-work-item-file-state {
