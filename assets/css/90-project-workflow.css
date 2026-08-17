@@ -301,6 +301,7 @@
 }
 
 .pwi-work-col-index { width: 46px; }
+.pwi-work-col-select { width: 44px; }
 .pwi-work-col-title { width: auto; }
 .pwi-work-col-status,
 .pwi-work-col-revision { width: 112px; }
@@ -524,6 +525,67 @@
 .pwi-work-revision-cell { white-space: nowrap; }
 .pwi-work-deadline-cell { min-width: 0; }
 .pwi-work-action-cell { min-width: 0; text-align: center; }
+
+.pwi-work-select-cell,
+.pwi-work-select-head {
+    width: 44px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.pwi-edit-item-title-input {
+    width: 100%;
+    max-width: 540px;
+    padding: 6px 10px;
+    border: 1px solid var(--accent-blue);
+    border-radius: var(--radius-control);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+}
+
+.pwi-work-action-group,
+.pending-docs-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.pwi-checkin-controls-row {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.pwi-checkin-controls-row .pwi-field {
+    margin: 0;
+}
+
+.pwi-checkin-date-field {
+    flex: 1 1 180px;
+}
+
+.pwi-checkin-file-field {
+    flex: 2 1 240px;
+}
+
+.pwi-checkin-submit {
+    flex: 0 0 auto;
+    align-self: flex-end;
+    box-sizing: border-box;
+    height: var(--control-height-md);
+    min-height: var(--control-height-md);
+    margin: 0;
+    padding: 0 var(--space-4);
+    white-space: nowrap;
+}
+
+.compliance-detail-title {
+    margin: 0 0 var(--space-1);
+}
 
 .pwi-work-action {
     width: 100%;
@@ -771,7 +833,7 @@
     display: inline-grid;
     place-items: center;
     padding: 0 5px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
     color: var(--accent-blue);
     font-size: var(--font-size-label);
@@ -803,7 +865,7 @@
 .pwi-assignee-dialog-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 1900;
+    z-index: var(--z-dialog-secondary);
     display: grid;
     place-items: center;
     padding: 20px;
@@ -908,7 +970,7 @@
 .pwi-assignee-item-list::-webkit-scrollbar-thumb,
 .pwi-assignee-options::-webkit-scrollbar-thumb {
     background: color-mix(in srgb, var(--accent-blue) 30%, transparent);
-    border-radius: 3px;
+    border-radius: var(--radius-control);
 }
 
 .pwi-assignee-item-list::-webkit-scrollbar-track,
@@ -1245,7 +1307,7 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-drawer-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 1500;
+    z-index: var(--z-drawer);
     display: flex;
     justify-content: flex-end;
     background: rgba(2, 6, 15, 0.7);
@@ -1896,7 +1958,7 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-audit-list p { margin: 3px 0; color: var(--text-secondary); font-size: var(--font-size-sm); line-height: var(--line-height-body); white-space: pre-wrap; }
 .pwi-audit-list small { color: var(--text-muted); font-size: var(--font-size-xs); }
 
-.pwi-toast-region { position: fixed; z-index: 1700; right: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.pwi-toast-region { position: fixed; z-index: var(--z-toast); right: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .pwi-toast { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border: 1px solid var(--panel-border); border-radius: var(--radius-control); background: color-mix(in srgb, var(--bg-color) 94%, var(--panel-bg)); color: var(--text-primary); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3); pointer-events: auto; }
 .pwi-toast--success i { color: var(--accent-green); }
 .pwi-toast--error i { color: var(--accent-red); }
@@ -1927,7 +1989,7 @@ body.pwi-drawer-open { overflow: hidden; }
 .project-workflow-steps-modal {
     position: fixed;
     inset: 0;
-    z-index: 9999;
+    z-index: var(--z-modal);
     display: grid;
     place-items: center;
     padding: 18px;
@@ -2320,7 +2382,7 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
 #addCustomWorkItemModal {
     position: fixed;
     inset: 0;
-    z-index: 10000;
+    z-index: var(--z-modal);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2425,6 +2487,14 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
 #addCustomWorkItemModal .comment-field-group label small {
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-regular);
+    color: var(--text-secondary);
+}
+
+.form-required-marker {
+    color: var(--accent-red);
+}
+
+.form-optional-note {
     color: var(--text-secondary);
 }
 

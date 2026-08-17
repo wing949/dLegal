@@ -148,7 +148,7 @@ function testContracts() {
         assert.match(app, new RegExp(`${escapedAsset}\\?v=\\d{8}-\\d{2}`), `app.html thiếu cache key hợp lệ cho ${asset}`);
     }
     includes(app, 'assets/js/schedule-template.js?v=20260810-01', 'Ứng dụng phải tải mẫu tiến độ sau bộ máy lịch');
-    includes(app, 'assets/js/data/project-workflow-catalog.js?v=20260813-01', 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
+    includes(app, 'assets/js/data/project-workflow-catalog.js?v=20260817-01', 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
     includes(tracker, 'function buildProjectCreationScheduleSetup(', 'Tạo dự án phải tạo snapshot lịch từ mẫu thay vì sinh hạn tuần tự');
     includes(tracker, 'buildProjectWorkflowItemsSnapshot', 'Tạo dự án phải snapshot đầu việc từ Mẫu Lộ trình/Tổng quan dự án');
     includes(tracker, 'template.roadmapTemplate?.nodes', 'Tạo dự án phải ưu tiên đúng revision Mẫu lộ trình đã được backend gắn vào Mẫu tiến độ');
@@ -441,6 +441,11 @@ function testContracts() {
     assert.equal(tracker.includes("{ id: 'result'"), false, 'Kết quả không được chiếm một tab chính riêng');
     includes(tracker, 'pwi-document-switch', 'Tab Hồ sơ phải có bộ chuyển gọn Đầu vào/Kết quả');
     includes(tracker, 'subscribeAllProjectWorkItems', 'Dashboard phải subscribe đầu việc toàn portfolio');
+    assert.match(
+        tracker,
+        /projectWorkflowState\.subscriptionPending = false;\s*refreshProjectWorkflowView\(\);\s*\} catch \(error\)/,
+        'Sau khi đăng ký đồng bộ hoàn tất phải render lại Công việc của tôi, kể cả snapshot đầu tiên đến đồng bộ.'
+    );
     includes(tracker, 'discardProjectWorkItemDraftFiles(uploadResult.files)', 'Lỗi finalize phải dọn file nháp');
     includes(tracker, "|| projectStepIds[projectStepIds.length - 1]", 'Projection hoàn tất phải giữ tại bước cuối cùng của đúng lộ trình dự án');
     includes(core, 'customWorkflowSteps = normalizeCustomWorkflowSteps(project.customWorkflowSteps)', 'Dự án phải giữ định nghĩa thủ tục bổ sung của riêng từng dự án');

@@ -141,7 +141,7 @@
     width: 4px;
     height: 7px;
     border-radius: var(--radius-pill);
-    background: #fff;
+    background: var(--card-bg);
     opacity: 0.95;
 }
 
@@ -157,7 +157,7 @@
     width: 5px;
     height: 5px;
     border-radius: var(--radius-pill);
-    background: #fff;
+    background: var(--card-bg);
     box-shadow: 0 0 8px rgba(255, 255, 255, 0.72);
     animation: ai-bot-blink 4.2s ease-in-out infinite;
 }
@@ -181,7 +181,7 @@
     width: 8px;
     height: 8px;
     border-radius: var(--radius-pill);
-    background: #fff;
+    background: var(--card-bg);
     box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55);
     transform: translateX(-50%);
     animation: ai-bot-pulse 1.8s ease-out infinite;

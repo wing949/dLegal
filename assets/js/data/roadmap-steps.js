@@ -1484,4 +1484,11 @@ const STEPS_DATA = [
 ];
 
 // The admin editor reuses the same canonical legal workflow instead of maintaining a second task catalog.
-window.DLEGAL_ROADMAP_STEPS_DATA = STEPS_DATA;
+if (typeof window !== 'undefined') {
+    window.DLEGAL_ROADMAP_STEPS_DATA = STEPS_DATA;
+} else if (typeof globalThis !== 'undefined') {
+    globalThis.DLEGAL_ROADMAP_STEPS_DATA = STEPS_DATA;
+}
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { STEPS_DATA };
+}

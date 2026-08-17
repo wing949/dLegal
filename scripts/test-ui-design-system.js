@@ -164,9 +164,32 @@ for (const relativePath of htmlFiles) {
     );
 }
 assert(/font-synthesis\s*:\s*none/.test(tokens), '00-design-tokens.css: thiếu chặn tổng hợp độ đậm giả');
+for (const tokenName of [
+    '--space-1',
+    '--space-2',
+    '--space-3',
+    '--space-4',
+    '--control-height-sm',
+    '--control-height-md',
+    '--control-height-touch',
+    '--z-sticky',
+    '--z-popover',
+    '--z-modal',
+    '--z-toast'
+]) {
+    assert(tokens.includes(`${tokenName}:`), `00-design-tokens.css: thiếu token hệ thống ${tokenName}`);
+}
 assert(
-    /input\[type="file"\]::file-selector-button\s*\{[^}]*vertical-align\s*:\s*middle\s*;/s.test(baseCss),
-    '00-base.css: nút chọn tệp gốc phải canh giữa theo chiều dọc với tên tệp'
+    /\.btn\s*\{[^}]*padding:\s*8px 16px\s*;/s.test(baseCss)
+        && /\.btn-primary\s*\{[^}]*background:\s*var\(--accent-blue\)/s.test(baseCss)
+        && /\.btn-secondary\s*\{[^}]*background:\s*var\(--card-bg\)/s.test(baseCss)
+        && /\.btn-danger\s*\{[^}]*color:\s*var\(--accent-red\)/s.test(baseCss),
+    '00-base.css: thiếu định nghĩa bộ 5 class nút bấm chuẩn (.btn-primary, .btn-secondary, .btn-danger)'
+);
+assert(
+    /\.section-divider\s*\{[^}]*background:\s*var\(--panel-border\)/s.test(baseCss)
+        && /\.toolbar-separator\s*\{[^}]*background:\s*var\(--panel-border\)/s.test(baseCss),
+    '00-base.css: thiếu định nghĩa đường phân cách chuẩn (.section-divider, .toolbar-separator)'
 );
 assert(/<html\s+lang=["']vi["']/i.test(sources.get('404.html')), '404.html: thiếu ngôn ngữ tiếng Việt');
 assert(/Về trang đăng nhập/.test(sources.get('404.html')), '404.html: nội dung 404 chưa được đồng bộ tiếng Việt');
@@ -202,6 +225,8 @@ for (const relativePath of ['assets/js/library.js', 'assets/js/tracker.js']) {
 }
 
 const trackerSource = read('assets/js/tracker.js');
+const librarySource = read('assets/js/library.js');
+const roadmapSource = read('assets/js/roadmap.js');
 const trackerCss = sources.get('assets/css/10-tracker.css');
 const libraryCss = sources.get('assets/css/20-library.css');
 assert(
@@ -242,8 +267,42 @@ for (const match of trackerSource.matchAll(/<tr\b[^>]*\bonclick=[^>]*>/gis)) {
         `assets/js/tracker.js: hàng bảng có onclick phải dùng được bằng bàn phím (${tag.slice(0, 90)}…)`
     );
 }
+assert(
+    !/\btr[.]onclick\s*=/.test(librarySource),
+    'assets/js/library.js: không được gắn click trực tiếp lên cả hàng bảng; phải dùng nút hoặc liên kết thật'
+);
+assert(/\.modal-backdrop\s*\{[^}]*z-index:\s*var\(--z-modal\)/s.test(baseCss), 'Modal chuẩn phải dùng lớp z-index modal, không dùng lớp popover thấp hơn.');
+assert(
+    !/library-mobile-doc-card[\s\S]{0,180}role="button"/.test(librarySource),
+    'assets/js/library.js: card không được giả làm button khi đã có nút mở tệp rõ ràng'
+);
+assert(
+    !/\bstyle\s*=\s*["']/.test(librarySource),
+    'assets/js/library.js: markup sinh động phải dùng class sở hữu trong 20-library.css, không dùng inline style'
+);
+assert(
+    !/style=["'][^"']*(?:border-color|(?<![-\w])color\s*:|display\s*:\s*inline-flex|padding\s*:|margin\s*:|width\s*:\s*44px)[^"']*["']/i.test(trackerSource),
+    'assets/js/tracker.js: style trình bày cố định phải chuyển về class sở hữu; inline style chỉ dành cho biến hình học động'
+);
+assert(
+    !/style=["'][^"']*color\s*:/i.test(roadmapSource),
+    'assets/js/roadmap.js: trạng thái rỗng phải dùng class sở hữu, không dùng inline color'
+);
 
 const totalImportant = (combinedUiSource.match(/!important/g) || []).length;
+for (const [relativePath, source] of sources.entries()) {
+    if (!relativePath.endsWith('.css') || relativePath.endsWith('00-design-tokens.css')) continue;
+    const hardcodedRadii = Array.from(source.matchAll(/border-radius\s*:\s*(\d+(?:[.]\d+)?(?:px|rem))/gi));
+    assert(
+        hardcodedRadii.length === 0,
+        `${relativePath}: border-radius phải dùng token (${hardcodedRadii.map(match => match[1]).join(', ')})`
+    );
+    const globalZIndexes = Array.from(source.matchAll(/z-index\s*:\s*(\d{4,})\b/gi));
+    assert(
+        globalZIndexes.length === 0,
+        `${relativePath}: lớp nổi toàn cục phải dùng z-index token (${globalZIndexes.map(match => match[1]).join(', ')})`
+    );
+}
 assert(
     totalImportant < 100,
     `UI: còn ${totalImportant} !important; ngân sách cascade phải dưới 100`

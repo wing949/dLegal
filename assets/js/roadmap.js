@@ -396,7 +396,7 @@ function selectStep(stepId) {
                                 </tr>
                             </thead>
                             <tbody>
-                                ${taskBody || `<tr><td colspan="${emptyColspan}" style="color:var(--text-secondary);">${escapeHtml(roadmapText('roadmap.noSpecificTasks', 'Không có đầu việc cụ thể cho bộ lọc hiện tại.'))}</td></tr>`}
+                                ${taskBody || `<tr><td colspan="${emptyColspan}" class="roadmap-table-empty">${escapeHtml(roadmapText('roadmap.noSpecificTasks', 'Không có đầu việc cụ thể cho bộ lọc hiện tại.'))}</td></tr>`}
                             </tbody>
                         </table>
                     </div>

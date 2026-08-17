@@ -572,7 +572,7 @@ function createInternalDataShell() {
                     <span class="sr-only">Tìm kiếm danh bạ</span>
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                     <input type="search" id="internalOrganizationSearch"
-                        placeholder="Tìm tổ chức, hồ sơ năng lực, liên hệ..." autocomplete="off">
+                        placeholder="Tìm tổ chức, hồ sơ năng lực, liên hệ…" autocomplete="off">
                 </label>
                 <label class="internal-directory-control">
                     <span class="sr-only">Loại tổ chức</span>
@@ -625,7 +625,7 @@ function createInternalDataShell() {
                 <label class="internal-directory-control internal-directory-control--search">
                     <span class="sr-only">Tìm KCN/CCN</span>
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" id="internalIndustrialZoneSearch" placeholder="Tìm tên, tỉnh/thành..." autocomplete="off">
+                    <input type="search" id="internalIndustrialZoneSearch" placeholder="Tìm tên, tỉnh/thành…" autocomplete="off">
                 </label>
                 <label class="internal-directory-control">
                     <span class="sr-only">Lọc trạng thái</span>
@@ -1589,7 +1589,7 @@ function createInternalOrganizationDrawer() {
                         <label class="internal-directory-field internal-directory-field--wide" style="margin-top: 8px;">
                             <span>Phạm vi hoạt động</span>
                             <textarea id="internalOrganizationCapabilityProfile" class="internal-directory-capability-textarea" rows="4" maxlength="6000"
-                                placeholder="Thiết kế, thẩm tra thiết kế xây dựng công trình..." data-org-editable></textarea>
+                                placeholder="Thiết kế, thẩm tra thiết kế xây dựng công trình…" data-org-editable></textarea>
                         </label>
                         <div class="internal-directory-attachment-bar">
                             <div class="internal-directory-attachment-counter">
@@ -1621,7 +1621,7 @@ function createInternalOrganizationDrawer() {
 
                     <label class="internal-directory-field internal-directory-field--wide">
                         <span>Ghi chú</span>
-                        <textarea id="internalOrganizationNotes" rows="3" maxlength="2000" placeholder="Nhập ghi chú (nếu có)..." data-org-editable></textarea>
+                        <textarea id="internalOrganizationNotes" rows="3" maxlength="2000" placeholder="Nhập ghi chú (nếu có)…" data-org-editable></textarea>
                     </label>
 
                     <div class="internal-directory-project-summary internal-directory-project-summary--compact" aria-label="Dự án đang hợp tác">

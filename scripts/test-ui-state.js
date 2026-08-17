@@ -1,0 +1,140 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const {
+    normalizeMainTab,
+    readUiState,
+    buildUiStateUrl,
+    pushUiState,
+    paginateItems
+} = require('../assets/js/ui-state.js');
+
+assert.equal(normalizeMainTab('library'), 'library');
+assert.equal(normalizeMainTab('unknown'), 'tracker');
+
+assert.deepEqual(
+    readUiState('?tab=library&libField=X%C3%A2y%20d%E1%BB%B1ng&libType=Lu%E1%BA%ADt&libQuery=quy%20ho%E1%BA%A1ch'),
+    {
+        tab: 'library',
+        scope: 'portfolio',
+        libField: 'Xây dựng',
+        libType: 'Luật',
+        libQuery: 'quy hoạch',
+        myWorkStatus: 'open',
+        myWorkProject: 'all',
+        myWorkQuery: ''
+    }
+);
+
+assert.deepEqual(
+    readUiState('?tab=tracker&scope=mine&myStatus=overdue&myProject=D2503&myQuery=ERC'),
+    {
+        tab: 'tracker',
+        scope: 'mine',
+        libField: 'all',
+        libType: 'all',
+        libQuery: '',
+        myWorkStatus: 'overdue',
+        myWorkProject: 'D2503',
+        myWorkQuery: 'ERC'
+    }
+);
+
+const nextUrl = buildUiStateUrl(
+    'https://legal.dacvn.top/app?reason=auth-required&continue=%2Fapp',
+    { tab: 'library', libField: 'Môi trường', libType: 'all', libQuery: '' }
+);
+
+const previousLocation = global.location;
+const previousHistory = global.history;
+global.location = { href: 'https://legal.dacvn.top/app' };
+global.history = {
+    state: null,
+    replaceState(_state, _title, url) {
+        this.lastUrl = url;
+    }
+};
+assert.equal(require('../assets/js/ui-state.js').replaceUiState({ tab: 'library' }), '/app?tab=library');
+assert.equal(global.history.lastUrl, '/app?tab=library');
+global.history.pushState = function pushState(_state, _title, url) {
+    this.pushedUrl = url;
+};
+assert.equal(pushUiState({ tab: 'roadmap' }), '/app?tab=roadmap');
+assert.equal(global.history.pushedUrl, '/app?tab=roadmap');
+global.location = previousLocation;
+global.history = previousHistory;
+assert.equal(
+    nextUrl,
+    '/app?reason=auth-required&continue=%2Fapp&tab=library&libField=M%C3%B4i+tr%C6%B0%E1%BB%9Dng'
+);
+assert.equal(
+    buildUiStateUrl(
+        'https://legal.dacvn.top/app?tab=library&libField=M%C3%B4i+tr%C6%B0%E1%BB%9Dng&libQuery=QCVN',
+        { tab: 'tracker' }
+    ),
+    '/app?libField=M%C3%B4i+tr%C6%B0%E1%BB%9Dng&libQuery=QCVN',
+    'Cập nhật một trạng thái không được xóa bộ lọc khác khỏi URL.'
+);
+
+assert.deepEqual(paginateItems([1, 2, 3, 4, 5], 1, 2), {
+    items: [1, 2],
+    page: 1,
+    pageSize: 2,
+    pageCount: 3,
+    total: 5,
+    start: 1,
+    end: 2
+});
+assert.deepEqual(paginateItems([1, 2, 3, 4, 5], 99, 2), {
+    items: [5],
+    page: 3,
+    pageSize: 2,
+    pageCount: 3,
+    total: 5,
+    start: 5,
+    end: 5
+});
+assert.deepEqual(paginateItems([], 1, 12), {
+    items: [],
+    page: 1,
+    pageSize: 12,
+    pageCount: 1,
+    total: 0,
+    start: 0,
+    end: 0
+});
+
+const appHtml = fs.readFileSync('app.html', 'utf8');
+const librarySource = fs.readFileSync('assets/js/library.js', 'utf8');
+const coreSource = fs.readFileSync('assets/js/core.js', 'utf8');
+assert.match(coreSource, /addEventListener\('popstate'/, 'Back/Forward phải khôi phục tab từ URL.');
+assert.match(coreSource, /switchTab\(nextState[.]tab, \{ syncHistory: false \}\)/, 'Khôi phục tab không được tạo thêm history entry.');
+assert.match(appHtml, /assets\/js\/core[.]js\?v=20260817-02/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/library[.]js\?v=20260817-04/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=20260817-01/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
+assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=20260817-04/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn phân trang.');
+assert.match(appHtml, /assets\/css\/20-library[.]css\?v=20260817-01/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
+for (const assetPath of [
+    'assets/css/00-design-tokens.css',
+    'assets/css/10-tracker.css',
+    'assets/css/30-roadmap.css',
+    'assets/css/40-print-forms.css',
+    'assets/css/50-workflow-theme.css',
+    'assets/css/60-mobile.css',
+    'assets/css/70-chatbot.css',
+    'assets/css/90-project-workflow.css',
+    'assets/css/90-internal-directory.css',
+    'assets/css/app-auth-gate.css'
+]) {
+    const escapedPath = assetPath.replace(/[.]/g, '[.]');
+    assert.match(appHtml, new RegExp(`${escapedPath}[?]v=20260817-01`), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
+}
+assert.match(appHtml, /assets\/css\/00-base[.]css\?v=20260817-02/, 'CSS modal chuẩn phải tăng phiên bản cache khi sửa lớp hiển thị.');
+assert.match(appHtml, /assets\/js\/tracker[.]js\?v=20260817-02/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
+const syncLibraryUrlBody = librarySource.match(/function syncLibraryUrlState\(\)\s*\{([\s\S]*?)\n\s*\}/)?.[1] || '';
+assert.doesNotMatch(syncLibraryUrlBody, /\btab\s*:/, 'Render dữ liệu Thư viện ở nền không được tự chuyển tab hiện hành sang Thư viện.');
+assert.match(librarySource, /library[.]pagination[.]summary/, 'Phân trang Thư viện phải dùng catalog i18n thay vì chuỗi tiếng Việt cố định.');
+assert.doesNotMatch(librarySource.slice(0, librarySource.indexOf('function setLibraryPage')), />Trước<|>Sau</, 'Phân trang Thư viện không được giữ nhãn tiếng Việt cố định trong markup động.');
+assert.match(appHtml, /id="libraryPagination"[^>]*data-i18n-aria-label="library[.]pagination[.]navAria"/, 'Điều hướng phân trang Thư viện phải có aria-label đa ngôn ngữ.');
+
+console.log('UI state and pagination tests: PASS');

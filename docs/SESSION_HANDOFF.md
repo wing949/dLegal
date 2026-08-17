@@ -330,23 +330,6 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Khối **Cấu hình AI và tri thức nội bộ** được đưa về cùng card với **Truy cập theo dự án** ở cột trái để hai nhóm quyền và ngữ cảnh quản trị nằm cùng một khu vực.
 - Cột phải chỉ còn **Cảnh báo thời hạn**, tránh tiêu đề AI xuất hiện ở hai nơi và giúp phân khu rõ ràng hơn.
 - Lưới Governance desktop dùng `align-items: stretch` để hai card trái/phải có cùng chiều cao; breakpoint mobile vẫn giữ bố cục một cột và không thay đổi typography.
-
-## 21. Mở rộng sidebar quản trị cho nhãn Mẫu tiến độ / Lộ trình (13/08/2026)
-
-- Sidebar quản trị desktop tăng lên `248px`, đủ để nhãn **Mẫu tiến độ / Lộ trình** nằm trên một hàng.
-- Các nhãn trong menu giữ `white-space: nowrap`; menu mobile vẫn cuộn ngang theo cơ chế cũ.
-- Phần biên tập Mẫu tiến độ/Gantt vẫn giữ lưới và breakpoint hiện có, không bị thay đổi tỷ lệ cấu hình–Gantt.
-
-## 22. Biểu mẫu gắn theo từng đầu việc trong Mẫu lộ trình (13/08/2026)
-
-- Biểu mẫu không còn được tải lên ở cấp thủ tục. Mỗi đầu việc trong Mẫu lộ trình hiển thị danh sách tệp đang áp dụng, tên/dung lượng tệp và nút **Thêm tệp** hoặc **Thay tệp**.
-- Tệp mới được chọn theo từng đầu việc, hiển thị trạng thái chờ áp dụng, sau đó lưu bằng cùng lý do cập nhật của revision lộ trình. Thêm tệp nối vào danh sách hiện hành; thay tệp tạo danh sách áp dụng mới nhưng không xóa resource lịch sử.
-- ID resource của đầu việc được lưu trong `workItems[].assetIds`, được kiểm tra ở Governance backend, truyền qua RPC mẫu lộ trình và snapshot `workflowWorkItems` khi tạo dự án. Dự án đã có vẫn giữ dữ liệu cũ; asset cấp thủ tục cũ được giữ để tương thích nhưng không còn hiển thị trong UI mới.
-- Giao diện thủ tục chỉ còn mã, tên và thao tác; phần mô tả/căn cứ/switch cấp thủ tục và thanh upload cấp thủ tục đã bỏ vì nội dung quản lý nằm ở đầu việc.
-
-## 23. Liên kết Mẫu tiến độ với revision Mẫu lộ trình (13/08/2026)
-
-- Mỗi lần lưu Mẫu tiến độ ghi lại `roadmapRevision` của Mẫu lộ trình đang áp dụng tại thời điểm lưu; snapshot lịch sử giữ nguyên liên kết này.
 - RPC đọc Mẫu tiến độ trả thêm `roadmapRevision` và `roadmapCurrentRevision`, giúp nhận biết mẫu đang dùng lộ trình nào và cảnh báo khi lộ trình hiện tại đã đổi revision.
 - Giao diện Mẫu tiến độ hiển thị nhãn **Lộ trình nguồn: Revision N · Đang áp dụng** hoặc trạng thái revision cũ/chưa liên kết.
 - Bảng cấu hình và Gantt dùng chung một khung kiểu Microsoft Project; Gantt không lặp lại cột tên thủ tục, timeline chiếm toàn bộ cột phải và hàng được căn theo cùng biến chiều cao.
@@ -433,7 +416,19 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Phần chi tiết đầu việc trong Mẫu lộ trình dùng nền chung và các dòng ngang liên tục; nút thao tác desktop tăng về kích thước chuẩn của Admin, còn breakpoint mobile vẫn giữ vùng bấm 44px.
 - Tăng phiên bản cache của stylesheet và entry module Admin để trình duyệt không giữ giao diện cũ sau khi triển khai.
 
+## 37. Chuẩn hóa Design System và các luồng UI ưu tiên (17/08/2026)
 
-
-
+- Xây dựng lớp Component Primitives chuẩn dùng chung trong `assets/css/00-base.css`:
+  - Bộ 5 class nút bấm chuẩn (`.btn.btn-primary`, `.btn.btn-secondary`, `.btn.btn-outline`, `.btn.btn-danger`, `.btn-icon`).
+  - Hệ thống đường phân cách chuẩn (`.section-divider`, `.toolbar-separator`).
+  - Card, Form Group, Badge trạng thái và Modal chuẩn theo Design Tokens.
+- Đưa radius, chiều cao control, khoảng cách, z-index và các màu ngữ nghĩa dùng chung về token. Những màu trạng thái/chuyên biệt còn lại tiếp tục được giữ tại stylesheet sở hữu component để tránh thay đổi nhận diện hoặc gây regression ngoài phạm vi.
+- Chuẩn hóa Cổng Quản trị nâng cao bằng primitive thuộc chính Admin (`.auth-button`, `.auth-button-primary`, `.auth-button-danger`, `.admin-icon-button`); không dùng class `.btn` chỉ được tải trong ứng dụng chính. Khung upload `#dbeafe` viết cứng đã được thay bằng token.
+- Chuẩn hóa Cổng Đăng nhập: Áp dụng hiệu ứng kính mờ `backdrop-filter: blur(12px)` và nút ngôn ngữ dạng viên thuốc bo tròn.
+- Cập nhật bộ test tự động `scripts/test-ui-design-system.js` để bảo vệ typography, radius, focus, transition và các component primitive chuẩn.
+- Thư viện văn bản mobile phân trang 12 dòng/trang; tóm tắt, nút Trước/Sau, chỉ báo trang và nhãn hỗ trợ đổi theo locale. Các click-target giả được chuyển thành button/link có ngữ nghĩa; trạng thái tải của “Công việc của tôi” chống dữ liệu cũ ghi đè.
+- URL tab/filter được chuẩn hóa qua `assets/js/ui-state.js`: chuyển tab tạo history entry để Back/Forward khôi phục đúng tab; thay đổi bộ lọc dùng `replaceState` để giữ deep-link mà không làm đầy lịch sử trình duyệt.
+- Nội dung động Mẫu tiến độ Admin được dựng lại khi đổi ngôn ngữ; tiêu đề cột, tên 8 thủ tục, chú giải, tooltip, lỗi và thông báo thao tác revision đều đi qua catalog.
+- Modal primitive dùng `--z-modal`, không còn nằm dưới drawer/dialog; cache key của Roadmap, Thư viện, catalog và module Admin được tăng cùng thay đổi sản xuất.
+- Revision Mẫu lộ trình đang được Mẫu tiến độ hiện hành hoặc snapshot Mẫu tiến độ lịch sử tham chiếu không thể bị xóa; dữ liệu cũ có `roadmapRevision: 0` tự theo revision Mẫu lộ trình hiện hành.
 

@@ -1,6 +1,6 @@
 // Canonical project-overview procedures and work items.
 // This catalog is shared by the project dashboard and the Owner/Admin template editor.
-window.DLEGAL_PROJECT_WORKFLOW_STEPS = {
+const DLEGAL_PROJECT_WORKFLOW_STEPS = {
     1: [
         { text: "IRC (Chấp thuận chủ trương đầu tư)", key: "irc" },
         { text: "ERC (Giấy chứng nhận đăng ký doanh nghiệp)", key: "erc" },
@@ -12,7 +12,7 @@ window.DLEGAL_PROJECT_WORKFLOW_STEPS = {
             key: "submission",
             completionRequirement: "final_result",
             templateRef: "Mẫu số 05, 07 Phụ lục III",
-            legalRef: "Thông tư 43/2025/TT-BXD",
+            legalRef: "Thông tư 16/2025/TT-BXD",
             note: "Dự án trong KCN/CCN đã có quy hoạch phân khu thường không phải lập Nhiệm vụ quy hoạch.",
             templateFiles: [
                 {
@@ -32,7 +32,7 @@ window.DLEGAL_PROJECT_WORKFLOW_STEPS = {
             text: "Dự thảo quyết định phê duyệt Quy hoạch tổng mặt bằng hoặc quy hoạch chi tiết xây dựng của cơ quan chuyên môn",
             key: "draft_approval",
             templateRef: "Mẫu số 08 Phụ lục III",
-            legalRef: "Thông tư 43/2025/TT-BXD",
+            legalRef: "Thông tư 16/2025/TT-BXD",
             templateFiles: [
                 {
                     label: "Mẫu 08 - Quyết định phê duyệt quy hoạch đô thị và nông thôn",
@@ -52,7 +52,7 @@ window.DLEGAL_PROJECT_WORKFLOW_STEPS = {
             key: "infra_submission",
             completionRequirement: "final_result",
             templateRef: "Mẫu HTKT",
-            legalRef: "Hồ sơ đấu nối"
+            legalRef: "Điểm đ khoản 2 Điều 35 NĐ 217/2026/NĐ-CP"
         },
         { text: "Bản vẽ thỏa thuận TMB và đấu nối HTKT", key: "infra_drawings" }
     ],
@@ -160,7 +160,7 @@ window.DLEGAL_PROJECT_WORKFLOW_STEPS = {
     ],
     7: [
         {
-            text: "Văn bản đề nghị thẩm duyệt thiết kế về phòng cháy và chữa cháy",
+            text: "Văn bản đề nghị thẩm định thiết kế về phòng cháy và chữa cháy",
             key: "fire_request",
             templateRef: "Mẫu PC11",
             legalRef: "Nghị định 105/2025/NĐ-CP"
@@ -229,16 +229,25 @@ window.DLEGAL_PROJECT_WORKFLOW_STEPS = {
         { text: "Văn bản chấp thuận Quy hoạch 1/500 + bản vẽ Quy hoạch được chấp thuận", key: "approval_1_500" },
         { text: "Văn bản thỏa thuận, xác nhận về việc đấu nối hạ tầng kỹ thuật của dự án (điện, nước, giao thông...)", key: "permit_technical_infrastructure_connection_agreement" },
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
-        { text: "DTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường", key: "env_permit" },
+        { text: "ĐTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường", key: "env_permit" },
         { text: "Thẩm định thiết kế hệ thống PCCC kèm bản vẽ thẩm định", key: "fire_approval" },
         { text: "Thông báo khởi công gửi cơ quan thẩm quyền", key: "start_notice" }
     ],
     9: [
         { text: "Hồ sơ quản lý chất lượng công trình", key: "quality_docs" },
         { text: "Hồ sơ hoàn công", key: "as_built_drawings" },
-        { text: "Văn bản chấp thuận nghiệm thu PCCC", key: "fire_acceptance" },
-        { text: "Giấy phép/Văn bản chấp thuận nghiệm thu bảo vệ môi trường", key: "env_acceptance" },
+        { text: "Văn bản nghiệm thu về PCCC của Chủ đầu tư (Mẫu PC18 NĐ 105/2025 / NQ 66.18)", key: "fire_acceptance" },
+        { text: "Báo cáo kết quả vận hành thử nghiệm công trình xử lý chất thải theo GPMT", key: "env_acceptance" },
         { text: "Báo cáo kết quả kiểm tra công tác nghiệm thu của Cơ quan chuyên môn", key: "inspection_report" },
         { text: "Bàn giao đưa công trình vào vận hành", key: "handover" }
     ]
 };
+
+if (typeof window !== 'undefined') {
+    window.DLEGAL_PROJECT_WORKFLOW_STEPS = DLEGAL_PROJECT_WORKFLOW_STEPS;
+} else if (typeof globalThis !== 'undefined') {
+    globalThis.DLEGAL_PROJECT_WORKFLOW_STEPS = DLEGAL_PROJECT_WORKFLOW_STEPS;
+}
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { DLEGAL_PROJECT_WORKFLOW_STEPS };
+}

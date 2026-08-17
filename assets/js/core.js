@@ -2,17 +2,21 @@
         let projects = [];
 
         // UI State
-        let currentTab = 'tracker';
+        const initialUiState = window.DLegalUiState?.readUiState?.(window.location.search) || {};
+        const initialUiParams = new URLSearchParams(window.location.search);
+        let currentTab = initialUiState.tab || 'tracker';
         let currentActiveProjectId = 1;
         let currentActiveStepId = null;
         let currentFilter = 'all';
         let currentProjFilter = 'all';
         let currentBottleneckFilter = 'all';
         let currentStageProjectId = null;
-        let currentLibFieldFilter = 'all';
-        let currentLibTypeFilter = 'all';
+        let currentLibFieldFilter = initialUiState.libField || 'all';
+        let currentLibTypeFilter = initialUiState.libType || 'all';
         let trackerOverviewMode = localStorage.getItem('tracker_overview_mode') || 'chart';
-        let trackerDashboardScope = localStorage.getItem('tracker_dashboard_scope') === 'mine' ? 'mine' : 'portfolio';
+        let trackerDashboardScope = initialUiParams.has('scope')
+            ? initialUiState.scope
+            : (localStorage.getItem('tracker_dashboard_scope') === 'mine' ? 'mine' : 'portfolio');
 
         function getLocalToday() {
             const now = new Date();
@@ -899,8 +903,11 @@
         }
 
         // Tab Switching Handler
-        function switchTab(tabId) {
-            currentTab = tabId;
+        function switchTab(tabId, options = {}) {
+            currentTab = window.DLegalUiState?.normalizeMainTab?.(tabId) || 'tracker';
+            tabId = currentTab;
+            const syncHistory = options.syncHistory !== false;
+            if (syncHistory) window.DLegalUiState?.pushUiState?.({ tab: currentTab });
 
             document.querySelectorAll('[data-main-tab]').forEach(button => {
                 button.classList.toggle('active', button.dataset.mainTab === tabId);
@@ -932,6 +939,12 @@
         }
 
         window.switchTab = switchTab;
+        window.addEventListener('popstate', () => {
+            const nextState = window.DLegalUiState?.readUiState?.(window.location.search);
+            if (nextState?.tab && nextState.tab !== currentTab) {
+                switchTab(nextState.tab, { syncHistory: false });
+            }
+        });
         document.addEventListener('dlegal:locale-change', () => {
             if (currentTab === 'tracker') {
                 showProjectDashboard();
@@ -944,11 +957,11 @@
                 renderInternalData();
             }
         });
-        const autoTabParam = new URLSearchParams(window.location.search).get('autotab');
-        if (autoTabParam) {
+        const autoTabParam = initialUiState.tab;
+        if (autoTabParam && autoTabParam !== 'tracker') {
             window.addEventListener('load', () => {
                 window.setTimeout(() => {
-                    switchTab(autoTabParam);
+                    switchTab(autoTabParam, { syncHistory: false });
                     if (autoTabParam === 'internal' && typeof switchInternalDataView === 'function') {
                         switchInternalDataView('directory');
                     }

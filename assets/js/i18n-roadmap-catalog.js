@@ -362,6 +362,11 @@
         "en": "The specialized construction agency appraises fire prevention and fighting contents within the assigned scope when appraising the feasibility study report, feasibility study report or construction design.",
         "zh-CN": "专业建设机构在评审可行性研究报告、可行性研究报告或者施工设计时，对指定范围内的消防内容进行评审。"
     },
+    "ĐTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường": {
+        "vi": "ĐTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường",
+        "en": "EIA/ Environmental permit/ Environmental registration receipt",
+        "zh-CN": "环评/环境许可证/环境登记受理单"
+    },
     "DTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường": {
         "vi": "DTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường",
         "en": "DTM/Environmental permit/Receipt of environmental registration dossier",
@@ -1046,6 +1051,11 @@
         "vi": "Giấy tờ đất đai hợp pháp hoặc văn bản chủ trương đầu tư/xây dựng",
         "en": "Legal land documents or investment/construction policy documents",
         "zh-CN": "合法土地文件或投资/建设政策文件"
+    },
+    "Báo cáo kết quả vận hành thử nghiệm công trình xử lý chất thải theo GPMT": {
+        "vi": "Báo cáo kết quả vận hành thử nghiệm công trình xử lý chất thải theo GPMT",
+        "en": "Report on trial operation results of waste treatment facilities under environmental permit",
+        "zh-CN": "根据环境许可证的废物处理设施试运行结果报告"
     },
     "Giấy phép/Văn bản chấp thuận nghiệm thu bảo vệ môi trường": {
         "vi": "Giấy phép/Văn bản chấp thuận nghiệm thu bảo vệ môi trường",
@@ -2277,6 +2287,11 @@
         "en": "Notify the results of construction design appraisal after the project is approved",
         "zh-CN": "立项后通报施工设计评审结果"
     },
+    "Thông tư 16/2025/TT-BXD": {
+        "vi": "Thông tư 16/2025/TT-BXD",
+        "en": "Circular 16/2025/TT-BXD",
+        "zh-CN": "16/2025/TT-BXD 号通知"
+    },
     "Thông tư 43/2025/TT-BXD": {
         "vi": "Thông tư 43/2025/TT-BXD",
         "en": "Circular 43/2025/TT-BXD",
@@ -2417,6 +2432,11 @@
         "en": "From July 1, 2026 to February 28, 2027: The Police Department does not carry out procedures for checking and accepting fire prevention and fighting work",
         "zh-CN": "2026年7月1日至2027年2月28日：公安机关未办理消防工作验收手续"
     },
+    "Văn bản nghiệm thu về PCCC của Chủ đầu tư (Mẫu PC18 NĐ 105/2025 / NQ 66.18)": {
+        "vi": "Văn bản nghiệm thu về PCCC của Chủ đầu tư (Mẫu PC18 NĐ 105/2025 / NQ 66.18)",
+        "en": "Investor's Fire Protection Acceptance Document (Form PC18 Decree 105/2025 / Resolution 66.18)",
+        "zh-CN": "业主的消防验收文件（第105/2025号法令表格PC18/第66.18号决议）"
+    },
     "Văn bản chấp thuận nghiệm thu PCCC": {
         "vi": "Văn bản chấp thuận nghiệm thu PCCC",
         "en": "Document accepting acceptance of fire protection",
@@ -2431,6 +2451,16 @@
         "vi": "TT 05/2025/TT-BCT, sửa đổi bởi TT 46/2025/TT-BCT đối với đấu nối điện; pháp luật chuyên ngành tương ứng đối với các hệ thống khác",
         "en": "Circular 05/2025/TT-BCT, amended by Circular 46/2025/TT-BCT for electrical connection; Corresponding specialized laws for other systems",
         "zh-CN": "Circular 05/2025/TT-BCT，经 Circular 46/2025/TT-BCT 电气连接修订；其他系统相应的专门法律"
+    },
+    "Điểm đ khoản 2 Điều 35 NĐ 217/2026/NĐ-CP": {
+        "vi": "Điểm đ khoản 2 Điều 35 NĐ 217/2026/NĐ-CP",
+        "en": "Point dd, Clause 2, Article 35 of Decree 217/2026/ND-CP",
+        "zh-CN": "第217/2026/NĐ-CP号法令第35条第2款dd点"
+    },
+    "Văn bản đề nghị thẩm định thiết kế về phòng cháy và chữa cháy": {
+        "vi": "Văn bản đề nghị thẩm định thiết kế về phòng cháy và chữa cháy",
+        "en": "Document requesting appraisal of fire prevention and fighting design",
+        "zh-CN": "消防设计评审申请文件"
     },
     "Văn bản đề nghị thẩm duyệt thiết kế về phòng cháy và chữa cháy": {
         "vi": "Văn bản đề nghị thẩm duyệt thiết kế về phòng cháy và chữa cháy",

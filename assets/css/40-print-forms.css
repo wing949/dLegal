@@ -20,16 +20,16 @@
                 overflow: visible !important;
             }
             .custom-table {
-                border: 1px solid #ccc;
+                border: 1px solid var(--panel-border, #ccc);
                 color: black !important;
             }
             .custom-table th {
                 background: #eee !important;
                 color: black !important;
-                border-bottom: 2px solid #ccc;
+                border-bottom: 2px solid var(--panel-border, #ccc);
             }
             .custom-table td {
-                border-bottom: 1px solid #ccc;
+                border-bottom: 1px solid var(--panel-border, #ccc);
                 color: black !important;
             }
         }
