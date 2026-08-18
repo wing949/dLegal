@@ -693,9 +693,11 @@ function testContracts() {
     includes(timelineStatusRule, 'font-size: var(--font-size-xs)', 'Nhãn trạng thái bước phải dùng cỡ chữ tối thiểu 11px');
     const templateGridRule = getCssRuleBody(libraryCss, '.internal-template-grid');
     assert.match(templateGridRule, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)\s*;/, 'Lưới biểu mẫu desktop phải hiển thị 5 thẻ mỗi hàng');
-    assert.match(templateGridRule, /gap:\s*8px\s*;/, 'Khoảng cách lưới biểu mẫu phải được thu gọn');
+    assert.match(templateGridRule, /gap:\s*12px\s*;/, 'Khoảng cách lưới biểu mẫu phải đồng bộ thẻ danh mục');
     const templateCardRule = getCssRuleBody(libraryCss, '.internal-template-card');
     assert.match(templateCardRule, /height:\s*154px\s*;/, 'Thẻ biểu mẫu phải có chiều cao đồng nhất');
+    assert.match(templateCardRule, /box-shadow:\s*0 4px 12px rgba\(9, 30, 66, 0\.08\)\s*;/, 'Thẻ biểu mẫu phải dùng đổ bóng đồng bộ thẻ danh mục');
+    assert.match(templateCardRule, /background:\s*#ffffff\s*;/, 'Thẻ biểu mẫu phải dùng nền trắng đồng bộ thẻ danh mục');
     const templateBodyRule = getCssRuleBody(libraryCss, '.internal-template-body');
     assert.match(templateBodyRule, /width:\s*100%\s*;/, 'Nội dung biểu mẫu phải sử dụng gần toàn bộ chiều ngang thẻ');
     assert.match(templateBodyRule, /height:\s*100%\s*;/, 'Nội dung biểu mẫu phải lấp đầy chiều cao thẻ');

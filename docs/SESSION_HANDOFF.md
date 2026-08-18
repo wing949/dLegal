@@ -679,6 +679,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Các vùng nội dung dùng cùng padding trên/dưới; nút **Quy định quản lý** không còn bị dịch âm 25%, giúp tiêu đề và line hai phía cân nhau.
 - Cache-buster: `90-internal-directory.css?v=20260818-25`.
 
+## 73. Đồng bộ style thẻ biểu mẫu nội bộ (18/08/2026)
+
+- Thẻ **Biểu mẫu** dùng cùng ngôn ngữ thị giác với thẻ Đối tác và Danh mục KCN: nền trắng, viền theo token, bo góc, bóng nhẹ, khoảng cách lưới 12px và hover/focus rõ ràng.
+- Giữ nguyên mật độ 5 cột trên desktop, các breakpoint hiện có và chiều cao cố định 154px; không đổi dữ liệu hoặc nội dung biểu mẫu.
+- Cache-buster: `20-library.css?v=20260818-02`.
+
 
 
 

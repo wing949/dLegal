@@ -911,28 +911,34 @@
             /* Desktop consistently reserves five template slots per procedure. */
             grid-template-columns: repeat(5, minmax(0, 1fr));
             align-items: start;
-            gap: 8px;
-            padding: 10px 0 0;
+            gap: 12px;
+            padding: 14px 0 0;
         }
 
         .internal-template-card {
-            display: block;
+            display: flex;
             min-width: 0;
+            flex-direction: column;
             height: 154px;
-            padding: 10px;
+            padding: var(--space-2) var(--space-3);
             box-sizing: border-box;
-            border: 1px solid var(--panel-border);
+            border: 1px solid color-mix(in srgb, var(--panel-border) 80%, var(--panel-border));
             border-radius: var(--radius-control);
-            background: var(--card-bg);
+            background: #ffffff;
             overflow: hidden;
-            box-shadow: none;
-            transition: border-color var(--transition-speed), box-shadow var(--transition-speed), transform var(--transition-speed);
+            box-shadow: 0 4px 12px rgba(9, 30, 66, 0.08);
+            transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
         }
 
         .internal-template-card:hover {
-            border-color: rgba(47, 109, 246, 0.42);
-            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-            transform: translateY(-1px);
+            border-color: var(--accent-blue);
+            box-shadow: 0 8px 24px rgba(9, 30, 66, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .internal-template-card:focus-within {
+            outline: 2px solid var(--accent-blue);
+            outline-offset: 2px;
         }
 
         .internal-template-body {
@@ -1003,7 +1009,8 @@
 
         .internal-template-actions .law-open-btn {
             margin-top: 0;
-            padding: 3px 7px;
+            min-height: var(--control-height-sm);
+            padding: 3px 8px;
         }
 
         .internal-template-actions a {
