@@ -73,6 +73,11 @@ function testIntegrationContract() {
     assert.match(app, /assets\/js\/data\/project-statutory-approval-guides\.js\?v=/);
     assert.match(internalData, /data-internal-view="statutory-guide"/);
     assert.match(internalData, /data-i18n="internal\.guide\.tab"/);
+    assert.match(i18nCatalog, /'internal\.guide\.tab': 'Pháp lý Chủ đầu tư'/);
+    assert.match(i18nCatalog, /'internal\.guide\.kicker': 'Pháp lý Chủ đầu tư'/);
+    assert.match(i18nCatalog, /'internal\.guide\.title': 'Cẩm nang pháp lý Chủ đầu tư'/);
+    assert.match(internalData, /data-i18n="internal\.guide\.tab">Pháp lý Chủ đầu tư</);
+    assert.match(internalData, /'Pháp lý Chủ đầu tư'/);
     assert.match(internalData, /internal-statutory-guide__flowchart/);
     assert.match(internalData, /target="_blank"/);
     assert.match(internalData, /downloadPath/);

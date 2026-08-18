@@ -508,6 +508,14 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Trạng thái không có ngày dùng `--/--`, giữ nguyên kích thước thẻ, màu trạng thái, liên kết mở dự án và bố cục mobile.
 - Tăng cache-buster `assets/js/tracker.js` lên `20260818-01` để client nhận renderer mới.
 
+## 48. Cập nhật Cẩm nang pháp lý Chủ đầu tư (18/08/2026)
+
+- Đồng bộ lại hai workbook nguồn `2026_PROJECT_STATUTORY_APPROVAL_MASTER_GUIDE_VN_EN.xlsx` và `2026_PROJECT_STATUTORY_APPROVAL_MASTER_GUIDE_VN_CN.xlsx` từ thư mục tài liệu tổng hợp. Bản tải xuống trong `assets/downloads/` hiện khớp byte với nguồn.
+- Chạy lại bộ sinh tài nguyên để cập nhật catalog sheet và hai ảnh sơ đồ khối trong `assets/images/`; ảnh hiển thị hiện lấy từ `image1.png` của từng workbook mới, không dùng bản cũ còn cache.
+- Đổi tab **Hướng dẫn pháp lý** thành **Pháp lý Chủ đầu tư**; nhãn kicker và tiêu đề cũng được cập nhật, kèm bản dịch English/中文 (`Investor legal`, `投资方法律`).
+- Tăng cache-buster catalog workbook trong `app.html` lên `20260818-01`.
+- Kiểm thử bảo vệ đồng bộ nguồn/tài nguyên: `node scripts/build-project-statutory-approval-guide.js --check`, `npm run test:internal-data`, `npm run test:i18n`, `npm run test:ui-design`, `node scripts/test-ui-state.js` đều đạt; đã kiểm tra trực tiếp localhost ở English và 中文, đúng workbook VN–Anh/VN–Trung và sơ đồ mới.
+
 
 
 

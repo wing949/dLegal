@@ -204,8 +204,8 @@ function renderInternalStatutoryGuide() {
         <section class="internal-statutory-guide" aria-labelledby="internalStatutoryGuideTitle">
             <header class="internal-directory-head internal-statutory-guide__head">
                 <div>
-                    <span class="internal-directory-eyebrow">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.kicker', 'Hướng dẫn pháp lý'))}</span>
-                    <h3 id="internalStatutoryGuideTitle">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.title', 'Cẩm nang phê duyệt pháp lý dự án'))}</h3>
+                    <span class="internal-directory-eyebrow">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.kicker', 'Pháp lý Chủ đầu tư'))}</span>
+                    <h3 id="internalStatutoryGuideTitle">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.title', 'Cẩm nang pháp lý Chủ đầu tư'))}</h3>
                     <p>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.description', 'Xem trước đầy đủ các sheet của workbook nguồn; phiên bản hiển thị thay đổi theo ngôn ngữ ứng dụng.'))}</p>
                 </div>
                 <div class="internal-statutory-guide__actions">
@@ -612,7 +612,7 @@ function createInternalDataShell() {
             id="internalStatutoryGuideTab" aria-controls="internalStatutoryGuideView" aria-selected="false" tabindex="-1"
             data-internal-view="statutory-guide">
             <i class="fa-solid fa-book-bookmark" aria-hidden="true"></i>
-            <span data-i18n="internal.guide.tab">Hướng dẫn pháp lý</span>
+            <span data-i18n="internal.guide.tab">Pháp lý Chủ đầu tư</span>
         </button>
         <button type="button" class="internal-data-subtab" role="tab"
             id="internalIndustrialZonesTab" aria-controls="internalIndustrialZonesView" aria-selected="false" tabindex="-1"
