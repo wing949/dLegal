@@ -927,12 +927,9 @@ function createInternalDataShell() {
                     <input type="search" id="internalIndustrialZoneSearch" placeholder="Tìm tên, tỉnh/thành…" autocomplete="off">
                 </label>
                 <label class="internal-directory-control">
-                    <span class="sr-only">Lọc trạng thái</span>
-                    <select id="internalIndustrialZoneStatusFilter" aria-label="Lọc theo trạng thái">
-                        <option value="all">Tất cả trạng thái</option>
-                        <option value="approved">Đã duyệt</option>
-                        <option value="pending">Chờ duyệt</option>
-                        <option value="hidden">Đã ẩn</option>
+                    <span class="sr-only">Lọc theo tỉnh/thành</span>
+                    <select id="internalIndustrialZoneProvinceFilter" aria-label="Lọc theo tỉnh/thành">
+                        <option value="all">Tất cả tỉnh/thành</option>
                     </select>
                 </label>
                 <button type="button" class="internal-directory-btn internal-directory-btn--quiet" id="internalIndustrialZoneRefreshBtn">
@@ -1031,7 +1028,7 @@ function bindInternalDirectoryEvents(tab) {
     });
 
     document.getElementById('internalIndustrialZoneSearch')?.addEventListener('input', renderInternalIndustrialZones);
-    document.getElementById('internalIndustrialZoneStatusFilter')?.addEventListener('change', renderInternalIndustrialZones);
+    document.getElementById('internalIndustrialZoneProvinceFilter')?.addEventListener('change', renderInternalIndustrialZones);
     document.getElementById('internalIndustrialZoneRefreshBtn')?.addEventListener('click', () => {
         internalDirectoryState.industrialZonesLoaded = false;
         ensureInternalIndustrialZonesLoaded();
@@ -1605,11 +1602,26 @@ async function ensureInternalIndustrialZonesLoaded() {
     }
 }
 
+function renderInternalIndustrialZoneProvinceFilter() {
+    const select = document.getElementById('internalIndustrialZoneProvinceFilter');
+    if (!select) return;
+    const currentValue = select.value || 'all';
+    const provinces = [...new Set(internalDirectoryState.industrialZones
+        .map(zone => String(zone.province || '').trim())
+        .filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right, 'vi'));
+    select.innerHTML = [
+        '<option value="all">Tất cả tỉnh/thành</option>',
+        ...provinces.map(province => `<option value="${internalEscapeHtml(province)}">${internalEscapeHtml(province)}</option>`)
+    ].join('');
+    select.value = provinces.includes(currentValue) ? currentValue : 'all';
+}
+
 function getFilteredInternalIndustrialZones() {
     const query = normalizeInternalSearch(document.getElementById('internalIndustrialZoneSearch')?.value || '');
-    const status = document.getElementById('internalIndustrialZoneStatusFilter')?.value || 'all';
+    const province = document.getElementById('internalIndustrialZoneProvinceFilter')?.value || 'all';
     return internalDirectoryState.industrialZones.filter(zone => {
-        if (status !== 'all' && zone.status !== status) return false;
+        if (province !== 'all' && zone.province !== province) return false;
         if (!query) return true;
         return normalizeInternalSearch(`${zone.name} ${zone.province} ${zone.kind} ${zone.aliases.join(' ')}`).includes(query);
     });
@@ -1662,10 +1674,15 @@ function renderInternalIndustrialZoneCard(zone) {
             </span>
         </div>
 
+        <div class="internal-industrial-zone-card__summary-row" aria-label="Tóm tắt tệp và liên kết">
+            <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-link" aria-hidden="true"></i> ${categoryLinks.length} liên kết SharePoint</span>
+            <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> ${regulations.length} tệp đính kèm</span>
+        </div>
+
         <div class="internal-industrial-zone-card__section">
             <div class="internal-directory-card__section-title">
                 <i class="fa-brands fa-microsoft" aria-hidden="true"></i>
-                <span>HỒ SƠ &amp; LIÊN KẾT SHAREPOINT (${categoryLinks.length})</span>
+                <span>LIÊN KẾT SHAREPOINT (${categoryLinks.length})</span>
             </div>
             ${categoryLinks.length ? `
             <div class="internal-industrial-zone-card__sharepoint-links">
@@ -1682,7 +1699,7 @@ function renderInternalIndustrialZoneCard(zone) {
         <div class="internal-industrial-zone-card__section">
             <div class="internal-directory-card__section-title">
                 <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
-                <span>TỆP ĐÍNH KÈM &amp; QUY ĐỊNH (${regulations.length})</span>
+                <span>TỆP ĐÍNH KÈM (${regulations.length})</span>
             </div>
             ${regulations.length ? `
             <div class="internal-industrial-zone-card__files-list">
@@ -1691,11 +1708,6 @@ function renderInternalIndustrialZoneCard(zone) {
             </div>` : '<div class="internal-industrial-zone-card__empty-hint">Chưa có tệp đính kèm.</div>'}
         </div>
 
-        <div class="internal-industrial-zone-card__summary-row">
-            <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> ${regulations.length} tệp</span>
-            <span class="internal-directory-card__vdivider" aria-hidden="true"></span>
-            <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-link" aria-hidden="true"></i> ${categoryLinks.length} liên kết</span>
-        </div>
     </article>`;
 }
 
@@ -1715,6 +1727,7 @@ function renderInternalIndustrialZones() {
         grid.innerHTML = `<div class="internal-directory-empty internal-directory-empty--error"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><strong>${internalEscapeHtml(internalDirectoryState.industrialZonesError)}</strong><button type="button" class="internal-directory-btn internal-directory-btn--secondary" data-industrial-zone-action="retry">Thử lại</button></div>`;
         return;
     }
+    renderInternalIndustrialZoneProvinceFilter();
     const filtered = getFilteredInternalIndustrialZones();
     summary.textContent = `${filtered.length}/${internalDirectoryState.industrialZones.length} KCN/CCN · Quy định được quản lý theo từng danh mục`;
     grid.innerHTML = filtered.length

@@ -25,6 +25,9 @@ assert.match(firebaseSync, /MASTER_DATA_MANAGE/, "Các thao tác danh mục ph�
 
 assert.match(internalData, /id="internalIndustrialZoneProvince"/, "Drawer KCN/CCN phải có trường chọn Tỉnh/thành.");
 assert.match(internalData, /<select[^>]*id="internalIndustrialZoneProvince"/, "Tỉnh/thành phải là dropdown select có sẵn.");
+assert.match(internalData, /id="internalIndustrialZoneProvinceFilter"/, "Danh mục KCN/CCN phải có bộ lọc theo tỉnh/thành.");
+assert.doesNotMatch(internalData, /id="internalIndustrialZoneStatusFilter"/, "Danh mục KCN/CCN không cần bộ lọc trạng thái riêng.");
+assert.match(internalData, /function renderInternalIndustrialZoneProvinceFilter\(/, "Bộ lọc tỉnh/thành phải được sinh theo dữ liệu đang tải.");
 assert.match(internalData, /Tên KCN\/\s*CCN/, "Drawer KCN/CCN phải có nhãn Tên KCN/ CCN.");
 assert.match(internalData, /internalIndustrialZoneRegulationUrl/, "Mục Quy định quản lý phải có ô nhập link SharePoint riêng.");
 assert.match(internalData, /internalIndustrialZonePlanningMapUrl/, "Mục Bản đồ QH 1/2000 phải có ô nhập link SharePoint riêng.");
@@ -36,8 +39,11 @@ assert.match(internalData, /syncInternalIndustrialZoneCategoryUrlButton/, "Drawe
 assert.match(internalData, /class="internal-industrial-zone-card[^"]*"[^>]*data-industrial-zone-action="edit"/, "Thẻ KCN/CCN phải có action edit trực tiếp khi click thẻ.");
 assert.match(internalData, /class="internal-industrial-zone-card[^"]*"[^>]*role="button"/, "Thẻ KCN/CCN phải có role button để tương tác.");
 assert.doesNotMatch(internalData, /data-industrial-zone-action="status"/, "Thẻ KCN/CCN không bố trí nút ẩn/duyệt ở chân thẻ bên ngoài.");
-assert.match(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?gap:\s*2px;[\s\S]*?padding:\s*18px\s+20px;/, "Thẻ KCN/CCN phải dùng nhịp khoảng cách và padding chung với thẻ Đối tác.");
+assert.match(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?gap:\s*0;[\s\S]*?padding:\s*var\(--space-2\)\s+var\(--space-3\);/, "Thẻ KCN/CCN phải dùng nhịp compact theo token giao diện.");
 assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?min-height:\s*310px;/, "Thẻ KCN/CCN không được bị ép chiều cao tối thiểu lớn hơn thẻ Đối tác.");
 assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*flex:\s*1\s+1\s+auto;/, "Các section KCN/CCN không được kéo giãn để tạo khoảng trống dọc thừa.");
+assert.match(internalData, /<span>LIÊN KẾT SHAREPOINT \(\$\{categoryLinks\.length\}\)<\/span>/, "Tên nhóm liên kết phải ngắn gọn và đúng nội dung.");
+assert.match(internalData, /<span>TỆP ĐÍNH KÈM \(\$\{regulations\.length\}\)<\/span>/, "Tên nhóm tệp phải ngắn gọn và đúng nội dung.");
+assert.match(internalCss, /\.internal-industrial-zone-card__summary-row\s*\{[^}]*display:\s*grid;[^}]*gap:\s*var\(--space-1\);/, "Thông tin tệp và liên kết phải hiển thị thành hai hàng gọn.");
 
 console.log("Internal industrial-zone UI contract checks passed.");

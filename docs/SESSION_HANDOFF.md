@@ -630,6 +630,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Ô **Biểu mẫu / Tệp** trong **Mẫu lộ trình** cho trạng thái tệp chờ áp dụng chiếm một dòng riêng; các nút **Áp dụng**, **Bỏ tệp**, **Thêm tệp** và **Thay tệp** được phép wrap trong chính cột này. Điều này ngăn nhãn trạng thái dài tràn sang cột **Thao tác** và chồng lên switch/xóa.
 - Chỉ sửa stylesheet quản trị sở hữu bảng và giữ nguyên bố cục mobile đã có. Cache-buster `auth-portal.css` tăng lên `20260818-35`.
 
+## 64. Tối giản thẻ và lọc tỉnh/thành KCN/CCN (18/08/2026)
+
+- Bỏ bộ lọc trạng thái ở **Danh mục KCN/CCN**, thay bằng bộ lọc tỉnh/thành được sinh từ danh mục đang tải; tìm kiếm tên/tỉnh/thành vẫn giữ nguyên.
+- Đưa tóm tắt số **liên kết SharePoint** và **tệp đính kèm** lên ngay dưới thông tin địa điểm thành hai hàng riêng; bỏ phần tóm tắt lặp ở chân thẻ. Đổi nhãn nhóm thành **Liên kết SharePoint** và **Tệp đính kèm**.
+- Thẻ KCN/CCN dùng padding và khoảng cách token compact hơn, giữ lưới Desktop/Mobile và các vùng mở chi tiết. Cache-buster: `90-internal-directory.css?v=20260818-16`, `internal-data.js?v=20260818-14`.
+
 
 
 
