@@ -560,6 +560,15 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Kiểm thử: `npm run test:firebase-sync`, `npm run test:internal-data`, `node --test functions/test/shared-resources.test.js`, `npm run test:functions`, `npm run check:functions`, `npm run test:auth-rpc`, `npm run test:i18n`, `npm run test:ui-design`, `npm run test:ui-state`, `node scripts/test-project-overview-workflow.js`, `npm run test:document-catalog`, `npm run test:internal-industrial-zones`, `npm run test:project-create-assignment` và `node scripts/build-project-statutory-approval-guide.js --check` đều đạt.
 - Phát hành: commit `905d483` đã được deploy Production qua Vercel (deployment `dpl_BfbC2HuHrofk6MTKtqB4JDU8yHgf`, trạng thái `Ready`). Kiểm tra không đăng nhập tại `https://legal.dacvn.top/app` trả HTTP 200 và nạp đúng bốn cache-buster mới; endpoint tải có ký trả 401 khi không có phiên, xác nhận API đã được phát hành nhưng vẫn giữ hàng rào xác thực.
 
+## 54. Checklist tạo Word ký, đóng dấu theo thủ tục (18/08/2026)
+
+- Trong **Dữ liệu nội bộ → Pháp lý Chủ đầu tư**, hai thẻ Word không còn hiển thị nhãn lặp **Việt – Anh/Việt – Trung**. Hai cột được căn cùng mép trên; mỗi khung xem giữ tỷ lệ một trang A4 (`210/297`) để không tạo cảm giác hai thành phần khác phong cách.
+- Checklist **Các bước cần CĐT ký, đóng dấu** đã chuyển thành dropdown ngay cạnh nút **Mở tệp/Tải tệp** của tài liệu ký, đóng dấu. Bảng thống kê đầu mục cũ đã bỏ hoàn toàn.
+- Thay đổi checklist không còn chỉ lọc giao diện: ứng dụng nạp lại bản Word riêng qua `api/investor-signature-document.js`. API tạo `.docx` tạm thời từ bản Word nguồn, chỉ giữ các nhóm nội dung đúng CP đã chọn; URL xem Office Online và URL tải đều cùng trỏ tới chính bản đã lọc.
+- Bản Word nguồn hiện có các nhóm văn bản chuẩn cho CP2, CP4–CP8. CP1 và CP3 vẫn được hiển thị trong checklist để nhất quán với quy trình, nhưng không được tự tạo nội dung pháp lý mới nếu nguồn Word chưa có bảng tương ứng. Khi chọn riêng hai CP này, tài liệu kết quả chỉ chứa những nhóm nguồn thực sự khớp.
+- Vercel đóng gói hai Word ký, đóng dấu nguồn qua `vercel.json`; cache-buster hiện hành: `90-internal-directory.css?v=20260818-08`, `i18n-app-catalog.js?v=20260818-05`, `internal-data.js?v=20260818-06`.
+- Kiểm thử: `node scripts/build-project-statutory-approval-guide.js --check`, `npm run test:internal-data`, `npm run test:ui-design`, `npm run test:ui-state`, `npm run test:i18n`, kiểm tra cú pháp JavaScript. Kiểm tra giao diện localhost tại 1920/1366/390/360 xác nhận không tràn ngang; dropdown CP4 cập nhật URL xem/tải về cùng tài liệu đã lọc CP4.
+
 
 
 

@@ -26,7 +26,8 @@ function loadGuideCatalog() {
 function loadGuideHelpers(resources = []) {
     const context = vm.createContext({
         console,
-        URL,
+            URL,
+            URLSearchParams,
         document: { getElementById() { return null; } },
         window: {
             DLegalI18n: { getLocale() { return 'vi'; } },
@@ -35,7 +36,7 @@ function loadGuideHelpers(resources = []) {
         }
     });
     vm.runInContext(
-        `${readUtf8('assets/js/data/project-statutory-approval-guides.js')}\n${readUtf8('assets/js/internal-data.js')}\n;globalThis.__GUIDE_HELPERS__ = Object.freeze({ getInternalStatutoryGuideLocale, getInternalStatutoryGuideResourceGroup, isManagedInternalStatutoryGuideResource, getManagedInternalStatutoryGuideResource, getInternalStatutoryGuide, getInternalStatutoryGuideEmbedUrl, getInternalStatutorySignSelection, setInternalStatutorySignSelection, renderInternalStatutorySignTable });`,
+        `${readUtf8('assets/js/data/project-statutory-approval-guides.js')}\n${readUtf8('assets/js/internal-data.js')}\n;globalThis.__GUIDE_HELPERS__ = Object.freeze({ getInternalStatutoryGuideLocale, getInternalStatutoryGuideResourceGroup, isManagedInternalStatutoryGuideResource, getManagedInternalStatutoryGuideResource, getInternalStatutoryGuide, getInternalStatutoryGuideEmbedUrl, getInternalStatutoryDocumentEmbedUrl, getInternalStatutorySignatureDocumentUrl, getInternalStatutorySignSelection, setInternalStatutorySignSelection });`,
         context,
         { filename: 'internal-data.js' }
     );
@@ -110,19 +111,23 @@ function testSignatureChecklist() {
     const helpers = loadGuideHelpers();
     assert.deepEqual(Array.from(helpers.getInternalStatutorySignSelection()), ['CP1', 'CP2', 'CP3', 'CP4', 'CP5', 'CP6', 'CP7', 'CP8']);
     assert.deepEqual(Array.from(helpers.setInternalStatutorySignSelection(['CP3', 'CP3', 'invalid', 'CP8'])), ['CP3', 'CP8']);
-    const filteredTable = helpers.renderInternalStatutorySignTable(['CP3', 'CP8']);
-    assert.match(filteredTable, /Đấu nối hạ tầng/);
-    assert.match(filteredTable, /Giấy phép xây dựng/);
-    assert.doesNotMatch(filteredTable, /Quy hoạch dự án 1\/500/);
-    assert.match(helpers.renderInternalStatutorySignTable([]), /sign-empty/);
+    const documentUrl = helpers.getInternalStatutorySignatureDocumentUrl('zh', ['CP8', 'invalid', 'CP3', 'CP8']);
+    assert.match(documentUrl, /^\/api\/investor-signature-document\?/);
+    assert.match(documentUrl, /locale=zh/);
+    assert.match(documentUrl, /procedures=CP3%2CCP8/);
+    assert.match(
+        helpers.getInternalStatutoryDocumentEmbedUrl(documentUrl),
+        /view\.officeapps\.live\.com\/op\/embed\.aspx\?src=.*investor-signature-document/
+    );
 }
 
 function testIntegrationContract() {
     const app = readUtf8('app.html');
     const internalData = readUtf8('assets/js/internal-data.js');
+    const internalDirectoryCss = readUtf8('assets/css/90-internal-directory.css');
     const i18nCatalog = readUtf8('assets/js/i18n-app-catalog.js');
     assert.match(app, /assets\/js\/data\/project-statutory-approval-guides\.js\?v=/);
-    assert.match(app, /assets\/js\/i18n-app-catalog\.js\?v=20260818-04/);
+    assert.match(app, /assets\/js\/i18n-app-catalog\.js\?v=20260818-05/);
     assert.match(app, /assets\/js\/data\/project-statutory-approval-guides\.js\?v=20260818-02/);
     assert.match(internalData, /data-internal-view="statutory-guide"/);
     assert.match(internalData, /data-i18n="internal\.guide\.tab"/);
@@ -137,7 +142,11 @@ function testIntegrationContract() {
     assert.match(internalData, /documentCard\(requestDocument, 'request'/);
     assert.match(internalData, /documentCard\(signatureDocument, 'signature'/);
     assert.match(internalData, /data-statutory-guide-sign-procedure/);
-    assert.match(internalData, /internal-statutory-guide__sign-table/);
+    assert.match(internalData, /data-statutory-guide-sign-menu/);
+    assert.match(internalData, /data-statutory-guide-signature-preview/);
+    assert.match(internalData, /data-statutory-guide-signature-link/);
+    assert.doesNotMatch(internalData, /internal-statutory-guide__sign-table/);
+    assert.doesNotMatch(internalData, /Bảng thống kê đầu mục được chọn/);
     assert.doesNotMatch(internalData, /class="internal-statutory-guide__flowchart"/);
     assert.match(internalData, /data-statutory-guide-upload/);
     assert.match(internalData, /uploadSharedResource/);
@@ -162,6 +171,9 @@ function testIntegrationContract() {
     assert.doesNotMatch(internalData, /internalStatutoryGuideManageTitle/);
     assert.match(internalData, /Number\.isSafeInteger\(Number\(right\.revision\)\)/);
     assert.match(internalData, /internal-statutory-guide__status" data-statutory-guide-status/);
+    assert.match(internalDirectoryCss, /\.internal-statutory-guide__document-card\s*\{[\s\S]*?align-content:\s*start;/);
+    assert.match(internalDirectoryCss, /\.internal-statutory-guide__document-frame\s*\{[\s\S]*?aspect-ratio:\s*210\s*\/\s*297;/);
+    assert.match(internalDirectoryCss, /\.internal-statutory-guide__sign-checklist\s*\{[\s\S]*?position:\s*relative;/);
     assert.doesNotMatch(i18nCatalog, /Workbook nguồn được nhúng trực tiếp|The source workbook is embedded directly|直接嵌入源工作簿/);
     for (const key of [
         'internal.guide.manage',
@@ -177,6 +189,7 @@ function testIntegrationContract() {
         'internal.guide.openDocument',
         'internal.guide.downloadDocument',
         'internal.guide.signChecklist',
+        'internal.guide.signMenu',
         'internal.guide.signRequired'
     ]) {
         assert.match(i18nCatalog, new RegExp(`['"]${key}['"]`), `${key} phải có bản dịch.`);

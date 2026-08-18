@@ -112,7 +112,7 @@ assert.match(coreSource, /switchTab\(nextState[.]tab, \{ syncHistory: false \}\)
 assert.match(appHtml, /assets\/js\/core[.]js\?v=20260817-03/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/library[.]js\?v=20260817-04/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=20260817-01/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
-assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=20260818-04/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
+assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=20260818-05/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
 assert.match(appHtml, /assets\/css\/20-library[.]css\?v=20260817-01/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
 for (const assetPath of [
     'assets/css/00-design-tokens.css',
@@ -128,11 +128,11 @@ for (const assetPath of [
 ]) {
     const escapedPath = assetPath.replace(/[.]/g, '[.]');
     const cachePattern = assetPath === 'assets/css/90-internal-directory.css'
-        ? `${escapedPath}[?]v=20260818-07`
+        ? `${escapedPath}[?]v=20260818-08`
         : `${escapedPath}[?]v=20260817-(?:01|02|03|05)`;
     assert.match(appHtml, new RegExp(cachePattern), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }
-assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=20260818-05/, 'internal-data.js phải tăng phiên bản cache khi thay đổi workbook quản trị.');
+assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=20260818-06/, 'internal-data.js phải tăng phiên bản cache khi thay đổi workbook quản trị.');
 assert.match(appHtml, /assets\/css\/00-base[.]css\?v=20260817-02/, 'CSS modal chuẩn phải tăng phiên bản cache khi sửa lớp hiển thị.');
 assert.match(appHtml, /assets\/js\/tracker[.]js\?v=20260818-01|assets\/js\/tracker[.]js\?v=20260817-(?:03|04|05|09)/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/firebase-sync[.]js\?v=20260818-07/, 'Đồng bộ tài liệu dùng chung phải tải Firebase Sync mới.');

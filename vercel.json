@@ -17,6 +17,9 @@
     "api/project-file-maintenance.js": {
       "maxDuration": 60
     },
+    "api/investor-signature-document.js": {
+      "includeFiles": "assets/downloads/FDI_MEMO_02_DE_NGHI_CDT_KY_TEN_DONG_DAU_VN_*.docx"
+    },
     "api/notification-cron.js": {
       "maxDuration": 60
     }
