@@ -448,7 +448,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 
 ## 40. Cẩm nang phê duyệt pháp lý từ workbook nguồn (17/08/2026)
 
-- Trong **Dữ liệu nội bộ**, tab **Hướng dẫn pháp lý** chỉ hiển thị sơ đồ khối quy trình, lấy đúng ảnh sơ đồ gốc từ workbook đã được chọn theo ngôn ngữ ứng dụng: Việt–Anh mặc định và Việt–Trung khi chọn tiếng Trung.
+- Trong **Dữ liệu nội bộ**, tab **Pháp lý Chủ đầu tư** (trước đây là **Hướng dẫn pháp lý**) chỉ hiển thị sơ đồ khối quy trình, lấy đúng ảnh sơ đồ gốc từ workbook đã được chọn theo ngôn ngữ ứng dụng: Việt–Anh mặc định và Việt–Trung khi chọn tiếng Trung.
 - Nút **Mở workbook** mở tệp Excel đầy đủ trong cửa sổ riêng qua Office Online; URL luôn trỏ tệp tĩnh ở Production để Office Online có thể truy cập. Nút **Tải workbook** tải nguyên file Excel nguồn tương ứng.
 - `scripts/build-project-statutory-approval-guide.js` là nguồn tạo duy nhất cho catalog, hai bản sao workbook và hai ảnh sơ đồ. Không sửa thủ công `assets/js/data/project-statutory-approval-guides.js`, `assets/downloads/` hoặc `assets/images/project-statutory-approval-flowchart-*.png`; chạy script rồi dùng `--check` để xác minh nguồn không bị lệch.
 
