@@ -627,6 +627,7 @@
         'Ảnh đại diện người dùng': { vi: 'Ảnh đại diện người dùng', en: 'User avatar', 'zh-CN': '用户头像' },
         'Về Tổng quan dự án': { vi: 'Về Tổng quan dự án', en: 'Back to project overview', 'zh-CN': '返回项目概览' },
         'Điều hướng nhanh trên mobile': { vi: 'Điều hướng nhanh trên mobile', en: 'Mobile quick navigation', 'zh-CN': '移动端快捷导航' },
+        'Đối tác & cơ quan': { vi: 'Đối tác & cơ quan', en: 'Partners & agencies', 'zh-CN': '合作伙伴与机构' },
         'Điều hướng quản lý dự án': { vi: 'Điều hướng quản lý dự án', en: 'Project management navigation', 'zh-CN': '项目管理导航' },
         'Thu gọn / Mở rộng danh sách': { vi: 'Thu gọn / Mở rộng danh sách', en: 'Collapse / expand list', 'zh-CN': '折叠 / 展开列表' },
         'Phạm vi dashboard': { vi: 'Phạm vi dashboard', en: 'Dashboard scope', 'zh-CN': '仪表板范围' },

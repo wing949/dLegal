@@ -527,6 +527,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 
 ## 50. Gộp thao tác thay workbook vào hàng tiêu đề (18/08/2026)
 
+
+## 51. Bổ sung bản dịch tab Đối tác & cơ quan (18/08/2026)
+
+- Tab **Đối tác & cơ quan** trong **Dữ liệu nội bộ** đã được thêm vào catalog dịch chung: `Partners & agencies` và `合作伙伴与机构`; tiếng Việt giữ nguyên.
+- Tăng cache-buster `i18n-app-catalog.js` lên `20260818-02` để bản dịch mới được tải ngay sau khi đổi ngôn ngữ.
+
 - Trong tab **Dữ liệu nội bộ → Pháp lý Chủ đầu tư**, bộ chọn bản ngôn ngữ, chọn workbook và nút **Thay workbook** được đặt cùng hàng với **Mở workbook** và **Tải workbook**; card tiêu đề **Quản lý workbook** riêng đã bỏ để giảm khoảng trống và tránh lặp nội dung.
 - Các control quản trị vẫn chỉ được dựng khi actor là Owner/Admin có `internal_data.upload`; người dùng khác chỉ thấy thông tin workbook và hai thao tác mở/tải như trước.
 - Desktop rộng từ 1201px giữ toàn bộ thao tác workbook trên một hàng kể cả khi đang dùng English/中文; tiêu đề co giãn bằng flex thay vì đẩy control xuống dòng. Bộ chọn tệp quản trị dùng control DLegal có nhãn bản địa hóa theo ngôn ngữ (`Chọn tệp`/`Chưa chọn tệp`, `Choose file`/`No file chosen`, tiếng Trung tương ứng), nhưng vẫn giữ input tệp thật phía sau để không đổi luồng upload. Desktop hẹp hơn vẫn xuống dòng có kiểm soát, mobile xếp thành một cột, không thay đổi typography hoặc gây tràn ngang. Dropdown bản ngôn ngữ dùng cùng border/radius/chiều cao control với các ô chọn khác. Cache-buster `internal-data.js` là `20260818-03`, `90-internal-directory.css` là `20260818-05`.
