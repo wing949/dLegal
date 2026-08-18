@@ -701,6 +701,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Desktop giữ hai thao tác trên cùng một hàng; mobile dùng hai cột cân nhau và vẫn giữ vùng chạm ổn định.
 - Bổ sung bản dịch nút trong catalog dùng chung. Cache-buster: `tracker.js?v=20260818-03`, `30-roadmap.css?v=20260818-02`, `60-mobile.css?v=20260818-03`, `i18n-app-catalog.js?v=20260818-08`.
 
+## 77. Bỏ gạch chân nút Sơ đồ khối (18/08/2026)
+
+- Nút **Sơ đồ khối** dùng cùng kiểu liên kết không gạch chân với **Mindmap Tổng thể**; chỉ thay đổi style của hai nút công cụ trong header Quy trình.
+- Cache-buster: `30-roadmap.css?v=20260818-03`.
+
 
 
 
