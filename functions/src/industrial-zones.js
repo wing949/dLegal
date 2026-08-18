@@ -12,7 +12,7 @@ const INDUSTRIAL_ZONE_STATUSES = Object.freeze(["approved", "pending", "hidden"]
 const MAX_ZONES = 1200;
 const MAX_REVISION = 1_000_000;
 const SAVE_FIELDS = Object.freeze([
-  "id", "expectedRevision", "name", "province", "kind", "status", "aliases",
+  "id", "expectedRevision", "name", "province", "kind", "status", "aliases", "sharepointUrl",
 ]);
 const SUGGESTION_FIELDS = Object.freeze(["name", "province", "kind"]);
 
@@ -128,6 +128,7 @@ function normalizeZoneSaveInput(value) {
     kind,
     status: normalizeStatus(input.status),
     aliases: normalizeAliases(input.aliases, name),
+    sharepointUrl: normalizeText(input.sharepointUrl, "Liên kết SharePoint", 2000),
   };
 }
 
@@ -167,6 +168,7 @@ function publicZone(zone, projectCount = 0) {
     kind: zone.kind,
     status: zone.status,
     aliases: Array.isArray(zone.aliases) ? [...zone.aliases] : [],
+    sharepointUrl: typeof zone.sharepointUrl === "string" ? zone.sharepointUrl : "",
     revision: zone.revision,
     source: zone.source,
     projectCount,
@@ -281,6 +283,7 @@ async function saveIndustrialZone({ db, actor, input, now = Timestamp.now() }) {
       status: normalized.status,
       aliases: normalized.aliases,
       aliasKeys: normalized.aliases.map(normalizeSearchKey),
+      sharepointUrl: normalized.sharepointUrl || "",
       source: current?.source || "admin",
       revision: revision + 1,
       createdAt: current?.createdAt || now,

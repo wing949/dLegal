@@ -132,7 +132,7 @@ for (const assetPath of [
         : `${escapedPath}[?]v=20260817-(?:01|02|03|05)`;
     assert.match(appHtml, new RegExp(cachePattern), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }
-assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=20260818-06/, 'internal-data.js phải tăng phiên bản cache khi thay đổi workbook quản trị.');
+assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=20260818-07/, 'internal-data.js phải tăng phiên bản cache khi thay đổi Word ký, đóng dấu.');
 assert.match(appHtml, /assets\/css\/00-base[.]css\?v=20260817-02/, 'CSS modal chuẩn phải tăng phiên bản cache khi sửa lớp hiển thị.');
 assert.match(appHtml, /assets\/js\/tracker[.]js\?v=20260818-01|assets\/js\/tracker[.]js\?v=20260817-(?:03|04|05|09)/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/firebase-sync[.]js\?v=20260818-07/, 'Đồng bộ tài liệu dùng chung phải tải Firebase Sync mới.');

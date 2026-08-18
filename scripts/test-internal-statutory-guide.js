@@ -116,6 +116,16 @@ function testSignatureChecklist() {
     assert.match(documentUrl, /locale=zh/);
     assert.match(documentUrl, /procedures=CP3%2CCP8/);
     assert.match(
+        documentUrl,
+        /v=20260818-02/,
+        'Mỗi đợt phát hành Word ký, đóng dấu phải đổi URL xem để Office Online không dùng bản cache cũ.'
+    );
+    assert.match(
+        helpers.getInternalStatutorySignatureDocumentUrl('en', ['CP3'], { download: true }),
+        /download=1/,
+        'Nút tải phải yêu cầu server trả Content-Disposition attachment với tên .docx.'
+    );
+    assert.match(
         helpers.getInternalStatutoryDocumentEmbedUrl(documentUrl),
         /view\.officeapps\.live\.com\/op\/embed\.aspx\?src=.*investor-signature-document/
     );

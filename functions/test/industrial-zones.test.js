@@ -163,3 +163,14 @@ test("Danh mục yêu cầu quyền riêng, revision đúng và chỉ ẩn mềm
   assert.equal(hidden.zone.status, "hidden");
   assert.equal(db.docs.has(`dlegal_industrial_zones/${saved.zone.id}`), true);
 });
+
+test("Lưu và trả về liên kết SharePoint của KCN/CCN", async () => {
+  const db = new Db();
+  const input = zoneInput({
+    sharepointUrl: "https://dacvn.sharepoint.com/sites/dlegal/vsip-quang-ngai",
+  });
+  const saved = await saveIndustrialZone({ db, actor: actor(), input, now });
+  assert.equal(saved.zone.sharepointUrl, "https://dacvn.sharepoint.com/sites/dlegal/vsip-quang-ngai");
+  const listed = await listIndustrialZones({ db, actor: actor("admin") });
+  assert.equal(listed.zones[0].sharepointUrl, "https://dacvn.sharepoint.com/sites/dlegal/vsip-quang-ngai");
+});

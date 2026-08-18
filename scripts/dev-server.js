@@ -222,6 +222,11 @@ function createDlegalServer() {
         handleContentTranslation(request, response);
         return;
     }
+    if (requestUrl.pathname === '/api/investor-signature-document') {
+        request.query = Object.fromEntries(requestUrl.searchParams.entries());
+        require('../api/investor-signature-document')(request, response);
+        return;
+    }
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
         sendText(response, 405, 'Method Not Allowed');

@@ -169,6 +169,8 @@ function getInternalStatutoryGuideLocale(locale = window.DLegalI18n?.getLocale?.
 const INTERNAL_STATUTORY_GUIDE_STAGE = 'Pháp lý Chủ đầu tư';
 const INTERNAL_STATUTORY_GUIDE_TYPE = 'Workbook cẩm nang pháp lý';
 const INTERNAL_STATUTORY_SIGN_SELECTION_KEY = 'dlegal.internal.statutory-guide.signature-procedures.v1';
+// Thay đổi khi nội dung Word nguồn được phát hành lại để Office Online không dùng bản xem cũ.
+const INTERNAL_STATUTORY_SIGNATURE_DOCUMENT_VERSION = '20260818-02';
 const INTERNAL_STATUTORY_SIGN_PROCEDURES = Object.freeze([
     { id: 'CP1', name: 'Giấy tờ pháp lý của Chủ đầu tư' },
     { id: 'CP2', name: 'Quy hoạch dự án 1/500' },
@@ -236,15 +238,17 @@ function getInternalStatutoryDocumentEmbedUrl(document = {}) {
     return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(publicFileUrl)}`;
 }
 
-function getInternalStatutorySignatureDocumentUrl(locale, selection) {
+function getInternalStatutorySignatureDocumentUrl(locale, selection, options = {}) {
     const allowedIds = new Set(INTERNAL_STATUTORY_SIGN_PROCEDURES.map(procedure => procedure.id));
     const procedureIds = [...new Set((Array.isArray(selection) ? selection : []).map(String))]
         .filter(id => allowedIds.has(id))
         .sort((left, right) => left.localeCompare(right, 'en'));
     const parameters = new URLSearchParams({
         locale: getInternalStatutoryGuideLocale(locale),
-        procedures: procedureIds.join(',')
+        procedures: procedureIds.join(','),
+        v: INTERNAL_STATUTORY_SIGNATURE_DOCUMENT_VERSION
     });
+    if (options?.download) parameters.set('download', '1');
     return `/api/investor-signature-document?${parameters.toString()}`;
 }
 
@@ -391,6 +395,9 @@ function renderInternalStatutoryGuide() {
         const documentPath = isSignatureDocument
             ? getInternalStatutorySignatureDocumentUrl(guide.locale, signSelection)
             : String(document.downloadPath || '');
+        const documentDownloadPath = isSignatureDocument
+            ? getInternalStatutorySignatureDocumentUrl(guide.locale, signSelection, { download: true })
+            : documentPath;
         const documentEmbedUrl = getInternalStatutoryDocumentEmbedUrl(documentPath);
         const title = getInternalStatutoryGuideText(titleKey, fallbackTitle);
         const checklistLabel = getInternalStatutoryGuideText('internal.guide.signChecklist', 'Các bước cần Chủ đầu tư ký, đóng dấu');
@@ -401,7 +408,7 @@ function renderInternalStatutoryGuide() {
         const signaturePreview = isSignatureDocument ? ' data-statutory-guide-signature-preview' : '';
         const signatureOpenLink = isSignatureDocument ? ' data-statutory-guide-signature-link="open"' : '';
         const signatureDownloadLink = isSignatureDocument ? ' data-statutory-guide-signature-link="download"' : '';
-        return `<article class="internal-statutory-guide__document-card" data-statutory-guide-document="${kind}"><header><div><h4>${internalEscapeHtml(title)}</h4><p>${internalEscapeHtml(getInternalStatutoryGuideText(descriptionKey, fallbackDescription))}</p></div><div class="internal-statutory-guide__document-actions"><a class="internal-directory-btn internal-directory-btn--quiet" href="${internalEscapeHtml(documentEmbedUrl)}" target="_blank" rel="noopener noreferrer"${signatureOpenLink}><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.openDocument', 'Mở tệp'))}</a>${signatureChecklist}<a class="internal-directory-btn internal-directory-btn--primary" href="${encodeURI(documentPath)}" download${signatureDownloadLink}><i class="fa-solid fa-download" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.downloadDocument', 'Tải tệp'))}</a></div></header><div class="internal-statutory-guide__document-frame"><iframe src="${internalEscapeHtml(documentEmbedUrl)}" title="${internalEscapeHtml(title)}" loading="lazy"${signaturePreview}></iframe><p class="internal-statutory-guide__document-fallback"><a href="${internalEscapeHtml(documentEmbedUrl)}" target="_blank" rel="noopener noreferrer"${signatureOpenLink}>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.documentFallback', 'Nếu bản xem trước không tải, mở tài liệu trong cửa sổ mới.'))}</a></p></div></article>`;
+        return `<article class="internal-statutory-guide__document-card" data-statutory-guide-document="${kind}"><header><div><h4>${internalEscapeHtml(title)}</h4><p>${internalEscapeHtml(getInternalStatutoryGuideText(descriptionKey, fallbackDescription))}</p></div><div class="internal-statutory-guide__document-actions"><a class="internal-directory-btn internal-directory-btn--quiet" href="${internalEscapeHtml(documentEmbedUrl)}" target="_blank" rel="noopener noreferrer"${signatureOpenLink}><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.openDocument', 'Mở tệp'))}</a>${signatureChecklist}<a class="internal-directory-btn internal-directory-btn--primary" href="${encodeURI(documentDownloadPath)}"${signatureDownloadLink}><i class="fa-solid fa-download" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.downloadDocument', 'Tải tệp'))}</a></div></header><div class="internal-statutory-guide__document-frame"><iframe src="${internalEscapeHtml(documentEmbedUrl)}" title="${internalEscapeHtml(title)}" loading="lazy"${signaturePreview}></iframe><p class="internal-statutory-guide__document-fallback"><a href="${internalEscapeHtml(documentEmbedUrl)}" target="_blank" rel="noopener noreferrer"${signatureOpenLink}>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.documentFallback', 'Nếu bản xem trước không tải, mở tài liệu trong cửa sổ mới.'))}</a></p></div></article>`;
     };
     const workbookActions = managedResource
         ? `<button type="button" class="internal-directory-btn internal-directory-btn--quiet" data-statutory-guide-action="open" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.open', 'Mở workbook'))}</button><button type="button" class="internal-directory-btn internal-directory-btn--primary" data-statutory-guide-action="download" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-download" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.download', 'Tải workbook'))}</button>`
@@ -455,7 +462,6 @@ function getUploadedInternalTemplates() {
 function isIndustrialZoneRegulationResource(resource = {}) {
     return String(resource.scope || '').trim() === 'internal'
         && String(resource.stage || '').trim() === 'KCN/CCN'
-        && String(resource.type || '').trim() === 'Quy định quản lý KCN/CCN'
         && Boolean(String(resource.group || '').trim());
 }
 
@@ -968,12 +974,13 @@ function bindInternalDirectoryEvents(tab) {
         const locale = checkbox.closest('[data-statutory-guide-signature-locale]')?.dataset.statutoryGuideSignatureLocale
             || getInternalStatutoryGuideLocale();
         const documentPath = getInternalStatutorySignatureDocumentUrl(locale, selected);
+        const documentDownloadPath = getInternalStatutorySignatureDocumentUrl(locale, selected, { download: true });
         const documentEmbedUrl = getInternalStatutoryDocumentEmbedUrl(documentPath);
         const preview = event.currentTarget.querySelector('[data-statutory-guide-signature-preview]');
         if (preview) preview.src = documentEmbedUrl;
         event.currentTarget.querySelectorAll('[data-statutory-guide-signature-link]').forEach(link => {
             link.href = link.dataset.statutoryGuideSignatureLink === 'download'
-                ? documentPath
+                ? documentDownloadPath
                 : documentEmbedUrl;
         });
     });
@@ -1059,6 +1066,7 @@ function normalizeInternalIndustrialZone(item = {}) {
         kind: String(item.kind || 'industrial_park').trim(),
         status: String(item.status || 'pending').trim(),
         aliases: Array.isArray(item.aliases) ? item.aliases.map(value => String(value || '').trim()).filter(Boolean) : [],
+        sharepointUrl: String(item.sharepointUrl || '').trim(),
         revision: Number(item.revision || 0) || 0,
         projectCount: Number(item.projectCount || 0) || 0,
         updatedAt: String(item.updatedAt || '').trim()
@@ -1080,108 +1088,263 @@ function formatInternalIndustrialZoneFileSize(bytes) {
     return `${(value / (1024 * 1024)).toFixed(value >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
 }
 
+function getInternalIndustrialZoneChooseFileLabel() {
+    const locale = window.DLegalI18n?.getLocale?.() || 'vi';
+    if (locale === 'en') return 'Choose file';
+    if (locale === 'zh-CN') return '选择文件';
+    return 'Chọn tệp';
+}
+
+function getInternalIndustrialZoneNoFileLabel() {
+    const locale = window.DLegalI18n?.getLocale?.() || 'vi';
+    if (locale === 'en') return 'No file chosen';
+    if (locale === 'zh-CN') return '未选择文件';
+    return 'Chưa chọn tệp';
+}
+
+function syncInternalIndustrialZoneSharepointPreview(url) {
+    const preview = document.getElementById('internalIndustrialZoneSharepointPreview');
+    const link = document.getElementById('internalIndustrialZoneSharepointLink');
+    if (!preview || !link) return;
+    const clean = String(url || '').trim();
+    if (clean && /^https?:\/\//i.test(clean)) {
+        link.href = clean;
+        link.textContent = clean;
+        preview.classList.add('is-visible');
+    } else {
+        preview.classList.remove('is-visible');
+        link.href = '#';
+    }
+}
+
 function createInternalIndustrialZoneDialog() {
-    if (document.getElementById('internalIndustrialZoneDialog')) return;
-    const dialog = document.createElement('dialog');
-    dialog.id = 'internalIndustrialZoneDialog';
-    dialog.className = 'auth-dialog internal-industrial-zone-dialog';
-    dialog.setAttribute('aria-labelledby', 'internalIndustrialZoneDialogTitle');
-    dialog.innerHTML = `
-        <div class="auth-dialog-header">
-            <h2 id="internalIndustrialZoneDialogTitle">Thêm KCN/CCN</h2>
-            <button type="button" class="auth-dialog-close" data-industrial-zone-dialog-close aria-label="Đóng">&times;</button>
+    if (document.getElementById('internalIndustrialZoneDrawer')) return;
+    const backdrop = document.createElement('button');
+    backdrop.type = 'button';
+    backdrop.id = 'internalIndustrialZoneBackdrop';
+    backdrop.className = 'internal-iz-backdrop';
+    backdrop.dataset.state = 'closed';
+    backdrop.setAttribute('aria-label', 'Đóng biểu mẫu KCN/CCN');
+
+    const drawer = document.createElement('aside');
+    drawer.id = 'internalIndustrialZoneDrawer';
+    drawer.className = 'internal-iz-drawer';
+    drawer.dataset.state = 'closed';
+    drawer.setAttribute('role', 'dialog');
+    drawer.setAttribute('aria-modal', 'true');
+    drawer.setAttribute('aria-labelledby', 'internalIndustrialZoneDialogTitle');
+    drawer.innerHTML = `
+        <header class="internal-iz-drawer__header">
+            <h3 id="internalIndustrialZoneDialogTitle">Thêm KCN/CCN</h3>
+            <button type="button" class="internal-iz-drawer__close" data-industrial-zone-dialog-close aria-label="Đóng">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </header>
+        <div class="internal-iz-drawer__body">
+            <form id="internalIndustrialZoneForm" class="internal-iz-drawer__form" novalidate>
+                <input type="hidden" id="internalIndustrialZoneId">
+                <input type="hidden" id="internalIndustrialZoneRevision" value="0">
+                <input type="hidden" id="internalIndustrialZoneKind" value="industrial_park">
+                <input type="hidden" id="internalIndustrialZoneStatus" value="approved">
+                <input type="hidden" id="internalIndustrialZoneAliases" value="">
+
+                <div class="iz-form-group">
+                    <label class="iz-form-label" for="internalIndustrialZoneName">Tên chuẩn <span class="required">*</span></label>
+                    <input class="iz-form-input" id="internalIndustrialZoneName" maxlength="240" required placeholder="Ví dụ: KCN VSIP Quảng Ngãi">
+                </div>
+
+                <div class="iz-form-group">
+                    <label class="iz-form-label" for="internalIndustrialZoneProvince">Tỉnh/thành <span class="required">*</span></label>
+                    <input class="iz-form-input" id="internalIndustrialZoneProvince" maxlength="120" required placeholder="Ví dụ: Tỉnh Quảng Ngãi">
+                </div>
+
+                <div class="iz-form-group">
+                    <label class="iz-form-label" for="internalIndustrialZoneSharepoint">Liên kết SharePoint</label>
+                    <input class="iz-form-input" id="internalIndustrialZoneSharepoint" type="url" maxlength="2000" placeholder="https://...sharepoint.com/...">
+                    <div class="iz-sharepoint-preview" id="internalIndustrialZoneSharepointPreview">
+                        <i class="fa-brands fa-microsoft" aria-hidden="true"></i>
+                        <a id="internalIndustrialZoneSharepointLink" href="#" target="_blank" rel="noopener noreferrer">Mở liên kết SharePoint</a>
+                    </div>
+                </div>
+
+                <hr class="iz-section-divider" aria-hidden="true">
+                <h4 class="iz-section-title">Hồ sơ &amp; Tài liệu quy hoạch</h4>
+
+                <div class="iz-file-group">
+                    <label class="iz-file-label" for="internalIndustrialZoneRegulationFiles">Quy định quản lý KCN/CCN</label>
+                    <div class="iz-file-row">
+                        <label class="iz-file-btn" for="internalIndustrialZoneRegulationFiles">
+                            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                            <span data-iz-choose-file>Chọn tệp</span>
+                        </label>
+                        <input class="iz-file-input" id="internalIndustrialZoneRegulationFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.txt">
+                        <span class="iz-file-name" id="internalIndustrialZoneRegulationFilesName">Chưa chọn tệp</span>
+                    </div>
+                </div>
+
+                <div class="iz-file-group">
+                    <label class="iz-file-label" for="internalIndustrialZonePlanningApprovalFiles">Phê duyệt quy hoạch 1/2000</label>
+                    <div class="iz-file-row">
+                        <label class="iz-file-btn" for="internalIndustrialZonePlanningApprovalFiles">
+                            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                            <span data-iz-choose-file>Chọn tệp</span>
+                        </label>
+                        <input class="iz-file-input" id="internalIndustrialZonePlanningApprovalFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.txt">
+                        <span class="iz-file-name" id="internalIndustrialZonePlanningApprovalFilesName">Chưa chọn tệp</span>
+                    </div>
+                </div>
+
+                <div class="iz-file-group">
+                    <label class="iz-file-label" for="internalIndustrialZonePlanningMapFiles">Bản đồ quy hoạch 1/2000</label>
+                    <div class="iz-file-row">
+                        <label class="iz-file-btn" for="internalIndustrialZonePlanningMapFiles">
+                            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                            <span data-iz-choose-file>Chọn tệp</span>
+                        </label>
+                        <input class="iz-file-input" id="internalIndustrialZonePlanningMapFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.dwg,.dxf,.png,.jpg,.jpeg,.zip">
+                        <span class="iz-file-name" id="internalIndustrialZonePlanningMapFilesName">Chưa chọn tệp</span>
+                    </div>
+                </div>
+
+                <div class="iz-file-group">
+                    <label class="iz-file-label" for="internalIndustrialZoneDetailPlanningFiles">Quy hoạch chi tiết 1/500</label>
+                    <div class="iz-file-row">
+                        <label class="iz-file-btn" for="internalIndustrialZoneDetailPlanningFiles">
+                            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                            <span data-iz-choose-file>Chọn tệp</span>
+                        </label>
+                        <input class="iz-file-input" id="internalIndustrialZoneDetailPlanningFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.dwg,.dxf,.png,.jpg,.jpeg,.zip">
+                        <span class="iz-file-name" id="internalIndustrialZoneDetailPlanningFilesName">Chưa chọn tệp</span>
+                    </div>
+                </div>
+
+                <div class="iz-file-group">
+                    <label class="iz-file-label" for="internalIndustrialZoneInvestmentCertFiles">Chủ trương / Giấy chứng nhận đầu tư</label>
+                    <div class="iz-file-row">
+                        <label class="iz-file-btn" for="internalIndustrialZoneInvestmentCertFiles">
+                            <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                            <span data-iz-choose-file>Chọn tệp</span>
+                        </label>
+                        <input class="iz-file-input" id="internalIndustrialZoneInvestmentCertFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.txt">
+                        <span class="iz-file-name" id="internalIndustrialZoneInvestmentCertFilesName">Chưa chọn tệp</span>
+                    </div>
+                </div>
+
+                <div class="iz-alert" id="internalIndustrialZoneFormError" role="alert" hidden></div>
+            </form>
         </div>
-        <form id="internalIndustrialZoneForm" class="internal-industrial-zone-dialog__form" novalidate>
-            <input type="hidden" id="internalIndustrialZoneId">
-            <input type="hidden" id="internalIndustrialZoneRevision" value="0">
-            <label class="auth-field"><span class="auth-label">Tên chuẩn</span>
-                <input class="auth-input" id="internalIndustrialZoneName" maxlength="240" required placeholder="Ví dụ: KCN VSIP Quảng Ngãi">
-            </label>
-            <label class="auth-field"><span class="auth-label">Tỉnh/thành</span>
-                <input class="auth-input" id="internalIndustrialZoneProvince" maxlength="120" required placeholder="Ví dụ: Tỉnh Quảng Ngãi">
-            </label>
-            <label class="auth-field"><span class="auth-label">Loại danh mục</span>
-                <select class="auth-select" id="internalIndustrialZoneKind">
-                    <option value="industrial_park">Khu công nghiệp (KCN)</option>
-                    <option value="industrial_cluster">Cụm công nghiệp (CCN)</option>
-                </select>
-            </label>
-            <label class="auth-field"><span class="auth-label">Trạng thái</span>
-                <select class="auth-select" id="internalIndustrialZoneStatus">
-                    <option value="approved">Đã duyệt</option>
-                    <option value="pending">Chờ duyệt</option>
-                    <option value="hidden">Đã ẩn</option>
-                </select>
-            </label>
-            <label class="auth-field"><span class="auth-label">Tên gọi khác</span>
-                <textarea class="auth-input" id="internalIndustrialZoneAliases" rows="2" maxlength="2000" placeholder="Mỗi tên một dòng"></textarea>
-            </label>
-            <label class="auth-field internal-industrial-zone-dialog__file-field">
-                <span class="auth-label">Quy định quản lý KCN/CCN</span>
-                <input class="auth-input" id="internalIndustrialZoneRegulationFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.txt">
-                <small>Chọn một hoặc nhiều tệp để đính kèm sau khi lưu danh mục.</small>
-            </label>
-            <div class="auth-alert" id="internalIndustrialZoneFormError" role="alert" hidden></div>
-            <footer class="auth-dialog-footer">
-                <button type="button" class="auth-button auth-button-secondary" data-industrial-zone-dialog-close>Hủy</button>
-                <button type="submit" class="auth-button auth-button-primary" id="internalIndustrialZoneSaveBtn">Lưu danh mục</button>
-            </footer>
-        </form>
+        <footer class="internal-iz-drawer__footer">
+            <button type="button" class="btn iz-btn-secondary" data-industrial-zone-dialog-close>Hủy</button>
+            <button type="submit" form="internalIndustrialZoneForm" class="btn iz-btn-primary" id="internalIndustrialZoneSaveBtn">Lưu danh mục</button>
+        </footer>
     `;
-    document.body.append(dialog);
-    dialog.addEventListener('click', event => {
-        if (event.target === dialog || event.target.closest('[data-industrial-zone-dialog-close]')) closeInternalIndustrialZoneDialog();
+
+    document.body.append(backdrop, drawer);
+
+    backdrop.addEventListener('click', closeInternalIndustrialZoneDialog);
+    drawer.querySelectorAll('[data-industrial-zone-dialog-close]').forEach(btn => {
+        btn.addEventListener('click', closeInternalIndustrialZoneDialog);
     });
-    dialog.querySelector('#internalIndustrialZoneForm')?.addEventListener('submit', saveInternalIndustrialZone);
+
+    drawer.querySelector('#internalIndustrialZoneSharepoint')?.addEventListener('input', event => {
+        syncInternalIndustrialZoneSharepointPreview(event.target.value);
+    });
+
+    const fileInputs = [
+        { inputId: 'internalIndustrialZoneRegulationFiles', nameId: 'internalIndustrialZoneRegulationFilesName' },
+        { inputId: 'internalIndustrialZonePlanningApprovalFiles', nameId: 'internalIndustrialZonePlanningApprovalFilesName' },
+        { inputId: 'internalIndustrialZonePlanningMapFiles', nameId: 'internalIndustrialZonePlanningMapFilesName' },
+        { inputId: 'internalIndustrialZoneDetailPlanningFiles', nameId: 'internalIndustrialZoneDetailPlanningFilesName' },
+        { inputId: 'internalIndustrialZoneInvestmentCertFiles', nameId: 'internalIndustrialZoneInvestmentCertFilesName' }
+    ];
+    fileInputs.forEach(({ inputId, nameId }) => {
+        const input = drawer.querySelector(`#${inputId}`);
+        const nameEl = drawer.querySelector(`#${nameId}`);
+        input?.addEventListener('change', () => {
+            const files = [...(input.files || [])];
+            if (!files.length) {
+                if (nameEl) nameEl.textContent = getInternalIndustrialZoneNoFileLabel();
+            } else if (files.length === 1) {
+                if (nameEl) nameEl.textContent = files[0].name;
+            } else {
+                if (nameEl) nameEl.textContent = `${files.length} tệp: ${files.map(f => f.name).join(', ')}`;
+            }
+        });
+    });
+
+    drawer.querySelector('#internalIndustrialZoneForm')?.addEventListener('submit', saveInternalIndustrialZone);
 }
 
 function openInternalIndustrialZoneDialog(zoneId = '') {
     createInternalIndustrialZoneDialog();
     const zone = internalDirectoryState.industrialZones.find(item => item.id === String(zoneId || ''));
-    const dialog = document.getElementById('internalIndustrialZoneDialog');
-    if (!dialog || !hasInternalIndustrialZonePermission('master_data.manage')) return;
+    const drawer = document.getElementById('internalIndustrialZoneDrawer');
+    const backdrop = document.getElementById('internalIndustrialZoneBackdrop');
+    if (!drawer || !hasInternalIndustrialZonePermission('master_data.manage')) return;
     internalDirectoryState.industrialZoneEditingId = zone?.id || '';
-    dialog.querySelector('#internalIndustrialZoneDialogTitle').textContent = zone ? 'Chỉnh sửa KCN/CCN' : 'Thêm KCN/CCN';
-    dialog.querySelector('#internalIndustrialZoneId').value = zone?.id || '';
-    dialog.querySelector('#internalIndustrialZoneRevision').value = String(zone?.revision || 0);
-    dialog.querySelector('#internalIndustrialZoneName').value = zone?.name || '';
-    dialog.querySelector('#internalIndustrialZoneProvince').value = zone?.province || '';
-    dialog.querySelector('#internalIndustrialZoneKind').value = zone?.kind || 'industrial_park';
-    dialog.querySelector('#internalIndustrialZoneStatus').value = zone?.status || 'approved';
-    dialog.querySelector('#internalIndustrialZoneAliases').value = (zone?.aliases || []).join('\n');
-    dialog.querySelector('#internalIndustrialZoneRegulationFiles').value = '';
-    const error = dialog.querySelector('#internalIndustrialZoneFormError');
-    error.hidden = true;
-    if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
-    else dialog.setAttribute('open', '');
-    window.setTimeout(() => dialog.querySelector('#internalIndustrialZoneName')?.focus(), 0);
+    drawer.querySelector('#internalIndustrialZoneDialogTitle').textContent = zone ? 'Chỉnh sửa KCN/CCN' : 'Thêm KCN/CCN';
+    drawer.querySelector('#internalIndustrialZoneId').value = zone?.id || '';
+    drawer.querySelector('#internalIndustrialZoneRevision').value = String(zone?.revision || 0);
+    drawer.querySelector('#internalIndustrialZoneName').value = zone?.name || '';
+    drawer.querySelector('#internalIndustrialZoneProvince').value = zone?.province || '';
+    drawer.querySelector('#internalIndustrialZoneKind').value = zone?.kind || 'industrial_park';
+    drawer.querySelector('#internalIndustrialZoneStatus').value = zone?.status || 'approved';
+    drawer.querySelector('#internalIndustrialZoneAliases').value = (zone?.aliases || []).join('\n');
+    drawer.querySelector('#internalIndustrialZoneSharepoint').value = zone?.sharepointUrl || '';
+    syncInternalIndustrialZoneSharepointPreview(zone?.sharepointUrl || '');
+
+    const chooseLabel = getInternalIndustrialZoneChooseFileLabel();
+    const noFileLabel = getInternalIndustrialZoneNoFileLabel();
+    drawer.querySelectorAll('[data-iz-choose-file]').forEach(el => { el.textContent = chooseLabel; });
+
+    [
+        'internalIndustrialZoneRegulationFiles',
+        'internalIndustrialZonePlanningApprovalFiles',
+        'internalIndustrialZonePlanningMapFiles',
+        'internalIndustrialZoneDetailPlanningFiles',
+        'internalIndustrialZoneInvestmentCertFiles'
+    ].forEach(id => {
+        const input = drawer.querySelector(`#${id}`);
+        const nameEl = drawer.querySelector(`#${id}Name`);
+        if (input) input.value = '';
+        if (nameEl) nameEl.textContent = noFileLabel;
+    });
+
+    const error = drawer.querySelector('#internalIndustrialZoneFormError');
+    if (error) error.hidden = true;
+
+    drawer.dataset.state = 'open';
+    if (backdrop) backdrop.dataset.state = 'open';
+    window.setTimeout(() => drawer.querySelector('#internalIndustrialZoneName')?.focus(), 50);
 }
 
 function closeInternalIndustrialZoneDialog() {
-    const dialog = document.getElementById('internalIndustrialZoneDialog');
-    if (!dialog) return;
-    if (typeof dialog.close === 'function' && dialog.open) dialog.close();
-    else dialog.removeAttribute('open');
+    const drawer = document.getElementById('internalIndustrialZoneDrawer');
+    const backdrop = document.getElementById('internalIndustrialZoneBackdrop');
+    if (drawer) drawer.dataset.state = 'closed';
+    if (backdrop) backdrop.dataset.state = 'closed';
 }
 
 async function saveInternalIndustrialZone(event) {
     event.preventDefault();
     if (internalDirectoryState.industrialZoneFormBusy || !hasInternalIndustrialZonePermission('master_data.manage')) return;
-    const dialog = document.getElementById('internalIndustrialZoneDialog');
+    const drawer = document.getElementById('internalIndustrialZoneDrawer');
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
-    const saveButton = dialog.querySelector('#internalIndustrialZoneSaveBtn');
-    const error = dialog.querySelector('#internalIndustrialZoneFormError');
-    const aliases = dialog.querySelector('#internalIndustrialZoneAliases').value.split(/\r?\n|,/).map(value => value.trim()).filter(Boolean);
+    const saveButton = drawer.querySelector('#internalIndustrialZoneSaveBtn');
+    const error = drawer.querySelector('#internalIndustrialZoneFormError');
+    const aliases = (drawer.querySelector('#internalIndustrialZoneAliases').value || '')
+        .split(/\r?\n|,/).map(value => value.trim()).filter(Boolean);
     const payload = {
-        expectedRevision: Number(dialog.querySelector('#internalIndustrialZoneRevision').value || 0),
-        name: dialog.querySelector('#internalIndustrialZoneName').value.trim(),
-        province: dialog.querySelector('#internalIndustrialZoneProvince').value.trim(),
-        kind: dialog.querySelector('#internalIndustrialZoneKind').value,
-        status: dialog.querySelector('#internalIndustrialZoneStatus').value,
-        aliases
+        expectedRevision: Number(drawer.querySelector('#internalIndustrialZoneRevision').value || 0),
+        name: drawer.querySelector('#internalIndustrialZoneName').value.trim(),
+        province: drawer.querySelector('#internalIndustrialZoneProvince').value.trim(),
+        kind: drawer.querySelector('#internalIndustrialZoneKind').value || 'industrial_park',
+        status: drawer.querySelector('#internalIndustrialZoneStatus').value || 'approved',
+        aliases,
+        sharepointUrl: drawer.querySelector('#internalIndustrialZoneSharepoint').value.trim()
     };
-    const id = dialog.querySelector('#internalIndustrialZoneId').value.trim();
+    const id = drawer.querySelector('#internalIndustrialZoneId').value.trim();
     if (id) payload.id = id;
     internalDirectoryState.industrialZoneFormBusy = true;
     saveButton.disabled = true;
@@ -1190,32 +1353,48 @@ async function saveInternalIndustrialZone(event) {
     try {
         const result = await window.dLegalCloudStore.saveIndustrialZone(payload);
         const savedZone = normalizeInternalIndustrialZone(result?.zone || { ...payload, id: result?.zone?.id || id });
-        const files = [...(dialog.querySelector('#internalIndustrialZoneRegulationFiles').files || [])];
+
+        const fileConfigs = [
+            { inputId: 'internalIndustrialZoneRegulationFiles', type: 'Quy định quản lý KCN/CCN', prefix: 'Quy định quản lý' },
+            { inputId: 'internalIndustrialZonePlanningApprovalFiles', type: 'Phê duyệt quy hoạch 1/2000', prefix: 'Phê duyệt QH 1/2000 -' },
+            { inputId: 'internalIndustrialZonePlanningMapFiles', type: 'Bản đồ quy hoạch 1/2000', prefix: 'Bản đồ QH 1/2000 -' },
+            { inputId: 'internalIndustrialZoneDetailPlanningFiles', type: 'Quy hoạch chi tiết 1/500', prefix: 'QH chi tiết 1/500 -' },
+            { inputId: 'internalIndustrialZoneInvestmentCertFiles', type: 'Chủ trương / GCN đầu tư', prefix: 'Chủ trương / GCN đầu tư -' }
+        ];
+
+        let totalFiles = 0;
+        fileConfigs.forEach(cfg => {
+            totalFiles += (drawer.querySelector(`#${cfg.inputId}`)?.files || []).length;
+        });
+
         const uploadErrors = [];
-        if (files.length && !hasInternalIndustrialZonePermission('internal_data.upload')) {
-            uploadErrors.push('Bạn chưa được cấp quyền tải tệp quy định lên Dữ liệu nội bộ.');
-        } else if (files.length) {
-            for (const file of files) {
-                try {
-                    await window.dLegalCloudStore.uploadSharedResource({
-                        scope: 'internal',
-                        title: `Quy định quản lý ${savedZone.name}`,
-                        type: 'Quy định quản lý KCN/CCN',
-                        source: savedZone.name,
-                        stage: 'KCN/CCN',
-                        group: savedZone.id,
-                        file
-                    });
-                } catch (uploadError) {
-                    uploadErrors.push(`${file.name}: ${uploadError?.message || 'không thể tải lên'}`);
+        if (totalFiles > 0 && !hasInternalIndustrialZonePermission('internal_data.upload')) {
+            uploadErrors.push('Bạn chưa được cấp quyền tải tệp lên Dữ liệu nội bộ.');
+        } else if (totalFiles > 0) {
+            for (const cfg of fileConfigs) {
+                const files = [...(drawer.querySelector(`#${cfg.inputId}`)?.files || [])];
+                for (const file of files) {
+                    try {
+                        await window.dLegalCloudStore.uploadSharedResource({
+                            scope: 'internal',
+                            title: `${cfg.prefix} ${savedZone.name}`,
+                            type: cfg.type,
+                            source: savedZone.name,
+                            stage: 'KCN/CCN',
+                            group: savedZone.id,
+                            file
+                        });
+                    } catch (uploadError) {
+                        uploadErrors.push(`${file.name}: ${uploadError?.message || 'không thể tải lên'}`);
+                    }
                 }
             }
         }
         closeInternalIndustrialZoneDialog();
         internalDirectoryState.industrialZonesLoaded = false;
         await ensureInternalIndustrialZonesLoaded();
-        if (uploadErrors.length) showInternalIndustrialZoneNotice(`Danh mục đã lưu, nhưng tệp quy định chưa hoàn tất: ${uploadErrors.join('; ')}`, 'error');
-        else showInternalIndustrialZoneNotice('Đã lưu danh mục và cập nhật tệp quy định.', 'success');
+        if (uploadErrors.length) showInternalIndustrialZoneNotice(`Danh mục đã lưu, nhưng một số tệp chưa hoàn tất: ${uploadErrors.join('; ')}`, 'error');
+        else showInternalIndustrialZoneNotice('Đã lưu danh mục KCN/CCN thành công.', 'success');
     } catch (saveError) {
         error.textContent = saveError?.message || 'Không thể lưu danh mục KCN/CCN.';
         error.hidden = false;
@@ -1284,10 +1463,18 @@ function renderInternalIndustrialZoneCard(zone) {
             </div>
             <span class="internal-industrial-zone-status">${internalEscapeHtml(industrialZoneStatusLabel(zone.status))}</span>
         </div>
+        ${zone.sharepointUrl ? `
+        <div class="internal-industrial-zone-card__sharepoint">
+            <a href="${internalEscapeHtml(zone.sharepointUrl)}" target="_blank" rel="noopener noreferrer" class="internal-industrial-zone-sharepoint-btn" title="Mở thư mục SharePoint">
+                <i class="fa-brands fa-microsoft" aria-hidden="true"></i>
+                <span>Thư mục SharePoint</span>
+                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+            </a>
+        </div>` : ''}
         <div class="internal-industrial-zone-card__meta"><span><i class="fa-solid fa-diagram-project" aria-hidden="true"></i>${zone.projectCount} dự án liên kết</span><span>Revision ${zone.revision}</span></div>
         <section class="internal-industrial-zone-card__regulations">
-            <strong><i class="fa-solid fa-file-shield" aria-hidden="true"></i> Quy định quản lý</strong>
-            ${regulations.length ? regulations.map(resource => `<button type="button" class="internal-industrial-zone-file" data-industrial-zone-action="open-file" data-resource-id="${internalEscapeHtml(resource.id)}"><span>${internalEscapeHtml(resource.file.name || resource.title)}</span><small>${formatInternalIndustrialZoneFileSize(resource.file.size)}</small></button>`).join('') : '<span class="internal-directory-muted">Chưa có tệp đính kèm.</span>'}
+            <strong><i class="fa-solid fa-file-shield" aria-hidden="true"></i> Quy định quản lý (${regulations.length})</strong>
+            ${regulations.length ? regulations.map(resource => `<button type="button" class="internal-industrial-zone-file" data-industrial-zone-action="open-file" data-resource-id="${internalEscapeHtml(resource.id)}"><span>${resource.type && resource.type !== 'Quy định quản lý KCN/CCN' ? `<span class="internal-industrial-zone-file-type">[${internalEscapeHtml(resource.type)}]</span>` : ''}${internalEscapeHtml(resource.file?.name || resource.title)}</span><small>${formatInternalIndustrialZoneFileSize(resource.file?.size)}</small></button>`).join('') : '<span class="internal-directory-muted">Chưa có tệp đính kèm.</span>'}
         </section>
         <footer class="internal-industrial-zone-card__footer">
             ${hasInternalIndustrialZonePermission('master_data.manage') ? `<button type="button" class="internal-directory-btn internal-directory-btn--quiet" data-industrial-zone-action="edit" data-zone-id="${internalEscapeHtml(zone.id)}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Sửa</button><button type="button" class="internal-directory-btn internal-directory-btn--quiet" data-industrial-zone-action="status" data-zone-id="${internalEscapeHtml(zone.id)}" data-next-status="${zone.status === 'approved' ? 'hidden' : 'approved'}">${zone.status === 'approved' ? 'Ẩn' : 'Duyệt'}</button>` : ''}

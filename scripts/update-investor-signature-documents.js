@@ -23,6 +23,19 @@ const DOCUMENTS = Object.freeze([
         locale: 'en',
         fileName: 'FDI_MEMO_02_DE_NGHI_CDT_KY_TEN_DONG_DAU_VN_EN.docx',
         procedureData: {
+            CP1: {
+                stage: ['Giấy tờ pháp lý của Chủ đầu tư', '(Investor legal documents)'],
+                dossiers: [
+                    ['Hồ sơ pháp nhân của CĐT, giấy tờ người đại diện và văn bản ủy quyền (nếu ký qua người được ủy quyền)', 'Investor legal-entity documents, authorized representative identity and power of attorney (if signed by an authorized person)'],
+                    ['Hồ sơ đề nghị cấp/điều chỉnh IRC và tài liệu dự án, năng lực tài chính theo yêu cầu áp dụng', 'IRC issuance/amendment dossier, project documents and financial-capacity evidence as applicable'],
+                    ['Hồ sơ đăng ký ERC/thay đổi đăng ký doanh nghiệp (nếu áp dụng)', 'ERC registration / enterprise-registration change dossier (if applicable)'],
+                    ['Hợp đồng thuê đất/thuê lại đất hoặc thỏa thuận thuê hạ tầng, bàn giao mặt bằng (nếu áp dụng)', 'Land lease/sublease contract or infrastructure-lease agreement and site handover record (if applicable)']
+                ],
+                legal: [
+                    ['Theo pháp luật đầu tư, doanh nghiệp, đất đai và yêu cầu cơ quan tiếp nhận', 'Investment, enterprise and land law, plus receiving-authority requirements']
+                ],
+                quantity: [['Theo thành phần hồ sơ áp dụng', '(As required)']]
+            },
             CP3: {
                 stage: ['Đấu nối hạ tầng', '(Infrastructure connection)'],
                 dossiers: [
@@ -75,6 +88,19 @@ const DOCUMENTS = Object.freeze([
         locale: 'zh',
         fileName: 'FDI_MEMO_02_DE_NGHI_CDT_KY_TEN_DONG_DAU_VN_CN.docx',
         procedureData: {
+            CP1: {
+                stage: ['Giấy tờ pháp lý của Chủ đầu tư', '(投资方法律文件)'],
+                dossiers: [
+                    ['Hồ sơ pháp nhân của CĐT, giấy tờ người đại diện và văn bản ủy quyền (nếu ký qua người được ủy quyền)', '业主法人文件、法定代表人证件及授权书（如由被授权人签署）'],
+                    ['Hồ sơ đề nghị cấp/điều chỉnh IRC và tài liệu dự án, năng lực tài chính theo yêu cầu áp dụng', 'IRC 申请/调整材料、项目文件及适用的资金能力证明'],
+                    ['Hồ sơ đăng ký ERC/thay đổi đăng ký doanh nghiệp (nếu áp dụng)', 'ERC 登记/企业登记变更材料（如适用）'],
+                    ['Hợp đồng thuê đất/thuê lại đất hoặc thỏa thuận thuê hạ tầng, bàn giao mặt bằng (nếu áp dụng)', '土地租赁/转租合同或基础设施租赁协议及场地移交记录（如适用）']
+                ],
+                legal: [
+                    ['Theo pháp luật đầu tư, doanh nghiệp, đất đai và yêu cầu cơ quan tiếp nhận', '依据投资、企业和土地法律及受理机关要求']
+                ],
+                quantity: [['Theo thành phần hồ sơ áp dụng', '(按适用材料要求)']]
+            },
             CP3: {
                 stage: ['Đấu nối hạ tầng', '(基础设施接驳)'],
                 dossiers: [
@@ -227,13 +253,31 @@ function updateDocumentXml(documentXml, procedureData) {
     return `${documentXml.slice(0, tableMatch.index)}${rewrittenTable}${documentXml.slice(tableMatch.index + tableMatch[0].length)}`;
 }
 
+function insertCp1Rows(documentXml, procedureData) {
+    const tableMatch = getSignatureTableMatch(documentXml);
+    if (!tableMatch) throw new Error('Không tìm thấy bảng hồ sơ CĐT ký, đóng dấu.');
+    const rows = getTableRows(tableMatch[0]);
+    const cp2Index = rows.findIndex(row => normalizeText(row).includes('quy hoach 1/500'));
+    if (cp2Index < 0 || !rows[cp2Index + 1]) {
+        throw new Error('Không tìm thấy cấu trúc dòng CP2 để chèn hồ sơ pháp lý CĐT.');
+    }
+    const cp1Rows = createProcedureRows(rows[cp2Index], rows[cp2Index + 1], procedureData.CP1).join('');
+    const rewrittenTable = tableMatch[0].replace(rows[cp2Index], `${cp1Rows}${rows[cp2Index]}`);
+    return `${documentXml.slice(0, tableMatch.index)}${rewrittenTable}${documentXml.slice(tableMatch.index + tableMatch[0].length)}`;
+}
+
 function mutateDocument(filePath, procedureData) {
     const source = fs.readFileSync(filePath);
     const zip = new AdmZip(source);
     const documentXml = zip.readAsText('word/document.xml');
-    const updatedDocumentXml = documentXml.includes('Đấu nối hạ tầng')
-        ? documentXml.replace(/including fire-safety results where required\)/gu, 'including fire-safety results where required')
-        : updateDocumentXml(documentXml, procedureData);
+    let updatedDocumentXml = documentXml;
+    if (!updatedDocumentXml.includes('Đấu nối hạ tầng')) {
+        updatedDocumentXml = updateDocumentXml(updatedDocumentXml, procedureData);
+    }
+    if (!updatedDocumentXml.includes('Giấy tờ pháp lý của Chủ đầu tư')) {
+        updatedDocumentXml = insertCp1Rows(updatedDocumentXml, procedureData);
+    }
+    updatedDocumentXml = updatedDocumentXml.replace(/including fire-safety results where required\)/gu, 'including fire-safety results where required');
     zip.updateFile('word/document.xml', Buffer.from(updatedDocumentXml, 'utf8'));
     zip.writeZip(filePath);
 }
@@ -253,6 +297,9 @@ function assertContains(text, expected) {
 function verifyDocument(filePath) {
     const text = getDocumentText(filePath);
     [
+        'Giấy tờ pháp lý của Chủ đầu tư',
+        'Hồ sơ đề nghị cấp/điều chỉnh IRC',
+        'Hợp đồng thuê đất/thuê lại đất',
         'Đấu nối hạ tầng',
         'đấu nối hạ tầng kỹ thuật',
         'Thiết kế sau phê duyệt dự án',

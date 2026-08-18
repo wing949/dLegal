@@ -93,6 +93,20 @@ async function main() {
     const rpcBody = await rpc.json();
     assert.equal(rpcBody?.error?.code, 'unauthenticated');
 
+    const signatureDownload = await fetch(`${origin}/api/investor-signature-document?locale=en&procedures=CP1&download=1`);
+    assert.equal(signatureDownload.status, 200, 'Máy chủ localhost phải phục vụ Word đã lọc theo checklist');
+    assert.equal(
+        signatureDownload.headers.get('content-type'),
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'Tệp Word đã lọc trên localhost phải trả MIME DOCX'
+    );
+    assert.match(
+        signatureDownload.headers.get('content-disposition') || '',
+        /^attachment; filename="FDI_MEMO_02_DE_NGHI_CDT_KY_TEN_DONG_DAU_VN_EN_CP1\.docx"$/,
+        'Nút tải localhost phải nhận tên tệp .docx, không phải tên route .txt'
+    );
+    assert.ok((await signatureDownload.arrayBuffer()).byteLength > 1024, 'Tệp Word đã lọc trên localhost không được rỗng');
+
     const translationPreflight = await fetch(`${origin}/api/content-translation`, {
         method: 'OPTIONS',
         headers: {

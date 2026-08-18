@@ -31,6 +31,12 @@ function testFilterByProcedure() {
     assert.deepEqual(normalizeSignatureProcedureIds(['CP8', 'invalid', 'cp4', 'CP8']), ['CP4', 'CP8']);
     assert.equal(getSignatureDocumentFileName('zh', ['CP4']), 'FDI_MEMO_02_DE_NGHI_CDT_KY_TEN_DONG_DAU_VN_CN_CP4.docx');
 
+    const investorLegalOnly = getDocumentText(createFilteredSignatureDocument({ locale: 'en', procedureIds: ['CP1'] }));
+    assert.match(investorLegalOnly, /Giấy tờ pháp lý của Chủ đầu tư/);
+    assert.match(investorLegalOnly, /Hồ sơ đề nghị cấp\/điều chỉnh IRC/);
+    assert.match(investorLegalOnly, /Hợp đồng thuê đất\/thuê lại đất/);
+    assert.doesNotMatch(investorLegalOnly, /Quy hoạch 1\/500/);
+
     const environmentOnly = getDocumentText(createFilteredSignatureDocument({ locale: 'en', procedureIds: ['CP4'] }));
     assert.match(environmentOnly, /Môi trường/);
     assert.doesNotMatch(environmentOnly, /Quy hoạch 1\/500/);
@@ -64,6 +70,11 @@ function testHttpDelivery() {
     assert.equal(response.headers['content-type'], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     assert.match(response.headers['content-disposition'], /FDI_MEMO_02_DE_NGHI_CDT_KY_TEN_DONG_DAU_VN_EN_CP4-CP8\.docx/);
     assert.ok(Buffer.isBuffer(response.body));
+
+    const downloadResponse = createResponse();
+    handler({ method: 'GET', query: { locale: 'en', procedures: 'CP4', download: '1' } }, downloadResponse);
+    assert.equal(downloadResponse.statusCode, 200);
+    assert.match(downloadResponse.headers['content-disposition'], /^attachment; filename="FDI_MEMO_02_DE_NGHI_CDT_KY_TEN_DONG_DAU_VN_EN_CP4\.docx"$/);
 
     const wrongMethod = createResponse();
     handler({ method: 'POST', query: {} }, wrongMethod);

@@ -10,6 +10,7 @@ const SIGNATURE_DOCUMENTS = Object.freeze({
 const SIGNATURE_PROCEDURE_IDS = Object.freeze(['CP1', 'CP2', 'CP3', 'CP4', 'CP5', 'CP6', 'CP7', 'CP8']);
 
 const SIGNATURE_STAGE_MATCHERS = Object.freeze([
+    { id: 'CP1', pattern: /giay to phap ly cua chu dau tu/iu },
     { id: 'CP2', pattern: /quy hoach 1\s*\/\s*500/iu },
     { id: 'CP3', pattern: /dau noi ha tang/iu },
     { id: 'CP4', pattern: /moi truong dtm/iu },
@@ -116,6 +117,10 @@ function getRequestProcedureIds(query = {}) {
     return normalizeSignatureProcedureIds(query.procedures);
 }
 
+function isDownloadRequest(query = {}) {
+    return String(query.download || '').trim() === '1';
+}
+
 function setResponseStatus(response, statusCode) {
     if (typeof response.status === 'function') response.status(statusCode);
     else response.statusCode = statusCode;
@@ -141,7 +146,8 @@ function handler(request, response) {
         const procedureIds = getRequestProcedureIds(request.query || {});
         const file = createFilteredSignatureDocument({ locale, procedureIds });
         response.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-        response.setHeader('Content-Disposition', `inline; filename="${getSignatureDocumentFileName(locale, procedureIds)}"`);
+        const disposition = isDownloadRequest(request.query) ? 'attachment' : 'inline';
+        response.setHeader('Content-Disposition', `${disposition}; filename="${getSignatureDocumentFileName(locale, procedureIds)}"`);
         response.setHeader('Content-Length', String(file.length));
         setResponseStatus(response, 200);
         response.end(file);

@@ -44,7 +44,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 ### Dự án và tiến độ
 
 - Tạo dự án có Chủ đầu tư, quy mô, KCN, tỉnh/thành, nhóm, cấp công trình và ảnh phối cảnh.
-- Danh mục KCN/CCN dùng collection `dlegal_industrial_zones`, chỉ Vercel Auth RPC được đọc/ghi. `master_data.manage` là quyền mặc định của Owner/Admin để quản lý danh mục; Editor/Moderator có thể chọn tên đã duyệt hoặc gửi tên tự gõ vào hàng `pending`. ID danh mục ổn định, sửa tên chuẩn sẽ đồng bộ dự án liên kết theo ID hoặc tên cũ cùng tỉnh trong transaction. Danh mục được quản lý tại tab **Danh mục KCN/CCN** bên trong **Dữ liệu nội bộ**; ẩn là soft-delete và không làm hỏng liên kết cũ. `scripts/import-industrial-zones.js` nhập CSV UTF-8 theo `--dry-run`/`--apply --firebase-cli-auth`; file `data/industrial-zones-baseline.template.csv` chỉ là mẫu, không phải baseline 400+ đã được phê duyệt.
+- Danh mục KCN/CCN dùng collection `dlegal_industrial_zones`, chỉ Vercel Auth RPC được đọc/ghi. `master_data.manage` là quyền mặc định của Owner/Admin để quản lý danh mục; Editor/Moderator có thể chọn tên đã duyệt hoặc gửi tên tự gõ vào hàng `pending`. ID danh mục ổn định, sửa tên chuẩn sẽ đồng bộ dự án liên kết theo ID hoặc tên cũ cùng tỉnh trong transaction. Danh mục được quản lý tại tab **Danh mục KCN/CCN** bên trong **Dữ liệu nội bộ** với giao diện Drawer trượt từ cạnh phải (đồng bộ Drawer đối tác), hỗ trợ liên kết SharePoint (live preview & mở link trên thẻ), tải lên đa tài liệu phân loại (Quy định quản lý, Phê duyệt QH 1/2000, Bản đồ QH 1/2000, Quy hoạch chi tiết 1/500, Chủ trương/GCN đầu tư) với nút tệp đa ngôn ngữ (Việt/Anh/Trung); ẩn là soft-delete và không làm hỏng liên kết cũ. `scripts/import-industrial-zones.js` nhập CSV UTF-8 theo `--dry-run`/`--apply --firebase-cli-auth`; file `data/industrial-zones-baseline.template.csv` chỉ là mẫu, không phải baseline 400+ đã được phê duyệt. Thẻ đối tác & KCN/CCN đã tăng chiều cao tự nhiên +15% cho trải nghiệm thoáng đãng.
 - Dashboard có ma trận tiến độ, Gantt, điểm nghẽn, lịch sắp tới và “Công việc của tôi”.
 - Ô phần trăm thủ tục trong bảng tiến độ và ma trận mở thẳng đúng dự án, đúng bước thủ tục; không thêm control mới vào giao diện.
 - Sidebar và chiều cao dashboard đã được ổn định giữa các tab.
@@ -565,7 +565,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Trong **Dữ liệu nội bộ → Pháp lý Chủ đầu tư**, hai thẻ Word không còn hiển thị nhãn lặp **Việt – Anh/Việt – Trung**. Hai cột được căn cùng mép trên; mỗi khung xem giữ tỷ lệ một trang A4 (`210/297`) để không tạo cảm giác hai thành phần khác phong cách.
 - Checklist **Các bước cần CĐT ký, đóng dấu** đã chuyển thành dropdown ngay cạnh nút **Mở tệp/Tải tệp** của tài liệu ký, đóng dấu. Bảng thống kê đầu mục cũ đã bỏ hoàn toàn.
 - Thay đổi checklist không còn chỉ lọc giao diện: ứng dụng nạp lại bản Word riêng qua `api/investor-signature-document.js`. API tạo `.docx` tạm thời từ bản Word nguồn, chỉ giữ các nhóm nội dung đúng CP đã chọn; URL xem Office Online và URL tải đều cùng trỏ tới chính bản đã lọc.
-- Bản Word nguồn hiện có các nhóm văn bản chuẩn cho CP2, CP4–CP8. CP1 và CP3 vẫn được hiển thị trong checklist để nhất quán với quy trình, nhưng không được tự tạo nội dung pháp lý mới nếu nguồn Word chưa có bảng tương ứng. Khi chọn riêng hai CP này, tài liệu kết quả chỉ chứa những nhóm nguồn thực sự khớp.
+- Bản Word nguồn hiện có các nhóm văn bản chuẩn cho CP1–CP8. Khi checklist đổi, API trả một bản Word chỉ giữ các nhóm đã chọn; không dùng lại bản xem cố định.
 - Vercel đóng gói hai Word ký, đóng dấu nguồn qua `vercel.json`; cache-buster hiện hành: `90-internal-directory.css?v=20260818-08`, `i18n-app-catalog.js?v=20260818-05`, `internal-data.js?v=20260818-06`.
 - Kiểm thử: `node scripts/build-project-statutory-approval-guide.js --check`, `npm run test:internal-data`, `npm run test:ui-design`, `npm run test:ui-state`, `npm run test:i18n`, kiểm tra cú pháp JavaScript. Kiểm tra giao diện localhost tại 1920/1366/390/360 xác nhận không tràn ngang; dropdown CP4 cập nhật URL xem/tải về cùng tài liệu đã lọc CP4.
 
@@ -576,6 +576,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - `scripts/update-investor-signature-documents.js` là phép cập nhật idempotent cho hai Word nguồn; luôn chạy `node scripts/build-project-statutory-approval-guide.js` ngay sau đó để đồng bộ bản phát hành trong `assets/downloads/`, rồi xác minh bằng `--check`.
 - Cụm **Bước cần ký** và nút **Tải tệp** dùng chung `--control-height-sm`; cache-buster `90-internal-directory.css` là `20260818-09`.
 - Hồ sơ rà soát và nguồn kiểm chứng lưu tại `legal_research_investor_signature_checklist/`.
+
+## 56. Hoàn thiện CP1 và luồng tải Word ký, đóng dấu (18/08/2026)
+
+- Bổ sung nhóm **CP1 — Giấy tờ pháp lý của CĐT** vào hai Word nguồn Việt–Anh và Việt–Trung: hồ sơ pháp nhân/người đại diện, hồ sơ IRC/ERC và thỏa thuận thuê đất/thuê lại đất hoặc thuê hạ tầng theo trường hợp áp dụng. API matcher nhận diện CP1, vì vậy chọn riêng CP1 không còn tạo một tài liệu chỉ có khung bảng.
+- `getInternalStatutorySignatureDocumentUrl` luôn kèm phiên bản nội dung. URL mới buộc Office Online tải lại tài liệu sau mỗi lần phát hành, tránh tái sử dụng bản xem trước cũ theo cùng checklist.
+- Nút **Tải tệp** gửi `download=1`; API phản hồi `Content-Disposition: attachment` với tên `.docx` đúng checklist. Local dev server cũng chuyển tiếp `/api/investor-signature-document`, nên localhost không trả route văn bản/404 thay vì DOCX.
+- Cache-buster hiện hành: `internal-data.js?v=20260818-07`. Kiểm thử hồi quy: `test-auth-assets`, `test-investor-signature-document`, `test-internal-statutory-guide`.
 
 
 
