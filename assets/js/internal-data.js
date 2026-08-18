@@ -823,16 +823,16 @@ function createInternalDataShell() {
             <span>Đối tác &amp; cơ quan</span>
         </button>
         <button type="button" class="internal-data-subtab" role="tab"
-            id="internalStatutoryGuideTab" aria-controls="internalStatutoryGuideView" aria-selected="false" tabindex="-1"
-            data-internal-view="statutory-guide">
-            <i class="fa-solid fa-book-bookmark" aria-hidden="true"></i>
-            <span data-i18n="internal.guide.tab">Pháp lý Chủ đầu tư</span>
-        </button>
-        <button type="button" class="internal-data-subtab" role="tab"
             id="internalIndustrialZonesTab" aria-controls="internalIndustrialZonesView" aria-selected="false" tabindex="-1"
             data-internal-view="industrial-zones">
             <i class="fa-solid fa-industry" aria-hidden="true"></i>
             <span>Danh mục KCN/CCN</span>
+        </button>
+        <button type="button" class="internal-data-subtab" role="tab"
+            id="internalStatutoryGuideTab" aria-controls="internalStatutoryGuideView" aria-selected="false" tabindex="-1"
+            data-internal-view="statutory-guide">
+            <i class="fa-solid fa-book-bookmark" aria-hidden="true"></i>
+            <span data-i18n="internal.guide.tab">Pháp lý Chủ đầu tư</span>
         </button>
     `;
     main.prepend(tabList);

@@ -131,6 +131,16 @@ function testSignatureChecklist() {
     );
 }
 
+function testInternalSubtabOrder() {
+    const internalData = readUtf8('assets/js/internal-data.js');
+    const tabMarkup = internalData.match(/tabList\.innerHTML\s*=\s*`([\s\S]*?)`;\s*main\.prepend/u)?.[1] || '';
+    assert.ok(tabMarkup, 'Không tìm thấy markup các tab Dữ liệu nội bộ.');
+    assert.ok(
+        tabMarkup.indexOf('internalIndustrialZonesTab') < tabMarkup.indexOf('internalStatutoryGuideTab'),
+        'Danh mục KCN/CCN phải đứng trước Pháp lý Chủ đầu tư trong thanh tab Dữ liệu nội bộ.'
+    );
+}
+
 function testIntegrationContract() {
     const app = readUtf8('app.html');
     const internalData = readUtf8('assets/js/internal-data.js');
@@ -226,6 +236,7 @@ function run() {
     testLocaleSelection();
     testManagedWorkbookUsesHighestRevision();
     testSignatureChecklist();
+    testInternalSubtabOrder();
     testIntegrationContract();
     console.log('PASS internal statutory approval guide');
 }
