@@ -598,6 +598,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Giữ nguyên lưới 3 cột Desktop, lưới 1 cột Mobile, hành vi mở Drawer và toàn bộ dữ liệu hồ sơ/liên kết.
 - Cache-buster `90-internal-directory.css` tăng lên `20260818-13`.
 
+## 59. Bỏ gạch chân ở nút thao tác Pháp lý Chủ đầu tư (18/08/2026)
+
+- Các nút **Mở workbook**, **Tải workbook**, **Mở tệp** và **Tải tệp** dùng thẻ liên kết nhưng hiển thị theo kiểu nút; lớp dùng chung `.internal-directory-btn` đã đặt `text-decoration: none` để không còn nhận gạch chân mặc định của trình duyệt.
+- Giữ nguyên màu, kích thước, trạng thái hover/focus và hành vi mở/tải tài liệu; chỉ thay đổi hiển thị chữ trong nhóm nút thao tác.
+- Cache-buster `90-internal-directory.css` tăng lên `20260818-14`; bổ sung assertion trong `test-internal-statutory-guide.js`.
+
 
 
 

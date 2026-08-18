@@ -209,6 +209,11 @@ function testIntegrationContract() {
         /\.internal-statutory-guide__document-actions\s+\.internal-directory-btn,\s*\.internal-statutory-guide__sign-checklist\s+summary\s*\{[\s\S]*?min-height:\s*var\(--control-height-sm\);/,
         'Dropdown checklist phải cao bằng nút tải tệp cùng nhóm thao tác.'
     );
+    assert.match(
+        internalDirectoryCss,
+        /\.internal-directory-btn,\s*\.internal-directory-icon-btn\s*\{[\s\S]*?text-decoration:\s*none;/,
+        'Các nút thao tác dạng liên kết không được hiển thị gạch chân.'
+    );
     assert.doesNotMatch(i18nCatalog, /Workbook nguồn được nhúng trực tiếp|The source workbook is embedded directly|直接嵌入源工作簿/);
     for (const key of [
         'internal.guide.manage',
