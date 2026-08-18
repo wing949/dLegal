@@ -550,6 +550,15 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Tài nguyên sinh mới: catalog schema 2 và bốn Word trong `assets/downloads/`. Cache-buster: `90-internal-directory.css?v=20260818-06`, `i18n-app-catalog.js?v=20260818-03`, `project-statutory-approval-guides.js?v=20260818-02`, `internal-data.js?v=20260818-04`.
 - Kiểm thử: build/check nguồn Word, `test-internal-statutory-guide`, `test-internal-data`, `test:i18n`, `test:ui-design`, `test:document-catalog`, `test:internal-industrial-zones`, roadmap UI/legal/localization và workflow tổng quan dự án đều đạt.
 
+## 53. Thay workbook Pháp lý Chủ đầu tư bằng tải có ký và revision tin cậy (18/08/2026)
+
+- Luồng **Thay workbook** không còn ghi trực tiếp từ trình duyệt vào Firebase Storage. Client yêu cầu URL tải có ký qua `createSharedResourceUploadUrl`, tải tệp bằng `PUT`, rồi gọi `finalizeSharedResourceSignedUpload`; do đó metadata, quyền và việc chốt tệp đều được backend kiểm tra trước khi bản mới xuất hiện.
+- Workbook quản trị có revision tăng riêng theo từng bản ngôn ngữ (`statutory-guide-en`, `statutory-guide-zh`). Revision được cấp nguyên tử ở backend bằng counter `dlegal_shared_resource_revisions`; cùng lúc hai lần thay sẽ không trùng revision. Bản áp dụng được chọn theo revision cao nhất, rồi mới dùng thời điểm tải làm tiêu chí phụ cho dữ liệu cũ.
+- Giao diện hiển thị **Phiên bản N** cạnh tên workbook. Tên tệp người dùng tải lên được giữ nguyên để tránh làm sai định danh tệp hoặc link tải; số revision là metadata tin cậy do backend tăng sau mỗi lần thay thành công.
+- Trạng thái tải/lỗi được tách thành hàng riêng dưới cụm hành động. Vì vậy thông báo dài không còn đè lên bộ chọn tệp hoặc nút **Thay workbook**; desktop rộng giữ các control trên một hàng, còn màn hẹp/mobile vẫn xuống dòng có kiểm soát.
+- Cache-buster hiện hành: `firebase-sync.js?v=20260818-07`, `internal-data.js?v=20260818-05`, `90-internal-directory.css?v=20260818-07`, `i18n-app-catalog.js?v=20260818-04`.
+- Kiểm thử: `npm run test:firebase-sync`, `npm run test:internal-data`, `node --test functions/test/shared-resources.test.js`, `npm run test:functions`, `npm run check:functions`, `npm run test:auth-rpc`, `npm run test:i18n`, `npm run test:ui-design`, `npm run test:ui-state`, `node scripts/test-project-overview-workflow.js`, `npm run test:document-catalog`, `npm run test:internal-industrial-zones`, `npm run test:project-create-assignment` và `node scripts/build-project-statutory-approval-guide.js --check` đều đạt.
+
 
 
 

@@ -39,30 +39,63 @@ function uploadInput(overrides = {}) {
 
 function fakeDb() {
   const documents = new Map();
+  const revisionCounters = new Map();
+  const storeFor = collectionName => {
+    if (collectionName === "dlegal_shared_resources") return documents;
+    if (collectionName === "dlegal_shared_resource_revisions") return revisionCounters;
+    assert.fail(`unexpected collection: ${collectionName}`);
+  };
+  const snapshotFor = (store, id) => ({
+    exists: store.has(id),
+    data: () => store.get(id),
+  });
+  const referenceFor = (collectionName, id) => {
+    const store = storeFor(collectionName);
+    return {
+      collectionName,
+      id,
+      async create(data) {
+        if (store.has(id)) {
+          const error = new Error("already exists");
+          error.code = 6;
+          throw error;
+        }
+        store.set(id, data);
+      },
+      async set(data, options = {}) {
+        store.set(id, options.merge && store.has(id)
+          ? { ...store.get(id), ...data }
+          : data);
+      },
+      async get() {
+        return snapshotFor(store, id);
+      },
+    };
+  };
   return {
     documents,
+    revisionCounters,
     collection(collectionName) {
-      assert.equal(collectionName, "dlegal_shared_resources");
       return {
         doc(id) {
-          return {
-            async create(data) {
-              if (documents.has(id)) {
-                const error = new Error("already exists");
-                error.code = 6;
-                throw error;
-              }
-              documents.set(id, data);
-            },
-            async get() {
-              return {
-                exists: documents.has(id),
-                data: () => documents.get(id),
-              };
-            },
-          };
+          return referenceFor(collectionName, id);
         },
       };
+    },
+    async runTransaction(callback) {
+      const writes = [];
+      const result = await callback({
+        async get(reference) {
+          return reference.get();
+        },
+        set(reference, data, options = {}) {
+          writes.push({ reference, data, options });
+        },
+      });
+      for (const { reference, data, options } of writes) {
+        await reference.set(data, options);
+      }
+      return result;
     },
   };
 }
@@ -231,6 +264,67 @@ test("chỉ Owner/Admin được thay workbook Pháp lý Chủ đầu tư", asyn
     input,
   });
   assert.equal(result.resource.group, "statutory-guide-en");
+});
+
+test("mỗi lần thay workbook Pháp lý Chủ đầu tư tăng revision riêng theo bản ngôn ngữ", async () => {
+  const actor = {
+    uid: "admin-1",
+    role: "admin",
+    permissions: [PERMISSIONS.WORKSPACE_ACCESS, PERMISSIONS.INTERNAL_DATA_UPLOAD],
+  };
+  const db = fakeDb();
+  const firstInput = uploadInput({
+    scope: "internal",
+    resourceId: "guide-en-1",
+    fileId: "guide-file-en-1",
+    title: "Cẩm nang pháp lý Chủ đầu tư",
+    type: "Workbook cẩm nang pháp lý",
+    source: "DLegal",
+    stage: "Pháp lý Chủ đầu tư",
+    group: "statutory-guide-en",
+    name: "guide-v1.xlsx",
+    contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const secondInput = uploadInput({
+    ...firstInput,
+    resourceId: "guide-en-2",
+    fileId: "guide-file-en-2",
+    name: "guide-v2.xlsx",
+    generation: "1789000000000002",
+  });
+  const chineseInput = uploadInput({
+    ...firstInput,
+    resourceId: "guide-zh-1",
+    fileId: "guide-file-zh-1",
+    group: "statutory-guide-zh",
+    name: "guide-cn-v1.xlsx",
+    generation: "1789000000000003",
+  });
+
+  const first = await finalizeSharedResourceUpload({
+    db,
+    bucket: fakeBucket(firstInput, { metadata: { uploaderUid: actor.uid } }),
+    actor,
+    input: firstInput,
+  });
+  const second = await finalizeSharedResourceUpload({
+    db,
+    bucket: fakeBucket(secondInput, { metadata: { uploaderUid: actor.uid } }),
+    actor,
+    input: secondInput,
+  });
+  const chinese = await finalizeSharedResourceUpload({
+    db,
+    bucket: fakeBucket(chineseInput, { metadata: { uploaderUid: actor.uid } }),
+    actor,
+    input: chineseInput,
+  });
+
+  assert.equal(first.resource.revision, 1);
+  assert.equal(second.resource.revision, 2);
+  assert.equal(chinese.resource.revision, 1);
+  assert.equal(db.revisionCounters.get("internal__statutory-guide-en").revision, 2);
+  assert.equal(db.revisionCounters.get("internal__statutory-guide-zh").revision, 1);
 });
 
 test("chỉ người có quyền được xác nhận upload và token tải lâu dài bị gỡ", async () => {

@@ -201,7 +201,12 @@ function getManagedInternalStatutoryGuideResource(locale) {
     return resources
         .filter(resource => isManagedInternalStatutoryGuideResource(resource)
             && String(resource.group || '').trim() === group)
-        .sort((left, right) => String(right.file?.uploadedAt || '').localeCompare(String(left.file?.uploadedAt || '')))[0] || null;
+        .sort((left, right) => {
+            const revisionDifference = (Number.isSafeInteger(Number(right.revision)) ? Number(right.revision) : 0)
+                - (Number.isSafeInteger(Number(left.revision)) ? Number(left.revision) : 0);
+            if (revisionDifference !== 0) return revisionDifference;
+            return String(right.file?.uploadedAt || '').localeCompare(String(left.file?.uploadedAt || ''));
+        })[0] || null;
 }
 
 function getInternalStatutoryGuide(locale = getInternalStatutoryGuideLocale()) {
@@ -343,7 +348,7 @@ async function handleInternalStatutoryGuideClick(event) {
     } catch (error) {
         setInternalStatutoryGuideStatus(error?.message || 'Không thể thay workbook.', 'error');
     } finally {
-        button.disabled = false;
+        if (button.isConnected) button.disabled = false;
     }
 }
 
@@ -371,6 +376,9 @@ function renderInternalStatutoryGuide() {
     const managedResource = guide.managedResource;
     const canManage = canManageInternalStatutoryGuide();
     const displayedFileName = managedResource?.file?.name || guide.fileName;
+    const displayedRevision = Number.isSafeInteger(Number(managedResource?.revision))
+        ? Number(managedResource.revision)
+        : 0;
     const signSelection = getInternalStatutorySignSelection();
     const requestDocument = guide.documents?.request || {};
     const signatureDocument = guide.documents?.signature || {};
@@ -384,7 +392,7 @@ function renderInternalStatutoryGuide() {
         ? `<button type="button" class="internal-directory-btn internal-directory-btn--quiet" data-statutory-guide-action="open" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.open', 'Mở workbook'))}</button><button type="button" class="internal-directory-btn internal-directory-btn--primary" data-statutory-guide-action="download" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-download" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.download', 'Tải workbook'))}</button>`
         : `<a class="internal-directory-btn internal-directory-btn--quiet" href="${internalEscapeHtml(embedUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.open', 'Mở workbook'))}</a><a class="internal-directory-btn internal-directory-btn--primary" href="${encodeURI(guide.downloadPath)}" download><i class="fa-solid fa-download" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.download', 'Tải workbook'))}</a>`;
     const managementControls = canManage
-        ? `<div class="internal-statutory-guide__manage-controls" aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.manage', 'Quản lý workbook'))}"><label class="internal-statutory-guide__edition"><span class="sr-only">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.edition', 'Bản ngôn ngữ'))}</span><select data-statutory-guide-locale aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.edition', 'Bản ngôn ngữ'))}"><option value="en"${guide.locale === 'en' ? ' selected' : ''}>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.vnEn', 'Việt – Anh'))}</option><option value="zh"${guide.locale === 'zh' ? ' selected' : ''}>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.vnZh', 'Việt – Trung'))}</option></select></label><label class="internal-statutory-guide__file"><span class="sr-only">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.chooseFile', 'Chọn tệp'))}</span><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-statutory-guide-upload aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.chooseFile', 'Chọn tệp'))}"><span class="internal-statutory-guide__file-button" data-statutory-guide-file-button>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.chooseFile', 'Chọn tệp'))}</span><span class="internal-statutory-guide__file-name" data-statutory-guide-file-name>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.noFileChosen', 'Chưa chọn tệp'))}</span></label><button type="button" class="internal-directory-btn internal-directory-btn--primary" data-statutory-guide-action="replace" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.replace', 'Thay workbook'))}</button><p class="internal-statutory-guide__status" data-statutory-guide-status role="status" aria-live="polite"></p></div>`
+        ? `<div class="internal-statutory-guide__manage-controls" aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.manage', 'Quản lý workbook'))}"><label class="internal-statutory-guide__edition"><span class="sr-only">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.edition', 'Bản ngôn ngữ'))}</span><select data-statutory-guide-locale aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.edition', 'Bản ngôn ngữ'))}"><option value="en"${guide.locale === 'en' ? ' selected' : ''}>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.vnEn', 'Việt – Anh'))}</option><option value="zh"${guide.locale === 'zh' ? ' selected' : ''}>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.vnZh', 'Việt – Trung'))}</option></select></label><label class="internal-statutory-guide__file"><span class="sr-only">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.chooseFile', 'Chọn tệp'))}</span><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-statutory-guide-upload aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.chooseFile', 'Chọn tệp'))}"><span class="internal-statutory-guide__file-button" data-statutory-guide-file-button>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.chooseFile', 'Chọn tệp'))}</span><span class="internal-statutory-guide__file-name" data-statutory-guide-file-name>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.noFileChosen', 'Chưa chọn tệp'))}</span></label><button type="button" class="internal-directory-btn internal-directory-btn--primary" data-statutory-guide-action="replace" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.replace', 'Thay workbook'))}</button></div>`
         : '';
 
     view.innerHTML = `
@@ -398,12 +406,14 @@ function renderInternalStatutoryGuide() {
                 <div class="internal-statutory-guide__actions">
                     ${workbookActions}
                     ${managementControls}
+                    ${canManage ? '<p class="internal-statutory-guide__status" data-statutory-guide-status role="status" aria-live="polite"></p>' : ''}
                 </div>
             </header>
             <div class="internal-statutory-guide__meta" role="status">
                 <span><i class="fa-solid fa-language" aria-hidden="true"></i> ${internalEscapeHtml(workbookLanguage)}</span>
                 <span><i class="fa-solid fa-table-list" aria-hidden="true"></i> ${guide.sheets.length} ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.sheets', 'sheet'))}</span>
                 <span><i class="fa-solid fa-file-excel" aria-hidden="true"></i> ${internalEscapeHtml(displayedFileName)}</span>
+                <span><i class="fa-solid fa-code-branch" aria-hidden="true"></i> ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.revision', 'Revision'))} ${displayedRevision}</span>
                 ${managedResource ? `<span class="internal-statutory-guide__current"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.current', 'Bản đang áp dụng'))}</span>` : ''}
             </div>
             <div class="internal-statutory-guide__document-grid">

@@ -36,6 +36,7 @@ function createStore({
     exists = true,
     revision = 0,
     rpcHandler = null,
+    fetchHandler = null,
     projectSchedule = null,
     resultWorkItems = [],
     resultDocuments = []
@@ -44,6 +45,7 @@ function createStore({
     let writeCount = 0;
     const storageWrites = [];
     const rpcCalls = [];
+    const fetchCalls = [];
     const workItemDocumentReads = [];
     const listeners = [];
     let documentState = {
@@ -247,6 +249,11 @@ function createStore({
         if (action === 'listMyProjectAccess') return { grants: [] };
         return configuredRpcHandler(action, data);
     };
+    const effectiveFetchHandler = async (url, options = {}) => {
+        fetchCalls.push({ url, options });
+        if (!fetchHandler) throw new Error(`Unexpected fetch request: ${url}`);
+        return fetchHandler(url, options);
+    };
     const window = {
         firebase,
         DLEGAL_FIREBASE_CONFIG: { apiKey: 'test', projectId: 'test' },
@@ -257,6 +264,7 @@ function createStore({
                 return effectiveRpcHandler(action, data);
             }
         },
+        fetch: effectiveFetchHandler,
         dispatchEvent() {},
         setTimeout(callback, delay) {
             const timer = setTimeout(callback, delay);
@@ -277,6 +285,7 @@ function createStore({
         },
         TextEncoder,
         btoa: value => Buffer.from(String(value), 'binary').toString('base64'),
+        fetch: effectiveFetchHandler,
         setTimeout: window.setTimeout,
         clearTimeout
     });
@@ -288,6 +297,7 @@ function createStore({
         getWriteCount: () => writeCount,
         getStorageWrites: () => storageWrites.slice(),
         getRpcCalls: () => rpcCalls.map(call => ({ ...call })),
+        getFetchCalls: () => fetchCalls.map(call => ({ ...call })),
         getWorkItemDocumentReads: () => workItemDocumentReads.map(read => ({ ...read })),
         getDocumentState: () => JSON.parse(JSON.stringify(documentState))
     };
@@ -605,6 +615,77 @@ async function run() {
         false,
         'Work-item ID phải RFC3986-encode mọi ký tự ngoài allowlist'
     );
+
+    const sharedResourceUser = makeUser({ email: 'shared-resource-admin@dacvn.com.vn', provider: 'password' });
+    const sharedResourceClient = createStore({
+        user: sharedResourceUser,
+        member: workspaceMember(sharedResourceUser, 'admin'),
+        rpcHandler: async (action, data) => {
+            if (action === 'createSharedResourceUploadUrl') {
+                assert.equal(data.scope, 'internal');
+                assert.equal(data.group, undefined);
+                return {
+                    url: 'https://storage.example/upload-short-lived',
+                    headers: { 'Content-Type': data.contentType, 'x-goog-if-generation-match': '0' }
+                };
+            }
+            if (action === 'finalizeSharedResourceSignedUpload') {
+                return {
+                    resource: {
+                        id: data.resourceId,
+                        scope: data.scope,
+                        title: data.title,
+                        type: data.type,
+                        source: data.source,
+                        stage: data.stage,
+                        group: data.group,
+                        revision: 4,
+                        file: {
+                            id: data.fileId,
+                            name: data.name,
+                            storagePath: `private/shared/${data.scope}/${data.resourceId}/${data.fileId}`,
+                            contentType: data.contentType,
+                            size: data.size,
+                            uploadedAt: '2026-08-18T12:00:00.000Z',
+                            uploaderUid: sharedResourceUser.uid,
+                            generation: '1789000000000001',
+                            md5Hash: 'MDEyMzQ1Njc4OWFiY2RlZg=='
+                        }
+                    }
+                };
+            }
+            throw new Error(`Unexpected shared-resource RPC action: ${action}`);
+        },
+        fetchHandler: async (url, options) => {
+            assert.equal(url, 'https://storage.example/upload-short-lived');
+            assert.equal(options.method, 'PUT');
+            assert.equal(options.headers['Content-Type'], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            return { ok: true, status: 200 };
+        }
+    });
+    const sharedResource = await sharedResourceClient.store.uploadSharedResource({
+        scope: 'internal',
+        title: 'Cẩm nang pháp lý Chủ đầu tư',
+        type: 'Workbook cẩm nang pháp lý',
+        source: 'DLegal',
+        stage: 'Pháp lý Chủ đầu tư',
+        group: 'statutory-guide-en',
+        file: {
+            name: 'statutory-guide-revision-4.xlsx',
+            size: 2048,
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        }
+    });
+    assert.equal(sharedResource.revision, 4, 'Revision do backend cấp phải được giữ lại ở client');
+    assert.deepEqual(
+        sharedResourceClient.getRpcCalls()
+            .map(call => call.action)
+            .filter(action => action.includes('SharedResource')),
+        ['createSharedResourceUploadUrl', 'finalizeSharedResourceSignedUpload'],
+        'Tải workbook phải dùng URL có chữ ký và xác nhận ở backend'
+    );
+    assert.equal(sharedResourceClient.getFetchCalls().length, 1);
+    assert.equal(sharedResourceClient.getStorageWrites().length, 0, 'Client không được ghi trực tiếp Firebase Storage');
 
     const templateAdminUser = makeUser({ email: 'template-admin@dacvn.com.vn', provider: 'password' });
     const templateClient = createStore({

@@ -23,14 +23,14 @@ function loadGuideCatalog() {
     return context.__GUIDES__;
 }
 
-function loadGuideHelpers() {
+function loadGuideHelpers(resources = []) {
     const context = vm.createContext({
         console,
         URL,
         document: { getElementById() { return null; } },
         window: {
             DLegalI18n: { getLocale() { return 'vi'; } },
-            dLegalSharedResources: { get() { return []; } },
+            dLegalSharedResources: { get() { return resources; } },
             addEventListener() {}
         }
     });
@@ -80,6 +80,32 @@ function testLocaleSelection() {
     );
 }
 
+function testManagedWorkbookUsesHighestRevision() {
+    const helpers = loadGuideHelpers([
+        {
+            id: 'guide-en-revision-2',
+            scope: 'internal',
+            stage: 'Pháp lý Chủ đầu tư',
+            type: 'Workbook cẩm nang pháp lý',
+            group: 'statutory-guide-en',
+            revision: 2,
+            file: { id: 'file-revision-2', name: 'guide-revision-2.xlsx', uploadedAt: '2026-08-18T10:00:00.000Z' }
+        },
+        {
+            id: 'guide-en-revision-3',
+            scope: 'internal',
+            stage: 'Pháp lý Chủ đầu tư',
+            type: 'Workbook cẩm nang pháp lý',
+            group: 'statutory-guide-en',
+            revision: 3,
+            file: { id: 'file-revision-3', name: 'guide-revision-3.xlsx', uploadedAt: '2026-08-17T10:00:00.000Z' }
+        }
+    ]);
+    const guide = helpers.getManagedInternalStatutoryGuideResource('en');
+    assert.equal(guide.id, 'guide-en-revision-3');
+    assert.equal(guide.revision, 3);
+}
+
 function testSignatureChecklist() {
     const helpers = loadGuideHelpers();
     assert.deepEqual(Array.from(helpers.getInternalStatutorySignSelection()), ['CP1', 'CP2', 'CP3', 'CP4', 'CP5', 'CP6', 'CP7', 'CP8']);
@@ -96,7 +122,7 @@ function testIntegrationContract() {
     const internalData = readUtf8('assets/js/internal-data.js');
     const i18nCatalog = readUtf8('assets/js/i18n-app-catalog.js');
     assert.match(app, /assets\/js\/data\/project-statutory-approval-guides\.js\?v=/);
-    assert.match(app, /assets\/js\/i18n-app-catalog\.js\?v=20260818-03/);
+    assert.match(app, /assets\/js\/i18n-app-catalog\.js\?v=20260818-04/);
     assert.match(app, /assets\/js\/data\/project-statutory-approval-guides\.js\?v=20260818-02/);
     assert.match(internalData, /data-internal-view="statutory-guide"/);
     assert.match(internalData, /data-i18n="internal\.guide\.tab"/);
@@ -134,11 +160,14 @@ function testIntegrationContract() {
     assert.match(internalData, /internal\.guide\.noFileChosen/);
     assert.doesNotMatch(internalData, /internal-statutory-guide__manage["']/);
     assert.doesNotMatch(internalData, /internalStatutoryGuideManageTitle/);
+    assert.match(internalData, /Number\.isSafeInteger\(Number\(right\.revision\)\)/);
+    assert.match(internalData, /internal-statutory-guide__status" data-statutory-guide-status/);
     assert.doesNotMatch(i18nCatalog, /Workbook nguồn được nhúng trực tiếp|The source workbook is embedded directly|直接嵌入源工作簿/);
     for (const key of [
         'internal.guide.manage',
         'internal.guide.replace',
         'internal.guide.current',
+        'internal.guide.revision',
         'internal.guide.uploading',
         'internal.guide.uploaded',
         'internal.guide.chooseFile',
@@ -157,6 +186,7 @@ function testIntegrationContract() {
 function run() {
     testGuideCatalog();
     testLocaleSelection();
+    testManagedWorkbookUsesHighestRevision();
     testSignatureChecklist();
     testIntegrationContract();
     console.log('PASS internal statutory approval guide');

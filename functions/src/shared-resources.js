@@ -12,6 +12,7 @@ const {
 } = require("./project-files");
 
 const SHARED_RESOURCE_COLLECTION = "dlegal_shared_resources";
+const SHARED_RESOURCE_REVISION_COLLECTION = "dlegal_shared_resource_revisions";
 const UPLOAD_URL_TTL_MS = 10 * 60 * 1000;
 const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
 const GENERATION_PATTERN = /^[1-9][0-9]{0,39}$/;
@@ -72,6 +73,15 @@ function isStatutoryGuideUpload(input = {}) {
     && String(input.stage || "").trim() === STATUTORY_GUIDE_STAGE
     && String(input.type || "").trim() === STATUTORY_GUIDE_TYPE
     && STATUTORY_GUIDE_GROUP_PATTERN.test(String(input.group || "").trim());
+}
+
+function statutoryGuideRevisionCounterId(upload) {
+  return `${upload.scope}__${upload.group}`;
+}
+
+function storedRevision(value) {
+  const revision = Number(value);
+  return Number.isSafeInteger(revision) && revision >= 0 ? revision : 0;
 }
 
 function assertStatutoryGuideManager(actor, input = {}) {
@@ -330,8 +340,35 @@ async function finalizeSharedResourceUpload({ db, bucket, actor, input, now = Ti
     updatedAt: now,
     updatedBy: actor.uid,
   };
+  const resourceRef = db.collection(SHARED_RESOURCE_COLLECTION).doc(upload.resourceId);
+  let storedResource = resource;
   try {
-    await db.collection(SHARED_RESOURCE_COLLECTION).doc(upload.resourceId).create(resource);
+    if (isStatutoryGuideUpload(upload)) {
+      const counterRef = db.collection(SHARED_RESOURCE_REVISION_COLLECTION)
+        .doc(statutoryGuideRevisionCounterId(upload));
+      await db.runTransaction(async transaction => {
+        const [existingResource, existingCounter] = await Promise.all([
+          transaction.get(resourceRef),
+          transaction.get(counterRef),
+        ]);
+        if (existingResource.exists) {
+          fail("already-exists", "Mã tài liệu vừa tạo đã tồn tại. Vui lòng thử lại.");
+        }
+        const revision = storedRevision(existingCounter.data?.()?.revision) + 1;
+        storedResource = { ...resource, revision };
+        transaction.set(resourceRef, storedResource);
+        transaction.set(counterRef, {
+          schemaVersion: 1,
+          scope: upload.scope,
+          group: upload.group,
+          revision,
+          updatedAt: now,
+          updatedBy: actor.uid,
+        });
+      });
+    } else {
+      await resourceRef.create(resource);
+    }
   } catch (error) {
     if (String(error?.code || "") === "6" || String(error?.code || "") === "already-exists") {
       fail("already-exists", "Mã tài liệu vừa tạo đã tồn tại. Vui lòng thử lại.");
@@ -341,7 +378,7 @@ async function finalizeSharedResourceUpload({ db, bucket, actor, input, now = Ti
   return {
     resource: {
       id: upload.resourceId,
-      ...resource,
+      ...storedResource,
       createdAt: now.toDate().toISOString(),
       updatedAt: now.toDate().toISOString(),
     },
@@ -385,6 +422,7 @@ async function createSharedResourceDownloadUrl({ db, bucket, input, nowMs = Date
 
 module.exports = {
   SHARED_RESOURCE_COLLECTION,
+  SHARED_RESOURCE_REVISION_COLLECTION,
   UPLOAD_URL_TTL_MS,
   createSharedResourceUploadUrl,
   createSharedResourceDownloadUrl,

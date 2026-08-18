@@ -1223,6 +1223,7 @@
 
     function normalizeSharedResourceRecord(id, value = {}) {
         const file = value.file && typeof value.file === 'object' ? value.file : {};
+        const revision = Number(value.revision);
         return {
             id: String(id || ''),
             scope: String(value.scope || ''),
@@ -1236,6 +1237,7 @@
             basis: String(value.basis || ''),
             issueDate: String(value.issueDate || ''),
             effectiveDate: String(value.effectiveDate || ''),
+            revision: Number.isSafeInteger(revision) && revision > 0 ? revision : 0,
             createdAt: value.createdAt || null,
             createdBy: String(value.createdBy || ''),
             file: {
@@ -1258,7 +1260,10 @@
             sharedResourceUploadPermission(scope),
             'Bạn không có quyền tải tài liệu vào khu vực này.'
         );
-        if (!profile || !getFirebase()?.storage) throw new Error('Firebase Storage chưa sẵn sàng.');
+        if (!profile) throw new Error('Bạn không có quyền tải tài liệu vào khu vực này.');
+        if (!window.DLegalAuthClient?.call || typeof window.fetch !== 'function') {
+            throw new Error('Dịch vụ tải tệp chưa sẵn sàng. Vui lòng thử lại.');
+        }
 
         const file = input.file;
         const contentType = preferredContentType(file);
@@ -1282,68 +1287,44 @@
         const resourceId = makeRecordId('shared');
         const fileId = makeRecordId('file');
         const originalName = boundedText(file.name, 240, { required: true });
-        const storagePath = `private/shared/${scope}/${resourceId}/${fileId}`;
-        const storageRef = app.storage().ref(storagePath);
-        const uploadSnapshot = await storageRef.put(file, {
-            contentType,
-            customMetadata: {
-                scope,
-                resourceId,
-                fileId,
-                originalName,
-                uploaderUid: profile.user.uid,
-                classification: 'internal'
-            }
-        });
-        const generation = String(uploadSnapshot?.metadata?.generation || '').trim();
-        const md5Hash = String(uploadSnapshot?.metadata?.md5Hash || '').trim();
-        if (!generation || !md5Hash) {
-            await storageRef.delete().catch(() => {});
-            throw new Error('Không thể xác nhận an toàn tệp vừa tải lên.');
-        }
-
-        const descriptor = {
-            id: fileId,
+        const upload = await window.DLegalAuthClient.call('createSharedResourceUploadUrl', {
+            scope,
+            resourceId,
+            fileId,
             name: originalName,
-            storagePath,
             contentType,
-            size: file.size,
-            uploadedAt: String(uploadSnapshot?.metadata?.timeCreated || new Date().toISOString()),
-            uploaderUid: profile.user.uid,
-            generation,
-            md5Hash
-        };
-        if (!window.DLegalAuthClient?.call) {
-            throw new Error('Dịch vụ xác nhận tệp chưa sẵn sàng. Vui lòng thử lại.');
+            size: file.size
+        });
+        if (!upload?.url || !upload?.headers || typeof upload.headers !== 'object') {
+            throw new Error('Không thể chuẩn bị tải tệp an toàn. Vui lòng thử lại.');
         }
-        try {
-            const result = await window.DLegalAuthClient.call('finalizeSharedResourceUpload', {
-                scope,
-                resourceId,
-                fileId,
-                title,
-                type,
-                source,
-                stage,
-                group,
-                documentNumber,
-                field,
-                basis,
-                issueDate,
-                effectiveDate,
-                name: descriptor.name,
-                contentType: descriptor.contentType,
-                size: descriptor.size,
-                generation: descriptor.generation,
-                md5Hash: descriptor.md5Hash
-            });
-            return normalizeSharedResourceRecord(resourceId, result?.resource || {});
-        } catch (error) {
-            // Drafts are deletable only by their uploader. If the trusted
-            // finalization rejects, clean it up without deleting a finalized file.
-            await storageRef.delete().catch(() => {});
-            throw error;
+        const response = await window.fetch(upload.url, {
+            method: 'PUT',
+            headers: upload.headers,
+            body: file
+        });
+        if (!response?.ok) {
+            throw new Error('Không thể tải tệp lên. Vui lòng thử lại.');
         }
+        const result = await window.DLegalAuthClient.call('finalizeSharedResourceSignedUpload', {
+            scope,
+            resourceId,
+            fileId,
+            title,
+            type,
+            source,
+            stage,
+            group,
+            documentNumber,
+            field,
+            basis,
+            issueDate,
+            effectiveDate,
+            name: originalName,
+            contentType,
+            size: file.size
+        });
+        return normalizeSharedResourceRecord(resourceId, result?.resource || {});
     }
 
     async function subscribeSharedResources(scopeValue, onResources, onError) {

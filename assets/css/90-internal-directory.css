@@ -430,10 +430,13 @@
         min-width: 0;
     }
 
-    .internal-statutory-guide__actions,
     .internal-statutory-guide__manage-controls {
         flex-wrap: nowrap;
         gap: var(--space-1);
+    }
+
+    .internal-statutory-guide__actions {
+        flex-wrap: wrap;
     }
 
     .internal-statutory-guide__file {
@@ -443,6 +446,7 @@
 
 .internal-statutory-guide__status {
     flex: 1 0 100%;
+    width: 100%;
     min-height: 0;
     margin: 0;
     color: var(--text-secondary);
