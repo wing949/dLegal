@@ -12,7 +12,8 @@ const INDUSTRIAL_ZONE_STATUSES = Object.freeze(["approved", "pending", "hidden"]
 const MAX_ZONES = 1200;
 const MAX_REVISION = 1_000_000;
 const SAVE_FIELDS = Object.freeze([
-  "id", "expectedRevision", "name", "province", "kind", "status", "aliases", "sharepointUrl",
+  "id", "expectedRevision", "name", "province", "kind", "status", "aliases",
+  "sharepointUrl", "regulationUrl", "planningApprovalUrl", "planningMapUrl", "detailPlanningUrl", "investmentCertUrl",
 ]);
 const SUGGESTION_FIELDS = Object.freeze(["name", "province", "kind"]);
 
@@ -129,6 +130,11 @@ function normalizeZoneSaveInput(value) {
     status: normalizeStatus(input.status),
     aliases: normalizeAliases(input.aliases, name),
     sharepointUrl: normalizeText(input.sharepointUrl, "Liên kết SharePoint", 2000),
+    regulationUrl: normalizeText(input.regulationUrl, "Liên kết Quy định quản lý", 2000),
+    planningApprovalUrl: normalizeText(input.planningApprovalUrl, "Liên kết Phê duyệt QH 1/2000", 2000),
+    planningMapUrl: normalizeText(input.planningMapUrl, "Liên kết Bản đồ QH 1/2000", 2000),
+    detailPlanningUrl: normalizeText(input.detailPlanningUrl, "Liên kết Quy hoạch chi tiết 1/500", 2000),
+    investmentCertUrl: normalizeText(input.investmentCertUrl, "Liên kết Chủ trương / GCN đầu tư", 2000),
   };
 }
 
@@ -169,6 +175,11 @@ function publicZone(zone, projectCount = 0) {
     status: zone.status,
     aliases: Array.isArray(zone.aliases) ? [...zone.aliases] : [],
     sharepointUrl: typeof zone.sharepointUrl === "string" ? zone.sharepointUrl : "",
+    regulationUrl: typeof zone.regulationUrl === "string" ? zone.regulationUrl : "",
+    planningApprovalUrl: typeof zone.planningApprovalUrl === "string" ? zone.planningApprovalUrl : "",
+    planningMapUrl: typeof zone.planningMapUrl === "string" ? zone.planningMapUrl : "",
+    detailPlanningUrl: typeof zone.detailPlanningUrl === "string" ? zone.detailPlanningUrl : "",
+    investmentCertUrl: typeof zone.investmentCertUrl === "string" ? zone.investmentCertUrl : "",
     revision: zone.revision,
     source: zone.source,
     projectCount,
@@ -284,6 +295,11 @@ async function saveIndustrialZone({ db, actor, input, now = Timestamp.now() }) {
       aliases: normalized.aliases,
       aliasKeys: normalized.aliases.map(normalizeSearchKey),
       sharepointUrl: normalized.sharepointUrl || "",
+      regulationUrl: normalized.regulationUrl || "",
+      planningApprovalUrl: normalized.planningApprovalUrl || "",
+      planningMapUrl: normalized.planningMapUrl || "",
+      detailPlanningUrl: normalized.detailPlanningUrl || "",
+      investmentCertUrl: normalized.investmentCertUrl || "",
       source: current?.source || "admin",
       revision: revision + 1,
       createdAt: current?.createdAt || now,

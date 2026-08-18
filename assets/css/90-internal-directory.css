@@ -1069,7 +1069,11 @@
     color: var(--accent-blue);
 }
 
-.internal-industrial-zone-card__sharepoint {
+.internal-industrial-zone-card__sharepoint,
+.internal-industrial-zone-card__sharepoint-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
     padding: 6px 0 2px;
 }
 
@@ -1257,7 +1261,8 @@
 .internal-iz-drawer .iz-form-label .required {
     color: var(--accent-red);
 }
-.internal-iz-drawer .iz-form-input {
+.internal-iz-drawer .iz-form-input,
+.internal-iz-drawer .iz-form-select {
     width: 100%;
     background: var(--card-bg);
     border: 1px solid var(--panel-border);
@@ -1269,7 +1274,8 @@
     box-sizing: border-box;
     transition: border-color 200ms, box-shadow 200ms;
 }
-.internal-iz-drawer .iz-form-input:focus {
+.internal-iz-drawer .iz-form-input:focus,
+.internal-iz-drawer .iz-form-select:focus {
     border-color: var(--accent-blue);
     outline: 2px solid var(--accent-blue);
     outline-offset: 1px;
@@ -1277,6 +1283,103 @@
 }
 .internal-iz-drawer .iz-form-input::placeholder {
     color: var(--text-muted);
+}
+.internal-iz-drawer .iz-form-select option {
+    background: var(--card-bg);
+    color: var(--text-primary);
+}
+
+/* Section divider inside drawer */
+.internal-iz-drawer .iz-section-divider {
+    height: 1px;
+    background: var(--panel-border);
+    margin: 4px 0;
+    border: none;
+    width: 100%;
+}
+.internal-iz-drawer .iz-section-title {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0;
+}
+
+/* Category cards inside drawer */
+.internal-iz-drawer .iz-category-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--card-bg) 80%, transparent);
+    border: 1px solid var(--panel-border);
+}
+
+.internal-iz-drawer .iz-category-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--font-size-compact);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-primary);
+}
+
+.internal-iz-drawer .iz-category-title i {
+    color: var(--accent-blue);
+    font-size: var(--font-size-sm);
+}
+
+.internal-iz-drawer .iz-url-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.internal-iz-drawer .iz-url-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.internal-iz-drawer .iz-url-brand-icon {
+    color: var(--accent-blue);
+    font-size: var(--font-size-compact);
+    flex-shrink: 0;
+}
+
+.internal-iz-drawer .iz-category-url-input {
+    flex: 1 1 auto;
+    font-size: var(--font-size-sm);
+    padding: 6px 10px;
+}
+
+.internal-iz-drawer .iz-open-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: var(--radius-control);
+    background: rgba(47, 109, 246, 0.12);
+    border: 1px solid rgba(47, 109, 246, 0.3);
+    color: var(--accent-blue);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 200ms, border-color 200ms, color 200ms;
+}
+
+.internal-iz-drawer .iz-open-link-btn:hover {
+    background: rgba(47, 109, 246, 0.24);
+    border-color: var(--accent-blue);
+    color: #ffffff;
+}
+
+.internal-iz-drawer .iz-open-link-btn[hidden] {
+    display: none;
 }
 
 /* SharePoint link preview */
@@ -1307,23 +1410,6 @@
     color: var(--text-primary);
 }
 
-/* Section divider inside drawer */
-.internal-iz-drawer .iz-section-divider {
-    height: 1px;
-    background: var(--panel-border);
-    margin: 4px 0;
-    border: none;
-    width: 100%;
-}
-.internal-iz-drawer .iz-section-title {
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-bold);
-    color: var(--accent-blue);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin: 0;
-}
-
 /* File upload group */
 .internal-iz-drawer .iz-file-group {
     display: flex;
@@ -1347,12 +1433,12 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 7px 14px;
+    padding: 6px 12px;
     border-radius: var(--radius-control);
     background: var(--card-bg);
     border: 1px solid var(--panel-border);
     color: var(--text-primary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     font-family: var(--font-ui);
     cursor: pointer;
     transition: border-color 200ms, background-color 200ms;
@@ -1363,10 +1449,10 @@
     background: rgba(47, 109, 246, 0.08);
 }
 .internal-iz-drawer .iz-file-btn i {
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
 }
 .internal-iz-drawer .iz-file-name {
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     color: var(--text-secondary);
     white-space: nowrap;
     overflow: hidden;

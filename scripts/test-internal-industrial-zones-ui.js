@@ -22,4 +22,13 @@ assert.doesNotMatch(adminClient, /industrialZone/i, "Client Quản trị hệ th
 assert.match(internalData, /type: 'Quy định quản lý KCN\/CCN'/, "Tệp quy định phải được ghi nhận với loại tài liệu riêng.");
 assert.match(firebaseSync, /MASTER_DATA_MANAGE/, "Các thao tác danh mục phải kiểm tra quyền master_data.manage.");
 
+assert.match(internalData, /id="internalIndustrialZoneProvince"/, "Drawer KCN/CCN phải có trường chọn Tỉnh/thành.");
+assert.match(internalData, /<select[^>]*id="internalIndustrialZoneProvince"/, "Tỉnh/thành phải là dropdown select có sẵn.");
+assert.match(internalData, /internalIndustrialZoneRegulationUrl/, "Mục Quy định quản lý phải có ô nhập link SharePoint riêng.");
+assert.match(internalData, /internalIndustrialZonePlanningApprovalUrl/, "Mục Phê duyệt QH 1/2000 phải có ô nhập link SharePoint riêng.");
+assert.match(internalData, /internalIndustrialZonePlanningMapUrl/, "Mục Bản đồ QH 1/2000 phải có ô nhập link SharePoint riêng.");
+assert.match(internalData, /internalIndustrialZoneDetailPlanningUrl/, "Mục QH chi tiết 1/500 phải có ô nhập link SharePoint riêng.");
+assert.match(internalData, /internalIndustrialZoneInvestmentCertUrl/, "Mục Chủ trương/GCN đầu tư phải có ô nhập link SharePoint riêng.");
+assert.match(internalData, /syncInternalIndustrialZoneCategoryUrlButton/, "Drawer phải có hàm đồng bộ nút mở link SharePoint trực tiếp.");
+
 console.log("Internal industrial-zone UI contract checks passed.");

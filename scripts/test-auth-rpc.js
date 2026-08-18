@@ -2801,7 +2801,10 @@ test("RPC danh mục KCN/CCN giữ schema hẹp, xác thực gần đây và aud
   assert.deepEqual(rpc.ACTION_DATA_FIELDS.listIndustrialZones, []);
   assert.deepEqual(
     rpc.ACTION_DATA_FIELDS.saveIndustrialZone,
-    ["id", "expectedRevision", "name", "province", "kind", "status", "aliases", "sharepointUrl"],
+    [
+      "id", "expectedRevision", "name", "province", "kind", "status", "aliases",
+      "sharepointUrl", "regulationUrl", "planningApprovalUrl", "planningMapUrl", "detailPlanningUrl", "investmentCertUrl",
+    ],
   );
   const calls = [];
   const audits = [];
