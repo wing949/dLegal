@@ -103,6 +103,9 @@ function testIntegrationContract() {
         1,
         'Khu vực thao tác workbook chỉ có một lớp bọc'
     );
+    assert.match(internalData, /internal-statutory-guide__manage-controls/);
+    assert.doesNotMatch(internalData, /internal-statutory-guide__manage["']/);
+    assert.doesNotMatch(internalData, /internalStatutoryGuideManageTitle/);
     assert.doesNotMatch(i18nCatalog, /Workbook nguồn được nhúng trực tiếp|The source workbook is embedded directly|直接嵌入源工作簿/);
     for (const key of [
         'internal.guide.manage',

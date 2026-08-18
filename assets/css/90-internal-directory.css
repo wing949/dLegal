@@ -95,7 +95,7 @@
 
 .internal-statutory-guide__actions {
     display: flex;
-    align-items: end;
+    align-items: center;
     justify-content: flex-end;
     flex-wrap: wrap;
     gap: var(--space-2);
@@ -154,51 +154,30 @@
     font-weight: var(--font-weight-bold);
 }
 
-.internal-statutory-guide__manage {
-    display: grid;
+.internal-statutory-guide__manage-controls {
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
     gap: var(--space-2);
-    padding: var(--space-3);
-    border: 1px solid color-mix(in srgb, var(--accent-blue) 28%, var(--panel-border));
-    border-radius: var(--radius-card);
-    background: color-mix(in srgb, var(--accent-blue) 4%, var(--card-bg));
+    min-width: 0;
 }
 
-.internal-statutory-guide__manage-head h4 {
-    margin: 0;
-    color: var(--text-primary);
-    font-size: var(--font-size-md);
+.internal-statutory-guide__edition,
+.internal-statutory-guide__file {
+    display: flex;
+    min-width: 0;
 }
 
-.internal-statutory-guide__manage-head p {
-    margin: 2px 0 0;
-    color: var(--text-secondary);
-    font-size: var(--font-size-xs);
+.internal-statutory-guide__edition select {
+    min-width: 128px;
 }
 
-.internal-statutory-guide__manage-grid {
-    display: grid;
-    grid-template-columns: minmax(160px, 0.75fr) minmax(250px, 1.4fr) auto;
-    align-items: end;
-    gap: var(--space-2);
+.internal-statutory-guide__file {
+    max-width: 240px;
 }
 
-.internal-statutory-guide__manage-grid .internal-directory-control {
-    display: grid;
-    gap: 4px;
-}
-
-.internal-statutory-guide__manage-grid .internal-directory-control > span {
-    color: var(--text-secondary);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-bold);
-}
-
-.internal-statutory-guide__manage-grid .internal-directory-control small {
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-}
-
-.internal-statutory-guide__manage-grid input[type="file"] {
+.internal-statutory-guide__file input[type="file"] {
     min-width: 0;
     width: 100%;
     min-height: 34px;
@@ -211,11 +190,20 @@
     font-size: var(--font-size-xs);
 }
 
+.internal-statutory-guide__manage-controls .internal-directory-btn {
+    flex-shrink: 0;
+}
+
 .internal-statutory-guide__status {
-    min-height: 18px;
+    flex: 1 0 100%;
+    min-height: 0;
     margin: 0;
     color: var(--text-secondary);
     font-size: var(--font-size-xs);
+}
+
+.internal-statutory-guide__status:empty {
+    display: none;
 }
 
 .internal-statutory-guide__status[data-tone="error"] {
@@ -1609,11 +1597,22 @@ body.internal-directory-drawer-open {
         min-width: 0;
     }
 
-    .internal-statutory-guide__manage-grid {
-        grid-template-columns: 1fr;
+    .internal-statutory-guide__manage-controls {
+        align-items: stretch;
+        flex-direction: column;
+        width: 100%;
     }
 
-    .internal-statutory-guide__manage-grid .internal-directory-btn {
+    .internal-statutory-guide__edition,
+    .internal-statutory-guide__file,
+    .internal-statutory-guide__edition select,
+    .internal-statutory-guide__file input[type="file"],
+    .internal-statutory-guide__manage-controls .internal-directory-btn {
+        width: 100%;
+        max-width: none;
+    }
+
+    .internal-statutory-guide__manage-controls .internal-directory-btn {
         width: 100%;
     }
 

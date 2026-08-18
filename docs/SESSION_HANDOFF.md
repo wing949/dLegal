@@ -525,6 +525,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Backend chỉ chốt metadata workbook Pháp lý Chủ đầu tư cho actor có role `owner` hoặc `admin`; quyền `internal_data.upload` vẫn được kiểm tra để không mở rộng quyền upload tài liệu nội bộ khác.
 - Đã bổ sung kiểm thử frontend/backend, kiểm tra i18n, UI design-system, cú pháp và toàn bộ test Functions; cache-buster `internal-data.js` và `90-internal-directory.css` là `20260818-01`.
 
+## 50. Gộp thao tác thay workbook vào hàng tiêu đề (18/08/2026)
+
+- Trong tab **Dữ liệu nội bộ → Pháp lý Chủ đầu tư**, bộ chọn bản ngôn ngữ, chọn workbook và nút **Thay workbook** được đặt cùng hàng với **Mở workbook** và **Tải workbook**; card tiêu đề **Quản lý workbook** riêng đã bỏ để giảm khoảng trống và tránh lặp nội dung.
+- Các control quản trị vẫn chỉ được dựng khi actor là Owner/Admin có `internal_data.upload`; người dùng khác chỉ thấy thông tin workbook và hai thao tác mở/tải như trước.
+- Desktop dùng nhóm control gọn có thể tự xuống dòng khi thiếu chỗ; mobile xếp thành một cột, không thay đổi typography hoặc gây tràn ngang. Cache-buster `internal-data.js` và `90-internal-directory.css` là `20260818-02`.
+
 
 
 
