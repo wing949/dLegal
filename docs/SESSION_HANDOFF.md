@@ -618,7 +618,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Khi lưu trữ, aggregate giữ nguyên toàn bộ dữ liệu dự án nhưng ghi `lifecycleStatus`, người thực hiện, thời điểm và lý do; marker hoạt động bị xóa trong cùng transaction để Storage và các mutation đầu việc trở thành chỉ đọc. Khôi phục tạo lại marker và tăng revision. `saveProjects` chặn sửa trạng thái hoặc sửa trực tiếp dự án trong kho.
 - UI hàng dự án và toolbar chi tiết có nút icon lưu trữ/khôi phục; kho vẫn xem được báo cáo và dữ liệu nhưng ẩn chỉnh sửa lịch, cấu hình thủ tục, phân công và check-in. Nhãn mới có đủ `vi`, `en`, `zh-CN` trong `i18n-app-catalog.js`.
 - Cache-buster hiện hành: `10-tracker.css?v=20260818-06`, `60-mobile.css?v=20260818-02`, `firebase-sync.js?v=20260818-08`, `i18n-app-catalog.js?v=20260818-07`, `tracker.js?v=20260818-02`.
-- Phát hành: commit `8d0081d` đã push lên `main` và deploy Production qua Vercel (`dpl_8tnFESEKhKLYkjJCQMKW8PW9KXcs`, trạng thái `Ready`). Kiểm tra live không đăng nhập nạp đúng HTML/runtime mới; RPC `archiveProject` trả `401` khi thiếu phiên.
+- Phát hành: commit `9cc8b14` đã push lên `main` và deploy Production qua Vercel (`dpl_8ihxYjYWhQwYvRLF8rmxfDxJXxHG`, trạng thái `Ready`). Kiểm tra live không đăng nhập nạp đúng HTML/runtime mới; RPC `archiveProject` trả `401` khi thiếu phiên.
 
 
 
