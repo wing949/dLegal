@@ -174,6 +174,11 @@ function testIntegrationContract() {
     assert.match(internalDirectoryCss, /\.internal-statutory-guide__document-card\s*\{[\s\S]*?align-content:\s*start;/);
     assert.match(internalDirectoryCss, /\.internal-statutory-guide__document-frame\s*\{[\s\S]*?aspect-ratio:\s*210\s*\/\s*297;/);
     assert.match(internalDirectoryCss, /\.internal-statutory-guide__sign-checklist\s*\{[\s\S]*?position:\s*relative;/);
+    assert.match(
+        internalDirectoryCss,
+        /\.internal-statutory-guide__document-actions\s+\.internal-directory-btn,\s*\.internal-statutory-guide__sign-checklist\s+summary\s*\{[\s\S]*?min-height:\s*var\(--control-height-sm\);/,
+        'Dropdown checklist phải cao bằng nút tải tệp cùng nhóm thao tác.'
+    );
     assert.doesNotMatch(i18nCatalog, /Workbook nguồn được nhúng trực tiếp|The source workbook is embedded directly|直接嵌入源工作簿/);
     for (const key of [
         'internal.guide.manage',

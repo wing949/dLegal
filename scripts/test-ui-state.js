@@ -128,7 +128,7 @@ for (const assetPath of [
 ]) {
     const escapedPath = assetPath.replace(/[.]/g, '[.]');
     const cachePattern = assetPath === 'assets/css/90-internal-directory.css'
-        ? `${escapedPath}[?]v=20260818-08`
+        ? `${escapedPath}[?]v=20260818-09`
         : `${escapedPath}[?]v=20260817-(?:01|02|03|05)`;
     assert.match(appHtml, new RegExp(cachePattern), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }

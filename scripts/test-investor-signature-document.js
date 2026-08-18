@@ -37,10 +37,24 @@ function testFilterByProcedure() {
     assert.doesNotMatch(environmentOnly, /Thẩm định BCNCKT/);
     assert.doesNotMatch(environmentOnly, /Giấy phép XD/);
 
+    const infrastructureOnly = getDocumentText(createFilteredSignatureDocument({ locale: 'en', procedureIds: ['CP3'] }));
+    assert.match(infrastructureOnly, /Đấu nối hạ tầng/);
+    assert.match(infrastructureOnly, /đấu nối hạ tầng kỹ thuật/);
+    assert.doesNotMatch(infrastructureOnly, /Môi trường/);
+
+    const postApprovalDesignOnly = getDocumentText(createFilteredSignatureDocument({ locale: 'en', procedureIds: ['CP6'] }));
+    assert.match(postApprovalDesignOnly, /Thiết kế sau phê duyệt/);
+    assert.match(postApprovalDesignOnly, /Tờ trình đề nghị thẩm định thiết kế/);
+    assert.doesNotMatch(postApprovalDesignOnly, /Hợp đồng Tư vấn QLDA/);
+
     const constructionOnly = getDocumentText(createFilteredSignatureDocument({ locale: 'zh', procedureIds: ['CP8'] }));
     assert.match(constructionOnly, /Giấy phép XD/);
     assert.match(constructionOnly, /Khởi công XD/);
+    assert.match(constructionOnly, /chỉ khi thuộc diện xin GPXD/);
+    assert.doesNotMatch(constructionOnly, /Hợp đồng Tổng thầu/);
     assert.doesNotMatch(constructionOnly, /Môi trường/);
+    assert.doesNotMatch(constructionOnly, /Nghiệm thu \(Inspection\)/);
+    assert.doesNotMatch(constructionOnly, /Sổ hồng tài sản/);
 }
 
 function testHttpDelivery() {

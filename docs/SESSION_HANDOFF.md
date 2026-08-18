@@ -569,6 +569,14 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Vercel đóng gói hai Word ký, đóng dấu nguồn qua `vercel.json`; cache-buster hiện hành: `90-internal-directory.css?v=20260818-08`, `i18n-app-catalog.js?v=20260818-05`, `internal-data.js?v=20260818-06`.
 - Kiểm thử: `node scripts/build-project-statutory-approval-guide.js --check`, `npm run test:internal-data`, `npm run test:ui-design`, `npm run test:ui-state`, `npm run test:i18n`, kiểm tra cú pháp JavaScript. Kiểm tra giao diện localhost tại 1920/1366/390/360 xác nhận không tràn ngang; dropdown CP4 cập nhật URL xem/tải về cùng tài liệu đã lọc CP4.
 
+## 55. Bổ sung và hiệu chỉnh checklist CĐT ký, đóng dấu (18/08/2026)
+
+- Bổ sung nhóm **CP3 — Đấu nối hạ tầng** vào hai Word nguồn Việt–Anh và Việt–Trung. Khi chỉ chọn CP3, API lọc trả đúng văn bản đề nghị thỏa thuận/đấu nối, tổng mặt bằng, điểm đấu nối và nhu cầu sử dụng hạ tầng; không còn tài liệu rỗng.
+- Rà soát CP6 và CP8 theo nguồn pháp lý chính thức: CP6 chỉ còn hồ sơ thiết kế sau phê duyệt, quyết định/kết quả thẩm định khi áp dụng; CP8 tách hồ sơ GPXD và thông báo khởi công theo điều kiện áp dụng. Bỏ hợp đồng QLDA/TVGS/thiết kế, hợp đồng tổng thầu, kế hoạch HSE/PCCC và số lượng bộ hồ sơ cố định khỏi checklist pháp lý chung.
+- `scripts/update-investor-signature-documents.js` là phép cập nhật idempotent cho hai Word nguồn; luôn chạy `node scripts/build-project-statutory-approval-guide.js` ngay sau đó để đồng bộ bản phát hành trong `assets/downloads/`, rồi xác minh bằng `--check`.
+- Cụm **Bước cần ký** và nút **Tải tệp** dùng chung `--control-height-sm`; cache-buster `90-internal-directory.css` là `20260818-09`.
+- Hồ sơ rà soát và nguồn kiểm chứng lưu tại `legal_research_investor_signature_checklist/`.
+
 
 
 

@@ -11,11 +11,15 @@ const SIGNATURE_PROCEDURE_IDS = Object.freeze(['CP1', 'CP2', 'CP3', 'CP4', 'CP5'
 
 const SIGNATURE_STAGE_MATCHERS = Object.freeze([
     { id: 'CP2', pattern: /quy hoach 1\s*\/\s*500/iu },
+    { id: 'CP3', pattern: /dau noi ha tang/iu },
     { id: 'CP4', pattern: /moi truong dtm/iu },
     { id: 'CP5', pattern: /tham dinh bcnckt/iu },
     { id: 'CP7', pattern: /tham dinh pccc/iu },
     { id: 'CP8', pattern: /giay phep xd|khoi cong xd/iu },
-    { id: 'CP6', pattern: /qlda\s*,\s*gs\s*&\s*tk/iu }
+    { id: 'CP6', pattern: /thiet ke sau phe duyet/iu },
+    // Các nhóm sau bảng CP1–CP8 không thuộc checklist ký, đóng dấu của thủ tục.
+    // Đánh dấu riêng để không bị giữ lại sau hàng CP8 khi người dùng lọc tài liệu.
+    { id: 'OTHER', pattern: /nghiem thu|so hong tai san/iu }
 ]);
 
 function normalizeLocale(locale) {
