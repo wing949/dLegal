@@ -2787,6 +2787,7 @@ test("RPC cấp URL và xác nhận signed upload cho tài liệu dùng chung", 
     basis: "",
     issueDate: "",
     effectiveDate: "",
+    customDocuments: [],
   }, { callableRequest: {} });
   assert.equal(finalized.resource.id, "shared_signed");
   assert.equal(calls[1].actor.uid, "admin-1");
@@ -2804,6 +2805,7 @@ test("RPC danh mục KCN/CCN giữ schema hẹp, xác thực gần đây và aud
     [
       "id", "expectedRevision", "name", "province", "kind", "status", "aliases",
       "sharepointUrl", "regulationUrl", "planningApprovalUrl", "planningMapUrl", "detailPlanningUrl", "investmentCertUrl",
+      "customDocuments",
     ],
   );
   const calls = [];

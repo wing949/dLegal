@@ -155,6 +155,16 @@ function testIntegrationContract() {
     assert.match(internalData, /data-statutory-guide-sign-menu/);
     assert.match(internalData, /data-statutory-guide-signature-preview/);
     assert.match(internalData, /data-statutory-guide-signature-link/);
+    assert.match(
+        internalData,
+        /href="\$\{internalEscapeHtml\(documentDownloadPath\)\}"/,
+        'URL tải Word ký đóng dấu phải giữ nguyên mã hóa từ URLSearchParams; encodeURI lần hai sẽ biến dấu phẩy thành %252C.'
+    );
+    assert.doesNotMatch(
+        internalData,
+        /encodeURI\(documentDownloadPath\)/,
+        'Không được mã hóa URL tải Word ký đóng dấu lần thứ hai.'
+    );
     assert.doesNotMatch(internalData, /internal-statutory-guide__sign-table/);
     assert.doesNotMatch(internalData, /Bảng thống kê đầu mục được chọn/);
     assert.doesNotMatch(internalData, /class="internal-statutory-guide__flowchart"/);

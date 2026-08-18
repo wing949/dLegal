@@ -14,6 +14,7 @@ const MAX_REVISION = 1_000_000;
 const SAVE_FIELDS = Object.freeze([
   "id", "expectedRevision", "name", "province", "kind", "status", "aliases",
   "sharepointUrl", "regulationUrl", "planningApprovalUrl", "planningMapUrl", "detailPlanningUrl", "investmentCertUrl",
+  "customDocuments",
 ]);
 const SUGGESTION_FIELDS = Object.freeze(["name", "province", "kind"]);
 
@@ -48,6 +49,21 @@ function normalizeText(value, label, maximum, { required = false } = {}) {
     fail("invalid-argument", `${label} không hợp lệ hoặc vượt quá ${maximum} ký tự.`);
   }
   return normalized;
+}
+
+function normalizeCustomDocuments(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) fail("invalid-argument", "Danh sách hồ sơ bổ sung không hợp lệ.");
+  if (value.length > 20) fail("invalid-argument", "Chỉ được thêm tối đa 20 hồ sơ bổ sung.");
+  return value.map((doc, index) => {
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
+      fail("invalid-argument", `Hồ sơ thứ ${index + 1} không hợp lệ.`);
+    }
+    const id = normalizeText(doc.id, `Mã hồ sơ thứ ${index + 1}`, 80) || `doc_${index + 1}`;
+    const title = normalizeText(doc.title, `Tên hồ sơ thứ ${index + 1}`, 240, { required: true });
+    const sharepointUrl = normalizeText(doc.sharepointUrl, `Link SharePoint hồ sơ thứ ${index + 1}`, 2000);
+    return { id, title, sharepointUrl: sharepointUrl || "" };
+  });
 }
 
 function normalizeSearchKey(value) {
@@ -135,6 +151,7 @@ function normalizeZoneSaveInput(value) {
     planningMapUrl: normalizeText(input.planningMapUrl, "Liên kết Bản đồ QH 1/2000", 2000),
     detailPlanningUrl: normalizeText(input.detailPlanningUrl, "Liên kết Quy hoạch chi tiết 1/500", 2000),
     investmentCertUrl: normalizeText(input.investmentCertUrl, "Liên kết Chủ trương / GCN đầu tư", 2000),
+    customDocuments: normalizeCustomDocuments(input.customDocuments),
   };
 }
 
@@ -180,6 +197,11 @@ function publicZone(zone, projectCount = 0) {
     planningMapUrl: typeof zone.planningMapUrl === "string" ? zone.planningMapUrl : "",
     detailPlanningUrl: typeof zone.detailPlanningUrl === "string" ? zone.detailPlanningUrl : "",
     investmentCertUrl: typeof zone.investmentCertUrl === "string" ? zone.investmentCertUrl : "",
+    customDocuments: Array.isArray(zone.customDocuments) ? zone.customDocuments.map(doc => ({
+      id: String(doc.id || ""),
+      title: String(doc.title || ""),
+      sharepointUrl: typeof doc.sharepointUrl === "string" ? doc.sharepointUrl : "",
+    })) : [],
     revision: zone.revision,
     source: zone.source,
     projectCount,
@@ -300,6 +322,7 @@ async function saveIndustrialZone({ db, actor, input, now = Timestamp.now() }) {
       planningMapUrl: normalized.planningMapUrl || "",
       detailPlanningUrl: normalized.detailPlanningUrl || "",
       investmentCertUrl: normalized.investmentCertUrl || "",
+      customDocuments: normalized.customDocuments || [],
       source: current?.source || "admin",
       revision: revision + 1,
       createdAt: current?.createdAt || now,
