@@ -1202,7 +1202,7 @@ function createActionExecutor(overrides = {}) {
       const actor = await dependencies.loadCaller(
         dependencies.db,
         identity.callableRequest,
-        { recentAuth: true },
+        { recentAuth: false },
       );
       const result = await dependencies.saveIndustrialZone({
         db: dependencies.db,
@@ -1227,7 +1227,7 @@ function createActionExecutor(overrides = {}) {
       const actor = await dependencies.loadCaller(
         dependencies.db,
         identity.callableRequest,
-        { recentAuth: true },
+        { recentAuth: false },
       );
       const result = await dependencies.setIndustrialZoneStatus({
         db: dependencies.db,

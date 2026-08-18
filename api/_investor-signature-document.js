@@ -92,13 +92,88 @@ function filterSignatureTable(tableXml, selectedProcedureIds) {
     return `${tableXml.slice(0, firstRow.index)}${retainedRows}${tableXml.slice(lastRow.index + lastRow[0].length)}`;
 }
 
+function decodeWordText(value) {
+    return String(value || '')
+        .replace(/&lt;/gu, '<')
+        .replace(/&gt;/gu, '>')
+        .replace(/&quot;/gu, '"')
+        .replace(/&apos;/gu, '\'')
+        .replace(/&amp;/gu, '&');
+}
+
+function encodeWordText(value) {
+    return String(value || '')
+        .replace(/&/gu, '&amp;')
+        .replace(/</gu, '&lt;')
+        .replace(/>/gu, '&gt;')
+        .replace(/"/gu, '&quot;')
+        .replace(/'/gu, '&apos;');
+}
+
+function isVietnameseWordText(value) {
+    return /[À-ỹĐđ]/u.test(String(value || ''));
+}
+
+function isForeignWordText(value) {
+    return /[A-Za-z\p{Script=Han}]/u.test(String(value || ''));
+}
+
+function replaceRunProperties(runXml, typography) {
+    const style = typography === 'foreign'
+        ? '<w:i/><w:iCs/><w:color w:val="7F7F7F"/>'
+        : '<w:color w:val="000000"/>';
+    const existingProperties = runXml.match(/<w:rPr(?:\s[^>]*)?>[\s\S]*?<\/w:rPr>/u);
+    if (!existingProperties) {
+        return runXml.replace(/^(<w:r(?:\s[^>]*)?>)/u, `$1<w:rPr>${style}</w:rPr>`);
+    }
+    const retainedProperties = existingProperties[0]
+        .replace(/<w:(?:i|iCs|color)\b[^>]*\/>/gu, '')
+        .replace(/<w:(?:i|iCs|color)\b[^>]*>[\s\S]*?<\/w:(?:i|iCs|color)>/gu, '')
+        .replace('</w:rPr>', `${style}</w:rPr>`);
+    return runXml.replace(existingProperties[0], retainedProperties);
+}
+
+function replaceRunText(runXml, text) {
+    return runXml.replace(/(<w:t(?:\s[^>]*)?>)[\s\S]*?(<\/w:t>)/u, `$1${encodeWordText(text)}$2`);
+}
+
+function splitBilingualWordText(text) {
+    const match = String(text || '').match(/^(.*?)(,\s*)(?=(?:\(?[A-Z]|[\p{Script=Han}]))([\s\S]+)$/u);
+    if (!match || !isVietnameseWordText(match[1])) return null;
+    return [
+        { text: `${match[1]}${match[2].trimEnd()}`, typography: 'vietnamese' },
+        { text: match[3], typography: 'foreign' }
+    ];
+}
+
+function normalizeSignatureRunTypography(runXml) {
+    const textNodes = [...runXml.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/gu)];
+    if (textNodes.length !== 1) return runXml;
+
+    const text = decodeWordText(textNodes[0][1]);
+    const bilingualParts = splitBilingualWordText(text);
+    if (bilingualParts) {
+        return bilingualParts
+            .map(part => replaceRunProperties(replaceRunText(runXml, part.text), part.typography))
+            .join('');
+    }
+
+    if (isVietnameseWordText(text)) return replaceRunProperties(runXml, 'vietnamese');
+    if (isForeignWordText(text)) return replaceRunProperties(runXml, 'foreign');
+    return replaceRunProperties(runXml, 'vietnamese');
+}
+
+function normalizeSignatureTableTypography(tableXml) {
+    return String(tableXml || '').replace(/<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/gu, normalizeSignatureRunTypography);
+}
+
 function filterSignatureDocumentXml(documentXml, selectedProcedureIds) {
     const tables = [...documentXml.matchAll(/<w:tbl\b[\s\S]*?<\/w:tbl>/gu)];
     const signatureTable = tables.find(match => /danh muc ho so|ky\s*&amp;\s*dong dau|ky\s*&\s*dong dau/iu.test(normalizeText(match[0])));
     if (!signatureTable) {
         throw new Error('Không tìm thấy bảng hồ sơ cần ký, đóng dấu trong tệp Word nguồn.');
     }
-    const filteredTable = filterSignatureTable(signatureTable[0], selectedProcedureIds);
+    const filteredTable = normalizeSignatureTableTypography(filterSignatureTable(signatureTable[0], selectedProcedureIds));
     return `${documentXml.slice(0, signatureTable.index)}${filteredTable}${documentXml.slice(signatureTable.index + signatureTable[0].length)}`;
 }
 

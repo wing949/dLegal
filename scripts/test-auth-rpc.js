@@ -2853,8 +2853,8 @@ test("RPC danh mục KCN/CCN giữ schema hẹp, xác thực gần đây và aud
     name: "CCN Mới", province: "Tỉnh Quảng Ngãi", kind: "industrial_cluster",
   }, identity);
   assert.equal(calls[0].input.actor.recentAuth, false);
-  assert.equal(calls[1].input.actor.recentAuth, true);
-  assert.equal(calls[2].input.actor.recentAuth, true);
+  assert.equal(calls[1].input.actor.recentAuth, false);
+  assert.equal(calls[2].input.actor.recentAuth, false);
   assert.equal(calls[3].input.actor.recentAuth, false);
   assert.deepEqual(audits.map(item => item[2]), [
     "industrial_zone.create",

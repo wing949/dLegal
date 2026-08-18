@@ -170,7 +170,7 @@ const INTERNAL_STATUTORY_GUIDE_STAGE = 'Pháp lý Chủ đầu tư';
 const INTERNAL_STATUTORY_GUIDE_TYPE = 'Workbook cẩm nang pháp lý';
 const INTERNAL_STATUTORY_SIGN_SELECTION_KEY = 'dlegal.internal.statutory-guide.signature-procedures.v1';
 // Thay đổi khi nội dung Word nguồn được phát hành lại để Office Online không dùng bản xem cũ.
-const INTERNAL_STATUTORY_SIGNATURE_DOCUMENT_VERSION = '20260818-02';
+const INTERNAL_STATUTORY_SIGNATURE_DOCUMENT_VERSION = '20260818-03';
 const INTERNAL_STATUTORY_SIGN_PROCEDURES = Object.freeze([
     { id: 'CP1', name: 'Giấy tờ pháp lý của Chủ đầu tư' },
     { id: 'CP2', name: 'Quy hoạch dự án 1/500' },
