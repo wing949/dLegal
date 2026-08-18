@@ -51,7 +51,7 @@ assert.match(internalCss, /\.internal-industrial-zones__grid\s*\{[^}]*grid-templ
 assert.doesNotMatch(internalData, /class="internal-industrial-zone-status"/, "Trạng thái không được hiển thị bằng badge riêng ở đầu thẻ.");
 assert.doesNotMatch(internalData, /internal-industrial-zone-card__summary-item--status/, "Chữ trạng thái không được hiển thị trong thẻ.");
 assert.match(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*border-bottom:/, "Các vùng nội dung phải giữ line phân cách.");
-assert.match(internalCss, /\.internal-industrial-zone-card__section:not\(:last-child\)\s*\{[^}]*padding-bottom:\s*var\(--space-1\);/, "Vùng SharePoint phải có khoảng đệm trước line phân cách.");
+assert.match(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*padding:\s*var\(--space-1\)\s+0;/, "Các vùng nội dung phải có khoảng đệm đều trên và dưới.");
 assert.match(internalCss, /\.internal-industrial-zone-card__section:last-child\s*\{[^}]*border-bottom:\s*0;/, "Chỉ line dưới cùng của thẻ được bỏ.");
 
 console.log("Internal industrial-zone UI contract checks passed.");

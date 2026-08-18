@@ -674,6 +674,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Desktop hiển thị bốn thẻ KCN/CCN trên một hàng; breakpoint `1200px` chuyển về hai cột và mobile vẫn một cột.
 - Cache-buster: `90-internal-directory.css?v=20260818-24`, `internal-data.js?v=20260818-18`.
 
+## 72. Cân khoảng cách line trong thẻ KCN/CCN (18/08/2026)
+
+- Các vùng nội dung dùng cùng padding trên/dưới; nút **Quy định quản lý** không còn bị dịch âm 25%, giúp tiêu đề và line hai phía cân nhau.
+- Cache-buster: `90-internal-directory.css?v=20260818-25`.
+
 
 
 

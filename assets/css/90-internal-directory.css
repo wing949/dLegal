@@ -1054,15 +1054,11 @@
 }
 
 .internal-industrial-zone-card__section {
-    padding: 0;
+    padding: var(--space-1) 0;
     display: flex;
     flex-direction: column;
     gap: 4px;
     border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
-}
-
-.internal-industrial-zone-card__section:not(:last-child) {
-    padding-bottom: var(--space-1);
 }
 
 .internal-industrial-zone-card__section:last-child {
@@ -1095,7 +1091,6 @@
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
     text-decoration: none;
-    transform: translateY(-25%);
     transition: background-color 200ms, border-color 200ms, transform 150ms;
 }
 
@@ -1103,7 +1098,7 @@
     background: rgba(47, 109, 246, 0.16);
     border-color: var(--accent-blue);
     color: #ffffff;
-    transform: translateY(calc(-25% - 1px));
+    transform: translateY(-1px);
 }
 
 .internal-industrial-zone-sharepoint-btn i:first-child {
