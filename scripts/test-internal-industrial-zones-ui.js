@@ -24,9 +24,10 @@ assert.match(firebaseSync, /MASTER_DATA_MANAGE/, "Các thao tác danh mục ph�
 
 assert.match(internalData, /id="internalIndustrialZoneProvince"/, "Drawer KCN/CCN phải có trường chọn Tỉnh/thành.");
 assert.match(internalData, /<select[^>]*id="internalIndustrialZoneProvince"/, "Tỉnh/thành phải là dropdown select có sẵn.");
+assert.match(internalData, /Tên KCN\/\s*CCN/, "Drawer KCN/CCN phải có nhãn Tên KCN/ CCN.");
 assert.match(internalData, /internalIndustrialZoneRegulationUrl/, "Mục Quy định quản lý phải có ô nhập link SharePoint riêng.");
 assert.match(internalData, /internalIndustrialZonePlanningMapUrl/, "Mục Bản đồ QH 1/2000 phải có ô nhập link SharePoint riêng.");
-assert.match(internalData, /internalIndustrialZoneAddDocBtn/, "Drawer phải có nút + Hồ sơ để người dùng thêm hồ sơ khác.");
+assert.match(internalData, /internalIndustrialZoneAddDocBtn/, "Drawer phải có nút + Thêm hồ sơ để người dùng thêm hồ sơ khác.");
 assert.match(internalData, /internalIndustrialZoneCustomDocsContainer/, "Drawer phải có container chứa hồ sơ tùy chỉnh.");
 assert.match(internalData, /createInternalIndustrialZoneCustomDocItem/, "Drawer phải có hàm tạo dòng hồ sơ bổ sung động.");
 assert.match(internalData, /syncInternalIndustrialZoneCategoryUrlButton/, "Drawer phải có hàm đồng bộ nút mở link SharePoint trực tiếp.");

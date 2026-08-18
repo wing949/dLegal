@@ -1306,7 +1306,6 @@
     margin: 0;
 }
 
-/* Category cards inside drawer */
 /* Document items inside drawer (flat, aligned perfectly with outer form) */
 .internal-iz-drawer .iz-doc-list {
     display: flex;
@@ -1320,6 +1319,12 @@
     flex-direction: column;
     gap: 6px;
     width: 100%;
+}
+
+.internal-iz-drawer .iz-doc-item + .iz-doc-item,
+.internal-iz-drawer #internalIndustrialZoneCustomDocsContainer > .iz-doc-item {
+    padding-top: 14px;
+    border-top: 1px solid var(--panel-border);
 }
 
 .internal-iz-drawer .iz-doc-header {
@@ -1457,41 +1462,24 @@
     min-width: 0;
 }
 
-/* Button + Hồ sơ */
-.internal-iz-drawer .iz-add-doc-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    width: 100%;
-    padding: 9px 16px;
-    border-radius: var(--radius-control);
-    background: color-mix(in srgb, var(--accent-blue) 8%, var(--card-bg));
-    border: 1px dashed color-mix(in srgb, var(--accent-blue) 45%, var(--panel-border));
-    color: var(--accent-blue);
-    font-size: var(--font-size-compact);
-    font-weight: var(--font-weight-medium);
-    font-family: var(--font-ui);
-    cursor: pointer;
-    transition: background-color 200ms, border-color 200ms, color 200ms;
-}
-
-.internal-iz-drawer .iz-add-doc-btn:hover {
-    background: color-mix(in srgb, var(--accent-blue) 16%, var(--card-bg));
-    border-color: var(--accent-blue);
-    color: #ffffff;
-}
-
 /* Footer */
 .internal-iz-drawer__footer {
     display: flex;
-    justify-content: flex-end;
-    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
     padding: 14px 20px;
     border-top: 1px solid var(--panel-border);
     background: var(--panel-bg);
     flex-shrink: 0;
 }
+
+.internal-iz-drawer__footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .internal-iz-drawer__footer .btn {
     display: inline-flex;
     align-items: center;
@@ -1506,6 +1494,20 @@
     transition: background-color 200ms, border-color 200ms, box-shadow 200ms;
     font-family: var(--font-ui);
 }
+
+.internal-iz-drawer .iz-btn-add-doc {
+    background: rgba(47, 109, 246, 0.1);
+    border-color: rgba(47, 109, 246, 0.3);
+    color: var(--accent-blue);
+    font-size: var(--font-size-compact);
+}
+
+.internal-iz-drawer .iz-btn-add-doc:hover {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: #ffffff;
+}
+
 .internal-iz-drawer__footer .iz-btn-secondary {
     background: var(--card-bg);
     color: var(--text-primary);

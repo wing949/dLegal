@@ -1228,7 +1228,7 @@ function createInternalIndustrialZoneDialog() {
                 <input type="hidden" id="internalIndustrialZoneAliases" value="">
 
                 <div class="iz-form-group">
-                    <label class="iz-form-label" for="internalIndustrialZoneName">Tên chuẩn <span class="required">*</span></label>
+                    <label class="iz-form-label" for="internalIndustrialZoneName">Tên KCN/ CCN <span class="required">*</span></label>
                     <input class="iz-form-input" id="internalIndustrialZoneName" maxlength="240" required placeholder="Ví dụ: KCN VSIP Quảng Ngãi">
                 </div>
 
@@ -1293,16 +1293,17 @@ function createInternalIndustrialZoneDialog() {
                     <div id="internalIndustrialZoneCustomDocsContainer" class="iz-doc-list"></div>
                 </div>
 
-                <button type="button" class="iz-add-doc-btn" id="internalIndustrialZoneAddDocBtn">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Hồ sơ
-                </button>
-
                 <div class="iz-alert" id="internalIndustrialZoneFormError" role="alert" hidden></div>
             </form>
         </div>
         <footer class="internal-iz-drawer__footer">
-            <button type="button" class="btn iz-btn-secondary" data-industrial-zone-dialog-close>Hủy</button>
-            <button type="submit" form="internalIndustrialZoneForm" class="btn iz-btn-primary" id="internalIndustrialZoneSaveBtn">Lưu danh mục</button>
+            <button type="button" class="btn iz-btn-add-doc" id="internalIndustrialZoneAddDocBtn">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm hồ sơ
+            </button>
+            <div class="internal-iz-drawer__footer-actions">
+                <button type="button" class="btn iz-btn-secondary" data-industrial-zone-dialog-close>Hủy</button>
+                <button type="submit" form="internalIndustrialZoneForm" class="btn iz-btn-primary" id="internalIndustrialZoneSaveBtn">Lưu danh mục</button>
+            </div>
         </footer>
     `;
 

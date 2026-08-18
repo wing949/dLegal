@@ -117,7 +117,7 @@ function testSignatureChecklist() {
     assert.match(documentUrl, /procedures=CP3%2CCP8/);
     assert.match(
         documentUrl,
-        /v=20260818-02/,
+        /v=20260818-03/,
         'Mỗi đợt phát hành Word ký, đóng dấu phải đổi URL xem để Office Online không dùng bản cache cũ.'
     );
     assert.match(
