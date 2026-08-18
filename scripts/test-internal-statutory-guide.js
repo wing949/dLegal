@@ -30,11 +30,12 @@ function loadGuideHelpers() {
         document: { getElementById() { return null; } },
         window: {
             DLegalI18n: { getLocale() { return 'vi'; } },
+            dLegalSharedResources: { get() { return []; } },
             addEventListener() {}
         }
     });
     vm.runInContext(
-        `${readUtf8('assets/js/data/project-statutory-approval-guides.js')}\n${readUtf8('assets/js/internal-data.js')}\n;globalThis.__GUIDE_HELPERS__ = Object.freeze({ getInternalStatutoryGuideLocale, getInternalStatutoryGuide, getInternalStatutoryGuideEmbedUrl });`,
+        `${readUtf8('assets/js/data/project-statutory-approval-guides.js')}\n${readUtf8('assets/js/internal-data.js')}\n;globalThis.__GUIDE_HELPERS__ = Object.freeze({ getInternalStatutoryGuideLocale, getInternalStatutoryGuideResourceGroup, isManagedInternalStatutoryGuideResource, getManagedInternalStatutoryGuideResource, getInternalStatutoryGuide, getInternalStatutoryGuideEmbedUrl });`,
         context,
         { filename: 'internal-data.js' }
     );
@@ -60,6 +61,14 @@ function testLocaleSelection() {
     assert.equal(helpers.getInternalStatutoryGuideLocale('en'), 'en');
     assert.equal(helpers.getInternalStatutoryGuideLocale('zh'), 'zh');
     assert.equal(helpers.getInternalStatutoryGuide('zh').locale, 'zh');
+    assert.equal(helpers.getInternalStatutoryGuideResourceGroup('en'), 'statutory-guide-en');
+    assert.equal(helpers.getInternalStatutoryGuideResourceGroup('zh'), 'statutory-guide-zh');
+    assert.equal(helpers.isManagedInternalStatutoryGuideResource({
+        scope: 'internal', stage: 'Pháp lý Chủ đầu tư', type: 'Workbook cẩm nang pháp lý', group: 'statutory-guide-en', file: { id: 'f1', name: 'guide.xlsx' }
+    }), true);
+    assert.equal(helpers.isManagedInternalStatutoryGuideResource({
+        scope: 'internal', stage: 'Biểu mẫu', type: 'Workbook cẩm nang pháp lý', group: 'statutory-guide-en', file: { id: 'f1', name: 'guide.xlsx' }
+    }), false);
     assert.match(
         helpers.getInternalStatutoryGuideEmbedUrl(helpers.getInternalStatutoryGuide('zh')),
         /view\.officeapps\.live\.com\/op\/embed\.aspx\?src=.*VN_CN\.xlsx/
@@ -80,6 +89,12 @@ function testIntegrationContract() {
     assert.match(internalData, /data-i18n="internal\.guide\.tab">Pháp lý Chủ đầu tư</);
     assert.match(internalData, /'Pháp lý Chủ đầu tư'/);
     assert.match(internalData, /internal-statutory-guide__flowchart/);
+    assert.match(internalData, /data-statutory-guide-upload/);
+    assert.match(internalData, /uploadSharedResource/);
+    assert.match(internalData, /statutory-guide-\$\{getInternalStatutoryGuideLocale/);
+    assert.match(internalData, /getSharedResourceFileUrl/);
+    assert.match(internalData, /\['owner', 'admin'\]\.includes\(role\)/);
+    assert.match(internalData, /!isManagedInternalStatutoryGuideResource\(resource\)/);
     assert.match(internalData, /target="_blank"/);
     assert.match(internalData, /downloadPath/);
     assert.match(internalData, /download/);
@@ -89,6 +104,15 @@ function testIntegrationContract() {
         'Khu vực thao tác workbook chỉ có một lớp bọc'
     );
     assert.doesNotMatch(i18nCatalog, /Workbook nguồn được nhúng trực tiếp|The source workbook is embedded directly|直接嵌入源工作簿/);
+    for (const key of [
+        'internal.guide.manage',
+        'internal.guide.replace',
+        'internal.guide.current',
+        'internal.guide.uploading',
+        'internal.guide.uploaded'
+    ]) {
+        assert.match(i18nCatalog, new RegExp(`['"]${key}['"]`), `${key} phải có bản dịch.`);
+    }
 }
 
 function run() {

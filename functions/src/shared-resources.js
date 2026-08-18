@@ -34,6 +34,9 @@ const SHARED_RESOURCE_UPLOAD_FIELDS = Object.freeze([
 const SHARED_RESOURCE_UPLOAD_INTENT_FIELDS = Object.freeze([
   "scope", "resourceId", "fileId", "name", "contentType", "size",
 ]);
+const STATUTORY_GUIDE_STAGE = "Pháp lý Chủ đầu tư";
+const STATUTORY_GUIDE_TYPE = "Workbook cẩm nang pháp lý";
+const STATUTORY_GUIDE_GROUP_PATTERN = /^statutory-guide-(en|zh)$/;
 
 function normalizePathId(value, label) {
   const normalized = String(value || "").trim();
@@ -62,6 +65,21 @@ function normalizeScope(value) {
 
 function permissionForScope(scope) {
   return scope === "library" ? PERMISSIONS.LIBRARY_UPLOAD : PERMISSIONS.INTERNAL_DATA_UPLOAD;
+}
+
+function isStatutoryGuideUpload(input = {}) {
+  return String(input.scope || "").trim().toLowerCase() === "internal"
+    && String(input.stage || "").trim() === STATUTORY_GUIDE_STAGE
+    && String(input.type || "").trim() === STATUTORY_GUIDE_TYPE
+    && STATUTORY_GUIDE_GROUP_PATTERN.test(String(input.group || "").trim());
+}
+
+function assertStatutoryGuideManager(actor, input = {}) {
+  if (!isStatutoryGuideUpload(input)) return;
+  const role = String(actor?.role || "").trim().toLowerCase();
+  if (!['owner', 'admin'].includes(role)) {
+    fail("permission-denied", "Chỉ Owner hoặc Admin được thay workbook Pháp lý Chủ đầu tư.");
+  }
 }
 
 function expectedStoragePath(scope, resourceId, fileId) {
@@ -212,6 +230,7 @@ async function finalizeSharedResourceSignedUpload({ db, bucket, actor, input, no
   if (!db?.collection || !bucket?.file) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
   const intent = normalizeSharedResourceUploadIntent(input, { allowResourceFields: true });
   assertPermission(actor, permissionForScope(intent.scope), "Bạn không có quyền tải tài liệu vào khu vực này.");
+  assertStatutoryGuideManager(actor, input);
   const storagePath = expectedStoragePath(intent.scope, intent.resourceId, intent.fileId);
   const storedFile = bucket.file(storagePath);
   let metadata;
@@ -264,6 +283,7 @@ async function finalizeSharedResourceUpload({ db, bucket, actor, input, now = Ti
   if (!db?.collection || !bucket?.file) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
   const upload = normalizeSharedResourceUpload(input);
   assertPermission(actor, permissionForScope(upload.scope), "Bạn không có quyền tải tài liệu vào khu vực này.");
+  assertStatutoryGuideManager(actor, upload);
   const storagePath = expectedStoragePath(upload.scope, upload.resourceId, upload.fileId);
   const storedFile = bucket.file(storagePath);
   let metadata;

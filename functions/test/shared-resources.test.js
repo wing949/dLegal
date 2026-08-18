@@ -197,6 +197,42 @@ test("chuẩn hóa tài liệu dùng chung không cho phép storage path thô", 
   );
 });
 
+test("chỉ Owner/Admin được thay workbook Pháp lý Chủ đầu tư", async () => {
+  const input = uploadInput({
+    scope: "internal",
+    title: "Cẩm nang pháp lý Chủ đầu tư",
+    type: "Workbook cẩm nang pháp lý",
+    source: "DLegal",
+    stage: "Pháp lý Chủ đầu tư",
+    group: "statutory-guide-en",
+    name: "guide.xlsx",
+    contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const editor = {
+    uid: "editor-1",
+    role: "editor",
+    permissions: [PERMISSIONS.WORKSPACE_ACCESS, PERMISSIONS.INTERNAL_DATA_UPLOAD],
+  };
+  await assert.rejects(
+    () => finalizeSharedResourceUpload({
+      db: fakeDb(),
+      bucket: fakeBucket(input, { metadata: { uploaderUid: editor.uid } }),
+      actor: editor,
+      input,
+    }),
+    error => error?.code === "permission-denied",
+  );
+
+  const admin = { ...editor, role: "admin" };
+  const result = await finalizeSharedResourceUpload({
+    db: fakeDb(),
+    bucket: fakeBucket(input, { metadata: { uploaderUid: admin.uid } }),
+    actor: admin,
+    input,
+  });
+  assert.equal(result.resource.group, "statutory-guide-en");
+});
+
 test("chỉ người có quyền được xác nhận upload và token tải lâu dài bị gỡ", async () => {
   const input = uploadInput();
   const db = fakeDb();

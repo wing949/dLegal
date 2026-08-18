@@ -517,6 +517,14 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Tăng cache-buster catalog giao diện `i18n-app-catalog.js` trong `app.html` lên `20260818-01` để nhãn tab mới không bị trình duyệt giữ bản cũ.
 - Kiểm thử bảo vệ đồng bộ nguồn/tài nguyên: `node scripts/build-project-statutory-approval-guide.js --check`, `npm run test:internal-data`, `npm run test:i18n`, `npm run test:ui-design`, `node scripts/test-ui-state.js` đều đạt; đã kiểm tra trực tiếp localhost ở English và 中文, đúng workbook VN–Anh/VN–Trung và sơ đồ mới.
 
+## 49. Owner/Admin thay workbook Pháp lý Chủ đầu tư (18/08/2026)
+
+- Trong tab **Dữ liệu nội bộ → Pháp lý Chủ đầu tư**, Owner và Admin có quyền `internal_data.upload` thấy khu vực **Quản lý workbook** để chọn phiên bản Việt–Anh hoặc Việt–Trung và thay tệp `.xlsx` tối đa 50 MB; người dùng thường không thấy thao tác này.
+- File được lưu qua `dlegal_shared_resources` với nhóm riêng `statutory-guide-en` hoặc `statutory-guide-zh`. Bản tải mới nhất của từng ngôn ngữ là bản đang áp dụng; các bản cũ vẫn giữ trong lịch sử tài nguyên, không xóa âm thầm.
+- Mở hoặc tải workbook quản trị dùng RPC cấp URL ký ngắn hạn, không đưa đường dẫn Storage vào giao diện. Nếu chưa có bản quản trị, ứng dụng tiếp tục dùng workbook tĩnh trong `assets/downloads/` và sơ đồ khối đi kèm.
+- Backend chỉ chốt metadata workbook Pháp lý Chủ đầu tư cho actor có role `owner` hoặc `admin`; quyền `internal_data.upload` vẫn được kiểm tra để không mở rộng quyền upload tài liệu nội bộ khác.
+- Đã bổ sung kiểm thử frontend/backend, kiểm tra i18n, UI design-system, cú pháp và toàn bộ test Functions; cache-buster `internal-data.js` và `90-internal-directory.css` là `20260818-01`.
+
 
 
 

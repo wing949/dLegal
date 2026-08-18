@@ -149,6 +149,83 @@
     height: auto;
 }
 
+.internal-statutory-guide__current {
+    color: var(--accent-green, #14804a);
+    font-weight: var(--font-weight-bold);
+}
+
+.internal-statutory-guide__manage {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid color-mix(in srgb, var(--accent-blue) 28%, var(--panel-border));
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--accent-blue) 4%, var(--card-bg));
+}
+
+.internal-statutory-guide__manage-head h4 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--font-size-md);
+}
+
+.internal-statutory-guide__manage-head p {
+    margin: 2px 0 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.internal-statutory-guide__manage-grid {
+    display: grid;
+    grid-template-columns: minmax(160px, 0.75fr) minmax(250px, 1.4fr) auto;
+    align-items: end;
+    gap: var(--space-2);
+}
+
+.internal-statutory-guide__manage-grid .internal-directory-control {
+    display: grid;
+    gap: 4px;
+}
+
+.internal-statutory-guide__manage-grid .internal-directory-control > span {
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+}
+
+.internal-statutory-guide__manage-grid .internal-directory-control small {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+}
+
+.internal-statutory-guide__manage-grid input[type="file"] {
+    min-width: 0;
+    width: 100%;
+    min-height: 34px;
+    padding: 5px 8px;
+    border: 1px dashed var(--panel-border);
+    border-radius: var(--radius-control);
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--font-size-xs);
+}
+
+.internal-statutory-guide__status {
+    min-height: 18px;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.internal-statutory-guide__status[data-tone="error"] {
+    color: var(--accent-red, #c53030);
+}
+
+.internal-statutory-guide__status[data-tone="success"] {
+    color: var(--accent-green, #14804a);
+}
+
 .internal-directory {
     overflow: visible;
     border: 0;
@@ -1530,6 +1607,14 @@ body.internal-directory-drawer-open {
     .internal-statutory-guide__actions .internal-directory-btn {
         width: 100%;
         min-width: 0;
+    }
+
+    .internal-statutory-guide__manage-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .internal-statutory-guide__manage-grid .internal-directory-btn {
+        width: 100%;
     }
 
     .internal-statutory-guide__flowchart img {
