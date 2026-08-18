@@ -2485,8 +2485,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     justify-content: flex-start;
     gap: 6px;
-    flex-wrap: nowrap;
-    white-space: nowrap;
+    flex-wrap: wrap;
+    white-space: normal;
     overflow: visible;
 }
 
@@ -2502,6 +2502,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-work-item-file-state.is-pending {
     color: var(--auth-blue-dark);
+    flex: 1 1 100%;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .admin-roadmap-work-item-files .admin-governance-resource-list {

@@ -625,6 +625,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Bốn thẻ KPI trong tab **Công việc của tôi** dùng cùng token chữ với thẻ KPI **Tổng quan dự án**: nhãn/chú thích `--font-size-sm` và số liệu `--font-size-giant`. Trước đó nhóm thẻ cá nhân dùng `--font-size-label` và `--font-size-xl`, khiến chữ nhỏ hơn dù cùng loại thông tin.
 - Chỉ thay đổi typography tại stylesheet sở hữu Dashboard; không đổi cấu trúc, khoảng cách, lưới hoặc quy tắc responsive trong `60-mobile.css`. Cache-buster `10-tracker.css` tăng lên `20260818-07`.
 
+## 63. Không chồng nút khi thêm tệp vào đầu việc lộ trình (18/08/2026)
+
+- Ô **Biểu mẫu / Tệp** trong **Mẫu lộ trình** cho trạng thái tệp chờ áp dụng chiếm một dòng riêng; các nút **Áp dụng**, **Bỏ tệp**, **Thêm tệp** và **Thay tệp** được phép wrap trong chính cột này. Điều này ngăn nhãn trạng thái dài tràn sang cột **Thao tác** và chồng lên switch/xóa.
+- Chỉ sửa stylesheet quản trị sở hữu bảng và giữ nguyên bố cục mobile đã có. Cache-buster `auth-portal.css` tăng lên `20260818-35`.
+
 
 
 
