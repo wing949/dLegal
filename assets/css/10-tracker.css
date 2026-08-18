@@ -5153,6 +5153,16 @@
             color: var(--accent-red);
         }
 
+        .tracker-row-actions .tracker-archive-btn {
+            color: var(--accent-blue);
+            border-color: rgba(47, 109, 246, 0.32);
+        }
+
+        .tracker-row-actions .tracker-archive-btn:hover {
+            background: rgba(47, 109, 246, 0.08);
+            border-color: var(--accent-blue);
+        }
+
         .tracker-project-name-cell div {
             display: grid;
             gap: 3px;
@@ -5222,6 +5232,11 @@
         .tracker-status-pill.red {
             color: var(--accent-red);
             background: rgba(239, 68, 68, 0.12);
+        }
+
+        .tracker-status-pill.gray {
+            color: var(--text-secondary);
+            background: rgba(100, 116, 139, 0.14);
         }
 
         .deleted-projects-modal {

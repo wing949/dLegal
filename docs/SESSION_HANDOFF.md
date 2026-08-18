@@ -611,6 +611,15 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Bản mobile không tràn ngang: control xin quyền xếp dọc ở 390/360px; Desktop giữ bố cục gọn. Tính năng hiện hoạt động khi ứng dụng hoặc trình duyệt còn mở, kể cả cửa sổ được thu nhỏ; push khi đóng hoàn toàn trình duyệt vẫn cần FCM service worker/VAPID riêng.
 - Cache-buster: `desktop-notifications.js?v=20260818-01`, `i18n-app-catalog.js?v=20260818-06`, `00-base.css?v=20260818-01`, `60-mobile.css?v=20260818-01`. Test mới: `npm run test:desktop-notifications`.
 
+## 61. Vòng đời lưu trữ dự án (18/08/2026)
+
+- Dashboard có bộ lọc vòng đời **Đang theo dõi / Kho lưu trữ / Tất cả vòng đời**. Mặc định chỉ hiển thị dự án đang theo dõi; các KPI, cảnh báo, lịch sắp tới, thẻ sức khỏe và Việc của tôi cũng bỏ qua dự án đã lưu trữ để giảm nhiễu.
+- Lưu trữ/khôi phục dùng RPC `archiveProject` với optimistic revision và lý do bắt buộc. Quyền dùng lại `project.delete` hiện hữu để Owner/Admin và custom policy đang có quyền xóa không bị mất quyền; Editor/Viewer không được gọi thao tác này.
+- Khi lưu trữ, aggregate giữ nguyên toàn bộ dữ liệu dự án nhưng ghi `lifecycleStatus`, người thực hiện, thời điểm và lý do; marker hoạt động bị xóa trong cùng transaction để Storage và các mutation đầu việc trở thành chỉ đọc. Khôi phục tạo lại marker và tăng revision. `saveProjects` chặn sửa trạng thái hoặc sửa trực tiếp dự án trong kho.
+- UI hàng dự án và toolbar chi tiết có nút icon lưu trữ/khôi phục; kho vẫn xem được báo cáo và dữ liệu nhưng ẩn chỉnh sửa lịch, cấu hình thủ tục, phân công và check-in. Nhãn mới có đủ `vi`, `en`, `zh-CN` trong `i18n-app-catalog.js`.
+- Cache-buster hiện hành: `10-tracker.css?v=20260818-06`, `60-mobile.css?v=20260818-02`, `firebase-sync.js?v=20260818-08`, `i18n-app-catalog.js?v=20260818-07`, `tracker.js?v=20260818-02`.
+- Phát hành: commit `8d0081d` đã push lên `main` và deploy Production qua Vercel (`dpl_8tnFESEKhKLYkjJCQMKW8PW9KXcs`, trạng thái `Ready`). Kiểm tra live không đăng nhập nạp đúng HTML/runtime mới; RPC `archiveProject` trả `401` khi thiếu phiên.
+
 
 
 

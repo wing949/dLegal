@@ -1677,6 +1677,15 @@
         return window.DLegalAuthClient.call('deleteProjectWithHistory', input);
     }
 
+    async function archiveProject(input = {}) {
+        await requireAccessPermission(
+            ACCESS_PERMISSIONS.PROJECT_DELETE,
+            'Bạn không có quyền lưu trữ hoặc khôi phục dự án.'
+        );
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ lưu trữ dự án chưa sẵn sàng.');
+        return window.DLegalAuthClient.call('archiveProject', input);
+    }
+
     async function listDeletedProjects(input = {}) {
         await requireAccessPermission(
             ACCESS_PERMISSIONS.PROJECT_HISTORY_VIEW,
@@ -2216,6 +2225,7 @@
         acceptProjectScheduleProposal,
         saveProjectComment,
         deleteProjectWithHistory,
+        archiveProject,
         listDeletedProjects,
         uploadProjectRendering,
         uploadProjectLogo,

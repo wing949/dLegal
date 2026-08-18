@@ -234,7 +234,7 @@ function setTrackerChartPage(kind, page) {
     } else {
         trackerChartProgressPage = Math.max(1, Number(page) || 1);
     }
-    renderTrackerChartView(getTrackerProcedureStats(projects));
+    renderTrackerChartView();
 }
 
 function selectTrackerMobileChartProject(projectId) {
@@ -244,7 +244,7 @@ function selectTrackerMobileChartProject(projectId) {
 
 function selectTrackerGanttProject(projectId) {
     trackerChartGanttProjectId = projectId ? Number(projectId) : null;
-    renderTrackerChartView(getTrackerProcedureStats(projects));
+    renderTrackerChartView();
 }
 
 function setTrackerGanttGranularity(value) {
@@ -255,7 +255,7 @@ function setTrackerGanttGranularity(value) {
     }
     trackerChartGanttGranularity = supportedGranularities.includes(value) ? value : 'day';
     localStorage.setItem('tracker_chart_gantt_granularity', trackerChartGanttGranularity);
-    renderTrackerChartView(getTrackerProcedureStats(projects));
+    renderTrackerChartView();
 }
 
 function closeTrackerDashboardSelects(exceptControl = null) {
@@ -350,7 +350,7 @@ function resetTrackerChartPaging() {
 function setTrackerChartViewMode(mode) {
     trackerChartViewMode = mode === 'heatmap' ? 'heatmap' : 'progress';
     localStorage.setItem('tracker_chart_view_mode', trackerChartViewMode);
-    renderTrackerChartView(getTrackerProcedureStats(projects));
+    renderTrackerChartView();
 }
 
 // Prefer the shared project-overview catalog; keep the inline literal as a compatibility fallback for cached/embedded builds.
@@ -933,6 +933,34 @@ const deletedProjectsViewState = {
     returnFocus: null
 };
 
+function isProjectArchived(project) {
+    return project?.lifecycleStatus === 'archived';
+}
+
+function trackerLifecycleText(key, fallback, params = {}) {
+    return window.DLegalI18n?.t?.(key, params, fallback) || fallback;
+}
+
+function getTrackerLifecycleFilter() {
+    const stored = localStorage.getItem('tracker_lifecycle_filter');
+    return ['archived', 'all'].includes(stored) ? stored : 'active';
+}
+
+function getTrackerLifecycleProjects(source = projects) {
+    const filter = getTrackerLifecycleFilter();
+    if (filter === 'archived') return source.filter(isProjectArchived);
+    if (filter === 'all') return [...source];
+    return source.filter(project => !isProjectArchived(project));
+}
+
+function setTrackerLifecycleFilter(value) {
+    const filter = ['active', 'archived', 'all'].includes(value) ? value : 'active';
+    localStorage.setItem('tracker_lifecycle_filter', filter);
+    const select = document.getElementById('trackerLifecycleFilter');
+    if (select) select.value = filter;
+    handleTrackerFilters();
+}
+
 function getProjectCustomWorkflowSteps(project) {
     const raw = project?.customWorkflowSteps;
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
@@ -1265,15 +1293,18 @@ function hasProjectWorkflowPermission(permission, projectId = '') {
 }
 
 function canManageProjectWorkItems(projectId = '') {
-    return hasProjectWorkflowPermission('work_item.assign', projectId);
+    const project = projects.find(item => String(item.id) === String(projectId || projectWorkflowState?.activeProject?.id));
+    return !isProjectArchived(project) && hasProjectWorkflowPermission('work_item.assign', projectId);
 }
 
 function canCheckInProjectWorkItems(projectId = '') {
-    return hasProjectWorkflowPermission('work_item.check_in', projectId);
+    const project = projects.find(item => String(item.id) === String(projectId || projectWorkflowState?.activeProject?.id));
+    return !isProjectArchived(project) && hasProjectWorkflowPermission('work_item.check_in', projectId);
 }
 
 function canManageProjectSchedule(projectId = '') {
-    return hasProjectWorkflowPermission('schedule.manage', projectId);
+    const project = projects.find(item => String(item.id) === String(projectId || projectWorkflowState?.activeProject?.id));
+    return !isProjectArchived(project) && hasProjectWorkflowPermission('schedule.manage', projectId);
 }
 
 function canDeleteTrackedProject(projectId = '') {
@@ -1281,7 +1312,8 @@ function canDeleteTrackedProject(projectId = '') {
 }
 
 function canConfigureProjectWorkflow(projectId = '') {
-    return hasProjectWorkflowPermission('project.update', projectId);
+    const project = projects.find(item => String(item.id) === String(projectId || projectWorkflowState?.activeProject?.id));
+    return !isProjectArchived(project) && hasProjectWorkflowPermission('project.update', projectId);
 }
 
 function renderProjectDetailToolbar(project) {
@@ -1295,12 +1327,15 @@ function renderProjectDetailToolbar(project) {
                 <button class="action-btn-custom" onclick="showProjectDashboard()">
                     <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('nav.backToOverview', 'Quay lại tổng quan'))}
                 </button>
-                ${canConfigureProjectWorkflow() ? `<button class="action-btn-custom" onclick="openProjectEditModal(${getInlineJavaScriptLiteral(project.id)})">
+                ${canConfigureProjectWorkflow(project.id) ? `<button class="action-btn-custom" onclick="openProjectEditModal(${getInlineJavaScriptLiteral(project.id)})">
                     <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('project.action.editInfo', 'Chỉnh sửa thông tin'))}
                 </button>` : ''}
                 <button class="action-btn-custom" onclick="exportProjectReport(${getInlineJavaScriptLiteral(project.id)})">
                     <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('project.action.exportReport', 'Xuất báo cáo'))}
                 </button>
+                ${canDeleteTrackedProject(project.id) ? `<button class="action-btn-custom ${isProjectArchived(project) ? '' : 'tracker-archive-outline'}" onclick="updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, ${isProjectArchived(project) ? 'false' : 'true'})">
+                    <i class="fa-solid ${isProjectArchived(project) ? 'fa-box-open' : 'fa-box-archive'}" aria-hidden="true"></i> ${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')}
+                </button>` : ''}
                 ${canDeleteTrackedProject() ? `<button class="action-btn-custom tracker-danger-outline" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})">
                     <i class="fa-solid fa-trash" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('project.action.deleteProject', 'Xóa dự án'))}
                 </button>` : ''}
@@ -2346,7 +2381,7 @@ function getTrackerMyWorkRows() {
     if (!currentUid) return [];
 
     const rows = [];
-    projects.forEach(project => {
+    getTrackerLifecycleProjects(projects).forEach(project => {
         getTrackerSteps(project).forEach(step => {
             getStepDocuments(project, step.id).forEach((item, itemIndex) => {
                 const record = getProjectWorkItemRecord(project, step.id, itemIndex, item);
@@ -3356,11 +3391,14 @@ function hasProjectInProgressProcedures(project) {
 
 function getFilteredTrackerProjects() {
     const statusFilter = document.getElementById('trackerStatusFilter')?.value || currentProjFilter || 'all';
+    const lifecycleFilter = getTrackerLifecycleFilter();
     const locationFilter = document.getElementById('trackerLocationFilter')?.value || 'all';
     const constructionLevelFilter = document.getElementById('trackerScaleFilter')?.value || 'all';
     const search = getTrackerSearchTerm();
 
     return projects.filter(project => {
+        if (lifecycleFilter === 'active' && isProjectArchived(project)) return false;
+        if (lifecycleFilter === 'archived' && !isProjectArchived(project)) return false;
         const status = getTrackerProjectStatus(project);
         const activeStepId = getDerivedProjectActiveStepId(project);
         const activeStep = getTrackerSteps(project).find(s => s.id === activeStepId);
@@ -3384,7 +3422,9 @@ function getFilteredTrackerProjects() {
 
 function handleTrackerFilters() {
     const statusFilter = document.getElementById('trackerStatusFilter')?.value;
+    const lifecycleFilter = document.getElementById('trackerLifecycleFilter')?.value;
     if (statusFilter) currentProjFilter = statusFilter;
+    if (lifecycleFilter) localStorage.setItem('tracker_lifecycle_filter', lifecycleFilter);
     currentBottleneckFilter = 'all';
     resetTrackerChartPaging();
     renderTracker();
@@ -3392,6 +3432,8 @@ function handleTrackerFilters() {
 }
 
 function resetTrackerFilters() {
+    const lifecycleFilter = document.getElementById('trackerLifecycleFilter');
+    if (lifecycleFilter) lifecycleFilter.value = 'active';
     ['trackerStatusFilter', 'trackerLocationFilter', 'trackerScaleFilter'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = 'all';
@@ -3401,6 +3443,7 @@ function resetTrackerFilters() {
         if (el) el.value = '';
     });
     currentProjFilter = 'all';
+    localStorage.setItem('tracker_lifecycle_filter', 'active');
     currentBottleneckFilter = 'all';
     resetTrackerChartPaging();
     renderTracker();
@@ -3986,6 +4029,75 @@ async function confirmProjectDelete(projId) {
     }
 }
 
+async function updateProjectArchive(projId, archived) {
+    if (!canDeleteTrackedProject(projId)) {
+        showProjectWorkflowToast('Bạn không có quyền lưu trữ hoặc khôi phục dự án.', 'error');
+        return false;
+    }
+    const project = projects.find(item => String(item.id) === String(projId));
+    if (!project) return false;
+    const isArchiving = archived === true;
+    const actionLabel = isArchiving ? 'lưu trữ' : 'khôi phục';
+    const reason = window.prompt(
+        trackerLifecycleText(
+            isArchiving ? 'project.lifecycle.archivePrompt' : 'project.lifecycle.restorePrompt',
+            isArchiving ? 'Nhập lý do lưu trữ dự án "{project}":' : 'Nhập lý do khôi phục dự án "{project}":',
+            { project: project.name },
+        ),
+        isArchiving
+            ? trackerLifecycleText('project.lifecycle.archiveDefaultReason', 'Dự án đã hoàn thành và chuyển sang kho lưu trữ.')
+            : trackerLifecycleText('project.lifecycle.restoreDefaultReason', 'Đưa dự án trở lại danh sách đang theo dõi.'),
+    );
+    if (reason === null) return false;
+    if (!String(reason).trim()) {
+        showProjectWorkflowToast('Vui lòng nhập lý do cập nhật trạng thái dự án.', 'warning');
+        return false;
+    }
+    const flushPendingChanges = window.flushDLegalProjectChanges;
+    if (typeof flushPendingChanges === 'function') {
+        const syncResult = await flushPendingChanges();
+        if (!syncResult?.ok) {
+            showProjectWorkflowToast(syncResult?.error?.message || 'Không thể đồng bộ dữ liệu trước khi cập nhật kho lưu trữ.', 'error');
+            return false;
+        }
+    } else if (isCloudSaveInFlight || getProjectsFingerprint() !== lastProjectsCloudFingerprint) {
+        showProjectWorkflowToast('Không thể hoàn tất đồng bộ dữ liệu trước khi cập nhật kho lưu trữ.', 'error');
+        return false;
+    }
+    const archiveProject = window.dLegalCloudStore?.archiveProject;
+    if (typeof archiveProject !== 'function') {
+        showProjectWorkflowToast('Dịch vụ kho lưu trữ dự án chưa sẵn sàng.', 'error');
+        return false;
+    }
+    try {
+        const result = await archiveProject({
+            projectId: String(project.id),
+            archived: isArchiving,
+            expectedRevision: projectsCloudRevision,
+            reason: String(reason).trim(),
+        });
+        if (!result?.ok) throw new Error(result?.error?.message || result?.message || `Backend chưa xác nhận ${actionLabel} dự án.`);
+        const updated = result.project && typeof result.project === 'object'
+            ? result.project
+            : { ...project, lifecycleStatus: isArchiving ? 'archived' : 'active' };
+        projects = projects.map(item => String(item.id) === String(project.id) ? updated : item);
+        if (Number.isInteger(result.revision)) projectsCloudRevision = result.revision;
+        lastProjectsCloudFingerprint = getProjectsFingerprint();
+        if (projectWorkflowState.drawer.projectId === String(project.id)) {
+            projectWorkflowState.drawer.draftDirty = false;
+            closeProjectWorkItemDrawer({ force: true, restoreFocus: false });
+        }
+        currentActiveProjectId = null;
+        currentActiveStepId = null;
+        showProjectDashboard();
+        showProjectWorkflowToast(`Đã ${actionLabel} dự án ${project.name}.`, 'success');
+        return true;
+    } catch (error) {
+        showProjectWorkflowToast(error?.message || `Không thể ${actionLabel} dự án.`, 'error');
+        return false;
+    }
+}
+
 function toggleTrackerDashboardSubNav(event) {
     if (event) event.stopPropagation();
     const group = document.getElementById('trackerDashboardGroup');
@@ -4051,7 +4163,8 @@ function renderTrackerProjectsSubNav() {
     const container = document.getElementById('trackerProjectsSubNav');
     if (!container) return;
 
-    if (!Array.isArray(projects) || projects.length === 0) {
+    const visibleProjects = getTrackerLifecycleProjects(projects);
+    if (!Array.isArray(visibleProjects) || visibleProjects.length === 0) {
         container.innerHTML = '<div class="tracker-side-proj-empty">Chưa có dự án nào</div>';
         return;
     }
@@ -4060,7 +4173,7 @@ function renderTrackerProjectsSubNav() {
     const isDetailActive = Boolean(detailView && detailView.classList.contains('active'));
     const activeId = String(currentActiveProjectId || '');
 
-    container.innerHTML = projects.map(proj => {
+    container.innerHTML = visibleProjects.map(proj => {
         const isSelected = isDetailActive && String(proj.id) === activeId;
         const codeText = proj.code || `DA-${String(proj.id).padStart(4, '0')}`;
         const shortNameText = proj.shortName || '';
@@ -4105,17 +4218,23 @@ function renderTracker() {
     }
     renderTrackerProjectsSubNav();
 
-    if (projects.length && typeof canAccessProjectWorkspace === 'function' && canAccessProjectWorkspace()) {
-        ensureProjectWorkItemsSubscription(currentActiveProjectId || projects[0].id);
+    const scopedProjects = getTrackerLifecycleProjects(projects);
+    if (scopedProjects.length && typeof canAccessProjectWorkspace === 'function' && canAccessProjectWorkspace()) {
+        const scopedActiveId = scopedProjects.some(project => String(project.id) === String(currentActiveProjectId))
+            ? currentActiveProjectId
+            : scopedProjects[0].id;
+        ensureProjectWorkItemsSubscription(scopedActiveId);
     }
 
     populateProvinceSelects();
+    const lifecycleSelect = document.getElementById('trackerLifecycleFilter');
+    if (lifecycleSelect) lifecycleSelect.value = getTrackerLifecycleFilter();
     const filteredProjects = getFilteredTrackerProjects();
-    const countAll = projects.length;
-    const countOnTrack = projects.filter(project => getTrackerProjectStatus(project) === 'on-track').length;
-    const countWarning = projects.filter(project => getTrackerProjectStatus(project) === 'warning').length;
-    const countOverdue = projects.filter(project => getTrackerProjectStatus(project) === 'overdue').length;
-    const stats = getTrackerProcedureStats(projects);
+    const countAll = scopedProjects.length;
+    const countOnTrack = scopedProjects.filter(project => getTrackerProjectStatus(project) === 'on-track').length;
+    const countWarning = scopedProjects.filter(project => getTrackerProjectStatus(project) === 'warning').length;
+    const countOverdue = scopedProjects.filter(project => getTrackerProjectStatus(project) === 'overdue').length;
+    const stats = getTrackerProcedureStats(scopedProjects);
 
     const setText = (id, value) => {
         const el = document.getElementById(id);
@@ -4149,9 +4268,11 @@ function renderTracker() {
     if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
 
     if (!filteredProjects.length) {
-        const emptyMessage = projects.length
+        const emptyMessage = scopedProjects.length
             ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
-            : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
+            : getTrackerLifecycleFilter() === 'archived'
+                ? trackerLifecycleText('project.lifecycle.empty', 'Chưa có dự án nào trong kho lưu trữ.')
+                : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
         tableBody.innerHTML = `
                     <tr>
                         <td colspan="11" class="tracker-empty-projects">${emptyMessage}</td>
@@ -4164,7 +4285,7 @@ function renderTracker() {
             const activeStepId = getDerivedProjectActiveStepId(project);
             const activeStep = getTrackerSteps(project).find(s => s.id === activeStepId);
             const activeStepTitle = activeStep ? getTrackerStepTitle(activeStep) : `Bước ${activeStepId}`;
-            const statusClass = status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
+            const statusClass = isProjectArchived(project) ? 'gray' : status === 'overdue' ? 'red' : status === 'warning' ? 'yellow' : 'green';
             const dueSoonCount = status === 'warning' ? Math.max(1, summary.dueSoon) : 0;
             const overdueCount = status === 'overdue' ? Math.max(1, summary.overdue) : 0;
             const projLogoUrl = getProjectLogoUrl(project);
@@ -4200,9 +4321,10 @@ function renderTracker() {
                                     <div><i style="width:${summary.progress}%" aria-hidden="true"></i></div>
                                 </div>
                             </td>
-                            <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}">${getStatusText(status)}</span></td>
+                            <td class="tracker-status-cell"><span class="tracker-status-pill ${statusClass}">${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.archived', 'Kho lưu trữ') : getStatusText(status)}</span></td>
                             <td class="tracker-action-cell">
                                 <div class="tracker-row-actions">
+                                    ${canDeleteTrackedProject(project.id) ? `<button type="button" class="tracker-archive-btn" title="${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')}" aria-label="${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')} ${escapeHtml(project.name)}" onclick="event.stopPropagation(); updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, ${isProjectArchived(project) ? 'false' : 'true'})"><i class="fa-solid ${isProjectArchived(project) ? 'fa-box-open' : 'fa-box-archive'}" aria-hidden="true"></i></button>` : ''}
                                     ${canDeleteTrackedProject() ? `<button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>` : ''}
                                 </div>
                             </td>
@@ -4254,7 +4376,7 @@ function toggleTrackerOverviewMode() {
     trackerOverviewMode = trackerOverviewMode === 'chart' ? 'detail' : 'chart';
     localStorage.setItem('tracker_overview_mode', trackerOverviewMode);
     updateTrackerOverviewModeUI();
-    renderTrackerChartView(getTrackerProcedureStats(projects));
+    renderTrackerChartView();
 }
 
 function updateTrackerOverviewModeUI() {
@@ -4297,19 +4419,20 @@ function buildConicGradient(parts) {
     }).join(', ')})`;
 }
 
-function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
+function renderTrackerChartView(stats = getTrackerProcedureStats(getTrackerLifecycleProjects(projects))) {
     const holder = document.getElementById('trackerChartView');
     if (!holder) return;
 
     const scaleFilter = document.getElementById('trackerScaleFilter');
     if (scaleFilter && scaleFilter.value !== 'all') scaleFilter.value = 'all';
 
-    const projectStats = getTrackerProjectStats(projects);
+    const dashboardProjects = getTrackerLifecycleProjects(projects);
+    const projectStats = getTrackerProjectStats(dashboardProjects);
     const completedPct = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
     const inProgressPct = stats.total ? Math.round((stats.inProgress / stats.total) * 100) : 0;
     const overduePct = stats.total ? Math.round((stats.overdue / stats.total) * 100) : 0;
     const dueSoonPct = stats.total ? Math.round((stats.dueSoon / stats.total) * 100) : 0;
-    const projectRows = projects.map(project => {
+    const projectRows = dashboardProjects.map(project => {
         const summary = getProjectProcedureSummary(project);
         const status = getTrackerProjectStatus(project);
         const code = project.code || `DA-${String(project.id).padStart(4, '0')}`;
@@ -4322,10 +4445,10 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
         { label: 'Quá hạn', value: stats.overdue, pct: overduePct, color: 'var(--accent-red)' }
     ];
     const riskRows = [
-        { label: 'Dự án trễ hạn', value: projects.filter(project => getTrackerProjectStatus(project) === 'overdue').length, color: 'var(--accent-red)', action: "filterProjects('overdue')" },
-        { label: 'Thiếu người phụ trách', value: projects.filter(hasProjectAssignmentGap).length, color: 'var(--accent-orange)', action: "filterProjectBottleneck('unassigned')" },
-        { label: 'Tiến độ dưới 25%', value: projects.filter(hasLowProjectProgress).length, color: '#f5b82e', action: "filterProjectBottleneck('low-progress')" },
-        { label: 'Chưa khởi động hồ sơ', value: projects.filter(hasUnstartedProject).length, color: 'var(--accent-blue)', action: "filterProjectBottleneck('unstarted')" }
+        { label: 'Dự án trễ hạn', value: dashboardProjects.filter(project => getTrackerProjectStatus(project) === 'overdue').length, color: 'var(--accent-red)', action: "filterProjects('overdue')" },
+        { label: 'Thiếu người phụ trách', value: dashboardProjects.filter(hasProjectAssignmentGap).length, color: 'var(--accent-orange)', action: "filterProjectBottleneck('unassigned')" },
+        { label: 'Tiến độ dưới 25%', value: dashboardProjects.filter(hasLowProjectProgress).length, color: '#f5b82e', action: "filterProjectBottleneck('low-progress')" },
+        { label: 'Chưa khởi động hồ sơ', value: dashboardProjects.filter(hasUnstartedProject).length, color: 'var(--accent-blue)', action: "filterProjectBottleneck('unstarted')" }
     ];
     const riskTotal = riskRows.reduce((sum, item) => sum + item.value, 0);
     const matrixSteps = getTrackerSteps();
@@ -5201,13 +5324,14 @@ function renderTrackerStageProgressList() {
     const holder = document.getElementById('trackerStageProgressList');
     if (!holder) return;
 
-    if (projects.length && !projects.some(project => project.id === currentStageProjectId)) {
-        currentStageProjectId = currentActiveProjectId || projects[0].id;
+    const dashboardProjects = getTrackerLifecycleProjects(projects);
+    if (dashboardProjects.length && !dashboardProjects.some(project => project.id === currentStageProjectId)) {
+        currentStageProjectId = currentActiveProjectId || dashboardProjects[0].id;
     }
 
-    const selectedProject = projects.find(project => project.id === currentStageProjectId) || projects[0] || null;
+    const selectedProject = dashboardProjects.find(project => project.id === currentStageProjectId) || dashboardProjects[0] || null;
     const projectList = selectedProject ? [selectedProject] : [];
-    const optionsHtml = projects.map(project => `
+    const optionsHtml = dashboardProjects.map(project => `
                 <option value="${escapeHtml(String(project.id))}" ${selectedProject?.id === project.id ? 'selected' : ''}>
                     ${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)} - ${escapeHtml(project.name)}
                 </option>
@@ -5252,7 +5376,7 @@ function renderTrackerUpcomingList() {
     if (!holder) return;
 
     const today = getLocalToday();
-    const upcoming = projects
+    const upcoming = getTrackerLifecycleProjects(projects)
         .flatMap(project => {
             return getTrackerSteps(project)
                 .filter(step => !getDerivedProjectCompletedStepIds(project).includes(step.id))
@@ -5297,10 +5421,11 @@ function renderTrackerRiskList() {
     const holder = document.getElementById('trackerRiskList');
     if (!holder) return;
 
-    const overdueProjects = projects.filter(project => getTrackerProjectStatus(project) === 'overdue').length;
-    const unassignedProjects = projects.filter(hasProjectAssignmentGap).length;
-    const lowProgressProjects = projects.filter(hasLowProjectProgress).length;
-    const unstartedProjects = projects.filter(hasUnstartedProject).length;
+    const dashboardProjects = getTrackerLifecycleProjects(projects);
+    const overdueProjects = dashboardProjects.filter(project => getTrackerProjectStatus(project) === 'overdue').length;
+    const unassignedProjects = dashboardProjects.filter(hasProjectAssignmentGap).length;
+    const lowProgressProjects = dashboardProjects.filter(hasLowProjectProgress).length;
+    const unstartedProjects = dashboardProjects.filter(hasUnstartedProject).length;
 
     const rows = [
         {
@@ -5372,7 +5497,7 @@ function renderProjectHealthCards() {
     const grid = document.getElementById('projectHealthGrid');
     if (!grid) return;
 
-    const filteredProjects = projects.filter(p => currentProjFilter === 'all' || getTrackerProjectStatus(p) === currentProjFilter);
+    const filteredProjects = getTrackerLifecycleProjects(projects).filter(p => currentProjFilter === 'all' || getTrackerProjectStatus(p) === currentProjFilter);
     grid.innerHTML = filteredProjects.map(proj => {
         const status = getTrackerProjectStatus(proj);
         const progress = getDerivedProjectWorkflowProjection(proj).progress;
@@ -5405,7 +5530,7 @@ function renderPriorityActionCenter() {
     const body = document.getElementById('priorityActionBody');
     if (!body) return;
 
-    const rows = projects
+    const rows = getTrackerLifecycleProjects(projects)
         .map(proj => {
             const status = getTrackerProjectStatus(proj);
             const activeStep = STEPS_DATA.find(s => s.id === getDerivedProjectActiveStepId(proj));
@@ -10130,6 +10255,8 @@ function renderProjectWorkItemAudit(events, limit = 0) {
 
 function canUpdateProjectWorkItem(record, item) {
     if (!hasProjectWorkItemAssignees(record) || item?.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return false;
+    const project = projects.find(candidate => String(candidate.id) === String(record?.projectId || ''));
+    if (isProjectArchived(project)) return false;
     const access = getProjectWorkflowAccessState();
     if (!canCheckInProjectWorkItems(record?.projectId)) return false;
     return hasProjectWorkflowPermission('work_item.check_in_any', record?.projectId) ||

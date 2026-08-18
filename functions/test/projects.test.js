@@ -11,6 +11,7 @@ const {
 } = require("../src/deleted-projects");
 const {
   normalizeProjectCommentInput,
+  archiveProject,
   normalizeProjectWorkflowStepIds,
   normalizeProjects,
   acceptProjectScheduleProposal,
@@ -46,12 +47,16 @@ class Db {
       }),
       set: (ref, data, options) => writes.push({ ref, data, options }),
       create: (ref, data) => writes.push({ ref, data, create: true }),
+      delete: ref => writes.push({ ref, delete: true }),
     };
     const result = await worker(transaction);
     for (const write of writes) {
       if (write.create && this.docs.has(write.ref.path)) throw new Error(`duplicate ${write.ref.path}`);
     }
-    writes.forEach(write => this.docs.set(write.ref.path, write.data));
+    writes.forEach(write => {
+      if (write.delete) this.docs.delete(write.ref.path);
+      else this.docs.set(write.ref.path, write.data);
+    });
     return result;
   }
 }
@@ -119,6 +124,62 @@ test("lưu chỉnh sửa và tạo dự án mới bằng transaction tin cậy",
     activatedBy: "editor-1",
     sourceStateRevision: 5,
   });
+});
+
+test("Owner/Admin lưu trữ và khôi phục dự án nguyên tử, marker phản ánh đúng trạng thái", async () => {
+  const projectId = "1";
+  const markerPath = `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject(projectId)}`;
+  const db = new Db({
+    [APP_STATE_PATH]: state([{ id: projectId, name: "Dự án lưu trữ" }], 4),
+    [markerPath]: { projectId, status: "active" },
+  });
+  const archivedAt = new Date("2026-08-18T01:00:00.000Z");
+  const archived = await archiveProject({
+    db,
+    actor: { uid: "admin-1", role: "admin", displayName: "Quản trị viên" },
+    input: { projectId, archived: true, expectedRevision: 4, reason: "Dự án đã hoàn thành." },
+    now: archivedAt,
+  });
+  assert.equal(archived.operation, "archive");
+  assert.equal(archived.revision, 5);
+  assert.equal(db.docs.get(APP_STATE_PATH).projects[0].lifecycleStatus, "archived");
+  assert.equal(db.docs.get(APP_STATE_PATH).projects[0].archivedAt, archivedAt.toISOString());
+  assert.equal(db.docs.has(markerPath), false);
+
+  const restored = await archiveProject({
+    db,
+    actor: { uid: "admin-1", role: "admin", displayName: "Quản trị viên" },
+    input: { projectId, archived: false, expectedRevision: 5, reason: "Tiếp tục theo dõi bổ sung." },
+    now: new Date("2026-08-18T02:00:00.000Z"),
+  });
+  assert.equal(restored.operation, "restore");
+  assert.equal(restored.revision, 6);
+  assert.equal(db.docs.get(APP_STATE_PATH).projects[0].lifecycleStatus, "active");
+  assert.equal(db.docs.has(markerPath), true);
+});
+
+test("Editor không được lưu trữ và save chung không thể sửa kho chỉ đọc", async () => {
+  const db = new Db({ [APP_STATE_PATH]: state([{ id: 1, name: "Dự án" }], 4) });
+  await assert.rejects(
+    archiveProject({
+      db,
+      actor,
+      input: { projectId: 1, archived: true, expectedRevision: 4, reason: "Đã hoàn thành." },
+    }),
+    error => error.code === "permission-denied",
+  );
+  const archivedDb = new Db({
+    [APP_STATE_PATH]: state([{ id: 1, name: "Dự án", lifecycleStatus: "archived" }], 4),
+  });
+  await assert.rejects(
+    saveProjectsAggregate({
+      db: archivedDb,
+      actor: assignmentActor,
+      projects: [{ id: 1, name: "Không được sửa" }],
+      expectedRevision: 4,
+    }),
+    error => error.code === "failed-precondition" && /lưu trữ/.test(error.message),
+  );
 });
 
 test("quyền tạo và quyền cập nhật dự án hoạt động độc lập", async () => {

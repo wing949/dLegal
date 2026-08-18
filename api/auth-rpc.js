@@ -73,6 +73,7 @@ const {
 } = require("../functions/src/deleted-projects");
 const {
   ensureActiveProjectMarker: ensureActiveProjectMarkerRecord,
+  archiveProject: archiveProjectRecord,
   saveProjectComment: saveProjectCommentRecord,
   acceptProjectScheduleProposal: acceptProjectScheduleProposalRecord,
   saveProjectsAggregate,
@@ -189,6 +190,7 @@ const ACTIONS = new Set([
   "saveProjects",
   "acceptProjectScheduleProposal",
   "ensureActiveProjectMarker",
+  "archiveProject",
   "saveProjectComment",
   "deleteProjectWithHistory",
   "listDeletedProjects",
@@ -239,6 +241,7 @@ const ADMIN_ACTIONS = new Set([
   "saveOrganization",
   "archiveOrganization",
   "deleteProjectWithHistory",
+  "archiveProject",
   "listDeletedProjects",
   "saveWorkItemSchedulePlan",
   "updateMemberProfile",
@@ -298,6 +301,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   saveProjects: ["projects", "expectedRevision"],
   acceptProjectScheduleProposal: ["projectId", "proposalId", "expectedRevision", "reason"],
   ensureActiveProjectMarker: ["projectId"],
+  archiveProject: ["projectId", "archived", "expectedRevision", "reason"],
   saveProjectComment: ["projectId", "stepId", "itemIndex", "comment", "iterationId"],
   deleteProjectWithHistory: ["projectId", "expectedRevision"],
   listDeletedProjects: ["pageSize", "cursor"],
@@ -970,6 +974,7 @@ function createActionExecutor(overrides = {}) {
       overrides.acceptProjectScheduleProposal || acceptProjectScheduleProposalRecord,
     ensureActiveProjectMarker:
       overrides.ensureActiveProjectMarker || ensureActiveProjectMarkerRecord,
+    archiveProject: overrides.archiveProject || archiveProjectRecord,
     saveProjectComment: overrides.saveProjectComment || saveProjectCommentRecord,
     deleteProjectWithHistory:
       overrides.deleteProjectWithHistory || deleteProjectWithHistoryRecord,
@@ -1984,6 +1989,31 @@ function createActionExecutor(overrides = {}) {
         {
           projectRef: hashIdentifier(result.projectId),
           revision: result.revision,
+        },
+      );
+      return result;
+    }
+
+    if (action === "archiveProject") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.archiveProject({
+        db: dependencies.db,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        `project.${result.operation}`,
+        {
+          projectRef: hashIdentifier(result.projectId),
+          revision: result.revision,
+          reason: data.reason,
         },
       );
       return result;

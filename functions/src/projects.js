@@ -533,6 +533,145 @@ function currentState(snapshot) {
   return data;
 }
 
+function normalizeProjectArchiveInput(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    fail("invalid-argument", "Yêu cầu cập nhật trạng thái dự án không hợp lệ.");
+  }
+  const unsupported = Object.keys(value).filter(field => !["projectId", "archived", "expectedRevision", "reason"].includes(field));
+  if (unsupported.length) {
+    fail("invalid-argument", "Yêu cầu cập nhật trạng thái dự án chứa trường không được hỗ trợ.", {
+      fields: unsupported.slice(0, 10),
+    });
+  }
+  if (typeof value.archived !== "boolean") {
+    fail("invalid-argument", "Trạng thái lưu trữ dự án không hợp lệ.");
+  }
+  const reason = String(value.reason || "").trim().normalize("NFC");
+  if (!reason || reason.length > 1000 || /[\u0000-\u001F\u007F]/.test(reason)) {
+    fail("invalid-argument", "Lý do cập nhật trạng thái dự án phải từ 1 đến 1000 ký tự.");
+  }
+  return {
+    projectId: normalizeProjectId(value.projectId),
+    archived: value.archived,
+    expectedRevision: normalizeExpectedRevision(value.expectedRevision),
+    reason,
+  };
+}
+
+function projectLifecycleProjection(project) {
+  return {
+    lifecycleStatus: project?.lifecycleStatus || "active",
+    archivedAt: project?.archivedAt || null,
+    archivedByUid: project?.archivedByUid || "",
+    archivedByName: project?.archivedByName || "",
+    archiveReason: project?.archiveReason || "",
+    restoredAt: project?.restoredAt || null,
+    restoredByUid: project?.restoredByUid || "",
+    restoredByName: project?.restoredByName || "",
+    restoreReason: project?.restoreReason || "",
+  };
+}
+
+function projectTimestampIso(value) {
+  if (value?.toDate instanceof Function) return value.toDate().toISOString();
+  if (value instanceof Date) return value.toISOString();
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
+}
+
+async function archiveProject({ db, actor, input, now = new Date() }) {
+  if (!db?.runTransaction || !db?.doc || !db?.collection) {
+    fail("failed-precondition", "Firestore chưa sẵn sàng.");
+  }
+  const normalizedActor = normalizeActor(actor);
+  assertPermission(
+    normalizedActor,
+    PERMISSIONS.PROJECT_DELETE,
+    "Chỉ Owner/Admin được lưu trữ hoặc khôi phục dự án.",
+  );
+  const normalized = normalizeProjectArchiveInput(input);
+  const stateRef = db.doc(APP_STATE_PATH);
+  const markerRef = db.collection(ACTIVE_PROJECTS_COLLECTION)
+    .doc(projectMarkerIdForProject(normalized.projectId));
+  const operation = normalized.archived ? "archive" : "restore";
+  let savedProject;
+  let nextRevision = 0;
+  const timestamp = projectTimestampIso(now);
+
+  await db.runTransaction(async transaction => {
+    const [stateSnapshot, markerSnapshot] = await Promise.all([
+      transaction.get(stateRef),
+      transaction.get(markerRef),
+    ]);
+    const state = currentState(stateSnapshot);
+    if (state.revision !== normalized.expectedRevision) {
+      fail("failed-precondition", "Dữ liệu dự án đã thay đổi trên thiết bị khác. Hãy tải lại trước khi cập nhật kho lưu trữ.", {
+        expectedRevision: normalized.expectedRevision,
+        actualRevision: state.revision,
+      });
+    }
+    const normalizedState = normalizeProjects(state.projects);
+    const projectIndex = normalizedState.projects.findIndex(
+      project => normalizeProjectId(project?.id) === normalized.projectId,
+    );
+    if (projectIndex < 0) {
+      fail("not-found", "Không tìm thấy dự án cần cập nhật.", { projectId: normalized.projectId });
+    }
+    const currentProject = normalizedState.projects[projectIndex];
+    const currentStatus = currentProject.lifecycleStatus === "archived" ? "archived" : "active";
+    const expectedStatus = normalized.archived ? "active" : "archived";
+    if (currentStatus !== expectedStatus) {
+      fail(
+        "failed-precondition",
+        normalized.archived ? "Dự án đã được lưu trữ." : "Dự án đang hoạt động.",
+      );
+    }
+
+    const updatedProject = {
+      ...currentProject,
+      lifecycleStatus: normalized.archived ? "archived" : "active",
+      archivedAt: normalized.archived ? timestamp : (currentProject.archivedAt || null),
+      archivedByUid: normalized.archived ? normalizedActor.uid : (currentProject.archivedByUid || ""),
+      archivedByName: normalized.archived ? String(normalizedActor.displayName || "Người dùng nội bộ") : (currentProject.archivedByName || ""),
+      archiveReason: normalized.archived ? normalized.reason : (currentProject.archiveReason || ""),
+      restoredAt: normalized.archived ? (currentProject.restoredAt || null) : timestamp,
+      restoredByUid: normalized.archived ? (currentProject.restoredByUid || "") : normalizedActor.uid,
+      restoredByName: normalized.archived ? (currentProject.restoredByName || "") : String(normalizedActor.displayName || "Người dùng nội bộ"),
+      restoreReason: normalized.archived ? (currentProject.restoreReason || "") : normalized.reason,
+      updatedAt: timestamp,
+      updatedBy: normalizedActor.uid,
+    };
+    normalizedState.projects[projectIndex] = updatedProject;
+    nextRevision = state.revision + 1;
+    transaction.set(stateRef, {
+      schemaVersion: 1,
+      projects: normalizedState.projects,
+      revision: nextRevision,
+      updatedAt: now,
+      updatedBy: normalizedActor.uid,
+    }, { merge: false });
+    if (normalized.archived) {
+      transaction.delete(markerRef);
+    } else if (!markerSnapshot.exists) {
+      transaction.create(markerRef, buildActiveProjectMarker({
+        projectId: normalized.projectId,
+        actorUid: normalizedActor.uid,
+        activatedAt: now,
+        sourceStateRevision: nextRevision,
+      }));
+    }
+    savedProject = updatedProject;
+  });
+
+  return {
+    ok: true,
+    operation,
+    projectId: normalized.projectId,
+    revision: nextRevision,
+    project: savedProject,
+  };
+}
+
 function normalizeProjectCommentInput(value) {
   if (value === null) return null;
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -692,6 +831,29 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         JSON.stringify(nextById.get(projectId))
       ));
     if (changedExistingIds.length) {
+      const lifecycleChangedIds = changedExistingIds.filter(projectId => {
+        const previous = normalizedPreviousProjects.find(project => normalizeProjectId(project?.id) === projectId);
+        const next = nextById.get(projectId);
+        return stableJson(projectLifecycleProjection(previous)) !== stableJson(projectLifecycleProjection(next));
+      });
+      if (lifecycleChangedIds.length) {
+        fail(
+          "failed-precondition",
+          "Không được thay đổi trạng thái lưu trữ qua thao tác lưu chung. Hãy dùng chức năng lưu trữ hoặc khôi phục.",
+          { projectIds: lifecycleChangedIds.slice(0, 10) },
+        );
+      }
+      const archivedChangedIds = changedExistingIds.filter(projectId => {
+        const previous = normalizedPreviousProjects.find(project => normalizeProjectId(project?.id) === projectId);
+        return previous?.lifecycleStatus === "archived";
+      });
+      if (archivedChangedIds.length) {
+        fail(
+          "failed-precondition",
+          "Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa.",
+          { projectIds: archivedChangedIds.slice(0, 10) },
+        );
+      }
       await assertProjectUpdateAccess({
         db,
         transaction,
@@ -995,11 +1157,13 @@ module.exports = {
   cloneSafeJson,
   normalizeExpectedRevision,
   normalizeProjectCommentInput,
+  normalizeProjectArchiveInput,
   normalizeProjectWorkflowRequirements,
   normalizeProjectWorkflowStepIds,
   normalizeCustomWorkflowSteps,
   normalizeProjects,
   acceptProjectScheduleProposal,
+  archiveProject,
   ensureActiveProjectMarker,
   saveProjectComment,
   saveProjectsAggregate,
