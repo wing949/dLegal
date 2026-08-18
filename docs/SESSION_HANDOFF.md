@@ -514,6 +514,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Chạy lại bộ sinh tài nguyên để cập nhật catalog sheet và hai ảnh sơ đồ khối trong `assets/images/`; ảnh hiển thị hiện lấy từ `image1.png` của từng workbook mới, không dùng bản cũ còn cache.
 - Đổi tab **Hướng dẫn pháp lý** thành **Pháp lý Chủ đầu tư**; nhãn kicker và tiêu đề cũng được cập nhật, kèm bản dịch English/中文 (`Investor legal`, `投资方法律`).
 - Tăng cache-buster catalog workbook trong `app.html` lên `20260818-01`.
+- Tăng cache-buster catalog giao diện `i18n-app-catalog.js` trong `app.html` lên `20260818-01` để nhãn tab mới không bị trình duyệt giữ bản cũ.
 - Kiểm thử bảo vệ đồng bộ nguồn/tài nguyên: `node scripts/build-project-statutory-approval-guide.js --check`, `npm run test:internal-data`, `npm run test:i18n`, `npm run test:ui-design`, `node scripts/test-ui-state.js` đều đạt; đã kiểm tra trực tiếp localhost ở English và 中文, đúng workbook VN–Anh/VN–Trung và sơ đồ mới.
 
 

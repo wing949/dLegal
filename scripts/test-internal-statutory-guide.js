@@ -71,6 +71,7 @@ function testIntegrationContract() {
     const internalData = readUtf8('assets/js/internal-data.js');
     const i18nCatalog = readUtf8('assets/js/i18n-app-catalog.js');
     assert.match(app, /assets\/js\/data\/project-statutory-approval-guides\.js\?v=/);
+    assert.match(app, /assets\/js\/i18n-app-catalog\.js\?v=20260818-01/);
     assert.match(internalData, /data-internal-view="statutory-guide"/);
     assert.match(internalData, /data-i18n="internal\.guide\.tab"/);
     assert.match(i18nCatalog, /'internal\.guide\.tab': 'Pháp lý Chủ đầu tư'/);

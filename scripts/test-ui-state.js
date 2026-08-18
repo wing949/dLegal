@@ -112,7 +112,7 @@ assert.match(coreSource, /switchTab\(nextState[.]tab, \{ syncHistory: false \}\)
 assert.match(appHtml, /assets\/js\/core[.]js\?v=20260817-03/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/library[.]js\?v=20260817-04/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=20260817-01/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
-assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=20260817-04/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn phân trang.');
+assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=20260818-01/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn phân trang.');
 assert.match(appHtml, /assets\/css\/20-library[.]css\?v=20260817-01/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
 for (const assetPath of [
     'assets/css/00-design-tokens.css',
