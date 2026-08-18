@@ -104,6 +104,10 @@ function testIntegrationContract() {
         'Khu vực thao tác workbook chỉ có một lớp bọc'
     );
     assert.match(internalData, /internal-statutory-guide__manage-controls/);
+    assert.match(internalData, /data-statutory-guide-file-button/);
+    assert.match(internalData, /data-statutory-guide-file-name/);
+    assert.match(internalData, /internal\.guide\.chooseFile/);
+    assert.match(internalData, /internal\.guide\.noFileChosen/);
     assert.doesNotMatch(internalData, /internal-statutory-guide__manage["']/);
     assert.doesNotMatch(internalData, /internalStatutoryGuideManageTitle/);
     assert.doesNotMatch(i18nCatalog, /Workbook nguồn được nhúng trực tiếp|The source workbook is embedded directly|直接嵌入源工作簿/);
@@ -112,7 +116,9 @@ function testIntegrationContract() {
         'internal.guide.replace',
         'internal.guide.current',
         'internal.guide.uploading',
-        'internal.guide.uploaded'
+        'internal.guide.uploaded',
+        'internal.guide.chooseFile',
+        'internal.guide.noFileChosen'
     ]) {
         assert.match(i18nCatalog, new RegExp(`['"]${key}['"]`), `${key} phải có bản dịch.`);
     }

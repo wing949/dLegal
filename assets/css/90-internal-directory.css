@@ -185,23 +185,82 @@
 
 .internal-statutory-guide__file {
     max-width: 240px;
-}
-
-.internal-statutory-guide__file input[type="file"] {
-    min-width: 0;
-    width: 100%;
+    position: relative;
+    align-items: center;
+    gap: var(--space-1);
     min-height: 34px;
     padding: 5px 8px;
     border: 1px dashed var(--panel-border);
     border-radius: var(--radius-control);
     background: var(--card-bg);
     color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.internal-statutory-guide__file input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.internal-statutory-guide__file:focus-within {
+    outline: 3px solid color-mix(in srgb, var(--accent-blue) 28%, transparent);
+    outline-offset: 2px;
+}
+
+.internal-statutory-guide__file-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    padding: 3px 8px;
+    border: 1px solid color-mix(in srgb, var(--accent-blue) 55%, var(--panel-border));
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--accent-blue) 10%, var(--card-bg));
+    color: var(--accent-blue);
     font: inherit;
     font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.internal-statutory-guide__file-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .internal-statutory-guide__manage-controls .internal-directory-btn {
     flex-shrink: 0;
+}
+
+@media (min-width: 1201px) {
+    .internal-statutory-guide__head > div:first-child {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .internal-statutory-guide__actions,
+    .internal-statutory-guide__manage-controls {
+        flex-wrap: nowrap;
+        gap: var(--space-1);
+    }
+
+    .internal-statutory-guide__file {
+        max-width: 230px;
+    }
 }
 
 .internal-statutory-guide__status {
@@ -1616,7 +1675,6 @@ body.internal-directory-drawer-open {
     .internal-statutory-guide__edition,
     .internal-statutory-guide__file,
     .internal-statutory-guide__edition select,
-    .internal-statutory-guide__file input[type="file"],
     .internal-statutory-guide__manage-controls .internal-directory-btn {
         width: 100%;
         max-width: none;

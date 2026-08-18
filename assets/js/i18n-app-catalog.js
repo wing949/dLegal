@@ -206,6 +206,8 @@
             'internal.guide.fileHint': 'Chỉ nhận tệp Excel .xlsx, tối đa 50 MB.',
             'internal.guide.permission': 'Chỉ Owner/Admin được thay workbook.',
             'internal.guide.selectFile': 'Chọn workbook',
+            'internal.guide.chooseFile': 'Chọn tệp',
+            'internal.guide.noFileChosen': 'Chưa chọn tệp',
             'internal.guide.edition': 'Bản ngôn ngữ',
         },
         en: {
@@ -407,6 +409,8 @@
             'internal.guide.fileHint': 'Excel .xlsx files only, up to 50 MB.',
             'internal.guide.permission': 'Only Owner/Admin can replace the workbook.',
             'internal.guide.selectFile': 'Choose workbook',
+            'internal.guide.chooseFile': 'Choose file',
+            'internal.guide.noFileChosen': 'No file chosen',
             'internal.guide.edition': 'Edition',
         },
         'zh-CN': {
@@ -608,6 +612,8 @@
             'internal.guide.fileHint': '仅支持 Excel .xlsx 文件，最大 50 MB。',
             'internal.guide.permission': '只有 Owner/Admin 可以替换工作簿。',
             'internal.guide.selectFile': '选择工作簿',
+            'internal.guide.chooseFile': '选择文件',
+            'internal.guide.noFileChosen': '未选择文件',
             'internal.guide.edition': '语言版本',
         },
     });

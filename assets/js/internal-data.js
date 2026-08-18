@@ -295,6 +295,14 @@ async function handleInternalStatutoryGuideClick(event) {
     }
 }
 
+function updateInternalStatutoryGuideFileName(input) {
+    const fileName = input?.files?.[0]?.name
+        || getInternalStatutoryGuideText('internal.guide.noFileChosen', 'Chưa chọn tệp');
+    const fileNameLabel = input?.closest('.internal-statutory-guide__file')
+        ?.querySelector('[data-statutory-guide-file-name]');
+    if (fileNameLabel) fileNameLabel.textContent = fileName;
+}
+
 function renderInternalStatutoryGuide() {
     const view = document.getElementById('internalStatutoryGuideView');
     if (!view) return;
@@ -315,7 +323,7 @@ function renderInternalStatutoryGuide() {
         ? `<button type="button" class="internal-directory-btn internal-directory-btn--quiet" data-statutory-guide-action="open" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.open', 'Mở workbook'))}</button><button type="button" class="internal-directory-btn internal-directory-btn--primary" data-statutory-guide-action="download" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-download" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.download', 'Tải workbook'))}</button>`
         : `<a class="internal-directory-btn internal-directory-btn--quiet" href="${internalEscapeHtml(embedUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.open', 'Mở workbook'))}</a><a class="internal-directory-btn internal-directory-btn--primary" href="${encodeURI(guide.downloadPath)}" download><i class="fa-solid fa-download" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.download', 'Tải workbook'))}</a>`;
     const managementControls = canManage
-        ? `<div class="internal-statutory-guide__manage-controls" aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.manage', 'Quản lý workbook'))}"><label class="internal-statutory-guide__edition"><span class="sr-only">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.edition', 'Bản ngôn ngữ'))}</span><select data-statutory-guide-locale aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.edition', 'Bản ngôn ngữ'))}"><option value="en"${guide.locale === 'en' ? ' selected' : ''}>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.vnEn', 'Việt – Anh'))}</option><option value="zh"${guide.locale === 'zh' ? ' selected' : ''}>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.vnZh', 'Việt – Trung'))}</option></select></label><label class="internal-statutory-guide__file"><span class="sr-only">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.selectFile', 'Chọn workbook'))}</span><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-statutory-guide-upload aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.selectFile', 'Chọn workbook'))}"></label><button type="button" class="internal-directory-btn internal-directory-btn--primary" data-statutory-guide-action="replace" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.replace', 'Thay workbook'))}</button><p class="internal-statutory-guide__status" data-statutory-guide-status role="status" aria-live="polite"></p></div>`
+        ? `<div class="internal-statutory-guide__manage-controls" aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.manage', 'Quản lý workbook'))}"><label class="internal-statutory-guide__edition"><span class="sr-only">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.edition', 'Bản ngôn ngữ'))}</span><select data-statutory-guide-locale aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.edition', 'Bản ngôn ngữ'))}"><option value="en"${guide.locale === 'en' ? ' selected' : ''}>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.vnEn', 'Việt – Anh'))}</option><option value="zh"${guide.locale === 'zh' ? ' selected' : ''}>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.vnZh', 'Việt – Trung'))}</option></select></label><label class="internal-statutory-guide__file"><span class="sr-only">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.chooseFile', 'Chọn tệp'))}</span><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-statutory-guide-upload aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.chooseFile', 'Chọn tệp'))}"><span class="internal-statutory-guide__file-button" data-statutory-guide-file-button>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.chooseFile', 'Chọn tệp'))}</span><span class="internal-statutory-guide__file-name" data-statutory-guide-file-name>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.noFileChosen', 'Chưa chọn tệp'))}</span></label><button type="button" class="internal-directory-btn internal-directory-btn--primary" data-statutory-guide-action="replace" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.replace', 'Thay workbook'))}</button><p class="internal-statutory-guide__status" data-statutory-guide-status role="status" aria-live="polite"></p></div>`
         : '';
 
     view.innerHTML = `
@@ -857,6 +865,10 @@ function createInternalDataShell() {
 
 function bindInternalDirectoryEvents(tab) {
     tab.querySelector('#internalStatutoryGuideView')?.addEventListener('click', handleInternalStatutoryGuideClick);
+    tab.querySelector('#internalStatutoryGuideView')?.addEventListener('change', event => {
+        const input = event.target.closest('[data-statutory-guide-upload]');
+        if (input) updateInternalStatutoryGuideFileName(input);
+    });
 
     tab.querySelector('#internalDataSubtabs')?.addEventListener('click', event => {
         const button = event.target.closest('[data-internal-view]');
