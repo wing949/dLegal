@@ -620,6 +620,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Cache-buster hiện hành: `10-tracker.css?v=20260818-06`, `60-mobile.css?v=20260818-02`, `firebase-sync.js?v=20260818-08`, `i18n-app-catalog.js?v=20260818-07`, `tracker.js?v=20260818-02`.
 - Phát hành: commit `9cc8b14` đã push lên `main` và deploy Production qua Vercel (`dpl_8ihxYjYWhQwYvRLF8rmxfDxJXxHG`, trạng thái `Ready`). Kiểm tra live không đăng nhập nạp đúng HTML/runtime mới; RPC `archiveProject` trả `401` khi thiếu phiên.
 
+## 62. Đồng bộ typography thẻ Việc của tôi (18/08/2026)
+
+- Bốn thẻ KPI trong tab **Công việc của tôi** dùng cùng token chữ với thẻ KPI **Tổng quan dự án**: nhãn/chú thích `--font-size-sm` và số liệu `--font-size-giant`. Trước đó nhóm thẻ cá nhân dùng `--font-size-label` và `--font-size-xl`, khiến chữ nhỏ hơn dù cùng loại thông tin.
+- Chỉ thay đổi typography tại stylesheet sở hữu Dashboard; không đổi cấu trúc, khoảng cách, lưới hoặc quy tắc responsive trong `60-mobile.css`. Cache-buster `10-tracker.css` tăng lên `20260818-07`.
+
 
 
 

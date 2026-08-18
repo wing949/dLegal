@@ -1554,13 +1554,14 @@
         .tracker-personal-kpi-grid span,
         .tracker-personal-kpi-grid small {
             color: var(--text-secondary);
-            font-size: var(--font-size-label);
+            font-size: var(--font-size-sm);
             font-weight: var(--font-weight-bold);
+            line-height: var(--line-height-tight);
         }
 
         .tracker-personal-kpi-grid strong {
             color: var(--accent-blue);
-            font-size: var(--font-size-xl);
+            font-size: var(--font-size-giant);
             line-height: 1;
         }
 
