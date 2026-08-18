@@ -947,7 +947,7 @@
             min-width: 0;
             display: grid;
             grid-template-rows: auto minmax(0, 1fr) auto;
-            gap: 6px;
+            gap: 0;
         }
 
         .internal-template-meta {
@@ -957,6 +957,8 @@
             gap: 4px;
             overflow: hidden;
             min-width: 0;
+            padding-bottom: var(--space-1);
+            border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
         }
 
         .internal-template-meta span {
@@ -984,8 +986,12 @@
         }
 
         .internal-template-card h4 {
+            display: flex;
+            min-height: 0;
+            align-items: center;
             margin: 0;
-            align-self: center;
+            padding: var(--space-2) 0;
+            border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
             /* Template titles should use the full card width, not balanced line wrapping. */
             text-wrap: wrap;
             color: var(--text-primary);
@@ -1004,7 +1010,7 @@
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
-            margin-top: 0;
+            padding-top: var(--space-2);
         }
 
         .internal-template-actions .law-open-btn {

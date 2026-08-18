@@ -698,12 +698,14 @@ function testContracts() {
     assert.match(templateCardRule, /height:\s*154px\s*;/, 'Thẻ biểu mẫu phải có chiều cao đồng nhất');
     assert.match(templateCardRule, /box-shadow:\s*0 4px 12px rgba\(9, 30, 66, 0\.08\)\s*;/, 'Thẻ biểu mẫu phải dùng đổ bóng đồng bộ thẻ danh mục');
     assert.match(templateCardRule, /background:\s*#ffffff\s*;/, 'Thẻ biểu mẫu phải dùng nền trắng đồng bộ thẻ danh mục');
+    assert.match(getCssRuleBody(libraryCss, '.internal-template-meta'), /border-bottom:\s*1px solid/, 'Nhãn biểu mẫu phải có line phân vùng như thẻ danh mục');
+    assert.match(templateCardRule + getCssRuleBody(libraryCss, '.internal-template-card h4'), /border-bottom:\s*1px solid/, 'Tiêu đề biểu mẫu phải có line phân vùng trước nhóm thao tác');
     const templateBodyRule = getCssRuleBody(libraryCss, '.internal-template-body');
     assert.match(templateBodyRule, /width:\s*100%\s*;/, 'Nội dung biểu mẫu phải sử dụng gần toàn bộ chiều ngang thẻ');
     assert.match(templateBodyRule, /height:\s*100%\s*;/, 'Nội dung biểu mẫu phải lấp đầy chiều cao thẻ');
     assert.match(templateBodyRule, /grid-template-rows:\s*auto\s+minmax\(0,\s*1fr\)\s+auto\s*;/, 'Nội dung thẻ phải phân bố đều theo ba lớp');
     const templateActionsRule = getCssRuleBody(libraryCss, '.internal-template-actions');
-    assert.match(templateActionsRule, /margin-top:\s*0\s*;/, 'Nút biểu mẫu phải nằm tại hàng đáy của bố cục thẻ');
+    assert.match(templateActionsRule, /padding-top:\s*var\(--space-2\)\s*;/, 'Nhóm nút biểu mẫu phải có khoảng đệm sau line phân vùng');
     assert.doesNotMatch(libraryCss, /internal-template-grid--count-\d/, 'Chiều rộng thẻ biểu mẫu phải đồng nhất giữa các thủ tục');
     assert.doesNotMatch(directory, /internal-template-grid--count-\$\{/, 'Không được kéo dãn thẻ theo số biểu mẫu của từng thủ tục');
     assert.doesNotMatch(directory, /internal-template-icon/, 'Không hiển thị biểu tượng ở đầu thẻ biểu mẫu');

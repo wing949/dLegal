@@ -685,6 +685,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Giữ nguyên mật độ 5 cột trên desktop, các breakpoint hiện có và chiều cao cố định 154px; không đổi dữ liệu hoặc nội dung biểu mẫu.
 - Cache-buster: `20-library.css?v=20260818-02`.
 
+## 74. Phân vùng line trong thẻ biểu mẫu nội bộ (18/08/2026)
+
+- Nhãn tài liệu và tiêu đề biểu mẫu có line phân cách riêng; nhóm nút thao tác có khoảng đệm phía trên để giữ bố cục cân với thẻ Đối tác/KCN.
+- Giữ nguyên chiều cao thẻ, số cột Desktop và các breakpoint responsive. Cache-buster: `20-library.css?v=20260818-03`.
+
 
 
 
