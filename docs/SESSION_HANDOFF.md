@@ -695,6 +695,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Chỉ nhãn hiển thị trên pill nguồn được rút gọn: **Thông tư** thành **TT**, **Nghị định** thành **NĐ**; thuộc tính `title`, dữ liệu gốc, bộ lọc và nội dung mở tài liệu vẫn giữ nguyên.
 - Cache-buster: `internal-data.js?v=20260818-19`.
 
+## 76. Bổ sung tab Sơ đồ khối cho Quy trình đầu tư (18/08/2026)
+
+- Thêm nút **Sơ đồ khối** cạnh **Mindmap Tổng thể** trong khối Quy trình đầu tư; nút mở `docs/investment_process_flowchart.html` ở tab mới.
+- Desktop giữ hai thao tác trên cùng một hàng; mobile dùng hai cột cân nhau và vẫn giữ vùng chạm ổn định.
+- Bổ sung bản dịch nút trong catalog dùng chung. Cache-buster: `tracker.js?v=20260818-03`, `30-roadmap.css?v=20260818-02`, `60-mobile.css?v=20260818-03`, `i18n-app-catalog.js?v=20260818-08`.
+
 
 
 

@@ -5771,9 +5771,14 @@ function renderRoadmapWorkMatrix() {
                             <h4>${escapeHtml(projectWorkflowStaticText('Quy trình pháp lý đầu tư dự án xây dựng'))}</h4>
                             <span>${escapeHtml(projectWorkflowText('roadmap.mindmapSummary', 'Mindmap {count} đầu việc và căn cứ pháp lý theo giai đoạn.', { count: totalTasks }))}</span>
                         </div>
-                        <a class="action-btn-custom roadmap-full-mindmap-btn" href="mindmap.html" target="_blank" rel="noopener noreferrer">
-                            <i class="fa-solid fa-diagram-project" aria-hidden="true"></i> Mindmap Tổng thể
-                        </a>
+                        <div class="roadmap-overview-actions" aria-label="${escapeHtml(projectWorkflowStaticText('Công cụ sơ đồ quy trình'))}">
+                            <a class="action-btn-custom roadmap-full-mindmap-btn" href="mindmap.html" target="_blank" rel="noopener noreferrer">
+                                <i class="fa-solid fa-diagram-project" aria-hidden="true"></i> ${escapeHtml(projectWorkflowStaticText('Mindmap Tổng thể'))}
+                            </a>
+                            <a class="action-btn-custom roadmap-flowchart-btn" href="docs/investment_process_flowchart.html" target="_blank" rel="noopener noreferrer">
+                                <i class="fa-solid fa-sitemap" aria-hidden="true"></i> ${escapeHtml(projectWorkflowStaticText('Sơ đồ khối'))}
+                            </a>
+                        </div>
                     </div>
                     <div class="roadmap-mindmap-scroll">
                         <div class="roadmap-mindmap">

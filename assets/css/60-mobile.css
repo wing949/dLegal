@@ -2309,14 +2309,22 @@
     }
 
     #tabRoadmap .legal-work-matrix-header > div,
-    #tabRoadmap .roadmap-full-mindmap-btn {
+    #tabRoadmap .roadmap-overview-actions {
         grid-column: 1 / -1;
         width: 100%;
         max-width: none;
         min-width: 0;
     }
 
-    #tabRoadmap .roadmap-full-mindmap-btn {
+    #tabRoadmap .roadmap-overview-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #tabRoadmap .roadmap-overview-actions .roadmap-full-mindmap-btn,
+    #tabRoadmap .roadmap-overview-actions .roadmap-flowchart-btn {
+        width: 100%;
+        min-width: 0;
         justify-content: center;
     }
 }

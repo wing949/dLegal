@@ -761,6 +761,8 @@
         'Sơ đồ pháp lý chung cho một dự án đầu tư xây dựng công nghiệp, dùng làm chuẩn tham chiếu cho tiến độ ở mục Pháp lý dự án.': { vi: 'Sơ đồ pháp lý chung cho một dự án đầu tư xây dựng công nghiệp, dùng làm chuẩn tham chiếu cho tiến độ ở mục Pháp lý dự án.', en: 'A general legal map for an industrial construction investment project, used as the planning reference in Project Legal.', 'zh-CN': '工业建设投资项目的通用法律图，用作项目法律模块中的进度参考。' },
         'Sơ đồ khối quy trình đầu tư công nghiệp': { vi: 'Sơ đồ khối quy trình đầu tư công nghiệp', en: 'Industrial investment workflow diagram', 'zh-CN': '工业投资流程图' },
         'Mindmap Tổng thể': { vi: 'Mindmap Tổng thể', en: 'Full mind map', 'zh-CN': '完整思维导图' },
+        'Sơ đồ khối': { vi: 'Sơ đồ khối', en: 'Flowchart', 'zh-CN': '流程图' },
+        'Công cụ sơ đồ quy trình': { vi: 'Công cụ sơ đồ quy trình', en: 'Workflow diagram tools', 'zh-CN': '流程图工具' },
         'Thư viện văn bản': { vi: 'Thư viện văn bản', en: 'Document library', 'zh-CN': '文档库' },
         'Dữ liệu nội bộ': { vi: 'Dữ liệu nội bộ', en: 'Internal data', 'zh-CN': '内部数据' },
         'Danh sách dự án': { vi: 'Danh sách dự án', en: 'Projects', 'zh-CN': '项目列表' },

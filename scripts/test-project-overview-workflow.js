@@ -20,10 +20,12 @@ const featureFiles = [
     'assets/js/schedule-engine.js',
     'assets/js/schedule-template.js',
     'assets/js/tracker.js',
+    'assets/js/i18n-app-catalog.js',
     'assets/js/internal-data.js',
     'assets/js/schedule-manager.js',
     'assets/css/10-tracker.css',
     'assets/css/20-library.css',
+    'assets/css/30-roadmap.css',
     'assets/css/60-mobile.css',
     'assets/css/90-project-workflow.css',
     'assets/css/90-internal-directory.css',
@@ -38,7 +40,8 @@ const featureFiles = [
     'api/_project-file-maintenance.js',
     'firestore.rules',
     'storage.rules',
-    'scripts/migrate-project-work-items.js'
+    'scripts/migrate-project-work-items.js',
+    'docs/investment_process_flowchart.html'
 ];
 
 function readUtf8(relativePath) {
@@ -3740,6 +3743,8 @@ function testRoadmapMindmapRemovesRedundantRootCard() {
 
     assert.match(holder.innerHTML, /<h4>Quy trình pháp lý đầu tư dự án xây dựng<\/h4>/, 'Mindmap phải giữ tiêu đề khung.');
     assert.match(holder.innerHTML, /href="mindmap\.html"/, 'Mindmap phải giữ liên kết Mindmap Tổng thể.');
+    assert.match(holder.innerHTML, /href="docs\/investment_process_flowchart\.html"/, 'Quy trình phải có liên kết Sơ đồ khối.');
+    assert.match(holder.innerHTML, /roadmap-overview-actions/, 'Mindmap và Sơ đồ khối phải nằm cùng nhóm thao tác.');
     assert.match(holder.innerHTML, /class="mindmap-branches"/, 'Mindmap phải giữ các nhánh thủ tục.');
     assert.match(holder.innerHTML, /class="mindmap-step"/, 'Mindmap phải render ít nhất một nhánh thủ tục.');
     assert.equal(
