@@ -668,6 +668,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Nút **Quy định quản lý** được nâng lên 25% chiều cao của chính nút để tránh chạm line bên dưới, giữ vùng click và bố cục card ổn định.
 - Cache-buster: `90-internal-directory.css?v=20260818-22`.
 
+## 71. Đưa tổng số về đúng hàng KCN/CCN (18/08/2026)
+
+- Bỏ hai dòng tóm tắt ở phần đầu thẻ; đưa **Tổng cộng ... liên kết SharePoint** vào hàng Liên kết SharePoint và **Tổng cộng ... tệp đính kèm** vào hàng Tệp đính kèm.
+- Trên giao diện, phần tổng hiển thị dạng gọn **Tổng cộng N**; tên loại vẫn nằm ở tiêu đề hàng và nội dung đầy đủ được giữ trong `aria-label`.
+- Cache-buster: `90-internal-directory.css?v=20260818-23`, `internal-data.js?v=20260818-18`.
+
 
 
 

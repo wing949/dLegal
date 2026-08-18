@@ -1654,10 +1654,6 @@ function renderInternalIndustrialZoneCard(zone) {
                 <span class="internal-directory-type">${internalEscapeHtml(industrialZoneKindLabel(zone.kind))}</span>
                 <h4 title="${internalEscapeHtml(zone.name)}">${internalEscapeHtml(zone.name)}</h4>
             </div>
-            <div class="internal-industrial-zone-card__head-summary" aria-label="Tóm tắt liên kết và tệp">
-                <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-link" aria-hidden="true"></i> ${categoryLinks.length} liên kết SharePoint</span>
-                <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> ${regulations.length} tệp đính kèm</span>
-            </div>
         </div>
 
         <div class="internal-directory-card__subinfo">
@@ -1680,7 +1676,8 @@ function renderInternalIndustrialZoneCard(zone) {
         <div class="internal-industrial-zone-card__section">
             <div class="internal-directory-card__section-title">
                 <i class="fa-solid fa-link" aria-hidden="true"></i>
-                <span>LIÊN KẾT SHAREPOINT (${categoryLinks.length})</span>
+                <span class="internal-industrial-zone-card__section-label">LIÊN KẾT SHAREPOINT (${categoryLinks.length})</span>
+                <span class="internal-industrial-zone-card__section-total" aria-label="Tổng cộng ${categoryLinks.length} liên kết SharePoint">Tổng cộng ${categoryLinks.length}</span>
             </div>
             ${categoryLinks.length ? `
             <div class="internal-industrial-zone-card__sharepoint-links">
@@ -1697,7 +1694,8 @@ function renderInternalIndustrialZoneCard(zone) {
         <div class="internal-industrial-zone-card__section">
             <div class="internal-directory-card__section-title">
                 <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
-                <span>TỆP ĐÍNH KÈM (${regulations.length})</span>
+                <span class="internal-industrial-zone-card__section-label">TỆP ĐÍNH KÈM (${regulations.length})</span>
+                <span class="internal-industrial-zone-card__section-total" aria-label="Tổng cộng ${regulations.length} tệp đính kèm">Tổng cộng ${regulations.length}</span>
             </div>
             ${regulations.length ? `
             <div class="internal-industrial-zone-card__files-list">

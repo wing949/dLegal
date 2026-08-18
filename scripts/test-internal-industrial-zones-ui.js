@@ -42,11 +42,12 @@ assert.doesNotMatch(internalData, /data-industrial-zone-action="status"/, "Thẻ
 assert.match(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?gap:\s*0;[\s\S]*?padding:\s*var\(--space-2\)\s+var\(--space-3\);/, "Thẻ KCN/CCN phải dùng nhịp compact theo token giao diện.");
 assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?min-height:\s*310px;/, "Thẻ KCN/CCN không được bị ép chiều cao tối thiểu lớn hơn thẻ Đối tác.");
 assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*flex:\s*1\s+1\s+auto;/, "Các section KCN/CCN không được kéo giãn để tạo khoảng trống dọc thừa.");
-assert.match(internalData, /<span>LIÊN KẾT SHAREPOINT \(\$\{categoryLinks\.length\}\)<\/span>/, "Tên nhóm liên kết phải ngắn gọn và đúng nội dung.");
-assert.match(internalData, /fa-solid fa-link[\s\S]*?<span>LIÊN KẾT SHAREPOINT/, "Nhóm liên kết SharePoint phải có icon link đứng trước nhãn.");
-assert.match(internalData, /<span>TỆP ĐÍNH KÈM \(\$\{regulations\.length\}\)<\/span>/, "Tên nhóm tệp phải ngắn gọn và đúng nội dung.");
-assert.match(internalData, /internal-industrial-zone-card__head-summary/, "Thông tin tệp và liên kết phải nằm ở phần đầu thẻ.");
-assert.match(internalData, /internal-industrial-zone-card__head-summary[\s\S]*?fa-link[\s\S]*?fa-paperclip/, "Hai dòng tóm tắt phải được xếp cùng nhau ở góc phải phần đầu thẻ.");
+assert.match(internalData, /internal-industrial-zone-card__section-label[^>]*>LIÊN KẾT SHAREPOINT \(\$\{categoryLinks\.length\}\)<\/span>/, "Tên nhóm liên kết phải ngắn gọn và đúng nội dung.");
+assert.match(internalData, /fa-solid fa-link[\s\S]*?internal-industrial-zone-card__section-label[^>]*>LIÊN KẾT SHAREPOINT/, "Nhóm liên kết SharePoint phải có icon link đứng trước nhãn.");
+assert.match(internalData, /internal-industrial-zone-card__section-label[^>]*>TỆP ĐÍNH KÈM \(\$\{regulations\.length\}\)<\/span>/, "Tên nhóm tệp phải ngắn gọn và đúng nội dung.");
+assert.doesNotMatch(internalData, /internal-industrial-zone-card__head-summary/, "Thông tin tệp và liên kết không được nằm ở phần đầu thẻ.");
+assert.match(internalData, /class="internal-industrial-zone-card__section-total"[^>]*>Tổng cộng \$\{categoryLinks\.length\}</, "Hàng liên kết phải có prefix Tổng cộng.");
+assert.match(internalData, /class="internal-industrial-zone-card__section-total"[^>]*>Tổng cộng \$\{regulations\.length\}</, "Hàng tệp phải có prefix Tổng cộng.");
 assert.doesNotMatch(internalData, /class="internal-industrial-zone-status"/, "Trạng thái không được hiển thị bằng badge riêng ở đầu thẻ.");
 assert.doesNotMatch(internalData, /internal-industrial-zone-card__summary-item--status/, "Chữ trạng thái không được hiển thị trong thẻ.");
 assert.match(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*border-bottom:/, "Các vùng nội dung phải giữ line phân cách.");
