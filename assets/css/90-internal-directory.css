@@ -616,6 +616,31 @@
     padding: 14px 0 0;
 }
 
+.internal-directory-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 18px 20px;
+    border: 1px solid color-mix(in srgb, var(--panel-border) 80%, var(--panel-border));
+    border-radius: var(--radius-control);
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgba(9, 30, 66, 0.08);
+    cursor: pointer;
+    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+
+.internal-directory-card:hover {
+    border-color: var(--accent-blue);
+    box-shadow: 0 8px 24px rgba(9, 30, 66, 0.15);
+    transform: translateY(-2px);
+}
+
+.internal-directory-card:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+}
+
 .internal-directory-card.is-archived {
     opacity: 0.72;
 }
