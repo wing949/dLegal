@@ -604,6 +604,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Giữ nguyên màu, kích thước, trạng thái hover/focus và hành vi mở/tải tài liệu; chỉ thay đổi hiển thị chữ trong nhóm nút thao tác.
 - Cache-buster `90-internal-directory.css` tăng lên `20260818-14`; bổ sung assertion trong `test-internal-statutory-guide.js`.
 
+## 60. Thông báo hệ thống trên Desktop cho cảnh báo deadline (18/08/2026)
+
+- Cảnh báo deadline mới từ subscription Firestore hiện có thể hiển thị bằng system notification của trình duyệt/Windows qua `assets/js/desktop-notifications.js`; người dùng phải bấm **Bật thông báo trên máy tính** trong panel chuông để cấp quyền.
+- Popup có tiêu đề cảnh báo, nội dung deadline, icon DLegal, chống lặp cùng một notification giữa các tab bằng `localStorage`, và khi bấm sẽ đưa cửa sổ về đúng dự án. Panel chuông/toast vẫn là fallback khi trình duyệt không hỗ trợ hoặc quyền bị từ chối.
+- Bản mobile không tràn ngang: control xin quyền xếp dọc ở 390/360px; Desktop giữ bố cục gọn. Tính năng hiện hoạt động khi ứng dụng hoặc trình duyệt còn mở, kể cả cửa sổ được thu nhỏ; push khi đóng hoàn toàn trình duyệt vẫn cần FCM service worker/VAPID riêng.
+- Cache-buster: `desktop-notifications.js?v=20260818-01`, `i18n-app-catalog.js?v=20260818-06`, `00-base.css?v=20260818-01`, `60-mobile.css?v=20260818-01`. Test mới: `npm run test:desktop-notifications`.
+
 
 
 

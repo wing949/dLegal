@@ -147,7 +147,7 @@ function testIntegrationContract() {
     const internalDirectoryCss = readUtf8('assets/css/90-internal-directory.css');
     const i18nCatalog = readUtf8('assets/js/i18n-app-catalog.js');
     assert.match(app, /assets\/js\/data\/project-statutory-approval-guides\.js\?v=/);
-    assert.match(app, /assets\/js\/i18n-app-catalog\.js\?v=20260818-05/);
+    assert.match(app, /assets\/js\/i18n-app-catalog\.js\?v=20260818-06/);
     assert.match(app, /assets\/js\/data\/project-statutory-approval-guides\.js\?v=20260818-02/);
     assert.match(internalData, /data-internal-view="statutory-guide"/);
     assert.match(internalData, /data-i18n="internal\.guide\.tab"/);

@@ -101,6 +101,15 @@
         border-radius: var(--radius-pill);
     }
 
+    .desktop-notification-control {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .desktop-notification-enable {
+        width: 100%;
+    }
+
     .mobile-bottom-nav {
         position: fixed;
         left: 10px;

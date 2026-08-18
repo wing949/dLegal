@@ -9,6 +9,8 @@ let trackerChartViewMode = localStorage.getItem('tracker_chart_view_mode') || 'p
 let workspaceDeadlineNotifications = [];
 let stopWorkspaceDeadlineNotifications = null;
 let workspaceDeadlineNotificationsSubscription = null;
+let workspaceDeadlineNotificationIds = new Set();
+let workspaceDeadlineNotificationsInitialized = false;
 
 if (!['day', 'week', 'month'].includes(trackerChartGanttGranularity)) {
     trackerChartGanttGranularity = 'day';
@@ -3440,7 +3442,19 @@ function ensureWorkspaceDeadlineNotificationsSubscription() {
     const subscribe = window.DLegalCloudStore?.subscribeWorkspaceNotifications;
     if (typeof subscribe !== 'function') return;
     const request = Promise.resolve(subscribe(notifications => {
-        workspaceDeadlineNotifications = Array.isArray(notifications) ? notifications : [];
+        const nextNotifications = Array.isArray(notifications) ? notifications : [];
+        if (workspaceDeadlineNotificationsInitialized) {
+            window.DLegalDesktopNotifications?.notifyMany(nextNotifications
+                .filter(notification => !workspaceDeadlineNotificationIds.has(String(notification?.id || '')))
+                .map(notification => ({
+                    ...notification,
+                    projectId: notification.projectId,
+                    systemTitle: `${window.DLegalI18n?.t?.('notifications.desktop.title', {}, 'DLegal') || 'DLegal'} · ${notification.title || getDesktopNotificationText('notifications.desktop.deadline', 'Cảnh báo deadline')}`
+                })));
+        }
+        workspaceDeadlineNotifications = nextNotifications;
+        workspaceDeadlineNotificationIds = new Set(nextNotifications.map(notification => String(notification?.id || '')).filter(Boolean));
+        workspaceDeadlineNotificationsInitialized = true;
         updateNotificationBadge();
         if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
     })).then(unsubscribe => {
@@ -3455,6 +3469,33 @@ function ensureWorkspaceDeadlineNotificationsSubscription() {
         }
     });
     workspaceDeadlineNotificationsSubscription = request;
+}
+
+function getDesktopNotificationText(key, fallback, params = {}) {
+    return window.DLegalI18n?.t?.(key, params, fallback) || fallback;
+}
+
+function renderDesktopNotificationControl() {
+    const desktopNotifications = window.DLegalDesktopNotifications;
+    if (!desktopNotifications?.isSupported?.()) {
+        return `<div class="desktop-notification-control" role="status"><span class="desktop-notification-status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>${escapeHtml(getDesktopNotificationText('notifications.desktop.unsupported', 'Trình duyệt này không hỗ trợ thông báo hệ thống.'))}</span></div>`;
+    }
+
+    const permission = desktopNotifications.getPermission?.() || 'default';
+    if (permission === 'granted') {
+        return `<div class="desktop-notification-control" role="status"><span class="desktop-notification-status is-enabled"><i class="fa-solid fa-desktop" aria-hidden="true"></i>${escapeHtml(getDesktopNotificationText('notifications.desktop.enabled', 'Thông báo trên máy tính đang bật.'))}</span></div>`;
+    }
+    if (permission === 'denied') {
+        return `<div class="desktop-notification-control" role="status"><span class="desktop-notification-status is-blocked"><i class="fa-solid fa-ban" aria-hidden="true"></i>${escapeHtml(getDesktopNotificationText('notifications.desktop.blocked', 'Thông báo trên máy tính đang bị chặn trong trình duyệt.'))}</span></div>`;
+    }
+    return `<div class="desktop-notification-control"><span class="desktop-notification-status"><i class="fa-solid fa-desktop" aria-hidden="true"></i>${escapeHtml(getDesktopNotificationText('notifications.desktop.hint', 'Cho phép để nhận cảnh báo deadline trên cửa sổ Windows.'))}</span><button type="button" class="desktop-notification-enable" onclick="requestDesktopNotifications()"><i class="fa-solid fa-bell" aria-hidden="true"></i>${escapeHtml(getDesktopNotificationText('notifications.desktop.enable', 'Bật thông báo trên máy tính'))}</button></div>`;
+}
+
+async function requestDesktopNotifications() {
+    const request = window.DLegalDesktopNotifications?.requestPermission;
+    if (typeof request !== 'function') return;
+    await request();
+    if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
 }
 
 function getReadNotificationIds() {
@@ -3542,6 +3583,7 @@ function renderNotificationPanel() {
             <strong>Thông báo pháp lý</strong>
             <button type="button" onclick="markAllNotificationsRead()" ${unreadCount ? '' : 'disabled'}>Đánh dấu đã đọc tất cả</button>
         </div>
+        ${renderDesktopNotificationControl()}
         <div class="popover-list">
             ${notifications.length ? notifications.map(item => {
         const isRead = readIds.has(item.id);
@@ -11527,6 +11569,8 @@ window.addEventListener('dlegal:project-access', event => {
         stopWorkspaceDeadlineNotifications?.();
         stopWorkspaceDeadlineNotifications = null;
         workspaceDeadlineNotifications = [];
+        workspaceDeadlineNotificationIds = new Set();
+        workspaceDeadlineNotificationsInitialized = false;
         closeDeletedProjectsModal();
         purgeDeletedProjectsViewState();
         closeProjectDeleteConfirm();
@@ -11576,6 +11620,15 @@ window.addEventListener('dlegal:project-access', event => {
     const initialProjectId = currentActiveProjectId || projects[0]?.id || '';
     if (initialProjectId) ensureProjectWorkItemsSubscription(initialProjectId);
     if (access.canAdmin) ensureProjectAssignableMembers();
+});
+
+window.addEventListener('dlegal:desktop-notifications-changed', () => {
+    if (!document.getElementById('notificationPanel')?.hidden) renderNotificationPanel();
+});
+
+window.addEventListener('dlegal:desktop-notification-click', event => {
+    const detail = event.detail || {};
+    if (detail.projectId) openNotificationProject(detail.projectId, detail.notificationId || '');
 });
 
 window.addEventListener('beforeunload', event => {
