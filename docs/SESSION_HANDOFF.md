@@ -690,6 +690,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Nhãn tài liệu và tiêu đề biểu mẫu có line phân cách riêng; nhóm nút thao tác có khoảng đệm phía trên để giữ bố cục cân với thẻ Đối tác/KCN.
 - Giữ nguyên chiều cao thẻ, số cột Desktop và các breakpoint responsive. Cache-buster: `20-library.css?v=20260818-03`.
 
+## 75. Viết tắt nguồn văn bản trên thẻ biểu mẫu (18/08/2026)
+
+- Chỉ nhãn hiển thị trên pill nguồn được rút gọn: **Thông tư** thành **TT**, **Nghị định** thành **NĐ**; thuộc tính `title`, dữ liệu gốc, bộ lọc và nội dung mở tài liệu vẫn giữ nguyên.
+- Cache-buster: `internal-data.js?v=20260818-19`.
+
 
 
 

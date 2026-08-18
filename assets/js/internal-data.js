@@ -503,6 +503,12 @@ function getFilteredInternalTemplates() {
     });
 }
 
+function getInternalTemplateSourceLabel(source) {
+    return String(source || '')
+        .replace(/^Thông tư(?=\s)/u, 'TT')
+        .replace(/^Nghị định(?=\s)/u, 'NĐ');
+}
+
 function groupInternalTemplatesByStage(templates) {
     const grouped = new Map();
     templates.forEach(template => {
@@ -575,6 +581,7 @@ function renderInternalTemplates() {
                 ${stageTemplates.map(template => {
                     const originalIndex = INTERNAL_TEMPLATE_FILES.indexOf(template);
                     const isUploaded = Boolean(template.uploadedResourceId);
+                    const sourceLabel = getInternalTemplateSourceLabel(template.source);
                     const openAction = isUploaded
                         ? `window.dLegalSharedResources?.open?.('internal', '${escapeHtml(template.uploadedResourceId)}')`
                         : `openInternalTemplate(${originalIndex})`;
@@ -588,7 +595,7 @@ function renderInternalTemplates() {
                                 <div class="internal-template-meta">
                                     <span title="${escapeHtml(template.type)}">${escapeHtml(template.type)}</span>
                                     <span title="${escapeHtml(template.group)}">${escapeHtml(template.group)}</span>
-                                    <span title="${escapeHtml(template.source)}">${escapeHtml(template.source)}</span>
+                                    <span title="${escapeHtml(template.source)}">${escapeHtml(sourceLabel)}</span>
                                 </div>
                                 <h4>${escapeHtml(template.title)}</h4>
                                 <div class="internal-template-actions">
@@ -3026,6 +3033,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         INTERNAL_TEMPLATE_FILES,
         INTERNAL_TEMPLATE_STAGE_ORDER,
+        getInternalTemplateSourceLabel,
         groupInternalTemplatesByStage,
         getInternalStatutoryGuideLocale,
         getInternalStatutoryGuideResourceGroup,

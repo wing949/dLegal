@@ -5,6 +5,7 @@ const vm = require('vm');
 const {
     INTERNAL_TEMPLATE_FILES,
     INTERNAL_TEMPLATE_STAGE_ORDER,
+    getInternalTemplateSourceLabel,
     groupInternalTemplatesByStage
 } = require('../assets/js/internal-data.js');
 
@@ -682,6 +683,10 @@ function testContracts() {
     includes(directory, 'function groupInternalTemplatesByStage(templates)', 'Biểu mẫu phải được chia theo từng thủ tục');
     includes(directory, 'internal-procedure-group', 'Mỗi thủ tục phải có một khối biểu mẫu riêng');
     includes(directory, 'internal-procedure-count', 'Mỗi thủ tục phải hiển thị số biểu mẫu');
+    assert.equal(getInternalTemplateSourceLabel('Thông tư 43/2025/TT-BXD'), 'TT 43/2025/TT-BXD', 'Nguồn Thông tư trên thẻ phải được viết tắt thành TT');
+    assert.equal(getInternalTemplateSourceLabel('Nghị định 217/2026/NĐ-CP'), 'NĐ 217/2026/NĐ-CP', 'Nguồn Nghị định trên thẻ phải được viết tắt thành NĐ');
+    assert.equal(getInternalTemplateSourceLabel('Văn bản khác'), 'Văn bản khác', 'Nguồn văn bản khác không được viết tắt nhầm');
+    includes(directory, 'getInternalTemplateSourceLabel(template.source)', 'Renderer thẻ biểu mẫu phải dùng nhãn nguồn rút gọn');
     includes(libraryCss, '.internal-procedure-head', 'Khối thủ tục phải có tiêu đề phân tách rõ');
     const templatePanelRule = getCssRuleBody(libraryCss, '.internal-template-panel');
     assert.match(templatePanelRule, /border:\s*0\s*;/, 'Danh mục biểu mẫu không được thêm một khung thẻ bao ngoài');
