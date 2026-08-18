@@ -168,6 +168,17 @@ function getInternalStatutoryGuideLocale(locale = window.DLegalI18n?.getLocale?.
 
 const INTERNAL_STATUTORY_GUIDE_STAGE = 'Pháp lý Chủ đầu tư';
 const INTERNAL_STATUTORY_GUIDE_TYPE = 'Workbook cẩm nang pháp lý';
+const INTERNAL_STATUTORY_SIGN_SELECTION_KEY = 'dlegal.internal.statutory-guide.signature-procedures.v1';
+const INTERNAL_STATUTORY_SIGN_PROCEDURES = Object.freeze([
+    { id: 'CP1', name: 'Giấy tờ pháp lý của Chủ đầu tư' },
+    { id: 'CP2', name: 'Quy hoạch dự án 1/500' },
+    { id: 'CP3', name: 'Đấu nối hạ tầng' },
+    { id: 'CP4', name: 'Môi trường' },
+    { id: 'CP5', name: 'Thẩm định BCNCKT và phê duyệt dự án' },
+    { id: 'CP6', name: 'Thiết kế sau phê duyệt dự án' },
+    { id: 'CP7', name: 'Thẩm định thiết kế về PCCC' },
+    { id: 'CP8', name: 'Giấy phép xây dựng và Thông báo khởi công' }
+]);
 
 function getInternalStatutoryGuideResourceGroup(locale) {
     return `statutory-guide-${getInternalStatutoryGuideLocale(locale)}`;
@@ -201,7 +212,7 @@ function getInternalStatutoryGuide(locale = getInternalStatutoryGuideLocale()) {
     return {
         locale: normalizedLocale,
         managedResource: getManagedInternalStatutoryGuideResource(normalizedLocale),
-        ...(guides?.workbooks?.[normalizedLocale] || { fileName: '', downloadPath: '', flowchartPath: '', sheets: [] })
+        ...(guides?.workbooks?.[normalizedLocale] || { fileName: '', downloadPath: '', flowchartPath: '', documents: {}, sheets: [] })
     };
 }
 
@@ -212,6 +223,47 @@ function getInternalStatutoryGuideText(key, fallback) {
 function getInternalStatutoryGuideEmbedUrl(guide = {}) {
     const publicFileUrl = new URL(String(guide.downloadPath || ''), 'https://legal.dacvn.top/').toString();
     return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(publicFileUrl)}`;
+}
+
+function getInternalStatutoryDocumentEmbedUrl(document = {}) {
+    const publicFileUrl = new URL(String(document.downloadPath || ''), 'https://legal.dacvn.top/').toString();
+    return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(publicFileUrl)}`;
+}
+
+function getInternalStatutorySignSelection() {
+    const allIds = INTERNAL_STATUTORY_SIGN_PROCEDURES.map(procedure => procedure.id);
+    try {
+        const stored = JSON.parse(window.localStorage?.getItem(INTERNAL_STATUTORY_SIGN_SELECTION_KEY) || 'null');
+        if (!Array.isArray(stored)) return allIds;
+        const selected = stored.filter(id => allIds.includes(String(id)));
+        return [...new Set(selected)];
+    } catch (_error) {
+        return allIds;
+    }
+}
+
+function setInternalStatutorySignSelection(selection) {
+    const allIds = new Set(INTERNAL_STATUTORY_SIGN_PROCEDURES.map(procedure => procedure.id));
+    const selected = [...new Set((Array.isArray(selection) ? selection : []).map(String))].filter(id => allIds.has(id));
+    try {
+        window.localStorage?.setItem(INTERNAL_STATUTORY_SIGN_SELECTION_KEY, JSON.stringify(selected));
+    } catch (_error) {
+        // Private browsing or a blocked storage policy should not prevent filtering in memory.
+    }
+    return selected;
+}
+
+function getInternalStatutoryProcedureText(procedure) {
+    return window.DLegalI18n?.t?.(procedure.name, {}, procedure.name) || procedure.name;
+}
+
+function renderInternalStatutorySignTable(selectedIds) {
+    const selected = new Set(selectedIds);
+    const rows = INTERNAL_STATUTORY_SIGN_PROCEDURES.filter(procedure => selected.has(procedure.id));
+    if (!rows.length) {
+        return `<div class="internal-statutory-guide__sign-empty" role="status">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.signEmpty', 'Chưa chọn thủ tục nào.'))}</div>`;
+    }
+    return `<div class="internal-statutory-guide__sign-table-wrap"><table class="internal-statutory-guide__sign-table"><caption class="sr-only">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.signTable', 'Bảng thống kê thủ tục cần ký, đóng dấu'))}</caption><thead><tr><th scope="col">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.signNo', 'STT'))}</th><th scope="col">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.procedure', 'Thủ tục'))}</th><th scope="col">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.signStatus', 'Yêu cầu'))}</th></tr></thead><tbody>${rows.map((procedure, index) => `<tr><td>${index + 1}</td><th scope="row">${internalEscapeHtml(getInternalStatutoryProcedureText(procedure))}<span class="internal-statutory-guide__sign-code">${internalEscapeHtml(procedure.id)}</span></th><td><span class="internal-statutory-guide__sign-badge">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.signRequired', 'Cần ký, đóng dấu'))}</span></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function canManageInternalStatutoryGuide() {
@@ -319,6 +371,15 @@ function renderInternalStatutoryGuide() {
     const managedResource = guide.managedResource;
     const canManage = canManageInternalStatutoryGuide();
     const displayedFileName = managedResource?.file?.name || guide.fileName;
+    const signSelection = getInternalStatutorySignSelection();
+    const requestDocument = guide.documents?.request || {};
+    const signatureDocument = guide.documents?.signature || {};
+    const documentCard = (document, kind, titleKey, fallbackTitle, descriptionKey, fallbackDescription) => {
+        const documentEmbedUrl = getInternalStatutoryDocumentEmbedUrl(document);
+        const documentPath = String(document.downloadPath || '');
+        if (!documentPath) return `<article class="internal-statutory-guide__document-card"><header><h4>${internalEscapeHtml(getInternalStatutoryGuideText(titleKey, fallbackTitle))}</h4><p>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.documentUnavailable', 'Chưa có tệp tài liệu.'))}</p></header></article>`;
+        return `<article class="internal-statutory-guide__document-card" data-statutory-guide-document="${kind}"><header><div><span class="internal-directory-eyebrow">${internalEscapeHtml(workbookLanguage)}</span><h4>${internalEscapeHtml(getInternalStatutoryGuideText(titleKey, fallbackTitle))}</h4><p>${internalEscapeHtml(getInternalStatutoryGuideText(descriptionKey, fallbackDescription))}</p></div><div class="internal-statutory-guide__document-actions"><a class="internal-directory-btn internal-directory-btn--quiet" href="${internalEscapeHtml(documentEmbedUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.openDocument', 'Mở tệp'))}</a><a class="internal-directory-btn internal-directory-btn--primary" href="${encodeURI(documentPath)}" download><i class="fa-solid fa-download" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.downloadDocument', 'Tải tệp'))}</a></div></header><div class="internal-statutory-guide__document-frame"><iframe src="${internalEscapeHtml(documentEmbedUrl)}" title="${internalEscapeHtml(getInternalStatutoryGuideText(titleKey, fallbackTitle))}" loading="lazy"></iframe><p class="internal-statutory-guide__document-fallback"><a href="${internalEscapeHtml(documentEmbedUrl)}" target="_blank" rel="noopener noreferrer">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.documentFallback', 'Nếu bản xem trước không tải, mở tài liệu trong cửa sổ mới.'))}</a></p></div>${kind === 'signature' ? `<details class="internal-statutory-guide__sign-checklist" open><summary><span>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.signChecklist', 'Các bước cần Chủ đầu tư ký, đóng dấu'))}</span><span class="internal-statutory-guide__selected-count" data-statutory-guide-selected-count>${signSelection.length}/${INTERNAL_STATUTORY_SIGN_PROCEDURES.length}</span></summary><div class="internal-statutory-guide__sign-options" role="group" aria-label="${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.signChecklist', 'Các bước cần Chủ đầu tư ký, đóng dấu'))}">${INTERNAL_STATUTORY_SIGN_PROCEDURES.map(procedure => `<label><input type="checkbox" data-statutory-guide-sign-procedure="${procedure.id}"${signSelection.includes(procedure.id) ? ' checked' : ''}><span>${internalEscapeHtml(getInternalStatutoryProcedureText(procedure))}</span></label>`).join('')}</div><div class="internal-statutory-guide__sign-summary"><strong>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.signTableTitle', 'Bảng thống kê đầu mục được chọn'))}</strong>${renderInternalStatutorySignTable(signSelection)}</div></details>` : ''}</article>`;
+    };
     const workbookActions = managedResource
         ? `<button type="button" class="internal-directory-btn internal-directory-btn--quiet" data-statutory-guide-action="open" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.open', 'Mở workbook'))}</button><button type="button" class="internal-directory-btn internal-directory-btn--primary" data-statutory-guide-action="download" data-statutory-guide-locale="${guide.locale}"><i class="fa-solid fa-download" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.download', 'Tải workbook'))}</button>`
         : `<a class="internal-directory-btn internal-directory-btn--quiet" href="${internalEscapeHtml(embedUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.open', 'Mở workbook'))}</a><a class="internal-directory-btn internal-directory-btn--primary" href="${encodeURI(guide.downloadPath)}" download><i class="fa-solid fa-download" aria-hidden="true"></i>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.download', 'Tải workbook'))}</a>`;
@@ -345,9 +406,10 @@ function renderInternalStatutoryGuide() {
                 <span><i class="fa-solid fa-file-excel" aria-hidden="true"></i> ${internalEscapeHtml(displayedFileName)}</span>
                 ${managedResource ? `<span class="internal-statutory-guide__current"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.current', 'Bản đang áp dụng'))}</span>` : ''}
             </div>
-            <figure class="internal-statutory-guide__flowchart">
-                <img src="${encodeURI(guide.flowchartPath)}" alt="${internalEscapeHtml(`${getInternalStatutoryGuideText('internal.guide.preview', 'Xem trước')}: ${guide.fileName}`)}" loading="eager">
-            </figure>
+            <div class="internal-statutory-guide__document-grid">
+                ${documentCard(requestDocument, 'request', 'internal.guide.requestTitle', 'Đề nghị Chủ đầu tư cung cấp hồ sơ', 'internal.guide.requestDescription', 'Tài liệu mẫu để đề nghị Chủ đầu tư cung cấp hồ sơ.')}
+                ${documentCard(signatureDocument, 'signature', 'internal.guide.signatureTitle', 'Chủ đầu tư ký tên, đóng dấu', 'internal.guide.signatureDescription', 'Tài liệu mẫu và danh sách thủ tục cần ký, đóng dấu.')}
+            </div>
         </section>
     `;
 }
@@ -867,7 +929,21 @@ function bindInternalDirectoryEvents(tab) {
     tab.querySelector('#internalStatutoryGuideView')?.addEventListener('click', handleInternalStatutoryGuideClick);
     tab.querySelector('#internalStatutoryGuideView')?.addEventListener('change', event => {
         const input = event.target.closest('[data-statutory-guide-upload]');
-        if (input) updateInternalStatutoryGuideFileName(input);
+        if (input) {
+            updateInternalStatutoryGuideFileName(input);
+            return;
+        }
+        const checkbox = event.target.closest('[data-statutory-guide-sign-procedure]');
+        if (!checkbox) return;
+        const selected = [...event.currentTarget.querySelectorAll('[data-statutory-guide-sign-procedure]:checked')]
+            .map(control => control.dataset.statutoryGuideSignProcedure);
+        setInternalStatutorySignSelection(selected);
+        const selectedCount = event.currentTarget.querySelector('[data-statutory-guide-selected-count]');
+        if (selectedCount) selectedCount.textContent = `${selected.length}/${INTERNAL_STATUTORY_SIGN_PROCEDURES.length}`;
+        const summary = event.currentTarget.querySelector('.internal-statutory-guide__sign-summary');
+        if (summary) {
+            summary.innerHTML = `<strong>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.signTableTitle', 'Bảng thống kê đầu mục được chọn'))}</strong>${renderInternalStatutorySignTable(selected)}`;
+        }
     });
 
     tab.querySelector('#internalDataSubtabs')?.addEventListener('click', event => {
@@ -2522,7 +2598,11 @@ if (typeof module !== 'undefined' && module.exports) {
         isManagedInternalStatutoryGuideResource,
         getManagedInternalStatutoryGuideResource,
         getInternalStatutoryGuide,
-        getInternalStatutoryGuideEmbedUrl
+        getInternalStatutoryGuideEmbedUrl,
+        getInternalStatutoryDocumentEmbedUrl,
+        getInternalStatutorySignSelection,
+        setInternalStatutorySignSelection,
+        renderInternalStatutorySignTable
     };
 } else if (typeof window !== 'undefined') {
     window.addEventListener('dlegal:shared-resources-updated', event => {

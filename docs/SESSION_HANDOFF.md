@@ -537,6 +537,19 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Các control quản trị vẫn chỉ được dựng khi actor là Owner/Admin có `internal_data.upload`; người dùng khác chỉ thấy thông tin workbook và hai thao tác mở/tải như trước.
 - Desktop rộng từ 1201px giữ toàn bộ thao tác workbook trên một hàng kể cả khi đang dùng English/中文; tiêu đề co giãn bằng flex thay vì đẩy control xuống dòng. Bộ chọn tệp quản trị dùng control DLegal có nhãn bản địa hóa theo ngôn ngữ (`Chọn tệp`/`Chưa chọn tệp`, `Choose file`/`No file chosen`, tiếng Trung tương ứng), nhưng vẫn giữ input tệp thật phía sau để không đổi luồng upload. Desktop hẹp hơn vẫn xuống dòng có kiểm soát, mobile xếp thành một cột, không thay đổi typography hoặc gây tràn ngang. Dropdown bản ngôn ngữ dùng cùng border/radius/chiều cao control với các ô chọn khác. Cache-buster `internal-data.js` là `20260818-03`, `90-internal-directory.css` là `20260818-05`.
 
+## 52. Hai biểu mẫu Word cho Pháp lý Chủ đầu tư (18/08/2026)
+
+- Tab **Dữ liệu nội bộ → Pháp lý Chủ đầu tư** thay phần sơ đồ khối đang nhúng bằng bố cục hai cột: **Đề nghị Chủ đầu tư cung cấp hồ sơ** và **Chủ đầu tư ký tên, đóng dấu**. Mỗi cột nhúng bản Word qua Office Viewer, có nút **Mở tệp** và **Tải tệp**; khi bản xem trước không tải được vẫn có liên kết mở riêng.
+- Bốn tệp Word được sinh/copy duy nhất bởi `scripts/build-project-statutory-approval-guide.js` từ thư mục tài liệu tổng hợp và được kiểm tra byte bằng `--check`:
+  - `FDI_MEMO_01_DE_NGHI_CDT_CUNG_CAP_HO_SO_VN_EN.docx`
+  - `FDI_MEMO_01_DE_NGHI_CDT_CUNG_CAP_HO_SO_VN_CN.docx`
+  - `FDI_MEMO_02_DE_NGHI_CDT_KY_TEN_DONG_DAU_VN_EN.docx`
+  - `FDI_MEMO_02_DE_NGHI_CDT_KY_TEN_DONG_DAU_VN_CN.docx`
+- Cột **Chủ đầu tư ký tên, đóng dấu** có disclosure checklist tám thủ tục CP1–CP8. Mặc định chọn đủ tám mục; lựa chọn được lưu ở localStorage, cập nhật ngay bảng thống kê và chỉ hiển thị các mục đang chọn. Không ảnh hưởng dữ liệu quy trình, lịch hoặc quyền dự án.
+- Ngôn ngữ Việt/Anh dùng cặp `VN_EN`; khi ứng dụng ở tiếng Trung dùng cặp `VN_CN`. Tiêu đề, mô tả, nút, trạng thái rỗng, tiêu đề bảng và tên thủ tục đều đi qua catalog i18n.
+- Tài nguyên sinh mới: catalog schema 2 và bốn Word trong `assets/downloads/`. Cache-buster: `90-internal-directory.css?v=20260818-06`, `i18n-app-catalog.js?v=20260818-03`, `project-statutory-approval-guides.js?v=20260818-02`, `internal-data.js?v=20260818-04`.
+- Kiểm thử: build/check nguồn Word, `test-internal-statutory-guide`, `test-internal-data`, `test:i18n`, `test:ui-design`, `test:document-catalog`, `test:internal-industrial-zones`, roadmap UI/legal/localization và workflow tổng quan dự án đều đạt.
+
 
 
 

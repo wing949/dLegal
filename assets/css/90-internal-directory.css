@@ -129,24 +129,202 @@
     color: var(--accent-blue);
 }
 
-.internal-statutory-guide__flowchart {
-    width: 100%;
-    max-width: 100%;
+.internal-statutory-guide__document-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
     min-width: 0;
-    box-sizing: border-box;
-    display: block;
-    border: 1px solid var(--panel-border);
-    border-radius: var(--radius-card);
-    background: var(--panel-bg);
-    margin: 0;
-    overflow: auto;
 }
 
-.internal-statutory-guide__flowchart img {
+.internal-statutory-guide__document-card {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-card);
+    background: var(--card-bg);
+}
+
+.internal-statutory-guide__document-card > header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.internal-statutory-guide__document-card h4 {
+    margin: 2px 0 4px;
+    color: var(--text-primary);
+    font-size: var(--font-size-lg);
+    line-height: 1.3;
+}
+
+.internal-statutory-guide__document-card p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+}
+
+.internal-statutory-guide__document-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+.internal-statutory-guide__document-frame {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background: var(--panel-bg);
+}
+
+.internal-statutory-guide__document-frame iframe {
     display: block;
     width: 100%;
-    min-width: 760px;
-    height: auto;
+    height: 480px;
+    border: 0;
+    background: var(--card-bg);
+}
+
+.internal-statutory-guide__document-fallback {
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--panel-border);
+    font-size: var(--font-size-xs);
+}
+
+.internal-statutory-guide__document-fallback a {
+    color: var(--accent-blue);
+}
+
+.internal-statutory-guide__sign-checklist {
+    min-width: 0;
+    border-top: 1px solid var(--panel-border);
+}
+
+.internal-statutory-guide__sign-checklist summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 40px;
+    padding: var(--space-2) 0;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    list-style-position: outside;
+}
+
+.internal-statutory-guide__selected-count {
+    flex: 0 0 auto;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
+    color: var(--accent-blue);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+}
+
+.internal-statutory-guide__sign-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    padding: 0 0 var(--space-3);
+}
+
+.internal-statutory-guide__sign-options label {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: 1.35;
+}
+
+.internal-statutory-guide__sign-options input {
+    flex: 0 0 auto;
+    accent-color: var(--accent-blue);
+    margin-top: 2px;
+}
+
+.internal-statutory-guide__sign-summary {
+    display: grid;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--panel-border);
+}
+
+.internal-statutory-guide__sign-summary > strong {
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+}
+
+.internal-statutory-guide__sign-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.internal-statutory-guide__sign-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--text-primary);
+    font-size: var(--font-size-xs);
+}
+
+.internal-statutory-guide__sign-table th,
+.internal-statutory-guide__sign-table td {
+    padding: 8px;
+    border-bottom: 1px solid var(--panel-border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.internal-statutory-guide__sign-table thead th {
+    background: color-mix(in srgb, var(--accent-blue) 6%, var(--card-bg));
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+.internal-statutory-guide__sign-table th:first-child,
+.internal-statutory-guide__sign-table td:first-child {
+    width: 42px;
+    text-align: center;
+}
+
+.internal-statutory-guide__sign-code {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
+}
+
+.internal-statutory-guide__sign-badge {
+    display: inline-flex;
+    padding: 3px 7px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--accent-green, #14804a) 12%, var(--card-bg));
+    color: var(--accent-green, #14804a);
+    font-weight: var(--font-weight-bold);
+    white-space: nowrap;
+}
+
+.internal-statutory-guide__sign-empty {
+    padding: var(--space-3);
+    border: 1px dashed var(--panel-border);
+    border-radius: var(--radius-control);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
 }
 
 .internal-statutory-guide__current {
@@ -1684,8 +1862,29 @@ body.internal-directory-drawer-open {
         width: 100%;
     }
 
-    .internal-statutory-guide__flowchart img {
-        min-width: 620px;
+    .internal-statutory-guide__document-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .internal-statutory-guide__document-card > header {
+        flex-direction: column;
+    }
+
+    .internal-statutory-guide__document-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .internal-statutory-guide__document-actions .internal-directory-btn {
+        flex: 1 1 auto;
+    }
+
+    .internal-statutory-guide__document-frame iframe {
+        height: 420px;
+    }
+
+    .internal-statutory-guide__sign-options {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .internal-data-subtabs {

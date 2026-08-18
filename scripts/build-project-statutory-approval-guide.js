@@ -17,6 +17,16 @@ const workbookDefinitions = Object.freeze({
     en: '2026_PROJECT_STATUTORY_APPROVAL_MASTER_GUIDE_VN_EN.xlsx',
     zh: '2026_PROJECT_STATUTORY_APPROVAL_MASTER_GUIDE_VN_CN.xlsx'
 });
+const documentDefinitions = Object.freeze({
+    request: Object.freeze({
+        en: 'FDI_MEMO_01_DE_NGHI_CDT_CUNG_CAP_HO_SO_VN_EN.docx',
+        zh: 'FDI_MEMO_01_DE_NGHI_CDT_CUNG_CAP_HO_SO_VN_CN.docx'
+    }),
+    signature: Object.freeze({
+        en: 'FDI_MEMO_02_DE_NGHI_CDT_KY_TEN_DONG_DAU_VN_EN.docx',
+        zh: 'FDI_MEMO_02_DE_NGHI_CDT_KY_TEN_DONG_DAU_VN_CN.docx'
+    })
+});
 
 function asArray(value) {
     return Array.isArray(value) ? value : (value == null ? [] : [value]);
@@ -73,13 +83,20 @@ function readWorkbook(locale, fileName) {
         fileName,
         downloadPath: `assets/downloads/${fileName}`,
         flowchartPath: `assets/images/${flowchartFileName(locale)}`,
+        documents: Object.fromEntries(Object.entries(documentDefinitions).map(([kind, definitions]) => {
+            const documentFileName = definitions[locale];
+            return [kind, {
+                fileName: documentFileName,
+                downloadPath: `assets/downloads/${documentFileName}`
+            }];
+        })),
         sheets
     };
 }
 
 function buildCatalog() {
     return {
-        schemaVersion: 1,
+        schemaVersion: 2,
         generatedAt: new Date().toISOString().slice(0, 10),
         workbooks: Object.fromEntries(Object.entries(workbookDefinitions).map(([locale, fileName]) => [
             locale,
@@ -119,6 +136,13 @@ function run() {
                 throw new Error(`Sơ đồ khối chưa đồng bộ với workbook nguồn: ${fileName}`);
             }
         });
+        Object.entries(documentDefinitions).forEach(([_kind, definitions]) => {
+            Object.entries(definitions).forEach(([_locale, fileName]) => {
+                if (!sameContent(path.join(sourceDirectory, fileName), path.join(outputDirectory, fileName))) {
+                    throw new Error(`Tệp Word chưa đồng bộ với nguồn: ${fileName}`);
+                }
+            });
+        });
         console.log('PASS statutory approval guide assets are current');
         return;
     }
@@ -133,6 +157,11 @@ function run() {
         const flowchartEntry = sourceZip.getEntry('xl/media/image1.png');
         if (!flowchartEntry) throw new Error(`Không tìm thấy sơ đồ khối trong workbook nguồn: ${fileName}`);
         fs.writeFileSync(path.join(imageOutputDirectory, flowchartFileName(locale)), flowchartEntry.getData());
+    });
+    Object.values(documentDefinitions).forEach(definitions => {
+        Object.values(definitions).forEach(fileName => {
+            fs.copyFileSync(path.join(sourceDirectory, fileName), path.join(outputDirectory, fileName));
+        });
     });
     console.log('Built statutory approval guide preview and download assets');
 }
