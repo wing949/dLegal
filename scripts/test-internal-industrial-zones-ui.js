@@ -45,5 +45,9 @@ assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card__section\s*\{[
 assert.match(internalData, /<span>LIÊN KẾT SHAREPOINT \(\$\{categoryLinks\.length\}\)<\/span>/, "Tên nhóm liên kết phải ngắn gọn và đúng nội dung.");
 assert.match(internalData, /<span>TỆP ĐÍNH KÈM \(\$\{regulations\.length\}\)<\/span>/, "Tên nhóm tệp phải ngắn gọn và đúng nội dung.");
 assert.match(internalCss, /\.internal-industrial-zone-card__summary-row\s*\{[^}]*display:\s*grid;[^}]*gap:\s*var\(--space-1\);/, "Thông tin tệp và liên kết phải hiển thị thành hai hàng gọn.");
+assert.doesNotMatch(internalData, /class="internal-industrial-zone-status"/, "Trạng thái không được hiển thị bằng badge riêng ở đầu thẻ.");
+assert.match(internalData, /internal-industrial-zone-card__summary-item--status/, "Trạng thái phải nằm trong cụm tóm tắt của thẻ.");
+assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card__summary-row\s*\{[^}]*border-bottom:/, "Cụm tóm tắt không được có đường kẻ ngang bên dưới.");
+assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*border-bottom:/, "Các vùng nội dung không được có đường kẻ ngang bên dưới.");
 
 console.log("Internal industrial-zone UI contract checks passed.");

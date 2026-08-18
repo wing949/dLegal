@@ -636,6 +636,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Đưa tóm tắt số **liên kết SharePoint** và **tệp đính kèm** lên ngay dưới thông tin địa điểm thành hai hàng riêng; bỏ phần tóm tắt lặp ở chân thẻ. Đổi nhãn nhóm thành **Liên kết SharePoint** và **Tệp đính kèm**.
 - Thẻ KCN/CCN dùng padding và khoảng cách token compact hơn, giữ lưới Desktop/Mobile và các vùng mở chi tiết. Cache-buster: `90-internal-directory.css?v=20260818-16`, `internal-data.js?v=20260818-14`.
 
+## 65. Làm phẳng cụm thông tin thẻ KCN/CCN (18/08/2026)
+
+- Bỏ badge trạng thái ở đầu thẻ; trạng thái **Đã duyệt/Chờ duyệt/Đã ẩn** được đưa vào cụm tóm tắt cùng số liên kết SharePoint và tệp đính kèm.
+- Bỏ các đường kẻ ngang bên trong thẻ để cụm thông tin liền mạch, giữ khoảng cách compact bằng design token và không thay đổi lưới Desktop/Mobile.
+- Cache-buster: `90-internal-directory.css?v=20260818-17`, `internal-data.js?v=20260818-15`.
+
 
 
 
