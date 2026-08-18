@@ -32,4 +32,8 @@ assert.match(internalData, /internalIndustrialZoneCustomDocsContainer/, "Drawer 
 assert.match(internalData, /createInternalIndustrialZoneCustomDocItem/, "Drawer phải có hàm tạo dòng hồ sơ bổ sung động.");
 assert.match(internalData, /syncInternalIndustrialZoneCategoryUrlButton/, "Drawer phải có hàm đồng bộ nút mở link SharePoint trực tiếp.");
 
+assert.match(internalData, /class="internal-industrial-zone-card[^"]*"[^>]*data-industrial-zone-action="edit"/, "Thẻ KCN/CCN phải có action edit trực tiếp khi click thẻ.");
+assert.match(internalData, /class="internal-industrial-zone-card[^"]*"[^>]*role="button"/, "Thẻ KCN/CCN phải có role button để tương tác.");
+assert.doesNotMatch(internalData, /data-industrial-zone-action="status"/, "Thẻ KCN/CCN không bố trí nút ẩn/duyệt ở chân thẻ bên ngoài.");
+
 console.log("Internal industrial-zone UI contract checks passed.");

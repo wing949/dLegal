@@ -1038,6 +1038,15 @@ function bindInternalDirectoryEvents(tab) {
     });
     document.getElementById('internalIndustrialZoneCreateBtn')?.addEventListener('click', () => openInternalIndustrialZoneDialog());
     document.getElementById('internalIndustrialZoneGrid')?.addEventListener('click', handleInternalIndustrialZoneClick);
+    document.getElementById('internalIndustrialZoneGrid')?.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            const card = event.target.closest('[data-industrial-zone-action="edit"]');
+            if (card && event.target === card) {
+                event.preventDefault();
+                openInternalIndustrialZoneDialog(card.dataset.zoneId);
+            }
+        }
+    });
 
     window.addEventListener('dlegal:project-access', event => {
         const detail = event.detail || {};
@@ -1622,7 +1631,9 @@ function renderInternalIndustrialZoneCard(zone) {
         { label: 'Thư mục SharePoint', url: zone.sharepointUrl }
     ].filter(item => Boolean(item.url));
 
-    return `<article class="internal-industrial-zone-card ${statusClass}">
+    return `<article class="internal-industrial-zone-card ${statusClass}"
+        data-industrial-zone-action="edit" data-zone-id="${internalEscapeHtml(zone.id)}"
+        tabindex="0" role="button" aria-label="Xem chi tiết ${internalEscapeHtml(zone.name)}">
         <div class="internal-industrial-zone-card__head">
             <span class="internal-directory-org-icon internal-directory-org-icon--${kindClass}" aria-hidden="true">
                 <i class="fa-solid ${kindIcon}"></i>
@@ -1659,7 +1670,7 @@ function renderInternalIndustrialZoneCard(zone) {
             ${categoryLinks.length ? `
             <div class="internal-industrial-zone-card__sharepoint-links">
                 ${categoryLinks.map(link => `
-                    <a href="${internalEscapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" class="internal-industrial-zone-sharepoint-btn" title="Mở link SharePoint ${internalEscapeHtml(link.label)}">
+                    <a href="${internalEscapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" class="internal-industrial-zone-sharepoint-btn" title="Mở link SharePoint ${internalEscapeHtml(link.label)}" onclick="event.stopPropagation()">
                         <i class="fa-brands fa-microsoft" aria-hidden="true"></i>
                         <span>${internalEscapeHtml(link.label)}</span>
                         <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
@@ -1675,15 +1686,16 @@ function renderInternalIndustrialZoneCard(zone) {
             </div>
             ${regulations.length ? `
             <div class="internal-industrial-zone-card__files-list">
-                ${regulations.slice(0, 3).map(resource => `<button type="button" class="internal-industrial-zone-file" data-industrial-zone-action="open-file" data-resource-id="${internalEscapeHtml(resource.id)}"><span>${resource.type && resource.type !== 'Quy định quản lý KCN/CCN' ? `<span class="internal-industrial-zone-file-type">[${internalEscapeHtml(resource.type)}]</span>` : ''}${internalEscapeHtml(resource.file?.name || resource.title)}</span><small>${formatInternalIndustrialZoneFileSize(resource.file?.size)}</small></button>`).join('')}
+                ${regulations.slice(0, 3).map(resource => `<button type="button" class="internal-industrial-zone-file" data-industrial-zone-action="open-file" data-resource-id="${internalEscapeHtml(resource.id)}" onclick="event.stopPropagation()"><span>${resource.type && resource.type !== 'Quy định quản lý KCN/CCN' ? `<span class="internal-industrial-zone-file-type">[${internalEscapeHtml(resource.type)}]</span>` : ''}${internalEscapeHtml(resource.file?.name || resource.title)}</span><small>${formatInternalIndustrialZoneFileSize(resource.file?.size)}</small></button>`).join('')}
                 ${regulations.length > 3 ? `<div class="internal-industrial-zone-card__more-files">+ ${regulations.length - 3} tệp đính kèm khác</div>` : ''}
             </div>` : '<div class="internal-industrial-zone-card__empty-hint">Chưa có tệp đính kèm.</div>'}
         </div>
 
-        <footer class="internal-industrial-zone-card__footer">
-            ${hasInternalIndustrialZonePermission('master_data.manage') ? `<button type="button" class="internal-directory-btn internal-directory-btn--quiet" data-industrial-zone-action="edit" data-zone-id="${internalEscapeHtml(zone.id)}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Sửa</button><button type="button" class="internal-directory-btn internal-directory-btn--quiet" data-industrial-zone-action="status" data-zone-id="${internalEscapeHtml(zone.id)}" data-next-status="${zone.status === 'approved' ? 'hidden' : 'approved'}">${zone.status === 'approved' ? 'Ẩn' : 'Duyệt'}</button>` : ''}
-            ${hasInternalIndustrialZonePermission('internal_data.upload') ? `<button type="button" class="internal-directory-btn internal-directory-btn--primary" data-industrial-zone-action="attach" data-zone-id="${internalEscapeHtml(zone.id)}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> Đính kèm tệp</button>` : ''}
-        </footer>
+        <div class="internal-industrial-zone-card__summary-row">
+            <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> ${regulations.length} tệp</span>
+            <span class="internal-directory-card__vdivider" aria-hidden="true"></span>
+            <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-link" aria-hidden="true"></i> ${categoryLinks.length} liên kết</span>
+        </div>
     </article>`;
 }
 
@@ -1711,17 +1723,12 @@ function renderInternalIndustrialZones() {
 }
 
 async function handleInternalIndustrialZoneClick(event) {
-    const action = event.target.closest('[data-industrial-zone-action]');
-    if (!action) return;
-    const type = action.dataset.industrialZoneAction;
-    if (type === 'edit') return openInternalIndustrialZoneDialog(action.dataset.zoneId);
-    if (type === 'attach') return openInternalIndustrialZoneDialog(action.dataset.zoneId);
-    if (type === 'retry') {
-        internalDirectoryState.industrialZonesLoaded = false;
-        return ensureInternalIndustrialZonesLoaded();
+    if (event.target.closest('.internal-industrial-zone-sharepoint-btn')) {
+        return;
     }
-    if (type === 'open-file') {
-        const resource = (window.dLegalSharedResources?.get?.('internal') || []).find(item => item.id === action.dataset.resourceId);
+    const fileBtn = event.target.closest('[data-industrial-zone-action="open-file"]');
+    if (fileBtn) {
+        const resource = (window.dLegalSharedResources?.get?.('internal') || []).find(item => item.id === fileBtn.dataset.resourceId);
         if (!resource) return;
         try {
             const url = await window.dLegalCloudStore.getSharedResourceFileUrl(resource);
@@ -1731,17 +1738,14 @@ async function handleInternalIndustrialZoneClick(event) {
         }
         return;
     }
-    if (type === 'status' && hasInternalIndustrialZonePermission('master_data.manage')) {
-        const zone = internalDirectoryState.industrialZones.find(item => item.id === action.dataset.zoneId);
-        if (!zone) return;
-        try {
-            await window.dLegalCloudStore.setIndustrialZoneStatus({ id: zone.id, expectedRevision: zone.revision, status: action.dataset.nextStatus });
-            internalDirectoryState.industrialZonesLoaded = false;
-            await ensureInternalIndustrialZonesLoaded();
-            showInternalIndustrialZoneNotice('Đã cập nhật trạng thái danh mục.', 'success');
-        } catch (error) {
-            showInternalIndustrialZoneNotice(error?.message || 'Không thể cập nhật trạng thái.', 'error');
-        }
+    const retryBtn = event.target.closest('[data-industrial-zone-action="retry"]');
+    if (retryBtn) {
+        internalDirectoryState.industrialZonesLoaded = false;
+        return ensureInternalIndustrialZonesLoaded();
+    }
+    const card = event.target.closest('[data-industrial-zone-action="edit"]');
+    if (card && card.dataset.zoneId) {
+        return openInternalIndustrialZoneDialog(card.dataset.zoneId);
     }
 }
 

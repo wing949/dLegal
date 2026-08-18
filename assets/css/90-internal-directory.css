@@ -996,6 +996,7 @@
     border-radius: var(--radius-control);
     background: #ffffff;
     box-shadow: 0 4px 12px rgba(9, 30, 66, 0.08);
+    cursor: pointer;
     transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
 }
 
@@ -1003,6 +1004,11 @@
     border-color: var(--accent-blue);
     box-shadow: 0 8px 24px rgba(9, 30, 66, 0.15);
     transform: translateY(-2px);
+}
+
+.internal-industrial-zone-card:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
 }
 
 .internal-industrial-zone-card.is-pending {
@@ -1169,27 +1175,24 @@
     font-weight: var(--font-weight-medium);
 }
 
-.internal-industrial-zone-card__footer {
+.internal-industrial-zone-card__summary-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     padding-top: 6px;
     margin-top: auto;
-}
-
-.internal-industrial-zone-card__footer-summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-secondary);
     font-size: var(--font-size-xs);
+    color: var(--text-secondary);
 }
 
-.internal-industrial-zone-card__footer-actions {
+.internal-industrial-zone-card__summary-item {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+}
+
+.internal-industrial-zone-card__summary-item i {
+    color: var(--accent-blue);
 }
 
 /* ── KCN/CCN Drawer (slide-in from right) ── */
