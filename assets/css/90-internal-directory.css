@@ -170,7 +170,17 @@
 }
 
 .internal-statutory-guide__edition select {
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 8px;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-size-xs);
     min-width: 128px;
+    text-overflow: ellipsis;
 }
 
 .internal-statutory-guide__file {
