@@ -4356,8 +4356,8 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(projects)) {
     const formatDate = value => formatVietnamDate(value);
     const renderTimelineDate = value => {
         const date = parseDateInput(value);
-        if (!date) return '<strong>--</strong><span>---</span>';
-        return `<strong>${date.getDate()}</strong><span>${escapeHtml(formatProjectWorkflowMonthShort(date))}</span>`;
+        const dateLabel = date ? `${date.getDate()}/${date.getMonth() + 1}` : '--/--';
+        return `<strong>${dateLabel}</strong>`;
     };
     const getStepTone = cell => {
         if (cell.state === 'not-applicable') return 'not-applicable';

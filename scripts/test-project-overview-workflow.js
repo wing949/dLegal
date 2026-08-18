@@ -3235,6 +3235,17 @@ function testUpcomingDateAndIndustrialParkPresentationContract() {
     assert.equal(tracker.includes('class="industrial-zone-hint">Chọn tên chuẩn hoặc nhập mới để gửi duyệt.</small>'), false, 'Popup sửa dự án không được lặp hướng dẫn KCN/CCN bên dưới ô nhập.');
 }
 
+function testChartUpcomingDatePresentationContract() {
+    const tracker = readUtf8('assets/js/tracker.js');
+    const rendererStart = tracker.indexOf('const renderTimelineDate = value => {');
+    const rendererEnd = tracker.indexOf('\n    const getStepTone =', rendererStart + 1);
+    assert.ok(rendererStart >= 0 && rendererEnd > rendererStart, 'Phải tìm được renderer Lịch sắp tới trong tùy chọn biểu đồ.');
+    const renderer = tracker.slice(rendererStart, rendererEnd);
+    includes(renderer, 'const dateLabel = date ? `${date.getDate()}/${date.getMonth() + 1}` : \'--/--\';', 'Lịch sắp tới trong biểu đồ phải hiển thị ngày theo dạng ngày/tháng như 27/8.');
+    includes(renderer, '<strong>${dateLabel}</strong>', 'Ô ngày trong biểu đồ phải dùng một nhãn ngày/tháng duy nhất.');
+    assert.equal(renderer.includes('formatProjectWorkflowMonthShort(date)'), false, 'Lịch sắp tới trong biểu đồ không được tách tháng thành dòng tiếng Việt riêng.');
+}
+
 async function testProjectResultPortfolioAsyncSafety() {
     const { context } = createTrackerContext();
     const getElementById = context.document.getElementById;
@@ -3844,6 +3855,7 @@ async function run() {
     testProjectResultPortfolioBehavior();
     testProjectAcceptanceResultDialogPresentationContract();
     testUpcomingDateAndIndustrialParkPresentationContract();
+    testChartUpcomingDatePresentationContract();
     await testProjectResultPortfolioAsyncSafety();
     testProjectReportBehavior();
     testDashboardProgressCellNavigationBehavior();

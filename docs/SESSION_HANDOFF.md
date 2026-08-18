@@ -502,6 +502,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Popup **Chỉnh sửa thông tin dự án** đưa hướng dẫn KCN/CCN vào placeholder của ô nhập, bỏ dòng chú thích lặp bên dưới. Placeholder dùng catalog dịch chung để đổi đúng theo ngôn ngữ hiện tại, còn cơ chế autocomplete và dữ liệu đã lưu giữ nguyên.
 - Tăng cache-buster `assets/css/10-tracker.css` lên `20260817-05` và `assets/js/tracker.js` lên `20260817-09` trong `app.html`.
 
+## 47. Chuẩn hóa ngày Lịch sắp tới trong biểu đồ (18/08/2026)
+
+- Renderer **Lịch sắp tới** trong tùy chọn biểu đồ dùng cùng định dạng số `ngày/tháng` với danh sách lịch chính, ví dụ `27/8`; không còn tách tháng thành dòng `THÁNG 8`.
+- Trạng thái không có ngày dùng `--/--`, giữ nguyên kích thước thẻ, màu trạng thái, liên kết mở dự án và bố cục mobile.
+- Tăng cache-buster `assets/js/tracker.js` lên `20260818-01` để client nhận renderer mới.
+
 
 
 
