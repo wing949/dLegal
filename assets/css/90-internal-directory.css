@@ -616,31 +616,6 @@
     padding: 14px 0 0;
 }
 
-.internal-directory-card {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 2px;
-    padding: 18px 20px;
-    border: 1px solid color-mix(in srgb, var(--panel-border) 80%, var(--panel-border));
-    border-radius: var(--radius-control);
-    background: #ffffff;
-    box-shadow: 0 4px 12px rgba(9, 30, 66, 0.08);
-    cursor: pointer;
-    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
-}
-
-.internal-directory-card:hover {
-    border-color: var(--accent-blue);
-    box-shadow: 0 8px 24px rgba(9, 30, 66, 0.15);
-    transform: translateY(-2px);
-}
-
-.internal-directory-card:focus-visible {
-    outline: 2px solid var(--accent-blue);
-    outline-offset: 2px;
-}
-
 .internal-directory-card.is-archived {
     opacity: 0.72;
 }
@@ -988,48 +963,58 @@
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 10px;
-    padding: 14px 16px;
-    border: 1px solid var(--panel-border);
+    justify-content: space-between;
+    gap: 4px;
+    min-height: 310px;
+    padding: 18px 20px;
+    border: 1px solid color-mix(in srgb, var(--panel-border) 80%, var(--panel-border));
     border-radius: var(--radius-control);
-    background: var(--card-bg);
-    box-shadow: 0 3px 10px rgba(9, 30, 66, 0.06);
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgba(9, 30, 66, 0.08);
+    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
 }
 
-.internal-industrial-zone-card__head,
-.internal-industrial-zone-card__meta,
-.internal-industrial-zone-card__footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+.internal-industrial-zone-card:hover {
+    border-color: var(--accent-blue);
+    box-shadow: 0 8px 24px rgba(9, 30, 66, 0.15);
+    transform: translateY(-2px);
+}
+
+.internal-industrial-zone-card.is-pending {
+    border-color: color-mix(in srgb, var(--accent-gold) 40%, var(--panel-border));
+}
+
+.internal-industrial-zone-card.is-hidden {
+    opacity: 0.72;
 }
 
 .internal-industrial-zone-card__head {
-    min-width: 0;
-    padding-bottom: 8px;
-    border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 72%, transparent);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
 }
 
-.internal-industrial-zone-card__head > div {
-    min-width: 0;
-}
-
-.internal-industrial-zone-card h4 {
-    margin: 0;
+.internal-industrial-zone-card__head h4 {
+    margin: 2px 0 0;
+    white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--text-primary);
     font-size: var(--font-size-base);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-heading);
 }
 
-.internal-industrial-zone-card p,
-.internal-industrial-zone-card__meta,
-.internal-industrial-zone-card__regulations {
-    margin: 3px 0 0;
-    color: var(--text-secondary);
-    font-size: var(--font-size-xs);
+.internal-directory-org-icon--park {
+    background: color-mix(in srgb, var(--accent-blue) 14%, var(--card-bg));
+    color: var(--accent-blue);
+}
+
+.internal-directory-org-icon--cluster {
+    background: color-mix(in srgb, var(--accent-gold) 14%, var(--card-bg));
+    color: var(--accent-gold);
 }
 
 .internal-industrial-zone-status {
@@ -1053,35 +1038,27 @@
     color: var(--text-secondary);
 }
 
-.internal-industrial-zone-card__meta {
-    justify-content: flex-start;
-    gap: 14px;
+.internal-industrial-zone-card__section {
+    padding: 6px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 auto;
 }
 
-.internal-industrial-zone-card__meta span {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.internal-industrial-zone-card__meta i,
-.internal-industrial-zone-card__regulations strong i {
-    color: var(--accent-blue);
-}
-
-.internal-industrial-zone-card__sharepoint,
 .internal-industrial-zone-card__sharepoint-links {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    padding: 6px 0 2px;
+    padding: 2px 0;
 }
 
 .internal-industrial-zone-sharepoint-btn {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 6px 12px;
+    gap: 6px;
+    padding: 4px 10px;
     border-radius: var(--radius-control);
     background: rgba(47, 109, 246, 0.08);
     border: 1px solid rgba(47, 109, 246, 0.25);
@@ -1114,18 +1091,10 @@
     margin-right: 4px;
 }
 
-.internal-industrial-zone-card__regulations {
+.internal-industrial-zone-card__files-list {
     display: flex;
-    min-width: 0;
     flex-direction: column;
-    gap: 6px;
-    padding-top: 8px;
-    border-top: 1px solid color-mix(in srgb, var(--panel-border) 72%, transparent);
-}
-
-.internal-industrial-zone-card__regulations strong {
-    color: var(--text-primary);
-    font-size: var(--font-size-sm);
+    gap: 4px;
 }
 
 .internal-industrial-zone-file {
@@ -1134,10 +1103,10 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 6px 8px;
+    padding: 4px 8px;
     border: 1px solid color-mix(in srgb, var(--panel-border) 80%, transparent);
     border-radius: var(--radius-control);
-    background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
+    background: color-mix(in srgb, var(--accent-blue) 6%, var(--card-bg));
     color: var(--accent-blue);
     cursor: pointer;
     font: inherit;
@@ -1162,10 +1131,40 @@
     color: var(--text-secondary);
 }
 
+.internal-industrial-zone-card__empty-hint {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-style: italic;
+    padding: 2px 0;
+}
+
+.internal-industrial-zone-card__more-files {
+    font-size: var(--font-size-label);
+    color: var(--accent-blue);
+    font-weight: var(--font-weight-medium);
+}
+
 .internal-industrial-zone-card__footer {
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    padding-top: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 6px;
+    margin-top: auto;
+}
+
+.internal-industrial-zone-card__footer-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.internal-industrial-zone-card__footer-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
 
 /* ── KCN/CCN Drawer (slide-in from right) ── */

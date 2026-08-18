@@ -23,7 +23,7 @@ function getRunXml(buffer, text) {
         .replace(/</gu, '&lt;')
         .replace(/>/gu, '&gt;');
     const escapedText = encodedText.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-    const textPattern = new RegExp(`<w:t(?:\\s[^>]*)?>${escapedText}</w:t>`, 'u');
+    const textPattern = new RegExp(`<w:t(?:\\s[^>]*)?>${escapedText}\\s*</w:t>`, 'u');
     const run = [...documentXml.matchAll(/<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/gu)]
         .map(match => match[0])
         .find(runXml => textPattern.test(runXml));

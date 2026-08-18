@@ -1609,6 +1609,9 @@ function getFilteredInternalIndustrialZones() {
 function renderInternalIndustrialZoneCard(zone) {
     const regulations = industrialZoneRegulationResources(zone.id);
     const statusClass = zone.status === 'approved' ? 'is-approved' : zone.status === 'hidden' ? 'is-hidden' : 'is-pending';
+    const isCluster = zone.kind === 'industrial_cluster';
+    const kindIcon = isCluster ? 'fa-warehouse' : 'fa-industry';
+    const kindClass = isCluster ? 'cluster' : 'park';
     const categoryLinks = [
         { label: 'Quy định quản lý', url: zone.regulationUrl },
         { label: 'Bản đồ 1/2000', url: zone.planningMapUrl },
@@ -1621,27 +1624,62 @@ function renderInternalIndustrialZoneCard(zone) {
 
     return `<article class="internal-industrial-zone-card ${statusClass}">
         <div class="internal-industrial-zone-card__head">
-            <div>
-                <h4>${internalEscapeHtml(zone.name)}</h4>
-                <p>${internalEscapeHtml(zone.province)} · ${internalEscapeHtml(industrialZoneKindLabel(zone.kind))}</p>
+            <span class="internal-directory-org-icon internal-directory-org-icon--${kindClass}" aria-hidden="true">
+                <i class="fa-solid ${kindIcon}"></i>
+            </span>
+            <div class="internal-directory-card__title-group">
+                <span class="internal-directory-type">${internalEscapeHtml(industrialZoneKindLabel(zone.kind))}</span>
+                <h4 title="${internalEscapeHtml(zone.name)}">${internalEscapeHtml(zone.name)}</h4>
             </div>
             <span class="internal-industrial-zone-status">${internalEscapeHtml(industrialZoneStatusLabel(zone.status))}</span>
         </div>
-        ${categoryLinks.length ? `
-        <div class="internal-industrial-zone-card__sharepoint-links">
-            ${categoryLinks.map(link => `
-                <a href="${internalEscapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" class="internal-industrial-zone-sharepoint-btn" title="Mở link SharePoint ${internalEscapeHtml(link.label)}">
-                    <i class="fa-brands fa-microsoft" aria-hidden="true"></i>
-                    <span>${internalEscapeHtml(link.label)}</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                </a>
-            `).join('')}
-        </div>` : ''}
-        <div class="internal-industrial-zone-card__meta"><span><i class="fa-solid fa-diagram-project" aria-hidden="true"></i>${zone.projectCount} dự án liên kết</span><span>Revision ${zone.revision}</span></div>
-        <section class="internal-industrial-zone-card__regulations">
-            <strong><i class="fa-solid fa-file-shield" aria-hidden="true"></i> Quy định quản lý (${regulations.length})</strong>
-            ${regulations.length ? regulations.map(resource => `<button type="button" class="internal-industrial-zone-file" data-industrial-zone-action="open-file" data-resource-id="${internalEscapeHtml(resource.id)}"><span>${resource.type && resource.type !== 'Quy định quản lý KCN/CCN' ? `<span class="internal-industrial-zone-file-type">[${internalEscapeHtml(resource.type)}]</span>` : ''}${internalEscapeHtml(resource.file?.name || resource.title)}</span><small>${formatInternalIndustrialZoneFileSize(resource.file?.size)}</small></button>`).join('') : '<span class="internal-directory-muted">Chưa có tệp đính kèm.</span>'}
-        </section>
+
+        <div class="internal-directory-card__subinfo">
+            <span class="internal-directory-card__subinfo-item" title="Tỉnh/thành">
+                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                <span>${internalEscapeHtml(zone.province || 'Chưa cập nhật')}</span>
+            </span>
+            <span class="internal-directory-card__vdivider" aria-hidden="true"></span>
+            <span class="internal-directory-card__subinfo-item" title="Dự án liên kết">
+                <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
+                <span>${zone.projectCount} dự án liên kết</span>
+            </span>
+            <span class="internal-directory-card__vdivider" aria-hidden="true"></span>
+            <span class="internal-directory-card__subinfo-item" title="Phiên bản">
+                <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                <span>Revision ${zone.revision}</span>
+            </span>
+        </div>
+
+        <div class="internal-industrial-zone-card__section">
+            <div class="internal-directory-card__section-title">
+                <i class="fa-brands fa-microsoft" aria-hidden="true"></i>
+                <span>HỒ SƠ &amp; LIÊN KẾT SHAREPOINT (${categoryLinks.length})</span>
+            </div>
+            ${categoryLinks.length ? `
+            <div class="internal-industrial-zone-card__sharepoint-links">
+                ${categoryLinks.map(link => `
+                    <a href="${internalEscapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" class="internal-industrial-zone-sharepoint-btn" title="Mở link SharePoint ${internalEscapeHtml(link.label)}">
+                        <i class="fa-brands fa-microsoft" aria-hidden="true"></i>
+                        <span>${internalEscapeHtml(link.label)}</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    </a>
+                `).join('')}
+            </div>` : '<div class="internal-industrial-zone-card__empty-hint">Chưa có liên kết SharePoint.</div>'}
+        </div>
+
+        <div class="internal-industrial-zone-card__section">
+            <div class="internal-directory-card__section-title">
+                <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
+                <span>TỆP ĐÍNH KÈM &amp; QUY ĐỊNH (${regulations.length})</span>
+            </div>
+            ${regulations.length ? `
+            <div class="internal-industrial-zone-card__files-list">
+                ${regulations.slice(0, 3).map(resource => `<button type="button" class="internal-industrial-zone-file" data-industrial-zone-action="open-file" data-resource-id="${internalEscapeHtml(resource.id)}"><span>${resource.type && resource.type !== 'Quy định quản lý KCN/CCN' ? `<span class="internal-industrial-zone-file-type">[${internalEscapeHtml(resource.type)}]</span>` : ''}${internalEscapeHtml(resource.file?.name || resource.title)}</span><small>${formatInternalIndustrialZoneFileSize(resource.file?.size)}</small></button>`).join('')}
+                ${regulations.length > 3 ? `<div class="internal-industrial-zone-card__more-files">+ ${regulations.length - 3} tệp đính kèm khác</div>` : ''}
+            </div>` : '<div class="internal-industrial-zone-card__empty-hint">Chưa có tệp đính kèm.</div>'}
+        </div>
+
         <footer class="internal-industrial-zone-card__footer">
             ${hasInternalIndustrialZonePermission('master_data.manage') ? `<button type="button" class="internal-directory-btn internal-directory-btn--quiet" data-industrial-zone-action="edit" data-zone-id="${internalEscapeHtml(zone.id)}"><i class="fa-solid fa-pen" aria-hidden="true"></i> Sửa</button><button type="button" class="internal-directory-btn internal-directory-btn--quiet" data-industrial-zone-action="status" data-zone-id="${internalEscapeHtml(zone.id)}" data-next-status="${zone.status === 'approved' ? 'hidden' : 'approved'}">${zone.status === 'approved' ? 'Ẩn' : 'Duyệt'}</button>` : ''}
             ${hasInternalIndustrialZonePermission('internal_data.upload') ? `<button type="button" class="internal-directory-btn internal-directory-btn--primary" data-industrial-zone-action="attach" data-zone-id="${internalEscapeHtml(zone.id)}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> Đính kèm tệp</button>` : ''}

@@ -134,14 +134,19 @@ function replaceRunProperties(runXml, typography) {
 }
 
 function replaceRunText(runXml, text) {
-    return runXml.replace(/(<w:t(?:\s[^>]*)?>)[\s\S]*?(<\/w:t>)/u, `$1${encodeWordText(text)}$2`);
+    return runXml.replace(/(<w:t(?:\s[^>]*)?>)[\s\S]*?(<\/w:t>)/u, (match, openingTag, closingTag) => {
+        const preservedOpeningTag = /^\s|\s$/u.test(text) && !/\bxml:space=/u.test(openingTag)
+            ? openingTag.replace(/>$/u, ' xml:space="preserve">')
+            : openingTag;
+        return `${preservedOpeningTag}${encodeWordText(text)}${closingTag}`;
+    });
 }
 
 function splitBilingualWordText(text) {
     const match = String(text || '').match(/^(.*?)(,\s*)(?=(?:\(?[A-Z]|[\p{Script=Han}]))([\s\S]+)$/u);
     if (!match || !isVietnameseWordText(match[1])) return null;
     return [
-        { text: `${match[1]}${match[2].trimEnd()}`, typography: 'vietnamese' },
+        { text: `${match[1]}${match[2].trimEnd()} `, typography: 'vietnamese' },
         { text: match[3], typography: 'foreign' }
     ];
 }
