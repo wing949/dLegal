@@ -590,6 +590,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Các dòng nguồn đang gộp hai ngôn ngữ trong cùng một run được tách an toàn tại dấu phẩy trước phần tiếng Anh/Trung, nên phần dịch không còn bị hiển thị theo kiểu chữ tiếng Việt.
 - Không chỉnh nội dung pháp lý, hàng/cột bảng hay bố cục Word nguồn; chỉ thay kiểu chữ trong tệp `.docx` trả về từ API. Phiên bản URL tài liệu tăng `20260818-03` và cache-buster `internal-data.js` tăng `20260818-09` để Office Online không dùng bản xem trước cũ.
 - Hồi quy kiểm tra CP1 tiếng Việt–Anh và Việt–Trung, gồm cả run song ngữ đã tách, bảo vệ màu/chữ nghiêng, MIME và tên tệp tải `.docx`.
+- Đã phát hành Production qua Vercel (deployment `dpl_HCS2knXbTxSv6J8aPBtFXYvDC639`); endpoint tải có nhiều bước trả đúng DOCX (`application/vnd.openxmlformats-officedocument.wordprocessingml.document`) và tên tệp `.docx` theo checklist.
 
 
 
