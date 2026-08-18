@@ -558,6 +558,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Trạng thái tải/lỗi được tách thành hàng riêng dưới cụm hành động. Vì vậy thông báo dài không còn đè lên bộ chọn tệp hoặc nút **Thay workbook**; desktop rộng giữ các control trên một hàng, còn màn hẹp/mobile vẫn xuống dòng có kiểm soát.
 - Cache-buster hiện hành: `firebase-sync.js?v=20260818-07`, `internal-data.js?v=20260818-05`, `90-internal-directory.css?v=20260818-07`, `i18n-app-catalog.js?v=20260818-04`.
 - Kiểm thử: `npm run test:firebase-sync`, `npm run test:internal-data`, `node --test functions/test/shared-resources.test.js`, `npm run test:functions`, `npm run check:functions`, `npm run test:auth-rpc`, `npm run test:i18n`, `npm run test:ui-design`, `npm run test:ui-state`, `node scripts/test-project-overview-workflow.js`, `npm run test:document-catalog`, `npm run test:internal-industrial-zones`, `npm run test:project-create-assignment` và `node scripts/build-project-statutory-approval-guide.js --check` đều đạt.
+- Phát hành: commit `905d483` đã được deploy Production qua Vercel (deployment `dpl_BfbC2HuHrofk6MTKtqB4JDU8yHgf`, trạng thái `Ready`). Kiểm tra không đăng nhập tại `https://legal.dacvn.top/app` trả HTTP 200 và nạp đúng bốn cache-buster mới; endpoint tải có ký trả 401 khi không có phiên, xác nhận API đã được phát hành nhưng vẫn giữ hàng rào xác thực.
 
 
 
