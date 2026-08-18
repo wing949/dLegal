@@ -8,6 +8,7 @@ const internalData = fs.readFileSync("assets/js/internal-data.js", "utf8");
 const firebaseSync = fs.readFileSync("assets/js/firebase-sync.js", "utf8");
 const admin = fs.readFileSync("admin-users.html", "utf8");
 const adminClient = fs.readFileSync("assets/js/admin-users.js", "utf8");
+const internalCss = fs.readFileSync("assets/css/90-internal-directory.css", "utf8");
 
 assert.match(app, /id="internalIndustrialZonesTab"/, "Dữ liệu nội bộ phải có tab KCN/CCN.");
 assert.match(internalData, /data-internal-view="industrial-zones"/, "Tab KCN/CCN phải nằm trong bộ tab Dữ liệu nội bộ.");
@@ -35,5 +36,8 @@ assert.match(internalData, /syncInternalIndustrialZoneCategoryUrlButton/, "Drawe
 assert.match(internalData, /class="internal-industrial-zone-card[^"]*"[^>]*data-industrial-zone-action="edit"/, "Thẻ KCN/CCN phải có action edit trực tiếp khi click thẻ.");
 assert.match(internalData, /class="internal-industrial-zone-card[^"]*"[^>]*role="button"/, "Thẻ KCN/CCN phải có role button để tương tác.");
 assert.doesNotMatch(internalData, /data-industrial-zone-action="status"/, "Thẻ KCN/CCN không bố trí nút ẩn/duyệt ở chân thẻ bên ngoài.");
+assert.match(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?gap:\s*2px;[\s\S]*?padding:\s*18px\s+20px;/, "Thẻ KCN/CCN phải dùng nhịp khoảng cách và padding chung với thẻ Đối tác.");
+assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?min-height:\s*310px;/, "Thẻ KCN/CCN không được bị ép chiều cao tối thiểu lớn hơn thẻ Đối tác.");
+assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*flex:\s*1\s+1\s+auto;/, "Các section KCN/CCN không được kéo giãn để tạo khoảng trống dọc thừa.");
 
 console.log("Internal industrial-zone UI contract checks passed.");

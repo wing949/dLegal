@@ -592,6 +592,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Hồi quy kiểm tra CP1 tiếng Việt–Anh và Việt–Trung, gồm cả run song ngữ đã tách, bảo vệ màu/chữ nghiêng, MIME và tên tệp tải `.docx`.
 - Đã phát hành Production qua Vercel (deployment `dpl_HCS2knXbTxSv6J8aPBtFXYvDC639`); endpoint tải có nhiều bước trả đúng DOCX (`application/vnd.openxmlformats-officedocument.wordprocessingml.document`) và tên tệp `.docx` theo checklist.
 
+## 58. Đồng bộ chiều cao thẻ KCN/CCN với thẻ Đối tác (18/08/2026)
+
+- Thẻ **Danh mục KCN/CCN** không còn bị ép `min-height: 310px` hoặc kéo giãn các vùng nội dung bằng flex; chiều cao trở về tự nhiên theo nội dung, cùng nhịp khoảng cách với thẻ **Đối tác, cơ quan**.
+- Giữ nguyên lưới 3 cột Desktop, lưới 1 cột Mobile, hành vi mở Drawer và toàn bộ dữ liệu hồ sơ/liên kết.
+- Cache-buster `90-internal-directory.css` tăng lên `20260818-13`.
+
 
 
 
