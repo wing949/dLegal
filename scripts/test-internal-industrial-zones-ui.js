@@ -43,11 +43,14 @@ assert.match(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?gap:\s*0;
 assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?min-height:\s*310px;/, "Thẻ KCN/CCN không được bị ép chiều cao tối thiểu lớn hơn thẻ Đối tác.");
 assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*flex:\s*1\s+1\s+auto;/, "Các section KCN/CCN không được kéo giãn để tạo khoảng trống dọc thừa.");
 assert.match(internalData, /<span>LIÊN KẾT SHAREPOINT \(\$\{categoryLinks\.length\}\)<\/span>/, "Tên nhóm liên kết phải ngắn gọn và đúng nội dung.");
+assert.match(internalData, /fa-solid fa-link[\s\S]*?<span>LIÊN KẾT SHAREPOINT/, "Nhóm liên kết SharePoint phải có icon link đứng trước nhãn.");
 assert.match(internalData, /<span>TỆP ĐÍNH KÈM \(\$\{regulations\.length\}\)<\/span>/, "Tên nhóm tệp phải ngắn gọn và đúng nội dung.");
-assert.match(internalCss, /\.internal-industrial-zone-card__summary-row\s*\{[^}]*display:\s*grid;[^}]*gap:\s*var\(--space-1\);/, "Thông tin tệp và liên kết phải hiển thị thành hai hàng gọn.");
+assert.match(internalData, /internal-industrial-zone-card__head-summary/, "Thông tin tệp và liên kết phải nằm ở phần đầu thẻ.");
+assert.match(internalData, /internal-industrial-zone-card__head-summary[\s\S]*?fa-link[\s\S]*?fa-paperclip/, "Hai dòng tóm tắt phải được xếp cùng nhau ở góc phải phần đầu thẻ.");
 assert.doesNotMatch(internalData, /class="internal-industrial-zone-status"/, "Trạng thái không được hiển thị bằng badge riêng ở đầu thẻ.");
-assert.match(internalData, /internal-industrial-zone-card__summary-item--status/, "Trạng thái phải nằm trong cụm tóm tắt của thẻ.");
-assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card__summary-row\s*\{[^}]*border-bottom:/, "Cụm tóm tắt không được có đường kẻ ngang bên dưới.");
-assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*border-bottom:/, "Các vùng nội dung không được có đường kẻ ngang bên dưới.");
+assert.doesNotMatch(internalData, /internal-industrial-zone-card__summary-item--status/, "Chữ trạng thái không được hiển thị trong thẻ.");
+assert.match(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*border-bottom:/, "Các vùng nội dung phải giữ line phân cách.");
+assert.match(internalCss, /\.internal-industrial-zone-card__section:not\(:last-child\)\s*\{[^}]*padding-bottom:\s*var\(--space-1\);/, "Vùng SharePoint phải có khoảng đệm trước line phân cách.");
+assert.match(internalCss, /\.internal-industrial-zone-card__section:last-child\s*\{[^}]*border-bottom:\s*0;/, "Chỉ line dưới cùng của thẻ được bỏ.");
 
 console.log("Internal industrial-zone UI contract checks passed.");

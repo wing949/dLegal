@@ -1654,6 +1654,10 @@ function renderInternalIndustrialZoneCard(zone) {
                 <span class="internal-directory-type">${internalEscapeHtml(industrialZoneKindLabel(zone.kind))}</span>
                 <h4 title="${internalEscapeHtml(zone.name)}">${internalEscapeHtml(zone.name)}</h4>
             </div>
+            <div class="internal-industrial-zone-card__head-summary" aria-label="Tóm tắt liên kết và tệp">
+                <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-link" aria-hidden="true"></i> ${categoryLinks.length} liên kết SharePoint</span>
+                <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> ${regulations.length} tệp đính kèm</span>
+            </div>
         </div>
 
         <div class="internal-directory-card__subinfo">
@@ -1673,15 +1677,9 @@ function renderInternalIndustrialZoneCard(zone) {
             </span>
         </div>
 
-        <div class="internal-industrial-zone-card__summary-row" aria-label="Tóm tắt tệp và liên kết">
-            <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-link" aria-hidden="true"></i> ${categoryLinks.length} liên kết SharePoint</span>
-            <span class="internal-industrial-zone-card__summary-item"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> ${regulations.length} tệp đính kèm</span>
-            <span class="internal-industrial-zone-card__summary-item internal-industrial-zone-card__summary-item--status ${statusClass}"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ${internalEscapeHtml(industrialZoneStatusLabel(zone.status))}</span>
-        </div>
-
         <div class="internal-industrial-zone-card__section">
             <div class="internal-directory-card__section-title">
-                <i class="fa-brands fa-microsoft" aria-hidden="true"></i>
+                <i class="fa-solid fa-link" aria-hidden="true"></i>
                 <span>LIÊN KẾT SHAREPOINT (${categoryLinks.length})</span>
             </div>
             ${categoryLinks.length ? `

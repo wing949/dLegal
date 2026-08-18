@@ -1019,10 +1019,35 @@
 }
 
 .internal-industrial-zone-card__head {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
     padding-bottom: var(--space-1);
+    border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
+}
+
+.internal-industrial-zone-card__head-summary {
+    display: grid;
+    grid-column: 3;
+    flex: 0 0 auto;
+    gap: var(--space-1);
+    min-width: 0;
+    margin-left: auto;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    text-align: right;
+}
+
+.internal-industrial-zone-card__head-summary .internal-industrial-zone-card__summary-item {
+    justify-content: flex-end;
+    white-space: nowrap;
+}
+
+.internal-industrial-zone-card .internal-directory-type {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .internal-industrial-zone-card__head h4 {
@@ -1051,6 +1076,15 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 75%, transparent);
+}
+
+.internal-industrial-zone-card__section:not(:last-child) {
+    padding-bottom: var(--space-1);
+}
+
+.internal-industrial-zone-card__section:last-child {
+    border-bottom: 0;
 }
 
 .internal-industrial-zone-card__sharepoint-links {
@@ -1072,6 +1106,7 @@
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
     text-decoration: none;
+    transform: translateY(-25%);
     transition: background-color 200ms, border-color 200ms, transform 150ms;
 }
 
@@ -1079,7 +1114,7 @@
     background: rgba(47, 109, 246, 0.16);
     border-color: var(--accent-blue);
     color: #ffffff;
-    transform: translateY(-1px);
+    transform: translateY(calc(-25% - 1px));
 }
 
 .internal-industrial-zone-sharepoint-btn i:first-child {
@@ -1150,14 +1185,6 @@
     font-weight: var(--font-weight-medium);
 }
 
-.internal-industrial-zone-card__summary-row {
-    display: grid;
-    gap: var(--space-1);
-    padding: var(--space-1) 0;
-    font-size: var(--font-size-xs);
-    color: var(--text-secondary);
-}
-
 .internal-industrial-zone-card__summary-item {
     display: flex;
     align-items: center;
@@ -1166,25 +1193,6 @@
 
 .internal-industrial-zone-card__summary-item i {
     color: var(--accent-blue);
-}
-
-.internal-industrial-zone-card__summary-item--status {
-    font-weight: var(--font-weight-semibold);
-}
-
-.internal-industrial-zone-card__summary-item--status.is-approved,
-.internal-industrial-zone-card__summary-item--status.is-approved i {
-    color: var(--accent-blue);
-}
-
-.internal-industrial-zone-card__summary-item--status.is-pending,
-.internal-industrial-zone-card__summary-item--status.is-pending i {
-    color: var(--accent-gold);
-}
-
-.internal-industrial-zone-card__summary-item--status.is-hidden,
-.internal-industrial-zone-card__summary-item--status.is-hidden i {
-    color: var(--text-secondary);
 }
 
 /* ── KCN/CCN Drawer (slide-in from right) ── */

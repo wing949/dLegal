@@ -642,6 +642,32 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Bỏ các đường kẻ ngang bên trong thẻ để cụm thông tin liền mạch, giữ khoảng cách compact bằng design token và không thay đổi lưới Desktop/Mobile.
 - Cache-buster: `90-internal-directory.css?v=20260818-17`, `internal-data.js?v=20260818-15`.
 
+## 66. Đặt tóm tắt lên đầu thẻ KCN/CCN (18/08/2026)
+
+- Hai thông tin **liên kết SharePoint** và **tệp đính kèm** được đưa lên góc phải phần tiêu đề, xếp thành hai hàng; chữ trạng thái **Đã duyệt** không hiển thị trong thẻ.
+- Khôi phục các line phân cách nội dung; chỉ bỏ line ở đáy thẻ để tránh đường kẻ dư thừa.
+- Cache-buster: `90-internal-directory.css?v=20260818-18`, `internal-data.js?v=20260818-16`.
+
+## 67. Tạo khoảng hở trước line giữa các vùng KCN/CCN (18/08/2026)
+
+- Vùng liên kết SharePoint có thêm một nhịp đệm compact trước line phân cách, tránh nút **Quy định quản lý** chạm line bên dưới.
+- Chỉ thay đổi khoảng cách của card KCN/CCN; không thay đổi typography hoặc lưới responsive. Cache-buster: `90-internal-directory.css?v=20260818-19`.
+
+## 68. Bổ sung icon cho nhóm liên kết KCN/CCN (18/08/2026)
+
+- Nhãn **Liên kết SharePoint** trong phần nội dung thẻ có icon liên kết riêng đứng trước, đồng bộ với dòng tóm tắt ở đầu thẻ.
+- Cache-buster: `internal-data.js?v=20260818-17`.
+
+## 69. Căn lưới phần đầu thẻ KCN/CCN (18/08/2026)
+
+- Phần đầu thẻ dùng ba cột rõ ràng cho icon, tên KCN/CCN và cụm hai dòng liên kết/tệp, tránh chồng chữ ở mobile.
+- Cache-buster: `90-internal-directory.css?v=20260818-20`.
+
+## 70. Nâng nút tài liệu trong thẻ KCN/CCN (18/08/2026)
+
+- Nút **Quy định quản lý** được nâng lên 25% chiều cao của chính nút để tránh chạm line bên dưới, giữ vùng click và bố cục card ổn định.
+- Cache-buster: `90-internal-directory.css?v=20260818-22`.
+
 
 
 
