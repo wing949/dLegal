@@ -980,7 +980,7 @@
 
 .internal-industrial-zones__grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
     padding-top: 14px;
 }
@@ -1073,17 +1073,6 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.internal-industrial-zone-card__section-total {
-    flex: 0 0 auto;
-    margin-left: auto;
-    color: var(--text-secondary);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    letter-spacing: normal;
-    text-transform: none;
     white-space: nowrap;
 }
 

@@ -46,8 +46,8 @@ assert.match(internalData, /internal-industrial-zone-card__section-label[^>]*>LI
 assert.match(internalData, /fa-solid fa-link[\s\S]*?internal-industrial-zone-card__section-label[^>]*>LIÊN KẾT SHAREPOINT/, "Nhóm liên kết SharePoint phải có icon link đứng trước nhãn.");
 assert.match(internalData, /internal-industrial-zone-card__section-label[^>]*>TỆP ĐÍNH KÈM \(\$\{regulations\.length\}\)<\/span>/, "Tên nhóm tệp phải ngắn gọn và đúng nội dung.");
 assert.doesNotMatch(internalData, /internal-industrial-zone-card__head-summary/, "Thông tin tệp và liên kết không được nằm ở phần đầu thẻ.");
-assert.match(internalData, /class="internal-industrial-zone-card__section-total"[^>]*>Tổng cộng \$\{categoryLinks\.length\}</, "Hàng liên kết phải có prefix Tổng cộng.");
-assert.match(internalData, /class="internal-industrial-zone-card__section-total"[^>]*>Tổng cộng \$\{regulations\.length\}</, "Hàng tệp phải có prefix Tổng cộng.");
+assert.doesNotMatch(internalData, /internal-industrial-zone-card__section-total/, "Không hiển thị phần Tổng cộng riêng trong hàng nội dung.");
+assert.match(internalCss, /\.internal-industrial-zones__grid\s*\{[^}]*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\);/, "Desktop phải hiển thị bốn thẻ KCN/CCN trên một hàng.");
 assert.doesNotMatch(internalData, /class="internal-industrial-zone-status"/, "Trạng thái không được hiển thị bằng badge riêng ở đầu thẻ.");
 assert.doesNotMatch(internalData, /internal-industrial-zone-card__summary-item--status/, "Chữ trạng thái không được hiển thị trong thẻ.");
 assert.match(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*border-bottom:/, "Các vùng nội dung phải giữ line phân cách.");

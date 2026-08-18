@@ -1677,7 +1677,6 @@ function renderInternalIndustrialZoneCard(zone) {
             <div class="internal-directory-card__section-title">
                 <i class="fa-solid fa-link" aria-hidden="true"></i>
                 <span class="internal-industrial-zone-card__section-label">LIÊN KẾT SHAREPOINT (${categoryLinks.length})</span>
-                <span class="internal-industrial-zone-card__section-total" aria-label="Tổng cộng ${categoryLinks.length} liên kết SharePoint">Tổng cộng ${categoryLinks.length}</span>
             </div>
             ${categoryLinks.length ? `
             <div class="internal-industrial-zone-card__sharepoint-links">
@@ -1695,7 +1694,6 @@ function renderInternalIndustrialZoneCard(zone) {
             <div class="internal-directory-card__section-title">
                 <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
                 <span class="internal-industrial-zone-card__section-label">TỆP ĐÍNH KÈM (${regulations.length})</span>
-                <span class="internal-industrial-zone-card__section-total" aria-label="Tổng cộng ${regulations.length} tệp đính kèm">Tổng cộng ${regulations.length}</span>
             </div>
             ${regulations.length ? `
             <div class="internal-industrial-zone-card__files-list">
