@@ -515,50 +515,51 @@
 
         .flowchart-layout-wrapper {
             display: block;
-            width: 1520px;
-            min-width: 1520px;
-            margin: 0;
+            width: 100%;
+            max-width: 100%;
+            margin: 0 auto;
             box-sizing: border-box;
-            transform-origin: top left;
-            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1), max-width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .diagram-container {
             cursor: default;
             user-select: none;
-            width: 1520px;
-            min-width: 1520px;
+            width: 100%;
+            max-width: 100%;
             background: var(--container-bg);
             border: 1.5px solid var(--panel-border);
             border-radius: var(--radius-card);
             box-shadow: var(--shadow-sm);
             overflow: hidden;
+            margin: 0 auto;
         }
 
-        /* Floating Glassmorphism Zoom Controller Widget */
+        /* Floating Glassmorphism Zoom Controller Widget - Floating ON TOP */
         .flowchart-zoom-controller {
             position: fixed;
-            bottom: 24px;
+            bottom: 20px;
             right: 24px;
-            z-index: 900;
+            z-index: 999;
             display: inline-flex;
             align-items: center;
             gap: 4px;
             padding: 4px 6px;
             border: 1.5px solid var(--panel-border);
             border-radius: var(--radius-pill);
-            background: color-mix(in srgb, var(--container-bg) 90%, transparent);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15), 0 2px 6px rgba(15, 23, 42, 0.08);
+            background: color-mix(in srgb, var(--container-bg) 92%, transparent);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
             user-select: none;
+            pointer-events: auto;
             transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
         }
 
         [data-theme="dark"] .flowchart-zoom-controller {
-            background: color-mix(in srgb, #0d1527 90%, transparent);
-            border-color: rgba(255, 255, 255, 0.18);
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+            background: color-mix(in srgb, #0d1527 92%, transparent);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
         }
 
         .zoom-ctrl-btn {
@@ -2753,95 +2754,7 @@
         });
     });
 
-    /* ============================================================== */
-    /* INTERACTIVE ZOOM & PAN ENGINE                                  */
-    /* ============================================================== */
-    let currentZoom = 1.0;
-    const MIN_ZOOM = 0.2;
-    const MAX_ZOOM = 2.0;
-
-    function applyZoom(scale) {
-        scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(scale * 100) / 100));
-        currentZoom = scale;
-        const wrapper = document.querySelector('.flowchart-layout-wrapper');
-        const badge = document.getElementById('zoomPercentage');
-        const chartRoot = document.getElementById('chartRoot');
-        if (wrapper) {
-            wrapper.style.transform = `scale(${scale})`;
-        }
-        if (chartRoot) {
-            chartRoot.style.minWidth = `${Math.ceil(1520 * scale + 80)}px`;
-            chartRoot.style.minHeight = `${Math.ceil(3380 * scale + 60)}px`;
-        }
-        if (badge) {
-            badge.textContent = `${Math.round(scale * 100)}%`;
-        }
-    }
-
-    function zoomIn() {
-        applyZoom(currentZoom + (currentZoom < 0.6 ? 0.05 : 0.1));
-    }
-
-    function zoomOut() {
-        applyZoom(currentZoom - (currentZoom <= 0.6 ? 0.05 : 0.1));
-    }
-
-    function zoomReset() {
-        applyZoom(1.0);
-    }
-
-    function zoomFitScreen() {
-        // Compute scale so that the complete 1520x3380 flowchart fits into the viewport
-        const availableWidth = window.innerWidth - 84;
-        const availableHeight = window.innerHeight - 36;
-        const scaleX = availableWidth / 1520;
-        const scaleY = availableHeight / 3380;
-        const fitScale = Math.min(scaleX, scaleY);
-        applyZoom(fitScale);
-        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
-    }
-
-    function zoomFitWidth() {
-        const availableWidth = window.innerWidth - 84;
-        applyZoom(availableWidth / 1520);
-    }
-
-    document.getElementById('zoomInBtn')?.addEventListener('click', zoomIn);
-    document.getElementById('zoomOutBtn')?.addEventListener('click', zoomOut);
-    document.getElementById('zoomResetBtn')?.addEventListener('click', zoomReset);
-    document.getElementById('zoomFitBtn')?.addEventListener('click', zoomFitScreen);
-    document.getElementById('zoomFitWidthBtn')?.addEventListener('click', zoomFitWidth);
-    document.getElementById('railFitBtn')?.addEventListener('click', zoomFitScreen);
-
-    // Ctrl + Mouse Wheel zoom
-    window.addEventListener('wheel', function(e) {
-        if (e.ctrlKey || e.metaKey) {
-            e.preventDefault();
-            if (e.deltaY < 0) {
-                zoomIn();
-            } else {
-                zoomOut();
-            }
-        }
-    }, { passive: false });
-
-    // Keyboard shortcuts: F for Fit, 0 for 100%, + / - for Zoom
-    window.addEventListener('keydown', function(e) {
-        if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
-        if (e.key === 'f' || e.key === 'F') {
-            zoomFitScreen();
-        } else if (e.key === '0' && (e.ctrlKey || !e.shiftKey)) {
-            e.preventDefault();
-            zoomReset();
-        } else if (e.key === '+' || e.key === '=') {
-            if (e.ctrlKey) { e.preventDefault(); zoomIn(); }
-        } else if (e.key === '-' || e.key === '_') {
-            if (e.ctrlKey) { e.preventDefault(); zoomOut(); }
-        }
-    });
-</script>
-
-<!-- Floating Zoom & Pan Controls Widget -->
+<!-- Floating Zoom & Pan Controls Widget - Floating ON TOP of diagram -->
 <div class="flowchart-zoom-controller" id="zoomController" role="toolbar" aria-label="Điều khiển thu phóng sơ đồ">
     <button class="zoom-ctrl-btn" id="zoomOutBtn" type="button" title="Thu nhỏ (Ctrl + −)" aria-label="Thu nhỏ">
         <i class="fa-solid fa-minus" aria-hidden="true"></i>
@@ -2861,6 +2774,100 @@
         <i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i>
     </button>
 </div>
+
+<script>
+    /* ============================================================== */
+    /* INTERACTIVE ZOOM & FIT-TO-SCREEN ENGINE                        */
+    /* ============================================================== */
+    let currentZoomRatio = 1.0;
+    const MIN_ZOOM = 0.25;
+    const MAX_ZOOM = 2.0;
+
+    function applyZoomRatio(ratio) {
+        ratio = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(ratio * 100) / 100));
+        currentZoomRatio = ratio;
+        const wrapper = document.querySelector('.flowchart-layout-wrapper');
+        const badge = document.getElementById('zoomPercentage');
+
+        if (wrapper) {
+            if (ratio >= 1.0) {
+                wrapper.style.maxWidth = 'none';
+                wrapper.style.width = `${Math.round(ratio * 100)}%`;
+            } else {
+                wrapper.style.width = '100%';
+                wrapper.style.maxWidth = `${Math.round(ratio * 100)}%`;
+            }
+        }
+        if (badge) {
+            badge.textContent = `${Math.round(ratio * 100)}%`;
+        }
+    }
+
+    function zoomIn() {
+        applyZoomRatio(currentZoomRatio + (currentZoomRatio < 0.6 ? 0.08 : 0.12));
+    }
+
+    function zoomOut() {
+        applyZoomRatio(currentZoomRatio - (currentZoomRatio <= 0.6 ? 0.08 : 0.12));
+    }
+
+    function zoomReset() {
+        applyZoomRatio(1.0);
+        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    }
+
+    function zoomFitScreen() {
+        // Calculate the exact ratio so the whole 3380px vertical height fits into the viewport
+        const availableHeight = window.innerHeight - 36;
+        const availableWidth = window.innerWidth - 76;
+        const fullHeightAt100 = availableWidth * (3380 / 1520);
+        const fitRatio = Math.min(1.0, availableHeight / fullHeightAt100);
+        applyZoomRatio(fitRatio);
+        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    }
+
+    function initZoomController() {
+        document.getElementById('zoomInBtn')?.addEventListener('click', zoomIn);
+        document.getElementById('zoomOutBtn')?.addEventListener('click', zoomOut);
+        document.getElementById('zoomResetBtn')?.addEventListener('click', zoomReset);
+        document.getElementById('zoomFitBtn')?.addEventListener('click', zoomFitScreen);
+        document.getElementById('zoomFitWidthBtn')?.addEventListener('click', zoomReset);
+        document.getElementById('railFitBtn')?.addEventListener('click', zoomFitScreen);
+
+        // Ctrl + Mouse Wheel zoom
+        window.addEventListener('wheel', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+                if (e.deltaY < 0) {
+                    zoomIn();
+                } else {
+                    zoomOut();
+                }
+            }
+        }, { passive: false });
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', function(e) {
+            if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+            if (e.key === 'f' || e.key === 'F') {
+                zoomFitScreen();
+            } else if (e.key === '0' && (e.ctrlKey || !e.shiftKey)) {
+                e.preventDefault();
+                zoomReset();
+            } else if (e.key === '+' || e.key === '=') {
+                if (e.ctrlKey) { e.preventDefault(); zoomIn(); }
+            } else if (e.key === '-' || e.key === '_') {
+                if (e.ctrlKey) { e.preventDefault(); zoomOut(); }
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initZoomController);
+    } else {
+        initZoomController();
+    }
+</script>
 
 </body>
 </html>
