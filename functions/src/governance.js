@@ -100,15 +100,70 @@ function safeSettingRevision(data) {
     : 0;
 }
 
+const CANONICAL_ROADMAP_STEP_TITLES = {
+  cp1: "Giấy tờ pháp lý của Chủ đầu tư",
+  cp2: "Quy hoạch tỷ lệ 1/500",
+  cp3: "Đấu nối hạ tầng kỹ thuật",
+  cp4: "Môi trường",
+  cp5: "Thẩm định BCNCKT và phê duyệt dự án",
+  cp6: "Thẩm định thiết kế sau phê duyệt dự án",
+  cp7: "Thẩm định thiết kế hệ thống PCCC",
+  cp8: "Giấy phép xây dựng/ Thông báo khởi công",
+};
+
+const LEGACY_ROADMAP_TITLE_ALIASES = {
+  "Chuẩn bị đầu tư": "Giấy tờ pháp lý của Chủ đầu tư",
+  "Giấy tờ pháp lý của Chủ đầu tư": "Giấy tờ pháp lý của Chủ đầu tư",
+  "Quy hoạch làm căn cứ dự án": "Quy hoạch tỷ lệ 1/500",
+  "Quy hoạch dự án 1/500": "Quy hoạch tỷ lệ 1/500",
+  "Quy hoạch 1/500": "Quy hoạch tỷ lệ 1/500",
+  "Quy hoạch tỷ lệ 1/500": "Quy hoạch tỷ lệ 1/500",
+  "Đấu nối hạ tầng": "Đấu nối hạ tầng kỹ thuật",
+  "Đấu nối hạ tầng kỹ thuật": "Đấu nối hạ tầng kỹ thuật",
+  "Môi trường": "Môi trường",
+  "Thẩm định BCNCKT và phê duyệt dự án": "Thẩm định BCNCKT và phê duyệt dự án",
+  "Thiết kế sau phê duyệt dự án": "Thẩm định thiết kế sau phê duyệt dự án",
+  "Thẩm định thiết kế sau phê duyệt dự án": "Thẩm định thiết kế sau phê duyệt dự án",
+  "Thẩm định PCCC": "Thẩm định thiết kế hệ thống PCCC",
+  "Thẩm định thiết kế về PCCC": "Thẩm định thiết kế hệ thống PCCC",
+  "Thẩm định thiết kế hệ thống PCCC": "Thẩm định thiết kế hệ thống PCCC",
+  "Giấy phép xây dựng": "Giấy phép xây dựng/ Thông báo khởi công",
+  "Giấy phép xây dựng và Thông báo khởi công": "Giấy phép xây dựng/ Thông báo khởi công",
+  "Giấy phép xây dựng/ Thông báo khởi công": "Giấy phép xây dựng/ Thông báo khởi công",
+};
+
+function canonicalRoadmapNodeTitle(node) {
+  const rawTitle = String(node?.title || "").trim();
+  if (LEGACY_ROADMAP_TITLE_ALIASES[rawTitle]) {
+    return LEGACY_ROADMAP_TITLE_ALIASES[rawTitle];
+  }
+  const codeKey = String(node?.code || "").toLowerCase();
+  const idKey = String(node?.id || "").toLowerCase();
+  if (CANONICAL_ROADMAP_STEP_TITLES[codeKey]) {
+    return CANONICAL_ROADMAP_STEP_TITLES[codeKey];
+  }
+  if (CANONICAL_ROADMAP_STEP_TITLES[idKey]) {
+    return CANONICAL_ROADMAP_STEP_TITLES[idKey];
+  }
+  return rawTitle;
+}
+
 function publicSettings(data, fallback) {
   const current = data && typeof data === "object" ? data : {};
-  return {
+  const merged = {
     ...fallback,
     ...(current.value && typeof current.value === "object" ? current.value : {}),
     revision: safeSettingRevision(current),
     updatedAt: iso(current.updatedAt),
     updatedBy: String(current.updatedBy || ""),
   };
+  if (Array.isArray(merged.nodes)) {
+    merged.nodes = merged.nodes.map(node => ({
+      ...node,
+      title: canonicalRoadmapNodeTitle(node),
+    }));
+  }
+  return merged;
 }
 
 function defaultRoadmap() {
@@ -144,7 +199,7 @@ function publicProjectWorkflowTemplate(data) {
     nodes: (Array.isArray(roadmap.nodes) ? roadmap.nodes : []).map(node => ({
       id: String(node.id || ""),
       code: String(node.code || ""),
-      title: String(node.title || ""),
+      title: canonicalRoadmapNodeTitle(node),
       active: node.active !== false,
       workItems: (Array.isArray(node.workItems) ? node.workItems : []).map(item => ({
         id: String(item.id || ""),

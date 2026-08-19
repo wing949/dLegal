@@ -1,7 +1,7 @@
 const STEPS_DATA = [
   {
     "id": 1,
-    "title": "Chuẩn bị đầu tư",
+    "title": "Giấy tờ pháp lý của Chủ đầu tư",
     "items": [
       {
         "text": "Rà soát địa điểm, hiện trạng hạ tầng, quy hoạch và pháp lý khu đất",

@@ -91,6 +91,54 @@
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ]);
 
+    const CANONICAL_ROADMAP_STEP_TITLES = {
+        cp1: 'Giấy tờ pháp lý của Chủ đầu tư',
+        cp2: 'Quy hoạch tỷ lệ 1/500',
+        cp3: 'Đấu nối hạ tầng kỹ thuật',
+        cp4: 'Môi trường',
+        cp5: 'Thẩm định BCNCKT và phê duyệt dự án',
+        cp6: 'Thẩm định thiết kế sau phê duyệt dự án',
+        cp7: 'Thẩm định thiết kế hệ thống PCCC',
+        cp8: 'Giấy phép xây dựng/ Thông báo khởi công',
+    };
+
+    const LEGACY_ROADMAP_TITLE_ALIASES = {
+        'Chuẩn bị đầu tư': 'Giấy tờ pháp lý của Chủ đầu tư',
+        'Giấy tờ pháp lý của Chủ đầu tư': 'Giấy tờ pháp lý của Chủ đầu tư',
+        'Quy hoạch làm căn cứ dự án': 'Quy hoạch tỷ lệ 1/500',
+        'Quy hoạch dự án 1/500': 'Quy hoạch tỷ lệ 1/500',
+        'Quy hoạch 1/500': 'Quy hoạch tỷ lệ 1/500',
+        'Quy hoạch tỷ lệ 1/500': 'Quy hoạch tỷ lệ 1/500',
+        'Đấu nối hạ tầng': 'Đấu nối hạ tầng kỹ thuật',
+        'Đấu nối hạ tầng kỹ thuật': 'Đấu nối hạ tầng kỹ thuật',
+        'Môi trường': 'Môi trường',
+        'Thẩm định BCNCKT và phê duyệt dự án': 'Thẩm định BCNCKT và phê duyệt dự án',
+        'Thiết kế sau phê duyệt dự án': 'Thẩm định thiết kế sau phê duyệt dự án',
+        'Thẩm định thiết kế sau phê duyệt dự án': 'Thẩm định thiết kế sau phê duyệt dự án',
+        'Thẩm định PCCC': 'Thẩm định thiết kế hệ thống PCCC',
+        'Thẩm định thiết kế về PCCC': 'Thẩm định thiết kế hệ thống PCCC',
+        'Thẩm định thiết kế hệ thống PCCC': 'Thẩm định thiết kế hệ thống PCCC',
+        'Giấy phép xây dựng': 'Giấy phép xây dựng/ Thông báo khởi công',
+        'Giấy phép xây dựng và Thông báo khởi công': 'Giấy phép xây dựng/ Thông báo khởi công',
+        'Giấy phép xây dựng/ Thông báo khởi công': 'Giấy phép xây dựng/ Thông báo khởi công',
+    };
+
+    function canonicalRoadmapNodeTitle(node) {
+        const rawTitle = String(node?.title || '').trim();
+        if (LEGACY_ROADMAP_TITLE_ALIASES[rawTitle]) {
+            return LEGACY_ROADMAP_TITLE_ALIASES[rawTitle];
+        }
+        const codeKey = String(node?.code || '').toLowerCase();
+        const idKey = String(node?.id || '').toLowerCase();
+        if (CANONICAL_ROADMAP_STEP_TITLES[codeKey]) {
+            return CANONICAL_ROADMAP_STEP_TITLES[codeKey];
+        }
+        if (CANONICAL_ROADMAP_STEP_TITLES[idKey]) {
+            return CANONICAL_ROADMAP_STEP_TITLES[idKey];
+        }
+        return rawTitle;
+    }
+
     function uploadId(prefix) {
         const token = window.crypto?.randomUUID?.()
             || Array.from(window.crypto?.getRandomValues?.(new Uint32Array(4)) || [])
@@ -312,8 +360,14 @@
 
     function initializeDrafts() {
         const overview = state.overview || {};
+        const rawRoadmap = clone(overview.roadmap || { nodes: [] });
+        if (Array.isArray(rawRoadmap.nodes)) {
+            rawRoadmap.nodes.forEach(node => {
+                node.title = canonicalRoadmapNodeTitle(node);
+            });
+        }
         state.drafts = {
-            roadmap: clone(overview.roadmap || { nodes: [] }),
+            roadmap: rawRoadmap,
             notifications: clone(overview.notifications || {}),
             ai: clone(overview.ai || {}),
             access: { projectId: '', uid: '', role: 'viewer' },
@@ -580,7 +634,7 @@
             if (isEditing) {
                 const editWrap = document.createElement('div');
                 editWrap.className = 'admin-roadmap-step-tab-title-edit-wrap';
-                const editField = input(node.title || '', { maxlength: 240, placeholder: tr('governance.roadmap.name', 'Tên thủ tục') });
+                const editField = input(canonicalRoadmapNodeTitle(node) || '', { maxlength: 240, placeholder: tr('governance.roadmap.name', 'Tên thủ tục') });
                 editField.dataset.roadmapTabTitle = 'true';
                 editField.dataset.roadmapNodeId = node.id;
                 editField.className = 'auth-input admin-roadmap-step-tab-title-input';
@@ -605,7 +659,7 @@
                 copy.append(editWrap);
             } else {
                 const title = document.createElement('strong');
-                title.textContent = node.title || tr('governance.roadmap.untitled', 'Chưa đặt tên thủ tục');
+                title.textContent = canonicalRoadmapNodeTitle(node) || tr('governance.roadmap.untitled', 'Chưa đặt tên thủ tục');
                 copy.append(title);
             }
             tab.append(number, copy);
@@ -641,7 +695,7 @@
 
         const detailPanel = document.createElement('section');
         detailPanel.className = 'admin-roadmap-step-panel';
-        detailPanel.setAttribute('aria-label', selectedNode?.title || tr('governance.roadmap.stepContent', 'Nội dung thủ tục'));
+        detailPanel.setAttribute('aria-label', canonicalRoadmapNodeTitle(selectedNode) || tr('governance.roadmap.stepContent', 'Nội dung thủ tục'));
         const tableWrap = document.createElement('div');
         tableWrap.className = 'admin-table-wrap admin-governance-table-wrap admin-roadmap-work-items-table-wrap';
         const table = document.createElement('table');
