@@ -2619,6 +2619,27 @@
     </div>
 </div>
 
+<!-- Floating Zoom & Pan Controls Widget - Floating ON TOP of diagram -->
+<div class="flowchart-zoom-controller" id="zoomController" role="toolbar" aria-label="Điều khiển thu phóng sơ đồ">
+    <button class="zoom-ctrl-btn" id="zoomOutBtn" type="button" title="Thu nhỏ (Ctrl + −)" aria-label="Thu nhỏ">
+        <i class="fa-solid fa-minus" aria-hidden="true"></i>
+    </button>
+    <button class="zoom-value-badge" id="zoomFitBtn" type="button" title="Click để Xem toàn cảnh tổng thể (Phím F)" aria-label="Xem toàn cảnh tổng thể">
+        <i class="fa-solid fa-expand" aria-hidden="true"></i>
+        <span id="zoomPercentage">100%</span>
+    </button>
+    <button class="zoom-ctrl-btn" id="zoomInBtn" type="button" title="Phóng to (Ctrl + +)" aria-label="Phóng to">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+    </button>
+    <div class="zoom-ctrl-divider"></div>
+    <button class="zoom-ctrl-btn" id="zoomResetBtn" type="button" title="Kích thước gốc 100% (Phím 0)" aria-label="Kích thước 100%">
+        <span>1:1</span>
+    </button>
+    <button class="zoom-ctrl-btn" id="zoomFitWidthBtn" type="button" title="Vừa chiều rộng màn hình" aria-label="Vừa chiều rộng">
+        <i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i>
+    </button>
+</div>
+
 <script>
     function toggleTheme() {
         const html = document.documentElement;
@@ -2715,25 +2736,6 @@
         }
     }
 
-    document.getElementById('railToggleBtn')?.addEventListener('click', toggleSidebar);
-    document.getElementById('railLegalBtn')?.addEventListener('click', () => {
-        openSidebar();
-        switchTab('tabLegal');
-    });
-    document.getElementById('railAbbrBtn')?.addEventListener('click', () => {
-        openSidebar();
-        switchTab('tabAbbr');
-    });
-    document.getElementById('railLegendBtn')?.addEventListener('click', () => {
-        openSidebar();
-        switchTab('tabLegend');
-    });
-    document.getElementById('sidebarCloseBtn')?.addEventListener('click', closeSidebar);
-    document.getElementById('sidebarBackdrop')?.addEventListener('click', closeSidebar);
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') closeSidebar();
-    });
-
     /* Sidebar Drawer Tabs Switching Logic */
     function switchTab(tabId) {
         const tabBtns = document.querySelectorAll('.sidebar-subtab-btn');
@@ -2748,34 +2750,6 @@
         });
     }
 
-    document.querySelectorAll('.sidebar-subtab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (btn.dataset.tab) switchTab(btn.dataset.tab);
-        });
-    });
-
-<!-- Floating Zoom & Pan Controls Widget - Floating ON TOP of diagram -->
-<div class="flowchart-zoom-controller" id="zoomController" role="toolbar" aria-label="Điều khiển thu phóng sơ đồ">
-    <button class="zoom-ctrl-btn" id="zoomOutBtn" type="button" title="Thu nhỏ (Ctrl + −)" aria-label="Thu nhỏ">
-        <i class="fa-solid fa-minus" aria-hidden="true"></i>
-    </button>
-    <button class="zoom-value-badge" id="zoomFitBtn" type="button" title="Click để Xem toàn cảnh tổng thể (Phím F)" aria-label="Xem toàn cảnh tổng thể">
-        <i class="fa-solid fa-expand" aria-hidden="true"></i>
-        <span id="zoomPercentage">100%</span>
-    </button>
-    <button class="zoom-ctrl-btn" id="zoomInBtn" type="button" title="Phóng to (Ctrl + +)" aria-label="Phóng to">
-        <i class="fa-solid fa-plus" aria-hidden="true"></i>
-    </button>
-    <div class="zoom-ctrl-divider"></div>
-    <button class="zoom-ctrl-btn" id="zoomResetBtn" type="button" title="Kích thước gốc 100% (Phím 0)" aria-label="Kích thước 100%">
-        <span>1:1</span>
-    </button>
-    <button class="zoom-ctrl-btn" id="zoomFitWidthBtn" type="button" title="Vừa chiều rộng màn hình" aria-label="Vừa chiều rộng">
-        <i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i>
-    </button>
-</div>
-
-<script>
     /* ============================================================== */
     /* INTERACTIVE ZOOM & FIT-TO-SCREEN ENGINE                        */
     /* ============================================================== */
@@ -2826,7 +2800,35 @@
         window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
     }
 
-    function initZoomController() {
+    function initAppEvents() {
+        // Sidebar button events
+        document.getElementById('railToggleBtn')?.addEventListener('click', toggleSidebar);
+        document.getElementById('railLegalBtn')?.addEventListener('click', () => {
+            openSidebar();
+            switchTab('tabLegal');
+        });
+        document.getElementById('railAbbrBtn')?.addEventListener('click', () => {
+            openSidebar();
+            switchTab('tabAbbr');
+        });
+        document.getElementById('railLegendBtn')?.addEventListener('click', () => {
+            openSidebar();
+            switchTab('tabLegend');
+        });
+        document.getElementById('sidebarCloseBtn')?.addEventListener('click', closeSidebar);
+        document.getElementById('sidebarBackdrop')?.addEventListener('click', closeSidebar);
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeSidebar();
+        });
+
+        // Tab subpanel buttons
+        document.querySelectorAll('.sidebar-subtab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.dataset.tab) switchTab(btn.dataset.tab);
+            });
+        });
+
+        // Zoom controller buttons
         document.getElementById('zoomInBtn')?.addEventListener('click', zoomIn);
         document.getElementById('zoomOutBtn')?.addEventListener('click', zoomOut);
         document.getElementById('zoomResetBtn')?.addEventListener('click', zoomReset);
@@ -2863,9 +2865,9 @@
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initZoomController);
+        document.addEventListener('DOMContentLoaded', initAppEvents);
     } else {
-        initZoomController();
+        initAppEvents();
     }
 </script>
 
