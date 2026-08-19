@@ -1248,11 +1248,11 @@
 .internal-iz-drawer__body {
     flex: 1 1 auto;
     overflow-y: auto;
-    padding: 20px;
+    padding: var(--space-4) var(--space-5);
 }
 .internal-iz-drawer__form {
     display: grid;
-    gap: 16px;
+    gap: var(--space-2);
 }
 
 .internal-iz-drawer .iz-form-grid {
@@ -1306,7 +1306,7 @@
 .internal-iz-drawer .iz-section-divider {
     height: 1px;
     background: var(--panel-border);
-    margin: 4px 0;
+    margin: 0;
     border: none;
     width: 100%;
 }
@@ -1323,7 +1323,7 @@
 .internal-iz-drawer .iz-doc-list {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--space-2);
     width: 100%;
 }
 
@@ -1336,7 +1336,7 @@
 
 .internal-iz-drawer .iz-doc-item + .iz-doc-item,
 .internal-iz-drawer #internalIndustrialZoneCustomDocsContainer > .iz-doc-item {
-    padding-top: 14px;
+    padding-top: var(--space-2);
     border-top: 1px solid var(--panel-border);
 }
 
@@ -1507,13 +1507,13 @@
 
 .internal-iz-drawer .iz-related-content {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-2);
 }
 
 .internal-iz-drawer .iz-related-section {
     display: grid;
-    gap: var(--space-2);
-    padding: var(--space-3) 0;
+    gap: var(--space-1);
+    padding: var(--space-2) 0;
     border-top: 1px solid var(--panel-border);
 }
 

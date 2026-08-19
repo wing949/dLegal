@@ -820,6 +820,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Responsive giữ hai control cùng một hàng. Đã kiểm tra trực quan local tại `1366px`, `390px` và `360px`: không tràn ngang, hai control cùng trục; tại `360px`, URL còn `149px`, control tệp `114px` và toàn hàng vẫn vừa. Cache-buster: `90-internal-directory.css?v=20260819-03`, `internal-data.js?v=20260819-04`.
 - Regression: `test:internal-industrial-zones`, `test:internal-data`, `test:industrial-zones-mobile`, `test:ui-state`, `test:ui-design`, UTF-8 và `git diff --check`.
 
+## 91. Thu gọn nhịp dọc drawer KCN/CCN (20/08/2026)
+
+- Drawer **Chỉnh sửa KCN/CCN** giảm khoảng hở cộng dồn giữa hàng nhận diện, line phân cách, tiêu đề hồ sơ, hai hồ sơ quy hoạch và ba vùng thông tin liên quan. Mọi khoảng cách dùng token `4/8/16px`; line phân cách vẫn giữ nguyên để cấu trúc dễ quét.
+- Footer vẫn neo cuối drawer để thao tác Lưu/Hủy luôn sẵn có; không đổi typography, vùng chọn tệp/link, dữ liệu, upload hay hành vi lưu. Cache-buster: `90-internal-directory.css?v=20260820-01`.
+
 
 
 

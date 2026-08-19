@@ -129,7 +129,7 @@ for (const assetPath of [
 ]) {
     const escapedPath = assetPath.replace(/[.]/g, '[.]');
     const cachePattern = assetPath === 'assets/css/90-internal-directory.css'
-        ? `${escapedPath}[?]v=202608(?:18-(?:14|25)|19-0[123])`
+        ? `${escapedPath}[?]v=202608(?:18-(?:14|25)|19-0[1234]|20-01)`
         : assetPath === 'assets/css/00-base.css'
             ? `${escapedPath}[?]v=202608(?:18-01|19-01)`
             : assetPath === 'assets/css/60-mobile.css'
