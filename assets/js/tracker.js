@@ -10834,17 +10834,14 @@ function renderProjectWorkItemOrganizationOptions(organizations) {
     return organizations.map(organization => `<option value="${escapeHtml(organization.id)}" data-org-name="${escapeHtml(organization.name)}">${escapeHtml(organization.name)}${organization.type ? ` · ${escapeHtml(organization.type)}` : ''}</option>`).join('');
 }
 
-function renderProjectWorkItemCounterpartyField(organizationOptions, mode, options = {}) {
+function renderProjectWorkItemCounterpartyField(organizationOptions, mode) {
     const labelId = `pwiCounterpartyLabel_${String(mode || 'document').replace(/[^A-Za-z0-9_-]/g, '_')}`;
-    const label = String(options.label || 'Cơ quan/đối tác').trim();
-    const hint = String(options.hint || '').trim();
-    const fieldClass = options.wide ? ' pwi-field--wide' : '';
-    return `<div class="pwi-field${fieldClass}" role="group" aria-labelledby="${labelId}"><span id="${labelId}">${escapeHtml(label)}</span><span class="pwi-input-with-action">
+    return `<div class="pwi-field" role="group" aria-labelledby="${labelId}"><span id="${labelId}">Cơ quan/đối tác</span><span class="pwi-input-with-action">
         <select name="counterpartyOrganizationId" onchange="syncProjectWorkItemCounterparty(this)" aria-labelledby="${labelId}">
             <option value="">Chọn từ danh bạ</option>${organizationOptions}
         </select>
-        <button type="button" class="pwi-icon-button" onclick="openProjectWorkItemOrganizationCreate(this.form)" title="Thêm mới vào danh bạ" aria-label="Thêm mới ${escapeHtml(label.toLocaleLowerCase('vi-VN'))} vào danh bạ"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
-    </span>${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</div>`;
+        <button type="button" class="pwi-icon-button" onclick="openProjectWorkItemOrganizationCreate(this.form)" title="Thêm mới vào danh bạ" aria-label="Thêm mới cơ quan hoặc đối tác vào danh bạ"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+    </span></div>`;
 }
 
 function renderProjectWorkItemDocumentForm(target, record, history, mode) {
@@ -10863,11 +10860,6 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
         if (!eligibility.eligible) return '';
         const revisionId = String(eligibility.revision.id);
         const revisionLabel = `R${Number(eligibility.revision.revisionNo)}`;
-        const participationField = renderProjectWorkItemCounterpartyField(organizationOptions, mode, {
-            wide: true,
-            label: 'Đơn vị tham gia / tư vấn',
-            hint: 'Chọn đơn vị thẩm tra, môi trường/IRC/ERC, khảo sát địa chất, PCCC hoặc đối tác thực hiện. Dự án được liên kết tự động với đơn vị đã chọn.'
-        });
         return `
             <form class="pwi-form pwi-result-form" onsubmit="submitProjectWorkItemDocument(event)">
                 <input type="hidden" name="purpose" value="final_result">
@@ -10879,7 +10871,6 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                 </div>
                 <div class="pwi-form-grid">
                     <label class="pwi-field pwi-field--wide"><span>Tiêu đề / trích yếu kết quả <em>*</em></span><input name="subject" required maxlength="300" placeholder="Ví dụ: Quyết định phê duyệt Quy hoạch 1/500"></label>
-                    ${participationField}
                     <label class="pwi-field pwi-field--wide">
                         <span>File kết quả</span>
                         <span class="tracker-file-input-control">
@@ -10897,6 +10888,7 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                     <summary><span>Thông tin văn bản</span><small>Không bắt buộc</small></summary>
                     <div class="pwi-form-grid">
                         <label class="pwi-field"><span>Số, ký hiệu</span><input name="number" maxlength="120" placeholder="Ví dụ: 123/QĐ-UBND"></label>
+                        ${counterpartyField}
                         <label class="pwi-field"><span>Ngày nhận</span><input name="receivedDate" type="date"></label>
                         <label class="pwi-field"><span>Ngày ban hành</span><input name="issueDate" type="date"></label>
                         <label class="pwi-field pwi-field--wide"><span>Phản hồi văn bản</span><select name="repliesToDocumentId"><option value="">Không liên kết</option>${documents.filter(documentItem => documentItem.direction !== 'none').map(documentItem => `<option value="${escapeHtml(documentItem.id || '')}">${escapeHtml(documentItem.number || documentItem.subject || 'Văn bản')}</option>`).join('')}</select></label>

@@ -97,14 +97,11 @@ function testCertificateCodeCompatibility() {
     );
 }
 
-function testProjectParticipationResultUi() {
+function testProjectParticipationPickerUi() {
     const source = readUtf8('assets/js/tracker.js');
-    const participationFieldIndex = source.indexOf("label: 'Đơn vị tham gia / tư vấn'");
-    const optionalDetailsIndex = source.indexOf('<details class="pwi-result-optional">', participationFieldIndex);
-    assert.notEqual(participationFieldIndex, -1, 'Biểu mẫu Kết quả phải hiển thị trực tiếp trường Đơn vị tham gia / tư vấn.');
-    assert.match(source, /Dự án được liên kết tự động với đơn vị đã chọn[.]/, 'Trường tham gia phải giải thích rõ cách hệ thống tính dự án liên kết.');
+    assert.match(source, /<select name="counterpartyOrganizationId"/, 'Hồ sơ Văn bản/Kết quả phải giữ một dropdown Cơ quan/đối tác dùng chung.');
     assert.match(source, /pccc_consultant: 'Tư vấn PCCC'/, 'Danh sách chọn đầu việc phải hiển thị nhãn Tư vấn PCCC.');
-    assert.ok(optionalDetailsIndex > participationFieldIndex, 'Trường Đơn vị tham gia / tư vấn không được đặt trong vùng Thông tin văn bản thu gọn.');
+    assert.doesNotMatch(source, /Đơn vị tham gia \/ tư vấn/, 'Không tạo dropdown liên kết trùng với Cơ quan/đối tác hiện có.');
 }
 
 async function testGeologicalSurveyTypeLabel() {
@@ -167,7 +164,7 @@ async function testGeologicalSurveyTypeLabel() {
 async function run() {
     await testGeologicalSurveyTypeLabel();
     testCertificateCodeCompatibility();
-    testProjectParticipationResultUi();
+    testProjectParticipationPickerUi();
     console.log('PASS internal data compatibility');
 }
 
