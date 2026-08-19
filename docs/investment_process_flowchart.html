@@ -164,12 +164,12 @@
         }
 
         .sidebar-content {
-            padding: 18px 16px 20px 16px;
+            padding: 18px 16px 18px 16px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            flex: 1;
-            gap: 16px;
+            height: calc(100% - 32px);
+            box-sizing: border-box;
         }
 
         .sidebar-title-box h1 {
@@ -322,6 +322,12 @@
             font-weight: 700;
             flex-shrink: 0;
             margin-top: 2px;
+        }
+
+        .sidebar-bottom-block {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
 
         /* Sidebar Buttons */
@@ -850,16 +856,18 @@
                     </div>
                 </div>
 
-                <!-- Action Toolbar -->
-                <div class="sidebar-toolbar">
-                    <button class="action-btn action-primary" onclick="window.print()">🖨️ In / Xuất PDF 1 Trang</button>
-                    <button class="action-btn" onclick="exportSVG()">📥 Tải Vector SVG</button>
-                    <button class="action-btn" onclick="toggleTheme()">🌓 Đổi Giao Diện</button>
-                </div>
+                <!-- Action Toolbar & Copyright Group -->
+                <div class="sidebar-bottom-block">
+                    <div class="sidebar-toolbar">
+                        <button class="action-btn action-primary" onclick="window.print()">🖨️ In / Xuất PDF 1 Trang</button>
+                        <button class="action-btn" onclick="exportSVG()">📥 Tải Vector SVG</button>
+                        <button class="action-btn" onclick="toggleTheme()">🌓 Đổi Giao Diện</button>
+                    </div>
 
-                <div class="sidebar-copyright">
-                    Hệ thống Quản lý Pháp lý Dự án ĐTXD<br>
-                    Bản quyền © 2026 DLegal Architecture
+                    <div class="sidebar-copyright">
+                        Hệ thống Quản lý Pháp lý Dự án ĐTXD<br>
+                        Bản quyền © 2026 DLegal Architecture
+                    </div>
                 </div>
             </div>
         </aside>
