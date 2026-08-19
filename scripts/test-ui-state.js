@@ -138,7 +138,9 @@ for (const assetPath of [
                     ? `${escapedPath}[?]v=20260818-03|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                 : assetPath === 'assets/css/10-tracker.css'
                     ? `${escapedPath}[?]v=202608(?:18-(?:06|07)|19-01)|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
-                    : `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-01)`;
+                    : assetPath === 'assets/css/90-project-workflow.css'
+                        ? `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-0[12])`
+                        : `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-01)`;
     assert.match(appHtml, new RegExp(cachePattern), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }
 assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=20260818-(?:13|19)/, 'internal-data.js phải tăng phiên bản cache khi đổi thứ tự tab Dữ liệu nội bộ.');

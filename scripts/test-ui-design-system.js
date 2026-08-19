@@ -212,6 +212,7 @@ assert(/\.auth-toast\s*\{[^}]*border-radius:\s*var\(--radius-card\);[^}]*box-sha
 assert(/\.tracker-kpi-card\s*\{[^}]*border-radius:\s*var\(--radius-card\);[^}]*box-shadow:\s*var\(--shadow-sm\);/s.test(trackerVisualCss), 'Dashboard: KPI card phải dùng card/elevation chuẩn.');
 assert(/\.internal-directory-card\s*\{[^}]*border-radius:\s*var\(--radius-card\);[^}]*box-shadow:\s*var\(--shadow-sm\);/s.test(internalVisualCss), 'Dữ liệu nội bộ: card phải dùng card/elevation chuẩn.');
 assert(/\.pwi-toast\s*\{[^}]*border-radius:\s*var\(--radius-card\);[^}]*box-shadow:\s*var\(--shadow-md\);/s.test(projectWorkflowVisualCss), 'Chi tiết dự án: toast phải dùng elevation chuẩn.');
+assert(/\.pwi-work-title-cell strong\s*\{[^}]*font-weight:\s*var\(--font-weight-regular\);/s.test(projectWorkflowVisualCss), 'Chi tiết dự án: tên đầu việc phải dùng trọng số chữ thường để ưu tiên khả năng đọc.');
 
 const appHtml = sources.get('app.html');
 assert(

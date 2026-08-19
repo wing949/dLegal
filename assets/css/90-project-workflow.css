@@ -402,7 +402,7 @@
     display: block;
     color: var(--text-primary);
     font-size: var(--font-size-base);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-regular);
     line-height: var(--line-height-body);
     overflow-wrap: anywhere;
 }
