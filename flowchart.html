@@ -380,43 +380,48 @@
             color: #93c5fd;
         }
 
-        .meta-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
+        .legal-framework-list {
             display: flex;
             flex-direction: column;
             gap: 8px;
         }
 
-        .meta-list li {
+        .legal-framework-item {
             position: relative;
             padding-left: 14px;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: var(--text-primary);
-            line-height: 1.4;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
             text-align: left;
         }
 
-        .meta-list li::before {
+        .legal-framework-item::before {
             content: "•";
             position: absolute;
-            left: 2px;
-            top: 0;
+            left: 0;
+            top: -1px;
             color: var(--accent-blue);
             font-weight: 800;
             font-size: 13px;
-            line-height: 1.4;
+            line-height: 1.2;
         }
 
-        .meta-list li small {
-            display: block;
+        .legal-item-title {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.35;
+            margin: 0;
+            padding: 0;
+            text-align: left;
+        }
+
+        .legal-item-sub {
             font-size: 10.5px;
             font-weight: 400;
             color: var(--text-muted);
-            line-height: 1.35;
-            margin: 1px 0 0 0;
+            line-height: 1.3;
+            margin: 0;
             padding: 0;
             text-align: left;
         }
@@ -519,7 +524,7 @@
         .step-meta-item::before {
             content: "•";
             position: absolute;
-            left: 2px;
+            left: 0;
             top: -1px;
             color: var(--accent-blue);
             font-weight: 800;
@@ -1551,21 +1556,45 @@
                     <div class="txt-cn-sub">法定审批时限与法规依据解析</div>
                 </div>
 
-                <!-- Core Laws (No Emojis) -->
+                <!-- Core Laws (No Emojis, Pixel-Perfect Left Alignment) -->
                 <div class="sidebar-legal-section">
                     <div class="sidebar-section-title">
                         <span>Hệ thống Văn bản quy phạm pháp luật • Regulatory Framework • 法律法规体系</span>
                     </div>
-                    <ul class="meta-list">
-                        <li>Luật Đầu tư số 143/2025/QH15<small>Investment Law No. 143 • 投资法143号</small></li>
-                        <li>Luật Xây dựng số 135/2025/QH15<small>Construction Law No. 135 • 建设法135号</small></li>
-                        <li>Luật Quy hoạch đô thị &amp; nông thôn số 47/2024/QH15<small>Planning Law No. 47 • 规划法47号</small></li>
-                        <li>Luật Bảo vệ Môi trường số 72/2020/QH14<small>Env Protection Law No. 72 • 环保法72号</small></li>
-                        <li>Luật PCCC số 55/2024/QH15<small>Fire Safety Law No. 55 • 消防法55号</small></li>
-                        <li>Nghị định 217/2026/NĐ-CP (QLDA &amp; Thẩm định)<small>Decree 217 (Project Mgmt) • 第217号令</small></li>
-                        <li>Nghị định 105/2025/NĐ-CP (Thẩm duyệt PCCC)<small>Decree 105 (Fire Safety) • 第105号令</small></li>
-                        <li>Nghị định 207/2026/NĐ-CP (Kiểm tra nghiệm thu)<small>Decree 207 (Acceptance) • 第207号令</small></li>
-                    </ul>
+                    <div class="legal-framework-list">
+                        <div class="legal-framework-item">
+                            <div class="legal-item-title">Luật Đầu tư số 143/2025/QH15</div>
+                            <div class="legal-item-sub">Investment Law No. 143 • 投资法143号</div>
+                        </div>
+                        <div class="legal-framework-item">
+                            <div class="legal-item-title">Luật Xây dựng số 135/2025/QH15</div>
+                            <div class="legal-item-sub">Construction Law No. 135 • 建设法135号</div>
+                        </div>
+                        <div class="legal-framework-item">
+                            <div class="legal-item-title">Luật Quy hoạch đô thị &amp; nông thôn số 47/2024/QH15</div>
+                            <div class="legal-item-sub">Planning Law No. 47 • 规划法47号</div>
+                        </div>
+                        <div class="legal-framework-item">
+                            <div class="legal-item-title">Luật Bảo vệ Môi trường số 72/2020/QH14</div>
+                            <div class="legal-item-sub">Env Protection Law No. 72 • 环保法72号</div>
+                        </div>
+                        <div class="legal-framework-item">
+                            <div class="legal-item-title">Luật PCCC số 55/2024/QH15</div>
+                            <div class="legal-item-sub">Fire Safety Law No. 55 • 消防法55号</div>
+                        </div>
+                        <div class="legal-framework-item">
+                            <div class="legal-item-title">Nghị định 217/2026/NĐ-CP (QLDA &amp; Thẩm định)</div>
+                            <div class="legal-item-sub">Decree 217 (Project Mgmt) • 第217号令</div>
+                        </div>
+                        <div class="legal-framework-item">
+                            <div class="legal-item-title">Nghị định 105/2025/NĐ-CP (Thẩm duyệt PCCC)</div>
+                            <div class="legal-item-sub">Decree 105 (Fire Safety) • 第105号令</div>
+                        </div>
+                        <div class="legal-framework-item">
+                            <div class="legal-item-title">Nghị định 207/2026/NĐ-CP (Kiểm tra nghiệm thu)</div>
+                            <div class="legal-item-sub">Decree 207 (Acceptance) • 第207号令</div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Step-by-Step Statutory Time Regulations (Clean Trilingual, No Emojis) -->
