@@ -108,17 +108,19 @@
 
         .dlegal-flowchart-app {
             width: 100%;
-            padding: 16px 5px 24px 5px;
+            padding: 16px 16px 24px 16px;
             overflow-x: auto;
+            box-sizing: border-box;
         }
 
-        /* 2-Column Poster Layout: Left Sidebar (280px) + Gap (16px) + Right Full-Bleed SVG (1520px) = 1816px */
+        /* 2-Column Poster Layout: Left Sidebar (280px) + Gap (16px) + Right Scalable SVG (flex: 1) */
         .flowchart-layout-wrapper {
             display: flex;
             align-items: flex-start;
             gap: 16px;
-            width: fit-content;
+            width: 100%;
             margin: 0;
+            box-sizing: border-box;
         }
 
         /* ============================================================== */
@@ -140,8 +142,8 @@
         }
 
         .diagram-container {
-            width: 1520px;
-            flex-shrink: 0;
+            flex: 1;
+            min-width: 0;
             background: var(--container-bg);
             border: 1.5px solid var(--panel-border);
             border-radius: var(--radius-card);
@@ -381,10 +383,10 @@
             margin-top: 4px;
         }
 
-        /* Diagram Container: 100% Full Bleed 1520px Edge-to-Edge */
+        /* Diagram Container: 100% Full Bleed Responsive Edge-to-Edge */
         .diagram-container {
-            width: 1520px;
-            flex-shrink: 0;
+            flex: 1;
+            min-width: 0;
             background: var(--container-bg);
             border: 1.5px solid var(--panel-border);
             border-radius: var(--radius-card);
@@ -395,8 +397,8 @@
         svg.flowchart-svg {
             display: block;
             margin: 0;
-            width: 1520px;
-            height: 3380px;
+            width: 100%;
+            height: auto;
         }
 
         /* ============================================================== */
@@ -1475,18 +1477,18 @@
                         </div>
                         <div class="dlegal-card-body">
                             <div class="fo-item">
-                                <div class="txt-vi"><span class="bullet">•</span><strong>Cơ quan thẩm định (Dự án PL III):</strong> Cục Cảnh sát PCCC (C07) / Phòng PC07 Công an</div>
-                                <div class="txt-en"><span class="bullet">•</span><strong>State Authority (Appx III):</strong> Police Fire &amp; Rescue Dept (C07 / PC07)</div>
-                                <div class="txt-cn"><span class="bullet">•</span><strong>官方审查机关 (附录III):</strong> 公安部消防局 (C07) / 省级公安消防处 (PC07)</div>
+                                <div class="txt-vi"><span class="bullet">•</span><strong>Cơ quan thẩm định (PL III):</strong> Cục CS PCCC (C07) / PC07 Công an tỉnh</div>
+                                <div class="txt-en"><span class="bullet">•</span><strong>Appraisal Authority (Appx III):</strong> Police Fire &amp; Rescue (C07 / PC07)</div>
+                                <div class="txt-cn"><span class="bullet">•</span><strong>审查机关 (附录III):</strong> 公安部消防局 (C07) / 省级消防处 (PC07)</div>
                             </div>
                             <div class="fo-item">
-                                <div class="txt-vi"><span class="bullet">•</span><strong>Chủ đầu tư tự thẩm định:</strong> Dự án ngoài PL III, CĐT tự thẩm định (Điều 17 Luật 55 &amp; Điều 8 NĐ 105)</div>
-                                <div class="txt-en"><span class="bullet">•</span><strong>Owner Self-Appraisal:</strong> Projects outside Appx III, Owner self-appraises (Art. 17 Law 55 &amp; Art. 8 Dec. 105)</div>
-                                <div class="txt-cn"><span class="bullet">•</span><strong>业主自主审查:</strong> 非附录III项目，由业主依法自行审查 (第55号法第17条及第105号第8条)</div>
+                                <div class="txt-vi"><span class="bullet">•</span><strong>CĐT tự thẩm định:</strong> Dự án ngoài PL III, CĐT tự thẩm định (Đ.17 Luật 55 &amp; Đ.8 NĐ 105)</div>
+                                <div class="txt-en"><span class="bullet">•</span><strong>Owner Self-Appraisal:</strong> Outside Appx III, Owner self-appraises (Art. 17 Law 55)</div>
+                                <div class="txt-cn"><span class="bullet">•</span><strong>业主自主审查:</strong> 附录III以外项目，由业主依法自行审查 (第55号法第17条)</div>
                             </div>
                             <div class="fo-item">
-                                <div class="txt-vi"><span class="bullet">•</span><strong>Pháp lý:</strong> NĐ 105/2025/NĐ-CP (Mẫu PC11) &amp; Luật PCCC và CNCH 55/2024/QH15</div>
-                                <div class="txt-en"><span class="bullet">•</span><strong>Legal:</strong> Decree 105/2025/ND-CP (Form PC11) &amp; Fire Safety &amp; Rescue Law 55/2024</div>
+                                <div class="txt-vi"><span class="bullet">•</span><strong>Căn cứ pháp lý:</strong> Nghị định 105/2025/NĐ-CP (Mẫu PC11) &amp; Luật PCCC 55/2024</div>
+                                <div class="txt-en"><span class="bullet">•</span><strong>Legal Basis:</strong> Decree 105/2025/ND-CP (Form PC11) &amp; Fire Safety Law 55/2024</div>
                                 <div class="txt-cn"><span class="bullet">•</span><strong>法规依据:</strong> 第105/2025号议定 (表格PC11) 及《消防与救援法》55/2024</div>
                             </div>
                         </div>
