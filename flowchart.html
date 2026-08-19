@@ -409,6 +409,12 @@
             gap: 8px;
         }
 
+        .step-timeline-title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
         .step-timeline-title {
             font-size: 12px;
             font-weight: 700;
@@ -418,6 +424,13 @@
 
         [data-theme="dark"] .step-timeline-title {
             color: #93c5fd;
+        }
+
+        .step-timeline-sub {
+            font-size: 10.5px;
+            font-weight: 500;
+            color: var(--text-muted);
+            line-height: 1.3;
         }
 
         .step-timeline-badge {
@@ -442,10 +455,22 @@
         .step-timeline-meta {
             display: flex;
             flex-direction: column;
-            gap: 3px;
+            gap: 4px;
             font-size: 11px;
             color: var(--text-secondary);
             line-height: 1.35;
+        }
+
+        .step-timeline-meta-row {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .step-timeline-meta-sub {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            line-height: 1.3;
         }
 
         .step-timeline-meta strong {
@@ -1464,118 +1489,208 @@
                     </ul>
                 </div>
 
-                <!-- Step-by-Step Statutory Time Regulations -->
+                <!-- Step-by-Step Statutory Time Regulations (Trilingual) -->
                 <div class="sidebar-section-title">
-                    <span>⏱️ Quy định thời gian từng bước thủ tục</span>
+                    <span>⏱️ Quy định thời gian từng bước thủ tục • Statutory Timelines • 法定时限</span>
                 </div>
                 <div class="step-timeline-list">
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
-                            <span class="step-timeline-title">Chấp thuận chủ trương đầu tư</span>
+                            <div class="step-timeline-title-group">
+                                <span class="step-timeline-title">Chấp thuận chủ trương đầu tư</span>
+                                <span class="step-timeline-sub">In-Principle Investment Approval • 投资主张批复</span>
+                            </div>
                             <span class="step-timeline-badge">15 – 30 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div><strong>Cơ quan:</strong> UBND cấp tỉnh / Thủ tướng Chính phủ</div>
-                            <div><strong>Căn cứ:</strong> Điều 33–36 Luật Đầu tư 2020/2025</div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">🏛️ Thẩm quyền / Authority / 审批权限:</span>
+                                <span class="step-timeline-meta-sub">UBND cấp tỉnh / Thủ tướng Chính phủ • Provincial PC / Prime Minister • 省级人委会 / 政府总理</span>
+                            </div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
+                                <span class="step-timeline-meta-sub">Điều 33–36 Luật Đầu tư số 143/2025/QH15 • Articles 33–36 Investment Law 143 • 投资法第143/2025号第33-36条</span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
-                            <span class="step-timeline-title">Bước 1: Cấp GCN ĐKĐT (IRC), ERC &amp; Đất đai</span>
+                            <div class="step-timeline-title-group">
+                                <span class="step-timeline-title">Bước 1: Cấp GCN ĐKĐT (IRC), ERC &amp; Đất đai</span>
+                                <span class="step-timeline-sub">Step 1: Investment Reg. (IRC), ERC &amp; Land Lease • 办理IRC、ERC与土地手续</span>
+                            </div>
                             <span class="step-timeline-badge">45 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div><strong>Cơ quan:</strong> Ban Quản lý KCN / Sở KH&amp;ĐT, Phòng ĐKKD</div>
-                            <div><strong>Căn cứ:</strong> Điều 38 Luật Đầu tư (15 ngày), Điều 26 Luật Doanh nghiệp (03 ngày)</div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审批机构:</span>
+                                <span class="step-timeline-meta-sub">BQL KCN (trong KCN) / Sở KH&amp;ĐT (ngoài KCN), Phòng ĐKKD • IP Authority / DPI, Business Reg. Office • 工业区管委会 / 计划投资厅, 企业登记处</span>
+                            </div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
+                                <span class="step-timeline-meta-sub">Điều 38 Luật Đầu tư (15 ngày), Điều 26 Luật Doanh nghiệp (03 ngày) • Art. 38 Inv. Law (15d), Art. 26 Ent. Law (3d) • 投资法第38条(15天), 企业法第26条(3天)</span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
-                            <span class="step-timeline-title">Bước 2: Phê duyệt Quy hoạch chi tiết 1/500</span>
+                            <div class="step-timeline-title-group">
+                                <span class="step-timeline-title">Bước 2: Phê duyệt Quy hoạch chi tiết 1/500</span>
+                                <span class="step-timeline-sub">Step 2: 1/500 Detailed Plan / Master Layout Approval • 1/500详细规划审批或总平批准</span>
+                            </div>
                             <span class="step-timeline-badge">45 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div><strong>Cơ quan:</strong> UBND cấp huyện / Ban Quản lý KCN / Sở Xây dựng</div>
-                            <div><strong>Căn cứ:</strong> Luật Quy hoạch 2024 &amp; Luật Xây dựng 2025</div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审批机构:</span>
+                                <span class="step-timeline-meta-sub">BQL KCN / UBND cấp huyện / Sở Xây dựng • IP Authority / District PC / DOC • 工业区管委会 / 县级人委会 / 建设厅</span>
+                            </div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
+                                <span class="step-timeline-meta-sub">Luật Quy hoạch ĐTTN số 47/2024/QH15 &amp; Luật Xây dựng số 135/2025/QH15 • Planning Law 47 &amp; Construction Law 135 • 城乡规划法47号与建设法135号</span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
-                            <span class="step-timeline-title">Bước 3: Thỏa thuận đấu nối hạ tầng kỹ thuật</span>
+                            <div class="step-timeline-title-group">
+                                <span class="step-timeline-title">Bước 3: Thỏa thuận đấu nối hạ tầng kỹ thuật</span>
+                                <span class="step-timeline-sub">Step 3: Technical Infrastructure Connection Agreements • 签订公用与市政基础设施接驳协议</span>
+                            </div>
                             <span class="step-timeline-badge">30 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div><strong>Cơ quan:</strong> Đơn vị phát triển hạ tầng KCN &amp; Cấp điện/nước</div>
-                            <div><strong>Căn cứ:</strong> QCVN 07 &amp; Quy định thỏa thuận kỹ thuật hạ tầng</div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 办理单位:</span>
+                                <span class="step-timeline-meta-sub">Công ty phát triển hạ tầng KCN, EVN, Đơn vị cấp thoát nước • IP Infrastructure Developer, EVN Power, Water Supply Co. • 工业区基础设施开发商、电力公司、供排水公司</span>
+                            </div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 依据标准:</span>
+                                <span class="step-timeline-meta-sub">Quy chuẩn kỹ thuật QCVN 07 &amp; Hợp đồng thuê lại đất KCN • National Technical Reg. QCVN 07 &amp; Sublease Contract • 国家工程技术规范QCVN 07与土地转租合同</span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
-                            <span class="step-timeline-title">Bước 4: Báo cáo ĐTM / Giấy phép Môi trường (GPMT)</span>
+                            <div class="step-timeline-title-group">
+                                <span class="step-timeline-title">Bước 4: Báo cáo ĐTM / Giấy phép Môi trường (GPMT)</span>
+                                <span class="step-timeline-sub">Step 4: EIA Report Appraisal / Environmental Permit (GPMT) • 环评报告评审 (ĐTM) 或环境许可证 (GPMT)</span>
+                            </div>
                             <span class="step-timeline-badge">45 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div><strong>Cơ quan:</strong> Bộ TN&amp;MT / UBND cấp tỉnh / Sở TN&amp;MT</div>
-                            <div><strong>Căn cứ:</strong> Điều 34, 43 Luật BVMT 2020 &amp; Nghị định 08/2022/NĐ-CP</div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审批机关:</span>
+                                <span class="step-timeline-meta-sub">Bộ TN&amp;MT / UBND cấp tỉnh / Sở TN&amp;MT / BQL KCN • MONRE / Provincial PC / DONRE / IP Authority • 自然资源与环境部 / 省级人委会 / 资源环境厅 / 园区管委会</span>
+                            </div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
+                                <span class="step-timeline-meta-sub">Điều 34, 43 Luật Bảo vệ Môi trường 72/2020 &amp; Nghị định 08/2022/NĐ-CP • Articles 34, 43 Env. Protection Law 72 • 环保法第72号第34、43条与第08/2022号令</span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
-                            <span class="step-timeline-title">Bước 5: Thẩm định BCNCKT / Thiết kế cơ sở (TKCS)</span>
+                            <div class="step-timeline-title-group">
+                                <span class="step-timeline-title">Bước 5: Thẩm định BCNCKT / Thiết kế cơ sở (TKCS)</span>
+                                <span class="step-timeline-sub">Step 5: FS &amp; Basic Design Appraisal • 可研报告 (FS) 与基础设计 (TKCS) 审查评估</span>
+                            </div>
                             <span class="step-timeline-badge">35 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div><strong>Cơ quan:</strong> Sở Xây dựng / Ban Quản lý KCN thẩm định</div>
-                            <div><strong>Căn cứ:</strong> Điều 58 Luật Xây dựng &amp; Nghị định 217/2026/NĐ-CP</div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审查机构:</span>
+                                <span class="step-timeline-meta-sub">Sở Xây dựng chuyên ngành / Ban Quản lý KCN • Specialized DOC / IP Authority • 建设厅专业管理部门 / 工业区管委会</span>
+                            </div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
+                                <span class="step-timeline-meta-sub">Điều 58 Luật Xây dựng số 135/2025/QH15 &amp; Nghị định 217/2026/NĐ-CP • Art. 58 Construction Law 135 &amp; Decree 217 • 建设法第135号第58条与第217/2026号令</span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
-                            <span class="step-timeline-title">Bước 6: Thẩm duyệt thiết kế PCCC</span>
+                            <div class="step-timeline-title-group">
+                                <span class="step-timeline-title">Bước 6: Thẩm duyệt thiết kế PCCC</span>
+                                <span class="step-timeline-sub">Step 6: Fire Safety Design Approval (PCCC) • 消防设计审查与批准 (PCCC)</span>
+                            </div>
                             <span class="step-timeline-badge">20 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div><strong>Cơ quan:</strong> Phòng Cảnh sát PCCC &amp; CNCH Công an cấp tỉnh</div>
-                            <div><strong>Căn cứ:</strong> Luật PCCC 2024 &amp; Nghị định 105/2025/NĐ-CP</div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审查机关:</span>
+                                <span class="step-timeline-meta-sub">Cục Cảnh sát PCCC (Bộ Công an) / Phòng Cảnh sát PCCC (PC07) tỉnh • Fire Safety Police Dept (Ministry of Public Security / PC07) • 公安部消防局 / 省级公安厅消防处</span>
+                            </div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
+                                <span class="step-timeline-meta-sub">Luật PCCC số 55/2024/QH15 &amp; Nghị định 105/2025/NĐ-CP • Fire Safety Law 55 &amp; Decree 105 • 消防法第55/2024号与第105/2025号令</span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
-                            <span class="step-timeline-title">Bước 7: Thẩm tra &amp; Thẩm định TKBVTC</span>
+                            <div class="step-timeline-title-group">
+                                <span class="step-timeline-title">Bước 7: Thẩm tra &amp; Thẩm định TKBVTC</span>
+                                <span class="step-timeline-sub">Step 7: Shop Drawing Review &amp; Approval • 施工图设计 (TKBVTC) 审查与业主批准</span>
+                            </div>
                             <span class="step-timeline-badge">30 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div><strong>Cơ quan:</strong> Tư vấn thẩm tra độc lập &amp; Chủ đầu tư phê duyệt</div>
-                            <div><strong>Căn cứ:</strong> Điều 82, 83 Luật Xây dựng 2025</div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 实施主体:</span>
+                                <span class="step-timeline-meta-sub">Tư vấn thẩm tra độc lập đủ năng lực &amp; Chủ đầu tư phê duyệt • Independent Review Consultant &amp; Owner Approval • 具备资质的独立审查咨询机构与业主批准</span>
+                            </div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
+                                <span class="step-timeline-meta-sub">Điều 82, 83 Luật Xây dựng số 135/2025/QH15 • Articles 82, 83 Construction Law 135 • 建设法第135/2025号第82、83条</span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
-                            <span class="step-timeline-title">Bước 8: Cấp Giấy phép xây dựng (GPXD) &amp; Khởi công</span>
+                            <div class="step-timeline-title-group">
+                                <span class="step-timeline-title">Bước 8: Cấp Giấy phép xây dựng (GPXD) &amp; Khởi công</span>
+                                <span class="step-timeline-sub">Step 8: Construction Permit (GPXD) &amp; Site Commencement • 申领施工许可证 (GPXD) 与工程开工</span>
+                            </div>
                             <span class="step-timeline-badge">15 – 20 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div><strong>Cơ quan:</strong> Ban Quản lý KCN / Sở Xây dựng cấp phép</div>
-                            <div><strong>Căn cứ:</strong> Điều 102 Luật Xây dựng (20 ngày); Thông báo khởi công (03 ngày)</div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审批发证:</span>
+                                <span class="step-timeline-meta-sub">Ban Quản lý KCN / Sở Xây dựng cấp phép • IP Authority / Dept of Construction • 工业区管委会 / 建设厅发证</span>
+                            </div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
+                                <span class="step-timeline-meta-sub">Điều 102 Luật Xây dựng (20 ngày); Thông báo khởi công (03 ngày) • Art. 102 Construction Law (20d); Commencement Notice (3d) • 建设法第102条(20天), 开工通知(3天)</span>
+                            </div>
                         </div>
                     </div>
 
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
-                            <span class="step-timeline-title">Bước 9 &amp; 10: Nghiệm thu hoàn thành, PCCC &amp; Đưa vào SD</span>
+                            <div class="step-timeline-title-group">
+                                <span class="step-timeline-title">Bước 9 &amp; 10: Nghiệm thu hoàn thành, PCCC &amp; Đưa vào SD</span>
+                                <span class="step-timeline-sub">Steps 9 &amp; 10: Completion Acceptance, Fire Clearance &amp; Commissioning • 工程竣工验收、消防验收与正式交付运营</span>
+                            </div>
                             <span class="step-timeline-badge">30 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div><strong>Cơ quan:</strong> Sở Xây dựng / Ban Quản lý KCN, Cảnh sát PCCC</div>
-                            <div><strong>Căn cứ:</strong> Nghị định 207/2026/NĐ-CP &amp; Luật Xây dựng 2025</div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 验收机关:</span>
+                                <span class="step-timeline-meta-sub">Sở Xây dựng / Ban Quản lý KCN, Cảnh sát PCCC (PC07) • Dept of Construction / IP Authority, Fire Police • 建设厅 / 工业区管委会, 消防公安处</span>
+                            </div>
+                            <div class="step-timeline-meta-row">
+                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
+                                <span class="step-timeline-meta-sub">Nghị định 207/2026/NĐ-CP &amp; Luật Xây dựng số 135/2025/QH15 • Decree 207 &amp; Construction Law 135 • 第207/2026号令与建设法135号</span>
+                            </div>
                         </div>
                     </div>
                 </div>
