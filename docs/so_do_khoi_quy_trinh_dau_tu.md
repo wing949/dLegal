@@ -8,7 +8,7 @@
 
 ## 1. Tệp Bản vẽ Trực quan (Interactive & Multilingual Viewer)
 
-- 📂 **Đường dẫn tệp xem trực quan trong thư mục dự án:** [docs/investment_process_flowchart.html](file:///c:/Users/MrChuong/Desktop/AI/dLegal/docs/investment_process_flowchart.html)
+- 📂 **Đường dẫn tệp xem trực quan trong thư mục dự án:** [flowchart.html](file:///c:/Users/TVCHUONG/Desktop/AI/01_Legal/flowchart.html)
 - 📂 **Đường dẫn tệp gốc Artifacts:** [investment_process_flowchart.html](file:///C:/Users/MrChuong/.gemini/antigravity-ide/brain/e3d92b73-3714-4c72-ba9d-8a58c7cc8b28/investment_process_flowchart.html)
 
 **Các tính năng đã được bổ sung & chuẩn hóa:**
