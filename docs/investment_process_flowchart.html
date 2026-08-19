@@ -108,16 +108,16 @@
 
         .dlegal-flowchart-app {
             width: 100%;
-            padding: 16px 20px 24px 20px;
+            padding: 16px 16px 24px 16px;
             overflow-x: auto;
         }
 
-        /* 2-Column Poster Layout: Left Sidebar (280px) + Gap (20px) + Right Full-Bleed SVG (1520px) = 1820px */
+        /* 2-Column Poster Layout: Left Sidebar (280px) + Gap (16px) + Right Full-Bleed SVG (1520px) = 1816px */
         .flowchart-layout-wrapper {
             display: flex;
             align-items: flex-start;
-            gap: 20px;
-            width: 1820px;
+            gap: 16px;
+            width: fit-content;
             margin: 0 auto;
         }
 
@@ -736,8 +736,8 @@
                 overflow: visible !important;
             }
             .dlegal-flowchart-app {
-                width: 1860px !important;
-                padding: 0 20px 24px 20px !important;
+                width: 1816px !important;
+                padding: 16px 16px 24px 16px !important;
                 margin: 0 !important;
                 box-shadow: none !important;
                 border: none !important;
