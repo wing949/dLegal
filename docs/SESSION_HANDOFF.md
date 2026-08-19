@@ -3,7 +3,7 @@
 - Cập nhật: 19/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
-- Sơ đồ quy trình đầu tư (`docs/investment_process_flowchart.html`): Đã hoàn thiện đồng bộ 100% typography 3 ngôn ngữ (VI 12px/13.5px, EN 11px, CN 11px), đồng bộ toàn bộ linewidth của mũi tên (`stroke-width="2"`), điều chỉnh tiêu đề Decision 2 và Decision 3 (2 hàng), bổ sung nhãn chỉ dẫn luồng Môi trường -> GPXD (Bước 4 sang Bước 8), và mở rộng chiều cao toàn bộ các thẻ đảm bảo không gian rộng rãi, thoáng đẹp với khoảng hở 12-14px từ dòng chữ cuối cùng đến viền đáy thẻ.
+- Sơ đồ quy trình đầu tư (`flowchart.html`): Đã đồng bộ giao diện Căn cứ pháp lý & Quy định thời gian (#tabLegal) sang phong cách tinh tế, chuẩn mực: chữ Tiếng Việt in đậm (700), phụ đề Anh - Trung thể hiện dạng dòng phụ màu xám nhẹ được canh lề trái thẳng hàng chuẩn xác với dòng Tiếng Việt phía trên; bổ sung dấu chấm tròn màu xanh thương hiệu (`•`) đồng bộ phía trước Thẩm quyền và Căn cứ pháp lý; loại bỏ viền màu sặc sỡ và icon thừa; đồng thời thu gọn chiều cao đáy sơ đồ SVG xuống 3340px loại bỏ khoảng trắng dư thừa phía dưới W50.
 
 
 ## 1. Cách bắt đầu session mới
@@ -713,6 +713,48 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Mẫu **Lộ trình và biểu mẫu pháp lý** giữ nguyên toàn bộ dữ liệu, revision, thao tác mở rộng/thu gọn, thêm/xóa đầu việc và luồng tệp; chỉ bổ sung scope trình bày `admin-roadmap-view`.
 - Khu vực này dùng nhịp thẻ trắng, viền/bo góc/bóng theo token, thanh revision và thanh lưu tách rõ, bảng có header xanh nhạt, line ngang liên tục và trạng thái mở rộng xanh nhẹ để đồng bộ với màn hình chi tiết dự án.
 - Desktop giữ các ô chỉnh sửa trong bảng; mobile vẫn dùng dạng hàng xếp dọc hiện có, đồng thời loại bỏ tràn ngang ở nhóm nút revision. Cache-buster `admin-governance.js?v=20260817-14`, `auth-portal.css?v=20260818-36`.
+
+## 79. Căn chỉnh bảng Mẫu lộ trình và cột biểu mẫu/tệp (19/08/2026)
+
+- Cột **Biểu mẫu / Tệp** trên Desktop có chiều rộng 340px; nhóm nút thêm/thay tệp được phép xuống dòng khi cần và không còn thanh cuộn ngang nội bộ.
+- Tên đầu việc dùng ô nhập nhiều dòng tự co giãn; trên Desktop hiển thị phẳng như một ô bảng, khi focus vẫn giữ viền nhập liệu rõ ràng. Mobile giữ kiểu ô nhập có viền và chiều cao chạm tối thiểu.
+- Header **Các thủ tục** ở cột trái và header bảng đầu việc ở cột phải cùng cao 48px trên Desktop để các đường line thẳng hàng; bố cục Mobile hiện có được giữ nguyên.
+- Tên thủ tục, số đầu việc và cụm nút thao tác nằm trong cùng một hàng logic; cụm nút được neo xuống cùng nhịp với số đầu việc, bỏ line/nền phụ giữa phần tiêu đề và metadata để mỗi thủ tục đọc như một đơn vị duy nhất. Mobile vẫn cho phép cụm nút xuống hàng khi thiếu không gian.
+- Nút **Thêm đầu việc** dùng icon và nhãn trong cùng một nút, tránh icon bị tách khỏi vùng click.
+- Kiểm tra trực tiếp local tại 1920/1366/1280/390/360px: không tràn ngang; Desktop header 48px bằng nhau; cột tệp không có scroll; Mobile vẫn xếp dọc.
+- Cache-buster: `admin-governance.js?v=20260817-19`, `auth-portal.css?v=20260818-43`, `admin-users-entry.mjs?v=20260817-10`.
+
+## 80. Bỏ thẻ bao ngoài dư thừa của Mẫu lộ trình (19/08/2026)
+
+- Khung `admin-schedule-template-card` chỉ còn làm vùng chứa layout, không còn nền trắng, viền, bo góc hoặc bóng riêng; các section con (header, revision, danh sách thủ tục và bảng đầu việc) vẫn giữ surface/line theo design system.
+- Không thay đổi logic revision, dữ liệu thủ tục/đầu việc, tệp biểu mẫu, thao tác chọn tab hoặc responsive mobile; thay đổi chỉ áp dụng ở lớp visual của khung ngoài.
+- Cache-buster: `auth-portal.css?v=20260818-44`.
+
+## 81. Tách rõ tên thủ tục và metadata/thao tác trong tab (19/08/2026)
+
+- Mỗi tab thủ tục dùng hai hàng trong cùng một vùng: hàng trên là số thứ tự + tên thủ tục; hàng dưới là số đầu việc và cụm bút/lên/xuống/xóa/thêm.
+- Trạng thái đang chọn phủ toàn bộ vùng hai hàng, không còn nền trắng tách riêng giữa tên và cụm nút; chỉ còn một line ở đáy của cả thủ tục.
+- Nút icon dùng kích thước Admin chuẩn `34px`; mobile giữ cùng thứ tự hai hàng và vùng chạm responsive, không tạo tràn ngang.
+
+## 82. Căn lề và tỷ lệ cột Mẫu lộ trình (19/08/2026)
+
+- Bỏ lề ngang lặp lại trong `.admin-roadmap-template-root` để phần **Mẫu lộ trình** dùng cùng mép nội dung với các trang **Người dùng** và **Quyền vai trò**.
+- Cột danh sách thủ tục trên Desktop thu gọn còn tỷ lệ 27/73 (tối thiểu 250px), nhường không gian cho bảng đầu việc và nhóm **Biểu mẫu / Tệp**; breakpoint Mobile vẫn chuyển về một cột như trước.
+- Tăng cache-buster `auth-portal.css` để trình duyệt không giữ lại bố cục cũ.
+
+## 83. Đồng bộ khoảng cách hai tab Mẫu tiến độ / Mẫu lộ trình (19/08/2026)
+
+- Trên Desktop, bỏ lớp card/padding ngang dư thừa quanh `admin-roadmap-view`; phần tiêu đề, danh sách thủ tục và bảng đầu việc dùng chung mép nội dung của workspace như các tab Người dùng và Quyền vai trò.
+- Trên Desktop, `#scheduleTemplateEditor` và header/subtab của Mẫu tiến độ cũng bỏ inset ngang lặp lại để Gantt và danh sách thủ tục thẳng hàng với Mẫu lộ trình.
+- Chỉ thay đổi lớp trình bày Desktop; breakpoint Mobile giữ nguyên padding, card và bố cục một cột hiện có.
+- Cache-buster: `auth-portal.css?v=20260819-02`.
+
+## 84. Làm phẳng header Mẫu lộ trình (19/08/2026)
+
+- Gỡ lớp thẻ nền xanh lớn bao quanh header của tab Mẫu lộ trình; giữ nguyên tiêu đề **Lộ trình và biểu mẫu pháp lý** và phần mô tả.
+- Tiêu đề/mô tả và các control Revision, Áp dụng, Xóa revision, Thêm thủ tục nằm trong một header phẳng, có một đường phân cách duy nhất, đồng bộ với Mẫu tiến độ.
+- Mobile dùng header xếp dọc, không thay đổi breakpoint hay kích thước typography hiện có.
+- Cache-buster: `auth-portal.css?v=20260819-03`.
 
 
 

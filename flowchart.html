@@ -109,7 +109,7 @@
 
         .dlegal-flowchart-app {
             width: 100%;
-            padding: 14px 16px 24px 60px;
+            padding: 14px 16px 14px 60px;
             overflow-x: auto;
             box-sizing: border-box;
         }
@@ -164,12 +164,12 @@
             width: 44px;
             min-width: 44px;
             height: 100%;
+            background: var(--panel-bg);
+            border-right: 1px solid var(--panel-border);
             display: flex;
             flex-direction: column;
             align-items: center;
-            background: var(--container-bg);
-            border-right: 1px solid var(--panel-border);
-            flex-shrink: 0;
+            padding: 8px 0;
             box-sizing: border-box;
             user-select: none;
         }
@@ -179,92 +179,81 @@
         }
 
         .sidebar-rail-head {
-            width: 100%;
-            height: 36px;
-            background: #1e3a8a;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            margin-bottom: 12px;
         }
 
         .rail-toggle-btn {
             width: 32px;
-            height: 30px;
+            height: 32px;
+            border-radius: var(--radius-control);
+            border: 1px solid var(--panel-border);
+            background: var(--container-bg);
+            color: var(--text-primary);
             display: grid;
             place-items: center;
-            border: 0;
-            border-radius: 4px;
-            background: transparent;
-            color: #ffffff;
-            font-size: 14px;
             cursor: pointer;
-            transition: background 0.15s ease, transform 0.15s ease;
+            font-size: 13px;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
         }
 
         .rail-toggle-btn:hover {
-            background: rgba(255, 255, 255, 0.2);
-            transform: scale(1.05);
+            background: var(--accent-blue);
+            color: #ffffff;
+            border-color: var(--accent-blue);
         }
 
         .sidebar-rail-body {
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 10px 0;
-            gap: 10px;
+            gap: 8px;
             width: 100%;
-            flex: 1;
+            height: 100%;
         }
 
         .rail-icon-btn {
             width: 32px;
             height: 32px;
+            border-radius: var(--radius-control);
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-secondary);
             display: grid;
             place-items: center;
-            border: 1px solid var(--panel-border);
-            border-radius: 6px;
-            background: var(--card-bg);
-            color: var(--text-secondary);
-            font-size: 13px;
             cursor: pointer;
-            transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+            font-size: 13px;
+            transition: background 0.15s ease, color 0.15s ease;
         }
 
         .rail-icon-btn:hover {
+            background: rgba(37, 99, 235, 0.1);
             color: var(--accent-blue);
-            border-color: var(--accent-blue);
-            background: #eff6ff;
-            transform: scale(1.06);
-        }
-
-        [data-theme="dark"] .rail-icon-btn:hover {
-            background: #1e293b;
         }
 
         .rail-vertical-text {
+            margin-top: auto;
+            margin-bottom: 16px;
             writing-mode: vertical-rl;
             transform: rotate(180deg);
-            margin-top: auto;
-            margin-bottom: 20px;
+            font-family: var(--font-ui);
             font-size: 10px;
             font-weight: 700;
-            letter-spacing: 0.12em;
+            letter-spacing: 0.15em;
             color: var(--text-muted);
-            white-space: nowrap;
+            text-transform: uppercase;
         }
 
         /* 2. Expanded Drawer Container */
         .sidebar-drawer {
-            width: calc(390px - 44px);
-            min-width: calc(390px - 44px);
+            width: 346px;
+            min-width: 346px;
             height: 100%;
             display: flex;
             flex-direction: column;
             background: var(--container-bg);
-            box-sizing: border-box;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.2s ease;
+            transition: opacity 0.2s ease 0.05s;
         }
 
         .chart-sidebar.is-open .sidebar-drawer {
@@ -274,48 +263,45 @@
 
         /* Top Bar: 36px with Close Button */
         .sidebar-top-bar {
-            height: 36px;
-            min-height: 36px;
-            background: #1e3a8a;
-            color: #ffffff;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.04em;
+            padding: 8px 12px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--panel-border);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 10px 0 14px;
-            text-transform: uppercase;
+            font-family: var(--font-mono, monospace);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
         }
 
         .sidebar-close-btn {
+            width: 24px;
+            height: 24px;
             display: grid;
             place-items: center;
-            width: 26px;
-            height: 26px;
-            padding: 0;
             border: 0;
-            border-radius: 4px;
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.12);
-            font-size: 13px;
+            background: transparent;
+            color: var(--text-muted);
+            border-radius: var(--radius-control);
             cursor: pointer;
-            transition: background 0.15s ease, transform 0.15s ease;
+            transition: background 0.15s ease, color 0.15s ease;
         }
 
         .sidebar-close-btn:hover {
-            background: rgba(255, 255, 255, 0.25);
-            transform: scale(1.05);
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--accent-red);
         }
 
         /* Sidebar Subtabs Navigation */
         .sidebar-subtabs {
             display: flex;
-            background: color-mix(in srgb, #1e3a8a 12%, var(--container-bg));
+            align-items: center;
             border-bottom: 1.5px solid var(--panel-border);
-            padding: 6px 8px 0;
+            background: #f1f5f9;
+            padding: 4px 6px 0 6px;
             gap: 4px;
-            flex-shrink: 0;
         }
 
         [data-theme="dark"] .sidebar-subtabs {
@@ -368,6 +354,7 @@
             scrollbar-color: var(--panel-border) transparent;
         }
 
+        /* Subtab Panel Visibility */
         .sidebar-tab-panel {
             display: none;
             flex-direction: column;
@@ -378,11 +365,67 @@
             display: flex;
         }
 
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--dlegal-navy);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding-bottom: 4px;
+            border-bottom: 1.5px solid var(--panel-border);
+            margin-top: 4px;
+        }
+
+        [data-theme="dark"] .sidebar-section-title {
+            color: #93c5fd;
+        }
+
+        .meta-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .meta-list li {
+            position: relative;
+            padding-left: 14px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.4;
+            text-align: left;
+        }
+
+        .meta-list li::before {
+            content: "•";
+            position: absolute;
+            left: 2px;
+            top: 0;
+            color: var(--accent-blue);
+            font-weight: 800;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .meta-list li small {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 400;
+            color: var(--text-muted);
+            line-height: 1.35;
+            margin: 1px 0 0 0;
+            padding: 0;
+            text-align: left;
+        }
+
         /* Step Timeline Cards */
         .step-timeline-list {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 10px;
         }
 
         .step-timeline-card {
@@ -393,13 +436,13 @@
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
             display: flex;
             flex-direction: column;
-            gap: 5px;
+            gap: 7px;
             transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
         .step-timeline-card:hover {
             border-color: var(--accent-blue);
-            box-shadow: 0 3px 8px rgba(37, 99, 235, 0.1);
+            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.1);
         }
 
         .step-timeline-head {
@@ -407,30 +450,36 @@
             align-items: flex-start;
             justify-content: space-between;
             gap: 8px;
+            border-bottom: 1px dashed var(--panel-border);
+            padding-bottom: 6px;
         }
 
         .step-timeline-title-group {
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 1px;
+            flex: 1;
+            text-align: left;
         }
 
-        .step-timeline-title {
+        .step-title-vi {
             font-size: 12px;
             font-weight: 700;
-            color: var(--dlegal-navy);
+            color: var(--text-primary);
             line-height: 1.35;
+            margin: 0;
+            padding: 0;
+            text-align: left;
         }
 
-        [data-theme="dark"] .step-timeline-title {
-            color: #93c5fd;
-        }
-
-        .step-timeline-sub {
+        .step-title-sub {
             font-size: 10.5px;
-            font-weight: 500;
+            font-weight: 400;
             color: var(--text-muted);
             line-height: 1.3;
+            margin: 0;
+            padding: 0;
+            text-align: left;
         }
 
         .step-timeline-badge {
@@ -438,43 +487,73 @@
             padding: 2px 8px;
             border-radius: var(--radius-pill);
             font-size: 11px;
-            font-weight: 800;
+            font-weight: 700;
             font-family: var(--font-mono, monospace);
-            background: #dbeafe;
+            background: #eff6ff;
             color: #1d4ed8;
             border: 1px solid #bfdbfe;
             white-space: nowrap;
         }
 
         [data-theme="dark"] .step-timeline-badge {
-            background: #1e3a8a;
-            color: #bfdbfe;
+            background: #1e293b;
+            color: #93c5fd;
             border-color: #3b82f6;
         }
 
         .step-timeline-meta {
             display: flex;
             flex-direction: column;
-            gap: 4px;
-            font-size: 11px;
-            color: var(--text-secondary);
-            line-height: 1.35;
+            gap: 6px;
         }
 
-        .step-timeline-meta-row {
+        .step-meta-item {
+            position: relative;
+            padding-left: 14px;
             display: flex;
             flex-direction: column;
             gap: 1px;
+            text-align: left;
         }
 
-        .step-timeline-meta-sub {
-            font-size: 10.5px;
-            color: var(--text-muted);
-            line-height: 1.3;
+        .step-meta-item::before {
+            content: "•";
+            position: absolute;
+            left: 2px;
+            top: -1px;
+            color: var(--accent-blue);
+            font-weight: 800;
+            font-size: 13px;
+            line-height: 1.2;
         }
 
-        .step-timeline-meta strong {
+        .step-meta-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin: 0 0 1px 0;
+            padding: 0;
+            text-align: left;
+        }
+
+        .step-meta-vi {
+            font-size: 11.5px;
+            font-weight: 700;
             color: var(--text-primary);
+            line-height: 1.4;
+            margin: 0;
+            padding: 0;
+            text-align: left;
+        }
+
+        .step-meta-sub {
+            font-size: 10.5px;
+            font-weight: 400;
+            color: var(--text-muted);
+            line-height: 1.35;
+            margin: 0;
+            padding: 0;
+            text-align: left;
         }
 
         /* Abbreviation Item Card */
@@ -1217,7 +1296,7 @@
         /* PRINT / SINGLE-PAGE ROLL PDF MEDIA QUERIES                     */
         /* ============================================================== */
         @page {
-            size: 2080px 3480px;
+            size: 2080px 3420px;
             margin: 0;
         }
 
@@ -1225,8 +1304,8 @@
             html, body {
                 width: 2080px !important;
                 min-width: 2080px !important;
-                height: 3480px !important;
-                min-height: 3480px !important;
+                height: 3420px !important;
+                min-height: 3420px !important;
                 margin: 0 !important;
                 padding: 16px 20px !important;
                 background: #ffffff !important;
@@ -1260,7 +1339,7 @@
                 min-width: 480px !important;
                 max-width: 480px !important;
                 height: auto !important;
-                min-height: 3380px !important;
+                min-height: 3340px !important;
                 max-height: none !important;
                 background: #ffffff !important;
                 box-shadow: none !important;
@@ -1390,7 +1469,7 @@
             svg.flowchart-svg {
                 display: block !important;
                 width: 1520px !important;
-                height: 3380px !important;
+                height: 3340px !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
             }
@@ -1472,10 +1551,10 @@
                     <div class="txt-cn-sub">法定审批时限与法规依据解析</div>
                 </div>
 
-                <!-- Core Laws -->
+                <!-- Core Laws (No Emojis) -->
                 <div class="sidebar-legal-section">
                     <div class="sidebar-section-title">
-                        <span>📜 Hệ thống Văn bản quy phạm pháp luật</span>
+                        <span>Hệ thống Văn bản quy phạm pháp luật • Regulatory Framework • 法律法规体系</span>
                     </div>
                     <ul class="meta-list">
                         <li>Luật Đầu tư số 143/2025/QH15<small>Investment Law No. 143 • 投资法143号</small></li>
@@ -1489,207 +1568,237 @@
                     </ul>
                 </div>
 
-                <!-- Step-by-Step Statutory Time Regulations (Trilingual) -->
+                <!-- Step-by-Step Statutory Time Regulations (Clean Trilingual, No Emojis) -->
                 <div class="sidebar-section-title">
-                    <span>⏱️ Quy định thời gian từng bước thủ tục • Statutory Timelines • 法定时限</span>
+                    <span>Quy định thời gian từng bước thủ tục • Statutory Timelines • 法定时限</span>
                 </div>
                 <div class="step-timeline-list">
+                    <!-- Step 0: Chấp thuận chủ trương -->
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
                             <div class="step-timeline-title-group">
-                                <span class="step-timeline-title">Chấp thuận chủ trương đầu tư</span>
-                                <span class="step-timeline-sub">In-Principle Investment Approval • 投资主张批复</span>
+                                <div class="step-title-vi">Chấp thuận chủ trương đầu tư</div>
+                                <div class="step-title-sub">In-Principle Investment Approval • 投资主张批复</div>
                             </div>
                             <span class="step-timeline-badge">15 – 30 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">🏛️ Thẩm quyền / Authority / 审批权限:</span>
-                                <span class="step-timeline-meta-sub">UBND cấp tỉnh / Thủ tướng Chính phủ • Provincial PC / Prime Minister • 省级人委会 / 政府总理</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Thẩm quyền / Authority / 审批权限:</div>
+                                <div class="step-meta-vi">UBND cấp tỉnh hoặc Thủ tướng Chính phủ chấp thuận</div>
+                                <div class="step-meta-sub">Provincial People's Committee or Prime Minister • 省级人民委员会或政府总理批准</div>
                             </div>
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
-                                <span class="step-timeline-meta-sub">Điều 33–36 Luật Đầu tư số 143/2025/QH15 • Articles 33–36 Investment Law 143 • 投资法第143/2025号第33-36条</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Căn cứ pháp lý / Legal Basis / 法规依据:</div>
+                                <div class="step-meta-vi">Điều 33–36 Luật Đầu tư số 143/2025/QH15 (Thời hạn 15 – 30 ngày)</div>
+                                <div class="step-meta-sub">Articles 33–36 Investment Law 143 • 《投资法》第143/2025/QH15号第33-36条 (15–30天)</div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Step 1: IRC & ERC & Land -->
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
                             <div class="step-timeline-title-group">
-                                <span class="step-timeline-title">Bước 1: Cấp GCN ĐKĐT (IRC), ERC &amp; Đất đai</span>
-                                <span class="step-timeline-sub">Step 1: Investment Reg. (IRC), ERC &amp; Land Lease • 办理IRC、ERC与土地手续</span>
+                                <div class="step-title-vi">Bước 1: Cấp GCN ĐKĐT (IRC), ERC &amp; Đất đai</div>
+                                <div class="step-title-sub">Step 1: Investment Reg. Certificate (IRC), ERC &amp; Land Lease • 办理IRC、ERC与土地手续</div>
                             </div>
                             <span class="step-timeline-badge">45 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审批机构:</span>
-                                <span class="step-timeline-meta-sub">BQL KCN (trong KCN) / Sở KH&amp;ĐT (ngoài KCN), Phòng ĐKKD • IP Authority / DPI, Business Reg. Office • 工业区管委会 / 计划投资厅, 企业登记处</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Cơ quan giải quyết / Authority / 审批机构:</div>
+                                <div class="step-meta-vi">BQL KCN (trong KCN) / Sở KH&amp;ĐT (ngoài KCN), Phòng ĐKKD</div>
+                                <div class="step-meta-sub">IP Authority / DPI, Business Reg. Office • 工业区管委会 / 计划投资厅, 企业登记处</div>
                             </div>
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
-                                <span class="step-timeline-meta-sub">Điều 38 Luật Đầu tư (15 ngày), Điều 26 Luật Doanh nghiệp (03 ngày) • Art. 38 Inv. Law (15d), Art. 26 Ent. Law (3d) • 投资法第38条(15天), 企业法第26条(3天)</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Căn cứ pháp lý / Legal Basis / 法规依据:</div>
+                                <div class="step-meta-vi">Điều 38 Luật Đầu tư (15 ngày), Điều 26 Luật Doanh nghiệp (03 ngày)</div>
+                                <div class="step-meta-sub">Art. 38 Investment Law (15d), Art. 26 Enterprise Law (3d) • 《投资法》第38条(15天), 《企业法》第26条(3天)</div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Step 2: Planning 1/500 -->
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
                             <div class="step-timeline-title-group">
-                                <span class="step-timeline-title">Bước 2: Phê duyệt Quy hoạch chi tiết 1/500</span>
-                                <span class="step-timeline-sub">Step 2: 1/500 Detailed Plan / Master Layout Approval • 1/500详细规划审批或总平批准</span>
+                                <div class="step-title-vi">Bước 2: Phê duyệt Quy hoạch chi tiết 1/500 (hoặc TMB)</div>
+                                <div class="step-title-sub">Step 2: 1/500 Detailed Planning / Master Layout Approval • 1/500详细规划审批或总平批准</div>
                             </div>
                             <span class="step-timeline-badge">45 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审批机构:</span>
-                                <span class="step-timeline-meta-sub">BQL KCN / UBND cấp huyện / Sở Xây dựng • IP Authority / District PC / DOC • 工业区管委会 / 县级人委会 / 建设厅</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Cơ quan phê duyệt / Authority / 审批机构:</div>
+                                <div class="step-meta-vi">BQL KCN / UBND cấp huyện / Sở Xây dựng</div>
+                                <div class="step-meta-sub">IP Authority / District PC / Dept of Construction • 工业区管委会 / 县级人委会 / 建设厅</div>
                             </div>
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
-                                <span class="step-timeline-meta-sub">Luật Quy hoạch ĐTTN số 47/2024/QH15 &amp; Luật Xây dựng số 135/2025/QH15 • Planning Law 47 &amp; Construction Law 135 • 城乡规划法47号与建设法135号</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Căn cứ pháp lý / Legal Basis / 法规依据:</div>
+                                <div class="step-meta-vi">Luật Quy hoạch ĐTTN 47/2024/QH15 &amp; Luật Xây dựng 135/2025/QH15</div>
+                                <div class="step-meta-sub">Planning Law 47 &amp; Construction Law 135 • 《城乡规划法》47号与《建设法》135号</div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Step 3: Infrastructure Connections -->
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
                             <div class="step-timeline-title-group">
-                                <span class="step-timeline-title">Bước 3: Thỏa thuận đấu nối hạ tầng kỹ thuật</span>
-                                <span class="step-timeline-sub">Step 3: Technical Infrastructure Connection Agreements • 签订公用与市政基础设施接驳协议</span>
+                                <div class="step-title-vi">Bước 3: Thỏa thuận đấu nối hạ tầng kỹ thuật</div>
+                                <div class="step-title-sub">Step 3: Technical Infrastructure Connection Agreements • 签订公用与市政基础设施接驳协议</div>
                             </div>
                             <span class="step-timeline-badge">30 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 办理单位:</span>
-                                <span class="step-timeline-meta-sub">Công ty phát triển hạ tầng KCN, EVN, Đơn vị cấp thoát nước • IP Infrastructure Developer, EVN Power, Water Supply Co. • 工业区基础设施开发商、电力公司、供排水公司</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Đơn vị thỏa thuận / Authority / 办理单位:</div>
+                                <div class="step-meta-vi">Công ty phát triển hạ tầng KCN, EVN, Đơn vị cấp thoát nước</div>
+                                <div class="step-meta-sub">IP Developer, EVN Power, Water Supply Co. • 工业区开发商、电力公司、供水与排水公司</div>
                             </div>
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 依据标准:</span>
-                                <span class="step-timeline-meta-sub">Quy chuẩn kỹ thuật QCVN 07 &amp; Hợp đồng thuê lại đất KCN • National Technical Reg. QCVN 07 &amp; Sublease Contract • 国家工程技术规范QCVN 07与土地转租合同</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Căn cứ pháp lý / Legal Basis / 依据标准:</div>
+                                <div class="step-meta-vi">Quy chuẩn QCVN 07 &amp; Hợp đồng thuê lại đất KCN</div>
+                                <div class="step-meta-sub">National Technical Reg. QCVN 07 &amp; Land Sublease Contract • 国家工程技术规范QCVN 07与土地转租合同</div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Step 4: EIA / Environmental Permit -->
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
                             <div class="step-timeline-title-group">
-                                <span class="step-timeline-title">Bước 4: Báo cáo ĐTM / Giấy phép Môi trường (GPMT)</span>
-                                <span class="step-timeline-sub">Step 4: EIA Report Appraisal / Environmental Permit (GPMT) • 环评报告评审 (ĐTM) 或环境许可证 (GPMT)</span>
+                                <div class="step-title-vi">Bước 4: Báo cáo ĐTM / Giấy phép Môi trường (GPMT)</div>
+                                <div class="step-title-sub">Step 4: EIA Report Appraisal / Environmental Permit (GPMT) • 环评报告评审 (ĐTM) 或环境许可证 (GPMT)</div>
                             </div>
                             <span class="step-timeline-badge">45 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审批机关:</span>
-                                <span class="step-timeline-meta-sub">Bộ TN&amp;MT / UBND cấp tỉnh / Sở TN&amp;MT / BQL KCN • MONRE / Provincial PC / DONRE / IP Authority • 自然资源与环境部 / 省级人委会 / 资源环境厅 / 园区管委会</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Cơ quan thẩm định / Authority / 审批机关:</div>
+                                <div class="step-meta-vi">Bộ TN&amp;MT / UBND cấp tỉnh / Sở TN&amp;MT / BQL KCN</div>
+                                <div class="step-meta-sub">MONRE / Provincial PC / DONRE / IP Authority • 自然资源与环境部 / 省级人委会 / 资源环境厅 / 园区管委会</div>
                             </div>
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
-                                <span class="step-timeline-meta-sub">Điều 34, 43 Luật Bảo vệ Môi trường 72/2020 &amp; Nghị định 08/2022/NĐ-CP • Articles 34, 43 Env. Protection Law 72 • 环保法第72号第34、43条与第08/2022号令</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Căn cứ pháp lý / Legal Basis / 法规依据:</div>
+                                <div class="step-meta-vi">Điều 34, 43 Luật Bảo vệ Môi trường 72/2020 &amp; Nghị định 08/2022/NĐ-CP</div>
+                                <div class="step-meta-sub">Articles 34, 43 Env. Protection Law 72 &amp; Decree 08/2022/ND-CP • 《环保法》72号第34、43条与第08/2022号令</div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Step 5: FS & Basic Design -->
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
                             <div class="step-timeline-title-group">
-                                <span class="step-timeline-title">Bước 5: Thẩm định BCNCKT / Thiết kế cơ sở (TKCS)</span>
-                                <span class="step-timeline-sub">Step 5: FS &amp; Basic Design Appraisal • 可研报告 (FS) 与基础设计 (TKCS) 审查评估</span>
+                                <div class="step-title-vi">Bước 5: Thẩm định BCNCKT / Thiết kế cơ sở (TKCS)</div>
+                                <div class="step-title-sub">Step 5: Feasibility Study &amp; Basic Design Appraisal • 可研报告 (FS) 与基础设计 (TKCS) 审查评估</div>
                             </div>
                             <span class="step-timeline-badge">35 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审查机构:</span>
-                                <span class="step-timeline-meta-sub">Sở Xây dựng chuyên ngành / Ban Quản lý KCN • Specialized DOC / IP Authority • 建设厅专业管理部门 / 工业区管委会</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Cơ quan thẩm định / Authority / 审查机构:</div>
+                                <div class="step-meta-vi">Sở Xây dựng chuyên ngành / Ban Quản lý KCN</div>
+                                <div class="step-meta-sub">Specialized Dept of Construction / IP Authority • 建设厅专业管理部门 / 工业区管委会</div>
                             </div>
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
-                                <span class="step-timeline-meta-sub">Điều 58 Luật Xây dựng số 135/2025/QH15 &amp; Nghị định 217/2026/NĐ-CP • Art. 58 Construction Law 135 &amp; Decree 217 • 建设法第135号第58条与第217/2026号令</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Căn cứ pháp lý / Legal Basis / 法规依据:</div>
+                                <div class="step-meta-vi">Điều 58 Luật Xây dựng 135/2025/QH15 &amp; Nghị định 217/2026/NĐ-CP</div>
+                                <div class="step-meta-sub">Art. 58 Construction Law 135 &amp; Decree 217/2026/ND-CP • 《建设法》135号第58条与第217/2026号令</div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Step 6: Fire Safety Design -->
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
                             <div class="step-timeline-title-group">
-                                <span class="step-timeline-title">Bước 6: Thẩm duyệt thiết kế PCCC</span>
-                                <span class="step-timeline-sub">Step 6: Fire Safety Design Approval (PCCC) • 消防设计审查与批准 (PCCC)</span>
+                                <div class="step-title-vi">Bước 6: Thẩm duyệt thiết kế PCCC</div>
+                                <div class="step-title-sub">Step 6: Fire Safety Design Approval (PCCC) • 消防设计审查与批准 (PCCC)</div>
                             </div>
                             <span class="step-timeline-badge">20 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审查机关:</span>
-                                <span class="step-timeline-meta-sub">Cục Cảnh sát PCCC (Bộ Công an) / Phòng Cảnh sát PCCC (PC07) tỉnh • Fire Safety Police Dept (Ministry of Public Security / PC07) • 公安部消防局 / 省级公安厅消防处</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Cơ quan thẩm duyệt / Authority / 审查机关:</div>
+                                <div class="step-meta-vi">Cục Cảnh sát PCCC (Bộ Công an) / Phòng PC07 Công an tỉnh</div>
+                                <div class="step-meta-sub">Fire Safety Police Dept (MPS / PC07) • 公安部消防局 / 省级公安厅消防处 (PC07)</div>
                             </div>
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
-                                <span class="step-timeline-meta-sub">Luật PCCC số 55/2024/QH15 &amp; Nghị định 105/2025/NĐ-CP • Fire Safety Law 55 &amp; Decree 105 • 消防法第55/2024号与第105/2025号令</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Căn cứ pháp lý / Legal Basis / 法规依据:</div>
+                                <div class="step-meta-vi">Luật PCCC số 55/2024/QH15 &amp; Nghị định 105/2025/NĐ-CP</div>
+                                <div class="step-meta-sub">Fire Safety Law 55 &amp; Decree 105/2025/ND-CP • 《消防法》55号与第105/2025号令</div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Step 7: Shop Drawing Review & Approval -->
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
                             <div class="step-timeline-title-group">
-                                <span class="step-timeline-title">Bước 7: Thẩm tra &amp; Thẩm định TKBVTC</span>
-                                <span class="step-timeline-sub">Step 7: Shop Drawing Review &amp; Approval • 施工图设计 (TKBVTC) 审查与业主批准</span>
+                                <div class="step-title-vi">Bước 7: Thẩm tra &amp; Thẩm định TKBVTC</div>
+                                <div class="step-title-sub">Step 7: Shop Drawing Verification &amp; Approval • 施工图设计 (TKBVTC) 审查与业主批准</div>
                             </div>
                             <span class="step-timeline-badge">30 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 实施主体:</span>
-                                <span class="step-timeline-meta-sub">Tư vấn thẩm tra độc lập đủ năng lực &amp; Chủ đầu tư phê duyệt • Independent Review Consultant &amp; Owner Approval • 具备资质的独立审查咨询机构与业主批准</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Chủ thể thực hiện / Authority / 实施主体:</div>
+                                <div class="step-meta-vi">Tư vấn thẩm tra độc lập đủ năng lực &amp; Chủ đầu tư phê duyệt</div>
+                                <div class="step-meta-sub">Qualified Review Consultant &amp; Project Owner Approval • 具备资质的独立审查咨询机构审查 &amp; 业主签署批准</div>
                             </div>
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
-                                <span class="step-timeline-meta-sub">Điều 82, 83 Luật Xây dựng số 135/2025/QH15 • Articles 82, 83 Construction Law 135 • 建设法第135/2025号第82、83条</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Căn cứ pháp lý / Legal Basis / 法规依据:</div>
+                                <div class="step-meta-vi">Điều 82, 83 Luật Xây dựng số 135/2025/QH15</div>
+                                <div class="step-meta-sub">Articles 82, 83 Construction Law 135/2025 • 《建设法》第135/2025号第82、83条</div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Step 8: Construction Permit & Commencement -->
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
                             <div class="step-timeline-title-group">
-                                <span class="step-timeline-title">Bước 8: Cấp Giấy phép xây dựng (GPXD) &amp; Khởi công</span>
-                                <span class="step-timeline-sub">Step 8: Construction Permit (GPXD) &amp; Site Commencement • 申领施工许可证 (GPXD) 与工程开工</span>
+                                <div class="step-title-vi">Bước 8: Cấp Giấy phép xây dựng (GPXD) &amp; Khởi công</div>
+                                <div class="step-title-sub">Step 8: Construction Permit (GPXD) &amp; Site Commencement • 申领施工许可证 (GPXD) 与工程开工</div>
                             </div>
                             <span class="step-timeline-badge">15 – 20 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 审批发证:</span>
-                                <span class="step-timeline-meta-sub">Ban Quản lý KCN / Sở Xây dựng cấp phép • IP Authority / Dept of Construction • 工业区管委会 / 建设厅发证</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Cơ quan cấp phép / Authority / 审批发证:</div>
+                                <div class="step-meta-vi">Ban Quản lý KCN / Sở Xây dựng cấp GPXD</div>
+                                <div class="step-meta-sub">IP Authority / Dept of Construction Issues GPXD • 工业区管委会 / 建设厅核发施工许可证</div>
                             </div>
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
-                                <span class="step-timeline-meta-sub">Điều 102 Luật Xây dựng (20 ngày); Thông báo khởi công (03 ngày) • Art. 102 Construction Law (20d); Commencement Notice (3d) • 建设法第102条(20天), 开工通知(3天)</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Căn cứ pháp lý / Legal Basis / 法规依据:</div>
+                                <div class="step-meta-vi">Điều 102 Luật Xây dựng (20 ngày); Thông báo khởi công (03 ngày)</div>
+                                <div class="step-meta-sub">Art. 102 Constr. Law (20d); Commencement Notice (3d) • 《建设法》第102条 (20天); 开工通知书 (3天)</div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Step 9 & 10: Acceptance & Handover -->
                     <div class="step-timeline-card">
                         <div class="step-timeline-head">
                             <div class="step-timeline-title-group">
-                                <span class="step-timeline-title">Bước 9 &amp; 10: Nghiệm thu hoàn thành, PCCC &amp; Đưa vào SD</span>
-                                <span class="step-timeline-sub">Steps 9 &amp; 10: Completion Acceptance, Fire Clearance &amp; Commissioning • 工程竣工验收、消防验收与正式交付运营</span>
+                                <div class="step-title-vi">Bước 9 &amp; 10: Nghiệm thu hoàn thành, PCCC &amp; Đưa vào SD</div>
+                                <div class="step-title-sub">Steps 9 &amp; 10: Acceptance, Fire Clearance &amp; Commissioning • 工程竣工验收、消防验收与正式交付运营</div>
                             </div>
                             <span class="step-timeline-badge">30 ngày</span>
                         </div>
                         <div class="step-timeline-meta">
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">🏛️ Cơ quan / Authority / 验收机关:</span>
-                                <span class="step-timeline-meta-sub">Sở Xây dựng / Ban Quản lý KCN, Cảnh sát PCCC (PC07) • Dept of Construction / IP Authority, Fire Police • 建设厅 / 工业区管委会, 消防公安处</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Cơ quan nghiệm thu / Authority / 验收机关:</div>
+                                <div class="step-meta-vi">Sở Xây dựng / Ban Quản lý KCN, Cảnh sát PCCC (PC07)</div>
+                                <div class="step-meta-sub">Dept of Construction / IP Authority, Fire Police • 建设厅 / 工业区管委会, 消防公安处 (PC07)</div>
                             </div>
-                            <div class="step-timeline-meta-row">
-                                <span class="step-timeline-meta-label">⚖️ Căn cứ / Legal Basis / 法规依据:</span>
-                                <span class="step-timeline-meta-sub">Nghị định 207/2026/NĐ-CP &amp; Luật Xây dựng số 135/2025/QH15 • Decree 207 &amp; Construction Law 135 • 第207/2026号令与建设法135号</span>
+                            <div class="step-meta-item">
+                                <div class="step-meta-label">Căn cứ pháp lý / Legal Basis / 法规依据:</div>
+                                <div class="step-meta-vi">Nghị định 207/2026/NĐ-CP &amp; Luật Xây dựng 135/2025/QH15</div>
+                                <div class="step-meta-sub">Decree 207/2026/ND-CP &amp; Construction Law 135/2025 • 第207/2026/ND-CP号令与《建设法》第135/2025号</div>
                             </div>
                         </div>
                     </div>
@@ -1931,7 +2040,7 @@
         <!-- 2. MAIN SVG FLOWCHART CANVAS (100% FULL-BLEED 1520px WIDE)     -->
         <!-- ============================================================== -->
         <main class="diagram-container">
-            <svg class="flowchart-svg" viewBox="0 0 1520 3380" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
+            <svg class="flowchart-svg" viewBox="0 0 1520 3340" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
                 <defs>
                     <!-- Standard Arrow Markers (Unified 2px stroke matching) -->
                     <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -1954,10 +2063,10 @@
                 </defs>
 
                 <!-- Swimlane Backgrounds (Full Bleed from x=0 to x=1520) -->
-                <rect x="0" y="0" width="70" height="3365" fill="var(--panel-bg)" />
-                <rect x="70" y="0" width="410" height="3365" fill="var(--container-bg)" />
-                <rect x="480" y="0" width="580" height="3365" fill="var(--container-bg)" />
-                <rect x="1060" y="0" width="460" height="3365" fill="var(--container-bg)" />
+                <rect x="0" y="0" width="70" height="3340" fill="var(--panel-bg)" />
+                <rect x="70" y="0" width="410" height="3340" fill="var(--container-bg)" />
+                <rect x="480" y="0" width="580" height="3340" fill="var(--container-bg)" />
+                <rect x="1060" y="0" width="460" height="3340" fill="var(--container-bg)" />
 
                 <!-- Swimlane Header Titles (Full Bleed Edge-to-Edge) -->
                 <g font-family="var(--font-ui)" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="0.03em">
@@ -2065,16 +2174,16 @@
                     <line x1="0" y1="3220" x2="1520" y2="3220" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="3260" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W49</text>
                     <line x1="0" y1="3295" x2="1520" y2="3295" stroke="#e2e8f0" stroke-width="0.6" />
-                    <text x="35" y="3335" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#047857">W50</text>
-                    <line x1="0" y1="3365" x2="1520" y2="3365" stroke="#e2e8f0" stroke-width="0.6" />
+                    <text x="35" y="3325" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#047857">W50</text>
+                    <line x1="0" y1="3340" x2="1520" y2="3340" stroke="#e2e8f0" stroke-width="0.6" />
                 </g>
 
                 <!-- Vertical Lane Dividers (1px) Full Bleed at x=0, 70, 480, 1060, 1520 -->
-                <line x1="0" y1="0" x2="0" y2="3365" stroke="#cbd5e1" stroke-width="1" />
-                <line x1="70" y1="0" x2="70" y2="3365" stroke="#cbd5e1" stroke-width="1" />
-                <line x1="480" y1="0" x2="480" y2="3365" stroke="#cbd5e1" stroke-width="1" />
-                <line x1="1060" y1="0" x2="1060" y2="3365" stroke="#cbd5e1" stroke-width="1" />
-                <line x1="1520" y1="0" x2="1520" y2="3365" stroke="#cbd5e1" stroke-width="1" />
+                <line x1="0" y1="0" x2="0" y2="3340" stroke="#cbd5e1" stroke-width="1" />
+                <line x1="70" y1="0" x2="70" y2="3340" stroke="#cbd5e1" stroke-width="1" />
+                <line x1="480" y1="0" x2="480" y2="3340" stroke="#cbd5e1" stroke-width="1" />
+                <line x1="1060" y1="0" x2="1060" y2="3340" stroke="#cbd5e1" stroke-width="1" />
+                <line x1="1520" y1="0" x2="1520" y2="3340" stroke="#cbd5e1" stroke-width="1" />
 
                 <!-- ============================================================== -->
                 <!-- 3. STAGE 1: KHỞI ĐỘNG & CẤP IRC / ERC / ĐẤT (W1 - W9, 45 NGÀY) -->
@@ -2897,8 +3006,8 @@
 
         // 2. Set explicit full-canvas dimensions for standalone vector export
         svg.setAttribute('width', '1520');
-        svg.setAttribute('height', '3380');
-        svg.setAttribute('viewBox', '0 0 1520 3380');
+        svg.setAttribute('height', '3340');
+        svg.setAttribute('viewBox', '0 0 1520 3340');
         svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
         svg.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
         svg.setAttribute('xmlns:xhtml', 'http://www.w3.org/1999/xhtml');
@@ -2933,7 +3042,7 @@
         bgRect.setAttribute('x', '0');
         bgRect.setAttribute('y', '0');
         bgRect.setAttribute('width', '1520');
-        bgRect.setAttribute('height', '3380');
+        bgRect.setAttribute('height', '3340');
         bgRect.setAttribute('fill', '#ffffff');
         svg.insertBefore(bgRect, defs.nextSibling);
 
