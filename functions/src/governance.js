@@ -114,13 +114,13 @@ function publicSettings(data, fallback) {
 function defaultRoadmap() {
   const titles = [
     "Giấy tờ pháp lý của Chủ đầu tư",
-    "Quy hoạch dự án 1/500",
-    "Đấu nối hạ tầng",
+    "Quy hoạch tỷ lệ 1/500",
+    "Đấu nối hạ tầng kỹ thuật",
     "Môi trường",
     "Thẩm định BCNCKT và phê duyệt dự án",
-    "Thiết kế sau phê duyệt dự án",
-    "Thẩm định PCCC",
-    "Giấy phép xây dựng và Thông báo khởi công",
+    "Thẩm định thiết kế sau phê duyệt dự án",
+    "Thẩm định thiết kế hệ thống PCCC",
+    "Giấy phép xây dựng/ Thông báo khởi công",
   ];
   return {
     nodes: titles.map((title, index) => ({

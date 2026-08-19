@@ -76,7 +76,7 @@ const STEPS_DATA = [
   },
   {
     "id": 2,
-    "title": "Quy hoạch làm căn cứ dự án",
+    "title": "Quy hoạch tỷ lệ 1/500",
     "items": [
       {
         "text": "Quy hoạch chi tiết 1/500 hoặc quy hoạch tổng mặt bằng",
@@ -321,7 +321,7 @@ const STEPS_DATA = [
   },
   {
     "id": 3,
-    "title": "Đấu nối hạ tầng",
+    "title": "Đấu nối hạ tầng kỹ thuật",
     "items": [
       {
         "text": "Rà soát, thỏa thuận và thực hiện đấu nối từng hệ thống hạ tầng kỹ thuật theo yêu cầu của đơn vị sở hữu, quản lý hoặc vận hành tại điểm đấu nối (điện, cấp/thoát nước, xử lý nước thải, giao thông, viễn thông)",
@@ -787,7 +787,7 @@ const STEPS_DATA = [
   },
   {
     "id": 6,
-    "title": "Thiết kế sau phê duyệt dự án",
+    "title": "Thẩm định thiết kế sau phê duyệt dự án",
     "items": [
       {
         "text": "Thẩm định thiết kế xây dựng triển khai sau khi dự án được phê duyệt:",
@@ -899,7 +899,7 @@ const STEPS_DATA = [
   },
   {
     "id": 7,
-    "title": "Thẩm định thiết kế về PCCC",
+    "title": "Thẩm định thiết kế hệ thống PCCC",
     "items": [
       {
         "text": "Xác định chủ thể và phạm vi thẩm định thiết kế về PCCC:",
@@ -1066,7 +1066,7 @@ const STEPS_DATA = [
   },
   {
     "id": 8,
-    "title": "Giấy phép xây dựng",
+    "title": "Giấy phép xây dựng/ Thông báo khởi công",
     "items": [
       {
         "text": "Miễn Giấy phép xây dựng (GPXD):",

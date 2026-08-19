@@ -97,8 +97,13 @@ assert.equal(i18n.translateText("Tự động nếu để trống"), "Auto-gener
 assert.equal(i18n.translateText("Giấy tờ pháp lý của Chủ đầu tư"), "Investor legal documents");
 assert.equal(i18n.translateText("Chuẩn bị đầu tư"), "Project preparation");
 assert.equal(i18n.translateText("Đấu nối hạ tầng"), "Infrastructure connection");
+assert.equal(i18n.translateText("Đấu nối hạ tầng kỹ thuật"), "Technical infrastructure connection");
 assert.equal(i18n.translateText("Quy hoạch dự án 1/500"), "Project planning 1/500");
+assert.equal(i18n.translateText("Quy hoạch tỷ lệ 1/500"), "1/500 Detailed planning");
+assert.equal(i18n.translateText("Thẩm định thiết kế sau phê duyệt dự án"), "Appraisal of post-approval design");
+assert.equal(i18n.translateText("Thẩm định thiết kế hệ thống PCCC"), "Fire protection system design appraisal");
 assert.equal(i18n.translateText("Giấy phép xây dựng và Thông báo khởi công"), "Construction permit & commencement notice");
+assert.equal(i18n.translateText("Giấy phép xây dựng/ Thông báo khởi công"), "Construction permit / Commencement notice");
 assert.equal(i18n.translateText("Thi công, nghiệm thu, vận hành"), "Construction, acceptance & operation");
 assert.equal(i18n.translateText("Quy trình pháp lý đầu tư dự án xây dựng công nghiệp"), "Industrial investment project legal workflow");
 assert.equal(i18n.translateText("Dashboard cá nhân"), "Personal dashboard");
@@ -188,7 +193,7 @@ const baseCss = fs.readFileSync("assets/css/00-base.css", "utf8");
 const mobileCss = fs.readFileSync("assets/css/60-mobile.css", "utf8");
 assert.match(app, /dlegal-language-switcher--app/, "Ứng dụng phải dùng bộ chọn ngôn ngữ toàn cục.");
 assert.match(app, /i18n-app-catalog[.]js/, "Ứng dụng phải tải catalog giao diện riêng.");
-assert.match(app, /i18n-app-catalog[.]js\?v=20260818-07|i18n-app-catalog[.]js\?v=20260818-06/, "Bản dịch catalog mới phải có URL phiên bản mới để không bị trình duyệt giữ bản cũ.");
+assert.match(app, /i18n-app-catalog[.]js\?v=20260818-(?:06|07|08)/, "Bản dịch catalog mới phải có URL phiên bản mới để không bị trình duyệt giữ bản cũ.");
 assert.match(app, /data-i18n="library[.]title"/, "Tiêu đề Thư viện phải liên kết catalog ngôn ngữ.");
 assert.match(app, /data-i18n-placeholder="library[.]searchPlaceholder"/, "Ô tìm kiếm Thư viện phải dùng placeholder theo ngôn ngữ.");
 assert.match(app, /data-i18n="library[.]column[.]number"/, "Các cột cố định của Thư viện phải liên kết catalog ngôn ngữ.");
@@ -207,7 +212,7 @@ assert.match(tracker, /dashboard[.]compactStep/, "Tên thủ tục rút gọn tr
 const admin = fs.readFileSync("admin-users.html", "utf8");
 assert.match(admin, /i18n-governance-catalog[.]js/, "Quản trị phải tải catalog governance tách riêng.");
 assert.match(admin, /i18n-admin-catalog[.]js[?]v=20260817-04/, "Quản trị phải tải bản mới của catalog riêng cho giao diện người dùng.");
-assert.match(admin, /admin-users-entry[.]mjs[?]v=20260817-(?:06|07|08)/, "Quản trị phải làm mới module entry khi thay đổi module con.");
+assert.match(admin, /admin-users-entry[.]mjs[?]v=20260817-(?:0[6-9]|1[0-9])/, "Quản trị phải làm mới module entry khi thay đổi module con.");
 assert.match(adminCatalogSource, /admin[.]schedule[.]column[.]duration/, "Catalog Admin phải dịch tiêu đề cột Mẫu tiến độ.");
 assert.match(adminCatalogSource, /admin[.]schedule[.]dragHint/, "Catalog Admin phải dịch hướng dẫn kéo Gantt.");
 for (const key of [

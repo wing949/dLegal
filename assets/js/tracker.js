@@ -1055,8 +1055,13 @@ function isProjectWorkflowStepEnabled(project, stepId) {
 function getTrackerStepTitle(step) {
     if (String(step?.title || '').trim()) return String(step.title).trim();
     if (step.id === 1) return 'Giấy tờ pháp lý của Chủ đầu tư';
-    if (step.id === 2) return 'Quy hoạch dự án 1/500';
-    if (step.id === 8) return 'Giấy phép xây dựng và Thông báo khởi công';
+    if (step.id === 2) return 'Quy hoạch tỷ lệ 1/500';
+    if (step.id === 3) return 'Đấu nối hạ tầng kỹ thuật';
+    if (step.id === 4) return 'Môi trường';
+    if (step.id === 5) return 'Thẩm định BCNCKT và phê duyệt dự án';
+    if (step.id === 6) return 'Thẩm định thiết kế sau phê duyệt dự án';
+    if (step.id === 7) return 'Thẩm định thiết kế hệ thống PCCC';
+    if (step.id === 8) return 'Giấy phép xây dựng/ Thông báo khởi công';
     return step.title;
 }
 

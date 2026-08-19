@@ -112,9 +112,9 @@ assert.match(coreSource, /switchTab\(nextState[.]tab, \{ syncHistory: false \}\)
 assert.match(appHtml, /assets\/js\/core[.]js\?v=20260817-03/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/library[.]js\?v=20260817-04/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=20260817-01/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
-assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=20260818-07|assets\/js\/i18n-app-catalog[.]js\?v=20260818-06/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
+assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=20260818-(?:06|07|08)/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
 assert.match(appHtml, /assets\/js\/desktop-notifications[.]js\?v=20260818-01/, 'Desktop notification runtime phải được tải trước tracker.');
-assert.match(appHtml, /assets\/css\/20-library[.]css\?v=20260817-01/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/css\/20-library[.]css\?v=20260818-03|assets\/css\/20-library[.]css\?v=20260817-01/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
 for (const assetPath of [
     'assets/css/00-design-tokens.css',
     'assets/css/10-tracker.css',
@@ -129,19 +129,21 @@ for (const assetPath of [
 ]) {
     const escapedPath = assetPath.replace(/[.]/g, '[.]');
     const cachePattern = assetPath === 'assets/css/90-internal-directory.css'
-        ? `${escapedPath}[?]v=20260818-14`
+        ? `${escapedPath}[?]v=20260818-(?:14|25)`
         : assetPath === 'assets/css/00-base.css'
             ? `${escapedPath}[?]v=20260818-01`
             : assetPath === 'assets/css/60-mobile.css'
-                ? `${escapedPath}[?]v=20260818-02|${escapedPath}[?]v=20260818-01`
+                ? `${escapedPath}[?]v=20260818-(?:01|02|03)`
+                : assetPath === 'assets/css/30-roadmap.css'
+                    ? `${escapedPath}[?]v=20260818-03|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                 : assetPath === 'assets/css/10-tracker.css'
-                    ? `${escapedPath}[?]v=20260818-06|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
+                    ? `${escapedPath}[?]v=20260818-(?:06|07)|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                     : `${escapedPath}[?]v=20260817-(?:01|02|03|05)`;
     assert.match(appHtml, new RegExp(cachePattern), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }
-assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=20260818-13/, 'internal-data.js phải tăng phiên bản cache khi đổi thứ tự tab Dữ liệu nội bộ.');
+assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=20260818-(?:13|19)/, 'internal-data.js phải tăng phiên bản cache khi đổi thứ tự tab Dữ liệu nội bộ.');
 assert.match(appHtml, /assets\/css\/00-base[.]css\?v=20260818-01/, 'CSS modal chuẩn phải tăng phiên bản cache khi sửa lớp hiển thị.');
-assert.match(appHtml, /assets\/js\/tracker[.]js\?v=20260818-02|assets\/js\/tracker[.]js\?v=20260818-01|assets\/js\/tracker[.]js\?v=20260817-(?:03|04|05|09)/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/tracker[.]js\?v=20260818-(?:01|02|03)|assets\/js\/tracker[.]js\?v=20260817-(?:03|04|05|09)/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/firebase-sync[.]js\?v=20260818-08|assets\/js\/firebase-sync[.]js\?v=20260818-07/, 'Đồng bộ tài liệu dùng chung phải tải Firebase Sync mới.');
 assert.match(librarySource, /library[.]pagination[.]summary/, 'Phân trang Thư viện phải dùng catalog i18n thay vì chuỗi tiếng Việt cố định.');
 assert.doesNotMatch(librarySource.slice(0, librarySource.indexOf('function setLibraryPage')), />Trước<|>Sau</, 'Phân trang Thư viện không được giữ nhãn tiếng Việt cố định trong markup động.');

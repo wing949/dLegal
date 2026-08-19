@@ -43,13 +43,13 @@
     let scheduleTemplateRoadmapRevisions = [];
     const SCHEDULE_STEP_LABELS = Object.freeze({
         '1': 'Giấy tờ pháp lý của Chủ đầu tư',
-        '2': 'Quy hoạch dự án 1/500',
-        '3': 'Đấu nối hạ tầng',
+        '2': 'Quy hoạch tỷ lệ 1/500',
+        '3': 'Đấu nối hạ tầng kỹ thuật',
         '4': 'Môi trường',
         '5': 'Thẩm định BCNCKT và phê duyệt dự án',
-        '6': 'Thiết kế sau phê duyệt dự án',
-        '7': 'Thẩm định PCCC',
-        '8': 'Giấy phép xây dựng và Thông báo khởi công'
+        '6': 'Thẩm định thiết kế sau phê duyệt dự án',
+        '7': 'Thẩm định thiết kế hệ thống PCCC',
+        '8': 'Giấy phép xây dựng/ Thông báo khởi công'
     });
     // Mã 9 đã dành cho checklist thi công/nghiệm thu lịch sử.
     const CUSTOM_SCHEDULE_STEP_ID_MIN = 10;
