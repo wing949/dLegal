@@ -2056,10 +2056,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-view .admin-roadmap-revision-bar {
     margin: 0;
-    padding: 6px;
-    border-color: var(--auth-border);
-    border-radius: var(--radius-control);
-    background: var(--auth-page);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
 }
 
 .admin-roadmap-view .admin-roadmap-revision-bar .auth-select {
