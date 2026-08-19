@@ -2658,9 +2658,32 @@
     })();
 
     function exportSVG() {
-        const svg = document.querySelector('svg.flowchart-svg').cloneNode(true);
-        
-        // Extract all current CSS stylesheet rules to embed inside the SVG
+        const originalSvg = document.querySelector('svg.flowchart-svg');
+        if (!originalSvg) return;
+        const svg = originalSvg.cloneNode(true);
+
+        // 1. Remove all comment nodes recursively to prevent XML "Double hyphen within comment" errors
+        function stripComments(node) {
+            for (let i = node.childNodes.length - 1; i >= 0; i--) {
+                const child = node.childNodes[i];
+                if (child.nodeType === Node.COMMENT_NODE) {
+                    node.removeChild(child);
+                } else if (child.nodeType === Node.ELEMENT_NODE) {
+                    stripComments(child);
+                }
+            }
+        }
+        stripComments(svg);
+
+        // 2. Set explicit full-canvas dimensions for standalone vector export
+        svg.setAttribute('width', '1520');
+        svg.setAttribute('height', '3380');
+        svg.setAttribute('viewBox', '0 0 1520 3380');
+        svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        svg.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+        svg.setAttribute('xmlns:xhtml', 'http://www.w3.org/1999/xhtml');
+
+        // 3. Extract all current CSS stylesheet rules to embed inside the SVG defs
         const styleSheets = document.querySelectorAll('style');
         let combinedStyles = '@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap");\n';
         styleSheets.forEach(sheet => {
@@ -2674,12 +2697,18 @@
             svg.insertBefore(defs, svg.firstChild);
         }
 
-        // Embed style inside defs
+        // Embed style inside defs wrapped with CDATA
         const styleElement = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-        styleElement.textContent = combinedStyles;
+        styleElement.setAttribute('type', 'text/css');
+        try {
+            const cdata = document.createCDATASection(combinedStyles);
+            styleElement.appendChild(cdata);
+        } catch (e) {
+            styleElement.textContent = combinedStyles;
+        }
         defs.appendChild(styleElement);
 
-        // Add background rect to SVG for self-contained white canvas
+        // 4. Add solid background rect so SVG is a complete self-contained white canvas
         const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         bgRect.setAttribute('x', '0');
         bgRect.setAttribute('y', '0');
@@ -2688,24 +2717,26 @@
         bgRect.setAttribute('fill', '#ffffff');
         svg.insertBefore(bgRect, defs.nextSibling);
 
-        // Ensure proper XML namespaces
-        svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-        svg.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
-        svg.setAttribute('xmlns:xhtml', 'http://www.w3.org/1999/xhtml');
-
+        // 5. Serialize to XML string
         const serializer = new XMLSerializer();
         let source = serializer.serializeToString(svg);
-        source = '<?xml version="1.0" standalone="no"?>\r\n' + source;
 
-        const svgBlob = new Blob([source], {type: "image/svg+xml;charset=utf-8"});
+        // Strip any residual HTML comments
+        source = source.replace(/<!--[\s\S]*?-->/g, '');
+
+        if (!source.startsWith('<?xml')) {
+            source = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n' + source;
+        }
+
+        const svgBlob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
         const svgUrl = URL.createObjectURL(svgBlob);
         const downloadLink = document.createElement("a");
         downloadLink.href = svgUrl;
-        downloadLink.download = "DLegal_Investment_Process_Flowchart_FullBleed_2026.svg";
+        downloadLink.download = "DLegal_Statutory_Approval_Process_Flowchart_2026.svg";
         document.body.appendChild(downloadLink);
         downloadLink.click();
         document.body.removeChild(downloadLink);
-        URL.revokeObjectURL(svgUrl);
+        setTimeout(() => URL.revokeObjectURL(svgUrl), 1000);
     }
 
     /* Sidebar Drawer Toggle Logic */
