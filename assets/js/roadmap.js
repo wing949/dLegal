@@ -380,7 +380,7 @@ function selectStep(stepId) {
                             <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Mindmap
                         </button>
                     </div>
-                    <div class="legal-matrix-scroll">
+                    <div class="legal-matrix-scroll roadmap-step-table-surface">
                         <table class="legal-matrix-table">
                             <caption class="roadmap-table-caption">${escapeHtml(roadmapText('roadmap.tableCaption', 'Danh sách đầu việc pháp lý và căn cứ pháp lý của Bước {step}: {title}', { step: step.id, title: stepDisplayTitle }))}</caption>
                             <colgroup>

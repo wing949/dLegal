@@ -111,7 +111,7 @@ assert.match(coreSource, /addEventListener\('popstate'/, 'Back/Forward phải kh
 assert.match(coreSource, /switchTab\(nextState[.]tab, \{ syncHistory: false \}\)/, 'Khôi phục tab không được tạo thêm history entry.');
 assert.match(appHtml, /assets\/js\/core[.]js\?v=20260817-03/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/library[.]js\?v=20260817-04/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
-assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=20260817-01/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
+assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=202608(?:17-01|19-02)/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
 assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=20260818-(?:06|07|08)/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
 assert.match(appHtml, /assets\/js\/desktop-notifications[.]js\?v=20260818-01/, 'Desktop notification runtime phải được tải trước tracker.');
 assert.match(appHtml, /assets\/css\/20-library[.]css\?v=20260818-03|assets\/css\/20-library[.]css\?v=20260817-01/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
@@ -135,7 +135,7 @@ for (const assetPath of [
             : assetPath === 'assets/css/60-mobile.css'
                 ? `${escapedPath}[?]v=20260818-(?:01|02|03)`
                 : assetPath === 'assets/css/30-roadmap.css'
-                    ? `${escapedPath}[?]v=20260818-03|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
+                    ? `${escapedPath}[?]v=202608(?:18-03|19-03)|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                 : assetPath === 'assets/css/10-tracker.css'
                     ? `${escapedPath}[?]v=202608(?:18-(?:06|07)|19-01)|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                     : assetPath === 'assets/css/90-project-workflow.css'

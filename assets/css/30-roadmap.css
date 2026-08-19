@@ -417,3 +417,57 @@
 .roadmap-table-empty {
     color: var(--text-secondary);
 }
+
+/* Chi tiết bước là một surface dữ liệu duy nhất, cùng nhịp với bảng Thư viện. */
+#tabRoadmap .roadmap-step-detail-section.legal-work-matrix {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    margin-bottom: 0;
+    overflow: visible;
+}
+
+#tabRoadmap .roadmap-step-detail-section .legal-work-matrix-header {
+    padding: 0 0 var(--space-2);
+    background: transparent;
+    border-bottom: 0;
+}
+
+#tabRoadmap .roadmap-step-detail-section .roadmap-step-table-surface {
+    background: var(--card-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-sm);
+}
+
+#tabRoadmap .roadmap-step-detail-section .roadmap-stt-col,
+#tabRoadmap .roadmap-step-detail-section .legal-matrix-table .step-stt-cell {
+    width: calc(var(--space-5) * 2);
+}
+
+#tabRoadmap .roadmap-step-detail-section .legal-matrix-table .step-stt-cell {
+    padding-inline: var(--space-1);
+}
+
+#tabRoadmap .roadmap-step-detail-section .legal-matrix-table th,
+#tabRoadmap .roadmap-step-detail-section .legal-matrix-table td {
+    border: 0;
+    border-bottom: 1px solid var(--panel-border);
+}
+
+#tabRoadmap .roadmap-step-detail-section .legal-matrix-table thead th {
+    background: color-mix(in srgb, var(--accent-blue) 6%, var(--card-bg));
+}
+
+#tabRoadmap .roadmap-step-detail-section .legal-matrix-table th:nth-child(2),
+#tabRoadmap .roadmap-step-detail-section .legal-matrix-table td:nth-child(2),
+#tabRoadmap .roadmap-step-detail-section .legal-matrix-table th.basis-col,
+#tabRoadmap .roadmap-step-detail-section .legal-matrix-table td:nth-child(3) {
+    border-left: 1px solid var(--panel-border);
+}
+
+#tabRoadmap .roadmap-step-detail-section .legal-matrix-table tbody tr:last-child td {
+    border-bottom: 0;
+}

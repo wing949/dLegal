@@ -91,6 +91,25 @@ assert(
     '10-tracker.css: ô nội dung chi tiết roadmap phải dùng cỡ 13px.'
 );
 assert(
+    /class="legal-matrix-scroll roadmap-step-table-surface"/.test(roadmapJs),
+    'roadmap.js: bảng chi tiết phải dùng surface riêng, không lồng khung matrix thứ hai.'
+);
+for (const [selector, property, value] of [
+    [['#tabRoadmap', '.roadmap-step-detail-section.legal-work-matrix'], 'background', 'transparent'],
+    [['#tabRoadmap', '.roadmap-step-detail-section.legal-work-matrix'], 'border', '0'],
+    [['#tabRoadmap', '.roadmap-step-detail-section.legal-work-matrix'], 'box-shadow', 'none'],
+    [['#tabRoadmap', '.roadmap-step-table-surface'], 'box-shadow', 'var(--shadow-sm)'],
+    [['#tabRoadmap', '.roadmap-step-table-surface'], 'border-radius', 'var(--radius-control)'],
+    [['#tabRoadmap', '.roadmap-stt-col'], 'width', 'calc(var(--space-5) * 2)'],
+    [['#tabRoadmap', '.legal-matrix-table th', '.legal-matrix-table td'], 'border', '0'],
+    [['#tabRoadmap', '.legal-matrix-table td:nth-child(2)'], 'border-left', '1px solid var(--panel-border)'],
+]) {
+    assert(
+        hasDeclaration(roadmapCss, selector, property, value),
+        `30-roadmap.css: surface chi tiết thiếu ${property}: ${value} cho ${JSON.stringify(selector)}.`
+    );
+}
+assert(
     hasDeclaration(
         trackerCss,
         '.roadmap-step-detail-section .legal-matrix-table td.roadmap-task-cell',

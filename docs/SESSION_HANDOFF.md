@@ -770,6 +770,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Phát hành: `feca356` chuẩn hóa UI đã được Git Integration phát hành; `588e4e3` hoàn tác riêng `mindmap.html`. Live check `https://legal.dacvn.top/app` trả HTTP 200 và tải `00-design-tokens.css?v=20260819-01`, `00-base.css?v=20260819-01`; `https://legal.dacvn.top/mindmap.html` không còn cấu hình Mindmap mới. Vercel CLI local hiện không có quyền deploy, nhưng Git Integration đã phát hành đúng commit sau khi push.
 - Tên trong danh sách đầu việc của Chi tiết dự án dùng `--font-weight-regular`; chỉ thay đổi khả năng đọc của nội dung hàng, không đổi header, action, status hoặc logic. Cache-buster: `90-project-workflow.css?v=20260819-02`.
 
+## 86. Làm phẳng bảng chi tiết Quy trình đầu tư (19/08/2026)
+
+- Chi tiết từng Bước không còn dùng đồng thời khung `legal-work-matrix` và lưới bảng dày. Khung ngoài được làm phẳng; chỉ `roadmap-step-table-surface` là surface dữ liệu có viền, bo góc và `shadow-sm`, cùng nhịp với Thư viện văn bản.
+- Cột STT thu từ `64px` về `40px` theo chuẩn bảng Thư viện; hàng dùng line ngang, giữ line dọc mảnh phân định rõ **STT / Đầu việc pháp lý / Căn cứ pháp lý**. Không thay đổi dữ liệu, số thứ tự phân cấp, thao tác thu gọn/mở rộng hoặc cuộn ngang trên mobile.
+- Cache-buster: `30-roadmap.css?v=20260819-03`, `roadmap.js?v=20260819-02`.
+
 
 
 
