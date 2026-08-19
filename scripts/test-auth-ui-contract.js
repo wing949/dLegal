@@ -236,7 +236,7 @@ assert.match(
     /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-main\s*\{[^}]*min-height:\s*calc\(100dvh\s*-\s*68px\)\s*;[^}]*box-sizing:\s*border-box\s*;/,
     'Menu quản trị desktop phải kéo hết chiều cao viewport dưới header.'
 );
-assert.match(authCss, /\.admin-workspace-content\s*\{[^}]*grid-column:\s*2\s*;[^}]*grid-row:\s*1\s*;[^}]*padding:\s*0\s+24px\s*48px\s*;/, 'Nội dung quản trị phải chiếm toàn bộ không gian còn lại bên phải.');
+assert.match(authCss, /\.admin-workspace-content\s*\{[^}]*grid-column:\s*2\s*;[^}]*grid-row:\s*1\s*;[^}]*padding:\s*22px\s+24px\s*48px\s*;/, 'Nội dung quản trị phải chiếm toàn bộ không gian còn lại bên phải.');
 assert.match(authCss, /\.admin-section-tabs\.admin-side-nav\s*\{[^}]*position:\s*sticky\s*;[^}]*top:\s*calc\(68px\s*\+\s*18px\)\s*;/, 'Menu sticky phải nằm dưới header quản trị khi cuộn trang.');
 assert.match(
     authCss,
