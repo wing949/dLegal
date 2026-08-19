@@ -108,7 +108,7 @@
 
         .dlegal-flowchart-app {
             width: 100%;
-            padding: 16px 20px 24px 20px;
+            padding: 0 20px 24px 20px;
             overflow-x: auto;
         }
 
@@ -119,22 +119,35 @@
             gap: 20px;
             width: 1820px;
             margin: 0 auto;
+            padding-top: 0;
         }
 
         /* ============================================================== */
-        /* VERTICAL LEFT SIDEBAR (FLUSH TOP & MINIMALIST CLEAN STYLING)   */
+        /* VERTICAL LEFT SIDEBAR (100% FLUSH TOP AT Y=0 WITH 32px HEADER) */
         /* ============================================================== */
         .chart-sidebar {
             width: 280px;
             flex-shrink: 0;
             position: sticky;
-            top: 16px;
+            top: 0;
             align-self: flex-start;
             background: var(--container-bg);
             border: 1.5px solid var(--panel-border);
-            border-radius: var(--radius-card);
+            border-top: none;
+            border-radius: 0 0 var(--radius-card) var(--radius-card);
             overflow: hidden;
             box-shadow: var(--shadow-sm);
+        }
+
+        .diagram-container {
+            width: 1520px;
+            flex-shrink: 0;
+            background: var(--container-bg);
+            border: 1.5px solid var(--panel-border);
+            border-top: none;
+            border-radius: 0 0 var(--radius-card) var(--radius-card);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
         }
 
         /* Top Bar: Exactly 32px matching Flowchart Swimlane Headers */
@@ -728,7 +741,7 @@
             }
             .dlegal-flowchart-app {
                 width: 1860px !important;
-                padding: 16px 20px 24px 20px !important;
+                padding: 0 20px 24px 20px !important;
                 margin: 0 !important;
                 box-shadow: none !important;
                 border: none !important;
