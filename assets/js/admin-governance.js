@@ -822,8 +822,8 @@
             const pendingLabel = document.createElement('span');
             pendingLabel.className = 'admin-roadmap-work-item-file-state is-pending';
             pendingLabel.textContent = isReplacement
-                ? tr('governance.roadmap.workItemFileReplacement', 'Tệp thay thế: {count} (chưa lưu)', { count: pending.files.length })
-                : tr('governance.roadmap.workItemFileNew', 'Tệp mới: {count} (chưa lưu)', { count: pending.files.length });
+                ? tr('governance.roadmap.workItemFileReplacement', 'Tệp thay thế: {count} (chưa áp dụng)', { count: pending.files.length })
+                : tr('governance.roadmap.workItemFileNew', 'Tệp mới: {count} (chưa áp dụng)', { count: pending.files.length });
             const apply = button(
                 tr(
                     isReplacement ? 'governance.roadmap.workItemFileApplyReplacement' : 'governance.roadmap.workItemFileApply',
@@ -836,7 +836,7 @@
             apply.dataset.roadmapWorkItemId = item.id;
             apply.dataset.roadmapNodeId = node.id;
             apply.dataset.roadmapFileMode = pending.mode;
-            const clear = button(tr('governance.roadmap.workItemFileClear', 'Bỏ'), 'clear-roadmap-work-item-files', 'xmark', true);
+            const clear = button(tr('governance.roadmap.workItemFileClear', 'Bỏ tệp'), 'clear-roadmap-work-item-files', 'xmark', true);
             clear.dataset.roadmapWorkItemId = item.id;
             clear.dataset.roadmapNodeId = node.id;
             fileCell.append(pendingLabel, apply, clear);
@@ -897,168 +897,6 @@
             td.append(def.content);
             return td;
         });
-    }
-
-    function appendRoadmapRow(body, node, index, allNodes) {
-        const isExpanded = state.expandedRoadmapId === node.id;
-        const workItems = roadmapWorkItemsForNode(node);
-
-        const actions = document.createElement('div');
-        actions.className = 'admin-governance-row-actions';
-        const up = iconButton(tr('governance.roadmap.moveUp', 'Đưa lên'), 'move-roadmap-up', 'arrow-up');
-        const down = iconButton(tr('governance.roadmap.moveDown', 'Đưa xuống'), 'move-roadmap-down', 'arrow-down');
-        const remove = iconButton(tr('governance.remove', 'Xóa'), 'remove-roadmap-node', 'trash-can');
-        up.disabled = index === 0;
-        down.disabled = index === allNodes.length - 1;
-
-        if (!isExpanded) {
-            const row = document.createElement('tr');
-            row.dataset.roadmapId = node.id;
-            row.dataset.roadmapRow = 'main';
-            row.className = 'admin-roadmap-row-collapsed';
-
-            // Cột 1: STT thủ tục
-            const cellCode = document.createElement('td');
-            cellCode.dataset.label = tr('governance.roadmap.code', 'STT thủ tục');
-            cellCode.className = 'admin-roadmap-parent-code-cell';
-            const codeBadge = document.createElement('span');
-            codeBadge.className = 'admin-roadmap-code-badge';
-            codeBadge.textContent = node.code || '';
-            const hiddenCode = input(node.code, { type: 'hidden' });
-            hiddenCode.dataset.roadmapField = 'code';
-            cellCode.append(codeBadge, hiddenCode);
-
-            // Cột 2: Tên thủ tục (Click để mở rộng)
-            const cellTitle = document.createElement('td');
-            cellTitle.dataset.label = tr('governance.roadmap.name', 'Tên thủ tục');
-            cellTitle.className = 'admin-roadmap-parent-title-cell';
-            const titleClickable = document.createElement('div');
-            titleClickable.className = 'admin-roadmap-procedure-title-clickable';
-            const titleText = document.createElement('span');
-            titleText.className = 'admin-roadmap-title-text';
-            titleText.textContent = node.title || '';
-            const hiddenTitle = input(node.title, { type: 'hidden' });
-            hiddenTitle.dataset.roadmapField = 'title';
-            titleClickable.append(titleText, hiddenTitle);
-            cellTitle.append(titleClickable);
-
-            // Cột 3: STT đầu việc (hiển thị badge tóm tắt số lượng đầu việc)
-            const cellOrder = document.createElement('td');
-            cellOrder.dataset.label = tr('governance.roadmap.workItemOrder', 'STT đầu việc');
-            cellOrder.className = 'admin-roadmap-work-item-order-cell admin-roadmap-collapsed-count-cell';
-            const summaryBadge = document.createElement('span');
-            summaryBadge.className = 'admin-roadmap-summary-badge';
-            summaryBadge.innerHTML = `<i class="fa-solid fa-layer-group"></i> ${tr('governance.roadmap.workItemCount', '{count} đầu việc', { count: workItems.length })}`;
-            cellOrder.append(summaryBadge);
-
-            // Cột 4: Tên đầu việc (trống)
-            const cellItemTitle = document.createElement('td');
-            cellItemTitle.className = 'admin-roadmap-collapsed-empty-cell';
-
-            // Cột 5: Biểu mẫu (trống)
-            const cellFiles = document.createElement('td');
-            cellFiles.className = 'admin-roadmap-collapsed-empty-cell';
-
-            // Cột 6: Thao tác thủ tục
-            const cellActions = document.createElement('td');
-            cellActions.dataset.label = tr('governance.roadmap.actions', 'Thao tác');
-            cellActions.className = 'admin-roadmap-parent-actions-cell';
-            actions.append(up, down, remove);
-            cellActions.append(actions);
-
-            row.append(cellCode, cellTitle, cellOrder, cellItemTitle, cellFiles, cellActions);
-            body.append(row);
-            return;
-        }
-
-        // Expanded Matrix state (Rowspan)
-        const totalRows = Math.max(workItems.length, 1);
-
-        const mainRow = document.createElement('tr');
-        mainRow.dataset.roadmapId = node.id;
-        mainRow.dataset.roadmapRow = 'main';
-        mainRow.classList.add('is-expanded', 'admin-roadmap-row-expanded-head');
-
-        const cellParent = document.createElement('td');
-        cellParent.colSpan = 2;
-        cellParent.rowSpan = totalRows;
-        cellParent.dataset.label = tr('governance.roadmap.name', 'Tên thủ tục');
-        cellParent.className = 'admin-roadmap-parent-cell is-rowspan';
-
-        const parentBlock = document.createElement('div');
-        parentBlock.className = 'admin-roadmap-parent-block';
-
-        // Hàng 1 (Header): Mã thủ tục bên trái + Tên thủ tục bên phải
-        const parentHeadRow = document.createElement('div');
-        parentHeadRow.className = 'admin-roadmap-parent-head-row';
-
-        const codeInput = input(node.code, { maxlength: 40 });
-        codeInput.dataset.roadmapField = 'code';
-        codeInput.classList.add('admin-roadmap-code-input');
-
-        const titleInput = input(node.title, { maxlength: 240, placeholder: tr('governance.roadmap.name', 'Tên thủ tục') });
-        titleInput.dataset.roadmapField = 'title';
-        titleInput.classList.add('admin-roadmap-title-input');
-
-        parentHeadRow.append(codeInput, titleInput);
-
-        // Hàng 2 (Actions): Cụm thẻ tóm tắt + nút thêm + điều hướng + thu gọn + xóa
-        const parentActions = document.createElement('div');
-        parentActions.className = 'admin-governance-row-actions admin-roadmap-parent-row-actions';
-
-        const countTag = document.createElement('span');
-        countTag.className = 'admin-roadmap-count-tag';
-        countTag.innerHTML = `<i class="fa-solid fa-layer-group" aria-hidden="true"></i> ${tr('governance.roadmap.workItemCount', '{count} đầu việc', { count: workItems.length })}`;
-
-        const addBtn = button(tr('governance.roadmap.addWorkItem', 'Thêm đầu việc'), 'add-roadmap-work-item', 'plus', true);
-        addBtn.classList.add('auth-button-small', 'admin-roadmap-add-item-btn');
-        addBtn.dataset.roadmapNodeId = node.id;
-
-        const collapseBtn = iconButton(tr('governance.roadmap.collapse', 'Thu gọn'), 'toggle-roadmap-details', 'chevron-up');
-        parentActions.append(countTag, addBtn, up, down, collapseBtn, remove);
-
-        parentBlock.append(parentHeadRow, parentActions);
-        cellParent.append(parentBlock);
-
-        mainRow.append(cellParent);
-
-        if (workItems.length > 0) {
-            const firstItem = workItems[0];
-            mainRow.dataset.roadmapWorkItem = 'true';
-            mainRow.dataset.roadmapWorkItemId = firstItem.id;
-            mainRow.dataset.roadmapWorkItemKey = firstItem.key || '';
-            mainRow.dataset.roadmapWorkItemLegalBasis = firstItem.legalBasis || '';
-            mainRow.dataset.roadmapWorkItemContext = firstItem.context || 'both';
-            mainRow.dataset.roadmapWorkItemAssetIds = JSON.stringify(Array.isArray(firstItem.assetIds) ? firstItem.assetIds : []);
-
-            const firstCells = createWorkItemCells(node, firstItem, 0);
-            firstCells.forEach(cell => mainRow.append(cell));
-        } else {
-            const emptyCell = document.createElement('td');
-            emptyCell.colSpan = 4;
-            emptyCell.className = 'admin-roadmap-item-empty';
-            emptyCell.textContent = tr('governance.roadmap.noWorkItems', 'Chưa có đầu việc nào.');
-            mainRow.append(emptyCell);
-        }
-        body.append(mainRow);
-
-        // Subsequent work item rows (index 1 to N-1)
-        for (let i = 1; i < workItems.length; i++) {
-            const item = workItems[i];
-            const itemRow = document.createElement('tr');
-            itemRow.dataset.roadmapId = node.id;
-            itemRow.dataset.roadmapWorkItem = 'true';
-            itemRow.dataset.roadmapWorkItemId = item.id;
-            itemRow.dataset.roadmapWorkItemKey = item.key || '';
-            itemRow.dataset.roadmapWorkItemLegalBasis = item.legalBasis || '';
-            itemRow.dataset.roadmapWorkItemContext = item.context || 'both';
-            itemRow.dataset.roadmapWorkItemAssetIds = JSON.stringify(Array.isArray(item.assetIds) ? item.assetIds : []);
-            itemRow.className = 'admin-roadmap-work-item';
-
-            const itemCells = createWorkItemCells(node, item, i);
-            itemCells.forEach(cell => itemRow.append(cell));
-            body.append(itemRow);
-        }
     }
 
     function commaList(value) {
