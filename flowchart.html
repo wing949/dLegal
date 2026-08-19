@@ -1327,8 +1327,10 @@
             html, body {
                 width: 2080px !important;
                 min-width: 2080px !important;
+                max-width: 2080px !important;
                 height: 3420px !important;
                 min-height: 3420px !important;
+                max-height: 3420px !important;
                 margin: 0 !important;
                 padding: 16px 20px !important;
                 background: #ffffff !important;
@@ -1339,8 +1341,10 @@
                 align-items: flex-start !important;
                 justify-content: flex-start !important;
                 gap: 20px !important;
-                overflow: visible !important;
+                overflow: hidden !important;
                 box-sizing: border-box !important;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
             }
 
             /* Hide floating controls and unneeded UI */
@@ -1361,105 +1365,228 @@
                 width: 480px !important;
                 min-width: 480px !important;
                 max-width: 480px !important;
-                height: auto !important;
+                height: 3340px !important;
                 min-height: 3340px !important;
-                max-height: none !important;
+                max-height: 3340px !important;
                 background: #ffffff !important;
                 box-shadow: none !important;
                 border: 1.5px solid #cbd5e1 !important;
                 border-radius: 8px !important;
                 padding: 0 !important;
                 margin: 0 !important;
-                overflow: visible !important;
+                overflow: hidden !important;
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
             }
 
             .sidebar-drawer {
-                display: block !important;
+                display: flex !important;
+                flex-direction: column !important;
                 width: 100% !important;
-                height: auto !important;
+                height: 100% !important;
+                max-height: 100% !important;
                 opacity: 1 !important;
                 pointer-events: auto !important;
-                overflow: visible !important;
+                overflow: hidden !important;
             }
 
             .sidebar-top-bar {
                 background: #1e3a8a !important;
                 color: #ffffff !important;
-                padding: 10px 14px !important;
-                font-size: 13px !important;
+                padding: 8px 12px !important;
+                font-size: 12px !important;
                 font-weight: 800 !important;
                 border-radius: 6px 6px 0 0 !important;
                 border-bottom: 2px solid #2563eb !important;
+                flex-shrink: 0 !important;
             }
 
             .sidebar-content {
                 display: flex !important;
                 flex-direction: column !important;
-                gap: 16px !important;
+                gap: 8px !important;
                 height: auto !important;
                 max-height: none !important;
-                overflow: visible !important;
-                padding: 14px 16px !important;
+                overflow: hidden !important;
+                padding: 10px 12px !important;
+                flex: 1 !important;
             }
 
             /* Display ALL THREE subtab panels simultaneously in the print sidebar! */
             .sidebar-tab-panel {
                 display: flex !important;
                 flex-direction: column !important;
-                gap: 12px !important;
-                padding: 0 0 14px 0 !important;
+                gap: 6px !important;
+                padding: 0 0 6px 0 !important;
                 border-bottom: 1.5px dashed #cbd5e1 !important;
             }
 
             .sidebar-tab-panel:last-child {
                 border-bottom: none !important;
+                padding-bottom: 0 !important;
             }
 
             .sidebar-title-box {
-                margin-bottom: 6px !important;
+                margin-bottom: 3px !important;
             }
             .sidebar-title-box h1 {
-                font-size: 13px !important;
+                font-size: 11.5px !important;
                 color: #1e3a8a !important;
+                line-height: 1.2 !important;
             }
             .sidebar-title-box h2 {
-                font-size: 11px !important;
+                font-size: 10px !important;
+                line-height: 1.2 !important;
             }
             .txt-cn-sub {
+                font-size: 9.5px !important;
+                line-height: 1.2 !important;
+            }
+
+            .sidebar-section-title {
                 font-size: 10px !important;
+                padding-bottom: 3px !important;
+                margin-top: 2px !important;
+            }
+
+            .sidebar-legal-section + .sidebar-section-title,
+            .sidebar-section-title.has-top-divider {
+                margin-top: 4px !important;
+                padding-top: 4px !important;
+            }
+
+            .legal-framework-list {
+                gap: 4px !important;
+            }
+
+            .legal-framework-item {
+                padding-left: 12px !important;
+                gap: 0 !important;
+            }
+
+            .legal-item-title {
+                font-size: 10px !important;
+                line-height: 1.25 !important;
+            }
+
+            .legal-item-sub {
+                font-size: 9px !important;
+                line-height: 1.2 !important;
+            }
+
+            /* Step Timeline Items in Print */
+            .step-timeline-list {
+                gap: 6px !important;
             }
 
             .step-timeline-card {
-                padding: 0 0 10px 0 !important;
+                padding: 0 0 5px 0 !important;
                 border: none !important;
                 border-bottom: 1px dashed #cbd5e1 !important;
                 background: transparent !important;
+                gap: 3px !important;
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
             }
             .step-timeline-card:last-child {
                 border-bottom: none !important;
+                padding-bottom: 0 !important;
+            }
+
+            .step-title-vi {
+                font-size: 10.5px !important;
+                line-height: 1.25 !important;
+            }
+
+            .step-title-sub {
+                font-size: 9px !important;
+                line-height: 1.2 !important;
+            }
+
+            .step-timeline-badge {
+                font-size: 9.5px !important;
+                padding: 1px 4px !important;
+            }
+
+            .step-timeline-meta {
+                gap: 2px !important;
+            }
+
+            .step-meta-item {
+                padding-left: 12px !important;
+                gap: 0 !important;
+            }
+
+            .step-meta-label {
+                font-size: 9.5px !important;
+                line-height: 1.2 !important;
+                margin: 0 !important;
+            }
+
+            .step-meta-vi {
+                font-size: 10px !important;
+                line-height: 1.25 !important;
+            }
+
+            .step-meta-sub {
+                font-size: 9px !important;
+                line-height: 1.2 !important;
+            }
+
+            /* Abbreviations in Print */
+            .abbr-list {
+                gap: 3px !important;
             }
 
             .abbr-card {
-                padding: 0 0 8px 0 !important;
+                padding: 0 0 3px 0 !important;
                 border: none !important;
                 border-bottom: 1px dashed #cbd5e1 !important;
                 background: transparent !important;
+                gap: 6px !important;
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
             }
             .abbr-card:last-child {
                 border-bottom: none !important;
+                padding-bottom: 0 !important;
+            }
+
+            .abbr-code {
+                font-size: 9.5px !important;
+                padding: 1px 4px !important;
+                min-width: 54px !important;
+            }
+
+            .abbr-desc {
+                gap: 0 !important;
+            }
+
+            .abbr-vn {
+                font-size: 10px !important;
+                line-height: 1.2 !important;
+            }
+
+            .abbr-en-cn {
+                font-size: 9px !important;
+                line-height: 1.2 !important;
+            }
+
+            /* Legend items in Print */
+            .sidebar-legend-section {
+                margin-bottom: 4px !important;
+            }
+            .legend-item-print {
+                padding: 2px 0 !important;
+                font-size: 9.5px !important;
             }
 
             .sidebar-copyright {
-                font-size: 11px !important;
+                font-size: 9.5px !important;
                 color: #64748b !important;
                 text-align: center !important;
-                padding: 10px 0 !important;
+                padding: 4px 0 !important;
+                margin: 0 !important;
             }
 
             /* RIGHT COLUMN: Full 1520px Flowchart Canvas */
@@ -1470,7 +1597,7 @@
                 max-width: 1520px !important;
                 padding: 0 !important;
                 margin: 0 !important;
-                overflow: visible !important;
+                overflow: hidden !important;
                 box-shadow: none !important;
                 border: none !important;
             }
@@ -1490,7 +1617,7 @@
                 width: 1520px !important;
                 min-width: 1520px !important;
                 margin: 0 !important;
-                overflow: visible !important;
+                overflow: hidden !important;
                 box-shadow: none !important;
                 border: 1.5px solid #cbd5e1 !important;
                 border-radius: 8px !important;
