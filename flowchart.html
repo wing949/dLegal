@@ -647,11 +647,15 @@
 
         /* Print Canvas Wrapper & Dedicated Bottom Footer */
         .flowchart-print-canvas {
-            display: contents;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
         }
 
         .flowchart-main-row {
-            display: contents;
+            display: flex;
+            flex-direction: row;
+            width: 100%;
         }
 
         .flowchart-global-footer {
@@ -659,14 +663,14 @@
             align-items: center;
             justify-content: flex-start;
             gap: 20px;
-            width: 100%;
-            max-width: 1520px;
-            margin: 16px auto 32px auto;
-            padding: 12px 18px;
+            width: calc(100% - 76px);
+            margin: 14px 16px 28px 60px;
+            padding: 10px 18px;
             background: var(--container-bg);
             border: 1.5px solid var(--panel-border);
             border-radius: 8px;
             box-sizing: border-box;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
         }
 
         .footer-sidebar-col {
@@ -1513,26 +1517,38 @@
             .sidebar-content {
                 display: flex !important;
                 flex-direction: column !important;
-                gap: 12px !important;
+                justify-content: space-between !important;
+                gap: 14px !important;
                 height: 100% !important;
                 overflow: hidden !important;
-                padding: 12px 14px !important;
+                padding: 14px 16px !important;
                 flex: 1 !important;
                 box-sizing: border-box !important;
             }
 
-            /* Display ALL THREE subtab panels simultaneously in the print sidebar! */
+            /* Display ALL THREE subtab panels simultaneously in the print sidebar and distribute them to fill the full height */
             .sidebar-tab-panel {
                 display: flex !important;
                 flex-direction: column !important;
+                justify-content: space-between !important;
                 gap: 8px !important;
                 padding: 0 0 10px 0 !important;
                 border-bottom: 1.5px dashed #cbd5e1 !important;
             }
 
-            .sidebar-tab-panel:last-child {
+            #tabLegal.sidebar-tab-panel {
+                flex: 1.6 !important;
+            }
+
+            #tabAbbr.sidebar-tab-panel {
+                flex: 1.05 !important;
+                padding-top: 6px !important;
+            }
+
+            #tabLegend.sidebar-tab-panel {
+                flex: 0.55 !important;
                 border-bottom: none !important;
-                padding-bottom: 0 !important;
+                padding: 6px 0 0 0 !important;
                 margin-top: 0 !important;
             }
 
@@ -1540,21 +1556,21 @@
                 margin-bottom: 3px !important;
             }
             .sidebar-title-box h1 {
-                font-size: 12.5px !important;
+                font-size: 13px !important;
                 color: #1e3a8a !important;
                 line-height: 1.3 !important;
             }
             .sidebar-title-box h2 {
-                font-size: 10.5px !important;
+                font-size: 11px !important;
                 line-height: 1.3 !important;
             }
             .txt-cn-sub {
-                font-size: 10px !important;
+                font-size: 10.5px !important;
                 line-height: 1.3 !important;
             }
 
             .sidebar-section-title {
-                font-size: 10.5px !important;
+                font-size: 11px !important;
                 padding-bottom: 3px !important;
                 margin-top: 3px !important;
             }
@@ -1566,35 +1582,39 @@
             }
 
             .legal-framework-list {
-                gap: 5px !important;
+                gap: 6px !important;
             }
 
             .legal-framework-item {
-                padding-left: 13px !important;
+                padding-left: 14px !important;
                 gap: 1px !important;
             }
 
             .legal-item-title {
-                font-size: 10.5px !important;
-                line-height: 1.3 !important;
+                font-size: 11px !important;
+                line-height: 1.35 !important;
             }
 
             .legal-item-sub {
-                font-size: 9.5px !important;
-                line-height: 1.25 !important;
+                font-size: 10px !important;
+                line-height: 1.3 !important;
             }
 
-            /* Step Timeline Items in Print */
+            /* Step Timeline Items in Print - distribute vertically */
             .step-timeline-list {
-                gap: 9px !important;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+                flex: 1 !important;
+                gap: 10px !important;
             }
 
             .step-timeline-card {
-                padding: 0 0 7px 0 !important;
+                padding: 0 0 8px 0 !important;
                 border: none !important;
                 border-bottom: 1px dashed #cbd5e1 !important;
                 background: transparent !important;
-                gap: 4px !important;
+                gap: 5px !important;
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
             }
@@ -1604,56 +1624,60 @@
             }
 
             .step-title-vi {
-                font-size: 11px !important;
-                line-height: 1.3 !important;
+                font-size: 11.5px !important;
+                line-height: 1.35 !important;
             }
 
             .step-title-sub {
-                font-size: 9.5px !important;
-                line-height: 1.25 !important;
+                font-size: 10px !important;
+                line-height: 1.3 !important;
             }
 
             .step-timeline-badge {
-                font-size: 10px !important;
-                padding: 1px 5px !important;
+                font-size: 10.5px !important;
+                padding: 2px 6px !important;
             }
 
             .step-timeline-meta {
-                gap: 4px !important;
+                gap: 5px !important;
             }
 
             .step-meta-item {
-                padding-left: 13px !important;
+                padding-left: 14px !important;
                 gap: 1px !important;
             }
 
             .step-meta-label {
-                font-size: 10px !important;
-                line-height: 1.25 !important;
+                font-size: 10.5px !important;
+                line-height: 1.3 !important;
                 margin: 0 0 1px 0 !important;
             }
 
             .step-meta-vi {
-                font-size: 10.5px !important;
-                line-height: 1.3 !important;
+                font-size: 11px !important;
+                line-height: 1.35 !important;
             }
 
             .step-meta-sub {
-                font-size: 9.5px !important;
-                line-height: 1.25 !important;
+                font-size: 10px !important;
+                line-height: 1.3 !important;
             }
 
-            /* Abbreviations in Print */
+            /* Abbreviations in Print - distribute vertically */
             .abbr-list {
-                gap: 7px !important;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+                flex: 1 !important;
+                gap: 8px !important;
             }
 
             .abbr-card {
-                padding: 0 0 6px 0 !important;
+                padding: 0 0 7px 0 !important;
                 border: none !important;
                 border-bottom: 1px dashed #cbd5e1 !important;
                 background: transparent !important;
-                gap: 7px !important;
+                gap: 8px !important;
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
             }
@@ -1663,9 +1687,9 @@
             }
 
             .abbr-code {
-                font-size: 10px !important;
-                padding: 1px 5px !important;
-                min-width: 58px !important;
+                font-size: 10.5px !important;
+                padding: 2px 6px !important;
+                min-width: 60px !important;
             }
 
             .abbr-desc {
@@ -1673,42 +1697,50 @@
             }
 
             .abbr-vn {
-                font-size: 10.5px !important;
-                line-height: 1.3 !important;
+                font-size: 11px !important;
+                line-height: 1.35 !important;
             }
 
             .abbr-en-cn {
-                font-size: 9.5px !important;
-                line-height: 1.25 !important;
+                font-size: 10px !important;
+                line-height: 1.3 !important;
             }
 
-            /* Legend items in Print */
+            /* Legend items in Print - distribute vertically */
             .sidebar-legend-section {
-                margin-bottom: 5px !important;
+                display: flex !important;
+                flex-direction: column !important;
+                flex: 1 !important;
+                justify-content: space-between !important;
+                margin-bottom: 6px !important;
             }
             .legend-list {
-                gap: 6px !important;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+                flex: 1 !important;
+                gap: 8px !important;
             }
             .legend-item {
-                padding: 3px 0 !important;
-                font-size: 10.5px !important;
+                padding: 4px 0 !important;
+                font-size: 11px !important;
             }
 
             .sidebar-bottom-block {
                 display: flex !important;
                 flex-direction: column !important;
-                margin-top: 6px !important;
-                padding-top: 4px !important;
+                margin-top: auto !important;
+                padding-top: 6px !important;
                 width: 100% !important;
             }
 
             .sidebar-copyright {
-                font-size: 10px !important;
+                font-size: 10.5px !important;
                 color: #64748b !important;
                 text-align: center !important;
-                padding: 6px 0 2px 0 !important;
+                padding: 8px 0 2px 0 !important;
                 margin: 0 !important;
-                line-height: 1.35 !important;
+                line-height: 1.4 !important;
             }
 
             /* RIGHT COLUMN: Full 1520px Flowchart Canvas */
@@ -3345,7 +3377,7 @@
 
     </div><!-- /.flowchart-main-row -->
 
-    <!-- DEDICATED GLOBAL FOOTER ROW (OUTSIDE BOTH SECTIONS) -->
+    <!-- DEDICATED GLOBAL FOOTER ROW (Full width aligned with diagram container above) -->
     <footer class="flowchart-global-footer" id="flowchartGlobalFooter">
         <div class="footer-sidebar-col">
             <img src="assets/images/logo-dinco.png" alt="DINCO Engineering &amp; Construction" class="footer-dinco-logo" />
