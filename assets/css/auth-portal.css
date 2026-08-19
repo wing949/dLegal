@@ -1982,6 +1982,52 @@ body.auth-page.auth-landing-page .auth-login-shell {
     padding: 18px 20px 20px;
 }
 
+/* Roadmap editor: use the same quiet card rhythm as project detail panels. */
+.admin-roadmap-view {
+    gap: 16px;
+    padding: 20px;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-card);
+    background: var(--auth-surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.admin-roadmap-view > .admin-governance-section-head {
+    align-items: flex-end;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--auth-border);
+}
+
+.admin-roadmap-view > .admin-governance-section-head .admin-toolbar-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.admin-roadmap-view .admin-roadmap-revision-bar {
+    margin: 0;
+    padding: 6px;
+    border-color: var(--auth-border);
+    border-radius: var(--radius-control);
+    background: var(--auth-page);
+}
+
+.admin-roadmap-view .admin-roadmap-revision-bar .auth-select {
+    min-width: 180px;
+}
+
+.admin-roadmap-view .admin-roadmap-work-items-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-card);
+    background: var(--auth-surface);
+}
+
+.admin-roadmap-view .admin-roadmap-savebar {
+    margin-top: 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--auth-border);
+}
+
 .admin-governance-section-head {
     display: flex;
     align-items: flex-start;
@@ -2307,8 +2353,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-work-items-table th:nth-child(1) {
-    width: 52px;
+    width: 78px;
     text-align: center;
+    white-space: nowrap;
 }
 
 .admin-roadmap-work-items-table th:nth-child(2) {
@@ -2317,8 +2364,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-work-items-table th:nth-child(3) {
-    width: 50px;
+    width: 78px;
     text-align: center;
+    white-space: nowrap;
 }
 
 .admin-roadmap-work-items-table th:nth-child(4) {
@@ -2332,7 +2380,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-work-items-table th:nth-child(6) {
-    width: 78px;
+    width: 90px;
     text-align: center;
     padding-right: 8px;
 }
@@ -2555,6 +2603,51 @@ body.auth-page.auth-landing-page .auth-login-shell {
         border-color: var(--auth-blue);
         border-radius: var(--radius-control);
         background: var(--auth-surface);
+        box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.1);
+    }
+}
+
+@media (min-width: 901px) {
+    .admin-roadmap-view .admin-roadmap-work-items-table th {
+        min-height: 44px;
+        padding: 10px 12px;
+        color: var(--auth-ink);
+        background: var(--auth-blue-soft);
+        border-bottom: 1px solid var(--auth-border);
+        line-height: var(--line-height-tight);
+    }
+
+    .admin-roadmap-view .admin-roadmap-work-items-table tbody td {
+        padding: 10px 12px;
+        color: var(--auth-text);
+        border-bottom: 1px solid var(--auth-border);
+    }
+
+    .admin-roadmap-view .admin-roadmap-work-items-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .admin-roadmap-view .admin-roadmap-work-items-table tbody tr.admin-roadmap-row-collapsed:hover,
+    .admin-roadmap-view .admin-roadmap-work-items-table tbody tr.admin-roadmap-row-collapsed:focus-within {
+        background: color-mix(in srgb, var(--auth-blue) 5%, var(--auth-surface));
+    }
+
+    .admin-roadmap-view .admin-roadmap-work-items-table tbody tr.is-expanded > td.admin-roadmap-parent-cell,
+    .admin-roadmap-view .admin-roadmap-work-items-table tbody tr.is-expanded > td.admin-roadmap-parent-title-cell {
+        background: color-mix(in srgb, var(--auth-blue) 5%, var(--auth-surface));
+        border-left: 3px solid var(--auth-blue);
+    }
+
+    .admin-roadmap-view .admin-roadmap-work-items-table .auth-input,
+    .admin-roadmap-view .admin-roadmap-work-items-table .auth-select {
+        border-color: var(--auth-border);
+        border-radius: var(--radius-control);
+        background: var(--auth-surface);
+    }
+
+    .admin-roadmap-view .admin-roadmap-work-items-table .auth-input:focus,
+    .admin-roadmap-view .admin-roadmap-work-items-table .auth-select:focus {
+        border-color: var(--auth-blue);
         box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.1);
     }
 }
@@ -4445,6 +4538,24 @@ body.auth-page.auth-landing-page .auth-login-shell {
         padding: 12px;
     }
 
+    .admin-roadmap-view {
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .admin-roadmap-view > .admin-governance-section-head {
+        align-items: stretch;
+        padding-bottom: 12px;
+    }
+
+    .admin-roadmap-view > .admin-governance-section-head .admin-toolbar-actions {
+        width: 100%;
+    }
+
+    .admin-roadmap-view .admin-roadmap-revision-bar {
+        width: 100%;
+    }
+
     .admin-governance-revision-bar {
         align-items: stretch;
         flex-wrap: wrap;
@@ -4742,6 +4853,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
         height: 44px;
         padding: 0;
         color: transparent;
+        overflow: hidden;
     }
 
     .admin-governance-section-head > .admin-toolbar-actions:has(.admin-governance-revision-bar) .auth-button i {

@@ -486,10 +486,10 @@
 
     function renderRoadmap() {
         const panel = document.createElement('section');
-        panel.className = 'admin-governance-view';
+        panel.className = 'admin-governance-view admin-roadmap-view';
         const nodes = Array.isArray(state.drafts.roadmap?.nodes) ? state.drafts.roadmap.nodes : [];
         const revisionBar = document.createElement('div');
-        revisionBar.className = 'admin-governance-revision-bar';
+        revisionBar.className = 'admin-governance-revision-bar admin-roadmap-revision-bar';
         const revisionLabel = document.createElement('span');
         revisionLabel.className = 'auth-label';
         revisionLabel.textContent = tr('governance.revision.label', 'Revision lộ trình');
@@ -613,6 +613,7 @@
         });
 
         appendReasonAndSave(panel, 'save-roadmap', tr('governance.saveRoadmap', 'Lưu lộ trình'));
+        panel.querySelector('.admin-governance-savebar')?.classList.add('admin-roadmap-savebar');
         return panel;
     }
 

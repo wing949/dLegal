@@ -46,6 +46,9 @@ assert.match(source, /DLEGAL_PROJECT_WORKFLOW_STEPS/, "The roadmap editor must r
 assert.match(adminPage, /assets\/js\/data\/project-workflow-catalog[.]js[?]v=20260817-01/, "Admin must load the project-overview workflow catalog before the roadmap editor.");
 assert.doesNotMatch(source, /DLEGAL_ROADMAP_STEPS_DATA/, "The project template must not reuse the unrelated investment-roadmap child catalog.");
 assert.match(source, /admin-roadmap-work-items/, "Each roadmap procedure must expose its editable work-item section.");
+assert.match(source, /panel[.]className\s*=\s*['"]admin-governance-view admin-roadmap-view['"]/, "The roadmap editor must expose a dedicated visual scope without changing its behavior.");
+assert.match(source, /revisionBar[.]className\s*=\s*['"]admin-governance-revision-bar admin-roadmap-revision-bar['"]/, "The roadmap revision toolbar must have a dedicated layout hook.");
+assert.match(source, /appendReasonAndSave\(panel,\s*['"]save-roadmap['"][\s\S]*?querySelector\(['"]?[.]admin-governance-savebar['"]?\)[\s\S]*?admin-roadmap-savebar/, "The roadmap save bar must have a dedicated layout hook.");
 assert.match(source, /admin-table admin-roadmap-work-items-table/, "Roadmap work items must use the same semantic table pattern as the document library.");
 assert.match(source, /document[.]createElement\('thead'\)[\s\S]*document[.]createElement\('tbody'\)/, "Roadmap work-item fields must have a real table header and body.");
 assert.match(source, /document[.]createElement\('tr'\)[\s\S]*dataset[.]roadmapWorkItem\s*=\s*'true'/, "Each roadmap work item must render as a table row.");
@@ -60,7 +63,7 @@ assert.match(source, /className = 'sr-only';[\s\S]*type = 'file'/, "Native file 
 assert.match(source, /admin-governance-file-control/, "Governance file inputs must use the shared in-app file control surface.");
 assert.match(source, /admin-governance-switch/, "Governance enabled settings must use an accessible switch control.");
 assert.doesNotMatch(source, /className\s*=\s*['"`][^'"`]*\bbtn(?:-|\s)/, "Governance must use Admin-owned auth-button primitives instead of app-only .btn classes.");
-assert.match(adminEntry, /admin-governance[.]js[?]v=20260817-(?:02|03|04|05|06|07|08|09|10|11|12|13)/, "Admin Governance must bump its module cache key after changing control primitives.");
+assert.match(adminEntry, /admin-governance[.]js[?]v=20260817-(?:02|03|04|05|06|07|08|09|10|11|12|13|14)/, "Admin Governance must bump its module cache key after changing control primitives.");
 assert.doesNotMatch(source, /governanceTaxonomyStatuses/, "Lifecycle status codes must not be editable as a legal taxonomy field.");
 assert.doesNotMatch(source, /taxonomy:\s*\{[\s\S]{0,300}statuses:/, "The Admin draft must not retain an editable lifecycle status field.");
 assert.match(source, /RAG_CONTENT_TYPES[\s\S]*ragUnsupported/, "AI knowledge uploads must enforce formats the chat service can read.");
@@ -77,6 +80,9 @@ assert.match(styles, /@media\s*\(max-width:\s*620px\)\s*\{[\s\S]*?[.]admin-gover
 assert.match(styles, /[.]admin-governance-table\s*\{[\s\S]*table-layout:\s*fixed;/, "Roadmap columns need stable widths.");
 assert.match(styles, /[.]admin-governance-file-control\s*\{[\s\S]*border:\s*1px dashed/, "Governance file pickers must use the app's dashed file-control treatment.");
 assert.match(styles, /[.]admin-roadmap-work-items-table\s*\{[\s\S]*table-layout:\s*fixed;[\s\S]*border-collapse:\s*collapse;/, "Roadmap work items need stable table columns on desktop.");
+assert.match(styles, /[.]admin-roadmap-view\s*\{[\s\S]*border:\s*1px solid var\(--auth-border\);[\s\S]*border-radius:\s*var\(--radius-card\);[\s\S]*box-shadow:\s*var\(--shadow-sm\);/, "The roadmap editor must use the shared card surface and shadow.");
+assert.match(styles, /[.]admin-roadmap-view\s+[.]admin-roadmap-work-items-table-wrap\s*\{[\s\S]*border:\s*1px solid var\(--auth-border\);[\s\S]*border-radius:\s*var\(--radius-card\);/, "The roadmap table must read as one bordered project-detail surface.");
+assert.match(styles, /[.]admin-roadmap-view\s+[.]admin-roadmap-savebar\s*\{[\s\S]*border-top:\s*1px solid var\(--auth-border\);/, "The roadmap save bar must align to the card rhythm.");
 assert.match(styles, /[.]admin-roadmap-work-items-table\s+th,[\s\S]*[.]admin-roadmap-work-items-table\s+td\s*\{[\s\S]*border-bottom:\s*1px solid var\(--auth-border\);/, "Roadmap work items must use continuous horizontal separators like the document library.");
 assert.match(styles, /[.]admin-governance-table\s+[.]admin-governance-row-actions\s+[.]admin-icon-button\s*\{[\s\S]*?min-width:\s*34px;[\s\S]*?height:\s*34px;/, "Roadmap action buttons must use the shared Admin icon-button style.");
 assert.match(styles, /[.]admin-governance-roadmap-detail-row\s*>\s*td\s*\{[\s\S]*?background:\s*var\(--auth-surface\);/, "Expanded roadmap work items must share the app surface instead of a nested card background.");
