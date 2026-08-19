@@ -457,7 +457,6 @@
                 const mobileDisplayTitle = getMobileLibraryTitle(doc);
                 tr.className = 'library-doc-row';
                 tr.tabIndex = 0;
-                tr.setAttribute('role', 'button');
                 tr.setAttribute(
                     'aria-label',
                     libraryT('library.mobile.openDocumentAria', { title: doc.title }, `Mở văn bản ${doc.title}`)

@@ -778,6 +778,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Cột STT giữ `64px` để STT phân cấp sâu như `1.7.1.1.1` không lấn sang nội dung đầu việc; hàng dùng line ngang, giữ line dọc mảnh phân định rõ **STT / Đầu việc pháp lý / Căn cứ pháp lý**. Không thay đổi dữ liệu, số thứ tự phân cấp, thao tác thu gọn/mở rộng hoặc cuộn ngang trên mobile.
 - Cache-buster: `30-roadmap.css?v=20260819-04`, `roadmap.js?v=20260819-02`.
 
+## 87. Khôi phục popup Thư viện và text Lĩnh vực (19/08/2026)
+
+- Hàng văn bản pháp lý trong bảng **Thư viện văn bản** khôi phục hành vi mở popup thông tin khi bấm vào hàng; hàng vẫn có thể nhận focus và mở bằng `Enter`/`Space`. Nút **Mở văn bản** giữ hành vi mở tệp hoặc popup như trước và chặn propagation, nên không bị thay đổi luồng mở tệp.
+- Không dùng `role="button"` cho cả hàng vì bên trong đã có nút **Mở văn bản**; giữ ngữ nghĩa bảng và tránh lồng vùng tương tác. Regression được bảo vệ bởi `scripts/test-ui-state.js`: kiểm tra click, keyboard handler và cấm quay về `library-field-badge`.
+- Cột **Lĩnh vực** dùng `.library-field-text`: text thường `13px/400`, không viền, không nền, không uppercase. Áp dụng đồng nhất cho văn bản pháp lý và tài liệu được tải lên; mobile đã dùng nội dung text trong thẻ riêng nên không đổi bố cục.
+- Cache-buster: `20-library.css?v=20260819-04`, `library.js?v=20260819-05`.
+
 
 
 
