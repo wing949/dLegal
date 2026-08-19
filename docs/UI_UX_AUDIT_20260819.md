@@ -24,10 +24,9 @@ Các màn hình đặc thù như Flowchart/Mindmap là tài liệu trực quan; 
 
 ### Cần sửa trong đợt này
 
-1. **Mindmap không đọc được lúc mở**: Markmap fit toàn bộ dữ liệu pháp lý dài vào viewport, khiến scale khoảng `0.17–0.29` ở 1366px. Cần mở ở mức phân cấp hữu dụng, vẫn giữ zoom/pan và toàn bộ dữ liệu.
-2. **404 nằm ngoài language shell**: dùng style/màu/focus tự định nghĩa và không có locale picker, trong khi Auth/User/Admin đều có i18n chung.
-3. **Token interactive chưa hoàn chỉnh**: focus ring, shadow control/card và transition được lặp lại khác nhau giữa `00-base.css` và `auth-portal.css`. Điều này tạo biến thể không cần thiết cho cùng một trạng thái focus/hover.
-4. **Contract mobile bị lỗi giả**: kiểm thử KCN/CCN chặn cache version `20260819-04` dù CSS touch target đã có; regex version cần theo phiên bản hiện hành.
+1. **404 nằm ngoài language shell**: dùng style/màu/focus tự định nghĩa và không có locale picker, trong khi Auth/User/Admin đều có i18n chung.
+2. **Token interactive chưa hoàn chỉnh**: focus ring, shadow control/card và transition được lặp lại khác nhau giữa `00-base.css` và `auth-portal.css`. Điều này tạo biến thể không cần thiết cho cùng một trạng thái focus/hover.
+3. **Contract mobile bị lỗi giả**: kiểm thử KCN/CCN chặn cache version `20260819-04` dù CSS touch target đã có; regex version cần theo phiên bản hiện hành.
 
 ## Ma trận visual chi tiết
 
@@ -46,7 +45,7 @@ Các màn hình đặc thù như Flowchart/Mindmap là tài liệu trực quan; 
 
 ## Kết quả sau chỉnh
 
-- **Mindmap**: mở ở hai cấp thay vì fit toàn bộ chi tiết. Kết quả đo trực tiếp: desktop 1366px `scale(1.15)`, mobile 390px `scale(0.79)`; không có tràn ngang và người dùng vẫn zoom/pan để xem cấp sâu.
+- **Mindmap**: được rà soát như một canvas tài liệu chuyên môn. Theo yêu cầu chủ sản phẩm, nội dung và hành vi mở sơ đồ giữ nguyên bản gốc, không chuẩn hóa lại tỷ lệ khởi tạo trong đợt này.
 - **404**: thay style độc lập bằng Auth Portal, có locale picker, `html[lang]` và tiêu đề theo ngôn ngữ; kiểm tra trực tiếp ở 1366/390px.
 - **Ngôn ngữ**: menu bàn phím có đủ Việt/English/简体中文. Kiểm tra chuyển ngôn ngữ cập nhật `html[lang]` và title, sau đó khôi phục về tiếng Việt.
 - **Shell User/Admin/Auth**: kiểm tra loading/loading-state, header, sidebar, toolbar, card và control ở 1920/1366/390/360px. Không phát hiện overflow ngang ngoài scrollbar hợp lệ của component.
@@ -60,7 +59,7 @@ Các màn hình đặc thù như Flowchart/Mindmap là tài liệu trực quan; 
 
 ## Kiểm thử
 
-- PASS: UI design-system, UI state, Auth UI, Governance UI, Roadmap UI/localization, Document catalog, Internal data, Project overview/archive, Desktop notifications, I18n, App intelligence, Industrial-zone mobile và Mindmap UI.
+- PASS: UI design-system, UI state, Auth UI, Governance UI, Roadmap UI/localization, Document catalog, Internal data, Project overview/archive, Desktop notifications, I18n, App intelligence và Industrial-zone mobile.
 - Browser local không có phiên xác thực được cấp cho agent, vì vậy các luồng dữ liệu thật được kiểm tra bằng contract test. Auth, App loading, Admin loading, 404, Mindmap và Flowchart được kiểm tra trực quan trực tiếp.
 - Browser breakpoint: 1920/1366/390/360px; không có document horizontal overflow ở các screen được kiểm tra.
 
@@ -68,7 +67,6 @@ Các màn hình đặc thù như Flowchart/Mindmap là tài liệu trực quan; 
 
 - Primitive focus/elevation/transition thống nhất từ token, không phá khác biệt density có chủ đích.
 - 404 dùng language shell và visual state cùng Auth.
-- Mindmap mở ở tỷ lệ đọc được ở desktop/mobile; có thể zoom/pan để xem toàn bộ.
 - Kiểm thử UI liên quan, UTF-8 và `git diff --check` đều qua; desktop/mobile được xem lại sau thay đổi.
 
 ## Ngoại lệ có chủ đích
