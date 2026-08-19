@@ -1732,6 +1732,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-schedule-template-card {
     min-width: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
 }
 
 .admin-template-subtabs {
@@ -1761,7 +1766,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-template-root {
     min-width: 0;
-    padding: 16px 20px 20px;
+    /* Keep the roadmap editor aligned with the Users/Roles workspace cards.
+       The workspace already owns the page gutter; adding another horizontal
+       gutter here made this tab visibly narrower than its sibling tabs. */
+    padding: 0 0 20px;
 }
 
 .admin-governance-revision-bar {
@@ -2336,7 +2344,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-split-layout {
     display: grid;
-    grid-template-columns: minmax(220px, 0.3fr) minmax(0, 0.7fr);
+    grid-template-columns: minmax(250px, 0.27fr) minmax(0, 0.73fr);
     gap: 16px;
     align-items: start;
 }
@@ -2367,10 +2375,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-roadmap-step-tab {
     display: grid;
     grid-template-columns: 34px minmax(0, 1fr);
-    gap: 10px;
+    gap: 8px;
     width: 100%;
-    min-height: 72px;
-    padding: 12px 14px;
+    min-height: 0;
+    padding: 10px 14px 4px;
     border: 0;
     border-bottom: 1px solid var(--auth-border);
     color: var(--auth-text);
@@ -2381,18 +2389,27 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-step-tab-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
     align-items: stretch;
     border-bottom: 1px solid var(--auth-border);
-}
-
-.admin-roadmap-step-tab-row:last-child {
-    border-bottom: 0;
+    background: var(--auth-surface);
 }
 
 .admin-roadmap-step-tab-row .admin-roadmap-step-tab {
     border-bottom: 0;
     grid-column: 1;
+    grid-row: 1;
+    background: transparent;
+}
+
+.admin-roadmap-step-tab-row.is-active {
+    border-left: 3px solid var(--auth-blue);
+    background: color-mix(in srgb, var(--auth-blue) 12%, var(--auth-surface));
+}
+
+.admin-roadmap-step-tab-row.is-active .admin-roadmap-step-tab {
+    padding-left: 11px;
 }
 
 .admin-roadmap-step-tab-actions {
@@ -2400,34 +2417,45 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     justify-content: flex-start;
     gap: 4px;
-    grid-column: 2;
-    padding: 8px 8px 8px 0;
+    grid-column: 1;
+    grid-row: 2;
+    padding: 0 12px 8px 58px;
+    border: 0;
     background: transparent;
+    flex-wrap: wrap;
+}
+
+.admin-roadmap-step-tab-actions .admin-roadmap-step-tab-work-count {
+    margin-right: auto;
 }
 
 .admin-roadmap-step-tab-actions .admin-icon-button {
-    width: 32px;
-    min-width: 32px;
-    height: 32px;
-    min-height: 32px;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
     padding: 0;
 }
 
 .admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add {
-    width: 32px;
-    min-width: 32px;
-    height: 32px;
-    min-height: 32px;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
     padding: 0;
     justify-content: center;
-    white-space: nowrap;
     overflow: hidden;
-    font-size: var(--font-size-label);
-    color: transparent;
+    color: var(--auth-blue-dark);
+    gap: 4px;
 }
 
 .admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add > i {
     font-size: var(--font-size-sm);
+    color: var(--auth-blue-dark);
+}
+
+.admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add > span {
+    display: none;
 }
 
 .admin-roadmap-step-tab-actions [data-roadmap-tab-title] {
@@ -2438,8 +2466,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
     padding: 6px 8px;
 }
 
-.admin-roadmap-step-tab-row.is-active .admin-roadmap-step-tab-actions {
-    background: transparent;
+.admin-roadmap-step-tab-work-count {
+    color: var(--auth-muted);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
 }
 
 .admin-roadmap-step-tab:hover,
@@ -2448,10 +2478,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-step-tab.is-active {
-    border-left: 3px solid var(--auth-blue);
-    padding-left: 11px;
     color: var(--auth-ink);
-    background: color-mix(in srgb, var(--auth-blue) 12%, var(--auth-surface));
+    background: transparent;
 }
 
 .admin-roadmap-step-tab-number {
@@ -2572,7 +2600,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-step-panel .admin-roadmap-work-items-table th:nth-child(3) {
-    width: 230px;
+    width: 340px;
 }
 
 .admin-roadmap-step-panel .admin-roadmap-work-items-table th:nth-child(4) {
@@ -2615,7 +2643,9 @@ body.auth-page.auth-landing-page .auth-login-shell {
     justify-content: flex-start;
     gap: 6px;
     flex-wrap: wrap;
+    white-space: normal;
     min-width: 0;
+    overflow: visible;
 }
 
 .admin-roadmap-step-panel .admin-roadmap-work-items-table .admin-roadmap-work-item-actions-cell {
@@ -2977,6 +3007,41 @@ body.auth-page.auth-landing-page .auth-login-shell {
         border-color: var(--auth-blue);
         box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.1);
     }
+
+    .admin-roadmap-step-panel .admin-roadmap-work-items-table .admin-roadmap-work-item-title {
+        width: 100%;
+        min-width: 0;
+        padding: 4px 0;
+        min-height: 32px;
+        height: auto;
+        resize: none;
+        overflow: hidden;
+        line-height: var(--line-height-tight);
+        border-color: transparent;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .admin-roadmap-step-panel .admin-roadmap-work-items-table .admin-roadmap-work-item-title:focus {
+        padding: 4px 8px;
+        border-color: var(--auth-blue);
+        border-radius: var(--radius-control);
+        background: var(--auth-surface);
+        box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.1);
+    }
+
+    .admin-roadmap-step-tabs-heading,
+    .admin-roadmap-step-panel .admin-roadmap-work-items-table thead th {
+        min-height: 48px;
+        height: 48px;
+        box-sizing: border-box;
+    }
+
+    .admin-roadmap-step-tabs-heading {
+        display: flex;
+        align-items: center;
+    }
 }
 
 @media (max-width: 900px) {
@@ -3000,6 +3065,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
         grid-template-columns: minmax(0, 1fr);
     }
 
+    .admin-roadmap-step-tab-row.is-active {
+        border-left: 3px solid var(--auth-blue);
+    }
+
     .admin-roadmap-step-tab,
     .admin-roadmap-step-tab.is-active {
         min-height: 62px;
@@ -3008,29 +3077,39 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-roadmap-step-tab.is-active {
-        border-left: 3px solid var(--auth-blue);
-        padding-left: 9px;
+        padding-left: 12px;
+        background: transparent;
     }
 
     .admin-roadmap-step-tab-actions {
-        padding: 6px;
+        align-items: center;
+        padding: 0 10px 10px 52px;
         flex-wrap: wrap;
         width: 100%;
         max-width: none;
         grid-column: 1;
-        border-top: 1px solid color-mix(in srgb, var(--auth-border) 78%, transparent);
-        background: color-mix(in srgb, var(--auth-page) 45%, var(--auth-surface));
+        grid-row: 2;
+        border: 0;
+        background: transparent;
     }
 
     .admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add {
         width: 100%;
         min-width: 0;
+        flex: 1 1 100%;
         height: auto;
         min-height: 44px;
         padding: 0 10px;
+        justify-content: center;
         overflow: hidden;
         text-overflow: ellipsis;
         font-size: var(--font-size-sm);
+        color: var(--auth-blue-dark);
+        gap: 6px;
+    }
+
+    .admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add > span {
+        display: inline;
     }
 
     .admin-roadmap-step-tab-actions [data-roadmap-tab-title] {
@@ -3956,7 +4035,32 @@ body.auth-page.auth-landing-page .auth-login-shell {
     }
 
     .admin-schedule-template-card #scheduleTemplateEditor {
-        padding: 16px 20px 20px;
+        /* The workspace content already owns the shared page gutter. Keep the
+           editor aligned with the roadmap tab instead of adding a second card
+           inset around the Gantt surface. */
+        padding: 0 0 20px;
+    }
+
+    .admin-template-subtabs {
+        padding-inline: 0;
+    }
+
+    .admin-schedule-template-header {
+        padding-inline: 0;
+    }
+
+    .admin-roadmap-view {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .admin-roadmap-view > .admin-governance-section-head {
+        margin: 0;
+        padding: 14px 0;
+        border-radius: 0;
     }
 
     .admin-schedule-template-layout {
