@@ -3,7 +3,7 @@
 - Cập nhật: 19/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
-- Sơ đồ quy trình đầu tư (`docs/investment_process_flowchart.html`): Đã đồng bộ 100% typography 3 ngôn ngữ (VI 12px/13.5px, EN 11px, CN 11px) và chuẩn hóa kích thước toàn bộ 32 thẻ vừa vặn nội dung (snug fit), loại bỏ triệt để khoảng trống thừa phía dưới và đồng bộ cố định khoảng cách 10px từ dòng chữ cuối đến mép đáy của mọi thẻ.
+- Sơ đồ quy trình đầu tư (`docs/investment_process_flowchart.html`): Đã hoàn thiện đồng bộ 100% typography 3 ngôn ngữ (VI 12px/13.5px, EN 11px, CN 11px), đồng bộ toàn bộ linewidth của mũi tên (`stroke-width="2"`), điều chỉnh tiêu đề Decision 2 và Decision 3 (2 hàng), bổ sung nhãn chỉ dẫn luồng Môi trường -> GPXD (Bước 4 sang Bước 8), và mở rộng chiều cao toàn bộ các thẻ đảm bảo không gian rộng rãi, thoáng đẹp với khoảng hở 12-14px từ dòng chữ cuối cùng đến viền đáy thẻ.
 
 
 ## 1. Cách bắt đầu session mới
@@ -707,6 +707,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 
 - Nút **Sơ đồ khối** dùng cùng kiểu liên kết không gạch chân với **Mindmap Tổng thể**; chỉ thay đổi style của hai nút công cụ trong header Quy trình.
 - Cache-buster: `30-roadmap.css?v=20260818-03`.
+
+## 78. Đồng bộ UI Mẫu lộ trình với màn hình chi tiết dự án (19/08/2026)
+
+- Mẫu **Lộ trình và biểu mẫu pháp lý** giữ nguyên toàn bộ dữ liệu, revision, thao tác mở rộng/thu gọn, thêm/xóa đầu việc và luồng tệp; chỉ bổ sung scope trình bày `admin-roadmap-view`.
+- Khu vực này dùng nhịp thẻ trắng, viền/bo góc/bóng theo token, thanh revision và thanh lưu tách rõ, bảng có header xanh nhạt, line ngang liên tục và trạng thái mở rộng xanh nhẹ để đồng bộ với màn hình chi tiết dự án.
+- Desktop giữ các ô chỉnh sửa trong bảng; mobile vẫn dùng dạng hàng xếp dọc hiện có, đồng thời loại bỏ tràn ngang ở nhóm nút revision. Cache-buster `admin-governance.js?v=20260817-14`, `auth-portal.css?v=20260818-36`.
 
 
 
