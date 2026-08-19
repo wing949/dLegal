@@ -1383,6 +1383,14 @@ body.pwi-drawer-open { overflow: hidden; }
     cursor: pointer;
 }
 
+.pwi-button > i,
+.pwi-icon-button > i,
+.pwi-tab > i,
+.pwi-document-switch-button > i {
+    font-size: var(--icon-size-inline);
+    line-height: 1;
+}
+
 .pwi-icon-button:hover { border-color: var(--accent-blue); color: var(--text-primary); }
 .pwi-icon-button:disabled { cursor: wait; opacity: 0.55; }
 
@@ -1836,7 +1844,7 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-field .pwi-checkin-date-native-picker { position: absolute; top: 0; right: 0; width: 38px; height: 38px; min-height: 38px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .pwi-checkin-date-picker-btn { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: var(--font-size-base); }
 .pwi-checkin-date-picker-btn:hover { color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 8%, transparent); }
-.pwi-checkin-date-picker-btn:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.pwi-checkin-date-picker-btn:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .pwi-input-with-action { display: grid; grid-template-columns: minmax(0, 1fr) 38px; gap: 8px; }
 .pwi-input-with-action .pwi-icon-button { width: 38px; height: 38px; }
 
@@ -1948,7 +1956,7 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-sharepoint-link strong { overflow: hidden; color: var(--text-primary); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
 .pwi-sharepoint-link small { overflow: hidden; color: var(--text-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; white-space: nowrap; }
 .pwi-sharepoint-link:hover { border-color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 13%, var(--card-bg)); }
-.pwi-sharepoint-link:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent-blue) 32%, transparent); outline-offset: 2px; }
+.pwi-sharepoint-link:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 
 .pwi-audit-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
 .pwi-audit-list li { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; padding-bottom: 14px; }
@@ -1959,7 +1967,7 @@ body.pwi-drawer-open { overflow: hidden; }
 .pwi-audit-list small { color: var(--text-muted); font-size: var(--font-size-xs); }
 
 .pwi-toast-region { position: fixed; z-index: var(--z-toast); right: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-.pwi-toast { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border: 1px solid var(--panel-border); border-radius: var(--radius-control); background: color-mix(in srgb, var(--bg-color) 94%, var(--panel-bg)); color: var(--text-primary); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3); pointer-events: auto; }
+.pwi-toast { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border: 1px solid var(--panel-border); border-radius: var(--radius-card); background: color-mix(in srgb, var(--bg-color) 94%, var(--panel-bg)); color: var(--text-primary); box-shadow: var(--shadow-md); pointer-events: auto; }
 .pwi-toast--success i { color: var(--accent-green); }
 .pwi-toast--error i { color: var(--accent-red); }
 .pwi-toast--warning i { color: var(--accent-orange); }
@@ -2040,7 +2048,7 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
 }
 .project-workflow-steps-tab:hover { color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 5%, transparent); }
 .project-workflow-steps-tab.is-active { border-bottom-color: var(--accent-blue); color: var(--accent-blue); }
-.project-workflow-steps-tab:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent-blue) 70%, transparent); outline-offset: -2px; }
+.project-workflow-steps-tab:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .project-workflow-steps-tab-panel {
     flex: 1 1 auto;
     min-width: 0;
@@ -2183,7 +2191,7 @@ body.project-workflow-steps-modal-open { overflow: hidden; }
 .pwi-assignee-select:focus-visible,
 .pwi-deadline-mode-select:focus-visible,
 .pwi-deadline-date-input:focus-visible,
-.pwi-schedule-edit-link:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.pwi-schedule-edit-link:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 
 @container compliance-roadmap (max-width: 1180px) {
     .compliance-split-layout { grid-template-columns: minmax(0, 1fr); }

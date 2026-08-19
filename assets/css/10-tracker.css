@@ -687,12 +687,12 @@
             border: 0;
             background: transparent;
             color: var(--text-secondary);
-            min-height: 40px;
+            min-height: var(--control-height-md);
             padding: 0 10px;
             border-radius: var(--radius-control);
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: var(--space-2);
             font-weight: var(--font-weight-semibold);
             font-size: var(--font-size-base);
             cursor: pointer;
@@ -717,14 +717,15 @@
 
         .tracker-side-link.active,
         .tracker-side-link:hover {
-            background: var(--accent-blue);
-            color: #fff;
-            box-shadow: 0 10px 24px rgba(47, 109, 246, 0.22);
+            border: 1px solid color-mix(in srgb, var(--accent-blue) 34%, var(--panel-border));
+            background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
+            color: var(--accent-blue);
+            box-shadow: none;
         }
 
         .tracker-side-link.active i,
         .tracker-side-link:hover i {
-            color: #fff;
+            color: var(--accent-blue);
         }
 
         .tracker-nav-badge,
@@ -763,7 +764,7 @@
 
         .tracker-side-link.active .tracker-side-nav-arrow,
         .tracker-side-link:hover .tracker-side-nav-arrow {
-            color: #ffffff;
+            color: var(--accent-blue);
         }
 
         .tracker-side-nav-group:not(.expanded) .tracker-side-nav-arrow {
@@ -1993,13 +1994,13 @@
             min-height: 82px;
             background: var(--panel-bg);
             border: 1px solid var(--panel-border);
-            border-radius: var(--radius-control);
+            border-radius: var(--radius-card);
             padding: 8px 12px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             cursor: pointer;
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+            box-shadow: var(--shadow-sm);
         }
 
         .tracker-kpi-card span,
@@ -2101,7 +2102,7 @@
             gap: 14px;
             background: var(--panel-bg);
             border: 1px solid var(--panel-border);
-            border-radius: var(--radius-control);
+            border-radius: var(--radius-card);
             padding: 8px 12px;
             box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
         }
@@ -6700,7 +6701,7 @@
 .project-detail-information-tab { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); cursor: pointer; }
 .project-detail-information-tab:hover { color: var(--accent-blue); }
 .project-detail-information-tab.active { border-bottom-color: var(--accent-blue); color: var(--accent-blue); }
-.project-detail-information-tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.project-detail-information-tab:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .project-detail-information-panel [data-project-detail-panel][hidden] { display: none; }
 .project-detail-information-panel .project-schedule-panel,
 .project-detail-information-panel .project-result-portfolio { margin: 0; padding: 12px 16px; border: 0; border-radius: 0; }
@@ -6713,7 +6714,7 @@
 .project-result-portfolio-heading span { color: var(--text-secondary); font-size: var(--font-size-sm); line-height: var(--line-height-body); }
 .project-result-portfolio-toggle { margin-left: auto; color: var(--text-secondary); font-size: var(--font-size-sm); transition: transform 0.15s ease; }
 .project-result-portfolio[open] .project-result-portfolio-toggle { transform: rotate(180deg); }
-.project-result-portfolio-summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: var(--space-1); }
+.project-result-portfolio-summary:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .project-result-portfolio-content { padding-top: var(--space-3); }
 .project-result-portfolio-count { flex: 0 0 auto; border-radius: var(--radius-pill); padding: 5px 8px; background: rgba(22, 163, 74, .12); color: var(--accent-green, #15803d); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
 .project-result-portfolio-state { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 12px; border: 1px dashed var(--panel-border); border-radius: var(--radius-control); color: var(--text-secondary); font-size: var(--font-size-sm); }

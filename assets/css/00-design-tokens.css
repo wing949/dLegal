@@ -13,6 +13,10 @@
     --font-size-giant: 28px;
     --icon-size-dot: 6px;
     --icon-size-xs: 8px;
+    --icon-size-inline: 14px;
+    --icon-size-control: 16px;
+    --icon-size-flag-width: 20px;
+    --icon-size-flag-height: 14px;
 
     --font-weight-regular: 400;
     --font-weight-medium: 500;
@@ -42,6 +46,18 @@
     --radius-control: 5px;
     --radius-indicator: 2px;
     --radius-pill: 999px;
+
+    --color-primary: var(--accent-blue, #2f6df6);
+    --color-success: var(--accent-green, #059669);
+    --color-warning: var(--accent-orange, #ea580c);
+    --color-danger: var(--accent-red, #dc2626);
+    --color-info: var(--accent-blue, #2f6df6);
+
+    --motion-fast: 160ms;
+    --motion-standard: 200ms;
+    --focus-outline: 2px solid var(--color-primary);
+    --focus-outline-offset: 2px;
+    --focus-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
 
     --z-sticky: 100;
     --z-popover: 1000;

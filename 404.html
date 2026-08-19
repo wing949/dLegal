@@ -11,139 +11,34 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="/assets/css/00-design-tokens.css?v=20260731-01">
-    <style>
-        :root {
-            color-scheme: light;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            min-height: 100vh;
-            margin: 0;
-            display: grid;
-            place-items: center;
-            padding: 24px;
-            color: #0f172a;
-            background:
-                radial-gradient(circle at 12% 16%, rgba(47, 109, 246, 0.11), transparent 31rem),
-                radial-gradient(circle at 88% 86%, rgba(15, 138, 95, 0.08), transparent 28rem),
-                #f4f7fb;
-            font-size: var(--font-size-base);
-            line-height: var(--line-height-body);
-        }
-
-        .error-card {
-            width: min(100%, 520px);
-            padding: 32px;
-            border: 1px solid #dbe5f3;
-            border-radius: var(--radius-card);
-            background: #fff;
-            box-shadow: var(--shadow-lg);
-            text-align: center;
-        }
-
-        .error-brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
-            color: inherit;
-            text-decoration: none;
-        }
-
-        .error-brand-mark {
-            display: grid;
-            width: 42px;
-            height: 42px;
-            place-items: center;
-            border-radius: var(--radius-control);
-            color: #fff;
-            background: linear-gradient(145deg, #3d7bff, #1e55d6);
-            box-shadow: 0 10px 26px rgba(47, 109, 246, 0.3);
-            font-size: var(--font-size-lg);
-        }
-
-        .error-brand strong {
-            font-family: var(--font-brand);
-            font-size: var(--font-size-lg);
-        }
-
-        .error-code {
-            margin: 28px 0 8px;
-            color: #2f6df6;
-            font-size: var(--font-size-sm);
-            font-weight: var(--font-weight-bold);
-            letter-spacing: var(--tracking-label);
-            text-transform: uppercase;
-        }
-
-        h1 {
-            margin: 0;
-            font-size: var(--font-size-xl);
-            font-weight: var(--font-weight-bold);
-            line-height: var(--line-height-heading);
-        }
-
-        p {
-            margin: 12px auto 24px;
-            max-width: 420px;
-            color: #64748b;
-        }
-
-        .error-action {
-            min-height: 44px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 0 18px;
-            border-radius: var(--radius-control);
-            color: #fff;
-            background: #2f6df6;
-            box-shadow: 0 8px 18px rgba(47, 109, 246, 0.2);
-            font-size: var(--font-size-base);
-            font-weight: var(--font-weight-semibold);
-            text-decoration: none;
-            transition: transform 160ms ease, opacity 160ms ease;
-        }
-
-        .error-action:hover {
-            transform: translateY(-1px);
-        }
-
-        .error-action:focus-visible,
-        .error-brand:focus-visible {
-            outline: 2px solid #2f6df6;
-            outline-offset: 3px;
-        }
-
-        @media (max-width: 620px) {
-            body {
-                padding: 12px;
-            }
-
-            .error-card {
-                padding: 28px 20px;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="/assets/css/00-design-tokens.css?v=20260819-01">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260819-05">
 </head>
-<body>
-    <main class="error-card">
-        <a class="error-brand" href="/" aria-label="Về trang đăng nhập DLegal">
-            <span class="error-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
-            <strong>DLegal</strong>
+<body class="auth-page auth-not-found-page">
+    <div class="auth-language-slot">
+        <div class="dlegal-language-switcher" data-language-switcher>
+            <button class="dlegal-language-trigger" type="button" data-language-trigger aria-haspopup="listbox"
+                aria-expanded="false" data-i18n-aria-label="language.label"><svg class="dlegal-flag-icon" viewBox="0 0 30 20" width="20" height="14" aria-hidden="true"><rect width="30" height="20" fill="#da251d" rx="2"/><polygon points="15,4 16.5,8.8 21.5,8.8 17.5,11.8 19,16.6 15,13.6 11,16.6 12.5,11.8 8.5,8.8 13.5,8.8" fill="#ffff00"/></svg><span data-language-current>VI</span></button>
+            <div class="dlegal-language-menu" data-language-menu role="listbox" data-i18n-aria-label="language.label">
+                <button type="button" role="option" data-dlegal-locale="vi" data-i18n="language.vi">Tiếng Việt</button>
+                <button type="button" role="option" data-dlegal-locale="en" data-i18n="language.en">English</button>
+                <button type="button" role="option" data-dlegal-locale="zh-CN" data-i18n="language.zh-CN">简体中文</button>
+            </div>
+        </div>
+    </div>
+    <main class="auth-not-found-card">
+        <a class="auth-brand" href="/" aria-label="Về trang đăng nhập DLegal" data-i18n-aria-label="notFound.brandAria">
+            <span class="auth-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
+            <span class="auth-brand-copy"><strong>DLegal</strong></span>
         </a>
-        <p class="error-code">Lỗi 404</p>
-        <h1>Không tìm thấy trang</h1>
-        <p>Địa chỉ này không tồn tại hoặc đã được thay đổi. Bạn có thể quay về trang đăng nhập để tiếp tục.</p>
-        <a class="error-action" href="/">
+        <p class="auth-not-found-code" data-i18n="notFound.code">Lỗi 404</p>
+        <h1 data-i18n="notFound.heading">Không tìm thấy trang</h1>
+        <p data-i18n="notFound.description">Địa chỉ này không tồn tại hoặc đã được thay đổi. Bạn có thể quay về trang đăng nhập để tiếp tục.</p>
+        <a class="auth-button auth-button-primary" href="/">
             <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-            Về trang đăng nhập
+            <span data-i18n="notFound.back">Về trang đăng nhập</span>
         </a>
     </main>
+    <script src="/assets/js/i18n.js?v=20260819-01"></script>
 </body>
 </html>

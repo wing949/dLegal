@@ -10,6 +10,7 @@
             'login.title': 'Đăng nhập - DLegal',
             'action.title': 'Xử lý tài khoản - DLegal',
             'admin.title': 'Quản trị hệ thống - DLegal',
+            'notFound.title': 'Không tìm thấy trang — DLegal',
             'language.label': 'Ngôn ngữ',
             'language.vi': 'Tiếng Việt',
             'language.en': 'English',
@@ -46,6 +47,11 @@
             'auth.resetInstructions': 'Nếu email hợp lệ và đã được cấp quyền, bạn sẽ nhận được hướng dẫn đặt lại mật khẩu.',
             'auth.resetPasswordIntro': 'Hướng dẫn sẽ được gửi đến hộp thư Outlook của bạn.',
             'auth.backToLogin': 'Về trang đăng nhập',
+            'notFound.code': 'Lỗi 404',
+            'notFound.heading': 'Không tìm thấy trang',
+            'notFound.description': 'Địa chỉ này không tồn tại hoặc đã được thay đổi. Bạn có thể quay về trang đăng nhập để tiếp tục.',
+            'notFound.back': 'Về trang đăng nhập',
+            'notFound.brandAria': 'Về trang đăng nhập DLegal',
             'auth.actionCheckingLink': 'Đang kiểm tra liên kết',
             'auth.wait': 'Vui lòng chờ trong giây lát.',
             'auth.linkInvalid': 'Liên kết không còn hiệu lực',
@@ -155,6 +161,7 @@
             'login.title': 'Sign in - DLegal',
             'action.title': 'Account action - DLegal',
             'admin.title': 'System administration - DLegal',
+            'notFound.title': 'Page not found — DLegal',
             'language.label': 'Language',
             'language.vi': 'Tiếng Việt',
             'language.en': 'English',
@@ -191,6 +198,11 @@
             'auth.resetInstructions': 'If the email is valid and has access, you will receive password reset instructions.',
             'auth.resetPasswordIntro': 'Instructions will be sent to your Outlook mailbox.',
             'auth.backToLogin': 'Back to sign in',
+            'notFound.code': 'Error 404',
+            'notFound.heading': 'Page not found',
+            'notFound.description': 'This address does not exist or has changed. Return to the sign-in page to continue.',
+            'notFound.back': 'Back to sign in',
+            'notFound.brandAria': 'Back to the DLegal sign-in page',
             'auth.actionCheckingLink': 'Checking the link',
             'auth.wait': 'Please wait a moment.',
             'auth.linkInvalid': 'Link is no longer valid',
@@ -300,6 +312,7 @@
             'login.title': '登录 - DLegal',
             'action.title': '账户操作 - DLegal',
             'admin.title': '系统管理 - DLegal',
+            'notFound.title': '未找到页面 — DLegal',
             'language.label': '语言',
             'language.vi': 'Tiếng Việt',
             'language.en': 'English',
@@ -336,6 +349,11 @@
             'auth.resetInstructions': '如果该邮箱有效且已获得访问权限，您将收到重置密码说明。',
             'auth.resetPasswordIntro': '说明将发送到您的 Outlook 邮箱。',
             'auth.backToLogin': '返回登录',
+            'notFound.code': '错误 404',
+            'notFound.heading': '未找到页面',
+            'notFound.description': '该地址不存在或已变更。请返回登录页面继续操作。',
+            'notFound.back': '返回登录',
+            'notFound.brandAria': '返回 DLegal 登录页面',
             'auth.actionCheckingLink': '正在检查链接',
             'auth.wait': '请稍候。',
             'auth.linkInvalid': '链接已失效',
@@ -546,6 +564,7 @@
 
     function pageTitle() {
         const body = root.document?.body;
+        if (body?.classList.contains('auth-not-found-page')) return t('notFound.title');
         if (body?.classList.contains('admin-page')) return t('admin.title');
         if (body?.classList.contains('auth-page')) {
             return root.location?.pathname?.includes('/auth/action') ? t('action.title') : t('login.title');

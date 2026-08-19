@@ -760,6 +760,14 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Mobile dùng header xếp dọc, không thay đổi breakpoint hay kích thước typography hiện có.
 - Cache-buster: `auth-portal.css?v=20260819-03`.
 
+## 85. Chuẩn hóa design language User/Admin và Mindmap (19/08/2026)
+
+- Củng cố token dùng chung cho icon (`14/16px`), semantic state (`primary/success/warning/danger/info`), motion (`160/200ms`) và keyboard focus. Card dùng `6px`/`shadow-sm`, toast/overlay dùng `shadow-md`; không thay đổi business logic, API, data flow hoặc dữ liệu.
+- Đồng bộ active state sidebar User với Admin, control desktop `38px`, touch target Auth/Admin mobile `44px`, icon trong button và language picker dạng tròn cạnh theme control. Focus ring của User, Dữ liệu nội bộ và Chi tiết dự án dùng token thống nhất.
+- 404 dùng lại Auth Portal, có bộ chọn locale và title/html lang theo i18n. Cache-buster: `00-design-tokens.css?v=20260819-01`, `00-base.css?v=20260819-01`, `10-tracker.css?v=20260819-01`, `90-project-workflow.css?v=20260819-01`, `90-internal-directory.css?v=20260819-01`, `auth-portal.css?v=20260819-05`, `i18n.js?v=20260819-01`.
+- Mindmap mở mặc định ở hai cấp, scale đọc được ở desktop/mobile và vẫn hỗ trợ zoom/pan. Có contract `npm run test:mindmap-ui`.
+- Báo cáo đầy đủ tại `docs/UI_UX_AUDIT_20260819.md`; đã kiểm tra local ở 1920/1366/390/360px, không có tràn ngang ở các shell/form/canvas được rà soát.
+
 
 
 

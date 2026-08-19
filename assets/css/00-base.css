@@ -21,7 +21,7 @@
             --accent-cyan: #2f6df6;
             --accent-red: #ef4444;
 
-            --transition-speed: 0.3s;
+            --transition-speed: var(--motion-standard);
             --sidebar-width: 320px;
         }
 
@@ -67,8 +67,8 @@
         select:focus-visible,
         textarea:focus-visible,
         [tabindex]:focus-visible {
-            outline: 2px solid var(--accent-blue);
-            outline-offset: 2px;
+            outline: var(--focus-outline);
+            outline-offset: var(--focus-outline-offset);
         }
 
         /* Scrollbar styles */
@@ -204,31 +204,28 @@
         }
 
         .dlegal-language-switcher--app .dlegal-language-trigger {
-            min-width: 44px;
-            height: 36px;
-            padding: 0 10px;
+            width: var(--control-height-md);
+            min-width: var(--control-height-md);
+            height: var(--control-height-md);
+            padding: 0;
             border-radius: var(--radius-pill);
-            font-size: var(--font-size-xs);
-            font-weight: var(--font-weight-bold);
         }
 
         .dlegal-language-switcher--app [data-language-current] {
-            position: static;
-            width: auto;
-            height: auto;
-            margin: 0;
-            overflow: visible;
-            clip: auto;
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            clip-path: inset(50%);
             white-space: nowrap;
-            font-size: var(--font-size-xs);
-            font-weight: var(--font-weight-bold);
-            letter-spacing: 0.04em;
         }
 
         .dlegal-flag-icon {
             display: inline-block;
-            width: 20px;
-            height: 14px;
+            width: var(--icon-size-flag-width);
+            height: var(--icon-size-flag-height);
             border-radius: var(--radius-indicator);
             box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
             vertical-align: middle;
@@ -237,12 +234,13 @@
 
         .dlegal-language-trigger {
             display: inline-flex;
-            min-width: 42px;
-            height: 38px;
+            width: var(--control-height-md);
+            min-width: var(--control-height-md);
+            height: var(--control-height-md);
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            padding: 0 10px;
+            gap: 0;
+            padding: 0;
             border: 1px solid var(--panel-border);
             border-radius: var(--radius-control);
             color: var(--text-primary);
@@ -333,9 +331,9 @@
 
         .header-alert-btn {
             position: relative;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
+            width: var(--control-height-md);
+            height: var(--control-height-md);
+            border-radius: var(--radius-pill);
             border: 1px solid var(--panel-border);
             background: var(--card-bg);
             color: var(--text-primary);
@@ -1028,16 +1026,28 @@
             background: var(--card-bg);
             border: 1px solid var(--panel-border);
             color: var(--text-primary);
-            padding: 8px 12px;
+            min-height: var(--control-height-md);
+            padding: 0 12px;
             border-radius: var(--radius-control);
             font-size: var(--font-size-sm);
             cursor: pointer;
             display: flex;
             align-items: center;
             gap: 6px;
+            font-weight: var(--font-weight-semibold);
+            line-height: var(--line-height-tight);
             transition: background-color var(--transition-speed), color var(--transition-speed),
                 border-color var(--transition-speed), box-shadow var(--transition-speed),
                 transform var(--transition-speed), opacity var(--transition-speed);
+        }
+
+        .btn > i,
+        .action-btn-custom > i,
+        .print-btn > i,
+        .theme-toggle-btn > i,
+        .btn-icon > i {
+            font-size: var(--icon-size-inline);
+            line-height: 1;
         }
 
         .theme-toggle-btn:hover, .print-btn:hover, .action-btn-custom:hover {
@@ -1046,10 +1056,11 @@
         }
 
         .theme-toggle-btn {
-            width: 36px !important;
-            height: 36px !important;
+            width: var(--control-height-md) !important;
+            height: var(--control-height-md) !important;
+            min-height: var(--control-height-md);
             padding: 0 !important;
-            border-radius: 50% !important;
+            border-radius: var(--radius-pill) !important;
             justify-content: center !important;
         }
 
@@ -1139,10 +1150,11 @@
         /* 1. Hệ thống Nút bấm Chuẩn */
         .btn {
             display: inline-flex;
+            min-height: var(--control-height-md);
             align-items: center;
             justify-content: center;
             gap: 8px;
-            padding: 8px 16px;
+            padding: 0 16px;
             border-radius: var(--radius-control);
             font-family: var(--font-ui);
             font-size: var(--font-size-base);
@@ -1156,8 +1168,8 @@
         }
 
         .btn:focus-visible {
-            outline: 2px solid var(--accent-blue);
-            outline-offset: 2px;
+            outline: var(--focus-outline);
+            outline-offset: var(--focus-outline-offset);
         }
 
         .btn-primary {
@@ -1215,9 +1227,9 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 34px;
-            height: 34px;
-            min-width: 34px;
+            width: var(--control-height-md);
+            height: var(--control-height-md);
+            min-width: var(--control-height-md);
             border-radius: var(--radius-control);
             background: transparent;
             border: 1px solid var(--panel-border);
@@ -1339,8 +1351,10 @@
         /* 5. Nhãn Trạng Thái Chuẩn */
         .badge {
             display: inline-flex;
+            min-height: 24px;
             align-items: center;
-            padding: 2px 8px;
+            gap: var(--space-1);
+            padding: 3px 8px;
             border-radius: var(--radius-pill);
             font-size: var(--font-size-xs);
             font-weight: var(--font-weight-semibold);

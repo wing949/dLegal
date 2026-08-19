@@ -129,20 +129,20 @@ for (const assetPath of [
 ]) {
     const escapedPath = assetPath.replace(/[.]/g, '[.]');
     const cachePattern = assetPath === 'assets/css/90-internal-directory.css'
-        ? `${escapedPath}[?]v=20260818-(?:14|25)`
+        ? `${escapedPath}[?]v=202608(?:18-(?:14|25)|19-01)`
         : assetPath === 'assets/css/00-base.css'
-            ? `${escapedPath}[?]v=20260818-01`
+            ? `${escapedPath}[?]v=202608(?:18-01|19-01)`
             : assetPath === 'assets/css/60-mobile.css'
                 ? `${escapedPath}[?]v=20260818-(?:01|02|03)`
                 : assetPath === 'assets/css/30-roadmap.css'
                     ? `${escapedPath}[?]v=20260818-03|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                 : assetPath === 'assets/css/10-tracker.css'
-                    ? `${escapedPath}[?]v=20260818-(?:06|07)|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
-                    : `${escapedPath}[?]v=20260817-(?:01|02|03|05)`;
+                    ? `${escapedPath}[?]v=202608(?:18-(?:06|07)|19-01)|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
+                    : `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-01)`;
     assert.match(appHtml, new RegExp(cachePattern), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }
 assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=20260818-(?:13|19)/, 'internal-data.js phải tăng phiên bản cache khi đổi thứ tự tab Dữ liệu nội bộ.');
-assert.match(appHtml, /assets\/css\/00-base[.]css\?v=20260818-01/, 'CSS modal chuẩn phải tăng phiên bản cache khi sửa lớp hiển thị.');
+assert.match(appHtml, /assets\/css\/00-base[.]css\?v=202608(?:18-01|19-01)/, 'CSS modal chuẩn phải tăng phiên bản cache khi sửa lớp hiển thị.');
 assert.match(appHtml, /assets\/js\/tracker[.]js\?v=20260818-(?:01|02|03)|assets\/js\/tracker[.]js\?v=20260817-(?:03|04|05|09)/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/firebase-sync[.]js\?v=20260818-08|assets\/js\/firebase-sync[.]js\?v=20260818-07/, 'Đồng bộ tài liệu dùng chung phải tải Firebase Sync mới.');
 assert.match(librarySource, /library[.]pagination[.]summary/, 'Phân trang Thư viện phải dùng catalog i18n thay vì chuỗi tiếng Việt cố định.');

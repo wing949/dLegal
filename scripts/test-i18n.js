@@ -179,7 +179,7 @@ assert.equal(i18n.t("projectWorkflow.recordCount", { count: 13 }), "13 份资料
 assert.equal(i18n.setLocale("unsupported"), "vi");
 assert.equal(i18n.t("role.moderator"), "Kiểm duyệt viên");
 
-for (const file of ["app.html", "index.html", "auth-action.html", "admin-users.html"]) {
+for (const file of ["app.html", "index.html", "auth-action.html", "admin-users.html", "404.html"]) {
   const html = fs.readFileSync(file, "utf8");
   assert.match(html, /data-language-switcher/, `${file} phải có bộ chọn ngôn ngữ.`);
   assert.match(html, /assets\/js\/i18n[.]js/, `${file} phải tải DLegalI18n.`);
@@ -241,7 +241,8 @@ const adminUsersClient = fs.readFileSync("assets/js/admin-users.js", "utf8");
 assert.match(adminUsersClient, /admin[.]members[.]resultCount/, "Số lượng người dùng động phải dùng mẫu i18n.");
 assert.match(adminUsersClient, /admin[.]members[.]lastSignIn[.]never/, "Trạng thái chưa đăng nhập phải dùng i18n.");
 assert.match(adminUsersClient, /dlegal:locale-change[\s\S]*renderMembers/, "Đổi locale phải render lại danh sách người dùng động.");
-assert.match(baseCss, /dlegal-language-switcher--app [^{]*\{[\s\S]*border-radius:\s*50%/, "Nút ngôn ngữ ứng dụng phải là icon tròn.");
+assert.match(baseCss, /dlegal-language-switcher--app [^{]*\{[\s\S]*border-radius:\s*var\(--radius-pill\)/, "Nút ngôn ngữ ứng dụng phải là icon tròn.");
 assert.match(mobileCss, /dlegal-language-switcher--app [^{]*\{[\s\S]*width:\s*38px/, "Nút ngôn ngữ mobile phải đồng bộ kích thước với nút giao diện cạnh nó.");
+assert.match(source, /auth-not-found-page[\s\S]*notFound[.]title/, "Trang 404 phải có tiêu đề theo locale đang chọn.");
 
 console.log("I18n contract tests passed.");

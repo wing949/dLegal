@@ -89,11 +89,18 @@ for (const [name, value] of [
     ['--font-weight-bold', '700'],
     ['--radius-card', '6px'],
     ['--radius-control', '5px'],
+    ['--icon-size-inline', '14px'],
+    ['--icon-size-control', '16px'],
+    ['--motion-fast', '160ms'],
+    ['--motion-standard', '200ms'],
 ]) {
     assert(
         new RegExp(`${name}\\s*:\\s*${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*;`).test(tokens),
         `00-design-tokens.css: token ${name} phải bằng ${value}`
     );
+}
+for (const tokenName of ['--color-primary', '--color-success', '--color-warning', '--color-danger', '--color-info', '--focus-outline', '--focus-shadow']) {
+    assert(tokens.includes(`${tokenName}:`), `00-design-tokens.css: thiếu token visual state ${tokenName}`);
 }
 
 for (const relativePath of cssFiles.filter(fileName => !fileName.endsWith('00-design-tokens.css'))) {
@@ -180,7 +187,7 @@ for (const tokenName of [
     assert(tokens.includes(`${tokenName}:`), `00-design-tokens.css: thiếu token hệ thống ${tokenName}`);
 }
 assert(
-    /\.btn\s*\{[^}]*padding:\s*8px 16px\s*;/s.test(baseCss)
+    /\.btn\s*\{[^}]*min-height:\s*var\(--control-height-md\);[^}]*padding:\s*0 16px\s*;/s.test(baseCss)
         && /\.btn-primary\s*\{[^}]*background:\s*var\(--accent-blue\)/s.test(baseCss)
         && /\.btn-secondary\s*\{[^}]*background:\s*var\(--card-bg\)/s.test(baseCss)
         && /\.btn-danger\s*\{[^}]*color:\s*var\(--accent-red\)/s.test(baseCss),
@@ -193,6 +200,18 @@ assert(
 );
 assert(/<html\s+lang=["']vi["']/i.test(sources.get('404.html')), '404.html: thiếu ngôn ngữ tiếng Việt');
 assert(/Về trang đăng nhập/.test(sources.get('404.html')), '404.html: nội dung 404 chưa được đồng bộ tiếng Việt');
+assert(!/<style\b/i.test(sources.get('404.html')), '404.html: phải tái sử dụng lớp Auth Portal thay vì tạo style cục bộ.');
+assert(/auth-not-found-page/.test(sources.get('404.html')), '404.html: phải dùng biến thể trang lỗi thuộc Auth Portal.');
+
+const authCss = sources.get('assets/css/auth-portal.css');
+const trackerVisualCss = sources.get('assets/css/10-tracker.css');
+const internalVisualCss = sources.get('assets/css/90-internal-directory.css');
+const projectWorkflowVisualCss = sources.get('assets/css/90-project-workflow.css');
+assert(/\.auth-input,[\s\S]*?min-height:\s*var\(--control-height-md\);/s.test(authCss), 'Auth/Admin: input phải dùng control 38px trên desktop.');
+assert(/\.auth-toast\s*\{[^}]*border-radius:\s*var\(--radius-card\);[^}]*box-shadow:\s*var\(--shadow-md\);/s.test(authCss), 'Auth/Admin: toast phải dùng elevation chuẩn.');
+assert(/\.tracker-kpi-card\s*\{[^}]*border-radius:\s*var\(--radius-card\);[^}]*box-shadow:\s*var\(--shadow-sm\);/s.test(trackerVisualCss), 'Dashboard: KPI card phải dùng card/elevation chuẩn.');
+assert(/\.internal-directory-card\s*\{[^}]*border-radius:\s*var\(--radius-card\);[^}]*box-shadow:\s*var\(--shadow-sm\);/s.test(internalVisualCss), 'Dữ liệu nội bộ: card phải dùng card/elevation chuẩn.');
+assert(/\.pwi-toast\s*\{[^}]*border-radius:\s*var\(--radius-card\);[^}]*box-shadow:\s*var\(--shadow-md\);/s.test(projectWorkflowVisualCss), 'Chi tiết dự án: toast phải dùng elevation chuẩn.');
 
 const appHtml = sources.get('app.html');
 assert(

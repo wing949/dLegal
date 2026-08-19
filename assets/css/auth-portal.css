@@ -1,16 +1,16 @@
 :root {
-    --auth-blue: var(--accent-blue, #2f6df6);
-    --auth-blue-dark: color-mix(in srgb, var(--accent-blue, #2f6df6) 80%, black);
-    --auth-blue-soft: color-mix(in srgb, var(--accent-blue, #2f6df6) 12%, transparent);
+    --auth-blue: var(--color-primary, #2f6df6);
+    --auth-blue-dark: color-mix(in srgb, var(--color-primary, #2f6df6) 80%, black);
+    --auth-blue-soft: color-mix(in srgb, var(--color-primary, #2f6df6) 12%, transparent);
     --auth-ink: var(--text-primary, #0f172a);
     --auth-text: var(--text-secondary, #334155);
     --auth-muted: var(--text-muted, #64748b);
     --auth-border: var(--panel-border, rgba(0, 0, 0, 0.08));
     --auth-surface: var(--panel-bg, #ffffff);
     --auth-page: var(--bg-color, #f4f7fb);
-    --auth-success: var(--accent-green, #0f8a5f);
-    --auth-warning: var(--accent-orange, #b86908);
-    --auth-danger: var(--accent-red, #dc2626);
+    --auth-success: var(--color-success, #0f8a5f);
+    --auth-warning: var(--color-warning, #b86908);
+    --auth-danger: var(--color-danger, #dc2626);
     --auth-shadow: var(--shadow-lg, 0 24px 70px rgba(15, 35, 75, 0.14));
     color-scheme: light;
 }
@@ -84,8 +84,8 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-    outline: 3px solid rgba(47, 109, 246, 0.2);
-    outline-offset: 2px;
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-outline-offset);
 }
 
 .auth-brand {
@@ -147,20 +147,37 @@ textarea:focus-visible,
 
 .dlegal-language-trigger {
     display: inline-flex;
-    min-width: 42px;
-    height: 34px;
+    width: var(--control-height-md);
+    min-width: var(--control-height-md);
+    height: var(--control-height-md);
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 0 10px;
+    gap: 0;
+    padding: 0;
     border: 1px solid var(--auth-border);
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-pill);
     color: var(--auth-text);
     background: var(--auth-surface);
     font: inherit;
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
     cursor: pointer;
+}
+
+.dlegal-language-switcher [data-language-current] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.dlegal-flag-icon {
+    width: var(--icon-size-flag-width);
+    height: var(--icon-size-flag-height);
 }
 
 .dlegal-language-trigger:hover,
@@ -299,12 +316,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .auth-select,
 .auth-textarea {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--control-height-md);
     border: 1px solid var(--auth-border);
     border-radius: var(--radius-control);
     color: var(--auth-ink);
     background: #fff;
-    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, background var(--motion-fast) ease;
 }
 
 .auth-input,
@@ -334,7 +351,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .auth-textarea:focus {
 
     border-color: var(--auth-blue);
-    box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.1);
+    box-shadow: var(--focus-shadow);
 }
 
 .auth-input:disabled,
@@ -354,8 +371,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     top: 50%;
     right: 0;
     display: grid;
-    width: 44px;
-    height: 44px;
+    width: var(--control-height-md);
+    height: var(--control-height-md);
     padding: 0;
     place-items: center;
     transform: translateY(-50%);
@@ -394,7 +411,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .auth-button {
     display: inline-flex;
-    min-height: 44px;
+    min-height: var(--control-height-md);
     align-items: center;
     justify-content: center;
     gap: 8px;
@@ -405,7 +422,15 @@ body.auth-page.auth-landing-page .auth-login-shell {
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-bold);
     white-space: nowrap;
-    transition: transform 0.12s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    transition: transform var(--motion-fast) ease, box-shadow var(--motion-fast) ease, background var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+
+.auth-button > i,
+.admin-section-tab > i,
+.admin-icon-button > i,
+.admin-action-item > i {
+    font-size: var(--icon-size-inline);
+    line-height: 1;
 }
 
 .auth-button:hover:not(:disabled) {
@@ -462,7 +487,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .auth-button-small {
-    min-height: 34px;
+    min-height: var(--control-height-sm);
     padding: 0 11px;
     font-size: var(--font-size-sm);
 }
@@ -646,6 +671,49 @@ body.auth-page.auth-landing-page .auth-login-shell {
     min-height: 100vh;
     place-items: center;
     padding: 28px 20px;
+}
+
+body.auth-page.auth-not-found-page {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: var(--space-6);
+}
+
+.auth-not-found-card {
+    width: min(100%, 520px);
+    padding: clamp(28px, 5vw, 40px);
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-card);
+    background: var(--auth-surface);
+    box-shadow: var(--auth-shadow);
+    text-align: center;
+}
+
+.auth-not-found-card .auth-brand {
+    justify-content: center;
+}
+
+.auth-not-found-code {
+    margin: var(--space-6) 0 var(--space-2);
+    color: var(--auth-blue);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+}
+
+.auth-not-found-card h1 {
+    margin: 0;
+    color: var(--auth-ink);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+}
+
+.auth-not-found-card > p:not(.auth-not-found-code) {
+    max-width: 420px;
+    margin: var(--space-3) auto var(--space-5);
+    color: var(--auth-muted);
 }
 
 .auth-action-card {
@@ -908,7 +976,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border: 1px solid var(--auth-border);
     border-radius: var(--radius-card);
     background: #fff;
-    box-shadow: 0 8px 26px rgba(15, 35, 75, 0.04);
+    box-shadow: var(--shadow-sm);
 }
 
 .admin-toolbar {
@@ -950,8 +1018,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-toolbar .auth-input,
 .admin-toolbar .auth-select,
 .admin-toolbar .auth-button {
-    height: 44px;
-    min-height: 44px;
+    height: var(--control-height-md);
+    min-height: var(--control-height-md);
     box-sizing: border-box;
 }
 
@@ -1132,11 +1200,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-icon-button {
     display: inline-flex;
-    flex: 0 0 34px;
-    width: 34px;
-    height: 34px;
-    min-width: 34px;
-    min-height: 34px;
+    flex: 0 0 var(--control-height-sm);
+    width: var(--control-height-sm);
+    height: var(--control-height-sm);
+    min-width: var(--control-height-sm);
+    min-height: var(--control-height-sm);
     padding: 0;
     align-items: center;
     justify-content: center;
@@ -1366,10 +1434,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 10px;
     padding: 12px 14px;
     border: 1px solid #d6e1ef;
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-card);
     color: var(--auth-text);
     background: #fff;
-    box-shadow: 0 16px 45px rgba(15, 23, 42, 0.18);
+    box-shadow: var(--shadow-md);
     font-size: var(--font-size-sm);
     pointer-events: auto;
     animation: auth-toast-in 0.2s ease-out;
@@ -1404,7 +1472,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-section-tab {
     display: inline-flex;
-    min-height: 40px;
+    min-height: var(--control-height-md);
     align-items: center;
     gap: 7px;
     padding: 0 13px;
@@ -4408,6 +4476,27 @@ body.auth-page.auth-landing-page .auth-login-shell {
     .auth-form-pane {
         display: block;
         padding: 30px 20px 38px;
+    }
+
+    body.auth-page.auth-not-found-page {
+        padding: var(--space-3);
+    }
+
+    .auth-not-found-card {
+        padding: 28px 20px;
+    }
+
+    .auth-page .auth-input,
+    .auth-page .auth-select,
+    .auth-page .auth-input-icon-button,
+    .auth-page .auth-button,
+    .auth-page .auth-link-button {
+        min-height: var(--control-height-touch);
+    }
+
+    .auth-page .auth-input-icon-button {
+        width: var(--control-height-touch);
+        height: var(--control-height-touch);
     }
 
     .auth-form-heading {

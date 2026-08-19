@@ -73,8 +73,8 @@
 .internal-directory-drawer input:focus-visible,
 .internal-directory-drawer select:focus-visible,
 .internal-directory-drawer textarea:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
-    outline-offset: 2px;
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-outline-offset);
 }
 
 .internal-data-view {
@@ -503,6 +503,12 @@
     flex-shrink: 0;
 }
 
+.internal-directory-btn > i,
+.internal-directory-icon-btn > i {
+    font-size: var(--icon-size-inline);
+    line-height: 1;
+}
+
 .internal-directory-btn:hover,
 .internal-directory-icon-btn:hover {
     border-color: color-mix(in srgb, var(--accent-blue) 62%, var(--panel-border));
@@ -624,22 +630,22 @@
     gap: 2px;
     padding: 18px 20px;
     border: 1px solid color-mix(in srgb, var(--panel-border) 80%, var(--panel-border));
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-card);
     background: #ffffff;
-    box-shadow: 0 4px 12px rgba(9, 30, 66, 0.08);
+    box-shadow: var(--shadow-sm);
     cursor: pointer;
-    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+    transition: border-color var(--motion-standard) ease, box-shadow var(--motion-standard) ease, transform var(--motion-standard) ease;
 }
 
 .internal-directory-card:hover {
     border-color: var(--accent-blue);
-    box-shadow: 0 8px 24px rgba(9, 30, 66, 0.15);
+    box-shadow: var(--shadow-md);
     transform: translateY(-2px);
 }
 
 .internal-directory-card:focus-visible {
-    outline: 2px solid var(--accent-blue);
-    outline-offset: 2px;
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-outline-offset);
 }
 
 .internal-directory-card.is-archived {
@@ -996,18 +1002,18 @@
     background: #ffffff;
     box-shadow: 0 4px 12px rgba(9, 30, 66, 0.08);
     cursor: pointer;
-    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+    transition: border-color var(--motion-standard) ease, box-shadow var(--motion-standard) ease, transform var(--motion-standard) ease;
 }
 
 .internal-industrial-zone-card:hover {
     border-color: var(--accent-blue);
-    box-shadow: 0 8px 24px rgba(9, 30, 66, 0.15);
+    box-shadow: var(--shadow-md);
     transform: translateY(-2px);
 }
 
 .internal-industrial-zone-card:focus-visible {
-    outline: 2px solid var(--accent-blue);
-    outline-offset: 2px;
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-outline-offset);
 }
 
 .internal-industrial-zone-card.is-pending {
