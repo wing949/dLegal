@@ -1994,8 +1994,12 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-view > .admin-governance-section-head {
     align-items: flex-end;
+    margin: -20px -20px 0;
+    padding: 18px 20px 14px;
     padding-bottom: 14px;
+    background: var(--auth-blue-soft);
     border-bottom: 1px solid var(--auth-border);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
 }
 
 .admin-roadmap-view > .admin-governance-section-head .admin-toolbar-actions {
@@ -2608,11 +2612,89 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 @media (min-width: 901px) {
+    .admin-roadmap-view > .admin-governance-section-head h2 {
+        font-size: var(--font-size-xl);
+        letter-spacing: var(--tracking-normal);
+    }
+
+    .admin-roadmap-view > .admin-governance-section-head p {
+        font-size: var(--font-size-base);
+    }
+
+    .admin-roadmap-view table.admin-roadmap-work-items-table tbody tr.admin-roadmap-row-collapsed {
+        min-height: 64px;
+        background: var(--auth-surface);
+        border-bottom: 1px solid var(--auth-border);
+        transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .admin-roadmap-view .admin-roadmap-row-collapsed td.admin-roadmap-parent-code-cell,
+    .admin-roadmap-view .admin-roadmap-row-collapsed td.admin-roadmap-parent-title-cell,
+    .admin-roadmap-view .admin-roadmap-row-collapsed td.admin-roadmap-work-item-order-cell,
+    .admin-roadmap-view .admin-roadmap-row-collapsed td.admin-roadmap-parent-actions-cell {
+        padding-top: 14px;
+        padding-bottom: 14px;
+    }
+
+    .admin-roadmap-view .admin-roadmap-code-badge {
+        display: inline-flex;
+        min-width: 42px;
+        height: 32px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 8px;
+        border: 1px solid color-mix(in srgb, var(--auth-blue) 22%, var(--auth-border));
+        border-radius: var(--radius-pill);
+        color: var(--auth-blue);
+        background: var(--auth-blue-soft);
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-bold);
+        line-height: var(--line-height-tight);
+    }
+
+    .admin-roadmap-view .admin-roadmap-row-collapsed .admin-roadmap-title-text {
+        color: var(--auth-ink);
+        font-size: var(--font-size-base);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    .admin-roadmap-view .admin-roadmap-row-collapsed .admin-roadmap-summary-badge {
+        min-height: 28px;
+        padding: 4px 10px;
+        border: 1px solid color-mix(in srgb, var(--auth-blue) 18%, var(--auth-border));
+        border-radius: var(--radius-pill);
+        color: var(--auth-blue-dark);
+        background: var(--auth-blue-soft);
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    .admin-roadmap-view .admin-roadmap-row-collapsed .admin-governance-row-actions {
+        gap: 6px;
+    }
+
+    .admin-roadmap-view .admin-roadmap-row-collapsed .admin-governance-row-actions .admin-icon-button {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        min-height: 36px;
+        border: 1px solid var(--auth-border);
+        border-radius: var(--radius-control);
+        color: var(--auth-blue-dark);
+        background: var(--auth-surface);
+    }
+
+    .admin-roadmap-view .admin-roadmap-row-collapsed .admin-governance-row-actions .admin-icon-button:hover:not(:disabled) {
+        border-color: var(--auth-blue);
+        color: var(--auth-blue);
+        background: var(--auth-blue-soft);
+    }
+
     .admin-roadmap-view .admin-roadmap-work-items-table th {
         min-height: 44px;
         padding: 10px 12px;
         color: var(--auth-ink);
-        background: var(--auth-blue-soft);
+        background: var(--auth-blue-soft) !important;
         border-bottom: 1px solid var(--auth-border);
         line-height: var(--line-height-tight);
     }
@@ -4545,7 +4627,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-roadmap-view > .admin-governance-section-head {
         align-items: stretch;
+        margin: -12px -12px 0;
+        padding: 14px 12px 12px;
         padding-bottom: 12px;
+        border-radius: var(--radius-card) var(--radius-card) 0 0;
     }
 
     .admin-roadmap-view > .admin-governance-section-head .admin-toolbar-actions {
