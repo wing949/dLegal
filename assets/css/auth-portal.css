@@ -1809,7 +1809,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 8px 0 12px;
+    padding: 8px 0;
     border-bottom: 0;
 }
 
@@ -1819,7 +1819,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-header-copy h2 {
-    margin: 3px 0;
+    margin: 3px 0 0;
     color: var(--auth-ink);
     font-family: var(--font-ui);
     font-size: var(--font-size-lg);
@@ -1843,7 +1843,16 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 8px;
     flex: 0 0 auto;
     min-width: 0;
-    min-height: 44px;
+}
+
+.admin-roadmap-toolbar .admin-roadmap-revision-bar,
+.admin-roadmap-toolbar .admin-governance-revision-bar {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
 }
 
 .admin-roadmap-toolbar .admin-roadmap-revision-bar {
@@ -3905,7 +3914,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
         flex-wrap: wrap;
     }
 
-    .admin-schedule-template-header {
+    .admin-schedule-template-header,
+    .admin-roadmap-header {
         padding-block: 8px;
     }
 
@@ -3937,7 +3947,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
         padding-inline: 0;
     }
 
-    .admin-schedule-template-header {
+    .admin-schedule-template-header,
+    .admin-roadmap-header {
         padding-inline: 0;
     }
 
@@ -4104,7 +4115,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 @media (min-width: 1201px) {
-    .admin-schedule-template-header {
+    .admin-schedule-template-header,
+    .admin-roadmap-header {
         flex-wrap: nowrap;
         padding: 8px 0;
     }

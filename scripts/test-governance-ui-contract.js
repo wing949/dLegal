@@ -98,7 +98,7 @@ assert.match(styles, /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?[.]admin-roadm
 assert.match(styles, /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?[.]admin-schedule-template-card\s+#scheduleTemplateEditor\s*\{[\s\S]*padding:\s*0 0 20px;/, "Desktop schedule editor must share the roadmap outer alignment.");
 assert.match(styles, /[.]admin-roadmap-view\s+[.]admin-roadmap-work-items-table-wrap\s*\{[\s\S]*border:\s*1px solid var\(--auth-border\);[\s\S]*border-radius:\s*var\(--radius-card\);/, "The roadmap table must read as one bordered project-detail surface.");
 assert.match(styles, /[.]admin-roadmap-view\s+[.]admin-roadmap-savebar\s*\{[\s\S]*border-top:\s*1px solid var\(--auth-border\);/, "The roadmap save bar must align to the card rhythm.");
-assert.match(styles, /[.]admin-roadmap-header\s*\{[\s\S]*display:\s*flex;[\s\S]*border-bottom:\s*1px solid var\(--auth-border\);/, "Roadmap title and controls must use one compact line-based header.");
+assert.match(styles, /[.]admin-roadmap-header\s*\{[\s\S]*display:\s*flex;[\s\S]*border-bottom:\s*0;/, "Roadmap title and controls must use one compact line-based header.");
 assert.match(styles, /[.]admin-roadmap-header-copy\s+h2\s*\{[\s\S]*font-size:\s*var\(--font-size-xl\)/, "Roadmap title must keep the standard page heading scale.");
 assert.match(styles, /[.]admin-roadmap-header\s+[.]admin-roadmap-toolbar\s*\{[\s\S]*border:\s*0/, "Roadmap toolbar must not render a second outer header surface or divider.");
 assert.match(styles, /[.]admin-roadmap-split-layout\s*\{[\s\S]*display:\s*grid;/, "Roadmap must use the two-column split layout on desktop.");
