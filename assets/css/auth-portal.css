@@ -1739,6 +1739,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
     box-shadow: none;
 }
 
+.admin-schedule-template-card #scheduleTemplateEditor {
+    padding: 16px 20px 20px;
+}
+
 .admin-template-subtabs {
     display: flex;
     gap: 4px;
@@ -1806,25 +1810,27 @@ body.auth-page.auth-landing-page .auth-login-shell {
     justify-content: space-between;
     gap: 16px;
     padding: 8px 0 12px;
-    border-bottom: 1px solid var(--auth-border);
+    border-bottom: 0;
 }
 
 .admin-roadmap-header-copy {
-    flex: 0 1 520px;
+    flex: 1 1 auto;
     min-width: 0;
 }
 
 .admin-roadmap-header-copy h2 {
-    margin: 0;
+    margin: 3px 0;
     color: var(--auth-ink);
-    font-size: var(--font-size-xl);
+    font-family: var(--font-ui);
+    font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
     line-height: var(--line-height-tight);
+    white-space: nowrap;
 }
 
 .admin-roadmap-header-copy p {
     max-width: 760px;
-    margin: 5px 0 0;
+    margin: 0;
     color: var(--auth-muted);
     font-size: var(--font-size-sm);
     line-height: var(--line-height-normal);
@@ -1835,7 +1841,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     min-width: 0;
     min-height: 44px;
 }
@@ -4917,6 +4923,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
     .admin-roadmap-header-copy {
         flex-basis: auto;
+    }
+
+    .admin-roadmap-header-copy h2 {
+        white-space: normal;
     }
 
     .admin-roadmap-header .admin-roadmap-toolbar {

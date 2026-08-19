@@ -585,16 +585,30 @@
         addRoadmapButton.title = tr('governance.roadmap.add', 'Thêm thủ tục');
         if (!renderingGroupedSection) {
             const roadmapHeader = document.createElement('header');
-            roadmapHeader.className = 'admin-roadmap-header';
+            roadmapHeader.className = 'admin-permission-header admin-schedule-template-header admin-roadmap-header';
             const roadmapHeaderCopy = document.createElement('div');
-            roadmapHeaderCopy.className = 'admin-roadmap-header-copy';
+            roadmapHeaderCopy.className = 'admin-schedule-template-copy admin-roadmap-header-copy';
+
+            const eyebrow = document.createElement('span');
+            eyebrow.className = 'admin-eyebrow';
+            eyebrow.id = 'roadmapTemplateName';
+            eyebrow.textContent = tr('governance.roadmap.defaultName', 'Mẫu lộ trình mặc định');
+
+            const revision = document.createElement('span');
+            revision.className = 'admin-schedule-template-revision';
+            revision.id = 'roadmapTemplateRevision';
+            const currentRev = Number(state.overview?.roadmap?.revision || 0);
+            revision.textContent = `Revision ${currentRev}`;
+
             const roadmapTitle = document.createElement('h2');
-            roadmapTitle.textContent = tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý');
+            roadmapTitle.textContent = tr('governance.roadmap.heading', 'Lộ trình tham khảo cho dự án mới');
+
             const roadmapDescription = document.createElement('p');
             roadmapDescription.textContent = tr('governance.roadmap.description', 'Quản lý thủ tục, toàn bộ đầu việc và biểu mẫu áp dụng cho Tổng quan dự án.');
-            roadmapHeaderCopy.append(roadmapTitle, roadmapDescription);
+
+            roadmapHeaderCopy.append(eyebrow, revision, roadmapTitle, roadmapDescription);
             const toolbar = document.createElement('div');
-            toolbar.className = 'admin-roadmap-toolbar';
+            toolbar.className = 'admin-schedule-template-actions admin-roadmap-toolbar';
             toolbar.setAttribute('role', 'toolbar');
             toolbar.setAttribute('aria-label', tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'));
             toolbar.append(revisionBar, addRoadmapButton);
