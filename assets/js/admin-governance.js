@@ -797,37 +797,18 @@
         const fileCell = document.createElement('div');
         fileCell.className = 'admin-roadmap-work-item-files';
         const existing = Array.isArray(item.assetIds) ? item.assetIds : [];
-        if (existing.length) {
-            const currentLabel = document.createElement('span');
-            currentLabel.className = 'admin-roadmap-work-item-file-state';
-            currentLabel.textContent = tr('governance.roadmap.workItemFileApplied', 'Đang áp dụng: {count} tệp', { count: existing.length });
-            fileCell.append(currentLabel, resourceList(existing, 'template', roadmapWorkItemOwnerId(node.id, item.id)));
-        } else {
-            const emptyLabel = document.createElement('span');
-            emptyLabel.className = 'admin-roadmap-work-item-file-state is-empty';
-            emptyLabel.textContent = tr('governance.roadmap.workItemFileNone', 'Chưa có biểu mẫu');
-            fileCell.append(emptyLabel);
-        }
-        const addFile = button(tr('governance.roadmap.workItemFileAdd', 'Thêm tệp'), 'pick-roadmap-work-item-file', 'plus', true);
-        addFile.dataset.roadmapWorkItemId = item.id;
-        addFile.dataset.roadmapNodeId = node.id;
-        addFile.dataset.roadmapFileMode = 'add';
-        const replaceFile = button(tr('governance.roadmap.workItemFileReplace', 'Thay tệp'), 'pick-roadmap-work-item-file', 'rotate', true);
-        replaceFile.dataset.roadmapWorkItemId = item.id;
-        replaceFile.dataset.roadmapNodeId = node.id;
-        replaceFile.dataset.roadmapFileMode = 'replace';
         const pending = roadmapWorkItemPending(node.id, item.id);
         if (pending?.files?.length) {
             const isReplacement = pending.mode === 'replace';
             const pendingLabel = document.createElement('span');
             pendingLabel.className = 'admin-roadmap-work-item-file-state is-pending';
             pendingLabel.textContent = isReplacement
-                ? tr('governance.roadmap.workItemFileReplacement', 'Tệp thay thế: {count} (chưa áp dụng)', { count: pending.files.length })
-                : tr('governance.roadmap.workItemFileNew', 'Tệp mới: {count} (chưa áp dụng)', { count: pending.files.length });
+                ? tr('governance.roadmap.workItemFileReplacement', 'Tệp thay thế: {count} (chưa lưu)', { count: pending.files.length })
+                : tr('governance.roadmap.workItemFileNew', 'Tệp mới: {count} (chưa lưu)', { count: pending.files.length });
             const apply = button(
                 tr(
                     isReplacement ? 'governance.roadmap.workItemFileApplyReplacement' : 'governance.roadmap.workItemFileApply',
-                    isReplacement ? 'Áp dụng tệp thay thế' : 'Áp dụng tệp mới'
+                    isReplacement ? 'Áp dụng' : 'Áp dụng'
                 ),
                 'upload-roadmap-work-item-files',
                 'upload',
@@ -836,12 +817,32 @@
             apply.dataset.roadmapWorkItemId = item.id;
             apply.dataset.roadmapNodeId = node.id;
             apply.dataset.roadmapFileMode = pending.mode;
-            const clear = button(tr('governance.roadmap.workItemFileClear', 'Bỏ tệp mới'), 'clear-roadmap-work-item-files', 'xmark', true);
+            const clear = button(tr('governance.roadmap.workItemFileClear', 'Bỏ'), 'clear-roadmap-work-item-files', 'xmark', true);
             clear.dataset.roadmapWorkItemId = item.id;
             clear.dataset.roadmapNodeId = node.id;
             fileCell.append(pendingLabel, apply, clear);
+        } else {
+            if (existing.length) {
+                const currentLabel = document.createElement('span');
+                currentLabel.className = 'admin-roadmap-work-item-file-state';
+                currentLabel.textContent = tr('governance.roadmap.workItemFileApplied', 'Đang áp dụng: {count} tệp', { count: existing.length });
+                fileCell.append(currentLabel, resourceList(existing, 'template', roadmapWorkItemOwnerId(node.id, item.id)));
+            } else {
+                const emptyLabel = document.createElement('span');
+                emptyLabel.className = 'admin-roadmap-work-item-file-state is-empty';
+                emptyLabel.textContent = tr('governance.roadmap.workItemFileNone', 'Chưa có biểu mẫu');
+                fileCell.append(emptyLabel);
+            }
+            const addFile = button(tr('governance.roadmap.workItemFileAdd', 'Thêm tệp'), 'pick-roadmap-work-item-file', 'plus', true);
+            addFile.dataset.roadmapWorkItemId = item.id;
+            addFile.dataset.roadmapNodeId = node.id;
+            addFile.dataset.roadmapFileMode = 'add';
+            const replaceFile = button(tr('governance.roadmap.workItemFileReplace', 'Thay tệp'), 'pick-roadmap-work-item-file', 'rotate', true);
+            replaceFile.dataset.roadmapWorkItemId = item.id;
+            replaceFile.dataset.roadmapNodeId = node.id;
+            replaceFile.dataset.roadmapFileMode = 'replace';
+            fileCell.append(addFile, replaceFile);
         }
-        fileCell.append(addFile, replaceFile);
 
         const actionsCell = document.createElement('div');
         actionsCell.className = 'admin-roadmap-work-item-actions-cell';
