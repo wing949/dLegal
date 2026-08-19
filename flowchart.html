@@ -736,6 +736,80 @@
             font-weight: 700;
         }
 
+        /* Responsive Mobile / Tablet Footer Styles */
+        @media (max-width: 1100px) {
+            .flowchart-global-footer {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 14px;
+            }
+
+            .footer-sidebar-col {
+                border-right: none;
+                border-bottom: 1.5px solid var(--panel-border);
+                padding-right: 0;
+                padding-bottom: 10px;
+                justify-content: center;
+            }
+
+            .footer-diagram-col {
+                flex-direction: row;
+                gap: 14px;
+            }
+
+            .footer-info-row {
+                white-space: normal;
+                word-break: break-word;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dlegal-flowchart-app {
+                padding: 10px 10px 10px 54px;
+            }
+
+            .flowchart-global-footer {
+                width: calc(100% - 64px);
+                margin: 12px 10px 80px 54px;
+                padding: 12px 14px;
+                gap: 12px;
+            }
+
+            .footer-diagram-col {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+
+            .footer-col-divider {
+                width: 100%;
+                height: 1px;
+                background: var(--panel-border);
+                margin: 2px 0;
+            }
+
+            .footer-dinco-logo {
+                max-width: 130px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .dlegal-flowchart-app {
+                padding: 8px 8px 8px 48px;
+            }
+
+            .flowchart-global-footer {
+                width: calc(100% - 56px);
+                margin: 10px 8px 85px 48px;
+                padding: 10px 12px;
+                gap: 10px;
+            }
+
+            .footer-dinco-logo {
+                max-width: 110px;
+            }
+        }
+
         .flowchart-layout-wrapper {
             display: block;
             width: 100%;
