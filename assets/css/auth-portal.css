@@ -2334,6 +2334,178 @@ body.auth-page.auth-landing-page .auth-login-shell {
     border-collapse: collapse;
 }
 
+.admin-roadmap-split-layout {
+    display: grid;
+    grid-template-columns: minmax(220px, 0.3fr) minmax(0, 0.7fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.admin-roadmap-step-tabs,
+.admin-roadmap-step-panel {
+    min-width: 0;
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-card);
+    background: var(--auth-surface);
+}
+
+.admin-roadmap-step-tabs {
+    overflow: hidden;
+}
+
+.admin-roadmap-step-tabs-heading {
+    padding: 14px 16px;
+    color: var(--auth-ink);
+    background: var(--auth-blue-soft);
+    border-bottom: 1px solid var(--auth-border);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+}
+
+.admin-roadmap-step-tab {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+    min-height: 72px;
+    padding: 12px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--auth-border);
+    color: var(--auth-text);
+    background: var(--auth-surface);
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-roadmap-step-tab-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    border-bottom: 1px solid var(--auth-border);
+}
+
+.admin-roadmap-step-tab-row:last-child {
+    border-bottom: 0;
+}
+
+.admin-roadmap-step-tab-row .admin-roadmap-step-tab {
+    border-bottom: 0;
+    grid-column: 1;
+}
+
+.admin-roadmap-step-tab-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    grid-column: 2;
+    padding: 8px 8px 8px 0;
+    background: transparent;
+}
+
+.admin-roadmap-step-tab-actions .admin-icon-button {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+}
+
+.admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+    justify-content: center;
+    white-space: nowrap;
+    overflow: hidden;
+    font-size: var(--font-size-label);
+    color: transparent;
+}
+
+.admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add > i {
+    font-size: var(--font-size-sm);
+}
+
+.admin-roadmap-step-tab-actions [data-roadmap-tab-title] {
+    width: 180px;
+    min-width: 120px;
+    min-height: 34px;
+    height: 34px;
+    padding: 6px 8px;
+}
+
+.admin-roadmap-step-tab-row.is-active .admin-roadmap-step-tab-actions {
+    background: transparent;
+}
+
+.admin-roadmap-step-tab:hover,
+.admin-roadmap-step-tab:focus-visible {
+    background: color-mix(in srgb, var(--auth-blue) 5%, var(--auth-surface));
+}
+
+.admin-roadmap-step-tab.is-active {
+    border-left: 3px solid var(--auth-blue);
+    padding-left: 11px;
+    color: var(--auth-ink);
+    background: color-mix(in srgb, var(--auth-blue) 12%, var(--auth-surface));
+}
+
+.admin-roadmap-step-tab-number {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-pill);
+    color: var(--auth-blue);
+    background: var(--auth-blue-soft);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+}
+
+.admin-roadmap-step-tab.is-active .admin-roadmap-step-tab-number {
+    color: var(--auth-surface);
+    background: var(--auth-blue);
+}
+
+.admin-roadmap-step-tab-copy {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    align-content: center;
+}
+
+.admin-roadmap-step-tab-copy strong,
+.admin-roadmap-step-tab-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-roadmap-step-tab-copy strong {
+    color: inherit;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+}
+
+.admin-roadmap-step-tab-copy small {
+    color: var(--auth-muted);
+    font-size: var(--font-size-sm);
+}
+
+.admin-roadmap-step-panel {
+    overflow: hidden;
+}
+
+.admin-roadmap-step-panel .admin-roadmap-work-items-table-wrap {
+    border: 0;
+    border-radius: 0;
+}
+
 .admin-roadmap-work-items-table th,
 .admin-roadmap-work-items-table td {
     padding: 7px 6px;
@@ -2357,18 +2529,18 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-work-items-table th:nth-child(1) {
-    width: 78px;
+    width: 60px;
     text-align: center;
     white-space: nowrap;
 }
 
 .admin-roadmap-work-items-table th:nth-child(2) {
-    width: 370px;
+    width: 190px;
     text-align: left;
 }
 
 .admin-roadmap-work-items-table th:nth-child(3) {
-    width: 78px;
+    width: 58px;
     text-align: center;
     white-space: nowrap;
 }
@@ -2379,7 +2551,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-work-items-table th:nth-child(5) {
-    width: 440px;
+    width: 170px;
     text-align: left;
 }
 
@@ -2387,6 +2559,71 @@ body.auth-page.auth-landing-page .auth-login-shell {
     width: 90px;
     text-align: center;
     padding-right: 8px;
+}
+
+/* The right panel contains only the selected procedure's work items. */
+.admin-roadmap-step-panel .admin-roadmap-work-items-table th:nth-child(1) {
+    width: 58px;
+    text-align: center;
+}
+
+.admin-roadmap-step-panel .admin-roadmap-work-items-table th:nth-child(2) {
+    width: auto;
+}
+
+.admin-roadmap-step-panel .admin-roadmap-work-items-table th:nth-child(3) {
+    width: 230px;
+}
+
+.admin-roadmap-step-panel .admin-roadmap-work-items-table th:nth-child(4) {
+    width: 112px;
+    text-align: center;
+}
+
+/* The selected procedure is one line-based table, not a stack of work-item cards. */
+.admin-roadmap-step-panel .admin-roadmap-work-items-table {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.admin-roadmap-step-panel .admin-roadmap-work-items-table thead th + th,
+.admin-roadmap-step-panel .admin-roadmap-work-items-table tbody td + td {
+    border-left: 1px solid var(--auth-border);
+}
+
+.admin-roadmap-step-panel .admin-roadmap-work-items-table tbody tr.admin-roadmap-work-item:nth-child(odd) td {
+    background: var(--auth-surface);
+}
+
+.admin-roadmap-step-panel .admin-roadmap-work-items-table tbody tr.admin-roadmap-work-item:nth-child(even) td {
+    background: color-mix(in srgb, var(--auth-blue) 3%, var(--auth-surface));
+}
+
+.admin-roadmap-step-panel .admin-roadmap-work-items-table tbody tr.admin-roadmap-work-item:hover td,
+.admin-roadmap-step-panel .admin-roadmap-work-items-table tbody tr.admin-roadmap-work-item:focus-within td {
+    background: color-mix(in srgb, var(--auth-blue) 7%, var(--auth-surface));
+}
+
+.admin-roadmap-step-panel .admin-roadmap-work-items-table tbody tr.admin-roadmap-work-item > td {
+    border-radius: 0;
+}
+
+.admin-roadmap-step-panel .admin-roadmap-work-items-table .admin-roadmap-work-item-files {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.admin-roadmap-step-panel .admin-roadmap-work-items-table .admin-roadmap-work-item-actions-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
 }
 
 .admin-roadmap-work-items-table td.admin-roadmap-parent-code-cell,
@@ -2727,10 +2964,78 @@ body.auth-page.auth-landing-page .auth-login-shell {
         background: var(--auth-surface);
     }
 
+    .admin-roadmap-view .admin-roadmap-work-items-table tr[data-roadmap-row="main"] .auth-input,
+    .admin-roadmap-view .admin-roadmap-work-items-table tr[data-roadmap-row="main"] .auth-select {
+        border-color: var(--auth-border);
+        border-radius: var(--radius-control);
+        background: var(--auth-surface);
+        box-shadow: none;
+    }
+
     .admin-roadmap-view .admin-roadmap-work-items-table .auth-input:focus,
     .admin-roadmap-view .admin-roadmap-work-items-table .auth-select:focus {
         border-color: var(--auth-blue);
         box-shadow: 0 0 0 3px rgba(47, 109, 246, 0.1);
+    }
+}
+
+@media (max-width: 900px) {
+    .admin-roadmap-split-layout {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .admin-roadmap-step-tabs {
+        display: block;
+        max-height: 280px;
+        overflow: auto;
+        border-radius: var(--radius-control);
+    }
+
+    .admin-roadmap-step-tabs-heading {
+        display: none;
+    }
+
+    .admin-roadmap-step-tab-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-roadmap-step-tab,
+    .admin-roadmap-step-tab.is-active {
+        min-height: 62px;
+        border-left: 0;
+        padding: 10px 12px;
+    }
+
+    .admin-roadmap-step-tab.is-active {
+        border-left: 3px solid var(--auth-blue);
+        padding-left: 9px;
+    }
+
+    .admin-roadmap-step-tab-actions {
+        padding: 6px;
+        flex-wrap: wrap;
+        width: 100%;
+        max-width: none;
+        grid-column: 1;
+        border-top: 1px solid color-mix(in srgb, var(--auth-border) 78%, transparent);
+        background: color-mix(in srgb, var(--auth-page) 45%, var(--auth-surface));
+    }
+
+    .admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add {
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        min-height: 44px;
+        padding: 0 10px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: var(--font-size-sm);
+    }
+
+    .admin-roadmap-step-tab-actions [data-roadmap-tab-title] {
+        width: 100%;
+        min-width: 0;
     }
 }
 
