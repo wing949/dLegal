@@ -2350,6 +2350,23 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-work-items-heading strong {
     color: var(--auth-text);
+    grid-column: 1 / -1;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+.admin-roadmap-work-items-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 0;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--auth-border);
+}
+
+.admin-roadmap-work-items-heading strong {
+    color: var(--auth-text);
     font-size: var(--font-size-sm);
 }
 
@@ -2367,7 +2384,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-split-layout {
     display: grid;
-    grid-template-columns: minmax(430px, 455px) minmax(0, 1fr);
+    grid-template-columns: minmax(390px, 405px) minmax(0, 1fr);
     gap: 16px;
     align-items: start;
 }
@@ -2385,11 +2402,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-step-tabs-heading {
-    padding: 14px 16px;
-    color: var(--auth-ink);
-    background: var(--auth-blue-soft);
+    padding: 12px 14px;
+    color: var(--auth-text);
+    background: color-mix(in srgb, var(--auth-page) 65%, var(--auth-surface));
     border-bottom: 1px solid var(--auth-border);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
@@ -2397,11 +2414,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-step-tab {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-columns: 28px minmax(0, 1fr);
     gap: 10px;
     width: 100%;
     min-height: 0;
-    padding: 10px 14px 4px;
+    padding: 10px 12px 4px;
     border: 0;
     border-bottom: 1px solid var(--auth-border);
     color: var(--auth-text);
@@ -2428,21 +2445,21 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-step-tab-row.is-active {
     border-left: 3px solid var(--auth-blue);
-    background: color-mix(in srgb, var(--auth-blue) 12%, var(--auth-surface));
+    background: color-mix(in srgb, var(--auth-blue) 4%, var(--auth-surface));
 }
 
 .admin-roadmap-step-tab-row.is-active .admin-roadmap-step-tab {
-    padding-left: 11px;
+    padding-left: 9px;
 }
 
 .admin-roadmap-step-tab-actions {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 4px;
+    gap: 3px;
     grid-column: 1;
     grid-row: 2;
-    padding: 0 12px 8px 48px;
+    padding: 0 8px 8px 46px;
     border: 0;
     background: transparent;
     flex-wrap: nowrap;
@@ -2458,6 +2475,18 @@ body.auth-page.auth-landing-page .auth-login-shell {
     height: 34px;
     min-height: 34px;
     padding: 0;
+    font-size: var(--font-size-xs);
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-control);
+    background: var(--auth-surface);
+    color: var(--auth-text);
+    flex-shrink: 0;
+}
+
+.admin-roadmap-step-tab-actions .admin-icon-button:hover:not(:disabled) {
+    border-color: var(--auth-blue);
+    background: #f8fafc;
+    color: var(--auth-blue);
 }
 
 .admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add {
@@ -2482,16 +2511,11 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add:hover {
     border-color: var(--auth-blue);
-    background: var(--auth-blue-soft);
+    background: #eff6ff;
+    color: var(--auth-blue);
 }
 
 .admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add > i {
-    font-size: var(--font-size-xs);
-    color: var(--auth-blue-dark);
-}
-
-.admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add > span {
-    display: inline;
     font-size: var(--font-size-xs);
     color: var(--auth-blue-dark);
 }
@@ -2538,13 +2562,13 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 3px 8px;
+    padding: 2px 8px;
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
     line-height: 1.2;
-    color: var(--auth-blue-dark);
-    background: color-mix(in srgb, var(--auth-blue) 8%, var(--auth-surface));
-    border: 1px solid color-mix(in srgb, var(--auth-blue) 22%, var(--auth-border));
+    color: #1d4ed8;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
     border-radius: var(--radius-pill);
     white-space: nowrap;
     margin-right: auto;
@@ -2553,7 +2577,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-step-tab:hover,
 .admin-roadmap-step-tab:focus-visible {
-    background: color-mix(in srgb, var(--auth-blue) 5%, var(--auth-surface));
+    background: color-mix(in srgb, var(--auth-blue) 4%, var(--auth-surface));
 }
 
 .admin-roadmap-step-tab.is-active {
@@ -2563,20 +2587,24 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-step-tab-number {
     display: inline-flex;
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-pill);
-    color: var(--auth-blue);
-    background: var(--auth-blue-soft);
-    font-size: var(--font-size-sm);
+    border: 1.5px solid #cbd5e1;
+    color: #475569;
+    background: var(--auth-surface);
+    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
+    box-sizing: border-box;
 }
 
-.admin-roadmap-step-tab.is-active .admin-roadmap-step-tab-number {
-    color: var(--auth-surface);
-    background: var(--auth-blue);
+.admin-roadmap-step-tab-row.is-active .admin-roadmap-step-tab-number {
+    border: 2px solid #93c5fd;
+    color: #1d4ed8;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.12);
 }
 
 .admin-roadmap-step-tab-copy {
@@ -2831,8 +2859,8 @@ body.auth-page.auth-landing-page .auth-login-shell {
     .admin-roadmap-view .admin-roadmap-work-items-table th {
         min-height: 44px;
         padding: 10px 12px;
-        color: var(--auth-ink);
-        background: var(--auth-blue-soft) !important;
+        color: var(--auth-text);
+        background: color-mix(in srgb, var(--auth-page) 65%, var(--auth-surface)) !important;
         border-bottom: 1px solid var(--auth-border);
         line-height: var(--line-height-tight);
     }
@@ -5261,292 +5289,6 @@ body.auth-page.auth-landing-page .auth-login-shell {
         min-width: 0 !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
-    }
-
-    /* 1. Card Thủ tục Thu gọn */
-    table.admin-roadmap-work-items-table tbody tr.admin-roadmap-row-collapsed {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 12px;
-        background: var(--auth-surface);
-        border: 1px solid var(--auth-border);
-        border-radius: var(--radius-card);
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-        cursor: pointer;
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-        transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    table.admin-roadmap-work-items-table tbody tr.admin-roadmap-row-collapsed:active {
-        background: color-mix(in srgb, var(--auth-blue) 4%, var(--auth-surface));
-    }
-
-    .admin-roadmap-row-collapsed td.admin-roadmap-parent-code-cell {
-        display: flex;
-        align-items: center;
-        padding: 0;
-        border: 0;
-        flex-shrink: 0;
-    }
-
-    .admin-roadmap-row-collapsed td.admin-roadmap-parent-title-cell {
-        display: flex;
-        align-items: center;
-        flex: 1 1 auto;
-        min-width: 0;
-        padding: 0;
-        border: 0;
-    }
-
-    .admin-roadmap-row-collapsed .admin-roadmap-procedure-title-clickable {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        width: 100%;
-        min-width: 0;
-    }
-
-    .admin-roadmap-row-collapsed .admin-roadmap-title-text {
-        font-weight: var(--font-weight-semibold);
-        color: var(--auth-text);
-        font-size: var(--font-size-sm);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .admin-roadmap-row-collapsed td.admin-roadmap-work-item-order-cell {
-        display: flex;
-        align-items: center;
-        padding: 0;
-        border: 0;
-        flex-shrink: 0;
-        margin-left: auto;
-    }
-
-    .admin-roadmap-row-collapsed .admin-roadmap-summary-badge {
-        font-size: var(--font-size-xs);
-        padding: 2px 8px;
-        height: 24px;
-        white-space: nowrap;
-    }
-
-    table.admin-roadmap-work-items-table tbody tr.admin-roadmap-row-collapsed td.admin-roadmap-collapsed-empty-cell {
-        display: none;
-    }
-
-    .admin-roadmap-row-collapsed td.admin-roadmap-parent-actions-cell {
-        display: flex;
-        align-items: center;
-        padding: 0;
-        border: 0;
-        flex-shrink: 0;
-        margin-left: 6px;
-    }
-
-    .admin-roadmap-row-collapsed .admin-governance-row-actions {
-        display: flex;
-        gap: 2px;
-    }
-
-    .admin-roadmap-row-collapsed .admin-governance-row-actions .admin-icon-button {
-        width: 28px;
-        height: 28px;
-        min-width: 28px;
-        font-size: var(--font-size-xs);
-    }
-
-    /* 2. Khung Thủ tục Mở rộng (Header chính) */
-    table.admin-roadmap-work-items-table tbody tr.is-expanded {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 0;
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-        padding: 0;
-        background: transparent;
-        border: 0;
-    }
-
-    /* Ẩn mã thủ tục riêng, gom vào title cell */
-    table.admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-parent-code-cell {
-        display: none;
-    }
-
-    /* Card Header của Thủ tục (Giấy tờ pháp lý của Chủ đầu tư + Cụm nút thao tác) */
-    table.admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-parent-cell,
-    table.admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-parent-title-cell {
-        grid-column: 1 / -1;
-        grid-row: 1;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        width: 100%;
-        max-width: 100%;
-        padding: 12px;
-        margin-bottom: 8px;
-        background: color-mix(in srgb, var(--auth-blue) 6%, var(--auth-surface));
-        border: 1px solid color-mix(in srgb, var(--auth-blue) 25%, var(--auth-border));
-        border-left: 3px solid var(--auth-blue);
-        border-radius: var(--radius-card);
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-        box-sizing: border-box;
-    }
-
-    .admin-roadmap-work-items-table tr.is-expanded .admin-roadmap-parent-block,
-    .admin-roadmap-work-items-table tr.is-expanded .admin-roadmap-parent-title-wrap {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-    }
-
-    .admin-roadmap-work-items-table tr.is-expanded .admin-roadmap-parent-head-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-    }
-
-    .admin-roadmap-work-items-table tr.is-expanded .admin-roadmap-title-input {
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-        height: 38px;
-        font-weight: var(--font-weight-semibold);
-        background: #fff;
-        border: 1px solid var(--auth-border);
-        border-radius: var(--radius-control);
-        padding: 0 10px;
-        box-sizing: border-box;
-    }
-
-    .admin-roadmap-work-items-table tr.is-expanded .admin-roadmap-parent-row-actions {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 4px;
-        width: 100%;
-        max-width: 100%;
-        padding-top: 8px;
-        border-top: 1px dashed color-mix(in srgb, var(--auth-blue) 25%, var(--auth-border));
-        flex-wrap: wrap;
-        box-sizing: border-box;
-    }
-
-    .admin-roadmap-work-items-table tr.is-expanded .admin-roadmap-count-tag {
-        font-size: var(--font-size-xs);
-        height: 28px;
-        padding: 0 8px;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        flex-shrink: 0;
-    }
-
-    .admin-roadmap-work-items-table tr.is-expanded .admin-roadmap-add-item-btn {
-        height: 28px;
-        font-size: var(--font-size-xs);
-        padding: 0 10px;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        flex-shrink: 0;
-    }
-
-    .admin-roadmap-work-items-table tr.is-expanded .admin-icon-button {
-        width: 28px;
-        height: 28px;
-        min-width: 28px;
-        font-size: var(--font-size-xs);
-        flex-shrink: 0;
-    }
-
-    /* 3. CARD ĐẦU VIỆC CON #1 (Trong tr.is-expanded) - ĐƯA SWITCH VÀ NÚT XÓA LÊN HEADER */
-    table.admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-work-item-order-cell {
-        grid-column: 1;
-        grid-row: 2;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        height: 36px;
-        padding: 0 0 0 12px;
-        background: #fff;
-        border-top: 1px solid var(--auth-border);
-        border-left: 3px solid var(--auth-blue);
-        border-radius: var(--radius-card) 0 0 0;
-        box-sizing: border-box;
-        min-width: 0;
-        width: auto;
-    }
-
-    table.admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-work-item-order-cell::before {
-        content: "Đầu việc con #1";
-        display: inline-block;
-        font-size: var(--font-size-xs);
-        font-weight: var(--font-weight-bold);
-        color: var(--auth-blue);
-        white-space: nowrap;
-    }
-
-    table.admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-work-item-actions-td {
-        grid-column: 2;
-        grid-row: 2;
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 8px;
-        height: 36px;
-        padding: 0 12px 0 0;
-        background: #fff;
-        border-top: 1px solid var(--auth-border);
-        border-right: 1px solid var(--auth-border);
-        border-radius: 0 var(--radius-card) 0 0;
-        box-sizing: border-box;
-        min-width: 0;
-        width: auto;
-    }
-
-    .admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-work-item-title-cell {
-        grid-column: 1 / -1;
-        grid-row: 3;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 4px 12px;
-        background: #fff;
-        border-left: 3px solid var(--auth-blue);
-        border-right: 1px solid var(--auth-border);
-        box-sizing: border-box;
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-    }
-
-    .admin-roadmap-work-items-table tr.is-expanded > td.admin-roadmap-work-item-files-cell {
-        grid-column: 1 / -1;
-        grid-row: 4;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 4px 12px 10px;
-        background: #fff;
-        border-bottom: 1px solid var(--auth-border);
-        border-left: 3px solid var(--auth-blue);
-        border-right: 1px solid var(--auth-border);
-        border-radius: 0 0 var(--radius-card) var(--radius-card);
-        box-sizing: border-box;
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
     }
 
     /* 4. CÁC CARD ĐẦU VIỆC CON TIẾP THEO (Đầu việc 2, 3, N...) */

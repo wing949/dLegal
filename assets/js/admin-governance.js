@@ -628,11 +628,8 @@
             remove.dataset.roadmapId = node.id;
 
             const addWorkItemLabel = tr('governance.roadmap.addWorkItem', 'Thêm đầu việc');
-            const addWorkItem = iconButton(addWorkItemLabel, 'add-roadmap-work-item', 'plus');
+            const addWorkItem = button(addWorkItemLabel, 'add-roadmap-work-item', 'plus', true);
             addWorkItem.classList.add('admin-roadmap-step-tab-add');
-            const addWorkItemText = document.createElement('span');
-            addWorkItemText.textContent = addWorkItemLabel;
-            addWorkItem.append(addWorkItemText);
             addWorkItem.dataset.roadmapNodeId = node.id;
 
             actions.append(summary, edit, up, down, remove);
@@ -1363,7 +1360,7 @@
         target.querySelectorAll('[data-governance-reason]').forEach(element => {
             state.reasons[element.dataset.governanceReason] = element.value;
         });
-        if (target.querySelector('[data-roadmap-row="main"]') || target.querySelector('.admin-roadmap-step-tab-row') || target.querySelector('[data-roadmap-work-item="true"]')) {
+        if (target.querySelector('.admin-roadmap-step-tab-row') || target.querySelector('[data-roadmap-work-item="true"]')) {
             state.drafts.roadmap.nodes = collectRoadmapNodes();
         }
         if (byId('governanceReminderDays')) {
