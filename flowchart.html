@@ -171,10 +171,18 @@
             padding: 16px 16px 14px 16px;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: flex-start;
             height: calc(100% - 32px);
             box-sizing: border-box;
-            gap: 12px;
+            gap: 6px;
+        }
+
+        .sidebar-content > div {
+            flex-shrink: 0;
+        }
+
+        .sidebar-legal-section {
+            flex: 1 1 auto;
         }
 
         .sidebar-title-box {
@@ -247,6 +255,11 @@
             content: "•";
             color: var(--accent-blue);
             font-weight: 800;
+        }
+
+        .sidebar-legend-section {
+            padding-top: 10px;
+            border-top: 1.5px solid var(--panel-border);
         }
 
         /* Minimal Legend with Balanced Spacing */
@@ -817,7 +830,7 @@
                 </div>
 
                 <!-- Legal Basis Section -->
-                <div>
+                <div class="sidebar-legal-section">
                     <div class="sidebar-section-title">
                         <span>📜 Căn cứ pháp lý 2026</span>
                     </div>
