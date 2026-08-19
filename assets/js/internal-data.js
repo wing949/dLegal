@@ -1284,6 +1284,31 @@ function syncInternalIndustrialZoneCategoryUrlButton(inputId, buttonId) {
     }
 }
 
+function syncInternalIndustrialZoneFileControl(input, nameEl) {
+    const files = [...(input?.files || [])];
+    const chooseLabel = getInternalIndustrialZoneChooseFileLabel();
+    const noFileLabel = getInternalIndustrialZoneNoFileLabel();
+    const selectionLabel = !files.length
+        ? chooseLabel
+        : files.length === 1
+            ? files[0].name
+            : `${files.length} tệp đã chọn`;
+    const accessibleSelection = !files.length
+        ? noFileLabel
+        : files.length === 1
+            ? files[0].name
+            : `${files.length} tệp: ${files.map(file => file.name).join(', ')}`;
+    const control = input?.closest('.iz-file-input-control');
+    const visibleLabel = control?.querySelector('[data-iz-choose-file]');
+
+    if (visibleLabel) visibleLabel.textContent = selectionLabel;
+    if (nameEl) nameEl.textContent = accessibleSelection;
+    if (control) {
+        control.classList.toggle('has-selection', files.length > 0);
+        control.title = accessibleSelection;
+    }
+}
+
 let internalCustomDocCounter = 0;
 
 function createInternalIndustrialZoneCustomDocItem(docData = {}) {
@@ -1305,19 +1330,21 @@ function createInternalIndustrialZoneCustomDocItem(docData = {}) {
                 <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
             </button>
         </div>
-        <div class="iz-url-input-wrap">
-            <input class="iz-form-input iz-category-url-input" data-custom-doc-url type="url" maxlength="2000" placeholder="Nhập link SharePoint..." value="${safeUrl}">
-            <a class="iz-open-link-btn" data-custom-doc-link-btn href="${isUrlValid ? safeUrl : '#'}" target="_blank" rel="noopener noreferrer" title="Mở link SharePoint trong tab mới" ${isUrlValid ? '' : 'hidden'}>
-                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>Mở link</span>
-            </a>
-        </div>
-        <div class="iz-file-row">
-            <label class="iz-file-btn" for="file_${docId}">
-                <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
-                <span data-iz-choose-file>${chooseLabel}</span>
+        <div class="iz-document-controls">
+            <div class="iz-url-input-wrap">
+                <input class="iz-form-input iz-category-url-input" data-custom-doc-url type="url" maxlength="2000" placeholder="Nhập link SharePoint..." value="${safeUrl}">
+                <a class="iz-open-link-btn" data-custom-doc-link-btn href="${isUrlValid ? safeUrl : '#'}" target="_blank" rel="noopener noreferrer" title="Mở link SharePoint trong tab mới" aria-label="Mở link SharePoint trong tab mới" ${isUrlValid ? '' : 'hidden'}>
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+            </div>
+            <label class="iz-file-input-control" title="${noFileLabel}">
+                <input class="iz-file-input" id="file_${docId}" data-custom-doc-file type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.dwg,.dxf,.png,.jpg,.jpeg,.zip,.txt" aria-label="${chooseLabel}">
+                <span class="iz-file-input-surface" aria-hidden="true">
+                    <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                    <span data-iz-choose-file>${chooseLabel}</span>
+                </span>
+                <span class="sr-only" data-custom-doc-file-name aria-live="polite">${noFileLabel}</span>
             </label>
-            <input class="iz-file-input" id="file_${docId}" data-custom-doc-file type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.dwg,.dxf,.png,.jpg,.jpeg,.zip,.txt">
-            <span class="iz-file-name" data-custom-doc-file-name>${noFileLabel}</span>
         </div>
     `;
 
@@ -1336,16 +1363,7 @@ function createInternalIndustrialZoneCustomDocItem(docData = {}) {
 
     const fileInput = item.querySelector('[data-custom-doc-file]');
     const fileNameEl = item.querySelector('[data-custom-doc-file-name]');
-    fileInput?.addEventListener('change', () => {
-        const files = [...(fileInput.files || [])];
-        if (!files.length) {
-            if (fileNameEl) fileNameEl.textContent = getInternalIndustrialZoneNoFileLabel();
-        } else if (files.length === 1) {
-            if (fileNameEl) fileNameEl.textContent = files[0].name;
-        } else {
-            fileNameEl.textContent = `${files.length} tệp: ${files.map(f => f.name).join(', ')}`;
-        }
-    });
+    fileInput?.addEventListener('change', () => syncInternalIndustrialZoneFileControl(fileInput, fileNameEl));
 
     item.querySelector('[data-custom-doc-remove]')?.addEventListener('click', () => {
         item.remove();
@@ -1410,19 +1428,21 @@ function createInternalIndustrialZoneDialog() {
                                 <i class="fa-solid fa-file-shield" aria-hidden="true"></i> Quy định quản lý KCN/CCN
                             </label>
                         </div>
-                        <div class="iz-url-input-wrap">
-                            <input class="iz-form-input iz-category-url-input" id="internalIndustrialZoneRegulationUrl" type="url" maxlength="2000" placeholder="Nhập link SharePoint...">
-                            <a class="iz-open-link-btn" id="internalIndustrialZoneRegulationUrlLink" href="#" target="_blank" rel="noopener noreferrer" title="Mở link SharePoint trong tab mới" hidden>
-                                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>Mở link</span>
-                            </a>
-                        </div>
-                        <div class="iz-file-row">
-                            <label class="iz-file-btn" for="internalIndustrialZoneRegulationFiles">
-                                <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
-                                <span data-iz-choose-file>Chọn tệp</span>
+                        <div class="iz-document-controls">
+                            <div class="iz-url-input-wrap">
+                                <input class="iz-form-input iz-category-url-input" id="internalIndustrialZoneRegulationUrl" type="url" maxlength="2000" placeholder="Nhập link SharePoint...">
+                                <a class="iz-open-link-btn" id="internalIndustrialZoneRegulationUrlLink" href="#" target="_blank" rel="noopener noreferrer" title="Mở link SharePoint trong tab mới" aria-label="Mở link SharePoint trong tab mới" hidden>
+                                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                            <label class="iz-file-input-control" title="Chưa chọn tệp">
+                                <input class="iz-file-input" id="internalIndustrialZoneRegulationFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.txt" aria-label="Chọn tệp">
+                                <span class="iz-file-input-surface" aria-hidden="true">
+                                    <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                                    <span data-iz-choose-file>Chọn tệp</span>
+                                </span>
+                                <span class="sr-only" id="internalIndustrialZoneRegulationFilesName" aria-live="polite">Chưa chọn tệp</span>
                             </label>
-                            <input class="iz-file-input" id="internalIndustrialZoneRegulationFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.txt">
-                            <span class="iz-file-name" id="internalIndustrialZoneRegulationFilesName">Chưa chọn tệp</span>
                         </div>
                     </div>
 
@@ -1433,19 +1453,21 @@ function createInternalIndustrialZoneDialog() {
                                 <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Bản đồ quy hoạch 1/2000
                             </label>
                         </div>
-                        <div class="iz-url-input-wrap">
-                            <input class="iz-form-input iz-category-url-input" id="internalIndustrialZonePlanningMapUrl" type="url" maxlength="2000" placeholder="Nhập link SharePoint...">
-                            <a class="iz-open-link-btn" id="internalIndustrialZonePlanningMapUrlLink" href="#" target="_blank" rel="noopener noreferrer" title="Mở link SharePoint trong tab mới" hidden>
-                                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> <span>Mở link</span>
-                            </a>
-                        </div>
-                        <div class="iz-file-row">
-                            <label class="iz-file-btn" for="internalIndustrialZonePlanningMapFiles">
-                                <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
-                                <span data-iz-choose-file>Chọn tệp</span>
+                        <div class="iz-document-controls">
+                            <div class="iz-url-input-wrap">
+                                <input class="iz-form-input iz-category-url-input" id="internalIndustrialZonePlanningMapUrl" type="url" maxlength="2000" placeholder="Nhập link SharePoint...">
+                                <a class="iz-open-link-btn" id="internalIndustrialZonePlanningMapUrlLink" href="#" target="_blank" rel="noopener noreferrer" title="Mở link SharePoint trong tab mới" aria-label="Mở link SharePoint trong tab mới" hidden>
+                                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                            <label class="iz-file-input-control" title="Chưa chọn tệp">
+                                <input class="iz-file-input" id="internalIndustrialZonePlanningMapFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.dwg,.dxf,.png,.jpg,.jpeg,.zip" aria-label="Chọn tệp">
+                                <span class="iz-file-input-surface" aria-hidden="true">
+                                    <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                                    <span data-iz-choose-file>Chọn tệp</span>
+                                </span>
+                                <span class="sr-only" id="internalIndustrialZonePlanningMapFilesName" aria-live="polite">Chưa chọn tệp</span>
                             </label>
-                            <input class="iz-file-input" id="internalIndustrialZonePlanningMapFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.dwg,.dxf,.png,.jpg,.jpeg,.zip">
-                            <span class="iz-file-name" id="internalIndustrialZonePlanningMapFilesName">Chưa chọn tệp</span>
                         </div>
                     </div>
 
@@ -1493,16 +1515,7 @@ function createInternalIndustrialZoneDialog() {
     fileInputs.forEach(({ inputId, nameId }) => {
         const input = drawer.querySelector(`#${inputId}`);
         const nameEl = drawer.querySelector(`#${nameId}`);
-        input?.addEventListener('change', () => {
-            const files = [...(input.files || [])];
-            if (!files.length) {
-                if (nameEl) nameEl.textContent = getInternalIndustrialZoneNoFileLabel();
-            } else if (files.length === 1) {
-                if (nameEl) nameEl.textContent = files[0].name;
-            } else {
-                if (nameEl) nameEl.textContent = `${files.length} tệp: ${files.map(f => f.name).join(', ')}`;
-            }
-        });
+        input?.addEventListener('change', () => syncInternalIndustrialZoneFileControl(input, nameEl));
     });
 
     drawer.querySelector('#internalIndustrialZoneAddDocBtn')?.addEventListener('click', () => {
@@ -1562,10 +1575,6 @@ function openInternalIndustrialZoneDialog(zoneId = '') {
         syncInternalIndustrialZoneCategoryUrlButton(inputId, buttonId);
     });
 
-    const chooseLabel = getInternalIndustrialZoneChooseFileLabel();
-    const noFileLabel = getInternalIndustrialZoneNoFileLabel();
-    drawer.querySelectorAll('[data-iz-choose-file]').forEach(el => { el.textContent = chooseLabel; });
-
     [
         'internalIndustrialZoneRegulationFiles',
         'internalIndustrialZonePlanningMapFiles'
@@ -1573,7 +1582,7 @@ function openInternalIndustrialZoneDialog(zoneId = '') {
         const input = drawer.querySelector(`#${id}`);
         const nameEl = drawer.querySelector(`#${id}Name`);
         if (input) input.value = '';
-        if (nameEl) nameEl.textContent = noFileLabel;
+        syncInternalIndustrialZoneFileControl(input, nameEl);
     });
 
     const customDocsContainer = drawer.querySelector('#internalIndustrialZoneCustomDocsContainer');

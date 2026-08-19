@@ -36,6 +36,11 @@ assert.match(internalData, /internalIndustrialZoneCustomDocsContainer/, "Drawer 
 assert.match(internalData, /createInternalIndustrialZoneCustomDocItem/, "Drawer phải có hàm tạo dòng hồ sơ bổ sung động.");
 assert.match(internalData, /syncInternalIndustrialZoneCategoryUrlButton/, "Drawer phải có hàm đồng bộ nút mở link SharePoint trực tiếp.");
 assert.match(internalData, /class="iz-form-grid"/, "Tên KCN/CCN và Tỉnh/thành phải được nhóm trên cùng một hàng.");
+assert.match(internalData, /class="iz-document-controls"/, "Link SharePoint và chọn tệp phải được gom vào một hàng điều khiển gọn.");
+assert.match(internalData, /class="iz-file-input-control"/, "Bộ chọn tệp KCN/CCN phải dùng control tải tệp đồng bộ với ứng dụng.");
+assert.match(internalData, /function syncInternalIndustrialZoneFileControl\(/, "Tên tệp đã chọn phải được đồng bộ ngay trên control tải tệp.");
+assert.match(internalCss, /\.internal-iz-drawer \.iz-document-controls\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;/, "Hàng điều khiển hồ sơ phải ưu tiên ô link co giãn và giữ control chọn tệp gọn.");
+assert.match(internalCss, /\.internal-iz-drawer \.iz-file-input-control\s*\{[\s\S]*?border:\s*1px dashed/, "Control chọn tệp phải dùng style viền nét đứt đồng bộ DLegal.");
 assert.match(internalData, /id="internalIndustrialZoneRelatedContent"/, "Drawer phải có vùng hiển thị thông tin liên quan của KCN/CCN.");
 assert.match(internalData, /function getInternalIndustrialZoneLinkedProjects\(/, "Drawer phải xác định danh sách dự án liên kết từ dữ liệu hiện hữu.");
 assert.match(internalData, /function getInternalIndustrialZoneSharePointLinks\(/, "Liên kết SharePoint của thẻ và drawer phải dùng cùng nguồn dữ liệu.");

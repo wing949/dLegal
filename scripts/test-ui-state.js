@@ -129,7 +129,7 @@ for (const assetPath of [
 ]) {
     const escapedPath = assetPath.replace(/[.]/g, '[.]');
     const cachePattern = assetPath === 'assets/css/90-internal-directory.css'
-        ? `${escapedPath}[?]v=202608(?:18-(?:14|25)|19-0[12])`
+        ? `${escapedPath}[?]v=202608(?:18-(?:14|25)|19-0[123])`
         : assetPath === 'assets/css/00-base.css'
             ? `${escapedPath}[?]v=202608(?:18-01|19-01)`
             : assetPath === 'assets/css/60-mobile.css'
@@ -143,7 +143,7 @@ for (const assetPath of [
                         : `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-01)`;
     assert.match(appHtml, new RegExp(cachePattern), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }
-assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=202608(?:18-(?:13|19)|19-0[123])/, 'internal-data.js phải tăng phiên bản cache khi đổi thứ tự tab Dữ liệu nội bộ.');
+assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=202608(?:18-(?:13|19)|19-0[1234])/, 'internal-data.js phải tăng phiên bản cache khi đổi thứ tự tab Dữ liệu nội bộ.');
 assert.match(appHtml, /assets\/css\/00-base[.]css\?v=202608(?:18-01|19-01)/, 'CSS modal chuẩn phải tăng phiên bản cache khi sửa lớp hiển thị.');
 assert.match(appHtml, /assets\/js\/tracker[.]js\?v=202608(?:18-(?:01|02|03)|19-0[1-5])|assets\/js\/tracker[.]js\?v=20260817-(?:03|04|05|09)/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/firebase-sync[.]js\?v=20260818-08|assets\/js\/firebase-sync[.]js\?v=20260818-07/, 'Đồng bộ tài liệu dùng chung phải tải Firebase Sync mới.');

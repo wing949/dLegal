@@ -813,6 +813,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Cache-buster: `tracker.js?v=20260819-05`, `internal-data.js?v=20260819-03`. Test: `node --test test/organizations.test.js test/work-item-documents.test.js`, `npm run test:internal-data`, `npm run test:ui-state`, `npm run test:ui-design`, UTF-8 và `git diff --check` đều qua. Full Functions suite còn dừng ở test schedule-template có sẵn ngoài phạm vi, do dữ liệu lộ trình đang thay đổi.
 - Phát hành: các commit `37bb7fa`, `fd36077` và `24b69fb` đã push `main`; Git Integration đã phát hành `https://legal.dacvn.top/app` với HTTP 200, nạp đúng hai cache-buster trên. `GET /api/auth-rpc` trả 405 như thiết kế của endpoint POST có xác thực.
 
+## 90. Gom control hồ sơ trong drawer KCN/CCN (19/08/2026)
+
+- Mỗi hồ sơ quy hoạch trong drawer **Chỉnh sửa KCN/CCN** dùng một hàng điều khiển gọn: ô Link SharePoint co giãn, icon mở link có `title`/`aria-label`, và control chọn tệp viền nét đứt đồng bộ với hệ tải tệp DLegal. Áp dụng cho cả hai hồ sơ lõi và các hồ sơ được thêm động.
+- Chọn tệp không tạo thêm hàng tên tệp: nhãn trên control đổi thành tên tệp hoặc số tệp đã chọn, có ellipsis, tooltip và thông báo `aria-live`. Không đổi payload, luồng upload, danh sách loại tệp hoặc thao tác lưu KCN/CCN.
+- Responsive giữ hai control cùng một hàng. Đã kiểm tra trực quan local tại `1366px`, `390px` và `360px`: không tràn ngang, hai control cùng trục; tại `360px`, URL còn `149px`, control tệp `114px` và toàn hàng vẫn vừa. Cache-buster: `90-internal-directory.css?v=20260819-03`, `internal-data.js?v=20260819-04`.
+- Regression: `test:internal-industrial-zones`, `test:internal-data`, `test:industrial-zones-mobile`, `test:ui-state`, `test:ui-design`, UTF-8 và `git diff --check`.
+
 
 
 

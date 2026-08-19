@@ -1392,21 +1392,33 @@
 .internal-iz-drawer .iz-url-input-wrap {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
+    min-width: 0;
     width: 100%;
 }
 
 .internal-iz-drawer .iz-category-url-input {
     flex: 1 1 auto;
+    min-width: 0;
     width: 100%;
-    font-size: var(--font-size-base);
+}
+
+.internal-iz-drawer .iz-document-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
 }
 
 .internal-iz-drawer .iz-open-link-btn {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 8px 12px;
+    justify-content: center;
+    width: var(--control-height-md);
+    min-width: var(--control-height-md);
+    height: var(--control-height-md);
+    padding: 0;
     border-radius: var(--radius-control);
     background: rgba(47, 109, 246, 0.12);
     border: 1px solid rgba(47, 109, 246, 0.3);
@@ -1429,50 +1441,68 @@
     display: none;
 }
 
-.internal-iz-drawer .iz-file-row {
+.internal-iz-drawer .iz-file-input-control {
+    position: relative;
+    width: calc(var(--control-height-md) * 3);
+    height: var(--control-height-md);
     display: flex;
     align-items: center;
-    gap: 10px;
-    width: 100%;
+    border: 1px dashed color-mix(in srgb, var(--accent-blue) 40%, var(--panel-border));
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--accent-blue) 3%, var(--card-bg));
+    color: var(--text-secondary);
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 150ms, background-color 150ms, box-shadow 150ms;
+}
+
+.internal-iz-drawer .iz-file-input-control:hover,
+.internal-iz-drawer .iz-file-input-control:focus-within {
+    border-color: var(--accent-blue);
+    background: color-mix(in srgb, var(--accent-blue) 6%, var(--card-bg));
+}
+
+.internal-iz-drawer .iz-file-input-control:focus-within {
+    box-shadow: 0 0 0 3px var(--active-glow);
 }
 
 .internal-iz-drawer .iz-file-input {
-    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
 }
 
-.internal-iz-drawer .iz-file-btn {
+.internal-iz-drawer .iz-file-input-surface {
+    width: 100%;
+    min-width: 0;
+    padding: 0 var(--space-2);
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: var(--radius-control);
-    background: var(--card-bg);
-    border: 1px solid var(--panel-border);
-    color: var(--text-primary);
+    gap: var(--space-1);
+    color: var(--accent-blue);
     font-size: var(--font-size-xs);
-    font-family: var(--font-ui);
-    cursor: pointer;
-    transition: border-color 200ms, background-color 200ms;
-    white-space: nowrap;
-    flex-shrink: 0;
+    font-weight: var(--font-weight-semibold);
+    overflow: hidden;
 }
 
-.internal-iz-drawer .iz-file-btn:hover {
-    border-color: var(--accent-blue);
-    background: rgba(47, 109, 246, 0.08);
-}
-
-.internal-iz-drawer .iz-file-btn i {
-    font-size: var(--font-size-xs);
-}
-
-.internal-iz-drawer .iz-file-name {
-    font-size: var(--font-size-xs);
-    color: var(--text-secondary);
-    white-space: nowrap;
+.internal-iz-drawer .iz-file-input-surface > span {
     overflow: hidden;
     text-overflow: ellipsis;
-    min-width: 0;
+    white-space: nowrap;
+}
+
+.internal-iz-drawer .iz-file-input-surface i {
+    flex: 0 0 auto;
+    font-size: var(--font-size-xs);
+}
+
+.internal-iz-drawer .iz-file-input-control.has-selection .iz-file-input-surface {
+    color: var(--text-primary);
 }
 
 .internal-iz-drawer .iz-related-content {
