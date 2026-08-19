@@ -2501,7 +2501,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
     gap: 5px;
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
-    color: var(--auth-blue-dark);
+    color: var(--auth-text);
     background: var(--auth-surface);
     border: 1px solid var(--auth-border);
     border-radius: var(--radius-control);
@@ -2511,13 +2511,17 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add:hover {
     border-color: var(--auth-blue);
-    background: #eff6ff;
+    background: #f8fafc;
     color: var(--auth-blue);
 }
 
 .admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add > i {
     font-size: var(--font-size-xs);
-    color: var(--auth-blue-dark);
+    color: var(--auth-text);
+}
+
+.admin-roadmap-step-tab-actions .admin-roadmap-step-tab-add:hover > i {
+    color: var(--auth-blue);
 }
 
 .admin-roadmap-step-tab-title-edit-wrap {
@@ -2562,14 +2566,16 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 2px 8px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 10px;
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
     line-height: 1.2;
-    color: #1d4ed8;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    border-radius: var(--radius-pill);
+    color: var(--auth-text);
+    background: var(--auth-surface);
+    border: 1px solid var(--auth-border);
+    border-radius: var(--radius-control);
     white-space: nowrap;
     margin-right: auto;
     flex-shrink: 0;
