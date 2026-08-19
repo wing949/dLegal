@@ -2500,6 +2500,36 @@ body.auth-page.auth-landing-page .auth-login-shell {
     display: none;
 }
 
+.admin-roadmap-step-tab-title-edit-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-roadmap-step-tab-title-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 32px;
+    min-height: 32px;
+    padding: 2px 8px;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    border: 1px solid var(--auth-blue);
+    border-radius: var(--radius-control);
+    background: var(--auth-surface);
+}
+
+.admin-roadmap-step-tab-title-edit-wrap .admin-icon-button {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0;
+    flex-shrink: 0;
+}
+
 .admin-roadmap-step-tab-actions [data-roadmap-tab-title] {
     width: 180px;
     min-width: 120px;

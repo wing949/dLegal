@@ -575,16 +575,47 @@
             number.textContent = String(index + 1);
             const copy = document.createElement('span');
             copy.className = 'admin-roadmap-step-tab-copy';
-            const title = document.createElement('strong');
-            title.textContent = node.title || tr('governance.roadmap.untitled', 'Chưa đặt tên thủ tục');
-            const summary = document.createElement('small');
-            summary.className = 'admin-roadmap-step-tab-work-count';
-            summary.textContent = tr('governance.roadmap.workItemCount', '{count} đầu việc', { count: roadmapWorkItemsForNode(node).length });
-            copy.append(title);
+            
+            const isEditing = state.editingRoadmapNodeId === node.id;
+            if (isEditing) {
+                const editWrap = document.createElement('div');
+                editWrap.className = 'admin-roadmap-step-tab-title-edit-wrap';
+                const editField = input(node.title || '', { maxlength: 240, placeholder: tr('governance.roadmap.name', 'Tên thủ tục') });
+                editField.dataset.roadmapTabTitle = 'true';
+                editField.dataset.roadmapNodeId = node.id;
+                editField.className = 'auth-input admin-roadmap-step-tab-title-input';
+                editField.setAttribute('aria-label', tr('governance.roadmap.editTitle', 'Sửa tên thủ tục'));
+                editField.addEventListener('click', e => e.stopPropagation());
+                editField.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const commitBtn = row.querySelector('[data-governance-action="commit-roadmap-node-title"]');
+                        if (commitBtn) commitBtn.click();
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        const cancelBtn = row.querySelector('[data-governance-action="cancel-roadmap-node-title"]');
+                        if (cancelBtn) cancelBtn.click();
+                    }
+                });
+                const saveTitle = iconButton(tr('governance.save', 'Lưu'), 'commit-roadmap-node-title', 'check');
+                saveTitle.dataset.roadmapId = node.id;
+                const cancelTitle = iconButton(tr('governance.cancel', 'Hủy'), 'cancel-roadmap-node-title', 'xmark');
+                cancelTitle.dataset.roadmapId = node.id;
+                editWrap.append(editField, saveTitle, cancelTitle);
+                copy.append(editWrap);
+            } else {
+                const title = document.createElement('strong');
+                title.textContent = node.title || tr('governance.roadmap.untitled', 'Chưa đặt tên thủ tục');
+                copy.append(title);
+            }
             tab.append(number, copy);
 
             const actions = document.createElement('div');
             actions.className = 'admin-roadmap-step-tab-actions';
+            const summary = document.createElement('small');
+            summary.className = 'admin-roadmap-step-tab-work-count';
+            summary.textContent = tr('governance.roadmap.workItemCount', '{count} đầu việc', { count: roadmapWorkItemsForNode(node).length });
+
             const edit = iconButton(tr('governance.roadmap.editTitle', 'Sửa tên thủ tục'), 'edit-roadmap-node-title', 'pen');
             edit.dataset.roadmapId = node.id;
             const up = iconButton(tr('governance.roadmap.moveUp', 'Đưa lên'), 'move-roadmap-up', 'arrow-up');
@@ -606,18 +637,6 @@
 
             actions.append(summary, edit, up, down, remove);
             actions.append(addWorkItem);
-
-            if (state.editingRoadmapNodeId === node.id) {
-                const editField = input(node.title || '', { maxlength: 240, placeholder: tr('governance.roadmap.name', 'Tên thủ tục') });
-                editField.dataset.roadmapTabTitle = 'true';
-                editField.dataset.roadmapNodeId = node.id;
-                editField.setAttribute('aria-label', tr('governance.roadmap.editTitle', 'Sửa tên thủ tục'));
-                const saveTitle = iconButton(tr('governance.save', 'Lưu'), 'commit-roadmap-node-title', 'check');
-                saveTitle.dataset.roadmapId = node.id;
-                const cancelTitle = iconButton(tr('governance.cancel', 'Hủy'), 'cancel-roadmap-node-title', 'xmark');
-                cancelTitle.dataset.roadmapId = node.id;
-                actions.replaceChildren(summary, editField, saveTitle, cancelTitle);
-            }
 
             row.append(tab, actions);
             stepTabs.append(row);
@@ -1723,6 +1742,39 @@
                 return;
             }
             if (action === 'refresh-governance') return loadOverview({ refreshMembers: true, preserveDrafts: true });
+            if (action === 'edit-roadmap-node-title') {
+                captureDrafts();
+                const nodeId = element.dataset.roadmapId || element.closest('[data-roadmap-id]')?.dataset.roadmapId;
+                state.editingRoadmapNodeId = nodeId;
+                render();
+                setTimeout(() => {
+                    const inputEl = root().querySelector(`input[data-roadmap-tab-title="true"][data-roadmap-node-id="${nodeId}"]`);
+                    if (inputEl) {
+                        inputEl.focus();
+                        inputEl.select();
+                    }
+                }, 50);
+                return;
+            }
+            if (action === 'commit-roadmap-node-title') {
+                const nodeId = element.dataset.roadmapId || element.closest('[data-roadmap-id]')?.dataset.roadmapId;
+                const inputEl = root().querySelector(`input[data-roadmap-tab-title="true"][data-roadmap-node-id="${nodeId}"]`);
+                const targetNode = (state.drafts.roadmap?.nodes || []).find(n => n.id === nodeId);
+                if (targetNode && inputEl) {
+                    const newTitle = inputEl.value.trim();
+                    if (newTitle) {
+                        targetNode.title = newTitle;
+                    }
+                }
+                state.editingRoadmapNodeId = null;
+                render();
+                return;
+            }
+            if (action === 'cancel-roadmap-node-title') {
+                state.editingRoadmapNodeId = null;
+                render();
+                return;
+            }
             if (action === 'add-roadmap-node') {
                 captureDrafts();
                 state.drafts.roadmap.nodes.push({ id: `roadmap_${Date.now()}`, code: `N${state.drafts.roadmap.nodes.length + 1}`, parentId: '', title: tr('governance.roadmap.newNode', 'Nhánh mới'), description: '', legalBasis: '', assetIds: [], order: state.drafts.roadmap.nodes.length + 1, active: true }); render(); return;
