@@ -155,7 +155,7 @@
         }
 
         .chart-sidebar.is-open {
-            width: 320px;
+            width: 390px;
             box-shadow: 6px 0 28px rgba(15, 23, 42, 0.22);
         }
 
@@ -210,8 +210,8 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 12px 0;
-            gap: 12px;
+            padding: 10px 0;
+            gap: 10px;
             width: 100%;
             flex: 1;
         }
@@ -245,7 +245,7 @@
             writing-mode: vertical-rl;
             transform: rotate(180deg);
             margin-top: auto;
-            margin-bottom: 24px;
+            margin-bottom: 20px;
             font-size: 10px;
             font-weight: 700;
             letter-spacing: 0.12em;
@@ -255,8 +255,8 @@
 
         /* 2. Expanded Drawer Container */
         .sidebar-drawer {
-            width: calc(320px - 44px);
-            min-width: calc(320px - 44px);
+            width: calc(390px - 44px);
+            min-width: calc(390px - 44px);
             height: 100%;
             display: flex;
             flex-direction: column;
@@ -308,17 +308,209 @@
             transform: scale(1.05);
         }
 
+        /* Sidebar Subtabs Navigation */
+        .sidebar-subtabs {
+            display: flex;
+            background: color-mix(in srgb, #1e3a8a 12%, var(--container-bg));
+            border-bottom: 1.5px solid var(--panel-border);
+            padding: 6px 8px 0;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        [data-theme="dark"] .sidebar-subtabs {
+            background: #111a2e;
+        }
+
+        .sidebar-subtab-btn {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 7px 4px;
+            border: 1px solid transparent;
+            border-bottom: 0;
+            border-radius: 6px 6px 0 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-ui);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .sidebar-subtab-btn:hover {
+            color: var(--accent-blue);
+            background: rgba(37, 99, 235, 0.08);
+        }
+
+        .sidebar-subtab-btn.is-active {
+            background: var(--container-bg);
+            color: var(--accent-blue);
+            border-color: var(--panel-border);
+            border-bottom: 2px solid var(--accent-blue);
+            margin-bottom: -1.5px;
+        }
+
         .sidebar-content {
-            padding: 14px 14px 14px 14px;
+            padding: 12px;
             display: flex;
             flex-direction: column;
             justify-content: flex-start;
-            height: calc(100% - 36px);
+            height: calc(100% - 36px - 38px);
             box-sizing: border-box;
             gap: 10px;
             overflow-y: auto;
             scrollbar-width: thin;
             scrollbar-color: var(--panel-border) transparent;
+        }
+
+        .sidebar-tab-panel {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sidebar-tab-panel.is-active {
+            display: flex;
+        }
+
+        /* Step Timeline Cards */
+        .step-timeline-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .step-timeline-card {
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--card-bg);
+            padding: 10px 12px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .step-timeline-card:hover {
+            border-color: var(--accent-blue);
+            box-shadow: 0 3px 8px rgba(37, 99, 235, 0.1);
+        }
+
+        .step-timeline-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .step-timeline-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--dlegal-navy);
+            line-height: 1.35;
+        }
+
+        [data-theme="dark"] .step-timeline-title {
+            color: #93c5fd;
+        }
+
+        .step-timeline-badge {
+            flex-shrink: 0;
+            padding: 2px 8px;
+            border-radius: var(--radius-pill);
+            font-size: 11px;
+            font-weight: 800;
+            font-family: var(--font-mono, monospace);
+            background: #dbeafe;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            white-space: nowrap;
+        }
+
+        [data-theme="dark"] .step-timeline-badge {
+            background: #1e3a8a;
+            color: #bfdbfe;
+            border-color: #3b82f6;
+        }
+
+        .step-timeline-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            line-height: 1.35;
+        }
+
+        .step-timeline-meta strong {
+            color: var(--text-primary);
+        }
+
+        /* Abbreviation Item Card */
+        .abbr-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .abbr-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 10px;
+            border: 1px solid var(--panel-border);
+            border-radius: 6px;
+            background: var(--card-bg);
+            transition: border-color 0.15s ease;
+        }
+
+        .abbr-card:hover {
+            border-color: var(--accent-blue);
+        }
+
+        .abbr-code {
+            flex-shrink: 0;
+            min-width: 68px;
+            padding: 3px 6px;
+            border-radius: 4px;
+            background: #eff6ff;
+            color: #1e40af;
+            font-family: var(--font-mono, monospace);
+            font-size: 11px;
+            font-weight: 800;
+            text-align: center;
+            border: 1px solid #dbeafe;
+        }
+
+        [data-theme="dark"] .abbr-code {
+            background: #1e293b;
+            color: #93c5fd;
+            border-color: #334155;
+        }
+
+        .abbr-desc {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .abbr-vn {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+
+        .abbr-en-cn {
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.3;
         }
 
         .flowchart-layout-wrapper {
@@ -1089,8 +1281,14 @@
             </button>
         </div>
         <div class="sidebar-rail-body">
-            <button class="rail-icon-btn" type="button" id="railInfoBtn" title="Xem căn cứ pháp lý & chú giải" aria-label="Xem chú giải">
-                <i class="fa-solid fa-book-bookmark" aria-hidden="true"></i>
+            <button class="rail-icon-btn" type="button" id="railLegalBtn" title="Thời hạn luật định &amp; Căn cứ pháp lý" aria-label="Thời hạn &amp; Căn cứ">
+                <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+            </button>
+            <button class="rail-icon-btn" type="button" id="railAbbrBtn" title="Danh mục từ ngữ viết tắt (IRC, ERC, ĐTM...)" aria-label="Từ viết tắt">
+                <i class="fa-solid fa-spell-check" aria-hidden="true"></i>
+            </button>
+            <button class="rail-icon-btn" type="button" id="railLegendBtn" title="Ký hiệu sơ đồ &amp; Thông tin" aria-label="Ký hiệu sơ đồ">
+                <i class="fa-solid fa-shapes" aria-hidden="true"></i>
             </button>
             <button class="rail-icon-btn" type="button" id="railFitBtn" title="Xem toàn cảnh tổng thể (Vừa màn hình - Phím F)" aria-label="Xem toàn cảnh">
                 <i class="fa-solid fa-expand" aria-hidden="true"></i>
@@ -1119,86 +1317,386 @@
             </button>
         </div>
 
+        <!-- Tab Navigation Bar -->
+        <nav class="sidebar-subtabs" role="tablist" aria-label="Các mục chú giải quy trình">
+            <button class="sidebar-subtab-btn is-active" id="tabBtnLegal" type="button" role="tab" aria-selected="true" data-tab="tabLegal">
+                <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> <span>Thời hạn &amp; Căn cứ</span>
+            </button>
+            <button class="sidebar-subtab-btn" id="tabBtnAbbr" type="button" role="tab" aria-selected="false" data-tab="tabAbbr">
+                <i class="fa-solid fa-spell-check" aria-hidden="true"></i> <span>Từ viết tắt</span>
+            </button>
+            <button class="sidebar-subtab-btn" id="tabBtnLegend" type="button" role="tab" aria-selected="false" data-tab="tabLegend">
+                <i class="fa-solid fa-shapes" aria-hidden="true"></i> <span>Ký hiệu</span>
+            </button>
+        </nav>
+
         <div class="sidebar-content">
-            <div class="sidebar-title-box">
-                <h1>Sơ đồ khối quy trình pháp lý dự án đầu tư xây dựng</h1>
-                <h2>Statutory Approval Process Flowchart</h2>
-                <div class="txt-cn-sub">建设项目法定审批与合规全流程图</div>
-            </div>
+            <!-- ============================================================== -->
+            <!-- TAB 1: CĂN CỨ PHÁP LÝ & QUY ĐỊNH THỜI HẠN TỪNG BƯỚC          -->
+            <!-- ============================================================== -->
+            <div class="sidebar-tab-panel is-active" id="tabLegal" role="tabpanel">
+                <div class="sidebar-title-box">
+                    <h1>Căn cứ pháp lý &amp; Quy định thời gian</h1>
+                    <h2>Statutory Timelines &amp; Legal Citations</h2>
+                    <div class="txt-cn-sub">法定审批时限与法规依据解析</div>
+                </div>
 
-            <!-- Legal Basis Section -->
-            <div class="sidebar-legal-section">
+                <!-- Core Laws -->
+                <div class="sidebar-legal-section">
+                    <div class="sidebar-section-title">
+                        <span>📜 Hệ thống Văn bản quy phạm pháp luật</span>
+                    </div>
+                    <ul class="meta-list">
+                        <li>Luật Đầu tư số 143/2025/QH15<small>Investment Law No. 143 • 投资法143号</small></li>
+                        <li>Luật Xây dựng số 135/2025/QH15<small>Construction Law No. 135 • 建设法135号</small></li>
+                        <li>Luật Quy hoạch đô thị &amp; nông thôn số 47/2024/QH15<small>Planning Law No. 47 • 规划法47号</small></li>
+                        <li>Luật Bảo vệ Môi trường số 72/2020/QH14<small>Env Protection Law No. 72 • 环保法72号</small></li>
+                        <li>Luật PCCC số 55/2024/QH15<small>Fire Safety Law No. 55 • 消防法55号</small></li>
+                        <li>Nghị định 217/2026/NĐ-CP (QLDA &amp; Thẩm định)<small>Decree 217 (Project Mgmt) • 第217号令</small></li>
+                        <li>Nghị định 105/2025/NĐ-CP (Thẩm duyệt PCCC)<small>Decree 105 (Fire Safety) • 第105号令</small></li>
+                        <li>Nghị định 207/2026/NĐ-CP (Kiểm tra nghiệm thu)<small>Decree 207 (Acceptance) • 第207号令</small></li>
+                    </ul>
+                </div>
+
+                <!-- Step-by-Step Statutory Time Regulations -->
                 <div class="sidebar-section-title">
-                    <span>📜 Căn cứ pháp lý / Legal Basis / 法律依据</span>
+                    <span>⏱️ Quy định thời gian từng bước thủ tục</span>
                 </div>
-                <ul class="meta-list">
-                    <li>Luật Đầu tư số 143/2025/QH15<small>Investment Law No. 143 • 投资法143号</small></li>
-                    <li>Luật Xây dựng số 135/2025/QH15<small>Construction Law No. 135 • 建设法135号</small></li>
-                    <li>Luật Quy hoạch số 47/2024/QH15<small>Urban Planning Law No. 47 • 规划法47号</small></li>
-                    <li>Luật Bảo vệ MT số 72/2020/QH14<small>Env Protection Law No. 72 • 环保法72号</small></li>
-                    <li>Luật PCCC số 55/2024/QH15<small>Fire Safety Law No. 55 • 消防法55号</small></li>
-                    <li>Nghị định 217/2026/NĐ-CP (QLDA)<small>Decree 217 (Project Mgmt) • 第217号令</small></li>
-                    <li>Nghị định 105/2025/NĐ-CP (PCCC)<small>Decree 105 (Fire Safety) • 第105号令</small></li>
-                    <li>Nghị định 207/2026/NĐ-CP (Nghiệm thu)<small>Decree 207 (Acceptance) • 第207号令</small></li>
-                    <li>NQ 66.18 &amp; 66.19 HĐND<small>Resolution 66.18 &amp; 66.19 • 省议会决议</small></li>
-                </ul>
+                <div class="step-timeline-list">
+                    <div class="step-timeline-card">
+                        <div class="step-timeline-head">
+                            <span class="step-timeline-title">Chấp thuận chủ trương đầu tư</span>
+                            <span class="step-timeline-badge">15 – 30 ngày</span>
+                        </div>
+                        <div class="step-timeline-meta">
+                            <div><strong>Cơ quan:</strong> UBND cấp tỉnh / Thủ tướng Chính phủ</div>
+                            <div><strong>Căn cứ:</strong> Điều 33–36 Luật Đầu tư 2020/2025</div>
+                        </div>
+                    </div>
+
+                    <div class="step-timeline-card">
+                        <div class="step-timeline-head">
+                            <span class="step-timeline-title">Bước 1: Cấp GCN ĐKĐT (IRC), ERC &amp; Đất đai</span>
+                            <span class="step-timeline-badge">45 ngày</span>
+                        </div>
+                        <div class="step-timeline-meta">
+                            <div><strong>Cơ quan:</strong> Ban Quản lý KCN / Sở KH&amp;ĐT, Phòng ĐKKD</div>
+                            <div><strong>Căn cứ:</strong> Điều 38 Luật Đầu tư (15 ngày), Điều 26 Luật Doanh nghiệp (03 ngày)</div>
+                        </div>
+                    </div>
+
+                    <div class="step-timeline-card">
+                        <div class="step-timeline-head">
+                            <span class="step-timeline-title">Bước 2: Phê duyệt Quy hoạch chi tiết 1/500</span>
+                            <span class="step-timeline-badge">45 ngày</span>
+                        </div>
+                        <div class="step-timeline-meta">
+                            <div><strong>Cơ quan:</strong> UBND cấp huyện / Ban Quản lý KCN / Sở Xây dựng</div>
+                            <div><strong>Căn cứ:</strong> Luật Quy hoạch 2024 &amp; Luật Xây dựng 2025</div>
+                        </div>
+                    </div>
+
+                    <div class="step-timeline-card">
+                        <div class="step-timeline-head">
+                            <span class="step-timeline-title">Bước 3: Thỏa thuận đấu nối hạ tầng kỹ thuật</span>
+                            <span class="step-timeline-badge">30 ngày</span>
+                        </div>
+                        <div class="step-timeline-meta">
+                            <div><strong>Cơ quan:</strong> Đơn vị phát triển hạ tầng KCN &amp; Cấp điện/nước</div>
+                            <div><strong>Căn cứ:</strong> QCVN 07 &amp; Quy định thỏa thuận kỹ thuật hạ tầng</div>
+                        </div>
+                    </div>
+
+                    <div class="step-timeline-card">
+                        <div class="step-timeline-head">
+                            <span class="step-timeline-title">Bước 4: Báo cáo ĐTM / Giấy phép Môi trường (GPMT)</span>
+                            <span class="step-timeline-badge">45 ngày</span>
+                        </div>
+                        <div class="step-timeline-meta">
+                            <div><strong>Cơ quan:</strong> Bộ TN&amp;MT / UBND cấp tỉnh / Sở TN&amp;MT</div>
+                            <div><strong>Căn cứ:</strong> Điều 34, 43 Luật BVMT 2020 &amp; Nghị định 08/2022/NĐ-CP</div>
+                        </div>
+                    </div>
+
+                    <div class="step-timeline-card">
+                        <div class="step-timeline-head">
+                            <span class="step-timeline-title">Bước 5: Thẩm định BCNCKT / Thiết kế cơ sở (TKCS)</span>
+                            <span class="step-timeline-badge">35 ngày</span>
+                        </div>
+                        <div class="step-timeline-meta">
+                            <div><strong>Cơ quan:</strong> Sở Xây dựng / Ban Quản lý KCN thẩm định</div>
+                            <div><strong>Căn cứ:</strong> Điều 58 Luật Xây dựng &amp; Nghị định 217/2026/NĐ-CP</div>
+                        </div>
+                    </div>
+
+                    <div class="step-timeline-card">
+                        <div class="step-timeline-head">
+                            <span class="step-timeline-title">Bước 6: Thẩm duyệt thiết kế PCCC</span>
+                            <span class="step-timeline-badge">20 ngày</span>
+                        </div>
+                        <div class="step-timeline-meta">
+                            <div><strong>Cơ quan:</strong> Phòng Cảnh sát PCCC &amp; CNCH Công an cấp tỉnh</div>
+                            <div><strong>Căn cứ:</strong> Luật PCCC 2024 &amp; Nghị định 105/2025/NĐ-CP</div>
+                        </div>
+                    </div>
+
+                    <div class="step-timeline-card">
+                        <div class="step-timeline-head">
+                            <span class="step-timeline-title">Bước 7: Thẩm tra &amp; Thẩm định TKBVTC</span>
+                            <span class="step-timeline-badge">30 ngày</span>
+                        </div>
+                        <div class="step-timeline-meta">
+                            <div><strong>Cơ quan:</strong> Tư vấn thẩm tra độc lập &amp; Chủ đầu tư phê duyệt</div>
+                            <div><strong>Căn cứ:</strong> Điều 82, 83 Luật Xây dựng 2025</div>
+                        </div>
+                    </div>
+
+                    <div class="step-timeline-card">
+                        <div class="step-timeline-head">
+                            <span class="step-timeline-title">Bước 8: Cấp Giấy phép xây dựng (GPXD) &amp; Khởi công</span>
+                            <span class="step-timeline-badge">15 – 20 ngày</span>
+                        </div>
+                        <div class="step-timeline-meta">
+                            <div><strong>Cơ quan:</strong> Ban Quản lý KCN / Sở Xây dựng cấp phép</div>
+                            <div><strong>Căn cứ:</strong> Điều 102 Luật Xây dựng (20 ngày); Thông báo khởi công (03 ngày)</div>
+                        </div>
+                    </div>
+
+                    <div class="step-timeline-card">
+                        <div class="step-timeline-head">
+                            <span class="step-timeline-title">Bước 9 &amp; 10: Nghiệm thu hoàn thành, PCCC &amp; Đưa vào SD</span>
+                            <span class="step-timeline-badge">30 ngày</span>
+                        </div>
+                        <div class="step-timeline-meta">
+                            <div><strong>Cơ quan:</strong> Sở Xây dựng / Ban Quản lý KCN, Cảnh sát PCCC</div>
+                            <div><strong>Căn cứ:</strong> Nghị định 207/2026/NĐ-CP &amp; Luật Xây dựng 2025</div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <!-- Legend Section -->
-            <div class="sidebar-legend-section">
-                <div class="sidebar-section-title">
-                    <span>🏷️ Ký hiệu sơ đồ / Legend</span>
+            <!-- ============================================================== -->
+            <!-- TAB 2: GIẢI THÍCH TỪ NGỮ VIẾT TẮT TRONG SƠ ĐỒ                  -->
+            <!-- ============================================================== -->
+            <div class="sidebar-tab-panel" id="tabAbbr" role="tabpanel">
+                <div class="sidebar-title-box">
+                    <h1>Giải thích từ ngữ viết tắt</h1>
+                    <h2>Glossary of Acronyms &amp; Abbreviations</h2>
+                    <div class="txt-cn-sub">流程图常用缩略语与专业名词释义</div>
                 </div>
-                <div class="legend-list">
-                    <div class="legend-item">
-                        <span class="shape-pill"></span>
-                        <div>
-                            <strong>Bắt đầu / Hoàn thành</strong>
-                            <small>Start / Finish • 启动/完成</small>
+
+                <div class="abbr-list">
+                    <div class="abbr-card">
+                        <span class="abbr-code">IRC</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Giấy chứng nhận đăng ký đầu tư</div>
+                            <div class="abbr-en-cn">Investment Registration Certificate • 投资登记证书</div>
                         </div>
                     </div>
-                    <div class="legend-item">
-                        <span class="shape-diamond"></span>
-                        <div>
-                            <strong>Rẽ nhánh điều kiện</strong>
-                            <small>Decision Gateway • 决策节点</small>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">ERC</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Giấy chứng nhận đăng ký doanh nghiệp</div>
+                            <div class="abbr-en-cn">Enterprise Registration Certificate • 企业登记证书</div>
                         </div>
                     </div>
-                    <div class="legend-item">
-                        <span class="shape-rect-process"></span>
-                        <div>
-                            <strong>Thủ tục bắt buộc</strong>
-                            <small>Mandatory Step • 法定手续</small>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">GCN QSDĐ</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Giấy chứng nhận quyền sử dụng đất</div>
+                            <div class="abbr-en-cn">Land Use Rights Certificate (Red Book) • 土地使用权证 / 红皮书</div>
                         </div>
                     </div>
-                    <div class="legend-item">
-                        <span class="shape-rect-review"></span>
-                        <div>
-                            <strong>Thẩm tra / Thẩm định</strong>
-                            <small>Appraisal • 审查评估</small>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">QH 1/500</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Quy hoạch chi tiết xây dựng tỷ lệ 1/500</div>
+                            <div class="abbr-en-cn">1/500 Detailed Construction Master Plan • 1/500 详细规划 / 总平面图</div>
                         </div>
                     </div>
-                    <div class="legend-item">
-                        <span class="shape-timeline">W..</span>
-                        <div>
-                            <strong>Cột mốc thời gian</strong>
-                            <small>Timeline Week • 进度周次</small>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">ĐTM</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Đánh giá tác động môi trường</div>
+                            <div class="abbr-en-cn">Environmental Impact Assessment (EIA) • 环境影响评估报告</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">GPMT</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Giấy phép môi trường</div>
+                            <div class="abbr-en-cn">Environmental Permit • 环境保护许可证</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">BCNCKT</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Báo cáo nghiên cứu khả thi đầu tư xây dựng</div>
+                            <div class="abbr-en-cn">Feasibility Study Report (FSR) • 可行性研究报告</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">TKCS</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Thiết kế cơ sở</div>
+                            <div class="abbr-en-cn">Basic Design • 基础/初步设计</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">TKBVTC</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Thiết kế bản vẽ thi công</div>
+                            <div class="abbr-en-cn">Construction Drawing Design / Shop Drawings • 施工图设计</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">PCCC</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Phòng cháy, chữa cháy và Cứu nạn cứu hộ</div>
+                            <div class="abbr-en-cn">Fire Prevention, Fighting &amp; Rescue • 消防防火与应急救援</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">GPXD</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Giấy phép xây dựng</div>
+                            <div class="abbr-en-cn">Building / Construction Permit • 施工/建筑许可证</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">BQL KCN</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Ban Quản lý các Khu công nghiệp / Khu kinh tế</div>
+                            <div class="abbr-en-cn">Industrial Zone Authority (IZA) • 工业区/经济区管委会</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">Sở KH&amp;ĐT</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Sở Kế hoạch và Đầu tư (DPI)</div>
+                            <div class="abbr-en-cn">Department of Planning &amp; Investment • 计划与投资厅</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">Sở XD</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Sở Xây dựng (DOC)</div>
+                            <div class="abbr-en-cn">Department of Construction • 建设厅</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">Sở TN&amp;MT</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Sở Tài nguyên và Môi trường (DONRE)</div>
+                            <div class="abbr-en-cn">Department of Natural Resources &amp; Environment • 资源与环境厅</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">UBND</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Ủy ban nhân dân các cấp (Tỉnh / Huyện / Xã)</div>
+                            <div class="abbr-en-cn">People's Committee • 各级人民委员会</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">FS / SS</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Mối quan hệ ràng buộc tiến độ</div>
+                            <div class="abbr-en-cn">Finish-to-Start (Nối tiếp) / Start-to-Start (Song song) • 完成-开始 / 同时开始</div>
+                        </div>
+                    </div>
+
+                    <div class="abbr-card">
+                        <span class="abbr-code">W1..W28</span>
+                        <div class="abbr-desc">
+                            <div class="abbr-vn">Tuần triển khai mốc tiến độ chuẩn dự án</div>
+                            <div class="abbr-en-cn">Project Timeline Weeks (Week 1 to Week 28+) • 项目进度周次</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Action Toolbar & Copyright Group -->
-            <div class="sidebar-bottom-block">
-                <div class="sidebar-toolbar">
-                    <button class="action-btn action-primary" onclick="window.print()">🖨️ In / Xuất PDF 1 Trang</button>
-                    <button class="action-btn" onclick="exportSVG()">📥 Tải Vector SVG</button>
-                    <button class="action-btn" onclick="toggleTheme()">🌓 Đổi Giao Diện</button>
+            <!-- ============================================================== -->
+            <!-- TAB 3: KÝ HIỆU SƠ ĐỒ & THAO TÁC                               -->
+            <!-- ============================================================== -->
+            <div class="sidebar-tab-panel" id="tabLegend" role="tabpanel">
+                <div class="sidebar-title-box">
+                    <h1>Sơ đồ khối quy trình pháp lý dự án ĐTXD</h1>
+                    <h2>Statutory Approval Process Flowchart</h2>
+                    <div class="txt-cn-sub">建设项目法定审批与合规全流程图</div>
                 </div>
 
-                <div class="sidebar-copyright">
-                    Hệ thống Quản lý Pháp lý Dự án ĐTXD<br>
-                    Bản quyền © 2026 DLegal Architecture
+                <div class="sidebar-legend-section">
+                    <div class="sidebar-section-title">
+                        <span>🏷️ Ký hiệu hình khối trên sơ đồ</span>
+                    </div>
+                    <div class="legend-list">
+                        <div class="legend-item">
+                            <span class="shape-pill"></span>
+                            <div>
+                                <strong>Bắt đầu / Hoàn thành</strong>
+                                <small>Start / Finish • 启动/完成</small>
+                            </div>
+                        </div>
+                        <div class="legend-item">
+                            <span class="shape-diamond"></span>
+                            <div>
+                                <strong>Rẽ nhánh điều kiện</strong>
+                                <small>Decision Gateway • 决策节点</small>
+                            </div>
+                        </div>
+                        <div class="legend-item">
+                            <span class="shape-rect-process"></span>
+                            <div>
+                                <strong>Thủ tục bắt buộc</strong>
+                                <small>Mandatory Step • 法定手续</small>
+                            </div>
+                        </div>
+                        <div class="legend-item">
+                            <span class="shape-rect-review"></span>
+                            <div>
+                                <strong>Thẩm tra / Thẩm định</strong>
+                                <small>Appraisal • 审查评估</small>
+                            </div>
+                        </div>
+                        <div class="legend-item">
+                            <span class="shape-timeline">W..</span>
+                            <div>
+                                <strong>Cột mốc thời gian</strong>
+                                <small>Timeline Week • 进度周次</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Toolbar & Copyright Group -->
+                <div class="sidebar-bottom-block">
+                    <div class="sidebar-toolbar">
+                        <button class="action-btn action-primary" onclick="window.print()">🖨️ In / Xuất PDF 1 Trang</button>
+                        <button class="action-btn" onclick="exportSVG()">📥 Tải Vector SVG</button>
+                        <button class="action-btn" onclick="toggleTheme()">🌓 Đổi Giao Diện</button>
+                    </div>
+
+                    <div class="sidebar-copyright">
+                        Hệ thống Quản lý Pháp lý Dự án ĐTXD<br>
+                        Bản quyền © 2026 DLegal Architecture
+                    </div>
                 </div>
             </div>
         </div>
@@ -2217,11 +2715,42 @@
     }
 
     document.getElementById('railToggleBtn')?.addEventListener('click', toggleSidebar);
-    document.getElementById('railInfoBtn')?.addEventListener('click', openSidebar);
+    document.getElementById('railLegalBtn')?.addEventListener('click', () => {
+        openSidebar();
+        switchTab('tabLegal');
+    });
+    document.getElementById('railAbbrBtn')?.addEventListener('click', () => {
+        openSidebar();
+        switchTab('tabAbbr');
+    });
+    document.getElementById('railLegendBtn')?.addEventListener('click', () => {
+        openSidebar();
+        switchTab('tabLegend');
+    });
     document.getElementById('sidebarCloseBtn')?.addEventListener('click', closeSidebar);
     document.getElementById('sidebarBackdrop')?.addEventListener('click', closeSidebar);
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') closeSidebar();
+    });
+
+    /* Sidebar Drawer Tabs Switching Logic */
+    function switchTab(tabId) {
+        const tabBtns = document.querySelectorAll('.sidebar-subtab-btn');
+        const tabPanels = document.querySelectorAll('.sidebar-tab-panel');
+        tabBtns.forEach(btn => {
+            const isActive = btn.dataset.tab === tabId;
+            btn.classList.toggle('is-active', isActive);
+            btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+        tabPanels.forEach(panel => {
+            panel.classList.toggle('is-active', panel.id === tabId);
+        });
+    }
+
+    document.querySelectorAll('.sidebar-subtab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.dataset.tab) switchTab(btn.dataset.tab);
+        });
     });
 
     /* ============================================================== */
