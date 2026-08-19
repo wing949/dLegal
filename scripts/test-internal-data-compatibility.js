@@ -64,12 +64,22 @@ function testCertificateCodeCompatibility() {
             attachments: [],
             projectIds: []
         });
-        __internalDataCompatibility.setOrganizations([explicit, legacy]);
+        const fireSafety = __internalDataCompatibility.normalizeInternalOrganization({
+            id: 'org-pccc',
+            name: 'Tư vấn PCCC',
+            type: 'pccc_consultant',
+            certificateCode: 'PCCC-2026',
+            contacts: [],
+            attachments: [],
+            projectIds: []
+        });
+        __internalDataCompatibility.setOrganizations([explicit, legacy, fireSafety]);
         return JSON.stringify({
             explicitCode: explicit.certificateCode,
             legacyCode: legacy.certificateCode,
             explicitCard: __internalDataCompatibility.renderInternalOrganizationCard(explicit),
             legacyCard: __internalDataCompatibility.renderInternalOrganizationCard(legacy),
+            fireSafetyCard: __internalDataCompatibility.renderInternalOrganizationCard(fireSafety),
             snapshots: __internalDataCompatibility.getInternalOrganizationSnapshots()
         });
     })()`, context));
@@ -79,10 +89,22 @@ function testCertificateCodeCompatibility() {
     assert.match(result.explicitCard, /Mã HĐXD: NEW\/2026/);
     assert.doesNotMatch(result.explicitCard, /Mã HĐXD: LEGACY-42/);
     assert.match(result.legacyCard, /Mã HĐXD: LEGACY_99/);
+    assert.match(result.fireSafetyCard, /Tư vấn PCCC/);
+    assert.match(result.fireSafetyCard, /fa-fire-extinguisher/);
     assert.deepEqual(
         result.snapshots.map(organization => organization.certificateCode),
-        ['NEW/2026', 'LEGACY_99']
+        ['NEW/2026', 'LEGACY_99', 'PCCC-2026']
     );
+}
+
+function testProjectParticipationResultUi() {
+    const source = readUtf8('assets/js/tracker.js');
+    const participationFieldIndex = source.indexOf("label: 'Đơn vị tham gia / tư vấn'");
+    const optionalDetailsIndex = source.indexOf('<details class="pwi-result-optional">', participationFieldIndex);
+    assert.notEqual(participationFieldIndex, -1, 'Biểu mẫu Kết quả phải hiển thị trực tiếp trường Đơn vị tham gia / tư vấn.');
+    assert.match(source, /Dự án được liên kết tự động với đơn vị đã chọn[.]/, 'Trường tham gia phải giải thích rõ cách hệ thống tính dự án liên kết.');
+    assert.match(source, /pccc_consultant: 'Tư vấn PCCC'/, 'Danh sách chọn đầu việc phải hiển thị nhãn Tư vấn PCCC.');
+    assert.ok(optionalDetailsIndex > participationFieldIndex, 'Trường Đơn vị tham gia / tư vấn không được đặt trong vùng Thông tin văn bản thu gọn.');
 }
 
 async function testGeologicalSurveyTypeLabel() {
@@ -145,6 +167,7 @@ async function testGeologicalSurveyTypeLabel() {
 async function run() {
     await testGeologicalSurveyTypeLabel();
     testCertificateCodeCompatibility();
+    testProjectParticipationResultUi();
     console.log('PASS internal data compatibility');
 }
 
