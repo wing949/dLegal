@@ -1841,7 +1841,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-toolbar .admin-roadmap-revision-bar {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
 }
 
@@ -2054,12 +2054,14 @@ body.auth-page.auth-landing-page .auth-login-shell {
     box-shadow: none;
 }
 
-.admin-roadmap-view .admin-roadmap-revision-bar {
+.admin-roadmap-view .admin-roadmap-revision-bar,
+.admin-roadmap-view .admin-governance-revision-bar {
     margin: 0;
     padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
+    box-shadow: none;
 }
 
 .admin-roadmap-view .admin-roadmap-revision-bar .auth-select {
