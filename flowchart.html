@@ -246,6 +246,7 @@
 
         .meta-list li {
             display: flex;
+            flex-wrap: wrap;
             align-items: flex-start;
             gap: 6px;
             line-height: 1.4;
@@ -257,13 +258,16 @@
             font-weight: 800;
         }
 
-        .sidebar-legend-section {
-            padding-top: 10px;
-            border-top: 1.5px solid var(--panel-border);
+        .meta-list li small {
+            display: block;
+            width: 100%;
+            color: var(--text-muted);
+            font-size: 9.5px;
+            line-height: 1.25;
+            margin-top: -2px;
+            padding-left: 12px;
         }
 
-        /* Minimal Legend with Balanced Spacing */
-        
         .sidebar-legend-section {
             padding-top: 10px;
             border-top: 1.5px solid var(--panel-border);
@@ -832,18 +836,18 @@
                 <!-- Legal Basis Section -->
                 <div class="sidebar-legal-section">
                     <div class="sidebar-section-title">
-                        <span>📜 Căn cứ pháp lý 2026</span>
+                        <span>📜 Căn cứ pháp lý 2026 / Legal Basis / 法律依据</span>
                     </div>
                     <ul class="meta-list">
-                        <li>Luật Đầu tư số 143/2025/QH15</li>
-                        <li>Luật Xây dựng số 135/2025/QH15</li>
-                        <li>Luật Quy hoạch số 47/2024/QH15</li>
-                        <li>Luật Bảo vệ MT số 72/2020/QH14</li>
-                        <li>Luật PCCC số 55/2024/QH15</li>
-                        <li>Nghị định 217/2026/NĐ-CP (QLDA)</li>
-                        <li>Nghị định 105/2025/NĐ-CP (PCCC)</li>
-                        <li>Nghị định 207/2026/NĐ-CP (Nghiệm thu)</li>
-                        <li>NQ 66.18 &amp; 66.19 HĐND</li>
+                        <li>Luật Đầu tư số 143/2025/QH15<small>Investment Law No. 143 • 投资法143号</small></li>
+                        <li>Luật Xây dựng số 135/2025/QH15<small>Construction Law No. 135 • 建设法135号</small></li>
+                        <li>Luật Quy hoạch số 47/2024/QH15<small>Urban Planning Law No. 47 • 规划法47号</small></li>
+                        <li>Luật Bảo vệ MT số 72/2020/QH14<small>Env Protection Law No. 72 • 环保法72号</small></li>
+                        <li>Luật PCCC số 55/2024/QH15<small>Fire Safety Law No. 55 • 消防法55号</small></li>
+                        <li>Nghị định 217/2026/NĐ-CP (QLDA)<small>Decree 217 (Project Mgmt) • 第217号令</small></li>
+                        <li>Nghị định 105/2025/NĐ-CP (PCCC)<small>Decree 105 (Fire Safety) • 第105号令</small></li>
+                        <li>Nghị định 207/2026/NĐ-CP (Nghiệm thu)<small>Decree 207 (Acceptance) • 第207号令</small></li>
+                        <li>NQ 66.18 &amp; 66.19 HĐND<small>Resolution 66.18 &amp; 66.19 • 省议会决议</small></li>
                     </ul>
                 </div>
 
