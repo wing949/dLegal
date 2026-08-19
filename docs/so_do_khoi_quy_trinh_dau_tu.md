@@ -12,7 +12,7 @@
 - 📂 **Đường dẫn tệp gốc Artifacts:** [investment_process_flowchart.html](file:///C:/Users/MrChuong/.gemini/antigravity-ide/brain/e3d92b73-3714-4c72-ba9d-8a58c7cc8b28/investment_process_flowchart.html)
 
 **Các tính năng đã được bổ sung & chuẩn hóa:**
-1. **Lưới gióng mờ từng tuần (W1 $\rightarrow$ W50):** Đường kẻ mờ ngang qua 3 luồng công việc giúp người xem dễ dàng đối chiếu theo từng tuần.
+1. **Lưới gióng mờ tiến độ chuẩn (W1 $\rightarrow$ W28 cấp GPXD & mốc thi công $T_{\text{TC}}$):** Đường kẻ mờ ngang qua 3 luồng công việc giúp người xem dễ dàng đối chiếu theo từng tuần pháp lý và mốc nghiệm thu sau thi công.
 2. **Loại bỏ line nối ngang thừa:** Đã gỡ bỏ đường nối ngang từ Bước 4 sang Bước 5.
 3. **Làm rõ luồng Thiết kế cơ sở (Luồng 3):** Khối `Khởi động Thiết kế cơ sở (TKCS) & Khảo sát địa chất (W13+)` kết nối chính xác vào `Bước 5: Thẩm định BCNCKT & Phê duyệt dự án`.
 4. **Khắc phục 100% tràn chữ:** Thẻ Bước 1 và các huy hiệu thời lượng được mở rộng kích thước, căn chỉnh dòng chữ hoàn toàn nằm gọn trong khung thẻ.
@@ -36,9 +36,9 @@
 | **W20 – W23** *(20 ngày)* | **Bước 7: Thẩm duyệt PCCC**<br>• Phase 07: Fire Safety Design Approval<br>• 阶段七: 消防设计审查批准 | — | — | Nộp hồ sơ thẩm duyệt **PCCC** tại Cục C07 / Phòng PC07 Công an | **Văn bản thẩm duyệt thiết kế PCCC & Bản vẽ PCCC đóng dấu**<br>• Fire Safety Certificate & Approved Drawings<br>• 消防设计审查合格意见书及盖章图纸 |
 | **W20 – W25** *(30 ngày)* | **Bước 6: Thiết kế sau phê duyệt (TK BVTC)**<br>• Phase 06: Detailed Construction Design<br>• 阶段六: 施工图设计与审查 | — | Phê duyệt thiết kế xây dựng triển khai sau phê duyệt | Lập **Thiết kế bản vẽ thi công** $\rightarrow$ Thẩm tra TKXD độc lập (Mẫu 11) | **Quyết định phê duyệt TKXD (Mẫu 13) & Bản vẽ thẩm tra (Mẫu 14)**<br>• Detailed Design Approval<br>• 施工图设计批复及审查报告 |
 | **W26 – W28** *(15 ngày)* | **Bước 8: Cấp Giấy phép Xây dựng**<br>• Phase 08: Construction Permit<br>• 阶段八: 施工许可证办理 | Cung cấp hồ sơ pháp lý Môi trường | Rà soát diện Miễn GPXD / Nộp hồ sơ xin cấp **GPXD** tại BQL KCN / Sở XD ($\le$ 10 ngày) | Hoàn thiện hồ sơ bản vẽ xin phép | **GIẤY PHÉP XÂY DỰNG (CONSTRUCTION PERMIT)**<br>• Construction Permit / Exemption Notice<br>• 施工许可证 / 开工通知 |
-| **W29 – W44** | **Bước 9: Thi công xây dựng**<br>• Phase 09: Construction Execution<br>• 阶段九: 工程施工与建设 | Giám sát môi trường thi công | Thông báo khởi công; Quản lý trật tự xây dựng | Giám sát tác giả, nghiệm thu giai đoạn | Công trình hoàn thành phần xây lắp & MEP |
-| **W45 – W48** | **Bước 10: Nghiệm thu hoàn thành**<br>• Phase 10: Final Completion & Acceptance<br>• 阶段十: 竣工综合验收与试运行 | Vận hành thử nghiệm trạm xử lý chất thải (nếu có GPMT) | Cơ quan chuyên môn kiểm tra công tác nghiệm thu (NĐ 207/2026) | Chủ đầu tư tự nghiệm thu PCCC (Mẫu PC18 NQ 66.18) | **Văn bản chấp thuận kết quả nghiệm thu hoàn thành công trình**<br>• Completion Inspection Acceptance Notice<br>• 竣工验收合格意见书 |
-| **W49 – W50** | **Bước 11 & 12: Sổ hồng & Vận hành**<br>• Phase 11 & 12: Pink Book & Commissioning<br>• 阶段十一与十二: 不动产权证书与移交运营 | Giám sát quan trắc định kỳ | Nộp hồ sơ cấp **Sổ hồng (Pink Book)** | Bàn giao hồ sơ hoàn công & quy trình bảo trì | **BÀN GIAO ĐƯA CÔNG TRÌNH VÀO VẬN HÀNH / HOẠT ĐỘNG**<br>• Commercial Operation Handover<br>• 项目正式移交并投入商业运营 |
+| **$T_{\text{TC}}$** *(Theo HĐ)* | **Bước 9: Thi công xây dựng**<br>• Phase 09: Construction Execution<br>• 阶段九: 工程施工与建设 (依合同工期 $T_{\text{TC}}$) | Giám sát môi trường thi công | Thông báo khởi công; Quản lý trật tự xây dựng | Giám sát tác giả, nghiệm thu giai đoạn | Công trình hoàn thành phần xây lắp & MEP |
+| **$T_{\text{TC}}$ + (2–4 tuần)** | **Bước 10: Nghiệm thu hoàn thành**<br>• Phase 10: Final Completion & Acceptance<br>• 阶段十: 竣工综合验收与试运行 | Vận hành thử nghiệm trạm xử lý chất thải (nếu có GPMT) | Cơ quan chuyên môn kiểm tra công tác nghiệm thu (NĐ 207/2026) | Chủ đầu tư tự nghiệm thu PCCC (Mẫu PC18 NQ 66.18) | **Văn bản chấp thuận kết quả nghiệm thu hoàn thành công trình**<br>• Completion Inspection Acceptance Notice<br>• 竣工验收合格意见书 |
+| **$T_{\text{TC}}$ + (6–8 tuần)** | **Bước 11 & 12: Sổ hồng & Vận hành**<br>• Phase 11 & 12: Pink Book & Commissioning<br>• 阶段十一与十二: 不动产权证书与移交运营 | Giám sát quan trắc định kỳ | Nộp hồ sơ cấp **Sổ hồng (Pink Book)** | Bàn giao hồ sơ hoàn công & quy trình bảo trì | **BÀN GIAO ĐƯA CÔNG TRÌNH VÀO VẬN HÀNH / HOẠT ĐỘNG**<br>• Commercial Operation Handover<br>• 项目正式移交并投入商业运营 |
 
 ---
 

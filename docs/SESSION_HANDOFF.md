@@ -147,6 +147,8 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 19/08/2026: chuẩn hóa trục tiến độ **Sơ đồ khối quy trình pháp lý đầu tư (Flowchart)**: giữ nguyên các tuần cố định chuẩn luật định **`W1 ➔ W28`** (đến mốc cấp Giấy phép xây dựng); từ sau GPXD, chuyển trục tiến độ và tiêu đề các bước sang biến số thời gian thi công thực tế theo Hợp đồng **`T_TC`** (Bước 9) và các mốc nghiệm thu tương đối **`T_TC + (2~4 tuần)`** (Bước 10 nghiệm thu PCCC/Môi trường/Sở XD), **`T_TC + (6~8 tuần)`** (Bước 11 Sổ hồng, Bước 12 Bàn giao & Vận hành thương mại). Bổ sung từ viết tắt `T_TC` vào Sidebar và đồng bộ tài liệu hướng dẫn.
+
 - 15/08/2026: **Mẫu tiến độ** có dropdown **Nguồn lộ trình** cạnh **Revision mẫu**. Liên kết lưu trường `roadmapRevision`; backend xác thực revision nguồn còn tồn tại và trả kèm đúng snapshot `roadmapTemplate` khi người dùng tạo dự án. Client ưu tiên snapshot này, không tải revision lộ trình hiện hành để ghi đè. Revision lộ trình được bất kỳ Mẫu tiến độ hiện hành hoặc snapshot lịch sử nào sử dụng đều không thể bị xóa; revision `0`/dữ liệu cũ được coi là chưa khóa nguồn và tiếp tục theo revision Mẫu lộ trình hiện hành. Người có `schedule.template.manage` được xem danh sách revision nguồn nhưng không mặc nhiên có quyền sửa Mẫu lộ trình.
 
 - 15/08/2026: danh sách đầu việc trong **Mẫu lộ trình** dùng bảng ngữ nghĩa liên tục (`thead`/`tbody`/`tr`) với đường kẻ ngang và nút thao tác chung của Admin, thay cho các hàng `div` rời. Desktop giữ bảng đầy đủ; ở 900px trở xuống tiêu đề cột ẩn, từng dòng chuyển thành lưới có nhãn trường hiển thị rõ và không tràn ngang.

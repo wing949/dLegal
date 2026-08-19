@@ -79,7 +79,11 @@ const ROUTES = new Map([
     ['/app/admin/users', 'admin-users.html'],
     ['/app/admin/users/', 'admin-users.html'],
     ['/auth/action', 'auth-action.html'],
-    ['/auth/action/', 'auth-action.html']
+    ['/auth/action/', 'auth-action.html'],
+    ['/flowchart', 'flowchart.html'],
+    ['/flowchart/', 'flowchart.html'],
+    ['/mindmap', 'mindmap.html'],
+    ['/mindmap/', 'mindmap.html']
 ]);
 
 const MIME_TYPES = new Map([
