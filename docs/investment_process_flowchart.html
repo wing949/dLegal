@@ -105,16 +105,16 @@
 
         .dlegal-flowchart-app {
             width: 100%;
-            padding: 20px;
+            padding: 16px 20px 24px 20px;
             overflow-x: auto;
         }
 
-        /* 2-Column Poster Layout: Left Sidebar + Right SVG Flowchart */
+        /* 2-Column Poster Layout: Left Sidebar (280px) + Gap (20px) + Right SVG (1560px) = 1860px (Fits beautifully in 1920px with equal 20px right margin) */
         .flowchart-layout-wrapper {
             display: flex;
             align-items: flex-start;
-            gap: 24px;
-            max-width: 1940px;
+            gap: 20px;
+            width: 1860px;
             margin: 0 auto;
         }
 
@@ -122,18 +122,18 @@
         /* VERTICAL LEFT SIDEBAR (ARCHITECTURAL TITLE BLOCK & LEGEND)     */
         /* ============================================================== */
         .chart-sidebar {
-            width: 320px;
+            width: 280px;
             flex-shrink: 0;
             position: sticky;
-            top: 20px;
+            top: 16px;
             align-self: flex-start;
             background: var(--container-bg);
             border: 1.5px solid var(--panel-border);
             border-radius: var(--radius-card);
-            padding: 20px;
+            padding: 16px 16px 20px 16px;
             display: flex;
             flex-direction: column;
-            gap: 18px;
+            gap: 14px;
             box-shadow: var(--shadow-sm);
         }
 
@@ -157,14 +157,14 @@
         }
 
         .sidebar-title-box h1 {
-            font-size: 17px;
+            font-size: 15.5px;
             font-weight: 800;
             color: var(--dlegal-navy);
             letter-spacing: -0.02em;
             text-transform: uppercase;
-            line-height: 1.35;
-            margin-top: 6px;
-            margin-bottom: 6px;
+            line-height: 1.32;
+            margin-top: 0;
+            margin-bottom: 5px;
         }
         [data-theme="dark"] .sidebar-title-box h1 { color: #93c5fd; }
 
@@ -414,7 +414,7 @@
             border: 1.5px solid var(--panel-border);
             border-radius: var(--radius-card);
             box-shadow: var(--shadow-sm);
-            overflow: visible;
+            overflow: hidden;
         }
 
         svg.flowchart-svg {
@@ -744,13 +744,13 @@
         /* PRINT / SINGLE-PAGE ROLL PDF MEDIA QUERIES                     */
         /* ============================================================== */
         @page {
-            size: 1940px 3520px;
+            size: 1900px 3520px;
             margin: 0;
         }
 
         @media print {
             html, body {
-                width: 1940px !important;
+                width: 1900px !important;
                 height: 3520px !important;
                 min-height: 3520px !important;
                 margin: 0 !important;
@@ -761,8 +761,8 @@
                 overflow: visible !important;
             }
             .dlegal-flowchart-app {
-                width: 1940px !important;
-                padding: 20px !important;
+                width: 1900px !important;
+                padding: 16px 20px 24px 20px !important;
                 margin: 0 !important;
                 box-shadow: none !important;
                 border: none !important;
@@ -772,12 +772,12 @@
             .flowchart-layout-wrapper {
                 display: flex !important;
                 flex-direction: row !important;
-                gap: 24px !important;
-                width: 1900px !important;
+                gap: 20px !important;
+                width: 1860px !important;
             }
             .chart-sidebar {
                 position: static !important;
-                width: 320px !important;
+                width: 280px !important;
                 background: #ffffff !important;
                 box-shadow: none !important;
                 border: 1.5px solid #cbd5e1 !important;
@@ -808,10 +808,6 @@
         <!-- 1. VERTICAL ARCHITECTURAL TITLE BLOCK & LEGEND SIDEBAR         -->
         <!-- ============================================================== -->
         <aside class="chart-sidebar">
-            <div class="sidebar-brand-badge">
-                <span>⚡ DLEGAL STATUTORY ROADMAP</span>
-            </div>
-
             <div class="sidebar-title-box">
                 <h1>Sơ đồ khối quy trình pháp lý dự án đầu tư xây dựng</h1>
                 <h2>Statutory Approval Process Flowchart</h2>
