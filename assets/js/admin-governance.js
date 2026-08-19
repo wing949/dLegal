@@ -545,8 +545,8 @@
         const nodes = Array.isArray(state.drafts.roadmap?.nodes) ? state.drafts.roadmap.nodes : [];
         const selectedNode = nodes.find(node => node.id === state.expandedRoadmapId) || nodes[0] || null;
         state.expandedRoadmapId = selectedNode?.id || '';
-        const revisionBar = document.createElement('div');
-        revisionBar.className = 'admin-governance-revision-bar admin-roadmap-revision-bar';
+        const revisionField = document.createElement('label');
+        revisionField.className = 'auth-field admin-schedule-revision-field admin-roadmap-revision-field';
         const revisionLabel = document.createElement('span');
         revisionLabel.className = 'auth-label';
         revisionLabel.textContent = tr('governance.revision.label', 'Revision lộ trình');
@@ -565,11 +565,13 @@
             revisionSelect.append(option);
         });
         revisionSelect.value = String(state.overview?.roadmap?.revision || revisions[0]?.revision || 0);
-        const applyRevision = button(tr('governance.revision.apply', 'Áp dụng revision'), 'apply-roadmap-revision', 'rotate', true);
+        revisionField.append(revisionLabel, revisionSelect);
+
+        const applyRevision = button(tr('governance.revision.apply', 'Áp dụng'), 'apply-roadmap-revision', 'rotate', true);
         applyRevision.setAttribute('aria-label', tr('governance.revision.apply', 'Áp dụng revision'));
         applyRevision.title = tr('governance.revision.apply', 'Áp dụng revision');
         applyRevision.dataset.revision = revisionSelect.value;
-        const deleteRevision = dangerButton(tr('governance.revision.delete', 'Xóa revision'), 'delete-roadmap-revision', 'trash-can');
+        const deleteRevision = button('', 'delete-roadmap-revision', 'trash-can', true);
         deleteRevision.setAttribute('aria-label', tr('governance.revision.delete', 'Xóa revision'));
         deleteRevision.title = tr('governance.revision.delete', 'Xóa revision');
         deleteRevision.dataset.revision = revisionSelect.value;
@@ -579,7 +581,11 @@
             deleteRevision.dataset.revision = revisionSelect.value;
             deleteRevision.disabled = Number(revisionSelect.value) === Number(state.overview?.roadmap?.revision || 0) || Number(revisionSelect.value) < 1;
         });
-        revisionBar.append(revisionLabel, revisionSelect, applyRevision, deleteRevision);
+
+        const revisionBar = document.createElement('div');
+        revisionBar.className = 'admin-governance-revision-bar admin-roadmap-revision-bar';
+        revisionBar.append(revisionField, applyRevision, deleteRevision);
+
         const addRoadmapButton = button(tr('governance.roadmap.add', 'Thêm thủ tục'), 'add-roadmap-node', 'plus', true);
         addRoadmapButton.setAttribute('aria-label', tr('governance.roadmap.add', 'Thêm thủ tục'));
         addRoadmapButton.title = tr('governance.roadmap.add', 'Thêm thủ tục');
@@ -630,7 +636,7 @@
             const saveRoadmapButton = button(tr('governance.saveRoadmap', 'Lưu lộ trình'), 'save-roadmap', 'floppy-disk', false);
             saveRoadmapButton.className = 'auth-button auth-button-primary admin-roadmap-save-btn';
 
-            toolbar.append(revisionBar, addRoadmapButton, reasonField, saveRoadmapButton);
+            toolbar.append(revisionField, applyRevision, deleteRevision, addRoadmapButton, reasonField, saveRoadmapButton);
             roadmapHeader.append(roadmapHeaderCopy, toolbar);
             panel.append(roadmapHeader);
         }

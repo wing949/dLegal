@@ -1806,7 +1806,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-header {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 16px;
     padding: 8px 0;
@@ -1814,7 +1814,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-header-copy {
-    flex: 1 1 auto;
+    flex: 0 1 320px;
     min-width: 0;
 }
 
@@ -1838,10 +1838,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-toolbar {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: flex-end;
-    gap: 8px;
-    flex: 0 0 auto;
+    gap: 6px;
+    flex: 1 1 auto;
     min-width: 0;
 }
 
@@ -2060,8 +2060,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 /* Roadmap editor: flat layout, no outer card wrapper. */
 .admin-roadmap-view {
-    gap: 16px;
-    padding: 20px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 0 20px;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -4121,11 +4123,13 @@ body.auth-page.auth-landing-page .auth-login-shell {
         padding: 8px 0;
     }
 
-    .admin-schedule-template-copy {
+    .admin-schedule-template-copy,
+    .admin-roadmap-header-copy {
         flex: 0 1 320px;
     }
 
-    .admin-schedule-template-actions {
+    .admin-schedule-template-actions,
+    .admin-roadmap-toolbar {
         flex: 1 1 auto;
         flex-wrap: nowrap;
         gap: 6px;
