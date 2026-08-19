@@ -110,11 +110,11 @@ const coreSource = fs.readFileSync('assets/js/core.js', 'utf8');
 assert.match(coreSource, /addEventListener\('popstate'/, 'Back/Forward phải khôi phục tab từ URL.');
 assert.match(coreSource, /switchTab\(nextState[.]tab, \{ syncHistory: false \}\)/, 'Khôi phục tab không được tạo thêm history entry.');
 assert.match(appHtml, /assets\/js\/core[.]js\?v=20260817-03/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
-assert.match(appHtml, /assets\/js\/library[.]js\?v=20260817-04/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/library[.]js\?v=20260819-05/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=202608(?:17-01|19-02)/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
 assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=20260818-(?:06|07|08)/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
 assert.match(appHtml, /assets\/js\/desktop-notifications[.]js\?v=20260818-01/, 'Desktop notification runtime phải được tải trước tracker.');
-assert.match(appHtml, /assets\/css\/20-library[.]css\?v=20260818-03|assets\/css\/20-library[.]css\?v=20260817-01/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/css\/20-library[.]css\?v=20260819-04/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
 for (const assetPath of [
     'assets/css/00-design-tokens.css',
     'assets/css/10-tracker.css',
@@ -139,7 +139,7 @@ for (const assetPath of [
                 : assetPath === 'assets/css/10-tracker.css'
                     ? `${escapedPath}[?]v=202608(?:18-(?:06|07)|19-01)|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                     : assetPath === 'assets/css/90-project-workflow.css'
-                        ? `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-0[12])`
+                        ? `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-0[123])`
                         : `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-01)`;
     assert.match(appHtml, new RegExp(cachePattern), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }
@@ -150,5 +150,9 @@ assert.match(appHtml, /assets\/js\/firebase-sync[.]js\?v=20260818-08|assets\/js\
 assert.match(librarySource, /library[.]pagination[.]summary/, 'Phân trang Thư viện phải dùng catalog i18n thay vì chuỗi tiếng Việt cố định.');
 assert.doesNotMatch(librarySource.slice(0, librarySource.indexOf('function setLibraryPage')), />Trước<|>Sau</, 'Phân trang Thư viện không được giữ nhãn tiếng Việt cố định trong markup động.');
 assert.match(appHtml, /id="libraryPagination"[^>]*data-i18n-aria-label="library[.]pagination[.]navAria"/, 'Điều hướng phân trang Thư viện phải có aria-label đa ngôn ngữ.');
+assert.match(librarySource, /tr[.]addEventListener\('click', \(\) => openDocModal\(doc[.]stt\)\)/, 'Bấm vào hàng văn bản pháp lý phải mở popup thông tin.');
+assert.match(librarySource, /tr[.]addEventListener\('keydown', event => \{[\s\S]*?event[.]key !== 'Enter'[\s\S]*?openDocModal\(doc[.]stt\)/, 'Hàng văn bản pháp lý phải mở popup bằng bàn phím.');
+assert.match(librarySource, /<td><span class="library-field-text">\$\{escapeHtml\(doc[.]field\)\}<\/span><\/td>/, 'Cột Lĩnh vực phải hiển thị text thường.');
+assert.doesNotMatch(librarySource, /library-field-badge/, 'Cột Lĩnh vực không được dùng badge có viền hoặc in hoa.');
 
 console.log('UI state and pagination tests: PASS');

@@ -147,6 +147,8 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 19/08/2026: chuẩn hóa typography bảng **Danh sách đầu việc** (`.pwi-work-table` trong `assets/css/90-project-workflow.css`): nâng cỡ chữ **Tiêu đề các cột trong Header `<thead>`** (`STT`, `Đầu việc`, `Người phụ trách`, `Trạng thái`, `Revision`, `Deadline`, `Check-in`) và **Cột Số thứ tự STT** từ `11px` (`--font-size-xs`) lên **`12px`** (`--font-size-sm`), giữ nguyên độ đậm **Bold 700** (`--font-weight-bold`). Cache-buster: `90-project-workflow.css?v=20260819-03`.
+
 - 19/08/2026: tối ưu hóa giao diện Dark Mode cho **Sơ đồ khối quy trình pháp lý đầu tư (Flowchart)**: làm mờ nhẹ các đường gióng ngang (`#timelineGrid line`) và đường phân chia làn dọc (`.lane-divider`) từ màu trắng cứng `#e2e8f0`/`#cbd5e1` sang lớp mờ bán trong suốt `rgba(255, 255, 255, 0.08)` / `rgba(255, 255, 255, 0.12)`, giúp giao diện tối dịu mắt, tinh tế và không bị chói line. Đồng thời đồng bộ màu sắc nhãn tuần, khối điều kiện rẽ nhánh và thẻ mốc son trên nền tối.
 
 - 19/08/2026: chuẩn hóa trục tiến độ **Sơ đồ khối quy trình pháp lý đầu tư (Flowchart)**: giữ nguyên các tuần cố định chuẩn luật định **`W1 ➔ W28`** (đến mốc cấp Giấy phép xây dựng); từ sau GPXD, chuyển trục tiến độ và tiêu đề các bước sang biến số thời gian thi công thực tế theo Hợp đồng **`TTC`** (Bước 9: Thời gian thi công) ➔ mốc **`THT`** (Hoàn thành thi công) và các mốc nghiệm thu tương đối **`THT + (2~4 tuần)`** (Bước 10 nghiệm thu PCCC/Môi trường/Sở XD), **`THT + (6~8 tuần)`** (Bước 11 Sổ hồng, Bước 12 Bàn giao & Vận hành thương mại). Bổ sung từ viết tắt `TTC` & `THT` vào Sidebar và đồng bộ tài liệu hướng dẫn.

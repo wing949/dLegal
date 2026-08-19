@@ -3288,16 +3288,12 @@
             line-height: var(--line-height-heading);
         }
 
-        .library-field-badge {
-            border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
-            background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+        .library-field-text {
             color: var(--text-secondary);
-        }
-
-        .library-field-badge--uploaded {
-            border-color: color-mix(in srgb, var(--accent-blue) 20%, transparent);
-            background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
-            color: var(--accent-blue);
+            font-size: var(--font-size-compact);
+            font-weight: var(--font-weight-regular);
+            line-height: var(--line-height-body);
+            text-transform: none;
         }
 
         .library-table-action-cell {

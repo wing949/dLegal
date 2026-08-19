@@ -670,7 +670,7 @@ function testContracts() {
     assert.match(workTableRule, /line-height:\s*var\(--line-height-body\)\s*;/, 'Bảng đầu việc phải dùng nhịp dòng đồng bộ Thư viện văn bản');
     const workTableHeadRule = getCssRuleBody(workflowCss, '.pwi-work-table thead th');
     assert.match(workTableHeadRule, /border-right:\s*1px\s+solid\s+var\(--panel-border\)\s*;/, 'Header bảng đầu việc phải phân cột rõ như Thư viện văn bản');
-    assert.match(workTableHeadRule, /font-size:\s*var\(--font-size-xs\)\s*;/, 'Header bảng đầu việc phải dùng typography của Thư viện văn bản');
+    assert.match(workTableHeadRule, /font-size:\s*var\(--font-size-sm\)\s*;/, 'Header bảng đầu việc phải dùng typography chuẩn 12px');
     assert.match(workTableHeadRule, /letter-spacing:\s*var\(--tracking-normal\)\s*;/, 'Header bảng đầu việc không được giãn chữ khác Thư viện văn bản');
     assert.match(workTableHeadRule, /text-align:\s*center\s*;/, 'Tất cả tiêu đề bảng đầu việc phải canh giữa cột');
     assert.match(workTableHeadRule, /text-transform:\s*none\s*;/, 'Header bảng đầu việc phải giữ nguyên nhãn');

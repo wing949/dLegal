@@ -363,7 +363,7 @@
                 <td><strong>${escapeHtml(documentNumber)}</strong></td>
                 <td>${escapeHtml(getLibraryTypeLabel(type))}</td>
                 <td><div class="library-table-doc-title">${escapeHtml(title)}</div><span class="library-table-doc-summary">${escapeHtml(resource.file?.name || '')}</span></td>
-                <td><span class="status-badge library-field-badge library-field-badge--uploaded">${escapeHtml(field)}</span></td>
+                <td><span class="library-field-text">${escapeHtml(field)}</span></td>
                 <td>${escapeHtml(basis)}</td>
                 <td>${escapeHtml(issueDate)}</td>
                 <td>${escapeHtml(effectiveDate)}</td>
@@ -456,12 +456,24 @@
                 const displayIndex = entry.displayIndex;
                 const mobileDisplayTitle = getMobileLibraryTitle(doc);
                 tr.className = 'library-doc-row';
+                tr.tabIndex = 0;
+                tr.setAttribute('role', 'button');
+                tr.setAttribute(
+                    'aria-label',
+                    libraryT('library.mobile.openDocumentAria', { title: doc.title }, `Mở văn bản ${doc.title}`)
+                );
+                tr.addEventListener('click', () => openDocModal(doc.stt));
+                tr.addEventListener('keydown', event => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    openDocModal(doc.stt);
+                });
                 tr.innerHTML = `
                     <td>${displayIndex}</td>
                     <td><strong>${renderLibraryDocId(doc.id)}</strong></td>
                     <td>${escapeHtml(getLibraryTypeLabel(doc.type))}</td>
                     <td><div class="library-table-doc-title">${escapeHtml(doc.title)}</div><span class="library-table-doc-summary">${escapeHtml(doc.summary)}</span></td>
-                    <td><span class="status-badge library-field-badge">${escapeHtml(doc.field)}</span></td>
+                    <td><span class="library-field-text">${escapeHtml(doc.field)}</span></td>
                     <td>${escapeHtml(doc.basis)}</td>
                     <td>${escapeHtml(doc.issue_date)}</td>
                     <td>${escapeHtml(doc.effective_date)}</td>
