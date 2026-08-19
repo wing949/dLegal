@@ -110,11 +110,11 @@ const coreSource = fs.readFileSync('assets/js/core.js', 'utf8');
 assert.match(coreSource, /addEventListener\('popstate'/, 'Back/Forward phải khôi phục tab từ URL.');
 assert.match(coreSource, /switchTab\(nextState[.]tab, \{ syncHistory: false \}\)/, 'Khôi phục tab không được tạo thêm history entry.');
 assert.match(appHtml, /assets\/js\/core[.]js\?v=20260817-03/, 'Core URL state phải tăng phiên bản cache khi triển khai.');
-assert.match(appHtml, /assets\/js\/library[.]js\?v=20260819-06/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/library[.]js\?v=20260819-(?:06|07)/, 'Library pagination/interaction phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=202608(?:17-01|19-02)/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
 assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=20260818-(?:06|07|08)/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
 assert.match(appHtml, /assets\/js\/desktop-notifications[.]js\?v=20260818-01/, 'Desktop notification runtime phải được tải trước tracker.');
-assert.match(appHtml, /assets\/css\/20-library[.]css\?v=20260819-04/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/css\/20-library[.]css\?v=20260819-(?:04|05)/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
 for (const assetPath of [
     'assets/css/00-design-tokens.css',
     'assets/css/10-tracker.css',

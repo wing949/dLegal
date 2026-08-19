@@ -3041,6 +3041,8 @@
         .viewer-frame-wrap {
             min-height: 0;
             background: #111827;
+            height: 100%;
+            overflow: hidden;
         }
 
         .viewer-frame-wrap iframe {
@@ -3049,6 +3051,76 @@
             border: 0;
             display: block;
             background: #ffffff;
+        }
+
+        .docx-viewer-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow-y: auto;
+            background: #1e293b;
+            padding: 16px 20px 32px;
+        }
+
+        .docx-viewer-toolbar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            max-width: 850px;
+            margin: 0 auto 14px;
+            width: 100%;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(30, 41, 59, 0.92);
+            backdrop-filter: blur(8px);
+            padding: 8px 0;
+        }
+
+        .docx-viewer-page {
+            max-width: 850px;
+            width: 100%;
+            margin: 0 auto;
+            background: #ffffff;
+            color: #0f172a;
+            padding: 44px 52px;
+            border-radius: var(--radius-card);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+            font-family: var(--font-ui);
+            font-size: var(--font-size-base);
+            line-height: var(--line-height-body);
+        }
+
+        .docx-viewer-page p {
+            margin: 0 0 8px;
+            color: #0f172a;
+        }
+
+        .docx-viewer-page table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+        }
+
+        .docx-viewer-page table td,
+        .docx-viewer-page table th {
+            padding: 6px 8px;
+            vertical-align: top;
+            color: #0f172a;
+        }
+
+        .docx-viewer-page td {
+            border: 1px solid #94a3b8;
+        }
+
+        .docx-viewer-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            height: 100%;
+            color: var(--text-secondary);
+            font-size: var(--font-size-base);
         }
 
         .viewer-fallback {

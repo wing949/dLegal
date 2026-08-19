@@ -236,7 +236,19 @@
                 return `<iframe title="${escapeHtml(file.label)}" src="${encodedPath}${pageHash}"></iframe>`;
             }
 
-            if (isOfficeDocument(file.path) && isOnline) {
+            if (extension === 'docx') {
+                setTimeout(() => loadDocxViewer(encodedPath, file.label), 0);
+                return `
+                    <div class="docx-viewer-container" id="docxViewerContainer">
+                        <div class="docx-viewer-loading">
+                            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+                            <span>Đang tải và hiển thị biểu mẫu...</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (isOfficeDocument(file.path) && isOnline && !window.location.hostname.includes('localhost') && !window.location.hostname.includes('127.0.0.1')) {
                 const officeViewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(absoluteUrl)}`;
                 return `<iframe title="${escapeHtml(file.label)}" src="${officeViewerUrl}"></iframe>`;
             }
@@ -245,13 +257,63 @@
                 <div class="viewer-fallback">
                     <div class="viewer-fallback-inner">
                         <h4>Chưa xem trực tiếp được định dạng ${escapeHtml(extension.toUpperCase() || 'FILE')}</h4>
-                        <p class="library-viewer-note">PDF có thể xem trực tiếp trong trang. DOCX/XLSX sẽ xem online khi app được deploy lên địa chỉ HTTPS công khai như GitHub Pages.</p>
-                        <button class="law-open-btn" data-file-path="${escapeHtml(encodedPath)}" onclick="openSafeLocalAsset(this.dataset.filePath)">
-                            <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> Mở trong tab mới
-                        </button>
+                        <p class="library-viewer-note">PDF và biểu mẫu DOCX có thể xem trực tiếp trong trang. Các định dạng khác vui lòng tải về máy tính.</p>
+                        <a class="law-open-btn primary-action" href="${escapeHtml(encodedPath)}" download>
+                            <i class="fa-solid fa-download" aria-hidden="true"></i> Tải tệp tin
+                        </a>
                     </div>
                 </div>
             `;
+        }
+
+        async function loadDocxViewer(encodedPath, label) {
+            const container = document.getElementById('docxViewerContainer');
+            if (!container) return;
+
+            try {
+                const response = await fetch(encodedPath);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const arrayBuffer = await response.arrayBuffer();
+
+                const mammothRenderer = window.mammoth || (typeof mammoth !== 'undefined' ? mammoth : null);
+                if (!mammothRenderer || typeof mammothRenderer.convertToHtml !== 'function') {
+                    throw new Error('Mammoth renderer not loaded');
+                }
+
+                const result = await mammothRenderer.convertToHtml({ arrayBuffer });
+                const currentContainer = document.getElementById('docxViewerContainer');
+                if (!currentContainer) return;
+
+                currentContainer.innerHTML = `
+                    <div class="docx-viewer-toolbar">
+                        <a class="law-open-btn primary-action" href="${escapeHtml(encodedPath)}" download>
+                            <i class="fa-solid fa-download" aria-hidden="true"></i> Tải file (.docx)
+                        </a>
+                        <button class="law-open-btn" type="button" onclick="window.print()">
+                            <i class="fa-solid fa-print" aria-hidden="true"></i> In biểu mẫu
+                        </button>
+                    </div>
+                    <div class="docx-viewer-page">
+                        ${result.value || '<p>Biểu mẫu trống.</p>'}
+                    </div>
+                `;
+            } catch (error) {
+                console.warn('Cannot render docx in-browser:', error);
+                const target = document.getElementById('docxViewerContainer');
+                if (target) {
+                    target.innerHTML = `
+                        <div class="viewer-fallback">
+                            <div class="viewer-fallback-inner">
+                                <h4>Không thể hiển thị trực tiếp biểu mẫu</h4>
+                                <p class="library-viewer-note">Biểu mẫu định dạng DOCX có thể tải về để mở và chỉnh sửa trực tiếp trên Microsoft Word hoặc bộ phần mềm văn phòng của bạn.</p>
+                                <a class="law-open-btn primary-action" href="${escapeHtml(encodedPath)}" download>
+                                    <i class="fa-solid fa-download" aria-hidden="true"></i> Tải tệp tin (.docx)
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
         }
 
         function openDocViewer(sttId, fileIndex = 0, pageNumber = null) {
