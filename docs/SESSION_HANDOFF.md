@@ -792,6 +792,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Drawer **Chỉnh sửa KCN/CCN** nhóm Tên KCN/CCN và Tỉnh/thành trên cùng một hàng; bên dưới phần hồ sơ có ba danh sách chỉ-đọc: **Dự án liên kết**, **Liên kết SharePoint** và **Tệp đính kèm**. Khi tạo danh mục mới, vùng này được ẩn để không tạo khoảng trống rỗng.
 - Danh sách dự án dùng `industrialZoneId`, đồng thời đối sánh tên/alias và tỉnh cho dữ liệu cũ; bấm dự án đóng drawer và mở chi tiết dự án. SharePoint và tệp dùng đúng nguồn dữ liệu đang hiển thị trên thẻ KCN/CCN; không đổi API, schema hoặc luồng lưu.
 - Cache-buster: `90-internal-directory.css?v=20260819-02`, `internal-data.js?v=20260819-01`. Regression: `test-internal-industrial-zones-ui` kiểm thử cả nguồn dữ liệu dự án/link và hợp đồng UI drawer.
+- Phát hành: `64abef8` đã push `main`; Git Integration đã trả HTML và hai asset mới trên `https://legal.dacvn.top/app` với HTTP 200. Phiên Production không đăng nhập giữ đúng Auth Gate.
 
 
 
