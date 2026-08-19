@@ -3,7 +3,7 @@
 - Cập nhật: 19/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
-- Sơ đồ quy trình đầu tư (`flowchart.html`): Đã đồng bộ giao diện Căn cứ pháp lý & Quy định thời gian (#tabLegal) sang phong cách tinh tế, chuẩn mực: chữ Tiếng Việt in đậm (700), phụ đề Anh - Trung thể hiện dạng dòng phụ màu xám nhẹ được canh lề trái thẳng hàng chuẩn xác với dòng Tiếng Việt phía trên; bổ sung dấu chấm tròn màu xanh thương hiệu (`•`) đồng bộ phía trước Thẩm quyền và Căn cứ pháp lý; loại bỏ viền màu sặc sỡ và icon thừa; đồng thời thu gọn chiều cao đáy sơ đồ SVG xuống 3340px loại bỏ khoảng trắng dư thừa phía dưới W50.
+- Sơ đồ quy trình đầu tư (`flowchart.html`): Đã hoàn thiện toàn diện giao diện Sidebar: (1) Loại bỏ các hộp thẻ bao quanh riêng biệt ở cả 2 tab Quy định thời gian từng bước và Từ viết tắt, chuyển sang dạng danh sách phẳng tinh gọn ngăn cách bằng đường kẻ nét đứt tinh tế; (2) Bổ sung đường line kẻ ngang phía trên đầu mục cha "Quy định thời gian từng bước thủ tục" để phân định rõ ràng phân cấp nội dung; (3) Căn lề trái chuẩn xác tuyệt đối các dòng phụ tiếng Anh/Trung với chữ tiếng Việt phía trên; (4) Cắt gọn khoảng trắng thừa ở chân trang SVG.
 
 
 ## 1. Cách bắt đầu session mới
