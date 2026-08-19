@@ -2386,7 +2386,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-split-layout {
     display: grid;
-    grid-template-columns: minmax(350px, 370px) minmax(0, 1fr);
+    grid-template-columns: minmax(390px, 405px) minmax(0, 1fr);
     gap: 16px;
     align-items: start;
 }
