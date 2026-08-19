@@ -1,8 +1,10 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 15/08/2026
+- Cập nhật: 19/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Sơ đồ quy trình đầu tư (`docs/investment_process_flowchart.html`): Đã đồng bộ 100% typography 3 ngôn ngữ (VI 12px/13.5px, EN 11px, CN 11px) và chuẩn hóa kích thước toàn bộ 32 thẻ vừa vặn nội dung (snug fit), loại bỏ triệt để khoảng trống thừa phía dưới và đồng bộ cố định khoảng cách 10px từ dòng chữ cuối đến mép đáy của mọi thẻ.
+
 
 ## 1. Cách bắt đầu session mới
 
