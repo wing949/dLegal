@@ -626,10 +626,45 @@
             border: 1px solid var(--panel-border);
         }
 
+        @page {
+            size: 1600px 3520px;
+            margin: 0;
+        }
+
         @media print {
-            body { background: #ffffff; padding: 0; }
-            .dlegal-flowchart-app { box-shadow: none; padding: 0; max-width: 100%; border: none; }
-            .toolbar-actions { display: none; }
+            html, body {
+                width: 1600px !important;
+                height: 3520px !important;
+                min-height: 3520px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                overflow: visible !important;
+            }
+            .dlegal-flowchart-app {
+                width: 1600px !important;
+                box-shadow: none !important;
+                padding: 16px 20px 24px 20px !important;
+                margin: 0 !important;
+                border: none !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            .diagram-container {
+                overflow: visible !important;
+                width: 1560px !important;
+            }
+            svg.flowchart-svg {
+                width: 1560px !important;
+                height: 3380px !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            .toolbar-actions {
+                display: none !important;
+            }
         }
     </style>
 </head>
