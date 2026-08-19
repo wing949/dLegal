@@ -1192,73 +1192,178 @@
         /* PRINT / SINGLE-PAGE ROLL PDF MEDIA QUERIES                     */
         /* ============================================================== */
         @page {
-            size: 1860px 3520px;
+            size: 2080px 3480px;
             margin: 0;
         }
 
         @media print {
-            .sidebar-rail,
-            .flowchart-sidebar-backdrop,
-            .sidebar-close-btn,
-            .flowchart-zoom-controller {
-                display: none !important;
-            }
             html, body {
-                width: 1860px !important;
-                height: 3520px !important;
-                min-height: 3520px !important;
+                width: 2080px !important;
+                min-width: 2080px !important;
+                height: 3480px !important;
+                min-height: 3480px !important;
                 margin: 0 !important;
-                padding: 0 !important;
+                padding: 16px 20px !important;
                 background: #ffffff !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
-                overflow: visible !important;
-            }
-            .dlegal-flowchart-app {
-                width: 1806px !important;
-                padding: 16px 5px 24px 5px !important;
-                margin: 0 !important;
-                box-shadow: none !important;
-                border: none !important;
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
-            }
-            .flowchart-layout-wrapper {
                 display: flex !important;
                 flex-direction: row !important;
+                align-items: flex-start !important;
+                justify-content: flex-start !important;
                 gap: 20px !important;
-                width: 1820px !important;
-                transform: none !important;
+                overflow: visible !important;
+                box-sizing: border-box !important;
             }
+
+            /* Hide floating controls and unneeded UI */
+            .sidebar-rail,
+            .flowchart-sidebar-backdrop,
+            .sidebar-close-btn,
+            .sidebar-subtabs,
+            .sidebar-toolbar,
+            .flowchart-zoom-controller {
+                display: none !important;
+            }
+
+            /* LEFT COLUMN: Full Information, Legal Citations, Statutory Timelines & Abbreviations (width: 480px) */
             .chart-sidebar {
                 position: static !important;
-                transform: none !important;
-                width: 280px !important;
-                height: 880px !important;
+                display: flex !important;
+                flex-direction: column !important;
+                width: 480px !important;
+                min-width: 480px !important;
+                max-width: 480px !important;
+                height: auto !important;
+                min-height: 3380px !important;
                 max-height: none !important;
                 background: #ffffff !important;
                 box-shadow: none !important;
                 border: 1.5px solid #cbd5e1 !important;
-                border-radius: 6px !important;
-                display: block !important;
+                border-radius: 8px !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
             }
+
             .sidebar-drawer {
+                display: block !important;
                 width: 100% !important;
-                min-width: 100% !important;
+                height: auto !important;
                 opacity: 1 !important;
                 pointer-events: auto !important;
-            }
-            .sidebar-toolbar {
-                display: none !important;
-            }
-            .diagram-container {
-            cursor: default;
-            user-select: none;
                 overflow: visible !important;
-                width: 1520px !important;
-                box-shadow: none !important;
             }
+
+            .sidebar-top-bar {
+                background: #1e3a8a !important;
+                color: #ffffff !important;
+                padding: 10px 14px !important;
+                font-size: 13px !important;
+                font-weight: 800 !important;
+                border-radius: 6px 6px 0 0 !important;
+                border-bottom: 2px solid #2563eb !important;
+            }
+
+            .sidebar-content {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 16px !important;
+                height: auto !important;
+                max-height: none !important;
+                overflow: visible !important;
+                padding: 14px 16px !important;
+            }
+
+            /* Display ALL THREE subtab panels simultaneously in the print sidebar! */
+            .sidebar-tab-panel {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 12px !important;
+                padding: 0 0 14px 0 !important;
+                border-bottom: 1.5px dashed #cbd5e1 !important;
+            }
+
+            .sidebar-tab-panel:last-child {
+                border-bottom: none !important;
+            }
+
+            .sidebar-title-box {
+                margin-bottom: 6px !important;
+            }
+            .sidebar-title-box h1 {
+                font-size: 13px !important;
+                color: #1e3a8a !important;
+            }
+            .sidebar-title-box h2 {
+                font-size: 11px !important;
+            }
+            .txt-cn-sub {
+                font-size: 10px !important;
+            }
+
+            .step-timeline-card {
+                padding: 8px 10px !important;
+                border: 1px solid #cbd5e1 !important;
+                background: #f8fafc !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            .abbr-card {
+                padding: 6px 8px !important;
+                border: 1px solid #e2e8f0 !important;
+                background: #ffffff !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            .sidebar-copyright {
+                font-size: 11px !important;
+                color: #64748b !important;
+                text-align: center !important;
+                padding: 10px 0 !important;
+            }
+
+            /* RIGHT COLUMN: Full 1520px Flowchart Canvas */
+            .dlegal-flowchart-app {
+                display: block !important;
+                width: 1520px !important;
+                min-width: 1520px !important;
+                max-width: 1520px !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+
+            .flowchart-layout-wrapper {
+                display: block !important;
+                width: 1520px !important;
+                max-width: 1520px !important;
+                margin: 0 !important;
+                transform: none !important;
+            }
+
+            .diagram-container {
+                cursor: default !important;
+                user-select: none !important;
+                display: block !important;
+                width: 1520px !important;
+                min-width: 1520px !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                box-shadow: none !important;
+                border: 1.5px solid #cbd5e1 !important;
+                border-radius: 8px !important;
+                background: #ffffff !important;
+            }
+
             svg.flowchart-svg {
+                display: block !important;
                 width: 1520px !important;
                 height: 3380px !important;
                 page-break-inside: avoid !important;
