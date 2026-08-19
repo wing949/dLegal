@@ -611,7 +611,26 @@
             toolbar.className = 'admin-schedule-template-actions admin-roadmap-toolbar';
             toolbar.setAttribute('role', 'toolbar');
             toolbar.setAttribute('aria-label', tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'));
-            toolbar.append(revisionBar, addRoadmapButton);
+
+            const reasonField = document.createElement('label');
+            reasonField.className = 'auth-field admin-policy-reason admin-schedule-reason-field admin-roadmap-reason-field';
+            const reasonLabel = document.createElement('span');
+            reasonLabel.className = 'auth-label';
+            reasonLabel.textContent = tr('governance.reason', 'Lý do cập nhật');
+            const reasonInput = input(state.reasons['save-roadmap'] || '', {
+                placeholder: tr('governance.roadmap.reasonPlaceholder', 'Ví dụ: Điều chỉnh thủ tục hoặc đầu việc áp dụng'),
+                maxlength: 500
+            });
+            reasonInput.dataset.governanceReason = 'save-roadmap';
+            reasonInput.addEventListener('input', () => {
+                state.reasons['save-roadmap'] = reasonInput.value;
+            });
+            reasonField.append(reasonLabel, reasonInput);
+
+            const saveRoadmapButton = button(tr('governance.saveRoadmap', 'Lưu lộ trình'), 'save-roadmap', 'floppy-disk', false);
+            saveRoadmapButton.className = 'auth-button auth-button-primary admin-roadmap-save-btn';
+
+            toolbar.append(revisionBar, addRoadmapButton, reasonField, saveRoadmapButton);
             roadmapHeader.append(roadmapHeaderCopy, toolbar);
             panel.append(roadmapHeader);
         }
@@ -794,8 +813,10 @@
             }
         });
 
-        appendReasonAndSave(panel, 'save-roadmap', tr('governance.saveRoadmap', 'Lưu lộ trình'));
-        panel.querySelector('.admin-governance-savebar')?.classList.add('admin-roadmap-savebar');
+        if (renderingGroupedSection) {
+            appendReasonAndSave(panel, 'save-roadmap', tr('governance.saveRoadmap', 'Lưu lộ trình'));
+            panel.querySelector('.admin-governance-savebar')?.classList.add('admin-roadmap-savebar');
+        }
         return panel;
     }
 
