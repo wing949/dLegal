@@ -810,6 +810,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Áp dụng đồng nhất cho cơ quan, Tư vấn thẩm tra, Tư vấn thiết kế, Tư vấn môi trường/IRC/ERC, Khảo sát địa chất và **Tư vấn PCCC**. Không thêm dropdown vào Check-in hoặc Kết quả để tránh hai nguồn dữ liệu cho cùng quan hệ.
 - Backend Vercel Auth RPC chấp nhận enum `pccc_consultant` và ghi Firebase Firestore; UI danh bạ và dropdown đầu việc hiển thị nhãn/icon tương ứng. Drawer danh bạ đổi tên tổng hợp thành **Dự án đã tham gia**, không tách trạng thái đang/đã hoàn thành.
 - Cache-buster: `tracker.js?v=20260819-05`, `internal-data.js?v=20260819-03`. Test: `node --test test/organizations.test.js test/work-item-documents.test.js`, `npm run test:internal-data`, `npm run test:ui-state`, `npm run test:ui-design`, UTF-8 và `git diff --check` đều qua. Full Functions suite còn dừng ở test schedule-template có sẵn ngoài phạm vi, do dữ liệu lộ trình đang thay đổi.
+- Phát hành: các commit `37bb7fa`, `fd36077` và `24b69fb` đã push `main`; Git Integration đã phát hành `https://legal.dacvn.top/app` với HTTP 200, nạp đúng hai cache-buster trên. `GET /api/auth-rpc` trả 405 như thiết kế của endpoint POST có xác thực.
 
 
 
