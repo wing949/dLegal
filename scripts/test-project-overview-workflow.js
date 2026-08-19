@@ -41,7 +41,7 @@ const featureFiles = [
     'firestore.rules',
     'storage.rules',
     'scripts/migrate-project-work-items.js',
-    'docs/investment_process_flowchart.html'
+    'flowchart.html'
 ];
 
 function readUtf8(relativePath) {
@@ -3743,7 +3743,7 @@ function testRoadmapMindmapRemovesRedundantRootCard() {
 
     assert.match(holder.innerHTML, /<h4>Quy trình pháp lý đầu tư dự án xây dựng<\/h4>/, 'Mindmap phải giữ tiêu đề khung.');
     assert.match(holder.innerHTML, /href="mindmap\.html"/, 'Mindmap phải giữ liên kết Mindmap Tổng thể.');
-    assert.match(holder.innerHTML, /href="docs\/investment_process_flowchart\.html"/, 'Quy trình phải có liên kết Sơ đồ khối.');
+    assert.match(holder.innerHTML, /href="flowchart\.html"/, 'Quy trình phải có liên kết Sơ đồ khối.');
     assert.match(holder.innerHTML, /roadmap-overview-actions/, 'Mindmap và Sơ đồ khối phải nằm cùng nhóm thao tác.');
     assert.match(readUtf8('assets/css/30-roadmap.css'), /\.roadmap-flowchart-btn[\s\S]*?text-decoration:\s*none\s*;/, 'Nút Sơ đồ khối không được có gạch chân mặc định của liên kết.');
     assert.match(holder.innerHTML, /class="mindmap-branches"/, 'Mindmap phải giữ các nhánh thủ tục.');

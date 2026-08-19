@@ -46,6 +46,14 @@
     {
       "source": "/auth/action",
       "destination": "/auth-action"
+    },
+    {
+      "source": "/flowchart",
+      "destination": "/flowchart.html"
+    },
+    {
+      "source": "/mindmap",
+      "destination": "/mindmap.html"
     }
   ],
   "headers": [

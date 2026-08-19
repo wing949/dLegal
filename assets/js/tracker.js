@@ -5775,7 +5775,7 @@ function renderRoadmapWorkMatrix() {
                             <a class="action-btn-custom roadmap-full-mindmap-btn" href="mindmap.html" target="_blank" rel="noopener noreferrer">
                                 <i class="fa-solid fa-diagram-project" aria-hidden="true"></i> ${escapeHtml(projectWorkflowStaticText('Mindmap Tổng thể'))}
                             </a>
-                            <a class="action-btn-custom roadmap-flowchart-btn" href="docs/investment_process_flowchart.html" target="_blank" rel="noopener noreferrer">
+                            <a class="action-btn-custom roadmap-flowchart-btn" href="flowchart.html" target="_blank" rel="noopener noreferrer">
                                 <i class="fa-solid fa-sitemap" aria-hidden="true"></i> ${escapeHtml(projectWorkflowStaticText('Sơ đồ khối'))}
                             </a>
                         </div>
