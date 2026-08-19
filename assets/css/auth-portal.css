@@ -2386,7 +2386,7 @@ body.auth-page.auth-landing-page .auth-login-shell {
 
 .admin-roadmap-split-layout {
     display: grid;
-    grid-template-columns: minmax(280px, 305px) minmax(0, 1fr);
+    grid-template-columns: minmax(350px, 370px) minmax(0, 1fr);
     gap: 16px;
     align-items: start;
 }
@@ -2417,10 +2417,10 @@ body.auth-page.auth-landing-page .auth-login-shell {
 .admin-roadmap-step-tab {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr);
-    gap: 8px;
+    gap: 10px;
     width: 100%;
     min-height: 0;
-    padding: 10px 12px 4px;
+    padding: 10px 14px 4px;
     border: 0;
     border-bottom: 1px solid var(--auth-border);
     color: var(--auth-text);
@@ -2451,17 +2451,17 @@ body.auth-page.auth-landing-page .auth-login-shell {
 }
 
 .admin-roadmap-step-tab-row.is-active .admin-roadmap-step-tab {
-    padding-left: 9px;
+    padding-left: 11px;
 }
 
 .admin-roadmap-step-tab-actions {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 3px;
+    gap: 4px;
     grid-column: 1;
     grid-row: 2;
-    padding: 0 8px 8px 48px;
+    padding: 0 14px 8px 56px;
     border: 0;
     background: transparent;
     flex-wrap: wrap;
