@@ -150,8 +150,9 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 - 19/08/2026: nâng cấp trình đọc biểu mẫu **DOCX Previewer** trực tiếp trong trình duyệt bằng engine `mammoth.browser.min.js`:
   1. Loại bỏ hoàn toàn sự phụ thuộc vào iframe bên thứ ba của Microsoft Office Live Viewer (`view.officeapps.live.com` vốn hay bị lỗi kết nối hoặc không truy cập được localhost).
   2. Tích hợp `mammoth.browser.min.js` vào `assets/js/vendor/` và cập nhật `renderViewerFrame` / `loadDocxViewer` trong `assets/js/library.js`.
-  3. Bổ sung giao diện tờ giấy in A4 (`.docx-viewer-page`), typography chuẩn thiết kế DLegal (`var(--font-ui)`), thanh công cụ ghim đầu trang với nút **Tải file (.docx)** và **In biểu mẫu**.
-  4. Cache-buster: `library.js?v=20260819-07`, `20-library.css?v=20260819-05`, `tracker.js?v=20260819-05`, `internal-data.js?v=20260819-03`.
+  3. Bổ sung giao diện tờ giấy in A4 (`.docx-viewer-page`), typography chuẩn thiết kế DLegal (`var(--font-ui)`).
+  4. Đưa 2 nút tác vụ **Tải file (.docx)** (`.viewer-action-btn`) và **In biểu mẫu** (`.secondary-action`) lên góc trên bên phải thanh tiêu đề Header của Modal (nằm cạnh nút đóng `X`), giữ nội dung bên dưới thông thoáng và chuyên nghiệp.
+  5. Cache-buster: `library.js?v=20260819-08`, `20-library.css?v=20260819-06`, `tracker.js?v=20260819-05`, `internal-data.js?v=20260819-03`.
 
 - 19/08/2026: bổ sung biểu mẫu **Thông báo khởi công xây dựng hạng mục công trình, công trình xây dựng** theo **Phụ lục V Nghị định 207/2026/NĐ-CP** (`ND_207_2026_PLV_Thong_bao_khoi_cong_xay_dung_cong_trinh.docx`):
   1. Thêm vào danh mục **Biểu mẫu nội bộ** (`assets/js/internal-data.js`) thuộc nhóm thủ tục *5. Giấy phép xây dựng/ Thông báo khởi công*, hỗ trợ mở xem trực tuyến và tải file `.docx`.

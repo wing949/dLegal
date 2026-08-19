@@ -270,6 +270,18 @@
             const container = document.getElementById('docxViewerContainer');
             if (!container) return;
 
+            const headerActions = document.getElementById('viewerHeaderActions');
+            if (headerActions) {
+                headerActions.innerHTML = `
+                    <a class="viewer-action-btn" href="${escapeHtml(encodedPath)}" download>
+                        <i class="fa-solid fa-download" aria-hidden="true"></i> Tải file (.docx)
+                    </a>
+                    <button class="viewer-action-btn secondary-action" type="button" onclick="window.print()">
+                        <i class="fa-solid fa-print" aria-hidden="true"></i> In biểu mẫu
+                    </button>
+                `;
+            }
+
             try {
                 const response = await fetch(encodedPath);
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -285,14 +297,6 @@
                 if (!currentContainer) return;
 
                 currentContainer.innerHTML = `
-                    <div class="docx-viewer-toolbar">
-                        <a class="law-open-btn primary-action" href="${escapeHtml(encodedPath)}" download>
-                            <i class="fa-solid fa-download" aria-hidden="true"></i> Tải file (.docx)
-                        </a>
-                        <button class="law-open-btn" type="button" onclick="window.print()">
-                            <i class="fa-solid fa-print" aria-hidden="true"></i> In biểu mẫu
-                        </button>
-                    </div>
                     <div class="docx-viewer-page">
                         ${result.value || '<p>Biểu mẫu trống.</p>'}
                     </div>
@@ -370,6 +374,8 @@
         function closeDocViewer() {
             document.getElementById('docViewerModal').style.display = 'none';
             document.getElementById('viewerFrameWrap').innerHTML = '';
+            const headerActions = document.getElementById('viewerHeaderActions');
+            if (headerActions) headerActions.innerHTML = '';
         }
 
         function renderLibraryDocId(docId) {

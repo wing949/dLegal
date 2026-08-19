@@ -3053,28 +3053,57 @@
             background: #ffffff;
         }
 
+        .viewer-header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-left: auto;
+        }
+
+        .viewer-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .viewer-action-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-medium);
+            border-radius: var(--radius-control);
+            background: var(--accent-blue);
+            color: #ffffff;
+            border: 1px solid var(--accent-blue);
+            text-decoration: none;
+            cursor: pointer;
+            line-height: var(--line-height-tight);
+        }
+
+        .viewer-action-btn:hover {
+            filter: brightness(1.1);
+            color: #ffffff;
+        }
+
+        .viewer-action-btn.secondary-action {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: var(--panel-border);
+            color: var(--text-primary);
+        }
+
+        .viewer-action-btn.secondary-action:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
         .docx-viewer-container {
             display: flex;
             flex-direction: column;
             height: 100%;
             overflow-y: auto;
             background: #1e293b;
-            padding: 16px 20px 32px;
-        }
-
-        .docx-viewer-toolbar {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            max-width: 850px;
-            margin: 0 auto 14px;
-            width: 100%;
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            background: rgba(30, 41, 59, 0.92);
-            backdrop-filter: blur(8px);
-            padding: 8px 0;
+            padding: 24px 20px 32px;
         }
 
         .docx-viewer-page {
