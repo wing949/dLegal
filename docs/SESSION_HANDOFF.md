@@ -787,6 +787,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Cột **Lĩnh vực** dùng `.library-field-text`: text thường `13px/400`, không viền, không nền, không uppercase. Áp dụng đồng nhất cho văn bản pháp lý và tài liệu được tải lên; mobile đã dùng nội dung text trong thẻ riêng nên không đổi bố cục.
 - Cache-buster: `20-library.css?v=20260819-04`, `library.js?v=20260819-06`.
 
+## 88. Bổ sung thông tin liên quan trong drawer KCN/CCN (19/08/2026)
+
+- Drawer **Chỉnh sửa KCN/CCN** nhóm Tên KCN/CCN và Tỉnh/thành trên cùng một hàng; bên dưới phần hồ sơ có ba danh sách chỉ-đọc: **Dự án liên kết**, **Liên kết SharePoint** và **Tệp đính kèm**. Khi tạo danh mục mới, vùng này được ẩn để không tạo khoảng trống rỗng.
+- Danh sách dự án dùng `industrialZoneId`, đồng thời đối sánh tên/alias và tỉnh cho dữ liệu cũ; bấm dự án đóng drawer và mở chi tiết dự án. SharePoint và tệp dùng đúng nguồn dữ liệu đang hiển thị trên thẻ KCN/CCN; không đổi API, schema hoặc luồng lưu.
+- Cache-buster: `90-internal-directory.css?v=20260819-02`, `internal-data.js?v=20260819-01`. Regression: `test-internal-industrial-zones-ui` kiểm thử cả nguồn dữ liệu dự án/link và hợp đồng UI drawer.
+
 
 
 

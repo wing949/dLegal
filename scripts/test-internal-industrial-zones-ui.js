@@ -35,6 +35,46 @@ assert.match(internalData, /internalIndustrialZoneAddDocBtn/, "Drawer phải có
 assert.match(internalData, /internalIndustrialZoneCustomDocsContainer/, "Drawer phải có container chứa hồ sơ tùy chỉnh.");
 assert.match(internalData, /createInternalIndustrialZoneCustomDocItem/, "Drawer phải có hàm tạo dòng hồ sơ bổ sung động.");
 assert.match(internalData, /syncInternalIndustrialZoneCategoryUrlButton/, "Drawer phải có hàm đồng bộ nút mở link SharePoint trực tiếp.");
+assert.match(internalData, /class="iz-form-grid"/, "Tên KCN/CCN và Tỉnh/thành phải được nhóm trên cùng một hàng.");
+assert.match(internalData, /id="internalIndustrialZoneRelatedContent"/, "Drawer phải có vùng hiển thị thông tin liên quan của KCN/CCN.");
+assert.match(internalData, /function getInternalIndustrialZoneLinkedProjects\(/, "Drawer phải xác định danh sách dự án liên kết từ dữ liệu hiện hữu.");
+assert.match(internalData, /function getInternalIndustrialZoneSharePointLinks\(/, "Liên kết SharePoint của thẻ và drawer phải dùng cùng nguồn dữ liệu.");
+assert.match(internalData, /Dự án liên kết[\s\S]*?Liên kết SharePoint[\s\S]*?Tệp đính kèm/, "Drawer phải lần lượt hiển thị dự án, SharePoint và tệp đính kèm.");
+assert.match(internalCss, /\.internal-iz-drawer \.iz-form-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/, "Hai trường nhận diện KCN/CCN phải có hai cột cân bằng.");
+assert.match(internalCss, /\.internal-iz-drawer \.iz-related-section\s*\{[\s\S]*?border-top:\s*1px solid var\(--panel-border\)/, "Các danh sách liên quan phải dùng line phân định cùng hệ giao diện.");
+
+const relatedHelpersStart = internalData.indexOf('function getInternalIndustrialZoneSharePointLinks');
+const relatedHelpersEnd = internalData.indexOf('function findInternalIndustrialZoneResource');
+assert.ok(relatedHelpersStart >= 0 && relatedHelpersEnd > relatedHelpersStart, "Phải trích xuất được helper dữ liệu liên quan để kiểm thử.");
+const relatedHelperSource = internalData.slice(relatedHelpersStart, relatedHelpersEnd)
+    + '\nreturn { getInternalIndustrialZoneSharePointLinks, getInternalIndustrialZoneLinkedProjects };';
+const createRelatedHelpers = new Function('normalizeInternalSearch', 'projects', 'window', relatedHelperSource);
+const relatedProjects = [
+    { id: 'project-1', code: 'DA-02', industrialZoneId: 'zone-1', industrialPark: 'Tên cũ', province: 'Thành phố Đà Nẵng' },
+    { id: 'project-2', code: 'DA-01', industrialPark: 'KCN Mẫu', province: 'Thành phố Đà Nẵng' },
+    { id: 'project-3', code: 'DA-03', industrialPark: 'KCN Mẫu', province: 'Tỉnh Quảng Ngãi' },
+    { id: 'project-4', code: 'DA-04', industrialZoneId: 'zone-other', industrialPark: 'KCN Mẫu', province: 'Thành phố Đà Nẵng' }
+];
+const normalizeSearch = value => String(value || '').trim().toLocaleLowerCase('vi');
+const relatedHelpers = createRelatedHelpers(normalizeSearch, relatedProjects, {});
+const relatedZone = {
+    id: 'zone-1',
+    name: 'KCN Mẫu',
+    aliases: ['Tên cũ'],
+    province: 'Thành phố Đà Nẵng',
+    regulationUrl: 'https://sharepoint.example/regulation',
+    customDocuments: [{ title: 'Bản đồ quy hoạch', sharepointUrl: 'https://sharepoint.example/map' }]
+};
+assert.deepEqual(
+    relatedHelpers.getInternalIndustrialZoneLinkedProjects(relatedZone).map(project => project.id),
+    ['project-2', 'project-1'],
+    "Danh sách dự án drawer phải gồm dự án gắn ID và dữ liệu cũ khớp tên/tỉnh, theo thứ tự mã dự án."
+);
+assert.deepEqual(
+    relatedHelpers.getInternalIndustrialZoneSharePointLinks(relatedZone).map(link => link.label),
+    ['Quy định quản lý', 'Bản đồ quy hoạch'],
+    "Danh sách SharePoint drawer phải dùng cả link chuẩn và hồ sơ tùy chỉnh."
+);
 
 assert.match(internalData, /class="internal-industrial-zone-card[^"]*"[^>]*data-industrial-zone-action="edit"/, "Thẻ KCN/CCN phải có action edit trực tiếp khi click thẻ.");
 assert.match(internalData, /class="internal-industrial-zone-card[^"]*"[^>]*role="button"/, "Thẻ KCN/CCN phải có role button để tương tác.");

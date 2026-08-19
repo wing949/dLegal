@@ -1255,6 +1255,12 @@
     gap: 16px;
 }
 
+.internal-iz-drawer .iz-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
 .internal-iz-drawer .iz-form-group {
     display: flex;
     flex-direction: column;
@@ -1467,6 +1473,123 @@
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
+}
+
+.internal-iz-drawer .iz-related-content {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.internal-iz-drawer .iz-related-section {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--panel-border);
+}
+
+.internal-iz-drawer .iz-related-section__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.internal-iz-drawer .iz-related-section__title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.internal-iz-drawer .iz-related-section__title > i {
+    color: var(--accent-blue);
+}
+
+.internal-iz-drawer .iz-related-section__count {
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+}
+
+.internal-iz-drawer .iz-related-list {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.internal-iz-drawer .iz-related-item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    text-align: left;
+    text-decoration: none;
+    box-sizing: border-box;
+}
+
+.internal-iz-drawer .iz-related-item > i:first-child {
+    flex: 0 0 auto;
+    color: var(--accent-blue);
+}
+
+.internal-iz-drawer .iz-related-item--button {
+    cursor: pointer;
+}
+
+.internal-iz-drawer .iz-related-item:hover {
+    border-color: var(--accent-blue);
+    background: var(--card-hover-bg);
+}
+
+.internal-iz-drawer .iz-related-item:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 1px;
+}
+
+.internal-iz-drawer .iz-related-item__content {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 2px;
+}
+
+.internal-iz-drawer .iz-related-item__content strong,
+.internal-iz-drawer .iz-related-item__content small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.internal-iz-drawer .iz-related-item__content strong {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+.internal-iz-drawer .iz-related-item__content small,
+.internal-iz-drawer .iz-related-empty {
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.internal-iz-drawer .iz-related-item__action {
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+}
+
+.internal-iz-drawer .iz-related-empty {
+    margin: 0;
 }
 
 /* Footer */
