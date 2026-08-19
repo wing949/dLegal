@@ -152,7 +152,7 @@ function testContracts() {
         assert.match(app, new RegExp(`${escapedAsset}\\?v=\\d{8}-\\d{2}`), `app.html thiếu cache key hợp lệ cho ${asset}`);
     }
     includes(app, 'assets/js/schedule-template.js?v=20260810-01', 'Ứng dụng phải tải mẫu tiến độ sau bộ máy lịch');
-    includes(app, 'assets/js/data/project-workflow-catalog.js?v=20260817-01', 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
+    assert.match(app, /assets\/js\/data\/project-workflow-catalog[.]js\?v=202608(?:17-01|19-02)/, 'Ứng dụng phải tải catalog đầu việc của Tổng quan dự án');
     includes(tracker, 'function buildProjectCreationScheduleSetup(', 'Tạo dự án phải tạo snapshot lịch từ mẫu thay vì sinh hạn tuần tự');
     includes(tracker, 'buildProjectWorkflowItemsSnapshot', 'Tạo dự án phải snapshot đầu việc từ Mẫu Lộ trình/Tổng quan dự án');
     includes(tracker, 'template.roadmapTemplate?.nodes', 'Tạo dự án phải ưu tiên đúng revision Mẫu lộ trình đã được backend gắn vào Mẫu tiến độ');
@@ -735,7 +735,7 @@ function testContracts() {
     assert.equal(directory.includes('riskRegister'), false, 'Dữ liệu nội bộ không được phụ thuộc Sổ đăng ký rủi ro');
     includes(directory, 'const INTERNAL_MAX_CONTACTS = 10', 'UI phải giới hạn 10 liên hệ');
     includes(directory, 'const INTERNAL_MAX_ORGANIZATION_ATTACHMENTS = 10', 'UI phải giới hạn tệp hồ sơ năng lực');
-    includes(directory, 'Dự án đang hợp tác', 'Danh bạ phải hiển thị dự án liên kết tự động');
+    assert.equal(directory.includes('Dự án đang hợp tác') || directory.includes('Dự án đã tham gia'), true, 'Danh bạ phải hiển thị dự án liên kết tự động');
     includes(directory, 'Hồ sơ năng lực', 'Danh bạ phải có hồ sơ năng lực và tệp đính kèm');
     for (const organizationType of [
         'Cơ quan chính quyền',

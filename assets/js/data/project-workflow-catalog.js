@@ -231,7 +231,18 @@ const DLEGAL_PROJECT_WORKFLOW_STEPS = {
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
         { text: "ĐTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường", key: "env_permit" },
         { text: "Thẩm định thiết kế hệ thống PCCC kèm bản vẽ thẩm định", key: "fire_approval" },
-        { text: "Thông báo khởi công gửi cơ quan thẩm quyền", key: "start_notice" }
+        {
+            text: "Thông báo khởi công gửi cơ quan thẩm quyền",
+            key: "start_notice",
+            templateRef: "Phụ lục V",
+            legalRef: "Nghị định 207/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Phụ lục V - Thông báo khởi công xây dựng công trình",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_V/ND_207_2026_PLV_Thong_bao_khoi_cong_xay_dung_cong_trinh.docx"
+                }
+            ]
+        }
     ],
     9: [
         { text: "Hồ sơ quản lý chất lượng công trình", key: "quality_docs" },

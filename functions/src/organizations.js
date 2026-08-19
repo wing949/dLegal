@@ -13,6 +13,7 @@ const ORGANIZATION_TYPES = Object.freeze([
   "design_consultant",
   "geological_survey_consultant",
   "environment_irc_erc_consultant",
+  "pccc_consultant",
 ]);
 const EDITOR_ROLES = Object.freeze(["owner", "admin", "moderator", "editor"]);
 const MANAGER_ROLES = Object.freeze(["owner", "admin"]);

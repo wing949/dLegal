@@ -108,6 +108,15 @@ const INTERNAL_TEMPLATE_FILES = [
         path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_03_Giay_phep_xay_dung_moi_dieu_chinh_gia_han.docx'
     },
     {
+        code: 'Phụ lục V',
+        group: 'Phụ lục V',
+        type: 'Thông báo',
+        title: 'Thông báo khởi công xây dựng hạng mục công trình, công trình xây dựng',
+        source: 'Nghị định 207/2026/NĐ-CP',
+        stage: 'Giấy phép xây dựng/ Thông báo khởi công',
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_V/ND_207_2026_PLV_Thong_bao_khoi_cong_xay_dung_cong_trinh.docx'
+    },
+    {
         code: 'Mẫu 01 - Phụ lục III',
         group: 'Phụ lục III',
         type: 'Tờ trình',
@@ -618,7 +627,8 @@ const INTERNAL_ORGANIZATION_TYPES = Object.freeze({
     review_consultant: 'Tư vấn thẩm tra',
     design_consultant: 'Tư vấn thiết kế',
     geological_survey_consultant: 'Khảo sát địa chất',
-    environment_irc_erc_consultant: 'Tư vấn môi trường/ IRC/ ERC'
+    environment_irc_erc_consultant: 'Tư vấn môi trường/ IRC/ ERC',
+    pccc_consultant: 'Tư vấn PCCC'
 });
 
 function getInternalOrganizationProvinceOptions(selectedProvince = '') {
@@ -2220,7 +2230,8 @@ function renderInternalOrganizationCard(organization) {
         review_consultant: 'fa-clipboard-check',
         design_consultant: 'fa-compass-drafting',
         geological_survey_consultant: 'fa-mountain-sun',
-        environment_irc_erc_consultant: 'fa-leaf'
+        environment_irc_erc_consultant: 'fa-leaf',
+        pccc_consultant: 'fa-fire-extinguisher'
     }[organization.type] || 'fa-building';
     const hdxdCode = formatInternalHdxdCode(organization);
     const capData = parseInternalCapabilities(organization.capabilityProfile);
@@ -2497,10 +2508,10 @@ function createInternalOrganizationDrawer() {
                         <textarea id="internalOrganizationNotes" rows="3" maxlength="2000" placeholder="Nhập ghi chú (nếu có)…" data-org-editable></textarea>
                     </label>
 
-                    <div class="internal-directory-project-summary internal-directory-project-summary--compact" aria-label="Dự án đang hợp tác">
+                    <div class="internal-directory-project-summary internal-directory-project-summary--compact" aria-label="Dự án đã tham gia">
                         <div class="internal-directory-project-summary__head">
-                            <strong>Dự án đang hợp tác</strong>
-                            <span>Tự động cập nhật từ hồ sơ, kết quả hoặc văn bản đầu việc.</span>
+                            <strong>Dự án đã tham gia</strong>
+                            <span>Tự động cập nhật khi tổ chức được chọn trong hồ sơ, kết quả hoặc văn bản đầu việc.</span>
                         </div>
                         <div class="internal-directory-project-links" id="internalOrganizationProjectLinks"></div>
                     </div>

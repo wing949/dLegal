@@ -585,7 +585,18 @@ const STEP_DOCUMENTS = window.DLEGAL_PROJECT_WORKFLOW_STEPS || {
         { text: "Hồ sơ khảo sát địa chất", key: "geology_report" },
         { text: "ĐTM/ Giấy phép môi trường/ Giấy tiếp nhận hồ sơ đăng ký môi trường", key: "env_permit" },
         { text: "Thẩm định thiết kế hệ thống PCCC kèm bản vẽ thẩm định", key: "fire_approval" },
-        { text: "Thông báo khởi công gửi cơ quan thẩm quyền", key: "start_notice" }
+        {
+            text: "Thông báo khởi công gửi cơ quan thẩm quyền",
+            key: "start_notice",
+            templateRef: "Phụ lục V",
+            legalRef: "Nghị định 207/2026/NĐ-CP",
+            templateFiles: [
+                {
+                    label: "Phụ lục V - Thông báo khởi công xây dựng công trình",
+                    path: "Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_V/ND_207_2026_PLV_Thong_bao_khoi_cong_xay_dung_cong_trinh.docx"
+                }
+            ]
+        }
     ],
     9: [
         { text: "Hồ sơ quản lý chất lượng công trình", key: "quality_docs" },
@@ -10742,7 +10753,7 @@ function getProjectOrganizationsForPicker() {
             .map(organization => ({
                 id: String(organization.id),
                 name: String(organization.name || organization.organizationName || organization.legalName || organization.shortName || 'Tổ chức'),
-                type: String(organization.type || organization.category || '')
+                type: getProjectWorkItemOrganizationTypeLabel(organization.type || organization.category)
             }))
             .sort((left, right) => left.name.localeCompare(right.name, 'vi'));
     } catch (error) {
@@ -10751,13 +10762,26 @@ function getProjectOrganizationsForPicker() {
     }
 }
 
+function getProjectWorkItemOrganizationTypeLabel(type) {
+    const labels = {
+        government: 'Cơ quan chính quyền',
+        review_consultant: 'Tư vấn thẩm tra',
+        design_consultant: 'Tư vấn thiết kế',
+        geological_survey_consultant: 'Khảo sát địa chất',
+        environment_irc_erc_consultant: 'Tư vấn môi trường/IRC/ERC',
+        pccc_consultant: 'Tư vấn PCCC'
+    };
+    const normalizedType = String(type || '').trim();
+    return labels[normalizedType] || normalizedType;
+}
+
 function refreshProjectWorkItemOrganizationPickers(organizationRows) {
     const organizations = (Array.isArray(organizationRows) ? organizationRows : getProjectOrganizationsForPicker())
         .filter(organization => organization?.id && organization.status !== 'archived' && organization.archived !== true)
         .map(organization => ({
             id: String(organization.id),
             name: String(organization.name || organization.organizationName || organization.legalName || organization.shortName || 'Tổ chức'),
-            type: String(organization.type || organization.category || '')
+            type: getProjectWorkItemOrganizationTypeLabel(organization.type || organization.category)
         }))
         .sort((left, right) => left.name.localeCompare(right.name, 'vi'));
     document.querySelectorAll('#projectWorkItemDrawer select[name="counterpartyOrganizationId"]').forEach(select => {
@@ -10810,14 +10834,17 @@ function renderProjectWorkItemOrganizationOptions(organizations) {
     return organizations.map(organization => `<option value="${escapeHtml(organization.id)}" data-org-name="${escapeHtml(organization.name)}">${escapeHtml(organization.name)}${organization.type ? ` · ${escapeHtml(organization.type)}` : ''}</option>`).join('');
 }
 
-function renderProjectWorkItemCounterpartyField(organizationOptions, mode) {
+function renderProjectWorkItemCounterpartyField(organizationOptions, mode, options = {}) {
     const labelId = `pwiCounterpartyLabel_${String(mode || 'document').replace(/[^A-Za-z0-9_-]/g, '_')}`;
-    return `<div class="pwi-field" role="group" aria-labelledby="${labelId}"><span id="${labelId}">Cơ quan/đối tác</span><span class="pwi-input-with-action">
+    const label = String(options.label || 'Cơ quan/đối tác').trim();
+    const hint = String(options.hint || '').trim();
+    const fieldClass = options.wide ? ' pwi-field--wide' : '';
+    return `<div class="pwi-field${fieldClass}" role="group" aria-labelledby="${labelId}"><span id="${labelId}">${escapeHtml(label)}</span><span class="pwi-input-with-action">
         <select name="counterpartyOrganizationId" onchange="syncProjectWorkItemCounterparty(this)" aria-labelledby="${labelId}">
             <option value="">Chọn từ danh bạ</option>${organizationOptions}
         </select>
-        <button type="button" class="pwi-icon-button" onclick="openProjectWorkItemOrganizationCreate(this.form)" title="Thêm mới vào danh bạ" aria-label="Thêm mới cơ quan hoặc đối tác vào danh bạ"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
-    </span></div>`;
+        <button type="button" class="pwi-icon-button" onclick="openProjectWorkItemOrganizationCreate(this.form)" title="Thêm mới vào danh bạ" aria-label="Thêm mới ${escapeHtml(label.toLocaleLowerCase('vi-VN'))} vào danh bạ"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+    </span>${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</div>`;
 }
 
 function renderProjectWorkItemDocumentForm(target, record, history, mode) {
@@ -10836,6 +10863,11 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
         if (!eligibility.eligible) return '';
         const revisionId = String(eligibility.revision.id);
         const revisionLabel = `R${Number(eligibility.revision.revisionNo)}`;
+        const participationField = renderProjectWorkItemCounterpartyField(organizationOptions, mode, {
+            wide: true,
+            label: 'Đơn vị tham gia / tư vấn',
+            hint: 'Chọn đơn vị thẩm tra, môi trường/IRC/ERC, khảo sát địa chất, PCCC hoặc đối tác thực hiện. Dự án được liên kết tự động với đơn vị đã chọn.'
+        });
         return `
             <form class="pwi-form pwi-result-form" onsubmit="submitProjectWorkItemDocument(event)">
                 <input type="hidden" name="purpose" value="final_result">
@@ -10847,6 +10879,7 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                 </div>
                 <div class="pwi-form-grid">
                     <label class="pwi-field pwi-field--wide"><span>Tiêu đề / trích yếu kết quả <em>*</em></span><input name="subject" required maxlength="300" placeholder="Ví dụ: Quyết định phê duyệt Quy hoạch 1/500"></label>
+                    ${participationField}
                     <label class="pwi-field pwi-field--wide">
                         <span>File kết quả</span>
                         <span class="tracker-file-input-control">
@@ -10864,7 +10897,6 @@ function renderProjectWorkItemDocumentForm(target, record, history, mode) {
                     <summary><span>Thông tin văn bản</span><small>Không bắt buộc</small></summary>
                     <div class="pwi-form-grid">
                         <label class="pwi-field"><span>Số, ký hiệu</span><input name="number" maxlength="120" placeholder="Ví dụ: 123/QĐ-UBND"></label>
-                        ${counterpartyField}
                         <label class="pwi-field"><span>Ngày nhận</span><input name="receivedDate" type="date"></label>
                         <label class="pwi-field"><span>Ngày ban hành</span><input name="issueDate" type="date"></label>
                         <label class="pwi-field pwi-field--wide"><span>Phản hồi văn bản</span><select name="repliesToDocumentId"><option value="">Không liên kết</option>${documents.filter(documentItem => documentItem.direction !== 'none').map(documentItem => `<option value="${escapeHtml(documentItem.id || '')}">${escapeHtml(documentItem.number || documentItem.subject || 'Văn bản')}</option>`).join('')}</select></label>

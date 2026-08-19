@@ -195,6 +195,7 @@ test("backend chỉ chấp nhận các nhóm tổ chức trong danh mục mới"
     "design_consultant",
     "geological_survey_consultant",
     "environment_irc_erc_consultant",
+    "pccc_consultant",
   ]) {
     assert.equal(normalizeSaveInput(organizationInput({ type })).profile.type, type);
   }

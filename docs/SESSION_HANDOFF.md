@@ -147,6 +147,10 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 19/08/2026: bổ sung biểu mẫu **Thông báo khởi công xây dựng hạng mục công trình, công trình xây dựng** theo **Phụ lục V Nghị định 207/2026/NĐ-CP** (`ND_207_2026_PLV_Thong_bao_khoi_cong_xay_dung_cong_trinh.docx`):
+  1. Thêm vào danh mục **Biểu mẫu nội bộ** (`assets/js/internal-data.js`) thuộc nhóm thủ tục *5. Giấy phép xây dựng/ Thông báo khởi công*, hỗ trợ mở xem trực tuyến và tải file `.docx`.
+  2. Gắn biểu mẫu tham chiếu (`templateRef: "Phụ lục V"`, `legalRef: "Nghị định 207/2026/NĐ-CP"`) vào đầu việc **"Thông báo khởi công gửi cơ quan thẩm quyền"** (bước 8) trong `assets/js/data/project-workflow-catalog.js` và `assets/js/tracker.js`. Cache-buster: `internal-data.js?v=20260819-02`, `tracker.js?v=20260819-04`, `project-workflow-catalog.js?v=20260819-02`.
+
 - 19/08/2026: sửa lỗi kế thừa kiểu chữ ở ô nhập **Khu công nghiệp** (`.industrial-zone-autocomplete` trong `assets/css/10-tracker.css`): loại trừ `.industrial-zone-autocomplete` khỏi selector nhãn trường `.project-edit-field > span` và `.tracker-create-field > span`, thiết lập rõ `font-weight: var(--font-weight-regular)` (400) và `font-size: var(--font-size-base)` (14px) cho ô nhập KCN trong popup Chỉnh sửa / Khởi tạo dự án để văn bản không bị in đậm nhầm như nhãn tiêu đề. Cache-buster: `10-tracker.css?v=20260819-02`.
 
 - 19/08/2026: chuẩn hóa typography bảng **Danh sách đầu việc** (`.pwi-work-table` trong `assets/css/90-project-workflow.css`): nâng cỡ chữ **Tiêu đề các cột trong Header `<thead>`** (`STT`, `Đầu việc`, `Người phụ trách`, `Trạng thái`, `Revision`, `Deadline`, `Check-in`) và **Cột Số thứ tự STT** từ `11px` (`--font-size-xs`) lên **`12px`** (`--font-size-sm`), giữ nguyên độ đậm **Bold 700** (`--font-weight-bold`). Cache-buster: `90-project-workflow.css?v=20260819-03`.
