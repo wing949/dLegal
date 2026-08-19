@@ -444,7 +444,7 @@
 
 #tabRoadmap .roadmap-step-detail-section .roadmap-stt-col,
 #tabRoadmap .roadmap-step-detail-section .legal-matrix-table .step-stt-cell {
-    width: calc(var(--space-5) * 2);
+    width: 64px;
 }
 
 #tabRoadmap .roadmap-step-detail-section .legal-matrix-table .step-stt-cell {

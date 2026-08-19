@@ -773,8 +773,8 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 ## 86. Làm phẳng bảng chi tiết Quy trình đầu tư (19/08/2026)
 
 - Chi tiết từng Bước không còn dùng đồng thời khung `legal-work-matrix` và lưới bảng dày. Khung ngoài được làm phẳng; chỉ `roadmap-step-table-surface` là surface dữ liệu có viền, bo góc và `shadow-sm`, cùng nhịp với Thư viện văn bản.
-- Cột STT thu từ `64px` về `40px` theo chuẩn bảng Thư viện; hàng dùng line ngang, giữ line dọc mảnh phân định rõ **STT / Đầu việc pháp lý / Căn cứ pháp lý**. Không thay đổi dữ liệu, số thứ tự phân cấp, thao tác thu gọn/mở rộng hoặc cuộn ngang trên mobile.
-- Cache-buster: `30-roadmap.css?v=20260819-03`, `roadmap.js?v=20260819-02`.
+- Cột STT giữ `64px` để STT phân cấp sâu như `1.7.1.1.1` không lấn sang nội dung đầu việc; hàng dùng line ngang, giữ line dọc mảnh phân định rõ **STT / Đầu việc pháp lý / Căn cứ pháp lý**. Không thay đổi dữ liệu, số thứ tự phân cấp, thao tác thu gọn/mở rộng hoặc cuộn ngang trên mobile.
+- Cache-buster: `30-roadmap.css?v=20260819-04`, `roadmap.js?v=20260819-02`.
 
 
 

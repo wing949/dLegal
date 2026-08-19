@@ -135,7 +135,7 @@ for (const assetPath of [
             : assetPath === 'assets/css/60-mobile.css'
                 ? `${escapedPath}[?]v=20260818-(?:01|02|03)`
                 : assetPath === 'assets/css/30-roadmap.css'
-                    ? `${escapedPath}[?]v=202608(?:18-03|19-03)|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
+                    ? `${escapedPath}[?]v=202608(?:18-03|19-0[34])|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                 : assetPath === 'assets/css/10-tracker.css'
                     ? `${escapedPath}[?]v=202608(?:18-(?:06|07)|19-01)|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                     : assetPath === 'assets/css/90-project-workflow.css'

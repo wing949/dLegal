@@ -100,7 +100,7 @@ for (const [selector, property, value] of [
     [['#tabRoadmap', '.roadmap-step-detail-section.legal-work-matrix'], 'box-shadow', 'none'],
     [['#tabRoadmap', '.roadmap-step-table-surface'], 'box-shadow', 'var(--shadow-sm)'],
     [['#tabRoadmap', '.roadmap-step-table-surface'], 'border-radius', 'var(--radius-control)'],
-    [['#tabRoadmap', '.roadmap-stt-col'], 'width', 'calc(var(--space-5) * 2)'],
+    [['#tabRoadmap', '.roadmap-stt-col'], 'width', '64px'],
     [['#tabRoadmap', '.legal-matrix-table th', '.legal-matrix-table td'], 'border', '0'],
     [['#tabRoadmap', '.legal-matrix-table td:nth-child(2)'], 'border-left', '1px solid var(--panel-border)'],
 ]) {
