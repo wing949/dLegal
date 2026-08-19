@@ -108,18 +108,17 @@
 
         .dlegal-flowchart-app {
             width: 100%;
-            padding: 16px 16px 24px 16px;
+            padding: 16px;
             overflow-x: auto;
             box-sizing: border-box;
         }
 
-        /* 2-Column Poster Layout: Left Sidebar (280px) + Gap (16px) + Right Full-Bleed SVG (flex: 1) = 100% Edge-to-Edge */
+        /* 2-Column Poster Layout: Left Sidebar (280px) + Gap (16px) + Right Full-Bleed SVG (flex: 1) */
         .flowchart-layout-wrapper {
             display: flex;
             align-items: flex-start;
             gap: 16px;
             width: 100%;
-            min-width: 1816px;
             margin: 0;
             box-sizing: border-box;
         }
@@ -144,7 +143,7 @@
 
         .diagram-container {
             flex: 1;
-            min-width: 1520px;
+            min-width: 1600px;
             background: var(--container-bg);
             border: 1.5px solid var(--panel-border);
             border-radius: var(--radius-card);
@@ -398,8 +397,8 @@
         svg.flowchart-svg {
             display: block;
             margin: 0;
-            width: 1520px;
-            height: 3380px;
+            width: 100%;
+            height: auto;
         }
 
         /* ============================================================== */
@@ -879,7 +878,7 @@
         <!-- 2. MAIN SVG FLOWCHART CANVAS (100% FULL-BLEED 1520px WIDE)     -->
         <!-- ============================================================== -->
         <main class="diagram-container">
-            <svg class="flowchart-svg" viewBox="0 0 1520 3380" width="1520" height="3380" xmlns="http://www.w3.org/2000/svg">
+            <svg class="flowchart-svg" viewBox="0 0 1600 3380" width="100%" height="3380" xmlns="http://www.w3.org/2000/svg">
                 <defs>
                     <!-- Standard Arrow Markers (Unified 2px stroke matching) -->
                     <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -912,109 +911,109 @@
                     <rect x="0" y="0" width="65" height="32" fill="#1e3a8a" />
                     <text x="32.5" y="20" fill="#ffffff">TUẦN / WK</text>
 
-                    <rect x="65" y="0" width="420" height="32" fill="#0284c7" />
-                    <text x="275" y="15" fill="#ffffff">LUỒNG PHỤ TRỢ: MÔI TRƯỜNG &amp; HẠ TẦNG</text>
-                    <text x="275" y="27" font-size="9" font-weight="500" fill="#e0f2fe">AUXILIARY: ENVIRONMENT &amp; UTILITIES • 环保与市政配套主线</text>
+                    <rect x="65" y="0" width="450" height="32" fill="#0284c7" />
+                    <text x="290" y="15" fill="#ffffff">LUỒNG PHỤ TRỢ: MÔI TRƯỜNG &amp; HẠ TẦNG</text>
+                    <text x="290" y="27" font-size="9" font-weight="500" fill="#e0f2fe">AUXILIARY: ENVIRONMENT &amp; UTILITIES • 环保与市政配套主线</text>
 
-                    <rect x="485" y="0" width="550" height="32" fill="#1e3a8a" />
-                    <text x="760" y="15" fill="#ffffff">LUỒNG CHÍNH: PHÁP LÝ, QUY HOẠCH &amp; DỰ ÁN</text>
-                    <text x="760" y="27" font-size="9" font-weight="500" fill="#bfdbfe">MAIN STREAM: STATUTORY, PLANNING &amp; PERMITS • 核心审批主线</text>
+                    <rect x="515" y="0" width="560" height="32" fill="#1e3a8a" />
+                    <text x="795" y="15" fill="#ffffff">LUỒNG CHÍNH: PHÁP LÝ, QUY HOẠCH &amp; DỰ ÁN</text>
+                    <text x="795" y="27" font-size="9" font-weight="500" fill="#bfdbfe">MAIN STREAM: STATUTORY, PLANNING &amp; PERMITS • 核心审批主线</text>
 
-                    <rect x="1035" y="0" width="485" height="32" fill="#0f766e" />
-                    <text x="1277.5" y="15" fill="#ffffff">LUỒNG KỸ THUẬT: THIẾT KẾ &amp; PCCC</text>
-                    <text x="1277.5" y="27" font-size="9" font-weight="500" fill="#ccfbf1">TECHNICAL: ENGINEERING DESIGN &amp; FIRE SAFETY • 设计与消防主线</text>
+                    <rect x="1075" y="0" width="525" height="32" fill="#0f766e" />
+                    <text x="1337.5" y="15" fill="#ffffff">LUỒNG KỸ THUẬT: THIẾT KẾ &amp; PCCC</text>
+                    <text x="1337.5" y="27" font-size="9" font-weight="500" fill="#ccfbf1">TECHNICAL: ENGINEERING DESIGN &amp; FIRE SAFETY • 设计与消防主线</text>
                 </g>
 
                 <!-- TIMELINE AXIS & HORIZONTAL EXCEL GRIDLINES (W1 TO W50) Full Bleed from x=0 to x=1520 -->
                 <g id="timelineGrid">
                     <text x="35" y="80" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#1e3a8a">W1</text>
-                    <line x1="0" y1="115" x2="1520" y2="115" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="115" x2="1600" y2="115" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="155" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#1e3a8a">W2</text>
-                    <line x1="0" y1="195" x2="1520" y2="195" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="195" x2="1600" y2="195" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="235" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W3</text>
-                    <line x1="0" y1="270" x2="1520" y2="270" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="270" x2="1600" y2="270" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="305" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W4</text>
-                    <line x1="0" y1="340" x2="1520" y2="340" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="340" x2="1600" y2="340" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="375" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W5</text>
-                    <line x1="0" y1="410" x2="1520" y2="410" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="410" x2="1600" y2="410" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="445" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W6</text>
-                    <line x1="0" y1="480" x2="1520" y2="480" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="480" x2="1600" y2="480" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="515" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W7</text>
-                    <line x1="0" y1="550" x2="1520" y2="550" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="550" x2="1600" y2="550" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="585" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W8</text>
-                    <line x1="0" y1="620" x2="1520" y2="620" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="620" x2="1600" y2="620" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="645" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#16a34a">W9</text>
-                    <line x1="0" y1="675" x2="1520" y2="675" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="675" x2="1600" y2="675" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="710" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W10</text>
-                    <line x1="0" y1="740" x2="1520" y2="740" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="740" x2="1600" y2="740" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="770" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#2563eb">W11</text>
-                    <line x1="0" y1="800" x2="1520" y2="800" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="800" x2="1600" y2="800" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="830" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W12</text>
-                    <line x1="0" y1="860" x2="1520" y2="860" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="860" x2="1600" y2="860" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="890" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W13</text>
-                    <line x1="0" y1="920" x2="1520" y2="920" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="920" x2="1600" y2="920" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="950" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#2563eb">W14</text>
-                    <line x1="0" y1="980" x2="1520" y2="980" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="980" x2="1600" y2="980" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1010" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W15</text>
-                    <line x1="0" y1="1040" x2="1520" y2="1040" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1040" x2="1600" y2="1040" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1070" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W16</text>
-                    <line x1="0" y1="1100" x2="1520" y2="1100" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1100" x2="1600" y2="1100" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1130" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W17</text>
-                    <line x1="0" y1="1160" x2="1520" y2="1160" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1160" x2="1600" y2="1160" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1190" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#15803d">W18</text>
-                    <line x1="0" y1="1235" x2="1520" y2="1235" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1235" x2="1600" y2="1235" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1275" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W19</text>
-                    <line x1="0" y1="1310" x2="1520" y2="1310" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1310" x2="1600" y2="1310" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1350" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W20</text>
-                    <line x1="0" y1="1385" x2="1520" y2="1385" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1385" x2="1600" y2="1385" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1425" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W21</text>
-                    <line x1="0" y1="1460" x2="1520" y2="1460" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1460" x2="1600" y2="1460" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1500" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#2563eb">W22</text>
-                    <line x1="0" y1="1540" x2="1520" y2="1540" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1540" x2="1600" y2="1540" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1585" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W23</text>
-                    <line x1="0" y1="1625" x2="1520" y2="1625" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1625" x2="1600" y2="1625" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1675" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W24</text>
-                    <line x1="0" y1="1715" x2="1520" y2="1715" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1715" x2="1600" y2="1715" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1765" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#15803d">W25</text>
-                    <line x1="0" y1="1805" x2="1520" y2="1805" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1805" x2="1600" y2="1805" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1855" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W26</text>
-                    <line x1="0" y1="1895" x2="1520" y2="1895" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1895" x2="1600" y2="1895" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="1945" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W27</text>
-                    <line x1="0" y1="1985" x2="1520" y2="1985" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="1985" x2="1600" y2="1985" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2035" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#b45309">W28</text>
-                    <line x1="0" y1="2080" x2="1520" y2="2080" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2080" x2="1600" y2="2080" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2140" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#15803d">GPXD</text>
-                    <line x1="0" y1="2190" x2="1520" y2="2190" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2190" x2="1600" y2="2190" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2240" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W29</text>
-                    <line x1="0" y1="2280" x2="1520" y2="2280" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2280" x2="1600" y2="2280" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2320" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W30</text>
-                    <line x1="0" y1="2360" x2="1520" y2="2360" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2360" x2="1600" y2="2360" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2400" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W32</text>
-                    <line x1="0" y1="2440" x2="1520" y2="2440" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2440" x2="1600" y2="2440" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2480" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W34</text>
-                    <line x1="0" y1="2520" x2="1520" y2="2520" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2520" x2="1600" y2="2520" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2560" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#475569">W36</text>
-                    <line x1="0" y1="2600" x2="1520" y2="2600" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2600" x2="1600" y2="2600" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2640" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W38</text>
-                    <line x1="0" y1="2680" x2="1520" y2="2680" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2680" x2="1600" y2="2680" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2720" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W40</text>
-                    <line x1="0" y1="2760" x2="1520" y2="2760" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2760" x2="1600" y2="2760" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2800" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W42</text>
-                    <line x1="0" y1="2840" x2="1520" y2="2840" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2840" x2="1600" y2="2840" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2880" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W44</text>
-                    <line x1="0" y1="2920" x2="1520" y2="2920" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2920" x2="1600" y2="2920" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="2960" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W45</text>
-                    <line x1="0" y1="2995" x2="1520" y2="2995" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="2995" x2="1600" y2="2995" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="3035" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#2563eb">W46</text>
-                    <line x1="0" y1="3070" x2="1520" y2="3070" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="3070" x2="1600" y2="3070" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="3110" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W47</text>
-                    <line x1="0" y1="3145" x2="1520" y2="3145" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="3145" x2="1600" y2="3145" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="3185" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#15803d">W48</text>
-                    <line x1="0" y1="3220" x2="1520" y2="3220" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="3220" x2="1600" y2="3220" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="3260" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#475569">W49</text>
-                    <line x1="0" y1="3295" x2="1520" y2="3295" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="3295" x2="1600" y2="3295" stroke="#e2e8f0" stroke-width="0.6" />
                     <text x="35" y="3335" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="800" fill="#047857">W50</text>
-                    <line x1="0" y1="3365" x2="1520" y2="3365" stroke="#e2e8f0" stroke-width="0.6" />
+                    <line x1="0" y1="3365" x2="1600" y2="3365" stroke="#e2e8f0" stroke-width="0.6" />
                 </g>
 
                 <!-- Vertical Lane Dividers (1px) Full Bleed at x=0, 65, 485, 1035, 1520 -->
@@ -1022,14 +1021,14 @@
                 <line x1="65" y1="0" x2="65" y2="3365" stroke="#cbd5e1" stroke-width="1" />
                 <line x1="485" y1="0" x2="485" y2="3365" stroke="#cbd5e1" stroke-width="1" />
                 <line x1="1035" y1="0" x2="1035" y2="3365" stroke="#cbd5e1" stroke-width="1" />
-                <line x1="1520" y1="0" x2="1520" y2="3365" stroke="#cbd5e1" stroke-width="1" />
+                <line x1="1520" y1="0" x2="1600" y2="3365" stroke="#cbd5e1" stroke-width="1" />
 
                 <!-- ============================================================== -->
                 <!-- 3. STAGE 1: KHỞI ĐỘNG & CẤP IRC / ERC / ĐẤT (W1 - W9, 45 NGÀY) -->
                 <!-- ============================================================== -->
 
                 <!-- 1. BẮT ĐẦU DỰ ÁN (y=56..114, h=58) -->
-                <foreignObject x="595" y="56" width="350" height="58">
+                <foreignObject x="620" y="56" width="350" height="58">
                     <div class="card-navy-solid" style="border-radius: 29px; border: none;" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="txt-vi">1. BẮT ĐẦU DỰ ÁN</div>
                         <div class="txt-en">1. PROJECT INITIATION</div>
@@ -1038,10 +1037,10 @@
                 </foreignObject>
 
                 <!-- Arrow Down (2px) -->
-                <line x1="770" y1="114" x2="770" y2="135" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <line x1="795" y1="114" x2="795" y2="135" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
 
                 <!-- 2. NHẬP HỒ SƠ ĐẦU VÀO (y=135..193, h=58) -->
-                <foreignObject x="560" y="135" width="420" height="58">
+                <foreignObject x="585" y="135" width="420" height="58">
                     <div class="card-navy-solid" style="background: #1d4ed8; border-radius: 6px; border: none;" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="txt-vi">2. NHẬP HỒ SƠ ĐẦU VÀO &amp; LẬP DỰ ÁN</div>
                         <div class="txt-en">INPUT DOSSIER PREPARATION &amp; REVIEW</div>
@@ -1050,12 +1049,12 @@
                 </foreignObject>
 
                 <!-- Arrow Down (2px) -->
-                <line x1="770" y1="193" x2="770" y2="220" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <line x1="795" y1="193" x2="795" y2="220" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
 
                 <!-- Decision Diamond 1: Chấp thuận chủ trương đầu tư? (y=220..340, h=120) -->
                 <g class="node-group">
-                    <polygon points="770,220 985,280 770,340 555,280" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)" />
-                    <foreignObject x="590" y="240" width="360" height="80">
+                    <polygon points="795,220 1010,280 795,340 580,280" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)" />
+                    <foreignObject x="615" y="240" width="360" height="80">
                         <div class="decision-node-content" xmlns="http://www.w3.org/1999/xhtml">
                             <div class="txt-vi">Dự án thuộc diện Chấp thuận Chủ trương đầu tư?</div>
                             <div class="txt-en">Subject to In-Principle Investment Approval?</div>
@@ -1065,12 +1064,12 @@
                 </g>
 
                 <!-- Decision 1 Branch RIGHT (Yes) (2px) -->
-                <line x1="970" y1="280" x2="1045" y2="280" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
-                <rect x="970" y="258" width="70" height="18" rx="3" fill="#fef3c7" stroke="#fcd34d" />
-                <text x="1005" y="271" text-anchor="middle" font-size="9" font-weight="700" fill="#b45309">Phải có (Yes / 是)</text>
+                <line x1="1010" y1="280" x2="1085" y2="280" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
+                <rect x="1010" y="258" width="70" height="18" rx="3" fill="#fef3c7" stroke="#fcd34d" />
+                <text x="1045" y="271" text-anchor="middle" font-size="9" font-weight="700" fill="#b45309">Phải có (Yes / 是)</text>
 
                 <!-- Node: Chấp thuận chủ trương ĐT (y=220..338, h=118) -->
-                <foreignObject x="1045" y="220" width="465" height="118">
+                <foreignObject x="1085" y="220" width="505" height="118">
                     <div class="dlegal-card card-amber" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             CHẤP THUẬN CHỦ TRƯƠNG ĐẦU TƯ
@@ -1088,19 +1087,19 @@
                 </foreignObject>
 
                 <!-- Route directly into BƯỚC 1 at y=535 with Trilingual Badge (2px) -->
-                <path d="M 1277.5 338 L 1277.5 535 L 1025 535" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow-amber)" />
-                <rect x="1060" y="523" width="220" height="24" rx="4" fill="#fef3c7" stroke="#f59e0b" />
-                <text x="1170" y="539" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b45309">
+                <path d="M 1337.5 338 L 1337.5 535 L 1065 535" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow-amber)" />
+                <rect x="1110" y="523" width="220" height="24" rx="4" fill="#fef3c7" stroke="#f59e0b" />
+                <text x="1220" y="539" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b45309">
                     Chuyển sang Cấp IRC • To Step 1 • 转入步骤一
                 </text>
 
                 <!-- Decision 1 Branch DOWN (No) directly to Step 1 (2px) -->
-                <line x1="770" y1="340" x2="770" y2="420" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
-                <rect x="780" y="365" width="80" height="18" rx="3" fill="#eff6ff" stroke="#bfdbfe" />
-                <text x="820" y="378" text-anchor="middle" font-size="9" font-weight="700" fill="#1e40af">Không (No / 否)</text>
+                <line x1="795" y1="340" x2="795" y2="420" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <rect x="805" y="365" width="80" height="18" rx="3" fill="#eff6ff" stroke="#bfdbfe" />
+                <text x="845" y="378" text-anchor="middle" font-size="9" font-weight="700" fill="#1e40af">Không (No / 否)</text>
 
                 <!-- Step 1 Main Block: GIAI ĐOẠN 01 (y=420..654, h=234) -->
-                <foreignObject x="495" y="420" width="530" height="234">
+                <foreignObject x="525" y="420" width="540" height="234">
                     <div class="dlegal-card card-green" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             BƯỚC 1: CẤP GIẤY CHỨNG NHẬN ĐẦU TƯ (IRC), ERC &amp; ĐẤT ĐAI (45 NGÀY)
@@ -1132,17 +1131,17 @@
                 <!-- ============================================================== -->
 
                 <!-- Main split bar from Step 1 (y=654..680) (2px) -->
-                <line x1="770" y1="654" x2="770" y2="680" stroke="#2563eb" stroke-width="2" />
-                <path d="M 275 680 L 1277.5 680" fill="none" stroke="#2563eb" stroke-width="2" />
+                <line x1="795" y1="654" x2="795" y2="680" stroke="#2563eb" stroke-width="2" />
+                <path d="M 290 680 L 1337.5 680" fill="none" stroke="#2563eb" stroke-width="2" />
                 
-                <line x1="275" y1="680" x2="275" y2="710" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)" />
-                <line x1="770" y1="680" x2="770" y2="710" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
-                <line x1="1277.5" y1="680" x2="1277.5" y2="710" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <line x1="290" y1="680" x2="290" y2="710" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <line x1="795" y1="680" x2="795" y2="710" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <line x1="1337.5" y1="680" x2="1337.5" y2="710" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-blue)" />
 
                 <!-- -------------------------------------------------------------- -->
                 <!-- 4.1 LUỒNG PHẢI: KHẢO SÁT & THIẾT KẾ CƠ SỞ (W13 - W17) (h=218)  -->
                 <!-- -------------------------------------------------------------- -->
-                <foreignObject x="1045" y="710" width="465" height="218">
+                <foreignObject x="1085" y="710" width="505" height="218">
                     <div class="dlegal-card card-teal" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             KHỞI ĐỘNG THIẾT KẾ CƠ SỞ (TKCS) &amp; KHẢO SÁT (W13+)
@@ -1170,7 +1169,7 @@
                 </foreignObject>
 
                 <!-- Arrow from TKCS into Step 5 (2px) -->
-                <path d="M 1277.5 928 L 1277.5 1380 L 1025 1380" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <path d="M 1337.5 928 L 1337.5 1380 L 1065 1380" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-blue)" />
 
                 <!-- -------------------------------------------------------------- -->
                 <!-- 4.2 LUỒNG GIỮA: BƯỚC 2 - QUY HOẠCH XÂY DỰNG (45 NGÀY / W10-W18)-->
@@ -1179,7 +1178,7 @@
                 <!-- Decision Diamond 2: HÌNH THỨC QUY HOẠCH (TMB HAY QH 1/500)? (y=710..820, h=110) -->
                 <g class="node-group">
                     <polygon points="770,710 970,765 770,820 570,765" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)" />
-                    <foreignObject x="590" y="725" width="360" height="80">
+                    <foreignObject x="615" y="725" width="360" height="80">
                         <div class="decision-node-content" xmlns="http://www.w3.org/1999/xhtml">
                             <div class="txt-vi">HÌNH THỨC QUY HOẠCH (TMB HAY QH 1/500)?</div>
                             <div class="txt-en">PLANNING FORM: MASTER LAYOUT PLAN OR 1/500 PLAN?</div>
@@ -1189,16 +1188,16 @@
                 </g>
 
                 <!-- Symmetrical Tree Branch from Bottom Vertex of Decision 2 (2px) -->
-                <line x1="770" y1="820" x2="770" y2="840" stroke="#f59e0b" stroke-width="2" />
-                <path d="M 617.5 840 L 912.5 840" fill="none" stroke="#f59e0b" stroke-width="2" />
+                <line x1="795" y1="820" x2="795" y2="840" stroke="#f59e0b" stroke-width="2" />
+                <path d="M 657.5 840 L 932.5 840" fill="none" stroke="#f59e0b" stroke-width="2" />
                 
                 <!-- Branch Left Down to Option 1 (2px) -->
-                <line x1="617.5" y1="840" x2="617.5" y2="865" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
-                <rect x="525" y="829" width="185" height="22" rx="3" fill="#fef3c7" stroke="#fcd34d" />
-                <text x="617.5" y="844" text-anchor="middle" font-size="9" font-weight="700" fill="#b45309">Trong KCN &lt; 10 ha (TMB/总图)</text>
+                <line x1="657.5" y1="840" x2="657.5" y2="865" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
+                <rect x="565" y="829" width="185" height="22" rx="3" fill="#fef3c7" stroke="#fcd34d" />
+                <text x="657.5" y="844" text-anchor="middle" font-size="9" font-weight="700" fill="#b45309">Trong KCN &lt; 10 ha (TMB/总图)</text>
 
                 <!-- Option 1: QH Tổng Mặt Bằng (h=248, y=865..1113) -->
-                <foreignObject x="495" y="865" width="260" height="248">
+                <foreignObject x="525" y="865" width="265" height="248">
                     <div class="dlegal-card card-amber" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             LỰA CHỌN 1: QH TỔNG MẶT BẰNG
@@ -1226,12 +1225,12 @@
                 </foreignObject>
 
                 <!-- Branch Right Down to Option 2 (h=248, y=865..1113) -->
-                <line x1="912.5" y1="840" x2="912.5" y2="865" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
-                <rect x="820" y="829" width="185" height="22" rx="3" fill="#fef3c7" stroke="#fcd34d" />
-                <text x="912.5" y="844" text-anchor="middle" font-size="9" font-weight="700" fill="#b45309">Trong KCN ≥ 10 ha / Ngoài KCN</text>
+                <line x1="932.5" y1="840" x2="932.5" y2="865" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
+                <rect x="840" y="829" width="185" height="22" rx="3" fill="#fef3c7" stroke="#fcd34d" />
+                <text x="932.5" y="844" text-anchor="middle" font-size="9" font-weight="700" fill="#b45309">Trong KCN ≥ 10 ha / Ngoài KCN</text>
 
                 <!-- Option 2: QH Chi Tiết 1/500 (h=248, y=865..1113) -->
-                <foreignObject x="765" y="865" width="260" height="248">
+                <foreignObject x="800" y="865" width="265" height="248">
                     <div class="dlegal-card card-amber" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             LỰA CHỌN 2: QH CHI TIẾT 1/500
@@ -1259,12 +1258,12 @@
                 </foreignObject>
 
                 <!-- Merge Planning Branches into Milestone (2px) -->
-                <path d="M 617.5 1113 L 617.5 1135 L 770 1135" fill="none" stroke="#f59e0b" stroke-width="2" />
-                <path d="M 912.5 1113 L 912.5 1135 L 770 1135" fill="none" stroke="#f59e0b" stroke-width="2" />
-                <line x1="770" y1="1135" x2="770" y2="1160" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
+                <path d="M 657.5 1113 L 657.5 1135 L 795 1135" fill="none" stroke="#f59e0b" stroke-width="2" />
+                <path d="M 932.5 1113 L 932.5 1135 L 795 1135" fill="none" stroke="#f59e0b" stroke-width="2" />
+                <line x1="795" y1="1135" x2="795" y2="1160" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
 
                 <!-- Milestone: Phê duyệt TMB / QH 1/500 (y=1160..1240, h=80) -->
-                <foreignObject x="495" y="1160" width="530" height="80">
+                <foreignObject x="525" y="1160" width="540" height="80">
                     <div class="card-milestone" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="m-title">KẾT QUẢ BƯỚC 2: PHÊ DUYỆT TMB / QH CHI TIẾT 1/500</div>
                         <div class="txt-en">STEP 2 RESULT: MASTER LAYOUT / 1/500 DETAILED PLAN APPROVAL</div>
@@ -1278,7 +1277,7 @@
                 <!-- -------------------------------------------------------------- -->
 
                 <!-- Step 3: Thỏa thuận Đấu nối Hạ tầng kỹ thuật (y=710..878, h=168) -->
-                <foreignObject x="75" y="710" width="400" height="168">
+                <foreignObject x="75" y="710" width="430" height="168">
                     <div class="dlegal-card card-blue" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             BƯỚC 3: THỎA THUẬN ĐẤU NỐI HẠ TẦNG (30 NGÀY)
@@ -1317,7 +1316,7 @@
 
                 <!-- Branch A: ĐTM (y=1050..1282, h=232, w=126, 2px) -->
                 <path d="M 105 965 L 78 965 L 78 1050" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
-                <foreignObject x="75" y="1050" width="128" height="232">
+                <foreignObject x="75" y="1050" width="136" height="232">
                     <div class="dlegal-card card-amber" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header" style="padding: 5px 8px;">
                             1. BÁO CÁO ĐTM
@@ -1340,8 +1339,8 @@
                 </foreignObject>
 
                 <!-- Branch B: GPMT (y=1050..1282, h=232, w=126, 2px) -->
-                <line x1="275" y1="1025" x2="275" y2="1050" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
-                <foreignObject x="211" y="1050" width="128" height="232">
+                <line x1="290" y1="1025" x2="290" y2="1050" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
+                <foreignObject x="222" y="1050" width="136" height="232">
                     <div class="dlegal-card card-amber" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header" style="padding: 5px 8px;">
                             2. GPMT
@@ -1364,8 +1363,8 @@
                 </foreignObject>
 
                 <!-- Branch C: ĐKMT (y=1050..1282, h=232, w=126, 2px) -->
-                <path d="M 455 965 L 411 965 L 411 1050" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
-                <foreignObject x="347" y="1050" width="128" height="232">
+                <path d="M 480 965 L 437 965 L 437 1050" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
+                <foreignObject x="369" y="1050" width="136" height="232">
                     <div class="dlegal-card card-amber" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header" style="padding: 5px 8px;">
                             3. ĐĂNG KÝ MT
@@ -1388,12 +1387,12 @@
                 </foreignObject>
 
                 <!-- Merge Environment Branches into Milestone (2px) -->
-                <path d="M 139 1282 L 139 1305 L 275 1305" fill="none" stroke="#f59e0b" stroke-width="2" />
-                <path d="M 411 1282 L 411 1305 L 275 1305" fill="none" stroke="#f59e0b" stroke-width="2" />
-                <line x1="275" y1="1305" x2="275" y2="1330" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
+                <path d="M 143 1282 L 143 1305 L 290 1305" fill="none" stroke="#f59e0b" stroke-width="2" />
+                <path d="M 437 1282 L 437 1305 L 290 1305" fill="none" stroke="#f59e0b" stroke-width="2" />
+                <line x1="290" y1="1305" x2="290" y2="1330" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
 
                 <!-- Milestone: Quyết định ĐTM / Giấy phép MT (y=1330..1410, h=80) -->
-                <foreignObject x="75" y="1330" width="400" height="80">
+                <foreignObject x="75" y="1330" width="430" height="80">
                     <div class="card-milestone" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="m-title">KẾT QUẢ BƯỚC 4: HOÀN TẤT PHÁP LÝ MÔI TRƯỜNG</div>
                         <div class="txt-en">STEP 4 RESULT: ENVIRONMENTAL CLEARANCE &amp; PERMITS</div>
@@ -1403,9 +1402,9 @@
                 </foreignObject>
 
                 <!-- Cross-Stage Connection: Step 4 Environment Milestone directly feeds into Step 8 Construction Permit (2px dashed) -->
-                <path d="M 275 1410 L 275 2317 L 495 2317" fill="none" stroke="#16a34a" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow-green)" />
-                <rect x="125" y="1820" width="300" height="26" rx="4" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2" />
-                <text x="275" y="1837" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">
+                <path d="M 290 1410 L 290 2317 L 525 2317" fill="none" stroke="#16a34a" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow-green)" />
+                <rect x="140" y="1820" width="300" height="26" rx="4" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2" />
+                <text x="290" y="1837" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">
                     Hồ sơ Môi trường nộp xin cấp GPXD (Bước 8) • Env Dossier
                 </text>
 
@@ -1414,10 +1413,10 @@
                 <!-- ============================================================== -->
 
                 <!-- Direct Connector from Step 2 Milestone (y=1240) into Step 5 (y=1280) (2px) -->
-                <line x1="770" y1="1240" x2="770" y2="1280" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <line x1="795" y1="1240" x2="795" y2="1280" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
 
                 <!-- Step 5 Main Block: BCNCKT & THẨM ĐỊNH DỰ ÁN (h=226, y=1280..1506) -->
-                <foreignObject x="495" y="1280" width="530" height="226">
+                <foreignObject x="525" y="1280" width="540" height="226">
                     <div class="dlegal-card card-blue" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             BƯỚC 5: LẬP BCNCKT, THIẾT KẾ CƠ SỞ &amp; THẨM ĐỊNH DỰ ÁN (35 NGÀY)
@@ -1448,7 +1447,7 @@
                 <line x1="770" y1="1506" x2="770" y2="1535" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
 
                 <!-- Milestone: Phê duyệt Dự án ĐTXD (y=1535..1615, h=80) -->
-                <foreignObject x="495" y="1535" width="530" height="80">
+                <foreignObject x="525" y="1535" width="540" height="80">
                     <div class="card-milestone" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="m-title">KẾT QUẢ BƯỚC 5: PHÊ DUYỆT DỰ ÁN ĐẦU TƯ XÂY DỰNG</div>
                         <div class="txt-en">STEP 5 RESULT: FEASIBILITY STUDY &amp; PROJECT APPROVAL DECISION</div>
@@ -1462,14 +1461,14 @@
                 <!-- ============================================================== -->
 
                 <!-- Split from Step 5 Milestone into Parallel Streams (Design & Fire Safety) (2px) -->
-                <line x1="770" y1="1615" x2="770" y2="1645" stroke="#2563eb" stroke-width="2" />
-                <path d="M 760 1645 L 1277.5 1645" fill="none" stroke="#2563eb" stroke-width="2" />
+                <line x1="795" y1="1615" x2="795" y2="1645" stroke="#2563eb" stroke-width="2" />
+                <path d="M 795 1645 L 1337.5 1645" fill="none" stroke="#2563eb" stroke-width="2" />
                 
-                <line x1="1277.5" y1="1645" x2="1277.5" y2="1675" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)" />
-                <line x1="770" y1="1645" x2="770" y2="1675" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <line x1="1337.5" y1="1645" x2="1337.5" y2="1675" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)" />
+                <line x1="795" y1="1645" x2="795" y2="1675" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
 
                 <!-- 6.1 LUỒNG PHẢI: BƯỚC 7 - THẨM ĐỊNH THIẾT KẾ VỀ PCCC (NĐ 105/2025 & Luật PCCC 55/2024: h=235, y=1675..1910) -->
-                <foreignObject x="1045" y="1675" width="465" height="235">
+                <foreignObject x="1085" y="1675" width="505" height="235">
                     <div class="dlegal-card card-red" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             BƯỚC 7: THẨM ĐỊNH THIẾT KẾ VỀ PCCC (6 - 10 NGÀY)
@@ -1497,10 +1496,10 @@
                 </foreignObject>
 
                 <!-- Arrow Down to Milestone Fire Safety (2px) -->
-                <line x1="1277.5" y1="1910" x2="1277.5" y2="1938" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
+                <line x1="1337.5" y1="1910" x2="1337.5" y2="1938" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
 
                 <!-- Milestone: VB thẩm định thiết kế về PCCC (y=1938..2018, h=80) -->
-                <foreignObject x="1045" y="1938" width="465" height="80">
+                <foreignObject x="1085" y="1938" width="505" height="80">
                     <div class="card-milestone" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="m-title">KẾT QUẢ BƯỚC 7: VB THẨM ĐỊNH THIẾT KẾ VỀ PCCC</div>
                         <div class="txt-en">STEP 7 RESULT: FIRE SAFETY DESIGN APPRAISAL DOCUMENT</div>
@@ -1510,7 +1509,7 @@
                 </foreignObject>
 
                 <!-- 6.2 LUỒNG GIỮA: BƯỚC 6 - THIẾT KẾ SAU PHÊ DUYỆT (Snug Red Line: h=235, y=1675..1910) -->
-                <foreignObject x="495" y="1675" width="530" height="235">
+                <foreignObject x="525" y="1675" width="540" height="235">
                     <div class="dlegal-card card-blue" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             BƯỚC 6: THIẾT KẾ XÂY DỰNG SAU PHÊ DUYỆT DỰ ÁN (30 NGÀY)
@@ -1538,10 +1537,10 @@
                 </foreignObject>
 
                 <!-- Arrow Down to Milestone Step 6 (2px) -->
-                <line x1="770" y1="1910" x2="770" y2="1938" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
+                <line x1="795" y1="1910" x2="795" y2="1938" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
 
                 <!-- Milestone: Quyết định Phê duyệt TKXD triển khai (y=1938..2018, h=80) -->
-                <foreignObject x="495" y="1938" width="530" height="80">
+                <foreignObject x="525" y="1938" width="540" height="80">
                     <div class="card-milestone" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="m-title">KẾT QUẢ BƯỚC 6: PHÊ DUYỆT THIẾT KẾ BẢN VẼ THI CÔNG</div>
                         <div class="txt-en">STEP 6 RESULT: DETAILED CONSTRUCTION DRAWINGS APPROVAL</div>
@@ -1555,14 +1554,14 @@
                 <!-- ============================================================== -->
 
                 <!-- Connectors into Decision 4 from Design (Step 6) and Fire Safety (Step 7) (2px) -->
-                <line x1="770" y1="2018" x2="770" y2="2048" stroke="#2563eb" stroke-width="2" />
-                <path d="M 1277.5 2018 L 1277.5 2048 L 760 2048" fill="none" stroke="#2563eb" stroke-width="2" />
-                <line x1="770" y1="2048" x2="770" y2="2078" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <line x1="795" y1="2018" x2="795" y2="2048" stroke="#2563eb" stroke-width="2" />
+                <path d="M 1337.5 2018 L 1337.5 2048 L 795 2048" fill="none" stroke="#2563eb" stroke-width="2" />
+                <line x1="795" y1="2048" x2="795" y2="2078" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
 
                 <!-- Decision Diamond 4: Miễn GPXD hay Phải cấp GPXD? (y=2078..2198, h=120) -->
                 <g class="node-group">
-                    <polygon points="770,2078 985,2138 770,2198 555,2138" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)" />
-                    <foreignObject x="590" y="2098" width="360" height="80">
+                    <polygon points="795,2078 1010,2138 795,2198 580,2138" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)" />
+                    <foreignObject x="615" y="2098" width="360" height="80">
                         <div class="decision-node-content" xmlns="http://www.w3.org/1999/xhtml">
                             <div class="txt-vi">Dự án thuộc diện Miễn GPXD hay Phải cấp GPXD?</div>
                             <div class="txt-en">Construction Permit Exemption or Required?</div>
@@ -1572,12 +1571,12 @@
                 </g>
 
                 <!-- Branch Right: Miễn GPXD -> GỬI THÔNG BÁO KHỞI CÔNG (2px) -->
-                <line x1="970" y1="2138" x2="1045" y2="2138" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
-                <rect x="970" y="2116" width="70" height="18" rx="3" fill="#fef3c7" stroke="#fcd34d" />
-                <text x="1005" y="2129" text-anchor="middle" font-size="8.5" font-weight="700" fill="#b45309">Miễn GPXD (免办)</text>
+                <line x1="1010" y1="2138" x2="1085" y2="2138" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
+                <rect x="1010" y="2116" width="70" height="18" rx="3" fill="#fef3c7" stroke="#fcd34d" />
+                <text x="1045" y="2129" text-anchor="middle" font-size="8.5" font-weight="700" fill="#b45309">Miễn GPXD (免办)</text>
 
                 <!-- GỬI THÔNG BÁO KHỞI CÔNG (y=2078..2196, h=118) -->
-                <foreignObject x="1045" y="2078" width="465" height="118">
+                <foreignObject x="1085" y="2078" width="505" height="118">
                     <div class="dlegal-card card-amber" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             GỬI THÔNG BÁO KHỞI CÔNG (MIỄN GPXD)
@@ -1595,8 +1594,8 @@
                 </foreignObject>
 
                 <!-- Direct amber path from Commencement Notice straight down into Step 9 (2px) -->
-                <path d="M 1277.5 2196 L 1277.5 2645 L 1025 2645" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
-                <g transform="translate(1277.5, 2420) rotate(-90)">
+                <path d="M 1337.5 2196 L 1337.5 2645 L 1065 2645" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
+                <g transform="translate(1337.5, 2420) rotate(-90)">
                     <rect x="-120" y="-12" width="240" height="24" rx="4" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2" />
                     <text x="0" y="4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b45309">
                         Miễn GPXD vào thẳng Thi công • Exempt • 免证施工
@@ -1604,12 +1603,12 @@
                 </g>
 
                 <!-- Branch Down: Phải cấp GPXD (2px) -->
-                <line x1="770" y1="2198" x2="770" y2="2228" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
-                <rect x="780" y="2201" width="90" height="18" rx="3" fill="#eff6ff" stroke="#bfdbfe" />
-                <text x="825" y="2214" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e40af">Phải cấp GPXD (申办)</text>
+                <line x1="795" y1="2198" x2="795" y2="2228" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <rect x="805" y="2201" width="90" height="18" rx="3" fill="#eff6ff" stroke="#bfdbfe" />
+                <text x="850" y="2214" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e40af">Phải cấp GPXD (申办)</text>
 
                 <!-- Step 8 Block: Nộp đơn & Thẩm định Cấp GPXD (y=2228..2406, h=178) -->
-                <foreignObject x="495" y="2228" width="530" height="178">
+                <foreignObject x="525" y="2228" width="540" height="178">
                     <div class="dlegal-card card-blue" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             BƯỚC 8: NỘP HỒ SƠ &amp; CẤP GIẤY PHÉP XÂY DỰNG (10 NGÀY)
@@ -1632,10 +1631,10 @@
                 </foreignObject>
 
                 <!-- Clear Arrow to Construction Permit Milestone (Starts right from bottom border y1=2406) -->
-                <line x1="770" y1="2406" x2="770" y2="2436" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
+                <line x1="795" y1="2406" x2="795" y2="2436" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
 
                 <!-- BIG MILESTONE: GIẤY PHÉP XÂY DỰNG (CONSTRUCTION PERMIT) (y=2436..2524, h=88) -->
-                <foreignObject x="495" y="2436" width="530" height="88">
+                <foreignObject x="525" y="2436" width="540" height="88">
                     <div class="card-permit-milestone" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="permit-check-icon">✓</div>
                         <div style="flex-grow: 1;">
@@ -1652,10 +1651,10 @@
                 <!-- ============================================================== -->
 
                 <!-- Clear Arrow Down from GPXD into Construction (y=2524..2556) (2px) -->
-                <line x1="770" y1="2524" x2="770" y2="2556" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <line x1="795" y1="2524" x2="795" y2="2556" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
 
                 <!-- Step 9: Thi công xây dựng công trình (y=2556..2734, h=178) -->
-                <foreignObject x="495" y="2556" width="530" height="178">
+                <foreignObject x="525" y="2556" width="540" height="178">
                     <div class="dlegal-card card-slate" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             BƯỚC 9: KHỞI CÔNG &amp; THI CÔNG XÂY DỰNG CÔNG TRÌNH (W29 - W44)
@@ -1678,10 +1677,10 @@
                 </foreignObject>
 
                 <!-- Clear Arrow Down to Acceptance Process (y=2734..2762) (2px) -->
-                <line x1="770" y1="2734" x2="770" y2="2762" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <line x1="795" y1="2734" x2="795" y2="2762" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
 
                 <!-- Step 10: Nghiệm thu hoàn thành 3 thành phần (y=2762..2980, h=218) -->
-                <foreignObject x="495" y="2762" width="530" height="218">
+                <foreignObject x="525" y="2762" width="540" height="218">
                     <div class="dlegal-card card-blue" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header">
                             BƯỚC 10: NGHIỆM THU HOÀN THÀNH, PCCC &amp; MÔI TRƯỜNG (W45 - W48)
@@ -1709,12 +1708,12 @@
                 </foreignObject>
 
                 <!-- Arrow Down to Acceptance Decision (y=2980..3010) (2px) -->
-                <line x1="770" y1="2980" x2="770" y2="3010" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
+                <line x1="795" y1="2980" x2="795" y2="3010" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)" />
 
                 <!-- Decision Diamond 5: Đủ điều kiện nghiệm thu hoàn thành? (y=3010..3130, h=120) -->
                 <g class="node-group">
-                    <polygon points="770,3010 995,3070 770,3130 545,3070" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)" />
-                    <foreignObject x="570" y="3030" width="400" height="80">
+                    <polygon points="795,3010 1020,3070 795,3130 570,3070" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)" />
+                    <foreignObject x="595" y="3030" width="400" height="80">
                         <div class="decision-node-content" xmlns="http://www.w3.org/1999/xhtml">
                             <div class="txt-vi">ĐỦ ĐIỀU KIỆN NGHIỆM THU HOÀN THÀNH CÔNG TRÌNH?</div>
                             <div class="txt-en">MEET STATUTORY COMPLETION ACCEPTANCE REQUIREMENTS?</div>
@@ -1724,12 +1723,12 @@
                 </g>
 
                 <!-- Branch Right: Không đạt -> KHẮC PHỤC / RE-DO (2px) -->
-                <line x1="970" y1="3070" x2="1045" y2="3070" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)" />
-                <rect x="970" y="3048" width="70" height="18" rx="3" fill="#fef2f2" stroke="#fecaca" />
-                <text x="1005" y="3061" text-anchor="middle" font-size="9" font-weight="700" fill="#b91c1c">Không đạt (Re-do)</text>
+                <line x1="1010" y1="3070" x2="1085" y2="3070" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)" />
+                <rect x="1010" y="3048" width="70" height="18" rx="3" fill="#fef2f2" stroke="#fecaca" />
+                <text x="1045" y="3061" text-anchor="middle" font-size="9" font-weight="700" fill="#b91c1c">Không đạt (Re-do)</text>
 
                 <!-- Card: Khắc phục tồn tại (y=3010..3128, h=118) -->
-                <foreignObject x="1045" y="3010" width="465" height="118">
+                <foreignObject x="1085" y="3010" width="505" height="118">
                     <div class="dlegal-card card-red" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="dlegal-card-header" style="background: #b91c1c;">
                             KHẮC PHỤC TỒN TẠI / RE-DO
@@ -1747,15 +1746,15 @@
                 </foreignObject>
 
                 <!-- Re-inspection Loop Line back to Step 10 (2px) -->
-                <path d="M 1277.5 3010 L 1277.5 2872 L 1025 2872" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow-red)" />
+                <path d="M 1337.5 3010 L 1337.5 2872 L 1065 2872" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow-red)" />
 
                 <!-- Branch Down: Đạt điều kiện -> BƯỚC 11 (y=3130..3160) (2px) -->
-                <line x1="770" y1="3130" x2="770" y2="3160" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
-                <rect x="780" y="3138" width="75" height="18" rx="3" fill="#f0fdf4" stroke="#bbf7d0" />
-                <text x="817.5" y="3151" text-anchor="middle" font-size="9" font-weight="700" fill="#15803d">Đạt (Pass / 合格)</text>
+                <line x1="795" y1="3130" x2="795" y2="3160" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
+                <rect x="805" y="3138" width="75" height="18" rx="3" fill="#f0fdf4" stroke="#bbf7d0" />
+                <text x="842.5" y="3151" text-anchor="middle" font-size="9" font-weight="700" fill="#15803d">Đạt (Pass / 合格)</text>
 
                 <!-- Step 11: Đăng ký cấp Sổ hồng tài sản (y=3160..3225, h=65) -->
-                <foreignObject x="525" y="3160" width="490" height="65">
+                <foreignObject x="550" y="3160" width="490" height="65">
                     <div class="card-navy-solid" style="background: #1e3a8a; border: none;" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="txt-vi">BƯỚC 11: ĐĂNG KÝ CẤP SỔ HỒNG TÀI SẢN (PINK BOOK)</div>
                         <div class="txt-en">STEP 11: ASSET OWNERSHIP REGISTRATION (PINK BOOK / TITLE DEED)</div>
@@ -1764,10 +1763,10 @@
                 </foreignObject>
 
                 <!-- Arrow Down to Step 12 (y=3225..3255) (2px) -->
-                <line x1="770" y1="3225" x2="770" y2="3255" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
+                <line x1="795" y1="3225" x2="795" y2="3255" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)" />
 
                 <!-- Step 12: Bàn giao & Vận hành thương mại (y=3255..3320, h=65) -->
-                <foreignObject x="540" y="3255" width="460" height="65">
+                <foreignObject x="565" y="3255" width="460" height="65">
                     <div class="card-navy-solid" style="background: #1e3a8a; border-radius: 28px; border: none;" xmlns="http://www.w3.org/1999/xhtml">
                         <div class="txt-vi">
                             BƯỚC 12: BÀN GIAO &amp; ĐƯA VÀO VẬN HÀNH THƯƠNG MẠI
