@@ -1023,7 +1023,7 @@
             font: inherit;
         }
 
-        .tracker-create-field > span,
+        .tracker-create-field > span:not(.industrial-zone-autocomplete),
         .project-detail-section-title {
             color: var(--text-secondary);
             font-size: var(--font-size-label);
@@ -5552,7 +5552,7 @@
             grid-column: 1 / -1;
         }
 
-        .project-edit-field > span {
+        .project-edit-field > span:not(.industrial-zone-autocomplete) {
             color: var(--text-secondary);
             font-size: var(--font-size-label);
             font-weight: var(--font-weight-bold);
@@ -7086,9 +7086,13 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
     text-transform: none;
 }
 
-.project-edit-field > .industrial-zone-autocomplete {
+.project-edit-field > .industrial-zone-autocomplete,
+.tracker-create-field > .industrial-zone-autocomplete,
+.industrial-zone-autocomplete input {
     color: inherit;
-    letter-spacing: 0;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: var(--tracking-normal);
     text-transform: none;
 }
 

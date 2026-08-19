@@ -147,6 +147,8 @@ Không ghi secret vào repo. Danh sách tên biến nằm trong `.env.example`.
 
 ## 7. Các thay đổi gần đây
 
+- 19/08/2026: sửa lỗi kế thừa kiểu chữ ở ô nhập **Khu công nghiệp** (`.industrial-zone-autocomplete` trong `assets/css/10-tracker.css`): loại trừ `.industrial-zone-autocomplete` khỏi selector nhãn trường `.project-edit-field > span` và `.tracker-create-field > span`, thiết lập rõ `font-weight: var(--font-weight-regular)` (400) và `font-size: var(--font-size-base)` (14px) cho ô nhập KCN trong popup Chỉnh sửa / Khởi tạo dự án để văn bản không bị in đậm nhầm như nhãn tiêu đề. Cache-buster: `10-tracker.css?v=20260819-02`.
+
 - 19/08/2026: chuẩn hóa typography bảng **Danh sách đầu việc** (`.pwi-work-table` trong `assets/css/90-project-workflow.css`): nâng cỡ chữ **Tiêu đề các cột trong Header `<thead>`** (`STT`, `Đầu việc`, `Người phụ trách`, `Trạng thái`, `Revision`, `Deadline`, `Check-in`) và **Cột Số thứ tự STT** từ `11px` (`--font-size-xs`) lên **`12px`** (`--font-size-sm`), giữ nguyên độ đậm **Bold 700** (`--font-weight-bold`). Cache-buster: `90-project-workflow.css?v=20260819-03`.
 
 - 19/08/2026: tối ưu hóa giao diện Dark Mode cho **Sơ đồ khối quy trình pháp lý đầu tư (Flowchart)**: làm mờ nhẹ các đường gióng ngang (`#timelineGrid line`) và đường phân chia làn dọc (`.lane-divider`) từ màu trắng cứng `#e2e8f0`/`#cbd5e1` sang lớp mờ bán trong suốt `rgba(255, 255, 255, 0.08)` / `rgba(255, 255, 255, 0.12)`, giúp giao diện tối dịu mắt, tinh tế và không bị chói line. Đồng thời đồng bộ màu sắc nhãn tuần, khối điều kiện rẽ nhánh và thẻ mốc son trên nền tối.
