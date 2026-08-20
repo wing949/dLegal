@@ -2218,15 +2218,12 @@ body.internal-directory-drawer-open {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--accent-blue);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
     cursor: pointer;
     user-select: none;
 }
 
 .internal-directory-file-picker-btn:hover {
-    text-decoration: underline;
+    text-decoration: none;
 }
 
 .internal-directory-file-picker-btn input[type="file"] {

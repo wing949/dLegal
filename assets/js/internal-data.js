@@ -2491,7 +2491,7 @@ function createInternalOrganizationDrawer() {
                                 <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
                                 <span id="internalOrganizationAttachmentCountText">0 tệp đính kèm</span>
                             </div>
-                            <label class="internal-directory-file-picker-btn" data-org-editable>
+                            <label class="internal-directory-btn internal-directory-btn--outline internal-directory-file-picker-btn" data-org-editable>
                                 <i class="fa-solid fa-plus" aria-hidden="true"></i> <span>Thêm tài liệu</span>
                                 <input type="file" id="internalOrganizationAttachmentInput" multiple
                                     accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.zip,.dwg,.dxf" data-org-editable>
