@@ -1304,11 +1304,18 @@
     color: var(--text-primary);
 }
 
-/* Section divider inside drawer */
+/* Section header inside drawer (compact strip with top and bottom 1px line) */
+.internal-iz-drawer .iz-section-header {
+    border-top: 1px solid var(--panel-border);
+    border-bottom: 1px solid var(--panel-border);
+    padding: 6px 0;
+    margin: 2px 0;
+    width: 100%;
+}
 .internal-iz-drawer .iz-section-divider {
     height: 1px;
     background: var(--panel-border);
-    margin: var(--space-1) 0;
+    margin: 0;
     border: none;
     width: 100%;
 }
@@ -1319,7 +1326,7 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     margin: 0;
-    padding: var(--space-1) 0;
+    line-height: 1.2;
 }
 
 /* Document items inside drawer (flat, aligned perfectly with outer form) */
@@ -1530,6 +1537,11 @@
     gap: var(--space-1);
     padding: var(--space-2) 0;
     border-top: 1px solid var(--panel-border);
+}
+
+.internal-iz-drawer .iz-related-section:first-of-type {
+    border-top: none;
+    padding-top: 0;
 }
 
 .internal-iz-drawer .iz-related-section__head {

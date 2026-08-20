@@ -1195,8 +1195,9 @@ function renderInternalIndustrialZoneRelatedContent(drawer, zone) {
     const attachments = getIndustrialZoneRegulationResources(zone.id);
     container.hidden = false;
     container.innerHTML = `
-        <hr class="iz-section-divider" aria-hidden="true">
-        <h4 class="iz-section-title">Thông tin liên quan</h4>
+        <div class="iz-section-header">
+            <h4 class="iz-section-title">Thông tin liên quan</h4>
+        </div>
         <section class="iz-related-section" aria-labelledby="internalIndustrialZoneProjectsTitle">
             <div class="iz-related-section__head">
                 <h5 class="iz-related-section__title" id="internalIndustrialZoneProjectsTitle">
@@ -1417,9 +1418,9 @@ function createInternalIndustrialZoneDialog() {
                     </div>
                 </div>
 
-                <hr class="iz-section-divider" aria-hidden="true">
-                <h4 class="iz-section-title">Hồ sơ &amp; Tài liệu quy hoạch</h4>
-                <hr class="iz-section-divider" aria-hidden="true">
+                <div class="iz-section-header">
+                    <h4 class="iz-section-title">Hồ sơ &amp; Tài liệu quy hoạch</h4>
+                </div>
 
                 <div class="iz-doc-list" id="internalIndustrialZoneDocList">
                     <!-- 1. Quy định quản lý KCN/CCN -->
