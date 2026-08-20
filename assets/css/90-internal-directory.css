@@ -488,19 +488,21 @@
     align-items: center;
     justify-content: center;
     gap: 7px;
-    min-height: 34px;
-    padding: 6px 12px;
+    min-height: var(--control-height-md);
+    height: var(--control-height-md);
+    padding: 0 14px;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-control);
     background: var(--card-bg);
     color: var(--text-primary);
     cursor: pointer;
     font: inherit;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-compact);
+    font-weight: var(--font-weight-semibold);
     text-decoration: none;
     white-space: nowrap;
     flex-shrink: 0;
+    box-sizing: border-box;
 }
 
 .internal-directory-btn > i,
@@ -538,8 +540,9 @@
 }
 
 .internal-directory-btn--quiet {
-    min-height: 34px;
-    padding: 6px 8px;
+    min-height: var(--control-height-md);
+    height: var(--control-height-md);
+    padding: 0 10px;
     color: var(--accent-blue);
 }
 
@@ -552,7 +555,7 @@
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex: 0 1 auto;
     min-width: 0;
     margin-left: auto;
@@ -566,40 +569,42 @@
     align-items: center;
     flex: 1 1 150px;
     min-width: 100px;
-    max-width: 170px;
+    max-width: 180px;
 }
 
 .internal-directory-control--search {
-    flex: 1 1 150px;
-    min-width: 100px;
-    max-width: 170px;
+    flex: 1 1 180px;
+    min-width: 120px;
+    max-width: 220px;
 }
 
 .internal-directory-control input,
 .internal-directory-control select {
     width: 100%;
     min-width: 0;
-    min-height: 34px;
-    padding: 6px 8px;
+    min-height: var(--control-height-md);
+    height: var(--control-height-md);
+    padding: 0 12px;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-control);
     background: var(--card-bg);
     color: var(--text-primary);
     font: inherit;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-compact);
     text-overflow: ellipsis;
+    box-sizing: border-box;
 }
 
 .internal-directory-control--search i {
     position: absolute;
-    left: 9px;
+    left: 11px;
     color: var(--text-secondary);
     pointer-events: none;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-compact);
 }
 
 .internal-directory-control--search input {
-    padding-left: 28px;
+    padding-left: 32px;
 }
 
 .internal-directory-control input::placeholder {
@@ -1764,19 +1769,19 @@
     .internal-industrial-zones__head .internal-directory-control select {
         width: 100%;
         min-width: 0;
-        padding-left: 6px;
-        padding-right: 18px;
-        font-size: var(--font-size-xs);
+        padding-left: 8px;
+        padding-right: 20px;
+        font-size: var(--font-size-compact);
         text-overflow: ellipsis;
     }
 
     .internal-industrial-zones__head .internal-directory-btn {
         flex: 1 1 0;
         min-width: 0;
-        padding: 0 6px;
+        padding: 0 8px;
         white-space: nowrap;
         justify-content: center;
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-compact);
         gap: 4px;
     }
 
