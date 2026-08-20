@@ -609,11 +609,16 @@
 
         function renderAuthorizedProjectWorkspace() {
             if (currentTab !== 'tracker' || typeof renderTracker !== 'function') return;
+            const uiState = window.DLegalUiState?.readUiState?.(window.location.search);
+            if (uiState?.project && typeof restoreTrackerStateFromUrl === 'function') {
+                restoreTrackerStateFromUrl(uiState);
+                return;
+            }
             const detailView = document.getElementById('trackerProjectDetailView');
             if (detailView?.classList.contains('active') && currentActiveProjectId) {
                 selectProject(currentActiveProjectId);
             } else {
-                showProjectDashboard();
+                showProjectDashboard({ syncHistory: false });
             }
         }
 
@@ -935,7 +940,12 @@
 
             if (tabId === 'tracker') {
                 document.getElementById('tabTracker').classList.add('active-content');
-                showProjectDashboard();
+                const uiState = window.DLegalUiState?.readUiState?.(window.location.search);
+                if (uiState?.project && typeof restoreTrackerStateFromUrl === 'function') {
+                    restoreTrackerStateFromUrl(uiState);
+                } else {
+                    showProjectDashboard(options);
+                }
             } else if (tabId === 'roadmap') {
                 document.getElementById('tabRoadmap').classList.add('active-content');
                 runSimulation();
@@ -958,6 +968,8 @@
             const nextState = window.DLegalUiState?.readUiState?.(window.location.search);
             if (nextState?.tab && nextState.tab !== currentTab) {
                 switchTab(nextState.tab, { syncHistory: false });
+            } else if (currentTab === 'tracker' && typeof restoreTrackerStateFromUrl === 'function') {
+                restoreTrackerStateFromUrl(nextState);
             }
         });
         document.addEventListener('dlegal:locale-change', () => {

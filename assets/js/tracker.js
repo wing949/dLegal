@@ -5891,7 +5891,19 @@ function renderFlowBoard(options = {}) {
             `;
 }
 
-function showProjectDashboard() {
+function showProjectDashboard(options = {}) {
+    const syncHistory = options?.syncHistory !== false;
+    currentActiveProjectId = null;
+    currentActiveStepId = null;
+    if (syncHistory) {
+        window.DLegalUiState?.replaceUiState?.({
+            tab: 'tracker',
+            project: '',
+            step: '',
+            item: '',
+            drawerTab: ''
+        });
+    }
     const dashboard = document.getElementById('trackerDashboardView');
     if (typeof canAccessProjectWorkspace !== 'function' || !canAccessProjectWorkspace()) {
         if (dashboard) dashboard.hidden = true;
@@ -9430,6 +9442,16 @@ function selectProject(projId, options = {}) {
         currentActiveStepId = getDerivedProjectActiveStepId(proj);
     }
 
+    const syncHistory = options?.syncHistory !== false;
+    if (syncHistory) {
+        window.DLegalUiState?.replaceUiState?.({
+            tab: 'tracker',
+            scope: 'portfolio',
+            project: proj.id,
+            step: currentActiveStepId ? String(currentActiveStepId) : ''
+        });
+    }
+
     const dashboard = document.getElementById('trackerDashboardView');
     const detailView = document.getElementById('trackerProjectDetailView');
     dashboard?.classList.add('hidden');
@@ -10013,6 +10035,17 @@ async function openProjectWorkItemDrawer(projectId, stepId, itemIndex, options =
         : 'overview';
     const requestedDocumentView = options.documentView === 'result' ? 'result' : 'input';
 
+    const syncHistory = options?.syncHistory !== false;
+    if (syncHistory) {
+        window.DLegalUiState?.replaceUiState?.({
+            tab: 'tracker',
+            project: String(projectId),
+            step: String(stepId),
+            item: String(itemIndex),
+            drawerTab: requestedTab
+        });
+    }
+
     const drawer = ensureProjectWorkItemDrawer();
     projectWorkflowState.drawer = {
         open: true,
@@ -10090,6 +10123,18 @@ function closeProjectWorkItemDrawer(options = {}) {
     projectWorkflowState.drawer.notice = null;
     projectWorkflowState.drawer.draftDirty = false;
     if (options?.restoreFocus !== false && returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+
+    const syncHistory = options?.syncHistory !== false;
+    if (syncHistory) {
+        window.DLegalUiState?.replaceUiState?.({
+            tab: 'tracker',
+            project: currentActiveProjectId || '',
+            step: currentActiveStepId ? String(currentActiveStepId) : '',
+            item: '',
+            drawerTab: ''
+        });
+    }
+
     return true;
 }
 
@@ -10174,6 +10219,7 @@ function setProjectWorkItemDrawerTab(tabId) {
     projectWorkflowState.drawer.draftDirty = false;
     projectWorkflowState.organizationsRefreshPending = false;
     renderProjectWorkItemDrawer();
+    window.DLegalUiState?.replaceUiState?.({ drawerTab: tabId });
     document.getElementById(`projectWorkItemTab_${tabId}`)?.focus({ preventScroll: true });
 }
 
@@ -12385,4 +12431,46 @@ function updateAppraisalType(projId, type) {
     selectProject(projId);
 }
 
-// -------------------------------------------------------------
+function restoreTrackerStateFromUrl(requestedState = null) {
+    if (typeof canAccessProjectWorkspace !== 'function' || !canAccessProjectWorkspace()) return false;
+    const uiState = requestedState || window.DLegalUiState?.readUiState?.(window.location.search) || {};
+    if (uiState.tab !== 'tracker') return false;
+
+    if (uiState.scope === 'mine') {
+        if (typeof trackerDashboardScope !== 'undefined') {
+            trackerDashboardScope = 'mine';
+        }
+    } else if (uiState.scope === 'portfolio') {
+        if (typeof trackerDashboardScope !== 'undefined') {
+            trackerDashboardScope = 'portfolio';
+        }
+    }
+
+    if (uiState.project) {
+        const proj = getProjectById(uiState.project);
+        if (proj) {
+            const stepId = uiState.step ? Number(uiState.step) : null;
+            selectProject(proj.id, { stepId, syncHistory: false });
+
+            if (uiState.item !== '' && uiState.item !== null && uiState.item !== undefined) {
+                const itemIndex = Number(uiState.item);
+                const stepNum = Number(stepId || currentActiveStepId || 1);
+                if (Number.isInteger(itemIndex) && Number.isInteger(stepNum)) {
+                    openProjectWorkItemDrawer(proj.id, stepNum, itemIndex, {
+                        tab: uiState.drawerTab || 'overview',
+                        syncHistory: false
+                    });
+                }
+            } else {
+                closeProjectWorkItemDrawer({ force: true, syncHistory: false });
+            }
+            return true;
+        }
+    }
+
+    closeProjectWorkItemDrawer({ force: true, syncHistory: false });
+    showProjectDashboard({ syncHistory: false });
+    return false;
+}
+
+window.restoreTrackerStateFromUrl = restoreTrackerStateFromUrl;

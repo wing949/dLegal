@@ -19,6 +19,10 @@
     const UI_STATE_KEYS = Object.freeze([
         'tab',
         'scope',
+        'project',
+        'step',
+        'item',
+        'drawerTab',
         'libField',
         'libType',
         'libQuery',
@@ -44,6 +48,10 @@
         return {
             tab: normalizeMainTab(params.get('tab') || legacyTab),
             scope: params.get('scope') === 'mine' ? 'mine' : 'portfolio',
+            project: cleanValue(params.get('project')),
+            step: cleanValue(params.get('step')),
+            item: cleanValue(params.get('item')),
+            drawerTab: cleanValue(params.get('drawerTab')),
             libField: cleanValue(params.get('libField'), 'all'),
             libType: cleanValue(params.get('libType'), 'all'),
             libQuery: cleanValue(params.get('libQuery')),
@@ -58,6 +66,10 @@
         const updateKeyMap = {
             tab: 'tab',
             scope: 'scope',
+            project: 'project',
+            step: 'step',
+            item: 'item',
+            drawerTab: 'drawerTab',
             libField: 'libField',
             libType: 'libType',
             libQuery: 'libQuery',
@@ -72,6 +84,21 @@
         );
 
         url.searchParams.delete('autotab');
+
+        // If explicitly switching tab away from tracker or scope to mine, or clearing project:
+        if ((values.tab && values.tab !== 'tracker') || values.scope === 'mine' || values.project === '') {
+            if (!Object.prototype.hasOwnProperty.call(values, 'project')) url.searchParams.delete('project');
+            if (!Object.prototype.hasOwnProperty.call(values, 'step')) url.searchParams.delete('step');
+            if (!Object.prototype.hasOwnProperty.call(values, 'item')) url.searchParams.delete('item');
+            if (!Object.prototype.hasOwnProperty.call(values, 'drawerTab')) url.searchParams.delete('drawerTab');
+        }
+
+        // If clearing item:
+        if (values.item === '') {
+            url.searchParams.delete('item');
+            url.searchParams.delete('drawerTab');
+        }
+
         UI_STATE_KEYS.forEach(key => {
             if (!Object.prototype.hasOwnProperty.call(values, key)) return;
             const value = cleanValue(values[key]);

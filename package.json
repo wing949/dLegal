@@ -14,7 +14,7 @@
     "test:internal-data": "node scripts/test-internal-data-compatibility.js && node scripts/test-internal-statutory-guide.js && node scripts/test-investor-signature-document.js",
     "test:internal-industrial-zones": "node scripts/test-internal-industrial-zones-ui.js",
     "test:ui-design": "node scripts/test-ui-design-system.js",
-    "test:ui-state": "node scripts/test-ui-state.js",
+    "test:ui-state": "node scripts/test-ui-state.js && node scripts/test-tracker-deep-linking.js",
     "test:desktop-notifications": "node scripts/test-desktop-notifications.js",
     "test:chat-api": "node scripts/test-chat-api.js",
     "test:legal-provisions": "node scripts/test-legal-provisions.js",

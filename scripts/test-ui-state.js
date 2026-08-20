@@ -17,6 +17,10 @@ assert.deepEqual(
     {
         tab: 'library',
         scope: 'portfolio',
+        project: '',
+        step: '',
+        item: '',
+        drawerTab: '',
         libField: 'Xây dựng',
         libType: 'Luật',
         libQuery: 'quy hoạch',
@@ -31,6 +35,10 @@ assert.deepEqual(
     {
         tab: 'tracker',
         scope: 'mine',
+        project: '',
+        step: '',
+        item: '',
+        drawerTab: '',
         libField: 'all',
         libType: 'all',
         libQuery: '',
@@ -38,6 +46,34 @@ assert.deepEqual(
         myWorkProject: 'D2503',
         myWorkQuery: 'ERC'
     }
+);
+
+assert.deepEqual(
+    readUiState('?tab=tracker&project=p_dn_01&step=4&item=2&drawerTab=revisions'),
+    {
+        tab: 'tracker',
+        scope: 'portfolio',
+        project: 'p_dn_01',
+        step: '4',
+        item: '2',
+        drawerTab: 'revisions',
+        libField: 'all',
+        libType: 'all',
+        libQuery: '',
+        myWorkStatus: 'open',
+        myWorkProject: 'all',
+        myWorkQuery: ''
+    }
+);
+
+assert.equal(
+    buildUiStateUrl('https://legal.dacvn.top/app', { tab: 'tracker', project: 'p_dn_01', step: '4' }),
+    '/app?project=p_dn_01&step=4'
+);
+
+assert.equal(
+    buildUiStateUrl('https://legal.dacvn.top/app?project=p_dn_01&step=4&item=2', { project: '' }),
+    '/app'
 );
 
 const nextUrl = buildUiStateUrl(
