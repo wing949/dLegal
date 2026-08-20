@@ -87,11 +87,11 @@ assert.deepEqual(
 assert.match(internalData, /class="internal-industrial-zone-card[^"]*"[^>]*data-industrial-zone-action="edit"/, "Thẻ KCN/CCN phải có action edit trực tiếp khi click thẻ.");
 assert.match(internalData, /class="internal-industrial-zone-card[^"]*"[^>]*role="button"/, "Thẻ KCN/CCN phải có role button để tương tác.");
 assert.doesNotMatch(internalData, /data-industrial-zone-action="status"/, "Thẻ KCN/CCN không bố trí nút ẩn/duyệt ở chân thẻ bên ngoài.");
-assert.match(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?gap:\s*0;[\s\S]*?padding:\s*var\(--space-2\)\s+var\(--space-3\);/, "Thẻ KCN/CCN phải dùng nhịp compact theo token giao diện.");
+assert.match(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?min-height:\s*175px;/, "Thẻ KCN/CCN phải có chiều cao tối thiểu 175px (tăng 20% theo yêu cầu).");
 assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card\s*\{[\s\S]*?min-height:\s*310px;/, "Thẻ KCN/CCN không được bị ép chiều cao tối thiểu lớn hơn thẻ Đối tác.");
 assert.doesNotMatch(internalCss, /\.internal-industrial-zone-card__section\s*\{[^}]*flex:\s*1\s+1\s+auto;/, "Các section KCN/CCN không được kéo giãn để tạo khoảng trống dọc thừa.");
-assert.match(internalData, /internal-industrial-zone-card__section-label[^>]*>LIÊN KẾT SHAREPOINT \(\$\{categoryLinks\.length\}\)<\/span>/, "Tên nhóm liên kết phải ngắn gọn và đúng nội dung.");
-assert.match(internalData, /fa-solid fa-link[\s\S]*?internal-industrial-zone-card__section-label[^>]*>LIÊN KẾT SHAREPOINT/, "Nhóm liên kết SharePoint phải có icon link đứng trước nhãn.");
+assert.match(internalData, /internal-industrial-zone-card__section-label[^>]*>LK SHAREPOINT \(\$\{categoryLinks\.length\}\)<\/span>/, "Tên nhóm liên kết phải viết tắt LK SHAREPOINT.");
+assert.match(internalData, /fa-solid fa-link[\s\S]*?internal-industrial-zone-card__section-label[^>]*>LK SHAREPOINT/, "Nhóm liên kết SharePoint phải có icon link đứng trước nhãn.");
 assert.match(internalData, /internal-industrial-zone-card__section-label[^>]*>TỆP ĐÍNH KÈM \(\$\{regulations\.length\}\)<\/span>/, "Tên nhóm tệp phải ngắn gọn và đúng nội dung.");
 assert.doesNotMatch(internalData, /internal-industrial-zone-card__head-summary/, "Thông tin tệp và liên kết không được nằm ở phần đầu thẻ.");
 assert.doesNotMatch(internalData, /internal-industrial-zone-card__section-total/, "Không hiển thị phần Tổng cộng riêng trong hàng nội dung.");

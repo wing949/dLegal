@@ -1851,7 +1851,7 @@ function renderInternalIndustrialZoneCard(zone) {
             <div class="internal-industrial-zone-card__section">
                 <div class="internal-directory-card__section-title">
                     <i class="fa-solid fa-link" aria-hidden="true"></i>
-                    <span class="internal-industrial-zone-card__section-label">LIÊN KẾT SHAREPOINT (${categoryLinks.length})</span>
+                    <span class="internal-industrial-zone-card__section-label">LK SHAREPOINT (${categoryLinks.length})</span>
                 </div>
                 ${categoryLinks.length ? `
                 <div class="internal-industrial-zone-card__sharepoint-links">
