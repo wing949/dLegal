@@ -1,9 +1,10 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 19/08/2026
+- Cập nhật: 20/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
 - Sơ đồ quy trình đầu tư (`flowchart.html`): Đã hoàn thiện toàn diện giao diện Sidebar: (1) Loại bỏ các hộp thẻ bao quanh riêng biệt ở cả 2 tab Quy định thời gian từng bước và Từ viết tắt, chuyển sang dạng danh sách phẳng tinh gọn ngăn cách bằng đường kẻ nét đứt tinh tế; (2) Bổ sung đường line kẻ ngang phía trên đầu mục cha "Quy định thời gian từng bước thủ tục" để phân định rõ ràng phân cấp nội dung; (3) Căn lề trái chuẩn xác tuyệt đối các dòng phụ tiếng Anh/Trung với chữ tiếng Việt phía trên; (4) Cắt gọn khoảng trắng thừa ở chân trang SVG.
+- Điều hướng & Deep Linking (`core.js`, `tracker.js`, `ui-state.js`): (1) Đã sửa lỗi F5 mất URL deep link (bảo toàn param `project`, `step`, `item` trong quá trình Firebase load dữ liệu bất đồng bộ trước khi khôi phục); (2) Đã sửa lỗi bấm Logo/Header Brand ("Thông tin pháp lý dự án đầu tư xây dựng"), tab bar hoặc nút "Tổng quan dự án" không quay về trang chủ Dashboard (hệ thống dọn sạch tham số URL và hiển thị ngay Dashboard view thay vì gọi lặp hàm khôi phục dự án cũ).
 
 
 ## 1. Cách bắt đầu session mới
