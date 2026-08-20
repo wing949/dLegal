@@ -430,7 +430,6 @@ function renderInternalStatutoryGuide() {
         <section class="internal-statutory-guide" aria-labelledby="internalStatutoryGuideTitle">
             <header class="internal-directory-head internal-statutory-guide__head">
                 <div>
-                    <span class="internal-directory-eyebrow">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.kicker', 'Pháp lý Chủ đầu tư'))}</span>
                     <h3 id="internalStatutoryGuideTitle">${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.title', 'Cẩm nang pháp lý Chủ đầu tư'))}</h3>
                     <p>${internalEscapeHtml(getInternalStatutoryGuideText('internal.guide.description', 'Xem trước đầy đủ các sheet của workbook nguồn; phiên bản hiển thị thay đổi theo ngôn ngữ ứng dụng.'))}</p>
                 </div>
