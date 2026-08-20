@@ -12466,6 +12466,12 @@ function restoreTrackerStateFromUrl(requestedState = null) {
             }
             return true;
         }
+        // Project not found — only fall through to dashboard if projects data
+        // has actually loaded (non-empty array). If projects is empty, data
+        // is still loading and renderAuthorizedProjectWorkspace will retry.
+        if (!Array.isArray(projects) || projects.length === 0) {
+            return false;
+        }
     }
 
     closeProjectWorkItemDrawer({ force: true, syncHistory: false });

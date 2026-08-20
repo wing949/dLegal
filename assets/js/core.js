@@ -941,8 +941,16 @@
             if (tabId === 'tracker') {
                 document.getElementById('tabTracker').classList.add('active-content');
                 const uiState = window.DLegalUiState?.readUiState?.(window.location.search);
-                if (uiState?.project && typeof restoreTrackerStateFromUrl === 'function') {
-                    restoreTrackerStateFromUrl(uiState);
+                if (uiState?.project) {
+                    // URL contains a project deep-link. Only restore now if
+                    // project data has already loaded (canAccessProjectWorkspace).
+                    // Otherwise do nothing — renderAuthorizedProjectWorkspace()
+                    // will restore the correct state after Firebase loads data.
+                    if (typeof restoreTrackerStateFromUrl === 'function'
+                        && typeof canAccessProjectWorkspace === 'function'
+                        && canAccessProjectWorkspace()) {
+                        restoreTrackerStateFromUrl(uiState);
+                    }
                 } else {
                     showProjectDashboard(options);
                 }
@@ -974,7 +982,12 @@
         });
         document.addEventListener('dlegal:locale-change', () => {
             if (currentTab === 'tracker') {
-                showProjectDashboard();
+                const uiState = window.DLegalUiState?.readUiState?.(window.location.search);
+                if (uiState?.project && typeof restoreTrackerStateFromUrl === 'function') {
+                    restoreTrackerStateFromUrl(uiState);
+                } else {
+                    showProjectDashboard({ syncHistory: false });
+                }
             } else if (currentTab === 'roadmap') {
                 runSimulation();
                 if (currentActiveStepId) selectStep(currentActiveStepId);
