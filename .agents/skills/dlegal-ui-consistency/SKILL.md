@@ -20,6 +20,10 @@ description: Giữ giao diện DLegal đồng bộ, ổn định và có thể k
 ## Nguyên tắc sửa nhanh nhưng an toàn
 
 - Dùng token hiện có trước khi tạo token mới.
+- **Form Controls & Buttons trên cùng hàng**: Luôn đồng bộ chiều cao (`height: var(--control-height-md): 38px`, `box-sizing: border-box`).
+- **Dải tiêu đề phân vùng (Section Headers)**: Gom vào `.section-header` với `border-top` và `border-bottom`, padding `6px 0`; không để `<hr>` và `<h4>` tách rời trong CSS Grid/Flex.
+- **Nút hành động con**: Luôn dùng style `.btn.btn-outline` (`color-mix` xanh 10%, bo góc `--radius-control`, padding `6px 14px`).
+- **Nhịp dọc Form (Vertical Rhythm)**: `8px` giữa các control/item con, `12px` giữa các group, `16px` giữa các section lớn.
 - Không chỉnh nhiều phân hệ chỉ để sửa một component.
 - Không chồng thêm override khi chưa biết rule nào đang thắng cascade.
 - Không thay toàn bộ layout nếu yêu cầu chỉ là căn lề, kích thước hoặc thứ tự.
