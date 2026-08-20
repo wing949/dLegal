@@ -1277,11 +1277,13 @@
 .internal-iz-drawer .iz-form-input,
 .internal-iz-drawer .iz-form-select {
     width: 100%;
+    min-height: var(--control-height-md);
+    height: var(--control-height-md);
     background: var(--card-bg);
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-control);
     color: var(--text-primary);
-    padding: 8px 12px;
+    padding: 0 12px;
     font-size: var(--font-size-base);
     font-family: var(--font-ui);
     box-sizing: border-box;
@@ -1306,7 +1308,7 @@
 .internal-iz-drawer .iz-section-divider {
     height: 1px;
     background: var(--panel-border);
-    margin: 0;
+    margin: var(--space-1) 0;
     border: none;
     width: 100%;
 }
@@ -1317,6 +1319,7 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     margin: 0;
+    padding: var(--space-1) 0;
 }
 
 /* Document items inside drawer (flat, aligned perfectly with outer form) */
@@ -1365,21 +1368,26 @@
 .internal-iz-drawer .iz-doc-custom-title-input {
     flex: 1 1 auto;
     font-size: var(--font-size-compact);
-    padding: 7px 10px;
+    min-height: var(--control-height-sm);
+    height: var(--control-height-sm);
+    padding: 0 10px;
+    box-sizing: border-box;
 }
 
 .internal-iz-drawer .iz-doc-remove-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: var(--control-height-sm);
+    min-width: var(--control-height-sm);
+    height: var(--control-height-sm);
     border-radius: var(--radius-control);
     background: transparent;
     border: 1px solid transparent;
     color: var(--text-muted);
     cursor: pointer;
     flex-shrink: 0;
+    box-sizing: border-box;
     transition: color 150ms, background-color 150ms, border-color 150ms;
 }
 
@@ -1401,6 +1409,8 @@
     flex: 1 1 auto;
     min-width: 0;
     width: 100%;
+    min-height: var(--control-height-md);
+    height: var(--control-height-md);
 }
 
 .internal-iz-drawer .iz-document-controls {
@@ -1418,6 +1428,7 @@
     width: var(--control-height-md);
     min-width: var(--control-height-md);
     height: var(--control-height-md);
+    min-height: var(--control-height-md);
     padding: 0;
     border-radius: var(--radius-control);
     background: rgba(47, 109, 246, 0.12);
@@ -1428,6 +1439,7 @@
     text-decoration: none;
     white-space: nowrap;
     flex-shrink: 0;
+    box-sizing: border-box;
     transition: background-color 200ms, border-color 200ms, color 200ms;
 }
 
@@ -1444,7 +1456,9 @@
 .internal-iz-drawer .iz-file-input-control {
     position: relative;
     width: calc(var(--control-height-md) * 3);
+    min-width: calc(var(--control-height-md) * 3);
     height: var(--control-height-md);
+    min-height: var(--control-height-md);
     display: flex;
     align-items: center;
     border: 1px dashed color-mix(in srgb, var(--accent-blue) 40%, var(--panel-border));
@@ -1453,6 +1467,7 @@
     color: var(--text-secondary);
     cursor: pointer;
     overflow: hidden;
+    box-sizing: border-box;
     transition: border-color 150ms, background-color 150ms, box-shadow 150ms;
 }
 
@@ -1554,6 +1569,7 @@
     align-items: center;
     width: 100%;
     min-width: 0;
+    min-height: 48px;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--panel-border);

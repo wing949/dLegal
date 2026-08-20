@@ -1419,6 +1419,7 @@ function createInternalIndustrialZoneDialog() {
 
                 <hr class="iz-section-divider" aria-hidden="true">
                 <h4 class="iz-section-title">Hồ sơ &amp; Tài liệu quy hoạch</h4>
+                <hr class="iz-section-divider" aria-hidden="true">
 
                 <div class="iz-doc-list" id="internalIndustrialZoneDocList">
                     <!-- 1. Quy định quản lý KCN/CCN -->
