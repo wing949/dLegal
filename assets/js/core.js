@@ -940,20 +940,7 @@
 
             if (tabId === 'tracker') {
                 document.getElementById('tabTracker').classList.add('active-content');
-                const uiState = window.DLegalUiState?.readUiState?.(window.location.search);
-                if (uiState?.project) {
-                    // URL contains a project deep-link. Only restore now if
-                    // project data has already loaded (canAccessProjectWorkspace).
-                    // Otherwise do nothing — renderAuthorizedProjectWorkspace()
-                    // will restore the correct state after Firebase loads data.
-                    if (typeof restoreTrackerStateFromUrl === 'function'
-                        && typeof canAccessProjectWorkspace === 'function'
-                        && canAccessProjectWorkspace()) {
-                        restoreTrackerStateFromUrl(uiState);
-                    }
-                } else {
-                    showProjectDashboard(options);
-                }
+                showProjectDashboard(options);
             } else if (tabId === 'roadmap') {
                 document.getElementById('tabRoadmap').classList.add('active-content');
                 runSimulation();
@@ -976,15 +963,18 @@
             const nextState = window.DLegalUiState?.readUiState?.(window.location.search);
             if (nextState?.tab && nextState.tab !== currentTab) {
                 switchTab(nextState.tab, { syncHistory: false });
+                if (nextState.tab === 'tracker' && typeof restoreTrackerStateFromUrl === 'function') {
+                    restoreTrackerStateFromUrl(nextState);
+                }
             } else if (currentTab === 'tracker' && typeof restoreTrackerStateFromUrl === 'function') {
                 restoreTrackerStateFromUrl(nextState);
             }
         });
         document.addEventListener('dlegal:locale-change', () => {
             if (currentTab === 'tracker') {
-                const uiState = window.DLegalUiState?.readUiState?.(window.location.search);
-                if (uiState?.project && typeof restoreTrackerStateFromUrl === 'function') {
-                    restoreTrackerStateFromUrl(uiState);
+                const detailView = document.getElementById('trackerProjectDetailView');
+                if (detailView?.classList.contains('active') && currentActiveProjectId) {
+                    selectProject(currentActiveProjectId, { stepId: currentActiveStepId, syncHistory: false });
                 } else {
                     showProjectDashboard({ syncHistory: false });
                 }

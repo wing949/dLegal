@@ -156,7 +156,18 @@ assert.strictEqual(JSON.stringify(drawerOpenedWith), JSON.stringify({
 // Test restore with empty query
 mockWindow.location.search = '';
 selectedProjId = null;
+dashboardShown = false;
 sandbox.window.restoreTrackerStateFromUrl();
 assert.strictEqual(dashboardShown, true);
+
+// Test returning to dashboard when clicking home link / tab
+const clearedUrl = DLegalUiState.buildUiStateUrl('/app?project=proj-123&step=2', {
+    tab: 'tracker',
+    project: '',
+    step: '',
+    item: '',
+    drawerTab: ''
+});
+assert.strictEqual(clearedUrl, '/app', 'Clicking home / overview must clear project parameters and return to /app.');
 
 console.log('PASS: Deep linking URL State and Restoration integration tests passed successfully.');
