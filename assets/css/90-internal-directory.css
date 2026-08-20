@@ -1121,17 +1121,17 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 10px;
-    border-radius: var(--radius-control);
-    background: rgba(47, 109, 246, 0.08);
-    border: 1px solid rgba(47, 109, 246, 0.25);
+    padding: 2px 0;
+    border-radius: 0;
+    background: transparent;
+    border: none;
     color: var(--accent-blue);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
     text-decoration: none;
     max-width: 100%;
     box-sizing: border-box;
-    transition: background-color 200ms, border-color 200ms, transform 150ms;
+    transition: color 150ms;
 }
 
 .internal-industrial-zone-sharepoint-btn span {
@@ -1143,14 +1143,16 @@
 }
 
 .internal-industrial-zone-sharepoint-btn:hover {
-    background: rgba(47, 109, 246, 0.16);
-    border-color: var(--accent-blue);
-    color: #ffffff;
-    transform: translateY(-1px);
+    background: transparent;
+    border-color: transparent;
+    color: color-mix(in srgb, var(--accent-blue) 80%, black);
+    text-decoration: underline;
+    transform: none;
 }
 
 .internal-industrial-zone-sharepoint-btn i:first-child {
-    font-size: var(--font-size-compact);
+    font-size: var(--font-size-sm);
+    color: var(--accent-blue);
 }
 
 .internal-industrial-zone-sharepoint-btn i:last-child {
@@ -1175,22 +1177,25 @@
     min-width: 0;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 6px 10px;
-    border: 1px solid color-mix(in srgb, var(--panel-border) 80%, transparent);
-    border-radius: var(--radius-control);
-    background: color-mix(in srgb, var(--accent-blue) 6%, var(--card-bg));
+    gap: 6px;
+    padding: 2px 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
     color: var(--accent-blue);
     cursor: pointer;
     font: inherit;
     font-size: var(--font-size-xs);
     text-align: left;
     box-sizing: border-box;
+    transition: color 150ms;
 }
 
 .internal-industrial-zone-file:hover {
-    border-color: var(--accent-blue);
-    background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
+    background: transparent;
+    border-color: transparent;
+    color: color-mix(in srgb, var(--accent-blue) 80%, black);
+    text-decoration: underline;
 }
 
 .internal-industrial-zone-file span {
@@ -1203,13 +1208,14 @@
 .internal-industrial-zone-file small {
     flex: 0 0 auto;
     color: var(--text-secondary);
+    font-size: var(--font-size-label);
 }
 
 .internal-industrial-zone-card__empty-hint {
     color: var(--text-muted);
     font-size: var(--font-size-xs);
     font-style: italic;
-    padding: 4px 0;
+    padding: 2px 0;
 }
 
 .internal-industrial-zone-card__more-files {
