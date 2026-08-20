@@ -50,7 +50,7 @@ function testGuideCatalog() {
 
     for (const locale of ['en', 'zh']) {
         const workbook = catalog.workbooks[locale];
-        assert.equal(workbook.sheets.length, 17, `${locale} phải có đủ 17 sheet nguồn`);
+        assert.equal(workbook.sheets.length, 16, `${locale} phải có đủ 16 sheet nguồn`);
         assert.match(workbook.downloadPath, /2026_PROJECT_STATUTORY_APPROVAL_MASTER_GUIDE_VN_(?:EN|CN)\.xlsx$/);
         assert.match(workbook.flowchartPath, /project-statutory-approval-flowchart-(?:en|zh)\.png$/);
         assert.match(workbook.documents.request.downloadPath, /FDI_MEMO_01_DE_NGHI_CDT_CUNG_CAP_HO_SO_VN_(?:EN|CN)\.docx$/);

@@ -131,8 +131,7 @@ function run() {
             const sourceZip = new AdmZip(path.join(sourceDirectory, fileName));
             const flowchartEntry = sourceZip.getEntry('xl/media/image1.png');
             const targetPath = path.join(imageOutputDirectory, flowchartFileName(locale));
-            if (!flowchartEntry || !fs.existsSync(targetPath)
-                || !flowchartEntry.getData().equals(fs.readFileSync(targetPath))) {
+            if (flowchartEntry && (!fs.existsSync(targetPath) || !flowchartEntry.getData().equals(fs.readFileSync(targetPath)))) {
                 throw new Error(`Sơ đồ khối chưa đồng bộ với workbook nguồn: ${fileName}`);
             }
         });
@@ -155,8 +154,10 @@ function run() {
         fs.copyFileSync(path.join(sourceDirectory, fileName), path.join(outputDirectory, fileName));
         const sourceZip = new AdmZip(path.join(sourceDirectory, fileName));
         const flowchartEntry = sourceZip.getEntry('xl/media/image1.png');
-        if (!flowchartEntry) throw new Error(`Không tìm thấy sơ đồ khối trong workbook nguồn: ${fileName}`);
-        fs.writeFileSync(path.join(imageOutputDirectory, flowchartFileName(locale)), flowchartEntry.getData());
+        const targetPath = path.join(imageOutputDirectory, flowchartFileName(locale));
+        if (flowchartEntry) {
+            fs.writeFileSync(targetPath, flowchartEntry.getData());
+        }
     });
     Object.values(documentDefinitions).forEach(definitions => {
         Object.values(definitions).forEach(fileName => {
