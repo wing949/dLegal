@@ -1847,33 +1847,35 @@ function renderInternalIndustrialZoneCard(zone) {
             </span>
         </div>
 
-        <div class="internal-industrial-zone-card__section">
-            <div class="internal-directory-card__section-title">
-                <i class="fa-solid fa-link" aria-hidden="true"></i>
-                <span class="internal-industrial-zone-card__section-label">LIÊN KẾT SHAREPOINT (${categoryLinks.length})</span>
+        <div class="internal-industrial-zone-card__row">
+            <div class="internal-industrial-zone-card__section">
+                <div class="internal-directory-card__section-title">
+                    <i class="fa-solid fa-link" aria-hidden="true"></i>
+                    <span class="internal-industrial-zone-card__section-label">LIÊN KẾT SHAREPOINT (${categoryLinks.length})</span>
+                </div>
+                ${categoryLinks.length ? `
+                <div class="internal-industrial-zone-card__sharepoint-links">
+                    ${categoryLinks.map(link => `
+                        <a href="${internalEscapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" class="internal-industrial-zone-sharepoint-btn" title="Mở link SharePoint ${internalEscapeHtml(link.label)}" onclick="event.stopPropagation()">
+                            <i class="fa-brands fa-microsoft" aria-hidden="true"></i>
+                            <span>${internalEscapeHtml(link.label)}</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                        </a>
+                    `).join('')}
+                </div>` : '<div class="internal-industrial-zone-card__empty-hint">Chưa có liên kết SharePoint.</div>'}
             </div>
-            ${categoryLinks.length ? `
-            <div class="internal-industrial-zone-card__sharepoint-links">
-                ${categoryLinks.map(link => `
-                    <a href="${internalEscapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" class="internal-industrial-zone-sharepoint-btn" title="Mở link SharePoint ${internalEscapeHtml(link.label)}" onclick="event.stopPropagation()">
-                        <i class="fa-brands fa-microsoft" aria-hidden="true"></i>
-                        <span>${internalEscapeHtml(link.label)}</span>
-                        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                    </a>
-                `).join('')}
-            </div>` : '<div class="internal-industrial-zone-card__empty-hint">Chưa có liên kết SharePoint.</div>'}
-        </div>
 
-        <div class="internal-industrial-zone-card__section">
-            <div class="internal-directory-card__section-title">
-                <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
-                <span class="internal-industrial-zone-card__section-label">TỆP ĐÍNH KÈM (${regulations.length})</span>
+            <div class="internal-industrial-zone-card__section">
+                <div class="internal-directory-card__section-title">
+                    <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
+                    <span class="internal-industrial-zone-card__section-label">TỆP ĐÍNH KÈM (${regulations.length})</span>
+                </div>
+                ${regulations.length ? `
+                <div class="internal-industrial-zone-card__files-list">
+                    ${regulations.slice(0, 3).map(resource => `<button type="button" class="internal-industrial-zone-file" data-industrial-zone-action="open-file" data-resource-id="${internalEscapeHtml(resource.id)}" onclick="event.stopPropagation()"><span>${resource.type && resource.type !== 'Quy định quản lý KCN/CCN' ? `<span class="internal-industrial-zone-file-type">[${internalEscapeHtml(resource.type)}]</span>` : ''}${internalEscapeHtml(resource.file?.name || resource.title)}</span><small>${formatInternalIndustrialZoneFileSize(resource.file?.size)}</small></button>`).join('')}
+                    ${regulations.length > 3 ? `<div class="internal-industrial-zone-card__more-files">+ ${regulations.length - 3} tệp đính kèm khác</div>` : ''}
+                </div>` : '<div class="internal-industrial-zone-card__empty-hint">Chưa có tệp đính kèm.</div>'}
             </div>
-            ${regulations.length ? `
-            <div class="internal-industrial-zone-card__files-list">
-                ${regulations.slice(0, 3).map(resource => `<button type="button" class="internal-industrial-zone-file" data-industrial-zone-action="open-file" data-resource-id="${internalEscapeHtml(resource.id)}" onclick="event.stopPropagation()"><span>${resource.type && resource.type !== 'Quy định quản lý KCN/CCN' ? `<span class="internal-industrial-zone-file-type">[${internalEscapeHtml(resource.type)}]</span>` : ''}${internalEscapeHtml(resource.file?.name || resource.title)}</span><small>${formatInternalIndustrialZoneFileSize(resource.file?.size)}</small></button>`).join('')}
-                ${regulations.length > 3 ? `<div class="internal-industrial-zone-card__more-files">+ ${regulations.length - 3} tệp đính kèm khác</div>` : ''}
-            </div>` : '<div class="internal-industrial-zone-card__empty-hint">Chưa có tệp đính kèm.</div>'}
         </div>
 
     </article>`;
