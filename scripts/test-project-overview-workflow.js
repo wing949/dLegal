@@ -3982,6 +3982,54 @@ function testProjectScheduleTargetLocaleBehavior() {
     assert.equal(remainingScheduleLabels.join(', '), '', 'Lịch sử kế hoạch có phiên bản không được còn nhãn UI tiếng Việt.');
 }
 
+async function testIndustrialZoneCatalogSelectionBehavior() {
+    const { context } = createTrackerContext();
+    const submittedSuggestions = [];
+    context.window.dLegalCloudStore = {
+        submitIndustrialZoneSuggestion: async payload => {
+            submittedSuggestions.push(payload);
+            return { created: true };
+        }
+    };
+    const selected = JSON.parse(vm.runInContext(`(() => {
+        industrialZoneCatalog = [{
+            id: 'iz_vsip_quang_ngai',
+            name: 'Khu công nghiệp VSIP Quảng Ngãi',
+            province: 'Tỉnh Quảng Ngãi',
+            kind: 'industrial_park'
+        }];
+        const input = {
+            value: '',
+            dataset: {},
+            dispatchEvent() {}
+        };
+        const province = {
+            value: 'Tỉnh Đắk Lắk'
+        };
+        applyIndustrialZoneSelection(input, province, industrialZoneCatalog[0]);
+        return JSON.stringify({
+            industrialPark: input.value,
+            industrialZoneId: input.dataset.industrialZoneId,
+            industrialZoneName: input.dataset.industrialZoneName,
+            province: province.value
+        });
+    })()`, context));
+
+    assert.deepEqual(selected, {
+        industrialPark: 'Khu công nghiệp VSIP Quảng Ngãi',
+        industrialZoneId: 'iz_vsip_quang_ngai',
+        industrialZoneName: 'Khu công nghiệp VSIP Quảng Ngãi',
+        province: 'Tỉnh Quảng Ngãi'
+    }, 'Chọn KCN/CCN từ danh mục phải giữ mã danh mục và đồng bộ tỉnh/thành chuẩn, không biến thành đề xuất mới.');
+
+    await vm.runInContext(`submitIndustrialZoneSuggestionIfNeeded({
+        industrialPark: 'Khu công nghiệp VSIP Quảng Ngãi',
+        province: 'Tỉnh Quảng Ngãi',
+        industrialZoneId: 'iz_vsip_quang_ngai'
+    })`, context);
+    assert.deepEqual(submittedSuggestions, [], 'KCN/CCN đã chọn từ danh mục không được gửi yêu cầu tạo đề xuất danh mục mới.');
+}
+
 async function run() {
     testContracts();
     testProjectImageFileControlBehavior();
@@ -4026,6 +4074,7 @@ async function run() {
     testDeletedProjectsPurgeBehavior();
     testProjectWorkflowTargetLocaleBehavior();
     testProjectScheduleTargetLocaleBehavior();
+    await testIndustrialZoneCatalogSelectionBehavior();
     console.log('Project overview workflow contracts and projection behavior passed.');
 }
 

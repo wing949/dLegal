@@ -837,6 +837,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Đã chạy thật trước phát hành: xóa 19 dự án đã xóa, 662 bản ghi phạm vi dự án, 8 hồ sơ con, 8 tệp Storage và 261 nhật ký hệ thống. Kiểm tra sau xóa: không còn project archive, tombstone, audit event, bản ghi/tệp còn dư theo các mã mục tiêu. Tại thời điểm kiểm tra độc lập, aggregate không có dự án hoạt động (0); công cụ không xóa dự án hoạt động.
 - Regression: `npm run test:release-purge`, `node --check scripts/purge-release-project-data.js`; cần chạy dry-run trước mọi lần dùng lại.
 
+## 93. Chọn KCN/CCN có sẵn khi khởi tạo hoặc sửa dự án (22/08/2026)
+
+- Chọn một gợi ý KCN/CCN trong form dự án luôn giữ `industrialZoneId`, tên chuẩn và tự đồng bộ Tỉnh/thành theo đúng danh mục đã chọn. Vì vậy luồng lưu nhận diện đây là liên kết đến danh mục hiện có, không tạo thêm thẻ KCN/CCN đề xuất trùng tên.
+- Nếu người dùng chủ động đổi Tỉnh/thành sau khi đã chọn, liên kết danh mục được gỡ như trước để đây trở thành trường hợp nhập KCN/CCN mới có chủ đích và vẫn đi qua quy trình đề xuất/phê duyệt hiện hữu.
+- Regression: `test-project-overview-workflow` kiểm tra cả dữ liệu liên kết và bảo đảm không gọi API tạo đề xuất cho lựa chọn có `industrialZoneId`. Cache-buster: `tracker.js?v=20260822-02`.
+
 
 
 

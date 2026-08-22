@@ -1499,6 +1499,26 @@ function rankIndustrialZoneMatches(query, province) {
     )).slice(0, 8).map(item => item.zone);
 }
 
+function applyIndustrialZoneSelection(input, provinceSelect, zone) {
+    const id = String(zone?.id || '').trim();
+    const name = String(zone?.name || '').trim();
+    const province = String(zone?.province || '').trim();
+    if (!input || !id || !name) return false;
+
+    input.value = name;
+    input.dataset.industrialZoneId = id;
+    input.dataset.industrialZoneName = name;
+
+    if (provinceSelect && province && provinceSelect.value !== province) {
+        provinceSelect.value = province;
+        if (provinceSelect.value === province && typeof Event === 'function') {
+            provinceSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+
+    return true;
+}
+
 function renderIndustrialZoneMenu(container, input, provinceSelect) {
     const menu = container?.querySelector('.industrial-zone-menu');
     if (!menu) return;
@@ -1521,9 +1541,7 @@ function renderIndustrialZoneMenu(container, input, provinceSelect) {
         option.append(name, location);
         option.addEventListener('pointerdown', event => {
             event.preventDefault();
-            input.value = zone.name;
-            input.dataset.industrialZoneId = zone.id;
-            input.dataset.industrialZoneName = zone.name;
+            applyIndustrialZoneSelection(input, provinceSelect, zone);
             menu.hidden = true;
             input.setAttribute('aria-expanded', 'false');
             input.dispatchEvent(new Event('change', { bubbles: true }));
