@@ -829,6 +829,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Drawer **Chỉnh sửa KCN/CCN** giảm khoảng hở cộng dồn giữa hàng nhận diện, line phân cách, tiêu đề hồ sơ, hai hồ sơ quy hoạch và ba vùng thông tin liên quan. Mọi khoảng cách dùng token `4/8/16px`; line phân cách vẫn giữ nguyên để cấu trúc dễ quét.
 - Footer vẫn neo cuối drawer để thao tác Lưu/Hủy luôn sẵn có; không đổi typography, vùng chọn tệp/link, dữ liệu, upload hay hành vi lưu. Cache-buster: `90-internal-directory.css?v=20260820-01`.
 
+## 92. Công cụ dọn dữ liệu trước phát hành (22/08/2026)
+
+- Thêm `scripts/purge-release-project-data.js`: mặc định chỉ kiểm tra; chỉ thực hiện xóa khi có đồng thời `--firebase-cli-auth --purge-audit --apply`. Công cụ xác thực bằng Firebase CLI, chặn ngay khi một tombstone trùng dự án hoạt động, chỉ xóa Storage khi metadata `projectId` hoặc đường dẫn legacy trùng đúng mã dự án.
+- Phạm vi dọn: dự án lưu trữ, tombstone dự án đã xóa, work item/schedule/kế hoạch/access/notification/kết quả chấp nhận liên quan, hồ sơ con `documents`/`revisions`, active marker liên quan, tệp Storage liên quan và toàn bộ `dlegal_access_audit`. Không có API mới hay thay đổi giao diện.
+- Đã chạy thật trước phát hành: xóa 19 dự án đã xóa, 662 bản ghi phạm vi dự án, 8 hồ sơ con, 8 tệp Storage và 261 nhật ký hệ thống. Kiểm tra sau xóa: không còn project archive, tombstone, audit event, bản ghi/tệp còn dư theo các mã mục tiêu. Tại thời điểm kiểm tra độc lập, aggregate không có dự án hoạt động (0); công cụ không xóa dự án hoạt động.
+- Regression: `npm run test:release-purge`, `node --check scripts/purge-release-project-data.js`; cần chạy dry-run trước mọi lần dùng lại.
+
 
 
 
