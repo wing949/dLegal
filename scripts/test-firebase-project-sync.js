@@ -39,7 +39,8 @@ function createStore({
     fetchHandler = null,
     projectSchedule = null,
     resultWorkItems = [],
-    resultDocuments = []
+    resultDocuments = [],
+    activityEvents = []
 } = {}) {
     let readCount = 0;
     let writeCount = 0;
@@ -47,6 +48,7 @@ function createStore({
     const rpcCalls = [];
     const fetchCalls = [];
     const workItemDocumentReads = [];
+    const workItemEventReads = [];
     const listeners = [];
     let documentState = {
         schemaVersion: 1,
@@ -156,12 +158,21 @@ function createStore({
                 },
                 collection(childCollectionName) {
                     const get = async () => {
-                        workItemDocumentReads.push({ workItemId: uid, childCollectionName });
-                        return toSnapshot(resultDocuments.filter(documentItem => (
-                            collectionName === 'dlegal_project_work_items' &&
-                            childCollectionName === 'documents' &&
-                            documentItem.workItemId === uid
-                        )));
+                        if (childCollectionName === 'documents') {
+                            workItemDocumentReads.push({ workItemId: uid, childCollectionName });
+                            return toSnapshot(resultDocuments.filter(documentItem => (
+                                collectionName === 'dlegal_project_work_items' &&
+                                documentItem.workItemId === uid
+                            )));
+                        }
+                        if (childCollectionName === 'events') {
+                            workItemEventReads.push({ workItemId: uid, childCollectionName });
+                            return toSnapshot(activityEvents.filter(event => (
+                                collectionName === 'dlegal_project_work_items' &&
+                                event.workItemId === uid
+                            )));
+                        }
+                        return toSnapshot([]);
                     };
                     return { get, orderBy: () => ({ get }) };
                 }
@@ -299,6 +310,7 @@ function createStore({
         getRpcCalls: () => rpcCalls.map(call => ({ ...call })),
         getFetchCalls: () => fetchCalls.map(call => ({ ...call })),
         getWorkItemDocumentReads: () => workItemDocumentReads.map(read => ({ ...read })),
+        getWorkItemEventReads: () => workItemEventReads.map(read => ({ ...read })),
         getDocumentState: () => JSON.parse(JSON.stringify(documentState))
     };
 }
@@ -571,7 +583,7 @@ async function run() {
         'makeWorkItemId', 'subscribeProjectWorkItems', 'subscribeAllProjectWorkItems',
         'assignWorkItem', 'uploadWorkItemFile', 'discardWorkItemDraftFiles',
         'startWorkItem', 'checkInWorkItem', 'reopenWorkItem', 'saveWorkItemDocument', 'loadWorkItemHistory',
-        'loadProjectResultDocuments',
+        'loadProjectResultDocuments', 'loadProjectWorkItemActivityEvents',
         'getWorkItemFileUrl', 'listAssignableMembers', 'subscribeOrganizations',
         'saveOrganization', 'archiveOrganization', 'deleteProjectWithHistory',
         'listDeletedProjects', 'saveWorkItemSchedulePlan',
@@ -796,6 +808,60 @@ async function run() {
         workItemId: 'project-1__s2__submission',
         childCollectionName: 'documents'
     }], 'Tổng hợp kết quả chỉ được đọc subcollection của work-item thuộc đúng dự án đang hoạt động');
+
+    const activityReader = createStore({
+        user: makeUser({ email: 'owner@dacvn.com.vn' }),
+        member: workspaceMember(makeUser({ email: 'owner@dacvn.com.vn' }), 'owner'),
+        resultWorkItems: [{
+            id: 'project-1__s2__submission',
+            projectId: 'project-1',
+            projectMarkerId: markerId('project-1'),
+            stepId: 2,
+            itemKey: 'submission',
+            title: 'Hồ sơ quy hoạch 1/500'
+        }, {
+            id: 'project-2__s2__submission',
+            projectId: 'project-2',
+            projectMarkerId: markerId('project-2'),
+            stepId: 2,
+            itemKey: 'submission',
+            title: 'Kết quả dự án khác'
+        }],
+        activityEvents: [{
+            id: 'event-old',
+            workItemId: 'project-1__s2__submission',
+            type: 'assigned',
+            at: '2026-08-20T08:00:00.000Z'
+        }, {
+            id: 'event-current',
+            workItemId: 'project-1__s2__submission',
+            type: 'checked_in',
+            at: '2026-08-22T08:00:00.000Z'
+        }, {
+            id: 'event-other-project',
+            workItemId: 'project-2__s2__submission',
+            type: 'checked_in',
+            at: '2026-08-23T08:00:00.000Z'
+        }]
+    });
+    const projectActivity = await activityReader.store.loadProjectWorkItemActivityEvents('project-1');
+    assert.deepEqual(
+        projectActivity.map(event => event.id),
+        ['event-current', 'event-old'],
+        'Nhật ký dự án chỉ trả event của các đầu việc thuộc đúng dự án và phải sắp xếp mới nhất trước'
+    );
+    assert.deepEqual(
+        projectActivity.map(event => [event.projectId, event.workItemId, event.workItemTitle, event.stepId]),
+        [
+            ['project-1', 'project-1__s2__submission', 'Hồ sơ quy hoạch 1/500', 2],
+            ['project-1', 'project-1__s2__submission', 'Hồ sơ quy hoạch 1/500', 2]
+        ],
+        'Nhật ký phải gắn dữ liệu đầu việc nguồn để client hiển thị được ngữ cảnh thao tác'
+    );
+    assert.deepEqual(activityReader.getWorkItemEventReads(), [{
+        workItemId: 'project-1__s2__submission',
+        childCollectionName: 'events'
+    }], 'Nhật ký chỉ được đọc event subcollection của đầu việc thuộc đúng dự án đang hoạt động');
 
     const initialWorkItem = {
         schemaVersion: 1,

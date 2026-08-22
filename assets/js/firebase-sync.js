@@ -1600,6 +1600,35 @@
         return documentSets.flat();
     }
 
+    async function loadProjectWorkItemActivityEvents(projectId) {
+        if (!await ensureCloudAccess('read')) return [];
+        const normalizedProjectId = storageProjectPathSegment(projectId);
+        const workItems = snapshotRows(await activeProjectWorkItemsQuery(normalizedProjectId).get());
+        const eventSets = await Promise.all(workItems.map(async workItem => {
+            const workItemId = pathSegment(workItem?.id, 'Mã đầu việc');
+            const snapshot = await workItemReference(workItemId).collection('events').orderBy('at', 'desc').get();
+            return snapshotRows(snapshot).map(event => ({
+                ...event,
+                projectId: normalizedProjectId,
+                workItemId,
+                workItemTitle: String(workItem?.title || ''),
+                stepId: Number(workItem?.stepId || 0),
+                itemKey: String(workItem?.itemKey || '')
+            }));
+        }));
+        const eventTime = event => {
+            const value = event?.at || event?.createdAt || event?.timestamp || event?.updatedAt || event?.checkedInAt;
+            if (value && typeof value.toDate === 'function') return value.toDate().getTime();
+            if (Number.isFinite(Number(value?.seconds))) return Number(value.seconds) * 1000;
+            const parsed = Date.parse(String(value || ''));
+            return Number.isFinite(parsed) ? parsed : 0;
+        };
+        return eventSets.flat().sort((left, right) => (
+            eventTime(right) - eventTime(left)
+            || String(right?.id || '').localeCompare(String(left?.id || ''), 'vi')
+        ));
+    }
+
     async function loadProjectAcceptanceResults(projectId) {
         if (!await ensureCloudAccess('read')) return [];
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ tải kết quả nghiệm thu chưa sẵn sàng.');
@@ -2256,6 +2285,7 @@
         saveWorkItemDocument,
         loadWorkItemHistory,
         loadProjectResultDocuments,
+        loadProjectWorkItemActivityEvents,
         loadProjectAcceptanceResults,
         uploadProjectAcceptanceResultFile,
         saveProjectAcceptanceResult,

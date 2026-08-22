@@ -669,6 +669,7 @@ const projectWorkflowState = {
     projectStatus: new Map(),
     itemsByProject: new Map(),
     resultPortfoliosByProject: new Map(),
+    activityLogsByProject: new Map(),
     detailTabByProject: new Map(),
     scheduleHydrationByProject: new Map(),
     scheduleSubscriptionProjectId: '',
@@ -1924,6 +1925,35 @@ function getProjectResultPortfolioState(projectId) {
     return projectWorkflowState.resultPortfoliosByProject.get(key);
 }
 
+function getProjectActivityLogState(projectId) {
+    const key = String(projectId || '');
+    if (!projectWorkflowState.activityLogsByProject.has(key)) {
+        projectWorkflowState.activityLogsByProject.set(key, {
+            sourceSignature: '',
+            status: 'idle',
+            events: [],
+            error: '',
+            requestToken: 0
+        });
+    }
+    return projectWorkflowState.activityLogsByProject.get(key);
+}
+
+function getProjectActivityLogSourceSignature(project) {
+    const projectId = String(project?.id || '');
+    return [...getProjectWorkItemMap(projectId).values()]
+        .filter(record => String(record?.projectId || '') === projectId)
+        .map(record => [
+            String(record.id || ''),
+            Number(record.stateRevision || 0),
+            String(record.status || ''),
+            String(record.assigneeUid || ''),
+            String(record.updatedAt || '')
+        ].join(':'))
+        .sort((left, right) => left.localeCompare(right, 'vi'))
+        .join('|');
+}
+
 function getProjectResultPortfolioSourceSignature(project) {
     const projectId = String(project?.id || '');
     return [...getProjectWorkItemMap(projectId).values()]
@@ -2138,8 +2168,44 @@ function renderProjectResultPortfolio(project, state = {}) {
     return `<details class="project-result-portfolio" aria-labelledby="projectResultPortfolioTitle"><summary class="project-result-portfolio-summary"><span class="project-result-portfolio-heading"><strong id="projectResultPortfolioTitle">${escapeHtml(projectWorkflowText('projectWorkflow.result.title', 'Kết quả thủ tục'))}</strong><span>${escapeHtml(projectWorkflowText('projectWorkflow.result.description', 'Kết quả chốt của từng thủ tục và đợt điều chỉnh.'))}</span></span>${status === 'ready' ? `<span class="project-result-portfolio-count">${escapeHtml(projectWorkflowText('projectWorkflow.resultCount', `${resultCount} kết quả`, { count: resultCount }))}</span>` : ''}<i class="fa-solid fa-chevron-down project-result-portfolio-toggle" aria-hidden="true"></i></summary><div class="project-result-portfolio-content">${content}</div></details>`;
 }
 
+function getProjectActivityLogWorkItemLabel(project, event) {
+    const workItemTitle = String(event?.workItemTitle || event?.workItemName || '').trim()
+        || projectWorkflowText('projectWorkflow.activity.unknownWorkItem', 'Đầu việc không xác định');
+    const step = getTrackerSteps(project).find(candidate => Number(candidate?.id) === Number(event?.stepId));
+    const stepTitle = step ? getTrackerStepTitle(step) : '';
+    return { workItemTitle, stepTitle };
+}
+
+function renderProjectActivityLog(project, state = {}) {
+    const status = String(state.status || 'idle');
+    const events = Array.isArray(state.events) ? state.events : [];
+    const title = projectWorkflowText('projectWorkflow.activity.title', 'Nhật ký hoạt động');
+    const content = status === 'loading' || status === 'idle'
+        ? `<div class="project-activity-log-state" role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>${escapeHtml(projectWorkflowText('projectWorkflow.activity.loading', 'Đang tải nhật ký hoạt động...'))}</span></div>`
+        : status === 'error'
+            ? `<div class="project-activity-log-state project-activity-log-state--error" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>${escapeHtml(state.error || projectWorkflowText('projectWorkflow.activity.loadError', 'Không thể tải nhật ký hoạt động.'))}</span><button type="button" class="action-btn-custom" onclick="retryProjectActivityLog(${getInlineJavaScriptLiteral(project?.id)})">${escapeHtml(projectWorkflowText('projectWorkflow.action.retry', 'Thử lại'))}</button></div>`
+            : !events.length
+                ? `<div class="project-activity-log-state"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>${escapeHtml(projectWorkflowText('projectWorkflow.activity.empty', 'Chưa có hoạt động nào được ghi nhận cho dự án này.'))}</span></div>`
+                : `<ol class="project-activity-log-list">${events.map(event => {
+                    const source = getProjectActivityLogWorkItemLabel(project, event);
+                    const note = getProjectWorkItemDisplayNote(event);
+                    const actor = getProjectWorkItemActorLabel(event);
+                    const entryTimestamp = getProjectWorkItemEntryTime(event);
+                    const entryDate = projectWorkflowTimestampToDate(entryTimestamp);
+                    const entryTime = formatProjectWorkflowDateTime(
+                        entryTimestamp,
+                        projectWorkflowText('projectWorkflow.activity.unknownTime', 'Chưa cập nhật')
+                    );
+                    const dateTimeAttribute = entryDate && !Number.isNaN(entryDate.getTime())
+                        ? ` datetime="${escapeHtml(entryDate.toISOString())}"`
+                        : '';
+                    return `<li class="project-activity-log-entry"><span class="project-activity-log-marker" aria-hidden="true"></span><div class="project-activity-log-entry-body"><div class="project-activity-log-entry-heading"><strong>${escapeHtml(getProjectWorkItemEventLabel(event))}</strong><span>${escapeHtml(source.workItemTitle)}</span></div>${source.stepTitle ? `<small>${escapeHtml(source.stepTitle)}</small>` : ''}${note ? `<p>${escapeHtml(note)}</p>` : ''}<time${dateTimeAttribute}>${escapeHtml(actor)} · ${escapeHtml(entryTime)}</time></div></li>`;
+                }).join('')}</ol>`;
+    return `<section class="project-activity-log" aria-labelledby="projectActivityLogTitle"${status === 'loading' ? ' aria-busy="true"' : ''}><header class="section-header project-activity-log-header"><span><strong id="projectActivityLogTitle">${escapeHtml(title)}</strong><small>${escapeHtml(projectWorkflowText('projectWorkflow.activity.description', 'Lịch sử thao tác của các đầu việc trong dự án.'))}</small></span>${status === 'ready' ? `<span class="project-activity-log-count">${escapeHtml(projectWorkflowText('projectWorkflow.eventCount', `${events.length} sự kiện`, { count: events.length }))}</span>` : ''}</header>${content}</section>`;
+}
+
 function setProjectDetailInformationTab(projectId, tabId, host = document.getElementById('projectDetailInformationPanel')) {
-    const normalizedTab = tabId === 'plan' ? 'plan' : 'results';
+    const normalizedTab = ['results', 'plan', 'activity'].includes(tabId) ? tabId : 'results';
     const normalizedProjectId = String(projectId || '');
     if (!normalizedProjectId || !host) return;
     projectWorkflowState.detailTabByProject.set(normalizedProjectId, normalizedTab);
@@ -2159,13 +2225,20 @@ function mountProjectDetailInformationPanel(project, host) {
     const projectId = String(project.id || '');
     const resultTabId = `projectDetailResultsTab_${projectId}`;
     const planTabId = `projectDetailPlanTab_${projectId}`;
-    host.innerHTML = `<section class="project-detail-information-panel" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.detailInformationTabs', 'Thông tin dự án'))}"><div class="project-detail-information-tabs" role="tablist"><button type="button" class="project-detail-information-tab" id="${escapeHtml(resultTabId)}" role="tab" data-project-detail-tab="results" aria-controls="projectResultPortfolioPanel">${escapeHtml(projectWorkflowText('projectWorkflow.result.title', 'Kết quả thủ tục'))}</button><button type="button" class="project-detail-information-tab" id="${escapeHtml(planTabId)}" role="tab" data-project-detail-tab="plan" aria-controls="projectSchedulePanel">${escapeHtml(projectWorkflowText('projectWorkflow.plan.title', 'Lịch sử kế hoạch & thực tế'))}</button></div><div id="projectResultPortfolioPanel" data-project-detail-panel="results" role="tabpanel" aria-labelledby="${escapeHtml(resultTabId)}"></div><div id="projectSchedulePanel" data-project-detail-panel="plan" role="tabpanel" aria-labelledby="${escapeHtml(planTabId)}"></div></section>`;
+    const activityTabId = `projectDetailActivityTab_${projectId}`;
+    host.innerHTML = `<section class="project-detail-information-panel" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.detailInformationTabs', 'Thông tin dự án'))}"><div class="project-detail-information-tabs" role="tablist"><button type="button" class="project-detail-information-tab" id="${escapeHtml(resultTabId)}" role="tab" data-project-detail-tab="results" aria-controls="projectResultPortfolioPanel">${escapeHtml(projectWorkflowText('projectWorkflow.result.title', 'Kết quả thủ tục'))}</button><button type="button" class="project-detail-information-tab" id="${escapeHtml(planTabId)}" role="tab" data-project-detail-tab="plan" aria-controls="projectSchedulePanel">${escapeHtml(projectWorkflowText('projectWorkflow.plan.title', 'Lịch sử kế hoạch & thực tế'))}</button><button type="button" class="project-detail-information-tab" id="${escapeHtml(activityTabId)}" role="tab" data-project-detail-tab="activity" aria-controls="projectActivityPanel">${escapeHtml(projectWorkflowText('projectWorkflow.activity.title', 'Nhật ký hoạt động'))}</button></div><div id="projectResultPortfolioPanel" data-project-detail-panel="results" role="tabpanel" aria-labelledby="${escapeHtml(resultTabId)}"></div><div id="projectSchedulePanel" data-project-detail-panel="plan" role="tabpanel" aria-labelledby="${escapeHtml(planTabId)}"></div><div id="projectActivityPanel" data-project-detail-panel="activity" role="tabpanel" aria-labelledby="${escapeHtml(activityTabId)}"></div></section>`;
     host.querySelectorAll('[data-project-detail-tab]').forEach(button => button.addEventListener('click', () => {
         setProjectDetailInformationTab(projectId, button.dataset.projectDetailTab, host);
+        if (button.dataset.projectDetailTab === 'activity') {
+            loadProjectActivityLog(project, host.querySelector('#projectActivityPanel'));
+        }
     }));
     window.ProjectScheduleManager?.mount(project, host.querySelector('#projectSchedulePanel'));
     mountProjectResultPortfolio(project, host.querySelector('#projectResultPortfolioPanel'));
-    setProjectDetailInformationTab(projectId, projectWorkflowState.detailTabByProject.get(projectId) || 'results', host);
+    const activeTab = projectWorkflowState.detailTabByProject.get(projectId) || 'results';
+    mountProjectActivityLog(project, host.querySelector('#projectActivityPanel'));
+    setProjectDetailInformationTab(projectId, activeTab, host);
+    if (activeTab === 'activity') loadProjectActivityLog(project, host.querySelector('#projectActivityPanel'));
 }
 
 function renderProjectResultPortfolioInto(project, host) {
@@ -2242,6 +2315,87 @@ function mountProjectResultPortfolio(project, host) {
             renderProjectResultPortfolioInto(project, host);
         }
     });
+}
+
+function renderProjectActivityLogInto(project, host) {
+    if (!project || !host) return;
+    host.innerHTML = renderProjectActivityLog(project, getProjectActivityLogState(project.id));
+}
+
+function mountProjectActivityLog(project, host) {
+    if (!project || !host) return;
+    renderProjectActivityLogInto(project, host);
+}
+
+function loadProjectActivityLog(project, host) {
+    if (!project || !host) return;
+    const projectId = String(project.id || '');
+    if (!projectId) return;
+    const state = getProjectActivityLogState(projectId);
+    const projectStatus = projectWorkflowState.projectStatus.get(projectId)?.status;
+    if (!projectStatus || projectStatus === 'loading' || projectWorkflowState.subscriptionPending) {
+        if (state.status !== 'ready') state.status = 'loading';
+        renderProjectActivityLogInto(project, host);
+        return;
+    }
+    if (projectStatus === 'error') {
+        state.status = 'error';
+        state.error = projectWorkflowText('projectWorkflow.activity.workItemLoadError', 'Không thể đồng bộ đầu việc để tải nhật ký hoạt động.');
+        renderProjectActivityLogInto(project, host);
+        return;
+    }
+
+    const sourceSignature = getProjectActivityLogSourceSignature(project);
+    const needsLoad = state.status === 'idle' || state.sourceSignature !== sourceSignature;
+    if (!needsLoad) {
+        renderProjectActivityLogInto(project, host);
+        return;
+    }
+
+    state.sourceSignature = sourceSignature;
+    state.status = 'loading';
+    state.error = '';
+    const requestToken = state.requestToken + 1;
+    state.requestToken = requestToken;
+    renderProjectActivityLogInto(project, host);
+    const loadEvents = window.dLegalCloudStore?.loadProjectWorkItemActivityEvents;
+    if (typeof loadEvents !== 'function') {
+        state.status = 'error';
+        state.error = projectWorkflowText('projectWorkflow.activity.unavailable', 'Chức năng tải nhật ký hoạt động chưa sẵn sàng.');
+        renderProjectActivityLogInto(project, host);
+        return;
+    }
+
+    Promise.resolve().then(() => loadEvents(projectId)).then(events => {
+        const current = getProjectActivityLogState(projectId);
+        if (current.requestToken !== requestToken || current.sourceSignature !== sourceSignature) return;
+        current.status = 'ready';
+        current.events = Array.isArray(events) ? events : [];
+        current.error = '';
+        if (String(currentActiveProjectId || '') === projectId && host.isConnected !== false) {
+            renderProjectActivityLogInto(project, host);
+        }
+    }).catch(error => {
+        const current = getProjectActivityLogState(projectId);
+        if (current.requestToken !== requestToken || current.sourceSignature !== sourceSignature) return;
+        current.status = 'error';
+        current.error = error?.message || projectWorkflowText('projectWorkflow.activity.loadError', 'Không thể tải nhật ký hoạt động.');
+        if (String(currentActiveProjectId || '') === projectId && host.isConnected !== false) {
+            renderProjectActivityLogInto(project, host);
+        }
+    });
+}
+
+function retryProjectActivityLog(projectId) {
+    const project = getProjectById(projectId);
+    if (!project) return;
+    const state = getProjectActivityLogState(project.id);
+    state.status = 'idle';
+    state.error = '';
+    state.sourceSignature = '';
+    state.requestToken += 1;
+    if (String(currentActiveProjectId || '') !== String(project.id)) return;
+    loadProjectActivityLog(project, document.getElementById('projectActivityPanel'));
 }
 
 function retryProjectResultPortfolio(projectId) {

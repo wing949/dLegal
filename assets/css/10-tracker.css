@@ -6704,7 +6704,8 @@
 .project-detail-information-tab:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .project-detail-information-panel [data-project-detail-panel][hidden] { display: none; }
 .project-detail-information-panel .project-schedule-panel,
-.project-detail-information-panel .project-result-portfolio { margin: 0; padding: 12px 16px; border: 0; border-radius: 0; }
+.project-detail-information-panel .project-result-portfolio,
+.project-detail-information-panel .project-activity-log { margin: 0; padding: var(--space-3) var(--space-4); border: 0; border-radius: 0; }
 
 /* Bảng tổng hợp hồ sơ Kết quả: cùng pattern table với đầu việc và Thư viện văn bản. */
 .project-result-portfolio-summary { display: flex; align-items: center; gap: var(--space-3); cursor: pointer; list-style: none; }
@@ -6750,6 +6751,30 @@
 .project-result-source-button { width: 100%; min-height: 36px; box-sizing: border-box; justify-content: center; white-space: nowrap; }
 .project-result-source-unavailable { display: inline-flex; align-items: flex-start; gap: 6px; color: var(--text-secondary); font-size: var(--font-size-xs); line-height: var(--line-height-normal); }
 
+/* Nhật ký hoạt động dự án: cùng nhịp section, trạng thái và hành động với Kết quả thủ tục. */
+.project-activity-log { display: grid; gap: var(--space-3); }
+.project-activity-log-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.project-activity-log-header > span:first-child { display: grid; min-width: 0; gap: var(--space-1); }
+.project-activity-log-header strong { color: var(--text-primary); font-size: var(--font-size-md); line-height: var(--line-height-heading); }
+.project-activity-log-header small { color: var(--text-secondary); font-size: var(--font-size-sm); line-height: var(--line-height-body); }
+.project-activity-log-count { flex: 0 0 auto; border-radius: var(--radius-pill); padding: var(--space-1) var(--space-2); background: color-mix(in srgb, var(--accent-blue) 10%, var(--panel-bg)); color: var(--accent-blue); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
+.project-activity-log-state { display: flex; align-items: center; gap: var(--space-2); min-height: 64px; padding: var(--space-3); border: 1px dashed var(--panel-border); border-radius: var(--radius-control); color: var(--text-secondary); font-size: var(--font-size-sm); }
+.project-activity-log-state > i { color: var(--accent-blue); }
+.project-activity-log-state--error { border-style: solid; border-color: color-mix(in srgb, var(--accent-red) 42%, var(--panel-border)); color: var(--accent-red); }
+.project-activity-log-state--error .action-btn-custom { margin-left: auto; }
+.project-activity-log-list { display: grid; list-style: none; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--panel-border); border-radius: var(--radius-control); }
+.project-activity-log-entry { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); border-bottom: 1px solid var(--panel-border); background: var(--panel-bg); }
+.project-activity-log-entry:nth-child(even) { background: color-mix(in srgb, var(--panel-bg) 98%, var(--accent-blue) 2%); }
+.project-activity-log-entry:last-child { border-bottom: 0; }
+.project-activity-log-marker { width: 8px; height: 8px; margin-top: var(--space-2); border-radius: var(--radius-pill); background: var(--accent-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 13%, transparent); }
+.project-activity-log-entry-body { display: grid; min-width: 0; gap: var(--space-1); }
+.project-activity-log-entry-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); }
+.project-activity-log-entry-heading strong { color: var(--text-primary); font-size: var(--font-size-base); line-height: var(--line-height-normal); }
+.project-activity-log-entry-heading span,
+.project-activity-log-entry-body > small,
+.project-activity-log-entry-body > time { color: var(--text-secondary); font-size: var(--font-size-sm); line-height: var(--line-height-body); }
+.project-activity-log-entry-body > p { margin: 0; color: var(--text-primary); font-size: var(--font-size-sm); line-height: var(--line-height-body); overflow-wrap: anywhere; }
+
 /* Dialog cập nhật Kết quả nghiệm thu: dùng cùng khung form, action và file input chuẩn của ứng dụng. */
 .project-acceptance-result-modal { z-index: var(--z-modal); }
 .comment-modal-box.project-acceptance-result-dialog { width: min(640px, 100%); max-height: calc(100vh - var(--space-6) * 2); display: flex; flex-direction: column; }
@@ -6769,12 +6794,16 @@
     .project-detail-information-tabs { overflow-x: auto; padding: 0 8px; }
     .project-detail-information-tab { flex: 0 0 auto; min-height: 44px; }
     .project-detail-information-panel .project-schedule-panel,
-    .project-detail-information-panel .project-result-portfolio { padding: 12px; }
+    .project-detail-information-panel .project-result-portfolio,
+    .project-detail-information-panel .project-activity-log { padding: var(--space-3); }
     .project-result-portfolio-summary { align-items: flex-start; }
     .project-result-portfolio-heading { flex: 1 1 auto; }
     .project-result-portfolio-count { align-self: flex-start; }
     .project-result-portfolio-state--error { align-items: flex-start; flex-wrap: wrap; }
     .project-result-portfolio-state--error .action-btn-custom { margin-left: 0; min-height: 44px; }
+    .project-activity-log-header { align-items: flex-start; }
+    .project-activity-log-state--error { align-items: flex-start; flex-wrap: wrap; }
+    .project-activity-log-state--error .action-btn-custom { margin-left: 0; min-height: 44px; }
     .project-result-table-scroll { margin-right: -12px; border-right: 0; border-radius: var(--radius-control) 0 0 var(--radius-control); }
 }
 

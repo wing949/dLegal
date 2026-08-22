@@ -70,7 +70,7 @@ CSS tải theo thứ tự trong `app.html`; xem hợp đồng tại:
 - Hoàn thành đầu việc được gắn với kết quả cuối cùng.
 - Mỗi lần điều chỉnh thủ tục có đầu việc, phân công, lịch và comment tách biệt bằng hậu tố `__amendment_N`; dữ liệu cũ chưa tách lần được đọc tương thích rồi copy-on-write khi sửa.
 - API comment chấp nhận `iterationId` tùy chọn; `initial`/`original` tiếp tục dùng khóa bước cũ, còn `amendment_N` phải tồn tại trong dự án.
-- Chi tiết dự án gộp **Kết quả thủ tục** và **Lịch sử kế hoạch & thực tế** trong một section có tab, mặc định mở Kết quả. Bảng Kết quả chỉ hiển thị **một kết quả chốt** cho từng thủ tục/đợt; lịch sử `final_result` chi tiết vẫn được bảo toàn trong drawer đầu việc. Ba hạng mục theo dõi độc lập — nghiệm thu hoàn thành đưa vào sử dụng, nghiệm thu PCCC và chạy thử môi trường — lưu một kết quả trực tiếp theo dự án/hạng mục qua collection `dlegal_project_acceptance_results`; chỉ người có `project.update` toàn workspace hoặc theo đúng dự án được tải/lưu. Tệp dùng upload và URL tải có chữ ký, bị khóa path `private/projects/{projectId}/acceptance-results/{itemId}/{fileId}` và không công khai Storage path.
+- Chi tiết dự án gộp **Kết quả thủ tục**, **Lịch sử kế hoạch & thực tế** và **Nhật ký hoạt động** trong một section có tab, mặc định mở Kết quả. Bảng Kết quả chỉ hiển thị **một kết quả chốt** cho từng thủ tục/đợt; lịch sử `final_result` chi tiết vẫn được bảo toàn trong drawer đầu việc. Ba hạng mục theo dõi độc lập — nghiệm thu hoàn thành đưa vào sử dụng, nghiệm thu PCCC và chạy thử môi trường — lưu một kết quả trực tiếp theo dự án/hạng mục qua collection `dlegal_project_acceptance_results`; chỉ người có `project.update` toàn workspace hoặc theo đúng dự án được tải/lưu. Tệp dùng upload và URL tải có chữ ký, bị khóa path `private/projects/{projectId}/acceptance-results/{itemId}/{fileId}` và không công khai Storage path. Tab Nhật ký chỉ tổng hợp event audit của đầu việc thuộc đúng dự án (giao việc, cập nhật, check-in, hồ sơ…), không đọc Nhật ký hệ thống; có cache theo dự án và chặn phản hồi tải chậm của dự án cũ ghi đè dự án đang mở.
 
 ### Thư viện và quy trình pháp lý
 
@@ -464,12 +464,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Quyền workspace đang có luôn được giữ nguyên. Grant dự án chỉ cộng thêm quyền cho đúng `projectId`; không hạ quyền, không ghi đè vai trò chung và không có hiệu lực với dự án khác.
 - Các RPC check-in, hồ sơ/kết quả, xác nhận tệp, giao đầu việc, lưu lịch và chấp nhận đề xuất lịch đều kiểm tra lại quyền scoped trong transaction. Client nhận danh sách quyền đã lọc theo phạm vi để chỉ hiển thị thao tác hợp lệ; backend vẫn là nguồn quyết định cuối cùng.
 
-## 39. Gộp Lịch sử kế hoạch và Kết quả thủ tục (17/08/2026)
+## 39. Gộp Kết quả, Kế hoạch và Nhật ký hoạt động (22/08/2026)
 
-- Chi tiết dự án dùng một section chung với hai tab: **Kết quả thủ tục** (mặc định) và **Lịch sử kế hoạch & thực tế**. Luồng lịch, bản nháp, đề xuất và lịch sử kế hoạch cũ không đổi; chỉ được đưa vào tab thứ hai.
+- Chi tiết dự án dùng một section chung với ba tab: **Kết quả thủ tục** (mặc định), **Lịch sử kế hoạch & thực tế** và **Nhật ký hoạt động**. Luồng lịch, bản nháp, đề xuất và lịch sử kế hoạch cũ không đổi; chỉ được đưa vào tab thứ hai.
 - Kết quả thủ tục đổi từ disclosure card sang bảng theo pattern của đầu việc/Thư viện văn bản. Bảng luôn hiển thị mọi thủ tục và đợt đang áp dụng, các đợt/hồ sơ lịch sử còn lại, cùng trạng thái rõ ràng **Chưa có kết quả** cho từng dòng chưa có hồ sơ `final_result`.
 - Bảng bổ sung ba hạng mục chỉ theo dõi kết quả nghiệm thu: **Nghiệm thu hoàn thành công trình đưa vào sử dụng**, **Nghiệm thu PCCC** và **Chạy thử môi trường**. Chúng được tách rõ là hạng mục chưa có đầu việc nguồn, nên không tự tạo đầu việc hay thay đổi lộ trình/Gantt hiện có.
 - Tệp kết quả và liên kết SharePoint tiếp tục dùng luồng tải có chữ ký; với đầu việc còn tồn tại, nút **Mở đầu việc** vẫn điều hướng đúng thủ tục/đợt. Đầu việc/đợt đã xóa vẫn giữ hồ sơ để tải và báo rõ không còn vị trí nguồn.
+- Tab Nhật ký hoạt động đọc `events` của các `projectWorkItems` đang thuộc đúng dự án, nhóm theo thời điểm và hiển thị diễn giải, người thao tác cùng đầu việc liên quan. Trạng thái tải, rỗng, lỗi/thử lại và chống race khi đổi dự án đều được xử lý tại client; backend vẫn kiểm tra quyền đọc đầu việc hiện có.
 
 ## 40. Cẩm nang phê duyệt pháp lý từ workbook nguồn (17/08/2026)
 

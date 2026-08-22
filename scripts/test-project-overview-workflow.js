@@ -3215,6 +3215,58 @@ function testProjectResultPortfolioBehavior() {
     includes(rendered.warning, 'không còn trong quy trình', 'Đầu việc đã xóa phải báo rõ lý do không mở được');
 }
 
+function testProjectActivityLogTabBehavior() {
+    const sync = readUtf8('assets/js/firebase-sync.js');
+    includes(sync, 'loadProjectWorkItemActivityEvents', 'Cloud Store phải có luồng đọc nhật ký đầu việc theo dự án.');
+
+    const { context } = createTrackerContext();
+    const rendered = JSON.parse(vm.runInContext(`(() => {
+        const tabs = ['results', 'plan', 'activity'].map(id => ({
+            dataset: { projectDetailTab: id },
+            tabIndex: null,
+            attributes: {},
+            classList: {
+                values: new Set(),
+                toggle(name, enabled) { if (enabled) this.values.add(name); else this.values.delete(name); },
+                contains(name) { return this.values.has(name); }
+            },
+            setAttribute(name, value) { this.attributes[name] = value; }
+        }));
+        const panels = ['results', 'plan', 'activity'].map(id => ({ dataset: { projectDetailPanel: id }, hidden: false }));
+        const host = {
+            querySelectorAll(selector) {
+                return selector === '[data-project-detail-tab]' ? tabs : panels;
+            }
+        };
+        setProjectDetailInformationTab(projects[0].id, 'activity', host);
+        const html = renderProjectActivityLog(projects[0], {
+            status: 'ready',
+            events: [{
+                id: 'event-1',
+                type: 'checked_in',
+                workItemTitle: 'ERC (Giấy chứng nhận đăng ký doanh nghiệp)',
+                stepId: 1,
+                actorName: 'Nguyễn An',
+                at: '2026-08-22T08:30:00.000Z'
+            }]
+        });
+        const emptyHtml = renderProjectActivityLog(projects[0], { status: 'ready', events: [] });
+        return JSON.stringify({
+            activeTab: tabs.find(tab => tab.classList.contains('active'))?.dataset.projectDetailTab,
+            visiblePanel: panels.find(panel => !panel.hidden)?.dataset.projectDetailPanel,
+            html,
+            emptyHtml
+        });
+    })()`, context));
+
+    assert.equal(rendered.activeTab, 'activity', 'Tab Nhật ký hoạt động phải được kích hoạt độc lập với Kết quả và Lịch sử kế hoạch.');
+    assert.equal(rendered.visiblePanel, 'activity', 'Chỉ panel Nhật ký hoạt động được hiển thị sau khi chọn tab.');
+    includes(rendered.html, 'Nhật ký hoạt động', 'Tab mới phải có tiêu đề Nhật ký hoạt động.');
+    includes(rendered.html, 'ERC (Giấy chứng nhận đăng ký doanh nghiệp)', 'Nhật ký phải xác định đầu việc phát sinh thao tác.');
+    includes(rendered.html, 'Nguyễn An', 'Nhật ký phải hiển thị người thực hiện khi dữ liệu có sẵn.');
+    includes(rendered.emptyHtml, 'Chưa có hoạt động nào', 'Nhật ký rỗng phải có trạng thái giải thích rõ ràng.');
+}
+
 function testProjectAcceptanceResultDialogPresentationContract() {
     const tracker = readUtf8('assets/js/tracker.js');
     const trackerCss = readUtf8('assets/css/10-tracker.css');
@@ -3370,6 +3422,90 @@ async function testProjectResultPortfolioAsyncSafety() {
     assert.deepEqual(result.retriedDocumentIds, ['result-retried'], 'Retry response must replace only the current project cache');
     includes(result.syncErrorHtml, 'retryProjectResultPortfolio', 'A synchronous data reader failure must render the retry state instead of breaking the view');
     assert.equal(result.status, 'error', 'A synchronous data reader failure must transition the cache to an error state');
+}
+
+async function testProjectActivityLogAsyncSafety() {
+    const { context } = createTrackerContext();
+    const getElementById = context.document.getElementById;
+    context.document.getElementById = id => (
+        id === 'projectActivityPanel'
+            ? context.window.__activityLogHost || null
+            : getElementById(id)
+    );
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const oldProject = projects[0];
+        const nextProject = {
+            ...oldProject,
+            id: 'project-activity-2',
+            code: 'ACTIVITY-02',
+            name: 'Activity project 2'
+        };
+        projects.push(nextProject);
+        projectWorkflowState.projectStatus.set(String(oldProject.id), { status: 'ready' });
+        projectWorkflowState.projectStatus.set(String(nextProject.id), { status: 'ready' });
+
+        const oldHost = { innerHTML: '', isConnected: true };
+        const nextHost = { innerHTML: '', isConnected: true };
+        window.__activityLogHost = nextHost;
+        const pending = [];
+        window.dLegalCloudStore.loadProjectWorkItemActivityEvents = projectId => new Promise((resolve, reject) => {
+            pending.push({ projectId, resolve, reject });
+        });
+
+        currentActiveProjectId = oldProject.id;
+        loadProjectActivityLog(oldProject, oldHost);
+        currentActiveProjectId = nextProject.id;
+        loadProjectActivityLog(nextProject, nextHost);
+        await Promise.resolve();
+        await Promise.resolve();
+        pending.find(request => request.projectId === oldProject.id).resolve([{
+            id: 'event-stale', projectId: oldProject.id, type: 'assigned', workItemTitle: 'Old activity'
+        }]);
+        await Promise.resolve();
+        await Promise.resolve();
+        const oldHostAfterSlowResponse = oldHost.innerHTML;
+
+        pending.find(request => request.projectId === nextProject.id).resolve([{
+            id: 'event-current', projectId: nextProject.id, type: 'checked_in', workItemTitle: 'Current activity'
+        }]);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        retryProjectActivityLog(nextProject.id);
+        await Promise.resolve();
+        await Promise.resolve();
+        pending[pending.length - 1].reject(new Error('Temporary activity failure'));
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+        const errorHtml = nextHost.innerHTML;
+
+        retryProjectActivityLog(nextProject.id);
+        await Promise.resolve();
+        await Promise.resolve();
+        pending[pending.length - 1].resolve([{
+            id: 'event-retried', projectId: nextProject.id, type: 'assigned', workItemTitle: 'Retried activity'
+        }]);
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+        const state = getProjectActivityLogState(nextProject.id);
+        return JSON.stringify({
+            requestCount: pending.length,
+            oldHostAfterSlowResponse,
+            nextHostHtml: nextHost.innerHTML,
+            errorHtml,
+            status: state.status,
+            eventIds: state.events.map(event => event.id)
+        });
+    })()`, context));
+
+    assert.equal(result.requestCount, 4, 'Chuyển dự án, lỗi và thử lại phải tạo các lượt tải nhật ký độc lập.');
+    assert.equal(result.oldHostAfterSlowResponse.includes('Old activity'), false, 'Phản hồi chậm của dự án cũ không được ghi đè tab Nhật ký đang mở.');
+    includes(result.errorHtml, 'retryProjectActivityLog', 'Lỗi tải Nhật ký phải hiển thị thao tác thử lại.');
+    includes(result.nextHostHtml, 'Retried activity', 'Thử lại phải thay thế trạng thái lỗi bằng dữ liệu nhật ký mới.');
+    assert.equal(result.status, 'ready', 'Tải lại Nhật ký thành công phải đưa cache về trạng thái sẵn sàng.');
+    assert.deepEqual(result.eventIds, ['event-retried'], 'Dữ liệu retry chỉ được ghi cho dự án đang xem.');
 }
 
 async function testSharePointOnlyDocumentSubmissionBehavior() {
@@ -3868,10 +4004,12 @@ async function run() {
     testPersonalDashboardProjectionBehavior();
     testWorkItemPresentationBehavior();
     testProjectResultPortfolioBehavior();
+    testProjectActivityLogTabBehavior();
     testProjectAcceptanceResultDialogPresentationContract();
     testUpcomingDateAndIndustrialParkPresentationContract();
     testChartUpcomingDatePresentationContract();
     await testProjectResultPortfolioAsyncSafety();
+    await testProjectActivityLogAsyncSafety();
     testProjectReportBehavior();
     testDashboardProgressCellNavigationBehavior();
     testSelectProjectIdNormalizationBehavior();
