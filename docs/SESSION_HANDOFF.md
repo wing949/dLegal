@@ -852,6 +852,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Cache-buster: `90-internal-directory.css?v=20260822-01`, `internal-data.js?v=20260822-01`, `tracker.js?v=20260822-03`, `i18n-app-catalog.js?v=20260822-01`.
 - Regression: `test:internal-industrial-zones`, `test:internal-data`, `test:ui-design`, `test:i18n`, `test:ui-state`, `test:auth-rpc`, Functions `industrial-zones`, `organizations` và full Functions suite.
 
+## 95. Đồng bộ vị trí số dự án liên kết trên thẻ Đối tác & cơ quan (22/08/2026)
+
+- Số **Dự án liên kết** được chuyển lên hàng thông tin nhận diện, nằm cùng Tỉnh/thành và Mã HĐXD, đồng bộ với cách trình bày trên thẻ Danh mục KCN/CCN.
+- Bỏ thống kê **DỰ ÁN** bị lặp ở vùng chỉ số phía dưới; vùng này chỉ còn Hồ sơ và Liên hệ. Không đổi nguồn dữ liệu, liên kết dự án hoặc thao tác mở drawer.
+- Đã kiểm tra local ở 1920/1366/390/360px: thông tin hiển thị đầy đủ, tự xuống hàng trên mobile và không tạo tràn ngang. Cache-buster: `internal-data.js?v=20260822-02`.
+- Regression: `test:internal-data`, `test:ui-design`, `test:ui-state`, `test-project-overview-workflow`, kiểm tra cú pháp, UTF-8/mojibake và `git diff --check`.
+
 
 
 
