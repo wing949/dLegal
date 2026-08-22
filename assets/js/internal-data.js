@@ -2345,6 +2345,11 @@ function renderInternalOrganizationCard(organization) {
                     <i class="fa-solid fa-award" aria-hidden="true"></i>
                     <span>${internalEscapeHtml(hdxdCode)}</span>
                 </span>
+                <span class="internal-directory-card__vdivider" aria-hidden="true"></span>
+                <span class="internal-directory-card__subinfo-item" title="Dự án liên kết">
+                    <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
+                    <span>${organization.projectIds.length} dự án liên kết</span>
+                </span>
             </div>
 
             <div class="internal-directory-card__capability-section">
@@ -2382,13 +2387,6 @@ function renderInternalOrganizationCard(organization) {
                             <span class="internal-directory-card__stat-num">${organization.contacts.length}</span>
                         </div>
                         <span class="internal-directory-card__stat-label">LIÊN HỆ</span>
-                    </div>
-                    <div class="internal-directory-card__stat-item" title="Dự án hợp tác">
-                        <div class="internal-directory-card__stat-top">
-                            <i class="fa-regular fa-folder" aria-hidden="true"></i>
-                            <span class="internal-directory-card__stat-num">${organization.projectIds.length}</span>
-                        </div>
-                        <span class="internal-directory-card__stat-label">DỰ ÁN</span>
                     </div>
                 </div>
 

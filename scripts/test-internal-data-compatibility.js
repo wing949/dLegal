@@ -57,7 +57,7 @@ function testCertificateCodeCompatibility() {
             capabilityProfile: 'Mã HĐXD: LEGACY-42\\nThiết kế công trình',
             contacts: [],
             attachments: [],
-            projectIds: []
+            projectIds: ['project-1', 'project-2']
         });
         const legacy = __internalDataCompatibility.normalizeInternalOrganization({
             id: 'org-legacy',
@@ -103,6 +103,12 @@ function testCertificateCodeCompatibility() {
     assert.equal(result.legacyCode, 'LEGACY_99');
     assert.match(result.explicitCard, /Mã HĐXD: NEW\/2026/);
     assert.doesNotMatch(result.explicitCard, /Mã HĐXD: LEGACY-42/);
+    assert.match(result.explicitCard, /title="Dự án liên kết"[\s\S]*?2 dự án liên kết/);
+    assert.ok(
+        result.explicitCard.indexOf('title="Dự án liên kết"') < result.explicitCard.indexOf('internal-directory-card__capability-section'),
+        'Số dự án liên kết phải nằm trên hàng thông tin cùng tỉnh/thành và mã HĐXD.'
+    );
+    assert.doesNotMatch(result.explicitCard, /title="Dự án hợp tác"/);
     assert.match(result.legacyCard, /Mã HĐXD: LEGACY_99/);
     assert.match(result.fireSafetyCard, /Tư vấn PCCC/);
     assert.match(result.fireSafetyCard, /fa-fire-extinguisher/);
