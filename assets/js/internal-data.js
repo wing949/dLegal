@@ -762,6 +762,7 @@ function normalizeInternalOrganization(item = {}) {
     const contacts = Array.isArray(item.contacts)
         ? item.contacts.map(normalizeInternalContact)
         : [];
+    const archived = item.archived === true || item.status === 'archived';
     if (contacts.length && !contacts.some(contact => contact.isPrimary)) {
         contacts[0].isPrimary = true;
     }
@@ -773,8 +774,8 @@ function normalizeInternalOrganization(item = {}) {
         type: Object.prototype.hasOwnProperty.call(INTERNAL_ORGANIZATION_TYPES, item.type)
             ? item.type
             : '',
-        status: 'active',
-        archived: item.archived === true || item.status === 'archived',
+        status: archived ? 'archived' : 'active',
+        archived,
         province: String(item.province || '').trim(),
         address: String(item.address || '').trim(),
         certificateCode: getInternalOrganizationCertificateCode(item),
@@ -1482,9 +1483,12 @@ function createInternalIndustrialZoneDialog() {
             </form>
         </div>
         <footer class="internal-iz-drawer__footer">
-            <button type="button" class="btn iz-btn-add-doc" id="internalIndustrialZoneAddDocBtn">
-                <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm hồ sơ
-            </button>
+            <div class="internal-iz-drawer__footer-leading">
+                <button type="button" class="btn iz-btn-add-doc" id="internalIndustrialZoneAddDocBtn">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm hồ sơ
+                </button>
+                <button type="button" class="btn iz-btn-lifecycle" id="internalIndustrialZoneLifecycleBtn" hidden></button>
+            </div>
             <div class="internal-iz-drawer__footer-actions">
                 <button type="button" class="btn iz-btn-secondary" data-industrial-zone-dialog-close>Hủy</button>
                 <button type="submit" form="internalIndustrialZoneForm" class="btn iz-btn-primary" id="internalIndustrialZoneSaveBtn">Lưu danh mục</button>
@@ -1526,6 +1530,7 @@ function createInternalIndustrialZoneDialog() {
         container.append(newDocItem);
         newDocItem.querySelector('[data-custom-doc-title]')?.focus();
     });
+    drawer.querySelector('#internalIndustrialZoneLifecycleBtn')?.addEventListener('click', toggleInternalIndustrialZoneVisibility);
 
     drawer.querySelector('#internalIndustrialZoneRelatedContent')?.addEventListener('click', event => {
         const fileButton = event.target.closest('[data-industrial-zone-action="open-file"]');
@@ -1615,6 +1620,7 @@ function openInternalIndustrialZoneDialog(zoneId = '') {
     }
 
     renderInternalIndustrialZoneRelatedContent(drawer, zone);
+    configureInternalIndustrialZoneLifecycleButton(zone);
 
     const error = drawer.querySelector('#internalIndustrialZoneFormError');
     if (error) error.hidden = true;
@@ -1629,6 +1635,70 @@ function closeInternalIndustrialZoneDialog() {
     const backdrop = document.getElementById('internalIndustrialZoneBackdrop');
     if (drawer) drawer.dataset.state = 'closed';
     if (backdrop) backdrop.dataset.state = 'closed';
+}
+
+function getInternalLifecycleText(source) {
+    return window.DLegalI18n?.translateText?.(source) || source;
+}
+
+function configureInternalIndustrialZoneLifecycleButton(zone) {
+    const button = document.getElementById('internalIndustrialZoneLifecycleBtn');
+    if (!button) return;
+    const canManage = hasInternalIndustrialZonePermission('master_data.manage');
+    button.hidden = !zone?.id || !canManage;
+    if (button.hidden) return;
+    const isHidden = zone.status === 'hidden';
+    button.classList.toggle('is-restore', isHidden);
+    button.disabled = internalDirectoryState.industrialZoneFormBusy;
+    button.innerHTML = isHidden
+        ? `<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> ${internalEscapeHtml(getInternalLifecycleText('Khôi phục'))}`
+        : `<i class="fa-regular fa-eye-slash" aria-hidden="true"></i> ${internalEscapeHtml(getInternalLifecycleText('Ẩn khỏi danh mục'))}`;
+}
+
+async function toggleInternalIndustrialZoneVisibility() {
+    if (internalDirectoryState.industrialZoneFormBusy
+        || !hasInternalIndustrialZonePermission('master_data.manage')) return;
+    const zone = internalDirectoryState.industrialZones.find(
+        item => item.id === internalDirectoryState.industrialZoneEditingId
+    );
+    if (!zone) return;
+    const nextStatus = zone.status === 'hidden' ? 'approved' : 'hidden';
+    if (nextStatus === 'hidden' && !window.confirm(
+        getInternalLifecycleText('Ẩn KCN/CCN này khỏi danh mục chọn khi tạo dự án mới? Các dự án đã liên kết vẫn được giữ nguyên.')
+    )) return;
+    if (typeof window.dLegalCloudStore?.setIndustrialZoneStatus !== 'function') {
+        showInternalIndustrialZoneNotice(getInternalLifecycleText('Dịch vụ cập nhật trạng thái KCN/CCN chưa sẵn sàng.'), 'error');
+        return;
+    }
+
+    internalDirectoryState.industrialZoneFormBusy = true;
+    configureInternalIndustrialZoneLifecycleButton(zone);
+    try {
+        await window.dLegalCloudStore.setIndustrialZoneStatus({
+            id: zone.id,
+            expectedRevision: zone.revision,
+            status: nextStatus
+        });
+        closeInternalIndustrialZoneDialog();
+        internalDirectoryState.industrialZonesLoaded = false;
+        await ensureInternalIndustrialZonesLoaded();
+        showInternalIndustrialZoneNotice(
+            nextStatus === 'hidden'
+                ? getInternalLifecycleText('Đã ẩn KCN/CCN khỏi danh mục chọn của dự án mới. Dự án cũ vẫn giữ liên kết.')
+                : getInternalLifecycleText('Đã khôi phục KCN/CCN vào danh mục chọn.'),
+            'success'
+        );
+    } catch (error) {
+        const formError = document.getElementById('internalIndustrialZoneFormError');
+        if (formError) {
+            formError.textContent = error?.message || getInternalLifecycleText('Không thể cập nhật trạng thái KCN/CCN.');
+            formError.hidden = false;
+        }
+    } finally {
+        internalDirectoryState.industrialZoneFormBusy = false;
+        const currentZone = internalDirectoryState.industrialZones.find(item => item.id === zone.id) || zone;
+        configureInternalIndustrialZoneLifecycleButton(currentZone);
+    }
 }
 
 async function saveInternalIndustrialZone(event) {
@@ -2173,8 +2243,10 @@ function getFilteredInternalOrganizations() {
     const type = document.getElementById('internalOrganizationTypeFilter')?.value || 'all';
     const projectId = document.getElementById('internalOrganizationProjectFilter')?.value || 'all';
     const province = document.getElementById('internalOrganizationProvinceFilter')?.value || 'all';
+    const canViewArchived = hasInternalDirectoryPermission('organization.archive');
 
     const filtered = internalDirectoryState.organizations.filter(organization => {
+        if (organization.archived && !canViewArchived) return false;
         if (type !== 'all' && organization.type !== type) return false;
         if (projectId !== 'all' && !organization.projectIds.includes(projectId)) return false;
         if (province !== 'all' && organization.province !== province) return false;
@@ -2531,6 +2603,8 @@ function createInternalOrganizationDrawer() {
                         role="status" aria-live="polite"></div>
                 </div>
                 <footer class="internal-directory-drawer__footer">
+                    <button type="button" class="internal-directory-btn internal-directory-btn--danger"
+                        id="internalOrganizationLifecycleBtn" hidden></button>
                     <span class="internal-directory-drawer__spacer"></span>
                     <button type="button" class="internal-directory-btn" data-drawer-close>Đóng</button>
                     <button type="submit" class="internal-directory-btn internal-directory-btn--primary"
@@ -2563,6 +2637,7 @@ function createInternalOrganizationDrawer() {
     });
     document.getElementById('internalOrganizationForm')?.addEventListener('submit', saveInternalOrganization);
     document.getElementById('internalContactAddBtn')?.addEventListener('click', addInternalContactRow);
+    document.getElementById('internalOrganizationLifecycleBtn')?.addEventListener('click', toggleInternalOrganizationArchive);
 }
 
 function createInternalContactId() {
@@ -2816,6 +2891,7 @@ function reconcileInternalOrganizationDrawerPermissions() {
     });
     const saveButton = document.getElementById('internalOrganizationSaveBtn');
     const addContactButton = document.getElementById('internalContactAddBtn');
+    configureInternalOrganizationLifecycleButton(organization);
     if (saveButton) {
         saveButton.hidden = !editable && !internalDirectoryState.formBusy;
         saveButton.disabled = internalDirectoryState.formBusy;
@@ -2827,6 +2903,90 @@ function reconcileInternalOrganizationDrawerPermissions() {
     drawer.querySelectorAll('[data-drawer-close]').forEach(button => {
         button.disabled = internalDirectoryState.formBusy;
     });
+}
+
+function configureInternalOrganizationLifecycleButton(organization) {
+    const button = document.getElementById('internalOrganizationLifecycleBtn');
+    if (!button) return;
+    const canArchive = hasInternalDirectoryPermission('organization.archive');
+    button.hidden = !organization?.id || !canArchive;
+    if (button.hidden) return;
+    button.disabled = internalDirectoryState.formBusy;
+    button.classList.toggle('internal-directory-btn--secondary', organization.archived);
+    button.classList.toggle('internal-directory-btn--danger', !organization.archived);
+    button.innerHTML = organization.archived
+        ? `<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> ${internalEscapeHtml(getInternalLifecycleText('Khôi phục'))}`
+        : `<i class="fa-solid fa-box-archive" aria-hidden="true"></i> ${internalEscapeHtml(getInternalLifecycleText('Lưu trữ'))}`;
+}
+
+async function toggleInternalOrganizationArchive() {
+    if (internalDirectoryState.formBusy
+        || !hasInternalDirectoryPermission('organization.archive')) return;
+    const organization = internalDirectoryState.organizations.find(
+        item => item.id === internalDirectoryState.editingOrganizationId
+    );
+    if (!organization) return;
+    const nextArchived = !organization.archived;
+    if (nextArchived && !window.confirm(
+        getInternalLifecycleText('Lưu trữ tổ chức này? Hồ sơ, tệp, dự án liên quan và lịch sử vẫn được giữ nguyên.')
+    )) return;
+    if (typeof window.dLegalCloudStore?.archiveOrganization !== 'function') {
+        setInternalOrganizationFormStatus(getInternalLifecycleText('Dịch vụ lưu trữ tổ chức chưa sẵn sàng.'), 'error');
+        return;
+    }
+
+    const operationGeneration = internalDirectoryState.drawerGeneration;
+    const operationOrganizationId = organization.id;
+    const operationToken = ++internalDirectoryState.formMutationToken;
+    setInternalOrganizationFormBusy(true);
+    setInternalOrganizationFormStatus(getInternalLifecycleText(
+        nextArchived ? 'Đang lưu trữ tổ chức...' : 'Đang khôi phục tổ chức...'
+    ));
+    try {
+        const saved = await window.dLegalCloudStore.archiveOrganization({
+            id: organization.id,
+            expectedRevision: organization.revision,
+            archived: nextArchived,
+            reason: nextArchived ? 'Lưu trữ từ Dữ liệu nội bộ.' : 'Khôi phục từ Dữ liệu nội bộ.'
+        });
+        if (internalDirectoryState.drawerGeneration !== operationGeneration
+            || internalDirectoryState.editingOrganizationId !== operationOrganizationId) return;
+        const normalized = normalizeInternalOrganization(saved?.organization || saved);
+        const index = internalDirectoryState.organizations.findIndex(item => item.id === organization.id);
+        if (index >= 0) internalDirectoryState.organizations.splice(index, 1, normalized);
+        renderInternalDirectory();
+        setInternalOrganizationFormStatus(
+            getInternalLifecycleText(
+                nextArchived ? 'Đã lưu trữ tổ chức. Dữ liệu liên quan vẫn được giữ nguyên.' : 'Đã khôi phục tổ chức.'
+            ),
+            'success'
+        );
+        internalDirectoryState.formDirty = false;
+        window.setTimeout(() => {
+            if (internalDirectoryState.drawerGeneration === operationGeneration
+                && internalDirectoryState.editingOrganizationId === operationOrganizationId
+                && !internalDirectoryState.formDirty
+                && !internalDirectoryState.formBusy) {
+                closeInternalOrganizationDrawer();
+            }
+        }, 350);
+    } catch (error) {
+        if (internalDirectoryState.drawerGeneration !== operationGeneration
+            || internalDirectoryState.editingOrganizationId !== operationOrganizationId) return;
+        const conflict = ['aborted', 'failed-precondition', 'conflict'].includes(String(error?.code || '').toLowerCase());
+        setInternalOrganizationFormStatus(
+            conflict
+                ? getInternalLifecycleText('Dữ liệu vừa được người khác cập nhật. Hãy đóng biểu mẫu, mở lại và thử lại.')
+                : error?.message || getInternalLifecycleText('Không thể cập nhật trạng thái tổ chức.'),
+            'error'
+        );
+    } finally {
+        if (internalDirectoryState.formMutationToken === operationToken
+            && internalDirectoryState.drawerGeneration === operationGeneration
+            && internalDirectoryState.editingOrganizationId === operationOrganizationId) {
+            setInternalOrganizationFormBusy(false);
+        }
+    }
 }
 
 function setInternalOrganizationFormBusy(isBusy) {

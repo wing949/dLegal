@@ -169,7 +169,7 @@ test("mẫu tiến độ lưu đúng revision Mẫu lộ trình được chọn 
 
   const loadedForProject = await getDefaultScheduleTemplate({ db, actor: creator });
   assert.equal(loadedForProject.roadmapTemplate.revision, 2);
-  assert.equal(loadedForProject.roadmapTemplate.nodes[0].title, "Lộ trình đã duyệt");
+  assert.equal(loadedForProject.roadmapTemplate.nodes[0].title, "Giấy tờ pháp lý của Chủ đầu tư");
   assert.deepEqual(loadedForProject.roadmapTemplate.nodes[0].workItems.map(item => item.key), ["erc"]);
 
   const invalid = { ...saved, roadmapRevision: 3 };

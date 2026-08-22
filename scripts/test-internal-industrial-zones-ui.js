@@ -9,6 +9,7 @@ const firebaseSync = fs.readFileSync("assets/js/firebase-sync.js", "utf8");
 const admin = fs.readFileSync("admin-users.html", "utf8");
 const adminClient = fs.readFileSync("assets/js/admin-users.js", "utf8");
 const internalCss = fs.readFileSync("assets/css/90-internal-directory.css", "utf8");
+const tracker = fs.readFileSync("assets/js/tracker.js", "utf8");
 
 assert.match(app, /id="internalIndustrialZonesTab"/, "Dữ liệu nội bộ phải có tab KCN/CCN.");
 assert.match(internalData, /data-internal-view="industrial-zones"/, "Tab KCN/CCN phải nằm trong bộ tab Dữ liệu nội bộ.");
@@ -22,6 +23,11 @@ assert.doesNotMatch(admin, /id="industrialZoneAdminTab"/, "Danh mục KCN/CCN kh
 assert.doesNotMatch(adminClient, /industrialZone/i, "Client Quản trị hệ thống không được còn mã quản lý KCN/CCN cũ.");
 assert.match(internalData, /type: 'Quy định quản lý KCN\/CCN'/, "Tệp quy định phải được ghi nhận với loại tài liệu riêng.");
 assert.match(firebaseSync, /MASTER_DATA_MANAGE/, "Các thao tác danh mục phải kiểm tra quyền master_data.manage.");
+assert.match(internalData, /id="internalIndustrialZoneLifecycleBtn"/, "Drawer KCN\/CCN phải có nút Ẩn\/Khôi phục dùng chung.");
+assert.match(internalData, /function toggleInternalIndustrialZoneVisibility\(/, "Drawer phải có luồng đổi trạng thái Ẩn\/Khôi phục KCN\/CCN.");
+assert.match(internalData, /setIndustrialZoneStatus\(\{[\s\S]*?expectedRevision[\s\S]*?status:\s*nextStatus/, "Ẩn\/Khôi phục KCN\/CCN phải dùng API trạng thái với khóa revision.");
+assert.match(internalData, /hasInternalIndustrialZonePermission\('master_data\.manage'\)/, "Chỉ người có quyền master_data.manage mới được thấy và dùng nút vòng đời KCN\/CCN.");
+assert.match(tracker, /industrialZoneCatalog\s*=\s*\(Array\.isArray\(result\?\.zones\)[\s\S]*?\.filter\(zone\s*=>\s*String\(zone\?\.status\s*\|\|\s*'approved'\)\s*===\s*'approved'\)/, "KCN\/CCN đã ẩn không được xuất hiện trong gợi ý tạo dự án mới.");
 
 assert.match(internalData, /id="internalIndustrialZoneProvince"/, "Drawer KCN/CCN phải có trường chọn Tỉnh/thành.");
 assert.match(internalData, /<select[^>]*id="internalIndustrialZoneProvince"/, "Tỉnh/thành phải là dropdown select có sẵn.");

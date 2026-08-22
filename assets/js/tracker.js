@@ -1471,7 +1471,8 @@ async function loadIndustrialZoneCatalog() {
     const load = window.dLegalCloudStore?.listIndustrialZones;
     if (typeof load !== 'function') return industrialZoneCatalog;
     industrialZoneCatalogPromise = load().then(result => {
-        industrialZoneCatalog = Array.isArray(result?.zones) ? result.zones : [];
+        industrialZoneCatalog = (Array.isArray(result?.zones) ? result.zones : [])
+            .filter(zone => String(zone?.status || 'approved') === 'approved');
         return industrialZoneCatalog;
     }).catch(error => {
         industrialZoneCatalogPromise = null;
