@@ -1720,6 +1720,7 @@
     flex-shrink: 0;
 }
 
+.internal-iz-drawer__footer-leading,
 .internal-iz-drawer__footer-actions {
     display: flex;
     align-items: center;
@@ -1731,6 +1732,9 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
+    min-height: var(--control-height-md);
+    height: var(--control-height-md);
+    box-sizing: border-box;
     padding: 8px 18px;
     border-radius: var(--radius-control);
     font-size: var(--font-size-base);
@@ -1752,6 +1756,17 @@
     background: var(--accent-blue);
     border-color: var(--accent-blue);
     color: #ffffff;
+}
+
+.internal-iz-drawer .iz-btn-lifecycle {
+    border-color: color-mix(in srgb, var(--accent-red) 42%, var(--panel-border));
+    background: var(--card-bg);
+    color: var(--accent-red);
+}
+
+.internal-iz-drawer .iz-btn-lifecycle.is-restore {
+    border-color: color-mix(in srgb, var(--accent-blue) 42%, var(--panel-border));
+    color: var(--accent-blue);
 }
 
 .internal-iz-drawer__footer .iz-btn-secondary {
@@ -1794,6 +1809,23 @@
 }
 
 @media (max-width: 760px) {
+    .internal-iz-drawer__footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .internal-iz-drawer__footer-leading,
+    .internal-iz-drawer__footer-actions {
+        width: 100%;
+    }
+
+    .internal-iz-drawer__footer .btn {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+
     .internal-industrial-zones__head {
         align-items: stretch;
         flex-direction: column;
@@ -2428,6 +2460,19 @@ body.internal-directory-drawer-open {
 }
 
 @media (max-width: 760px) {
+    .internal-directory-drawer__footer {
+        flex-wrap: wrap;
+    }
+
+    .internal-directory-drawer__footer .internal-directory-drawer__spacer {
+        display: none;
+    }
+
+    .internal-directory-drawer__footer .internal-directory-btn {
+        flex: 1 1 calc(33.333% - 8px);
+        min-width: 0;
+    }
+
     .internal-statutory-guide__head,
     .internal-statutory-guide__actions {
         align-items: stretch;

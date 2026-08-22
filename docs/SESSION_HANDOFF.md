@@ -843,6 +843,15 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Nếu người dùng chủ động đổi Tỉnh/thành sau khi đã chọn, liên kết danh mục được gỡ như trước để đây trở thành trường hợp nhập KCN/CCN mới có chủ đích và vẫn đi qua quy trình đề xuất/phê duyệt hiện hữu.
 - Regression: `test-project-overview-workflow` kiểm tra cả dữ liệu liên kết và bảo đảm không gọi API tạo đề xuất cho lựa chọn có `industrialZoneId`. Cache-buster: `tracker.js?v=20260822-02`.
 
+## 94. Vòng đời KCN/CCN và đối tác trước phát hành (22/08/2026)
+
+- Đã xóa cứng bản ghi KCN/CCN trùng `iz_fba0057967595e56d030` sau khi xác minh không có dự án liên kết; giữ bản chuẩn `iz_880d4f3d308004191874` tại Tỉnh Quảng Ngãi. Thao tác xóa cứng này chỉ áp dụng cho dữ liệu trùng trước phát hành, không trở thành chức năng giao diện.
+- Drawer KCN/CCN có nút **Ẩn khỏi danh mục** / **Khôi phục** dùng API hiện có `setIndustrialZoneStatus` với `expectedRevision`. Bản ghi ẩn không xuất hiện trong gợi ý tạo dự án mới, nhưng dữ liệu và liên kết của dự án cũ không bị thay đổi. Người có quyền `master_data.manage` vẫn thấy bản ghi ẩn trong Dữ liệu nội bộ để khôi phục.
+- Drawer Đối tác & cơ quan có nút **Lưu trữ** / **Khôi phục** dùng API hiện có `archiveOrganization` với `expectedRevision`. Hồ sơ, tệp, danh sách dự án liên quan và snapshot lịch sử được giữ nguyên; người không có quyền `organization.archive` không thấy bản ghi đã lưu trữ, còn người có quyền vẫn thấy để khôi phục.
+- Các nút vòng đời chỉ hiển thị cho Owner/Admin hoặc vai trò được cấp đúng quyền tương ứng. Không bổ sung API xóa cứng và không thay đổi quyền người dùng chung.
+- Cache-buster: `90-internal-directory.css?v=20260822-01`, `internal-data.js?v=20260822-01`, `tracker.js?v=20260822-03`, `i18n-app-catalog.js?v=20260822-01`.
+- Regression: `test:internal-industrial-zones`, `test:internal-data`, `test:ui-design`, `test:i18n`, `test:ui-state`, `test:auth-rpc`, Functions `industrial-zones`, `organizations` và full Functions suite.
+
 
 
 

@@ -7,14 +7,18 @@ const root = path.resolve(__dirname, '..');
 const internalDataSource = readUtf8('assets/js/internal-data.js');
 
 for (const retiredSource of [
-    'internalOrganizationArchiveBtn',
-    'toggleInternalOrganizationArchive',
     'internalOrganizationStatusFilter',
     'internalOrganizationSort',
     ".internal-hero .library-hero-filters"
 ]) {
     assert.equal(internalDataSource.includes(retiredSource), false, `Không được giữ code control danh bạ đã xóa: ${retiredSource}`);
 }
+
+assert.match(internalDataSource, /id="internalOrganizationLifecycleBtn"/, 'Drawer tổ chức phải có nút Lưu trữ\/Khôi phục dùng chung.');
+assert.match(internalDataSource, /function toggleInternalOrganizationArchive\(/, 'Danh bạ phải có luồng Lưu trữ\/Khôi phục tổ chức.');
+assert.match(internalDataSource, /archiveOrganization\(\{[\s\S]*?expectedRevision[\s\S]*?archived:\s*nextArchived/, 'Lưu trữ\/Khôi phục phải dùng API với khóa revision.');
+assert.match(internalDataSource, /hasInternalDirectoryPermission\('organization\.archive'\)/, 'Nút vòng đời tổ chức phải được bảo vệ bằng quyền organization.archive.');
+assert.match(internalDataSource, /organization\.archived\s*&&\s*!canViewArchived/, 'Người không có quyền lưu trữ không được thấy tổ chức đã lưu trữ.');
 
 function readUtf8(relativePath) {
     const bytes = fs.readFileSync(path.join(root, relativePath));
@@ -73,6 +77,15 @@ function testCertificateCodeCompatibility() {
             attachments: [],
             projectIds: []
         });
+        const archived = __internalDataCompatibility.normalizeInternalOrganization({
+            id: 'org-archived',
+            name: 'Tổ chức lưu trữ',
+            type: 'design_consultant',
+            status: 'archived',
+            contacts: [],
+            attachments: [],
+            projectIds: []
+        });
         __internalDataCompatibility.setOrganizations([explicit, legacy, fireSafety]);
         return JSON.stringify({
             explicitCode: explicit.certificateCode,
@@ -80,6 +93,8 @@ function testCertificateCodeCompatibility() {
             explicitCard: __internalDataCompatibility.renderInternalOrganizationCard(explicit),
             legacyCard: __internalDataCompatibility.renderInternalOrganizationCard(legacy),
             fireSafetyCard: __internalDataCompatibility.renderInternalOrganizationCard(fireSafety),
+            archivedStatus: archived.status,
+            archivedFlag: archived.archived,
             snapshots: __internalDataCompatibility.getInternalOrganizationSnapshots()
         });
     })()`, context));
@@ -91,6 +106,8 @@ function testCertificateCodeCompatibility() {
     assert.match(result.legacyCard, /Mã HĐXD: LEGACY_99/);
     assert.match(result.fireSafetyCard, /Tư vấn PCCC/);
     assert.match(result.fireSafetyCard, /fa-fire-extinguisher/);
+    assert.equal(result.archivedStatus, 'archived');
+    assert.equal(result.archivedFlag, true);
     assert.deepEqual(
         result.snapshots.map(organization => organization.certificateCode),
         ['NEW/2026', 'LEGACY_99', 'PCCC-2026']

@@ -477,7 +477,10 @@ test("roadmap revisions can be selected and old snapshots can be deleted safely"
   });
   const revisions = await listRoadmapRevisions({ db, actor: owner });
   assert.deepEqual(revisions.map(item => item.revision), [2, 1]);
-  assert.equal((await getRoadmapRevision({ db, actor: owner, revision: 1 })).nodes[0].title, "Legal documents");
+  assert.equal(
+    (await getRoadmapRevision({ db, actor: owner, revision: 1 })).nodes[0].title,
+    "Giấy tờ pháp lý của Chủ đầu tư",
+  );
   await assert.rejects(
     deleteRoadmapRevision({ db, actor: owner, revision: second.revision }),
     error => error.code === "failed-precondition",
