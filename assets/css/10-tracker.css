@@ -3416,6 +3416,29 @@
             border-right: 0;
         }
 
+        .tracker-chart-gantt-links {
+            position: absolute;
+            inset: var(--gantt-row-padding) 0;
+            width: 100%;
+            height: calc(100% - var(--gantt-row-padding) * 2);
+            overflow: visible;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .tracker-chart-gantt-link {
+            fill: none;
+            stroke: color-mix(in srgb, var(--accent-blue) 78%, var(--panel-border));
+            stroke-width: 1.25;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            vector-effect: non-scaling-stroke;
+        }
+
+        .tracker-chart-gantt-arrow {
+            fill: color-mix(in srgb, var(--accent-blue) 78%, var(--panel-border));
+        }
+
         .tracker-chart-gantt-today-line {
             position: absolute;
             top: var(--gantt-row-padding);
@@ -3436,7 +3459,6 @@
             align-items: center;
             border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
             padding: 0;
-            z-index: 1;
         }
 
         .tracker-chart-gantt-bar-row:last-child {
@@ -3456,7 +3478,7 @@
             padding: 0;
             overflow: hidden;
             cursor: pointer;
-            z-index: 2;
+            z-index: 4;
             box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
         }
 

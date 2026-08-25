@@ -4642,6 +4642,63 @@ function buildConicGradient(parts) {
     }).join(', ')})`;
 }
 
+function buildTrackerGanttDependencyLinkModels(barModels, scheduleTasks) {
+    const visibleBars = new Map((Array.isArray(barModels) ? barModels : []).map((bar, index) => [
+        String(bar?.stepId || ''),
+        {
+            index,
+            left: Number(bar?.left) || 0,
+            width: Math.max(0, Number(bar?.width) || 0)
+        }
+    ]));
+    if (!scheduleTasks || typeof scheduleTasks !== 'object' || Array.isArray(scheduleTasks)) return [];
+
+    return (Array.isArray(barModels) ? barModels : []).flatMap((bar, targetIndex) => {
+        const stepId = String(bar?.stepId || '');
+        const target = visibleBars.get(stepId);
+        const dependencies = Array.isArray(scheduleTasks[stepId]?.dependencies)
+            ? scheduleTasks[stepId].dependencies
+            : [];
+        return dependencies.flatMap(dependency => {
+            const source = visibleBars.get(String(dependency?.predecessorId || ''));
+            if (!source || !target || source.index === targetIndex) return [];
+            const candidateType = String(dependency?.type || '').trim().toUpperCase();
+            const type = candidateType || 'FS';
+            if (!['FS', 'SS', 'FF', 'SF'].includes(type)) return [];
+            const sourceX = ['FS', 'FF'].includes(type) ? source.left + source.width : source.left;
+            const targetX = ['FS', 'SS'].includes(type) ? target.left : target.left + target.width;
+            return [{
+                type,
+                sourceX,
+                sourceY: source.index + 0.5,
+                targetX,
+                targetY: targetIndex + 0.5
+            }];
+        });
+    });
+}
+
+function buildTrackerGanttDependencyLinks(barModels, scheduleTasks) {
+    const links = buildTrackerGanttDependencyLinkModels(barModels, scheduleTasks);
+    if (!links.length) return '';
+    const paths = links.map(link => {
+        const sourceExitX = link.sourceX + (['FS', 'FF'].includes(link.type) ? 1.2 : -1.2);
+        const targetEntryX = link.targetX + (['FS', 'SS'].includes(link.type) ? -1.2 : 1.2);
+        const d = `M ${link.sourceX} ${link.sourceY} H ${sourceExitX} V ${link.targetY} H ${targetEntryX} H ${link.targetX}`;
+        return `<path class="tracker-chart-gantt-link" data-dependency-type="${link.type}" d="${d}" marker-end="url(#trackerChartGanttArrow)"></path>`;
+    }).join('');
+    return `
+        <svg class="tracker-chart-gantt-links" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+                <marker id="trackerChartGanttArrow" viewBox="0 0 8 6" refX="7.5" refY="3" markerWidth="7.5" markerHeight="5.5" orient="auto">
+                    <path class="tracker-chart-gantt-arrow" d="M 0 0 L 8 3 L 0 6 z"></path>
+                </marker>
+            </defs>
+            ${paths}
+        </svg>
+    `;
+}
+
 function renderTrackerChartView(stats = getTrackerProcedureStats(getTrackerLifecycleProjects(projects))) {
     const holder = document.getElementById('trackerChartView');
     if (!holder) return;
@@ -5054,6 +5111,20 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(getTrackerLifec
                 .filter(cell => cell.state !== 'not-applicable' && (cell.total || cell.pct || cell.state !== 'idle'))
                 .slice(0, 8);
             const displaySteps = activeSteps.length ? activeSteps : row.steps.slice(0, 8);
+            const ganttBarModels = displaySteps.map((cell, index) => {
+                const range = getGanttCellDates(cell, index);
+                const left = clampPercent((diffDays(ganttRangeStart, range.start) / ganttTimelineDaySpan) * 100);
+                const rawWidth = (Math.max(1, diffDays(range.start, addDays(range.end, 1))) / ganttTimelineDaySpan) * 100;
+                return {
+                    cell,
+                    range,
+                    workingDays: countWorkingDays(range.start, range.end),
+                    stepId: String(cell.step.id),
+                    left,
+                    width: Math.max(3, Math.min(100 - left, rawWidth)),
+                    fill: clampPercent(cell.pct || 0)
+                };
+            });
             return `
                                 <div class="tracker-chart-gantt-project">
                                     ${displaySteps.map((cell, index) => `
@@ -5070,18 +5141,16 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(getTrackerLifec
                                     `).join('')}
                                 </div>
                                 <div class="tracker-chart-gantt-meta duration">
-                                    ${displaySteps.map((cell, index) => {
-                const range = getGanttCellDates(cell, index);
+                                    ${ganttBarModels.map(({ cell, workingDays }) => {
                 return `
                                             <button type="button" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
-                                                ${countWorkingDays(range.start, range.end)}
+                                                ${workingDays}
                                             </button>
                                         `;
             }).join('')}
                                 </div>
                                 <div class="tracker-chart-gantt-meta start">
-                                    ${displaySteps.map((cell, index) => {
-                const range = getGanttCellDates(cell, index);
+                                    ${ganttBarModels.map(({ cell, range }) => {
                 return `
                                             <button type="button" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
                                                 ${escapeHtml(formatGanttDate(range.start))}
@@ -5090,8 +5159,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(getTrackerLifec
             }).join('')}
                                 </div>
                                 <div class="tracker-chart-gantt-meta finish">
-                                    ${displaySteps.map((cell, index) => {
-                const range = getGanttCellDates(cell, index);
+                                    ${ganttBarModels.map(({ cell, range }) => {
                 return `
                                             <button type="button" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})">
                                                 ${escapeHtml(formatGanttDate(range.end))}
@@ -5103,14 +5171,9 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(getTrackerLifec
                                     <div class="tracker-chart-gantt-calendar-bg">
                                         ${ganttPeriods.map(period => `<span class="${getGanttPeriodClass(period)}" title="${escapeHtml(getHolidayName(period.start) || '')}"></span>`).join('')}
                                     </div>
+                                    ${buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)}
                                     ${ganttTodayVisible ? '<div class="tracker-chart-gantt-today-line" aria-hidden="true"></div>' : ''}
-                                    ${displaySteps.map((cell, index) => {
-                const range = getGanttCellDates(cell, index);
-                const workingDays = countWorkingDays(range.start, range.end);
-                const left = clampPercent((diffDays(ganttRangeStart, range.start) / ganttTimelineDaySpan) * 100);
-                const rawWidth = (Math.max(1, diffDays(range.start, addDays(range.end, 1))) / ganttTimelineDaySpan) * 100;
-                const width = Math.max(3, Math.min(100 - left, rawWidth));
-                const fill = clampPercent(cell.pct || 0);
+                                    ${ganttBarModels.map(({ cell, workingDays, left, width, fill }) => {
                 return `
                                             <div class="tracker-chart-gantt-bar-row">
                                                 <button type="button" class="tracker-chart-gantt-bar ${getGanttTone(cell)}" style="--left:${left}%;--width:${width}%;--fill:${fill}%;" onclick="selectComplianceStep(${row.project.id}, ${cell.step.id})" title="${escapeHtml(`${row.code} - ${cell.title}: ${cell.pct}%${cell.startDate ? ` - Bắt đầu ${formatDate(cell.startDate)}` : ''}${cell.deadline ? ` - Kết thúc ${formatDate(cell.deadline)}` : ''} - ${workingDays} ngày làm việc`)}">
