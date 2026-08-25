@@ -1350,7 +1350,7 @@ function createActionExecutor(overrides = {}) {
     }
 
     if (action === "getDefaultScheduleTemplateRevision") {
-      const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: true });
+      const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: false });
       return dependencies.getDefaultScheduleTemplateRevision({ db: dependencies.db, actor, revision: data.revision });
     }
 

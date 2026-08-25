@@ -8,7 +8,7 @@ const source = fs.readFileSync("assets/js/admin-users.js", "utf8");
 const saveStateStart = source.indexOf("function updateScheduleTemplateSaveState()");
 const saveStateEnd = source.indexOf("function renderScheduleTemplateAnchor()", saveStateStart);
 const start = source.indexOf("async function loadScheduleTemplate()");
-const end = source.indexOf("async function applyScheduleTemplateRevision()", start);
+const end = source.indexOf("async function renameScheduleTemplateRevision()", start);
 assert.ok(saveStateStart >= 0 && saveStateEnd > saveStateStart, "Không tìm thấy trạng thái khóa khi lưu Mẫu tiến độ.");
 assert.ok(start >= 0 && end > start, "Không tìm thấy luồng tải và lưu Mẫu tiến độ.");
 const scheduleFlow = `${source.slice(saveStateStart, saveStateEnd)}\n${source.slice(start, end)}`;
@@ -37,6 +37,7 @@ async function run() {
     tasks: { "1": { durationWorkingDays: 45, dependencies: [] } },
   };
   let saveCalls = 0;
+  let getRevisionCalls = 0;
   let toastCount = 0;
   let releaseExpiredRequest;
   const expiredRequestGate = new Promise(resolve => { releaseExpiredRequest = resolve; });
@@ -81,6 +82,18 @@ async function run() {
         return persisted;
       }
       if (action === "getDefaultScheduleTemplate") return persisted;
+      if (action === "getDefaultScheduleTemplateRevision") {
+        getRevisionCalls += 1;
+        return {
+          id: "default",
+          name: "Mẫu tiến độ mặc định",
+          revision: 1,
+          revisionName: "IRC đã hoàn thành",
+          workflowStepIds: ["1"],
+          anchorStepId: "1",
+          tasks: { "1": { durationWorkingDays: 12, dependencies: [] } },
+        };
+      }
       if (action === "listDefaultScheduleTemplateRevisions") {
         return persisted.revision > 0 ? [{ revision: persisted.revision, reason: persisted.reason, revisionName: persisted.revisionName }] : [];
       }
@@ -164,6 +177,26 @@ async function run() {
   assert.equal(context.scheduleTemplate.revision, 1);
   assert.equal(context.scheduleTemplateDraft.tasks["1"].durationWorkingDays, 46);
   assert.deepEqual(Array.from(context.scheduleTemplateRevisions, item => item.revision), [1]);
+
+  const currentTemplate = {
+    ...persisted,
+    revision: 2,
+    revisionName: "Tiến độ hiện hành",
+    tasks: { "1": { durationWorkingDays: 50, dependencies: [] } },
+  };
+  context.scheduleTemplate = currentTemplate;
+  context.scheduleTemplateDraft = JSON.parse(JSON.stringify(currentTemplate));
+  elements.scheduleTemplateRevisionSelect.value = "1";
+  elements.scheduleTemplateReason.value = "IRC đã hoàn thành";
+
+  const saveCallsBeforeApply = saveCalls;
+  await context.applyScheduleTemplateRevision();
+
+  assert.equal(getRevisionCalls, 1, "Áp dụng phải đọc đúng Mẫu Tiến độ đã chọn.");
+  assert.equal(saveCalls, saveCallsBeforeApply, "Áp dụng không được gọi RPC lưu hoặc tự sinh Mẫu Tiến độ mới.");
+  assert.equal(context.scheduleTemplate.revision, 2, "Áp dụng không được thay đổi Mẫu Tiến độ đang lưu trong database.");
+  assert.equal(context.scheduleTemplateDraft.revision, 1, "Bản nháp phải giữ dấu vết Mẫu Tiến độ nguồn đã chọn.");
+  assert.equal(context.scheduleTemplateDraft.tasks["1"].durationWorkingDays, 12, "Bản nháp phải nhận đúng thời lượng của Mẫu Tiến độ đã chọn.");
   console.log("Schedule template save, reauthentication and reload runtime checks passed.");
 }
 

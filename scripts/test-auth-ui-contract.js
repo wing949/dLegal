@@ -59,7 +59,7 @@ assert.match(application, /id="authAdminUsersLink"[\s\S]*?Quản trị hệ th�
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-editor\s*\{[\s\S]*?gap:\s*6px\s+10px;[\s\S]*?padding:\s*8px\s+10px;/);
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-button\s*\{[\s\S]*?min-height:\s*32px;[\s\S]*?padding:\s*0\s+9px;/);
 assert.match(read('assets/css/00-base.css'), /\.auth-avatar-status\s*\{[\s\S]*?min-height:\s*0;/);
-assert.match(admin, /id="scheduleTemplateRoadmapRevisionSelect"/, 'Nguồn lộ trình phải là dropdown có thể chọn cạnh Revision mẫu.');
+assert.match(admin, /id="scheduleTemplateRoadmapRevisionSelect"/, 'Mẫu lộ trình phải là dropdown có thể chọn cạnh Mẫu Tiến độ.');
 assert.doesNotMatch(admin, /id="scheduleTemplateRoadmapRevision"/, 'Không giữ nhãn nguồn lộ trình tĩnh sau khi đã có dropdown.');
 assert.match(authCss, /\.admin-schedule-roadmap-field\s*\{[\s\S]*?min-width:/, 'Dropdown nguồn lộ trình phải có vùng hiển thị đủ rõ trên desktop.');
 assert.match(read('assets/js/admin-governance.js'), /admin-governance-sub-block-project-access/);
@@ -77,7 +77,7 @@ assert.match(read('assets/js/app-session-entry.mjs'), /profile-avatar[.]mjs/);
 assert.match(adminUsersEntry, /profile-avatar[.]mjs/);
 assert.match(authActionEntry, /auth-client[.]mjs[?]v=20260729-02/);
 assert.match(adminUsersEntry, /auth-client[.]mjs[?]v=20260825-01/);
-assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260825-03/);
+assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260825-04/);
 
 assert.match(authClient, /browserLocalPersistence/);
 assert.doesNotMatch(authClient, /browserSessionPersistence/);
@@ -181,9 +181,12 @@ assert.match(
 );
 assert.match(
     admin,
-    /class="admin-schedule-template-actions"[\s\S]*?id="scheduleTemplateReason"[\s\S]*?id="saveScheduleTemplateButton"[\s\S]*?id="scheduleTemplateAnchorField"[\s\S]*?id="refreshScheduleTemplateButton"/,
-    'Lý do, lưu mẫu, bước mốc neo và làm mới phải cùng nằm ở hàng thao tác đầu mẫu tiến độ.'
+    /class="admin-schedule-template-actions"[\s\S]*?id="scheduleTemplateRoadmapRevisionSelect"[\s\S]*?id="scheduleTemplateRevisionSelect"[\s\S]*?id="applyScheduleTemplateRevisionButton"[\s\S]*?id="scheduleTemplateReason"[\s\S]*?id="saveScheduleTemplateButton"[\s\S]*?id="scheduleTemplateAnchorField"[\s\S]*?id="refreshScheduleTemplateButton"/,
+    'Mẫu lộ trình phải đứng trước Mẫu Tiến độ; Áp dụng, tên mẫu, Lưu Mẫu, bước mốc neo và Làm mới phải cùng nằm trong hàng thao tác.'
 );
+assert.match(admin, /data-i18n="admin\.schedule\.roadmapSource">Mẫu lộ trình<\/span>/, 'Nhãn nguồn phải hiển thị là Mẫu lộ trình.');
+assert.match(admin, /data-i18n="schedule\.revision\.label">Mẫu Tiến độ<\/span>/, 'Dropdown mẫu phải hiển thị nhãn Mẫu Tiến độ.');
+assert.match(admin, /data-i18n="admin\.schedule\.revisionName">Tên Mẫu tiến độ<\/label>/, 'Ô tên phải hiển thị nhãn Tên Mẫu tiến độ.');
 assert.match(admin, /id="scheduleTemplateReauthenticatePanel"/, 'Mẫu tiến độ phải có vùng xác thực lại khi phiên quản trị quá hạn.');
 assert.match(admin, /id="scheduleTemplateReauthenticatePassword"/, 'Vùng xác thực lại mẫu tiến độ phải nhận mật khẩu hiện tại.');
 assert.match(admin, /id="confirmScheduleTemplateReauthenticate"/, 'Vùng xác thực lại phải có nút xác thực và tiếp tục lưu.');
@@ -242,8 +245,8 @@ assert.match(
 );
 assert.match(
     admin,
-    /id="saveScheduleTemplateButton"[\s\S]*?data-i18n="governance\.schedule\.save">Lưu mẫu<\/span>/,
-    'Nút lưu mẫu tiến độ phải dùng nhãn ngắn Lưu mẫu.'
+    /id="saveScheduleTemplateButton"[\s\S]*?data-i18n="governance\.schedule\.save">Lưu Mẫu<\/span>/,
+    'Nút lưu mẫu tiến độ phải dùng nhãn ngắn Lưu Mẫu.'
 );
 assert.doesNotMatch(admin, /Áp dụng revision<\/button>/, 'Không được giữ nhãn dài Áp dụng revision trong nút mẫu tiến độ.');
 assert.doesNotMatch(admin, /Lưu mẫu tiến độ<\/span>/, 'Không được giữ nhãn dài Lưu mẫu tiến độ trong nút mẫu tiến độ.');
@@ -319,14 +322,14 @@ assert.match(authCss, /\.admin-schedule-template-revision\s*\{[^}]*font-size:\s*
 assert.match(
     authCss,
     /\.admin-schedule-revision-field\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;[^}]*align-items:\s*stretch;/,
-    'Nhãn Revision mẫu phải nằm phía trên ô chọn revision.'
+    'Nhãn Mẫu Tiến độ phải nằm phía trên ô chọn mẫu.'
 );
 assert.match(
     authCss,
     /\.admin-schedule-template-actions \.admin-schedule-reason-field\s*\{[^}]*flex-direction:\s*column;[^}]*align-items:\s*stretch;/,
-    'Nhãn Tên Revision phải nằm phía trên ô nhập tên.'
+    'Nhãn Tên Mẫu tiến độ phải nằm phía trên ô nhập tên.'
 );
-assert.match(admin, /id="renameScheduleTemplateRevisionButton"[^>]*aria-label="Lưu tên Revision"/, 'Tên Revision phải có nút lưu riêng và nhãn truy cập rõ ràng.');
+assert.match(admin, /id="renameScheduleTemplateRevisionButton"[^>]*aria-label="Lưu tên Mẫu tiến độ"/, 'Tên Mẫu tiến độ phải có nút lưu riêng và nhãn truy cập rõ ràng.');
 assert.match(adminClient, /admin-schedule-step-controls/, 'Mỗi thủ tục phải có vùng điều khiển riêng để tách hàng tiêu đề khỏi hàng ngày và liên kết.');
 assert.match(admin, /id="scheduleTemplateAddStepButton"/, 'Nút thêm thủ tục phải có định danh để nhận thao tác.' );
 assert.doesNotMatch(admin, /id="scheduleTemplateAddStepButton"[^>]*\bdisabled\b/, 'Nút thêm thủ tục không được bị khóa khi Admin có quyền quản lý mẫu.');
@@ -429,7 +432,7 @@ assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*false/, 'M
 assert.match(adminClient, /client[.]call\(['"]listRoadmapRevisions['"]/, 'Mẫu tiến độ phải tải danh sách revision Mẫu lộ trình cho dropdown nguồn.');
 assert.match(adminClient, /function revisionDisplayLabel\(revision, revisionName/, 'Mẫu tiến độ phải hiển thị Revision theo dạng Rn - tên tùy chỉnh.');
 assert.match(adminClient, /client[.]call\('renameDefaultScheduleTemplateRevision', \{ revision: selected, revisionName \}\)/, 'Tên Revision đã có phải được đổi hoặc xóa mà không sinh revision mới.');
-assert.match(adminClient, /revisionName:\s*String\(historical[.]revisionName \|\| ''\)/, 'Áp dụng lại Mẫu tiến độ phải giữ tên tùy chỉnh của revision nguồn.');
+assert.match(adminClient, /scheduleTemplateDraft\s*=\s*cloneScheduleTemplate\(historical\)/, 'Áp dụng Mẫu Tiến độ phải đưa dữ liệu đã chọn vào bản nháp hiện tại.');
 assert.match(adminClient, /scheduleTemplateRoadmapRevisionSelect[.]replaceChildren/, 'Dropdown nguồn lộ trình phải được dựng từ danh sách revision thật.');
 assert.match(adminClient, /scheduleTemplateDraft[.]roadmapRevision\s*=\s*Number\(elements[.]scheduleTemplateRoadmapRevisionSelect[.]value\)/, 'Đổi nguồn lộ trình phải cập nhật draft trước khi lưu.');
 assert.match(adminClient, /roadmapRevision:\s*Number\(scheduleTemplateDraft[.]roadmapRevision/, 'Payload lưu mẫu phải gửi revision nguồn đã chọn.');
