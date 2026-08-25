@@ -320,7 +320,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
     "projectId", "stepId", "itemKey", "title", "assigneeUids", "expectedStateRevision",
     "legacyAssigneeLabel", "legacyComment",
   ],
-  checkInWorkItem: ["workItemId", "revisionId", "mode", "note", "files", "expectedStateRevision"],
+  checkInWorkItem: ["workItemId", "revisionId", "mode", "note", "files", "sharePointUrls", "expectedStateRevision"],
   saveWorkItemSchedulePlan: [
     "projectId", "expectedScheduleRevision", "reason", "stepId", "stepSchedule",
     "workItems", "acceptDeadlineConflicts",

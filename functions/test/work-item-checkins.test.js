@@ -190,6 +190,54 @@ function bucketFor(inputValue, overrides = {}) {
   };
 }
 
+function bucketForMultiple(inputValue) {
+  const calls = { setMetadata: [], delete: [] };
+  const states = new Map(inputValue.files.map(descriptor => [descriptor.storagePath, {
+    name: descriptor.storagePath,
+    contentType: descriptor.contentType,
+    size: String(descriptor.size),
+    generation: descriptor.generation,
+    metageneration: "3",
+    md5Hash: descriptor.md5Hash,
+    timeCreated: descriptor.uploadedAt,
+    metadata: {
+      projectId: "project-1",
+      projectMarkerId: markerId,
+      workItemId,
+      recordType: "revision",
+      recordId: inputValue.revisionId,
+      fileId: descriptor.id,
+      originalName: descriptor.name,
+      uploaderUid: descriptor.uploaderUid,
+      classification: "internal",
+      firebaseStorageDownloadTokens: `token-${descriptor.id}`,
+    },
+  }]));
+  return {
+    calls,
+    states,
+    file(path) {
+      const state = states.get(path);
+      assert.ok(state, `Storage path phải thuộc một descriptor đã gửi: ${path}`);
+      return {
+        async getMetadata() {
+          return [{ ...state, metadata: { ...state.metadata } }];
+        },
+        async setMetadata(patch, preconditions) {
+          calls.setMetadata.push({ path, patch, preconditions });
+          state.metadata = Object.fromEntries(Object.entries(patch.metadata || {})
+            .filter(([, value]) => value !== null));
+          state.metageneration = String(Number(state.metageneration) + 1);
+        },
+        async delete(options) {
+          calls.delete.push({ path, options });
+          state.deleted = true;
+        },
+      };
+    },
+  };
+}
+
 test("backend check-in nhanh tạo revision bất biến và chờ kết quả", async () => {
   const db = new Db(seed());
   const result = await checkInWorkItem({
@@ -305,6 +353,124 @@ test("backend xác minh Storage trước khi commit descriptor revision", async 
   assert.equal("firebaseStorageDownloadTokens" in bucket.state.metadata, false);
   assert.equal(bucket.calls.setMetadata.length, 1);
   assert.equal(db.docs.get(`${workItemPath}/revisions/rev_file`).files.length, 1);
+});
+
+test("backend chốt nhiều tệp khác nhau trong cùng một revision", async () => {
+  const checkedInput = input({ revisionId: "rev_multi_file" });
+  checkedInput.files = [
+    fileInput({
+      revisionId: checkedInput.revisionId,
+      id: "file_first",
+      name: "to-trinh.pdf",
+      generation: "1789000000000011",
+      storagePath: `private/projects/project-1/work-items/${workItemId}/revision/${checkedInput.revisionId}/file_first`,
+    }),
+    fileInput({
+      revisionId: checkedInput.revisionId,
+      id: "file_second",
+      name: "ban-ve.dwg",
+      contentType: "application/acad",
+      generation: "1789000000000012",
+      storagePath: `private/projects/project-1/work-items/${workItemId}/revision/${checkedInput.revisionId}/file_second`,
+    }),
+  ];
+  const db = new Db(seed());
+  const bucket = bucketForMultiple(checkedInput);
+  const result = await checkInWorkItem({
+    db,
+    bucket,
+    actor,
+    input: checkedInput,
+    now,
+    eventIdFactory: () => "evt_multi_file",
+  });
+  assert.deepEqual(result.revision.files.map(file => file.id), ["file_first", "file_second"]);
+  assert.equal(bucket.calls.setMetadata.length, 2);
+  assert.equal(db.docs.get(`${workItemPath}/revisions/${checkedInput.revisionId}`).files.length, 2);
+  for (const state of bucket.states.values()) {
+    assert.equal(state.metadata.finalized, "true");
+    assert.equal("firebaseStorageDownloadTokens" in state.metadata, false);
+  }
+});
+
+test("backend lưu nhiều Link SharePoint cùng revision check-in", async () => {
+  const db = new Db(seed());
+  const sharePointUrls = [
+    "https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/ho-so.pdf?d=abc123",
+    "https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/ban-ve.dwg?d=def456",
+  ];
+  const result = await checkInWorkItem({
+    db,
+    actor,
+    input: input({ revisionId: "rev_sharepoint", sharePointUrls }),
+    now,
+    eventIdFactory: () => "evt_sharepoint",
+  });
+  assert.deepEqual(result.revision.sharePointUrls, sharePointUrls);
+  assert.deepEqual(
+    db.docs.get(`${workItemPath}/revisions/rev_sharepoint`).sharePointUrls,
+    sharePointUrls,
+  );
+});
+
+test("backend từ chối URL giả mạo tên miền SharePoint", async () => {
+  await assert.rejects(
+    checkInWorkItem({
+      db: new Db(seed()),
+      actor,
+      input: input({
+        revisionId: "rev_bad_sharepoint",
+        sharePointUrls: ["https://dacvn.sharepoint.com.evil.example/ho-so.pdf"],
+      }),
+      now,
+    }),
+    error => error.code === "invalid-argument" && /SharePoint/.test(error.message),
+  );
+});
+
+test("backend cho tối đa mười tệp và mười Link SharePoint mỗi revision", async () => {
+  const tooManyLinks = Array.from({ length: 11 }, (_, index) =>
+    `https://dacvn.sharepoint.com/sites/DLegal/tai-lieu-${index + 1}.pdf`);
+  await assert.rejects(
+    checkInWorkItem({
+      db: new Db(seed()),
+      actor,
+      input: input({ revisionId: "rev_many_links", sharePointUrls: tooManyLinks }),
+      now,
+    }),
+    error => error.code === "invalid-argument" && /tối đa 10 Link SharePoint/.test(error.message),
+  );
+
+  const tooManyFiles = Array.from({ length: 11 }, (_, index) => fileInput({
+    id: `file_${index + 1}`,
+    revisionId: "rev_many_files",
+    storagePath: `private/projects/project-1/work-items/${workItemId}/revision/rev_many_files/file_${index + 1}`,
+  }));
+  await assert.rejects(
+    checkInWorkItem({
+      db: new Db(seed()),
+      actor,
+      input: input({ revisionId: "rev_many_files", files: tooManyFiles }),
+      now,
+    }),
+    error => error.code === "invalid-argument" && /tối đa 10 tệp/.test(error.message),
+  );
+
+  const oversizedBatch = [40, 40, 21].map((megabytes, index) => fileInput({
+    id: `large_${index + 1}`,
+    revisionId: "rev_oversized_batch",
+    size: megabytes * 1024 * 1024,
+    storagePath: `private/projects/project-1/work-items/${workItemId}/revision/rev_oversized_batch/large_${index + 1}`,
+  }));
+  await assert.rejects(
+    checkInWorkItem({
+      db: new Db(seed()),
+      actor,
+      input: input({ revisionId: "rev_oversized_batch", files: oversizedBatch }),
+      now,
+    }),
+    error => error.code === "invalid-argument" && /100 MB/.test(error.message),
+  );
 });
 
 test("descriptor giả hoặc object không tồn tại không thể tạo revision", async () => {
@@ -472,16 +638,7 @@ test("revision cần sửa không được đi đường check-in nhanh", async 
   );
 });
 
-test("schema check-in chặn quá một tệp và field thừa", async () => {
-  await assert.rejects(
-    checkInWorkItem({
-      db: new Db(seed()),
-      actor,
-      input: input({ files: [fileInput(), fileInput({ id: "file_second" })] }),
-      now,
-    }),
-    error => error.code === "invalid-argument" && /tối đa một tệp/.test(error.message),
-  );
+test("schema check-in chặn field thừa", async () => {
   await assert.rejects(
     checkInWorkItem({
       db: new Db(seed()),

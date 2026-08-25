@@ -16,8 +16,11 @@ const { hasProjectRolePermission } = require("./governance");
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
 const QUICK_CHECK_IN_NOTE = "Hoàn thành nhanh, không có nội dung hoặc tệp thay đổi.";
+const MAX_CHECK_IN_FILES = 10;
+const MAX_CHECK_IN_TOTAL_FILE_BYTES = 100 * 1024 * 1024;
+const MAX_CHECK_IN_SHAREPOINT_URLS = 10;
 const INPUT_FIELDS = new Set([
-  "workItemId", "revisionId", "mode", "note", "files", "expectedStateRevision",
+  "workItemId", "revisionId", "mode", "note", "files", "sharePointUrls", "expectedStateRevision",
 ]);
 const FILE_FIELDS = new Set([
   "id", "name", "storagePath", "contentType", "size", "uploadedAt", "uploaderUid",
@@ -68,6 +71,25 @@ function normalizeCheckInFile(value) {
   };
 }
 
+function normalizeSharePointUrl(value) {
+  const normalized = text(value, 2048, { required: true });
+  let parsed;
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    fail("invalid-argument", "Link SharePoint không hợp lệ.");
+  }
+  const hostname = parsed.hostname.toLowerCase().replace(/\.$/, "");
+  if (
+    parsed.protocol !== "https:" || parsed.username || parsed.password ||
+    (parsed.port && parsed.port !== "443") ||
+    !hostname.endsWith(".sharepoint.com") || hostname === "sharepoint.com"
+  ) {
+    fail("invalid-argument", "Chỉ chấp nhận link HTTPS thuộc SharePoint.");
+  }
+  return parsed.href;
+}
+
 function normalizeCheckInInput(input, revisionIdFactory) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     fail("invalid-argument", "Yêu cầu check-in không hợp lệ.");
@@ -79,12 +101,21 @@ function normalizeCheckInInput(input, revisionIdFactory) {
   if (!["standard", "quick_no_change"].includes(mode)) {
     fail("invalid-argument", "Chế độ check-in không hợp lệ.");
   }
-  if (!Array.isArray(input.files) || input.files.length > 1) {
-    fail("invalid-argument", "Mỗi revision chỉ được đính kèm tối đa một tệp.");
+  if (!Array.isArray(input.files) || input.files.length > MAX_CHECK_IN_FILES) {
+    fail("invalid-argument", `Mỗi revision chỉ được đính kèm tối đa ${MAX_CHECK_IN_FILES} tệp.`);
   }
   const files = input.files.map(normalizeCheckInFile);
-  if (mode === "quick_no_change" && files.length) {
-    fail("invalid-argument", "Check-in nhanh không được kèm tệp thay đổi.");
+  const totalFileBytes = files.reduce((total, file) => total + Number(file.size || 0), 0);
+  if (!Number.isSafeInteger(totalFileBytes) || totalFileBytes > MAX_CHECK_IN_TOTAL_FILE_BYTES) {
+    fail("invalid-argument", "Tổng dung lượng tệp của mỗi revision không được vượt quá 100 MB.");
+  }
+  const rawSharePointUrls = input.sharePointUrls || [];
+  if (!Array.isArray(rawSharePointUrls) || rawSharePointUrls.length > MAX_CHECK_IN_SHAREPOINT_URLS) {
+    fail("invalid-argument", `Mỗi revision chỉ được đính kèm tối đa ${MAX_CHECK_IN_SHAREPOINT_URLS} Link SharePoint.`);
+  }
+  const sharePointUrls = [...new Set(rawSharePointUrls.map(normalizeSharePointUrl))];
+  if (mode === "quick_no_change" && (files.length || sharePointUrls.length)) {
+    fail("invalid-argument", "Check-in nhanh không được kèm tệp hoặc Link SharePoint thay đổi.");
   }
   if (!Number.isInteger(input.expectedStateRevision) || input.expectedStateRevision < 1) {
     fail("invalid-argument", "Revision trạng thái đầu việc không hợp lệ.");
@@ -97,6 +128,7 @@ function normalizeCheckInInput(input, revisionIdFactory) {
       ? QUICK_CHECK_IN_NOTE
       : text(input.note, 2000, { required: true }),
     files,
+    sharePointUrls,
     expectedStateRevision: input.expectedStateRevision,
   };
 }
@@ -258,6 +290,7 @@ async function checkInWorkItem({
         mode: normalized.mode,
         note: normalized.note,
         files: verifiedFiles,
+        sharePointUrls: normalized.sharePointUrls,
         createdAt: now,
         createdBy: currentActor.uid,
       };

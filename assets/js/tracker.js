@@ -646,6 +646,8 @@ const PROJECT_WORK_ITEM_TABS = Object.freeze([
 
 const PROJECT_WORK_ITEM_FILE_RULES = Object.freeze({
     maxBytes: 50 * 1024 * 1024,
+    maxTotalBytes: 100 * 1024 * 1024,
+    maxFiles: 10,
     extensions: new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg', 'txt', 'dwg', 'dxf', 'zip'])
 });
 const PROJECT_WORK_ITEM_QUICK_CHECK_IN_NOTE = 'Check-in nhanh, không có nội dung hoặc tệp thay đổi.';
@@ -6486,7 +6488,7 @@ function getProjectWorkItemRevisionCycle(record) {
         revisionNo: nextRevisionNo,
         shortLabel: `R${nextRevisionNo}`,
         stateLabel: projectWorkflowText('revision.planned', 'Dự kiến', { revision: '' }).trim(),
-        label: projectWorkflowText('revision.planned', `R${nextRevisionNo} dự kiến`, { revision: `R${nextRevisionNo}` }),
+        label: `R${nextRevisionNo}`,
         tone: 'neutral',
         isVerifiedComplete: false,
         isLegacyComplete: false
@@ -10853,6 +10855,85 @@ function renderProjectWorkItemOverview(target, record, history) {
     `;
 }
 
+function getProjectWorkItemCheckInSharePointLabels(index) {
+    const rowNo = Math.max(1, Number(index) || 1);
+    const label = projectWorkflowText('projectWorkflow.checkin.sharePointLinks', 'Liên kết SharePoint');
+    const inputLabel = rowNo === 1
+        ? label
+        : projectWorkflowText('projectWorkflow.checkin.sharePointLinkNumber', `Liên kết SharePoint ${rowNo}`, { number: rowNo });
+    return {
+        label,
+        inputLabel,
+        removeLabel: projectWorkflowText('projectWorkflow.checkin.removeSharePointLink', `Xóa Liên kết SharePoint ${rowNo}`, { number: rowNo })
+    };
+}
+
+function renderProjectWorkItemCheckInSharePointRow(index) {
+    const { inputLabel, removeLabel } = getProjectWorkItemCheckInSharePointLabels(index);
+    return `<div class="pwi-checkin-sharepoint-row">
+        <input name="sharePointUrls" type="url" inputmode="url" maxlength="2048" autocomplete="url" placeholder="https://ten-cong-ty.sharepoint.com/…" aria-label="${escapeHtml(inputLabel)}">
+        <button type="button" class="pwi-icon-button pwi-checkin-add-link" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.addSharePointLink', 'Thêm liên kết'))}" onclick="addProjectWorkItemCheckInSharePointLink(this)"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+        <button type="button" class="pwi-icon-button pwi-checkin-remove-link" aria-label="${escapeHtml(removeLabel)}" onclick="removeProjectWorkItemCheckInSharePointLink(this)"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+    </div>`;
+}
+
+function refreshProjectWorkItemCheckInSharePointRows(list) {
+    const rows = Array.from(list?.querySelectorAll?.('.pwi-checkin-sharepoint-row') || []);
+    rows.forEach((row, index) => {
+        const { inputLabel, removeLabel } = getProjectWorkItemCheckInSharePointLabels(index + 1);
+        const input = row.querySelector?.('[name="sharePointUrls"]');
+        const removeButton = row.querySelector?.('.pwi-checkin-remove-link');
+        input?.setAttribute?.('aria-label', inputLabel);
+        removeButton?.setAttribute?.('aria-label', removeLabel);
+    });
+}
+
+function applyProjectWorkItemCheckInNoteTemplate(button) {
+    const textarea = button?.closest?.('form')?.elements?.note;
+    const template = String(button?.dataset?.noteTemplate || '').trim();
+    if (!textarea || !template) return;
+    textarea.value = template;
+    const createFormEvent = type => typeof window.Event === 'function'
+        ? new window.Event(type, { bubbles: true })
+        : { type };
+    textarea.dispatchEvent?.(createFormEvent('input'));
+    textarea.dispatchEvent?.(createFormEvent('change'));
+    textarea.focus?.();
+}
+
+function addProjectWorkItemCheckInSharePointLink(button) {
+    const group = button?.closest?.('.pwi-checkin-sharepoint-group');
+    const list = group?.querySelector?.('.pwi-checkin-sharepoint-list');
+    if (!list) return;
+    const count = list.querySelectorAll('.pwi-checkin-sharepoint-row').length;
+    if (count >= 10) {
+        showProjectWorkflowToast('Mỗi revision chỉ được thêm tối đa 10 Link SharePoint.', 'warning');
+        return;
+    }
+    list.insertAdjacentHTML('beforeend', renderProjectWorkItemCheckInSharePointRow(count + 1));
+    refreshProjectWorkItemCheckInSharePointRows(list);
+    list.querySelector('.pwi-checkin-sharepoint-row:last-child input')?.focus();
+}
+
+function removeProjectWorkItemCheckInSharePointLink(button) {
+    const row = button?.closest?.('.pwi-checkin-sharepoint-row');
+    const list = row?.parentElement;
+    if (!row || !list) return;
+    if (list.querySelectorAll('.pwi-checkin-sharepoint-row').length === 1) {
+        const input = row.querySelector('input');
+        if (input) input.value = '';
+        input?.focus();
+        return;
+    }
+    row.remove();
+    refreshProjectWorkItemCheckInSharePointRows(list);
+    list.querySelector('input')?.focus();
+}
+
+window.applyProjectWorkItemCheckInNoteTemplate = applyProjectWorkItemCheckInNoteTemplate;
+window.addProjectWorkItemCheckInSharePointLink = addProjectWorkItemCheckInSharePointLink;
+window.removeProjectWorkItemCheckInSharePointLink = removeProjectWorkItemCheckInSharePointLink;
+
 function renderProjectWorkItemActionForms(target, record) {
     if (target.item.isAutoFromStep1 || record.status === PROJECT_WORK_ITEM_STATUS.NOT_APPLICABLE) return '';
     if (!hasProjectWorkItemAssignees(record)) {
@@ -10879,18 +10960,23 @@ function renderProjectWorkItemActionForms(target, record) {
     const openQuickCheckIn = projectWorkflowState.drawer.open === true
         && projectWorkflowState.drawer.openQuickCheckIn === true;
     const canRecordResult = canPromptProjectWorkItemResult(record, target.item);
+    const noteTemplates = [
+        projectWorkflowText('projectWorkflow.checkin.noteTemplateCompleted', 'Đã hoàn thiện nội dung theo yêu cầu.'),
+        projectWorkflowText('projectWorkflow.checkin.noteTemplateSupplemented', 'Đã bổ sung hồ sơ, tài liệu còn thiếu.'),
+        projectWorkflowText('projectWorkflow.checkin.noteTemplateFeedback', 'Đã cập nhật theo ý kiến phản hồi.'),
+        projectWorkflowText('projectWorkflow.checkin.noteTemplateSubmitted', 'Đã gửi hồ sơ và đang chờ kết quả.')
+    ];
     return `
         ${delegatedCheckIn ? renderProjectWorkItemDelegatedCheckInNotice() : ''}
-        ${canCheckIn ? `<section class="pwi-current-revision pwi-current-revision--${escapeHtml(revisionCycle.tone)}">
-            <div class="pwi-current-revision-main">
+        ${canCheckIn ? `<details class="pwi-current-revision pwi-current-revision--${escapeHtml(revisionCycle.tone)}" open>
+            <summary class="pwi-current-revision-main">
                 <div class="pwi-current-revision-heading">
                     <span class="pwi-current-revision-kicker">${escapeHtml(projectWorkflowText('projectWorkflow.checkin.currentRevision', 'Revision hiện hành'))}</span>
                     <h3>${escapeHtml(revisionCycle.label)}</h3>
-                    <p>${escapeHtml(requiresFullCheckIn
-                        ? projectWorkflowText('projectWorkflow.drawer.revisionIntroRequired', 'Revision này phát sinh từ yêu cầu chỉnh sửa; cần ghi rõ nội dung cập nhật khi check-in.')
-                        : projectWorkflowText('projectWorkflow.drawer.revisionIntro', 'Khi check-in, hệ thống sẽ lưu một revision bất biến để theo dõi đầu việc.'))}</p>
+                    ${requiresFullCheckIn ? `<p>${escapeHtml(projectWorkflowText('projectWorkflow.drawer.revisionIntroRequired', 'Revision này phát sinh từ yêu cầu chỉnh sửa; cần ghi rõ nội dung cập nhật khi check-in.'))}</p>` : ''}
                 </div>
-            </div>
+                <span class="pwi-current-revision-toggle" aria-hidden="true"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+            </summary>
             ${canQuickComplete ? `<div id="${escapeHtml(quickConfirmId)}" class="pwi-quick-confirm" role="status" aria-live="polite" ${openQuickCheckIn ? '' : 'hidden'}>
                 <p id="${escapeHtml(quickDescriptionId)}"><strong>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.quickNoChanges', 'Không có nội dung hoặc file thay đổi?'))}</strong><span>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.quickNoChangesDescription', `Hệ thống vẫn tạo ${revisionLabel} và ghi đầy đủ người thực hiện, thời gian trong audit log.`, { revision: revisionLabel }))}</span></p>
                 <div>
@@ -10898,14 +10984,19 @@ function renderProjectWorkItemActionForms(target, record) {
                     <button type="button" class="pwi-button pwi-button--primary" data-pwi-quick-confirm aria-describedby="${escapeHtml(quickDescriptionId)}" onclick="confirmProjectWorkItemQuickCheckIn(this)"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('workflow.confirmCheckIn', `Xác nhận check-in ${revisionLabel}`, { revision: revisionLabel }))}</button>
                 </div>
             </div>` : ''}
-            <details class="pwi-disclosure pwi-disclosure--form pwi-revision-form-details" open>
-                <summary>
-                    <span><small>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.full', 'Check-in đầy đủ'))}</small><strong>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.notesAndFiles', 'Ghi chú và file (nếu có)'))}</strong></span>
-                    <span class="pwi-disclosure-count">${escapeHtml(projectWorkflowText('projectWorkflow.checkin.formOpen', 'Biểu mẫu đang mở'))} <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
-                </summary>
-                <div class="pwi-disclosure-body">
+            <div class="pwi-revision-form">
                     <form class="pwi-form" onsubmit="submitProjectWorkItemCheckIn(event)">
                         <label class="pwi-field"><span>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.updateDetails', 'Nội dung cập nhật'))} <em>*</em></span><textarea name="note" required maxlength="2000" rows="3" placeholder="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.notePlaceholder', `Mô tả nội dung đã cập nhật trong ${revisionLabel}`, { revision: revisionLabel }))}"></textarea></label>
+                        <div class="pwi-checkin-note-templates" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.quickNoteTemplates', 'Câu mẫu nội dung cập nhật'))}">
+                            <div>${noteTemplates.map(template => `<button type="button" class="pwi-checkin-note-template" data-note-template="${escapeHtml(template)}" onclick="applyProjectWorkItemCheckInNoteTemplate(this)">${escapeHtml(template)}</button>`).join('')}</div>
+                        </div>
+                        <div class="pwi-field pwi-checkin-sharepoint-group" role="group" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.sharePointLinks', 'Liên kết SharePoint'))}">
+                            <span class="pwi-checkin-sharepoint-title">${escapeHtml(projectWorkflowText('projectWorkflow.checkin.sharePointLinks', 'Liên kết SharePoint'))}</span>
+                            <div class="pwi-checkin-sharepoint-list">
+                                ${renderProjectWorkItemCheckInSharePointRow(1)}
+                            </div>
+                        </div>
+                        <p class="pwi-checkin-file-limits"><span><strong>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.sharePointRecommendation', 'Khuyến cáo: Ưu tiên dùng Link SharePoint, đặc biệt với hồ sơ lớn hoặc nhiều tài liệu.'))}</strong> ${escapeHtml(projectWorkflowText('projectWorkflow.checkin.fileLimits', 'Tải lên tối đa 10 tệp, 50 MB/tệp.'))}</span></p>
                         <div class="pwi-checkin-controls-row">
                             <label class="pwi-field pwi-checkin-date-field">
                                 <span>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.actualCompletionDate', 'Ngày hoàn thành thực tế'))}</span>
@@ -10918,7 +11009,7 @@ function renderProjectWorkItemActionForms(target, record) {
                             <label class="pwi-field pwi-checkin-file-field">
                                 <span>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.completionFile', 'File hoàn thành (nếu có)'))}</span>
                                 <span class="tracker-file-input-control">
-                                    <input name="files" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip" onchange="syncProjectImageFileInputLabel(this)">
+                                    <input name="files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt,.dwg,.dxf,.zip" onchange="syncProjectImageFileInputLabel(this)">
                                     <span class="tracker-file-input-surface" aria-hidden="true">
                                         <span class="tracker-file-input-button">${escapeHtml(projectWorkflowText('file.choose', 'Chọn tệp'))}</span>
                                         <span class="tracker-file-input-name">${escapeHtml(projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'))}</span>
@@ -10930,9 +11021,8 @@ function renderProjectWorkItemActionForms(target, record) {
                             </button>
                         </div>
                     </form>
-                </div>
-            </details>
-        </section>` : ''}
+            </div>
+        </details>` : ''}
         ${canRecordResult ? `<div class="pwi-result-next-step">
             <span><strong>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.resultCheckedIn', 'Revision đã check-in'))}</strong><small>${escapeHtml(projectWorkflowText('projectWorkflow.checkin.resultCheckedInDescription', 'Gắn kết quả hiện hành để xác nhận đầu việc hoàn thành.'))}</small></span>
             <button type="button" class="pwi-button pwi-button--primary" onclick="openProjectWorkItemResultCapture(${getInlineJavaScriptLiteral(target.project.id)}, ${target.stepId}, ${target.itemIndex})"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('projectWorkflow.checkin.recordResult', `Ghi nhận kết quả ${revisionLabel}`, { revision: revisionLabel }))}</button>
@@ -10986,6 +11076,13 @@ function normalizeProjectWorkItemSharePointUrl(value) {
     return parsed.href;
 }
 
+function getProjectWorkItemCheckInSharePointUrls(form) {
+    const fields = Array.from(form?.querySelectorAll?.('[name="sharePointUrls"]') || []);
+    const rawValues = fields.map(field => String(field?.value || '').trim()).filter(Boolean);
+    if (rawValues.length > 10) throw new Error('Mỗi revision chỉ được thêm tối đa 10 Link SharePoint.');
+    return [...new Set(rawValues.map(normalizeProjectWorkItemSharePointUrl))];
+}
+
 function renderProjectWorkItemSharePointLink(value) {
     let normalizedUrl = '';
     try {
@@ -11009,6 +11106,14 @@ function renderProjectWorkItemRevisions(target, record, history) {
             <div class="pwi-record-card-heading"><div><span class="pwi-revision-label">R${Number(revision.revisionNo || 0) || '?'}</span><h3>${escapeHtml(revision.mode === 'quick_no_change' ? PROJECT_WORK_ITEM_QUICK_CHECK_IN_NOTE : revision.note || 'Check-in phiên bản')}</h3></div><time>${escapeHtml(formatProjectWorkflowDateTime(revision.checkedInAt || revision.createdAt))}</time></div>
             ${revision.mode === 'quick_no_change' ? '<span class="pwi-status-badge pwi-status-badge--info pwi-quick-revision-badge">Check-in nhanh · Không kèm file</span>' : ''}
             <p class="pwi-record-meta">${escapeHtml(getProjectWorkItemActorLabel(revision))}</p>
+            ${(() => {
+                const links = Array.isArray(revision.sharePointUrls)
+                    ? revision.sharePointUrls
+                    : (revision.sharePointUrl ? [revision.sharePointUrl] : []);
+                return links.length
+                    ? `<div class="pwi-sharepoint-link-list">${links.map(renderProjectWorkItemSharePointLink).join('')}</div>`
+                    : '';
+            })()}
             ${renderProjectWorkItemFiles(revision.files, {
                 workItemId: record.id,
                 recordType: 'revision',
@@ -11432,7 +11537,7 @@ function updateProjectWorkItemDocumentDirection(form) {
     if (direction !== 'incoming' && form.elements.reopenForRevision) form.elements.reopenForRevision.checked = false;
 }
 
-function validateProjectWorkItemFiles(fileList, maximum = 10) {
+function validateProjectWorkItemFiles(fileList, maximum = 10, maximumTotalBytes = Number.POSITIVE_INFINITY) {
     const files = Array.from(fileList || []);
     if (files.length > maximum) throw new Error(`Mỗi lần cập nhật chỉ được tải tối đa ${maximum} file.`);
     for (const file of files) {
@@ -11443,6 +11548,10 @@ function validateProjectWorkItemFiles(fileList, maximum = 10) {
         if (!PROJECT_WORK_ITEM_FILE_RULES.extensions.has(extension)) {
             throw new Error(`File “${file.name}” không thuộc định dạng được hỗ trợ.`);
         }
+    }
+    const totalBytes = files.reduce((total, file) => total + Number(file.size || 0), 0);
+    if (totalBytes > maximumTotalBytes) {
+        throw new Error('Tổng dung lượng tệp của mỗi revision không được vượt quá 100 MB.');
     }
     return files;
 }
@@ -11719,9 +11828,21 @@ async function submitProjectWorkItemCheckIn(event) {
     }
     let files;
     try {
-        files = validateProjectWorkItemFiles(form.elements.files?.files, 1);
+        files = validateProjectWorkItemFiles(
+            form.elements.files?.files,
+            PROJECT_WORK_ITEM_FILE_RULES.maxFiles,
+            PROJECT_WORK_ITEM_FILE_RULES.maxTotalBytes
+        );
     } catch (error) {
         showProjectWorkflowToast(error.message, 'error');
+        return;
+    }
+    let sharePointUrls;
+    try {
+        sharePointUrls = getProjectWorkItemCheckInSharePointUrls(form);
+    } catch (error) {
+        showProjectWorkflowToast(error.message, 'error');
+        form.querySelector?.('[name="sharePointUrls"]:invalid')?.focus?.();
         return;
     }
     const checkIn = window.dLegalCloudStore?.checkInWorkItem;
@@ -11760,6 +11881,7 @@ async function submitProjectWorkItemCheckIn(event) {
             mode: 'standard',
             note,
             files: uploadResult.files,
+            sharePointUrls,
             actualCompletionDate,
             delayVsBaselineDays,
             delayVsAdjustedDays,

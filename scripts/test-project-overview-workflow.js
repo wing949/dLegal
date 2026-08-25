@@ -488,13 +488,18 @@ function testContracts() {
     includes(tracker, '{ revision: revisionLabel }', 'Check-in nhanh phải truyền revision hiện hành vào mẫu xác nhận.');
     includes(tracker, "hasProjectWorkflowPermission('work_item.check_in_any', record?.projectId)", 'Moderator phải dùng quyền check-in thay theo đúng dự án thay vì kiểm tra role cứng');
     includes(tracker, 'renderProjectWorkItemDelegatedCheckInNotice', 'UI phải cảnh báo khi check-in thay người phụ trách');
-    includes(tracker, 'pwi-revision-form-details', 'Form check-in đầy đủ phải được thu gọn trong disclosure');
+    assert.equal(tracker.includes('pwi-revision-form-details'), false, 'Form Check-in phải hiển thị trực tiếp, không dùng disclosure thu gọn');
+    includes(workflowCss, '.pwi-current-revision:not([open]) { gap: 0; }', 'Trạng thái thu gọn không được giữ khoảng trống của nội dung đã ẩn');
+    const currentRevisionFocusRule = getCssRuleBody(workflowCss, '.pwi-current-revision-main:focus-visible');
+    includes(currentRevisionFocusRule, 'outline: var(--focus-outline);', 'Hàng Revision hiện hành phải dùng token focus có thật của DLegal');
+    assert.equal(currentRevisionFocusRule.includes('--focus-ring'), false, 'Không được tham chiếu token focus không tồn tại');
     includes(tracker, 'Bỏ chọn tất cả', 'Picker người phụ trách phải cho phép bỏ toàn bộ phân công');
     includes(tracker, 'PROJECT_ASSIGNABLE_MEMBERS_TTL_MS', 'Danh sách người phụ trách không được cache vô thời hạn');
     includes(tracker, 'refreshProjectAssignmentAccessAfterError', 'Lỗi phân công phải làm mới quyền và danh sách thành viên');
     includes(tracker, '{ renderDrawer: false }', 'Xung đột check-in phải làm mới metadata mà vẫn giữ form đang nhập');
     includes(sync, "quick_no_change", 'Check-in nhanh phải có mode nghiệp vụ riêng');
-    includes(sync, '{ maximum: 1 }', 'Revision trực tiếp chỉ nhận một tệp để không vượt ngân sách Firestore Rules');
+    includes(sync, '{ maximum: 10 }', 'Revision phải cho phép tối đa mười tệp theo giới hạn Check-in');
+    includes(sync, '100 * 1024 * 1024', 'Client phải giới hạn tổng dung lượng tệp của revision ở 100 MB');
     includes(tracker, "mode: 'quick_no_change'", 'UI check-in nhanh phải gửi đúng mode nghiệp vụ');
     includes(
         `${tracker}\n${sync}`,
@@ -2378,9 +2383,14 @@ async function testStandardCheckInUploadsSelectedFile() {
         const target = { project, stepId: 2, itemIndex: 0, item, record };
         const file = { name: 'bao-cao.pdf', size: 2048, type: 'application/pdf' };
         const noteInput = { value: 'Đã cập nhật hồ sơ', disabled: false, dataset: {}, focus() {} };
+        const sharePointInputs = [
+            { value: 'https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/bao-cao.pdf?d=abc123', disabled: false, dataset: {}, focus() {} },
+            { value: 'https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/ban-ve.dwg?d=def456', disabled: false, dataset: {}, focus() {} }
+        ];
         const dateDisplayInput = { value: '11/08/2026', disabled: false, dataset: {}, focus() {} };
         const dateInput = { value: '2026-08-10', disabled: false, dataset: {}, focus() {} };
-        const fileInput = { files: [file], disabled: false, dataset: {}, focus() {} };
+        const secondFile = { name: 'ban-ve.dwg', size: 4096, type: 'application/acad' };
+        const fileInput = { files: [file, secondFile], disabled: false, dataset: {}, focus() {} };
         const elements = [noteInput, dateDisplayInput, dateInput, fileInput];
         elements.note = noteInput;
         elements.actualCompletionDateDisplay = dateDisplayInput;
@@ -2389,6 +2399,9 @@ async function testStandardCheckInUploadsSelectedFile() {
         const submitButton = { disabled: false, dataset: {}, innerHTML: 'Check-in' };
         const form = {
             elements,
+            querySelectorAll(selector) {
+                return selector === '[name="sharePointUrls"]' ? sharePointInputs : [];
+            },
             querySelector(selector) {
                 if (selector === 'button[type="submit"]') return submitButton;
                 return null;
@@ -2434,13 +2447,96 @@ async function testStandardCheckInUploadsSelectedFile() {
 
     assert.equal(result.uploadCalled, true, 'File đã chọn phải được tải lên trước khi check-in');
     assert.equal(result.checkInPayload.revisionId, 'rev-upload');
-    assert.equal(result.checkInPayload.files.length, 1, 'Descriptor file phải được gửi vào transaction check-in');
+    assert.equal(result.checkInPayload.files.length, 2, 'Nhiều descriptor file phải được gửi vào transaction check-in');
+    assert.deepEqual(result.checkInPayload.sharePointUrls, [
+        'https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/bao-cao.pdf?d=abc123',
+        'https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/ban-ve.dwg?d=def456'
+    ], 'Nhiều Link SharePoint hợp lệ phải được gửi cùng revision check-in');
     assert.equal(
         result.checkInPayload.actualCompletionDate,
         '2026-08-11',
         'Ngày nhập theo dd/mm/yyyy phải được chuẩn hóa trước khi gửi check-in'
     );
     assert.equal(result.draftDirty, false, 'Check-in có file thành công phải xóa trạng thái bản nháp');
+}
+
+function testCheckInNoteTemplateSelectionBehavior() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const events = [];
+        const textarea = {
+            value: '',
+            focusCount: 0,
+            focus() { this.focusCount += 1; },
+            dispatchEvent(event) { events.push(event.type); }
+        };
+        const form = { elements: { note: textarea } };
+        const button = {
+            dataset: { noteTemplate: 'Đã bổ sung hồ sơ, tài liệu còn thiếu.' },
+            closest(selector) { return selector === 'form' ? form : null; }
+        };
+        applyProjectWorkItemCheckInNoteTemplate(button);
+        return JSON.stringify({ value: textarea.value, events, focusCount: textarea.focusCount });
+    })()`, context));
+    assert.equal(result.value, 'Đã bổ sung hồ sơ, tài liệu còn thiếu.');
+    assert.deepEqual(result.events, ['input', 'change'], 'Chọn câu mẫu phải kích hoạt luồng theo dõi thay đổi của form');
+    assert.equal(result.focusCount, 1, 'Sau khi chọn mẫu phải đưa focus về ô nội dung để người dùng sửa tiếp');
+}
+
+function testCheckInFileTotalLimitDoesNotAffectDocuments() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const files = [
+            { name: 'a.pdf', size: 40 * 1024 * 1024 },
+            { name: 'b.pdf', size: 40 * 1024 * 1024 },
+            { name: 'c.pdf', size: 40 * 1024 * 1024 }
+        ];
+        let checkInError = '';
+        try {
+            validateProjectWorkItemFiles(files, 10, PROJECT_WORK_ITEM_FILE_RULES.maxTotalBytes);
+        } catch (error) {
+            checkInError = error.message;
+        }
+        return JSON.stringify({
+            documentCount: validateProjectWorkItemFiles(files, 10).length,
+            checkInError
+        });
+    })()`, context));
+    assert.equal(result.documentCount, 3, 'Giới hạn tổng 100 MB không được chặn hồ sơ đầu vào/kết quả ngoài Check-in');
+    assert.match(result.checkInError, /100 MB/, 'Check-in vẫn phải chặn tổng dung lượng vượt 100 MB');
+}
+
+function testCheckInSharePointRowsRenumbering() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        function field() {
+            return {
+                textContent: '',
+                attributes: {},
+                setAttribute(name, value) { this.attributes[name] = value; }
+            };
+        }
+        const rows = Array.from({ length: 2 }, () => {
+            const input = field();
+            const remove = field();
+            return {
+                input, remove,
+                querySelector(selector) {
+                    if (selector === '[name="sharePointUrls"]') return input;
+                    if (selector === '.pwi-checkin-remove-link') return remove;
+                    return null;
+                }
+            };
+        });
+        refreshProjectWorkItemCheckInSharePointRows({ querySelectorAll() { return rows; } });
+        return JSON.stringify(rows.map(row => ({
+            inputLabel: row.input.attributes['aria-label'],
+            removeLabel: row.remove.attributes['aria-label']
+        })));
+    })()`, context));
+    assert.equal(result[0].inputLabel, 'Liên kết SharePoint');
+    assert.equal(result[1].inputLabel, 'Liên kết SharePoint 2');
+    assert.equal(result[1].removeLabel, 'Xóa Liên kết SharePoint 2');
 }
 
 function testPersonalDashboardProjectionBehavior() {
@@ -2785,6 +2881,19 @@ function testWorkItemPresentationBehavior() {
                 return html;
             })(),
             revisions: renderProjectWorkItemRevisions(target, record, history),
+            revisionsWithSharePoint: renderProjectWorkItemRevisions(target, record, {
+                ...history,
+                revisions: [{
+                    id: 'rev-sharepoint',
+                    revisionNo: 1,
+                    note: 'Đã cập nhật hồ sơ',
+                    sharePointUrls: [
+                        'https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/ho-so.pdf',
+                        'https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/ban-ve.dwg'
+                    ],
+                    files: []
+                }]
+            }),
             inputDocuments: renderProjectWorkItemDocuments(target, record, documentHistory, 'input'),
             resultDocuments: renderProjectWorkItemDocuments({ ...target, record: checkedInRecord }, checkedInRecord, checkedInDocumentHistory, 'result'),
             resultDocumentsNotCheckedIn: renderProjectWorkItemDocuments({ ...target, record: notCheckedInRecord }, notCheckedInRecord, notCheckedInDocumentHistory, 'result'),
@@ -2920,7 +3029,7 @@ function testWorkItemPresentationBehavior() {
         '3:infra_submission'
     ], 'Chỉ hai đầu việc nộp hồ sơ không có dòng kết quả riêng mới phải chờ kết quả');
     const expectedRevisionLabels = {
-        planned: 'R1 dự kiến',
+        planned: 'R1',
         required: 'R2 cần chỉnh sửa',
         active: 'R2 đang thực hiện',
         completed: 'R2 đã check-in'
@@ -2969,8 +3078,22 @@ function testWorkItemPresentationBehavior() {
 
     const plannedRevisionPanel = rendered.revisionPanels.planned;
     includes(normalizeHtmlText(plannedRevisionPanel), 'Xác nhận check-in R1', 'Xác nhận check-in nhanh phải nằm inline trong panel');
-    const fullCheckinDisclosure = plannedRevisionPanel.match(/<details\b[^>]*class="[^"]*\bpwi-revision-form-details\b[^"]*"[^>]*>[\s\S]*?submitProjectWorkItemCheckIn[\s\S]*?<\/details>/i);
-    assert.notEqual(fullCheckinDisclosure, null, 'Form cập nhật đầy đủ phải nằm trong disclosure riêng');
+    assert.match(
+        plannedRevisionPanel,
+        /<details\b[^>]*class="[^"]*\bpwi-current-revision\b[^"]*"[^>]*open[^>]*>[\s\S]*?<summary\b[^>]*class="pwi-current-revision-main"[\s\S]*?<\/summary>[\s\S]*?class="pwi-revision-form"[\s\S]*?submitProjectWorkItemCheckIn[\s\S]*?<\/details>/i,
+        'Nút thu gọn/mở rộng phải nằm ngay trên hàng Revision hiện hành'
+    );
+    assert.equal(
+        (plannedRevisionPanel.match(/<details\b/gi) || []).length,
+        1,
+        'Form Check-in không được có thêm disclosure con gây tốn chiều cao'
+    );
+    assert.equal(
+        normalizeHtmlText(plannedRevisionPanel).includes('Ghi chú và file (nếu có)'),
+        false,
+        'Form Check-in không được giữ dòng tiêu đề phụ gây tốn chiều cao'
+    );
+    includes(plannedRevisionPanel, 'class="pwi-revision-form"', 'Form Check-in phải có vùng bố cục trực tiếp');
     assert.match(
         plannedRevisionPanel,
         /name="actualCompletionDateDisplay"[^>]*type="text"[^>]*placeholder="dd\/mm\/yyyy"/,
@@ -3019,6 +3142,41 @@ function testWorkItemPresentationBehavior() {
         'Audit log phải nằm trong disclosure thu gọn'
     );
     includes(rendered.revisions, 'submitProjectWorkItemCheckIn', 'Form check-in phải tiếp tục nằm trong tab Check-in');
+    includes(rendered.revisions, 'class="pwi-checkin-note-templates"', 'Form Check-in phải có nhóm câu mẫu chọn nhanh');
+    assert.doesNotMatch(normalizeHtmlText(rendered.revisions), /Chọn nhanh/, 'Nhóm câu mẫu không được giữ nhãn Chọn nhanh gây tốn chỗ');
+    assert.doesNotMatch(
+        normalizeHtmlText(rendered.revisions),
+        /Check-in đầy đủ|Biểu mẫu đang mở/,
+        'Header Check-in không được giữ hai nhãn phụ gây tốn chiều cao'
+    );
+    includes(rendered.revisions, 'name="sharePointUrls" type="url"', 'Form Check-in phải có thẻ nhập Link SharePoint');
+    includes(rendered.revisions, 'addProjectWorkItemCheckInSharePointLink', 'Form Check-in phải cho thêm nhiều Link SharePoint');
+    assert.match(rendered.revisions, /class="[^"]*\bpwi-checkin-sharepoint-group\b[^"]*"/, 'Link SharePoint phải dùng nhóm hàng phẳng, không dùng thẻ màu riêng');
+    includes(rendered.revisions, 'class="pwi-checkin-sharepoint-title"', 'Tiêu đề Liên kết SharePoint phải nằm riêng phía trên ô nhập');
+    assert.doesNotMatch(rendered.revisions, /pwi-checkin-sharepoint-row[\s\S]*?pwi-checkin-sharepoint-label/, 'Mỗi hàng nhập không được lặp lại tiêu đề Liên kết SharePoint');
+    assert.doesNotMatch(rendered.revisions, /pwi-checkin-sharepoint-panel/, 'Link SharePoint không được giữ thẻ bao màu xanh');
+    assert.match(
+        rendered.revisions,
+        /pwi-checkin-sharepoint-row[\s\S]*pwi-checkin-add-link[\s\S]*pwi-checkin-remove-link/,
+        'Dấu cộng phải nằm ngay trước nút xóa trong cùng hàng Link SharePoint'
+    );
+    includes(rendered.revisions, 'name="files" type="file" multiple', 'Form Check-in phải cho chọn nhiều tệp');
+    includes(
+        normalizeHtmlText(rendered.revisions),
+        'Khuyến cáo: Ưu tiên dùng Link SharePoint, đặc biệt với hồ sơ lớn hoặc nhiều tài liệu. Tải lên tối đa 10 tệp, 50 MB/tệp.',
+        'Form phải hiển thị câu khuyến cáo SharePoint ngắn gọn'
+    );
+    assert.doesNotMatch(
+        rendered.revisions,
+        /pwi-checkin-file-limits[^>]*>[\s\S]*?fa-circle-info/,
+        'Câu khuyến cáo không được giữ icon phía trước'
+    );
+    assert.equal(
+        (rendered.revisionsWithSharePoint.match(/class="pwi-sharepoint-link"/g) || []).length,
+        2,
+        'Mỗi Link SharePoint của revision phải hiện thành một thẻ riêng'
+    );
+    includes(rendered.revisionsWithSharePoint, 'target="_blank"', 'Thẻ SharePoint phải mở an toàn ở tab mới');
 
     for (const [mode, html] of [
         ['Đầu vào', rendered.inputDocuments],
@@ -4165,6 +4323,9 @@ async function run() {
     await testBatchAssignmentFailureBehavior();
     await testAmendmentAssignmentUsesScopedItemKey();
     await testStandardCheckInUploadsSelectedFile();
+    testCheckInNoteTemplateSelectionBehavior();
+    testCheckInFileTotalLimitDoesNotAffectDocuments();
+    testCheckInSharePointRowsRenumbering();
     await testChecklistCommentPersistenceBehavior();
     await testChecklistCommentModalFailureBehavior();
     testDeletedProjectsPurgeBehavior();

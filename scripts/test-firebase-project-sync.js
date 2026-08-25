@@ -982,10 +982,10 @@ async function run() {
             expectedStateRevision: 1,
             mode: 'standard',
             note: 'Không được tạo revision với quá nhiều tệp.',
-            files: [{}, {}]
+            files: Array.from({ length: 11 }, () => ({}))
         }),
-        /tối đa 1 tệp/,
-        'Client phải chặn revision có nhiều hơn một tệp trước khi ghi transaction'
+        /tối đa 10 tệp/,
+        'Client phải chặn revision có nhiều hơn mười tệp trước khi gọi RPC'
     );
     assert.equal(
         excessiveRevisionFilesStore.listDocuments('revisions').length,
