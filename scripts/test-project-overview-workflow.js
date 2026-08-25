@@ -83,6 +83,14 @@ function testContracts() {
     const tracker = sources['assets/js/tracker.js'];
     const trackerCss = sources['assets/css/10-tracker.css'];
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
+    includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
+    includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
+    const ganttLinksRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-links');
+    const ganttLinkRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-link');
+    assert.match(ganttLinksRule, /pointer-events:\s*none\s*;/, 'Đường nối Gantt không được chặn thao tác trên thanh tiến độ');
+    assert.match(ganttLinksRule, /z-index:\s*3\s*;/, 'Đường nối Gantt phải nằm trên lưới thời gian');
+    assert.match(ganttLinkRule, /vector-effect:\s*non-scaling-stroke\s*;/, 'Độ dày đường nối phải ổn định khi timeline co giãn');
+    assert.match(tracker, /<svg class="tracker-chart-gantt-links"[^>]*aria-hidden="true"[^>]*focusable="false"/, 'Lớp đường nối trang trí phải được loại khỏi cây trợ năng và thứ tự focus');
     const libraryCss = sources['assets/css/20-library.css'];
     const mobileCss = sources['assets/css/60-mobile.css'];
     const workflowCss = sources['assets/css/90-project-workflow.css'];
@@ -1415,6 +1423,40 @@ function testProjectCreationScheduleBehavior() {
     assert.equal(result.applied.schedule.tasks['5'].dependencies[0].lagWorkingDays, 15, 'Snapshot dự án phải độc lập với lần sửa mẫu về sau');
     assert.equal(result.applied.schedule.planVersions.length, 1, 'Áp dụng mẫu phải tạo một Kế hoạch ban đầu');
     assert.equal(result.applied.schedule.planVersions[0].name, 'Kế hoạch ban đầu');
+}
+
+function testDashboardGanttDependencyLinksBehavior() {
+    const { context } = createTrackerContext();
+    const links = JSON.parse(vm.runInContext(`JSON.stringify(buildTrackerGanttDependencyLinkModels([
+        { stepId: '1', left: 10, width: 20 },
+        { stepId: '2', left: 40, width: 10 },
+        { stepId: '3', left: 50, width: 10 },
+        { stepId: '4', left: 60, width: 10 },
+        { stepId: '5', left: 70, width: 10 }
+    ], {
+        1: { dependencies: [] },
+        2: { dependencies: [{ predecessorId: '1', type: 'FS' }] },
+        3: { dependencies: [{ predecessorId: '1', type: 'SS' }] },
+        4: { dependencies: [{ predecessorId: '1', type: 'FF' }] },
+        5: { dependencies: [{ predecessorId: '1', type: 'SF' }] }
+    }))`, context));
+
+    assert.equal(links.length, 4, 'Gantt phải tạo đủ đường nối giữa các thủ tục đang hiển thị');
+    assert.deepEqual(
+        links.map(link => ({ type: link.type, sourceX: link.sourceX, targetX: link.targetX })),
+        [
+            { type: 'FS', sourceX: 30, targetX: 40 },
+            { type: 'SS', sourceX: 10, targetX: 50 },
+            { type: 'FF', sourceX: 30, targetX: 70 },
+            { type: 'SF', sourceX: 10, targetX: 80 }
+        ],
+        'Điểm đầu và cuối của đường nối phải đúng với loại FS/SS/FF/SF'
+    );
+    assert.deepEqual(
+        links.map(link => [link.sourceY, link.targetY]),
+        [[0.5, 1.5], [0.5, 2.5], [0.5, 3.5], [0.5, 4.5]],
+        'Đường nối phải đi đúng tâm hàng nguồn và hàng đích'
+    );
 }
 
 function testProjectCreationCarriesCustomTemplateProcedure() {
@@ -4069,6 +4111,7 @@ async function run() {
     testProjectionBehavior();
     testConfigurableProjectWorkflowBehavior();
     testProjectCreationScheduleBehavior();
+    testDashboardGanttDependencyLinksBehavior();
     testProjectCreationCarriesCustomTemplateProcedure();
     await testCreateNewProjectAlwaysUsesScheduleTemplate();
     testTemplateCascadeProposalBehavior();
