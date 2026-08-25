@@ -371,6 +371,38 @@
             || (Number(state.overview?.roadmap?.revision || 0) === number ? state.overview.roadmap : null);
     }
 
+    function selectedRoadmapRevisionName() {
+        return String(roadmapRevisionItem(state.selectedRoadmapRevision)?.revisionName || '');
+    }
+
+    function roadmapNodesFingerprint(nodes) {
+        const canonicalNodes = (Array.isArray(nodes) ? nodes : []).map((node, nodeIndex) => ({
+            id: String(node?.id || ''),
+            code: String(node?.code || '').trim(),
+            parentId: String(node?.parentId || ''),
+            title: String(node?.title || '').trim(),
+            description: String(node?.description || '').trim(),
+            legalBasis: String(node?.legalBasis || '').trim(),
+            assetIds: [...new Set((Array.isArray(node?.assetIds) ? node.assetIds : []).map(String))],
+            workItems: (Array.isArray(node?.workItems) ? node.workItems : []).map((item, itemIndex) => ({
+                id: String(item?.id || ''),
+                key: String(item?.key || '').trim(),
+                parentId: String(item?.parentId || ''),
+                title: String(item?.title || item?.text || '').trim(),
+                legalBasis: String(item?.legalBasis || item?.lawBasis || '').trim(),
+                completionRequirement: String(item?.completionRequirement || '').trim(),
+                templateRef: String(item?.templateRef || '').trim(),
+                assetIds: [...new Set((Array.isArray(item?.assetIds) ? item.assetIds : []).map(String))],
+                context: String(item?.context || 'both').trim(),
+                order: Number.isInteger(Number(item?.order)) ? Number(item.order) : itemIndex + 1,
+                active: item?.active !== false,
+            })),
+            order: Number.isInteger(Number(node?.order)) ? Number(node.order) : nodeIndex + 1,
+            active: node?.active !== false,
+        }));
+        return JSON.stringify(canonicalNodes);
+    }
+
     function roadmapRevisionReason(revisionName) {
         const nextRevision = Number(state.overview?.roadmap?.revision || 0) + 1;
         return `Tạo R${nextRevision}${revisionName ? ` - ${revisionName}` : ''}.`;
@@ -659,7 +691,7 @@
             reasonLabel.htmlFor = 'roadmapRevisionName';
             reasonLabel.textContent = tr('governance.revision.name', 'Tên Revision');
             reasonInput = input(
-                state.reasons['save-roadmap'] ?? String(state.overview?.roadmap?.revisionName || ''),
+                state.reasons['save-roadmap'] ?? selectedRoadmapRevisionName(),
                 {
                 placeholder: tr('governance.revision.namePlaceholder', 'Ví dụ: Mẫu lộ trình 1'),
                 maxlength: 120
@@ -1455,17 +1487,25 @@
         if (renderedRoadmapNodes.length) {
             const currentSelectedNodeId = state.expandedRoadmapId;
             const tableItemRows = Array.from(root().querySelectorAll('tr[data-roadmap-work-item="true"]'));
-            const selectedNodeWorkItems = tableItemRows.map((item, itemIndex) => ({
-                id: item.dataset.roadmapWorkItemId || `${currentSelectedNodeId}_item_${itemIndex + 1}`,
-                key: item.dataset.roadmapWorkItemKey || `custom_${itemIndex + 1}`,
-                parentId: '',
-                title: item.querySelector('[data-roadmap-work-item-field="title"]')?.value || '',
-                legalBasis: item.querySelector('[data-roadmap-work-item-field="legalBasis"]')?.value || item.dataset.roadmapWorkItemLegalBasis || '',
-                context: item.dataset.roadmapWorkItemContext || item.querySelector('[data-roadmap-work-item-field="context"]')?.value || 'both',
-                assetIds: (() => { try { return JSON.parse(item.dataset.roadmapWorkItemAssetIds || '[]'); } catch (_) { return []; } })(),
-                order: itemIndex + 1,
-                active: item.querySelector('[data-roadmap-work-item-field="active"]')?.checked !== false,
-            }));
+            const selectedNode = (state.drafts.roadmap?.nodes || []).find(node => node.id === currentSelectedNodeId);
+            const originalWorkItems = roadmapWorkItemsForNode(selectedNode);
+            const selectedNodeWorkItems = tableItemRows.map((item, itemIndex) => {
+                const itemId = item.dataset.roadmapWorkItemId || `${currentSelectedNodeId}_item_${itemIndex + 1}`;
+                const originalItem = originalWorkItems.find(candidate => candidate.id === itemId) || {};
+                return {
+                    id: itemId,
+                    key: item.dataset.roadmapWorkItemKey || originalItem.key || `custom_${itemIndex + 1}`,
+                    parentId: originalItem.parentId || '',
+                    title: item.querySelector('[data-roadmap-work-item-field="title"]')?.value || '',
+                    legalBasis: item.querySelector('[data-roadmap-work-item-field="legalBasis"]')?.value || item.dataset.roadmapWorkItemLegalBasis || '',
+                    completionRequirement: originalItem.completionRequirement || '',
+                    templateRef: originalItem.templateRef || '',
+                    context: item.dataset.roadmapWorkItemContext || item.querySelector('[data-roadmap-work-item-field="context"]')?.value || 'both',
+                    assetIds: (() => { try { return JSON.parse(item.dataset.roadmapWorkItemAssetIds || '[]'); } catch (_) { return []; } })(),
+                    order: itemIndex + 1,
+                    active: item.querySelector('[data-roadmap-work-item-field="active"]')?.checked !== false,
+                };
+            });
 
             return (state.drafts.roadmap?.nodes || []).map((node, index) => {
                 const tabRow = root().querySelector(`.admin-roadmap-step-tab-row[data-roadmap-id="${node.id}"]`);
@@ -1640,8 +1680,8 @@
     async function saveAll() {
         captureDrafts();
         let savedCount = 0;
-        const roadmapNodesChanged = JSON.stringify(state.drafts.roadmap?.nodes || [])
-            !== JSON.stringify(state.overview?.roadmap?.nodes || []);
+        const roadmapNodesChanged = roadmapNodesFingerprint(state.drafts.roadmap?.nodes)
+            !== roadmapNodesFingerprint(state.overview?.roadmap?.nodes);
         const roadmapNameChanged = Object.prototype.hasOwnProperty.call(state.reasons, 'save-roadmap');
         if (roadmapNodesChanged) {
             const revisionName = String(state.reasons['save-roadmap'] ?? state.overview?.roadmap?.revisionName ?? '').trim();
