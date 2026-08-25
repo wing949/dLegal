@@ -11,17 +11,32 @@
     <link rel="stylesheet" href="/assets/css/auth-portal.css">
 </head>
 <body class="auth-page admin-page">
-    <main class="fixture-shell">
+    <main class="admin-main">
+        <div class="admin-workspace-layout">
+            <aside class="admin-side-nav-shell" aria-label="Điều hướng quản trị">
+                <nav class="admin-section-tabs admin-side-nav">
+                    <button class="admin-section-tab" type="button"><i class="fa-solid fa-users" aria-hidden="true"></i> Người dùng</button>
+                    <button class="admin-section-tab" type="button"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Quyền vai trò</button>
+                    <button class="admin-section-tab is-active" type="button"><i class="fa-solid fa-chart-gantt" aria-hidden="true"></i> Mẫu tiến độ / Lộ trình</button>
+                    <button class="admin-section-tab" type="button"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Quản trị nâng cao</button>
+                </nav>
+            </aside>
+            <div class="admin-workspace-content">
         <section class="admin-card admin-schedule-template-card">
             <header class="admin-permission-header admin-schedule-template-header">
                 <div class="admin-schedule-template-copy">
                     <span class="admin-eyebrow">MẪU TIẾN ĐỘ MẶC ĐỊNH</span>
                     <span class="admin-schedule-template-revision">Revision 0</span>
                     <h2>Gantt tham khảo cho dự án mới</h2>
+                    <p>Mỗi dự án nhận một bản sao độc lập; thay đổi tại đây không sửa lịch dự án đã có.</p>
                 </div>
                 <div class="admin-schedule-template-actions">
                     <label class="auth-field admin-schedule-revision-field">
                         <span class="auth-label">Revision mẫu</span>
+                        <select class="auth-select"><option>Revision 0 · Đang áp dụng</option></select>
+                    </label>
+                    <label class="auth-field admin-schedule-roadmap-field">
+                        <span class="auth-label">Nguồn lộ trình</span>
                         <select class="auth-select"><option>Revision 0 · Đang áp dụng</option></select>
                     </label>
                     <button class="auth-button auth-button-secondary" type="button">Áp dụng</button>
@@ -31,6 +46,10 @@
                         <input class="auth-input" type="text" placeholder="Ví dụ: Điều chỉnh thời lượng tham khảo">
                     </label>
                     <button class="auth-button auth-button-primary" type="button"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu mẫu</button>
+                    <label class="auth-field admin-schedule-anchor-field">
+                        <span class="sr-only">Bước mốc neo</span>
+                        <select class="auth-select"><option>Bước 1 · Giấy tờ pháp lý của Chủ đầu tư</option></select>
+                    </label>
                     <button class="auth-button auth-button-secondary" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Làm mới</button>
                 </div>
             </header>
@@ -65,6 +84,8 @@
                 </section>
             </div>
         </section>
+            </div>
+        </div>
     </main>
 </body>
 </html>
