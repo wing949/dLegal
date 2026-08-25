@@ -1489,7 +1489,7 @@ function testDashboardGanttDependencyLinksBehavior() {
     includes(
         alignedSsMarkup,
         'd="M 10 0.5 H 9.6 V 1.5 H 10"',
-        'Liên kết SS cùng mốc phải giữ mũi tên ngang vào giữa thanh và chỉ dùng đuôi 12px cố định'
+        'Liên kết SS cùng mốc phải dùng đường bậc thang vuông góc và nối gọn vào giữa thanh kế tiếp'
     );
     assert.equal(
         alignedSsMarkup.includes('H 8.8'),
@@ -1501,6 +1501,11 @@ function testDashboardGanttDependencyLinksBehavior() {
         false,
         'Gantt tổng quan không được dùng mũi tên dọc vì chiều cao hàng bị giới hạn'
     );
+    assert.equal(
+        alignedSsMarkup.includes('marker-end='),
+        false,
+        'Đường nối dạng bậc không được dùng đầu mũi tên tam giác gây chồng lấn trong hàng thấp'
+    );
 
     const backwardFsMarkup = vm.runInContext(`buildTrackerGanttDependencyLinks([
         { stepId: '1', left: 40, width: 20 },
@@ -1511,8 +1516,8 @@ function testDashboardGanttDependencyLinksBehavior() {
     }, 3000)`, context);
     includes(
         backwardFsMarkup,
-        'd="M 60 0.5 H 60.4 V 1.5 H 29.6 H 30"',
-        'Liên kết FS chạy ngược phải giữ mũi tên ngang vào giữa thanh với hai đuôi 12px cố định'
+        'd="M 60 0.5 H 60.4 V 1.5 H 30"',
+        'Liên kết FS chạy ngược phải giữ đuôi 12px và không tạo đoạn ngang lặp lại'
     );
 
     const stretchedTimelinePath = vm.runInContext(`(() => {

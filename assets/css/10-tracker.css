@@ -3435,10 +3435,6 @@
             vector-effect: non-scaling-stroke;
         }
 
-        .tracker-chart-gantt-arrow {
-            fill: color-mix(in srgb, var(--accent-blue) 78%, var(--panel-border));
-        }
-
         .tracker-chart-gantt-today-line {
             position: absolute;
             top: var(--gantt-row-padding);
