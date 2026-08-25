@@ -87,9 +87,13 @@ function testContracts() {
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
     const ganttLinksRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-links');
     const ganttLinkRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-link');
+    const ganttBarRowRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-bar-row');
+    const ganttBarRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-bar');
     assert.match(ganttLinksRule, /pointer-events:\s*none\s*;/, 'Đường nối Gantt không được chặn thao tác trên thanh tiến độ');
     assert.match(ganttLinksRule, /z-index:\s*3\s*;/, 'Đường nối Gantt phải nằm trên lưới thời gian');
     assert.match(ganttLinkRule, /vector-effect:\s*non-scaling-stroke\s*;/, 'Độ dày đường nối phải ổn định khi timeline co giãn');
+    assert.doesNotMatch(ganttBarRowRule, /z-index\s*:/, 'Hàng Gantt không được tạo stacking context khiến đường nối phủ lên thanh');
+    assert.match(ganttBarRule, /z-index:\s*4\s*;/, 'Thanh Gantt và nhãn phải nằm trên đường nối phụ thuộc');
     assert.match(tracker, /<svg class="tracker-chart-gantt-links"[^>]*aria-hidden="true"[^>]*focusable="false"/, 'Lớp đường nối trang trí phải được loại khỏi cây trợ năng và thứ tự focus');
     const libraryCss = sources['assets/css/20-library.css'];
     const mobileCss = sources['assets/css/60-mobile.css'];
@@ -1456,6 +1460,23 @@ function testDashboardGanttDependencyLinksBehavior() {
         links.map(link => [link.sourceY, link.targetY]),
         [[0.5, 1.5], [0.5, 2.5], [0.5, 3.5], [0.5, 4.5]],
         'Đường nối phải đi đúng tâm hàng nguồn và hàng đích'
+    );
+    const invalidLinks = JSON.parse(vm.runInContext(`JSON.stringify(buildTrackerGanttDependencyLinkModels([
+        { stepId: '1', left: 10, width: 20 },
+        { stepId: '2', left: 40, width: 10 }
+    ], {
+        1: { dependencies: [] },
+        2: { dependencies: [
+            { predecessorId: '1', type: 'INVALID' },
+            { predecessorId: '2', type: 'FS' },
+            { predecessorId: '99', type: 'FS' }
+        ] }
+    }))`, context));
+    assert.deepEqual(invalidLinks, [], 'Gantt không được vẽ sai liên kết có loại lỗi, tự tham chiếu hoặc tiền nhiệm đang bị ẩn');
+    assert.equal(
+        vm.runInContext(`buildTrackerGanttDependencyLinks([{ stepId: '1', left: 10, width: 20 }], null)`, context),
+        '',
+        'Dự án cũ chưa có snapshot tiến độ không được sinh đường nối giả'
     );
 }
 

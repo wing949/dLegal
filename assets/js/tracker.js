@@ -4662,8 +4662,9 @@ function buildTrackerGanttDependencyLinkModels(barModels, scheduleTasks) {
         return dependencies.flatMap(dependency => {
             const source = visibleBars.get(String(dependency?.predecessorId || ''));
             if (!source || !target || source.index === targetIndex) return [];
-            const candidateType = String(dependency?.type || 'FS').toUpperCase();
-            const type = ['FS', 'SS', 'FF', 'SF'].includes(candidateType) ? candidateType : 'FS';
+            const candidateType = String(dependency?.type || '').trim().toUpperCase();
+            const type = candidateType || 'FS';
+            if (!['FS', 'SS', 'FF', 'SF'].includes(type)) return [];
             const sourceX = ['FS', 'FF'].includes(type) ? source.left + source.width : source.left;
             const targetX = ['FS', 'SS'].includes(type) ? target.left : target.left + target.width;
             return [{

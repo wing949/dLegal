@@ -3459,7 +3459,6 @@
             align-items: center;
             border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent);
             padding: 0;
-            z-index: 1;
         }
 
         .tracker-chart-gantt-bar-row:last-child {
