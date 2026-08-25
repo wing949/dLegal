@@ -433,12 +433,13 @@
 
     .tracker-completed-procedure-cell::before {
         content: attr(data-label);
-        display: block;
+        display: -webkit-box;
         min-width: 0;
         margin-bottom: var(--space-2);
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        text-align: center;
     }
 
     .tracker-completed-result-matrix td[colspan="13"] {

@@ -1585,7 +1585,7 @@
             position: sticky;
             top: 0;
             z-index: 3;
-            height: 46px;
+            height: 54px;
             text-align: left;
             color: var(--text-secondary);
             font-size: var(--font-size-xs);
@@ -1593,14 +1593,20 @@
         }
 
         .tracker-completed-result-matrix thead th > strong {
-            display: block;
+            display: -webkit-box;
             min-width: 0;
             overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
             color: var(--text-primary);
             font-size: var(--font-size-xs);
             line-height: var(--line-height-heading);
+            text-align: center;
+        }
+
+        .tracker-completed-result-matrix .tracker-completed-procedure-column {
+            vertical-align: middle;
+            text-align: center;
         }
 
         .tracker-completed-result-matrix .tracker-completed-code-column,

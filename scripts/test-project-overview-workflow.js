@@ -3824,7 +3824,7 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     }
     assert.equal((rendered.matrix.match(/<th scope="col"/g) || []).length, 13, 'Ma trận phải có đúng cột Mã dự án, cột Dự án và 11 cột thủ tục.');
     assert.equal(/<th scope="col"[^>]*><span>\d+<\/span>/.test(rendered.matrix), false, 'Tiêu đề thủ tục không được hiển thị STT riêng.');
-    includes(rendered.matrix, 'title="Giấy tờ pháp lý của Chủ đầu tư"', 'Tên thủ tục rút gọn trên một hàng phải có tooltip đầy đủ.');
+    includes(rendered.matrix, 'title="Giấy tờ pháp lý của Chủ đầu tư"', 'Tên thủ tục rút gọn tối đa hai hàng phải có tooltip đầy đủ.');
     includes(rendered.matrix, 'data-label="Giấy tờ pháp lý của Chủ đầu tư"', 'Ô kết quả phải giữ tên thủ tục để xếp dọc trên mobile.');
     includes(rendered.matrix, 'openProjectAcceptanceResultDialog', 'Mỗi ô thủ tục phải mở lại hộp Cập nhật kết quả hiện có.');
     assert.equal(rendered.matrix.includes('Tiến độ chung'), false, 'Ma trận đã thực hiện không được có cột Tiến độ chung.');
@@ -3835,7 +3835,8 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     includes(trackerCss, '.app-container-tracker.tracker-sidebar-collapsed', 'Bảng hoàn thành phải có layout Desktop thu gọn riêng cho Left Side Menu.');
     includes(trackerCss, '.tracker-completed-code-column', 'Cột Mã dự án phải có rule kích thước riêng.');
     includes(trackerCss, 'table-layout: fixed', 'Desktop phải phân bổ 13 cột trong đúng chiều rộng màn hình.');
-    includes(trackerCss, 'text-overflow: ellipsis', 'Tên thủ tục dài phải nằm trên một hàng và rút gọn an toàn.');
+    includes(trackerCss, '-webkit-line-clamp: 2', 'Tên thủ tục dài phải được giới hạn tối đa hai hàng.');
+    includes(trackerCss, 'text-align: center', 'Tiêu đề thủ tục phải canh giữa cột.');
     includes(mobileCss, '.app-container-tracker.tracker-sidebar-collapsed > .tracker-sidebar', 'Mobile phải bỏ vùng sidebar trống khi đang xem Dự án đã thực hiện.');
     includes(mobileCss, '.tracker-completed-result-matrix thead', 'Mobile phải chuyển ma trận sang bố cục dọc, không tạo thanh cuộn ngang.');
 }
