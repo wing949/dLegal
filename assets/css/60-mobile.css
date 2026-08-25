@@ -361,12 +361,49 @@
         flex-direction: column;
     }
 
+    .tracker-completed-head-actions {
+        display: grid;
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--space-2);
+    }
+
+    .tracker-completed-filter-control {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tracker-completed-filter-control input {
+        height: var(--control-height-touch);
+    }
+
     .app-container-tracker.tracker-sidebar-collapsed > .tracker-sidebar {
         display: none;
     }
 
     .tracker-completed-add-project {
+        width: auto;
+        min-height: var(--control-height-touch);
+    }
+
+    .tracker-completed-create-drawer__panel {
         width: 100%;
+        max-width: 100%;
+    }
+
+    .tracker-completed-create-drawer__head {
+        padding: var(--space-3);
+    }
+
+    .tracker-completed-create-drawer .tracker-create-panel {
+        display: flex;
+        min-height: 100%;
+        padding: var(--space-3);
+    }
+
+    .tracker-completed-create-drawer .tracker-filter-input,
+    .tracker-completed-create-drawer .tracker-filter-select,
+    .tracker-completed-create-drawer .tracker-primary-btn {
         min-height: var(--control-height-touch);
     }
 

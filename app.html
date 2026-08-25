@@ -19,12 +19,12 @@
 
     <link rel="stylesheet" href="assets/css/00-design-tokens.css?v=20260819-01">
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260819-01">
-    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260825-06">
+    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260825-07">
     <link rel="stylesheet" href="assets/css/20-library.css?v=20260819-06">
     <link rel="stylesheet" href="assets/css/30-roadmap.css?v=20260819-04">
     <link rel="stylesheet" href="assets/css/40-print-forms.css?v=20260817-01">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260817-01">
-    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260825-06">
+    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260825-07">
     <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260817-01">
     <link rel="stylesheet" href="assets/css/90-project-workflow.css?v=20260825-02">
     <link rel="stylesheet" href="assets/css/90-internal-directory.css?v=20260822-01">
@@ -295,10 +295,19 @@
                                 <span class="module-kicker">Dự án đã thực hiện</span>
                                 <h3 id="trackerCompletedMatrixTitle">Kết quả thủ tục theo từng dự án</h3>
                             </div>
-                            <button type="button" class="btn btn-primary tracker-completed-add-project" id="trackerCompletedAddProjectButton" onclick="openCompletedProjectCreateModal()">
-                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                                <span>Thêm dự án</span>
-                            </button>
+                            <div class="tracker-completed-head-actions">
+                                <label class="tracker-completed-filter-control" for="trackerCompletedProjectFilter">
+                                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                                    <input type="search" id="trackerCompletedProjectFilter" autocomplete="off"
+                                        placeholder="Lọc theo mã, tên, chủ đầu tư…"
+                                        aria-label="Lọc dự án đã thực hiện"
+                                        oninput="handleTrackerCompletedProjectFilter(this.value)">
+                                </label>
+                                <button type="button" class="btn btn-primary tracker-completed-add-project" id="trackerCompletedAddProjectButton" onclick="openCompletedProjectCreateDrawer()">
+                                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                    <span>Thêm dự án</span>
+                                </button>
+                            </div>
                         </div>
                         <div class="tracker-completed-matrix-scroll" id="trackerCompletedProjectMatrix"></div>
                     </section>
@@ -985,7 +994,7 @@
     <script src="assets/js/ui-state.js?v=20260825-01"></script>
     <script src="assets/js/core.js?v=20260825-01"></script>
     <script src="assets/js/desktop-notifications.js?v=20260818-01"></script>
-    <script src="assets/js/tracker.js?v=20260825-11"></script>
+    <script src="assets/js/tracker.js?v=20260825-12"></script>
     <script src="assets/js/roadmap.js?v=20260819-02"></script>
     <script src="assets/js/vendor/mammoth.browser.min.js?v=1.12.0"></script>
     <script src="assets/js/library.js?v=20260825-01"></script>

@@ -1545,6 +1545,47 @@
             display: none;
         }
 
+        .tracker-completed-head-actions {
+            display: flex;
+            min-width: 0;
+            margin-left: auto;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .tracker-completed-filter-control {
+            position: relative;
+            display: flex;
+            width: min(340px, 34vw);
+            min-width: 220px;
+            align-items: center;
+        }
+
+        .tracker-completed-filter-control > i {
+            position: absolute;
+            left: 12px;
+            z-index: 1;
+            color: var(--text-secondary);
+            pointer-events: none;
+        }
+
+        .tracker-completed-filter-control input {
+            width: 100%;
+            height: var(--control-height-md);
+            box-sizing: border-box;
+            padding: 0 12px 0 36px;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-control);
+            background: var(--panel-bg);
+            color: var(--text-primary);
+            font: inherit;
+        }
+
+        .tracker-completed-filter-control input:focus-visible {
+            outline: var(--focus-outline);
+            outline-offset: var(--focus-outline-offset);
+        }
+
         .tracker-completed-matrix-scroll {
             max-width: 100%;
             overflow: hidden;
@@ -1743,6 +1784,109 @@
         .tracker-completed-empty strong {
             color: var(--text-primary);
             font-size: var(--font-size-base);
+        }
+
+        body.tracker-completed-create-drawer-open {
+            overflow: hidden;
+        }
+
+        .tracker-completed-create-drawer {
+            position: fixed;
+            inset: 0;
+            z-index: var(--z-drawer);
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .tracker-completed-create-drawer[hidden] {
+            display: none;
+        }
+
+        .tracker-completed-create-drawer__backdrop {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            border: 0;
+            border-radius: 0;
+            background: rgba(2, 6, 15, 0.72);
+            cursor: default;
+            backdrop-filter: blur(3px);
+        }
+
+        .tracker-completed-create-drawer__panel {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            width: min(720px, 94vw);
+            height: 100%;
+            min-width: 0;
+            flex-direction: column;
+            border-left: 1px solid var(--panel-border);
+            background: var(--card-bg);
+            box-shadow: -24px 0 60px rgba(0, 0, 0, 0.32);
+        }
+
+        .tracker-completed-create-drawer__head {
+            display: flex;
+            padding: var(--space-4);
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-3);
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .tracker-completed-create-drawer__head span {
+            color: var(--accent-blue);
+            font-size: var(--font-size-label);
+            font-weight: var(--font-weight-bold);
+            text-transform: uppercase;
+        }
+
+        .tracker-completed-create-drawer__head h3 {
+            margin: var(--space-1) 0 0;
+            color: var(--text-primary);
+            font-size: var(--font-size-lg);
+        }
+
+        .tracker-completed-create-drawer__head .btn-icon {
+            width: var(--control-height-md);
+            min-width: var(--control-height-md);
+            height: var(--control-height-md);
+        }
+
+        .tracker-completed-create-drawer__body {
+            min-height: 0;
+            flex: 1 1 auto;
+            overflow-y: auto;
+        }
+
+        .tracker-completed-create-drawer .tracker-create-panel {
+            display: flex;
+            min-height: 100%;
+            padding: var(--space-4);
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        .tracker-completed-create-drawer .tracker-create-panel > h3 {
+            display: none;
+        }
+
+        .tracker-completed-create-drawer .tracker-filter-input,
+        .tracker-completed-create-drawer .tracker-filter-select {
+            height: var(--control-height-md);
+            box-sizing: border-box;
+        }
+
+        .tracker-completed-create-drawer .tracker-primary-btn {
+            position: sticky;
+            bottom: 0;
+            z-index: 2;
+            min-height: var(--control-height-md);
+            margin-top: var(--space-2);
         }
 
         .tracker-personal-summary {
