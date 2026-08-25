@@ -3430,9 +3430,13 @@
             fill: none;
             stroke: color-mix(in srgb, var(--accent-blue) 78%, var(--panel-border));
             stroke-width: 1.25;
-            stroke-linecap: butt;
-            stroke-linejoin: miter;
+            stroke-linecap: round;
+            stroke-linejoin: round;
             vector-effect: non-scaling-stroke;
+        }
+
+        .tracker-chart-gantt-arrow {
+            fill: color-mix(in srgb, var(--accent-blue) 78%, var(--panel-border));
         }
 
         .tracker-chart-gantt-today-line {

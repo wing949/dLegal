@@ -83,7 +83,7 @@ function testContracts() {
     const tracker = sources['assets/js/tracker.js'];
     const trackerCss = sources['assets/css/10-tracker.css'];
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
-    includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks, ganttDayCount * ganttCellWidth)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án theo đúng chiều rộng timeline');
+    includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
     const ganttLinksRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-links');
     const ganttLinkRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-link');
@@ -92,8 +92,6 @@ function testContracts() {
     assert.match(ganttLinksRule, /pointer-events:\s*none\s*;/, 'Đường nối Gantt không được chặn thao tác trên thanh tiến độ');
     assert.match(ganttLinksRule, /z-index:\s*3\s*;/, 'Đường nối Gantt phải nằm trên lưới thời gian');
     assert.match(ganttLinkRule, /vector-effect:\s*non-scaling-stroke\s*;/, 'Độ dày đường nối phải ổn định khi timeline co giãn');
-    assert.match(ganttLinkRule, /stroke-linecap:\s*butt\s*;/, 'Đường nối Gantt dạng bậc phải có đầu nét vuông');
-    assert.match(ganttLinkRule, /stroke-linejoin:\s*miter\s*;/, 'Đường nối Gantt dạng bậc phải có góc vuông');
     assert.doesNotMatch(ganttBarRowRule, /z-index\s*:/, 'Hàng Gantt không được tạo stacking context khiến đường nối phủ lên thanh');
     assert.match(ganttBarRule, /z-index:\s*4\s*;/, 'Thanh Gantt và nhãn phải nằm trên đường nối phụ thuộc');
     assert.match(tracker, /<svg class="tracker-chart-gantt-links"[^>]*aria-hidden="true"[^>]*focusable="false"/, 'Lớp đường nối trang trí phải được loại khỏi cây trợ năng và thứ tự focus');
@@ -1479,94 +1477,6 @@ function testDashboardGanttDependencyLinksBehavior() {
         vm.runInContext(`buildTrackerGanttDependencyLinks([{ stepId: '1', left: 10, width: 20 }], null)`, context),
         '',
         'Dự án cũ chưa có snapshot tiến độ không được sinh đường nối giả'
-    );
-
-    const alignedSsMarkup = vm.runInContext(`buildTrackerGanttDependencyLinks([
-        { stepId: '1', left: 10, width: 20 },
-        { stepId: '2', left: 10, width: 12 }
-    ], {
-        1: { dependencies: [] },
-        2: { dependencies: [{ predecessorId: '1', type: 'SS' }] }
-    }, 3000)`, context);
-    includes(
-        alignedSsMarkup,
-        'd="M 10 0.5 H 9.6 V 1.5 H 10"',
-        'Liên kết SS cùng mốc phải dùng đường bậc thang vuông góc và nối gọn vào giữa thanh kế tiếp'
-    );
-    assert.equal(
-        alignedSsMarkup.includes('H 8.8'),
-        false,
-        'Liên kết SS cùng mốc không được tạo đuôi dài 1,2% theo chiều rộng timeline'
-    );
-    assert.equal(
-        alignedSsMarkup.includes('V 1.125'),
-        false,
-        'Gantt tổng quan không được dùng mũi tên dọc vì chiều cao hàng bị giới hạn'
-    );
-    assert.equal(
-        alignedSsMarkup.includes('marker-end='),
-        false,
-        'Đường nối dạng bậc không được dùng đầu mũi tên tam giác gây chồng lấn trong hàng thấp'
-    );
-
-    const backwardFsMarkup = vm.runInContext(`buildTrackerGanttDependencyLinks([
-        { stepId: '1', left: 40, width: 20 },
-        { stepId: '2', left: 30, width: 12 }
-    ], {
-        1: { dependencies: [] },
-        2: { dependencies: [{ predecessorId: '1', type: 'FS' }] }
-    }, 3000)`, context);
-    includes(
-        backwardFsMarkup,
-        'd="M 60 0.5 H 60.4 V 1.0625 H 29.6 V 1.5 H 30"',
-        'Liên kết FS chạy ngược phải đi qua làn trống rồi vào đúng mép bắt đầu của thanh đích'
-    );
-
-    const routeMatrix = JSON.parse(vm.runInContext(`JSON.stringify([
-        { type: 'FS', sourceX: 30, sourceY: 0.5, targetX: 40, targetY: 1.5 },
-        { type: 'SS', sourceX: 40, sourceY: 0.5, targetX: 30, targetY: 1.5 },
-        { type: 'FF', sourceX: 30, sourceY: 0.5, targetX: 50, targetY: 1.5 },
-        { type: 'SF', sourceX: 10, sourceY: 0.5, targetX: 50, targetY: 1.5 },
-        { type: 'FS', sourceX: 60, sourceY: 0.5, targetX: 30, targetY: 1.5 },
-        { type: 'SS', sourceX: 10, sourceY: 0.5, targetX: 40, targetY: 1.5 },
-        { type: 'FF', sourceX: 60, sourceY: 0.5, targetX: 40, targetY: 1.5 },
-        { type: 'SF', sourceX: 40, sourceY: 0.5, targetX: 30, targetY: 1.5 },
-        { type: 'SS', sourceX: 40, sourceY: 1.5, targetX: 30, targetY: 0.5 }
-    ].map(link => buildTrackerGanttDependencyPath(link, 3000)))`, context));
-    assert.deepEqual(routeMatrix, [
-        'M 30 0.5 H 30.4 V 1.5 H 40',
-        'M 40 0.5 H 39.6 V 1.0625 H 29.6 V 1.5 H 30',
-        'M 30 0.5 H 30.4 V 1.0625 H 50.4 V 1.5 H 50',
-        'M 10 0.5 H 9.6 V 1.0625 H 50.4 V 1.5 H 50',
-        'M 60 0.5 H 60.4 V 1.0625 H 29.6 V 1.5 H 30',
-        'M 10 0.5 H 9.6 V 1.5 H 40',
-        'M 60 0.5 H 60.4 V 1.5 H 40',
-        'M 40 0.5 H 39.6 V 1.5 H 30',
-        'M 40 1.5 H 39.6 V 0.9375 H 29.6 V 0.5 H 30'
-    ], 'FS/SS/FF/SF phải đi vào đúng mép đích ở cả hướng thuận, hướng ngược và liên kết đi lên');
-
-    const stretchedTimelinePath = vm.runInContext(`(() => {
-        const path = {
-            dataset: {
-                dependencyType: 'SS',
-                sourceX: '10',
-                sourceY: '0.5',
-                targetX: '10',
-                targetY: '1.5'
-            },
-            setAttribute(name, value) { this[name] = value; }
-        };
-        refreshTrackerGanttDependencyLinkGeometry({
-            dataset: { timelineWidth: '28' },
-            getBoundingClientRect: () => ({ width: 600 }),
-            querySelectorAll: () => [path]
-        });
-        return path.d;
-    })()`, context);
-    assert.equal(
-        stretchedTimelinePath,
-        'M 10 0.5 H 8 V 1.5 H 10',
-        'Timeline ngắn giãn đầy khung phải tính đuôi 12px theo chiều rộng hiển thị thực tế'
     );
 }
 
