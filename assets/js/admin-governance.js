@@ -375,6 +375,12 @@
         return String(roadmapRevisionItem(state.selectedRoadmapRevision)?.revisionName || '');
     }
 
+    function roadmapRevisionNameCanBeSaved(enteredName) {
+        const selectedRevision = Number(state.selectedRoadmapRevision || 0);
+        const storedName = selectedRoadmapRevisionName().trim();
+        return selectedRevision >= 1 && storedName !== String(enteredName || '').trim();
+    }
+
     function roadmapNodesFingerprint(nodes) {
         const canonicalNodes = (Array.isArray(nodes) ? nodes : []).map((node, nodeIndex) => ({
             id: String(node?.id || ''),
@@ -634,6 +640,10 @@
         deleteRevision.disabled = Number(revisionSelect.value) === Number(state.overview?.roadmap?.revision || 0) || Number(revisionSelect.value) < 1;
         let reasonInput = null;
         let saveRevisionNameButton = null;
+        const updateRevisionNameButtonState = () => {
+            if (!saveRevisionNameButton) return;
+            saveRevisionNameButton.disabled = !roadmapRevisionNameCanBeSaved(reasonInput?.value);
+        };
         revisionSelect.addEventListener('change', () => {
             state.selectedRoadmapRevision = Number(revisionSelect.value);
             applyRevision.dataset.revision = revisionSelect.value;
@@ -644,7 +654,7 @@
             state.reasons['save-roadmap'] = selectedName;
             if (saveRevisionNameButton) {
                 saveRevisionNameButton.dataset.revision = revisionSelect.value;
-                saveRevisionNameButton.disabled = Number(revisionSelect.value) < 1;
+                updateRevisionNameButtonState();
             }
         });
 
@@ -700,12 +710,14 @@
             reasonInput.dataset.governanceReason = 'save-roadmap';
             reasonInput.addEventListener('input', () => {
                 state.reasons['save-roadmap'] = reasonInput.value;
+                updateRevisionNameButtonState();
             });
             saveRevisionNameButton = button('', 'rename-roadmap-revision', 'check', true);
             saveRevisionNameButton.className = 'auth-button auth-button-secondary admin-revision-name-save';
             saveRevisionNameButton.dataset.revision = revisionSelect.value;
             saveRevisionNameButton.setAttribute('aria-label', tr('governance.revision.saveName', 'Lưu tên Revision'));
             saveRevisionNameButton.title = tr('governance.revision.saveName', 'Lưu tên Revision');
+            updateRevisionNameButtonState();
             const revisionNameRow = document.createElement('div');
             revisionNameRow.className = 'auth-field-row admin-revision-name-row';
             revisionNameRow.append(reasonInput, saveRevisionNameButton);

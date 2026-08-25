@@ -142,6 +142,12 @@ async function testGovernanceSaveAllDoesNotCreateUnwantedRevision() {
   };
   vm.runInNewContext(`${revisionHelpersSource}\n${collectSource}\n${captureSource}\n${saveAllSource}`, context);
 
+  state.selectedRoadmapRevision = 0;
+  assert.equal(context.roadmapRevisionNameCanBeSaved("Tên R0"), false, "Revision nền R0 không được phép đổi tên.");
+  state.selectedRoadmapRevision = 2;
+  assert.equal(context.roadmapRevisionNameCanBeSaved("Mốc hiện hành"), false, "Tên không đổi phải khóa nút lưu.");
+  assert.equal(context.roadmapRevisionNameCanBeSaved("Tên mới"), true, "Tên mới phải mở nút lưu.");
+
   context.captureDrafts();
   assert.equal(Object.hasOwn(state.reasons, "save-roadmap"), false, "Tên không đổi không được đánh dấu roadmap là dirty.");
   assert.equal(state.drafts.roadmap.nodes[0].workItems[1].completionRequirement, workItem.completionRequirement);
