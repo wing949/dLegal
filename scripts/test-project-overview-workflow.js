@@ -4277,27 +4277,98 @@ function testProjectScheduleTargetLocaleBehavior() {
         window.ProjectScheduleManager.mount(project, globalThis.__scheduleHost);
     })()`, Object.assign(context, { __scheduleHost: host }));
 
-    includes(host.innerHTML, 'Plan &amp; actual history', 'Lịch sử kế hoạch phải dùng ngôn ngữ đích.');
+    includes(host.innerHTML, 'Original and adjusted plan comparison', 'Tiêu đề so sánh kế hoạch phải dùng ngôn ngữ đích.');
     includes(host.innerHTML, 'No saved plan · Forecast:', 'Tóm tắt dự báo chưa có kế hoạch phải dùng mẫu i18n.');
     includes(host.innerHTML, 'Use template as a guide', 'CTA dùng mẫu phải dùng ngôn ngữ đích.');
     includes(host.innerHTML, 'Plan manually', 'CTA tự lập kế hoạch phải dùng ngôn ngữ đích.');
-    assert.equal(/Chưa có kế hoạch|Dự báo tạm tính|Dùng mẫu làm gợi ý|Tự lập kế hoạch/.test(host.innerHTML), false, 'Section lịch sử kế hoạch tiếng Anh không được còn chuỗi UI tiếng Việt.');
+    assert.equal(/Chưa có kế hoạch|Dự báo tạm tính|Dùng mẫu làm gợi ý|Tự lập kế hoạch/.test(host.innerHTML), false, 'Section so sánh kế hoạch tiếng Anh không được còn chuỗi UI tiếng Việt.');
 
     vm.runInContext(`(() => {
         const project = projects[0];
         project.schedule.planVersions = [{
             id: 'project-localization_v0', version: 0, name: 'Kế hoạch ban đầu', reason: 'Khởi tạo kế hoạch',
             createdAt: '2026-08-12T00:00:00.000Z', projectFinish: '2026-08-07', projectDurationWorkingDays: 5,
-            tasks: [{ id: '1', name: 'Giấy tờ pháp lý của Chủ đầu tư', plannedStart: '2026-08-03', plannedFinish: '2026-08-07', durationWorkingDays: 5 }]
+            tasks: [{ id: '1', name: '', plannedStart: '2026-08-03', plannedFinish: '2026-08-07', durationWorkingDays: 5 }]
         }];
         window.ProjectScheduleManager.mount(project, globalThis.__scheduleHost);
     })()`, Object.assign(context, { __scheduleHost: host }));
 
     includes(host.innerHTML, 'Original plan', 'Tên phiên bản kế hoạch gốc phải dùng ngôn ngữ đích.');
-    includes(host.innerHTML, 'Actual completion', 'Cột thực tế phải dùng ngôn ngữ đích.');
+    includes(host.innerHTML, 'Original and adjusted plan comparison', 'Tiêu đề so sánh kế hoạch phải dùng ngôn ngữ đích.');
+    includes(host.innerHTML, 'Original plan deadline', 'Tóm tắt Kế hoạch gốc phải dùng ngôn ngữ đích.');
+    includes(host.innerHTML, 'Gantt comparison of the original plan and latest revision', 'Gantt so sánh phải có nhãn hỗ trợ tiếp cận theo ngôn ngữ đích.');
     includes(host.innerHTML, '5 working days', 'Đơn vị ngày làm việc phải dùng ngôn ngữ đích.');
+    includes(host.innerHTML, 'Step 1', 'Tên bước fallback của dữ liệu legacy phải dùng ngôn ngữ đích.');
     const remainingScheduleLabels = host.innerHTML.match(/Kế hoạch ban đầu|Thực tế hoàn thành|ngày làm việc|Hạn mới nhất|Kết quả|So với kế hoạch/g) || [];
     assert.equal(remainingScheduleLabels.join(', '), '', 'Lịch sử kế hoạch có phiên bản không được còn nhãn UI tiếng Việt.');
+}
+
+function testProjectScheduleComparesOnlyBaselineAndLatestRevision() {
+    const { context } = createTrackerContext();
+    const host = { innerHTML: '', querySelector() { return null; }, querySelectorAll() { return []; } };
+    vm.runInContext(`(() => {
+        const project = projects[0];
+        project.startDates = { 1: '2026-08-05', 2: '2026-08-12' };
+        project.deadlines = { 1: '2026-08-11', 2: '2026-08-20' };
+        project.stepDurations = { 1: 5, 2: 7 };
+        project.schedule = project.schedule || {};
+        STEPS_DATA.splice(0, STEPS_DATA.length,
+            { id: 1, title: 'Giấy tờ pháp lý của Chủ đầu tư' },
+            { id: 2, title: 'Quy hoạch tỷ lệ 1/500' }
+        );
+        window.getTrackerSteps = () => STEPS_DATA.slice();
+        project.schedule.planVersions = [
+            {
+                id: 'project-gantt_v0', schemaVersion: 2, kind: 'baseline', version: 0,
+                name: 'Kế hoạch gốc', createdAt: '2026-08-01T00:00:00.000Z',
+                projectStart: '2026-08-03', projectFinish: '2026-08-14', projectDurationWorkingDays: 10,
+                tasks: [
+                    { id: '1', name: 'Giấy tờ pháp lý của Chủ đầu tư', plannedStart: '2026-08-03', plannedFinish: '2026-08-07', durationWorkingDays: 5 },
+                    { id: '2', name: 'Quy hoạch tỷ lệ 1/500', plannedStart: '2026-08-10', plannedFinish: '2026-08-14', durationWorkingDays: 5 }
+                ]
+            },
+            {
+                id: 'project-gantt_v1', schemaVersion: 2, kind: 'revision', version: 1,
+                name: 'R1 - Điều chỉnh cũ', createdAt: '2026-08-10T00:00:00.000Z',
+                projectStart: '2026-08-04', projectFinish: '2026-08-18', projectDurationWorkingDays: 11,
+                tasks: [
+                    { id: '1', name: 'Giấy tờ pháp lý của Chủ đầu tư', plannedStart: '2026-08-04', plannedFinish: '2026-08-10', durationWorkingDays: 5 },
+                    { id: '2', name: 'Quy hoạch tỷ lệ 1/500', plannedStart: '2026-08-11', plannedFinish: '2026-08-18', durationWorkingDays: 6 }
+                ]
+            },
+            {
+                id: 'project-gantt_v2', schemaVersion: 2, kind: 'revision', version: 2,
+                name: 'R2 - Phê duyệt mới nhất', createdAt: '2026-08-20T00:00:00.000Z',
+                projectStart: '2026-08-05', projectFinish: '2026-08-20', projectDurationWorkingDays: 12,
+                tasks: [
+                    { id: '1', name: 'Giấy tờ pháp lý của Chủ đầu tư', plannedStart: '2026-08-05', plannedFinish: '2026-08-11', durationWorkingDays: 5 },
+                    { id: '2', name: 'Quy hoạch tỷ lệ 1/500', plannedStart: '2026-08-12', plannedFinish: '2026-08-20', durationWorkingDays: 7 }
+                ]
+            }
+        ];
+        window.ProjectScheduleManager.mount(project, globalThis.__scheduleHost);
+    })()`, Object.assign(context, { __scheduleHost: host }));
+
+    includes(host.innerHTML, 'plan-comparison-gantt', 'Kết quả so sánh phải được thể hiện bằng Gantt Chart.');
+    includes(host.innerHTML, 'So sánh kế hoạch gốc và điều chỉnh', 'Tiêu đề không được tiếp tục mô tả đây là bảng lịch sử nhiều Revision.');
+    includes(host.innerHTML, 'data-plan-version="0"', 'Gantt phải luôn hiển thị Kế hoạch gốc.');
+    includes(host.innerHTML, 'data-plan-version="2"', 'Gantt phải hiển thị Revision mới nhất ngay dưới Kế hoạch gốc.');
+    assert.equal(host.innerHTML.includes('data-plan-version="1"'), false, 'Không được hiển thị Revision cũ trong kết quả so sánh.');
+    assert.equal(host.innerHTML.includes('R1 - Điều chỉnh cũ'), false, 'Tên Revision cũ không được xuất hiện trong kết quả so sánh.');
+    includes(host.innerHTML, 'R2 - Phê duyệt mới nhất', 'Tên Revision mới nhất phải được hiển thị rõ ràng.');
+    assert.ok(
+        host.innerHTML.indexOf('data-plan-version="0"') < host.innerHTML.indexOf('data-plan-version="2"'),
+        'Trong mỗi mốc, Kế hoạch gốc phải nằm phía trên Revision mới nhất.'
+    );
+
+    vm.runInContext(`(() => {
+        const project = projects[0];
+        project.schedule.planVersions = project.schedule.planVersions.slice(0, 1);
+        window.ProjectScheduleManager.mount(project, globalThis.__scheduleHost);
+    })()`, Object.assign(context, { __scheduleHost: host }));
+    includes(host.innerHTML, 'data-plan-version="0"', 'Khi chưa có Revision, Gantt vẫn phải hiển thị Kế hoạch gốc.');
+    assert.equal(host.innerHTML.includes('plan-comparison-row--revision'), false, 'Không được dựng hàng kế hoạch điều chỉnh khi chưa có Revision.');
+    assert.equal(host.innerHTML.includes('Hạn Revision mới nhất'), false, 'Không hiển thị thẻ tóm tắt Revision khi chưa có kế hoạch điều chỉnh.');
 }
 
 async function testIndustrialZoneCatalogSelectionBehavior() {
@@ -4399,6 +4470,7 @@ async function run() {
     testDeletedProjectsPurgeBehavior();
     testProjectWorkflowTargetLocaleBehavior();
     testProjectScheduleTargetLocaleBehavior();
+    testProjectScheduleComparesOnlyBaselineAndLatestRevision();
     await testIndustrialZoneCatalogSelectionBehavior();
     console.log('Project overview workflow contracts and projection behavior passed.');
 }

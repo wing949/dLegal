@@ -15,19 +15,6 @@
         return match ? `${match[3]}/${match[2]}/${match[1]}` : (value ? String(value) : '—');
     }
 
-    function formatDateTimeLocal(value) {
-        if (!value) return '—';
-        try {
-            const date = new Date(value);
-            if (!Number.isNaN(date.getTime())) {
-                return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
-            }
-        } catch (error) {
-            // Fallback xử lý chuỗi ISO không hợp lệ ở dữ liệu cũ.
-        }
-        return formatDate(value);
-    }
-
     function formatRange(start, finish) {
         return start || finish ? `${formatDate(start)} → ${formatDate(finish)}` : uiText('schedule.notScheduled', 'Chưa đặt');
     }
@@ -197,6 +184,150 @@
         return amendment
             ? uiText('projectWorkflow.plan.versionAmendment', name, { version: amendment[1] })
             : name;
+    }
+
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    function isoDayTimestamp(value) {
+        const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!match) return null;
+        const year = Number(match[1]);
+        const month = Number(match[2]) - 1;
+        const day = Number(match[3]);
+        const timestamp = Date.UTC(year, month, day);
+        const parsed = new Date(timestamp);
+        return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month && parsed.getUTCDate() === day
+            ? timestamp
+            : null;
+    }
+
+    function projectScheduleComparisonPlans(plans) {
+        const baseline = plans.find(plan => plan?.kind === 'baseline' || Number(plan?.version) === 0) || null;
+        const latestRevision = plans.reduce((latest, plan) => {
+            if (!plan || plan === baseline || Number(plan.version) <= 0) return latest;
+            return !latest || Number(plan.version) > Number(latest.version) ? plan : latest;
+        }, null);
+        return { baseline, latestRevision };
+    }
+
+    function projectScheduleComparisonRange(plans) {
+        const timestamps = plans.flatMap(plan => (plan?.tasks || []).flatMap(task => [
+            isoDayTimestamp(task?.plannedStart),
+            isoDayTimestamp(task?.plannedFinish)
+        ])).filter(Number.isFinite);
+        if (!timestamps.length) return null;
+        const first = Math.min(...timestamps) - DAY_MS;
+        const last = Math.max(...timestamps) + DAY_MS;
+        const dayCount = Math.max(1, Math.round((last - first) / DAY_MS) + 1);
+        return { first, last, dayCount };
+    }
+
+    function projectScheduleComparisonMonthSegments(range) {
+        if (!range) return [];
+        const firstDate = new Date(range.first);
+        let cursor = Date.UTC(firstDate.getUTCFullYear(), firstDate.getUTCMonth(), 1);
+        const segments = [];
+        while (cursor <= range.last) {
+            const date = new Date(cursor);
+            const nextMonth = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
+            const segmentStart = Math.max(cursor, range.first);
+            const segmentEnd = Math.min(nextMonth - DAY_MS, range.last);
+            const left = ((segmentStart - range.first) / DAY_MS / range.dayCount) * 100;
+            const width = ((segmentEnd - segmentStart) / DAY_MS + 1) / range.dayCount * 100;
+            segments.push({
+                label: `${date.getUTCMonth() + 1}/${date.getUTCFullYear()}`,
+                left,
+                width
+            });
+            cursor = nextMonth;
+        }
+        return segments;
+    }
+
+    function projectScheduleComparisonBar(task, plan, range, variant) {
+        const version = Math.max(0, Number(plan?.version) || 0);
+        const planName = planDisplayName(plan);
+        const rowLabel = variant === 'baseline'
+            ? uiText('projectWorkflow.plan.comparisonBaseline', 'Kế hoạch gốc')
+            : planName;
+        if (!task || !range) {
+            return `<div class="plan-comparison-row plan-comparison-row--${variant}" data-plan-version="${version}">
+                <span class="plan-comparison-row-label">${escapeHtml(rowLabel)}</span>
+                <div class="plan-comparison-track"><span class="plan-comparison-missing">${escapeHtml(uiText('schedule.notScheduled', 'Chưa đặt'))}</span></div>
+                <span class="plan-comparison-dates">—</span>
+            </div>`;
+        }
+        const start = isoDayTimestamp(task.plannedStart);
+        const finish = isoDayTimestamp(task.plannedFinish);
+        if (!Number.isFinite(start) || !Number.isFinite(finish)) {
+            return projectScheduleComparisonBar(null, plan, range, variant);
+        }
+        const left = Math.max(0, ((start - range.first) / DAY_MS / range.dayCount) * 100);
+        const rawWidth = ((finish - start) / DAY_MS + 1) / range.dayCount * 100;
+        const width = Math.min(100 - left, Math.max(1.2, rawWidth));
+        const duration = Math.max(1, Number(task.durationWorkingDays) || 1);
+        const dateRange = formatRange(task.plannedStart, task.plannedFinish);
+        const taskName = task.name || uiText('projectWorkflow.plan.stepFallback', `Bước ${task.id || ''}`, { id: task.id || '' });
+        const title = `${rowLabel} · ${taskName} · ${dateRange}`;
+        return `<div class="plan-comparison-row plan-comparison-row--${variant}" data-plan-version="${version}">
+            <span class="plan-comparison-row-label" title="${escapeHtml(planName)}">${escapeHtml(rowLabel)}</span>
+            <div class="plan-comparison-track" style="--plan-comparison-divisions:${Math.min(31, range.dayCount)}">
+                <span class="plan-comparison-bar" style="--plan-bar-left:${left.toFixed(4)}%;--plan-bar-width:${width.toFixed(4)}%" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">
+                    <span>${escapeHtml(uiText('projectWorkflow.plan.workingDays', `${duration} ngày làm việc`, { count: duration }))}</span>
+                </span>
+            </div>
+            <span class="plan-comparison-dates">${escapeHtml(dateRange)}</span>
+        </div>`;
+    }
+
+    function renderProjectScheduleComparisonGantt(project, baseline, latestRevision) {
+        if (!baseline) return '';
+        const visiblePlans = latestRevision ? [baseline, latestRevision] : [baseline];
+        const range = projectScheduleComparisonRange(visiblePlans);
+        const baselineTasks = new Map((baseline.tasks || []).map(task => [String(task.id), task]));
+        const revisionTasks = new Map((latestRevision?.tasks || []).map(task => [String(task.id), task]));
+        const taskIds = [...new Set([...baselineTasks.keys(), ...revisionTasks.keys()])];
+        const monthSegments = projectScheduleComparisonMonthSegments(range).map(segment => `
+            <span style="--plan-month-left:${segment.left.toFixed(4)}%;--plan-month-width:${segment.width.toFixed(4)}%">${escapeHtml(segment.label)}</span>
+        `).join('');
+        const tasks = taskIds.map((taskId, index) => {
+            const baselineTask = baselineTasks.get(taskId);
+            const revisionTask = revisionTasks.get(taskId);
+            const displayTask = revisionTask || baselineTask || {};
+            const taskName = displayTask.name || uiText('projectWorkflow.plan.stepFallback', `Bước ${taskId}`, { id: taskId });
+            const changed = Boolean(latestRevision) && (
+                !baselineTask || !revisionTask
+                || baselineTask.plannedStart !== revisionTask.plannedStart
+                || baselineTask.plannedFinish !== revisionTask.plannedFinish
+                || Number(baselineTask.durationWorkingDays) !== Number(revisionTask.durationWorkingDays)
+            );
+            const actual = workflowStepActual(project, taskId);
+            const actualText = actual?.actualFinish
+                ? `${uiText('projectWorkflow.plan.actualCompletion', 'Thực tế hoàn thành')}: ${formatDate(actual.actualFinish)}`
+                : uiText('projectWorkflow.plan.actualInProgress', 'Đang thực hiện');
+            const canClearActual = canEditWorkspace() && actual?.actualFinish && !actual.isWorkflowDerived && project.schedule?.actuals?.[taskId]?.actualFinish;
+            const changeBadge = latestRevision
+                ? `<span class="plan-comparison-change ${changed ? 'is-changed' : ''}"><i class="fa-solid ${changed ? 'fa-arrow-right-arrow-left' : 'fa-check'}" aria-hidden="true"></i>${escapeHtml(changed ? uiText('projectWorkflow.plan.changed', 'Có thay đổi') : uiText('projectWorkflow.plan.unchanged', 'Không thay đổi'))}</span>`
+                : '';
+            return `<div class="plan-comparison-task">
+                <div class="plan-comparison-task-name"><span>${index + 1}</span><div><strong>${escapeHtml(taskName)}</strong><small>${escapeHtml(actualText)}</small>${canClearActual ? `<button type="button" class="plan-clear-actual" data-step-id="${escapeHtml(taskId)}">${escapeHtml(uiText('projectWorkflow.plan.clearActual', 'Xóa ngày'))}</button>` : ''}${changeBadge}</div></div>
+                <div class="plan-comparison-task-lanes">
+                    ${projectScheduleComparisonBar(baselineTask, baseline, range, 'baseline')}
+                    ${latestRevision ? projectScheduleComparisonBar(revisionTask, latestRevision, range, 'revision') : ''}
+                </div>
+            </div>`;
+        }).join('');
+        const latestName = latestRevision ? planDisplayName(latestRevision) : '';
+        return `<div class="plan-comparison-gantt-scroll" tabindex="0" role="region" aria-label="${escapeHtml(uiText('projectWorkflow.plan.ganttComparison', 'Gantt so sánh Kế hoạch gốc và Revision mới nhất'))}">
+            <div class="plan-comparison-gantt">
+                <div class="plan-comparison-legend">
+                    <span><i class="plan-comparison-legend-bar is-baseline" aria-hidden="true"></i>${escapeHtml(uiText('projectWorkflow.plan.comparisonBaseline', 'Kế hoạch gốc'))}</span>
+                    ${latestRevision ? `<span><i class="plan-comparison-legend-bar is-revision" aria-hidden="true"></i>${escapeHtml(latestName)}</span>` : `<span>${escapeHtml(uiText('projectWorkflow.plan.noRevision', 'Chưa có kế hoạch điều chỉnh'))}</span>`}
+                </div>
+                <div class="plan-comparison-axis"><span>${escapeHtml(uiText('projectWorkflow.plan.procedure', 'Thủ tục'))}</span><span>${escapeHtml(uiText('projectWorkflow.plan.planLine', 'Kế hoạch'))}</span><div>${monthSegments}</div><span>${escapeHtml(uiText('projectWorkflow.plan.period', 'Thời gian'))}</span></div>
+                ${tasks || `<div class="plan-empty-state">${escapeHtml(uiText('projectWorkflow.plan.noProcedure', 'Chưa có thủ tục để hiển thị.'))}</div>`}
+            </div>
+        </div>`;
     }
 
     function planFromSchedule(project, schedule, version, reason, createdBy) {
@@ -441,11 +572,6 @@
         return { actual, outcome, delta, percent };
     }
 
-    function planCell(plan, taskId) {
-        const task = plan?.tasks?.find(item => String(item.id) === String(taskId));
-        return task ? formatRange(task.plannedStart, task.plannedFinish) : '—';
-    }
-
     function commitPlan(project, Engine, reasonOverride) {
         if (!requireScheduleManageAccess()) return null;
         const currentPlans = legacyPlans(project);
@@ -480,11 +606,12 @@
         try {
             schedule = calculate(project, Engine, true);
         } catch (error) {
-            host.innerHTML = `<section class="project-schedule-panel"><h3>${escapeHtml(uiText('projectWorkflow.plan.title', 'Lịch sử kế hoạch & thực tế'))}</h3><p class="schedule-error">${escapeHtml(error.message || 'Không thể tính lịch.')}</p></section>`;
+            host.innerHTML = `<section class="project-schedule-panel"><h3>${escapeHtml(uiText('projectWorkflow.plan.title', 'So sánh kế hoạch gốc và điều chỉnh'))}</h3><p class="schedule-error">${escapeHtml(error.message || 'Không thể tính lịch.')}</p></section>`;
             return;
         }
         const plans = legacyPlans(project);
-        const latest = plans.at(-1);
+        const { baseline, latestRevision } = projectScheduleComparisonPlans(plans);
+        const latest = latestRevision || baseline;
         const draft = hasDraft(project);
         const editable = canManageSchedule();
         const workflowManaged = typeof global.saveStepScheduleDraft === 'function';
@@ -495,27 +622,23 @@
             : hasWorkItemPlan
                 ? uiText('projectWorkflow.plan.deadlinesManaged', `Kế hoạch deadline đang được quản lý tại từng thủ tục · Dự báo tạm tính: ${formatDate(schedule.forecastProjectFinish)}`, { date: formatDate(schedule.forecastProjectFinish) })
                 : uiText('projectWorkflow.plan.notSavedForecast', `Chưa có kế hoạch đã lưu · Dự báo tạm tính: ${formatDate(schedule.forecastProjectFinish)}`, { date: formatDate(schedule.forecastProjectFinish) });
-        const versionHeaders = plans.map(plan => `<th title="${escapeHtml(plan.reason || uiText('projectWorkflow.plan.noReason', 'Không nêu lý do điều chỉnh'))}">${escapeHtml(planDisplayName(plan))}<small>${escapeHtml(formatDateTimeLocal(plan.createdAt))}</small></th>`).join('');
-        const rows = schedule.tasks.map(task => {
-            const actual = workflowStepActual(project, task.id);
-            const derivedStep = global.dLegalProjectWorkflowProjection?.getStepActual?.(project, task.id);
-            const stepComplete = derivedStep?.isComplete === true || (project.completedSteps || []).includes(Number(task.id));
-            const actualText = actual?.actualFinish
-                ? `${formatDate(actual.actualFinish)}${actual.isWorkflowDerived ? `<small>${escapeHtml(uiText('projectWorkflow.plan.actualFromCheckin', 'Từ check-in đầu việc'))}</small>` : actual.needsReview ? `<small>${escapeHtml(uiText('projectWorkflow.plan.needsReview', 'Cần rà soát'))}</small>` : ''}`
-                : escapeHtml(stepComplete ? uiText('projectWorkflow.plan.actualNotRecorded', 'Chưa ghi nhận') : uiText('projectWorkflow.plan.actualInProgress', 'Đang thực hiện'));
-            const canClearActual = canEditWorkspace() && actual?.actualFinish && !actual.isWorkflowDerived && project.schedule?.actuals?.[task.id]?.actualFinish;
-            return `<tr><th scope="row">${escapeHtml(task.name)}<small>${escapeHtml(task.isBlocked ? uiText('projectWorkflow.plan.blocked', 'Bị chặn') : uiText('projectWorkflow.plan.workingDays', `${task.durationWorkingDays} ngày làm việc`, { count: task.durationWorkingDays }))}</small></th>${plans.map(plan => `<td>${escapeHtml(planCell(plan, task.id))}</td>`).join('')}<td class="plan-actual-cell">${actualText}${canClearActual ? `<button type="button" class="plan-clear-actual" data-step-id="${escapeHtml(task.id)}">${escapeHtml(uiText('projectWorkflow.plan.clearActual', 'Xóa ngày'))}</button>` : ''}</td></tr>`;
-        }).join('');
-        const comparisons = plans.length ? plans.map(plan => {
-            const outcome = outcomeFor(plan, schedule, project);
-            const state = outcome.delta > 0 ? 'late' : 'on-time';
-            const text = outcome.delta > 0
-                ? uiText('projectWorkflow.plan.lateVariance', `trễ ${outcome.delta} ngày (${outcome.percent}%)`, { days: outcome.delta, percent: outcome.percent })
-                : outcome.delta < 0
-                    ? uiText('projectWorkflow.plan.earlyVariance', `sớm ${Math.abs(outcome.delta)} ngày (${Math.abs(outcome.percent)}%)`, { days: Math.abs(outcome.delta), percent: Math.abs(outcome.percent) })
-                    : uiText('projectWorkflow.plan.onTimeVariance', 'đúng hạn (0%)');
-            return `<span class="plan-variance ${state}"><b>${escapeHtml(planDisplayName(plan))}:</b> ${escapeHtml(text)}</span>`;
-        }).join('') : `<span class="plan-variance">${escapeHtml(uiText('projectWorkflow.plan.comparisonStart', 'Lưu kế hoạch ban đầu để bắt đầu so sánh.'))}</span>`;
+        const comparisonDelta = baseline && latestRevision
+            ? workingDaysBetween(schedule.calendar, baseline.projectFinish, latestRevision.projectFinish, global.ProjectScheduleEngine)
+            : 0;
+        const comparisonPercent = baseline && latestRevision
+            ? Math.round((comparisonDelta / Math.max(1, Number(baseline.projectDurationWorkingDays) || 1)) * 100)
+            : 0;
+        const comparisonText = !baseline
+            ? uiText('projectWorkflow.plan.comparisonStart', 'Lưu Kế hoạch gốc để bắt đầu so sánh.')
+            : !latestRevision
+                ? uiText('projectWorkflow.plan.noRevision', 'Chưa có kế hoạch điều chỉnh')
+                : comparisonDelta > 0
+                    ? uiText('projectWorkflow.plan.lateVariance', `trễ ${comparisonDelta} ngày (${comparisonPercent}%)`, { days: comparisonDelta, percent: comparisonPercent })
+                    : comparisonDelta < 0
+                        ? uiText('projectWorkflow.plan.earlyVariance', `sớm ${Math.abs(comparisonDelta)} ngày (${Math.abs(comparisonPercent)}%)`, { days: Math.abs(comparisonDelta), percent: Math.abs(comparisonPercent) })
+                        : uiText('projectWorkflow.plan.onTimeVariance', 'đúng hạn (0%)');
+        const comparisonState = comparisonDelta > 0 ? 'late' : 'on-time';
+        const comparisons = `<span class="plan-variance ${comparisonState}">${latestRevision ? `<b>${escapeHtml(planDisplayName(latestRevision))}:</b> ` : ''}${escapeHtml(comparisonText)}</span>`;
         const draftProposal = pendingProposal(project);
         const latestOutcome = latest ? outcomeFor(latest, schedule, project) : null;
         const startupSuggestion = !plans.length && !hasWorkItemPlan && project.schedule?.planningChoice !== 'manual' && !draftProposal
@@ -526,10 +649,10 @@
             : latestOutcome?.delta > 0
                 ? `<section class="plan-proposal-card plan-proposal-card--late"><div><strong>${escapeHtml(uiText('projectWorkflow.plan.forecastProposal', 'Đề xuất điều chỉnh theo thực tế'))}</strong><p>${escapeHtml(uiText('projectWorkflow.plan.forecastAdjustment', `Dự báo hiện tại trễ ${latestOutcome.delta} ngày làm việc so với ${latest.name}.`, { days: latestOutcome.delta, name: planDisplayName(latest) }))} ${escapeHtml(uiText('projectWorkflow.plan.forecastAdjustmentDescription', 'Hệ thống chưa thay đổi lịch; hãy tạo đề xuất để xem các bước cần điều chỉnh.'))}</p></div>${editable ? `<div class="plan-proposal-actions"><button type="button" class="action-btn-custom primary" data-plan-action="forecast-proposal">${escapeHtml(uiText('projectWorkflow.plan.createForecastProposal', 'Tạo đề xuất điều chỉnh'))}</button></div>` : `<p class="plan-proposal-readonly">${escapeHtml(uiText('projectWorkflow.plan.scheduleManageRequired', 'Cần quyền quản lý lịch để tạo đề xuất điều chỉnh.'))}</p>`}</section>`
                 : '';
-        const historyContent = plans.length
-            ? `<div class="plan-history-scroll"><table class="plan-history-table" style="--plan-version-count:${Math.max(1, plans.length)}"><thead><tr><th>${escapeHtml(uiText('projectWorkflow.plan.procedure', 'Thủ tục'))}</th>${versionHeaders}<th>${escapeHtml(uiText('projectWorkflow.plan.actualCompletion', 'Thực tế hoàn thành'))}</th></tr></thead><tbody>${rows || `<tr><td colspan="3">${escapeHtml(uiText('projectWorkflow.plan.noProcedure', 'Chưa có thủ tục để hiển thị.'))}</td></tr>`}</tbody></table></div>`
+        const historyContent = baseline
+            ? renderProjectScheduleComparisonGantt(project, baseline, latestRevision)
             : `<div class="plan-empty-state"><i class="fa-regular fa-calendar-plus"></i><div><strong>${escapeHtml(hasWorkItemPlan ? uiText('projectWorkflow.plan.deadlineConfirmed', 'Kế hoạch deadline đã được chốt') : uiText('projectWorkflow.plan.notConfirmed', 'Chưa có kế hoạch được chốt'))}</strong><p>${escapeHtml(workflowManaged ? uiText('projectWorkflow.plan.managedHint', 'Dùng Sửa kế hoạch và Lưu lịch tại thủ tục đang mở để quản lý đồng thời lịch thủ tục và deadline từng đầu việc.') : uiText('projectWorkflow.plan.commitCurrent', 'Chốt lịch hiện tại thành Kế hoạch ban đầu để theo dõi các lần điều chỉnh và kết quả thực tế.'))}</p></div></div>`;
-        const summaryContent = plans.length ? `<div class="plan-summary"><div><span>${escapeHtml(uiText('projectWorkflow.plan.latestDeadline', 'Hạn mới nhất'))}</span><strong>${formatDate(latest?.projectFinish)}</strong></div><div><span>${escapeHtml(uiText('projectWorkflow.plan.result', 'Kết quả'))}</span><strong>${formatDate(allActual || schedule.forecastProjectFinish)}${allActual ? '' : ` · ${escapeHtml(uiText('projectWorkflow.plan.forecast', 'Dự báo tạm tính'))}`}</strong></div><div class="plan-variance-list"><span>${escapeHtml(uiText('projectWorkflow.plan.compareWithPlan', 'So với kế hoạch'))}</span>${comparisons}</div></div>` : '';
+        const summaryContent = baseline ? `<div class="plan-summary ${latestRevision ? '' : 'plan-summary--baseline-only'}"><div><span>${escapeHtml(uiText('projectWorkflow.plan.baselineDeadline', 'Hạn Kế hoạch gốc'))}</span><strong>${formatDate(baseline.projectFinish)}</strong></div>${latestRevision ? `<div><span>${escapeHtml(uiText('projectWorkflow.plan.latestRevisionDeadline', 'Hạn Revision mới nhất'))}</span><strong>${formatDate(latestRevision.projectFinish)}</strong></div><div class="plan-variance-list"><span>${escapeHtml(uiText('projectWorkflow.plan.compareWithBaseline', 'So với Kế hoạch gốc'))}</span>${comparisons}</div>` : ''}</div>` : '';
         const planTools = workflowManaged
             ? `<span class="plan-draft-status">${escapeHtml(uiText('projectWorkflow.plan.toolsStoredAbove', 'Lưu tại thủ tục phía trên'))}</span>`
             : editable
@@ -537,7 +660,7 @@
                 : '';
 
         host.innerHTML = `<section class="project-schedule-panel plan-history-panel">
-            <div class="project-schedule-head"><div><h3>${escapeHtml(uiText('projectWorkflow.plan.title', 'Lịch sử kế hoạch & thực tế'))}</h3><p>${headerSummary}</p></div><div class="project-schedule-tools"><span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${escapeHtml(draft ? uiText('projectWorkflow.plan.unsavedChanges', 'Có thay đổi chưa lưu') : (plans.length ? uiText('projectWorkflow.plan.planVersionCount', `${plans.length} phiên bản kế hoạch`, { count: plans.length }) : hasWorkItemPlan ? uiText('projectWorkflow.plan.deadlineConfirmed', 'Đã chốt deadline') : uiText('projectWorkflow.plan.noPlanStatus', 'Chưa chốt kế hoạch')))}</span>${planTools}</div></div>
+            <div class="project-schedule-head"><div><h3>${escapeHtml(uiText('projectWorkflow.plan.title', 'So sánh kế hoạch gốc và điều chỉnh'))}</h3><p>${headerSummary}</p></div><div class="project-schedule-tools"><span class="plan-draft-status ${draft ? 'is-dirty' : ''}">${escapeHtml(draft ? uiText('projectWorkflow.plan.unsavedChanges', 'Có thay đổi chưa lưu') : (latestRevision ? uiText('projectWorkflow.plan.comparisonStatus', `Kế hoạch gốc + ${planDisplayName(latestRevision)}`, { name: planDisplayName(latestRevision) }) : baseline ? uiText('projectWorkflow.plan.baselineOnlyStatus', 'Chỉ có Kế hoạch gốc') : hasWorkItemPlan ? uiText('projectWorkflow.plan.deadlineConfirmed', 'Đã chốt deadline') : uiText('projectWorkflow.plan.noPlanStatus', 'Chưa chốt kế hoạch')))}</span>${planTools}</div></div>
             ${summaryContent}
             ${startupSuggestion}
             ${proposalContent}
