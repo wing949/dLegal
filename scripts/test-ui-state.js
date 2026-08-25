@@ -193,14 +193,16 @@ for (const assetPath of [
 }
 assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=202608(?:18-(?:13|19)|19-0[1234]|22-0[12])/, 'internal-data.js phải tăng phiên bản cache khi thay đổi giao diện Dữ liệu nội bộ.');
 assert.match(appHtml, /assets\/css\/00-base[.]css\?v=202608(?:18-01|19-01)/, 'CSS modal chuẩn phải tăng phiên bản cache khi sửa lớp hiển thị.');
-assert.match(appHtml, /assets\/js\/tracker[.]js\?v=202608(?:18-(?:01|02|03)|19-0[1-5]|22-0[13]|25-0[1-7])|assets\/js\/tracker[.]js\?v=20260817-(?:03|04|05|09)/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/tracker[.]js\?v=202608(?:18-(?:01|02|03)|19-0[1-5]|22-0[13]|25-0[1-8])|assets\/js\/tracker[.]js\?v=20260817-(?:03|04|05|09)/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/firebase-sync[.]js\?v=202608(?:18-(?:07|08)|22-01|25-0[1-3])/, 'Đồng bộ tài liệu dùng chung phải tải Firebase Sync mới.');
 assert.match(appHtml, /assets\/js\/schedule-manager[.]js\?v=20260825-02/, 'Gantt so sánh phải tải đúng bản quản lý tiến độ mới.');
 assert.match(appHtml, /assets\/js\/i18n-project-workflow-catalog[.]js\?v=20260825-(?:03|04)/, 'Nhãn Gantt so sánh phải tải đúng catalog đa ngôn ngữ mới.');
-assert.match(appHtml, /assets\/js\/tracker[.]js\?v=20260825-(?:06|07)/, 'Tab so sánh kế hoạch phải tải đúng bản tracker mới.');
+assert.match(appHtml, /assets\/js\/tracker[.]js\?v=20260825-(?:06|07|08)/, 'Tab so sánh kế hoạch phải tải đúng bản tracker mới.');
 assert.match(librarySource, /library[.]pagination[.]summary/, 'Phân trang Thư viện phải dùng catalog i18n thay vì chuỗi tiếng Việt cố định.');
 assert.doesNotMatch(librarySource.slice(0, librarySource.indexOf('function setLibraryPage')), />Trước<|>Sau</, 'Phân trang Thư viện không được giữ nhãn tiếng Việt cố định trong markup động.');
 assert.match(appHtml, /id="libraryPagination"[^>]*data-i18n-aria-label="library[.]pagination[.]navAria"/, 'Điều hướng phân trang Thư viện phải có aria-label đa ngôn ngữ.');
+assert.match(appHtml, /id="trackerDashboardScopeTabs"[^>]*onkeydown="handleTrackerScopeTabKeydown\(event\)"/, 'Ba tab dự án phải hỗ trợ điều hướng Arrow, Home và End bằng bàn phím.');
+assert.match(coreSource + fs.readFileSync('assets/js/tracker.js', 'utf8'), /function handleTrackerScopeTabKeydown\(event\)/, 'Phải có bộ xử lý bàn phím chuẩn cho tab phạm vi dự án.');
 assert.match(librarySource, /tr[.]addEventListener\('click', \(\) => openDocModal\(doc[.]stt\)\)/, 'Bấm vào hàng văn bản pháp lý phải mở popup thông tin.');
 assert.match(librarySource, /tr[.]addEventListener\('keydown', event => \{[\s\S]*?event[.]key !== 'Enter'[\s\S]*?openDocModal\(doc[.]stt\)/, 'Hàng văn bản pháp lý phải mở popup bằng bàn phím.');
 assert.match(librarySource, /<td><span class="library-field-text">\$\{escapeHtml\(doc[.]field\)\}<\/span><\/td>/, 'Cột Lĩnh vực phải hiển thị text thường.');

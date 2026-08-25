@@ -5,6 +5,7 @@ const { FieldPath, Timestamp } = require("firebase-admin/firestore");
 const { projectMarkerIdForProject } = require("../functions/src/deleted-projects");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
+const ACCEPTANCE_RESULT_COLLECTION = "dlegal_project_acceptance_results";
 const FINDING_COLLECTION = "dlegal_file_integrity_findings";
 const STATE_COLLECTION = "dlegal_maintenance_state";
 const STATE_DOCUMENT = "project_file_integrity";
@@ -89,6 +90,27 @@ function parseWorkItemStoragePath(storagePath) {
     recordGroup: recordType === "revision" ? "revisions" : "documents",
     recordId,
     fileId,
+  };
+}
+
+function parseAcceptanceResultStoragePath(storagePath) {
+  const normalized = String(storagePath || "");
+  const segments = normalized.split("/");
+  if (
+    segments.length !== 6 ||
+    segments[0] !== "private" ||
+    segments[1] !== "projects" ||
+    segments[3] !== "acceptance-results" ||
+    segments.some(segment => !segment)
+  ) return null;
+  const [, , projectId, , itemId, fileId] = segments;
+  if ([projectId, itemId, fileId].some(value => value.length > 360)) return null;
+  return {
+    storagePath: normalized,
+    projectId,
+    itemId,
+    fileId,
+    recordType: "acceptance-result",
   };
 }
 
@@ -359,6 +381,24 @@ function metadataMatchesStoragePath(metadata, parsed) {
   );
 }
 
+function metadataMatchesAcceptanceResultPath(metadata, parsed) {
+  const custom = metadata?.metadata && typeof metadata.metadata === "object" ? metadata.metadata : {};
+  let expectedMarkerId = "";
+  try {
+    expectedMarkerId = projectMarkerIdForProject(parsed.projectId);
+  } catch (_error) {
+    return false;
+  }
+  return (
+    String(custom.projectid || custom.projectId || "") === parsed.projectId &&
+    String(custom.projectmarkerid || custom.projectMarkerId || "") === expectedMarkerId &&
+    String(custom.acceptanceitemid || custom.acceptanceItemId || "") === parsed.itemId &&
+    String(custom.fileid || custom.fileId || "") === parsed.fileId &&
+    Boolean(String(custom.uploaderuid || custom.uploaderUid || "")) &&
+    String(custom.classification || "") === "internal"
+  );
+}
+
 function recordContainsStoragePath(record, storagePath, fileId) {
   return Array.isArray(record?.files) && record.files.some((descriptor) => (
     String(descriptor?.id || "") === fileId &&
@@ -368,7 +408,7 @@ function recordContainsStoragePath(record, storagePath, fileId) {
 
 async function inspectStorageObject({ db, file, nowMs, apply }) {
   const storagePath = String(file?.name || "");
-  const parsed = parseWorkItemStoragePath(storagePath);
+  const parsed = parseWorkItemStoragePath(storagePath) || parseAcceptanceResultStoragePath(storagePath);
   if (!parsed) return { ignored: true, referenced: false, young: false, finding: null, deleted: false, error: false };
 
   let metadata;
@@ -393,10 +433,21 @@ async function inspectStorageObject({ db, file, nowMs, apply }) {
     };
   }
 
-  const recordPath = `${WORK_ITEM_COLLECTION}/${parsed.workItemId}/${parsed.recordGroup}/${parsed.recordId}`;
-  let recordSnapshot;
+  const isAcceptanceResult = parsed.recordType === "acceptance-result";
+  const logicalAcceptanceItemId = parsed.itemId?.endsWith("-original")
+    ? `${parsed.itemId.slice(0, -9)}-initial`
+    : parsed.itemId;
+  const recordPath = isAcceptanceResult
+    ? `${ACCEPTANCE_RESULT_COLLECTION}/${encodeURIComponent(parsed.projectId)}__${logicalAcceptanceItemId}`
+    : `${WORK_ITEM_COLLECTION}/${parsed.workItemId}/${parsed.recordGroup}/${parsed.recordId}`;
+  const legacyRecordPath = isAcceptanceResult && parsed.itemId?.endsWith("-original")
+    ? `${ACCEPTANCE_RESULT_COLLECTION}/${encodeURIComponent(parsed.projectId)}__${parsed.itemId}`
+    : "";
+  let recordSnapshots;
   try {
-    recordSnapshot = await db.doc(recordPath).get();
+    recordSnapshots = [];
+    recordSnapshots.push(await db.doc(recordPath).get());
+    if (legacyRecordPath && legacyRecordPath !== recordPath) recordSnapshots.push(await db.doc(legacyRecordPath).get());
   } catch (error) {
     return {
       ignored: false,
@@ -415,12 +466,11 @@ async function inspectStorageObject({ db, file, nowMs, apply }) {
   }
 
   if (
-    recordSnapshot.exists &&
-    recordContainsStoragePath(recordSnapshot.data(), storagePath, parsed.fileId)
+    recordSnapshots.some(snapshot => snapshot.exists && recordContainsStoragePath(snapshot.data(), storagePath, parsed.fileId))
   ) {
     return { ignored: false, referenced: true, young: false, finding: null, deleted: false, error: false };
   }
-  if (recordSnapshot.exists && !Array.isArray(recordSnapshot.data()?.files)) {
+  if (recordSnapshots.some(snapshot => snapshot.exists && !Array.isArray(snapshot.data()?.files))) {
     return {
       ignored: false,
       referenced: false,
@@ -442,7 +492,9 @@ async function inspectStorageObject({ db, file, nowMs, apply }) {
     return { ignored: false, referenced: false, young: true, finding: null, deleted: false, error: false };
   }
 
-  const safeMetadata = metadataMatchesStoragePath(metadata, parsed);
+  const safeMetadata = isAcceptanceResult
+    ? metadataMatchesAcceptanceResultPath(metadata, parsed)
+    : metadataMatchesStoragePath(metadata, parsed);
   const generation = Number(metadata?.generation);
   const hasSafeGeneration = Number.isSafeInteger(generation) && generation > 0;
   let deleted = false;
@@ -658,6 +710,7 @@ module.exports = {
     inspectStorageObject,
     mapLimit,
     metadataMatchesStoragePath,
+    parseAcceptanceResultStoragePath,
     parseWorkItemStoragePath,
     publicSummary,
     recordContainsStoragePath,

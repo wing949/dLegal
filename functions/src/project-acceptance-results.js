@@ -5,6 +5,7 @@ const { fail } = require("./errors");
 const { PERMISSIONS, hasPermission } = require("./permissions");
 const { hasProjectRolePermission } = require("./governance");
 const { APP_STATE_PATH, projectMarkerIdForProject } = require("./deleted-projects");
+const { DEFAULT_PROJECT_WORKFLOW_STEP_IDS } = require("./projects");
 const {
   DOWNLOAD_TTL_MS,
   encodeRfc5987,
@@ -70,7 +71,19 @@ function acceptanceItemId(value) {
   if (!ACCEPTANCE_RESULT_ITEM_IDS.includes(normalized) && !PROCEDURE_RESULT_ITEM_PATTERN.test(normalized)) {
     fail("invalid-argument", "Hạng mục kết quả thủ tục không hợp lệ.");
   }
-  return normalized;
+  return normalized.endsWith("-original") ? `${normalized.slice(0, -9)}-initial` : normalized;
+}
+
+function logicalResultItemId(value) {
+  const normalized = String(value || "").trim();
+  return normalized.endsWith("-original") ? `${normalized.slice(0, -9)}-initial` : normalized;
+}
+
+function legacyBaseResultItemId(value) {
+  const normalized = String(value || "").trim();
+  return normalized.endsWith("-initial") && parseProcedureResultItemId(normalized)
+    ? `${normalized.slice(0, -8)}-original`
+    : "";
 }
 
 function isSupportedResultItemId(value) {
@@ -78,19 +91,47 @@ function isSupportedResultItemId(value) {
   return ACCEPTANCE_RESULT_ITEM_IDS.includes(normalized) || PROCEDURE_RESULT_ITEM_PATTERN.test(normalized);
 }
 
+function parseProcedureResultItemId(value) {
+  const match = String(value || "").trim().match(PROCEDURE_RESULT_ITEM_PATTERN);
+  if (!match) return null;
+  return { stepId: Number(match[1]), iterationId: match[2] === "original" ? "initial" : match[2] };
+}
+
+function retainedProjectFromState(data, normalizedProjectId) {
+  const retainedProjects = Array.isArray(data?.projects) ? data.projects : [];
+  return retainedProjects.find(project => String(project?.id ?? "").trim() === normalizedProjectId) || null;
+}
+
+function projectHasProcedureResultSlot(project, itemId) {
+  const parsed = parseProcedureResultItemId(itemId);
+  if (!parsed || !project) return false;
+  const workflowStepIds = Array.isArray(project.workflowStepIds) && project.workflowStepIds.length
+    ? project.workflowStepIds
+    : DEFAULT_PROJECT_WORKFLOW_STEP_IDS;
+  if (!workflowStepIds.some(value => Number(value) === parsed.stepId)) return false;
+  if (parsed.iterationId === "initial") return true;
+  const iterations = Array.isArray(project[`step_${parsed.stepId}_iterations`])
+    ? project[`step_${parsed.stepId}_iterations`]
+    : [];
+  return iterations.some(value => String(value || "").trim() === parsed.iterationId);
+}
+
+function assertResultItemAvailable(project, itemId, { allowExisting = false } = {}) {
+  if (ACCEPTANCE_RESULT_ITEM_IDS.includes(itemId) || projectHasProcedureResultSlot(project, itemId) || allowExisting) return;
+  fail("failed-precondition", "Thủ tục hoặc lần xử lý của kết quả không thuộc dự án hiện tại.");
+}
+
 async function assertProjectRetained({ db, rawProjectId }) {
   if (!db?.doc) fail("failed-precondition", "Firestore chưa sẵn sàng.");
   const normalizedProjectId = projectId(rawProjectId);
   const snapshot = await db.doc(APP_STATE_PATH).get();
-  const retainedProjects = snapshot.exists && Array.isArray(snapshot.data()?.projects)
-    ? snapshot.data().projects
-    : [];
-  if (!retainedProjects.some(project => String(project?.id ?? "").trim() === normalizedProjectId)) {
+  const project = snapshot.exists ? retainedProjectFromState(snapshot.data(), normalizedProjectId) : null;
+  if (!project) {
     fail("failed-precondition", "Dự án không còn tồn tại; không thể truy cập kết quả thủ tục.", {
       projectId: normalizedProjectId,
     });
   }
-  return normalizedProjectId;
+  return { projectId: normalizedProjectId, project };
 }
 
 function acceptanceResultId(rawProjectId, rawItemId) {
@@ -99,6 +140,12 @@ function acceptanceResultId(rawProjectId, rawItemId) {
 
 function expectedAcceptanceResultStoragePath(rawProjectId, rawItemId, rawFileId) {
   return `private/projects/${projectId(rawProjectId)}/acceptance-results/${acceptanceItemId(rawItemId)}/${pathId(rawFileId, "Mã tệp")}`;
+}
+
+function expectedStoredAcceptanceResultPath(rawProjectId, storedItemId, rawFileId) {
+  const normalizedItemId = String(storedItemId || "").trim();
+  if (!isSupportedResultItemId(normalizedItemId)) fail("invalid-argument", "Hạng mục kết quả thủ tục không hợp lệ.");
+  return `private/projects/${projectId(rawProjectId)}/acceptance-results/${normalizedItemId}/${pathId(rawFileId, "Mã tệp")}`;
 }
 
 function normalizeFileDescriptor(value, rawProjectId, rawItemId) {
@@ -112,13 +159,17 @@ function normalizeFileDescriptor(value, rawProjectId, rawItemId) {
     fail("invalid-argument", "Tệp kết quả không hợp lệ.");
   }
   const expectedPath = expectedAcceptanceResultStoragePath(rawProjectId, rawItemId, id);
-  if (String(value.storagePath || "") !== expectedPath) fail("invalid-argument", "Đường dẫn tệp kết quả không hợp lệ.");
+  const legacyBasePath = String(rawItemId || "").endsWith("-initial")
+    ? expectedStoredAcceptanceResultPath(rawProjectId, `${String(rawItemId).slice(0, -8)}-original`, id)
+    : "";
+  const storagePath = String(value.storagePath || "");
+  if (storagePath !== expectedPath && storagePath !== legacyBasePath) fail("invalid-argument", "Đường dẫn tệp kết quả không hợp lệ.");
   return {
     id,
     name: text(value.name, "Tên tệp", 240, { required: true }),
     contentType,
     size,
-    storagePath: expectedPath,
+    storagePath,
     uploadedAt: text(value.uploadedAt, "Thời điểm tải tệp", 80, { required: true }),
     uploaderUid: text(value.uploaderUid, "Người tải tệp", 128, { required: true }),
     generation,
@@ -165,7 +216,7 @@ function normalizeUploadIntent(input) {
   return { projectId: normalizedProjectId, itemId, fileId, name: text(input.name, "Tên tệp", 240, { required: true }), contentType, size };
 }
 
-async function assertMayManage({ db, actor, rawProjectId }) {
+async function assertMayManage({ db, actor, rawProjectId, rawItemId = "" }) {
   const allowed = hasPermission(actor, PERMISSIONS.PROJECT_UPDATE) || await hasProjectRolePermission({
     db,
     projectId: rawProjectId,
@@ -173,13 +224,24 @@ async function assertMayManage({ db, actor, rawProjectId }) {
     permission: PERMISSIONS.PROJECT_UPDATE,
   });
   if (!allowed) fail("permission-denied", "Bạn không có quyền cập nhật kết quả thủ tục của dự án.");
-  await assertProjectRetained({ db, rawProjectId });
+  const retained = await assertProjectRetained({ db, rawProjectId });
+  if (rawItemId) {
+    const itemId = acceptanceItemId(rawItemId);
+    const resultRef = db.collection(ACCEPTANCE_RESULT_COLLECTION).doc(acceptanceResultId(retained.projectId, itemId));
+    const existing = await resultRef.get();
+    const legacyItemId = legacyBaseResultItemId(itemId);
+    const legacyExisting = legacyItemId
+      ? await db.collection(ACCEPTANCE_RESULT_COLLECTION).doc(`${encodeURIComponent(retained.projectId)}__${legacyItemId}`).get()
+      : null;
+    assertResultItemAvailable(retained.project, itemId, { allowExisting: existing.exists || legacyExisting?.exists });
+  }
+  return retained;
 }
 
 async function createProjectAcceptanceResultUploadUrl({ db, bucket, actor, input, nowMs = Date.now() }) {
   if (!db?.collection || !bucket?.file) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
   const intent = normalizeUploadIntent(input);
-  await assertMayManage({ db, actor, rawProjectId: intent.projectId });
+  await assertMayManage({ db, actor, rawProjectId: intent.projectId, rawItemId: intent.itemId });
   const storagePath = expectedAcceptanceResultStoragePath(intent.projectId, intent.itemId, intent.fileId);
   const storedFile = bucket.file(storagePath);
   const [exists] = await storedFile.exists();
@@ -213,7 +275,7 @@ function metadataMatches(metadata, intent, actorUid) {
 async function finalizeProjectAcceptanceResultUpload({ db, bucket, actor, input }) {
   if (!db?.collection || !bucket?.file) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
   const intent = normalizeUploadIntent(input);
-  await assertMayManage({ db, actor, rawProjectId: intent.projectId });
+  await assertMayManage({ db, actor, rawProjectId: intent.projectId, rawItemId: intent.itemId });
   const storedFile = bucket.file(expectedAcceptanceResultStoragePath(intent.projectId, intent.itemId, intent.fileId));
   let metadata;
   try { [metadata] = await storedFile.getMetadata(); } catch (error) {
@@ -229,6 +291,15 @@ async function finalizeProjectAcceptanceResultUpload({ db, bucket, actor, input 
       fail("failed-precondition", "Không thể xác nhận an toàn tệp vừa tải lên.");
     }
   }
+  try {
+    const retained = await assertProjectRetained({ db, rawProjectId: intent.projectId });
+    const resultRef = db.collection(ACCEPTANCE_RESULT_COLLECTION).doc(acceptanceResultId(intent.projectId, intent.itemId));
+    const existing = await resultRef.get();
+    assertResultItemAvailable(retained.project, intent.itemId, { allowExisting: existing.exists });
+  } catch (error) {
+    try { await storedFile.delete({ ifGenerationMatch: String(metadata?.generation || "") }); } catch { /* best effort */ }
+    throw error;
+  }
   const uploadedAt = new Date(String(metadata?.timeCreated || ""));
   if (Number.isNaN(uploadedAt.getTime()) || !GENERATION_PATTERN.test(String(metadata?.generation || "")) || !MD5_PATTERN.test(String(metadata?.md5Hash || ""))) {
     fail("failed-precondition", "Metadata tệp tải lên không hợp lệ.");
@@ -240,20 +311,77 @@ function publicResult(data = {}) {
   return { id: String(data.id || ""), projectId: String(data.projectId || ""), itemId: String(data.itemId || ""), stateRevision: Number(data.stateRevision || 0), number: String(data.number || ""), subject: String(data.subject || ""), sharePointUrl: String(data.sharePointUrl || ""), files: Array.isArray(data.files) ? data.files : [], updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate().toISOString() : String(data.updatedAt || "") };
 }
 
-async function saveProjectAcceptanceResult({ db, actor, input, now = Timestamp.now() }) {
+async function deleteAcceptanceResultFiles(bucket, files = []) {
+  if (!bucket?.file) return;
+  await Promise.all(files.map(async file => {
+    try {
+      await bucket.file(file.storagePath).delete({ ifGenerationMatch: String(file.generation || "") });
+    } catch (error) {
+      if (Number(error?.code) !== 404) return;
+    }
+  }));
+}
+
+async function saveProjectAcceptanceResult({ db, bucket, actor, input, now = Timestamp.now() }) {
   if (!db?.collection) fail("unavailable", "Firestore chưa sẵn sàng.");
   const normalized = normalizeAcceptanceResultInput(input);
-  await assertMayManage({ db, actor, rawProjectId: normalized.projectId });
+  await assertMayManage({ db, actor, rawProjectId: normalized.projectId, rawItemId: normalized.itemId });
   const ref = db.collection(ACCEPTANCE_RESULT_COLLECTION).doc(acceptanceResultId(normalized.projectId, normalized.itemId));
+  const legacyItemId = legacyBaseResultItemId(normalized.itemId);
+  const legacyRef = legacyItemId
+    ? db.collection(ACCEPTANCE_RESULT_COLLECTION).doc(`${encodeURIComponent(normalized.projectId)}__${legacyItemId}`)
+    : null;
+  const stateRef = db.doc(APP_STATE_PATH);
   let result;
-  await db.runTransaction(async transaction => {
-    const snapshot = await transaction.get(ref);
-    const current = snapshot.exists ? snapshot.data() || {} : {};
-    const actualRevision = Number.isInteger(current.stateRevision) ? current.stateRevision : 0;
-    if (actualRevision !== normalized.expectedStateRevision) fail("failed-precondition", "Kết quả đã được cập nhật ở phiên khác.");
-    result = { schemaVersion: 1, id: acceptanceResultId(normalized.projectId, normalized.itemId), projectId: normalized.projectId, projectMarkerId: projectMarkerIdForProject(normalized.projectId), itemId: normalized.itemId, stateRevision: actualRevision + 1, number: normalized.number, subject: normalized.subject, sharePointUrl: normalized.sharePointUrl, files: normalized.files, createdAt: current.createdAt || now, createdBy: current.createdBy || String(actor?.uid || ""), updatedAt: now, updatedBy: String(actor?.uid || "") };
-    transaction.set(ref, result, { merge: false });
-  });
+  let replacedFiles = [];
+  try {
+    await db.runTransaction(async transaction => {
+      const stateSnapshot = await transaction.get(stateRef);
+      const project = stateSnapshot.exists
+        ? retainedProjectFromState(stateSnapshot.data(), normalized.projectId)
+        : null;
+      if (!project) fail("failed-precondition", "Dự án không còn tồn tại; không thể lưu kết quả thủ tục.");
+      const snapshot = await transaction.get(ref);
+      const legacySnapshot = legacyRef ? await transaction.get(legacyRef) : null;
+      const currentSnapshot = snapshot.exists ? snapshot : legacySnapshot?.exists ? legacySnapshot : snapshot;
+      const current = currentSnapshot.exists ? currentSnapshot.data() || {} : {};
+      assertResultItemAvailable(project, normalized.itemId, { allowExisting: currentSnapshot.exists });
+      const actualRevision = Number.isInteger(current.stateRevision) ? current.stateRevision : 0;
+      if (actualRevision !== normalized.expectedStateRevision) fail("failed-precondition", "Kết quả đã được cập nhật ở phiên khác.");
+      const previousFiles = [
+        ...(Array.isArray(snapshot.data()?.files) ? snapshot.data().files : []),
+        ...(legacySnapshot?.exists && Array.isArray(legacySnapshot.data()?.files) ? legacySnapshot.data().files : [])
+      ];
+      replacedFiles = previousFiles.filter(file => (
+        !normalized.files.some(next => next.id === file.id && next.generation === file.generation)
+      ));
+      result = { schemaVersion: 1, id: acceptanceResultId(normalized.projectId, normalized.itemId), projectId: normalized.projectId, projectMarkerId: projectMarkerIdForProject(normalized.projectId), itemId: normalized.itemId, stateRevision: actualRevision + 1, number: normalized.number, subject: normalized.subject, sharePointUrl: normalized.sharePointUrl, files: normalized.files, createdAt: current.createdAt || now, createdBy: current.createdBy || String(actor?.uid || ""), updatedAt: now, updatedBy: String(actor?.uid || "") };
+      transaction.set(ref, result, { merge: false });
+      if (legacySnapshot?.exists) transaction.delete(legacyRef);
+    });
+  } catch (error) {
+    if (bucket?.file) {
+      let referencedFiles = [];
+      let latestRecordWasRead = false;
+      try {
+        const latest = await ref.get();
+        referencedFiles = latest.exists && Array.isArray(latest.data()?.files) ? latest.data().files : [];
+        if (legacyRef) {
+          const latestLegacy = await legacyRef.get();
+          if (latestLegacy.exists && Array.isArray(latestLegacy.data()?.files)) referencedFiles.push(...latestLegacy.data().files);
+        }
+        latestRecordWasRead = true;
+      } catch { /* best effort */ }
+      if (latestRecordWasRead) {
+        const orphaned = normalized.files.filter(file => !referencedFiles.some(current => (
+          current?.id === file.id && current?.generation === file.generation
+        )));
+        await deleteAcceptanceResultFiles(bucket, orphaned);
+      }
+    }
+    throw error;
+  }
+  await deleteAcceptanceResultFiles(bucket, replacedFiles);
   return { ok: true, result: publicResult(result) };
 }
 
@@ -261,8 +389,20 @@ async function listProjectAcceptanceResults({ db, actor, rawProjectId }) {
   const normalizedProjectId = projectId(rawProjectId);
   if (!hasPermission(actor, PERMISSIONS.WORKSPACE_ACCESS)) fail("permission-denied", "Bạn không có quyền xem kết quả dự án.");
   await assertProjectRetained({ db, rawProjectId: normalizedProjectId });
-  const snapshot = await db.collection(ACCEPTANCE_RESULT_COLLECTION).where("projectId", "==", normalizedProjectId).limit(250).get();
-  return { results: snapshot.docs.map(document => publicResult(document.data() || {})).filter(item => isSupportedResultItemId(item.itemId)) };
+  const snapshot = await db.collection(ACCEPTANCE_RESULT_COLLECTION).where("projectId", "==", normalizedProjectId).get();
+  const resultsByLogicalItem = new Map();
+  snapshot.docs.map(document => publicResult(document.data() || {}))
+    .filter(item => isSupportedResultItemId(item.itemId))
+    .forEach(item => {
+      const logicalItemId = logicalResultItemId(item.itemId);
+      const current = resultsByLogicalItem.get(logicalItemId);
+      const isCanonical = item.itemId === logicalItemId;
+      const currentIsCanonical = current?.itemId === logicalItemId;
+      if (!current || (isCanonical && !currentIsCanonical) || (isCanonical === currentIsCanonical && item.stateRevision > current.stateRevision)) {
+        resultsByLogicalItem.set(logicalItemId, item);
+      }
+    });
+  return { results: [...resultsByLogicalItem.values()] };
 }
 
 async function getProjectAcceptanceResultDownloadUrl({ db, bucket, actor, input, nowMs = Date.now() }) {
@@ -270,11 +410,15 @@ async function getProjectAcceptanceResultDownloadUrl({ db, bucket, actor, input,
   const itemId = acceptanceItemId(input?.itemId);
   const fileId = pathId(input?.fileId, "Mã tệp");
   const listed = await listProjectAcceptanceResults({ db, actor, rawProjectId: normalizedProjectId });
-  const result = listed.results.find(item => item.itemId === itemId);
+  const result = listed.results.find(item => logicalResultItemId(item.itemId) === itemId);
   const descriptor = result?.files?.find(file => file?.id === fileId);
   if (!descriptor) fail("not-found", "Không tìm thấy tệp kết quả.");
-  const expectedPath = expectedAcceptanceResultStoragePath(normalizedProjectId, itemId, fileId);
-  if (descriptor.storagePath !== expectedPath) fail("failed-precondition", "Liên kết tệp kết quả không hợp lệ.");
+  const expectedPaths = [expectedStoredAcceptanceResultPath(normalizedProjectId, result.itemId, fileId)];
+  if (logicalResultItemId(result.itemId).endsWith("-initial")) {
+    expectedPaths.push(expectedStoredAcceptanceResultPath(normalizedProjectId, `${logicalResultItemId(result.itemId).slice(0, -8)}-original`, fileId));
+  }
+  const expectedPath = String(descriptor.storagePath || "");
+  if (!expectedPaths.includes(expectedPath)) fail("failed-precondition", "Liên kết tệp kết quả không hợp lệ.");
   const storedFile = bucket.file(expectedPath);
   const [exists] = await storedFile.exists();
   if (!exists) fail("not-found", "Tệp kết quả không còn tồn tại.");

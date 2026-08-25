@@ -898,8 +898,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Dữ liệu vòng đời không bị sao chép: dự án `lifecycleStatus: archived` được lọc trực tiếp vào tab **Dự án đã thực hiện**. Lưu trữ chuyển sang tab này; khôi phục đưa về **Dự án đang thực hiện**. Tạo trực tiếp tại tab đã thực hiện dùng luồng tạo dự án hiện có, hoàn tất upload logo/ảnh rồi gọi RPC lưu trữ; quyền được kiểm tra trước để tránh tạo dở dang.
 - Bảng **Kết quả thủ tục** dùng lại hộp lưu kết quả trực tiếp hiện có cho mọi thủ tục/đợt. Mã ổn định có dạng `procedure-<stepId>-<iterationId>`; mỗi đầu mục nhận Link SharePoint HTTPS hoặc tối đa 10 tệp, 50 MB/tệp. Kết quả trực tiếp và kết quả từ đầu việc vẫn hiển thị trong cùng bảng; thao tác mở đầu việc nguồn được giữ lại.
 - RPC kết quả chấp nhận cả ba hạng mục nghiệm thu cũ và mã kết quả thủ tục mới. Dự án đã lưu trữ vẫn được xem, tải và bổ sung kết quả nếu người dùng có `workspace.access`/`project.update`; dự án đã xóa khỏi aggregate bị chặn. Collection và đường dẫn Storage hiện có được tái sử dụng, không tạo kho dữ liệu song song.
+- Backend đối chiếu mã kết quả với đúng thủ tục/lần xử lý đang tồn tại; kết quả lịch sử đã lưu vẫn được phép cập nhật và luôn hiện thành dòng **Đã xóa khỏi quy trình** nếu đợt thủ tục bị bỏ. Giao dịch lưu đọc lại aggregate trong cùng transaction để không thể ghi kết quả sau khi dự án vừa bị xóa.
+- Popup kết quả tải lại Revision trực tiếp mới nhất mỗi lần mở và tự nạp lại `stateRevision` khi gặp xung đột. Client chặn quá 10 tệp trước upload; tệp bị thay thế/xung đột được dọn best-effort và sweeper bảo trì nay nhận diện cả `acceptance-results` để xóa object mồ côi an toàn sau 72 giờ.
+- Ba tab hỗ trợ phím Arrow/Home/End theo chuẩn tablist. **Công việc của tôi** luôn dùng các dự án đang thực hiện, không đổi số liệu theo tab vòng đời vừa xem.
 - Regression bao phủ ba phạm vi dashboard, deep link, tạo dự án đã thực hiện, mã kết quả thủ tục và truy cập kết quả của dự án lưu trữ. Mobile tab dùng vùng chạm token `44px`; Desktop giữ control/tab hiện có.
-- Cache-buster: `10-tracker.css?v=20260825-04`, `60-mobile.css?v=20260825-04`, `i18n-app-catalog.js?v=20260825-01`, `i18n-project-workflow-catalog.js?v=20260825-04`, `ui-state.js?v=20260825-01`, `core.js?v=20260825-01`, `tracker.js?v=20260825-07`.
+- Cache-buster: `10-tracker.css?v=20260825-04`, `60-mobile.css?v=20260825-04`, `i18n-app-catalog.js?v=20260825-01`, `i18n-project-workflow-catalog.js?v=20260825-04`, `ui-state.js?v=20260825-01`, `core.js?v=20260825-01`, `tracker.js?v=20260825-08`.
 
 
 
