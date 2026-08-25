@@ -5012,7 +5012,7 @@ function updateTrackerDashboardScopeUI() {
     const isPersonal = trackerDashboardScope === 'mine';
     const isCompleted = trackerDashboardScope === 'completed';
 
-    trackerShell?.classList.toggle('tracker-sidebar-collapsed', isCompleted);
+    trackerShell?.classList.toggle('tracker-sidebar-collapsed', isCompleted || isPersonal);
     dashboard?.classList.toggle('personal-mode', isPersonal);
     dashboard?.classList.toggle('completed-mode', isCompleted);
     if (personalDashboard) personalDashboard.hidden = !isPersonal;

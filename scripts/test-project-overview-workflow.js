@@ -3746,6 +3746,9 @@ function testCompletedDashboardShowsOnlyProjectInformationAndResults() {
             overviewToggleHidden: document.getElementById('trackerOverviewModeBtn').hidden,
             sidebarCollapsed: document.getElementById('tabTracker').classList.contains('tracker-sidebar-collapsed')
         };
+        trackerDashboardScope = 'mine';
+        updateTrackerDashboardScopeUI();
+        completedState.myWorkSidebarCollapsed = document.getElementById('tabTracker').classList.contains('tracker-sidebar-collapsed');
         trackerDashboardScope = 'portfolio';
         updateTrackerDashboardScopeUI();
         completedState.sidebarRestored = !document.getElementById('tabTracker').classList.contains('tracker-sidebar-collapsed');
@@ -3760,7 +3763,8 @@ function testCompletedDashboardShowsOnlyProjectInformationAndResults() {
     assert.equal(visibility.completedHidden, false, 'Tab Dự án đã thực hiện chỉ được mở workspace Thông tin dự án và Kết quả thủ tục.');
     assert.equal(visibility.overviewToggleHidden, true, 'Tab Dự án đã thực hiện không được hiển thị nút chuyển sang biểu đồ/KPI phụ.');
     assert.equal(visibility.sidebarCollapsed, true, 'Vào Dự án đã thực hiện phải tự thu gọn Left Side Menu.');
-    assert.equal(visibility.sidebarRestored, true, 'Rời Dự án đã thực hiện phải trả Left Side Menu về trạng thái thông thường.');
+    assert.equal(visibility.myWorkSidebarCollapsed, true, 'Vào Công việc của tôi phải tự thu gọn Left Side Menu như Dự án đã thực hiện.');
+    assert.equal(visibility.sidebarRestored, true, 'Rời hai tab cần không gian rộng phải trả Left Side Menu về trạng thái thông thường.');
 }
 
 function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
