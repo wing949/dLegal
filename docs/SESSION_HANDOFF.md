@@ -923,6 +923,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - `getDefaultScheduleTemplateRevision` vẫn kiểm tra actor/quyền quản trị nhưng dùng `recentAuth: false` vì chỉ đọc; `saveDefaultScheduleTemplate`, đổi tên và xóa vẫn yêu cầu xác thực gần đây. Regression runtime chặn mọi lần gọi save trong nhánh Apply và Auth RPC test bảo vệ ranh giới này.
 - Local live test với dữ liệu thật: áp dụng R6 khi R7 đang hiện hành, sau reload danh sách vẫn chỉ có R7/R6/R5 và R7 vẫn là mẫu hiện hành; không phát sinh R8. Bố cục không tràn tại 1920×1080, 1366×768, 1280×720, 390×844 và 360×800; control giữ 38px desktop và 44px mobile.
 
+## 102. Thu gọn Left Side Menu tại Công việc của tôi (25/08/2026)
+
+- Tab **Công việc của tôi** dùng lại đúng trạng thái `tracker-sidebar-collapsed` của **Dự án đã thực hiện** trên Desktop, chỉ giữ icon điều hướng để nhường không gian cho bảng công việc; không tạo class hoặc kiểu sidebar mới.
+- Khi quay về **Dự án đang thực hiện**, sidebar được mở lại ngay theo hành vi hiện hành. Tablet/Mobile tiếp tục dùng bố cục responsive sẵn có và không thay đổi typography hoặc cấu trúc điều hướng.
+- Cache-buster: `tracker.js?v=20260825-14`.
+
 
 
 
