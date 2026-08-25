@@ -295,12 +295,14 @@
                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
                 </div>
                 <div class="auth-field admin-policy-reauth admin-schedule-reauth" id="scheduleTemplateReauthenticatePanel" hidden>
-                    <label class="auth-label" for="scheduleTemplateReauthenticatePassword">Xác thực lại để tiếp tục lưu mẫu</label>
+                    <label class="auth-label" for="scheduleTemplateReauthenticatePassword"
+                        data-i18n="admin.schedule.reauthLabel">Xác thực lại để tiếp tục lưu mẫu</label>
                     <div class="auth-field-row">
                         <input class="auth-input" id="scheduleTemplateReauthenticatePassword" type="password"
-                            autocomplete="current-password" maxlength="128" placeholder="Mật khẩu hiện tại">
+                            autocomplete="current-password" maxlength="128" placeholder="Mật khẩu hiện tại"
+                            data-i18n-placeholder="admin.schedule.reauthPasswordPlaceholder">
                         <button class="auth-button auth-button-primary" id="confirmScheduleTemplateReauthenticate"
-                            type="button">Xác thực và lưu</button>
+                            type="button"><span data-i18n="admin.schedule.reauthSubmit">Xác thực và lưu</span></button>
                     </div>
                 </div>
                 <div class="admin-permission-loading" id="scheduleTemplateLoadingState">
@@ -609,7 +611,7 @@
     <script src="/assets/js/i18n.js?v=20260819-01"></script>
     <script src="/assets/js/i18n-app-catalog.js?v=20260822-01"></script>
     <script src="/assets/js/i18n-governance-catalog.js?v=20260817-04"></script>
-    <script src="/assets/js/i18n-admin-catalog.js?v=20260817-04"></script>
+    <script src="/assets/js/i18n-admin-catalog.js?v=20260825-01"></script>
     <script src="/assets/js/schedule-engine.js?v=20260810-01"></script>
     <script src="/assets/js/schedule-template.js?v=20260810-01"></script>
     <script src="/assets/js/data/roadmap-steps.js?v=20260817-01"></script>

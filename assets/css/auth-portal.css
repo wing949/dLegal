@@ -3971,7 +3971,7 @@ body.auth-page.auth-not-found-page {
 
 .admin-schedule-feedback,
 .admin-schedule-reauth {
-    margin: 8px 20px 0;
+    margin: var(--space-2) var(--space-5) 0;
 }
 
 .admin-schedule-reauth .auth-field-row {
@@ -5017,7 +5017,7 @@ body.auth-page.auth-not-found-page {
 
     .admin-schedule-feedback,
     .admin-schedule-reauth {
-        margin-inline: 12px;
+        margin-inline: var(--space-3);
     }
 
     .admin-schedule-reauth .auth-field-row {

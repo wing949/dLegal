@@ -187,6 +187,10 @@ assert.match(
 assert.match(admin, /id="scheduleTemplateReauthenticatePanel"/, 'Mẫu tiến độ phải có vùng xác thực lại khi phiên quản trị quá hạn.');
 assert.match(admin, /id="scheduleTemplateReauthenticatePassword"/, 'Vùng xác thực lại mẫu tiến độ phải nhận mật khẩu hiện tại.');
 assert.match(admin, /id="confirmScheduleTemplateReauthenticate"/, 'Vùng xác thực lại phải có nút xác thực và tiếp tục lưu.');
+assert.match(admin, /data-i18n="admin\.schedule\.reauthLabel"/, 'Nhãn xác thực lại phải hỗ trợ đa ngôn ngữ.');
+assert.match(admin, /data-i18n-placeholder="admin\.schedule\.reauthPasswordPlaceholder"/, 'Placeholder mật khẩu xác thực lại phải hỗ trợ đa ngôn ngữ.');
+assert.match(admin, /data-i18n="admin\.schedule\.reauthSubmit"/, 'Nút xác thực và lưu phải hỗ trợ đa ngôn ngữ.');
+assert.match(read('assets/js/i18n-admin-catalog.js'), /admin\.schedule\.reauthRequired/, 'Thông báo phiên xác thực quá hạn phải có catalog VI\/EN\/中文.');
 assert.match(
     admin,
     /id="scheduleTemplateSaveError"[\s\S]*?id="scheduleTemplateEditor"/,
@@ -201,6 +205,11 @@ assert.match(
     adminClient,
     /reauthenticateWithPassword\(password\)[\s\S]*?saveScheduleTemplate\(\)/,
     'Sau khi xác thực lại thành công, hệ thống phải tự tiếp tục lưu bản nháp mẫu tiến độ.'
+);
+assert.match(
+    adminClient,
+    /const interactionLocked = scheduleTemplateSaving \|\| !elements\.scheduleTemplateReauthenticatePanel\.hidden;[\s\S]*?scheduleTemplateEditor\.inert = interactionLocked;[\s\S]*?refreshScheduleTemplateButton\.disabled = interactionLocked;/,
+    'Trong lúc lưu hoặc chờ xác thực lại phải khóa editor và Làm mới để không làm mất bản nháp.'
 );
 assert.match(
     admin,

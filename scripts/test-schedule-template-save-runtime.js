@@ -16,8 +16,10 @@ function element(value = "") {
     hidden: false,
     disabled: false,
     textContent: "",
+    inert: false,
     focus() {},
     reportValidity() { return true; },
+    setAttribute(name, nextValue) { this[name] = nextValue; },
   };
 }
 
@@ -44,6 +46,10 @@ async function run() {
     scheduleTemplateEditor: element(),
     scheduleTemplateAnchorField: element(),
     scheduleTemplateAnchor: element(),
+    scheduleTemplateRevisionSelect: element("0"),
+    scheduleTemplateRoadmapRevisionSelect: element("0"),
+    applyScheduleTemplateRevisionButton: element(),
+    deleteScheduleTemplateRevisionButton: element(),
     refreshScheduleTemplateButton: element(),
     scheduleTemplateErrorMessage: element(),
   };
@@ -90,6 +96,7 @@ async function run() {
     scheduleTemplateRevisions: [],
     scheduleTemplateRoadmapRevisions: [],
     scheduleTemplateLoaded: true,
+    scheduleTemplateSaving: false,
     hasCurrentPermission() { return true; },
     scheduleTemplateIsDirty() { return true; },
     scheduleTemplatePayload() { return context.scheduleTemplateDraft; },
@@ -115,7 +122,7 @@ async function run() {
   assert.equal(await context.saveScheduleTemplate(), false);
   assert.equal(saveCalls, 1);
   assert.equal(elements.scheduleTemplateReauthenticatePanel.hidden, false);
-  assert.match(context.lastError, /xác thực lại/);
+  assert.match(context.lastError, /xác thực quản trị/);
 
   elements.scheduleTemplateReauthenticatePassword.value = "MatKhauKiemThu1!";
   await context.reauthenticateAndSaveScheduleTemplate();
