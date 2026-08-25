@@ -5,6 +5,7 @@ let trackerChartMobileHeatmapPage = 1;
 let trackerChartGanttProjectId = null;
 let trackerChartGanttGranularity = localStorage.getItem('tracker_chart_gantt_granularity') || 'day';
 let trackerChartGanttPendingScrollRatio = null;
+let trackerGanttLinkResizeObserver = null;
 let trackerChartViewMode = localStorage.getItem('tracker_chart_view_mode') || 'progress';
 let workspaceDeadlineNotifications = [];
 let stopWorkspaceDeadlineNotifications = null;
@@ -4678,31 +4679,35 @@ function buildTrackerGanttDependencyLinkModels(barModels, scheduleTasks) {
     });
 }
 
-function buildTrackerGanttDependencyLinks(barModels, scheduleTasks, timelineWidthPx = 1000) {
-    const links = buildTrackerGanttDependencyLinkModels(barModels, scheduleTasks);
-    if (!links.length) return '';
+function buildTrackerGanttDependencyPath(link, timelineWidthPx = 1000) {
     const timelineWidth = Math.max(1, Number(timelineWidthPx) || 1000);
     const exitOffsetX = (12 / timelineWidth) * 100;
     const formatCoordinate = value => String(Number(Number(value).toFixed(4)));
+    const isSourceFinish = ['FS', 'FF'].includes(link.type);
+    const isTargetStart = ['FS', 'SS'].includes(link.type);
+    const sourceExitX = link.sourceX + (isSourceFinish ? exitOffsetX : -exitOffsetX);
+    const targetEntryX = link.targetX + (isTargetStart ? -exitOffsetX : exitOffsetX);
+    const pathParts = [
+        `M ${formatCoordinate(link.sourceX)} ${formatCoordinate(link.sourceY)}`,
+        `H ${formatCoordinate(sourceExitX)}`,
+        `V ${formatCoordinate(link.targetY)}`
+    ];
+    if (Math.abs(sourceExitX - targetEntryX) > 0.00005) {
+        pathParts.push(`H ${formatCoordinate(targetEntryX)}`);
+    }
+    pathParts.push(`H ${formatCoordinate(link.targetX)}`);
+    return pathParts.join(' ');
+}
+
+function buildTrackerGanttDependencyLinks(barModels, scheduleTasks, timelineWidthPx = 1000) {
+    const links = buildTrackerGanttDependencyLinkModels(barModels, scheduleTasks);
+    if (!links.length) return '';
     const paths = links.map(link => {
-        const isSourceFinish = ['FS', 'FF'].includes(link.type);
-        const isTargetStart = ['FS', 'SS'].includes(link.type);
-        const sourceExitX = link.sourceX + (isSourceFinish ? exitOffsetX : -exitOffsetX);
-        const targetEntryX = link.targetX + (isTargetStart ? -exitOffsetX : exitOffsetX);
-        const pathParts = [
-            `M ${formatCoordinate(link.sourceX)} ${formatCoordinate(link.sourceY)}`,
-            `H ${formatCoordinate(sourceExitX)}`,
-            `V ${formatCoordinate(link.targetY)}`
-        ];
-        if (Math.abs(sourceExitX - targetEntryX) > 0.00005) {
-            pathParts.push(`H ${formatCoordinate(targetEntryX)}`);
-        }
-        pathParts.push(`H ${formatCoordinate(link.targetX)}`);
-        const d = pathParts.join(' ');
-        return `<path class="tracker-chart-gantt-link" data-dependency-type="${link.type}" d="${d}" marker-end="url(#trackerChartGanttArrow)"></path>`;
+        const d = buildTrackerGanttDependencyPath(link, timelineWidthPx);
+        return `<path class="tracker-chart-gantt-link" data-dependency-type="${link.type}" data-source-x="${link.sourceX}" data-source-y="${link.sourceY}" data-target-x="${link.targetX}" data-target-y="${link.targetY}" d="${d}" marker-end="url(#trackerChartGanttArrow)"></path>`;
     }).join('');
     return `
-        <svg class="tracker-chart-gantt-links" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <svg class="tracker-chart-gantt-links" data-timeline-width="${timelineWidthPx}" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <defs>
                 <marker id="trackerChartGanttArrow" viewBox="0 0 8 6" refX="7.5" refY="3" markerWidth="7.5" markerHeight="5.5" orient="auto">
                     <path class="tracker-chart-gantt-arrow" d="M 0 0 L 8 3 L 0 6 z"></path>
@@ -4711,6 +4716,35 @@ function buildTrackerGanttDependencyLinks(barModels, scheduleTasks, timelineWidt
             ${paths}
         </svg>
     `;
+}
+
+function refreshTrackerGanttDependencyLinkGeometry(svg) {
+    if (!svg) return;
+    const renderedWidth = Number(svg.getBoundingClientRect?.().width);
+    const fallbackWidth = Number(svg.dataset?.timelineWidth);
+    const timelineWidth = renderedWidth > 0 ? renderedWidth : (fallbackWidth > 0 ? fallbackWidth : 1000);
+    svg.querySelectorAll('.tracker-chart-gantt-link').forEach(path => {
+        const link = {
+            type: String(path.dataset.dependencyType || 'FS'),
+            sourceX: Number(path.dataset.sourceX),
+            sourceY: Number(path.dataset.sourceY),
+            targetX: Number(path.dataset.targetX),
+            targetY: Number(path.dataset.targetY)
+        };
+        path.setAttribute('d', buildTrackerGanttDependencyPath(link, timelineWidth));
+    });
+}
+
+function initTrackerGanttDependencyLinks() {
+    const linkLayers = Array.from(document.querySelectorAll('.tracker-chart-gantt-links'));
+    trackerGanttLinkResizeObserver?.disconnect();
+    trackerGanttLinkResizeObserver = null;
+    linkLayers.forEach(refreshTrackerGanttDependencyLinkGeometry);
+    if (!linkLayers.length || typeof ResizeObserver !== 'function') return;
+    trackerGanttLinkResizeObserver = new ResizeObserver(entries => {
+        entries.forEach(entry => refreshTrackerGanttDependencyLinkGeometry(entry.target));
+    });
+    linkLayers.forEach(linkLayer => trackerGanttLinkResizeObserver.observe(linkLayer));
 }
 
 function renderTrackerChartView(stats = getTrackerProcedureStats(getTrackerLifecycleProjects(projects))) {
@@ -5565,7 +5599,10 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(getTrackerLifec
             `;
     populateProvinceSelects();
     syncTrackerChartFiltersFromMain();
-    requestAnimationFrame(initTrackerGanttPan);
+    requestAnimationFrame(() => {
+        initTrackerGanttDependencyLinks();
+        initTrackerGanttPan();
+    });
 }
 
 function initTrackerGanttPan() {

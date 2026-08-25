@@ -1514,6 +1514,30 @@ function testDashboardGanttDependencyLinksBehavior() {
         'd="M 60 0.5 H 60.4 V 1.5 H 29.6 H 30"',
         'Liên kết FS chạy ngược phải giữ mũi tên ngang vào giữa thanh với hai đuôi 12px cố định'
     );
+
+    const stretchedTimelinePath = vm.runInContext(`(() => {
+        const path = {
+            dataset: {
+                dependencyType: 'SS',
+                sourceX: '10',
+                sourceY: '0.5',
+                targetX: '10',
+                targetY: '1.5'
+            },
+            setAttribute(name, value) { this[name] = value; }
+        };
+        refreshTrackerGanttDependencyLinkGeometry({
+            dataset: { timelineWidth: '28' },
+            getBoundingClientRect: () => ({ width: 600 }),
+            querySelectorAll: () => [path]
+        });
+        return path.d;
+    })()`, context);
+    assert.equal(
+        stretchedTimelinePath,
+        'M 10 0.5 H 8 V 1.5 H 10',
+        'Timeline ngắn giãn đầy khung phải tính đuôi 12px theo chiều rộng hiển thị thực tế'
+    );
 }
 
 function testProjectCreationCarriesCustomTemplateProcedure() {
