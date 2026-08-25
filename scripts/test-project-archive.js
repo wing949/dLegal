@@ -10,11 +10,9 @@ const sync = read("assets/js/firebase-sync.js");
 const rpc = read("api/auth-rpc.js");
 const backend = read("functions/src/projects.js");
 
-assert.match(app, /id="trackerLifecycleFilter"/);
-assert.match(app, /value="active"[^>]*data-i18n="project[.]lifecycle[.]active"/);
-assert.match(app, /value="archived"[^>]*data-i18n="project[.]lifecycle[.]archived"/);
-assert.match(app, /value="all"[^>]*data-i18n="project[.]lifecycle[.]all"/);
-assert.match(tracker, /function updateProjectArchive\(projId, archived\)/);
+assert.match(app, /id="trackerPortfolioScopeTab"[\s\S]*?Dự án đang thực hiện/);
+assert.match(app, /id="trackerCompletedScopeTab"[\s\S]*?Dự án đã thực hiện/);
+assert.match(tracker, /function updateProjectArchive\(projId, archived, options = \{\}\)/);
 assert.match(tracker, /function isProjectArchived\(project\)/);
 assert.match(tracker, /if \(isProjectArchived\(project\)\) return false/);
 assert.match(sync, /DLegalAuthClient[.]call\('archiveProject'/);

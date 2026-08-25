@@ -229,7 +229,7 @@
 
     .tracker-dashboard-scope-tab {
         flex: 0 0 auto;
-        min-height: 40px;
+        min-height: var(--control-height-touch);
         padding: 0 10px;
     }
 

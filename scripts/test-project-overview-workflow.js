@@ -235,7 +235,21 @@ function testContracts() {
     assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
     assert.equal(app.includes('80-risk-register.css'), false, 'Ứng dụng không được tải CSS Sổ đăng ký rủi ro đã loại bỏ');
     assert.equal(app.includes('internalRiskRegister'), false, 'Dữ liệu nội bộ không được giữ host Sổ đăng ký rủi ro');
-    includes(app, 'id="trackerDashboardScopeTabs"', 'Dashboard phải có bộ chuyển Tổng quan/Công việc của tôi');
+    includes(app, 'id="trackerDashboardScopeTabs"', 'Dashboard phải có bộ chuyển phạm vi dự án');
+    assert.match(
+        app,
+        /id="trackerPortfolioScopeTab"[\s\S]*?Dự án đang thực hiện[\s\S]*?id="trackerCompletedScopeTab"[\s\S]*?Dự án đã thực hiện[\s\S]*?id="trackerMyWorkScopeTab"[\s\S]*?Công việc của tôi/,
+        'Ba tab phải đúng tên và Dự án đã thực hiện phải nằm giữa hai tab còn lại.'
+    );
+    includes(core, "['portfolio', 'completed', 'mine'].includes(localStorage.getItem('tracker_dashboard_scope'))", 'Core phải khôi phục đủ ba phạm vi dashboard.');
+    includes(tracker, "trackerDashboardScope === 'completed'", 'Dashboard phải có trạng thái riêng cho Dự án đã thực hiện.');
+    includes(tracker, "if (scope === 'completed') return source.filter(isProjectArchived);", 'Tab Dự án đã thực hiện chỉ được lấy dự án đã lưu trữ.');
+    includes(tracker, "return source.filter(project => !isProjectArchived(project));", 'Tab Dự án đang thực hiện không được lẫn dự án lưu trữ.');
+    includes(tracker, 'function getProjectProcedureResultItemId(', 'Mỗi thủ tục phải có mã kết quả trực tiếp ổn định.');
+    includes(tracker, "openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(row.projectId)}, ${getInlineJavaScriptLiteral(row.resultItemId)})", 'Mọi thủ tục phải mở được hộp tải tệp hoặc gắn SharePoint.');
+    includes(tracker, "&& trackerDashboardScope === 'completed';", 'Tạo dự án tại tab đã thực hiện phải ghi nhận đúng vòng đời.');
+    includes(tracker, "const projectScope = isProjectArchived(proj) ? 'completed' : 'portfolio';", 'Mở chi tiết dự án đã thực hiện phải giữ đúng tab sau khi tải lại.');
+    includes(tracker, 'scope: projectScope,', 'Deep link chi tiết dự án phải lưu đúng phạm vi vòng đời.');
     includes(tracker, 'function getComplianceStepNavigationAttributes(project, cell)', 'Dashboard phải có điều hướng dùng chung từ ô tiến độ đến đúng bước thủ tục');
     includes(tracker, '<td class="tracker-chart-progress-cell ${getStepTone(cell)}" ${getComplianceStepNavigationAttributes(row.project, cell)}', 'Bảng tiến độ theo dự án phải mở được đúng bước từ ô phần trăm');
     includes(tracker, '<td class="${getHeatTone(cell)}" ${getComplianceStepNavigationAttributes(row.project, cell)}', 'Ma trận tiến độ phải mở được đúng dự án và bước từ ô phần trăm');

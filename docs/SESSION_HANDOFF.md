@@ -892,6 +892,15 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - RPC `saveProjectScheduleVersion` tự đọc lịch hiện hành trên server, tạo snapshot bất biến và chặn tạo Revision trước Baseline hoặc ghi Baseline lần hai. Baseline là version `0`; Revision là version `1..n`, hiển thị `R<n> - <Tên Revision>`. Snapshot được giữ trong aggregate và collection `dlegal_project_schedule_versions`; audit tách `project.schedule_baseline_create` / `project.schedule_revision_create`.
 - Desktop dùng control `38px`; Mobile dùng vùng chạm `44px`. Kiểm tra trực tiếp localhost đã đăng nhập tại `1920×1080`, `1366×768`, `390×844`, `360×800`: popup nằm gọn viewport, không tạo tràn ngang và không phát sinh native dialog. Cache-buster: `10-tracker.css?v=20260825-02`, `60-mobile.css?v=20260825-01`, `firebase-sync.js?v=20260825-03`, `schedule-manager.js?v=20260825-01`, `tracker.js?v=20260825-05`.
 
+## 99. Tách Dự án đang thực hiện và Dự án đã thực hiện (25/08/2026)
+
+- Dashboard dự án có ba phạm vi cố định theo thứ tự **Dự án đang thực hiện → Dự án đã thực hiện → Công việc của tôi**. Phạm vi được giữ trong URL/localStorage; mở hoặc tải lại chi tiết dự án lưu trữ vẫn quay đúng về tab **Dự án đã thực hiện**.
+- Dữ liệu vòng đời không bị sao chép: dự án `lifecycleStatus: archived` được lọc trực tiếp vào tab **Dự án đã thực hiện**. Lưu trữ chuyển sang tab này; khôi phục đưa về **Dự án đang thực hiện**. Tạo trực tiếp tại tab đã thực hiện dùng luồng tạo dự án hiện có, hoàn tất upload logo/ảnh rồi gọi RPC lưu trữ; quyền được kiểm tra trước để tránh tạo dở dang.
+- Bảng **Kết quả thủ tục** dùng lại hộp lưu kết quả trực tiếp hiện có cho mọi thủ tục/đợt. Mã ổn định có dạng `procedure-<stepId>-<iterationId>`; mỗi đầu mục nhận Link SharePoint HTTPS hoặc tối đa 10 tệp, 50 MB/tệp. Kết quả trực tiếp và kết quả từ đầu việc vẫn hiển thị trong cùng bảng; thao tác mở đầu việc nguồn được giữ lại.
+- RPC kết quả chấp nhận cả ba hạng mục nghiệm thu cũ và mã kết quả thủ tục mới. Dự án đã lưu trữ vẫn được xem, tải và bổ sung kết quả nếu người dùng có `workspace.access`/`project.update`; dự án đã xóa khỏi aggregate bị chặn. Collection và đường dẫn Storage hiện có được tái sử dụng, không tạo kho dữ liệu song song.
+- Regression bao phủ ba phạm vi dashboard, deep link, tạo dự án đã thực hiện, mã kết quả thủ tục và truy cập kết quả của dự án lưu trữ. Mobile tab dùng vùng chạm token `44px`; Desktop giữ control/tab hiện có.
+- Cache-buster: `10-tracker.css?v=20260825-04`, `60-mobile.css?v=20260825-04`, `i18n-app-catalog.js?v=20260825-01`, `i18n-project-workflow-catalog.js?v=20260825-04`, `ui-state.js?v=20260825-01`, `core.js?v=20260825-01`, `tracker.js?v=20260825-07`.
+
 
 
 

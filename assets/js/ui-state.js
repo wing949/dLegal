@@ -47,7 +47,7 @@
         const status = cleanValue(params.get('myStatus'), 'open');
         return {
             tab: normalizeMainTab(params.get('tab') || legacyTab),
-            scope: params.get('scope') === 'mine' ? 'mine' : 'portfolio',
+            scope: ['completed', 'mine'].includes(params.get('scope')) ? params.get('scope') : 'portfolio',
             project: cleanValue(params.get('project')),
             step: cleanValue(params.get('step')),
             item: cleanValue(params.get('item')),

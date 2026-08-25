@@ -4,7 +4,7 @@ const { Timestamp } = require("firebase-admin/firestore");
 const { fail } = require("./errors");
 const { PERMISSIONS, hasPermission } = require("./permissions");
 const { hasProjectRolePermission } = require("./governance");
-const { assertProjectActive, projectMarkerIdForProject } = require("./deleted-projects");
+const { APP_STATE_PATH, projectMarkerIdForProject } = require("./deleted-projects");
 const {
   DOWNLOAD_TTL_MS,
   encodeRfc5987,
@@ -19,6 +19,7 @@ const ACCEPTANCE_RESULT_ITEM_IDS = Object.freeze([
   "acceptance-fire-safety",
   "acceptance-environment-trial",
 ]);
+const PROCEDURE_RESULT_ITEM_PATTERN = /^procedure-([1-9][0-9]{0,5})-(initial|original|amendment_[1-9][0-9]{0,5})$/;
 const UPLOAD_URL_TTL_MS = 10 * 60 * 1000;
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const PATH_ID_PATTERN = /^[A-Za-z0-9._%~-]+$/;
@@ -66,10 +67,30 @@ function projectId(value) {
 
 function acceptanceItemId(value) {
   const normalized = String(value || "").trim();
-  if (!ACCEPTANCE_RESULT_ITEM_IDS.includes(normalized)) {
-    fail("invalid-argument", "Hạng mục nghiệm thu không hợp lệ.");
+  if (!ACCEPTANCE_RESULT_ITEM_IDS.includes(normalized) && !PROCEDURE_RESULT_ITEM_PATTERN.test(normalized)) {
+    fail("invalid-argument", "Hạng mục kết quả thủ tục không hợp lệ.");
   }
   return normalized;
+}
+
+function isSupportedResultItemId(value) {
+  const normalized = String(value || "").trim();
+  return ACCEPTANCE_RESULT_ITEM_IDS.includes(normalized) || PROCEDURE_RESULT_ITEM_PATTERN.test(normalized);
+}
+
+async function assertProjectRetained({ db, rawProjectId }) {
+  if (!db?.doc) fail("failed-precondition", "Firestore chưa sẵn sàng.");
+  const normalizedProjectId = projectId(rawProjectId);
+  const snapshot = await db.doc(APP_STATE_PATH).get();
+  const retainedProjects = snapshot.exists && Array.isArray(snapshot.data()?.projects)
+    ? snapshot.data().projects
+    : [];
+  if (!retainedProjects.some(project => String(project?.id ?? "").trim() === normalizedProjectId)) {
+    fail("failed-precondition", "Dự án không còn tồn tại; không thể truy cập kết quả thủ tục.", {
+      projectId: normalizedProjectId,
+    });
+  }
+  return normalizedProjectId;
 }
 
 function acceptanceResultId(rawProjectId, rawItemId) {
@@ -151,8 +172,8 @@ async function assertMayManage({ db, actor, rawProjectId }) {
     uid: actor?.uid,
     permission: PERMISSIONS.PROJECT_UPDATE,
   });
-  if (!allowed) fail("permission-denied", "Bạn không có quyền cập nhật kết quả nghiệm thu của dự án.");
-  await assertProjectActive({ db, projectId: rawProjectId, projectMarkerId: projectMarkerIdForProject(rawProjectId) });
+  if (!allowed) fail("permission-denied", "Bạn không có quyền cập nhật kết quả thủ tục của dự án.");
+  await assertProjectRetained({ db, rawProjectId });
 }
 
 async function createProjectAcceptanceResultUploadUrl({ db, bucket, actor, input, nowMs = Date.now() }) {
@@ -238,10 +259,10 @@ async function saveProjectAcceptanceResult({ db, actor, input, now = Timestamp.n
 
 async function listProjectAcceptanceResults({ db, actor, rawProjectId }) {
   const normalizedProjectId = projectId(rawProjectId);
-  await assertProjectActive({ db, projectId: normalizedProjectId, projectMarkerId: projectMarkerIdForProject(normalizedProjectId) });
   if (!hasPermission(actor, PERMISSIONS.WORKSPACE_ACCESS)) fail("permission-denied", "Bạn không có quyền xem kết quả dự án.");
-  const snapshot = await db.collection(ACCEPTANCE_RESULT_COLLECTION).where("projectId", "==", normalizedProjectId).limit(ACCEPTANCE_RESULT_ITEM_IDS.length).get();
-  return { results: snapshot.docs.map(document => publicResult(document.data() || {})).filter(item => ACCEPTANCE_RESULT_ITEM_IDS.includes(item.itemId)) };
+  await assertProjectRetained({ db, rawProjectId: normalizedProjectId });
+  const snapshot = await db.collection(ACCEPTANCE_RESULT_COLLECTION).where("projectId", "==", normalizedProjectId).limit(250).get();
+  return { results: snapshot.docs.map(document => publicResult(document.data() || {})).filter(item => isSupportedResultItemId(item.itemId)) };
 }
 
 async function getProjectAcceptanceResultDownloadUrl({ db, bucket, actor, input, nowMs = Date.now() }) {

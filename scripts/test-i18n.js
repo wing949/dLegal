@@ -193,7 +193,7 @@ const baseCss = fs.readFileSync("assets/css/00-base.css", "utf8");
 const mobileCss = fs.readFileSync("assets/css/60-mobile.css", "utf8");
 assert.match(app, /dlegal-language-switcher--app/, "Ứng dụng phải dùng bộ chọn ngôn ngữ toàn cục.");
 assert.match(app, /i18n-app-catalog[.]js/, "Ứng dụng phải tải catalog giao diện riêng.");
-assert.match(app, /i18n-app-catalog[.]js\?v=202608(?:18-(?:06|07|08)|22-01)/, "Bản dịch catalog mới phải có URL phiên bản mới để không bị trình duyệt giữ bản cũ.");
+assert.match(app, /i18n-app-catalog[.]js\?v=202608(?:18-(?:06|07|08)|22-01|25-01)/, "Bản dịch catalog mới phải có URL phiên bản mới để không bị trình duyệt giữ bản cũ.");
 assert.match(app, /data-i18n="library[.]title"/, "Tiêu đề Thư viện phải liên kết catalog ngôn ngữ.");
 assert.match(app, /data-i18n-placeholder="library[.]searchPlaceholder"/, "Ô tìm kiếm Thư viện phải dùng placeholder theo ngôn ngữ.");
 assert.match(app, /data-i18n="library[.]column[.]number"/, "Các cột cố định của Thư viện phải liên kết catalog ngôn ngữ.");
