@@ -904,6 +904,16 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Regression bao phủ ba phạm vi dashboard, deep link, tạo dự án đã thực hiện, mã kết quả thủ tục và truy cập kết quả của dự án lưu trữ. Mobile tab dùng vùng chạm token `44px`; Desktop giữ control/tab hiện có. Renderer biểu đồ dùng cùng danh sách vòng đời cho KPI, ma trận, Gantt và **Lịch sắp tới**; tab đã thực hiện trống không còn lấy lịch từ dự án đang thực hiện và dùng đúng thông báo kho lưu trữ trống.
 - Cache-buster: `10-tracker.css?v=20260825-04`, `60-mobile.css?v=20260825-04`, `i18n-app-catalog.js?v=20260825-01`, `i18n-project-workflow-catalog.js?v=20260825-04`, `ui-state.js?v=20260825-01`, `core.js?v=20260825-01`, `tracker.js?v=20260825-09`.
 
+## 100. Ma trận 11 kết quả thủ tục của Dự án đã thực hiện (25/08/2026)
+
+- Tab **Dự án đã thực hiện** chỉ còn một bảng cuộn ngang: mỗi dự án lưu trữ là một hàng; cột **Mã dự án** nằm trước cột **Dự án**. Cột Dự án hiển thị Tên, Chủ đầu tư, Địa chỉ/Tỉnh thành và Quy mô; 11 cột tiếp theo là đúng 11 thủ tục/kết quả theo danh mục nghiệp vụ hiện hành.
+- Hai cột Mã dự án/Dự án được ghim liền nhau; tên thủ tục, link và nội dung dài tự xuống dòng trong đúng ô. Bảng chỉ cuộn ngang trong section, không tạo overflow toàn trang và không thay đổi state tìm kiếm, lọc, sắp xếp hoặc phân trang của các dashboard hiện có.
+- Không render KPI, Tiến độ chung, Vấn đề, Điểm nghẽn, Lịch sắp tới, Gantt hoặc Trung tâm ưu tiên trong phạm vi này. Cột dự án và hàng tiêu đề được ghim trong vùng cuộn có chủ ý; mobile giữ nguyên bảng ma trận, không ép thành thẻ và không tạo tràn ngang toàn trang.
+- Trên Desktop, khi vào tab này shell tự thêm `tracker-sidebar-collapsed`: Left Side Menu thu còn 62px, chỉ giữ bốn icon có `title`/`aria-label` và ẩn danh sách dự án con. Rời tab sẽ gỡ class ngay nên menu trở lại bố cục hiện hành; Tablet/Mobile tiếp tục dùng bottom navigation và không bị thay đổi.
+- Nút **Thêm dự án** mở form sơ lược gồm Tên dự án, Chủ đầu tư, Địa chỉ, Tỉnh/Thành và Quy mô. Luồng lưu tái sử dụng hàm tạo dự án cùng schema/workflow hiện có, sau đó chuyển dự án mới sang trạng thái lưu trữ để xuất hiện thành một hàng mới; không tạo kho dự án hoặc hệ thủ tục song song.
+- Mỗi ô tái sử dụng dữ liệu và popup **Kết quả thủ tục** hiện có, cho phép lưu đồng thời Link SharePoint và tối đa 10 tệp, mở link, tải tệp, thay danh sách tệp hoặc đánh dấu xóa riêng từng tệp. Xóa tệp chỉ được thực hiện khi người dùng bấm **Lưu kết quả**; backend hiện có sẽ dọn object Storage đã bị loại khỏi Revision mới.
+- Cache-buster: `10-tracker.css?v=20260825-05`, `60-mobile.css?v=20260825-05`, `tracker.js?v=20260825-10`.
+
 
 
 

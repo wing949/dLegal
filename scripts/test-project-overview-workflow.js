@@ -3626,6 +3626,8 @@ function testProjectAcceptanceResultDialogPresentationContract() {
     includes(tracker, 'acceptanceRequestToken', 'Các lần tải kết quả trực tiếp chồng nhau phải có token để phản hồi cũ không ghi đè Revision mới.');
     includes(tracker, 'entry?.isAcceptance', 'Dòng lịch sử chỉ có kết quả đầu việc phải ẩn thao tác cập nhật trực tiếp không còn được backend hỗ trợ.');
     includes(tracker, 'getProjectResultLogicalItemId(storedResult?.itemId)', 'Popup phải nhận diện cùng một lần thủ tục cho dữ liệu legacy original và initial.');
+    includes(tracker, 'id="projectAcceptanceResultExistingFiles"', 'Popup phải có vùng quản lý các tệp kết quả đã lưu.');
+    includes(tracker, 'removeProjectAcceptanceResultDraftFile(this)', 'Mỗi tệp đã lưu phải có thao tác xóa riêng trước khi lưu thay đổi.');
     assert.equal(tracker.includes('id="projectAcceptanceResultFiles" class="comment-modal-input" type="file"'), false, 'Popup không được để input file native lộ ra ngoài giao diện.');
     includes(trackerCss, '.project-acceptance-result-dialog', 'Popup Cập nhật kết quả phải có CSS giới hạn trong component sở hữu.');
     const acceptanceDialogRule = getCssRuleBody(trackerCss, '.comment-modal-box.project-acceptance-result-dialog');
@@ -3661,6 +3663,26 @@ function testChartUpcomingDatePresentationContract() {
     assert.equal(renderer.includes('formatProjectWorkflowMonthShort(date)'), false, 'Lịch sắp tới trong biểu đồ không được tách tháng thành dòng tiếng Việt riêng.');
 }
 
+function testProjectAcceptanceResultDraftFileRemoval() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const existingFiles = [
+            { id: 'file-a', name: 'Ho so A.pdf' },
+            { id: 'file-b', name: 'Ho so B.docx' },
+            { id: 'file-c', name: 'Ho so C.xlsx' }
+        ];
+        return JSON.stringify({
+            unchanged: getProjectAcceptanceResultDraftFiles(existingFiles, []),
+            removed: getProjectAcceptanceResultDraftFiles(existingFiles, ['file-b']),
+            ignoredUnknown: getProjectAcceptanceResultDraftFiles(existingFiles, ['file-x'])
+        });
+    })()`, context));
+
+    assert.deepEqual(result.unchanged.map(file => file.id), ['file-a', 'file-b', 'file-c'], 'Không đánh dấu xóa thì phải giữ nguyên toàn bộ tệp hiện có.');
+    assert.deepEqual(result.removed.map(file => file.id), ['file-a', 'file-c'], 'Chỉ tệp được đánh dấu mới bị loại khỏi dữ liệu gửi lưu.');
+    assert.deepEqual(result.ignoredUnknown.map(file => file.id), ['file-a', 'file-b', 'file-c'], 'ID không tồn tại không được làm mất tệp khác.');
+}
+
 function testCompletedDashboardChartLifecycleIsolation() {
     const { context, project, elements } = createTrackerContext();
     context.VIETNAM_PROVINCES = [];
@@ -3684,6 +3706,181 @@ function testCompletedDashboardChartLifecycleIsolation() {
     );
     includes(result.html, 'Lịch sắp tới <small>(0 mục)</small>', 'Lịch sắp tới phải báo 0 mục khi tab đã thực hiện không có dự án lưu trữ.');
     includes(result.html, 'Chưa có dự án nào trong kho lưu trữ.', 'Biểu đồ trống phải giải thích đúng phạm vi Dự án đã thực hiện.');
+}
+
+function testCompletedDashboardShowsOnlyProjectInformationAndResults() {
+    const { context, elements } = createTrackerContext();
+    context.currentTab = 'tracker';
+    context.trackerOverviewMode = 'detail';
+    const portfolioSectionIds = [
+        'trackerPortfolioKpiSection',
+        'trackerChartView',
+        'trackerPortfolioAnalyticsSection',
+        'trackerPortfolioProjectSection',
+        'trackerPortfolioPrioritySection'
+    ];
+    portfolioSectionIds.forEach(id => elements.set(id, { hidden: false }));
+    elements.get('trackerChartView').classList = { toggle() {} };
+    elements.set('trackerCompletedWorkspace', { hidden: true });
+    elements.set('tabTracker', {
+        classList: {
+            values: new Set(),
+            toggle(name, enabled) { if (enabled) this.values.add(name); else this.values.delete(name); },
+            contains(name) { return this.values.has(name); }
+        }
+    });
+    elements.set('trackerOverviewModeBtn', {
+        hidden: false,
+        classList: { toggle() {} },
+        setAttribute() {}
+    });
+    elements.set('trackerOverviewModeIcon', { className: '' });
+
+    const visibility = JSON.parse(vm.runInContext(`(() => {
+        trackerDashboardScope = 'completed';
+        updateTrackerDashboardScopeUI();
+        updateTrackerOverviewModeUI();
+        const completedState = {
+            portfolioHidden: ${JSON.stringify(portfolioSectionIds)}.map(id => document.getElementById(id).hidden),
+            completedHidden: document.getElementById('trackerCompletedWorkspace').hidden,
+            overviewToggleHidden: document.getElementById('trackerOverviewModeBtn').hidden,
+            sidebarCollapsed: document.getElementById('tabTracker').classList.contains('tracker-sidebar-collapsed')
+        };
+        trackerDashboardScope = 'portfolio';
+        updateTrackerDashboardScopeUI();
+        completedState.sidebarRestored = !document.getElementById('tabTracker').classList.contains('tracker-sidebar-collapsed');
+        return JSON.stringify(completedState);
+    })()`, context));
+
+    assert.deepEqual(
+        visibility.portfolioHidden,
+        [true, true, true, true, true],
+        'Tab Dự án đã thực hiện phải loại toàn bộ KPI, biểu đồ, lịch, điểm nghẽn, bảng tiến độ và trung tâm ưu tiên.'
+    );
+    assert.equal(visibility.completedHidden, false, 'Tab Dự án đã thực hiện chỉ được mở workspace Thông tin dự án và Kết quả thủ tục.');
+    assert.equal(visibility.overviewToggleHidden, true, 'Tab Dự án đã thực hiện không được hiển thị nút chuyển sang biểu đồ/KPI phụ.');
+    assert.equal(visibility.sidebarCollapsed, true, 'Vào Dự án đã thực hiện phải tự thu gọn Left Side Menu.');
+    assert.equal(visibility.sidebarRestored, true, 'Rời Dự án đã thực hiện phải trả Left Side Menu về trạng thái thông thường.');
+}
+
+function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
+    const trackerCss = readUtf8('assets/css/10-tracker.css');
+    const mobileCss = readUtf8('assets/css/60-mobile.css');
+    const { context, project, elements } = createTrackerContext();
+    const archivedProject = {
+        ...project,
+        id: 'archived-project-1',
+        code: 'DA-ARCHIVED',
+        name: 'Nhà máy đã thực hiện',
+        investor: 'Chủ đầu tư kiểm thử',
+        scaleDescription: 'Nhà máy 12 ha',
+        province: 'Tỉnh Quảng Ngãi',
+        industrialPark: 'KCN VSIP Quảng Ngãi',
+        lifecycleStatus: 'archived'
+    };
+    context.projects.push(archivedProject);
+    elements.set('trackerCompletedProjectMatrix', { innerHTML: '' });
+
+    const rendered = JSON.parse(vm.runInContext(`(() => {
+        if (typeof renderTrackerCompletedWorkspace !== 'function') {
+            return JSON.stringify({ available: false });
+        }
+        trackerDashboardScope = 'completed';
+        const archived = projects.find(item => item.id === 'archived-project-1');
+        currentActiveProjectId = archived.id;
+        projectWorkflowState.projectStatus.set(String(archived.id), { status: 'ready' });
+        const resultState = getProjectResultPortfolioState(archived.id);
+        resultState.status = 'ready';
+        resultState.sourceSignature = getProjectResultPortfolioSourceSignature(archived);
+        renderTrackerCompletedWorkspace([archived]);
+        return JSON.stringify({
+            available: true,
+            matrix: document.getElementById('trackerCompletedProjectMatrix').innerHTML
+        });
+    })()`, context));
+
+    assert.equal(rendered.available, true, 'Tab Dự án đã thực hiện phải có renderer ma trận chuyên biệt.');
+    includes(rendered.matrix, 'tracker-completed-result-matrix', 'Tab đã thực hiện phải dùng bảng ma trận hàng/cột có vùng cuộn ngang.');
+    assert.ok(rendered.matrix.indexOf('Mã dự án') < rendered.matrix.indexOf('>Dự án<'), 'Cột Mã dự án phải nằm ngay trước cột Dự án.');
+    includes(rendered.matrix, 'tracker-completed-code-cell', 'Mỗi hàng phải có ô Mã dự án cố định riêng.');
+    includes(rendered.matrix, 'Nhà máy đã thực hiện', 'Mỗi dự án đã thực hiện phải là một hàng của ma trận.');
+    includes(rendered.matrix, 'Chủ đầu tư kiểm thử', 'Cột dự án phải hiển thị thông tin Chủ đầu tư.');
+    includes(rendered.matrix, 'Nhà máy 12 ha', 'Cột dự án phải hiển thị thông tin Quy mô đã nhập.');
+    for (const title of [
+        'Giấy tờ pháp lý của Chủ đầu tư',
+        'Quy hoạch dự án 1/500',
+        'Đấu nối hạ tầng kỹ thuật',
+        'Môi trường',
+        'Thẩm định BCNCKT và phê duyệt dự án',
+        'Thẩm định thiết kế sau phê duyệt dự án',
+        'Thẩm định thiết kế hệ thống PCCC',
+        'Giấy phép xây dựng / Thông báo khởi công',
+        'Nghiệm thu hoàn thành công trình đưa vào sử dụng',
+        'Nghiệm thu PCCC',
+        'Chạy thử môi trường'
+    ]) {
+        includes(rendered.matrix, title, `Ma trận phải có cột ${title}.`);
+    }
+    assert.equal((rendered.matrix.match(/<th scope="col"/g) || []).length, 13, 'Ma trận phải có đúng cột Mã dự án, cột Dự án và 11 cột thủ tục.');
+    includes(rendered.matrix, 'openProjectAcceptanceResultDialog', 'Mỗi ô thủ tục phải mở lại hộp Cập nhật kết quả hiện có.');
+    assert.equal(rendered.matrix.includes('Tiến độ chung'), false, 'Ma trận đã thực hiện không được có cột Tiến độ chung.');
+    assert.equal(rendered.matrix.includes('Vấn đề'), false, 'Ma trận đã thực hiện không được có cột Vấn đề.');
+    assert.equal(rendered.matrix.includes('Lịch sắp tới'), false, 'Ma trận đã thực hiện không được có Lịch sắp tới.');
+    assert.equal(rendered.matrix.includes('Điểm nghẽn'), false, 'Ma trận đã thực hiện không được có Điểm nghẽn.');
+    includes(trackerCss, '.tracker-chart-progress-table:not(.tracker-completed-result-matrix)', 'Responsive chỉ được ẩn bảng biểu đồ cũ, không được ẩn ma trận 11 thủ tục trên mobile.');
+    includes(trackerCss, '.app-container-tracker.tracker-sidebar-collapsed', 'Bảng hoàn thành phải có layout Desktop thu gọn riêng cho Left Side Menu.');
+    includes(trackerCss, '.tracker-completed-code-column', 'Cột Mã dự án phải có rule kích thước và sticky riêng.');
+    includes(trackerCss, 'overflow-wrap: anywhere', 'Nội dung dài trong 11 thủ tục phải tự xuống dòng thay vì tràn hoặc che ô khác.');
+    includes(mobileCss, '.app-container-tracker.tracker-sidebar-collapsed > .tracker-sidebar', 'Mobile phải bỏ vùng sidebar trống khi đang xem Dự án đã thực hiện.');
+}
+
+function testCompletedProjectQuickCreateUsesExistingCreationFlow() {
+    const { context, elements } = createTrackerContext();
+    for (const id of [
+        'newProjName',
+        'newProjInvestor',
+        'newProjAddress',
+        'newProjProvince',
+        'newProjScaleDescription',
+        'newProjScale'
+    ]) {
+        elements.set(id, { value: '' });
+    }
+    const applied = JSON.parse(vm.runInContext(`(() => {
+        if (typeof applyCompletedProjectDraftToCreationForm !== 'function') {
+            return JSON.stringify({ available: false });
+        }
+        const ok = applyCompletedProjectDraftToCreationForm({
+            name: 'Dự án hoàn thành mới',
+            investor: 'Công ty Chủ đầu tư',
+            address: 'KCN VSIP',
+            province: 'Tỉnh Quảng Ngãi',
+            scaleDescription: 'Nhà máy 12 ha'
+        });
+        return JSON.stringify({
+            available: true,
+            ok,
+            name: document.getElementById('newProjName').value,
+            investor: document.getElementById('newProjInvestor').value,
+            address: document.getElementById('newProjAddress').value,
+            province: document.getElementById('newProjProvince').value,
+            scaleDescription: document.getElementById('newProjScaleDescription').value,
+            scale: document.getElementById('newProjScale').value
+        });
+    })()`, context));
+
+    assert.equal(applied.available, true, 'Nút Thêm dự án phải dùng adapter tạo nhanh chuyên biệt.');
+    assert.equal(applied.ok, true, 'Dữ liệu sơ lược hợp lệ phải được chuyển sang luồng tạo dự án hiện có.');
+    assert.deepEqual(applied, {
+        available: true,
+        ok: true,
+        name: 'Dự án hoàn thành mới',
+        investor: 'Công ty Chủ đầu tư',
+        address: 'KCN VSIP',
+        province: 'Tỉnh Quảng Ngãi',
+        scaleDescription: 'Nhà máy 12 ha',
+        scale: 'nhom-b'
+    }, 'Form nhanh phải giữ đúng 5 trường và dùng nhóm dự án mặc định của luồng tạo hiện có.');
 }
 
 async function testProjectResultPortfolioAsyncSafety() {
@@ -4534,9 +4731,13 @@ async function run() {
     testProjectResultPortfolioBehavior();
     testProjectActivityLogTabBehavior();
     testProjectAcceptanceResultDialogPresentationContract();
+    testProjectAcceptanceResultDraftFileRemoval();
     testUpcomingDateAndIndustrialParkPresentationContract();
     testChartUpcomingDatePresentationContract();
     testCompletedDashboardChartLifecycleIsolation();
+    testCompletedDashboardShowsOnlyProjectInformationAndResults();
+    testCompletedWorkspaceRendersElevenProcedureResultColumns();
+    testCompletedProjectQuickCreateUsesExistingCreationFlow();
     await testProjectResultPortfolioAsyncSafety();
     await testProjectAcceptanceResultRequestOrdering();
     await testProjectActivityLogAsyncSafety();

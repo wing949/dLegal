@@ -19,12 +19,12 @@
 
     <link rel="stylesheet" href="assets/css/00-design-tokens.css?v=20260819-01">
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260819-01">
-    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260825-04">
+    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260825-05">
     <link rel="stylesheet" href="assets/css/20-library.css?v=20260819-06">
     <link rel="stylesheet" href="assets/css/30-roadmap.css?v=20260819-04">
     <link rel="stylesheet" href="assets/css/40-print-forms.css?v=20260817-01">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260817-01">
-    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260825-04">
+    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260825-05">
     <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260817-01">
     <link rel="stylesheet" href="assets/css/90-project-workflow.css?v=20260825-02">
     <link rel="stylesheet" href="assets/css/90-internal-directory.css?v=20260822-01">
@@ -132,7 +132,7 @@
             <nav class="tracker-side-nav" aria-label="Điều hướng quản lý dự án">
                 <div class="tracker-side-nav-group" id="trackerDashboardGroup">
                     <button type="button" class="tracker-side-link active" id="trackerDashboardLink"
-                        data-main-tab="tracker" onclick="onTrackerDashboardClick(event)"><i class="fa-solid fa-house"
+                        data-main-tab="tracker" aria-label="Tổng quan dự án" title="Tổng quan dự án" onclick="onTrackerDashboardClick(event)"><i class="fa-solid fa-house"
                             aria-hidden="true"></i> <span>Tổng quan dự án</span>
                         <i class="fa-solid fa-chevron-down tracker-side-nav-arrow" aria-hidden="true"
                             title="Thu gọn / Mở rộng danh sách" onclick="toggleTrackerDashboardSubNav(event)"></i>
@@ -140,15 +140,12 @@
                     <div class="tracker-side-sub-nav" id="trackerProjectsSubNav" role="region"
                         aria-label="Danh sách dự án"></div>
                 </div>
-                <button type="button" class="tracker-side-link" data-main-tab="roadmap"
-                    onclick="switchTab('roadmap')"><i class="fa-solid fa-route" aria-hidden="true"></i> Quy trình đầu
-                    tư</button>
-                <button type="button" class="tracker-side-link" data-main-tab="library"
-                    onclick="switchTab('library')"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i> Thư
-                    viện văn bản</button>
-                <button type="button" class="tracker-side-link" data-main-tab="internal"
-                    onclick="switchTab('internal')"><i class="fa-solid fa-folder-tree" aria-hidden="true"></i> Dữ liệu
-                    nội bộ</button>
+                <button type="button" class="tracker-side-link" data-main-tab="roadmap" aria-label="Quy trình đầu tư" title="Quy trình đầu tư"
+                    onclick="switchTab('roadmap')"><i class="fa-solid fa-route" aria-hidden="true"></i><span>Quy trình đầu tư</span></button>
+                <button type="button" class="tracker-side-link" data-main-tab="library" aria-label="Thư viện văn bản" title="Thư viện văn bản"
+                    onclick="switchTab('library')"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i><span>Thư viện văn bản</span></button>
+                <button type="button" class="tracker-side-link" data-main-tab="internal" aria-label="Dữ liệu nội bộ" title="Dữ liệu nội bộ"
+                    onclick="switchTab('internal')"><i class="fa-solid fa-folder-tree" aria-hidden="true"></i><span>Dữ liệu nội bộ</span></button>
             </nav>
 
             <section class="tracker-create-panel" id="trackerCreatePanel" hidden>
@@ -291,7 +288,23 @@
                 <section class="tracker-personal-dashboard" id="trackerPersonalDashboard" aria-live="polite" hidden>
                 </section>
 
-                <section class="tracker-kpi-grid">
+                <section class="tracker-completed-workspace" id="trackerCompletedWorkspace" aria-live="polite" hidden>
+                    <section class="tracker-project-section tracker-completed-project-matrix-section" aria-labelledby="trackerCompletedMatrixTitle">
+                        <div class="tracker-section-head">
+                            <div>
+                                <span class="module-kicker">Dự án đã thực hiện</span>
+                                <h3 id="trackerCompletedMatrixTitle">Kết quả thủ tục theo từng dự án</h3>
+                            </div>
+                            <button type="button" class="btn btn-primary tracker-completed-add-project" id="trackerCompletedAddProjectButton" onclick="openCompletedProjectCreateModal()">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                <span>Thêm dự án</span>
+                            </button>
+                        </div>
+                        <div class="tracker-completed-matrix-scroll" id="trackerCompletedProjectMatrix"></div>
+                    </section>
+                </section>
+
+                <section class="tracker-kpi-grid" id="trackerPortfolioKpiSection">
                     <article class="tracker-kpi-card blue" onclick="filterProjects('all')">
                         <div><span>Tổng số dự án</span><strong id="statTotal">0</strong><small>Dự án</small></div>
                         <i class="fa-regular fa-building" aria-hidden="true"></i>
@@ -329,7 +342,7 @@
                 <section class="tracker-chart-view hidden" id="trackerChartView" aria-label="Tổng quan dạng biểu đồ">
                 </section>
 
-                <section class="tracker-analytics-grid">
+                <section class="tracker-analytics-grid" id="trackerPortfolioAnalyticsSection">
                     <article class="tracker-panel tracker-stage-panel">
                         <h3>Tình trạng pháp lý dự án</h3>
                         <div class="tracker-stage-progress-list" id="trackerStageProgressList"></div>
@@ -353,7 +366,7 @@
                     </article>
                 </section>
 
-                <section class="tracker-project-section">
+                <section class="tracker-project-section" id="trackerPortfolioProjectSection">
                     <div class="tracker-section-head">
                         <h3>Danh sách dự án và tình trạng thủ tục</h3>
                         <div class="tracker-table-actions">
@@ -415,7 +428,7 @@
                     </div>
                 </section>
 
-                <section class="legal-work-matrix tracker-priority-section">
+                <section class="legal-work-matrix tracker-priority-section" id="trackerPortfolioPrioritySection">
                     <div class="legal-work-matrix-header">
                         <div>
                             <h4>Trung tâm việc ưu tiên</h4>
@@ -972,7 +985,7 @@
     <script src="assets/js/ui-state.js?v=20260825-01"></script>
     <script src="assets/js/core.js?v=20260825-01"></script>
     <script src="assets/js/desktop-notifications.js?v=20260818-01"></script>
-    <script src="assets/js/tracker.js?v=20260825-09"></script>
+    <script src="assets/js/tracker.js?v=20260825-10"></script>
     <script src="assets/js/roadmap.js?v=20260819-02"></script>
     <script src="assets/js/vendor/mammoth.browser.min.js?v=1.12.0"></script>
     <script src="assets/js/library.js?v=20260825-01"></script>
