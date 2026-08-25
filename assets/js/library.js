@@ -237,6 +237,25 @@
             }
 
             if (extension === 'docx') {
+                const headerActions = document.getElementById('viewerHeaderActions');
+                if (headerActions) {
+                    headerActions.innerHTML = `
+                        <a class="viewer-action-btn" href="${escapeHtml(encodedPath)}" download>
+                            <i class="fa-solid fa-download" aria-hidden="true"></i> Tải file (.docx)
+                        </a>
+                        <button class="viewer-action-btn secondary-action" type="button" onclick="window.print()">
+                            <i class="fa-solid fa-print" aria-hidden="true"></i> In biểu mẫu
+                        </button>
+                    `;
+                }
+            }
+
+            if (isOfficeDocument(file.path) && isOnline && !window.location.hostname.includes('localhost') && !window.location.hostname.includes('127.0.0.1')) {
+                const officeViewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(absoluteUrl)}`;
+                return `<iframe title="${escapeHtml(file.label)}" src="${officeViewerUrl}"></iframe>`;
+            }
+
+            if (extension === 'docx') {
                 setTimeout(() => loadDocxViewer(encodedPath, file.label), 0);
                 return `
                     <div class="docx-viewer-container" id="docxViewerContainer">
@@ -246,11 +265,6 @@
                         </div>
                     </div>
                 `;
-            }
-
-            if (isOfficeDocument(file.path) && isOnline && !window.location.hostname.includes('localhost') && !window.location.hostname.includes('127.0.0.1')) {
-                const officeViewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(absoluteUrl)}`;
-                return `<iframe title="${escapeHtml(file.label)}" src="${officeViewerUrl}"></iframe>`;
             }
 
             return `
@@ -269,18 +283,6 @@
         async function loadDocxViewer(encodedPath, label) {
             const container = document.getElementById('docxViewerContainer');
             if (!container) return;
-
-            const headerActions = document.getElementById('viewerHeaderActions');
-            if (headerActions) {
-                headerActions.innerHTML = `
-                    <a class="viewer-action-btn" href="${escapeHtml(encodedPath)}" download>
-                        <i class="fa-solid fa-download" aria-hidden="true"></i> Tải file (.docx)
-                    </a>
-                    <button class="viewer-action-btn secondary-action" type="button" onclick="window.print()">
-                        <i class="fa-solid fa-print" aria-hidden="true"></i> In biểu mẫu
-                    </button>
-                `;
-            }
 
             try {
                 const response = await fetch(encodedPath);
