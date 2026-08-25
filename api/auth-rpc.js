@@ -76,6 +76,7 @@ const {
   archiveProject: archiveProjectRecord,
   saveProjectComment: saveProjectCommentRecord,
   acceptProjectScheduleProposal: acceptProjectScheduleProposalRecord,
+  saveProjectScheduleVersion: saveProjectScheduleVersionRecord,
   saveProjectsAggregate,
 } = require("../functions/src/projects");
 const {
@@ -193,6 +194,7 @@ const ACTIONS = new Set([
   "getSharedResourceDownloadUrl",
   "saveProjects",
   "acceptProjectScheduleProposal",
+  "saveProjectScheduleVersion",
   "ensureActiveProjectMarker",
   "archiveProject",
   "saveProjectComment",
@@ -308,6 +310,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   getSharedResourceDownloadUrl: ["resourceId", "fileId"],
   saveProjects: ["projects", "expectedRevision"],
   acceptProjectScheduleProposal: ["projectId", "proposalId", "expectedRevision", "reason"],
+  saveProjectScheduleVersion: ["projectId", "expectedRevision", "kind", "revisionName", "directChangeCount"],
   ensureActiveProjectMarker: ["projectId"],
   archiveProject: ["projectId", "archived", "expectedRevision", "reason"],
   saveProjectComment: ["projectId", "stepId", "itemIndex", "comment", "iterationId"],
@@ -980,6 +983,8 @@ function createActionExecutor(overrides = {}) {
     saveProjects: overrides.saveProjects || saveProjectsAggregate,
     acceptProjectScheduleProposal:
       overrides.acceptProjectScheduleProposal || acceptProjectScheduleProposalRecord,
+    saveProjectScheduleVersion:
+      overrides.saveProjectScheduleVersion || saveProjectScheduleVersionRecord,
     ensureActiveProjectMarker:
       overrides.ensureActiveProjectMarker || ensureActiveProjectMarkerRecord,
     archiveProject: overrides.archiveProject || archiveProjectRecord,
@@ -1919,8 +1924,38 @@ function createActionExecutor(overrides = {}) {
         {
           projectRef: hashIdentifier(data.projectId),
           proposalRef: hashIdentifier(data.proposalId),
+          revision: result.revision,
+        },
+      );
+      return result;
+    }
+
+    if (action === "saveProjectScheduleVersion") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.saveProjectScheduleVersion({
+        db: dependencies.db,
+        actor,
+        projectId: data.projectId,
+        expectedRevision: data.expectedRevision,
+        kind: data.kind,
+        revisionName: data.revisionName,
+        directChangeCount: data.directChangeCount,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        result.plan?.kind === "baseline" ? "project.schedule_baseline_create" : "project.schedule_revision_create",
+        {
+          projectRef: hashIdentifier(data.projectId),
           planRef: hashIdentifier(result.plan?.id),
           revision: result.revision,
+          scheduleVersion: result.plan?.version,
+          affectedMilestoneCount: result.plan?.affectedMilestoneCount,
         },
       );
       return result;

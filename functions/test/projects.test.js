@@ -2,6 +2,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { Timestamp } = require("firebase-admin/firestore");
+const { COLLECTIONS } = require("../src/constants");
 const {
   ACTIVE_PROJECTS_COLLECTION,
   APP_STATE_PATH,
@@ -15,6 +17,7 @@ const {
   normalizeProjectWorkflowStepIds,
   normalizeProjects,
   acceptProjectScheduleProposal,
+  saveProjectScheduleVersion,
   ensureActiveProjectMarker,
   saveProjectComment,
   saveProjectsAggregate,
@@ -69,12 +72,27 @@ const scheduleActor = {
   permissions: ["workspace.access", "project.update", "schedule.manage"],
 };
 const state = (projects, revision = 4) => ({ schemaVersion: 1, projects, revision, updatedAt: new Date() });
+const templateRevisionPath = `${COLLECTIONS.scheduleTemplates}/default/revisions/4`;
+const templateRevision = {
+  schemaVersion: 1,
+  id: "default",
+  name: "Revision IRC",
+  revision: 4,
+  workflowStepIds: ["1", "2"],
+  anchorStepId: "1",
+  customSteps: {},
+  tasks: {
+    1: { durationWorkingDays: 1, dependencies: [] },
+    2: { durationWorkingDays: 2, dependencies: [{ predecessorId: "1", type: "FS", lagWorkingDays: 0 }] },
+  },
+};
 
 function draftScheduleProposal(id = "template_1") {
   return {
     id,
     type: "template",
     status: "draft",
+    template: { id: "default", revision: 4, name: "Revision IRC", anchorStepId: "1", anchorDate: "2026-01-05" },
     workflowStepIds: ["1", "2"],
     proposedSchedule: {
       projectStart: "2026-01-05",
@@ -455,8 +473,9 @@ test("chấp nhận đề xuất tiến độ chạy nguyên tử, cần schedul
       name: "Dự án có đề xuất",
       schedule: { proposals: [draftScheduleProposal()] },
     }]),
+    [templateRevisionPath]: templateRevision,
   });
-  const now = new Date("2026-08-10T09:00:00.000Z");
+  const now = Timestamp.fromDate(new Date("2026-08-10T09:00:00.000Z"));
   const result = await acceptProjectScheduleProposal({
     db,
     actor: scheduleActor,
@@ -467,15 +486,38 @@ test("chấp nhận đề xuất tiến độ chạy nguyên tử, cần schedul
     now,
   });
   assert.equal(result.revision, 5);
-  assert.equal(result.plan.id, "1_v0");
+  assert.equal(result.plan, null, "Áp dụng khung mẫu chưa được tự động tạo Baseline");
+  assert.deepEqual(result.project.schedule.planVersions || [], [], "Chỉ thao tác xác nhận riêng mới được tạo Baseline/Revision");
   assert.equal(result.project.schedule.proposals[0].status, "accepted");
   assert.equal(result.project.schedule.proposals[0].confirmedBy, "schedule-1");
   assert.equal(result.project.startDates["1"], "2026-01-05");
+  assert.equal(result.project.schedule.selectedTemplateRevision, 4, "Revision mẫu đã chọn phải được lưu riêng theo dự án");
+  assert.equal(result.project.schedule.template.revision, 4, "Snapshot nguồn áp dụng phải giữ đúng Revision đã chọn");
   assert.equal(db.docs.get(APP_STATE_PATH).revision, 5);
   const canonicalSchedule = db.docs.get(`dlegal_project_schedules/${projectMarkerIdForProject("1")}`);
   assert.equal(canonicalSchedule.scheduleRevision, 1, "Chấp nhận đề xuất phải tạo revision lịch canonical để lần hydrate sau không khôi phục ngày cũ");
   assert.equal(canonicalSchedule.stepSchedules["1"].plannedStartDate, "2026-01-05");
   assert.equal(canonicalSchedule.stepSchedules["2"].plannedDeadlineDate, "2026-01-07");
+
+  const forgedProposal = draftScheduleProposal("template_forged");
+  forgedProposal.proposedSchedule.tasks[1].durationWorkingDays = 9;
+  forgedProposal.proposedSchedule.tasks[1].plannedFinish = "2026-01-15";
+  forgedProposal.proposedSchedule.projectFinish = "2026-01-15";
+  await assert.rejects(
+    acceptProjectScheduleProposal({
+      db: new Db({
+        [APP_STATE_PATH]: state([{ id: "forged", schedule: { proposals: [forgedProposal] } }]),
+        [templateRevisionPath]: templateRevision,
+      }),
+      actor: scheduleActor,
+      projectId: "forged",
+      proposalId: forgedProposal.id,
+      expectedRevision: 4,
+      reason: "Không được giả mạo nguồn Revision mẫu.",
+      now,
+    }),
+    error => error.code === "failed-precondition" && /không khớp Revision mẫu/.test(error.message),
+  );
 
   await assert.rejects(
     acceptProjectScheduleProposal({
@@ -499,6 +541,166 @@ test("chấp nhận đề xuất tiến độ chạy nguyên tử, cần schedul
     }),
     error => error.code === "invalid-argument",
   );
+});
+
+test("save chung không thể sửa hoặc xóa Baseline dù có quyền schedule.manage", async () => {
+  const baseline = {
+    id: "1_v0", kind: "baseline", version: 0, name: "Kế hoạch gốc",
+    tasks: [{ id: "1", plannedStart: "2026-01-05", plannedFinish: "2026-01-05", durationWorkingDays: 1 }],
+  };
+  const previous = { id: 1, name: "Dự án", schedule: { planVersions: [baseline] } };
+  const forged = JSON.parse(JSON.stringify(previous));
+  forged.schedule.planVersions[0].tasks[0].plannedStart = "2026-02-01";
+
+  await assert.rejects(
+    saveProjectsAggregate({
+      db: new Db({ [APP_STATE_PATH]: state([previous]) }),
+      actor: scheduleActor,
+      projects: [forged],
+      expectedRevision: 4,
+    }),
+    error => error.code === "failed-precondition" && /Baseline\/Revision/.test(error.message),
+  );
+});
+
+test("lần lưu đầu xác lập Baseline bất biến, các lần sau tự sinh R1 và giữ tên tùy chỉnh", async () => {
+  const projectId = "baseline-1";
+  const db = new Db({
+    [APP_STATE_PATH]: state([{
+      id: projectId,
+      name: "Dự án Baseline",
+      workflowStepIds: [1, 2],
+      startDates: { 1: "2026-01-05", 2: "2026-01-06" },
+      deadlines: { 1: "2026-01-05", 2: "2026-01-07" },
+      stepDurations: { 1: 1, 2: 2 },
+      schedule: {
+        template: { id: "default", revision: 3, name: "Khung mẫu" },
+        tasks: {
+          1: { plannedStart: "2026-01-05", plannedFinish: "2026-01-05", durationWorkingDays: 1, dependencies: [] },
+          2: { plannedStart: "2026-01-06", plannedFinish: "2026-01-07", durationWorkingDays: 2, dependencies: [{ predecessorId: "1", type: "FS", lagWorkingDays: 0 }] },
+        },
+        planVersions: [],
+      },
+    }]),
+  });
+
+  const baseline = await saveProjectScheduleVersion({
+    db, actor: scheduleActor, projectId, expectedRevision: 4,
+    kind: "baseline", revisionName: "", directChangeCount: 2,
+    now: Timestamp.fromDate(new Date("2026-08-25T09:00:00.000Z")),
+  });
+  assert.equal(baseline.plan.kind, "baseline");
+  assert.equal(baseline.plan.name, "Kế hoạch gốc");
+  assert.equal(baseline.plan.version, 0);
+
+  const storedAfterBaseline = db.docs.get(APP_STATE_PATH).projects[0];
+  storedAfterBaseline.startDates[2] = "2026-01-12";
+  storedAfterBaseline.deadlines[2] = "2026-01-13";
+  storedAfterBaseline.schedule.tasks[2].plannedStart = "2026-01-12";
+  storedAfterBaseline.schedule.tasks[2].plannedFinish = "2026-01-13";
+
+  const revision = await saveProjectScheduleVersion({
+    db, actor: scheduleActor, projectId, expectedRevision: 5,
+    kind: "revision", revisionName: "IRC Milestone", directChangeCount: 1,
+    now: new Date("2026-08-25T10:00:00.000Z"),
+  });
+  assert.equal(revision.plan.kind, "revision");
+  assert.equal(revision.plan.version, 1);
+  assert.equal(revision.plan.name, "R1 - IRC Milestone");
+  assert.equal(revision.plan.revisionName, "IRC Milestone");
+  assert.equal(revision.plan.changedMilestoneCount, 1);
+  assert.equal(revision.plan.affectedMilestoneCount, 1);
+
+  const reloadedPlans = db.docs.get(APP_STATE_PATH).projects[0].schedule.planVersions;
+  assert.equal(reloadedPlans.length, 2, "Baseline và R1 phải tồn tại sau khi tải lại dữ liệu");
+  assert.equal(reloadedPlans[0].tasks.find(task => task.id === "2").plannedStart, "2026-01-06", "Baseline không được bị ghi đè bởi R1");
+  assert.equal(reloadedPlans[1].tasks.find(task => task.id === "2").plannedStart, "2026-01-12");
+
+  await assert.rejects(
+    saveProjectScheduleVersion({
+      db, actor: scheduleActor, projectId, expectedRevision: 6,
+      kind: "revision", revisionName: "Không có thay đổi", directChangeCount: 1,
+    }),
+    error => error.code === "failed-precondition" && /không có thay đổi/i.test(error.message),
+    "Không được tạo Revision trùng khi lịch hiện tại giống phiên bản đã chốt gần nhất",
+  );
+});
+
+test("không thể tạo Revision trước Baseline hoặc xác lập Baseline lần hai", async () => {
+  const project = {
+    id: "baseline-guard", workflowStepIds: [1],
+    startDates: { 1: "2026-01-05" }, deadlines: { 1: "2026-01-05" }, stepDurations: { 1: 1 },
+    schedule: { tasks: { 1: { plannedStart: "2026-01-05", plannedFinish: "2026-01-05", durationWorkingDays: 1, dependencies: [] } }, planVersions: [] },
+  };
+  const db = new Db({ [APP_STATE_PATH]: state([project]) });
+  await assert.rejects(
+    saveProjectScheduleVersion({ db, actor: scheduleActor, projectId: project.id, expectedRevision: 4, kind: "revision", revisionName: "Sai" }),
+    error => error.code === "failed-precondition" && /Kế hoạch gốc/.test(error.message),
+  );
+  await saveProjectScheduleVersion({ db, actor: scheduleActor, projectId: project.id, expectedRevision: 4, kind: "baseline" });
+  await assert.rejects(
+    saveProjectScheduleVersion({ db, actor: scheduleActor, projectId: project.id, expectedRevision: 5, kind: "baseline" }),
+    error => error.code === "failed-precondition" && /đã được xác lập/.test(error.message),
+  );
+});
+
+test("khung mẫu cũ kèm điều chỉnh cũ vẫn chưa được coi là Baseline", async () => {
+  const project = {
+    id: "legacy-frame",
+    workflowStepIds: [1],
+    startDates: { 1: "2026-01-05" }, deadlines: { 1: "2026-01-05" }, stepDurations: { 1: 1 },
+    schedule: {
+      tasks: { 1: { plannedStart: "2026-01-05", plannedFinish: "2026-01-05", durationWorkingDays: 1, dependencies: [] } },
+      planVersions: [
+        { id: "initial", version: 0, createdBy: "Hệ thống", reason: "Áp dụng Mẫu tiến độ mặc định." },
+        { id: "legacy-v1", version: 1, name: "Điều chỉnh lần 1", tasks: [] },
+      ],
+    },
+  };
+  const db = new Db({ [APP_STATE_PATH]: state([project]) });
+  await assert.rejects(
+    saveProjectScheduleVersion({ db, actor: scheduleActor, projectId: project.id, expectedRevision: 4, kind: "revision" }),
+    error => error.code === "failed-precondition" && /Kế hoạch gốc/.test(error.message),
+  );
+  const baseline = await saveProjectScheduleVersion({
+    db, actor: scheduleActor, projectId: project.id, expectedRevision: 4, kind: "baseline",
+  });
+  assert.equal(baseline.plan.kind, "baseline");
+  assert.equal(baseline.project.schedule.planVersions.length, 1, "Khung mẫu và điều chỉnh cũ không được giữ như Baseline đã xác nhận");
+});
+
+test("thay đổi chỉ ở deadline đầu việc vẫn tạo Revision và sống sau reload", async () => {
+  const projectId = "work-item-only";
+  const markerId = projectMarkerIdForProject(projectId);
+  const project = {
+    id: projectId,
+    workflowStepIds: [1],
+    startDates: { 1: "2026-01-05" }, deadlines: { 1: "2026-01-09" }, stepDurations: { 1: 5 },
+    schedule: {
+      tasks: { 1: { plannedStart: "2026-01-05", plannedFinish: "2026-01-09", durationWorkingDays: 5, dependencies: [] } },
+      planVersions: [],
+    },
+  };
+  const db = new Db({
+    [APP_STATE_PATH]: state([project]),
+    [`dlegal_project_schedules/${markerId}`]: {
+      schemaVersion: 1, id: markerId, projectId, projectMarkerId: markerId, scheduleRevision: 1,
+      stepSchedules: { 1: { stepId: 1, plannedStartDate: "2026-01-05", plannedDurationWorkingDays: 5, plannedDeadlineDate: "2026-01-09" } },
+      workItemTargets: {
+        item_1: { workItemId: "item_1", stepId: 1, scheduleMode: "fixed", plannedStartDate: "2026-01-05", plannedDurationWorkingDays: 3, plannedDeadlineDate: "2026-01-07" },
+      },
+    },
+  });
+  await saveProjectScheduleVersion({ db, actor: scheduleActor, projectId, expectedRevision: 4, kind: "baseline" });
+  db.docs.get(`dlegal_project_schedules/${markerId}`).workItemTargets.item_1.plannedDurationWorkingDays = 4;
+  db.docs.get(`dlegal_project_schedules/${markerId}`).workItemTargets.item_1.plannedDeadlineDate = "2026-01-08";
+  const revision = await saveProjectScheduleVersion({
+    db, actor: scheduleActor, projectId, expectedRevision: 5, kind: "revision", revisionName: "Cập nhật đầu việc", directChangeCount: 1,
+  });
+  assert.equal(revision.plan.version, 1);
+  assert.equal(revision.plan.affectedMilestoneCount, 1);
+  assert.equal(revision.plan.workItemTargets[0].plannedDeadlineDate, "2026-01-08");
+  assert.equal(db.docs.get(APP_STATE_PATH).projects[0].schedule.planVersions[1].workItemTargets[0].plannedDeadlineDate, "2026-01-08");
 });
 
 test("quyền quản lý lịch theo dự án được áp dụng khi chấp nhận đề xuất", async () => {
@@ -526,6 +728,7 @@ test("quyền quản lý lịch theo dự án được áp dụng khi chấp nh�
       updatedBy: "owner-1",
       reason: "Điều phối dự án được chấp nhận lịch.",
     },
+    [templateRevisionPath]: templateRevision,
   });
 
   const result = await acceptProjectScheduleProposal({
@@ -556,6 +759,7 @@ test("chấp nhận đề xuất cập nhật lịch thủ tục canonical nhưn
   };
   proposal.proposedSchedule.projectStart = "2026-02-02";
   proposal.proposedSchedule.projectFinish = "2026-02-04";
+  proposal.template.anchorDate = "2026-02-02";
   const target = {
     workItemId: "D2503__s2__submission",
     stepId: 2,
@@ -584,6 +788,7 @@ test("chấp nhận đề xuất cập nhật lịch thủ tục canonical nhưn
       },
       workItemTargets: { [target.workItemId]: target },
     },
+    [templateRevisionPath]: templateRevision,
   });
 
   await acceptProjectScheduleProposal({

@@ -165,7 +165,7 @@ async function getDefaultScheduleTemplate({ db, actor }) {
 }
 
 async function listDefaultScheduleTemplateRevisions({ db, actor }) {
-  assertPermission(actor, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "Bạn không có quyền quản lý revision mẫu tiến độ.");
+  assertTemplateViewer(actor);
   const snapshots = await templateRef(db).collection("revisions").get();
   return snapshots.docs
     .map(snapshot => publicRevisionSummary(snapshot.data()))
@@ -174,7 +174,7 @@ async function listDefaultScheduleTemplateRevisions({ db, actor }) {
 }
 
 async function getDefaultScheduleTemplateRevision({ db, actor, revision }) {
-  assertPermission(actor, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "Bạn không có quyền quản lý revision mẫu tiến độ.");
+  assertTemplateViewer(actor);
   const normalizedRevision = normalizeExpectedRevision(revision);
   if (normalizedRevision < 1) fail("invalid-argument", "Revision mẫu tiến độ phải lớn hơn 0.");
   const [snapshot, roadmapSnapshot] = await Promise.all([

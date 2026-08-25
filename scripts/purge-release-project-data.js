@@ -13,6 +13,7 @@ const STORAGE_BUCKET = "dlegal-7678-c7a28.firebasestorage.app";
 const PROJECT_SCOPED_COLLECTIONS = [
   "dlegal_project_work_items",
   "dlegal_project_schedules",
+  "dlegal_project_schedule_versions",
   "dlegal_work_item_schedule_plans",
   "dlegal_project_access",
   "dlegal_notifications",
@@ -302,6 +303,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  PROJECT_SCOPED_COLLECTIONS,
   classifyPurgeTargets,
   collectReleasePurgePlan,
   isStorageFileOwnedByProject,

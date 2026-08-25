@@ -162,7 +162,17 @@
 
     function legacyPlans(project) {
         const existing = Array.isArray(project.schedule?.planVersions) ? project.schedule.planVersions : [];
-        if (existing.length) return existing.sort((a, b) => a.version - b.version);
+        const isGeneratedTemplateFrame = plan => Number(plan?.version) === 0
+            && String(plan?.createdBy || '') === 'Hệ thống'
+            && /^Áp dụng\s/u.test(String(plan?.reason || ''));
+        const hasGeneratedTemplateFrame = existing.some(isGeneratedTemplateFrame);
+        const explicitPlans = existing.filter(plan => !isGeneratedTemplateFrame(plan));
+        const hasExplicitBaseline = explicitPlans.some(plan => (
+            plan.kind === 'baseline' || (Number(plan.schemaVersion) >= 2 && Number(plan.version) === 0)
+        ));
+        if (explicitPlans.length && (!hasGeneratedTemplateFrame || hasExplicitBaseline)) {
+            return explicitPlans.sort((a, b) => a.version - b.version);
+        }
         const oldBaselines = Array.isArray(project.schedule?.baselines) ? project.schedule.baselines : [];
         const plans = oldBaselines.slice(0, 1).map((baseline, index) => ({
             id: `${project.id}_v${index}`, schemaVersion: 1, projectId: String(project.id), version: index,
@@ -171,8 +181,6 @@
             projectFinish: baseline.projectFinish || '', projectDurationWorkingDays: baseline.projectDurationWorkingDays || 0,
             tasks: (baseline.tasks || []).map(task => ({ id: String(task.id), name: task.name, plannedStart: task.plannedStart, plannedFinish: task.plannedFinish, durationWorkingDays: task.durationWorkingDays, assignee: task.assignee || '' }))
         }));
-        const accepted = (project.schedule?.proposals || []).filter(item => item?.confirmed && item?.acceptedSchedule);
-        accepted.forEach((proposal, index) => plans.push(planFromSchedule(project, proposal.acceptedSchedule, index + 1, proposal.reason || 'Chuyển đổi từ đề xuất đã xác nhận', proposal.confirmedBy || 'Hệ thống')));
         if (plans.length) {
             project.schedule.planVersions = plans;
             project.schedule.legacyPlansMigratedAt = new Date().toISOString();
@@ -182,7 +190,9 @@
 
     function planDisplayName(plan) {
         const name = String(plan?.name || '');
-        if (name === 'Kế hoạch ban đầu') return uiText('projectWorkflow.plan.versionOriginal', name);
+        if (plan?.kind === 'baseline' || name === 'Kế hoạch gốc' || name === 'Kế hoạch ban đầu') {
+            return uiText('projectWorkflow.plan.versionOriginal', name);
+        }
         const amendment = name.match(/^Điều chỉnh lần\s+(\d+)$/u);
         return amendment
             ? uiText('projectWorkflow.plan.versionAmendment', name, { version: amendment[1] })
@@ -317,11 +327,14 @@
         if (!requireScheduleManageAccess()) return;
         const proposal = (project.schedule?.proposals || []).find(item => String(item?.id) === String(proposalId) && item?.status === 'draft');
         if (!proposal?.proposedSchedule?.tasks?.length) return;
-        const reason = String(global.prompt('Lý do chấp nhận đề xuất điều chỉnh:', proposal.reason || '') || '').trim();
-        if (reason.length < 5) {
-            global.alert('Vui lòng nhập lý do từ 5 ký tự để lưu phiên bản kế hoạch mới.');
-            return;
-        }
+        const versionIntent = await global.showProjectScheduleVersionDialog?.(project, {
+            directChangeCount: Math.max(1, Number(proposal.changes?.length) || 0),
+            affectedMilestoneCount: Math.max(1, Number(proposal.changes?.length) || proposal.proposedSchedule.tasks.length)
+        });
+        if (!versionIntent) return;
+        const reason = versionIntent.kind === 'baseline'
+            ? 'Xác nhận Kế hoạch gốc'
+            : `Lưu R${versionIntent.version}${versionIntent.revisionName ? ` - ${versionIntent.revisionName}` : ''}`;
         const flush = await global.flushDLegalProjectChanges?.();
         if (!flush?.ok) {
             global.alert(flush?.error?.message || 'Không thể đồng bộ đề xuất trước khi chấp nhận. Vui lòng thử lại.');
@@ -341,6 +354,23 @@
         });
         if (!result?.ok || !global.applyDLegalProjectAggregateMutation?.(result)) {
             global.alert(result?.error?.message || 'Không thể chấp nhận đề xuất tiến độ. Vui lòng tải lại dữ liệu và thử lại.');
+            return;
+        }
+        const versionRevision = global.getDLegalProjectsRevision?.();
+        const saveVersion = global.dLegalCloudStore?.saveProjectScheduleVersion;
+        if (!Number.isInteger(versionRevision) || typeof saveVersion !== 'function') {
+            global.alert('Lịch đã được áp dụng nhưng chưa thể lưu Kế hoạch gốc/Revision. Vui lòng thử lưu lại.');
+            return;
+        }
+        const versionResult = await saveVersion({
+            projectId: project.id,
+            expectedRevision: versionRevision,
+            kind: versionIntent.kind,
+            revisionName: versionIntent.revisionName,
+            directChangeCount: Math.max(1, Number(proposal.changes?.length) || 0)
+        });
+        if (!versionResult?.ok || !global.applyDLegalProjectAggregateMutation?.(versionResult)) {
+            global.alert(versionResult?.error?.message || 'Không thể lưu Kế hoạch gốc/Revision.');
             return;
         }
         global.selectProject?.(project.id);
@@ -465,7 +495,7 @@
             : hasWorkItemPlan
                 ? uiText('projectWorkflow.plan.deadlinesManaged', `Kế hoạch deadline đang được quản lý tại từng thủ tục · Dự báo tạm tính: ${formatDate(schedule.forecastProjectFinish)}`, { date: formatDate(schedule.forecastProjectFinish) })
                 : uiText('projectWorkflow.plan.notSavedForecast', `Chưa có kế hoạch đã lưu · Dự báo tạm tính: ${formatDate(schedule.forecastProjectFinish)}`, { date: formatDate(schedule.forecastProjectFinish) });
-        const versionHeaders = plans.map(plan => `<th title="${escapeHtml(plan.reason || uiText('projectWorkflow.plan.noReason', 'Không nêu lý do điều chỉnh'))}">${escapeHtml(plan.version === 0 ? uiText('projectWorkflow.plan.versionOriginal', 'KH gốc') : uiText('projectWorkflow.plan.versionAmendment', `ĐC ${plan.version}`, { version: plan.version }))}<small>${escapeHtml(formatDateTimeLocal(plan.createdAt))}</small></th>`).join('');
+        const versionHeaders = plans.map(plan => `<th title="${escapeHtml(plan.reason || uiText('projectWorkflow.plan.noReason', 'Không nêu lý do điều chỉnh'))}">${escapeHtml(planDisplayName(plan))}<small>${escapeHtml(formatDateTimeLocal(plan.createdAt))}</small></th>`).join('');
         const rows = schedule.tasks.map(task => {
             const actual = workflowStepActual(project, task.id);
             const derivedStep = global.dLegalProjectWorkflowProjection?.getStepActual?.(project, task.id);
@@ -484,7 +514,7 @@
                 : outcome.delta < 0
                     ? uiText('projectWorkflow.plan.earlyVariance', `sớm ${Math.abs(outcome.delta)} ngày (${Math.abs(outcome.percent)}%)`, { days: Math.abs(outcome.delta), percent: Math.abs(outcome.percent) })
                     : uiText('projectWorkflow.plan.onTimeVariance', 'đúng hạn (0%)');
-            return `<span class="plan-variance ${state}"><b>${escapeHtml(plan.version === 0 ? uiText('projectWorkflow.plan.versionOriginal', 'KH gốc') : uiText('projectWorkflow.plan.versionAmendment', `ĐC ${plan.version}`, { version: plan.version }))}:</b> ${escapeHtml(text)}</span>`;
+            return `<span class="plan-variance ${state}"><b>${escapeHtml(planDisplayName(plan))}:</b> ${escapeHtml(text)}</span>`;
         }).join('') : `<span class="plan-variance">${escapeHtml(uiText('projectWorkflow.plan.comparisonStart', 'Lưu kế hoạch ban đầu để bắt đầu so sánh.'))}</span>`;
         const draftProposal = pendingProposal(project);
         const latestOutcome = latest ? outcomeFor(latest, schedule, project) : null;

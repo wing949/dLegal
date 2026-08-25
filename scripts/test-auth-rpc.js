@@ -2771,6 +2771,46 @@ test("RPC chấp nhận đề xuất tiến độ chuyển quyền, lý do và a
   assert.equal(audits[0][4].revision, 12);
 });
 
+test("RPC lưu Baseline/Revision chuyển đúng dữ liệu và ghi audit riêng", async () => {
+  assert.equal(rpc.ACTIONS.has("saveProjectScheduleVersion"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("saveProjectScheduleVersion"), false);
+  assert.deepEqual(
+    rpc.ACTION_DATA_FIELDS.saveProjectScheduleVersion,
+    ["projectId", "expectedRevision", "kind", "revisionName", "directChangeCount"],
+  );
+  const calls = [];
+  const audits = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    loadCaller: async (_db, _request, options) => ({
+      uid: "scheduler-1", role: "editor", permissions: ["schedule.manage"], recentAuth: options.recentAuth,
+    }),
+    saveProjectScheduleVersion: async input => {
+      calls.push(input);
+      return {
+        ok: true,
+        revision: 13,
+        plan: { id: "D2503_v1", kind: "revision", version: 1, affectedMilestoneCount: 4 },
+        project: { id: "D2503" },
+      };
+    },
+    writeAudit: async (...args) => audits.push(args),
+  });
+  const result = await execute("saveProjectScheduleVersion", {
+    projectId: "D2503",
+    expectedRevision: 12,
+    kind: "revision",
+    revisionName: "IRC Milestone",
+    directChangeCount: 1,
+  }, { callableRequest: {}, token: { email_verified: true } });
+
+  assert.equal(result.plan.version, 1);
+  assert.equal(calls[0].actor.recentAuth, false);
+  assert.equal(calls[0].revisionName, "IRC Milestone");
+  assert.equal(audits[0][2], "project.schedule_revision_create");
+  assert.equal(audits[0][4].affectedMilestoneCount, 4);
+});
+
 test("RPC cấp URL và xác nhận signed upload cho tài liệu dùng chung", async () => {
   const calls = [];
   const audits = [];

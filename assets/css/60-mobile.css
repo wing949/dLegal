@@ -2642,4 +2642,22 @@
     .project-acceptance-result-dialog .comment-field-row {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    .tracker-template-cascade-box,
+    .tracker-schedule-version-box {
+        width: 100%;
+        max-height: calc(100dvh - var(--space-4) * 2);
+    }
+
+    .tracker-template-revision-field select,
+    .tracker-schedule-version-summary input,
+    .tracker-template-cascade-box .comment-modal-actions button,
+    .tracker-schedule-version-box .comment-modal-actions button {
+        min-height: var(--control-height-touch);
+    }
+
+    .tracker-schedule-version-summary > div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-2);
+    }
 }

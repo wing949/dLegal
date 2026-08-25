@@ -1,6 +1,7 @@
 "use strict";
 
 const { fail } = require("./errors");
+const { COLLECTIONS } = require("./constants");
 const { PERMISSIONS, assertPermission, hasPermission } = require("./permissions");
 const ScheduleTemplate = require("../../assets/js/schedule-template");
 const {
@@ -29,6 +30,8 @@ const CUSTOM_PROJECT_WORKFLOW_STEP_ID_MAX = 99;
 const MAX_CUSTOM_PROJECT_WORKFLOW_STEPS = 12;
 const MAX_PROJECT_WORKFLOW_STEPS = DEFAULT_PROJECT_WORKFLOW_STEP_IDS.length + MAX_CUSTOM_PROJECT_WORKFLOW_STEPS;
 const PROJECT_SCHEDULE_COLLECTION = "dlegal_project_schedules";
+const PROJECT_SCHEDULE_VERSION_COLLECTION = "dlegal_project_schedule_versions";
+const MAX_REVISION_NAME_LENGTH = 120;
 const MAX_WORKFLOW_ITEMS_PER_STEP = 120;
 
 function normalizeProjectWorkflowRequirements(project, workflowStepIds, customWorkflowSteps) {
@@ -268,6 +271,9 @@ function projectScheduleSecurityProjection(project) {
       proposals: schedule.proposals || null,
       draft: schedule.draft || null,
       template: schedule.template || null,
+      selectedTemplateRevision: schedule.selectedTemplateRevision || null,
+      baselinePlanId: schedule.baselinePlanId || null,
+      activePlanId: schedule.activePlanId || null,
       mode: schedule.mode || null,
       planningChoice: schedule.planningChoice || null,
     },
@@ -402,35 +408,175 @@ function normalizeProposalSchedule(value, customWorkflowSteps = {}) {
   };
 }
 
-function buildPlanFromProposal(project, schedule, reason, actor, now) {
-  const existingPlans = Array.isArray(project.schedule?.planVersions)
-    ? project.schedule.planVersions
-    : [];
-  const version = existingPlans.reduce(
-    (highest, plan) => Math.max(highest, Number.isInteger(plan?.version) ? plan.version : -1),
-    -1,
-  ) + 1;
-  return {
-    id: `${project.id}_v${version}`,
-    schemaVersion: 1,
-    projectId: String(project.id),
-    version,
-    name: version === 0 ? "Kế hoạch ban đầu" : `Điều chỉnh lần ${version}`,
-    reason,
-    createdAt: now.toISOString(),
-    createdBy: actor.uid,
-    projectStart: schedule.projectStart,
-    projectFinish: schedule.projectFinish,
-    projectDurationWorkingDays: schedule.projectDurationWorkingDays,
-    tasks: schedule.tasks.map(task => ({
-      id: task.id,
-      name: task.name,
-      plannedStart: task.plannedStart,
-      plannedFinish: task.plannedFinish,
-      durationWorkingDays: task.durationWorkingDays,
-      assignee: String(project.stepAssignees?.[task.id] || ""),
-    })),
+function isGeneratedTemplateFrame(plan) {
+  return Boolean(
+    plan && Number(plan.version) === 0 && String(plan.createdBy || "") === "Hệ thống" &&
+    /^Áp dụng\s/u.test(String(plan.reason || "")),
+  );
+}
+
+function isoTimestamp(value) {
+  const date = typeof value?.toDate === "function"
+    ? value.toDate()
+    : value instanceof Date
+      ? value
+      : new Date(value);
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    fail("invalid-argument", "Thời điểm lưu tiến độ không hợp lệ.");
+  }
+  return date.toISOString();
+}
+
+function assertScheduleVersionUsesDedicatedRpc(previous, next) {
+  const previousVersionState = {
+    planVersions: previous?.schedule?.planVersions || [],
+    baselinePlanId: previous?.schedule?.baselinePlanId || null,
+    activePlanId: previous?.schedule?.activePlanId || null,
   };
+  const nextVersionState = {
+    planVersions: next?.schedule?.planVersions || [],
+    baselinePlanId: next?.schedule?.baselinePlanId || null,
+    activePlanId: next?.schedule?.activePlanId || null,
+  };
+  if (stableJson(previousVersionState) !== stableJson(nextVersionState)) {
+    fail(
+      "failed-precondition",
+      "Baseline/Revision chỉ được lưu qua thao tác phiên bản tiến độ chuyên biệt.",
+    );
+  }
+}
+
+function confirmedSchedulePlans(project) {
+  const plans = Array.isArray(project?.schedule?.planVersions)
+    ? project.schedule.planVersions.filter(plan => plan && typeof plan === "object")
+    : [];
+  const hasGeneratedFrame = plans.some(isGeneratedTemplateFrame);
+  const explicitPlans = plans.filter(plan => !isGeneratedTemplateFrame(plan));
+  const hasExplicitBaseline = explicitPlans.some(plan => (
+    plan.kind === "baseline" || (Number(plan.schemaVersion) >= 2 && Number(plan.version) === 0)
+  ));
+  return hasGeneratedFrame && !hasExplicitBaseline ? [] : explicitPlans;
+}
+
+function normalizeRevisionName(value) {
+  const name = String(value || "").trim().normalize("NFC");
+  if (name.length > MAX_REVISION_NAME_LENGTH || /\u0000/.test(name)) {
+    fail("invalid-argument", `Tên Revision không được vượt quá ${MAX_REVISION_NAME_LENGTH} ký tự.`);
+  }
+  return name;
+}
+
+function normalizeScheduleWorkItemTargets(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
+  return Object.entries(value).map(([id, target]) => ({
+    workItemId: String(target?.workItemId || target?.id || id),
+    stepId: Number(target?.stepId) || 0,
+    mode: String(target?.scheduleMode || target?.mode || ""),
+    plannedStartDate: String(target?.plannedStartDate || ""),
+    plannedDurationWorkingDays: Math.max(0, Number(target?.plannedDurationWorkingDays) || 0),
+    plannedDeadlineDate: String(target?.plannedDeadlineDate || ""),
+    predecessorWorkItemId: String(target?.predecessorWorkItemId || ""),
+    lagWorkingDays: Math.max(0, Number(target?.lagWorkingDays) || 0),
+  })).filter(target => target.workItemId && target.stepId > 0)
+    .sort((left, right) => left.workItemId.localeCompare(right.workItemId));
+}
+
+function scheduleSnapshotFromProject(project, canonicalSchedule = null) {
+  const workflowStepIds = normalizeProjectWorkflowStepIds(
+    project.workflowStepIds,
+    project.customWorkflowSteps,
+  ).map(String);
+  const tasks = workflowStepIds.map(stepId => {
+    const stored = project.schedule?.tasks?.[stepId] || {};
+    const canonicalStep = canonicalSchedule?.stepSchedules?.[stepId] || {};
+    const customTitle = project.customWorkflowSteps?.[stepId]?.title;
+    return {
+      id: stepId,
+      name: String(customTitle || stored.name || `Bước ${stepId}`).trim(),
+      plannedStart: canonicalStep.plannedStartDate || project.startDates?.[stepId] || stored.plannedStart,
+      plannedFinish: canonicalStep.plannedDeadlineDate || project.deadlines?.[stepId] || stored.plannedFinish,
+      durationWorkingDays: canonicalStep.plannedDurationWorkingDays || project.stepDurations?.[stepId] || stored.durationWorkingDays,
+      dependencies: Array.isArray(stored.dependencies) ? stored.dependencies : [],
+      assignee: String(project.stepAssignees?.[stepId] || ""),
+    };
+  });
+  const normalized = normalizeProposalSchedule({ tasks }, project.customWorkflowSteps);
+  const assignees = new Map(tasks.map(task => [String(task.id), task.assignee]));
+  return {
+    ...normalized,
+    tasks: normalized.tasks.map(task => ({
+      ...task,
+      assignee: String(assignees.get(String(task.id)) || ""),
+    })),
+    workItemTargets: normalizeScheduleWorkItemTargets(
+      canonicalSchedule?.workItemTargets || project.schedule?.workItemTargets,
+    ),
+  };
+}
+
+function countAffectedMilestones(baseline, current) {
+  if (!baseline?.tasks?.length) return current?.tasks?.length || 0;
+  const original = new Map(baseline.tasks.map(task => [String(task.id), task]));
+  const changedStepIds = new Set();
+  current.tasks.forEach(task => {
+    const previous = original.get(String(task.id));
+    const changed = !previous ||
+      previous.plannedStart !== task.plannedStart ||
+      previous.plannedFinish !== task.plannedFinish ||
+      Number(previous.durationWorkingDays) !== Number(task.durationWorkingDays) ||
+      stableJson(previous.dependencies || []) !== stableJson(task.dependencies || []) ||
+      String(previous.assignee || "") !== String(task.assignee || "");
+    if (changed) changedStepIds.add(String(task.id));
+  });
+  const previousTargets = new Map((baseline.workItemTargets || []).map(target => [String(target.workItemId), target]));
+  const currentTargets = new Map((current.workItemTargets || []).map(target => [String(target.workItemId), target]));
+  new Set([...previousTargets.keys(), ...currentTargets.keys()]).forEach(workItemId => {
+    const previous = previousTargets.get(workItemId);
+    const next = currentTargets.get(workItemId);
+    if (stableJson(previous || null) !== stableJson(next || null)) {
+      changedStepIds.add(String(next?.stepId || previous?.stepId || ""));
+    }
+  });
+  changedStepIds.delete("");
+  return changedStepIds.size;
+}
+
+function assertProposalMatchesTemplateRevision(proposal, proposedSchedule, templateData) {
+  const revision = Number(proposal?.template?.revision);
+  if (!Number.isInteger(revision) || revision < 0 || !templateData) {
+    fail("failed-precondition", "Không tìm thấy Revision mẫu tiến độ đã chọn.");
+  }
+  let scheduled;
+  try {
+    const template = ScheduleTemplate.validateScheduleTemplate(templateData);
+    if (Number(template.revision) !== revision) {
+      fail("failed-precondition", "Revision mẫu tiến độ đã chọn không khớp snapshot nguồn.");
+    }
+    const anchorDate = String(proposal?.template?.anchorDate || "");
+    if (!anchorDate) fail("invalid-argument", "Đề xuất thiếu ngày neo của Revision mẫu.");
+    const anchorYear = Number(anchorDate.slice(0, 4));
+    scheduled = ScheduleTemplate.instantiateScheduleTemplate(template, anchorDate, {
+      vietnamHolidayYears: [anchorYear - 1, anchorYear, anchorYear + 1],
+    });
+  } catch (error) {
+    if (error?.code) throw error;
+    fail("failed-precondition", error?.message || "Revision mẫu tiến độ không thể kiểm tra.");
+  }
+  const expectedById = new Map(scheduled.tasks.map(task => [String(task.id), task]));
+  const appliedIds = new Set(proposedSchedule.tasks.map(task => String(task.id)));
+  proposedSchedule.tasks.forEach(task => {
+    const expected = expectedById.get(String(task.id));
+    const expectedDependencies = (expected?.dependencies || [])
+      .filter(dependency => appliedIds.has(String(dependency.predecessorId)));
+    if (!expected || expected.plannedStart !== task.plannedStart || expected.plannedFinish !== task.plannedFinish ||
+        Number(expected.durationWorkingDays) !== Number(task.durationWorkingDays) ||
+        stableJson(expectedDependencies) !== stableJson(task.dependencies || [])) {
+      fail("failed-precondition", "Tiến độ đề xuất không khớp Revision mẫu đã chọn.", {
+        templateRevision: revision,
+        stepId: String(task.id),
+      });
+    }
+  });
 }
 
 function buildCanonicalScheduleFromProposal({
@@ -468,7 +614,7 @@ function buildCanonicalScheduleFromProposal({
       plannedDurationWorkingDays: task.durationWorkingDays,
       plannedDeadlineDate: task.plannedFinish,
       scheduleRevision,
-      lastPlanId: plan.id,
+      lastPlanId: String(plan?.id || existingSteps[String(task.id)]?.lastPlanId || ""),
       updatedAt: now,
       updatedBy: actor.uid,
     };
@@ -879,6 +1025,10 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
             previousById.get(projectId),
             nextById.get(projectId),
           );
+          assertScheduleVersionUsesDedicatedRpc(
+            previousById.get(projectId),
+            nextById.get(projectId),
+          );
         });
       }
     }
@@ -1024,6 +1174,22 @@ async function acceptProjectScheduleProposal({
       fail("failed-precondition", "Đề xuất tiến độ không còn ở trạng thái chờ chấp nhận.");
     }
     const proposedSchedule = normalizeProposalSchedule(proposal.proposedSchedule, project.customWorkflowSteps);
+    if (proposal.type === "template" && Number(proposal.template?.revision) >= 0) {
+      const templateRevision = Number(proposal.template.revision);
+      const templateRevisionRef = db.doc(templateRevision > 0
+        ? `${COLLECTIONS.scheduleTemplates}/${ScheduleTemplate.TEMPLATE_ID}/revisions/${templateRevision}`
+        : `${COLLECTIONS.scheduleTemplates}/${ScheduleTemplate.TEMPLATE_ID}`);
+      const templateRevisionSnapshot = await transaction.get(templateRevisionRef);
+      assertProposalMatchesTemplateRevision(
+        proposal,
+        proposedSchedule,
+        templateRevisionSnapshot.exists
+          ? templateRevisionSnapshot.data()
+          : templateRevision === 0
+            ? ScheduleTemplate.createDefaultScheduleTemplate()
+            : null,
+      );
+    }
     const proposedWorkflowStepIds = proposal.type === "template"
       ? normalizeProjectWorkflowStepIds(proposal.workflowStepIds, project.customWorkflowSteps).map(String)
       : null;
@@ -1055,14 +1221,21 @@ async function acceptProjectScheduleProposal({
     project.schedule = project.schedule || {};
     project.schedule.tasks = { ...(project.schedule.tasks || {}), ...tasks };
     if (proposedWorkflowStepIds) project.workflowStepIds = proposedWorkflowStepIds.map(Number);
-    const plan = buildPlanFromProposal(project, proposedSchedule, normalizedReason, normalizedActor, now);
-    project.schedule.planVersions = [
-      ...(Array.isArray(project.schedule.planVersions) ? project.schedule.planVersions : []),
-      plan,
-    ];
+    // Chấp nhận đề xuất chỉ cập nhật lịch đang làm việc. Baseline/Revision được
+    // xác lập bằng thao tác lưu riêng để khung mẫu không tự biến thành Baseline.
+    const plan = null;
+    if (proposal.template && typeof proposal.template === "object") {
+      const nowIso = isoTimestamp(now);
+      project.schedule.template = {
+        ...proposal.template,
+        selectedAt: nowIso,
+        selectedBy: normalizedActor.uid,
+      };
+      project.schedule.selectedTemplateRevision = Number(proposal.template.revision) || 0;
+    }
     proposal.status = "accepted";
     proposal.confirmed = true;
-    proposal.confirmedAt = now.toISOString();
+    proposal.confirmedAt = isoTimestamp(now);
     proposal.confirmedBy = normalizedActor.uid;
     proposal.reason = normalizedReason;
     proposal.acceptedSchedule = proposedSchedule;
@@ -1080,6 +1253,139 @@ async function acceptProjectScheduleProposal({
     const nextProjects = normalizeProjects(normalized.projects).projects;
     const nextRevision = state.revision + 1;
     transaction.set(canonicalScheduleRef, canonicalSchedule, { merge: false });
+    transaction.set(stateRef, {
+      schemaVersion: 1,
+      projects: nextProjects,
+      revision: nextRevision,
+      updatedAt: now,
+      updatedBy: normalizedActor.uid,
+    }, { merge: false });
+    return {
+      ok: true,
+      revision: nextRevision,
+      project: nextProjects.find(item => normalizeProjectId(item?.id) === normalizedProjectId),
+      plan,
+    };
+  });
+}
+
+async function saveProjectScheduleVersion({
+  db,
+  actor,
+  projectId,
+  expectedRevision,
+  kind,
+  revisionName = "",
+  directChangeCount = 0,
+  now = new Date(),
+}) {
+  if (!db?.runTransaction || !db?.doc || !db?.collection) {
+    fail("failed-precondition", "Firestore chưa sẵn sàng.");
+  }
+  const normalizedActor = normalizeActor(actor);
+  const normalizedProjectId = normalizeProjectId(projectId);
+  const revision = normalizeExpectedRevision(expectedRevision);
+  const normalizedKind = String(kind || "").trim().toLowerCase();
+  if (!['baseline', 'revision'].includes(normalizedKind)) {
+    fail("invalid-argument", "Loại phiên bản tiến độ không hợp lệ.");
+  }
+  const customName = normalizeRevisionName(revisionName);
+  const normalizedDirectCount = Number(directChangeCount);
+  if (!Number.isInteger(normalizedDirectCount) || normalizedDirectCount < 0 || normalizedDirectCount > MAX_PROJECT_WORKFLOW_STEPS) {
+    fail("invalid-argument", "Số mốc thay đổi trực tiếp không hợp lệ.");
+  }
+  const stateRef = db.doc(APP_STATE_PATH);
+  const canonicalScheduleRef = db.collection(PROJECT_SCHEDULE_COLLECTION)
+    .doc(projectMarkerIdForProject(normalizedProjectId));
+
+  return db.runTransaction(async transaction => {
+    if (!hasPermission(normalizedActor, PERMISSIONS.SCHEDULE_MANAGE)) {
+      const allowed = await hasProjectRolePermission({
+        db,
+        transaction,
+        projectId: normalizedProjectId,
+        uid: normalizedActor.uid,
+        permission: PERMISSIONS.SCHEDULE_MANAGE,
+      });
+      if (!allowed) fail("permission-denied", "Tài khoản không có quyền lưu phiên bản tiến độ.");
+    }
+    const [snapshot, canonicalScheduleSnapshot] = await Promise.all([
+      transaction.get(stateRef),
+      transaction.get(canonicalScheduleRef),
+    ]);
+    const state = currentState(snapshot);
+    if (state.revision !== revision) {
+      fail("failed-precondition", "Dữ liệu dự án đã thay đổi trên thiết bị khác.", {
+        expectedRevision: revision,
+        actualRevision: state.revision,
+      });
+    }
+    const normalized = normalizeProjects(state.projects);
+    const project = normalized.projects.find(item => normalizeProjectId(item?.id) === normalizedProjectId);
+    if (!project) fail("not-found", "Dự án không còn tồn tại.");
+    project.schedule = project.schedule || {};
+    const plans = confirmedSchedulePlans(project);
+    const hasBaseline = plans.some(plan => plan.kind === "baseline" || Number(plan.version) === 0);
+    if (normalizedKind === "baseline" && hasBaseline) {
+      fail("failed-precondition", "Kế hoạch gốc của dự án đã được xác lập và không thể ghi đè.");
+    }
+    if (normalizedKind === "revision" && !hasBaseline) {
+      fail("failed-precondition", "Cần xác lập Kế hoạch gốc trước khi tạo Revision.");
+    }
+
+    const schedule = scheduleSnapshotFromProject(
+      project,
+      canonicalScheduleSnapshot.exists ? canonicalScheduleSnapshot.data() : null,
+    );
+    const version = normalizedKind === "baseline"
+      ? 0
+      : plans.reduce((highest, plan) => Math.max(highest, Number(plan.version) || 0), 0) + 1;
+    const baseline = plans.find(plan => plan.kind === "baseline" || Number(plan.version) === 0);
+    const latestPlan = plans.at(-1);
+    const changedSinceLatestCount = normalizedKind === "revision"
+      ? countAffectedMilestones(latestPlan, schedule)
+      : 0;
+    if (normalizedKind === "revision" && changedSinceLatestCount === 0) {
+      fail("failed-precondition", "Tiến độ hiện tại không có thay đổi so với Revision đã chốt gần nhất.");
+    }
+    const affectedMilestoneCount = normalizedKind === "revision"
+      ? countAffectedMilestones(baseline, schedule)
+      : 0;
+    const name = normalizedKind === "baseline"
+      ? "Kế hoạch gốc"
+      : `R${version}${customName ? ` - ${customName}` : ""}`;
+    const plan = {
+      id: `${normalizedProjectId}_v${version}`,
+      schemaVersion: 2,
+      projectId: normalizedProjectId,
+      kind: normalizedKind,
+      version,
+      name,
+      revisionName: normalizedKind === "revision" ? customName : "",
+      reason: normalizedKind === "baseline" ? "Xác nhận Kế hoạch gốc" : (customName || `Lưu Revision R${version}`),
+      createdAt: isoTimestamp(now),
+      createdBy: normalizedActor.uid,
+      changedMilestoneCount: normalizedKind === "revision"
+        ? Math.min(Math.max(1, normalizedDirectCount), changedSinceLatestCount)
+        : 0,
+      affectedMilestoneCount,
+      projectStart: schedule.projectStart,
+      projectFinish: schedule.projectFinish,
+      projectDurationWorkingDays: schedule.projectDurationWorkingDays,
+      tasks: schedule.tasks.map(task => ({
+        ...task,
+        dependencies: task.dependencies.map(dependency => ({ ...dependency })),
+      })),
+      workItemTargets: schedule.workItemTargets.map(target => ({ ...target })),
+    };
+    project.schedule.planVersions = plans.concat(plan);
+    project.schedule.baselinePlanId = plans.find(item => item.kind === "baseline" || Number(item.version) === 0)?.id || plan.id;
+    project.schedule.activePlanId = plan.id;
+
+    const versionRef = db.collection(PROJECT_SCHEDULE_VERSION_COLLECTION).doc(plan.id);
+    transaction.create(versionRef, plan);
+    const nextProjects = normalizeProjects(normalized.projects).projects;
+    const nextRevision = state.revision + 1;
     transaction.set(stateRef, {
       schemaVersion: 1,
       projects: nextProjects,
@@ -1163,6 +1469,7 @@ module.exports = {
   normalizeCustomWorkflowSteps,
   normalizeProjects,
   acceptProjectScheduleProposal,
+  saveProjectScheduleVersion,
   archiveProject,
   ensureActiveProjectMarker,
   saveProjectComment,
