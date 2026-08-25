@@ -1547,24 +1547,32 @@
 
         .tracker-completed-matrix-scroll {
             max-width: 100%;
-            overflow: auto;
-            overscroll-behavior-inline: contain;
+            overflow: hidden;
         }
 
         .tracker-completed-result-matrix {
-            --completed-code-column-width: 116px;
-            --completed-project-column-width: 270px;
-            width: max-content;
-            min-width: 100%;
+            --completed-code-column-width: 72px;
+            --completed-project-column-width: 220px;
+            width: 100%;
+            min-width: 0;
+            table-layout: fixed;
             border-collapse: separate;
             border-spacing: 0;
         }
 
+        .tracker-completed-code-track {
+            width: var(--completed-code-column-width);
+        }
+
+        .tracker-completed-project-track {
+            width: var(--completed-project-column-width);
+        }
+
         .tracker-completed-result-matrix th,
         .tracker-completed-result-matrix td {
-            min-width: 220px;
-            width: 220px;
-            padding: var(--space-3);
+            min-width: 0;
+            width: auto;
+            padding: var(--space-2);
             vertical-align: top;
             border-right: 1px solid var(--panel-border);
             border-bottom: 1px solid var(--panel-border);
@@ -1577,65 +1585,39 @@
             position: sticky;
             top: 0;
             z-index: 3;
-            height: auto;
-            min-height: 72px;
+            height: 46px;
             text-align: left;
             color: var(--text-secondary);
             font-size: var(--font-size-xs);
             font-weight: var(--font-weight-bold);
         }
 
-        .tracker-completed-result-matrix thead th > span {
-            width: 24px;
-            height: 24px;
-            margin-bottom: var(--space-1);
-            border-radius: var(--radius-pill);
-            background: color-mix(in srgb, var(--accent-blue) 10%, var(--panel-bg));
-            color: var(--accent-blue);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
         .tracker-completed-result-matrix thead th > strong {
             display: block;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
             color: var(--text-primary);
-            font-size: var(--font-size-sm);
+            font-size: var(--font-size-xs);
             line-height: var(--line-height-heading);
-            overflow-wrap: anywhere;
-        }
-
-        .tracker-completed-result-matrix .tracker-completed-code-column,
-        .tracker-completed-result-matrix .tracker-completed-code-cell,
-        .tracker-completed-result-matrix .tracker-completed-project-column,
-        .tracker-completed-result-matrix .tracker-completed-project-cell {
-            position: sticky;
-            z-index: 2;
         }
 
         .tracker-completed-result-matrix .tracker-completed-code-column,
         .tracker-completed-result-matrix .tracker-completed-code-cell {
-            left: 0;
             min-width: var(--completed-code-column-width);
             width: var(--completed-code-column-width);
             max-width: var(--completed-code-column-width);
             color: var(--accent-blue);
-            font-size: var(--font-size-sm);
+            font-size: var(--font-size-xs);
             font-weight: var(--font-weight-bold);
         }
 
         .tracker-completed-result-matrix .tracker-completed-project-column,
         .tracker-completed-result-matrix .tracker-completed-project-cell {
-            left: var(--completed-code-column-width);
             min-width: var(--completed-project-column-width);
             width: var(--completed-project-column-width);
             max-width: var(--completed-project-column-width);
-            box-shadow: 1px 0 0 var(--panel-border);
-        }
-
-        .tracker-completed-result-matrix .tracker-completed-code-column,
-        .tracker-completed-result-matrix .tracker-completed-project-column {
-            z-index: 4;
         }
 
         .tracker-completed-project-cell > strong,
@@ -1683,6 +1665,12 @@
 
         .tracker-completed-result-cell > * {
             max-width: 100%;
+        }
+
+        .tracker-completed-procedure-cell::before {
+            color: var(--text-primary);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-bold);
         }
 
         .tracker-completed-result-cell .project-result-document-summary {

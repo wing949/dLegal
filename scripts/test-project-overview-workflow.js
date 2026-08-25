@@ -3800,7 +3800,8 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     })()`, context));
 
     assert.equal(rendered.available, true, 'Tab Dự án đã thực hiện phải có renderer ma trận chuyên biệt.');
-    includes(rendered.matrix, 'tracker-completed-result-matrix', 'Tab đã thực hiện phải dùng bảng ma trận hàng/cột có vùng cuộn ngang.');
+    includes(rendered.matrix, 'tracker-completed-result-matrix', 'Tab đã thực hiện phải dùng bảng ma trận hàng/cột gọn trong màn hình.');
+    includes(rendered.matrix, 'tracker-completed-column-layout', 'Ma trận phải có colgroup để phân bổ cố định Mã dự án, Dự án và 11 thủ tục.');
     assert.ok(rendered.matrix.indexOf('Mã dự án') < rendered.matrix.indexOf('>Dự án<'), 'Cột Mã dự án phải nằm ngay trước cột Dự án.');
     includes(rendered.matrix, 'tracker-completed-code-cell', 'Mỗi hàng phải có ô Mã dự án cố định riêng.');
     includes(rendered.matrix, 'Nhà máy đã thực hiện', 'Mỗi dự án đã thực hiện phải là một hàng của ma trận.');
@@ -3822,6 +3823,9 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
         includes(rendered.matrix, title, `Ma trận phải có cột ${title}.`);
     }
     assert.equal((rendered.matrix.match(/<th scope="col"/g) || []).length, 13, 'Ma trận phải có đúng cột Mã dự án, cột Dự án và 11 cột thủ tục.');
+    assert.equal(/<th scope="col"[^>]*><span>\d+<\/span>/.test(rendered.matrix), false, 'Tiêu đề thủ tục không được hiển thị STT riêng.');
+    includes(rendered.matrix, 'title="Giấy tờ pháp lý của Chủ đầu tư"', 'Tên thủ tục rút gọn trên một hàng phải có tooltip đầy đủ.');
+    includes(rendered.matrix, 'data-label="Giấy tờ pháp lý của Chủ đầu tư"', 'Ô kết quả phải giữ tên thủ tục để xếp dọc trên mobile.');
     includes(rendered.matrix, 'openProjectAcceptanceResultDialog', 'Mỗi ô thủ tục phải mở lại hộp Cập nhật kết quả hiện có.');
     assert.equal(rendered.matrix.includes('Tiến độ chung'), false, 'Ma trận đã thực hiện không được có cột Tiến độ chung.');
     assert.equal(rendered.matrix.includes('Vấn đề'), false, 'Ma trận đã thực hiện không được có cột Vấn đề.');
@@ -3829,9 +3833,11 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     assert.equal(rendered.matrix.includes('Điểm nghẽn'), false, 'Ma trận đã thực hiện không được có Điểm nghẽn.');
     includes(trackerCss, '.tracker-chart-progress-table:not(.tracker-completed-result-matrix)', 'Responsive chỉ được ẩn bảng biểu đồ cũ, không được ẩn ma trận 11 thủ tục trên mobile.');
     includes(trackerCss, '.app-container-tracker.tracker-sidebar-collapsed', 'Bảng hoàn thành phải có layout Desktop thu gọn riêng cho Left Side Menu.');
-    includes(trackerCss, '.tracker-completed-code-column', 'Cột Mã dự án phải có rule kích thước và sticky riêng.');
-    includes(trackerCss, 'overflow-wrap: anywhere', 'Nội dung dài trong 11 thủ tục phải tự xuống dòng thay vì tràn hoặc che ô khác.');
+    includes(trackerCss, '.tracker-completed-code-column', 'Cột Mã dự án phải có rule kích thước riêng.');
+    includes(trackerCss, 'table-layout: fixed', 'Desktop phải phân bổ 13 cột trong đúng chiều rộng màn hình.');
+    includes(trackerCss, 'text-overflow: ellipsis', 'Tên thủ tục dài phải nằm trên một hàng và rút gọn an toàn.');
     includes(mobileCss, '.app-container-tracker.tracker-sidebar-collapsed > .tracker-sidebar', 'Mobile phải bỏ vùng sidebar trống khi đang xem Dự án đã thực hiện.');
+    includes(mobileCss, '.tracker-completed-result-matrix thead', 'Mobile phải chuyển ma trận sang bố cục dọc, không tạo thanh cuộn ngang.');
 }
 
 function testCompletedProjectQuickCreateUsesExistingCreationFlow() {
