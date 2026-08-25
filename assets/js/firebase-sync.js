@@ -1919,7 +1919,7 @@
             });
         } else {
             const ref = app.storage().ref(storagePath);
-            await ref.put(file, {
+            const uploadSnapshot = await ref.put(file, {
                 contentType: file.type,
                 customMetadata: {
                     projectId: normalizedProjectId,
@@ -1929,10 +1929,17 @@
                     classification: 'internal'
                 }
             });
+            try {
+                const uploadedRef = uploadSnapshot?.ref || ref;
+                uploadResult = { downloadUrl: await uploadedRef.getDownloadURL() };
+            } catch (error) {
+                console.warn('Không thể lấy download URL từ Storage compat.', error);
+            }
         }
 
-        let dataUrl = uploadResult?.dataUrl || '';
-        if (!dataUrl) {
+        const downloadUrl = uploadResult?.downloadUrl || '';
+        let dataUrl = downloadUrl ? '' : (uploadResult?.dataUrl || '');
+        if (!downloadUrl && !dataUrl) {
             try {
                 dataUrl = await new Promise(resolve => {
                     const reader = new FileReader();
@@ -1945,8 +1952,7 @@
             }
         }
 
-        const downloadUrl = uploadResult?.downloadUrl || '';
-        const effectiveUrl = dataUrl || downloadUrl;
+        const effectiveUrl = downloadUrl || dataUrl;
 
         return {
             name: String(file.name || targetFileName).slice(0, 240),

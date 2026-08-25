@@ -195,6 +195,9 @@ function createStore({
                         }
                     };
                 },
+                async getDownloadURL() {
+                    return `https://storage.example.test/${encodeURIComponent(storagePath)}?token=test`;
+                },
                 async delete() {
                     return undefined;
                 }
@@ -1156,6 +1159,12 @@ async function run() {
         'Logo phải dùng thư mục Code_ShortName và nằm trong identity/'
     );
     assert.equal(uploadedLogo.storagePath, owner.getStorageWrites()[2].storagePath);
+    assert.equal(
+        uploadedLogo.url,
+        `https://storage.example.test/${encodeURIComponent(uploadedLogo.storagePath)}?token=test`,
+        'Logo phải lưu URL tải ổn định từ cả nhánh Storage compat'
+    );
+    assert.equal(uploadedLogo.dataUrl, '', 'Đã có download URL thì không được đọc và nhúng preview base64 vào descriptor');
     assert.equal(
         owner.getStorageWrites()[2].metadata.customMetadata.projectMarkerId,
         markerId(unicodeProjectId),

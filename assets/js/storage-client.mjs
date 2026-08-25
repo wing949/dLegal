@@ -57,7 +57,7 @@ export async function uploadModularStorageFile({ storagePath, file, customMetada
         contentType: snapshot.metadata.contentType,
         downloadUrl,
         dataUrl,
-        url: dataUrl || downloadUrl
+        url: downloadUrl || dataUrl
     };
 }
 

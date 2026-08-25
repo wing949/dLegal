@@ -331,6 +331,7 @@ function testContracts() {
         'Input gốc phải chỉ giữ tương tác, không tự vẽ nút native lệch tâm'
     );
     includes(tracker, 'uploadProjectLogo(String(newId), logoFile)', 'Luồng tạo dự án phải tải logo đã chọn');
+    includes(tracker, 'if (!mediaSync?.ok)', 'Luồng chỉnh sửa không được báo thành công khi đồng bộ logo trả kết quả rỗng hoặc thất bại');
     includes(trackerCss, '.project-edit-dialog {', 'Thiếu giao diện hộp chỉnh sửa dự án');
     includes(trackerCss, '.project-edit-fields {', 'Thiếu lưới trường thông tin dự án');
     includes(trackerCss, '.project-edit-actions {', 'Thiếu nhóm thao tác lưu hoặc hủy khi chỉnh sửa dự án');
@@ -3215,6 +3216,36 @@ function testProjectResultPortfolioBehavior() {
     includes(rendered.warning, 'không còn trong quy trình', 'Đầu việc đã xóa phải báo rõ lý do không mở được');
 }
 
+function testProjectImagePersistenceBehavior() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const staleProjectReference = projects[0];
+        projects = [{ ...staleProjectReference }];
+        const persistentProject = applyUploadedProjectImages(staleProjectReference.id, {
+            logo: {
+                name: 'logo-du-an.jpg',
+                storagePath: 'private/projects/D2503_FRT2/identity/logo_D2503_FRT2_1787626100209.jpg',
+                contentType: 'image/jpeg',
+                uploadedAt: '2026-08-25T02:48:21.406Z',
+                dataUrl: 'data:image/jpeg;base64,preview-only',
+                downloadUrl: 'https://firebasestorage.googleapis.com/logo-tokenized.jpg'
+            }
+        });
+        return JSON.stringify({
+            staleLogo: staleProjectReference.logo || null,
+            persistentProjectIsCurrent: persistentProject === projects[0],
+            logo: projects[0].logo,
+            logoUrl: projects[0].logoUrl
+        });
+    })()`, context));
+
+    assert.equal(result.staleLogo, null, 'Logo không được ghi vào tham chiếu dự án cũ sau khi đồng bộ thay thế danh sách.');
+    assert.equal(result.persistentProjectIsCurrent, true, 'Phải tìm lại đúng dự án hiện hành trước khi gắn logo đã tải.');
+    assert.equal(result.logo.url, 'https://firebasestorage.googleapis.com/logo-tokenized.jpg', 'Logo phải ưu tiên URL Firebase có quyền truy cập lâu dài hơn preview tạm.');
+    assert.equal(result.logoUrl, 'https://firebasestorage.googleapis.com/logo-tokenized.jpg', 'Sidebar phải nhận URL logo đã lưu ổn định.');
+    assert.equal(Object.hasOwn(result.logo, 'dataUrl'), false, 'Không được nhúng preview base64 trùng lặp vào dữ liệu dự án.');
+}
+
 function testProjectActivityLogTabBehavior() {
     const sync = readUtf8('assets/js/firebase-sync.js');
     includes(sync, 'loadProjectWorkItemActivityEvents', 'Cloud Store phải có luồng đọc nhật ký đầu việc theo dự án.');
@@ -4033,6 +4064,7 @@ async function testIndustrialZoneCatalogSelectionBehavior() {
 async function run() {
     testContracts();
     testProjectImageFileControlBehavior();
+    testProjectImagePersistenceBehavior();
     testRoadmapMindmapRemovesRedundantRootCard();
     testProjectionBehavior();
     testConfigurableProjectWorkflowBehavior();
