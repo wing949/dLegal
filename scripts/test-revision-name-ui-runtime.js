@@ -18,17 +18,30 @@ async function testGovernanceSaveAllDoesNotCreateUnwantedRevision() {
   const captureSource = sliceFunction(source, "function captureDrafts()", "function reasonFor(action)");
   const saveAllSource = sliceFunction(source, "async function saveAll()", "async function uploadAssets(kind)");
   const calls = [];
+  const parentWorkItem = {
+    id: "cp1_item_parent",
+    key: "parent",
+    parentId: "",
+    title: "Đầu việc cha",
+    legalBasis: "",
+    completionRequirement: "",
+    templateRef: "",
+    assetIds: [],
+    context: "both",
+    order: 1,
+    active: true,
+  };
   const workItem = {
     id: "cp1_item_1",
     key: "irc",
-    parentId: "",
+    parentId: parentWorkItem.id,
     title: "IRC",
     legalBasis: "Nghị định mẫu",
     completionRequirement: "Có kết quả chấp thuận",
     templateRef: "templates/irc.docx",
     assetIds: ["asset_1"],
     context: "both",
-    order: 1,
+    order: 2,
     active: true,
   };
   const roadmapNode = {
@@ -39,7 +52,7 @@ async function testGovernanceSaveAllDoesNotCreateUnwantedRevision() {
     description: "",
     legalBasis: "",
     assetIds: [],
-    workItems: [workItem],
+    workItems: [parentWorkItem, workItem],
     order: 1,
     active: true,
   };
@@ -66,25 +79,26 @@ async function testGovernanceSaveAllDoesNotCreateUnwantedRevision() {
   const tabRow = {
     querySelector() { return null; },
   };
-  const workItemRow = {
+  const createWorkItemRow = item => ({
     dataset: {
-      roadmapWorkItemId: workItem.id,
-      roadmapWorkItemKey: workItem.key,
-      roadmapWorkItemLegalBasis: workItem.legalBasis,
-      roadmapWorkItemContext: workItem.context,
-      roadmapWorkItemAssetIds: JSON.stringify(workItem.assetIds),
+      roadmapWorkItemId: item.id,
+      roadmapWorkItemKey: item.key,
+      roadmapWorkItemLegalBasis: item.legalBasis,
+      roadmapWorkItemContext: item.context,
+      roadmapWorkItemAssetIds: JSON.stringify(item.assetIds),
     },
     querySelector(selector) {
-      if (selector.includes('field="title"')) return { value: workItem.title };
-      if (selector.includes('field="active"')) return { checked: true };
+      if (selector.includes('field="title"')) return { value: item.title };
+      if (selector.includes('field="active"')) return { checked: item.active };
       return null;
     },
-  };
+  });
+  const workItemRows = [createWorkItemRow(parentWorkItem), createWorkItemRow(workItem)];
   const target = {
     querySelectorAll(selector) {
       if (selector === "[data-governance-reason]") return [revisionNameInput];
       if (selector === ".admin-roadmap-step-tab-row") return [tabRow];
-      if (selector === 'tr[data-roadmap-work-item="true"]') return [workItemRow];
+      if (selector === 'tr[data-roadmap-work-item="true"]') return workItemRows;
       return [];
     },
     querySelector(selector) {
@@ -104,7 +118,10 @@ async function testGovernanceSaveAllDoesNotCreateUnwantedRevision() {
       return state.roadmapRevisions.find(item => Number(item.revision) === Number(revision))
         || (Number(state.overview.roadmap.revision) === Number(revision) ? state.overview.roadmap : null);
     },
-    roadmapWorkItemsForNode(node) { return node?.workItems || []; },
+    roadmapWorkItemsForNode(node) {
+      if (Array.isArray(node?.workItems) && node.workItems.length) return node.workItems;
+      return [parentWorkItem];
+    },
     byId() { return null; },
     client() {
       return {
@@ -127,10 +144,18 @@ async function testGovernanceSaveAllDoesNotCreateUnwantedRevision() {
 
   context.captureDrafts();
   assert.equal(Object.hasOwn(state.reasons, "save-roadmap"), false, "Tên không đổi không được đánh dấu roadmap là dirty.");
-  assert.equal(state.drafts.roadmap.nodes[0].workItems[0].completionRequirement, workItem.completionRequirement);
-  assert.equal(state.drafts.roadmap.nodes[0].workItems[0].templateRef, workItem.templateRef);
-  assert.equal(state.drafts.roadmap.nodes[0].workItems[0].parentId, workItem.parentId);
+  assert.equal(state.drafts.roadmap.nodes[0].workItems[1].completionRequirement, workItem.completionRequirement);
+  assert.equal(state.drafts.roadmap.nodes[0].workItems[1].templateRef, workItem.templateRef);
+  assert.equal(state.drafts.roadmap.nodes[0].workItems[1].parentId, parentWorkItem.id);
   assert.equal(context.roadmapNodesFingerprint(state.drafts.roadmap.nodes), context.roadmapNodesFingerprint(state.overview.roadmap.nodes));
+
+  const legacyNode = { ...roadmapNode, id: "legacy", code: "CP0", workItems: [] };
+  const renderedLegacyNode = { ...legacyNode, workItems: [parentWorkItem] };
+  assert.equal(
+    context.roadmapNodesFingerprint([legacyNode]),
+    context.roadmapNodesFingerprint([renderedLegacyNode]),
+    "Revision 0 hoặc dữ liệu cũ không được bị xem là đã đổi chỉ vì UI dựng đầu việc mặc định.",
+  );
 
   state.reasons["save-notifications"] = "Điều chỉnh lịch cảnh báo.";
   await context.saveAll();

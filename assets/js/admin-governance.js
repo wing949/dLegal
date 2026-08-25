@@ -384,7 +384,7 @@
             description: String(node?.description || '').trim(),
             legalBasis: String(node?.legalBasis || '').trim(),
             assetIds: [...new Set((Array.isArray(node?.assetIds) ? node.assetIds : []).map(String))],
-            workItems: (Array.isArray(node?.workItems) ? node.workItems : []).map((item, itemIndex) => ({
+            workItems: roadmapWorkItemsForNode(node).map((item, itemIndex) => ({
                 id: String(item?.id || ''),
                 key: String(item?.key || '').trim(),
                 parentId: String(item?.parentId || ''),
