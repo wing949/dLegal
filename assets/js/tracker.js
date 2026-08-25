@@ -4685,15 +4685,23 @@ function buildTrackerGanttDependencyPath(link, timelineWidthPx = 1000) {
     const formatCoordinate = value => String(Number(Number(value).toFixed(4)));
     const isSourceFinish = ['FS', 'FF'].includes(link.type);
     const isTargetStart = ['FS', 'SS'].includes(link.type);
-    const sourceExitX = link.sourceX + (isSourceFinish ? exitOffsetX : -exitOffsetX);
-    const targetEntryX = link.targetX + (isTargetStart ? -exitOffsetX : exitOffsetX);
+    const bendX = link.sourceX + (isSourceFinish ? exitOffsetX : -exitOffsetX);
+    const targetDirection = isTargetStart ? 1 : -1;
+    const approachesTargetEdge = ((link.targetX - bendX) * targetDirection) > 0.00005;
     const pathParts = [
         `M ${formatCoordinate(link.sourceX)} ${formatCoordinate(link.sourceY)}`,
-        `H ${formatCoordinate(sourceExitX)}`,
-        `V ${formatCoordinate(link.targetY)}`
+        `H ${formatCoordinate(bendX)}`
     ];
-    if (Math.abs(sourceExitX - targetEntryX) > 0.00005) {
-        pathParts.push(`H ${formatCoordinate(targetEntryX)}`);
+    if (approachesTargetEdge) {
+        pathParts.push(`V ${formatCoordinate(link.targetY)}`);
+    } else {
+        const targetLaneY = link.targetY + (link.sourceY < link.targetY ? -(14 / 32) : (14 / 32));
+        const targetApproachX = link.targetX - (targetDirection * exitOffsetX);
+        pathParts.push(
+            `V ${formatCoordinate(targetLaneY)}`,
+            `H ${formatCoordinate(targetApproachX)}`,
+            `V ${formatCoordinate(link.targetY)}`
+        );
     }
     pathParts.push(`H ${formatCoordinate(link.targetX)}`);
     return pathParts.join(' ');
@@ -4704,15 +4712,10 @@ function buildTrackerGanttDependencyLinks(barModels, scheduleTasks, timelineWidt
     if (!links.length) return '';
     const paths = links.map(link => {
         const d = buildTrackerGanttDependencyPath(link, timelineWidthPx);
-        return `<path class="tracker-chart-gantt-link" data-dependency-type="${link.type}" data-source-x="${link.sourceX}" data-source-y="${link.sourceY}" data-target-x="${link.targetX}" data-target-y="${link.targetY}" d="${d}" marker-end="url(#trackerChartGanttArrow)"></path>`;
+        return `<path class="tracker-chart-gantt-link" data-dependency-type="${link.type}" data-source-x="${link.sourceX}" data-source-y="${link.sourceY}" data-target-x="${link.targetX}" data-target-y="${link.targetY}" d="${d}"></path>`;
     }).join('');
     return `
         <svg class="tracker-chart-gantt-links" data-timeline-width="${timelineWidthPx}" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <defs>
-                <marker id="trackerChartGanttArrow" viewBox="0 0 8 6" refX="7.5" refY="3" markerWidth="7.5" markerHeight="5.5" orient="auto">
-                    <path class="tracker-chart-gantt-arrow" d="M 0 0 L 8 3 L 0 6 z"></path>
-                </marker>
-            </defs>
             ${paths}
         </svg>
     `;
