@@ -141,6 +141,10 @@ for (const relativePath of cssFiles.filter(fileName => !fileName.endsWith('00-de
 
 const mobileCss = sources.get('assets/css/60-mobile.css');
 assert(
+    /\.step-duration-tooltip\s*\{[^}]*right\s*:\s*0\s*;[^}]*left\s*:\s*auto\s*;[^}]*max-width\s*:\s*min\(240px,\s*calc\(100vw\s*-\s*var\(--space-4\)\s*\*\s*2\)\)\s*;[^}]*transform\s*:\s*none\s*;/s.test(mobileCss),
+    '60-mobile.css: tooltip thời lượng phải mở vào trong màn hình để không gây tràn ngang ở 360px.'
+);
+assert(
     /#tabLibrary\s+\.library-mobile-doc-meta-row\.dates\s*\{[^}]*grid-template-columns\s*:\s*26px\s+minmax\(0,\s*1fr\)\s*;/s.test(mobileCss),
     '60-mobile.css: hàng ngày văn bản phải chỉ chừa cột icon để nội dung nằm sát trái.'
 );
