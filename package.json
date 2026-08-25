@@ -11,7 +11,7 @@
     "test:document-catalog": "node scripts/test-legal-document-catalog.js",
     "test:ai-library": "npm run test:document-catalog && npm run test:chat-api",
     "test:app-intelligence": "node scripts/test-app-intelligence.js",
-    "test:internal-data": "node scripts/test-internal-data-compatibility.js && node scripts/test-internal-statutory-guide.js && node scripts/test-investor-signature-document.js",
+    "test:internal-data": "node scripts/test-internal-data-compatibility.js && node scripts/test-internal-template-preview-parity.js && node scripts/test-internal-statutory-guide.js && node scripts/test-investor-signature-document.js",
     "test:internal-industrial-zones": "node scripts/test-internal-industrial-zones-ui.js",
     "test:ui-design": "node scripts/test-ui-design-system.js",
     "test:ui-state": "node scripts/test-ui-state.js && node scripts/test-tracker-deep-linking.js",
