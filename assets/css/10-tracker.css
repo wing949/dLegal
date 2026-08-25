@@ -3430,8 +3430,8 @@
             fill: none;
             stroke: color-mix(in srgb, var(--accent-blue) 78%, var(--panel-border));
             stroke-width: 1.25;
-            stroke-linecap: round;
-            stroke-linejoin: round;
+            stroke-linecap: butt;
+            stroke-linejoin: miter;
             vector-effect: non-scaling-stroke;
         }
 

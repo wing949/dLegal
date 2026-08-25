@@ -92,6 +92,8 @@ function testContracts() {
     assert.match(ganttLinksRule, /pointer-events:\s*none\s*;/, 'Đường nối Gantt không được chặn thao tác trên thanh tiến độ');
     assert.match(ganttLinksRule, /z-index:\s*3\s*;/, 'Đường nối Gantt phải nằm trên lưới thời gian');
     assert.match(ganttLinkRule, /vector-effect:\s*non-scaling-stroke\s*;/, 'Độ dày đường nối phải ổn định khi timeline co giãn');
+    assert.match(ganttLinkRule, /stroke-linecap:\s*butt\s*;/, 'Đường nối Gantt dạng bậc phải có đầu nét vuông');
+    assert.match(ganttLinkRule, /stroke-linejoin:\s*miter\s*;/, 'Đường nối Gantt dạng bậc phải có góc vuông');
     assert.doesNotMatch(ganttBarRowRule, /z-index\s*:/, 'Hàng Gantt không được tạo stacking context khiến đường nối phủ lên thanh');
     assert.match(ganttBarRule, /z-index:\s*4\s*;/, 'Thanh Gantt và nhãn phải nằm trên đường nối phụ thuộc');
     assert.match(tracker, /<svg class="tracker-chart-gantt-links"[^>]*aria-hidden="true"[^>]*focusable="false"/, 'Lớp đường nối trang trí phải được loại khỏi cây trợ năng và thứ tự focus');
@@ -1516,9 +1518,32 @@ function testDashboardGanttDependencyLinksBehavior() {
     }, 3000)`, context);
     includes(
         backwardFsMarkup,
-        'd="M 60 0.5 H 60.4 V 1.5 H 30"',
-        'Liên kết FS chạy ngược phải giữ đuôi 12px và không tạo đoạn ngang lặp lại'
+        'd="M 60 0.5 H 60.4 V 1.0625 H 29.6 V 1.5 H 30"',
+        'Liên kết FS chạy ngược phải đi qua làn trống rồi vào đúng mép bắt đầu của thanh đích'
     );
+
+    const routeMatrix = JSON.parse(vm.runInContext(`JSON.stringify([
+        { type: 'FS', sourceX: 30, sourceY: 0.5, targetX: 40, targetY: 1.5 },
+        { type: 'SS', sourceX: 40, sourceY: 0.5, targetX: 30, targetY: 1.5 },
+        { type: 'FF', sourceX: 30, sourceY: 0.5, targetX: 50, targetY: 1.5 },
+        { type: 'SF', sourceX: 10, sourceY: 0.5, targetX: 50, targetY: 1.5 },
+        { type: 'FS', sourceX: 60, sourceY: 0.5, targetX: 30, targetY: 1.5 },
+        { type: 'SS', sourceX: 10, sourceY: 0.5, targetX: 40, targetY: 1.5 },
+        { type: 'FF', sourceX: 60, sourceY: 0.5, targetX: 40, targetY: 1.5 },
+        { type: 'SF', sourceX: 40, sourceY: 0.5, targetX: 30, targetY: 1.5 },
+        { type: 'SS', sourceX: 40, sourceY: 1.5, targetX: 30, targetY: 0.5 }
+    ].map(link => buildTrackerGanttDependencyPath(link, 3000)))`, context));
+    assert.deepEqual(routeMatrix, [
+        'M 30 0.5 H 30.4 V 1.5 H 40',
+        'M 40 0.5 H 39.6 V 1.0625 H 29.6 V 1.5 H 30',
+        'M 30 0.5 H 30.4 V 1.0625 H 50.4 V 1.5 H 50',
+        'M 10 0.5 H 9.6 V 1.0625 H 50.4 V 1.5 H 50',
+        'M 60 0.5 H 60.4 V 1.0625 H 29.6 V 1.5 H 30',
+        'M 10 0.5 H 9.6 V 1.5 H 40',
+        'M 60 0.5 H 60.4 V 1.5 H 40',
+        'M 40 0.5 H 39.6 V 1.5 H 30',
+        'M 40 1.5 H 39.6 V 0.9375 H 29.6 V 0.5 H 30'
+    ], 'FS/SS/FF/SF phải đi vào đúng mép đích ở cả hướng thuận, hướng ngược và liên kết đi lên');
 
     const stretchedTimelinePath = vm.runInContext(`(() => {
         const path = {

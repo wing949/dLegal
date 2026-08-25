@@ -4684,13 +4684,27 @@ function buildTrackerGanttDependencyPath(link, timelineWidthPx = 1000) {
     const exitOffsetX = (12 / timelineWidth) * 100;
     const formatCoordinate = value => String(Number(Number(value).toFixed(4)));
     const isSourceFinish = ['FS', 'FF'].includes(link.type);
+    const isTargetStart = ['FS', 'SS'].includes(link.type);
     const bendX = link.sourceX + (isSourceFinish ? exitOffsetX : -exitOffsetX);
-    return [
+    const targetDirection = isTargetStart ? 1 : -1;
+    const approachesTargetEdge = ((link.targetX - bendX) * targetDirection) > 0.00005;
+    const pathParts = [
         `M ${formatCoordinate(link.sourceX)} ${formatCoordinate(link.sourceY)}`,
-        `H ${formatCoordinate(bendX)}`,
-        `V ${formatCoordinate(link.targetY)}`,
-        `H ${formatCoordinate(link.targetX)}`
-    ].join(' ');
+        `H ${formatCoordinate(bendX)}`
+    ];
+    if (approachesTargetEdge) {
+        pathParts.push(`V ${formatCoordinate(link.targetY)}`);
+    } else {
+        const targetLaneY = link.targetY + (link.sourceY < link.targetY ? -(14 / 32) : (14 / 32));
+        const targetApproachX = link.targetX - (targetDirection * exitOffsetX);
+        pathParts.push(
+            `V ${formatCoordinate(targetLaneY)}`,
+            `H ${formatCoordinate(targetApproachX)}`,
+            `V ${formatCoordinate(link.targetY)}`
+        );
+    }
+    pathParts.push(`H ${formatCoordinate(link.targetX)}`);
+    return pathParts.join(' ');
 }
 
 function buildTrackerGanttDependencyLinks(barModels, scheduleTasks, timelineWidthPx = 1000) {
