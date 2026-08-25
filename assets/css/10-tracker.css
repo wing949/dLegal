@@ -6662,8 +6662,8 @@
                 display: none;
             }
         }
-/* Lịch sử kế hoạch cấp dự án. Bảng vẫn đọc được khi có nhiều lần điều chỉnh. */
-.project-schedule-panel { background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: var(--radius-control); padding: 12px 16px; margin-top: 12px; }
+/* So sánh Kế hoạch gốc với Revision mới nhất của dự án. */
+.project-schedule-panel { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: var(--radius-control); padding: 12px 16px; margin-top: 12px; }
 .project-schedule-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .project-schedule-head h3 { margin: 0; font-size: var(--font-size-md); }
 .project-schedule-head p { margin: 4px 0 0; font-size: var(--font-size-sm); color: var(--text-secondary); }
@@ -6672,6 +6672,7 @@
 .project-schedule-tools { display: flex; flex: 0 0 auto; align-items: center; justify-content: flex-end; gap: 8px; }
 .project-schedule-tools button[disabled] { opacity: .5; cursor: not-allowed; }
 .plan-summary { display: grid; grid-template-columns: 170px minmax(220px, 1fr) minmax(320px, 2fr); gap: 8px; margin-bottom: 10px; }
+.plan-summary.plan-summary--baseline-only { grid-template-columns: minmax(170px, 300px); }
 .plan-summary > div { min-width: 0; padding: 8px 10px; border: 1px solid var(--panel-border); border-radius: var(--radius-control); }
 .plan-summary span { display: block; color: var(--text-secondary); font-size: var(--font-size-label); font-weight: var(--font-weight-bold); text-transform: uppercase; }
 .plan-summary strong { display: block; margin-top: 3px; font-size: var(--font-size-sm); }
@@ -6691,30 +6692,256 @@
 .plan-proposal-changes li { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(220px, 2fr); gap: 8px; color: var(--text-secondary); font-size: var(--font-size-xs); }
 .plan-proposal-changes span { min-width: 0; }
 .plan-proposal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.plan-history-scroll { overflow: auto; max-height: 460px; border: 1px solid var(--panel-border); border-radius: var(--radius-control); }
-.plan-history-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--font-size-sm); }
-.plan-history-table th, .plan-history-table td { min-width: 156px; padding: 9px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--panel-border); background: var(--panel-bg); }
-.plan-history-table thead th { position: sticky; top: 0; z-index: 3; font-size: var(--font-size-label); color: var(--text-secondary); text-transform: uppercase; background: color-mix(in srgb, var(--panel-bg) 96%, white 4%); }
-.plan-history-table th:first-child, .plan-history-table tbody th { position: sticky; left: 0; z-index: 2; min-width: 230px; max-width: 230px; white-space: normal; box-shadow: 2px 0 5px rgba(0,0,0,.08); }
-.plan-history-table thead th:first-child { z-index: 5; }
-.plan-history-table th:last-child, .plan-history-table td:last-child { position: sticky; right: 0; z-index: 2; min-width: 180px; box-shadow: -2px 0 5px rgba(0,0,0,.08); }
-.plan-history-table thead th:last-child { z-index: 5; }
-.plan-history-table tbody th small, .plan-history-table thead small, .plan-actual-cell small { display: block; margin-top: 3px; color: var(--text-secondary); font-size: var(--font-size-label); font-weight: var(--font-weight-medium); text-transform: none; }
 .plan-clear-actual { display: block; margin-top: 5px; padding: 0; border: 0; background: transparent; color: var(--accent-red); font-size: var(--font-size-label); cursor: pointer; }
 .schedule-error { color: var(--accent-red); }
+
+.plan-comparison-gantt-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow: auto;
+    box-sizing: border-box;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background: var(--panel-bg);
+}
+
+.plan-comparison-gantt-scroll:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-outline-offset);
+}
+
+.plan-comparison-gantt {
+    min-width: 960px;
+}
+
+.plan-comparison-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-4);
+    min-height: var(--control-height-sm);
+    padding: var(--space-1) var(--space-3);
+    border-bottom: 1px solid var(--panel-border);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.plan-comparison-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.plan-comparison-legend-bar {
+    width: 22px;
+    height: 8px;
+    flex: 0 0 auto;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+}
+
+.plan-comparison-legend-bar.is-baseline {
+    background: color-mix(in srgb, var(--text-secondary) 42%, var(--panel-bg));
+}
+
+.plan-comparison-legend-bar.is-revision {
+    background: color-mix(in srgb, var(--accent-blue) 78%, var(--panel-bg));
+}
+
+.plan-comparison-axis {
+    display: grid;
+    grid-template-columns: minmax(180px, 210px) 108px minmax(420px, 1fr) 160px;
+    align-items: stretch;
+    min-height: var(--control-height-sm);
+    border-bottom: 1px solid var(--panel-border);
+    background: color-mix(in srgb, var(--panel-bg) 96%, var(--accent-blue) 4%);
+    color: var(--text-secondary);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+}
+
+.plan-comparison-axis > span,
+.plan-comparison-axis > div {
+    display: flex;
+    align-items: center;
+    padding: 0 var(--space-2);
+    border-right: 1px solid var(--panel-border);
+}
+
+.plan-comparison-axis > div {
+    position: relative;
+    padding: 0;
+    overflow: hidden;
+}
+
+.plan-comparison-axis > div > span {
+    position: absolute;
+    inset-block: 0;
+    left: var(--plan-month-left);
+    width: var(--plan-month-width);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid var(--panel-border);
+    white-space: nowrap;
+}
+
+.plan-comparison-task {
+    display: grid;
+    grid-template-columns: minmax(180px, 210px) minmax(0, 1fr);
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.plan-comparison-task:last-child {
+    border-bottom: 0;
+}
+
+.plan-comparison-task-name {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2);
+    border-right: 1px solid var(--panel-border);
+}
+
+.plan-comparison-task-name > span {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 auto;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--accent-blue) 12%, var(--panel-bg));
+    color: var(--accent-blue);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+}
+
+.plan-comparison-task-name > div {
+    min-width: 0;
+}
+
+.plan-comparison-task-name strong,
+.plan-comparison-task-name small {
+    display: block;
+}
+
+.plan-comparison-task-name strong {
+    overflow-wrap: anywhere;
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-heading);
+}
+
+.plan-comparison-task-name small {
+    margin-top: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--font-size-label);
+}
+
+.plan-comparison-change {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+    padding: 2px 7px;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-pill);
+    color: var(--text-secondary);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-semibold);
+}
+
+.plan-comparison-change.is-changed {
+    border-color: color-mix(in srgb, var(--accent-orange) 40%, var(--panel-border));
+    color: var(--accent-orange);
+}
+
+.plan-comparison-row {
+    display: grid;
+    grid-template-columns: 108px minmax(420px, 1fr) 160px;
+    align-items: center;
+    min-height: 38px;
+    border-bottom: 1px dashed var(--panel-border);
+}
+
+.plan-comparison-row:last-child {
+    border-bottom: 0;
+}
+
+.plan-comparison-row-label,
+.plan-comparison-dates {
+    min-width: 0;
+    padding: 0 var(--space-2);
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.plan-comparison-row-label {
+    font-weight: var(--font-weight-semibold);
+}
+
+.plan-comparison-track {
+    position: relative;
+    height: 28px;
+    overflow: hidden;
+    border-inline: 1px solid var(--panel-border);
+    background-color: color-mix(in srgb, var(--panel-bg) 96%, var(--text-secondary) 4%);
+    background-image: linear-gradient(to right, var(--panel-border) 1px, transparent 1px);
+    background-size: calc(100% / var(--plan-comparison-divisions, 12)) 100%;
+}
+
+.plan-comparison-bar {
+    position: absolute;
+    top: var(--space-1);
+    bottom: var(--space-1);
+    left: var(--plan-bar-left);
+    width: var(--plan-bar-width);
+    min-width: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-1);
+    overflow: hidden;
+    border: 1px solid var(--text-secondary);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--text-secondary) 42%, var(--panel-bg));
+    color: var(--text-primary);
+    box-sizing: border-box;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-bold);
+    white-space: nowrap;
+}
+
+.plan-comparison-row--revision .plan-comparison-bar {
+    border-color: var(--accent-blue);
+    background: color-mix(in srgb, var(--accent-blue) 78%, var(--panel-bg));
+}
+
+.plan-comparison-bar > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.plan-comparison-missing {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
+    font-size: var(--font-size-label);
+}
+
 @media (max-width: 760px) {
     .project-schedule-head { align-items: stretch; flex-direction: column; }
     .project-schedule-tools { flex-wrap: wrap; justify-content: flex-start; }
     .plan-summary { grid-template-columns: 1fr; }
     .plan-proposal-changes li { grid-template-columns: 1fr; gap: 2px; }
-    .plan-history-scroll {
-        max-height: none;
-        overflow-x: auto;
-        overflow-y: visible;
-        border: 1px solid var(--panel-border);
-        border-radius: var(--radius-control);
-        -webkit-overflow-scrolling: touch;
-    }
 }
 
 /* Lịch sử kế hoạch và Kết quả dùng chung một section; Kết quả luôn là tab đầu tiên. */

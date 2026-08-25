@@ -2667,4 +2667,21 @@
         max-width: min(240px, calc(100vw - var(--space-4) * 2));
         transform: none;
     }
+
+    .plan-comparison-gantt {
+        min-width: 820px;
+    }
+
+    .plan-comparison-axis {
+        grid-template-columns: 170px 96px minmax(380px, 1fr) 148px;
+    }
+
+    .plan-comparison-task {
+        grid-template-columns: 170px minmax(0, 1fr);
+    }
+
+    .plan-comparison-row {
+        grid-template-columns: 96px minmax(380px, 1fr) 148px;
+        min-height: var(--control-height-touch);
+    }
 }
