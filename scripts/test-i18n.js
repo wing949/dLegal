@@ -212,7 +212,7 @@ assert.match(tracker, /dashboard[.]compactStep/, "Tên thủ tục rút gọn tr
 const admin = fs.readFileSync("admin-users.html", "utf8");
 assert.match(admin, /i18n-governance-catalog[.]js/, "Quản trị phải tải catalog governance tách riêng.");
 assert.match(admin, /i18n-admin-catalog[.]js[?]v=20260825-02/, "Quản trị phải tải bản mới của catalog riêng cho giao diện người dùng.");
-assert.match(admin, /admin-users-entry[.]mjs[?]v=20260825-03/, "Quản trị phải làm mới module entry khi thay đổi module con.");
+assert.match(admin, /admin-users-entry[.]mjs[?]v=20260825-04/, "Quản trị phải làm mới module entry khi thay đổi module con.");
 assert.match(adminCatalogSource, /admin[.]schedule[.]column[.]duration/, "Catalog Admin phải dịch tiêu đề cột Mẫu tiến độ.");
 assert.match(adminCatalogSource, /admin[.]schedule[.]dragHint/, "Catalog Admin phải dịch hướng dẫn kéo Gantt.");
 for (const key of [
