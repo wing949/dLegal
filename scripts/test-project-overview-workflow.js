@@ -83,7 +83,7 @@ function testContracts() {
     const tracker = sources['assets/js/tracker.js'];
     const trackerCss = sources['assets/css/10-tracker.css'];
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
-    includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
+    includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks, ganttDayCount * ganttCellWidth)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án theo đúng chiều rộng timeline');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
     const ganttLinksRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-links');
     const ganttLinkRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-link');
@@ -1477,6 +1477,66 @@ function testDashboardGanttDependencyLinksBehavior() {
         vm.runInContext(`buildTrackerGanttDependencyLinks([{ stepId: '1', left: 10, width: 20 }], null)`, context),
         '',
         'Dự án cũ chưa có snapshot tiến độ không được sinh đường nối giả'
+    );
+
+    const alignedSsMarkup = vm.runInContext(`buildTrackerGanttDependencyLinks([
+        { stepId: '1', left: 10, width: 20 },
+        { stepId: '2', left: 10, width: 12 }
+    ], {
+        1: { dependencies: [] },
+        2: { dependencies: [{ predecessorId: '1', type: 'SS' }] }
+    }, 3000)`, context);
+    includes(
+        alignedSsMarkup,
+        'd="M 10 0.5 H 9.6 V 1.5 H 10"',
+        'Liên kết SS cùng mốc phải giữ mũi tên ngang vào giữa thanh và chỉ dùng đuôi 12px cố định'
+    );
+    assert.equal(
+        alignedSsMarkup.includes('H 8.8'),
+        false,
+        'Liên kết SS cùng mốc không được tạo đuôi dài 1,2% theo chiều rộng timeline'
+    );
+    assert.equal(
+        alignedSsMarkup.includes('V 1.125'),
+        false,
+        'Gantt tổng quan không được dùng mũi tên dọc vì chiều cao hàng bị giới hạn'
+    );
+
+    const backwardFsMarkup = vm.runInContext(`buildTrackerGanttDependencyLinks([
+        { stepId: '1', left: 40, width: 20 },
+        { stepId: '2', left: 30, width: 12 }
+    ], {
+        1: { dependencies: [] },
+        2: { dependencies: [{ predecessorId: '1', type: 'FS' }] }
+    }, 3000)`, context);
+    includes(
+        backwardFsMarkup,
+        'd="M 60 0.5 H 60.4 V 1.5 H 29.6 H 30"',
+        'Liên kết FS chạy ngược phải giữ mũi tên ngang vào giữa thanh với hai đuôi 12px cố định'
+    );
+
+    const stretchedTimelinePath = vm.runInContext(`(() => {
+        const path = {
+            dataset: {
+                dependencyType: 'SS',
+                sourceX: '10',
+                sourceY: '0.5',
+                targetX: '10',
+                targetY: '1.5'
+            },
+            setAttribute(name, value) { this[name] = value; }
+        };
+        refreshTrackerGanttDependencyLinkGeometry({
+            dataset: { timelineWidth: '28' },
+            getBoundingClientRect: () => ({ width: 600 }),
+            querySelectorAll: () => [path]
+        });
+        return path.d;
+    })()`, context);
+    assert.equal(
+        stretchedTimelinePath,
+        'M 10 0.5 H 8 V 1.5 H 10',
+        'Timeline ngắn giãn đầy khung phải tính đuôi 12px theo chiều rộng hiển thị thực tế'
     );
 }
 
