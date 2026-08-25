@@ -83,7 +83,7 @@ function testContracts() {
     const tracker = sources['assets/js/tracker.js'];
     const trackerCss = sources['assets/css/10-tracker.css'];
     includes(trackerCss, '/* Sidebar and Gantt share the same content-height row. */', 'Sidebar must share the Gantt content-height row');
-    includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án');
+    includes(tracker, 'buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks, ganttDayCount * ganttCellWidth)', 'Gantt tổng quan phải vẽ đường nối từ dữ liệu phụ thuộc của dự án theo đúng chiều rộng timeline');
     includes(trackerCss, '.tracker-chart-gantt-links', 'Gantt tổng quan phải có lớp giao diện riêng cho đường nối phụ thuộc');
     const ganttLinksRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-links');
     const ganttLinkRule = getCssRuleBody(trackerCss, '.tracker-chart-gantt-link');
@@ -1477,6 +1477,37 @@ function testDashboardGanttDependencyLinksBehavior() {
         vm.runInContext(`buildTrackerGanttDependencyLinks([{ stepId: '1', left: 10, width: 20 }], null)`, context),
         '',
         'Dự án cũ chưa có snapshot tiến độ không được sinh đường nối giả'
+    );
+
+    const alignedSsMarkup = vm.runInContext(`buildTrackerGanttDependencyLinks([
+        { stepId: '1', left: 10, width: 20 },
+        { stepId: '2', left: 10, width: 12 }
+    ], {
+        1: { dependencies: [] },
+        2: { dependencies: [{ predecessorId: '1', type: 'SS' }] }
+    }, 3000)`, context);
+    includes(
+        alignedSsMarkup,
+        'd="M 10 0.5 H 10 V 1.125"',
+        'Liên kết SS cùng mốc phải đi thẳng theo trục dọc như Gantt trong Quản trị hệ thống'
+    );
+    assert.equal(
+        alignedSsMarkup.includes('H 8.8'),
+        false,
+        'Liên kết SS cùng mốc không được tạo đoạn vòng ngang thừa'
+    );
+
+    const backwardFsMarkup = vm.runInContext(`buildTrackerGanttDependencyLinks([
+        { stepId: '1', left: 40, width: 20 },
+        { stepId: '2', left: 30, width: 12 }
+    ], {
+        1: { dependencies: [] },
+        2: { dependencies: [{ predecessorId: '1', type: 'FS' }] }
+    }, 3000)`, context);
+    includes(
+        backwardFsMarkup,
+        'd="M 60 0.5 H 60.4 V 0.9375 H 30 V 1.125"',
+        'Liên kết FS chạy ngược chỉ được vòng ra 12px cố định như Gantt trong Quản trị hệ thống'
     );
 }
 

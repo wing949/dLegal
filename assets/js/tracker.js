@@ -4678,13 +4678,26 @@ function buildTrackerGanttDependencyLinkModels(barModels, scheduleTasks) {
     });
 }
 
-function buildTrackerGanttDependencyLinks(barModels, scheduleTasks) {
+function buildTrackerGanttDependencyLinks(barModels, scheduleTasks, timelineWidthPx = 1000) {
     const links = buildTrackerGanttDependencyLinkModels(barModels, scheduleTasks);
     if (!links.length) return '';
+    const timelineWidth = Math.max(1, Number(timelineWidthPx) || 1000);
+    const exitOffsetX = (12 / timelineWidth) * 100;
+    const targetOffsetY = 12 / 32;
+    const bendOffsetY = 6 / 32;
+    const formatCoordinate = value => String(Number(Number(value).toFixed(4)));
     const paths = links.map(link => {
-        const sourceExitX = link.sourceX + (['FS', 'FF'].includes(link.type) ? 1.2 : -1.2);
-        const targetEntryX = link.targetX + (['FS', 'SS'].includes(link.type) ? -1.2 : 1.2);
-        const d = `M ${link.sourceX} ${link.sourceY} H ${sourceExitX} V ${link.targetY} H ${targetEntryX} H ${link.targetX}`;
+        const isSourceFinish = ['FS', 'FF'].includes(link.type);
+        const isPredecessorAbove = link.sourceY < link.targetY;
+        const targetY = link.targetY + (isPredecessorAbove ? -targetOffsetY : targetOffsetY);
+        let d;
+        if (isSourceFinish && link.sourceX > link.targetX) {
+            const sourceExitX = link.sourceX + exitOffsetX;
+            const bendY = targetY - (isPredecessorAbove ? bendOffsetY : -bendOffsetY);
+            d = `M ${formatCoordinate(link.sourceX)} ${formatCoordinate(link.sourceY)} H ${formatCoordinate(sourceExitX)} V ${formatCoordinate(bendY)} H ${formatCoordinate(link.targetX)} V ${formatCoordinate(targetY)}`;
+        } else {
+            d = `M ${formatCoordinate(link.sourceX)} ${formatCoordinate(link.sourceY)} H ${formatCoordinate(link.targetX)} V ${formatCoordinate(targetY)}`;
+        }
         return `<path class="tracker-chart-gantt-link" data-dependency-type="${link.type}" d="${d}" marker-end="url(#trackerChartGanttArrow)"></path>`;
     }).join('');
     return `
@@ -5171,7 +5184,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(getTrackerLifec
                                     <div class="tracker-chart-gantt-calendar-bg">
                                         ${ganttPeriods.map(period => `<span class="${getGanttPeriodClass(period)}" title="${escapeHtml(getHolidayName(period.start) || '')}"></span>`).join('')}
                                     </div>
-                                    ${buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks)}
+                                    ${buildTrackerGanttDependencyLinks(ganttBarModels, row.project.schedule?.tasks, ganttDayCount * ganttCellWidth)}
                                     ${ganttTodayVisible ? '<div class="tracker-chart-gantt-today-line" aria-hidden="true"></div>' : ''}
                                     ${ganttBarModels.map(({ cell, workingDays, left, width, fill }) => {
                 return `
