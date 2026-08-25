@@ -356,6 +356,47 @@
         place-content: center;
     }
 
+    .tracker-completed-project-matrix-section .tracker-section-head {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .app-container-tracker.tracker-sidebar-collapsed > .tracker-sidebar {
+        display: none;
+    }
+
+    .tracker-completed-add-project {
+        width: 100%;
+        min-height: var(--control-height-touch);
+    }
+
+    .tracker-completed-result-matrix th,
+    .tracker-completed-result-matrix td {
+        min-width: 200px;
+        width: 200px;
+    }
+
+    .tracker-completed-result-matrix .tracker-completed-code-column,
+    .tracker-completed-result-matrix .tracker-completed-code-cell {
+        min-width: 104px;
+        width: 104px;
+        max-width: 104px;
+    }
+
+    .tracker-completed-result-matrix .tracker-completed-project-column,
+    .tracker-completed-result-matrix .tracker-completed-project-cell {
+        min-width: 220px;
+        width: 220px;
+        max-width: 220px;
+        left: 104px;
+    }
+
+    .tracker-completed-result-action,
+    .tracker-completed-row-actions .btn-icon {
+        min-width: var(--control-height-touch);
+        min-height: var(--control-height-touch);
+    }
+
     .tracker-kpi-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
