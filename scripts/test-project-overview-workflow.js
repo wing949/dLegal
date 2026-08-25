@@ -235,7 +235,21 @@ function testContracts() {
     assert.equal(app.includes('risk-register.js'), false, 'Ứng dụng không được tải module Sổ đăng ký rủi ro đã loại bỏ');
     assert.equal(app.includes('80-risk-register.css'), false, 'Ứng dụng không được tải CSS Sổ đăng ký rủi ro đã loại bỏ');
     assert.equal(app.includes('internalRiskRegister'), false, 'Dữ liệu nội bộ không được giữ host Sổ đăng ký rủi ro');
-    includes(app, 'id="trackerDashboardScopeTabs"', 'Dashboard phải có bộ chuyển Tổng quan/Công việc của tôi');
+    includes(app, 'id="trackerDashboardScopeTabs"', 'Dashboard phải có bộ chuyển phạm vi dự án');
+    assert.match(
+        app,
+        /id="trackerPortfolioScopeTab"[\s\S]*?Dự án đang thực hiện[\s\S]*?id="trackerCompletedScopeTab"[\s\S]*?Dự án đã thực hiện[\s\S]*?id="trackerMyWorkScopeTab"[\s\S]*?Công việc của tôi/,
+        'Ba tab phải đúng tên và Dự án đã thực hiện phải nằm giữa hai tab còn lại.'
+    );
+    includes(core, "['portfolio', 'completed', 'mine'].includes(localStorage.getItem('tracker_dashboard_scope'))", 'Core phải khôi phục đủ ba phạm vi dashboard.');
+    includes(tracker, "trackerDashboardScope === 'completed'", 'Dashboard phải có trạng thái riêng cho Dự án đã thực hiện.');
+    includes(tracker, "if (scope === 'completed') return source.filter(isProjectArchived);", 'Tab Dự án đã thực hiện chỉ được lấy dự án đã lưu trữ.');
+    includes(tracker, "return source.filter(project => !isProjectArchived(project));", 'Tab Dự án đang thực hiện không được lẫn dự án lưu trữ.');
+    includes(tracker, 'function getProjectProcedureResultItemId(', 'Mỗi thủ tục phải có mã kết quả trực tiếp ổn định.');
+    includes(tracker, "openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(row.projectId)}, ${getInlineJavaScriptLiteral(row.resultItemId)})", 'Mọi thủ tục phải mở được hộp tải tệp hoặc gắn SharePoint.');
+    includes(tracker, "&& trackerDashboardScope === 'completed';", 'Tạo dự án tại tab đã thực hiện phải ghi nhận đúng vòng đời.');
+    includes(tracker, "const projectScope = isProjectArchived(proj) ? 'completed' : 'portfolio';", 'Mở chi tiết dự án đã thực hiện phải giữ đúng tab sau khi tải lại.');
+    includes(tracker, 'scope: projectScope,', 'Deep link chi tiết dự án phải lưu đúng phạm vi vòng đời.');
     includes(tracker, 'function getComplianceStepNavigationAttributes(project, cell)', 'Dashboard phải có điều hướng dùng chung từ ô tiến độ đến đúng bước thủ tục');
     includes(tracker, '<td class="tracker-chart-progress-cell ${getStepTone(cell)}" ${getComplianceStepNavigationAttributes(row.project, cell)}', 'Bảng tiến độ theo dự án phải mở được đúng bước từ ô phần trăm');
     includes(tracker, '<td class="${getHeatTone(cell)}" ${getComplianceStepNavigationAttributes(row.project, cell)}', 'Ma trận tiến độ phải mở được đúng dự án và bước từ ô phần trăm');
@@ -3452,6 +3466,14 @@ function testProjectResultPortfolioBehavior() {
                 subject: 'Văn bản nghiệm thu PCCC',
                 sharePointUrl: 'https://contoso.sharepoint.com/sites/project/fire-safety',
                 files: []
+            }, {
+                id: 'direct-only-archived-amendment',
+                projectId: String(project.id),
+                itemId: 'procedure-2-amendment_7',
+                stateRevision: 2,
+                subject: 'Kết quả đợt điều chỉnh đã xóa',
+                sharePointUrl: 'https://contoso.sharepoint.com/sites/project/archived-amendment',
+                files: []
             }]
         });
         return JSON.stringify({
@@ -3494,6 +3516,9 @@ function testProjectResultPortfolioBehavior() {
     includes(text, 'Chạy thử môi trường', 'Bảng Kết quả phải có đầu mục chạy thử môi trường.');
     includes(rendered.acceptanceHtml, 'Văn bản nghiệm thu PCCC', 'Hạng mục nghiệm thu phải hiển thị kết quả được tải trực tiếp.');
     includes(rendered.acceptanceHtml, 'Mở trên SharePoint', 'Kết quả nghiệm thu trực tiếp phải hiển thị Link SharePoint an toàn.');
+    includes(normalizeHtmlText(rendered.acceptanceHtml), 'Điều chỉnh 7 · Đã xóa khỏi quy trình', 'Kết quả trực tiếp của đợt đã xóa phải còn một dòng lịch sử để tra cứu.');
+    includes(rendered.acceptanceHtml, 'Kết quả đợt điều chỉnh đã xóa', 'Kết quả trực tiếp không có đầu việc nguồn không được biến mất khi xóa đợt thủ tục.');
+    includes(rendered.acceptanceHtml, "procedure-2-amendment_7", 'Dòng lịch sử trực tiếp phải giữ thao tác cập nhật theo đúng mã kết quả đã lưu.');
     assert.equal(rendered.html.includes('Không phải kết quả'), false, 'Section tổng hợp không được lẫn hồ sơ không phải Kết quả');
     assert.equal(rendered.openedSource, true, 'Mở nguồn kết quả của đợt hiện hành phải thành công');
     assert.deepEqual(rendered.opened, ['Dự án KCN 1', 2, 0, 'result-amendment']);
@@ -3593,6 +3618,14 @@ function testProjectAcceptanceResultDialogPresentationContract() {
     includes(tracker, "projectWorkflowText('file.chooseMultiple'", 'Nút chọn nhiều tệp phải lấy nhãn theo ngôn ngữ ứng dụng.');
     includes(tracker, "projectWorkflowText('file.noneChosen'", 'Trạng thái chưa chọn tệp phải lấy nhãn theo ngôn ngữ ứng dụng.');
     includes(tracker, 'syncProjectImageFileInputLabel(this)', 'Tên tệp đã chọn trong popup phải được cập nhật qua luồng file control dùng chung.');
+    const selectionGuard = tracker.indexOf('selectedFiles.length > 10');
+    const uploadStart = tracker.indexOf('Promise.all(selectedFiles.map');
+    assert.ok(selectionGuard >= 0 && uploadStart > selectionGuard, 'Phải chặn quá 10 tệp trước khi bắt đầu tải lên Firebase.');
+    includes(tracker, 'refreshProjectAcceptanceResults', 'Mở lại popup phải tải phiên bản kết quả trực tiếp mới nhất thay vì chỉ dùng cache đầu việc.');
+    includes(tracker, "'api/failed-precondition'", 'Xung đột Revision phải được nhận diện để tải lại phiên bản mới nhất trước khi thử lại.');
+    includes(tracker, 'acceptanceRequestToken', 'Các lần tải kết quả trực tiếp chồng nhau phải có token để phản hồi cũ không ghi đè Revision mới.');
+    includes(tracker, 'entry?.isAcceptance', 'Dòng lịch sử chỉ có kết quả đầu việc phải ẩn thao tác cập nhật trực tiếp không còn được backend hỗ trợ.');
+    includes(tracker, 'getProjectResultLogicalItemId(storedResult?.itemId)', 'Popup phải nhận diện cùng một lần thủ tục cho dữ liệu legacy original và initial.');
     assert.equal(tracker.includes('id="projectAcceptanceResultFiles" class="comment-modal-input" type="file"'), false, 'Popup không được để input file native lộ ra ngoài giao diện.');
     includes(trackerCss, '.project-acceptance-result-dialog', 'Popup Cập nhật kết quả phải có CSS giới hạn trong component sở hữu.');
     const acceptanceDialogRule = getCssRuleBody(trackerCss, '.comment-modal-box.project-acceptance-result-dialog');
@@ -3740,6 +3773,35 @@ async function testProjectResultPortfolioAsyncSafety() {
     assert.deepEqual(result.retriedDocumentIds, ['result-retried'], 'Retry response must replace only the current project cache');
     includes(result.syncErrorHtml, 'retryProjectResultPortfolio', 'A synchronous data reader failure must render the retry state instead of breaking the view');
     assert.equal(result.status, 'error', 'A synchronous data reader failure must transition the cache to an error state');
+}
+
+async function testProjectAcceptanceResultRequestOrdering() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const projectId = String(projects[0].id);
+        const pending = [];
+        window.dLegalCloudStore.loadProjectAcceptanceResults = () => new Promise(resolve => pending.push(resolve));
+        const first = refreshProjectAcceptanceResults(projectId);
+        const second = refreshProjectAcceptanceResults(projectId);
+        pending[1]([{ projectId, itemId: 'procedure-1-initial', stateRevision: 2, subject: 'Mới nhất' }]);
+        await second;
+        pending[0]([{ projectId, itemId: 'procedure-1-initial', stateRevision: 1, subject: 'Phản hồi cũ' }]);
+        await first;
+        const afterOverlappingLoads = getProjectAcceptanceResult(projectId, 'procedure-1-initial')?.subject;
+
+        const third = refreshProjectAcceptanceResults(projectId);
+        applyProjectAcceptanceResultLocally(projectId, 'procedure-1-initial', {
+            projectId, itemId: 'procedure-1-initial', stateRevision: 3, subject: 'Vừa lưu'
+        });
+        pending[2]([{ projectId, itemId: 'procedure-1-initial', stateRevision: 2, subject: 'Tải trước lúc lưu' }]);
+        await third;
+        return JSON.stringify({
+            afterOverlappingLoads,
+            afterSave: getProjectAcceptanceResult(projectId, 'procedure-1-initial')?.subject
+        });
+    })()`, context));
+    assert.equal(result.afterOverlappingLoads, 'Mới nhất', 'Phản hồi cũ không được ghi đè lần tải mới hơn.');
+    assert.equal(result.afterSave, 'Vừa lưu', 'Phản hồi đang chờ không được ghi đè kết quả vừa lưu cục bộ.');
 }
 
 async function testProjectActivityLogAsyncSafety() {
@@ -4450,6 +4512,7 @@ async function run() {
     testUpcomingDateAndIndustrialParkPresentationContract();
     testChartUpcomingDatePresentationContract();
     await testProjectResultPortfolioAsyncSafety();
+    await testProjectAcceptanceResultRequestOrdering();
     await testProjectActivityLogAsyncSafety();
     testProjectReportBehavior();
     testDashboardProgressCellNavigationBehavior();

@@ -7,8 +7,67 @@ const {
   ACCEPTANCE_RESULT_ITEM_IDS,
   acceptanceResultId,
   expectedAcceptanceResultStoragePath,
+  listProjectAcceptanceResults,
   normalizeAcceptanceResultInput,
+  saveProjectAcceptanceResult,
 } = require("../src/project-acceptance-results");
+
+class TestRef {
+  constructor(db, path) {
+    this.db = db;
+    this.path = path;
+  }
+
+  async get() {
+    return {
+      exists: this.db.docs.has(this.path),
+      data: () => this.db.docs.get(this.path),
+    };
+  }
+}
+
+class TestDb {
+  constructor({ outerProjects = [], transactionProjects = outerProjects, documents = {} } = {}) {
+    this.docs = new Map([["dlegal/app_state", { projects: outerProjects }], ...Object.entries(documents)]);
+    this.transactionProjects = transactionProjects;
+  }
+
+  doc(path) {
+    return new TestRef(this, path);
+  }
+
+  collection(name) {
+    return {
+      doc: id => new TestRef(this, `${name}/${id}`),
+    };
+  }
+
+  async runTransaction(worker) {
+    const writes = [];
+    const transaction = {
+      get: async ref => ({
+        exists: ref.path === "dlegal/app_state" ? true : this.docs.has(ref.path),
+        data: () => ref.path === "dlegal/app_state"
+          ? { projects: this.transactionProjects }
+          : this.docs.get(ref.path),
+      }),
+      set: (ref, data) => writes.push({ ref, data }),
+      delete: ref => writes.push({ ref, delete: true }),
+    };
+    const result = await worker(transaction);
+    writes.forEach(write => {
+      if (write.delete) this.docs.delete(write.ref.path);
+      else this.docs.set(write.ref.path, write.data);
+    });
+    return result;
+  }
+}
+
+const manager = {
+  uid: "owner-1",
+  role: "owner",
+  permissions: ["workspace.access", "project.update"],
+};
 
 test("acceptance result keeps exactly one direct result for each supported acceptance item", () => {
   assert.deepEqual(ACCEPTANCE_RESULT_ITEM_IDS, [
@@ -48,4 +107,173 @@ test("acceptance result rejects unsupported items and arbitrary storage paths", 
     subject: "Không hợp lệ",
     files: [{ id: "file-01", storagePath: "private/projects/D2503/work-items/forged" }],
   }));
+});
+
+test("procedure result accepts a stable procedure and iteration item id", () => {
+  const normalized = normalizeAcceptanceResultInput({
+    projectId: "D2503",
+    itemId: "procedure-5-amendment_2",
+    expectedStateRevision: 0,
+    subject: "Kết quả thủ tục điều chỉnh lần 2",
+    sharePointUrl: "https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/result.pdf",
+    files: [],
+  });
+  assert.equal(normalized.itemId, "procedure-5-amendment_2");
+  const canonicalBase = normalizeAcceptanceResultInput({
+    projectId: "D2503",
+    itemId: "procedure-5-original",
+    expectedStateRevision: 0,
+    subject: "Kết quả thủ tục gốc",
+    sharePointUrl: "https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/base.pdf",
+    files: [],
+  });
+  assert.equal(canonicalBase.itemId, "procedure-5-initial", "Ghi mới phải dùng một ID canonical cho lần thủ tục gốc.");
+  assert.equal(
+    acceptanceResultId(normalized.projectId, normalized.itemId),
+    "D2503__procedure-5-amendment_2",
+  );
+  assert.throws(() => normalizeAcceptanceResultInput({
+    projectId: "D2503",
+    itemId: "procedure-5-script",
+    expectedStateRevision: 0,
+    subject: "Sai mã",
+    sharePointUrl: "https://dacvn.sharepoint.com/sites/DLegal/result.pdf",
+    files: [],
+  }));
+});
+
+test("procedure result cannot be created for a step or iteration absent from the retained project", async () => {
+  const db = new TestDb({
+    outerProjects: [{ id: "D2503", workflowStepIds: [1], step_1_iterations: ["initial"] }],
+  });
+  await assert.rejects(() => saveProjectAcceptanceResult({
+    db,
+    actor: manager,
+    input: {
+      projectId: "D2503",
+      itemId: "procedure-2-amendment_99",
+      expectedStateRevision: 0,
+      subject: "Kết quả không có thủ tục nguồn",
+      sharePointUrl: "https://dacvn.sharepoint.com/sites/DLegal/invalid",
+      files: [],
+    },
+  }), /không còn tồn tại|không thuộc dự án|không hợp lệ/i);
+});
+
+test("procedure result save rechecks project retention inside the write transaction", async () => {
+  const db = new TestDb({
+    outerProjects: [{ id: "D2503", workflowStepIds: [1] }],
+    transactionProjects: [],
+  });
+  await assert.rejects(() => saveProjectAcceptanceResult({
+    db,
+    actor: manager,
+    input: {
+      projectId: "D2503",
+      itemId: "procedure-1-initial",
+      expectedStateRevision: 0,
+      subject: "Kết quả IRC",
+      sharePointUrl: "https://dacvn.sharepoint.com/sites/DLegal/irc",
+      files: [],
+    },
+  }), /không còn tồn tại/i);
+});
+
+test("legacy original result migrates transactionally to the canonical initial slot", async () => {
+  const legacyPath = "dlegal_project_acceptance_results/D2503__procedure-1-original";
+  const canonicalPath = "dlegal_project_acceptance_results/D2503__procedure-1-initial";
+  const legacyFile = {
+    id: "legacy-file",
+    name: "irc-cu.pdf",
+    contentType: "application/pdf",
+    size: 128,
+    storagePath: "private/projects/D2503/acceptance-results/procedure-1-original/legacy-file",
+    uploadedAt: "2026-08-20T08:00:00.000Z",
+    uploaderUid: "owner-1",
+    generation: "123",
+    md5Hash: `${"A".repeat(22)}==`,
+  };
+  const db = new TestDb({
+    outerProjects: [{ id: "D2503", workflowStepIds: [2] }],
+    documents: {
+      [legacyPath]: {
+        id: "D2503__procedure-1-original",
+        projectId: "D2503",
+        itemId: "procedure-1-original",
+        stateRevision: 4,
+        subject: "Kết quả IRC cũ",
+        sharePointUrl: "",
+        files: [legacyFile],
+      },
+    },
+  });
+  const saved = await saveProjectAcceptanceResult({
+    db,
+    actor: manager,
+    input: {
+      projectId: "D2503",
+      itemId: "procedure-1-original",
+      expectedStateRevision: 4,
+      subject: "Kết quả IRC đã cập nhật",
+      sharePointUrl: "",
+      files: [legacyFile],
+    },
+  });
+  assert.equal(saved.result.itemId, "procedure-1-initial");
+  assert.equal(saved.result.stateRevision, 5);
+  assert.equal(saved.result.files[0].storagePath, legacyFile.storagePath);
+  assert.equal(db.docs.has(legacyPath), false);
+  assert.equal(db.docs.get(canonicalPath).itemId, "procedure-1-initial");
+});
+
+test("archived projects can still list stored procedure results", async () => {
+  const storedResult = {
+    id: "D2503__procedure-1-initial",
+    projectId: "D2503",
+    itemId: "procedure-1-initial",
+    stateRevision: 1,
+    subject: "Kết quả IRC",
+    sharePointUrl: "https://dacvn.sharepoint.com/sites/DLegal/irc.pdf",
+    files: [],
+  };
+  const duplicateLegacyResult = {
+    ...storedResult,
+    id: "D2503__procedure-1-original",
+    itemId: "procedure-1-original",
+    stateRevision: 9,
+    subject: "Kết quả legacy trùng lần gốc",
+  };
+  const db = {
+    doc(path) {
+      assert.equal(path, "dlegal/app_state");
+      return {
+        async get() {
+          return {
+            exists: true,
+            data: () => ({ projects: [{ id: "D2503", lifecycleStatus: "archived" }] }),
+          };
+        },
+      };
+    },
+    collection(name) {
+      assert.equal(name, "dlegal_project_acceptance_results");
+      return {
+        where(field, operator, value) {
+          assert.deepEqual([field, operator, value], ["projectId", "==", "D2503"]);
+          return {
+            async get() {
+              return { docs: [{ data: () => duplicateLegacyResult }, { data: () => storedResult }] };
+            },
+          };
+        },
+      };
+    },
+  };
+
+  const listed = await listProjectAcceptanceResults({
+    db,
+    actor: { uid: "owner-1", role: "owner", permissions: ["workspace.access"] },
+    rawProjectId: "D2503",
+  });
+  assert.deepEqual(listed.results.map(item => item.itemId), ["procedure-1-initial"]);
 });

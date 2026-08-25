@@ -10,6 +10,7 @@ const {
   inspectDescriptor,
   inspectStorageObject,
   mapLimit,
+  parseAcceptanceResultStoragePath,
   parseWorkItemStoragePath,
 } = maintenance.__test__;
 
@@ -178,6 +179,63 @@ test("chỉ nhận đúng cấu trúc đường dẫn tệp đầu việc", () =
   });
   assert.equal(parseWorkItemStoragePath("private/projects/project-1/rendering.png"), null);
   assert.equal(parseWorkItemStoragePath("private/projects/project-1/work-items/work-1/other/r/f"), null);
+});
+
+test("nhận diện và dọn tệp kết quả thủ tục không được bản ghi tham chiếu", async () => {
+  const acceptancePath = "private/projects/project-1/acceptance-results/procedure-2-amendment_1/acceptance-file-1";
+  assert.deepEqual(parseAcceptanceResultStoragePath(acceptancePath), {
+    storagePath: acceptancePath,
+    projectId: "project-1",
+    itemId: "procedure-2-amendment_1",
+    fileId: "acceptance-file-1",
+    recordType: "acceptance-result",
+  });
+  const acceptanceMetadata = metadata({
+    metadata: {
+      projectid: "project-1",
+      projectmarkerid: "active_cHJvamVjdC0x",
+      acceptanceitemid: "procedure-2-amendment_1",
+      fileid: "acceptance-file-1",
+      uploaderuid: "editor-1",
+      classification: "internal",
+      finalized: "true",
+    },
+  });
+  const file = storageFile(acceptanceMetadata);
+  file.name = acceptancePath;
+  const result = await inspectStorageObject({ db: createMemoryDb(), file, nowMs: NOW_MS, apply: true });
+  assert.equal(result.deleted, true);
+  assert.equal(result.finding.recordPath, "dlegal_project_acceptance_results/project-1__procedure-2-amendment_1");
+});
+
+test("giữ tệp kết quả original còn được bản ghi legacy tham chiếu", async () => {
+  const storagePath = "private/projects/project-1/acceptance-results/procedure-1-original/legacy-file";
+  const legacyMetadata = metadata({
+    metadata: {
+      projectid: "project-1",
+      projectmarkerid: "active_cHJvamVjdC0x",
+      acceptanceitemid: "procedure-1-original",
+      fileid: "legacy-file",
+      uploaderuid: "editor-1",
+      classification: "internal",
+      finalized: "true",
+    },
+  });
+  const file = storageFile(legacyMetadata);
+  file.name = storagePath;
+  const db = createMemoryDb({
+    documentData: {
+      "dlegal_project_acceptance_results/project-1__procedure-1-original": {
+        projectId: "project-1",
+        itemId: "procedure-1-original",
+        files: [{ id: "legacy-file", storagePath }],
+      },
+    },
+  });
+  const result = await inspectStorageObject({ db, file, nowMs: NOW_MS, apply: true });
+  assert.equal(result.referenced, true);
+  assert.equal(result.deleted, false);
+  assert.equal(file.calls.delete.length, 0);
 });
 
 test("đối soát descriptor phát hiện object thiếu và metadata sai", async () => {

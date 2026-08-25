@@ -935,24 +935,10 @@ function trackerLifecycleText(key, fallback, params = {}) {
     return window.DLegalI18n?.t?.(key, params, fallback) || fallback;
 }
 
-function getTrackerLifecycleFilter() {
-    const stored = localStorage.getItem('tracker_lifecycle_filter');
-    return ['archived', 'all'].includes(stored) ? stored : 'active';
-}
-
 function getTrackerLifecycleProjects(source = projects) {
-    const filter = getTrackerLifecycleFilter();
-    if (filter === 'archived') return source.filter(isProjectArchived);
-    if (filter === 'all') return [...source];
+    const scope = typeof trackerDashboardScope === 'undefined' ? 'portfolio' : trackerDashboardScope;
+    if (scope === 'completed') return source.filter(isProjectArchived);
     return source.filter(project => !isProjectArchived(project));
-}
-
-function setTrackerLifecycleFilter(value) {
-    const filter = ['active', 'archived', 'all'].includes(value) ? value : 'active';
-    localStorage.setItem('tracker_lifecycle_filter', filter);
-    const select = document.getElementById('trackerLifecycleFilter');
-    if (select) select.value = filter;
-    handleTrackerFilters();
 }
 
 function getProjectCustomWorkflowSteps(project) {
@@ -1310,6 +1296,10 @@ function canDeleteTrackedProject(projectId = '') {
     return hasProjectWorkflowPermission('project.delete', projectId);
 }
 
+function canManageProjectResults(projectId = '') {
+    return hasProjectWorkflowPermission('project.update', projectId);
+}
+
 function canConfigureProjectWorkflow(projectId = '') {
     const project = projects.find(item => String(item.id) === String(projectId || projectWorkflowState?.activeProject?.id));
     return !isProjectArchived(project) && hasProjectWorkflowPermission('project.update', projectId);
@@ -1317,6 +1307,9 @@ function canConfigureProjectWorkflow(projectId = '') {
 
 function renderProjectDetailToolbar(project) {
     if (!project) return '';
+    const backLabel = isProjectArchived(project)
+        ? projectWorkflowText('nav.backToCompletedProjects', 'Quay lại Dự án đã thực hiện')
+        : projectWorkflowText('nav.backToActiveProjects', 'Quay lại Dự án đang thực hiện');
     return `
         <header class="tracker-project-detail-toolbar">
             <div class="tracker-project-detail-heading">
@@ -1324,7 +1317,7 @@ function renderProjectDetailToolbar(project) {
             </div>
             <div class="tracker-project-detail-actions">
                 <button class="action-btn-custom" onclick="showProjectDashboard()">
-                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('nav.backToOverview', 'Quay lại tổng quan'))}
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> ${escapeHtml(backLabel)}
                 </button>
                 ${canConfigureProjectWorkflow(project.id) ? `<button class="action-btn-custom" onclick="openProjectEditModal(${getInlineJavaScriptLiteral(project.id)})">
                     <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> ${escapeHtml(projectWorkflowText('project.action.editInfo', 'Chỉnh sửa thông tin'))}
@@ -1922,6 +1915,7 @@ function getProjectResultPortfolioState(projectId) {
             status: 'idle',
             documents: [],
             acceptanceResults: [],
+            acceptanceRequestToken: 0,
             error: '',
             requestToken: 0
         });
@@ -2068,6 +2062,66 @@ const PROJECT_ACCEPTANCE_RESULT_ITEMS = Object.freeze([
     { id: 'acceptance-environment-trial', title: 'Chạy thử môi trường' }
 ]);
 
+function getProjectProcedureResultItemId(stepId, iterationId = 'initial') {
+    const normalizedStepId = Number(stepId);
+    const normalizedIterationId = String(iterationId || 'initial').trim();
+    if (!Number.isInteger(normalizedStepId) || normalizedStepId < 1) return '';
+    if (!isBaseProcedureIteration(normalizedIterationId) && !isValidProcedureIterationId(normalizedIterationId)) return '';
+    return `procedure-${normalizedStepId}-${normalizedIterationId}`;
+}
+
+function parseProjectProcedureResultItemId(itemId) {
+    const match = String(itemId || '').trim().match(/^procedure-([1-9][0-9]{0,5})-(initial|original|amendment_[1-9][0-9]{0,5})$/);
+    if (!match) return null;
+    return {
+        stepId: Number(match[1]),
+        iterationId: isBaseProcedureIteration(match[2]) ? 'initial' : match[2]
+    };
+}
+
+function getProjectProcedureResultMetadata(project, itemId) {
+    const parsed = parseProjectProcedureResultItemId(itemId);
+    if (!parsed) return null;
+    const step = getProjectWorkflowAvailableSteps(project).find(candidate => Number(candidate?.id) === parsed.stepId);
+    return {
+        ...parsed,
+        stepTitle: step ? getTrackerStepTitle(step) : `Thủ tục ${parsed.stepId}`,
+        iterationLabel: getProcedureIterationLabel(parsed.iterationId)
+    };
+}
+
+function getProjectResultLogicalItemId(itemId) {
+    const parsed = parseProjectProcedureResultItemId(itemId);
+    return parsed ? getProjectProcedureResultItemId(parsed.stepId, parsed.iterationId) : String(itemId || '');
+}
+
+function getProjectResultItemDefinition(project, itemId, storedResult = null) {
+    const normalizedItemId = String(itemId || '');
+    const acceptanceItem = PROJECT_ACCEPTANCE_RESULT_ITEMS.find(candidate => candidate.id === normalizedItemId);
+    if (acceptanceItem) return acceptanceItem;
+    for (const step of getTrackerSteps(project)) {
+        for (const iterationId of getStepIterations(project, step.id)) {
+            if (getProjectProcedureResultItemId(step.id, iterationId) === normalizedItemId) {
+                return {
+                    id: normalizedItemId,
+                    title: `${getTrackerStepTitle(step)} · ${getProcedureIterationLabel(iterationId)}`,
+                    type: 'procedure'
+                };
+            }
+        }
+    }
+    const historical = getProjectProcedureResultMetadata(project, normalizedItemId);
+    if (historical && getProjectResultLogicalItemId(storedResult?.itemId) === getProjectResultLogicalItemId(normalizedItemId)) {
+        return {
+            id: normalizedItemId,
+            title: `${historical.stepTitle} · ${historical.iterationLabel}`,
+            type: 'procedure',
+            isArchivedIteration: true
+        };
+    }
+    return null;
+}
+
 function getProjectResultRowSource(project, stepId, iterationId) {
     const records = [...getProjectWorkItemMap(project?.id).values()];
     const record = records.find(candidate => {
@@ -2082,6 +2136,9 @@ function getProjectResultPortfolioRows(project, documents, acceptanceResults = [
     const groups = getProjectResultPortfolioGroups(project, documents);
     const groupsByKey = new Map(groups.map(group => [`${group.stepId}::${group.iterationId}`, group]));
     const rows = [];
+    const directResultsByItemId = new Map((Array.isArray(acceptanceResults) ? acceptanceResults : [])
+        .filter(item => String(item?.projectId || '') === String(project?.id || ''))
+        .map(item => [getProjectResultLogicalItemId(item.itemId), item]));
     getTrackerSteps(project).forEach(step => {
         getStepIterations(project, step.id).forEach(iterationId => {
             const key = `${step.id}::${iterationId}`;
@@ -2094,20 +2151,65 @@ function getProjectResultPortfolioRows(project, documents, acceptanceResults = [
                 entries: []
             };
             groupsByKey.delete(key);
-            rows.push({ type: 'procedure', group, source: group.entries[0]?.source || getProjectResultRowSource(project, step.id, iterationId) });
+            const resultItemId = getProjectProcedureResultItemId(step.id, iterationId);
+            const directResult = directResultsByItemId.get(resultItemId);
+            if (directResult) {
+                group.result = { document: directResult, isCurrent: true, isAcceptance: true };
+                directResultsByItemId.delete(resultItemId);
+            }
+            rows.push({
+                type: 'procedure',
+                group,
+                resultItemId,
+                source: group.entries[0]?.source || getProjectResultRowSource(project, step.id, iterationId)
+            });
         });
     });
-    [...groupsByKey.values()].forEach(group => rows.push({
-        type: 'procedure', group, source: group.entries[0]?.source || null
-    }));
-    const acceptanceByItemId = new Map((Array.isArray(acceptanceResults) ? acceptanceResults : [])
-        .filter(item => String(item?.projectId || '') === String(project?.id || '') && PROJECT_ACCEPTANCE_RESULT_ITEMS.some(definition => definition.id === String(item?.itemId || '')))
-        .map(item => [String(item.itemId), item]));
+    [...groupsByKey.values()].forEach(group => {
+        const resultItemId = getProjectProcedureResultItemId(group.stepId, group.iterationId);
+        const directResult = directResultsByItemId.get(resultItemId);
+        if (directResult) {
+            group.result = { document: directResult, isCurrent: true, isAcceptance: true };
+            directResultsByItemId.delete(resultItemId);
+        }
+        rows.push({
+            type: 'procedure',
+            group,
+            resultItemId,
+            source: group.entries[0]?.source || null
+        });
+    });
+    [...directResultsByItemId.entries()]
+        .map(([itemId, directResult]) => ({ itemId, directResult, metadata: getProjectProcedureResultMetadata(project, itemId) }))
+        .filter(candidate => candidate.metadata)
+        .sort((left, right) => (
+            left.metadata.stepId - right.metadata.stepId ||
+            (getProcedureAmendmentNumber(left.metadata.iterationId) || Number.MAX_SAFE_INTEGER) -
+                (getProcedureAmendmentNumber(right.metadata.iterationId) || Number.MAX_SAFE_INTEGER)
+        ))
+        .forEach(({ itemId, directResult, metadata }) => {
+            rows.push({
+                type: 'procedure',
+                resultItemId: itemId,
+                source: null,
+                group: {
+                    stepId: metadata.stepId,
+                    stepTitle: metadata.stepTitle,
+                    iterationId: metadata.iterationId,
+                    iterationLabel: metadata.iterationLabel,
+                    isArchivedIteration: true,
+                    entries: [],
+                    result: { document: directResult, isCurrent: true, isAcceptance: true }
+                }
+            });
+            directResultsByItemId.delete(itemId);
+        });
     PROJECT_ACCEPTANCE_RESULT_ITEMS.forEach(item => {
-        const result = acceptanceByItemId.get(item.id);
+        const result = directResultsByItemId.get(item.id);
         rows.push({
             type: 'acceptance',
             item,
+            resultItemId: item.id,
             group: {
                 entries: [],
                 result: result ? { document: result, isCurrent: true, isAcceptance: true } : null
@@ -2150,13 +2252,15 @@ function renderProjectResultPortfolioRow(row, index) {
     const procedure = row.type === 'acceptance'
         ? `<strong>${escapeHtml(projectWorkflowText(`projectWorkflow.result.${row.item.id}`, row.item.title))}</strong><small>${escapeHtml(projectWorkflowText('projectWorkflow.result.acceptanceGroup', 'Hạng mục nghiệm thu công trình'))}</small>`
         : `<strong>${escapeHtml(group.stepTitle)}</strong><small>${escapeHtml(group.iterationLabel)}${group.isArchivedIteration ? ` · ${escapeHtml(projectWorkflowText('projectWorkflow.result.archivedIteration', 'Đã xóa khỏi quy trình'))}` : ''}</small>`;
-    const action = row.type === 'acceptance'
-        ? `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(row.projectId)}, ${getInlineJavaScriptLiteral(row.item.id)})"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.updateAcceptance', 'Cập nhật kết quả'))}</button>`
-        : source?.isAvailable
-            ? `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectResultSource(${getInlineJavaScriptLiteral(source.record.projectId)}, ${getInlineJavaScriptLiteral(source.record.id)}, ${getInlineJavaScriptLiteral(entry?.document?.id || '')})"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.openSource', 'Mở đầu việc'))}</button>`
-            : source?.record
-                ? `<span class="project-result-source-unavailable"><i class="fa-solid fa-box-archive" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.sourceUnavailable', 'Đầu việc không còn trong quy trình'))}</span>`
-                : '—';
+    const directAction = canManageProjectResults(row.projectId) && (!group.isArchivedIteration || entry?.isAcceptance)
+        ? `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(row.projectId)}, ${getInlineJavaScriptLiteral(row.resultItemId)})"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.updateAcceptance', 'Cập nhật kết quả'))}</button>`
+        : '';
+    const sourceAction = source?.isAvailable
+        ? `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectResultSource(${getInlineJavaScriptLiteral(source.record.projectId)}, ${getInlineJavaScriptLiteral(source.record.id)}, ${getInlineJavaScriptLiteral(entry?.document?.id || '')})"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.openSource', 'Mở đầu việc'))}</button>`
+        : '';
+    const action = directAction || sourceAction
+        ? `<div class="project-result-row-actions">${directAction}${sourceAction}</div>`
+        : '—';
     return `<tr class="${entry ? '' : 'is-empty'}"><td>${index + 1}</td><th scope="row">${procedure}</th><td>${renderProjectResultCell(entry, source)}</td><td>${action}</td></tr>`;
 }
 
@@ -2271,6 +2375,7 @@ function mountProjectResultPortfolio(project, host) {
     const needsLoad = state.status === 'idle' || state.sourceSignature !== sourceSignature;
     if (!needsLoad) {
         renderProjectResultPortfolioInto(project, host);
+        refreshProjectAcceptanceResults(projectId).catch(() => {});
         return;
     }
 
@@ -2281,7 +2386,6 @@ function mountProjectResultPortfolio(project, host) {
     state.requestToken = requestToken;
     renderProjectResultPortfolioInto(project, host);
     const loadResults = window.dLegalCloudStore?.loadProjectResultDocuments;
-    const loadAcceptanceResults = window.dLegalCloudStore?.loadProjectAcceptanceResults;
     if (typeof loadResults !== 'function') {
         state.status = 'error';
         state.error = 'Chức năng tổng hợp kết quả chưa sẵn sàng.';
@@ -2289,27 +2393,16 @@ function mountProjectResultPortfolio(project, host) {
         return;
     }
 
-    const acceptanceRequest = typeof loadAcceptanceResults === 'function'
-        ? Promise.resolve().then(() => loadAcceptanceResults(projectId)).catch(() => [])
-        : Promise.resolve([]);
+    refreshProjectAcceptanceResults(projectId).catch(() => {});
     Promise.resolve().then(() => loadResults(projectId)).then(documents => {
         const current = getProjectResultPortfolioState(projectId);
         if (current.requestToken !== requestToken || current.sourceSignature !== sourceSignature) return;
         current.status = 'ready';
         current.documents = Array.isArray(documents) ? documents : [];
-        current.acceptanceResults = [];
         current.error = '';
         if (String(currentActiveProjectId || '') === projectId && host.isConnected) {
             renderProjectResultPortfolioInto(project, host);
         }
-        acceptanceRequest.then(acceptanceResults => {
-            const refreshed = getProjectResultPortfolioState(projectId);
-            if (refreshed.requestToken !== requestToken || refreshed.sourceSignature !== sourceSignature || refreshed.status !== 'ready') return;
-            refreshed.acceptanceResults = Array.isArray(acceptanceResults) ? acceptanceResults : [];
-            if (String(currentActiveProjectId || '') === projectId && host.isConnected) {
-                renderProjectResultPortfolioInto(project, host);
-            }
-        });
     }).catch(error => {
         const current = getProjectResultPortfolioState(projectId);
         if (current.requestToken !== requestToken || current.sourceSignature !== sourceSignature) return;
@@ -2434,7 +2527,38 @@ function openProjectResultSource(projectId, workItemId, documentId) {
 }
 
 function getProjectAcceptanceResult(projectId, itemId) {
-    return (getProjectResultPortfolioState(projectId).acceptanceResults || []).find(result => String(result?.itemId || '') === String(itemId || '')) || null;
+    const logicalItemId = getProjectResultLogicalItemId(itemId);
+    return (getProjectResultPortfolioState(projectId).acceptanceResults || [])
+        .find(result => getProjectResultLogicalItemId(result?.itemId) === logicalItemId) || null;
+}
+
+function applyProjectAcceptanceResultLocally(projectId, itemId, savedResult) {
+    const state = getProjectResultPortfolioState(projectId);
+    state.acceptanceRequestToken = Number(state.acceptanceRequestToken || 0) + 1;
+    const logicalItemId = getProjectResultLogicalItemId(itemId);
+    state.acceptanceResults = [
+        ...(state.acceptanceResults || []).filter(item => getProjectResultLogicalItemId(item?.itemId) !== logicalItemId),
+        savedResult
+    ].filter(Boolean);
+    return savedResult;
+}
+
+async function refreshProjectAcceptanceResults(projectId) {
+    const load = window.dLegalCloudStore?.loadProjectAcceptanceResults;
+    const state = getProjectResultPortfolioState(projectId);
+    if (typeof load !== 'function') return state.acceptanceResults || [];
+    const acceptanceRequestToken = Number(state.acceptanceRequestToken || 0) + 1;
+    state.acceptanceRequestToken = acceptanceRequestToken;
+    const results = await load(String(projectId || ''));
+    const current = getProjectResultPortfolioState(projectId);
+    if (current.acceptanceRequestToken !== acceptanceRequestToken) return current.acceptanceResults || [];
+    current.acceptanceResults = Array.isArray(results) ? results : [];
+    const project = getProjectById(projectId);
+    const host = document.getElementById('projectResultPortfolioPanel');
+    if (project && String(currentActiveProjectId || '') === String(projectId || '') && host) {
+        renderProjectResultPortfolioInto(project, host);
+    }
+    return current.acceptanceResults;
 }
 
 function ensureProjectAcceptanceResultDialog() {
@@ -2445,7 +2569,7 @@ function ensureProjectAcceptanceResultDialog() {
     modal.className = 'comment-modal-overlay hidden project-acceptance-result-modal';
     const label = (key, fallback, values) => escapeHtml(projectWorkflowText(key, fallback, values));
     const optional = label('projectWorkflow.result.optional', 'tùy chọn');
-    modal.innerHTML = `<div class="comment-modal-box project-acceptance-result-dialog" role="dialog" aria-modal="true" aria-labelledby="projectAcceptanceResultTitle"><div class="comment-modal-head"><div><strong id="projectAcceptanceResultTitle">${label('projectWorkflow.result.acceptanceDialogTitle', 'Cập nhật kết quả nghiệm thu')}</strong><span id="projectAcceptanceResultSubtitle"></span></div><button type="button" class="comment-modal-close" aria-label="${label('projectWorkflow.result.closeDialog', 'Đóng hộp thoại')}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div><form id="projectAcceptanceResultForm" onsubmit="event.preventDefault(); submitProjectAcceptanceResultForm();"><input type="hidden" id="projectAcceptanceResultProjectId"><input type="hidden" id="projectAcceptanceResultItemId"><input type="hidden" id="projectAcceptanceResultRevision"><div class="comment-modal-body"><div class="comment-field-group"><label for="projectAcceptanceResultSubject">${label('projectWorkflow.result.subjectLabel', 'Tên kết quả')} <span class="form-required-marker">*</span></label><input id="projectAcceptanceResultSubject" class="comment-modal-input" maxlength="240" required autocomplete="off"></div><div class="comment-field-row"><div class="comment-field-group"><label for="projectAcceptanceResultNumber">${label('projectWorkflow.result.numberLabel', 'Số hiệu')} <small class="form-optional-note">(${optional})</small></label><input id="projectAcceptanceResultNumber" class="comment-modal-input" maxlength="120" autocomplete="off"></div><div class="comment-field-group"><label for="projectAcceptanceResultSharePoint">${label('projectWorkflow.result.sharePointLabel', 'Link SharePoint')} <small class="form-optional-note">(${optional})</small></label><input id="projectAcceptanceResultSharePoint" class="comment-modal-input" type="url" maxlength="1200" placeholder="https://…sharepoint.com/…"></div></div><div class="comment-field-group"><label for="projectAcceptanceResultFiles">${label('projectWorkflow.result.filesLabel', 'Tệp kết quả')} <small class="form-optional-note">(${label('projectWorkflow.result.filesHint', 'PDF, Word, Excel, ảnh hoặc TXT; tối đa 50 MB/tệp')})</small></label><span class="tracker-file-input-control project-acceptance-result-file-control"><input id="projectAcceptanceResultFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt" aria-label="${label('file.chooseMultiple', 'Chọn các tệp')}" onchange="syncProjectImageFileInputLabel(this)"><span class="tracker-file-input-surface" aria-hidden="true"><span class="tracker-file-input-button">${label('file.chooseMultiple', 'Chọn các tệp')}</span><span class="tracker-file-input-name">${label('file.noneChosen', 'Chưa chọn tệp')}</span></span></span><small id="projectAcceptanceResultCurrentFiles" class="form-optional-note"></small></div></div><div class="comment-modal-actions"><button type="button" class="comment-cancel-btn comment-secondary-btn">${label('projectWorkflow.result.cancel', 'Hủy')}</button><button type="submit" class="comment-primary-btn" id="projectAcceptanceResultSubmit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> ${label('projectWorkflow.result.saveAcceptance', 'Lưu kết quả')}</button></div></form></div>`;
+    modal.innerHTML = `<div class="comment-modal-box project-acceptance-result-dialog" role="dialog" aria-modal="true" aria-labelledby="projectAcceptanceResultTitle"><div class="comment-modal-head"><div><strong id="projectAcceptanceResultTitle">${label('projectWorkflow.result.directDialogTitle', 'Cập nhật kết quả thủ tục')}</strong><span id="projectAcceptanceResultSubtitle"></span></div><button type="button" class="comment-modal-close" aria-label="${label('projectWorkflow.result.closeDialog', 'Đóng hộp thoại')}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div><form id="projectAcceptanceResultForm" onsubmit="event.preventDefault(); submitProjectAcceptanceResultForm();"><input type="hidden" id="projectAcceptanceResultProjectId"><input type="hidden" id="projectAcceptanceResultItemId"><input type="hidden" id="projectAcceptanceResultRevision"><div class="comment-modal-body"><div class="comment-field-group"><label for="projectAcceptanceResultSubject">${label('projectWorkflow.result.subjectLabel', 'Tên kết quả')} <span class="form-required-marker">*</span></label><input id="projectAcceptanceResultSubject" class="comment-modal-input" maxlength="240" required autocomplete="off"></div><div class="comment-field-row"><div class="comment-field-group"><label for="projectAcceptanceResultNumber">${label('projectWorkflow.result.numberLabel', 'Số hiệu')} <small class="form-optional-note">(${optional})</small></label><input id="projectAcceptanceResultNumber" class="comment-modal-input" maxlength="120" autocomplete="off"></div><div class="comment-field-group"><label for="projectAcceptanceResultSharePoint">${label('projectWorkflow.result.sharePointLabel', 'Link SharePoint')} <small class="form-optional-note">(${optional})</small></label><input id="projectAcceptanceResultSharePoint" class="comment-modal-input" type="url" maxlength="1200" placeholder="https://…sharepoint.com/…"></div></div><div class="comment-field-group"><label for="projectAcceptanceResultFiles">${label('projectWorkflow.result.filesLabel', 'Tệp kết quả')} <small class="form-optional-note">(${label('projectWorkflow.result.filesHint', 'PDF, Word, Excel, ảnh hoặc TXT; tối đa 50 MB/tệp')})</small></label><span class="tracker-file-input-control project-acceptance-result-file-control"><input id="projectAcceptanceResultFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt" aria-label="${label('file.chooseMultiple', 'Chọn các tệp')}" onchange="syncProjectImageFileInputLabel(this)"><span class="tracker-file-input-surface" aria-hidden="true"><span class="tracker-file-input-button">${label('file.chooseMultiple', 'Chọn các tệp')}</span><span class="tracker-file-input-name">${label('file.noneChosen', 'Chưa chọn tệp')}</span></span></span><small id="projectAcceptanceResultCurrentFiles" class="form-optional-note"></small></div></div><div class="comment-modal-actions"><button type="button" class="comment-cancel-btn comment-secondary-btn">${label('projectWorkflow.result.cancel', 'Hủy')}</button><button type="submit" class="comment-primary-btn" id="projectAcceptanceResultSubmit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> ${label('projectWorkflow.result.saveAcceptance', 'Lưu kết quả')}</button></div></form></div>`;
     const close = () => modal.classList.add('hidden');
     modal.querySelector('.comment-modal-close')?.addEventListener('click', close);
     modal.querySelector('.comment-cancel-btn')?.addEventListener('click', close);
@@ -2454,17 +2578,23 @@ function ensureProjectAcceptanceResultDialog() {
     return modal;
 }
 
-function openProjectAcceptanceResultDialog(projectId, itemId) {
+async function openProjectAcceptanceResultDialog(projectId, itemId) {
     const project = getProjectById(projectId);
-    const item = PROJECT_ACCEPTANCE_RESULT_ITEMS.find(candidate => candidate.id === String(itemId || ''));
-    if (!project || !item) return false;
+    if (!project) return false;
+    try {
+        await refreshProjectAcceptanceResults(project.id);
+    } catch (error) {
+        showProjectWorkflowToast(error?.message || 'Không thể tải phiên bản kết quả mới nhất.', 'warning');
+    }
+    const existing = getProjectAcceptanceResult(project.id, itemId);
+    const item = getProjectResultItemDefinition(project, itemId, existing);
+    if (!item) return false;
     const modal = ensureProjectAcceptanceResultDialog();
-    const existing = getProjectAcceptanceResult(project.id, item.id);
     modal.querySelector('#projectAcceptanceResultSubtitle').textContent = projectWorkflowText(`projectWorkflow.result.${item.id}`, item.title);
     modal.querySelector('#projectAcceptanceResultProjectId').value = project.id;
     modal.querySelector('#projectAcceptanceResultItemId').value = item.id;
     modal.querySelector('#projectAcceptanceResultRevision').value = String(existing?.stateRevision || 0);
-    modal.querySelector('#projectAcceptanceResultSubject').value = existing?.subject || '';
+    modal.querySelector('#projectAcceptanceResultSubject').value = existing?.subject || item.title;
     modal.querySelector('#projectAcceptanceResultNumber').value = existing?.number || '';
     modal.querySelector('#projectAcceptanceResultSharePoint').value = existing?.sharePointUrl || '';
     const filesInput = modal.querySelector('#projectAcceptanceResultFiles');
@@ -2490,7 +2620,12 @@ async function submitProjectAcceptanceResultForm() {
     const save = window.dLegalCloudStore?.saveProjectAcceptanceResult;
     const upload = window.dLegalCloudStore?.uploadProjectAcceptanceResultFile;
     if (typeof save !== 'function' || typeof upload !== 'function') {
-        showProjectWorkflowToast('Chức năng lưu kết quả nghiệm thu chưa sẵn sàng.', 'error');
+        showProjectWorkflowToast('Chức năng lưu kết quả thủ tục chưa sẵn sàng.', 'error');
+        return false;
+    }
+    if (selectedFiles.length > 10) {
+        showProjectWorkflowToast('Mỗi kết quả chỉ được tải lên tối đa 10 tệp.', 'error');
+        filesInput?.focus();
         return false;
     }
     submit.disabled = true;
@@ -2507,20 +2642,29 @@ async function submitProjectAcceptanceResultForm() {
             sharePointUrl: String(modal.querySelector('#projectAcceptanceResultSharePoint')?.value || '').trim(),
             files: uploadedFiles
         });
-        const state = getProjectResultPortfolioState(projectId);
         const saved = result?.result;
-        state.acceptanceResults = [
-            ...(state.acceptanceResults || []).filter(item => String(item?.itemId || '') !== itemId),
-            saved
-        ].filter(Boolean);
+        applyProjectAcceptanceResultLocally(projectId, itemId, saved);
         modal.classList.add('hidden');
         const project = getProjectById(projectId);
         const host = document.getElementById('projectResultPortfolioPanel');
         if (project && String(currentActiveProjectId || '') === projectId && host) renderProjectResultPortfolioInto(project, host);
-        showProjectWorkflowToast('Đã lưu kết quả nghiệm thu.', 'success');
+        showProjectWorkflowToast('Đã lưu kết quả thủ tục.', 'success');
         return true;
     } catch (error) {
-        showProjectWorkflowToast(error?.message || 'Không thể lưu kết quả nghiệm thu.', 'error');
+        const conflictCodes = new Set(['failed-precondition', 'api/failed-precondition', 'conflict']);
+        if (conflictCodes.has(String(error?.code || '').toLowerCase())) {
+            try {
+                await refreshProjectAcceptanceResults(projectId);
+                const latest = getProjectAcceptanceResult(projectId, itemId);
+                modal.querySelector('#projectAcceptanceResultRevision').value = String(latest?.stateRevision || 0);
+                modal.querySelector('#projectAcceptanceResultCurrentFiles').textContent = Array.isArray(latest?.files) && latest.files.length
+                    ? projectWorkflowText('projectWorkflow.result.replaceAttachedFiles', `Đang có ${latest.files.length} tệp. Chọn tệp mới để thay thế danh sách đính kèm.`, { count: latest.files.length })
+                    : projectWorkflowText('projectWorkflow.result.noAttachedFiles', 'Chưa có tệp đính kèm.');
+                showProjectWorkflowToast('Kết quả đã được người khác cập nhật. Hệ thống đã tải Revision mới nhất; vui lòng kiểm tra và lưu lại.', 'warning');
+                return false;
+            } catch { /* giữ thông báo lỗi gốc nếu không thể tải lại */ }
+        }
+        showProjectWorkflowToast(error?.message || 'Không thể lưu kết quả thủ tục.', 'error');
         return false;
     } finally {
         submit.disabled = false;
@@ -2555,7 +2699,7 @@ function getTrackerMyWorkRows() {
     if (!currentUid) return [];
 
     const rows = [];
-    getTrackerLifecycleProjects(projects).forEach(project => {
+    projects.filter(project => !isProjectArchived(project)).forEach(project => {
         getTrackerSteps(project).forEach(step => {
             getStepDocuments(project, step.id).forEach((item, itemIndex) => {
                 const record = getProjectWorkItemRecord(project, step.id, itemIndex, item);
@@ -3565,14 +3709,11 @@ function hasProjectInProgressProcedures(project) {
 
 function getFilteredTrackerProjects() {
     const statusFilter = document.getElementById('trackerStatusFilter')?.value || currentProjFilter || 'all';
-    const lifecycleFilter = getTrackerLifecycleFilter();
     const locationFilter = document.getElementById('trackerLocationFilter')?.value || 'all';
     const constructionLevelFilter = document.getElementById('trackerScaleFilter')?.value || 'all';
     const search = getTrackerSearchTerm();
 
-    return projects.filter(project => {
-        if (lifecycleFilter === 'active' && isProjectArchived(project)) return false;
-        if (lifecycleFilter === 'archived' && !isProjectArchived(project)) return false;
+    return getTrackerLifecycleProjects(projects).filter(project => {
         const status = getTrackerProjectStatus(project);
         const activeStepId = getDerivedProjectActiveStepId(project);
         const activeStep = getTrackerSteps(project).find(s => s.id === activeStepId);
@@ -3596,9 +3737,7 @@ function getFilteredTrackerProjects() {
 
 function handleTrackerFilters() {
     const statusFilter = document.getElementById('trackerStatusFilter')?.value;
-    const lifecycleFilter = document.getElementById('trackerLifecycleFilter')?.value;
     if (statusFilter) currentProjFilter = statusFilter;
-    if (lifecycleFilter) localStorage.setItem('tracker_lifecycle_filter', lifecycleFilter);
     currentBottleneckFilter = 'all';
     resetTrackerChartPaging();
     renderTracker();
@@ -3606,8 +3745,6 @@ function handleTrackerFilters() {
 }
 
 function resetTrackerFilters() {
-    const lifecycleFilter = document.getElementById('trackerLifecycleFilter');
-    if (lifecycleFilter) lifecycleFilter.value = 'active';
     ['trackerStatusFilter', 'trackerLocationFilter', 'trackerScaleFilter'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = 'all';
@@ -3617,7 +3754,6 @@ function resetTrackerFilters() {
         if (el) el.value = '';
     });
     currentProjFilter = 'all';
-    localStorage.setItem('tracker_lifecycle_filter', 'active');
     currentBottleneckFilter = 'all';
     resetTrackerChartPaging();
     renderTracker();
@@ -4203,7 +4339,7 @@ async function confirmProjectDelete(projId) {
     }
 }
 
-async function updateProjectArchive(projId, archived) {
+async function updateProjectArchive(projId, archived, options = {}) {
     if (!canDeleteTrackedProject(projId)) {
         showProjectWorkflowToast('Bạn không có quyền lưu trữ hoặc khôi phục dự án.', 'error');
         return false;
@@ -4212,7 +4348,8 @@ async function updateProjectArchive(projId, archived) {
     if (!project) return false;
     const isArchiving = archived === true;
     const actionLabel = isArchiving ? 'lưu trữ' : 'khôi phục';
-    const reason = window.prompt(
+    const suppliedReason = String(options?.reason || '').trim();
+    const reason = suppliedReason || window.prompt(
         trackerLifecycleText(
             isArchiving ? 'project.lifecycle.archivePrompt' : 'project.lifecycle.restorePrompt',
             isArchiving ? 'Nhập lý do lưu trữ dự án "{project}":' : 'Nhập lý do khôi phục dự án "{project}":',
@@ -4263,6 +4400,9 @@ async function updateProjectArchive(projId, archived) {
         }
         currentActiveProjectId = null;
         currentActiveStepId = null;
+        trackerDashboardScope = isArchiving ? 'completed' : 'portfolio';
+        localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
+        window.DLegalUiState?.replaceUiState?.({ scope: trackerDashboardScope, tab: 'tracker' });
         showProjectDashboard();
         showProjectWorkflowToast(`Đã ${actionLabel} dự án ${project.name}.`, 'success');
         return true;
@@ -4412,14 +4552,28 @@ function renderTracker() {
     setupSquareMetersInputHandler(document.getElementById('newProjScaleDescription'));
     const createPanel = document.getElementById('trackerCreatePanel');
     const isDetailActive = Boolean(document.getElementById('trackerProjectDetailView')?.classList.contains('active'));
+    const isCompletedScope = trackerDashboardScope === 'completed';
     if (createPanel) {
         createPanel.hidden = isDetailActive || !(
             typeof canCreateProjectWorkspace === 'function' &&
-            canCreateProjectWorkspace()
+            canCreateProjectWorkspace() &&
+            (!isCompletedScope || canDeleteTrackedProject())
         );
         if (!createPanel.hidden) {
             void ensureProjectCreationScheduleTemplate();
         }
+    }
+    const createTitle = document.getElementById('trackerCreatePanelTitle');
+    const createButtonLabel = document.querySelector('#trackerCreateProjectButton span');
+    if (createTitle) {
+        createTitle.textContent = isCompletedScope
+            ? trackerLifecycleText('project.completed.createTitle', 'Thêm dự án đã thực hiện')
+            : trackerLifecycleText('project.active.createTitle', 'Khởi tạo dự án mới');
+    }
+    if (createButtonLabel) {
+        createButtonLabel.textContent = isCompletedScope
+            ? trackerLifecycleText('project.completed.createAction', 'Thêm vào dự án đã thực hiện')
+            : trackerLifecycleText('project.active.createAction', 'Thêm dự án');
     }
     renderTrackerProjectsSubNav();
 
@@ -4432,8 +4586,6 @@ function renderTracker() {
     }
 
     populateProvinceSelects();
-    const lifecycleSelect = document.getElementById('trackerLifecycleFilter');
-    if (lifecycleSelect) lifecycleSelect.value = getTrackerLifecycleFilter();
     const filteredProjects = getFilteredTrackerProjects();
     const countAll = scopedProjects.length;
     const countOnTrack = scopedProjects.filter(project => getTrackerProjectStatus(project) === 'on-track').length;
@@ -4475,7 +4627,7 @@ function renderTracker() {
     if (!filteredProjects.length) {
         const emptyMessage = scopedProjects.length
             ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
-            : getTrackerLifecycleFilter() === 'archived'
+            : trackerDashboardScope === 'completed'
                 ? trackerLifecycleText('project.lifecycle.empty', 'Chưa có dự án nào trong kho lưu trữ.')
                 : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
         tableBody.innerHTML = `
@@ -4549,25 +4701,29 @@ function renderTracker() {
 }
 
 function setTrackerDashboardScope(scope) {
-    trackerDashboardScope = scope === 'mine' ? 'mine' : 'portfolio';
+    trackerDashboardScope = ['portfolio', 'completed', 'mine'].includes(scope) ? scope : 'portfolio';
     localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
     window.DLegalUiState?.replaceUiState?.({ scope: trackerDashboardScope, tab: 'tracker' });
     updateTrackerDashboardScopeUI();
     updateTrackerOverviewModeUI();
-    if (trackerDashboardScope === 'mine') renderTrackerPersonalDashboard();
+    renderTracker();
 }
 
 function updateTrackerDashboardScopeUI() {
     const dashboard = document.getElementById('trackerDashboardView');
     const personalDashboard = document.getElementById('trackerPersonalDashboard');
     const portfolioTab = document.getElementById('trackerPortfolioScopeTab');
+    const completedTab = document.getElementById('trackerCompletedScopeTab');
     const myWorkTab = document.getElementById('trackerMyWorkScopeTab');
     const isPersonal = trackerDashboardScope === 'mine';
+    const isCompleted = trackerDashboardScope === 'completed';
 
     dashboard?.classList.toggle('personal-mode', isPersonal);
+    dashboard?.classList.toggle('completed-mode', isCompleted);
     if (personalDashboard) personalDashboard.hidden = !isPersonal;
     [
-        [portfolioTab, !isPersonal],
+        [portfolioTab, !isPersonal && !isCompleted],
+        [completedTab, isCompleted],
         [myWorkTab, isPersonal]
     ].forEach(([tab, selected]) => {
         if (!tab) return;
@@ -4576,6 +4732,28 @@ function updateTrackerDashboardScopeUI() {
         tab.tabIndex = selected ? 0 : -1;
     });
 }
+
+function handleTrackerScopeTabKeydown(event) {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(event?.key)) return;
+    const tabs = [
+        { element: document.getElementById('trackerPortfolioScopeTab'), scope: 'portfolio' },
+        { element: document.getElementById('trackerCompletedScopeTab'), scope: 'completed' },
+        { element: document.getElementById('trackerMyWorkScopeTab'), scope: 'mine' }
+    ].filter(item => item.element);
+    if (!tabs.length) return;
+    let index = tabs.findIndex(item => item.element === event.target);
+    if (index < 0) index = tabs.findIndex(item => item.element.getAttribute('aria-selected') === 'true');
+    if (event.key === 'Home') index = 0;
+    else if (event.key === 'End') index = tabs.length - 1;
+    else if (event.key === 'ArrowRight') index = (index + 1 + tabs.length) % tabs.length;
+    else index = (index - 1 + tabs.length) % tabs.length;
+    event.preventDefault();
+    setTrackerDashboardScope(tabs[index].scope);
+    tabs[index].element.focus();
+}
+
+window.handleTrackerScopeTabKeydown = handleTrackerScopeTabKeydown;
 
 function toggleTrackerOverviewMode() {
     trackerOverviewMode = trackerOverviewMode === 'chart' ? 'detail' : 'chart';
@@ -9971,6 +10149,9 @@ function selectProject(projId, options = {}) {
     const previousProjectId = currentActiveProjectId;
     const proj = getProjectById(projId);
     if (!proj) return;
+    const projectScope = isProjectArchived(proj) ? 'completed' : 'portfolio';
+    trackerDashboardScope = projectScope;
+    localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
     currentActiveProjectId = proj.id;
     const requestedStepId = Number(options?.stepId);
     const hasRequestedStep = Number.isInteger(requestedStepId)
@@ -9985,7 +10166,7 @@ function selectProject(projId, options = {}) {
     if (syncHistory) {
         window.DLegalUiState?.replaceUiState?.({
             tab: 'tracker',
-            scope: 'portfolio',
+            scope: projectScope,
             project: proj.id,
             step: currentActiveStepId ? String(currentActiveStepId) : ''
         });
@@ -12617,6 +12798,12 @@ function generateUniqueProjectId() {
 // Create new project
 async function createNewProject() {
     if (!requireProjectCreateAccess()) return;
+    const isCreatingCompletedProject = typeof trackerDashboardScope !== 'undefined'
+        && trackerDashboardScope === 'completed';
+    if (isCreatingCompletedProject && !canDeleteTrackedProject()) {
+        showProjectWorkflowToast('Bạn không có quyền thêm dự án trực tiếp vào danh sách đã thực hiện.', 'warning');
+        return;
+    }
     const codeInput = document.getElementById('newProjCode');
     const inputCode = codeInput?.value.trim() || '';
     const shortName = document.getElementById('newProjShortName')?.value.trim() || '';
@@ -12805,6 +12992,21 @@ async function createNewProject() {
     if (provinceSelect) provinceSelect.value = '';
     const constructionLevelSelect = document.getElementById('newProjConstructionLevel');
     if (constructionLevelSelect) constructionLevelSelect.value = 'cap-ii';
+    if (isCreatingCompletedProject) {
+        const archived = await updateProjectArchive(newId, true, {
+            reason: trackerLifecycleText(
+                'project.completed.createReason',
+                'Tạo trực tiếp trong danh sách dự án đã thực hiện.'
+            )
+        });
+        if (!archived) {
+            trackerDashboardScope = 'portfolio';
+            localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
+            renderTracker();
+            selectProject(newId);
+        }
+        return;
+    }
     renderTracker();
     selectProject(newId);
 }
@@ -13086,13 +13288,9 @@ function restoreTrackerStateFromUrl(requestedState = null) {
     const uiState = requestedState || window.DLegalUiState?.readUiState?.(window.location.search) || {};
     if (uiState.tab !== 'tracker') return false;
 
-    if (uiState.scope === 'mine') {
+    if (['portfolio', 'completed', 'mine'].includes(uiState.scope)) {
         if (typeof trackerDashboardScope !== 'undefined') {
-            trackerDashboardScope = 'mine';
-        }
-    } else if (uiState.scope === 'portfolio') {
-        if (typeof trackerDashboardScope !== 'undefined') {
-            trackerDashboardScope = 'portfolio';
+            trackerDashboardScope = uiState.scope;
         }
     }
 

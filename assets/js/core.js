@@ -16,7 +16,9 @@
         let trackerOverviewMode = localStorage.getItem('tracker_overview_mode') || 'chart';
         let trackerDashboardScope = initialUiParams.has('scope')
             ? initialUiState.scope
-            : (localStorage.getItem('tracker_dashboard_scope') === 'mine' ? 'mine' : 'portfolio');
+            : (['portfolio', 'completed', 'mine'].includes(localStorage.getItem('tracker_dashboard_scope'))
+                ? localStorage.getItem('tracker_dashboard_scope')
+                : 'portfolio');
 
         function getLocalToday() {
             const now = new Date();

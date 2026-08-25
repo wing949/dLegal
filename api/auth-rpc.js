@@ -2202,6 +2202,7 @@ function createActionExecutor(overrides = {}) {
       );
       const result = await dependencies.saveProjectAcceptanceResult({
         db: dependencies.db,
+        bucket: dependencies.bucket,
         actor,
         input: data,
         now: Timestamp.now(),
