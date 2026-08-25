@@ -2724,6 +2724,7 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
   assert.equal(renamed.revisionName, "IRC hoàn thành");
   assert.equal(deleted.revision, 1);
   assert.equal(calls.find(call => call.type === "get").input.actor.recentAuth, false);
+  assert.equal(calls.find(call => call.type === "getRevision").input.actor.recentAuth, false);
   assert.equal(calls.find(call => call.type === "save").input.actor.recentAuth, true);
   assert.equal(calls.find(call => call.type === "save").input.expectedRevision, 2);
   assert.equal(calls.find(call => call.type === "save").input.revisionName, "IRC Milestone");

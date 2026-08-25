@@ -1478,7 +1478,7 @@
         if (scheduleTemplateSaving || !scheduleTemplateDraft || !scheduleTemplateIsDirty()) return false;
         const revisionName = elements.scheduleTemplateReason.value.trim();
         if (revisionName.length > 120) {
-            setScheduleTemplateError(t('admin.schedule.revisionNameRangeError', {}, 'Tên Revision không được vượt quá 120 ký tự.'));
+            setScheduleTemplateError(t('admin.schedule.revisionNameRangeError', {}, 'Tên Mẫu tiến độ không được vượt quá 120 ký tự.'));
             elements.scheduleTemplateReason.focus();
             return false;
         }
@@ -1502,7 +1502,7 @@
             elements.scheduleTemplateReason.value = String(saved.revisionName || '');
             setScheduleTemplateReauthenticationPanel(false);
             renderScheduleTemplateEditor();
-            showToast(t('admin.schedule.savedToast', { revision: saved.revision }, `Đã lưu mẫu tiến độ revision ${saved.revision}. Dự án đã có không bị thay đổi.`), 'success');
+            showToast(t('admin.schedule.savedToast', { revision: saved.revision }, `Đã lưu Mẫu tiến độ R${saved.revision}. Dự án đã có không bị thay đổi.`), 'success');
             return true;
         } catch (error) {
             if (requiresRecentAuthentication(error)) {
@@ -1553,19 +1553,12 @@
         const current = Number(scheduleTemplate?.revision || 0);
         if (!Number.isInteger(selected) || selected < 1 || selected === current) return;
         const historical = await client.call('getDefaultScheduleTemplateRevision', { revision: selected });
-        const reason = t('admin.schedule.reapplyReason', { revision: selected }, `Áp dụng lại revision mẫu tiến độ ${selected}.`);
-        const saved = await client.call('saveDefaultScheduleTemplate', {
-            template: historical,
-            expectedRevision: current,
-            reason,
-            revisionName: String(historical.revisionName || ''),
-        });
-        scheduleTemplate = cloneScheduleTemplate(saved);
-        scheduleTemplateDraft = cloneScheduleTemplate(saved);
-        scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
-        elements.scheduleTemplateRevisionSelect.value = String(saved.revision || 0);
+        scheduleTemplateDraft = cloneScheduleTemplate(historical);
+        elements.scheduleTemplateRevisionSelect.value = String(selected);
+        elements.scheduleTemplateReason.value = String(historical.revisionName || '');
+        setScheduleTemplateError('');
         renderScheduleTemplateEditor();
-        showToast(t('admin.schedule.appliedToast', { revision: selected }, `Đã áp dụng revision mẫu tiến độ ${selected}.`), 'success');
+        showToast(t('admin.schedule.appliedToast', { revision: selected }, `Đã áp dụng Mẫu Tiến độ R${selected} vào lịch hiện tại. Chưa tạo mẫu mới.`), 'success');
     }
 
     async function renameScheduleTemplateRevision() {
@@ -1588,7 +1581,7 @@
             elements.applyScheduleTemplateRevisionButton.disabled = selected === current;
             elements.deleteScheduleTemplateRevisionButton.disabled = selected === current;
             updateScheduleTemplateRevisionNameState();
-            showToast(t('admin.schedule.revisionNameSaved', {}, 'Đã lưu tên Revision.'), 'success');
+            showToast(t('admin.schedule.revisionNameSaved', {}, 'Đã lưu tên Mẫu tiến độ.'), 'success');
         } catch (error) {
             setScheduleTemplateError(apiErrorMessage(error));
         } finally {
@@ -1601,13 +1594,13 @@
         const selected = Number(elements.scheduleTemplateRevisionSelect.value);
         const current = Number(scheduleTemplate?.revision || 0);
         if (!Number.isInteger(selected) || selected < 1 || selected === current) return;
-        if (!window.confirm(t('admin.schedule.deleteConfirm', {}, 'Xóa revision mẫu tiến độ cũ này? Dự án đã tạo không bị ảnh hưởng.'))) return;
+        if (!window.confirm(t('admin.schedule.deleteConfirm', {}, 'Xóa Mẫu Tiến độ cũ này? Dự án đã tạo không bị ảnh hưởng.'))) return;
         await client.call('deleteDefaultScheduleTemplateRevision', { revision: selected });
         scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
         renderScheduleTemplateEditor();
         elements.scheduleTemplateReason.value = String(scheduleTemplate?.revisionName || '');
         updateScheduleTemplateRevisionNameState();
-        showToast(t('admin.schedule.deletedToast', {}, 'Đã xóa revision cũ.'), 'success');
+        showToast(t('admin.schedule.deletedToast', {}, 'Đã xóa Mẫu Tiến độ cũ.'), 'success');
     }
 
     function normalizeRolePolicy(raw) {
