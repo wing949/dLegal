@@ -75,9 +75,9 @@ assert.match(application, /id="authAvatarUploadBtn"/);
 assert.match(application, /id="authAvatarRemoveBtn"/);
 assert.match(read('assets/js/app-session-entry.mjs'), /profile-avatar[.]mjs/);
 assert.match(adminUsersEntry, /profile-avatar[.]mjs/);
-for (const entry of [authActionEntry, adminUsersEntry]) {
-    assert.match(entry, /auth-client[.]mjs[?]v=20260729-02/);
-}
+assert.match(authActionEntry, /auth-client[.]mjs[?]v=20260729-02/);
+assert.match(adminUsersEntry, /auth-client[.]mjs[?]v=20260825-01/);
+assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260825-01/);
 
 assert.match(authClient, /browserLocalPersistence/);
 assert.doesNotMatch(authClient, /browserSessionPersistence/);
@@ -183,6 +183,24 @@ assert.match(
     admin,
     /class="admin-schedule-template-actions"[\s\S]*?id="scheduleTemplateReason"[\s\S]*?id="saveScheduleTemplateButton"[\s\S]*?id="scheduleTemplateAnchorField"[\s\S]*?id="refreshScheduleTemplateButton"/,
     'Lý do, lưu mẫu, bước mốc neo và làm mới phải cùng nằm ở hàng thao tác đầu mẫu tiến độ.'
+);
+assert.match(admin, /id="scheduleTemplateReauthenticatePanel"/, 'Mẫu tiến độ phải có vùng xác thực lại khi phiên quản trị quá hạn.');
+assert.match(admin, /id="scheduleTemplateReauthenticatePassword"/, 'Vùng xác thực lại mẫu tiến độ phải nhận mật khẩu hiện tại.');
+assert.match(admin, /id="confirmScheduleTemplateReauthenticate"/, 'Vùng xác thực lại phải có nút xác thực và tiếp tục lưu.');
+assert.match(
+    admin,
+    /id="scheduleTemplateSaveError"[\s\S]*?id="scheduleTemplateEditor"/,
+    'Lỗi lưu mẫu phải nằm trước vùng Gantt để luôn nhìn thấy trên màn hình thấp.'
+);
+assert.match(
+    adminClient,
+    /requiresRecentAuthentication\(error\)[\s\S]*?setScheduleTemplateReauthenticationPanel\(true\)/,
+    'Lỗi phiên quản trị quá hạn phải mở vùng xác thực lại ngay tại Mẫu tiến độ.'
+);
+assert.match(
+    adminClient,
+    /reauthenticateWithPassword\(password\)[\s\S]*?saveScheduleTemplate\(\)/,
+    'Sau khi xác thực lại thành công, hệ thống phải tự tiếp tục lưu bản nháp mẫu tiến độ.'
 );
 assert.match(
     admin,

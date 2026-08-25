@@ -233,6 +233,30 @@ test("lưu mẫu tạo revision snapshot và không cho ghi đè revision cũ", 
   );
 });
 
+test("lưu mẫu đi qua database và còn nguyên revision sau khi tải lại", async () => {
+  const db = new Db();
+  const initial = await getDefaultScheduleTemplate({ db, actor: owner });
+  initial.tasks["1"].durationWorkingDays = 46;
+
+  const saved = await saveDefaultScheduleTemplate({
+    db,
+    actor: owner,
+    template: initial,
+    expectedRevision: 0,
+    reason: "Kiểm tra lưu và tải lại revision mẫu tiến độ.",
+    now: new Date("2026-08-25T08:30:00.000Z"),
+  });
+  const reloaded = await getDefaultScheduleTemplate({ db, actor: owner });
+  const revisions = await listDefaultScheduleTemplateRevisions({ db, actor: owner });
+
+  assert.equal(saved.revision, 1);
+  assert.equal(db.docs.get("dlegal_schedule_templates/default").revision, 1);
+  assert.equal(db.docs.get("dlegal_schedule_templates/default/revisions/1").revision, 1);
+  assert.equal(reloaded.revision, 1);
+  assert.equal(reloaded.tasks["1"].durationWorkingDays, 46);
+  assert.deepEqual(revisions.map(item => item.revision), [1]);
+});
+
 test("lưu mẫu giữ thủ tục bổ sung để dự án mới có thể kế thừa", async () => {
   const db = new Db();
   const template = await getDefaultScheduleTemplate({ db, actor: creator });

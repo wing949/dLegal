@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/00-design-tokens.css?v=20260819-01">
-    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260819-05">
+    <link rel="stylesheet" href="/assets/css/auth-portal.css?v=20260825-01">
 </head>
 <body class="auth-page admin-page">
     <header class="admin-topbar">
@@ -291,6 +291,18 @@
                         </button>
                     </div>
                 </header>
+                <div class="auth-alert admin-schedule-feedback" id="scheduleTemplateSaveError" role="alert" hidden>
+                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
+                </div>
+                <div class="auth-field admin-policy-reauth admin-schedule-reauth" id="scheduleTemplateReauthenticatePanel" hidden>
+                    <label class="auth-label" for="scheduleTemplateReauthenticatePassword">Xác thực lại để tiếp tục lưu mẫu</label>
+                    <div class="auth-field-row">
+                        <input class="auth-input" id="scheduleTemplateReauthenticatePassword" type="password"
+                            autocomplete="current-password" maxlength="128" placeholder="Mật khẩu hiện tại">
+                        <button class="auth-button auth-button-primary" id="confirmScheduleTemplateReauthenticate"
+                            type="button">Xác thực và lưu</button>
+                    </div>
+                </div>
                 <div class="admin-permission-loading" id="scheduleTemplateLoadingState">
                     <span class="auth-spinner" aria-hidden="true"></span><span data-i18n="admin.schedule.loading">Đang tải mẫu tiến độ…</span>
                 </div>
@@ -324,9 +336,6 @@
                             </div>
                             <div class="admin-schedule-gantt-body" id="scheduleTemplateGantt"></div>
                         </section>
-                    </div>
-                    <div class="auth-alert" id="scheduleTemplateSaveError" role="alert" hidden>
-                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
                     </div>
                 </div>
                 </div>
@@ -605,6 +614,6 @@
     <script src="/assets/js/schedule-template.js?v=20260810-01"></script>
     <script src="/assets/js/data/roadmap-steps.js?v=20260817-01"></script>
     <script src="/assets/js/data/project-workflow-catalog.js?v=20260817-01"></script>
-    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260817-11"></script>
+    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260825-01"></script>
 </body>
 </html>

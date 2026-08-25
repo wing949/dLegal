@@ -42,6 +42,15 @@ function uiText(key, fallback, params = {}) {
     return window.DLegalI18n?.t?.(key, params, fallback) || fallback;
 }
 
+const PUBLIC_BUSINESS_ERROR_CODES = new Set([
+    'api/invalid-argument',
+    'api/already-exists',
+    'api/failed-precondition',
+    'api/permission-denied',
+    'api/resource-exhausted',
+    'api/not-found'
+]);
+
 function localizedApiError(code, fallback) {
     const keys = {
         'api/unauthenticated': 'error.unauthenticated',
@@ -51,7 +60,9 @@ function localizedApiError(code, fallback) {
         'auth/invalid-credential': 'error.invalidCredential',
         'auth/wrong-password': 'error.invalidCredential',
     };
-    return uiText(keys[code] || 'error.generic', fallback);
+    if (keys[code]) return uiText(keys[code], fallback);
+    if (PUBLIC_BUSINESS_ERROR_CODES.has(code)) return fallback;
+    return uiText('error.generic', 'Không thể hoàn tất yêu cầu. Vui lòng kiểm tra thông tin hoặc liên hệ quản trị viên.');
 }
 
 function initAppCheck(firebaseApp) {
@@ -167,7 +178,7 @@ function createRpcError(errorPayload, status = 0) {
         ? source.details
         : source.details
             ? { message: String(source.details) }
-            : { message };
+            : { message: PUBLIC_BUSINESS_ERROR_CODES.has(code) ? sourceMessage : message };
     return error;
 }
 
