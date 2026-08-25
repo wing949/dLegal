@@ -41,6 +41,7 @@
     let scheduleTemplateMobileView = 'config';
     let scheduleTemplateRevisions = [];
     let scheduleTemplateRoadmapRevisions = [];
+    let scheduleTemplateSaving = false;
     const SCHEDULE_STEP_LABELS = Object.freeze({
         '1': 'Giấy tờ pháp lý của Chủ đầu tư',
         '2': 'Quy hoạch tỷ lệ 1/500',
@@ -91,7 +92,8 @@
             'scheduleTemplateAnchorField', 'scheduleTemplateAnchor', 'scheduleTemplateConfigTab', 'scheduleTemplateGanttTab',
             'scheduleTemplateConfigPanel', 'scheduleTemplateGanttPanel', 'scheduleTemplateGrid',
             'scheduleTemplateGantt', 'scheduleTemplateGanttLegend', 'scheduleTemplateReason', 'saveScheduleTemplateButton',
-            'scheduleTemplateSaveError', 'scheduleTemplateAddStepButton', 'scheduleTemplateAddStepDialog',
+            'scheduleTemplateSaveError', 'scheduleTemplateReauthenticatePanel', 'scheduleTemplateReauthenticatePassword',
+            'confirmScheduleTemplateReauthenticate', 'scheduleTemplateAddStepButton', 'scheduleTemplateAddStepDialog',
             'scheduleTemplateAddStepForm', 'scheduleTemplateNewStepTitle', 'scheduleTemplateNewStepDuration',
             'scheduleTemplateAddStepError', 'scheduleTemplateAddStepSubmit',
             'governanceAdminTab', 'governanceAdminPanel',
@@ -625,6 +627,12 @@
         elements.scheduleTemplateSaveError.hidden = !text;
     }
 
+    function setScheduleTemplateReauthenticationPanel(visible) {
+        elements.scheduleTemplateReauthenticatePanel.hidden = !visible;
+        if (!visible) elements.scheduleTemplateReauthenticatePassword.value = '';
+        updateScheduleTemplateSaveState();
+    }
+
     function setScheduleTemplateAddStepError(message = '') {
         const text = String(message || '');
         elements.scheduleTemplateAddStepError.querySelector('span').textContent = text;
@@ -692,7 +700,26 @@
     }
 
     function updateScheduleTemplateSaveState() {
-        elements.saveScheduleTemplateButton.disabled = !scheduleTemplateDraft || !scheduleTemplateIsDirty();
+        const interactionLocked = scheduleTemplateSaving || !elements.scheduleTemplateReauthenticatePanel.hidden;
+        const currentRevision = Number(scheduleTemplate?.revision || 0);
+        const selectedRevision = Number(elements.scheduleTemplateRevisionSelect.value);
+        elements.scheduleTemplateEditor.inert = interactionLocked;
+        elements.scheduleTemplateEditor.setAttribute('aria-busy', String(interactionLocked));
+        elements.scheduleTemplateReason.readOnly = interactionLocked;
+        elements.scheduleTemplateRevisionSelect.disabled = interactionLocked;
+        elements.scheduleTemplateRoadmapRevisionSelect.disabled = interactionLocked;
+        elements.scheduleTemplateAnchor.disabled = interactionLocked || !scheduleTemplateLoaded;
+        elements.refreshScheduleTemplateButton.disabled = interactionLocked;
+        elements.applyScheduleTemplateRevisionButton.disabled = interactionLocked
+            || !selectedRevision
+            || selectedRevision === currentRevision;
+        elements.deleteScheduleTemplateRevisionButton.disabled = interactionLocked
+            || !selectedRevision
+            || selectedRevision === currentRevision
+            || selectedRevision < 1;
+        elements.saveScheduleTemplateButton.disabled = interactionLocked
+            || !scheduleTemplateDraft
+            || !scheduleTemplateIsDirty();
     }
 
     function renderScheduleTemplateAnchor() {
@@ -1382,6 +1409,10 @@
 
     async function loadScheduleTemplate() {
         if (!hasCurrentPermission('schedule.template.manage')) return;
+        setScheduleTemplateError('');
+        elements.scheduleTemplateReauthenticatePanel.hidden = true;
+        elements.scheduleTemplateReauthenticatePassword.value = '';
+        elements.saveScheduleTemplateButton.disabled = true;
         elements.scheduleTemplateLoadingState.hidden = false;
         elements.scheduleTemplateErrorState.hidden = true;
         elements.scheduleTemplateEditor.hidden = true;
@@ -1400,6 +1431,7 @@
             scheduleTemplateRoadmapRevisions = Array.isArray(roadmapRevisions) ? roadmapRevisions : [];
             scheduleTemplateLoaded = true;
             elements.scheduleTemplateReason.value = '';
+            setScheduleTemplateReauthenticationPanel(false);
             elements.scheduleTemplateLoadingState.hidden = true;
             elements.scheduleTemplateEditor.hidden = false;
             elements.scheduleTemplateAnchorField.hidden = false;
@@ -1417,14 +1449,16 @@
     }
 
     async function saveScheduleTemplate() {
-        if (!scheduleTemplateDraft || !scheduleTemplateIsDirty()) return;
+        if (scheduleTemplateSaving || !scheduleTemplateDraft || !scheduleTemplateIsDirty()) return false;
         const reason = elements.scheduleTemplateReason.value.trim();
         if (reason.length < 5 || reason.length > 500) {
             setScheduleTemplateError(t('admin.schedule.reasonRangeError', {}, 'Vui lòng nhập lý do cập nhật từ 5 đến 500 ký tự.'));
             elements.scheduleTemplateReason.focus();
-            return;
+            return false;
         }
         setScheduleTemplateError('');
+        scheduleTemplateSaving = true;
+        updateScheduleTemplateSaveState();
         setButtonBusy(elements.saveScheduleTemplateButton, true, t('admin.schedule.savingBusy', {}, 'Đang lưu…'));
         try {
             const saved = await client.call('saveDefaultScheduleTemplate', {
@@ -1436,13 +1470,51 @@
             scheduleTemplateDraft = cloneScheduleTemplate(saved);
             scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
             elements.scheduleTemplateReason.value = '';
+            setScheduleTemplateReauthenticationPanel(false);
             renderScheduleTemplateEditor();
             showToast(t('admin.schedule.savedToast', { revision: saved.revision }, `Đã lưu mẫu tiến độ revision ${saved.revision}. Dự án đã có không bị thay đổi.`), 'success');
+            return true;
         } catch (error) {
-            setScheduleTemplateError(apiErrorMessage(error));
+            if (requiresRecentAuthentication(error)) {
+                setScheduleTemplateError(t(
+                    'admin.schedule.reauthRequired',
+                    {},
+                    'Phiên xác thực quản trị đã hết hạn. Vui lòng nhập mật khẩu để tiếp tục lưu mẫu.'
+                ));
+                setScheduleTemplateReauthenticationPanel(true);
+                elements.scheduleTemplateReauthenticatePassword.focus();
+            } else {
+                setScheduleTemplateError(apiErrorMessage(error));
+            }
+            return false;
         } finally {
+            scheduleTemplateSaving = false;
             setButtonBusy(elements.saveScheduleTemplateButton, false);
             updateScheduleTemplateSaveState();
+        }
+    }
+
+    async function reauthenticateAndSaveScheduleTemplate() {
+        const password = elements.scheduleTemplateReauthenticatePassword.value;
+        if (!password) {
+            elements.scheduleTemplateReauthenticatePassword.reportValidity();
+            elements.scheduleTemplateReauthenticatePassword.focus();
+            return;
+        }
+        setButtonBusy(
+            elements.confirmScheduleTemplateReauthenticate,
+            true,
+            t('admin.schedule.reauthBusy', {}, 'Đang xác thực…')
+        );
+        try {
+            await client.reauthenticateWithPassword(password);
+            setScheduleTemplateReauthenticationPanel(false);
+            await saveScheduleTemplate();
+        } catch (error) {
+            setScheduleTemplateError(apiErrorMessage(error));
+            elements.scheduleTemplateReauthenticatePassword.focus();
+        } finally {
+            setButtonBusy(elements.confirmScheduleTemplateReauthenticate, false);
         }
     }
 
@@ -2363,6 +2435,7 @@
         elements.saveRolePolicyButton.addEventListener('click', saveSelectedRolePolicy);
         elements.refreshScheduleTemplateButton.addEventListener('click', loadScheduleTemplate);
         elements.saveScheduleTemplateButton.addEventListener('click', saveScheduleTemplate);
+        elements.confirmScheduleTemplateReauthenticate.addEventListener('click', reauthenticateAndSaveScheduleTemplate);
         elements.applyScheduleTemplateRevisionButton.addEventListener('click', applyScheduleTemplateRevision);
         elements.deleteScheduleTemplateRevisionButton.addEventListener('click', deleteScheduleTemplateRevision);
         elements.scheduleTemplateRevisionSelect.addEventListener('change', () => {

@@ -27,6 +27,11 @@ const deadlineHelpers = sliceSource(
   "function withDeadline(promise",
   "async function parseRpcResponse(response)",
 );
+const rpcErrorHelpers = sliceSource(
+  authClientSource,
+  "function uiText(key, fallback, params = {})",
+  "function withDeadline(promise",
+);
 const fatalClassifier = sliceSource(
   authClientSource,
   "function isFatalSessionError(error)",
@@ -227,6 +232,38 @@ async function testDeadlinesAndFatalClassification() {
   assert.equal(context.isFatalSessionError({ code: "api/unavailable" }), false);
   assert.equal(context.isFatalSessionError({ code: "api/deadline-exceeded" }), false);
   assert.equal(context.isFatalSessionError({ code: "api/app-check-invalid" }), false);
+}
+
+function testBusinessRpcErrorKeepsServerMessage() {
+  const context = {
+    window: {
+      DLegalI18n: {
+        t(key, _params, fallback) {
+          return key === "error.generic"
+            ? "Không thể hoàn tất yêu cầu. Vui lòng kiểm tra thông tin hoặc liên hệ quản trị viên."
+            : fallback;
+        },
+      },
+    },
+    Object,
+    Set,
+    String,
+    Error,
+    Number,
+  };
+  vm.runInNewContext(rpcErrorHelpers, context);
+  const error = context.createRpcError({
+    code: "failed-precondition",
+    message: "Vui lòng xác thực lại trước khi thực hiện thao tác quản trị.",
+    details: null,
+  }, 412);
+  assert.equal(error.code, "api/failed-precondition");
+  assert.equal(
+    error.message,
+    "Vui lòng xác thực lại trước khi thực hiện thao tác quản trị.",
+    "Lỗi nghiệp vụ an toàn từ Auth RPC không được đổi thành thông báo chung chung.",
+  );
+  assert.equal(error.details.message, error.message);
 }
 
 async function testOnlySessionRpcGetsAbortSignal() {
@@ -840,6 +877,7 @@ async function run() {
   await testFatalFailureSignsOut();
   await testCompatHandoffAlwaysRefreshesOnce();
   await testDeadlinesAndFatalClassification();
+  testBusinessRpcErrorKeepsServerMessage();
   await testOnlySessionRpcGetsAbortSignal();
   await testAppCheckFailureStopsRpcWithoutSigningOut();
   await testAuthCallbackTimeoutCanRetry();
