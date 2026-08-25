@@ -1790,6 +1790,7 @@ async function saveProjectEditModal(projId) {
     const constructionLevel = String(fields.get('constructionLevel') || 'cap-ii');
     const logoFile = form.querySelector('input[name="logo"]')?.files?.[0] || null;
     const renderingFiles = Array.from(form.querySelector('input[name="renderings"]')?.files || []);
+    const flushProjectChanges = window.flushDLegalProjectChanges;
 
     if (!name) {
         setProjectEditModalError('Vui lòng nhập tên dự án.');
@@ -1837,8 +1838,8 @@ async function saveProjectEditModal(projId) {
         if (industrialZoneId) project.industrialZoneId = industrialZoneId;
         else delete project.industrialZoneId;
         saveProjectsState();
-        if (typeof window.flushDLegalProjectChanges === 'function') {
-            const initialSync = await window.flushDLegalProjectChanges();
+        if (typeof flushProjectChanges === 'function') {
+            const initialSync = await flushProjectChanges();
             if (initialSync && !initialSync.ok) {
                 throw new Error(initialSync?.error?.message || 'Không thể đồng bộ thông tin dự án trước khi tải tệp.');
             }
@@ -1846,22 +1847,24 @@ async function saveProjectEditModal(projId) {
         await submitIndustrialZoneSuggestionIfNeeded({ industrialPark, province, industrialZoneId });
 
         if (logoFile || renderingFiles.length) {
+            if (typeof flushProjectChanges !== 'function') {
+                throw new Error('Dịch vụ đồng bộ dự án chưa sẵn sàng để lưu logo hoặc ảnh phối cảnh.');
+            }
             const [newLogo, newRenderings] = await Promise.all([
                 logoFile ? window.dLegalCloudStore.uploadProjectLogo(project, logoFile) : Promise.resolve(null),
                 renderingFiles.length
                     ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(project, file)))
                     : Promise.resolve([])
             ]);
-            if (newLogo) {
-                project.logo = newLogo;
-                project.logoUrl = newLogo.url || newLogo;
-            }
-            if (newRenderings.length) {
-                project.renderings = [...(Array.isArray(project.renderings) ? project.renderings : []), ...newRenderings];
-            }
+            const updatedProject = applyUploadedProjectImages(project.id, {
+                logo: newLogo,
+                renderings: newRenderings
+            });
+            if (!updatedProject) throw new Error('Không tìm thấy dự án để lưu logo hoặc ảnh phối cảnh.');
             saveProjectsState();
-            if (typeof window.flushDLegalProjectChanges === 'function') {
-                await window.flushDLegalProjectChanges();
+            const mediaSync = await flushProjectChanges();
+            if (!mediaSync?.ok) {
+                throw new Error(mediaSync?.error?.message || 'Không thể lưu liên kết logo hoặc ảnh phối cảnh vào dự án.');
             }
         }
 
@@ -4346,6 +4349,37 @@ function getProjectLogoUrl(proj) {
         }
     }
     return '';
+}
+
+function normalizeUploadedProjectImage(image) {
+    if (!image || typeof image !== 'object' || Array.isArray(image)) return image;
+    const descriptor = { ...image };
+    const downloadUrl = typeof image.downloadUrl === 'string' ? image.downloadUrl.trim() : '';
+    if (downloadUrl) {
+        descriptor.url = downloadUrl;
+        descriptor.src = downloadUrl;
+        descriptor.downloadUrl = downloadUrl;
+        delete descriptor.dataUrl;
+    }
+    return descriptor;
+}
+
+function applyUploadedProjectImages(projectId, { logo = null, renderings = [] } = {}) {
+    const currentProject = projects.find(item => String(item.id) === String(projectId));
+    if (!currentProject) return null;
+    if (logo) {
+        const persistentLogo = normalizeUploadedProjectImage(logo);
+        currentProject.logo = persistentLogo;
+        currentProject.logoUrl = persistentLogo?.url || persistentLogo;
+    }
+    if (Array.isArray(renderings) && renderings.length) {
+        const persistentRenderings = renderings.map(normalizeUploadedProjectImage);
+        currentProject.renderings = [
+            ...(Array.isArray(currentProject.renderings) ? currentProject.renderings : []),
+            ...persistentRenderings
+        ];
+    }
+    return currentProject;
 }
 
 function renderTrackerProjectsSubNav() {
@@ -12292,11 +12326,8 @@ async function createNewProject() {
                     ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(newProj, file)))
                     : Promise.resolve([])
             ]);
-            newProj.logo = logo;
-            if (logo) {
-                newProj.logoUrl = logo.url || logo;
-            }
-            newProj.renderings = renderings;
+            const persistedProject = applyUploadedProjectImages(newId, { logo, renderings });
+            if (!persistedProject) throw new Error('Không tìm thấy dự án để lưu logo hoặc ảnh phối cảnh.');
             saveProjectsState();
             const mediaSave = await flushProjectChanges();
             if (!mediaSave?.ok) {
