@@ -4607,6 +4607,26 @@ const TRACKER_COMPLETED_RESULT_COLUMNS = Object.freeze([
     ...PROJECT_ACCEPTANCE_RESULT_ITEMS.map(item => ({ type: 'acceptance', itemId: item.id, title: item.title }))
 ]);
 
+let trackerCompletedProjectFilter = '';
+
+function getTrackerCompletedProjectFilterText(project) {
+    return normalizeIndustrialZoneSearch([
+        project?.code,
+        project?.shortName,
+        project?.name,
+        project?.investor,
+        project?.address,
+        getProjectProvince(project),
+        project?.industrialPark,
+        project?.scaleDescription
+    ].filter(Boolean).join(' '));
+}
+
+function handleTrackerCompletedProjectFilter(value) {
+    trackerCompletedProjectFilter = normalizeIndustrialZoneSearch(value);
+    renderTrackerCompletedWorkspace(getTrackerLifecycleProjects(projects));
+}
+
 function getTrackerCompletedResultRow(project, column) {
     const state = getProjectResultPortfolioState(project.id);
     if (state.status !== 'ready') return { state, row: null, itemId: '' };
@@ -4706,108 +4726,104 @@ function renderTrackerCompletedWorkspace(scopedProjects = getTrackerLifecyclePro
     }
     const archivedProjects = (Array.isArray(scopedProjects) ? scopedProjects : []).filter(isProjectArchived);
     archivedProjects.forEach(ensureTrackerCompletedProjectResults);
-    host.innerHTML = `<table class="tracker-chart-progress-table tracker-completed-result-matrix"><thead><tr><th scope="col" class="tracker-completed-code-column">Mã dự án</th><th scope="col" class="tracker-completed-project-column">Dự án</th>${TRACKER_COMPLETED_RESULT_COLUMNS.map((column, index) => `<th scope="col"><span>${index + 1}</span><strong>${escapeHtml(column.title)}</strong></th>`).join('')}</tr></thead><tbody>${archivedProjects.length ? archivedProjects.map(project => `<tr><th scope="row" class="tracker-completed-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</th><td class="tracker-completed-project-cell"><strong>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</strong><small>${escapeHtml(getProjectOwner(project) || 'Chưa cập nhật Chủ đầu tư')}</small><small>${escapeHtml([project.address, getProjectProvince(project)].filter(Boolean).join(' · ') || 'Chưa cập nhật địa chỉ')}</small><small>${escapeHtml(project.scaleDescription || 'Chưa cập nhật quy mô')}</small><div class="tracker-completed-row-actions"><button type="button" class="btn-icon" aria-label="Xuất báo cáo ${escapeHtml(project.name || '')}" title="Xuất báo cáo" onclick="exportProjectReport(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></button>${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn-icon" aria-label="Khôi phục ${escapeHtml(project.name || '')}" title="Khôi phục dự án" onclick="updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, false)"><i class="fa-solid fa-box-open" aria-hidden="true"></i></button><button type="button" class="btn-icon tracker-danger-outline" aria-label="Xóa ${escapeHtml(project.name || '')}" title="Xóa dự án" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>` : ''}</div></td>${TRACKER_COMPLETED_RESULT_COLUMNS.map(column => `<td>${renderTrackerCompletedResultCell(project, column)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="13"><div class="tracker-completed-empty"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><strong>${escapeHtml(trackerLifecycleText('project.lifecycle.empty', 'Chưa có dự án nào trong kho lưu trữ.'))}</strong><span>Nhấn “Thêm dự án” để tạo hàng đầu tiên.</span></div></td></tr>`}</tbody></table>`;
+    const visibleProjects = trackerCompletedProjectFilter
+        ? archivedProjects.filter(project => getTrackerCompletedProjectFilterText(project).includes(trackerCompletedProjectFilter))
+        : archivedProjects;
+    const emptyTitle = archivedProjects.length
+        ? 'Không tìm thấy dự án phù hợp.'
+        : trackerLifecycleText('project.lifecycle.empty', 'Chưa có dự án nào trong kho lưu trữ.');
+    const emptyHint = archivedProjects.length
+        ? 'Thử từ khóa khác theo mã, tên, chủ đầu tư hoặc địa điểm.'
+        : 'Nhấn “Thêm dự án” để tạo hàng đầu tiên.';
+    host.innerHTML = `<table class="tracker-chart-progress-table tracker-completed-result-matrix"><colgroup class="tracker-completed-column-layout"><col class="tracker-completed-code-track"><col class="tracker-completed-project-track">${TRACKER_COMPLETED_RESULT_COLUMNS.map(() => '<col class="tracker-completed-procedure-track">').join('')}</colgroup><thead><tr><th scope="col" class="tracker-completed-code-column">Mã dự án</th><th scope="col" class="tracker-completed-project-column">Dự án</th>${TRACKER_COMPLETED_RESULT_COLUMNS.map(column => `<th scope="col" class="tracker-completed-procedure-column"><strong title="${escapeHtml(column.title)}">${escapeHtml(column.title)}</strong></th>`).join('')}</tr></thead><tbody>${visibleProjects.length ? visibleProjects.map(project => `<tr><th scope="row" class="tracker-completed-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</th><td class="tracker-completed-project-cell"><strong>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</strong><small>${escapeHtml(getProjectOwner(project) || 'Chưa cập nhật Chủ đầu tư')}</small><small>${escapeHtml([project.address, getProjectProvince(project)].filter(Boolean).join(' · ') || 'Chưa cập nhật địa chỉ')}</small><small>${escapeHtml(project.scaleDescription || 'Chưa cập nhật quy mô')}</small><div class="tracker-completed-row-actions"><button type="button" class="btn-icon" aria-label="Xuất báo cáo ${escapeHtml(project.name || '')}" title="Xuất báo cáo" onclick="exportProjectReport(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i></button>${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn-icon" aria-label="Khôi phục ${escapeHtml(project.name || '')}" title="Khôi phục dự án" onclick="updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, false)"><i class="fa-solid fa-box-open" aria-hidden="true"></i></button><button type="button" class="btn-icon tracker-danger-outline" aria-label="Xóa ${escapeHtml(project.name || '')}" title="Xóa dự án" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>` : ''}</div></td>${TRACKER_COMPLETED_RESULT_COLUMNS.map(column => `<td class="tracker-completed-procedure-cell" data-label="${escapeHtml(column.title)}" title="${escapeHtml(column.title)}">${renderTrackerCompletedResultCell(project, column)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="13"><div class="tracker-completed-empty"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><strong>${escapeHtml(emptyTitle)}</strong><span>${escapeHtml(emptyHint)}</span></div></td></tr>`}</tbody></table>`;
 }
 
-let completedProjectCreateReturnFocus = null;
+const completedProjectCreateDrawerState = {
+    originalParent: null,
+    originalNextSibling: null,
+    returnFocus: null
+};
 
-function applyCompletedProjectDraftToCreationForm(draft = {}) {
-    const name = String(draft.name || '').trim();
-    const province = String(draft.province || '').trim();
-    if (!name || !province) return false;
-    const values = {
-        newProjName: name,
-        newProjInvestor: String(draft.investor || '').trim(),
-        newProjAddress: String(draft.address || '').trim(),
-        newProjProvince: province,
-        newProjScaleDescription: String(draft.scaleDescription || '').trim(),
-        newProjScale: 'nhom-b',
-        newProjCode: '',
-        newProjShortName: '',
-        newProjIndustrialPark: '',
-        newProjConstructionLevel: 'cap-ii'
-    };
-    Object.entries(values).forEach(([id, value]) => {
-        const input = document.getElementById(id);
-        if (input) input.value = value;
+function ensureCompletedProjectCreateDrawer() {
+    let drawer = document.getElementById('completedProjectCreateDrawer');
+    if (drawer) return drawer;
+    drawer = document.createElement('div');
+    drawer.id = 'completedProjectCreateDrawer';
+    drawer.className = 'tracker-completed-create-drawer';
+    drawer.dataset.state = 'closed';
+    drawer.hidden = true;
+    drawer.setAttribute('aria-hidden', 'true');
+    drawer.innerHTML = `<button type="button" class="tracker-completed-create-drawer__backdrop" data-completed-project-create-close aria-label="Đóng biểu mẫu thêm dự án"></button><aside class="tracker-completed-create-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="completedProjectCreateDrawerTitle"><header class="tracker-completed-create-drawer__head"><div><span>Dự án đã thực hiện</span><h3 id="completedProjectCreateDrawerTitle">Thêm dự án</h3></div><button type="button" class="btn-icon" data-completed-project-create-close aria-label="Đóng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header><div class="tracker-completed-create-drawer__body" data-completed-project-create-body></div></aside>`;
+    drawer.addEventListener('click', event => {
+        if (event.target.closest('[data-completed-project-create-close]')) {
+            closeCompletedProjectCreateDrawer();
+        }
     });
-    const industrialParkInput = document.getElementById('newProjIndustrialPark');
-    if (industrialParkInput?.dataset) {
-        delete industrialParkInput.dataset.industrialZoneId;
-        delete industrialParkInput.dataset.industrialZoneName;
-    }
-    for (const id of ['newProjLogo', 'newProjRenderings']) {
-        const input = document.getElementById(id);
-        if (input) input.value = '';
-    }
-    return true;
+    drawer.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeCompletedProjectCreateDrawer();
+    });
+    document.body.appendChild(drawer);
+    return drawer;
 }
 
-function closeCompletedProjectCreateModal() {
-    document.getElementById('completedProjectCreateModal')?.remove();
-    if (completedProjectCreateReturnFocus?.isConnected) {
-        completedProjectCreateReturnFocus.focus({ preventScroll: true });
+function closeCompletedProjectCreateDrawer({ restoreFocus = true } = {}) {
+    const drawer = document.getElementById('completedProjectCreateDrawer');
+    const createPanel = document.getElementById('trackerCreatePanel');
+    const originalParent = completedProjectCreateDrawerState.originalParent;
+    const originalNextSibling = completedProjectCreateDrawerState.originalNextSibling;
+    if (createPanel && originalParent) {
+        if (originalNextSibling?.parentNode === originalParent) {
+            originalParent.insertBefore(createPanel, originalNextSibling);
+        } else {
+            originalParent.appendChild(createPanel);
+        }
+        const isDetailActive = Boolean(document.getElementById('trackerProjectDetailView')?.classList.contains('active'));
+        createPanel.hidden = isDetailActive || trackerDashboardScope === 'completed' || !(
+            typeof canCreateProjectWorkspace === 'function' && canCreateProjectWorkspace()
+        );
     }
-    completedProjectCreateReturnFocus = null;
+    if (drawer) {
+        drawer.dataset.state = 'closed';
+        drawer.setAttribute('aria-hidden', 'true');
+        drawer.hidden = true;
+    }
+    document.body.classList.remove('tracker-completed-create-drawer-open');
+    if (typeof setProjectWorkItemDialogSuspended === 'function') setProjectWorkItemDialogSuspended(false);
+    if (restoreFocus && completedProjectCreateDrawerState.returnFocus?.isConnected) {
+        completedProjectCreateDrawerState.returnFocus.focus({ preventScroll: true });
+    }
+    completedProjectCreateDrawerState.originalParent = null;
+    completedProjectCreateDrawerState.originalNextSibling = null;
+    completedProjectCreateDrawerState.returnFocus = null;
 }
 
-function openCompletedProjectCreateModal() {
+function openCompletedProjectCreateDrawer() {
     if (!(typeof canCreateProjectWorkspace === 'function' && canCreateProjectWorkspace() && canDeleteTrackedProject())) {
         showProjectWorkflowToast('Bạn không có quyền thêm dự án đã thực hiện.', 'warning');
         return;
     }
-    closeCompletedProjectCreateModal();
-    completedProjectCreateReturnFocus = document.activeElement;
-    const modal = document.createElement('div');
-    modal.id = 'completedProjectCreateModal';
-    modal.className = 'project-edit-modal';
-    modal.innerHTML = `<form class="project-edit-dialog tracker-completed-create-dialog" role="dialog" aria-modal="true" aria-labelledby="completedProjectCreateTitle" data-completed-project-create-form><button type="button" class="project-edit-close" aria-label="Đóng" onclick="closeCompletedProjectCreateModal()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><div class="project-edit-icon"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i></div><h3 id="completedProjectCreateTitle">Thêm dự án đã thực hiện</h3><p>Nhập thông tin sơ lược. Hệ thống sẽ tạo một hàng mới với đủ 11 ô kết quả thủ tục.</p><div class="project-edit-fields"><label class="project-edit-field project-edit-field--wide"><span>Tên dự án <b>*</b></span><input type="text" name="name" maxlength="240" required autocomplete="off"></label><label class="project-edit-field"><span>Chủ đầu tư</span><input type="text" name="investor" maxlength="240" autocomplete="organization"></label><label class="project-edit-field"><span>Địa chỉ</span><input type="text" name="address" maxlength="500" autocomplete="street-address"></label><label class="project-edit-field"><span>Tỉnh/Thành <b>*</b></span><select name="province" required><option value="">Chọn tỉnh/thành</option>${(Array.isArray(VIETNAM_PROVINCES) ? VIETNAM_PROVINCES : []).map(province => `<option value="${escapeHtml(province)}">${escapeHtml(province)}</option>`).join('')}</select></label><label class="project-edit-field project-edit-field--wide"><span>Quy mô</span><input type="text" name="scaleDescription" maxlength="500" placeholder="Ví dụ: Nhà máy 12 ha, 2 khối xưởng" autocomplete="off"></label></div><div class="project-edit-error" data-completed-project-create-error role="alert" hidden></div><div class="project-edit-actions"><button type="button" class="project-edit-cancel" onclick="closeCompletedProjectCreateModal()">Hủy</button><button type="submit" class="project-edit-submit"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm dự án</button></div></form>`;
-    modal.addEventListener('click', event => {
-        if (event.target === modal) closeCompletedProjectCreateModal();
-    });
-    modal.addEventListener('keydown', event => {
-        if (event.key === 'Escape') closeCompletedProjectCreateModal();
-    });
-    modal.querySelector('[data-completed-project-create-form]')?.addEventListener('submit', event => {
-        event.preventDefault();
-        submitCompletedProjectCreateForm(event.currentTarget);
-    });
-    document.body.appendChild(modal);
-    setupSquareMetersInputHandler(modal.querySelector('input[name="scaleDescription"]'));
-    modal.querySelector('input[name="name"]')?.focus({ preventScroll: true });
-}
-
-async function submitCompletedProjectCreateForm(form) {
-    if (!form) return false;
-    const errorHost = form.querySelector('[data-completed-project-create-error]');
-    const submit = form.querySelector('button[type="submit"]');
-    const draft = {
-        name: form.elements.name?.value,
-        investor: form.elements.investor?.value,
-        address: form.elements.address?.value,
-        province: form.elements.province?.value,
-        scaleDescription: form.elements.scaleDescription?.value
-    };
-    if (!applyCompletedProjectDraftToCreationForm(draft)) {
-        if (errorHost) {
-            errorHost.hidden = false;
-            errorHost.textContent = 'Vui lòng nhập Tên dự án và Tỉnh/Thành.';
-        }
-        form.elements.name?.focus();
-        return false;
+    const createPanel = document.getElementById('trackerCreatePanel');
+    const drawer = ensureCompletedProjectCreateDrawer();
+    const body = drawer?.querySelector('[data-completed-project-create-body]');
+    if (!createPanel || !body) return;
+    if (createPanel.parentNode !== body) {
+        completedProjectCreateDrawerState.originalParent = createPanel.parentNode;
+        completedProjectCreateDrawerState.originalNextSibling = createPanel.nextSibling;
+        body.appendChild(createPanel);
     }
-    if (errorHost) errorHost.hidden = true;
-    if (submit) submit.disabled = true;
-    const existingIds = new Set(projects.map(project => String(project.id)));
-    try {
-        await createNewProject();
-        const created = projects.find(project => !existingIds.has(String(project.id)) && isProjectArchived(project));
-        if (!created) return false;
-        closeCompletedProjectCreateModal();
-        return true;
-    } finally {
-        if (submit?.isConnected) submit.disabled = false;
-    }
+    completedProjectCreateDrawerState.returnFocus = document.activeElement;
+    const createTitle = document.getElementById('trackerCreatePanelTitle');
+    const createButtonLabel = document.querySelector('#trackerCreateProjectButton span');
+    if (createTitle) createTitle.textContent = trackerLifecycleText('project.completed.createTitle', 'Thêm dự án đã thực hiện');
+    if (createButtonLabel) createButtonLabel.textContent = trackerLifecycleText('project.completed.createAction', 'Thêm vào dự án đã thực hiện');
+    createPanel.hidden = false;
+    drawer.hidden = false;
+    drawer.dataset.state = 'open';
+    drawer.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('tracker-completed-create-drawer-open');
+    if (typeof setProjectWorkItemDialogSuspended === 'function') setProjectWorkItemDialogSuspended(true);
+    void ensureProjectCreationScheduleTemplate();
+    requestAnimationFrame(() => document.getElementById('newProjCode')?.focus({ preventScroll: true }));
 }
 
 function renderTracker() {
@@ -4817,11 +4833,12 @@ function renderTracker() {
     const createPanel = document.getElementById('trackerCreatePanel');
     const isDetailActive = Boolean(document.getElementById('trackerProjectDetailView')?.classList.contains('active'));
     const isCompletedScope = trackerDashboardScope === 'completed';
+    const isCompletedCreateDrawerOpen = document.getElementById('completedProjectCreateDrawer')?.dataset.state === 'open';
     if (createPanel) {
-        createPanel.hidden = isDetailActive || isCompletedScope || !(
+        createPanel.hidden = !isCompletedCreateDrawerOpen && (isDetailActive || isCompletedScope || !(
             typeof canCreateProjectWorkspace === 'function' &&
             canCreateProjectWorkspace()
-        );
+        ));
         if (!createPanel.hidden) {
             void ensureProjectCreationScheduleTemplate();
         }
@@ -4973,6 +4990,9 @@ function renderTracker() {
 }
 
 function setTrackerDashboardScope(scope) {
+    if (scope !== 'completed' && document.getElementById('completedProjectCreateDrawer')?.dataset.state === 'open') {
+        closeCompletedProjectCreateDrawer({ restoreFocus: false });
+    }
     trackerDashboardScope = ['portfolio', 'completed', 'mine'].includes(scope) ? scope : 'portfolio';
     localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
     window.DLegalUiState?.replaceUiState?.({ scope: trackerDashboardScope, tab: 'tracker' });
@@ -13295,6 +13315,7 @@ async function createNewProject() {
             renderTracker();
             selectProject(newId);
         }
+        closeCompletedProjectCreateDrawer({ restoreFocus: false });
         return;
     }
     renderTracker();

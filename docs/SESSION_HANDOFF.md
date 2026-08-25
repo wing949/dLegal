@@ -906,13 +906,14 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 
 ## 100. Ma trận 11 kết quả thủ tục của Dự án đã thực hiện (25/08/2026)
 
-- Tab **Dự án đã thực hiện** chỉ còn một bảng cuộn ngang: mỗi dự án lưu trữ là một hàng; cột **Mã dự án** nằm trước cột **Dự án**. Cột Dự án hiển thị Tên, Chủ đầu tư, Địa chỉ/Tỉnh thành và Quy mô; 11 cột tiếp theo là đúng 11 thủ tục/kết quả theo danh mục nghiệp vụ hiện hành.
-- Hai cột Mã dự án/Dự án được ghim liền nhau; tên thủ tục, link và nội dung dài tự xuống dòng trong đúng ô. Bảng chỉ cuộn ngang trong section, không tạo overflow toàn trang và không thay đổi state tìm kiếm, lọc, sắp xếp hoặc phân trang của các dashboard hiện có.
-- Không render KPI, Tiến độ chung, Vấn đề, Điểm nghẽn, Lịch sắp tới, Gantt hoặc Trung tâm ưu tiên trong phạm vi này. Cột dự án và hàng tiêu đề được ghim trong vùng cuộn có chủ ý; mobile giữ nguyên bảng ma trận, không ép thành thẻ và không tạo tràn ngang toàn trang.
+- Tab **Dự án đã thực hiện** chỉ còn một bảng: mỗi dự án lưu trữ là một hàng; cột **Mã dự án** nằm trước cột **Dự án**. Cột Dự án hiển thị Tên, Chủ đầu tư, Địa chỉ/Tỉnh thành và Quy mô; 11 cột tiếp theo là đúng 11 thủ tục/kết quả theo danh mục nghiệp vụ hiện hành.
+- Desktop dùng `table-layout: fixed`: Mã dự án thu còn `72px`, Dự án giữ `220px`, 11 thủ tục tự chia đều phần còn lại. Không còn thanh cuộn ngang hoặc STT riêng trước tên thủ tục; tên thủ tục canh giữa, hiển thị tối đa hai dòng và có thuộc tính `title` để xem đầy đủ. Bảng không thay đổi state tìm kiếm, lọc, sắp xếp hoặc phân trang của các dashboard hiện có.
+- Không render KPI, Tiến độ chung, Vấn đề, Điểm nghẽn, Lịch sắp tới, Gantt hoặc Trung tâm ưu tiên trong phạm vi này. Mobile không ép 13 cột nhỏ vào màn hình: mỗi dự án trở thành một thẻ dọc, 11 kết quả giữ đúng dữ liệu và thao tác hiện có, tên thủ tục tối đa hai dòng và không phát sinh cuộn ngang.
 - Trên Desktop, khi vào tab này shell tự thêm `tracker-sidebar-collapsed`: Left Side Menu thu còn 62px, chỉ giữ bốn icon có `title`/`aria-label` và ẩn danh sách dự án con. Rời tab sẽ gỡ class ngay nên menu trở lại bố cục hiện hành; Tablet/Mobile tiếp tục dùng bottom navigation và không bị thay đổi.
-- Nút **Thêm dự án** mở form sơ lược gồm Tên dự án, Chủ đầu tư, Địa chỉ, Tỉnh/Thành và Quy mô. Luồng lưu tái sử dụng hàm tạo dự án cùng schema/workflow hiện có, sau đó chuyển dự án mới sang trạng thái lưu trữ để xuất hiện thành một hàng mới; không tạo kho dự án hoặc hệ thủ tục song song.
+- Thanh công cụ đặt bộ lọc theo Mã/Tên/Chủ đầu tư/Địa điểm/Quy mô cùng một hàng với nút **Thêm dự án**. Bộ lọc chỉ tác động trực tiếp lên các hàng dự án đã thực hiện và có empty state riêng khi không khớp; không dùng hoặc ghi đè state lọc của dashboard khác.
+- Nút **Thêm dự án** mở drawer bên phải đồng bộ bố cục **Thêm đối tác**. Drawer di chuyển chính `#trackerCreatePanel` vào vùng làm việc, nên dùng đủ Mã dự án, Tên viết tắt, Tên dự án, Chủ đầu tư, Địa chỉ, KCN, Quy mô, Tỉnh/Thành, Nhóm dự án, Cấp công trình, Logo và Ảnh phối cảnh; đóng drawer trả đúng node form về sidebar. Luồng lưu/schema/workflow hiện có được giữ nguyên, sau đó chuyển dự án mới sang trạng thái lưu trữ để xuất hiện thành một hàng mới; không có form nhanh hoặc kho dự án song song.
 - Mỗi ô tái sử dụng dữ liệu và popup **Kết quả thủ tục** hiện có, cho phép lưu đồng thời Link SharePoint và tối đa 10 tệp, mở link, tải tệp, thay danh sách tệp hoặc đánh dấu xóa riêng từng tệp. Xóa tệp chỉ được thực hiện khi người dùng bấm **Lưu kết quả**; backend hiện có sẽ dọn object Storage đã bị loại khỏi Revision mới.
-- Cache-buster: `10-tracker.css?v=20260825-05`, `60-mobile.css?v=20260825-05`, `tracker.js?v=20260825-10`.
+- Cache-buster: `10-tracker.css?v=20260825-07`, `60-mobile.css?v=20260825-07`, `tracker.js?v=20260825-13`.
 
 
 
