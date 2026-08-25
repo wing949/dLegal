@@ -33,18 +33,21 @@
                 <div class="admin-schedule-template-actions">
                     <label class="auth-field admin-schedule-revision-field">
                         <span class="auth-label">Revision mẫu</span>
-                        <select class="auth-select"><option>Revision 0 · Đang áp dụng</option></select>
+                        <select class="auth-select"><option>R0 · Đang áp dụng</option></select>
                     </label>
                     <label class="auth-field admin-schedule-roadmap-field">
                         <span class="auth-label">Nguồn lộ trình</span>
-                        <select class="auth-select"><option>Revision 0 · Đang áp dụng</option></select>
+                        <select class="auth-select"><option>R0 · Đang áp dụng</option></select>
                     </label>
                     <button class="auth-button auth-button-secondary" type="button">Áp dụng</button>
                     <button class="auth-button auth-button-secondary" type="button" aria-label="Xóa revision"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
-                    <label class="auth-field admin-policy-reason admin-schedule-reason-field">
-                        <span class="auth-label">Lý do cập nhật</span>
-                        <input class="auth-input" type="text" placeholder="Ví dụ: Điều chỉnh thời lượng tham khảo">
-                    </label>
+                    <div class="auth-field admin-policy-reason admin-schedule-reason-field">
+                        <span class="auth-label">Tên Revision</span>
+                        <div class="auth-field-row admin-revision-name-row">
+                            <input class="auth-input" type="text" placeholder="Ví dụ: IRC Milestone">
+                            <button class="auth-button auth-button-secondary admin-revision-name-save" type="button" aria-label="Lưu tên Revision"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
                     <button class="auth-button auth-button-primary" type="button"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu mẫu</button>
                     <label class="auth-field admin-schedule-anchor-field">
                         <span class="sr-only">Bước mốc neo</span>

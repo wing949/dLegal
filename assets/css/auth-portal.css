@@ -3513,6 +3513,23 @@ body.auth-page.auth-not-found-page {
     min-width: 0;
 }
 
+.admin-revision-name-row {
+    gap: var(--space-2);
+}
+
+.admin-revision-name-row .auth-input {
+    flex: 1 1 auto;
+    width: 100%;
+}
+
+.admin-revision-name-row .admin-revision-name-save {
+    flex: 0 0 var(--control-height-md);
+    width: var(--control-height-md);
+    min-width: var(--control-height-md);
+    padding-inline: 0;
+    box-sizing: border-box;
+}
+
 .admin-schedule-template-actions .auth-select,
 .admin-schedule-template-actions .auth-button {
     min-height: 44px;
@@ -3992,12 +4009,17 @@ body.auth-page.auth-not-found-page {
 @media (min-width: 901px) {
     .admin-toolbar .auth-input,
     .admin-toolbar .auth-select,
-    .admin-toolbar .auth-button,
+    .admin-toolbar .auth-button {
+        height: 36px;
+        min-height: 36px;
+    }
+
     .admin-schedule-template-actions .auth-input,
     .admin-schedule-template-actions .auth-select,
     .admin-schedule-template-actions .auth-button {
-        height: 36px;
-        min-height: 36px;
+        height: var(--control-height-md);
+        min-height: var(--control-height-md);
+        box-sizing: border-box;
     }
 
     .admin-toolbar {

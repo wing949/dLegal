@@ -42,6 +42,9 @@ assert.match(source, /state[.]pendingAction/, "Governance actions must reject du
 assert.match(source, /window[.]confirm\(tr\('governance[.]roadmap[.]removeConfirm'/, "Destructive roadmap changes need confirmation.");
 assert.match(source, /listRoadmapRevisions/, "Roadmap revisions must be loaded for the revision selector.");
 assert.match(source, /deleteRoadmapRevision/, "Old roadmap revisions must have a guarded delete action.");
+assert.match(source, /function revisionDisplayLabel\(revision, revisionName/, "Roadmap revisions must share the Rn - custom name display format.");
+assert.match(source, /client\(\)[.]call\('renameRoadmapRevision', \{ revision: revisionValue, revisionName \}\)/, "Roadmap users must be able to rename or clear an existing revision name without creating a new revision.");
+assert.match(source, /revisionName:\s*String\(historical[.]revisionName \|\| ''\)/, "Reapplying a roadmap revision must preserve its custom name.");
 assert.match(source, /DLEGAL_PROJECT_WORKFLOW_STEPS/, "The roadmap editor must reuse the canonical project-overview workflow catalog.");
 assert.match(adminPage, /assets\/js\/data\/project-workflow-catalog[.]js[?]v=20260817-01/, "Admin must load the project-overview workflow catalog before the roadmap editor.");
 assert.doesNotMatch(source, /DLEGAL_ROADMAP_STEPS_DATA/, "The project template must not reuse the unrelated investment-roadmap child catalog.");
@@ -74,9 +77,9 @@ assert.match(source, /className = 'sr-only';[\s\S]*type = 'file'/, "Native file 
 assert.match(source, /admin-governance-file-control/, "Governance file inputs must use the shared in-app file control surface.");
 assert.match(source, /admin-governance-switch/, "Governance enabled settings must use an accessible switch control.");
 assert.doesNotMatch(source, /className\s*=\s*['"`][^'"`]*\bbtn(?:-|\s)/, "Governance must use Admin-owned auth-button primitives instead of app-only .btn classes.");
-assert.match(adminEntry, /admin-governance[.]js[?]v=20260817-20/, "Admin Governance must bump its module cache key after removing the retired roadmap renderer.");
-assert.match(adminPage, /auth-portal[.]css[?]v=20260825-02/, "Admin portal must expose the current stylesheet cache key.");
-assert.match(adminPage, /admin-users-entry[.]mjs[?]v=20260825-02/, "Admin portal must expose the current entry module cache key.");
+assert.match(adminEntry, /admin-governance[.]js[?]v=20260825-21/, "Admin Governance must expose the revision-name implementation with a fresh cache key.");
+assert.match(adminPage, /auth-portal[.]css[?]v=20260825-03/, "Admin portal must expose the current stylesheet cache key.");
+assert.match(adminPage, /admin-users-entry[.]mjs[?]v=20260825-03/, "Admin portal must expose the current entry module cache key.");
 assert.doesNotMatch(source, /governanceTaxonomyStatuses/, "Lifecycle status codes must not be editable as a legal taxonomy field.");
 assert.doesNotMatch(source, /taxonomy:\s*\{[\s\S]{0,300}statuses:/, "The Admin draft must not retain an editable lifecycle status field.");
 assert.match(source, /RAG_CONTENT_TYPES[\s\S]*ragUnsupported/, "AI knowledge uploads must enforce formats the chat service can read.");

@@ -77,7 +77,7 @@ assert.match(read('assets/js/app-session-entry.mjs'), /profile-avatar[.]mjs/);
 assert.match(adminUsersEntry, /profile-avatar[.]mjs/);
 assert.match(authActionEntry, /auth-client[.]mjs[?]v=20260729-02/);
 assert.match(adminUsersEntry, /auth-client[.]mjs[?]v=20260825-01/);
-assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260825-02/);
+assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260825-03/);
 
 assert.match(authClient, /browserLocalPersistence/);
 assert.doesNotMatch(authClient, /browserSessionPersistence/);
@@ -272,8 +272,8 @@ assert.match(
 );
 assert.match(
     authCss,
-    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-toolbar \.auth-input,[\s\S]*?\.admin-schedule-template-actions \.auth-button\s*\{[^}]*height:\s*36px;[^}]*min-height:\s*36px;/,
-    'Control desktop của Người dùng và Mẫu tiến độ phải dùng chiều cao compact 36px.'
+    /@media\s*\(min-width:\s*901px\)\s*\{[\s\S]*?\.admin-schedule-template-actions \.auth-input,[\s\S]*?\.admin-schedule-template-actions \.auth-button\s*\{[^}]*height:\s*var\(--control-height-md\);[^}]*min-height:\s*var\(--control-height-md\);/,
+    'Control desktop của Mẫu tiến độ phải dùng chiều cao chuẩn 38px.'
 );
 assert.match(
     authCss,
@@ -324,8 +324,9 @@ assert.match(
 assert.match(
     authCss,
     /\.admin-schedule-template-actions \.admin-schedule-reason-field\s*\{[^}]*flex-direction:\s*column;[^}]*align-items:\s*stretch;/,
-    'Nhãn Lý do cập nhật phải nằm phía trên ô nhập lý do.'
+    'Nhãn Tên Revision phải nằm phía trên ô nhập tên.'
 );
+assert.match(admin, /id="renameScheduleTemplateRevisionButton"[^>]*aria-label="Lưu tên Revision"/, 'Tên Revision phải có nút lưu riêng và nhãn truy cập rõ ràng.');
 assert.match(adminClient, /admin-schedule-step-controls/, 'Mỗi thủ tục phải có vùng điều khiển riêng để tách hàng tiêu đề khỏi hàng ngày và liên kết.');
 assert.match(admin, /id="scheduleTemplateAddStepButton"/, 'Nút thêm thủ tục phải có định danh để nhận thao tác.' );
 assert.doesNotMatch(admin, /id="scheduleTemplateAddStepButton"[^>]*\bdisabled\b/, 'Nút thêm thủ tục không được bị khóa khi Admin có quyền quản lý mẫu.');
@@ -426,6 +427,9 @@ assert.match(
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*true/, 'Tải lại mẫu phải khóa mốc neo cho tới khi có draft mới.');
 assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*false/, 'Mốc neo chỉ được hiện lại sau khi tải thành công draft mới.');
 assert.match(adminClient, /client[.]call\(['"]listRoadmapRevisions['"]/, 'Mẫu tiến độ phải tải danh sách revision Mẫu lộ trình cho dropdown nguồn.');
+assert.match(adminClient, /function revisionDisplayLabel\(revision, revisionName/, 'Mẫu tiến độ phải hiển thị Revision theo dạng Rn - tên tùy chỉnh.');
+assert.match(adminClient, /client[.]call\('renameDefaultScheduleTemplateRevision', \{ revision: selected, revisionName \}\)/, 'Tên Revision đã có phải được đổi hoặc xóa mà không sinh revision mới.');
+assert.match(adminClient, /revisionName:\s*String\(historical[.]revisionName \|\| ''\)/, 'Áp dụng lại Mẫu tiến độ phải giữ tên tùy chỉnh của revision nguồn.');
 assert.match(adminClient, /scheduleTemplateRoadmapRevisionSelect[.]replaceChildren/, 'Dropdown nguồn lộ trình phải được dựng từ danh sách revision thật.');
 assert.match(adminClient, /scheduleTemplateDraft[.]roadmapRevision\s*=\s*Number\(elements[.]scheduleTemplateRoadmapRevisionSelect[.]value\)/, 'Đổi nguồn lộ trình phải cập nhật draft trước khi lưu.');
 assert.match(adminClient, /roadmapRevision:\s*Number\(scheduleTemplateDraft[.]roadmapRevision/, 'Payload lưu mẫu phải gửi revision nguồn đã chọn.');

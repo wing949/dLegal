@@ -91,7 +91,7 @@
             'scheduleTemplateRevisionSelect', 'applyScheduleTemplateRevisionButton', 'deleteScheduleTemplateRevisionButton',
             'scheduleTemplateAnchorField', 'scheduleTemplateAnchor', 'scheduleTemplateConfigTab', 'scheduleTemplateGanttTab',
             'scheduleTemplateConfigPanel', 'scheduleTemplateGanttPanel', 'scheduleTemplateGrid',
-            'scheduleTemplateGantt', 'scheduleTemplateGanttLegend', 'scheduleTemplateReason', 'saveScheduleTemplateButton',
+            'scheduleTemplateGantt', 'scheduleTemplateGanttLegend', 'scheduleTemplateReason', 'renameScheduleTemplateRevisionButton', 'saveScheduleTemplateButton',
             'scheduleTemplateSaveError', 'scheduleTemplateReauthenticatePanel', 'scheduleTemplateReauthenticatePassword',
             'confirmScheduleTemplateReauthenticate', 'scheduleTemplateAddStepButton', 'scheduleTemplateAddStepDialog',
             'scheduleTemplateAddStepForm', 'scheduleTemplateNewStepTitle', 'scheduleTemplateNewStepDuration',
@@ -502,6 +502,27 @@
         return JSON.parse(JSON.stringify(value || {}));
     }
 
+    function revisionDisplayLabel(revision, revisionName = '', current = false) {
+        const number = Number(revision || 0);
+        const customName = String(revisionName || '').trim();
+        return `R${number}${customName ? ` - ${customName}` : ''}${current ? ' · ' + t('governance.revision.current', {}, 'Đang áp dụng') : ''}`;
+    }
+
+    function scheduleTemplateRevisionItem(revision) {
+        const number = Number(revision || 0);
+        return scheduleTemplateRevisions.find(item => Number(item.revision) === number)
+            || (Number(scheduleTemplate?.revision || 0) === number ? scheduleTemplate : null);
+    }
+
+    function updateScheduleTemplateRevisionNameState() {
+        const selected = Number(elements.scheduleTemplateRevisionSelect.value);
+        const storedName = String(scheduleTemplateRevisionItem(selected)?.revisionName || '').trim();
+        const enteredName = String(elements.scheduleTemplateReason.value || '').trim();
+        elements.renameScheduleTemplateRevisionButton.disabled = scheduleTemplateSaving
+            || selected < 1
+            || storedName === enteredName;
+    }
+
     function normalizeScheduleTemplateCustomSteps(value) {
         if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
         const customSteps = {};
@@ -706,6 +727,7 @@
         elements.scheduleTemplateEditor.inert = interactionLocked;
         elements.scheduleTemplateEditor.setAttribute('aria-busy', String(interactionLocked));
         elements.scheduleTemplateReason.readOnly = interactionLocked;
+        elements.renameScheduleTemplateRevisionButton.disabled = interactionLocked;
         elements.scheduleTemplateRevisionSelect.disabled = interactionLocked;
         elements.scheduleTemplateRoadmapRevisionSelect.disabled = interactionLocked;
         elements.scheduleTemplateAnchor.disabled = interactionLocked || !scheduleTemplateLoaded;
@@ -720,6 +742,7 @@
         elements.saveScheduleTemplateButton.disabled = interactionLocked
             || !scheduleTemplateDraft
             || !scheduleTemplateIsDirty();
+        if (!interactionLocked) updateScheduleTemplateRevisionNameState();
     }
 
     function renderScheduleTemplateAnchor() {
@@ -1356,10 +1379,10 @@
             const option = document.createElement('option');
             option.value = String(revision);
             option.textContent = revision === current
-                ? t('admin.schedule.currentRevision', { revision }, `Revision ${revision} · Đang áp dụng`)
+                ? revisionDisplayLabel(revision, item.revisionName, true)
                 : item.unavailable
-                    ? t('admin.schedule.unavailableRevision', { revision }, `Revision ${revision} · Không còn trong lịch sử`)
-                    : t('admin.schedule.revision', { revision }, `Revision ${revision}`);
+                    ? `${revisionDisplayLabel(revision, item.revisionName)} · ${t('admin.schedule.unavailable', {}, 'Không còn trong lịch sử')}`
+                    : revisionDisplayLabel(revision, item.revisionName);
             option.title = String(item.reason || '');
             return option;
         }));
@@ -1370,7 +1393,7 @@
     function renderScheduleTemplateEditor() {
         if (!scheduleTemplateDraft) return;
         elements.scheduleTemplateName.textContent = scheduleTemplateDraft.name || t('admin.schedule.defaultName', {}, 'Mẫu tiến độ mặc định');
-        elements.scheduleTemplateRevision.textContent = t('admin.schedule.revision', { revision: Number(scheduleTemplate?.revision || 0) }, `Revision ${Number(scheduleTemplate?.revision || 0)}`);
+        elements.scheduleTemplateRevision.textContent = revisionDisplayLabel(scheduleTemplate?.revision, scheduleTemplate?.revisionName);
         renderScheduleTemplateRevisions();
         renderScheduleTemplateRoadmapRevisions();
         renderScheduleTemplateAnchor();
@@ -1389,19 +1412,21 @@
     function renderScheduleTemplateRevisions() {
         if (!elements.scheduleTemplateRevisionSelect) return;
         const currentRevision = Number(scheduleTemplate?.revision || 0);
+        const requestedRevision = Number(elements.scheduleTemplateRevisionSelect.value || currentRevision);
         const revisions = scheduleTemplateRevisions.length
             ? scheduleTemplateRevisions
-            : [{ revision: currentRevision, reason: t('admin.schedule.currentRevision', { revision: currentRevision }, `Revision ${currentRevision} · Đang áp dụng`) }];
+            : [{ revision: currentRevision, revisionName: scheduleTemplate?.revisionName || '', reason: '' }];
         elements.scheduleTemplateRevisionSelect.replaceChildren(...revisions.map(item => {
             const option = document.createElement('option');
             option.value = String(item.revision);
-            option.textContent = Number(item.revision) === currentRevision
-                ? t('admin.schedule.currentRevision', { revision: item.revision }, `Revision ${item.revision} · Đang áp dụng`)
-                : t('admin.schedule.revision', { revision: item.revision }, `Revision ${item.revision}`);
+            option.textContent = revisionDisplayLabel(item.revision, item.revisionName, Number(item.revision) === currentRevision);
             option.title = String(item.reason || '');
             return option;
         }));
-        elements.scheduleTemplateRevisionSelect.value = String(currentRevision || revisions[0]?.revision || 0);
+        const selectedRevision = revisions.some(item => Number(item.revision) === requestedRevision)
+            ? requestedRevision
+            : currentRevision;
+        elements.scheduleTemplateRevisionSelect.value = String(selectedRevision || revisions[0]?.revision || 0);
         const selected = Number(elements.scheduleTemplateRevisionSelect.value);
         elements.applyScheduleTemplateRevisionButton.disabled = !selected || selected === currentRevision;
         elements.deleteScheduleTemplateRevisionButton.disabled = !selected || selected === currentRevision || selected < 1;
@@ -1430,7 +1455,8 @@
             scheduleTemplateRevisions = Array.isArray(revisions) ? revisions : [];
             scheduleTemplateRoadmapRevisions = Array.isArray(roadmapRevisions) ? roadmapRevisions : [];
             scheduleTemplateLoaded = true;
-            elements.scheduleTemplateReason.value = '';
+            elements.scheduleTemplateRevisionSelect.value = String(result.revision || 0);
+            elements.scheduleTemplateReason.value = String(result.revisionName || '');
             setScheduleTemplateReauthenticationPanel(false);
             elements.scheduleTemplateLoadingState.hidden = true;
             elements.scheduleTemplateEditor.hidden = false;
@@ -1450,12 +1476,14 @@
 
     async function saveScheduleTemplate() {
         if (scheduleTemplateSaving || !scheduleTemplateDraft || !scheduleTemplateIsDirty()) return false;
-        const reason = elements.scheduleTemplateReason.value.trim();
-        if (reason.length < 5 || reason.length > 500) {
-            setScheduleTemplateError(t('admin.schedule.reasonRangeError', {}, 'Vui lòng nhập lý do cập nhật từ 5 đến 500 ký tự.'));
+        const revisionName = elements.scheduleTemplateReason.value.trim();
+        if (revisionName.length > 120) {
+            setScheduleTemplateError(t('admin.schedule.revisionNameRangeError', {}, 'Tên Revision không được vượt quá 120 ký tự.'));
             elements.scheduleTemplateReason.focus();
             return false;
         }
+        const nextRevision = Number(scheduleTemplate.revision || 0) + 1;
+        const reason = `Tạo R${nextRevision}${revisionName ? ` - ${revisionName}` : ''}.`;
         setScheduleTemplateError('');
         scheduleTemplateSaving = true;
         updateScheduleTemplateSaveState();
@@ -1464,12 +1492,14 @@
             const saved = await client.call('saveDefaultScheduleTemplate', {
                 template: scheduleTemplatePayload(),
                 expectedRevision: Number(scheduleTemplate.revision || 0),
-                reason
+                reason,
+                revisionName
             });
             scheduleTemplate = cloneScheduleTemplate(saved);
             scheduleTemplateDraft = cloneScheduleTemplate(saved);
             scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
-            elements.scheduleTemplateReason.value = '';
+            elements.scheduleTemplateRevisionSelect.value = String(saved.revision || 0);
+            elements.scheduleTemplateReason.value = String(saved.revisionName || '');
             setScheduleTemplateReauthenticationPanel(false);
             renderScheduleTemplateEditor();
             showToast(t('admin.schedule.savedToast', { revision: saved.revision }, `Đã lưu mẫu tiến độ revision ${saved.revision}. Dự án đã có không bị thay đổi.`), 'success');
@@ -1528,12 +1558,43 @@
             template: historical,
             expectedRevision: current,
             reason,
+            revisionName: String(historical.revisionName || ''),
         });
         scheduleTemplate = cloneScheduleTemplate(saved);
         scheduleTemplateDraft = cloneScheduleTemplate(saved);
         scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
+        elements.scheduleTemplateRevisionSelect.value = String(saved.revision || 0);
         renderScheduleTemplateEditor();
         showToast(t('admin.schedule.appliedToast', { revision: selected }, `Đã áp dụng revision mẫu tiến độ ${selected}.`), 'success');
+    }
+
+    async function renameScheduleTemplateRevision() {
+        const selected = Number(elements.scheduleTemplateRevisionSelect.value);
+        if (!Number.isInteger(selected) || selected < 1) return;
+        const revisionName = elements.scheduleTemplateReason.value.trim();
+        if (revisionName.length > 120) return;
+        setButtonBusy(elements.renameScheduleTemplateRevisionButton, true, t('admin.schedule.savingBusy', {}, 'Đang lưu…'));
+        try {
+            await client.call('renameDefaultScheduleTemplateRevision', { revision: selected, revisionName });
+            scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
+            if (selected === Number(scheduleTemplate?.revision || 0)) {
+                scheduleTemplate.revisionName = revisionName;
+                scheduleTemplateDraft.revisionName = revisionName;
+            }
+            renderScheduleTemplateEditor();
+            elements.scheduleTemplateRevisionSelect.value = String(selected);
+            elements.scheduleTemplateReason.value = revisionName;
+            const current = Number(scheduleTemplate?.revision || 0);
+            elements.applyScheduleTemplateRevisionButton.disabled = selected === current;
+            elements.deleteScheduleTemplateRevisionButton.disabled = selected === current;
+            updateScheduleTemplateRevisionNameState();
+            showToast(t('admin.schedule.revisionNameSaved', {}, 'Đã lưu tên Revision.'), 'success');
+        } catch (error) {
+            setScheduleTemplateError(apiErrorMessage(error));
+        } finally {
+            setButtonBusy(elements.renameScheduleTemplateRevisionButton, false);
+            updateScheduleTemplateRevisionNameState();
+        }
     }
 
     async function deleteScheduleTemplateRevision() {
@@ -2438,11 +2499,15 @@
         elements.confirmScheduleTemplateReauthenticate.addEventListener('click', reauthenticateAndSaveScheduleTemplate);
         elements.applyScheduleTemplateRevisionButton.addEventListener('click', applyScheduleTemplateRevision);
         elements.deleteScheduleTemplateRevisionButton.addEventListener('click', deleteScheduleTemplateRevision);
+        elements.renameScheduleTemplateRevisionButton.addEventListener('click', renameScheduleTemplateRevision);
+        elements.scheduleTemplateReason.addEventListener('input', updateScheduleTemplateRevisionNameState);
         elements.scheduleTemplateRevisionSelect.addEventListener('change', () => {
             const selected = Number(elements.scheduleTemplateRevisionSelect.value);
             const current = Number(scheduleTemplate?.revision || 0);
             elements.applyScheduleTemplateRevisionButton.disabled = !selected || selected === current;
             elements.deleteScheduleTemplateRevisionButton.disabled = !selected || selected === current || selected < 1;
+            elements.scheduleTemplateReason.value = String(scheduleTemplateRevisionItem(selected)?.revisionName || '');
+            updateScheduleTemplateRevisionNameState();
         });
         elements.scheduleTemplateAddStepButton.addEventListener('click', openScheduleTemplateAddStepDialog);
         elements.scheduleTemplateAddStepForm.addEventListener('submit', addScheduleTemplateCustomStep);

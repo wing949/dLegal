@@ -8,6 +8,7 @@ const Template = require("../../assets/js/schedule-template");
 
 const TEMPLATE_ID = Template.TEMPLATE_ID;
 const MAX_REVISION = 1000000;
+const MAX_REVISION_NAME_LENGTH = 120;
 
 function asPlainTemplate(value) {
   try {
@@ -47,6 +48,16 @@ function revisionRef(db, revision) {
   return templateRef(db).collection("revisions").doc(String(revision));
 }
 
+function normalizeRevisionName(value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string") fail("invalid-argument", "Tên Revision mẫu tiến độ không hợp lệ.");
+  const revisionName = value.trim().normalize("NFC");
+  if (revisionName.length > MAX_REVISION_NAME_LENGTH || /[\u0000-\u001F\u007F]/.test(revisionName)) {
+    fail("invalid-argument", `Tên Revision mẫu tiến độ không được vượt quá ${MAX_REVISION_NAME_LENGTH} ký tự.`);
+  }
+  return revisionName;
+}
+
 function roadmapRef(db) {
   return db.collection(COLLECTIONS.governanceSettings).doc("roadmap");
 }
@@ -73,7 +84,7 @@ function effectiveRoadmapRevision(data, currentRoadmapRevision) {
     : currentRoadmapRevision;
 }
 
-function makeStoredTemplate(template, revision, actor, reason, now, linkedRoadmapRevision) {
+function makeStoredTemplate(template, revision, actor, reason, revisionName, now, linkedRoadmapRevision) {
   return {
     ...asPlainTemplate({ ...template, revision }),
     revision,
@@ -81,6 +92,7 @@ function makeStoredTemplate(template, revision, actor, reason, now, linkedRoadma
     updatedAt: now,
     updatedBy: actor.uid,
     reason,
+    revisionName,
   };
 }
 
@@ -93,6 +105,7 @@ function publicTemplate(data, currentRoadmapRevision = null) {
     updatedAt: data?.updatedAt || null,
     updatedBy: String(data?.updatedBy || ""),
     reason: String(data?.reason || ""),
+    revisionName: String(data?.revisionName || ""),
     roadmapRevision: Number.isInteger(linkedRoadmapRevision) ? linkedRoadmapRevision : null,
     roadmapCurrentRevision: Number.isInteger(currentRoadmapRevision) ? currentRoadmapRevision : null,
   };
@@ -102,6 +115,7 @@ function publicRevisionSummary(data) {
   return {
     revision: currentRevision(data),
     reason: String(data?.reason || ""),
+    revisionName: String(data?.revisionName || ""),
     updatedAt: data?.updatedAt || null,
     updatedBy: String(data?.updatedBy || ""),
     roadmapRevision: Number.isInteger(data?.roadmapRevision) ? data.roadmapRevision : null,
@@ -195,10 +209,11 @@ async function deleteDefaultScheduleTemplateRevision({ db, actor, revision }) {
   return { revision: normalizedRevision };
 }
 
-async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevision, reason, now = new Date() }) {
+async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevision, reason, revisionName = "", now = new Date() }) {
   assertPermission(actor, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "Bạn không có quyền cập nhật mẫu tiến độ.");
   const expected = normalizeExpectedRevision(expectedRevision);
   const normalizedReason = normalizeReason(reason);
+  const normalizedRevisionName = normalizeRevisionName(revisionName);
   const requestedRoadmapRevision = Number.isInteger(template?.roadmapRevision)
     ? normalizeExpectedRevision(template.roadmapRevision)
     : null;
@@ -242,6 +257,7 @@ async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevisi
       actualRevision + 1,
       actor,
       normalizedReason,
+      normalizedRevisionName,
       now,
       linkedRoadmapRevision,
     );
@@ -253,11 +269,40 @@ async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevisi
   return publicTemplate(saved, currentRoadmapRevision);
 }
 
+async function renameDefaultScheduleTemplateRevision({ db, actor, revision, revisionName, now = new Date() }) {
+  assertPermission(actor, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "Bạn không có quyền đổi tên revision mẫu tiến độ.");
+  const normalizedRevision = normalizeExpectedRevision(revision);
+  if (normalizedRevision < 1) fail("invalid-argument", "Revision mẫu tiến độ phải lớn hơn 0.");
+  const normalizedRevisionName = normalizeRevisionName(revisionName);
+  const currentRef = templateRef(db);
+  const targetRef = revisionRef(db, normalizedRevision);
+  let renamed;
+  await db.runTransaction(async transaction => {
+    const [currentSnapshot, targetSnapshot] = await Promise.all([
+      transaction.get(currentRef),
+      transaction.get(targetRef),
+    ]);
+    if (!targetSnapshot.exists) fail("not-found", "Không tìm thấy revision mẫu tiến độ.");
+    renamed = {
+      ...targetSnapshot.data(),
+      revisionName: normalizedRevisionName,
+      renamedAt: now,
+      renamedBy: actor.uid,
+    };
+    transaction.set(targetRef, renamed, { merge: false });
+    if (currentRevision(currentSnapshot.data()) === normalizedRevision) {
+      transaction.set(currentRef, { ...currentSnapshot.data(), revisionName: normalizedRevisionName }, { merge: false });
+    }
+  });
+  return publicRevisionSummary(renamed);
+}
+
 module.exports = {
   TEMPLATE_ID,
   deleteDefaultScheduleTemplateRevision,
   getDefaultScheduleTemplate,
   getDefaultScheduleTemplateRevision,
   listDefaultScheduleTemplateRevisions,
+  renameDefaultScheduleTemplateRevision,
   saveDefaultScheduleTemplate,
 };

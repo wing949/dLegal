@@ -42,6 +42,7 @@ async function run() {
   const expiredRequestGate = new Promise(resolve => { releaseExpiredRequest = resolve; });
   const elements = {
     scheduleTemplateReason: element("Điều chỉnh thời lượng kiểm thử."),
+    renameScheduleTemplateRevisionButton: element(),
     scheduleTemplateReauthenticatePanel: element(),
     scheduleTemplateReauthenticatePassword: element("MatKhauKiemThu1!"),
     confirmScheduleTemplateReauthenticate: element(),
@@ -75,12 +76,13 @@ async function run() {
           ...payload.template,
           revision: Number(payload.expectedRevision) + 1,
           reason: payload.reason,
+          revisionName: payload.revisionName,
         };
         return persisted;
       }
       if (action === "getDefaultScheduleTemplate") return persisted;
       if (action === "listDefaultScheduleTemplateRevisions") {
-        return persisted.revision > 0 ? [{ revision: persisted.revision, reason: persisted.reason }] : [];
+        return persisted.revision > 0 ? [{ revision: persisted.revision, reason: persisted.reason, revisionName: persisted.revisionName }] : [];
       }
       if (action === "listRoadmapRevisions") return [];
       throw new Error(`RPC không được dự kiến: ${action}`);
@@ -106,6 +108,7 @@ async function run() {
     hasCurrentPermission() { return true; },
     scheduleTemplateIsDirty() { return true; },
     scheduleTemplatePayload() { return context.scheduleTemplateDraft; },
+    updateScheduleTemplateRevisionNameState() {},
     cloneScheduleTemplate(value) { return JSON.parse(JSON.stringify(value)); },
     requiresRecentAuthentication(error) {
       return error?.code === "api/failed-precondition" && String(error?.message || "").includes("xác thực lại");
@@ -148,6 +151,7 @@ async function run() {
   assert.equal(saveCalls, 2);
   assert.equal(persisted.revision, 1);
   assert.equal(persisted.tasks["1"].durationWorkingDays, 46);
+  assert.equal(persisted.revisionName, "Điều chỉnh thời lượng kiểm thử.");
   assert.equal(toastCount, 1);
   assert.equal(elements.scheduleTemplateReauthenticatePanel.hidden, true);
   assert.equal(elements.scheduleTemplateEditor.inert, false);

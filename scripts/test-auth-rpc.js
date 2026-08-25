@@ -71,7 +71,7 @@ test("RPC exposes legal taxonomy suggestions to workspace users without Admin ac
 
 test("RPC exposes the complete Governance contract through authenticated actions", async () => {
   const expectedActions = [
-    "getGovernanceOverview", "saveRoadmap", "saveGovernanceSetting", "saveDepartment",
+    "getGovernanceOverview", "saveRoadmap", "renameRoadmapRevision", "saveGovernanceSetting", "saveDepartment",
     "saveProjectAccess", "removeProjectAccess", "listAuditEvents", "getExecutiveAnalytics",
   ];
   expectedActions.forEach(action => {
@@ -79,10 +79,12 @@ test("RPC exposes the complete Governance contract through authenticated actions
     assert.equal(rpc.ADMIN_ACTIONS.has(action), true, `${action} is missing from ADMIN_ACTIONS`);
   });
   assert.deepEqual(rpc.ACTION_DATA_FIELDS.getGovernanceOverview, []);
-  assert.deepEqual(rpc.ACTION_DATA_FIELDS.saveRoadmap, ["nodes", "expectedRevision", "reason"]);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.saveRoadmap, ["nodes", "expectedRevision", "reason", "revisionName"]);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.renameRoadmapRevision, ["revision", "revisionName"]);
   assert.deepEqual(rpc.ACTION_DATA_FIELDS.saveGovernanceSetting, ["scope", "value", "expectedRevision", "reason"]);
 
   const calls = [];
+  const audits = [];
   const execute = rpc.createActionExecutor({
     db: { marker: "db" },
     loadCaller: async () => ({ uid: "owner-1", role: "owner" }),
@@ -90,6 +92,11 @@ test("RPC exposes the complete Governance contract through authenticated actions
       calls.push(payload);
       return { capabilities: { roadmap: true }, allowedAiModels: ["z-ai/glm-5.2"], resources: [] };
     },
+    renameRoadmapRevision: async payload => {
+      calls.push(payload);
+      return { revision: payload.revision, revisionName: payload.revisionName };
+    },
+    writeAudit: async (...args) => audits.push(args),
   });
   const result = await execute(
     "getGovernanceOverview",
@@ -98,6 +105,14 @@ test("RPC exposes the complete Governance contract through authenticated actions
   );
   assert.deepEqual(result.allowedAiModels, ["z-ai/glm-5.2"]);
   assert.equal(calls[0].actor.uid, "owner-1");
+  const renamed = await execute(
+    "renameRoadmapRevision",
+    { revision: 2, revisionName: "Mẫu lộ trình 1" },
+    { callableRequest: { auth: { uid: "owner-1" } } },
+  );
+  assert.equal(renamed.revisionName, "Mẫu lộ trình 1");
+  assert.equal(calls[1].revision, 2);
+  assert.equal(audits[0][2], "governance.roadmap_revision_rename");
 });
 
 test("RPC exposes the project-overview roadmap template to project creators", async () => {
@@ -2634,7 +2649,9 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
   assert.equal(rpc.ACTIONS.has("getDefaultScheduleTemplateRevision"), true);
   assert.equal(rpc.ACTIONS.has("deleteDefaultScheduleTemplateRevision"), true);
   assert.equal(rpc.ACTIONS.has("saveDefaultScheduleTemplate"), true);
+  assert.equal(rpc.ACTIONS.has("renameDefaultScheduleTemplateRevision"), true);
   assert.equal(rpc.ADMIN_ACTIONS.has("saveDefaultScheduleTemplate"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("renameDefaultScheduleTemplateRevision"), true);
   assert.equal(rpc.ADMIN_ACTIONS.has("listDefaultScheduleTemplateRevisions"), true);
   assert.equal(rpc.ADMIN_ACTIONS.has("getDefaultScheduleTemplateRevision"), true);
   assert.equal(rpc.ADMIN_ACTIONS.has("deleteDefaultScheduleTemplateRevision"), true);
@@ -2644,8 +2661,9 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
   assert.deepEqual(rpc.ACTION_DATA_FIELDS.deleteDefaultScheduleTemplateRevision, ["revision"]);
   assert.deepEqual(
     rpc.ACTION_DATA_FIELDS.saveDefaultScheduleTemplate,
-    ["template", "expectedRevision", "reason"],
+    ["template", "expectedRevision", "reason", "revisionName"],
   );
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.renameDefaultScheduleTemplateRevision, ["revision", "revisionName"]);
 
   const calls = [];
   const audits = [];
@@ -2673,6 +2691,10 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
       calls.push({ type: "save", input });
       return { id: "default", revision: 3 };
     },
+    renameDefaultScheduleTemplateRevision: async input => {
+      calls.push({ type: "renameRevision", input });
+      return { revision: input.revision, revisionName: input.revisionName };
+    },
     deleteDefaultScheduleTemplateRevision: async input => {
       calls.push({ type: "deleteRevision", input });
       return { revision: input.revision };
@@ -2687,6 +2709,11 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
     template: { id: "default" },
     expectedRevision: 2,
     reason: "Cập nhật thời lượng gợi ý của mẫu tiến độ.",
+    revisionName: "IRC Milestone",
+  }, identity);
+  const renamed = await execute("renameDefaultScheduleTemplateRevision", {
+    revision: 3,
+    revisionName: "IRC hoàn thành",
   }, identity);
   const deleted = await execute("deleteDefaultScheduleTemplateRevision", { revision: 1 }, identity);
 
@@ -2694,10 +2721,13 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
   assert.equal(revisions[0].revision, 2);
   assert.equal(historical.revision, 1);
   assert.equal(saved.revision, 3);
+  assert.equal(renamed.revisionName, "IRC hoàn thành");
   assert.equal(deleted.revision, 1);
   assert.equal(calls.find(call => call.type === "get").input.actor.recentAuth, false);
   assert.equal(calls.find(call => call.type === "save").input.actor.recentAuth, true);
   assert.equal(calls.find(call => call.type === "save").input.expectedRevision, 2);
+  assert.equal(calls.find(call => call.type === "save").input.revisionName, "IRC Milestone");
+  assert.equal(calls.find(call => call.type === "renameRevision").input.actor.recentAuth, true);
   assert.equal(audits[0][2], "schedule_template.default_update");
   assert.equal(audits[0][4].revision, 3);
 });

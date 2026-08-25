@@ -7,6 +7,7 @@ const {
   getDefaultScheduleTemplateRevision,
   listDefaultScheduleTemplateRevisions,
   deleteDefaultScheduleTemplateRevision,
+  renameDefaultScheduleTemplateRevision,
   saveDefaultScheduleTemplate,
 } = require("../src/schedule-templates");
 const { PERMISSIONS } = require("../src/permissions");
@@ -255,6 +256,45 @@ test("lưu mẫu đi qua database và còn nguyên revision sau khi tải lại"
   assert.equal(reloaded.revision, 1);
   assert.equal(reloaded.tasks["1"].durationWorkingDays, 46);
   assert.deepEqual(revisions.map(item => item.revision), [1]);
+});
+
+test("tên tùy chỉnh của revision được lưu, đổi và xóa mà không tạo revision mới", async () => {
+  const db = new Db();
+  const initial = await getDefaultScheduleTemplate({ db, actor: owner });
+  const saved = await saveDefaultScheduleTemplate({
+    db,
+    actor: owner,
+    template: initial,
+    expectedRevision: 0,
+    reason: "Tạo revision mẫu tiến độ 1.",
+    revisionName: "IRC Milestone",
+    now: new Date("2026-08-25T09:00:00.000Z"),
+  });
+  assert.equal(saved.revision, 1);
+  assert.equal(saved.revisionName, "IRC Milestone");
+
+  const renamed = await renameDefaultScheduleTemplateRevision({
+    db,
+    actor: owner,
+    revision: 1,
+    revisionName: "IRC hoàn thành",
+    now: new Date("2026-08-25T09:05:00.000Z"),
+  });
+  assert.equal(renamed.revision, 1);
+  assert.equal(renamed.revisionName, "IRC hoàn thành");
+  assert.equal((await getDefaultScheduleTemplate({ db, actor: owner })).revisionName, "IRC hoàn thành");
+  assert.equal((await listDefaultScheduleTemplateRevisions({ db, actor: owner }))[0].revisionName, "IRC hoàn thành");
+
+  const cleared = await renameDefaultScheduleTemplateRevision({
+    db,
+    actor: owner,
+    revision: 1,
+    revisionName: "",
+    now: new Date("2026-08-25T09:10:00.000Z"),
+  });
+  assert.equal(cleared.revision, 1);
+  assert.equal(cleared.revisionName, "");
+  assert.equal(db.docs.size, 2);
 });
 
 test("lưu mẫu giữ thủ tục bổ sung để dự án mới có thể kế thừa", async () => {
