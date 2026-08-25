@@ -861,6 +861,16 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Đã kiểm tra local ở 1920/1366/390/360px: thông tin hiển thị đầy đủ, tự xuống hàng trên mobile và không tạo tràn ngang. Cache-buster: `internal-data.js?v=20260822-02`.
 - Regression: `test:internal-data`, `test:ui-design`, `test:ui-state`, `test-project-overview-workflow`, kiểm tra cú pháp, UTF-8/mojibake và `git diff --check`.
 
+## 96. Check-in hỗ trợ nhiều Link SharePoint và nhiều tệp (25/08/2026)
+
+- Biểu mẫu **Check-in** có bốn câu cập nhật mẫu trên cùng một hàng, không hiển thị nhãn “Chọn nhanh”; thao tác chỉ điền nội dung vào ô ghi chú và người dùng vẫn có thể sửa trước khi gửi. Mobile giữ một hàng cuộn có chủ ý để không thu nhỏ chữ.
+- Hàng **Revision hiện hành** đồng thời là nút thu gọn/mở rộng của toàn biểu mẫu; đã bỏ dòng tiêu đề phụ “Ghi chú và file (nếu có)”. Revision chưa check-in chỉ hiển thị mã ngắn như `R1`, không ghép thêm chữ “dự kiến”.
+- Mỗi revision nhận tối đa **10 Link SharePoint**. Tiêu đề **LIÊN KẾT SHAREPOINT** nằm riêng phía trên theo cùng style với nhãn File hoàn thành; mỗi hàng bên dưới chỉ gồm ô URL, dấu `+` và nút xóa, không còn thẻ bao nền xanh hoặc lặp tiêu đề. Owner/người thực hiện có thể thêm hoặc xóa từng hàng; URL bắt buộc dùng HTTPS và hostname thực thuộc `*.sharepoint.com`. Client, Auth RPC và backend cùng giữ schema hẹp, chuẩn hóa, loại trùng và chặn hostname giả mạo.
+- Mỗi revision nhận tối đa **10 tệp tải trực tiếp lên Firebase**, tối đa **50 MB/tệp** và **100 MB tổng cộng**. Kiểm tra số lượng/tổng dung lượng được thực hiện trước upload ở client và kiểm tra lại descriptor ở backend. Luồng check-in nhanh không nhận tệp hoặc Link SharePoint.
+- Dòng khuyến cáo không dùng icon, hiển thị gọn: “Khuyến cáo: Ưu tiên dùng Link SharePoint…” và “Tải lên tối đa 10 tệp, 50 MB/tệp.” Giới hạn bảo vệ tổng 100 MB/revision vẫn được client/backend thực thi. Desktop giữ hàng Ngày/Tệp/Check-in thẳng đáy; mobile xếp từng control theo một cột và dùng vùng chạm tối thiểu `44px`. Lịch sử revision hiển thị toàn bộ Link SharePoint mới và vẫn đọc tương thích field đơn của dữ liệu cũ.
+- Schema revision bổ sung `sharePointUrls`; dữ liệu vẫn được ghi qua Auth RPC và revision vẫn bất biến. Cache-buster: `90-project-workflow.css?v=20260825-02`, `i18n-project-workflow-catalog.js?v=20260825-02`, `firebase-sync.js?v=20260825-02`, `tracker.js?v=20260825-04`.
+- Live test local tại `1920×1080`, `1366×768`, `390×844` và `360×800`: không tràn ngang drawer, desktop giữ bốn câu mẫu trên một hàng, mobile giữ một hàng cuộn có chủ ý, các control chính đạt `38px/44px`. Hàng Revision thu gọn/mở lại đúng; focus dùng token `--focus-outline` và có regression test chặn token không tồn tại.
+
 
 
 

@@ -859,6 +859,30 @@
         });
     }
 
+    function normalizeWorkItemSharePointUrls(values) {
+        if (!Array.isArray(values) || values.length > 10) {
+            throw new Error('Mỗi revision chỉ được đính kèm tối đa 10 Link SharePoint.');
+        }
+        return [...new Set(values.map(value => {
+            const raw = boundedText(value, 2048, { required: true });
+            let parsed;
+            try {
+                parsed = new URL(raw);
+            } catch {
+                throw new Error('Link SharePoint không hợp lệ.');
+            }
+            const hostname = parsed.hostname.toLowerCase().replace(/\.$/, '');
+            if (
+                parsed.protocol !== 'https:' || parsed.username || parsed.password ||
+                (parsed.port && parsed.port !== '443') ||
+                !hostname.endsWith('.sharepoint.com') || hostname === 'sharepoint.com'
+            ) {
+                throw new Error('Chỉ chấp nhận link HTTPS thuộc SharePoint.');
+            }
+            return parsed.href;
+        }))];
+    }
+
     function buildWorkItemEvent({
         id, workItem, type, actorUid, actorName, fromStatus = '', toStatus = '', assigneeUid = '',
         assigneeName = '', revisionId = '', revisionNo = 0, documentId = '', note = ''
@@ -1483,9 +1507,13 @@
         if (!['standard', 'quick_no_change'].includes(mode)) {
             throw new Error('Chế độ check-in không hợp lệ.');
         }
-        const files = normalizeFileDescriptors(input.files || [], { maximum: 1 });
-        if (mode === 'quick_no_change' && files.length) {
-            throw new Error('Check-in nhanh không được kèm tệp thay đổi.');
+        const files = normalizeFileDescriptors(input.files || [], { maximum: 10 });
+        if (files.reduce((total, file) => total + file.size, 0) > 100 * 1024 * 1024) {
+            throw new Error('Tổng dung lượng tệp của mỗi revision không được vượt quá 100 MB.');
+        }
+        const sharePointUrls = normalizeWorkItemSharePointUrls(input.sharePointUrls || []);
+        if (mode === 'quick_no_change' && (files.length || sharePointUrls.length)) {
+            throw new Error('Check-in nhanh không được kèm tệp hoặc Link SharePoint thay đổi.');
         }
         const note = mode === 'quick_no_change'
             ? QUICK_CHECK_IN_NOTE
@@ -1499,6 +1527,7 @@
             mode,
             note,
             files,
+            sharePointUrls,
             expectedStateRevision: input.expectedStateRevision
         });
     }

@@ -2079,6 +2079,7 @@ test("checkInWorkItem truyền actor và descriptor sang backend, đồng thời
     mode: "quick_no_change",
     note: "",
     files: [],
+    sharePointUrls: ["https://dacvn.sharepoint.com/sites/DLegal/Shared%20Documents/ho-so.pdf"],
     expectedStateRevision: 2,
   };
   let backendCall;
