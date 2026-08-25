@@ -8,6 +8,7 @@ const { PERMISSIONS, assertPermission, hasPermission, loadRolePolicy } = require
 const { APP_STATE_PATH, normalizeProjectId } = require("./deleted-projects");
 
 const MAX_REVISION = 1_000_000;
+const MAX_REVISION_NAME_LENGTH = 120;
 const MAX_ROADMAP_NODES = 120;
 const MAX_ROADMAP_ASSETS_PER_NODE = 50;
 const MAX_ROADMAP_ASSETS = 500;
@@ -69,6 +70,10 @@ function revision(value) {
     fail("invalid-argument", "Revision is invalid.");
   }
   return value;
+}
+
+function revisionName(value) {
+  return text(value, "Revision name", MAX_REVISION_NAME_LENGTH);
 }
 
 function id(value, label, maximum = 120) {
@@ -156,6 +161,7 @@ function publicSettings(data, fallback) {
     revision: safeSettingRevision(current),
     updatedAt: iso(current.updatedAt),
     updatedBy: String(current.updatedBy || ""),
+    revisionName: String(current.revisionName || ""),
   };
   if (Array.isArray(merged.nodes)) {
     merged.nodes = merged.nodes.map(node => ({
@@ -529,11 +535,12 @@ async function getLegalTaxonomy({ db, actor }) {
   };
 }
 
-async function saveRoadmap({ db, actor, nodes, expectedRevision, reason, now = Timestamp.now() }) {
+async function saveRoadmap({ db, actor, nodes, expectedRevision, reason, revisionName: requestedRevisionName = "", now = Timestamp.now() }) {
   assertPermission(actor, PERMISSIONS.ROADMAP_MANAGE, "Roadmap management permission is required.");
   const normalizedNodes = normalizeRoadmapNodes(nodes);
   const expected = revision(expectedRevision);
   const normalizedReason = text(reason, "Reason", 500, { required: true, multiline: true });
+  const normalizedRevisionName = revisionName(requestedRevisionName);
   const ref = settingsRef(db, "roadmap");
   let saved;
   await db.runTransaction(async transaction => {
@@ -545,6 +552,7 @@ async function saveRoadmap({ db, actor, nodes, expectedRevision, reason, now = T
       value: { nodes: normalizedNodes },
       revision: actual + 1,
       reason: normalizedReason,
+      revisionName: normalizedRevisionName,
       updatedAt: now,
       updatedBy: actor.uid,
     };
@@ -558,9 +566,38 @@ function publicRoadmapRevisionSummary(data) {
   return {
     revision: safeSettingRevision(data),
     reason: String(data?.reason || ""),
+    revisionName: String(data?.revisionName || ""),
     updatedAt: iso(data?.updatedAt),
     updatedBy: String(data?.updatedBy || ""),
   };
+}
+
+async function renameRoadmapRevision({ db, actor, revision: requestedRevision, revisionName: requestedRevisionName, now = Timestamp.now() }) {
+  assertPermission(actor, PERMISSIONS.ROADMAP_MANAGE, "Roadmap management permission is required.");
+  const requested = revision(requestedRevision);
+  if (requested < 1) fail("invalid-argument", "Revision lộ trình phải lớn hơn 0.");
+  const normalizedRevisionName = revisionName(requestedRevisionName);
+  const currentRef = settingsRef(db, "roadmap");
+  const targetRef = currentRef.collection("revisions").doc(String(requested));
+  let renamed;
+  await db.runTransaction(async transaction => {
+    const [currentSnapshot, targetSnapshot] = await Promise.all([
+      transaction.get(currentRef),
+      transaction.get(targetRef),
+    ]);
+    if (!targetSnapshot.exists) fail("not-found", "Không tìm thấy revision lộ trình.");
+    renamed = {
+      ...targetSnapshot.data(),
+      revisionName: normalizedRevisionName,
+      renamedAt: now,
+      renamedBy: actor.uid,
+    };
+    transaction.set(targetRef, renamed, { merge: false });
+    if (safeSettingRevision(currentSnapshot.data()) === requested) {
+      transaction.set(currentRef, { ...currentSnapshot.data(), revisionName: normalizedRevisionName }, { merge: false });
+    }
+  });
+  return publicRoadmapRevisionSummary(renamed);
 }
 
 async function listRoadmapRevisions({ db, actor }) {
@@ -981,6 +1018,7 @@ module.exports = {
   hasProjectEditorAccess,
   hasProjectRolePermission,
   listRoadmapRevisions,
+  renameRoadmapRevision,
   listMyProjectAccess,
   listAuditEvents,
   projectAccessId,

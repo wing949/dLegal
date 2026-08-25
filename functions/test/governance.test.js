@@ -19,6 +19,7 @@ const {
   listRoadmapRevisions,
   getRoadmapRevision,
   deleteRoadmapRevision,
+  renameRoadmapRevision,
   saveRoadmap,
 } = require("../src/governance");
 
@@ -504,6 +505,39 @@ test("roadmap revisions can be selected and old snapshots can be deleted safely"
   db.docs.delete("dlegal_schedule_templates/default/revisions/3");
   await deleteRoadmapRevision({ db, actor: owner, revision: first.revision });
   assert.equal(db.docs.has("dlegal_governance_settings/roadmap/revisions/1"), false);
+});
+
+test("tên tùy chỉnh của revision lộ trình được lưu, đổi và xóa độc lập với số revision", async () => {
+  const db = new Db();
+  const nodes = [{
+    id: "cp1", code: "CP1", parentId: "", title: "Legal documents", description: "", legalBasis: "",
+    assetIds: [], order: 1, active: true,
+  }];
+  const saved = await saveRoadmap({
+    db,
+    actor: owner,
+    nodes,
+    expectedRevision: 0,
+    reason: "Tạo revision lộ trình đầu tiên.",
+    revisionName: "Mẫu lộ trình 1",
+  });
+  assert.equal(saved.revision, 1);
+  assert.equal(saved.revisionName, "Mẫu lộ trình 1");
+
+  const renamed = await renameRoadmapRevision({
+    db,
+    actor: owner,
+    revision: 1,
+    revisionName: "Mốc pháp lý",
+  });
+  assert.equal(renamed.revision, 1);
+  assert.equal(renamed.revisionName, "Mốc pháp lý");
+  assert.equal((await getRoadmapRevision({ db, actor: owner, revision: 1 })).revisionName, "Mốc pháp lý");
+  assert.equal((await listRoadmapRevisions({ db, actor: owner }))[0].revisionName, "Mốc pháp lý");
+
+  const cleared = await renameRoadmapRevision({ db, actor: owner, revision: 1, revisionName: "" });
+  assert.equal(cleared.revisionName, "");
+  assert.equal(db.docs.size, 2);
 });
 
 test("schedule template managers can list roadmap revisions without roadmap edit permission", async () => {

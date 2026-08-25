@@ -109,6 +109,7 @@ const {
   getDefaultScheduleTemplate: getDefaultScheduleTemplateRecord,
   getDefaultScheduleTemplateRevision: getDefaultScheduleTemplateRevisionRecord,
   listDefaultScheduleTemplateRevisions: listDefaultScheduleTemplateRevisionsRecord,
+  renameDefaultScheduleTemplateRevision: renameDefaultScheduleTemplateRevisionRecord,
   saveDefaultScheduleTemplate: saveDefaultScheduleTemplateRecord,
 } = require("../functions/src/schedule-templates");
 const {
@@ -127,6 +128,7 @@ const {
   deleteRoadmapRevision: deleteRoadmapRevisionRecord,
   getRoadmapRevision: getRoadmapRevisionRecord,
   listRoadmapRevisions: listRoadmapRevisionsRecord,
+  renameRoadmapRevision: renameRoadmapRevisionRecord,
   listMyProjectAccess: listMyProjectAccessRecord,
   listAuditEvents: listAuditEventsRecord,
   removeProjectAccess: removeProjectAccessRecord,
@@ -156,6 +158,7 @@ const ACTIONS = new Set([
   "listDefaultScheduleTemplateRevisions",
   "getDefaultScheduleTemplateRevision",
   "saveDefaultScheduleTemplate",
+  "renameDefaultScheduleTemplateRevision",
   "deleteDefaultScheduleTemplateRevision",
   "listIndustrialZones",
   "saveIndustrialZone",
@@ -168,6 +171,7 @@ const ACTIONS = new Set([
   "getRoadmapRevision",
   "deleteRoadmapRevision",
   "saveRoadmap",
+  "renameRoadmapRevision",
   "saveGovernanceSetting",
   "saveDepartment",
   "saveProjectAccess",
@@ -218,11 +222,13 @@ const ADMIN_ACTIONS = new Set([
   "listRolePolicies",
   "updateRolePolicy",
   "saveDefaultScheduleTemplate",
+  "renameDefaultScheduleTemplateRevision",
   "listDefaultScheduleTemplateRevisions",
   "getDefaultScheduleTemplateRevision",
   "deleteDefaultScheduleTemplateRevision",
   "getGovernanceOverview",
   "saveRoadmap",
+  "renameRoadmapRevision",
   "listRoadmapRevisions",
   "getRoadmapRevision",
   "deleteRoadmapRevision",
@@ -258,7 +264,8 @@ const ACTION_DATA_FIELDS = Object.freeze({
   getDefaultProjectWorkflowTemplate: [],
   listDefaultScheduleTemplateRevisions: [],
   getDefaultScheduleTemplateRevision: ["revision"],
-  saveDefaultScheduleTemplate: ["template", "expectedRevision", "reason"],
+  saveDefaultScheduleTemplate: ["template", "expectedRevision", "reason", "revisionName"],
+  renameDefaultScheduleTemplateRevision: ["revision", "revisionName"],
   deleteDefaultScheduleTemplateRevision: ["revision"],
   listIndustrialZones: [],
   saveIndustrialZone: INDUSTRIAL_ZONE_SAVE_FIELDS,
@@ -270,7 +277,8 @@ const ACTION_DATA_FIELDS = Object.freeze({
   listRoadmapRevisions: [],
   getRoadmapRevision: ["revision"],
   deleteRoadmapRevision: ["revision"],
-  saveRoadmap: ["nodes", "expectedRevision", "reason"],
+  saveRoadmap: ["nodes", "expectedRevision", "reason", "revisionName"],
+  renameRoadmapRevision: ["revision", "revisionName"],
   saveGovernanceSetting: ["scope", "value", "expectedRevision", "reason"],
   saveDepartment: ["department"],
   saveProjectAccess: ["projectId", "uid", "role", "expectedRevision"],
@@ -1013,6 +1021,8 @@ function createActionExecutor(overrides = {}) {
       overrides.getDefaultScheduleTemplateRevision || getDefaultScheduleTemplateRevisionRecord,
     saveDefaultScheduleTemplate:
       overrides.saveDefaultScheduleTemplate || saveDefaultScheduleTemplateRecord,
+    renameDefaultScheduleTemplateRevision:
+      overrides.renameDefaultScheduleTemplateRevision || renameDefaultScheduleTemplateRevisionRecord,
     deleteDefaultScheduleTemplateRevision:
       overrides.deleteDefaultScheduleTemplateRevision || deleteDefaultScheduleTemplateRevisionRecord,
     listIndustrialZones: overrides.listIndustrialZones || listIndustrialZonesRecord,
@@ -1029,6 +1039,7 @@ function createActionExecutor(overrides = {}) {
     getRoadmapRevision: overrides.getRoadmapRevision || getRoadmapRevisionRecord,
     deleteRoadmapRevision: overrides.deleteRoadmapRevision || deleteRoadmapRevisionRecord,
     saveRoadmap: overrides.saveRoadmap || saveRoadmapRecord,
+    renameRoadmapRevision: overrides.renameRoadmapRevision || renameRoadmapRevisionRecord,
     saveGovernanceSetting: overrides.saveGovernanceSetting || saveGovernanceSettingRecord,
     saveDepartment: overrides.saveDepartment || saveDepartmentRecord,
     saveProjectAccess: overrides.saveProjectAccess || saveProjectAccessRecord,
@@ -1079,12 +1090,26 @@ function createActionExecutor(overrides = {}) {
         nodes: data.nodes,
         expectedRevision: data.expectedRevision,
         reason: data.reason,
+        revisionName: data.revisionName,
         now: Timestamp.now(),
       });
       await writeOperationalAudit(dependencies, actor, "governance.roadmap_save", {
         revision: result.revision,
         nodeCount: result.nodes?.length || 0,
       });
+      return result;
+    }
+
+    if (action === "renameRoadmapRevision") {
+      const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: true });
+      const result = await dependencies.renameRoadmapRevision({
+        db: dependencies.db,
+        actor,
+        revision: data.revision,
+        revisionName: data.revisionName,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, "governance.roadmap_revision_rename", result);
       return result;
     }
 
@@ -1106,6 +1131,19 @@ function createActionExecutor(overrides = {}) {
       await writeOperationalAudit(dependencies, actor, `governance.${String(data.scope || "").slice(0, 40)}_save`, {
         revision: result.revision,
       });
+      return result;
+    }
+
+    if (action === "renameDefaultScheduleTemplateRevision") {
+      const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: true });
+      const result = await dependencies.renameDefaultScheduleTemplateRevision({
+        db: dependencies.db,
+        actor,
+        revision: data.revision,
+        revisionName: data.revisionName,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, "schedule_template.revision_rename", result);
       return result;
     }
 
@@ -1323,6 +1361,7 @@ function createActionExecutor(overrides = {}) {
         template: data.template,
         expectedRevision: data.expectedRevision,
         reason: data.reason,
+        revisionName: data.revisionName,
         now: Timestamp.now(),
       });
       await writeOperationalAudit(

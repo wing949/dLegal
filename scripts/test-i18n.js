@@ -211,13 +211,14 @@ assert.match(tracker, /btn[.]title = projectWorkflowStaticText\(isChartMode/, "N
 assert.match(tracker, /dashboard[.]compactStep/, "Tên thủ tục rút gọn trong Dashboard phải là nhãn tĩnh theo ngôn ngữ.");
 const admin = fs.readFileSync("admin-users.html", "utf8");
 assert.match(admin, /i18n-governance-catalog[.]js/, "Quản trị phải tải catalog governance tách riêng.");
-assert.match(admin, /i18n-admin-catalog[.]js[?]v=20260825-01/, "Quản trị phải tải bản mới của catalog riêng cho giao diện người dùng.");
-assert.match(admin, /admin-users-entry[.]mjs[?]v=20260825-02/, "Quản trị phải làm mới module entry khi thay đổi module con.");
+assert.match(admin, /i18n-admin-catalog[.]js[?]v=20260825-02/, "Quản trị phải tải bản mới của catalog riêng cho giao diện người dùng.");
+assert.match(admin, /admin-users-entry[.]mjs[?]v=20260825-03/, "Quản trị phải làm mới module entry khi thay đổi module con.");
 assert.match(adminCatalogSource, /admin[.]schedule[.]column[.]duration/, "Catalog Admin phải dịch tiêu đề cột Mẫu tiến độ.");
 assert.match(adminCatalogSource, /admin[.]schedule[.]dragHint/, "Catalog Admin phải dịch hướng dẫn kéo Gantt.");
 for (const key of [
   'engineUnavailable', 'applicableStepAria', 'disabledStepAria', 'barTitle',
   'savedToast', 'reapplyReason', 'appliedToast', 'deleteConfirm', 'deletedToast',
+  'revisionName', 'revisionNamePlaceholder', 'revisionNameRangeError', 'revisionNameSaved',
   'reauthLabel', 'reauthPasswordPlaceholder', 'reauthSubmit', 'reauthBusy', 'reauthRequired'
 ]) {
   assert.match(adminCatalogSource, new RegExp(`admin[.]schedule[.]${key}`), `Catalog Admin thiếu nhãn động ${key}.`);
@@ -233,7 +234,7 @@ assert.match(adminUsersSource, /admin[.]schedule[.]barTitle/, "Tooltip thanh Gan
 assert.match(adminUsersSource, /if \(scheduleTemplateLoaded\) renderScheduleTemplateEditor\(\)/, "Đổi ngôn ngữ phải dựng lại nội dung động của Mẫu tiến độ.");
 const scheduleAxisSource = adminUsersSource.match(/function formatSchedulePreviewDate[\s\S]*?function buildSchedulePreviewTimeline/)?.[0] || '';
 assert.doesNotMatch(scheduleAxisSource, /Intl[.]DateTimeFormat\('vi-VN'/, "Trục thời gian Admin không được khóa locale tiếng Việt.");
-for (const key of ['customLimit', 'titleLengthError', 'durationRangeError', 'noPredecessorMove', 'lagRangeError', 'reasonRangeError']) {
+for (const key of ['customLimit', 'titleLengthError', 'durationRangeError', 'noPredecessorMove', 'lagRangeError', 'revisionNameRangeError']) {
   assert.match(adminUsersSource, new RegExp(`admin[.]schedule[.]${key}`), `Thông báo động ${key} phải đi qua catalog.`);
 }
 assert.match(admin, /data-i18n="admin[.]members[.]stats[.]total"/, "Thống kê người dùng phải dùng key i18n cố định.");
