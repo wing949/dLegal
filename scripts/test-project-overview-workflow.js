@@ -1488,13 +1488,18 @@ function testDashboardGanttDependencyLinksBehavior() {
     }, 3000)`, context);
     includes(
         alignedSsMarkup,
-        'd="M 10 0.5 H 10 V 1.125"',
-        'Liên kết SS cùng mốc phải đi thẳng theo trục dọc như Gantt trong Quản trị hệ thống'
+        'd="M 10 0.5 H 9.6 V 1.5 H 10"',
+        'Liên kết SS cùng mốc phải giữ mũi tên ngang vào giữa thanh và chỉ dùng đuôi 12px cố định'
     );
     assert.equal(
         alignedSsMarkup.includes('H 8.8'),
         false,
-        'Liên kết SS cùng mốc không được tạo đoạn vòng ngang thừa'
+        'Liên kết SS cùng mốc không được tạo đuôi dài 1,2% theo chiều rộng timeline'
+    );
+    assert.equal(
+        alignedSsMarkup.includes('V 1.125'),
+        false,
+        'Gantt tổng quan không được dùng mũi tên dọc vì chiều cao hàng bị giới hạn'
     );
 
     const backwardFsMarkup = vm.runInContext(`buildTrackerGanttDependencyLinks([
@@ -1506,8 +1511,8 @@ function testDashboardGanttDependencyLinksBehavior() {
     }, 3000)`, context);
     includes(
         backwardFsMarkup,
-        'd="M 60 0.5 H 60.4 V 0.9375 H 30 V 1.125"',
-        'Liên kết FS chạy ngược chỉ được vòng ra 12px cố định như Gantt trong Quản trị hệ thống'
+        'd="M 60 0.5 H 60.4 V 1.5 H 29.6 H 30"',
+        'Liên kết FS chạy ngược phải giữ mũi tên ngang vào giữa thanh với hai đuôi 12px cố định'
     );
 }
 

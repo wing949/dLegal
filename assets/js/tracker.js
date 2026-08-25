@@ -4683,21 +4683,22 @@ function buildTrackerGanttDependencyLinks(barModels, scheduleTasks, timelineWidt
     if (!links.length) return '';
     const timelineWidth = Math.max(1, Number(timelineWidthPx) || 1000);
     const exitOffsetX = (12 / timelineWidth) * 100;
-    const targetOffsetY = 12 / 32;
-    const bendOffsetY = 6 / 32;
     const formatCoordinate = value => String(Number(Number(value).toFixed(4)));
     const paths = links.map(link => {
         const isSourceFinish = ['FS', 'FF'].includes(link.type);
-        const isPredecessorAbove = link.sourceY < link.targetY;
-        const targetY = link.targetY + (isPredecessorAbove ? -targetOffsetY : targetOffsetY);
-        let d;
-        if (isSourceFinish && link.sourceX > link.targetX) {
-            const sourceExitX = link.sourceX + exitOffsetX;
-            const bendY = targetY - (isPredecessorAbove ? bendOffsetY : -bendOffsetY);
-            d = `M ${formatCoordinate(link.sourceX)} ${formatCoordinate(link.sourceY)} H ${formatCoordinate(sourceExitX)} V ${formatCoordinate(bendY)} H ${formatCoordinate(link.targetX)} V ${formatCoordinate(targetY)}`;
-        } else {
-            d = `M ${formatCoordinate(link.sourceX)} ${formatCoordinate(link.sourceY)} H ${formatCoordinate(link.targetX)} V ${formatCoordinate(targetY)}`;
+        const isTargetStart = ['FS', 'SS'].includes(link.type);
+        const sourceExitX = link.sourceX + (isSourceFinish ? exitOffsetX : -exitOffsetX);
+        const targetEntryX = link.targetX + (isTargetStart ? -exitOffsetX : exitOffsetX);
+        const pathParts = [
+            `M ${formatCoordinate(link.sourceX)} ${formatCoordinate(link.sourceY)}`,
+            `H ${formatCoordinate(sourceExitX)}`,
+            `V ${formatCoordinate(link.targetY)}`
+        ];
+        if (Math.abs(sourceExitX - targetEntryX) > 0.00005) {
+            pathParts.push(`H ${formatCoordinate(targetEntryX)}`);
         }
+        pathParts.push(`H ${formatCoordinate(link.targetX)}`);
+        const d = pathParts.join(' ');
         return `<path class="tracker-chart-gantt-link" data-dependency-type="${link.type}" d="${d}" marker-end="url(#trackerChartGanttArrow)"></path>`;
     }).join('');
     return `
