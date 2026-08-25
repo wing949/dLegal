@@ -5,10 +5,13 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const source = fs.readFileSync("assets/js/admin-users.js", "utf8");
+const saveStateStart = source.indexOf("function updateScheduleTemplateSaveState()");
+const saveStateEnd = source.indexOf("function renderScheduleTemplateAnchor()", saveStateStart);
 const start = source.indexOf("async function loadScheduleTemplate()");
 const end = source.indexOf("async function applyScheduleTemplateRevision()", start);
+assert.ok(saveStateStart >= 0 && saveStateEnd > saveStateStart, "Không tìm thấy trạng thái khóa khi lưu Mẫu tiến độ.");
 assert.ok(start >= 0 && end > start, "Không tìm thấy luồng tải và lưu Mẫu tiến độ.");
-const scheduleFlow = source.slice(start, end);
+const scheduleFlow = `${source.slice(saveStateStart, saveStateEnd)}\n${source.slice(start, end)}`;
 
 function element(value = "") {
   return {
@@ -35,6 +38,8 @@ async function run() {
   };
   let saveCalls = 0;
   let toastCount = 0;
+  let releaseExpiredRequest;
+  const expiredRequestGate = new Promise(resolve => { releaseExpiredRequest = resolve; });
   const elements = {
     scheduleTemplateReason: element("Điều chỉnh thời lượng kiểm thử."),
     scheduleTemplateReauthenticatePanel: element(),
@@ -60,6 +65,7 @@ async function run() {
       if (action === "saveDefaultScheduleTemplate") {
         saveCalls += 1;
         if (!reauthenticated) {
+          await expiredRequestGate;
           const error = new Error("Vui lòng xác thực lại trước khi thực hiện thao tác quản trị.");
           error.code = "api/failed-precondition";
           error.details = { message: error.message };
@@ -111,7 +117,6 @@ async function run() {
       if (!visible) elements.scheduleTemplateReauthenticatePassword.value = "";
     },
     setButtonBusy() {},
-    updateScheduleTemplateSaveState() {},
     renderScheduleTemplateEditor() {},
     showToast() { toastCount += 1; },
     t(_key, _params, fallback) { return fallback; },
@@ -119,10 +124,24 @@ async function run() {
   };
   vm.runInNewContext(scheduleFlow, context, { filename: "schedule-template-save-runtime.js" });
 
-  assert.equal(await context.saveScheduleTemplate(), false);
+  const firstSave = context.saveScheduleTemplate();
+  await Promise.resolve();
   assert.equal(saveCalls, 1);
+  assert.equal(elements.scheduleTemplateEditor.inert, true);
+  assert.equal(elements.scheduleTemplateEditor["aria-busy"], "true");
+  assert.equal(elements.scheduleTemplateReason.readOnly, true);
+  assert.equal(elements.scheduleTemplateRevisionSelect.disabled, true);
+  assert.equal(elements.scheduleTemplateRoadmapRevisionSelect.disabled, true);
+  assert.equal(elements.scheduleTemplateAnchor.disabled, true);
+  assert.equal(elements.refreshScheduleTemplateButton.disabled, true);
+  assert.equal(elements.saveScheduleTemplateButton.disabled, true);
+  assert.equal(await context.saveScheduleTemplate(), false);
+  assert.equal(saveCalls, 1, "Không được gửi RPC lưu lần hai khi lần đầu vẫn đang chờ.");
+  releaseExpiredRequest();
+  assert.equal(await firstSave, false);
   assert.equal(elements.scheduleTemplateReauthenticatePanel.hidden, false);
   assert.match(context.lastError, /xác thực quản trị/);
+  assert.equal(elements.scheduleTemplateEditor.inert, true, "Bản nháp phải tiếp tục bị khóa trong lúc chờ xác thực lại.");
 
   elements.scheduleTemplateReauthenticatePassword.value = "MatKhauKiemThu1!";
   await context.reauthenticateAndSaveScheduleTemplate();
@@ -130,6 +149,10 @@ async function run() {
   assert.equal(persisted.revision, 1);
   assert.equal(persisted.tasks["1"].durationWorkingDays, 46);
   assert.equal(toastCount, 1);
+  assert.equal(elements.scheduleTemplateReauthenticatePanel.hidden, true);
+  assert.equal(elements.scheduleTemplateEditor.inert, false);
+  assert.equal(elements.scheduleTemplateReason.readOnly, false);
+  assert.equal(elements.refreshScheduleTemplateButton.disabled, false);
 
   context.scheduleTemplate = null;
   context.scheduleTemplateDraft = null;
