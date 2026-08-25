@@ -47,6 +47,8 @@ function trackerContext() {
   const notices = [];
   const windowEvents = new Map();
   let saveProjectsCalls = 0;
+  let saveScheduleVersionCalls = 0;
+  let lastScheduleVersionPayload = null;
   const testConsole = {
     log: console.log.bind(console),
     warn: console.warn.bind(console),
@@ -70,7 +72,15 @@ function trackerContext() {
         return `${encodeURIComponent(projectId)}__s${stepId}__${encodeURIComponent(itemKey)}`;
       },
       getCurrentUserId() { return "owner-1"; },
+      async saveProjectScheduleVersion(payload) {
+        saveScheduleVersionCalls += 1;
+        lastScheduleVersionPayload = JSON.parse(JSON.stringify(payload));
+        return { ok: true, revision: 2, projects: [project], project };
+      },
     },
+    getDLegalProjectsRevision() { return 1; },
+    applyDLegalProjectAggregateMutation() { return true; },
+    async flushDLegalProjectChanges() { return { ok: true }; },
   };
   const context = vm.createContext({
     window,
@@ -145,6 +155,8 @@ function trackerContext() {
     window,
     notices,
     getSaveProjectsCalls: () => saveProjectsCalls,
+    getSaveScheduleVersionCalls: () => saveScheduleVersionCalls,
+    getLastScheduleVersionPayload: () => lastScheduleVersionPayload,
   };
 }
 
@@ -271,7 +283,11 @@ async function run() {
     planVersion: 1,
   });
   const hydratedRoadmap = vm.runInContext("projects[0].schedule.draft.adjustingSteps = {}; renderComplianceRoadmap(projects[0], 'on-track')", hydration.context);
-  assert.match(hydratedRoadmap, />ĐC 1</, "Reload canonical latestVersion 1 phải hiển thị Điều chỉnh lần 1");
+  assert.match(
+    hydratedRoadmap,
+    /Khung tiến độ · Chưa có Kế hoạch gốc/,
+    "Reload lịch đầu việc chưa xác nhận Baseline phải tiếp tục hiển thị Khung tiến độ, không tự nhận là Revision"
+  );
 
   const presentation = trackerContext();
   seedScheduleRecords(presentation.context);
@@ -585,7 +601,47 @@ async function run() {
   await vm.runInContext("saveStepScheduleDraft(projects[0].id, 2)", firstPlanForStep.context);
   assert.equal(firstPlanRpcCalls, 1, "Revision của thủ tục khác không được chặn kế hoạch đầu tiên của thủ tục hiện tại");
   assert.equal(firstPlanPayload.expectedScheduleRevision, 3, "Kế hoạch đầu tiên của thủ tục vẫn phải dùng global revision để chống ghi đè");
-  assert.equal(firstPlanPayload.reason, "Khởi tạo kế hoạch");
+  assert.equal(firstPlanPayload.reason, "Xác nhận Kế hoạch gốc");
+  assert.equal(firstPlanForStep.getSaveScheduleVersionCalls(), 1, "Lần lưu lịch đầu tiên phải xác lập Baseline qua RPC riêng");
+  assert.deepEqual(firstPlanForStep.getLastScheduleVersionPayload(), {
+    projectId: "Dự án KCN 1",
+    expectedRevision: 1,
+    kind: "baseline",
+    revisionName: "",
+    directChangeCount: 0,
+  });
+
+  const retryMissingRevision = trackerContext();
+  seedScheduleRecords(retryMissingRevision.context);
+  let retryScheduleRpcCalls = 0;
+  retryMissingRevision.window.dLegalCloudStore.saveWorkItemSchedulePlan = async () => {
+    retryScheduleRpcCalls += 1;
+    return { ok: true };
+  };
+  vm.runInContext(`
+    projects[0].schedule.workItemScheduleRevision = 4;
+    projects[0].schedule.workItemStepSchedules = {
+      2: {
+        stepId: 2,
+        plannedStartDate: '2026-07-27',
+        plannedDurationWorkingDays: 10,
+        plannedDeadlineDate: '2026-08-07',
+        scheduleRevision: 4
+      }
+    };
+    projects[0].schedule.planVersions = [{
+      id: 'Dự án KCN 1_v0', kind: 'baseline', version: 0, name: 'Kế hoạch gốc',
+      tasks: [{
+        id: '2', plannedStart: '2026-07-20', plannedFinish: '2026-07-31',
+        durationWorkingDays: 10, dependencies: []
+      }]
+    }];
+    projects[0].schedule.draft.adjustingSteps = {};
+  `, retryMissingRevision.context);
+  await vm.runInContext("saveStepScheduleDraft(projects[0].id, 2)", retryMissingRevision.context);
+  assert.equal(retryScheduleRpcCalls, 0, "Retry chỉ chốt Revision, không lưu lặp lịch đầu việc đã thành công");
+  assert.equal(retryMissingRevision.getSaveScheduleVersionCalls(), 1, "Lịch khác phiên bản gần nhất phải cho phép hoàn tất Revision sau lỗi mạng");
+  assert.equal(retryMissingRevision.getLastScheduleVersionPayload()?.kind, "revision");
 
   const incompleteStep = trackerContext();
   seedScheduleRecords(incompleteStep.context);
@@ -669,7 +725,8 @@ async function run() {
   assert.equal(capturedPayload.workItems[0].scheduleMode, "fixed");
   assert.equal(capturedPayload.workItems[1].scheduleMode, "follow_schedule");
   assert.equal(Boolean(capturedPayload.workItems[1].predecessorWorkItemId), true);
-  assert.equal(flow.getSaveProjectsCalls(), 0, "Lưu RPC deadline không được gọi saveProjectsState");
+  assert.equal(flow.getSaveProjectsCalls(), 1, "Lịch đã lưu phải đồng bộ tiến độ hiện tại trước khi chốt Baseline");
+  assert.equal(flow.getSaveScheduleVersionCalls(), 1, "Lịch hợp lệ phải tạo Baseline qua RPC phiên bản riêng");
 
   const unavailable = trackerContext();
   seedScheduleRecords(unavailable.context);

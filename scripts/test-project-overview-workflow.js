@@ -196,12 +196,14 @@ function testContracts() {
     includes(tracker, 'function showTemplateCascadeChoice(', 'Sửa lịch tại hai bước mốc phải hỏi người dùng có áp dụng mẫu chuẩn hay không');
     includes(tracker, 'let anchorSaved = false;', 'Thông báo áp dụng mẫu phải phân biệt lỗi lưu bước mốc với lỗi cascade');
     includes(tracker, 'cascadeRequested && anchorSaved', 'Chỉ được báo đã lưu bước mốc khi RPC lưu lịch đã xác nhận thành công');
-    includes(tracker, "name: 'Kế hoạch ban đầu'", 'Áp dụng mẫu phải lưu phiên bản Kế hoạch ban đầu độc lập cho dự án');
+    includes(tracker, 'planVersions: []', 'Khung mẫu không được tự động trở thành Kế hoạch gốc của dự án');
+    includes(tracker, 'showProjectScheduleVersionDialog', 'Lần lưu đầu và các lần điều chỉnh phải dùng popup Baseline/Revision riêng');
     includes(schedule, "['FS', 'SS', 'FF', 'SF']", 'Lịch dự án phải giữ đủ bốn loại liên kết của mẫu');
     includes(schedule, 'acceptProjectScheduleProposal', 'Chấp nhận đề xuất lịch phải gọi RPC riêng thay vì ghi trực tiếp từ trình duyệt');
     includes(core, 'applyDLegalProjectAggregateMutation', 'Kết quả chấp nhận đề xuất phải cập nhật snapshot dự án từ phản hồi backend');
     includes(sync, "call('acceptProjectScheduleProposal'", 'Cloud Store phải chuyển chấp nhận đề xuất tiến độ sang RPC');
     includes(authRpc, '"acceptProjectScheduleProposal"', 'Auth RPC phải khai báo action chấp nhận đề xuất tiến độ');
+    includes(authRpc, '"saveProjectScheduleVersion"', 'Auth RPC phải lưu Baseline/Revision bằng thao tác chuyên biệt');
     includes(projectsBackend, 'assertProposalAcceptanceUsesDedicatedRpc', 'Backend phải chặn giả chấp nhận đề xuất qua lưu aggregate chung');
     includes(schedule, 'function createTemplateProposal(', 'Dự án chưa có lịch phải chỉ tạo đề xuất từ mẫu, không ghi đè ngay');
     includes(schedule, 'function createForecastAdjustmentProposal(', 'Dự báo trễ phải có đề xuất điều chỉnh rõ ràng');
@@ -254,7 +256,7 @@ function testContracts() {
     assert.equal(tracker.indexOf('step-schedule-save-btn'), tracker.lastIndexOf('step-schedule-save-btn'), 'Mỗi lần render chỉ có một nút Lưu lịch để kiểm tra thứ tự dấu trạng thái');
     assert.ok(tracker.indexOf('step-schedule-save-btn') < tracker.indexOf('${planStatusControl}'), 'Dấu trạng thái phải được render sau nút Lưu lịch');
     includes(workflowCss, '@container compliance-detail (min-width: 900px) and (max-width: 960px)', 'Màn hình khoảng 1000px phải giữ lịch và tiêu đề trên cùng một hàng');
-    includes(tracker, "label: 'Kế hoạch chưa chốt'", 'Dấu trạng thái đỏ phải giải thích kế hoạch chưa chốt khi hover');
+    includes(tracker, "label: 'Khung tiến độ · Chưa có Kế hoạch gốc'", 'Dấu trạng thái phải phân biệt Khung tiến độ với Kế hoạch gốc');
     includes(tracker, "'Kế hoạch đã chốt · Kế hoạch gốc'", 'Dấu trạng thái xanh phải giải thích kế hoạch đã chốt khi hover');
     includes(tracker, "projectWorkflow.schedule.days", 'Nhãn thời lượng thủ tục phải là Số ngày và có bản dịch cố định.');
     includes(tracker, "projectWorkflow.schedule.startDate", 'Nhãn Bắt đầu phải đổi thành Ngày bắt đầu và có bản dịch cố định.');
@@ -1430,8 +1432,8 @@ function testProjectCreationScheduleBehavior() {
     assert.equal(result.applied.startDates['5'], '2026-07-20', 'Liên kết SS+15 phải dùng ngày làm việc');
     assert.equal(result.applied.schedule.template.revision, 7, 'Dự án phải lưu revision mẫu đã áp dụng');
     assert.equal(result.applied.schedule.tasks['5'].dependencies[0].lagWorkingDays, 15, 'Snapshot dự án phải độc lập với lần sửa mẫu về sau');
-    assert.equal(result.applied.schedule.planVersions.length, 1, 'Áp dụng mẫu phải tạo một Kế hoạch ban đầu');
-    assert.equal(result.applied.schedule.planVersions[0].name, 'Kế hoạch ban đầu');
+    assert.deepEqual(result.applied.schedule.planVersions, [], 'Khung tiến độ mẫu không được tự động trở thành Kế hoạch gốc');
+    assert.equal(result.applied.schedule.template.revision, 7, 'Khung mẫu vẫn phải ghi nhận đúng revision đã dùng để khởi tạo');
 }
 
 function testDashboardGanttDependencyLinksBehavior() {
@@ -1572,7 +1574,7 @@ async function testCreateNewProjectAlwaysUsesScheduleTemplate() {
     );
     assert.equal(templated.startDates['2'], expectedAnchor, 'Tạo dự án phải lấy ngày hiện tại làm mốc chuẩn rồi chuẩn hóa sang ngày làm việc');
     assert.equal(templated.schedule.template.revision, 3);
-    assert.equal(templated.schedule.planVersions[0].id, `${templated.id}_v0`, 'Baseline tạo dự án phải có ID riêng theo dự án');
+    assert.deepEqual(templated.schedule.planVersions, [], 'Dự án mới chỉ có Khung tiến độ mẫu, chưa có Baseline');
     assert.equal(templated.startDates['9'], undefined, 'Không được giữ logic cũ tạo hạn cho Bước 9 không tồn tại');
 }
 
@@ -1657,6 +1659,40 @@ function testTemplateCascadeKeepsProjectTemplateSnapshot() {
     assert.deepEqual(customTask.dependencies, [{ predecessorId: '2', type: 'FS', lagWorkingDays: 0 }]);
 }
 
+function testTemplateCascadeUsesExplicitSelectedRevision() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const storedTemplate = DLegalScheduleTemplate.createDefaultScheduleTemplate();
+        storedTemplate.revision = 1;
+        const setup = buildProjectCreationScheduleSetup({
+            mode: 'template',
+            template: storedTemplate,
+            anchorDate: '2026-06-29',
+            appliedAt: '2026-08-11T00:00:00.000Z'
+        });
+        const project = { id: 72, ...setup };
+        const selectedRevision = DLegalScheduleTemplate.createDefaultScheduleTemplate();
+        selectedRevision.revision = 4;
+        selectedRevision.revisionName = 'IRC đã hoàn thành';
+        selectedRevision.tasks['1'].durationWorkingDays = 12;
+        selectedRevision.tasks['2'].durationWorkingDays = 10;
+        selectedRevision.tasks['3'].durationWorkingDays = 7;
+        selectedRevision.tasks['3'].dependencies = [{ predecessorId: '2', type: 'FS', lagWorkingDays: 2 }];
+        const proposal = buildTemplateCascadeProposal(project, 2, {
+            plannedStartDate: '2026-07-06',
+            plannedDeadlineDate: '2026-09-04',
+            plannedDurationWorkingDays: 45
+        }, selectedRevision, '2026-08-11T01:00:00.000Z', { preferExplicitTemplate: true });
+        return JSON.stringify(proposal);
+    })()`, context));
+
+    const byId = Object.fromEntries(result.proposedSchedule.tasks.map(task => [task.id, task]));
+    assert.equal(result.template.revision, 4, 'Đề xuất phải ghi đúng Revision người dùng đã chọn');
+    assert.equal(byId['2'].durationWorkingDays, 10, 'Mốc đang sửa cũng phải dùng thời lượng của Revision được chọn, không giữ mặc định 45 ngày');
+    assert.equal(byId['3'].durationWorkingDays, 7, 'Thời lượng phải lấy từ Revision được chọn, không dùng snapshot cũ');
+    assert.deepEqual(byId['3'].dependencies, [{ predecessorId: '2', type: 'FS', lagWorkingDays: 2 }], 'Dependency phải lấy từ Revision được chọn');
+}
+
 async function testTemplateCascadeAcceptanceBehavior() {
     const { context } = createTrackerContext();
     const result = JSON.parse(await vm.runInContext(`(async () => {
@@ -1697,6 +1733,36 @@ async function testTemplateCascadeAcceptanceBehavior() {
     assert.equal(result.calls[2].payload.expectedRevision, 17, 'Chấp nhận đề xuất phải dùng revision sau khi đồng bộ bản nháp');
     assert.equal(result.calls[2].payload.proposalId, result.proposal.id, 'RPC phải xác nhận chính đề xuất vừa tạo');
     assert.equal(result.proposal.template.revision, 11, 'Đề xuất đã xác nhận phải lưu revision mẫu hiện hành');
+}
+
+async function testTemplateCascadeAcceptsRevisionZeroExplicitly() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const project = projects[0];
+        project.workflowStepIds = [1, 2, 3];
+        project.schedule = { tasks: {}, proposals: [] };
+        let historicalCalls = 0;
+        window.dLegalCloudStore.getDefaultScheduleTemplate = async () => DLegalScheduleTemplate.createDefaultScheduleTemplate();
+        window.dLegalCloudStore.getDefaultScheduleTemplateRevision = async () => {
+            historicalCalls += 1;
+            throw new Error('Revision 0 không được tải qua endpoint lịch sử');
+        };
+        window.dLegalCloudStore.acceptProjectScheduleProposal = async payload => ({
+            ok: true, revision: 2, project: { ...project, schedule: { ...project.schedule } }, payload
+        });
+        saveProjectsState = () => {};
+        window.flushDLegalProjectChanges = async () => ({ ok: true });
+        window.getDLegalProjectsRevision = () => 1;
+        window.applyDLegalProjectAggregateMutation = () => true;
+        const accepted = await applyTemplateCascadeAfterAnchorSave(project, 1, {
+            plannedStartDate: '2026-06-29',
+            plannedDeadlineDate: '2026-08-28',
+            plannedDurationWorkingDays: 45
+        }, 0);
+        return JSON.stringify({ historicalCalls, proposal: project.schedule.proposals[0], accepted });
+    })()`, context));
+    assert.equal(result.historicalCalls, 0, 'Revision 0 phải dùng mẫu hiện hành, không bị xem là chưa chọn hoặc revision lịch sử');
+    assert.equal(result.proposal.template.revision, 0);
 }
 
 function testInitialWorkflowProcedureConfigurationBehavior() {
@@ -4295,7 +4361,9 @@ async function run() {
     await testCreateNewProjectAlwaysUsesScheduleTemplate();
     testTemplateCascadeProposalBehavior();
     testTemplateCascadeKeepsProjectTemplateSnapshot();
+    testTemplateCascadeUsesExplicitSelectedRevision();
     await testTemplateCascadeAcceptanceBehavior();
+    await testTemplateCascadeAcceptsRevisionZeroExplicitly();
     testInitialWorkflowProcedureConfigurationBehavior();
     testProcedureIterationIntegrityBehavior();
     testLegacyIterationCustomizationFallbackAndCopyOnWrite();

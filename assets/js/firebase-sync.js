@@ -599,6 +599,36 @@
         return window.DLegalAuthClient.call('getDefaultScheduleTemplate', {});
     }
 
+    async function listDefaultScheduleTemplateRevisions() {
+        const profile = await ensureCloudAccess('read');
+        if (!profile || (
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE) &&
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.SCHEDULE_MANAGE) &&
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE)
+        )) {
+            throw new Error('Bạn không có quyền xem Revision mẫu tiến độ.');
+        }
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ tải Revision mẫu tiến độ chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('listDefaultScheduleTemplateRevisions', {});
+    }
+
+    async function getDefaultScheduleTemplateRevision(revision) {
+        const profile = await ensureCloudAccess('read');
+        if (!profile || (
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE) &&
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.SCHEDULE_MANAGE) &&
+            !hasAccessPermission(profile, ACCESS_PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE)
+        )) {
+            throw new Error('Bạn không có quyền xem Revision mẫu tiến độ.');
+        }
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ tải Revision mẫu tiến độ chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('getDefaultScheduleTemplateRevision', { revision: Number(revision) });
+    }
+
     async function getDefaultProjectWorkflowTemplate() {
         const profile = await ensureCloudAccess('read');
         if (!profile || !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE)) {
@@ -684,6 +714,30 @@
                 proposalId: input.proposalId,
                 expectedRevision: input.expectedRevision,
                 reason: String(input.reason || '').trim()
+            });
+            publishStatus('ready', 'editor');
+            return result;
+        } catch (error) {
+            publishStatus('write-error', 'editor', error);
+            return { ok: false, reason: 'write-error', error };
+        }
+    }
+
+    async function saveProjectScheduleVersion(input = {}) {
+        try {
+            await requireAccessPermission(
+                ACCESS_PERMISSIONS.SCHEDULE_MANAGE,
+                'Bạn không có quyền lưu Kế hoạch gốc hoặc Revision tiến độ.'
+            );
+            if (!window.DLegalAuthClient?.call) {
+                throw new Error('Dịch vụ lưu phiên bản tiến độ chưa sẵn sàng.');
+            }
+            const result = await window.DLegalAuthClient.call('saveProjectScheduleVersion', {
+                projectId: input.projectId,
+                expectedRevision: input.expectedRevision,
+                kind: input.kind,
+                revisionName: String(input.revisionName || '').trim(),
+                directChangeCount: Number(input.directChangeCount) || 0
             });
             publishStatus('ready', 'editor');
             return result;
@@ -2284,9 +2338,12 @@
         setIndustrialZoneStatus,
         submitIndustrialZoneSuggestion,
         getDefaultScheduleTemplate,
+        listDefaultScheduleTemplateRevisions,
+        getDefaultScheduleTemplateRevision,
         getDefaultProjectWorkflowTemplate,
         saveDefaultScheduleTemplate,
         acceptProjectScheduleProposal,
+        saveProjectScheduleVersion,
         saveProjectComment,
         deleteProjectWithHistory,
         archiveProject,

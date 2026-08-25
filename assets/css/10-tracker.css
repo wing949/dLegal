@@ -7147,6 +7147,94 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
     text-transform: none;
 }
 
+.tracker-template-cascade-box,
+.tracker-schedule-version-box {
+    width: min(560px, 100%);
+}
+
+.tracker-template-cascade-box .comment-modal-body,
+.tracker-schedule-version-box .comment-modal-body {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.tracker-template-revision-field {
+    display: grid;
+    gap: var(--space-2);
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.tracker-template-revision-field select,
+.tracker-schedule-version-summary input {
+    width: 100%;
+    height: var(--control-height-md);
+    box-sizing: border-box;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    color: var(--text-primary);
+    background: var(--card-bg);
+    font: inherit;
+}
+
+.tracker-template-revision-field select:focus-visible,
+.tracker-schedule-version-summary input:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+}
+
+.tracker-template-revision-field small {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-body);
+}
+
+.tracker-schedule-version-summary {
+    display: grid;
+    margin: 0;
+    border-top: 1px solid var(--panel-border);
+}
+
+.tracker-schedule-version-summary[hidden] {
+    display: none;
+}
+
+.tracker-schedule-version-summary > div {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    align-items: center;
+    min-height: var(--control-height-md);
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.tracker-schedule-version-summary > div[hidden] {
+    display: none;
+}
+
+.tracker-schedule-version-summary dt,
+.tracker-schedule-version-summary dd {
+    margin: 0;
+}
+
+.tracker-schedule-version-summary dt {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+}
+
+.tracker-schedule-version-summary dd {
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
 @media (max-width: 640px) {
     .industrial-zone-option {
         min-height: 44px;

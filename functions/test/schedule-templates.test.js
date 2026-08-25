@@ -348,6 +348,20 @@ test("liệt kê, đọc và xóa revision cũ của mẫu nhưng không xóa re
   assert.equal(db.docs.has("dlegal_schedule_templates/default/revisions/1"), false);
 });
 
+test("người quản lý lịch dự án được xem danh sách và nội dung Revision để áp dụng", async () => {
+  const db = new Db();
+  const initial = await getDefaultScheduleTemplate({ db, actor: owner });
+  await saveDefaultScheduleTemplate({
+    db, actor: owner, template: initial, expectedRevision: 0,
+    reason: "Tạo revision cho người quản lý dự án chọn.", revisionName: "IRC hoàn thành",
+  });
+
+  const revisions = await listDefaultScheduleTemplateRevisions({ db, actor: scheduleManager });
+  const selected = await getDefaultScheduleTemplateRevision({ db, actor: scheduleManager, revision: 1 });
+  assert.deepEqual(revisions.map(item => item.revision), [1]);
+  assert.equal(selected.revisionName, "IRC hoàn thành");
+});
+
 test("snapshot revision bất biến khi bản ghi mẫu chính bị lệch", async () => {
   const seed = await getDefaultScheduleTemplate({ db: new Db(), actor: creator });
   const db = new Db({

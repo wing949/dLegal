@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 
 const {
+  PROJECT_SCOPED_COLLECTIONS,
   classifyPurgeTargets,
   isStorageFileOwnedByProject,
   parsePurgeArguments,
@@ -13,6 +14,11 @@ function project(id, lifecycleStatus) {
 }
 
 function run() {
+  assert.equal(
+    PROJECT_SCOPED_COLLECTIONS.includes("dlegal_project_schedule_versions"),
+    true,
+    "purge phải dọn cả snapshot Baseline/Revision bất biến theo dự án",
+  );
   assert.deepEqual(
     parsePurgeArguments(["--firebase-cli-auth", "--purge-audit"]),
     { apply: false, firebaseCliAuth: true, purgeAudit: true },
