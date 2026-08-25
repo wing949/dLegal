@@ -4265,6 +4265,24 @@ body.auth-page.auth-not-found-page {
     }
 }
 
+@media (min-width: 901px) and (max-width: 1535px) {
+    .admin-schedule-template-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .admin-schedule-template-copy,
+    .admin-schedule-template-actions {
+        width: 100%;
+        flex: 0 0 auto;
+    }
+
+    .admin-schedule-template-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+}
+
 @media (min-width: 901px) and (max-width: 1685px) {
     .admin-schedule-template-layout {
         grid-template-columns: 1fr;

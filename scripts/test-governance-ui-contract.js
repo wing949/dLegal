@@ -75,8 +75,8 @@ assert.match(source, /admin-governance-file-control/, "Governance file inputs mu
 assert.match(source, /admin-governance-switch/, "Governance enabled settings must use an accessible switch control.");
 assert.doesNotMatch(source, /className\s*=\s*['"`][^'"`]*\bbtn(?:-|\s)/, "Governance must use Admin-owned auth-button primitives instead of app-only .btn classes.");
 assert.match(adminEntry, /admin-governance[.]js[?]v=20260817-20/, "Admin Governance must bump its module cache key after removing the retired roadmap renderer.");
-assert.match(adminPage, /auth-portal[.]css[?]v=20260819-05/, "Admin portal must bump the stylesheet cache key after normalizing shared visual primitives.");
-assert.match(adminPage, /admin-users-entry[.]mjs[?]v=20260817-11/, "Admin portal must bump the entry module cache key after removing legacy roadmap selectors.");
+assert.match(adminPage, /auth-portal[.]css[?]v=20260825-02/, "Admin portal must expose the current stylesheet cache key.");
+assert.match(adminPage, /admin-users-entry[.]mjs[?]v=20260825-02/, "Admin portal must expose the current entry module cache key.");
 assert.doesNotMatch(source, /governanceTaxonomyStatuses/, "Lifecycle status codes must not be editable as a legal taxonomy field.");
 assert.doesNotMatch(source, /taxonomy:\s*\{[\s\S]{0,300}statuses:/, "The Admin draft must not retain an editable lifecycle status field.");
 assert.match(source, /RAG_CONTENT_TYPES[\s\S]*ragUnsupported/, "AI knowledge uploads must enforce formats the chat service can read.");

@@ -875,6 +875,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Schema revision bổ sung `sharePointUrls`; dữ liệu vẫn được ghi qua Auth RPC và revision vẫn bất biến. Cache-buster: `90-project-workflow.css?v=20260825-02`, `i18n-project-workflow-catalog.js?v=20260825-02`, `firebase-sync.js?v=20260825-02`, `tracker.js?v=20260825-04`.
 - Live test local tại `1920×1080`, `1366×768`, `390×844` và `360×800`: không tràn ngang drawer, desktop giữ bốn câu mẫu trên một hàng, mobile giữ một hàng cuộn có chủ ý, các control chính đạt `38px/44px`. Hàng Revision thu gọn/mở lại đúng; focus dùng token `--focus-outline` và có regression test chặn token không tồn tại.
 
+## 97. Chống chồng lấn header Mẫu tiến độ trên Laptop (25/08/2026)
+
+- Header **Mẫu tiến độ** không còn dùng bố cục một hàng khi vùng làm việc Desktop bị thu hẹp bởi sidebar. Trong khoảng `901–1535px`, phần nhận diện mẫu nằm trên một hàng riêng và toàn bộ Revision/Nguồn lộ trình/Lý do/nút thao tác nằm gọn phía dưới; Desktop rộng từ `1536px` giữ bố cục ngang hiện có, Mobile giữ nguyên bố cục riêng.
+- Fixture kiểm thử nay mô phỏng đúng shell quản trị có sidebar và đủ trường **Nguồn lộ trình**. Regression Playwright đo va chạm và tràn ngang tại `1920×1080`, `1366×768`, `1280×720`, `390×844` và `360×800` qua `test:auth-ui`.
+- Cache-buster: `auth-portal.css?v=20260825-02`.
+
 
 
 
