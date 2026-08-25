@@ -3887,6 +3887,7 @@ function testCompletedProjectQuickCreateUsesExistingCreationFlow() {
     includes(tracker, "appendChild(createPanel)", 'Drawer phải di chuyển chính form tạo dự án hiện có, không dựng form trùng lặp.');
     includes(tracker, 'completedProjectCreateDrawerState.originalParent', 'Đóng drawer phải trả form về đúng vị trí ban đầu.');
     includes(tracker, 'function closeCompletedProjectCreateDrawer(', 'Drawer phải có thao tác đóng và khôi phục focus.');
+    includes(tracker, "const isCompletedCreateDrawerOpen = document.getElementById('completedProjectCreateDrawer')?.dataset.state === 'open';", 'Render nền không được ẩn form khi drawer đang mở.');
     assert.equal(tracker.includes('data-completed-project-create-form'), false, 'Không được giữ form nhanh 5 trường riêng trong popup giữa màn hình.');
     includes(trackerCss, '.tracker-completed-create-drawer__panel', 'Drawer tạo dự án phải có panel bên phải đồng bộ hệ thống.');
     includes(trackerCss, '.tracker-completed-create-drawer__backdrop', 'Drawer tạo dự án phải có backdrop và vùng đóng rõ ràng.');

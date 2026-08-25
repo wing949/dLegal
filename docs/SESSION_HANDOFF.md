@@ -913,7 +913,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Thanh công cụ đặt bộ lọc theo Mã/Tên/Chủ đầu tư/Địa điểm/Quy mô cùng một hàng với nút **Thêm dự án**. Bộ lọc chỉ tác động trực tiếp lên các hàng dự án đã thực hiện và có empty state riêng khi không khớp; không dùng hoặc ghi đè state lọc của dashboard khác.
 - Nút **Thêm dự án** mở drawer bên phải đồng bộ bố cục **Thêm đối tác**. Drawer di chuyển chính `#trackerCreatePanel` vào vùng làm việc, nên dùng đủ Mã dự án, Tên viết tắt, Tên dự án, Chủ đầu tư, Địa chỉ, KCN, Quy mô, Tỉnh/Thành, Nhóm dự án, Cấp công trình, Logo và Ảnh phối cảnh; đóng drawer trả đúng node form về sidebar. Luồng lưu/schema/workflow hiện có được giữ nguyên, sau đó chuyển dự án mới sang trạng thái lưu trữ để xuất hiện thành một hàng mới; không có form nhanh hoặc kho dự án song song.
 - Mỗi ô tái sử dụng dữ liệu và popup **Kết quả thủ tục** hiện có, cho phép lưu đồng thời Link SharePoint và tối đa 10 tệp, mở link, tải tệp, thay danh sách tệp hoặc đánh dấu xóa riêng từng tệp. Xóa tệp chỉ được thực hiện khi người dùng bấm **Lưu kết quả**; backend hiện có sẽ dọn object Storage đã bị loại khỏi Revision mới.
-- Cache-buster: `10-tracker.css?v=20260825-07`, `60-mobile.css?v=20260825-07`, `tracker.js?v=20260825-12`.
+- Cache-buster: `10-tracker.css?v=20260825-07`, `60-mobile.css?v=20260825-07`, `tracker.js?v=20260825-13`.
 
 
 

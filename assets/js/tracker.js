@@ -4833,11 +4833,12 @@ function renderTracker() {
     const createPanel = document.getElementById('trackerCreatePanel');
     const isDetailActive = Boolean(document.getElementById('trackerProjectDetailView')?.classList.contains('active'));
     const isCompletedScope = trackerDashboardScope === 'completed';
+    const isCompletedCreateDrawerOpen = document.getElementById('completedProjectCreateDrawer')?.dataset.state === 'open';
     if (createPanel) {
-        createPanel.hidden = isDetailActive || isCompletedScope || !(
+        createPanel.hidden = !isCompletedCreateDrawerOpen && (isDetailActive || isCompletedScope || !(
             typeof canCreateProjectWorkspace === 'function' &&
             canCreateProjectWorkspace()
-        );
+        ));
         if (!createPanel.hidden) {
             void ensureProjectCreationScheduleTemplate();
         }
