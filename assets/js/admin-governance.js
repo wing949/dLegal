@@ -652,10 +652,11 @@
             toolbar.setAttribute('role', 'toolbar');
             toolbar.setAttribute('aria-label', tr('governance.roadmap.title', 'Lộ trình và biểu mẫu pháp lý'));
 
-            const reasonField = document.createElement('label');
+            const reasonField = document.createElement('div');
             reasonField.className = 'auth-field admin-policy-reason admin-schedule-reason-field admin-roadmap-reason-field';
-            const reasonLabel = document.createElement('span');
+            const reasonLabel = document.createElement('label');
             reasonLabel.className = 'auth-label';
+            reasonLabel.htmlFor = 'roadmapRevisionName';
             reasonLabel.textContent = tr('governance.revision.name', 'Tên Revision');
             reasonInput = input(
                 state.reasons['save-roadmap'] ?? String(state.overview?.roadmap?.revisionName || ''),
@@ -663,6 +664,7 @@
                 placeholder: tr('governance.revision.namePlaceholder', 'Ví dụ: Mẫu lộ trình 1'),
                 maxlength: 120
             });
+            reasonInput.id = 'roadmapRevisionName';
             reasonInput.dataset.governanceReason = 'save-roadmap';
             reasonInput.addEventListener('input', () => {
                 state.reasons['save-roadmap'] = reasonInput.value;
@@ -1497,7 +1499,15 @@
         const target = root();
         if (!target || !state.overview) return;
         target.querySelectorAll('[data-governance-reason]').forEach(element => {
-            state.reasons[element.dataset.governanceReason] = element.value;
+            const action = element.dataset.governanceReason;
+            if (action === 'save-roadmap') {
+                const selectedName = String(roadmapRevisionItem(state.selectedRoadmapRevision)?.revisionName || '').trim();
+                const enteredName = String(element.value || '').trim();
+                if (enteredName === selectedName) delete state.reasons[action];
+                else state.reasons[action] = element.value;
+                return;
+            }
+            state.reasons[action] = element.value;
         });
         if (target.querySelector('.admin-roadmap-step-tab-row') || target.querySelector('[data-roadmap-work-item="true"]')) {
             state.drafts.roadmap.nodes = collectRoadmapNodes();
@@ -1595,6 +1605,7 @@
         await client().call('deleteRoadmapRevision', { revision: revisionValue });
         state.roadmapRevisions = await client().call('listRoadmapRevisions', {});
         state.selectedRoadmapRevision = Number(state.overview?.roadmap?.revision || 0);
+        delete state.reasons['save-roadmap'];
         showToast(tr('governance.revision.deleted', 'Đã xóa revision cũ.'));
         render();
     }
@@ -1629,14 +1640,29 @@
     async function saveAll() {
         captureDrafts();
         let savedCount = 0;
-        if (Object.prototype.hasOwnProperty.call(state.reasons, 'save-roadmap')) {
-            const revisionName = String(state.reasons['save-roadmap'] || '').trim();
+        const roadmapNodesChanged = JSON.stringify(state.drafts.roadmap?.nodes || [])
+            !== JSON.stringify(state.overview?.roadmap?.nodes || []);
+        const roadmapNameChanged = Object.prototype.hasOwnProperty.call(state.reasons, 'save-roadmap');
+        if (roadmapNodesChanged) {
+            const revisionName = String(state.reasons['save-roadmap'] ?? state.overview?.roadmap?.revisionName ?? '').trim();
             await client().call('saveRoadmap', {
                 nodes: collectRoadmapNodes(), expectedRevision: state.overview.roadmap.revision || 0,
                 reason: roadmapRevisionReason(revisionName), revisionName,
             });
             delete state.reasons['save-roadmap'];
             savedCount++;
+        } else if (roadmapNameChanged) {
+            const selectedRevision = Number(state.selectedRoadmapRevision || state.overview?.roadmap?.revision || 0);
+            const revisionName = String(state.reasons['save-roadmap'] || '').trim();
+            if (selectedRevision > 0) {
+                await client().call('renameRoadmapRevision', { revision: selectedRevision, revisionName });
+                if (selectedRevision === Number(state.overview?.roadmap?.revision || 0)) {
+                    state.overview.roadmap.revisionName = revisionName;
+                    state.drafts.roadmap.revisionName = revisionName;
+                }
+                savedCount++;
+            }
+            delete state.reasons['save-roadmap'];
         }
         if (state.reasons['save-notifications'] && state.reasons['save-notifications'].length >= 5) {
             const value = { reminderDays: state.drafts.notifications.reminderDays, escalationDays: state.drafts.notifications.escalationDays, templates: state.drafts.notifications.templates };

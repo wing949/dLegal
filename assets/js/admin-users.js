@@ -1605,6 +1605,8 @@
         await client.call('deleteDefaultScheduleTemplateRevision', { revision: selected });
         scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
         renderScheduleTemplateEditor();
+        elements.scheduleTemplateReason.value = String(scheduleTemplate?.revisionName || '');
+        updateScheduleTemplateRevisionNameState();
         showToast(t('admin.schedule.deletedToast', {}, 'Đã xóa revision cũ.'), 'success');
     }
 
