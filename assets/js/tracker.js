@@ -4942,7 +4942,7 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(getTrackerLifec
         })
     }));
     const today = getLocalToday();
-    const upcoming = projects
+    const upcoming = dashboardProjects
         .flatMap(project => getTrackerSteps(project)
             .filter(step => !getDerivedProjectCompletedStepIds(project).includes(step.id))
             .map(step => {
@@ -5052,9 +5052,11 @@ function renderTrackerChartView(stats = getTrackerProcedureStats(getTrackerLifec
         trackerChartGanttProjectId = selectedGanttRow.project.id;
     }
     const ganttRows = selectedGanttRow ? [selectedGanttRow] : [];
-    const chartEmptyMessage = projects.length
+    const chartEmptyMessage = dashboardProjects.length
         ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
-        : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
+        : trackerDashboardScope === 'completed'
+            ? trackerLifecycleText('project.lifecycle.empty', 'Chưa có dự án nào trong kho lưu trữ.')
+            : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
     const renderChartPager = (kind, currentPage, totalPages) => {
         if (totalPages <= 1) return '';
         const pageSet = new Set([1, totalPages, currentPage - 1, currentPage, currentPage + 1]

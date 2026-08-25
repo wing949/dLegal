@@ -3661,6 +3661,31 @@ function testChartUpcomingDatePresentationContract() {
     assert.equal(renderer.includes('formatProjectWorkflowMonthShort(date)'), false, 'Lịch sắp tới trong biểu đồ không được tách tháng thành dòng tiếng Việt riêng.');
 }
 
+function testCompletedDashboardChartLifecycleIsolation() {
+    const { context, project, elements } = createTrackerContext();
+    context.VIETNAM_PROVINCES = [];
+    project.name = 'Dự án đang thực hiện không được xuất hiện';
+    project.deadlines = { 1: '2099-12-31' };
+    const chartHost = { innerHTML: '', classList: { toggle() {} } };
+    elements.set('trackerChartView', chartHost);
+
+    const result = JSON.parse(vm.runInContext(`(() => {
+        trackerDashboardScope = 'completed';
+        renderTrackerChartView();
+        return JSON.stringify({
+            html: document.getElementById('trackerChartView').innerHTML
+        });
+    })()`, context));
+
+    assert.equal(
+        result.html.includes('Dự án đang thực hiện không được xuất hiện'),
+        false,
+        'Biểu đồ tab Dự án đã thực hiện trống không được hiển thị lịch của dự án đang thực hiện.'
+    );
+    includes(result.html, 'Lịch sắp tới <small>(0 mục)</small>', 'Lịch sắp tới phải báo 0 mục khi tab đã thực hiện không có dự án lưu trữ.');
+    includes(result.html, 'Chưa có dự án nào trong kho lưu trữ.', 'Biểu đồ trống phải giải thích đúng phạm vi Dự án đã thực hiện.');
+}
+
 async function testProjectResultPortfolioAsyncSafety() {
     const { context } = createTrackerContext();
     const getElementById = context.document.getElementById;
@@ -4511,6 +4536,7 @@ async function run() {
     testProjectAcceptanceResultDialogPresentationContract();
     testUpcomingDateAndIndustrialParkPresentationContract();
     testChartUpcomingDatePresentationContract();
+    testCompletedDashboardChartLifecycleIsolation();
     await testProjectResultPortfolioAsyncSafety();
     await testProjectAcceptanceResultRequestOrdering();
     await testProjectActivityLogAsyncSafety();

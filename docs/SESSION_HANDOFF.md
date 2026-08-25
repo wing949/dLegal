@@ -901,8 +901,8 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Backend đối chiếu mã kết quả với đúng thủ tục/lần xử lý đang tồn tại; kết quả lịch sử đã lưu vẫn được phép cập nhật và luôn hiện thành dòng **Đã xóa khỏi quy trình** nếu đợt thủ tục bị bỏ. Giao dịch lưu đọc lại aggregate trong cùng transaction để không thể ghi kết quả sau khi dự án vừa bị xóa.
 - Popup kết quả tải lại Revision trực tiếp mới nhất mỗi lần mở và tự nạp lại `stateRevision` khi gặp xung đột. Client chặn quá 10 tệp trước upload; tệp bị thay thế/xung đột được dọn best-effort và sweeper bảo trì nay nhận diện cả `acceptance-results` để xóa object mồ côi an toàn sau 72 giờ.
 - Ba tab hỗ trợ phím Arrow/Home/End theo chuẩn tablist. **Công việc của tôi** luôn dùng các dự án đang thực hiện, không đổi số liệu theo tab vòng đời vừa xem.
-- Regression bao phủ ba phạm vi dashboard, deep link, tạo dự án đã thực hiện, mã kết quả thủ tục và truy cập kết quả của dự án lưu trữ. Mobile tab dùng vùng chạm token `44px`; Desktop giữ control/tab hiện có.
-- Cache-buster: `10-tracker.css?v=20260825-04`, `60-mobile.css?v=20260825-04`, `i18n-app-catalog.js?v=20260825-01`, `i18n-project-workflow-catalog.js?v=20260825-04`, `ui-state.js?v=20260825-01`, `core.js?v=20260825-01`, `tracker.js?v=20260825-08`.
+- Regression bao phủ ba phạm vi dashboard, deep link, tạo dự án đã thực hiện, mã kết quả thủ tục và truy cập kết quả của dự án lưu trữ. Mobile tab dùng vùng chạm token `44px`; Desktop giữ control/tab hiện có. Renderer biểu đồ dùng cùng danh sách vòng đời cho KPI, ma trận, Gantt và **Lịch sắp tới**; tab đã thực hiện trống không còn lấy lịch từ dự án đang thực hiện và dùng đúng thông báo kho lưu trữ trống.
+- Cache-buster: `10-tracker.css?v=20260825-04`, `60-mobile.css?v=20260825-04`, `i18n-app-catalog.js?v=20260825-01`, `i18n-project-workflow-catalog.js?v=20260825-04`, `ui-state.js?v=20260825-01`, `core.js?v=20260825-01`, `tracker.js?v=20260825-09`.
 
 
 
