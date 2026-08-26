@@ -77,7 +77,7 @@ assert.match(read('assets/js/app-session-entry.mjs'), /profile-avatar[.]mjs/);
 assert.match(adminUsersEntry, /profile-avatar[.]mjs/);
 assert.match(authActionEntry, /auth-client[.]mjs[?]v=20260729-02/);
 assert.match(adminUsersEntry, /auth-client[.]mjs[?]v=20260825-01/);
-assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260826-01/);
+assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260826-02/);
 
 assert.match(authClient, /browserLocalPersistence/);
 assert.doesNotMatch(authClient, /browserSessionPersistence/);
@@ -432,7 +432,9 @@ assert.match(adminClient, /scheduleTemplateAnchorField[.]hidden\s*=\s*false/, 'M
 assert.match(adminClient, /client[.]call\(['"]listRoadmapRevisions['"]/, 'Mẫu tiến độ phải tải danh sách revision Mẫu lộ trình cho dropdown nguồn.');
 assert.match(adminClient, /function revisionDisplayLabel\(revision, revisionName/, 'Mẫu tiến độ phải hiển thị Revision theo dạng Rn - tên tùy chỉnh.');
 assert.match(adminClient, /client[.]call\('renameDefaultScheduleTemplateRevision', \{ revision: selected, revisionName \}\)/, 'Tên Revision đã có phải được đổi hoặc xóa mà không sinh revision mới.');
-assert.match(adminClient, /scheduleTemplateDraft\s*=\s*cloneScheduleTemplate\(historical\)/, 'Áp dụng Mẫu Tiến độ phải đưa dữ liệu đã chọn vào bản nháp hiện tại.');
+assert.match(adminClient, /client[.]call\('activateDefaultScheduleTemplateRevision'/, 'Áp dụng Mẫu Tiến độ phải chuyển revision hiện hành qua Auth RPC.');
+assert.match(adminClient, /scheduleTemplate\s*=\s*cloneScheduleTemplate\(applied\)/, 'Áp dụng thành công phải cập nhật trạng thái hiện hành bằng dữ liệu backend trả về.');
+assert.match(adminClient, /scheduleTemplateDraft\s*=\s*cloneScheduleTemplate\(applied\)/, 'Bản nháp phải đồng bộ với revision vừa được áp dụng.');
 assert.match(adminClient, /scheduleTemplateRoadmapRevisionSelect[.]replaceChildren/, 'Dropdown nguồn lộ trình phải được dựng từ danh sách revision thật.');
 assert.match(adminClient, /scheduleTemplateDraft[.]roadmapRevision\s*=\s*Number\(elements[.]scheduleTemplateRoadmapRevisionSelect[.]value\)/, 'Đổi nguồn lộ trình phải cập nhật draft trước khi lưu.');
 assert.match(adminClient, /roadmapRevision:\s*Number\(scheduleTemplateDraft[.]roadmapRevision/, 'Payload lưu mẫu phải gửi revision nguồn đã chọn.');

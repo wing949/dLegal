@@ -2647,6 +2647,7 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
   assert.equal(rpc.ACTIONS.has("getDefaultScheduleTemplate"), true);
   assert.equal(rpc.ACTIONS.has("listDefaultScheduleTemplateRevisions"), true);
   assert.equal(rpc.ACTIONS.has("getDefaultScheduleTemplateRevision"), true);
+  assert.equal(rpc.ACTIONS.has("activateDefaultScheduleTemplateRevision"), true);
   assert.equal(rpc.ACTIONS.has("deleteDefaultScheduleTemplateRevision"), true);
   assert.equal(rpc.ACTIONS.has("saveDefaultScheduleTemplate"), true);
   assert.equal(rpc.ACTIONS.has("renameDefaultScheduleTemplateRevision"), true);
@@ -2654,10 +2655,12 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
   assert.equal(rpc.ADMIN_ACTIONS.has("renameDefaultScheduleTemplateRevision"), true);
   assert.equal(rpc.ADMIN_ACTIONS.has("listDefaultScheduleTemplateRevisions"), true);
   assert.equal(rpc.ADMIN_ACTIONS.has("getDefaultScheduleTemplateRevision"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("activateDefaultScheduleTemplateRevision"), true);
   assert.equal(rpc.ADMIN_ACTIONS.has("deleteDefaultScheduleTemplateRevision"), true);
   assert.deepEqual(rpc.ACTION_DATA_FIELDS.getDefaultScheduleTemplate, []);
   assert.deepEqual(rpc.ACTION_DATA_FIELDS.listDefaultScheduleTemplateRevisions, []);
   assert.deepEqual(rpc.ACTION_DATA_FIELDS.getDefaultScheduleTemplateRevision, ["revision"]);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.activateDefaultScheduleTemplateRevision, ["revision", "expectedRevision"]);
   assert.deepEqual(rpc.ACTION_DATA_FIELDS.deleteDefaultScheduleTemplateRevision, ["revision"]);
   assert.deepEqual(
     rpc.ACTION_DATA_FIELDS.saveDefaultScheduleTemplate,
@@ -2687,6 +2690,10 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
       calls.push({ type: "getRevision", input });
       return { id: "default", revision: input.revision };
     },
+    activateDefaultScheduleTemplateRevision: async input => {
+      calls.push({ type: "activateRevision", input });
+      return { id: "default", revision: input.revision, stateRevision: input.expectedRevision };
+    },
     saveDefaultScheduleTemplate: async input => {
       calls.push({ type: "save", input });
       return { id: "default", revision: 3 };
@@ -2705,6 +2712,10 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
   const loaded = await execute("getDefaultScheduleTemplate", {}, identity);
   const revisions = await execute("listDefaultScheduleTemplateRevisions", {}, identity);
   const historical = await execute("getDefaultScheduleTemplateRevision", { revision: 1 }, identity);
+  const activated = await execute("activateDefaultScheduleTemplateRevision", {
+    revision: 1,
+    expectedRevision: 3,
+  }, identity);
   const saved = await execute("saveDefaultScheduleTemplate", {
     template: { id: "default" },
     expectedRevision: 2,
@@ -2720,17 +2731,22 @@ test("RPC chỉ cho quyền phù hợp đọc và lưu mẫu tiến độ mặc 
   assert.equal(loaded.revision, 2);
   assert.equal(revisions[0].revision, 2);
   assert.equal(historical.revision, 1);
+  assert.equal(activated.revision, 1);
   assert.equal(saved.revision, 3);
   assert.equal(renamed.revisionName, "IRC hoàn thành");
   assert.equal(deleted.revision, 1);
   assert.equal(calls.find(call => call.type === "get").input.actor.recentAuth, false);
   assert.equal(calls.find(call => call.type === "getRevision").input.actor.recentAuth, false);
+  assert.equal(calls.find(call => call.type === "activateRevision").input.actor.recentAuth, true);
+  assert.equal(calls.find(call => call.type === "activateRevision").input.expectedRevision, 3);
   assert.equal(calls.find(call => call.type === "save").input.actor.recentAuth, true);
   assert.equal(calls.find(call => call.type === "save").input.expectedRevision, 2);
   assert.equal(calls.find(call => call.type === "save").input.revisionName, "IRC Milestone");
   assert.equal(calls.find(call => call.type === "renameRevision").input.actor.recentAuth, true);
-  assert.equal(audits[0][2], "schedule_template.default_update");
-  assert.equal(audits[0][4].revision, 3);
+  assert.equal(audits[0][2], "schedule_template.revision_activate");
+  assert.equal(audits[0][4].revision, 1);
+  assert.equal(audits[1][2], "schedule_template.default_update");
+  assert.equal(audits[1][4].revision, 3);
 });
 
 test("RPC chấp nhận đề xuất tiến độ chuyển quyền, lý do và audit sang backend", async () => {

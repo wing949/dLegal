@@ -38,6 +38,7 @@ async function run() {
   };
   let saveCalls = 0;
   let getRevisionCalls = 0;
+  let activateCalls = 0;
   let toastCount = 0;
   let releaseExpiredRequest;
   const expiredRequestGate = new Promise(resolve => { releaseExpiredRequest = resolve; });
@@ -78,6 +79,8 @@ async function run() {
         persisted = {
           ...payload.template,
           revision: Number(payload.expectedRevision) + 1,
+          latestRevision: Number(payload.expectedRevision) + 1,
+          stateRevision: Number(payload.expectedRevision) + 1,
           reason: payload.reason,
           revisionName: payload.revisionName,
         };
@@ -95,6 +98,23 @@ async function run() {
           anchorStepId: "1",
           tasks: { "1": { durationWorkingDays: 12, dependencies: [] } },
         };
+      }
+      if (action === "activateDefaultScheduleTemplateRevision") {
+        activateCalls += 1;
+        assert.equal(payload.revision, 1);
+        assert.equal(payload.expectedRevision, 2);
+        persisted = {
+          id: "default",
+          name: "Mẫu tiến độ mặc định",
+          revision: 1,
+          latestRevision: 2,
+          stateRevision: 3,
+          revisionName: "IRC đã hoàn thành",
+          workflowStepIds: ["1"],
+          anchorStepId: "1",
+          tasks: { "1": { durationWorkingDays: 12, dependencies: [] } },
+        };
+        return persisted;
       }
       if (action === "listDefaultScheduleTemplateRevisions") {
         return persisted.revision > 0 ? [{
@@ -125,6 +145,7 @@ async function run() {
     scheduleTemplateRoadmapRevisions: [],
     scheduleTemplateLoaded: true,
     scheduleTemplateSaving: false,
+    scheduleTemplatePendingApplyRevision: null,
     scheduleTemplatePendingDeleteRevision: null,
     hasCurrentPermission() { return true; },
     scheduleTemplateIsDirty() { return true; },
@@ -133,6 +154,12 @@ async function run() {
       const internalRevision = Number(revision || 0);
       const stored = context.scheduleTemplateRevisions.find(item => Number(item.revision) === internalRevision);
       return Number(stored?.displayRevision) || context.scheduleTemplateRevisions.length + 1;
+    },
+    scheduleTemplateStateRevision() {
+      return Number(context.scheduleTemplate?.stateRevision ?? context.scheduleTemplate?.revision ?? 0);
+    },
+    scheduleTemplateLatestRevision() {
+      return Number(context.scheduleTemplate?.latestRevision ?? context.scheduleTemplate?.revision ?? 0);
     },
     updateScheduleTemplateRevisionNameState() {},
     cloneScheduleTemplate(value) { return JSON.parse(JSON.stringify(value)); },
@@ -194,9 +221,12 @@ async function run() {
   const currentTemplate = {
     ...persisted,
     revision: 2,
+    latestRevision: 2,
+    stateRevision: 2,
     revisionName: "Tiến độ hiện hành",
     tasks: { "1": { durationWorkingDays: 50, dependencies: [] } },
   };
+  persisted = JSON.parse(JSON.stringify(currentTemplate));
   context.scheduleTemplate = currentTemplate;
   context.scheduleTemplateDraft = JSON.parse(JSON.stringify(currentTemplate));
   elements.scheduleTemplateRevisionSelect.value = "1";
@@ -205,11 +235,18 @@ async function run() {
   const saveCallsBeforeApply = saveCalls;
   await context.applyScheduleTemplateRevision();
 
-  assert.equal(getRevisionCalls, 1, "Áp dụng phải đọc đúng Mẫu Tiến độ đã chọn.");
+  assert.equal(activateCalls, 1, "Áp dụng phải gọi RPC chuyển Mẫu Tiến độ hiện hành.");
+  assert.equal(getRevisionCalls, 0, "Frontend không được chỉ tải snapshot rồi báo áp dụng thành công.");
   assert.equal(saveCalls, saveCallsBeforeApply, "Áp dụng không được gọi RPC lưu hoặc tự sinh Mẫu Tiến độ mới.");
-  assert.equal(context.scheduleTemplate.revision, 2, "Áp dụng không được thay đổi Mẫu Tiến độ đang lưu trong database.");
-  assert.equal(context.scheduleTemplateDraft.revision, 1, "Bản nháp phải giữ dấu vết Mẫu Tiến độ nguồn đã chọn.");
-  assert.equal(context.scheduleTemplateDraft.tasks["1"].durationWorkingDays, 12, "Bản nháp phải nhận đúng thời lượng của Mẫu Tiến độ đã chọn.");
+  assert.equal(context.scheduleTemplate.revision, 1, "Trạng thái frontend phải chuyển Mẫu Tiến độ hiện hành sang R1.");
+  assert.equal(context.scheduleTemplateDraft.revision, 1, "Bản nháp phải đồng bộ với Mẫu Tiến độ hiện hành R1.");
+  assert.equal(context.scheduleTemplateDraft.tasks["1"].durationWorkingDays, 12, "Bản nháp phải nhận đúng thời lượng của R1.");
+
+  context.scheduleTemplate = null;
+  context.scheduleTemplateDraft = null;
+  await context.loadScheduleTemplate();
+  assert.equal(context.scheduleTemplate.revision, 1, "Reload UI phải tiếp tục hiển thị R1.");
+  assert.equal(context.scheduleTemplateDraft.tasks["1"].durationWorkingDays, 12, "Reload UI phải giữ đúng dữ liệu R1 từ database.");
   console.log("Schedule template save, reauthentication and reload runtime checks passed.");
 }
 
