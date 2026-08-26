@@ -3862,6 +3862,14 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     includes(trackerCss, 'table-layout: fixed', 'Desktop phải phân bổ 13 cột trong đúng chiều rộng màn hình.');
     includes(trackerCss, '-webkit-line-clamp: 2', 'Tên thủ tục dài phải được giới hạn tối đa hai hàng.');
     includes(trackerCss, 'text-align: center', 'Tiêu đề thủ tục phải canh giữa cột.');
+    const completedEmptyRule = getCssRuleBody(trackerCss, '.tracker-completed-empty');
+    includes(completedEmptyRule, 'position: static;', 'Trạng thái trống không được neo lệch về mép trái của bảng.');
+    includes(completedEmptyRule, 'width: 100%;', 'Trạng thái trống phải chiếm toàn bộ chiều rộng hàng để nội dung nằm giữa bảng.');
+    assert.match(
+        trackerCss,
+        /@media \(min-width: 769px\) and \(max-width: 1200px\)[\s\S]*?\.tracker-chart-progress-table\s*\{\s*min-width:\s*1080px;[\s\S]*?\.tracker-completed-result-matrix:has\(\.tracker-completed-empty\)\s*\{\s*min-width:\s*0;/,
+        'Breakpoint tablet chỉ được bỏ chiều rộng tối thiểu khi ma trận đã thực hiện đang trống; hàng có dữ liệu phải giữ nguyên kích thước.'
+    );
     includes(mobileCss, '.app-container-tracker.tracker-sidebar-collapsed > .tracker-sidebar', 'Mobile phải bỏ vùng sidebar trống khi đang xem Dự án đã thực hiện.');
     includes(mobileCss, '.tracker-completed-result-matrix thead', 'Mobile phải chuyển ma trận sang bố cục dọc, không tạo thanh cuộn ngang.');
 }

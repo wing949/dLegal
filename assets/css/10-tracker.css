@@ -1769,9 +1769,9 @@
         }
 
         .tracker-completed-empty {
-            position: sticky;
-            left: 0;
-            width: min(720px, calc(100vw - var(--space-6) * 2));
+            position: static;
+            width: 100%;
+            box-sizing: border-box;
             min-height: 144px;
             padding: var(--space-4);
             display: grid;
@@ -6508,6 +6508,10 @@
 
             .tracker-chart-progress-table {
                 min-width: 1080px;
+            }
+
+            .tracker-completed-result-matrix:has(.tracker-completed-empty) {
+                min-width: 0;
             }
 
             .tracker-chart-heatmap-table {
