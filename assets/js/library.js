@@ -82,6 +82,16 @@
             return safePath ? new URL(safePath, window.location.origin).href : '';
         }
 
+        function getVersionedAssetUrl(path, contentVersion) {
+            const absoluteUrl = getAbsoluteAssetUrl(path);
+            const version = String(contentVersion || '').trim().toLowerCase();
+            if (!absoluteUrl || !/^[a-f0-9]{64}$/.test(version)) return absoluteUrl;
+
+            const versionedUrl = new URL(absoluteUrl);
+            versionedUrl.searchParams.set('v', version);
+            return versionedUrl.href;
+        }
+
         function getSafeLocalAssetPath(path) {
             if (typeof path !== 'string') return '';
 
@@ -226,7 +236,7 @@
 
             const extension = getFileExtension(safePath);
             const encodedPath = encodeURI(safePath);
-            const absoluteUrl = getAbsoluteAssetUrl(safePath);
+            const absoluteUrl = getVersionedAssetUrl(safePath, file.contentVersion);
             const isOnline = /^https?:$/i.test(window.location.protocol);
 
             if (extension === 'pdf') {

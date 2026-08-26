@@ -6,7 +6,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Tờ trình thẩm định Báo cáo nghiên cứu khả thi',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Thẩm định BCNCKT và phê duyệt dự án',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_01_To_trinh_tham_dinh_BC_nghien_cuu_kha_thi.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_01_To_trinh_tham_dinh_BC_nghien_cuu_kha_thi.docx',
+        contentVersion: '758b4ea9a18227815052f4bff253fb3e88859d1fc19b373e2d06581b820295a9'
     },
     {
         code: 'Mẫu 02 - Phụ lục I',
@@ -15,7 +16,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Báo cáo kết quả thẩm tra thiết kế xây dựng trong Báo cáo nghiên cứu khả thi',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Thẩm định BCNCKT và phê duyệt dự án',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_02_Bao_cao_kq_tham_tra_tk_xay_dung_trong_BCNCKT.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_02_Bao_cao_kq_tham_tra_tk_xay_dung_trong_BCNCKT.docx',
+        contentVersion: 'cf2c9052ddabccd92f20f5c59550fd4b47d44cab90fd43e2e36abff86648ee72'
     },
     {
         code: 'Mẫu 04 - Phụ lục I',
@@ -24,7 +26,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Văn bản đề nghị thẩm định Báo cáo kinh tế - kỹ thuật',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Thẩm định BCKTKT',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_04_Van_ban_de_nghi_tham_dinh_BC_kt_ky_thuat.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_04_Van_ban_de_nghi_tham_dinh_BC_kt_ky_thuat.docx',
+        contentVersion: '4258784bd05d05c89fb2241103cfd4f2932dd193b87c74b04a79621c4aeef3a0'
     },
     {
         code: 'Mẫu 05 - Phụ lục I',
@@ -33,7 +36,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Văn bản đề nghị thẩm định Báo cáo nghiên cứu khả thi',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Thẩm định BCNCKT và phê duyệt dự án',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_05_Van_ban_de_nghi_tham_dinh_BCNCKT.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_05_Van_ban_de_nghi_tham_dinh_BCNCKT.docx',
+        contentVersion: '18d5c0e8ed29f09e5023d743a6399d86b19692f3f011e5227c34f7b710179a72'
     },
     {
         code: 'Mẫu 09 - Phụ lục I',
@@ -42,7 +46,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Quyết định phê duyệt dự án đầu tư xây dựng công trình theo Báo cáo nghiên cứu khả thi',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Thẩm định BCNCKT và phê duyệt dự án',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_09_Quyet_dinh_phe_duyet_du_an_BCNCKT.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_09_Quyet_dinh_phe_duyet_du_an_BCNCKT.docx',
+        contentVersion: '4a5af8531cb1bc99d51aea160c37a7f235d466e38a2f699d0aafe60796330bd8'
     },
     {
         code: 'Mẫu 10 - Phụ lục I',
@@ -51,7 +56,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Quyết định phê duyệt dự án đầu tư xây dựng công trình theo Báo cáo kinh tế - kỹ thuật',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Thẩm định BCKTKT',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_10_Quyet_dinh_phe_duyet_du_an_BCKTKT.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_10_Quyet_dinh_phe_duyet_du_an_BCKTKT.docx',
+        contentVersion: '9db24aeec880e4b57f874501a8920b885fcebe31c656cde56429b32dfd4310e1'
     },
     {
         code: 'Mẫu 11 - Phụ lục I',
@@ -60,7 +66,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Báo cáo kết quả thẩm tra thiết kế xây dựng sau phê duyệt dự án',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Thẩm định thiết kế sau phê duyệt dự án',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_11_Bao_cao_kq_tham_tra_tkxd_sau_phe_duyet.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_11_Bao_cao_kq_tham_tra_tkxd_sau_phe_duyet.docx',
+        contentVersion: '32b1d86462244ec0123122b065fbba273c60a12b0747f7e4f81eb5de87af3099'
     },
     {
         code: 'Mẫu 12 - Phụ lục I',
@@ -69,7 +76,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Thông báo kết quả thẩm định thiết kế xây dựng triển khai sau khi dự án được phê duyệt',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Thẩm định thiết kế sau phê duyệt dự án',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_12_Thong_bao_kq_tham_dinh_tkxd_sau_phe_duyet.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_12_Thong_bao_kq_tham_dinh_tkxd_sau_phe_duyet.docx',
+        contentVersion: '9ce14552fb5a163fa98270b33e4a5a47e794971a8a1786c5df15f76d8757616b'
     },
     {
         code: 'Mẫu 13 - Phụ lục I',
@@ -78,7 +86,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Quyết định phê duyệt thiết kế xây dựng triển khai sau khi dự án được phê duyệt',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Thẩm định thiết kế sau phê duyệt dự án',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_13_Quyet_dinh_phe_duyet_tkxd_sau_phe_duyet.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_I/ND_217_2026_PLI_Mau_13_Quyet_dinh_phe_duyet_tkxd_sau_phe_duyet.docx',
+        contentVersion: 'a2c430483e1c67e57bfbb054bc91531738302c0a7f24b5b58ecb3d3ddbc55552'
     },
     {
         code: 'Mẫu 01 - Phụ lục II',
@@ -87,7 +96,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Đơn đề nghị cấp giấy phép xây dựng mới',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Giấy phép xây dựng/ Thông báo khởi công',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_01_Don_de_nghi_cap_giay_phep_xay_dung_moi.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_01_Don_de_nghi_cap_giay_phep_xay_dung_moi.docx',
+        contentVersion: 'd040692987b0d93fec4f54bafae3a14177f1360a3d89dc11c25adcc5f46410c6'
     },
     {
         code: 'Mẫu 02 - Phụ lục II',
@@ -96,7 +106,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Đơn đề nghị điều chỉnh, gia hạn, cấp lại giấy phép xây dựng',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Giấy phép xây dựng/ Thông báo khởi công',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_02_Don_de_nghi_dieu_chinh_gia_han_cap_lai_GPXD.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_02_Don_de_nghi_dieu_chinh_gia_han_cap_lai_GPXD.docx',
+        contentVersion: '4db64f80b4bbb2d5fca9bd96a1eb4c1687a157bdc27027b09fb4751abff00951'
     },
     {
         code: 'Mẫu 03 - Phụ lục II',
@@ -105,7 +116,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Giấy phép xây dựng mới, điều chỉnh, gia hạn',
         source: 'Nghị định 217/2026/NĐ-CP',
         stage: 'Giấy phép xây dựng/ Thông báo khởi công',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_03_Giay_phep_xay_dung_moi_dieu_chinh_gia_han.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_II/ND_217_2026_PLII_Mau_03_Giay_phep_xay_dung_moi_dieu_chinh_gia_han.docx',
+        contentVersion: 'efb8647d4a877020198bb3626ddf3987bdc304ff6df8887215bc6ebba54e3c4c'
     },
     {
         code: 'Phụ lục V',
@@ -114,7 +126,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Thông báo khởi công xây dựng hạng mục công trình, công trình xây dựng',
         source: 'Nghị định 207/2026/NĐ-CP',
         stage: 'Giấy phép xây dựng/ Thông báo khởi công',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_V/ND_207_2026_PLV_Thong_bao_khoi_cong_xay_dung_cong_trinh.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_V/ND_207_2026_PLV_Thong_bao_khoi_cong_xay_dung_cong_trinh.docx',
+        contentVersion: 'd948d4ca880cfbabf5abb7cbdce2b93e4f9f7a295d6693561686dea3bef00e4b'
     },
     {
         code: 'Mẫu 01 - Phụ lục III',
@@ -123,7 +136,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Tờ trình thẩm định nhiệm vụ quy hoạch',
         source: 'Thông tư 43/2025/TT-BXD',
         stage: 'Quy hoạch tỷ lệ 1/500',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_01_To_trinh_tham_dinh_nhiem_vu_quy_hoach.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_01_To_trinh_tham_dinh_nhiem_vu_quy_hoach.docx',
+        contentVersion: 'e10f8e74755b2e395ee53ccd8b9dc4e0e0d9c84c804504468612548e564c2985'
     },
     {
         code: 'Mẫu 03 - Phụ lục III',
@@ -132,7 +146,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Tờ trình phê duyệt nhiệm vụ quy hoạch',
         source: 'Thông tư 43/2025/TT-BXD',
         stage: 'Quy hoạch tỷ lệ 1/500',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_03_To_trinh_phe_duyet_nhiem_vu_quy_hoach.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_03_To_trinh_phe_duyet_nhiem_vu_quy_hoach.docx',
+        contentVersion: '1d9319849fad6a2d35a0a2bfd293ac682860e053dd32e759a3d7f367b1bb9e35'
     },
     {
         code: 'Mẫu 05 - Phụ lục III',
@@ -141,7 +156,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Tờ trình thẩm định quy hoạch đô thị và nông thôn',
         source: 'Thông tư 43/2025/TT-BXD',
         stage: 'Quy hoạch tỷ lệ 1/500',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_05_To_trinh_tham_dinh_quy_hoach_DT_NT.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_05_To_trinh_tham_dinh_quy_hoach_DT_NT.docx',
+        contentVersion: 'b471347ad7c4bd3253f30752eea92c3e07061db8c236a8eaba15fff24ab8664b'
     },
     {
         code: 'Mẫu 07 - Phụ lục III',
@@ -150,7 +166,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Tờ trình phê duyệt quy hoạch đô thị và nông thôn',
         source: 'Thông tư 43/2025/TT-BXD',
         stage: 'Quy hoạch tỷ lệ 1/500',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_07_To_trinh_phe_duyet_quy_hoach_DT_NT.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_07_To_trinh_phe_duyet_quy_hoach_DT_NT.docx',
+        contentVersion: '2a3fb156906d6a84ffc269b44761474336ef51e059bbcaa6f40696421510f6db'
     },
     {
         code: 'Mẫu 08 - Phụ lục III',
@@ -159,7 +176,8 @@ const INTERNAL_TEMPLATE_FILES = [
         title: 'Quyết định phê duyệt quy hoạch đô thị và nông thôn',
         source: 'Thông tư 43/2025/TT-BXD',
         stage: 'Quy hoạch tỷ lệ 1/500',
-        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_08_Quyet_dinh_phe_duyet_quy_hoach_DT_NT.docx'
+        path: 'Tai_lieu_phap_ly_du_an/06_Bieu_mau_phu_luc/Phu_luc_III/TT_43_2025_PLIII_Mau_08_Quyet_dinh_phe_duyet_quy_hoach_DT_NT.docx',
+        contentVersion: 'e980bb1473fba793220e840f96fe9f282f8fd5d88227b2d479112c9ae9fff617'
     }
 ];
 
@@ -541,7 +559,8 @@ function openInternalTemplate(index) {
 
     const file = {
         label: template.code,
-        path: template.path
+        path: template.path,
+        contentVersion: template.contentVersion
     };
 
     document.getElementById('viewerDocTitle').innerText = template.code;
