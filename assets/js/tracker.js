@@ -2239,12 +2239,18 @@ function renderProjectResultCell(entry, source) {
         return `<span class="project-result-empty-note"><strong>${escapeHtml(projectWorkflowText('projectWorkflow.result.noResult', 'Chưa có kết quả'))}</strong><small>${escapeHtml(projectWorkflowText('projectWorkflow.result.noResultDescription', 'Chưa có hồ sơ Kết quả được xác nhận cho đầu mục này.'))}</small></span>`;
     }
     const documentItem = entry.document || {};
+    const sharePointLinks = Array.isArray(documentItem.sharePointUrls) && documentItem.sharePointUrls.length
+        ? documentItem.sharePointUrls
+        : (documentItem.sharePointUrl ? [documentItem.sharePointUrl] : []);
+    const sharePointMarkup = sharePointLinks.length
+        ? `<div class="pwi-sharepoint-link-list">${sharePointLinks.map(renderProjectWorkItemSharePointLink).join('')}</div>`
+        : '';
     const files = Array.isArray(documentItem.files) && documentItem.files.length
         ? entry.isAcceptance
             ? renderProjectAcceptanceResultFiles(documentItem.files, documentItem.projectId, documentItem.itemId)
             : renderProjectWorkItemFiles(documentItem.files, { workItemId: source?.record?.id, recordType: 'document', recordId: documentItem.id })
-        : (documentItem.sharePointUrl ? '' : `<span class="pwi-no-files">${escapeHtml(projectWorkflowText('projectWorkflow.result.noFiles', 'Không có file hoặc Link SharePoint'))}</span>`);
-    return `${renderProjectResultDocumentSummary(entry)}${renderProjectWorkItemSharePointLink(documentItem.sharePointUrl)}${files}`;
+        : (sharePointLinks.length ? '' : `<span class="pwi-no-files">${escapeHtml(projectWorkflowText('projectWorkflow.result.noFiles', 'Không có file hoặc Link SharePoint'))}</span>`);
+    return `${renderProjectResultDocumentSummary(entry)}${sharePointMarkup}${files}`;
 }
 
 function renderProjectAcceptanceResultFiles(files, projectId, itemId) {
@@ -2608,6 +2614,57 @@ async function refreshProjectAcceptanceResults(projectId) {
     return current.acceptanceResults;
 }
 
+function renderProjectAcceptanceResultSharePointRow(value = '') {
+    return `<div class="project-acceptance-sharepoint-row">
+        <input name="acceptanceSharePointUrls" type="url" inputmode="url" maxlength="2048" autocomplete="url" class="comment-modal-input" placeholder="https://ten-cong-ty.sharepoint.com/…" value="${escapeHtml(value)}" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.sharePointLinks', 'Liên kết SharePoint'))}">
+        <button type="button" class="pwi-icon-button project-acceptance-add-link" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.addSharePointLink', 'Thêm liên kết'))}" onclick="addProjectAcceptanceResultSharePointLink(this)"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+        <button type="button" class="pwi-icon-button project-acceptance-remove-link" aria-label="${escapeHtml(projectWorkflowText('projectWorkflow.checkin.removeSharePointLink', 'Xóa liên kết'))}" onclick="removeProjectAcceptanceResultSharePointLink(this)"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+    </div>`;
+}
+
+function renderProjectAcceptanceResultSharePointList(modal, urls = []) {
+    const list = modal?.querySelector?.('#projectAcceptanceResultSharePointList');
+    if (!list) return;
+    const cleanUrls = Array.isArray(urls) && urls.length ? urls.filter(Boolean) : [];
+    list.innerHTML = (cleanUrls.length ? cleanUrls : ['']).map(u => renderProjectAcceptanceResultSharePointRow(u)).join('');
+}
+
+function addProjectAcceptanceResultSharePointLink(button) {
+    const group = button?.closest?.('.project-acceptance-sharepoint-group');
+    const list = group?.querySelector?.('#projectAcceptanceResultSharePointList');
+    if (!list) return;
+    const count = list.querySelectorAll('.project-acceptance-sharepoint-row').length;
+    if (count >= 10) {
+        showProjectWorkflowToast('Mỗi kết quả chỉ được thêm tối đa 10 Link SharePoint.', 'warning');
+        return;
+    }
+    list.insertAdjacentHTML('beforeend', renderProjectAcceptanceResultSharePointRow(''));
+    list.querySelector('.project-acceptance-sharepoint-row:last-child input')?.focus();
+}
+
+function removeProjectAcceptanceResultSharePointLink(button) {
+    const row = button?.closest?.('.project-acceptance-sharepoint-row');
+    const list = row?.parentElement;
+    if (!row || !list) return;
+    if (list.querySelectorAll('.project-acceptance-sharepoint-row').length === 1) {
+        const input = row.querySelector('input');
+        if (input) input.value = '';
+        input?.focus();
+        return;
+    }
+    row.remove();
+    list.querySelector('input')?.focus();
+}
+
+function getProjectAcceptanceResultSharePointUrls(modal) {
+    const inputs = Array.from(modal?.querySelectorAll?.('[name="acceptanceSharePointUrls"]') || []);
+    const urls = inputs.map(input => String(input.value || '').trim()).filter(Boolean);
+    return [...new Set(urls.map(normalizeProjectWorkItemSharePointUrl))];
+}
+
+window.addProjectAcceptanceResultSharePointLink = addProjectAcceptanceResultSharePointLink;
+window.removeProjectAcceptanceResultSharePointLink = removeProjectAcceptanceResultSharePointLink;
+
 function ensureProjectAcceptanceResultDialog() {
     let modal = document.getElementById('projectAcceptanceResultModal');
     if (modal) return modal;
@@ -2616,7 +2673,7 @@ function ensureProjectAcceptanceResultDialog() {
     modal.className = 'comment-modal-overlay hidden project-acceptance-result-modal';
     const label = (key, fallback, values) => escapeHtml(projectWorkflowText(key, fallback, values));
     const optional = label('projectWorkflow.result.optional', 'tùy chọn');
-    modal.innerHTML = `<div class="comment-modal-box project-acceptance-result-dialog" role="dialog" aria-modal="true" aria-labelledby="projectAcceptanceResultTitle"><div class="comment-modal-head"><div><strong id="projectAcceptanceResultTitle">${label('projectWorkflow.result.directDialogTitle', 'Cập nhật kết quả thủ tục')}</strong><span id="projectAcceptanceResultSubtitle"></span></div><button type="button" class="comment-modal-close" aria-label="${label('projectWorkflow.result.closeDialog', 'Đóng hộp thoại')}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div><form id="projectAcceptanceResultForm" onsubmit="event.preventDefault(); submitProjectAcceptanceResultForm();"><input type="hidden" id="projectAcceptanceResultProjectId"><input type="hidden" id="projectAcceptanceResultItemId"><input type="hidden" id="projectAcceptanceResultRevision"><div class="comment-modal-body"><div class="comment-field-group"><label for="projectAcceptanceResultSubject">${label('projectWorkflow.result.subjectLabel', 'Tên kết quả')} <span class="form-required-marker">*</span></label><input id="projectAcceptanceResultSubject" class="comment-modal-input" maxlength="240" required autocomplete="off"></div><div class="comment-field-row"><div class="comment-field-group"><label for="projectAcceptanceResultNumber">${label('projectWorkflow.result.numberLabel', 'Số hiệu')} <small class="form-optional-note">(${optional})</small></label><input id="projectAcceptanceResultNumber" class="comment-modal-input" maxlength="120" autocomplete="off"></div><div class="comment-field-group"><label for="projectAcceptanceResultSharePoint">${label('projectWorkflow.result.sharePointLabel', 'Link SharePoint')} <small class="form-optional-note">(${optional})</small></label><input id="projectAcceptanceResultSharePoint" class="comment-modal-input" type="url" maxlength="1200" placeholder="https://…sharepoint.com/…"></div></div><div class="comment-field-group"><label for="projectAcceptanceResultFiles">${label('projectWorkflow.result.filesLabel', 'Tệp kết quả')} <small class="form-optional-note">(${label('projectWorkflow.result.filesHint', 'PDF, Word, Excel, ảnh hoặc TXT; tối đa 50 MB/tệp')})</small></label><div id="projectAcceptanceResultExistingFiles" class="project-acceptance-result-existing-files"></div><span class="tracker-file-input-control project-acceptance-result-file-control"><input id="projectAcceptanceResultFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt" aria-label="${label('file.chooseMultiple', 'Chọn các tệp')}" onchange="syncProjectImageFileInputLabel(this)"><span class="tracker-file-input-surface" aria-hidden="true"><span class="tracker-file-input-button">${label('file.chooseMultiple', 'Chọn các tệp')}</span><span class="tracker-file-input-name">${label('file.noneChosen', 'Chưa chọn tệp')}</span></span></span><small id="projectAcceptanceResultCurrentFiles" class="form-optional-note"></small></div></div><div class="comment-modal-actions"><button type="button" class="comment-cancel-btn comment-secondary-btn">${label('projectWorkflow.result.cancel', 'Hủy')}</button><button type="submit" class="comment-primary-btn" id="projectAcceptanceResultSubmit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> ${label('projectWorkflow.result.saveAcceptance', 'Lưu kết quả')}</button></div></form></div>`;
+    modal.innerHTML = `<div class="comment-modal-box project-acceptance-result-dialog" role="dialog" aria-modal="true" aria-labelledby="projectAcceptanceResultTitle"><div class="comment-modal-head"><div><strong id="projectAcceptanceResultTitle">${label('projectWorkflow.result.directDialogTitle', 'Cập nhật kết quả thủ tục')}</strong><span id="projectAcceptanceResultSubtitle"></span></div><button type="button" class="comment-modal-close" aria-label="${label('projectWorkflow.result.closeDialog', 'Đóng hộp thoại')}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div><form id="projectAcceptanceResultForm" onsubmit="event.preventDefault(); submitProjectAcceptanceResultForm();"><input type="hidden" id="projectAcceptanceResultProjectId"><input type="hidden" id="projectAcceptanceResultItemId"><input type="hidden" id="projectAcceptanceResultRevision"><div class="comment-modal-body"><div class="comment-field-row comment-field-row--subject-number"><div class="comment-field-group"><label for="projectAcceptanceResultSubject">${label('projectWorkflow.result.subjectLabel', 'Tên kết quả')} <span class="form-required-marker">*</span></label><input id="projectAcceptanceResultSubject" class="comment-modal-input" maxlength="240" required autocomplete="off"></div><div class="comment-field-group"><label for="projectAcceptanceResultNumber">${label('projectWorkflow.result.numberLabel', 'Số hiệu')} <small class="form-optional-note">(${optional})</small></label><input id="projectAcceptanceResultNumber" class="comment-modal-input" maxlength="120" autocomplete="off"></div></div><div class="comment-field-group project-acceptance-sharepoint-group" role="group" aria-label="${label('projectWorkflow.checkin.sharePointLinks', 'Liên kết SharePoint')}"><label class="project-acceptance-sharepoint-title">${label('projectWorkflow.checkin.sharePointLinks', 'LIÊN KẾT SHAREPOINT').toUpperCase()} <small class="form-optional-note">(${optional})</small></label><div class="project-acceptance-sharepoint-list" id="projectAcceptanceResultSharePointList"></div><p class="project-acceptance-sharepoint-hint"><small class="form-optional-note">${label('projectWorkflow.checkin.sharePointRecommendation', 'Khuyến cáo: Ưu tiên dùng Link SharePoint, đặc biệt với hồ sơ lớn hoặc nhiều tài liệu. Tối đa 10 liên kết.')}</small></p></div><div class="comment-field-group"><label for="projectAcceptanceResultFiles">${label('projectWorkflow.result.filesLabel', 'Tệp kết quả')} <small class="form-optional-note">(${label('projectWorkflow.result.filesHint', 'PDF, Word, Excel, ảnh hoặc TXT; tối đa 50 MB/tệp')})</small></label><div id="projectAcceptanceResultExistingFiles" class="project-acceptance-result-existing-files"></div><span class="tracker-file-input-control project-acceptance-result-file-control"><input id="projectAcceptanceResultFiles" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt" aria-label="${label('file.chooseMultiple', 'Chọn các tệp')}" onchange="syncProjectImageFileInputLabel(this)"><span class="tracker-file-input-surface" aria-hidden="true"><span class="tracker-file-input-button">${label('file.chooseMultiple', 'Chọn các tệp')}</span><span class="tracker-file-input-name">${label('file.noneChosen', 'Chưa chọn tệp')}</span></span></span><small id="projectAcceptanceResultCurrentFiles" class="form-optional-note"></small></div></div><div class="comment-modal-actions"><button type="button" class="comment-cancel-btn comment-secondary-btn">${label('projectWorkflow.result.cancel', 'Hủy')}</button><button type="submit" class="comment-primary-btn" id="projectAcceptanceResultSubmit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> ${label('projectWorkflow.result.saveAcceptance', 'Lưu kết quả')}</button></div></form></div>`;
     const close = () => modal.classList.add('hidden');
     modal.querySelector('.comment-modal-close')?.addEventListener('click', close);
     modal.querySelector('.comment-cancel-btn')?.addEventListener('click', close);
@@ -2638,7 +2695,10 @@ function openProjectAcceptanceResultDialog(projectId, itemId) {
     modal.querySelector('#projectAcceptanceResultRevision').value = String(existing?.stateRevision || 0);
     modal.querySelector('#projectAcceptanceResultSubject').value = existing?.subject || item.title;
     modal.querySelector('#projectAcceptanceResultNumber').value = existing?.number || '';
-    modal.querySelector('#projectAcceptanceResultSharePoint').value = existing?.sharePointUrl || '';
+    const initialUrls = Array.isArray(existing?.sharePointUrls) && existing.sharePointUrls.length
+        ? existing.sharePointUrls
+        : (existing?.sharePointUrl ? [existing.sharePointUrl] : ['']);
+    renderProjectAcceptanceResultSharePointList(modal, initialUrls);
     modal.dataset.removedFileIds = '[]';
     renderProjectAcceptanceResultExistingFiles(modal, existing);
     const filesInput = modal.querySelector('#projectAcceptanceResultFiles');
@@ -2659,8 +2719,12 @@ function openProjectAcceptanceResultDialog(projectId, itemId) {
             if (!modal.querySelector('#projectAcceptanceResultNumber').value) {
                 modal.querySelector('#projectAcceptanceResultNumber').value = latest.number || '';
             }
-            if (!modal.querySelector('#projectAcceptanceResultSharePoint').value) {
-                modal.querySelector('#projectAcceptanceResultSharePoint').value = latest.sharePointUrl || '';
+            const latestUrls = Array.isArray(latest.sharePointUrls) && latest.sharePointUrls.length
+                ? latest.sharePointUrls
+                : (latest.sharePointUrl ? [latest.sharePointUrl] : ['']);
+            const currentInputs = getProjectAcceptanceResultSharePointUrls(modal);
+            if (!currentInputs.length) {
+                renderProjectAcceptanceResultSharePointList(modal, latestUrls);
             }
             if (modal.querySelector('#projectAcceptanceResultSubject').value === item.title) {
                 modal.querySelector('#projectAcceptanceResultSubject').value = latest.subject || item.title;
@@ -2696,18 +2760,32 @@ async function submitProjectAcceptanceResultForm() {
         filesInput?.focus();
         return false;
     }
+    let sharePointUrls = [];
+    try {
+        sharePointUrls = getProjectAcceptanceResultSharePointUrls(modal);
+    } catch (error) {
+        showProjectWorkflowToast(error?.message || 'Link SharePoint không hợp lệ.', 'error');
+        return false;
+    }
+    const uploadedDraftFiles = getProjectAcceptanceResultDraftFiles(existing?.files, getProjectAcceptanceResultRemovedFileIds(modal));
+    if (!selectedFiles.length && !uploadedDraftFiles.length && !sharePointUrls.length) {
+        showProjectWorkflowToast('Cần đính kèm ít nhất một tệp hoặc liên kết SharePoint.', 'error');
+        modal.querySelector('.project-acceptance-sharepoint-row input')?.focus();
+        return false;
+    }
     submit.disabled = true;
     try {
         const uploadedFiles = selectedFiles.length
             ? await Promise.all(selectedFiles.map(file => upload({ projectId, itemId, file })))
-            : getProjectAcceptanceResultDraftFiles(existing?.files, getProjectAcceptanceResultRemovedFileIds(modal));
+            : uploadedDraftFiles;
         const result = await save({
             projectId,
             itemId,
             expectedStateRevision: Number(modal.querySelector('#projectAcceptanceResultRevision')?.value || 0),
             subject: String(modal.querySelector('#projectAcceptanceResultSubject')?.value || '').trim(),
             number: String(modal.querySelector('#projectAcceptanceResultNumber')?.value || '').trim(),
-            sharePointUrl: String(modal.querySelector('#projectAcceptanceResultSharePoint')?.value || '').trim(),
+            sharePointUrl: sharePointUrls[0] || '',
+            sharePointUrls,
             files: uploadedFiles
         });
         const saved = result?.result;
@@ -2730,6 +2808,10 @@ async function submitProjectAcceptanceResultForm() {
                 modal.querySelector('#projectAcceptanceResultRevision').value = String(latest?.stateRevision || 0);
                 modal.dataset.removedFileIds = '[]';
                 renderProjectAcceptanceResultExistingFiles(modal, latest);
+                const latestUrls = Array.isArray(latest?.sharePointUrls) && latest.sharePointUrls.length
+                    ? latest.sharePointUrls
+                    : (latest?.sharePointUrl ? [latest.sharePointUrl] : ['']);
+                renderProjectAcceptanceResultSharePointList(modal, latestUrls);
                 modal.querySelector('#projectAcceptanceResultCurrentFiles').textContent = Array.isArray(latest?.files) && latest.files.length
                     ? projectWorkflowText('projectWorkflow.result.replaceAttachedFiles', `Đang có ${latest.files.length} tệp. Chọn tệp mới để thay thế danh sách đính kèm.`, { count: latest.files.length })
                     : projectWorkflowText('projectWorkflow.result.noAttachedFiles', 'Chưa có tệp đính kèm.');
@@ -4767,7 +4849,7 @@ function renderTrackerCompletedWorkspace(scopedProjects = getTrackerLifecyclePro
     const emptyHint = archivedProjects.length
         ? 'Thử từ khóa khác theo mã, tên, chủ đầu tư hoặc địa điểm.'
         : 'Nhấn “Thêm dự án” để tạo hàng đầu tiên.';
-    host.innerHTML = `<table class="tracker-chart-progress-table tracker-completed-result-matrix"><colgroup class="tracker-completed-column-layout"><col class="tracker-completed-code-track"><col class="tracker-completed-project-track">${TRACKER_COMPLETED_RESULT_COLUMNS.map(() => '<col class="tracker-completed-procedure-track">').join('')}</colgroup><thead><tr><th scope="col" class="tracker-completed-code-column">Mã<br>dự án</th><th scope="col" class="tracker-completed-project-column">Dự án</th>${TRACKER_COMPLETED_RESULT_COLUMNS.map(column => `<th scope="col" class="tracker-completed-procedure-column"><strong title="${escapeHtml(column.title)}">${escapeHtml(column.title)}</strong></th>`).join('')}</tr></thead><tbody>${visibleProjects.length ? visibleProjects.map(project => `<tr><th scope="row" class="tracker-completed-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</th><td class="tracker-completed-project-cell"><strong>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</strong><small>${escapeHtml(getProjectOwner(project) || 'Chưa cập nhật Chủ đầu tư')}</small><small>${escapeHtml([project.address, getProjectProvince(project)].filter(Boolean).join(' · ') || 'Chưa cập nhật địa chỉ')}</small><small>${escapeHtml(project.scaleDescription || 'Chưa cập nhật quy mô')}</small><div class="tracker-completed-row-actions">${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn-icon" aria-label="Khôi phục ${escapeHtml(project.name || '')}" title="Khôi phục dự án" onclick="updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, false)"><i class="fa-solid fa-box-open" aria-hidden="true"></i></button><button type="button" class="btn-icon tracker-danger-outline" aria-label="Xóa ${escapeHtml(project.name || '')}" title="Xóa dự án" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>` : ''}</div></td>${TRACKER_COMPLETED_RESULT_COLUMNS.map(column => `<td class="tracker-completed-procedure-cell" data-label="${escapeHtml(column.title)}" title="${escapeHtml(column.title)}">${renderTrackerCompletedResultCell(project, column)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="13"><div class="tracker-completed-empty"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><strong>${escapeHtml(emptyTitle)}</strong><span>${escapeHtml(emptyHint)}</span></div></td></tr>`}</tbody></table>`;
+    host.innerHTML = `<table class="tracker-chart-progress-table tracker-completed-result-matrix"><colgroup class="tracker-completed-column-layout"><col class="tracker-completed-code-track"><col class="tracker-completed-project-track">${TRACKER_COMPLETED_RESULT_COLUMNS.map(() => '<col class="tracker-completed-procedure-track">').join('')}</colgroup><thead><tr><th scope="col" class="tracker-completed-code-column">Mã<br>dự án</th><th scope="col" class="tracker-completed-project-column">Dự án</th>${TRACKER_COMPLETED_RESULT_COLUMNS.map(column => `<th scope="col" class="tracker-completed-procedure-column"><strong title="${escapeHtml(column.title)}">${escapeHtml(column.title)}</strong></th>`).join('')}</tr></thead><tbody>${visibleProjects.length ? visibleProjects.map(project => `<tr><th scope="row" class="tracker-completed-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</th><td class="tracker-completed-project-cell"><strong>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</strong><small>${escapeHtml(getProjectOwner(project) || 'Chưa cập nhật Chủ đầu tư')}</small><small>${escapeHtml([project.address, getProjectProvince(project)].filter(Boolean).join(' · ') || 'Chưa cập nhật địa chỉ')}</small><small>${escapeHtml(project.scaleDescription || 'Chưa cập nhật quy mô')}</small><div class="tracker-completed-row-actions">${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn-icon" aria-label="Khôi phục ${escapeHtml(project.name || '')}" title="Khôi phục dự án" onclick="updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, false)"><i class="fa-solid fa-box-open" aria-hidden="true"></i></button>` : ''}${canConfigureProjectWorkflow(project.id) ? `<button type="button" class="btn-icon" aria-label="Chỉnh sửa ${escapeHtml(project.name || '')}" title="Chỉnh sửa thông tin" onclick="openProjectEditModal(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>` : ''}${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn-icon tracker-danger-outline" aria-label="Xóa ${escapeHtml(project.name || '')}" title="Xóa dự án" onclick="openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>` : ''}</div></td>${TRACKER_COMPLETED_RESULT_COLUMNS.map(column => `<td class="tracker-completed-procedure-cell" data-label="${escapeHtml(column.title)}" title="${escapeHtml(column.title)}">${renderTrackerCompletedResultCell(project, column)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="13"><div class="tracker-completed-empty"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><strong>${escapeHtml(emptyTitle)}</strong><span>${escapeHtml(emptyHint)}</span></div></td></tr>`}</tbody></table>`;
 }
 
 const completedProjectCreateDrawerState = {

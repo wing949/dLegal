@@ -2778,7 +2778,8 @@
     }
 
     /* Popup Kết quả nghiệm thu giữ các trường ngắn dễ quét trên một cột. */
-    .project-acceptance-result-dialog .comment-field-row {
+    .project-acceptance-result-dialog .comment-field-row,
+    .project-acceptance-result-dialog .comment-field-row--subject-number {
         grid-template-columns: minmax(0, 1fr);
     }
 
