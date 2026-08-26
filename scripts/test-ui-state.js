@@ -222,11 +222,11 @@ for (const assetPath of [
     assert.match(appHtml, new RegExp(cachePattern), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }
 assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=202608(?:18-(?:13|19)|19-0[1234]|22-0[12]|26-01)/, 'internal-data.js phải tăng phiên bản cache khi thay đổi giao diện Dữ liệu nội bộ.');
-assert.match(appHtml, /assets\/js\/tracker[.]js\?v=202608(?:18-(?:01|02|03)|19-0[1-5]|22-0[13]|25-(?:0[1-9]|10|11|12|13|14)|26-0[1-9])|assets\/js\/tracker[.]js\?v=20260817-(?:03|04|05|09)/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/js\/tracker[.]js\?v=202608(?:18-(?:01|02|03)|19-0[1-5]|22-0[13]|25-(?:0[1-9]|10|11|12|13|14)|26-(?:0[1-9]|1[0-9]))|assets\/js\/tracker[.]js\?v=20260817-(?:03|04|05|09)/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/firebase-sync[.]js\?v=202608(?:18-(?:07|08)|22-01|25-0[1-3]|26-0[1-9])/, 'Đồng bộ tài liệu dùng chung phải tải Firebase Sync mới.');
 assert.match(appHtml, /assets\/js\/schedule-manager[.]js\?v=20260825-02/, 'Gantt so sánh phải tải đúng bản quản lý tiến độ mới.');
 assert.match(appHtml, /assets\/js\/i18n-project-workflow-catalog[.]js\?v=202608(?:25-(?:03|04)|26-01)/, 'Nhãn Gantt so sánh phải tải đúng catalog đa ngôn ngữ mới.');
-assert.match(appHtml, /assets\/js\/tracker[.]js\?v=202608(?:25-(?:06|07|08|09|10|11|12|13|14)|26-0[1-9])/, 'Tab so sánh kế hoạch phải tải đúng bản tracker mới.');
+assert.match(appHtml, /assets\/js\/tracker[.]js\?v=202608(?:25-(?:06|07|08|09|10|11|12|13|14)|26-(?:0[1-9]|1[0-9]))/, 'Tab so sánh kế hoạch phải tải đúng bản tracker mới.');
 assert.match(librarySource, /library[.]pagination[.]summary/, 'Phân trang Thư viện phải dùng catalog i18n thay vì chuỗi tiếng Việt cố định.');
 assert.doesNotMatch(librarySource.slice(0, librarySource.indexOf('function setLibraryPage')), />Trước<|>Sau</, 'Phân trang Thư viện không được giữ nhãn tiếng Việt cố định trong markup động.');
 assert.match(appHtml, /id="libraryPagination"[^>]*data-i18n-aria-label="library[.]pagination[.]navAria"/, 'Điều hướng phân trang Thư viện phải có aria-label đa ngôn ngữ.');

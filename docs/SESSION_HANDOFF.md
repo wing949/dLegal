@@ -991,6 +991,15 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Mã nội bộ tiếp tục tăng đơn điệu, còn nhãn **Điều chỉnh 1/2/...** giữ cách đánh số liên tục hiện có. RPC được audit `project_acceptance_result.iteration_add`; schema chỉ nhận `projectId` và `stepId`, đồng thời dùng đúng quyền `project.update` theo workspace/dự án. Quyền theo dự án được kiểm tra lại trong transaction để chặn thay đổi quyền đúng lúc ghi dữ liệu.
 - Regression: test backend kiểm tra `Thêm đợt → app_state/revision → tải lại → Lưu kết quả`, chặn mã điều chỉnh không thuộc dự án; test frontend kiểm tra thứ tự `đồng bộ → thêm đợt`, và dừng khi đồng bộ thất bại; test Auth RPC/Firebase Sync kiểm tra schema, quyền, audit và client call. Cache-buster: `firebase-sync.js?v=20260826-08`, `tracker.js?v=20260826-10`.
 
+## 106. Xóa đợt điều chỉnh của Dự án đã thực hiện bằng RPC riêng (26/08/2026)
+
+- Xóa đợt điều chỉnh không còn sửa `step_<n>_iterations` trên trình duyệt rồi gọi lưu aggregate chung. Cách cũ bị backend chặn đúng với dự án đã lưu trữ, để lại thay đổi cục bộ chưa lưu và khiến thao tác **Thêm đợt điều chỉnh** tiếp theo báo “Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa.”
+- Auth RPC `removeProjectAcceptanceResultIteration` nay đọc lại aggregate trong transaction, kiểm tra `project.update` ở workspace hoặc theo đúng dự án, chỉ nhận mã `amendment_<n>`, cập nhật danh sách/đợt áp dụng/revision nguyên tử và ghi audit `project_acceptance_result.iteration_remove`. Hồ sơ, Link SharePoint và tệp của đợt đã bỏ được giữ làm dữ liệu lịch sử **Đã xóa khỏi quy trình**.
+- Số nội bộ `step_<n>_iteration_sequence` vẫn giữ số lớn nhất từng được cấp. Sau khi xóa, đợt mới không tái sử dụng mã cũ; nhãn **Điều chỉnh 1/2/...** tiếp tục được tính theo các đợt đang còn.
+- Thêm hoặc xóa đợt của dự án lưu trữ đều đi thẳng qua RPC chuyên biệt và không gọi đồng bộ aggregate chung vốn bị khóa. Mutation trả về thay thế snapshot cục bộ, nên trạng thái cũ còn sót trong trình duyệt cũng được làm mới từ dữ liệu máy chủ.
+- Dự án đang hoạt động vẫn phải đồng bộ aggregate đang chờ trước khi thêm hoặc xóa đợt. Cả hai handler chỉ áp dụng mutation khi server trả rõ `ok: true`; transaction đọc lại trạng thái thành viên, policy vai trò và quyền theo dự án hiện hành để chặn quyền vừa bị thu hồi.
+- Regression kiểm tra backend `xóa → tải lại → thêm lại`, cả hai handler không gọi lưu aggregate bị cấm của dự án lưu trữ, cùng contract Auth RPC/Firebase Sync. Cache-buster: `firebase-sync.js?v=20260826-09`, `tracker.js?v=20260826-11`.
+
 
 
 

@@ -95,6 +95,7 @@ const {
 const { saveWorkItemDocument: saveWorkItemDocumentRecord } = require("../functions/src/work-item-documents");
 const {
   addProjectAcceptanceResultIteration: addProjectAcceptanceResultIterationRecord,
+  removeProjectAcceptanceResultIteration: removeProjectAcceptanceResultIterationRecord,
   createProjectAcceptanceResultUploadUrl: createProjectAcceptanceResultUploadUrlRecord,
   finalizeProjectAcceptanceResultUpload: finalizeProjectAcceptanceResultUploadRecord,
   getProjectAcceptanceResultDownloadUrl: getProjectAcceptanceResultDownloadUrlRecord,
@@ -208,6 +209,7 @@ const ACTIONS = new Set([
   "saveWorkItemDocument",
   "listProjectAcceptanceResults",
   "addProjectAcceptanceResultIteration",
+  "removeProjectAcceptanceResultIteration",
   "createProjectAcceptanceResultUploadUrl",
   "finalizeProjectAcceptanceResultUpload",
   "saveProjectAcceptanceResult",
@@ -330,6 +332,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   saveWorkItemDocument: ["workItemId", "document", "reopenForRevision", "expectedStateRevision"],
   listProjectAcceptanceResults: ["projectId"],
   addProjectAcceptanceResultIteration: ["projectId", "stepId"],
+  removeProjectAcceptanceResultIteration: ["projectId", "stepId", "iterationId"],
   createProjectAcceptanceResultUploadUrl: ["projectId", "itemId", "fileId", "name", "contentType", "size"],
   finalizeProjectAcceptanceResultUpload: ["projectId", "itemId", "fileId", "name", "contentType", "size"],
   saveProjectAcceptanceResult: ["projectId", "itemId", "expectedStateRevision", "number", "subject", "sharePointUrl", "sharePointUrls", "files"],
@@ -1009,6 +1012,8 @@ function createActionExecutor(overrides = {}) {
       overrides.listProjectAcceptanceResults || listProjectAcceptanceResultsRecord,
     addProjectAcceptanceResultIteration:
       overrides.addProjectAcceptanceResultIteration || addProjectAcceptanceResultIterationRecord,
+    removeProjectAcceptanceResultIteration:
+      overrides.removeProjectAcceptanceResultIteration || removeProjectAcceptanceResultIterationRecord,
     createProjectAcceptanceResultUploadUrl:
       overrides.createProjectAcceptanceResultUploadUrl || createProjectAcceptanceResultUploadUrlRecord,
     finalizeProjectAcceptanceResultUpload:
@@ -2216,6 +2221,27 @@ function createActionExecutor(overrides = {}) {
         now: Timestamp.now(),
       });
       await writeOperationalAudit(dependencies, actor, "project_acceptance_result.iteration_add", {
+        projectRef: hashIdentifier(data.projectId),
+        stepId: data.stepId,
+        iterationId: result.iterationId,
+        revision: result.revision,
+      });
+      return result;
+    }
+
+    if (action === "removeProjectAcceptanceResultIteration") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.removeProjectAcceptanceResultIteration({
+        db: dependencies.db,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, "project_acceptance_result.iteration_remove", {
         projectRef: hashIdentifier(data.projectId),
         stepId: data.stepId,
         iterationId: result.iterationId,
