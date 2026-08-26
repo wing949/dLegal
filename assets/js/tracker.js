@@ -2667,6 +2667,15 @@ function getProjectAcceptanceResult(projectId, itemId) {
         .find(result => getProjectResultLogicalItemId(result?.itemId) === logicalItemId) || null;
 }
 
+async function loadProjectAcceptanceResultSnapshot(projectId, itemId) {
+    const load = window.dLegalCloudStore?.loadProjectAcceptanceResults;
+    if (typeof load !== 'function') return getProjectAcceptanceResult(projectId, itemId);
+    const logicalItemId = getProjectResultLogicalItemId(itemId);
+    const results = await load(String(projectId || ''));
+    return (Array.isArray(results) ? results : [])
+        .find(result => getProjectResultLogicalItemId(result?.itemId) === logicalItemId) || null;
+}
+
 function applyProjectAcceptanceResultLocally(projectId, itemId, savedResult) {
     const state = getProjectResultPortfolioState(projectId);
     state.acceptanceRequestToken = Number(state.acceptanceRequestToken || 0) + 1;
@@ -2963,7 +2972,6 @@ async function submitProjectAcceptanceResultForm() {
     if (!modal) return false;
     const projectId = String(modal.querySelector('#projectAcceptanceResultProjectId')?.value || '');
     const itemId = String(modal.querySelector('#projectAcceptanceResultItemId')?.value || '');
-    const existing = getProjectAcceptanceResult(projectId, itemId);
     const filesInput = modal.querySelector('#projectAcceptanceResultFiles');
     const selectedFiles = [...(filesInput?.files || [])];
     const submit = modal.querySelector('#projectAcceptanceResultSubmit');
@@ -2972,6 +2980,13 @@ async function submitProjectAcceptanceResultForm() {
     if (typeof save !== 'function' || typeof upload !== 'function') {
         showProjectWorkflowToast('Chức năng lưu kết quả thủ tục chưa sẵn sàng.', 'error');
         return false;
+    }
+    let existing = getProjectAcceptanceResult(projectId, itemId);
+    try {
+        existing = await loadProjectAcceptanceResultSnapshot(projectId, itemId);
+        modal.querySelector('#projectAcceptanceResultRevision').value = String(existing?.stateRevision || 0);
+    } catch (error) {
+        console.warn('Không thể tải Revision kết quả mới nhất trước khi lưu.', error);
     }
     if (selectedFiles.length > 10) {
         showProjectWorkflowToast('Mỗi kết quả chỉ được tải lên tối đa 10 tệp.', 'error');
