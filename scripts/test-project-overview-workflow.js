@@ -3906,6 +3906,52 @@ function testCompletedProjectQuickCreateUsesExistingCreationFlow() {
     includes(mobileCss, '.tracker-completed-create-drawer__panel', 'Drawer tạo dự án phải vừa màn hình mobile.');
 }
 
+async function testCompletedMatrixDoesNotLoopOnError() {
+    const { context, elements } = createTrackerContext();
+    elements.set('trackerCompletedProjectMatrix', { innerHTML: '' });
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const archived = {
+            ...projects[0],
+            id: 'archived-1',
+            lifecycleStatus: 'archived'
+        };
+        projects.push(archived);
+        trackerDashboardScope = 'completed';
+        let loadCount = 0;
+        window.dLegalCloudStore.loadProjectResultDocuments = projectId => {
+            loadCount++;
+            return Promise.reject(new Error('Firestore permission denied for archived project'));
+        };
+        window.dLegalCloudStore.loadProjectAcceptanceResults = () => Promise.resolve([]);
+
+        renderTrackerCompletedWorkspace([archived]);
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        const stateAfterFirstError = getProjectResultPortfolioState('archived-1');
+        const countAfterFirst = loadCount;
+
+        renderTrackerCompletedWorkspace([archived]);
+        await new Promise(resolve => setTimeout(resolve, 50));
+        const countAfterSecond = loadCount;
+
+        retryTrackerCompletedProjectResults('archived-1');
+        await new Promise(resolve => setTimeout(resolve, 50));
+        const countAfterRetry = loadCount;
+
+        return JSON.stringify({
+            status: stateAfterFirstError.status,
+            countAfterFirst,
+            countAfterSecond,
+            countAfterRetry
+        });
+    })()`, context));
+
+    assert.equal(result.status, 'error', 'Lỗi tải dữ liệu phải chuyển state thành error.');
+    assert.equal(result.countAfterFirst, 1, 'Lần tải đầu tiên chỉ gọi đúng 1 lần.');
+    assert.equal(result.countAfterSecond, 1, 'Khi state đã error, render lại không được gọi lặp vô tận.');
+    assert.equal(result.countAfterRetry, 2, 'Bấm Thử lại mới kích hoạt gọi tải lại.');
+}
+
 async function testProjectResultPortfolioAsyncSafety() {
     const { context } = createTrackerContext();
     const getElementById = context.document.getElementById;
@@ -4761,6 +4807,7 @@ async function run() {
     testCompletedDashboardShowsOnlyProjectInformationAndResults();
     testCompletedWorkspaceRendersElevenProcedureResultColumns();
     testCompletedProjectQuickCreateUsesExistingCreationFlow();
+    await testCompletedMatrixDoesNotLoopOnError();
     await testProjectResultPortfolioAsyncSafety();
     await testProjectAcceptanceResultRequestOrdering();
     await testProjectActivityLogAsyncSafety();
