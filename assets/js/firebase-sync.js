@@ -1860,6 +1860,21 @@
         });
     }
 
+    async function removeProjectAcceptanceResultIteration(input = {}) {
+        if (!await ensureCloudAccess('read')) throw new Error('Bạn không có quyền xóa đợt điều chỉnh.');
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ xóa đợt điều chỉnh chưa sẵn sàng.');
+        const stepId = Number(input.stepId);
+        const iterationId = String(input.iterationId || '').trim();
+        if (!Number.isInteger(stepId) || stepId < 1 || stepId > 999999 || !/^amendment_[1-9]\d{0,5}$/.test(iterationId)) {
+            throw new Error('Đợt điều chỉnh không hợp lệ.');
+        }
+        return window.DLegalAuthClient.call('removeProjectAcceptanceResultIteration', {
+            projectId: storageProjectPathSegment(input.projectId),
+            stepId,
+            iterationId
+        });
+    }
+
     async function getProjectAcceptanceResultFileUrl(input = {}) {
         if (!await ensureCloudAccess('read')) return '';
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ tải tệp chưa sẵn sàng.');
@@ -2478,6 +2493,7 @@
         uploadProjectAcceptanceResultFile,
         saveProjectAcceptanceResult,
         addProjectAcceptanceResultIteration,
+        removeProjectAcceptanceResultIteration,
         getProjectAcceptanceResultFileUrl,
         getWorkItemFileUrl,
         listAssignableMembers,

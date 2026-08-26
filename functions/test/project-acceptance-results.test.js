@@ -6,6 +6,7 @@ const test = require("node:test");
 const {
   ACCEPTANCE_RESULT_ITEM_IDS,
   addProjectAcceptanceResultIteration,
+  removeProjectAcceptanceResultIteration,
   acceptanceResultId,
   expectedAcceptanceResultStoragePath,
   listProjectAcceptanceResults,
@@ -35,11 +36,19 @@ class TestDb {
     transactionRevision,
     documents = {},
   } = {}) {
+    const defaultDocuments = {
+      "dlegal_workspace_members/owner-1": {
+        uid: "owner-1",
+        role: "owner",
+        status: "active",
+        emailVerified: true,
+      },
+    };
     this.docs = new Map([["dlegal/app_state", {
       schemaVersion: 1,
       projects: outerProjects,
       revision: stateRevision,
-    }], ...Object.entries(documents)]);
+    }], ...Object.entries({ ...defaultDocuments, ...documents })]);
     this.transactionProjects = transactionProjects;
     this.stateRevision = stateRevision;
     this.transactionRevision = transactionRevision;
@@ -227,6 +236,78 @@ test("adding a procedure adjustment persists its slot before the result form can
   assert.equal(saved.ok, true, "Đợt đã được ghi nguyên tử phải lưu được kết quả ngay sau đó.");
 });
 
+test("removing an archived procedure adjustment persists the slot removal before another adjustment is added", async () => {
+  const db = new TestDb({
+    outerProjects: [{
+      id: "D2503",
+      lifecycleStatus: "archived",
+      workflowStepIds: [1],
+      step_1_iterations: ["initial", "amendment_1", "amendment_3"],
+      step_1_iteration_sequence: 3,
+      step_1_active_iteration: "amendment_3",
+    }],
+    stateRevision: 7,
+  });
+
+  const removed = await removeProjectAcceptanceResultIteration({
+    db,
+    actor: manager,
+    input: { projectId: "D2503", stepId: 1, iterationId: "amendment_3" },
+    now: new Date("2026-08-26T03:15:00.000Z"),
+  });
+
+  assert.equal(removed.ok, true);
+  assert.equal(removed.iterationId, "amendment_3");
+  assert.deepEqual(removed.project.step_1_iterations, ["initial", "amendment_1"]);
+  assert.equal(removed.project.step_1_active_iteration, "amendment_1");
+  assert.equal(removed.project.step_1_iteration_sequence, 3, "Mã nội bộ không được lùi hoặc tái sử dụng sau khi xóa.");
+  assert.equal(removed.revision, 8);
+  assert.deepEqual(
+    db.docs.get("dlegal/app_state").projects[0].step_1_iterations,
+    ["initial", "amendment_1"],
+    "Tải lại phải giữ việc xóa đợt của dự án đã lưu trữ.",
+  );
+
+  const created = await addProjectAcceptanceResultIteration({
+    db,
+    actor: manager,
+    input: { projectId: "D2503", stepId: 1 },
+    now: new Date("2026-08-26T03:16:00.000Z"),
+  });
+  assert.equal(created.iterationId, "amendment_4", "Đợt mới phải dùng mã nội bộ mới sau khi xóa.");
+  assert.deepEqual(created.project.step_1_iterations, ["initial", "amendment_1", "amendment_4"]);
+});
+
+test("procedure adjustment transaction rejects a workspace permission revoked after caller loading", async () => {
+  const db = new TestDb({
+    outerProjects: [{
+      id: "D2503",
+      lifecycleStatus: "archived",
+      workflowStepIds: [1],
+      step_1_iterations: ["initial"],
+    }],
+    documents: {
+      "dlegal_workspace_members/owner-1": {
+        uid: "owner-1",
+        role: "viewer",
+        status: "active",
+        emailVerified: true,
+      },
+    },
+  });
+
+  await assert.rejects(() => addProjectAcceptanceResultIteration({
+    db,
+    actor: manager,
+    input: { projectId: "D2503", stepId: 1 },
+  }), /không có quyền/i);
+  assert.deepEqual(
+    db.docs.get("dlegal/app_state").projects[0].step_1_iterations,
+    ["initial"],
+    "Transaction không được ghi khi quyền hiện hành đã bị thu hồi.",
+  );
+});
+
 test("procedure result save rechecks project retention inside the write transaction", async () => {
   const db = new TestDb({
     outerProjects: [{ id: "D2503", workflowStepIds: [1] }],
@@ -346,7 +427,17 @@ test("archived projects can still list stored procedure results", async () => {
 });
 
 test("saveProjectAcceptanceResult stores and returns multiple SharePoint URLs", async () => {
-  const db = new TestDb({ outerProjects: [{ id: "D2503" }] });
+  const db = new TestDb({
+    outerProjects: [{ id: "D2503" }],
+    documents: {
+      "dlegal_workspace_members/manager-1": {
+        uid: "manager-1",
+        role: "admin",
+        status: "active",
+        emailVerified: true,
+      },
+    },
+  });
   const manager = { uid: "manager-1", role: "admin", permissions: ["project.update"] };
   const sharePointUrls = [
     "https://dacvn.sharepoint.com/sites/DLegal/doc1.pdf",

@@ -1076,6 +1076,14 @@ async function run() {
                     revision: 5
                 };
             }
+            if (action === 'removeProjectAcceptanceResultIteration') {
+                return {
+                    ok: true,
+                    project: { id: data.projectId, step_1_iterations: ['initial'] },
+                    iterationId: data.iterationId,
+                    revision: 6
+                };
+            }
             throw new Error(`Unexpected RPC action: ${action}`);
         }
     });
@@ -1114,6 +1122,11 @@ async function run() {
     });
     assert.equal(addedAcceptanceIteration.iterationId, 'amendment_1');
     assert.deepEqual(addedAcceptanceIteration.project.step_1_iterations, ['initial', 'amendment_1']);
+    const removedAcceptanceIteration = await owner.store.removeProjectAcceptanceResultIteration({
+        projectId: 'D2503', stepId: 1, iterationId: 'amendment_1'
+    });
+    assert.equal(removedAcceptanceIteration.iterationId, 'amendment_1');
+    assert.deepEqual(removedAcceptanceIteration.project.step_1_iterations, ['initial']);
     assert.deepEqual(owner.getRpcCalls().map(call => call.action), [
         'listMyProjectAccess',
         'listAssignableMembers',
@@ -1123,7 +1136,8 @@ async function run() {
         'getWorkItemDownloadUrl',
         'listDeletedProjects',
         'saveWorkItemDocument',
-        'addProjectAcceptanceResultIteration'
+        'addProjectAcceptanceResultIteration',
+        'removeProjectAcceptanceResultIteration'
     ]);
     assert.equal(owner.getWriteCount(), 0, 'Ghi danh bạ không được dùng Firestore client transaction');
     const unicodeProjectId = 'Dự án KCN 1';

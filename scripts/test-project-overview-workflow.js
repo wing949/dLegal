@@ -3935,6 +3935,73 @@ async function testCompletedProjectAdjustmentPersistsBeforeResultEntry() {
     assert.equal(result.addButtonDisabled, false, 'Nút thêm phải được bật lại sau khi hoàn tất.');
 }
 
+async function testArchivedProjectAdjustmentSkipsBlockedAggregateSync() {
+    const { context, elements } = createTrackerContext();
+    const projectId = 'Dự án KCN 1';
+    const addButton = { disabled: false };
+    const controls = {
+        '#projectAcceptanceResultProjectId': { value: projectId },
+        '#projectAcceptanceResultItemId': { value: 'procedure-1-initial' },
+        '#projectAcceptanceResultAddIterationBtn': addButton
+    };
+    elements.set('projectAcceptanceResultModal', {
+        querySelector(selector) { return controls[selector] || null; }
+    });
+
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const toasts = [];
+        const opened = [];
+        const operationOrder = [];
+        projectAccessState.role = 'owner';
+        projects[0].lifecycleStatus = 'archived';
+        window.flushDLegalProjectChanges = async () => {
+            operationOrder.push('flush');
+            return {
+                ok: false,
+                error: new Error('Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa.')
+            };
+        };
+        openProjectAcceptanceResultDialog = (projectId, itemId) => {
+            opened.push({ projectId, itemId });
+            return true;
+        };
+        showProjectWorkflowToast = (message, tone) => toasts.push({ message, tone });
+        window.dLegalCloudStore.addProjectAcceptanceResultIteration = async input => {
+            operationOrder.push('add');
+            return {
+                ok: true,
+                project: {
+                    ...projects[0],
+                    step_1_iterations: ['initial', 'amendment_1'],
+                    step_1_iteration_sequence: 1,
+                    step_1_active_iteration: 'amendment_1'
+                },
+                iterationId: 'amendment_1',
+                revision: 18
+            };
+        };
+        window.applyDLegalProjectAggregateMutation = mutation => {
+            projects[0] = mutation.project;
+            return true;
+        };
+        await handleAddProjectAcceptanceResultAmendment();
+        return JSON.stringify({
+            iterations: projects[0].step_1_iterations,
+            operationOrder,
+            opened,
+            toasts,
+            addButtonDisabled: document.getElementById('projectAcceptanceResultModal')
+                .querySelector('#projectAcceptanceResultAddIterationBtn').disabled
+        });
+    })()`, context));
+
+    assert.deepEqual(result.operationOrder, ['add'], 'Dự án lưu trữ phải đi thẳng qua giao dịch đợt điều chỉnh chuyên biệt, không gọi đồng bộ aggregate bị cấm.');
+    assert.deepEqual(result.iterations, ['initial', 'amendment_1'], 'Đợt điều chỉnh phải lấy từ mutation đã được server xác nhận.');
+    assert.deepEqual(result.opened, [{ projectId, itemId: 'procedure-1-amendment_1' }], 'Sau khi thêm phải mở đúng đợt đã lưu.');
+    assert.equal(result.toasts.at(-1)?.tone, 'success', 'Chỉ báo thành công sau khi server lưu đợt điều chỉnh.');
+    assert.equal(result.addButtonDisabled, false, 'Nút thêm phải được bật lại sau giao dịch.');
+}
+
 async function testCompletedProjectAdjustmentWaitsForSuccessfulAggregateSync() {
     const { context, elements } = createTrackerContext();
     const projectId = 'Dự án KCN 1';
@@ -3975,6 +4042,73 @@ async function testCompletedProjectAdjustmentWaitsForSuccessfulAggregateSync() {
     assert.equal(result.addButtonDisabled, false, 'Nút thêm phải được bật lại khi dừng vì đồng bộ thất bại.');
 }
 
+async function testActiveProjectAdjustmentRemovalWaitsForSuccessfulAggregateSync() {
+    const { context } = createTrackerContext();
+
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const toasts = [];
+        let removeCalls = 0;
+        projectAccessState.role = 'owner';
+        projects[0].lifecycleStatus = 'active';
+        projects[0].step_1_iterations = ['initial', 'amendment_1'];
+        projects[0].step_1_active_iteration = 'amendment_1';
+        window.confirm = () => true;
+        window.flushDLegalProjectChanges = async () => ({
+            ok: false,
+            error: new Error('Dữ liệu dự án đang chờ đồng bộ.')
+        });
+        showProjectWorkflowToast = (message, tone) => toasts.push({ message, tone });
+        window.dLegalCloudStore.removeProjectAcceptanceResultIteration = async () => {
+            removeCalls += 1;
+            return { ok: true };
+        };
+        await handleDeleteProjectAcceptanceResultAmendment('Dự án KCN 1', 1, 'amendment_1');
+        return JSON.stringify({ removeCalls, toasts });
+    })()`, context));
+
+    assert.equal(result.removeCalls, 0, 'Dự án đang hoạt động không được xóa đợt trước khi đồng bộ aggregate thành công.');
+    assert.equal(result.toasts.at(-1)?.tone, 'error', 'Phải báo lỗi đồng bộ và giữ nguyên đợt điều chỉnh.');
+}
+
+async function testAdjustmentMutationRequiresExplicitServerSuccess() {
+    const { context, elements } = createTrackerContext();
+    const addButton = { disabled: false };
+    const controls = {
+        '#projectAcceptanceResultProjectId': { value: 'Dự án KCN 1' },
+        '#projectAcceptanceResultItemId': { value: 'procedure-1-initial' },
+        '#projectAcceptanceResultAddIterationBtn': addButton
+    };
+    elements.set('projectAcceptanceResultModal', {
+        querySelector(selector) { return controls[selector] || null; }
+    });
+
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const toasts = [];
+        const opened = [];
+        projectAccessState.role = 'owner';
+        projects[0].lifecycleStatus = 'archived';
+        showProjectWorkflowToast = (message, tone) => toasts.push({ message, tone });
+        openProjectAcceptanceResultDialog = (projectId, itemId) => opened.push({ projectId, itemId });
+        window.applyDLegalProjectAggregateMutation = () => false;
+        window.dLegalCloudStore.addProjectAcceptanceResultIteration = async () => ({
+            ok: false,
+            project: {
+                ...projects[0],
+                step_1_iterations: ['initial', 'amendment_1'],
+                step_1_active_iteration: 'amendment_1'
+            },
+            iterationId: 'amendment_1',
+            revision: 18
+        });
+        await handleAddProjectAcceptanceResultAmendment();
+        return JSON.stringify({ toasts, opened, iterations: projects[0].step_1_iterations });
+    })()`, context));
+
+    assert.equal(result.toasts.at(-1)?.tone, 'error', 'Phản hồi không có ok=true phải bị từ chối.');
+    assert.deepEqual(result.opened, [], 'Không được mở đợt mới khi server chưa xác nhận thành công.');
+    assert.deepEqual(result.iterations || ['initial'], ['initial'], 'Không được áp dụng snapshot từ phản hồi thất bại.');
+}
+
 async function testCompletedProjectAdjustmentRequiresAggregateSyncService() {
     const { context, elements } = createTrackerContext();
     const projectId = 'Dự án KCN 1';
@@ -4004,6 +4138,75 @@ async function testCompletedProjectAdjustmentRequiresAggregateSyncService() {
 
     assert.equal(result.addCalls, 0, 'Không được tạo đợt điều chỉnh khi dịch vụ đồng bộ aggregate chưa sẵn sàng.');
     assert.equal(result.toasts.at(-1)?.tone, 'error', 'Phải yêu cầu thử lại thay vì đi tiếp với dữ liệu dự án chưa xác thực.');
+}
+
+async function testCompletedProjectAdjustmentRemovalUsesDedicatedMutation() {
+    const { context, elements } = createTrackerContext();
+    const projectId = 'Dự án KCN 1';
+    const addButton = { disabled: false };
+    const controls = {
+        '#projectAcceptanceResultProjectId': { value: projectId },
+        '#projectAcceptanceResultItemId': { value: 'procedure-1-amendment_1' },
+        '#projectAcceptanceResultAddIterationBtn': addButton
+    };
+    elements.set('projectAcceptanceResultModal', {
+        querySelector(selector) { return controls[selector] || null; }
+    });
+
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const toasts = [];
+        const opened = [];
+        const operationOrder = [];
+        let aggregateSaveCalls = 0;
+        projectAccessState.role = 'owner';
+        projects[0].lifecycleStatus = 'archived';
+        projects[0].step_1_iterations = ['initial', 'amendment_1'];
+        projects[0].step_1_iteration_sequence = 1;
+        projects[0].step_1_active_iteration = 'amendment_1';
+        saveProjectsState = () => { aggregateSaveCalls += 1; };
+        window.confirm = () => true;
+        window.flushDLegalProjectChanges = async () => {
+            operationOrder.push('flush');
+            return { ok: false, error: new Error('Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa.') };
+        };
+        openProjectAcceptanceResultDialog = (projectId, itemId) => {
+            opened.push({ projectId, itemId });
+            return true;
+        };
+        showProjectWorkflowToast = (message, tone) => toasts.push({ message, tone });
+        window.dLegalCloudStore.removeProjectAcceptanceResultIteration = async input => {
+            operationOrder.push('remove');
+            return {
+                ok: true,
+                project: {
+                    ...projects[0],
+                    step_1_iterations: ['initial'],
+                    step_1_iteration_sequence: 1,
+                    step_1_active_iteration: 'initial'
+                },
+                iterationId: input.iterationId,
+                revision: 18
+            };
+        };
+        window.applyDLegalProjectAggregateMutation = mutation => {
+            projects[0] = mutation.project;
+            return true;
+        };
+        await handleDeleteProjectAcceptanceResultAmendment('Dự án KCN 1', 1, 'amendment_1');
+        return JSON.stringify({
+            aggregateSaveCalls,
+            iterations: projects[0].step_1_iterations,
+            operationOrder,
+            opened,
+            toasts
+        });
+    })()`, context));
+
+    assert.equal(result.aggregateSaveCalls, 0, 'Xóa đợt của dự án đã lưu trữ không được gọi lưu aggregate chung.');
+    assert.deepEqual(result.operationOrder, ['remove'], 'Xóa đợt phải dùng giao dịch kết quả chuyên biệt, không gọi đồng bộ aggregate bị cấm.');
+    assert.deepEqual(result.iterations, ['initial'], 'Chỉ cập nhật giao diện sau khi server trả dự án đã lưu.');
+    assert.deepEqual(result.opened, [{ projectId, itemId: 'procedure-1-initial' }], 'Sau khi xóa phải mở đợt còn lại từ mutation đã lưu.');
+    assert.equal(result.toasts.at(-1)?.tone, 'info', 'Chỉ thông báo xóa sau khi giao dịch thành công.');
 }
 
 function testCompletedDashboardChartLifecycleIsolation() {
@@ -5144,8 +5347,12 @@ async function run() {
     testProjectAcceptanceResultDraftFileRemoval();
     await testProjectAcceptanceResultSaveRefreshesRevisionBeforeSubmit();
     await testCompletedProjectAdjustmentPersistsBeforeResultEntry();
+    await testArchivedProjectAdjustmentSkipsBlockedAggregateSync();
     await testCompletedProjectAdjustmentWaitsForSuccessfulAggregateSync();
+    await testActiveProjectAdjustmentRemovalWaitsForSuccessfulAggregateSync();
+    await testAdjustmentMutationRequiresExplicitServerSuccess();
     await testCompletedProjectAdjustmentRequiresAggregateSyncService();
+    await testCompletedProjectAdjustmentRemovalUsesDedicatedMutation();
     testUpcomingDateAndIndustrialParkPresentationContract();
     testChartUpcomingDatePresentationContract();
     testCompletedDashboardChartLifecycleIsolation();
