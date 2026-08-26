@@ -764,12 +764,14 @@
     opacity: 0.45;
 }
 
+.pending-docs-actions .action-btn-custom,
 .pending-docs-actions .pwi-header-btn {
-    height: 32px;
-    padding: 0 12px;
+    height: 30px;
+    min-height: 30px;
+    padding: 4px 10px;
     border-radius: var(--radius-control);
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-semibold);
     border: 1px solid var(--panel-border);
     background: var(--card-bg, #ffffff);
     color: var(--accent-blue);
@@ -778,9 +780,12 @@
     gap: 6px;
     cursor: pointer;
     white-space: nowrap;
+    box-sizing: border-box;
+    line-height: var(--line-height-tight);
     transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
+.pending-docs-actions .action-btn-custom:hover,
 .pending-docs-actions .pwi-header-btn:hover {
     background: var(--card-hover-bg, color-mix(in srgb, var(--accent-blue) 8%, var(--card-bg, #ffffff)));
     border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--panel-border));
@@ -788,9 +793,11 @@
     transform: translateY(-1px);
 }
 
+.pending-docs-actions .action-btn-custom:disabled,
 .pending-docs-actions .pwi-header-btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
+    transform: none;
 }
 
 .pwi-work-row--has-comment > td,
@@ -1006,6 +1013,17 @@
         grid-template-columns: 1fr;
         overflow-y: auto;
     }
+
+    .pwi-assignee-options {
+        min-height: 0;
+        height: auto;
+        max-height: 220px;
+    }
+
+    .pwi-assignee-item-list {
+        height: auto;
+        max-height: 220px;
+    }
 }
 
 .pwi-assignee-col-items,
@@ -1013,6 +1031,7 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
+    height: 100%;
 }
 
 .pwi-assignee-col-header {
@@ -1047,9 +1066,10 @@
 }
 
 .pwi-assignee-item-list {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
-    max-height: 280px;
+    height: 100%;
+    max-height: none;
     display: flex;
     flex-direction: column;
     gap: 0;
@@ -1213,8 +1233,9 @@
 }
 
 .pwi-assignee-options {
-    flex: 1;
-    min-height: 0;
+    flex: 1 1 auto;
+    min-height: 280px;
+    height: 280px;
     max-height: 280px;
     display: flex;
     flex-direction: column;

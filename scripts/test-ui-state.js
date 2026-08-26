@@ -185,9 +185,9 @@ for (const assetPath of [
                 : assetPath === 'assets/css/30-roadmap.css'
                     ? `${escapedPath}[?]v=202608(?:18-03|19-0[34])|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                 : assetPath === 'assets/css/10-tracker.css'
-                    ? `${escapedPath}[?]v=202608(?:18-(?:06|07)|19-0[12]|22-01|25-0[1-7]|26-0[1-5])|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
+                    ? `${escapedPath}[?]v=202608(?:18-(?:06|07)|19-0[12]|22-01|25-0[1-7]|26-0[1-9])|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                     : assetPath === 'assets/css/90-project-workflow.css'
-                        ? `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-0[123]|25-0[12])`
+                        ? `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-0[123]|25-0[12]|26-0[1-9])`
                         : `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-01)`;
     assert.match(appHtml, new RegExp(cachePattern), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }
