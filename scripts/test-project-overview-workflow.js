@@ -3866,6 +3866,7 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     includes(rendered.matrix, 'Nhà máy đã thực hiện', 'Mỗi dự án đã thực hiện phải là một hàng của ma trận.');
     includes(rendered.matrix, 'Chủ đầu tư kiểm thử', 'Cột dự án phải hiển thị thông tin Chủ đầu tư.');
     includes(rendered.matrix, 'openCompletedProjectDetailDrawer', 'Cột dự án phải có nút bấm mở drawer chi tiết dự án.');
+    assert.equal(rendered.matrix.includes('tracker-completed-row-actions'), false, 'Cột dự án trên ma trận không được còn chứa thanh icon thao tác.');
     const detailDrawerHtml = vm.runInContext(`(() => {
         const archived = projects.find(item => item.id === 'archived-project-1');
         return renderCompletedProjectDetailContent(archived);
@@ -3873,6 +3874,9 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     includes(detailDrawerHtml, 'Nhà máy 12 ha', 'Drawer chi tiết dự án phải hiển thị đầy đủ thông tin Quy mô.');
     includes(detailDrawerHtml, 'Chủ đầu tư kiểm thử', 'Drawer chi tiết dự án phải hiển thị đầy đủ thông tin Chủ đầu tư.');
     includes(detailDrawerHtml, 'Đã thực hiện', 'Drawer chi tiết dự án phải hiển thị trạng thái đã thực hiện.');
+    includes(detailDrawerHtml, 'Khôi phục dự án', 'Drawer chi tiết dự án phải có nút Khôi phục dự án.');
+    includes(detailDrawerHtml, 'Sửa dự án', 'Drawer chi tiết dự án phải có nút Sửa dự án.');
+    includes(detailDrawerHtml, 'Xóa dự án', 'Drawer chi tiết dự án phải có nút Xóa dự án.');
     for (const title of [
         'Giấy tờ pháp lý của Chủ đầu tư',
         'Quy hoạch dự án 1/500',

@@ -1731,8 +1731,7 @@
         .tracker-completed-project-cell > small {
             display: block;
             overflow-wrap: anywhere;
-            padding: 5px 0;
-            border-bottom: 1px solid var(--panel-border);
+            padding: 4px 0 0;
             color: var(--text-secondary);
             font-size: var(--font-size-xs);
             font-weight: var(--font-weight-medium);
