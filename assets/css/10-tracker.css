@@ -1,6 +1,6 @@
 /* TAB 1 & TAB 2 Layout Grid */
         .app-container-tracker {
-            grid-template-columns: 280px minmax(0, 1fr);
+            grid-template-columns: 270px minmax(0, 1fr);
             height: calc(100vh - 65px);
             overflow: hidden;
         }
@@ -14,7 +14,7 @@
         .roadmap-workspace {
             width: 100%;
             margin: 0 auto;
-            padding: 24px;
+            padding: 14px 8px 18px 14px;
             display: flex;
             flex-direction: column;
             gap: 18px;
@@ -33,7 +33,7 @@
         }
 
         .app-container-roadmap.step-detail-active .roadmap-workspace {
-            padding: 12px 16px;
+            padding: 14px 8px 18px 14px;
             gap: 10px;
         }
 
@@ -370,7 +370,7 @@
             display: flex;
             flex-direction: column;
             overflow-y: auto;
-            padding: 20px;
+            padding: 22px 14px;
             gap: 20px;
         }
 
@@ -442,7 +442,7 @@
         /* Panel đang hoạt động và danh sách chính */
         .main-content-panel {
             overflow-y: auto;
-            padding: 24px;
+            padding: 14px 8px 18px 14px;
             display: flex;
             flex-direction: column;
         }
