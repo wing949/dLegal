@@ -3,6 +3,13 @@
 - Cập nhật: 26/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Chuẩn hóa đồng bộ giao diện **Kết quả thủ tục** (Chi tiết dự án) & **Dự án đã thực hiện** (`tracker.js`, `10-tracker.css`):
+  1. Trong cả 2 phân hệ (tab "Kết quả thủ tục" trong Chi tiết dự án và ma trận "Dự án đã thực hiện"), 11 thủ tục pháp lý áp dụng chung quy cách hiển thị nhãn embed gọn gàng và tinh tế:
+     - Khi có **1 Giấy phép/Kết quả**: Nhãn embed `CP lần đầu` (hoặc tên đợt tương ứng) hiển thị nguyên ô/hàng, nhúng trực tiếp Link SharePoint (mở tab mới an toàn) hoặc Tệp đính kèm (tải trực tiếp) dạng chip bấm được, kèm số hiệu văn bản và tệp phụ nếu có.
+     - Khi có **từ 2 Giấy phép/Kết quả trở lên** (thủ tục có đợt điều chỉnh): Tự động chia ô/hàng thành các hàng con tương ứng (`.tracker-completed-iteration-entry` phân cách bởi đường kẻ nét đứt), mỗi hàng mang 1 nhãn embed độc lập (`CP lần đầu`, `Điều chỉnh 1`, `Điều chỉnh 2`...) kèm link/tệp riêng biệt.
+     - Khi **chưa có kết quả**: Hiển thị ghi chú "Chưa có kết quả" sạch sẽ, không còn nhãn đợt thừa hay phụ đề lặp lại.
+  2. Cột "Thủ tục" trong tab Kết quả thủ tục (Chi tiết dự án) chỉ giữ lại tiêu đề thủ tục duy nhất, loại bỏ chữ phụ "CP lần đầu" để không bị lặp với nhãn embed bên cột Kết quả.
+  3. Đồng bộ hoàn chỉnh chức năng nạp acceptanceResults từ Firestore cả ở chế độ lưu trữ lẫn chi tiết dự án, đảm bảo hiển thị tức thì khi chuyển đổi trạng thái hoặc chỉnh sửa đợt điều chỉnh.
 - Sửa triệt để luồng **+ Thêm dự án** và lỗi render loop trong **Dự án đã thực hiện** (`tracker.js`, `firebase-sync.js`, `test-project-overview-workflow.js`, `test-firebase-project-sync.js`):
   1. Loại bỏ hoàn toàn vòng lặp re-render bất đồng bộ: `ensureTrackerCompletedProjectResults` nay ghi nhận trạng thái `error` gắn với `sourceSignature`, không gọi re-fetch lặp vô tận khi gặp lỗi dữ liệu; chỉ kích hoạt lại khi người dùng bấm "Thử lại" hoặc `sourceSignature` thay đổi.
   2. Bọc try/catch an toàn trong `loadProjectResultDocuments` và `loadProjectWorkItemActivityEvents` khi đọc Firestore trực tiếp; dự án đã lưu trữ (không có marker hoạt động) trả mảng rỗng `[]` thay vì văng exception quyền làm sập promise chain, cho phép kết quả nghiệm thu/thủ tục từ Auth RPC được nạp và hiển thị trơn tru.
