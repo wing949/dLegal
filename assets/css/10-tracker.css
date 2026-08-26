@@ -1023,7 +1023,7 @@
             font: inherit;
         }
 
-        .tracker-create-field > span:not(.industrial-zone-autocomplete),
+        .tracker-create-field > span:not(.industrial-zone-autocomplete):not(.tracker-file-input-control),
         .project-detail-section-title {
             color: var(--text-secondary);
             font-size: var(--font-size-label);
@@ -1203,6 +1203,8 @@
             color: var(--text-secondary);
             font-size: var(--font-size-xs);
             line-height: normal;
+            letter-spacing: normal;
+            text-transform: none;
             pointer-events: none;
             box-sizing: border-box;
         }
@@ -1219,9 +1221,16 @@
             background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
             color: var(--accent-blue);
             font-size: var(--font-size-xs);
-            font-weight: var(--font-weight-bold);
+            font-weight: var(--font-weight-medium);
+            letter-spacing: normal;
+            text-transform: none;
             cursor: pointer;
             transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .tracker-file-input-control .tracker-file-input-name {
+            letter-spacing: normal;
+            text-transform: none;
         }
 
         .tracker-file-input-control:hover .tracker-file-input-button,
@@ -6133,7 +6142,7 @@
             grid-column: 1 / -1;
         }
 
-        .project-edit-field > span:not(.industrial-zone-autocomplete) {
+        .project-edit-field > span:not(.industrial-zone-autocomplete):not(.tracker-file-input-control) {
             color: var(--text-secondary);
             font-size: var(--font-size-label);
             font-weight: var(--font-weight-bold);
@@ -6142,6 +6151,7 @@
         }
 
         .project-edit-field > .tracker-file-input-control {
+            letter-spacing: normal;
             text-transform: none;
         }
 
