@@ -329,7 +329,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   listProjectAcceptanceResults: ["projectId"],
   createProjectAcceptanceResultUploadUrl: ["projectId", "itemId", "fileId", "name", "contentType", "size"],
   finalizeProjectAcceptanceResultUpload: ["projectId", "itemId", "fileId", "name", "contentType", "size"],
-  saveProjectAcceptanceResult: ["projectId", "itemId", "expectedStateRevision", "number", "subject", "sharePointUrl", "files"],
+  saveProjectAcceptanceResult: ["projectId", "itemId", "expectedStateRevision", "number", "subject", "sharePointUrl", "sharePointUrls", "files"],
   getProjectAcceptanceResultDownloadUrl: ["projectId", "itemId", "fileId"],
   assignWorkItem: [
     "projectId", "stepId", "itemKey", "title", "assigneeUids", "expectedStateRevision",

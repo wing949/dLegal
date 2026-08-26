@@ -1696,6 +1696,12 @@
         .tracker-completed-project-cell > small {
             display: block;
             overflow-wrap: anywhere;
+            padding: 5px 0;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .tracker-completed-project-cell > strong:first-child {
+            padding-top: 0;
         }
 
         .tracker-completed-project-cell > strong {
@@ -1706,13 +1712,11 @@
         }
 
         .tracker-completed-project-cell > span {
-            margin-top: var(--space-1);
             color: var(--accent-blue);
             font-size: var(--font-size-sm);
         }
 
         .tracker-completed-project-cell > small {
-            margin-top: var(--space-1);
             color: var(--text-secondary);
             font-size: var(--font-size-xs);
             font-weight: var(--font-weight-medium);
@@ -1721,8 +1725,9 @@
 
         .tracker-completed-row-actions {
             display: flex;
+            align-items: center;
             gap: var(--space-2);
-            margin-top: var(--space-3);
+            padding-top: 6px;
         }
 
         .tracker-completed-result-cell {
@@ -7468,6 +7473,7 @@
 .project-acceptance-result-dialog form { min-height: 0; display: flex; flex-direction: column; }
 .project-acceptance-result-dialog .comment-modal-body { display: grid; gap: var(--space-4); overflow-y: auto; padding: var(--space-5); }
 .project-acceptance-result-dialog .comment-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.project-acceptance-result-dialog .comment-field-row--subject-number { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: var(--space-3); }
 .project-acceptance-result-dialog .comment-field-group { display: grid; gap: var(--space-2); }
 .project-acceptance-result-dialog .comment-field-group > label { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: var(--line-height-tight); }
 .project-acceptance-result-dialog .comment-modal-input { width: 100%; min-height: var(--control-height-md); padding: var(--space-2) var(--space-3); border: 1px solid var(--panel-border); border-radius: var(--radius-control); background: var(--input-bg, var(--panel-bg)); color: var(--text-primary); font: inherit; font-size: var(--font-size-base); box-sizing: border-box; }
@@ -7479,6 +7485,35 @@
     border-color: var(--accent-blue);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
 }
+.project-acceptance-result-dialog .project-acceptance-sharepoint-group { display: grid; gap: var(--space-2); }
+.project-acceptance-result-dialog .project-acceptance-sharepoint-title { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); letter-spacing: 0.04em; color: var(--text-secondary); }
+.project-acceptance-result-dialog .project-acceptance-sharepoint-list { display: grid; gap: var(--space-2); }
+.project-acceptance-result-dialog .project-acceptance-sharepoint-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--control-height-md) var(--control-height-md); gap: var(--space-2); align-items: center; }
+.project-acceptance-result-dialog .project-acceptance-sharepoint-row .pwi-icon-button {
+    width: var(--control-height-md);
+    height: var(--control-height-md);
+    min-height: var(--control-height-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background: var(--panel-bg);
+    color: var(--text-secondary);
+    box-sizing: border-box;
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+}
+.project-acceptance-result-dialog .project-acceptance-sharepoint-row .pwi-icon-button:hover {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+}
+.project-acceptance-result-dialog .project-acceptance-sharepoint-row .project-acceptance-remove-link:hover {
+    border-color: var(--danger-color, #dc2626);
+    color: var(--danger-color, #dc2626);
+}
+.project-acceptance-result-dialog .project-acceptance-sharepoint-hint { margin: 0; font-size: var(--font-size-sm); line-height: var(--line-height-body); }
 .project-acceptance-result-dialog .project-acceptance-result-file-control { min-height: var(--control-height-md); height: var(--control-height-md); }
 .project-acceptance-result-dialog .tracker-file-input-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-acceptance-result-existing-files { display: grid; gap: var(--space-2); }

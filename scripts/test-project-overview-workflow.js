@@ -3670,6 +3670,11 @@ function testProjectAcceptanceResultDialogPresentationContract() {
     includes(tracker, 'removeProjectAcceptanceResultDraftFile(this)', 'Mỗi tệp đã lưu phải có thao tác xóa riêng trước khi lưu thay đổi.');
     assert.equal(tracker.includes('id="projectAcceptanceResultFiles" class="comment-modal-input" type="file"'), false, 'Popup không được để input file native lộ ra ngoài giao diện.');
     includes(trackerCss, '.project-acceptance-result-dialog', 'Popup Cập nhật kết quả phải có CSS giới hạn trong component sở hữu.');
+    includes(tracker, 'comment-field-row--subject-number', 'Tên kết quả và Số hiệu phải nằm cùng hàng.');
+    includes(trackerCss, '.comment-field-row--subject-number', 'Hàng Tên kết quả và Số hiệu phải có layout tỉ lệ ưu tiên không gian cho tên kết quả.');
+    includes(tracker, 'project-acceptance-sharepoint-group', 'Popup phải có vùng quản lý danh sách liên kết SharePoint.');
+    includes(tracker, 'addProjectAcceptanceResultSharePointLink', 'Popup phải có hàm thêm liên kết SharePoint.');
+    includes(tracker, 'removeProjectAcceptanceResultSharePointLink', 'Popup phải có hàm xóa liên kết SharePoint.');
     const acceptanceDialogRule = getCssRuleBody(trackerCss, '.comment-modal-box.project-acceptance-result-dialog');
     assert.match(acceptanceDialogRule, /width:\s*min\(640px,\s*100%\)\s*;/, 'Popup Kết quả phải thắng rule modal chung để có chiều rộng form chuẩn.');
     const resultActionRule = getCssRuleBody(trackerCss, '.project-result-source-button');

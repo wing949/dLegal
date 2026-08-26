@@ -1762,13 +1762,18 @@
     async function saveProjectAcceptanceResult(input = {}) {
         if (!await ensureCloudAccess('read')) throw new Error('Bạn không có quyền cập nhật kết quả nghiệm thu.');
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ lưu kết quả nghiệm thu chưa sẵn sàng.');
+        const sharePointUrls = Array.isArray(input.sharePointUrls)
+            ? input.sharePointUrls.map(u => boundedText(u, 1200)).filter(Boolean)
+            : [];
+        const sharePointUrl = boundedText(input.sharePointUrl || sharePointUrls[0] || '', 1200);
         return window.DLegalAuthClient.call('saveProjectAcceptanceResult', {
             projectId: storageProjectPathSegment(input.projectId),
             itemId: pathSegment(input.itemId, 'Mã hạng mục nghiệm thu'),
             expectedStateRevision: Number(input.expectedStateRevision || 0),
             number: boundedText(input.number, 120),
             subject: boundedText(input.subject, 240, { required: true }),
-            sharePointUrl: boundedText(input.sharePointUrl, 1200),
+            sharePointUrl,
+            sharePointUrls,
             files: normalizeFileDescriptors(input.files || [], { maximum: 10 })
         });
     }

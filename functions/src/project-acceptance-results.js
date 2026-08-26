@@ -179,7 +179,7 @@ function normalizeFileDescriptor(value, rawProjectId, rawItemId) {
 
 function normalizeAcceptanceResultInput(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) fail("invalid-argument", "Kết quả nghiệm thu không hợp lệ.");
-  const allowed = new Set(["projectId", "itemId", "expectedStateRevision", "number", "subject", "sharePointUrl", "files"]);
+  const allowed = new Set(["projectId", "itemId", "expectedStateRevision", "number", "subject", "sharePointUrl", "sharePointUrls", "files"]);
   if (Object.keys(input).some(key => !allowed.has(key))) fail("invalid-argument", "Kết quả nghiệm thu chứa trường không được hỗ trợ.");
   const normalizedProjectId = projectId(input.projectId);
   const itemId = acceptanceItemId(input.itemId);
@@ -190,8 +190,20 @@ function normalizeAcceptanceResultInput(input) {
   const files = Array.isArray(input.files) ? input.files.map(file => normalizeFileDescriptor(file, normalizedProjectId, itemId)) : null;
   if (!files || files.length > 10 || new Set(files.map(file => file.id)).size !== files.length) fail("invalid-argument", "Danh sách tệp kết quả không hợp lệ.");
   const subject = text(input.subject, "Tên kết quả", 240, { required: true });
-  const sharePointUrl = text(input.sharePointUrl, "Liên kết SharePoint", 1200, { url: true });
-  if (!files.length && !sharePointUrl) fail("invalid-argument", "Cần đính kèm ít nhất một tệp hoặc liên kết SharePoint.");
+  let sharePointUrls = [];
+  if (Array.isArray(input.sharePointUrls)) {
+    sharePointUrls = input.sharePointUrls
+      .map(u => String(u || "").trim())
+      .filter(Boolean)
+      .map((u, i) => text(u, `Liên kết SharePoint ${i + 1}`, 1200, { url: true }));
+  } else if (input.sharePointUrl) {
+    const single = text(input.sharePointUrl, "Liên kết SharePoint", 1200, { url: true });
+    if (single) sharePointUrls = [single];
+  }
+  sharePointUrls = [...new Set(sharePointUrls)];
+  if (sharePointUrls.length > 10) fail("invalid-argument", "Tối đa 10 liên kết SharePoint.");
+  const sharePointUrl = sharePointUrls[0] || "";
+  if (!files.length && !sharePointUrls.length) fail("invalid-argument", "Cần đính kèm ít nhất một tệp hoặc liên kết SharePoint.");
   return {
     projectId: normalizedProjectId,
     itemId,
@@ -199,6 +211,7 @@ function normalizeAcceptanceResultInput(input) {
     number: text(input.number, "Số hiệu", 120),
     subject,
     sharePointUrl,
+    sharePointUrls,
     files,
   };
 }
@@ -308,7 +321,10 @@ async function finalizeProjectAcceptanceResultUpload({ db, bucket, actor, input 
 }
 
 function publicResult(data = {}) {
-  return { id: String(data.id || ""), projectId: String(data.projectId || ""), itemId: String(data.itemId || ""), stateRevision: Number(data.stateRevision || 0), number: String(data.number || ""), subject: String(data.subject || ""), sharePointUrl: String(data.sharePointUrl || ""), files: Array.isArray(data.files) ? data.files : [], updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate().toISOString() : String(data.updatedAt || "") };
+  const sharePointUrls = Array.isArray(data.sharePointUrls)
+    ? data.sharePointUrls
+    : (data.sharePointUrl ? [data.sharePointUrl] : []);
+  return { id: String(data.id || ""), projectId: String(data.projectId || ""), itemId: String(data.itemId || ""), stateRevision: Number(data.stateRevision || 0), number: String(data.number || ""), subject: String(data.subject || ""), sharePointUrl: String(data.sharePointUrl || sharePointUrls[0] || ""), sharePointUrls, files: Array.isArray(data.files) ? data.files : [], updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate().toISOString() : String(data.updatedAt || "") };
 }
 
 async function deleteAcceptanceResultFiles(bucket, files = []) {
@@ -355,7 +371,7 @@ async function saveProjectAcceptanceResult({ db, bucket, actor, input, now = Tim
       replacedFiles = previousFiles.filter(file => (
         !normalized.files.some(next => next.id === file.id && next.generation === file.generation)
       ));
-      result = { schemaVersion: 1, id: acceptanceResultId(normalized.projectId, normalized.itemId), projectId: normalized.projectId, projectMarkerId: projectMarkerIdForProject(normalized.projectId), itemId: normalized.itemId, stateRevision: actualRevision + 1, number: normalized.number, subject: normalized.subject, sharePointUrl: normalized.sharePointUrl, files: normalized.files, createdAt: current.createdAt || now, createdBy: current.createdBy || String(actor?.uid || ""), updatedAt: now, updatedBy: String(actor?.uid || "") };
+      result = { schemaVersion: 1, id: acceptanceResultId(normalized.projectId, normalized.itemId), projectId: normalized.projectId, projectMarkerId: projectMarkerIdForProject(normalized.projectId), itemId: normalized.itemId, stateRevision: actualRevision + 1, number: normalized.number, subject: normalized.subject, sharePointUrl: normalized.sharePointUrl, sharePointUrls: normalized.sharePointUrls, files: normalized.files, createdAt: current.createdAt || now, createdBy: current.createdBy || String(actor?.uid || ""), updatedAt: now, updatedBy: String(actor?.uid || "") };
       transaction.set(ref, result, { merge: false });
       if (legacySnapshot?.exists) transaction.delete(legacyRef);
     });

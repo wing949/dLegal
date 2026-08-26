@@ -277,3 +277,29 @@ test("archived projects can still list stored procedure results", async () => {
   });
   assert.deepEqual(listed.results.map(item => item.itemId), ["procedure-1-initial"]);
 });
+
+test("saveProjectAcceptanceResult stores and returns multiple SharePoint URLs", async () => {
+  const db = new TestDb({ outerProjects: [{ id: "D2503" }] });
+  const manager = { uid: "manager-1", role: "admin", permissions: ["project.update"] };
+  const sharePointUrls = [
+    "https://dacvn.sharepoint.com/sites/DLegal/doc1.pdf",
+    "https://dacvn.sharepoint.com/sites/DLegal/folder2"
+  ];
+  const saved = await saveProjectAcceptanceResult({
+    db,
+    actor: manager,
+    input: {
+      projectId: "D2503",
+      itemId: "procedure-1-initial",
+      expectedStateRevision: 0,
+      number: "123/GPXD",
+      subject: "Giấy phép xây dựng",
+      sharePointUrls,
+      files: [],
+    },
+  });
+  assert.equal(saved.ok, true);
+  assert.equal(saved.result.sharePointUrl, sharePointUrls[0]);
+  assert.deepEqual(saved.result.sharePointUrls, sharePointUrls);
+  assert.equal(saved.result.number, "123/GPXD");
+});
