@@ -1089,8 +1089,10 @@
         }
 
         .tracker-project-detail-actions .action-btn-custom {
+            height: 30px;
             min-height: 30px;
             padding: 4px 10px;
+            box-sizing: border-box;
         }
 
         .tracker-danger-outline {
