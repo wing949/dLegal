@@ -77,6 +77,10 @@ async function migrateStoragePaths() {
       if (isTargetFormat) {
         console.log(`  Logo: [OK] Đã đúng định dạng chuẩn: ${currentPath}`);
         activeReferencedStoragePaths.add(currentPath);
+        if (project.logoUrl && project.logo?.url && project.logoUrl !== project.logo.url) {
+          project.logoUrl = project.logo.url;
+          stateModified = true;
+        }
       } else {
         console.log(`  Logo: [CẦN CHUYỂN] Hiện tại: ${currentPath}`);
         const path = require("node:path");
@@ -111,6 +115,8 @@ async function migrateStoragePaths() {
               downloadUrl: newDownloadUrl,
               contentType: targetMetadata.contentType || "image/jpeg"
             };
+            project.logoUrl = newDownloadUrl;
+            if (project.logo_url) project.logo_url = newDownloadUrl;
 
             activeReferencedStoragePaths.add(targetStoragePath);
             stateModified = true;
@@ -157,6 +163,8 @@ async function migrateStoragePaths() {
             downloadUrl: newDownloadUrl,
             contentType: sourceMetadata.contentType || "image/jpeg"
           };
+          project.logoUrl = newDownloadUrl;
+          if (project.logo_url) project.logo_url = newDownloadUrl;
 
           activeReferencedStoragePaths.add(targetStoragePath);
           stateModified = true;

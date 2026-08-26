@@ -4489,7 +4489,9 @@ function getProjectIconBgClass(project) {
 
 function getProjectLogoUrl(proj) {
     if (!proj) return '';
-    const logoObj = proj.logoUrl || proj.logo || proj.logo_url;
+    const logoObj = (proj.logo && typeof proj.logo === 'object')
+        ? proj.logo
+        : (proj.logoUrl || proj.logo || proj.logo_url);
     if (!logoObj) return '';
     if (typeof logoObj === 'string') {
         const str = logoObj.trim();
@@ -4590,7 +4592,7 @@ function renderTrackerProjectsSubNav() {
                  onclick="selectProject(${getInlineJavaScriptLiteral(proj.id)})"
                  title="${fullName} (${codeLabel})" role="button" tabindex="0">
                 <div class="tracker-side-proj-icon ${iconBgClass}">
-                    ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Logo">` : `<span>${escapeHtml(initials)}</span>`}
+                    ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Logo" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';"><span style="display:none;">${escapeHtml(initials)}</span>` : `<span>${escapeHtml(initials)}</span>`}
                 </div>
                 <div class="tracker-side-proj-info">
                     <span class="tracker-side-proj-title">${codeLabel}</span>
@@ -4673,7 +4675,12 @@ function renderTrackerCompletedResultCell(project, column) {
 function ensureTrackerCompletedProjectResults(project) {
     const state = getProjectResultPortfolioState(project.id);
     const sourceSignature = getProjectResultPortfolioSourceSignature(project);
-    if (state.status === 'loading' || (state.status === 'ready' && state.sourceSignature === sourceSignature)) return;
+    if (
+        state.status === 'loading' ||
+        ((state.status === 'ready' || state.status === 'error') && state.sourceSignature === sourceSignature)
+    ) {
+        return;
+    }
     const loadDocuments = window.dLegalCloudStore?.loadProjectResultDocuments;
     if (typeof loadDocuments !== 'function') {
         state.status = 'error';
@@ -4867,8 +4874,10 @@ function renderTracker() {
     if (scopedProjects.length && typeof canAccessProjectWorkspace === 'function' && canAccessProjectWorkspace()) {
         const scopedActiveId = scopedProjects.some(project => String(project.id) === String(currentActiveProjectId))
             ? currentActiveProjectId
-            : scopedProjects[0].id;
-        ensureProjectWorkItemsSubscription(scopedActiveId);
+            : (isCompletedScope ? null : scopedProjects[0].id);
+        if (scopedActiveId) {
+            ensureProjectWorkItemsSubscription(scopedActiveId);
+        }
     }
 
     if (isCompletedScope) {
@@ -4953,7 +4962,7 @@ function renderTracker() {
                             <td>
                                 <div class="tracker-project-name-cell">
                                     <div class="tracker-side-proj-icon ${iconBgClass}">
-                                        ${projLogoUrl ? `<img src="${escapeHtml(projLogoUrl)}" alt="Logo">` : `<span>${escapeHtml(initials)}</span>`}
+                                        ${projLogoUrl ? `<img src="${escapeHtml(projLogoUrl)}" alt="Logo" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';"><span style="display:none;">${escapeHtml(initials)}</span>` : `<span>${escapeHtml(initials)}</span>`}
                                     </div>
                                     <div>
                                         <strong>${escapeHtml(project.name)}</strong>
