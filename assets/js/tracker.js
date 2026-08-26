@@ -4883,10 +4883,9 @@ function renderTrackerCompletedResultCell(project, column) {
     const entriesWithResult = procedureRows.filter(r => Boolean(r.group?.result));
 
     if (entriesWithResult.length > 0) {
-        const isMultiple = entriesWithResult.length > 1;
         const resultContent = entriesWithResult.map(r => `
             <div class="tracker-completed-iteration-entry">
-                ${isMultiple ? `<span class="tracker-completed-iteration-badge">${escapeHtml(getProcedureIterationLabel(r.group?.iterationId))}</span>` : ''}
+                <span class="tracker-completed-iteration-badge">${escapeHtml(getProcedureIterationLabel(r.group?.iterationId))}</span>
                 ${renderProjectResultCell(r.group.result, r.source)}
             </div>
         `).join('');
@@ -4896,7 +4895,7 @@ function renderTrackerCompletedResultCell(project, column) {
 
     const activeIter = getStepActiveIteration(project, column.stepId) || 'initial';
     const fallbackItemId = getProjectProcedureResultItemId(column.stepId, activeIter);
-    return `<div class="tracker-completed-result-cell"><span class="project-result-empty-note"><strong>Chưa có kết quả</strong><small>Thêm Link SharePoint hoặc tải tệp.</small></span>${canManageProjectResults(project.id) ? `<button type="button" class="btn-icon tracker-completed-result-action" aria-label="Cập nhật ${escapeHtml(column.title)} của ${escapeHtml(project.name || project.code || 'dự án')}" title="Cập nhật kết quả" onclick="openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(project.id)}, ${getInlineJavaScriptLiteral(fallbackItemId)})"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>` : ''}</div>`;
+    return `<div class="tracker-completed-result-cell"><div class="tracker-completed-iteration-entry"><span class="tracker-completed-iteration-badge">${escapeHtml(getProcedureIterationLabel(activeIter))}</span><span class="project-result-empty-note"><strong>Chưa có kết quả</strong><small>Thêm Link SharePoint hoặc tải tệp.</small></span></div>${canManageProjectResults(project.id) ? `<button type="button" class="btn-icon tracker-completed-result-action" aria-label="Cập nhật ${escapeHtml(column.title)} của ${escapeHtml(project.name || project.code || 'dự án')}" title="Cập nhật kết quả" onclick="openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(project.id)}, ${getInlineJavaScriptLiteral(fallbackItemId)})"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>` : ''}</div>`;
 }
 
 function ensureTrackerCompletedProjectResults(project) {
