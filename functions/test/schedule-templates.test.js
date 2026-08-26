@@ -346,6 +346,23 @@ test("liệt kê, đọc và xóa revision cũ của mẫu nhưng không xóa re
   const deleted = await deleteDefaultScheduleTemplateRevision({ db, actor: owner, revision: first.revision });
   assert.equal(deleted.revision, 1);
   assert.equal(db.docs.has("dlegal_schedule_templates/default/revisions/1"), false);
+  const afterDelete = await listDefaultScheduleTemplateRevisions({ db, actor: owner });
+  assert.deepEqual(
+    afterDelete.map(item => ({ revision: item.revision, displayRevision: item.displayRevision })),
+    [{ revision: 2, displayRevision: 1 }],
+    "Khóa nội bộ R2 phải được giữ nguyên nhưng số hiển thị phải liền lại thành R1.",
+  );
+
+  await saveDefaultScheduleTemplate({
+    db, actor: owner, template: second, expectedRevision: 2,
+    reason: "Tạo mẫu mới sau khi đã xóa revision cũ.", now: new Date("2026-08-12T07:00:00.000Z"),
+  });
+  const afterCreate = await listDefaultScheduleTemplateRevisions({ db, actor: owner });
+  assert.deepEqual(
+    afterCreate.map(item => ({ revision: item.revision, displayRevision: item.displayRevision })),
+    [{ revision: 3, displayRevision: 2 }, { revision: 2, displayRevision: 1 }],
+    "Mẫu tạo sau khi xóa phải hiển thị R2, không để danh sách bắt đầu từ R2/R3.",
+  );
 });
 
 test("người quản lý lịch dự án được xem danh sách và nội dung Revision để áp dụng", async () => {

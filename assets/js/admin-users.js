@@ -42,6 +42,7 @@
     let scheduleTemplateRevisions = [];
     let scheduleTemplateRoadmapRevisions = [];
     let scheduleTemplateSaving = false;
+    let scheduleTemplatePendingDeleteRevision = null;
     const SCHEDULE_STEP_LABELS = Object.freeze({
         '1': 'Giấy tờ pháp lý của Chủ đầu tư',
         '2': 'Quy hoạch tỷ lệ 1/500',
@@ -92,8 +93,9 @@
             'scheduleTemplateAnchorField', 'scheduleTemplateAnchor', 'scheduleTemplateConfigTab', 'scheduleTemplateGanttTab',
             'scheduleTemplateConfigPanel', 'scheduleTemplateGanttPanel', 'scheduleTemplateGrid',
             'scheduleTemplateGantt', 'scheduleTemplateGanttLegend', 'scheduleTemplateReason', 'renameScheduleTemplateRevisionButton', 'saveScheduleTemplateButton',
-            'scheduleTemplateSaveError', 'scheduleTemplateReauthenticatePanel', 'scheduleTemplateReauthenticatePassword',
-            'confirmScheduleTemplateReauthenticate', 'scheduleTemplateAddStepButton', 'scheduleTemplateAddStepDialog',
+            'scheduleTemplateSaveError', 'scheduleTemplateReauthenticatePanel', 'scheduleTemplateReauthenticateLabel',
+            'scheduleTemplateReauthenticatePassword', 'confirmScheduleTemplateReauthenticate', 'scheduleTemplateReauthenticateSubmitLabel',
+            'scheduleTemplateAddStepButton', 'scheduleTemplateAddStepDialog',
             'scheduleTemplateAddStepForm', 'scheduleTemplateNewStepTitle', 'scheduleTemplateNewStepDuration',
             'scheduleTemplateAddStepError', 'scheduleTemplateAddStepSubmit',
             'governanceAdminTab', 'governanceAdminPanel',
@@ -514,6 +516,20 @@
             || (Number(scheduleTemplate?.revision || 0) === number ? scheduleTemplate : null);
     }
 
+    function scheduleTemplateDisplayRevision(revision) {
+        const internalRevision = Number(revision || 0);
+        if (internalRevision < 1) return 0;
+        const storedDisplayRevision = Number(scheduleTemplateRevisionItem(internalRevision)?.displayRevision);
+        if (Number.isInteger(storedDisplayRevision) && storedDisplayRevision > 0) return storedDisplayRevision;
+        const existingInternalRevisions = [...new Set(scheduleTemplateRevisions
+            .map(item => Number(item?.revision || 0))
+            .filter(itemRevision => Number.isInteger(itemRevision) && itemRevision > 0))]
+            .sort((left, right) => left - right);
+        const existingIndex = existingInternalRevisions.indexOf(internalRevision);
+        if (existingIndex >= 0) return existingIndex + 1;
+        return existingInternalRevisions.length + 1;
+    }
+
     function updateScheduleTemplateRevisionNameState() {
         const selected = Number(elements.scheduleTemplateRevisionSelect.value);
         const storedName = String(scheduleTemplateRevisionItem(selected)?.revisionName || '').trim();
@@ -650,6 +666,14 @@
 
     function setScheduleTemplateReauthenticationPanel(visible) {
         elements.scheduleTemplateReauthenticatePanel.hidden = !visible;
+        const isDeletePending = Number.isInteger(scheduleTemplatePendingDeleteRevision)
+            && scheduleTemplatePendingDeleteRevision > 0;
+        elements.scheduleTemplateReauthenticateLabel.textContent = isDeletePending
+            ? t('admin.schedule.reauthDeleteLabel', {}, 'Xác thực lại để tiếp tục xóa mẫu')
+            : t('admin.schedule.reauthLabel', {}, 'Xác thực lại để tiếp tục lưu mẫu');
+        elements.scheduleTemplateReauthenticateSubmitLabel.textContent = isDeletePending
+            ? t('admin.schedule.reauthDeleteSubmit', {}, 'Xác thực và xóa')
+            : t('admin.schedule.reauthSubmit', {}, 'Xác thực và lưu');
         if (!visible) elements.scheduleTemplateReauthenticatePassword.value = '';
         updateScheduleTemplateSaveState();
     }
@@ -1393,7 +1417,10 @@
     function renderScheduleTemplateEditor() {
         if (!scheduleTemplateDraft) return;
         elements.scheduleTemplateName.textContent = scheduleTemplateDraft.name || t('admin.schedule.defaultName', {}, 'Mẫu tiến độ mặc định');
-        elements.scheduleTemplateRevision.textContent = revisionDisplayLabel(scheduleTemplate?.revision, scheduleTemplate?.revisionName);
+        elements.scheduleTemplateRevision.textContent = revisionDisplayLabel(
+            scheduleTemplateDisplayRevision(scheduleTemplate?.revision),
+            scheduleTemplate?.revisionName
+        );
         renderScheduleTemplateRevisions();
         renderScheduleTemplateRoadmapRevisions();
         renderScheduleTemplateAnchor();
@@ -1419,7 +1446,11 @@
         elements.scheduleTemplateRevisionSelect.replaceChildren(...revisions.map(item => {
             const option = document.createElement('option');
             option.value = String(item.revision);
-            option.textContent = revisionDisplayLabel(item.revision, item.revisionName, Number(item.revision) === currentRevision);
+            option.textContent = revisionDisplayLabel(
+                scheduleTemplateDisplayRevision(item.revision),
+                item.revisionName,
+                Number(item.revision) === currentRevision
+            );
             option.title = String(item.reason || '');
             return option;
         }));
@@ -1482,8 +1513,8 @@
             elements.scheduleTemplateReason.focus();
             return false;
         }
-        const nextRevision = Number(scheduleTemplate.revision || 0) + 1;
-        const reason = `Tạo R${nextRevision}${revisionName ? ` - ${revisionName}` : ''}.`;
+        const nextDisplayRevision = scheduleTemplateDisplayRevision(Number(scheduleTemplate.revision || 0) + 1);
+        const reason = `Tạo R${nextDisplayRevision}${revisionName ? ` - ${revisionName}` : ''}.`;
         setScheduleTemplateError('');
         scheduleTemplateSaving = true;
         updateScheduleTemplateSaveState();
@@ -1498,11 +1529,12 @@
             scheduleTemplate = cloneScheduleTemplate(saved);
             scheduleTemplateDraft = cloneScheduleTemplate(saved);
             scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
+            const savedDisplayRevision = scheduleTemplateDisplayRevision(saved.revision);
             elements.scheduleTemplateRevisionSelect.value = String(saved.revision || 0);
             elements.scheduleTemplateReason.value = String(saved.revisionName || '');
             setScheduleTemplateReauthenticationPanel(false);
             renderScheduleTemplateEditor();
-            showToast(t('admin.schedule.savedToast', { revision: saved.revision }, `Đã lưu Mẫu tiến độ R${saved.revision}. Dự án đã có không bị thay đổi.`), 'success');
+            showToast(t('admin.schedule.savedToast', { revision: savedDisplayRevision }, `Đã lưu Mẫu tiến độ R${savedDisplayRevision}. Dự án đã có không bị thay đổi.`), 'success');
             return true;
         } catch (error) {
             if (requiresRecentAuthentication(error)) {
@@ -1539,7 +1571,12 @@
         try {
             await client.reauthenticateWithPassword(password);
             setScheduleTemplateReauthenticationPanel(false);
-            await saveScheduleTemplate();
+            if (Number.isInteger(scheduleTemplatePendingDeleteRevision) && scheduleTemplatePendingDeleteRevision > 0) {
+                const pendingRevision = scheduleTemplatePendingDeleteRevision;
+                await deleteScheduleTemplateRevision({ revision: pendingRevision, skipConfirmation: true });
+            } else {
+                await saveScheduleTemplate();
+            }
         } catch (error) {
             setScheduleTemplateError(apiErrorMessage(error));
             elements.scheduleTemplateReauthenticatePassword.focus();
@@ -1558,7 +1595,8 @@
         elements.scheduleTemplateReason.value = String(historical.revisionName || '');
         setScheduleTemplateError('');
         renderScheduleTemplateEditor();
-        showToast(t('admin.schedule.appliedToast', { revision: selected }, `Đã áp dụng Mẫu Tiến độ R${selected} vào lịch hiện tại. Chưa tạo mẫu mới.`), 'success');
+        const displayRevision = scheduleTemplateDisplayRevision(selected);
+        showToast(t('admin.schedule.appliedToast', { revision: displayRevision }, `Đã áp dụng Mẫu Tiến độ R${displayRevision} vào lịch hiện tại. Chưa tạo mẫu mới.`), 'success');
     }
 
     async function renameScheduleTemplateRevision() {
@@ -1590,17 +1628,48 @@
         }
     }
 
-    async function deleteScheduleTemplateRevision() {
-        const selected = Number(elements.scheduleTemplateRevisionSelect.value);
+    async function deleteScheduleTemplateRevision(options = {}) {
+        const requestedRevision = Number(options?.revision);
+        const selected = Number.isInteger(requestedRevision) && requestedRevision > 0
+            ? requestedRevision
+            : Number(elements.scheduleTemplateRevisionSelect.value);
         const current = Number(scheduleTemplate?.revision || 0);
         if (!Number.isInteger(selected) || selected < 1 || selected === current) return;
-        if (!window.confirm(t('admin.schedule.deleteConfirm', {}, 'Xóa Mẫu Tiến độ cũ này? Dự án đã tạo không bị ảnh hưởng.'))) return;
-        await client.call('deleteDefaultScheduleTemplateRevision', { revision: selected });
-        scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
-        renderScheduleTemplateEditor();
-        elements.scheduleTemplateReason.value = String(scheduleTemplate?.revisionName || '');
-        updateScheduleTemplateRevisionNameState();
-        showToast(t('admin.schedule.deletedToast', {}, 'Đã xóa Mẫu Tiến độ cũ.'), 'success');
+        const displayRevision = scheduleTemplateDisplayRevision(selected);
+        if (!options?.skipConfirmation && !window.confirm(t(
+            'admin.schedule.deleteConfirm',
+            { revision: displayRevision },
+            `Xóa Mẫu Tiến độ R${displayRevision}? Dự án đã tạo không bị ảnh hưởng.`
+        ))) return;
+        setScheduleTemplateError('');
+        try {
+            await client.call('deleteDefaultScheduleTemplateRevision', { revision: selected });
+            scheduleTemplatePendingDeleteRevision = null;
+            scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
+            renderScheduleTemplateEditor();
+            elements.scheduleTemplateReason.value = String(scheduleTemplate?.revisionName || '');
+            updateScheduleTemplateRevisionNameState();
+            showToast(t(
+                'admin.schedule.deletedToast',
+                { revision: displayRevision },
+                `Đã xóa Mẫu Tiến độ R${displayRevision}. Số Revision hiển thị đã được sắp xếp lại.`
+            ), 'success');
+            return true;
+        } catch (error) {
+            if (requiresRecentAuthentication(error)) {
+                scheduleTemplatePendingDeleteRevision = selected;
+                setScheduleTemplateError(t(
+                    'admin.schedule.reauthDeleteRequired',
+                    {},
+                    'Phiên xác thực quản trị đã hết hạn. Vui lòng nhập mật khẩu để tiếp tục xóa mẫu.'
+                ));
+                setScheduleTemplateReauthenticationPanel(true);
+                elements.scheduleTemplateReauthenticatePassword.focus();
+            } else {
+                setScheduleTemplateError(apiErrorMessage(error));
+            }
+            return false;
+        }
     }
 
     function normalizeRolePolicy(raw) {

@@ -220,7 +220,7 @@ async function testDeleteRevisionResetsNameState() {
   const scheduleSource = fs.readFileSync("assets/js/admin-users.js", "utf8");
   const scheduleDeleteSource = sliceFunction(
     scheduleSource,
-    "async function deleteScheduleTemplateRevision()",
+    "async function deleteScheduleTemplateRevision(options = {})",
     "function normalizeRolePolicy(raw)",
   );
   const elements = {
@@ -232,9 +232,12 @@ async function testDeleteRevisionResetsNameState() {
     elements,
     scheduleTemplate: { revision: 2, revisionName: "Hiện hành" },
     scheduleTemplateRevisions: [],
+    scheduleTemplatePendingDeleteRevision: null,
     window: { confirm() { return true; } },
     t(_key, _params, fallback) { return fallback; },
     showToast() {},
+    setScheduleTemplateError() {},
+    scheduleTemplateDisplayRevision(revision) { return Number(revision); },
     updateScheduleTemplateRevisionNameState() {},
     renderScheduleTemplateEditor() { elements.scheduleTemplateRevisionSelect.value = "2"; },
     client: {
@@ -250,9 +253,133 @@ async function testDeleteRevisionResetsNameState() {
   assert.equal(elements.scheduleTemplateReason.value, "Hiện hành");
 }
 
+async function testDeleteOldScheduleRevisionReauthenticatesAndRetries() {
+  const scheduleSource = fs.readFileSync("assets/js/admin-users.js", "utf8");
+  const reauthenticateSource = sliceFunction(
+    scheduleSource,
+    "async function reauthenticateAndSaveScheduleTemplate()",
+    "async function applyScheduleTemplateRevision()",
+  );
+  const deleteSource = sliceFunction(
+    scheduleSource,
+    "async function deleteScheduleTemplateRevision(options = {})",
+    "function normalizeRolePolicy(raw)",
+  );
+  let reauthenticated = false;
+  let deleteCalls = 0;
+  let saveCalls = 0;
+  let toastCount = 0;
+  const elements = {
+    scheduleTemplateRevisionSelect: { value: "6" },
+    scheduleTemplateReason: { value: "Mẫu cũ" },
+    scheduleTemplateReauthenticatePanel: { hidden: true },
+    scheduleTemplateReauthenticatePassword: {
+      value: "MatKhauKiemThu1!",
+      focus() {},
+      reportValidity() { return true; },
+    },
+    confirmScheduleTemplateReauthenticate: {},
+  };
+  const context = {
+    Number,
+    elements,
+    scheduleTemplate: { revision: 7, revisionName: "Hiện hành" },
+    scheduleTemplateRevisions: [
+      { revision: 7, displayRevision: 3, revisionName: "Hiện hành" },
+      { revision: 6, displayRevision: 2, revisionName: "Mẫu cũ" },
+      { revision: 5, displayRevision: 1, revisionName: "Mẫu đầu" },
+    ],
+    scheduleTemplatePendingDeleteRevision: null,
+    window: { confirm() { return true; } },
+    t(_key, _params, fallback) { return fallback; },
+    scheduleTemplateDisplayRevision(revision) {
+      return context.scheduleTemplateRevisions.find(item => item.revision === Number(revision))?.displayRevision || 0;
+    },
+    showToast() { toastCount += 1; },
+    setButtonBusy() {},
+    setScheduleTemplateError(message = "") { context.lastError = String(message); },
+    setScheduleTemplateReauthenticationPanel(visible) {
+      elements.scheduleTemplateReauthenticatePanel.hidden = !visible;
+      if (!visible) elements.scheduleTemplateReauthenticatePassword.value = "";
+    },
+    updateScheduleTemplateRevisionNameState() {},
+    renderScheduleTemplateEditor() { elements.scheduleTemplateRevisionSelect.value = "7"; },
+    requiresRecentAuthentication(error) {
+      return error?.code === "api/failed-precondition" && String(error?.message || "").includes("xác thực lại");
+    },
+    apiErrorMessage(error) { return String(error?.details?.message || error?.message || "Lỗi"); },
+    async saveScheduleTemplate() { saveCalls += 1; },
+    client: {
+      async call(action) {
+        if (action === "deleteDefaultScheduleTemplateRevision") {
+          deleteCalls += 1;
+          if (!reauthenticated) {
+            const error = new Error("Vui lòng xác thực lại trước khi thực hiện thao tác quản trị.");
+            error.code = "api/failed-precondition";
+            throw error;
+          }
+          return { revision: 6 };
+        }
+        if (action === "listDefaultScheduleTemplateRevisions") {
+          return [
+            { revision: 7, displayRevision: 2, revisionName: "Hiện hành" },
+            { revision: 5, displayRevision: 1, revisionName: "Mẫu đầu" },
+          ];
+        }
+        throw new Error(`Unexpected action: ${action}`);
+      },
+      async reauthenticateWithPassword(password) {
+        assert.equal(password, "MatKhauKiemThu1!");
+        reauthenticated = true;
+      },
+    },
+    lastError: "",
+  };
+
+  vm.runInNewContext(`${reauthenticateSource}\n${deleteSource}`, context);
+  await context.deleteScheduleTemplateRevision();
+  assert.equal(deleteCalls, 1);
+  assert.equal(elements.scheduleTemplateReauthenticatePanel.hidden, false, "Xóa mẫu cũ phải yêu cầu xác thực lại thay vì thất bại im lặng.");
+  assert.match(context.lastError, /xác thực quản trị/);
+
+  elements.scheduleTemplateReauthenticatePassword.value = "MatKhauKiemThu1!";
+  await context.reauthenticateAndSaveScheduleTemplate();
+  assert.equal(deleteCalls, 2, "Sau xác thực phải tự thử lại đúng thao tác xóa đang chờ.");
+  assert.equal(saveCalls, 0, "Xác thực cho thao tác xóa không được gọi nhầm Lưu Mẫu.");
+  assert.equal(toastCount, 1);
+  assert.equal(elements.scheduleTemplateReauthenticatePanel.hidden, true);
+  assert.equal(elements.scheduleTemplateRevisionSelect.value, "7");
+  assert.equal(elements.scheduleTemplateReason.value, "Hiện hành");
+}
+
+function testScheduleRevisionDisplayNumbersRemainContiguous() {
+  const scheduleSource = fs.readFileSync("assets/js/admin-users.js", "utf8");
+  const displaySource = sliceFunction(
+    scheduleSource,
+    "function scheduleTemplateRevisionItem(revision)",
+    "function updateScheduleTemplateRevisionNameState()",
+  );
+  const context = {
+    Number,
+    scheduleTemplate: { revision: 7 },
+    scheduleTemplateRevisions: [
+      { revision: 7, displayRevision: 3 },
+      { revision: 6, displayRevision: 2 },
+      { revision: 5, displayRevision: 1 },
+    ],
+  };
+  vm.runInNewContext(displaySource, context);
+  assert.equal(context.scheduleTemplateDisplayRevision(5), 1);
+  assert.equal(context.scheduleTemplateDisplayRevision(6), 2);
+  assert.equal(context.scheduleTemplateDisplayRevision(7), 3);
+  assert.equal(context.scheduleTemplateDisplayRevision(8), 4, "Mẫu mới phải nhận số hiển thị kế tiếp, không dùng khóa nội bộ bị khuyết.");
+}
+
 Promise.resolve()
   .then(testGovernanceSaveAllDoesNotCreateUnwantedRevision)
   .then(testDeleteRevisionResetsNameState)
+  .then(testScheduleRevisionDisplayNumbersRemainContiguous)
+  .then(testDeleteOldScheduleRevisionReauthenticatesAndRetries)
   .then(() => console.log("Revision name UI runtime checks passed."))
   .catch(error => {
     console.error(error);
