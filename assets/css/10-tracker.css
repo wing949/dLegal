@@ -1656,7 +1656,21 @@
             text-align: center;
         }
 
-        .tracker-completed-result-matrix .tracker-completed-code-column,
+        .tracker-completed-result-matrix .tracker-completed-code-column {
+            min-width: var(--completed-code-column-width);
+            width: var(--completed-code-column-width);
+            max-width: var(--completed-code-column-width);
+            padding-left: 4px;
+            padding-right: 4px;
+            text-align: center;
+            vertical-align: middle;
+            color: var(--accent-blue);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-bold);
+            line-height: var(--line-height-heading);
+            white-space: normal;
+        }
+
         .tracker-completed-result-matrix .tracker-completed-code-cell {
             min-width: var(--completed-code-column-width);
             width: var(--completed-code-column-width);
@@ -7458,7 +7472,13 @@
 .project-acceptance-result-dialog .comment-field-group > label { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: var(--line-height-tight); }
 .project-acceptance-result-dialog .comment-modal-input { width: 100%; min-height: var(--control-height-md); padding: var(--space-2) var(--space-3); border: 1px solid var(--panel-border); border-radius: var(--radius-control); background: var(--input-bg, var(--panel-bg)); color: var(--text-primary); font: inherit; font-size: var(--font-size-base); box-sizing: border-box; }
 .project-acceptance-result-dialog .comment-modal-input:hover { border-color: color-mix(in srgb, var(--text-secondary) 40%, var(--panel-border)); }
-.project-acceptance-result-dialog .comment-modal-input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent); }
+.project-acceptance-result-dialog .comment-modal-input:focus,
+.project-acceptance-result-dialog .comment-modal-input:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 0;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
+}
 .project-acceptance-result-dialog .project-acceptance-result-file-control { min-height: var(--control-height-md); height: var(--control-height-md); }
 .project-acceptance-result-dialog .tracker-file-input-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-acceptance-result-existing-files { display: grid; gap: var(--space-2); }
