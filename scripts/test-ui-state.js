@@ -51,12 +51,17 @@ assert.deepEqual(
 assert.equal(
     readUiState('?tab=tracker&scope=completed').scope,
     'completed',
-    'Deep link phải giữ phạm vi Dự án đã thực hiện.'
+    'Deep link query param cũ phải giữ phạm vi Dự án đã thực hiện.'
+);
+assert.equal(
+    readUiState('/app/du-an-da-thuc-hien').scope,
+    'completed',
+    'Sublink path mới phải giữ phạm vi Dự án đã thực hiện.'
 );
 
 assert.equal(
     buildUiStateUrl('https://legal.dacvn.top/app', { tab: 'tracker', scope: 'completed' }),
-    '/app?scope=completed',
+    '/app/du-an-da-thuc-hien',
     'URL phải lưu được tab Dự án đã thực hiện mà không làm thay đổi tab chính.'
 );
 
@@ -78,13 +83,36 @@ assert.deepEqual(
     }
 );
 
-assert.equal(
-    buildUiStateUrl('https://legal.dacvn.top/app', { tab: 'tracker', project: 'p_dn_01', step: '4' }),
-    '/app?project=p_dn_01&step=4'
+assert.deepEqual(
+    readUiState('/app/du-an/p_dn_01/buoc-4/dau-viec-2?drawerTab=revisions'),
+    {
+        tab: 'tracker',
+        scope: 'portfolio',
+        project: 'p_dn_01',
+        step: '4',
+        item: '2',
+        drawerTab: 'revisions',
+        libField: 'all',
+        libType: 'all',
+        libQuery: '',
+        myWorkStatus: 'open',
+        myWorkProject: 'all',
+        myWorkQuery: ''
+    }
 );
 
 assert.equal(
-    buildUiStateUrl('https://legal.dacvn.top/app?project=p_dn_01&step=4&item=2', { project: '' }),
+    buildUiStateUrl('https://legal.dacvn.top/app', { tab: 'tracker', project: 'p_dn_01', step: '4' }),
+    '/app/du-an/p_dn_01/buoc-4'
+);
+
+assert.equal(
+    buildUiStateUrl('https://legal.dacvn.top/app/du-an/p_dn_01/buoc-4', { item: '2', drawerTab: 'revisions' }),
+    '/app/du-an/p_dn_01/buoc-4/dau-viec-2?drawerTab=revisions'
+);
+
+assert.equal(
+    buildUiStateUrl('https://legal.dacvn.top/app/du-an/p_dn_01/buoc-4/dau-viec-2', { project: '' }),
     '/app'
 );
 
@@ -95,29 +123,29 @@ const nextUrl = buildUiStateUrl(
 
 const previousLocation = global.location;
 const previousHistory = global.history;
-global.location = { href: 'https://legal.dacvn.top/app' };
+global.location = { href: 'https://legal.dacvn.top/app', pathname: '/app', search: '' };
 global.history = {
     state: null,
     replaceState(_state, _title, url) {
         this.lastUrl = url;
     }
 };
-assert.equal(require('../assets/js/ui-state.js').replaceUiState({ tab: 'library' }), '/app?tab=library');
-assert.equal(global.history.lastUrl, '/app?tab=library');
+assert.equal(require('../assets/js/ui-state.js').replaceUiState({ tab: 'library' }), '/app/van-ban');
+assert.equal(global.history.lastUrl, '/app/van-ban');
 global.history.pushState = function pushState(_state, _title, url) {
     this.pushedUrl = url;
 };
-assert.equal(pushUiState({ tab: 'roadmap' }), '/app?tab=roadmap');
-assert.equal(global.history.pushedUrl, '/app?tab=roadmap');
+assert.equal(pushUiState({ tab: 'roadmap' }), '/app/quy-trinh');
+assert.equal(global.history.pushedUrl, '/app/quy-trinh');
 global.location = previousLocation;
 global.history = previousHistory;
 assert.equal(
     nextUrl,
-    '/app?reason=auth-required&continue=%2Fapp&tab=library&libField=M%C3%B4i+tr%C6%B0%E1%BB%9Dng'
+    '/app/van-ban?reason=auth-required&continue=%2Fapp&libField=M%C3%B4i+tr%C6%B0%E1%BB%9Dng'
 );
 assert.equal(
     buildUiStateUrl(
-        'https://legal.dacvn.top/app?tab=library&libField=M%C3%B4i+tr%C6%B0%E1%BB%9Dng&libQuery=QCVN',
+        'https://legal.dacvn.top/app/van-ban?libField=M%C3%B4i+tr%C6%B0%E1%BB%9Dng&libQuery=QCVN',
         { tab: 'tracker' }
     ),
     '/app?libField=M%C3%B4i+tr%C6%B0%E1%BB%9Dng&libQuery=QCVN',
@@ -185,7 +213,7 @@ for (const assetPath of [
                 : assetPath === 'assets/css/30-roadmap.css'
                     ? `${escapedPath}[?]v=202608(?:18-03|19-0[34])|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                 : assetPath === 'assets/css/10-tracker.css'
-                    ? `${escapedPath}[?]v=202608(?:18-(?:06|07)|19-0[12]|22-01|25-0[1-7]|26-0[1-9])|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
+                    ? `${escapedPath}[?]v=202608(?:18-(?:06|07)|19-0[12]|22-01|25-0[1-7]|26-(?:0[1-9]|10))|${escapedPath}[?]v=20260817-(?:01|02|03|05)`
                     : assetPath === 'assets/css/90-project-workflow.css'
                         ? `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-0[123]|25-0[12]|26-0[1-9])`
                         : `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-01)`;
