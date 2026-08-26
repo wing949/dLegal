@@ -1598,8 +1598,8 @@
         }
 
         .tracker-completed-result-matrix {
-            --completed-code-column-width: 72px;
-            --completed-project-column-width: 220px;
+            --completed-code-column-width: 50px;
+            --completed-project-column-width: 242px;
             width: 100%;
             min-width: 0;
             table-layout: fixed;
@@ -1661,9 +1661,13 @@
             min-width: var(--completed-code-column-width);
             width: var(--completed-code-column-width);
             max-width: var(--completed-code-column-width);
+            padding-left: 4px;
+            padding-right: 4px;
+            text-align: center;
             color: var(--accent-blue);
             font-size: var(--font-size-xs);
             font-weight: var(--font-weight-bold);
+            white-space: nowrap;
         }
 
         .tracker-completed-result-matrix .tracker-completed-project-column,

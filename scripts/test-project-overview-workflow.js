@@ -956,7 +956,31 @@ function createTrackerContext() {
             getElementById(id) { return elements.get(id) || null; },
             querySelector() { return null; },
             querySelectorAll() { return []; },
-            body: { appendChild() {}, classList: { add() {}, remove() {} } }
+            createElement(tagName) {
+                const el = {
+                    tagName,
+                    id: '',
+                    className: '',
+                    innerHTML: '',
+                    classList: {
+                        classes: [],
+                        add(cls) { if (!this.classes.includes(cls)) this.classes.push(cls); },
+                        remove(cls) { this.classes = this.classes.filter(c => c !== cls); },
+                        contains(cls) { return this.classes.includes(cls); }
+                    },
+                    querySelector(selector) {
+                        if (selector.startsWith('#')) {
+                            const id = selector.slice(1);
+                            return { id, value: 'Dự án KCN 1', textContent: '', addEventListener() {} };
+                        }
+                        return { addEventListener() {} };
+                    },
+                    querySelectorAll() { return []; },
+                    addEventListener() {}
+                };
+                return el;
+            },
+            body: { appendChild(el) { if (el && el.id) elements.set(el.id, el); }, classList: { add() {}, remove() {} } }
         },
         localStorage: { getItem() { return null; }, setItem() {} },
         console,
