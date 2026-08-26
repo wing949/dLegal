@@ -366,8 +366,8 @@ function testContracts() {
     assert.match(trackerCss, /\.project-edit-dialog\s*\{[\s\S]*?max-height:\s*min\(760px,\s*calc\(100vh - 36px\)\);/, 'Hộp chỉnh sửa phải cuộn trong vùng nhìn thấy');
     assert.match(trackerCss, /@media \(max-width: 640px\)[\s\S]*?\.project-edit-fields\s*\{[\s\S]*?grid-template-columns:\s*1fr;/, 'Biểu mẫu chỉnh sửa phải gọn một cột ở màn hình nhỏ');
     const projectDetailToolbarRule = getCssRuleBody(trackerCss, '.tracker-project-detail-toolbar');
-    assert.match(projectDetailToolbarRule, /padding:\s*0\s+0\s+8px\s*;/, 'Header chi tiết dự án phải dùng chiều cao compact');
-    assert.match(projectDetailToolbarRule, /border-bottom:\s*1px\s+solid\s+var\(--panel-border\)\s*;/, 'Header chi tiết dự án phải dùng đường phân cách xám mảnh');
+    assert.match(projectDetailToolbarRule, /padding:\s*0\s*;/, 'Header chi tiết dự án phải dùng chiều cao compact');
+    assert.match(projectDetailToolbarRule, /border-bottom:\s*0\s*;/, 'Header chi tiết dự án phẳng liền mạch');
     const projectDetailActionRule = getCssRuleBody(trackerCss, '.tracker-project-detail-actions .action-btn-custom');
     assert.match(projectDetailActionRule, /min-height:\s*30px\s*;/, 'Nút thao tác trên header chi tiết phải có chiều cao gọn');
     includes(trackerCss, '.project-edit-dialog {', 'Hộp chỉnh sửa thông tin dự án phải có style riêng đồng bộ');

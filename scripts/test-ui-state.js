@@ -162,7 +162,7 @@ assert.match(appHtml, /assets\/js\/library[.]js\?v=202608(?:19-(?:06|07|08)|25-0
 assert.match(appHtml, /assets\/js\/roadmap[.]js\?v=202608(?:17-01|19-02)/, 'Roadmap phải tăng phiên bản cache khi thay đổi markup sản xuất.');
 assert.match(appHtml, /assets\/js\/i18n-app-catalog[.]js\?v=202608(?:18-(?:06|07|08)|22-01|25-01)/, 'Catalog ứng dụng phải tăng phiên bản cache khi bổ sung nhãn giao diện.');
 assert.match(appHtml, /assets\/js\/desktop-notifications[.]js\?v=20260818-01/, 'Desktop notification runtime phải được tải trước tracker.');
-assert.match(appHtml, /assets\/css\/20-library[.]css\?v=20260819-(?:04|05|06)/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
+assert.match(appHtml, /assets\/css\/20-library[.]css\?v=202608(?:19-(?:04|05|06)|26-0[1-9])/, 'Library style đã tách khỏi markup phải tăng phiên bản cache khi triển khai.');
 for (const assetPath of [
     'assets/css/00-design-tokens.css',
     'assets/css/10-tracker.css',
@@ -177,7 +177,7 @@ for (const assetPath of [
 ]) {
     const escapedPath = assetPath.replace(/[.]/g, '[.]');
     const cachePattern = assetPath === 'assets/css/90-internal-directory.css'
-        ? `${escapedPath}[?]v=202608(?:18-(?:14|25)|19-0[1234]|20-01|22-01)`
+        ? `${escapedPath}[?]v=202608(?:18-(?:14|25)|19-0[1234]|20-01|22-01|26-0[1-9])`
         : assetPath === 'assets/css/00-base.css'
             ? `${escapedPath}[?]v=202608(?:18-01|19-01)`
             : assetPath === 'assets/css/60-mobile.css'

@@ -1051,6 +1051,7 @@
             gap: var(--space-3);
         }
 
+        .compliance-roadmap.compliance-roadmap--flush,
         .compliance-roadmap--flush {
             padding: 0;
         }
@@ -1061,8 +1062,8 @@
             justify-content: space-between;
             gap: 12px;
             min-width: 0;
-            padding: 0 0 8px;
-            border-bottom: 1px solid var(--panel-border);
+            padding: 0;
+            border-bottom: 0;
             background: transparent;
             box-shadow: none;
             position: static;
