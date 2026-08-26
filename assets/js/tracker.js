@@ -4922,11 +4922,12 @@ function ensureTrackerCompletedProjectResults(project) {
     Promise.all([
         Promise.resolve().then(() => loadDocuments(String(project.id))),
         refreshProjectAcceptanceResults(project.id)
-    ]).then(([documents]) => {
+    ]).then(([documents, acceptanceResults]) => {
         const current = getProjectResultPortfolioState(project.id);
         if (current.requestToken !== requestToken || current.sourceSignature !== sourceSignature) return;
         current.status = 'ready';
         current.documents = Array.isArray(documents) ? documents : [];
+        current.acceptanceResults = Array.isArray(acceptanceResults) ? acceptanceResults : (current.acceptanceResults || []);
         current.error = '';
         if (typeof trackerDashboardScope !== 'undefined' && trackerDashboardScope === 'completed') {
             renderTrackerCompletedWorkspace(getTrackerLifecycleProjects(projects));

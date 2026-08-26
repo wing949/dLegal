@@ -3922,9 +3922,9 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     includes(trackerCss, 'text-align: center', 'Tiêu đề thủ tục phải canh giữa cột.');
     includes(trackerCss, '.project-acceptance-iteration-tabs', 'Phải có CSS cho thanh chọn đợt kết quả trong modal.');
     includes(trackerCss, '.tracker-completed-iteration-entry', 'Phải có CSS cho việc hiển thị đa đợt kết quả trong ô ma trận.');
-    includes(trackerSource, 'handleAddProjectAcceptanceResultAmendment', 'Phải có hàm thêm đợt điều chỉnh kết quả thủ tục.');
-    includes(trackerSource, 'switchProjectAcceptanceResultIteration', 'Phải có hàm chuyển đổi đợt kết quả thủ tục.');
-    includes(trackerSource, 'handleDeleteProjectAcceptanceResultAmendment', 'Phải có hàm xóa đợt điều chỉnh kết quả thủ tục.');
+    includes(tracker, 'handleAddProjectAcceptanceResultAmendment', 'Phải có hàm thêm đợt điều chỉnh kết quả thủ tục.');
+    includes(tracker, 'switchProjectAcceptanceResultIteration', 'Phải có hàm chuyển đổi đợt kết quả thủ tục.');
+    includes(tracker, 'handleDeleteProjectAcceptanceResultAmendment', 'Phải có hàm xóa đợt điều chỉnh kết quả thủ tục.');
     const completedEmptyRule = getCssRuleBody(trackerCss, '.tracker-completed-empty');
     includes(completedEmptyRule, 'position: static;', 'Trạng thái trống không được neo lệch về mép trái của bảng.');
     includes(completedEmptyRule, 'width: 100%;', 'Trạng thái trống phải chiếm toàn bộ chiều rộng hàng để nội dung nằm giữa bảng.');
