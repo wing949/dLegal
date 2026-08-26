@@ -3872,7 +3872,7 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     })()`, context);
     includes(detailDrawerHtml, 'Nhà máy 12 ha', 'Drawer chi tiết dự án phải hiển thị đầy đủ thông tin Quy mô.');
     includes(detailDrawerHtml, 'Chủ đầu tư kiểm thử', 'Drawer chi tiết dự án phải hiển thị đầy đủ thông tin Chủ đầu tư.');
-    includes(detailDrawerHtml, 'Dự án đã thực hiện', 'Drawer chi tiết dự án phải hiển thị trạng thái đã thực hiện.');
+    includes(detailDrawerHtml, 'Đã thực hiện', 'Drawer chi tiết dự án phải hiển thị trạng thái đã thực hiện.');
     for (const title of [
         'Giấy tờ pháp lý của Chủ đầu tư',
         'Quy hoạch dự án 1/500',
