@@ -623,6 +623,7 @@
                 showProjectDashboard({ syncHistory: false });
             }
         }
+        window.renderAuthorizedProjectWorkspace = renderAuthorizedProjectWorkspace;
 
         function withProjectAuthDeadline(promise, timeoutMs = 12 * 1000) {
             let timeoutId;

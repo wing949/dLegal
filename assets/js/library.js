@@ -1347,8 +1347,13 @@
         async function launchApplication() {
             if (typeof initProjectCloudSync === 'function') {
                 await initProjectCloudSync();
+            } else if (typeof renderAuthorizedProjectWorkspace === 'function') {
+                renderAuthorizedProjectWorkspace();
             }
-            switchTab(window.DLegalUiState?.readUiState?.(window.location.search)?.tab || 'tracker');
+            const initialTab = window.DLegalUiState?.readUiState?.(window.location.search)?.tab || 'tracker';
+            if (initialTab !== 'tracker') {
+                switchTab(initialTab, { syncHistory: false });
+            }
         }
 
         if (document.readyState === 'loading') {

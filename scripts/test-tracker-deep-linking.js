@@ -170,4 +170,48 @@ const clearedUrl = DLegalUiState.buildUiStateUrl('/app?project=proj-123&step=2',
 });
 assert.strictEqual(clearedUrl, '/app', 'Clicking home / overview must clear project parameters and return to /app.');
 
-console.log('PASS: Deep linking URL State and Restoration integration tests passed successfully.');
+// Test launchApplication lifecycle on page reload / F5 with deep link
+const libraryCode = fs.readFileSync(path.join(__dirname, '../assets/js/library.js'), 'utf8');
+assert.match(
+    libraryCode,
+    /if\s*\(\s*initialTab\s*!==\s*'tracker'\s*\)\s*\{\s*switchTab\(\s*initialTab\s*,\s*\{\s*syncHistory:\s*false\s*\}\s*\);\s*\}/,
+    'launchApplication must not unconditionally call switchTab("tracker") which resets deep-linked project and step on F5'
+);
+
+let cloudSyncCalled = false;
+sandbox.initProjectCloudSync = async () => {
+    cloudSyncCalled = true;
+    sandbox.window.restoreTrackerStateFromUrl();
+};
+sandbox.currentTab = 'tracker';
+sandbox.renderTracker = () => {};
+mockWindow.location.search = '?project=1787626176372&step=1';
+selectedProjId = null;
+selectedStepId = null;
+dashboardShown = false;
+
+// Simulate launchApplication with tracker project in URL
+const launchFn = async function launchApplication() {
+    if (typeof sandbox.initProjectCloudSync === 'function') {
+        await sandbox.initProjectCloudSync();
+    } else if (typeof sandbox.renderAuthorizedProjectWorkspace === 'function') {
+        sandbox.renderAuthorizedProjectWorkspace();
+    }
+    const initialTab = sandbox.window.DLegalUiState?.readUiState?.(mockWindow.location.search)?.tab || 'tracker';
+    if (initialTab !== 'tracker') {
+        sandbox.switchTab(initialTab, { syncHistory: false });
+    }
+};
+
+(async function runTests() {
+    await launchFn();
+    assert.strictEqual(selectedProjId, '1787626176372', 'F5 reload with project in URL must select the project');
+    assert.strictEqual(selectedStepId, 1, 'F5 reload with step in URL must select the step');
+    assert.strictEqual(dashboardShown, false, 'F5 reload with project in URL must NOT fall back to dashboard');
+    assert.strictEqual(mockWindow.location.search, '?project=1787626176372&step=1', 'URL search params must be preserved');
+
+    console.log('PASS: Deep linking URL State and Restoration integration tests passed successfully.');
+})().catch(error => {
+    console.error(error);
+    process.exit(1);
+});
