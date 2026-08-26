@@ -1450,8 +1450,13 @@
             container-name: compliance-roadmap;
         }
 
+        .compliance-roadmap.compliance-roadmap--flush,
+        .compliance-roadmap--flush {
+            padding: 0;
+        }
+
         @media (max-width: 768px) {
-            .compliance-roadmap {
+            .compliance-roadmap:not(.compliance-roadmap--flush) {
                 padding: 10px;
             }
         }
