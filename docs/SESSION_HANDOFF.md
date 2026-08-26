@@ -955,6 +955,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Khi quay về **Dự án đang thực hiện**, sidebar được mở lại ngay theo hành vi hiện hành. Tablet/Mobile tiếp tục dùng bố cục responsive sẵn có và không thay đổi typography hoặc cấu trúc điều hướng.
 - Cache-buster: `tracker.js?v=20260825-14`.
 
+## 103. Đánh số liên tục các đợt điều chỉnh trong Dự án đã thực hiện (26/08/2026)
+
+- Mã lưu trữ của đợt điều chỉnh vẫn tăng đơn điệu (`amendment_<n>`) để không thể gán nhầm hồ sơ, tệp hoặc lịch sử của một đợt đã xóa cho đợt mới.
+- Chỉ trong luồng **Dự án đã thực hiện**, nhãn người dùng thấy được tính lại theo thứ tự các đợt còn thuộc quy trình. Vì vậy nếu xóa một đợt giữa chuỗi rồi thêm mới, tab, popup, tiêu đề kết quả và chip trong ma trận đều hiển thị số liên tục, không còn nhảy số. Nút sửa của ô ma trận luôn mở đợt đang áp dụng, không trỏ nhầm kết quả của đợt đã xóa.
+- Kết quả thuộc đợt đã bị bỏ khỏi quy trình vẫn giữ nhãn lịch sử theo mã cũ và trạng thái **Đã xóa khỏi quy trình**, nên không bị gộp nhầm với đợt mới.
+- Regression: `test-project-overview-workflow` bảo vệ đồng thời mã nội bộ đơn điệu và nhãn điều chỉnh liên tục. Cache-buster: `tracker.js?v=20260826-06`.
+
 
 
 

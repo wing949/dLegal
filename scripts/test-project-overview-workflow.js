@@ -2015,6 +2015,57 @@ function testProcedureIterationIntegrityBehavior() {
     assert.equal(result.activeIteration, 'amendment_3');
 }
 
+function testCompletedProjectAmendmentLabelsStayContinuousAfterDeletion() {
+    const { context } = createTrackerContext();
+    const result = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.step_1_iterations = ['initial', 'amendment_1', 'amendment_4'];
+        project.step_1_active_iteration = 'amendment_4';
+        const iterationTabs = { innerHTML: '' };
+        const modal = {
+            querySelector(selector) {
+                if (selector === '#projectAcceptanceResultIterationTabs') return iterationTabs;
+                return { hidden: false };
+            }
+        };
+        renderProjectAcceptanceResultIterationTabs(modal, project, 1, 'amendment_4');
+        const metadata = getProjectProcedureResultMetadata(project, 'procedure-1-amendment_4');
+        const item = getProjectResultItemDefinition(project, 'procedure-1-amendment_4');
+        const state = getProjectResultPortfolioState(project.id);
+        state.status = 'ready';
+        state.documents = [];
+        state.acceptanceResults = [{
+            id: 'result-amendment-4',
+            projectId: project.id,
+            itemId: 'procedure-1-amendment_4',
+            subject: 'Kết quả điều chỉnh hiện hành',
+            files: [{ id: 'file-amendment-4', name: 'ket-qua.docx' }]
+        }, {
+            id: 'result-archived-amendment-2',
+            projectId: project.id,
+            itemId: 'procedure-1-amendment_2',
+            subject: 'Kết quả đợt đã xóa',
+            files: [{ id: 'file-amendment-2', name: 'ket-qua-cu.docx' }]
+        }];
+        const completedCell = renderTrackerCompletedResultCell(project, TRACKER_COMPLETED_RESULT_COLUMNS[0]);
+        return JSON.stringify({
+            tabs: iterationTabs.innerHTML,
+            metadata,
+            itemTitle: item.title,
+            completedCell
+        });
+    })()`, context));
+
+    includes(result.tabs, '>Điều chỉnh 2<', 'Đợt đang áp dụng phải hiển thị số liên tục sau khi một đợt cũ bị xóa');
+    assert.equal(result.tabs.includes('>Điều chỉnh 4<'), false, 'Không được lộ mã nội bộ cũ làm số đợt hiển thị');
+    assert.equal(result.metadata.iterationLabel, 'Điều chỉnh 2', 'Metadata của đợt hiện hành phải dùng số hiển thị liên tục');
+    assert.equal(result.itemTitle, 'Bước 1 · Điều chỉnh 2', 'Tiêu đề kết quả phải khớp số đợt hiển thị liên tục');
+    includes(result.completedCell, '>Điều chỉnh 2<', 'Ô ma trận Dự án đã thực hiện phải dùng số đợt liên tục');
+    assert.equal(result.completedCell.includes('>Điều chỉnh 4<'), false, 'Ô ma trận không được hiển thị mã nội bộ làm số đợt');
+    includes(result.completedCell, 'openProjectAcceptanceResultDialog(&quot;Dự án KCN 1&quot;, &quot;procedure-1-amendment_4&quot;)', 'Nút sửa trong ma trận phải mở đợt điều chỉnh đang áp dụng');
+    assert.equal(result.completedCell.includes('openProjectAcceptanceResultDialog(&quot;Dự án KCN 1&quot;, &quot;procedure-1-amendment_2&quot;)'), false, 'Nút sửa không được mở đợt đã xóa khỏi quy trình');
+}
+
 function testLegacyIterationCustomizationFallbackAndCopyOnWrite() {
     const { context } = createTrackerContext();
     const result = JSON.parse(vm.runInContext(`(() => {
@@ -4853,6 +4904,7 @@ async function run() {
     await testTemplateCascadeAcceptsRevisionZeroExplicitly();
     testInitialWorkflowProcedureConfigurationBehavior();
     testProcedureIterationIntegrityBehavior();
+    testCompletedProjectAmendmentLabelsStayContinuousAfterDeletion();
     testLegacyIterationCustomizationFallbackAndCopyOnWrite();
     testProcedureIterationScopedCustomizationBehavior();
     testCustomWorkItemsParticipateInProjectViews();

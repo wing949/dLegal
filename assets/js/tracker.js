@@ -1186,6 +1186,16 @@ function getProcedureIterationLabel(iterId) {
     return iterId || projectWorkflowText('projectWorkflow.licenseInitial', 'CP lần đầu');
 }
 
+function getProjectProcedureIterationLabel(project, stepId, iterationId) {
+    if (isBaseProcedureIteration(iterationId)) return getProcedureIterationLabel(iterationId);
+    const adjustmentIndex = getStepIterations(project, stepId)
+        .filter(candidate => !isBaseProcedureIteration(candidate))
+        .indexOf(iterationId);
+    if (adjustmentIndex < 0) return getProcedureIterationLabel(iterationId);
+    const number = adjustmentIndex + 1;
+    return projectWorkflowText('projectWorkflow.licenseAmendment', `Điều chỉnh ${number}`, { number });
+}
+
 function renderStepIterationControl(project, stepId) {
     const iterations = getStepIterations(project, stepId);
     const activeIter = getStepActiveIteration(project, stepId);
@@ -2034,7 +2044,7 @@ function getProjectResultPortfolioGroups(project, documents) {
                 stepId: source.stepId,
                 stepTitle: step.title || `Thủ tục ${source.stepId}`,
                 iterationId: source.iterationId,
-                iterationLabel: getProcedureIterationLabel(source.iterationId),
+                iterationLabel: getProjectProcedureIterationLabel(project, source.stepId, source.iterationId),
                 isArchivedIteration,
                 entries: []
             });
@@ -2100,7 +2110,7 @@ function getProjectProcedureResultMetadata(project, itemId) {
     return {
         ...parsed,
         stepTitle: step ? getTrackerStepTitle(step) : `Thủ tục ${parsed.stepId}`,
-        iterationLabel: getProcedureIterationLabel(parsed.iterationId)
+        iterationLabel: getProjectProcedureIterationLabel(project, parsed.stepId, parsed.iterationId)
     };
 }
 
@@ -2119,7 +2129,7 @@ function getProjectResultItemDefinition(project, itemId, storedResult = null) {
         const availableSteps = getProjectWorkflowAvailableSteps(project);
         const step = availableSteps.find(s => Number(s.id) === parsed.stepId) || { id: parsed.stepId, title: getTrackerStepTitle({ id: parsed.stepId }) };
         const stepTitle = getTrackerStepTitle(step);
-        const iterationLabel = getProcedureIterationLabel(parsed.iterationId);
+        const iterationLabel = getProjectProcedureIterationLabel(project, parsed.stepId, parsed.iterationId);
         return {
             id: normalizedItemId,
             title: `${stepTitle} · ${iterationLabel}`,
@@ -2163,7 +2173,7 @@ function getProjectResultPortfolioRows(project, documents, acceptanceResults = [
                 stepId: step.id,
                 stepTitle: step.title || `Thủ tục ${step.id}`,
                 iterationId,
-                iterationLabel: getProcedureIterationLabel(iterationId),
+                iterationLabel: getProjectProcedureIterationLabel(project, step.id, iterationId),
                 isArchivedIteration: false,
                 entries: []
             };
@@ -2268,14 +2278,14 @@ function renderProjectAcceptanceResultFiles(files, projectId, itemId) {
     return `<div class="pwi-file-list">${files.map(file => `<button type="button" class="pwi-file-download" data-project-id="${escapeHtml(projectId)}" data-acceptance-item-id="${escapeHtml(itemId)}" data-file-id="${escapeHtml(file.id)}" onclick="downloadProjectAcceptanceResultFile(this)"><i class="fa-solid fa-paperclip" aria-hidden="true"></i><span>${escapeHtml(file.name || projectWorkflowText('projectWorkflow.result.attachment', 'Tệp đính kèm'))}</span></button>`).join('')}</div>`;
 }
 
-function renderTrackerCompletedEmbedLink(doc, itemId, projectId, source = null, iterationId = '', isArchivedIteration = false) {
+function renderTrackerCompletedEmbedLink(doc, itemId, projectId, source = null, iterationId = '', isArchivedIteration = false, iterationLabel = '') {
     const label = (() => {
         let baseLabel = '';
         if (iterationId) {
-            baseLabel = getProcedureIterationLabel(iterationId);
+            baseLabel = iterationLabel || getProcedureIterationLabel(iterationId);
         } else {
             const parsed = parseProjectProcedureResultItemId(itemId);
-            baseLabel = parsed ? getProcedureIterationLabel(parsed.iterationId) : (doc.subject || 'Kết quả');
+            baseLabel = iterationLabel || (parsed ? getProcedureIterationLabel(parsed.iterationId) : (doc.subject || 'Kết quả'));
         }
         if (isArchivedIteration) {
             baseLabel += ` · ${projectWorkflowText('projectWorkflow.result.archivedIteration', 'Đã xóa khỏi quy trình')}`;
@@ -2355,7 +2365,7 @@ function renderProjectResultPortfolio(project, state = {}) {
                 resultCount += entriesWithResult.length;
                 resultHtml = entriesWithResult.map(r => {
                     const doc = r.group.result?.document || {};
-                    const firstLink = renderTrackerCompletedEmbedLink(doc, r.resultItemId, project?.id, r.source, r.group?.iterationId, Boolean(r.group?.isArchivedIteration));
+                    const firstLink = renderTrackerCompletedEmbedLink(doc, r.resultItemId, project?.id, r.source, r.group?.iterationId, Boolean(r.group?.isArchivedIteration), r.group?.iterationLabel);
                     return `<div class="tracker-completed-iteration-entry">${firstLink}</div>`;
                 }).join('');
                 const lastItemId = entriesWithResult[entriesWithResult.length - 1].resultItemId;
@@ -2813,7 +2823,7 @@ function renderProjectAcceptanceResultIterationTabs(modal, project, stepId, curr
         const result = getProjectAcceptanceResult(project.id, candidateItemId);
         const hasResult = Boolean(result && (result.number || result.subject || (Array.isArray(result.files) && result.files.length) || (Array.isArray(result.sharePointUrls) && result.sharePointUrls.length) || result.sharePointUrl));
         const canDelete = !isBaseProcedureIteration(iterId) && canManageProjectResults(project.id);
-        const label = getProcedureIterationLabel(iterId);
+        const label = getProjectProcedureIterationLabel(project, stepId, iterId);
         return `<button type="button" class="project-acceptance-iteration-tab ${isActive ? 'active' : ''} ${hasResult ? 'has-result' : ''}" role="tab" aria-selected="${isActive}" title="${escapeHtml(label)}" onclick="switchProjectAcceptanceResultIteration(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, ${getInlineJavaScriptLiteral(iterId)})"><span>${escapeHtml(label)}</span>${hasResult ? '<i class="fa-solid fa-circle-check" aria-hidden="true" title="Đã có kết quả"></i>' : ''}${canDelete ? `<span class="project-acceptance-delete-tab-btn" role="button" tabindex="0" title="Xóa đợt điều chỉnh này" onclick="event.stopPropagation(); handleDeleteProjectAcceptanceResultAmendment(${getInlineJavaScriptLiteral(project.id)}, ${stepId}, ${getInlineJavaScriptLiteral(iterId)})"><i class="fa-solid fa-xmark" aria-hidden="true"></i></span>` : ''}</button>`;
     }).join('');
 }
@@ -2850,7 +2860,7 @@ async function handleAddProjectAcceptanceResultAmendment() {
     }
     const newItemId = getProjectProcedureResultItemId(parsed.stepId, newIterId);
     openProjectAcceptanceResultDialog(project.id, newItemId);
-    showProjectWorkflowToast(`Đã thêm đợt ${getProcedureIterationLabel(newIterId)}. Vui lòng nhập thông tin kết quả.`, 'success');
+    showProjectWorkflowToast(`Đã thêm đợt ${getProjectProcedureIterationLabel(project, parsed.stepId, newIterId)}. Vui lòng nhập thông tin kết quả.`, 'success');
 }
 
 function handleDeleteProjectAcceptanceResultAmendment(projectId, stepId, iterationId) {
@@ -2864,7 +2874,7 @@ function handleDeleteProjectAcceptanceResultAmendment(projectId, stepId, iterati
         showProjectWorkflowToast('Bạn không có quyền xóa đợt điều chỉnh.', 'error');
         return;
     }
-    const label = getProcedureIterationLabel(iterationId);
+    const label = getProjectProcedureIterationLabel(project, stepId, iterationId);
     if (!window.confirm(`Bạn có chắc chắn muốn xóa "${label}" của thủ tục này?`)) return;
 
     const currentIterations = getStepIterations(project, stepId);
@@ -4997,11 +5007,14 @@ function renderTrackerCompletedResultCell(project, column) {
     if (entriesWithResult.length > 0) {
         const resultContent = entriesWithResult.map(r => {
             const doc = r.group.result?.document || {};
-            const firstLink = renderTrackerCompletedEmbedLink(doc, r.resultItemId, project.id, null, r.group?.iterationId, Boolean(r.group?.isArchivedIteration));
+            const firstLink = renderTrackerCompletedEmbedLink(doc, r.resultItemId, project.id, null, r.group?.iterationId, Boolean(r.group?.isArchivedIteration), r.group?.iterationLabel);
             return `<div class="tracker-completed-iteration-entry">${firstLink}</div>`;
         }).join('');
-        const lastItemId = entriesWithResult[entriesWithResult.length - 1].resultItemId;
-        return `<div class="tracker-completed-result-cell">${resultContent}${canManageProjectResults(project.id) ? `<button type="button" class="btn-icon tracker-completed-result-action" aria-label="Cập nhật ${escapeHtml(column.title)} của ${escapeHtml(project.name || project.code || 'dự án')}" title="Cập nhật kết quả" onclick="openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(project.id)}, ${getInlineJavaScriptLiteral(lastItemId)})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>` : ''}</div>`;
+        const activeItemId = getProjectProcedureResultItemId(
+            column.stepId,
+            getStepActiveIteration(project, column.stepId) || 'initial'
+        );
+        return `<div class="tracker-completed-result-cell">${resultContent}${canManageProjectResults(project.id) ? `<button type="button" class="btn-icon tracker-completed-result-action" aria-label="Cập nhật ${escapeHtml(column.title)} của ${escapeHtml(project.name || project.code || 'dự án')}" title="Cập nhật kết quả" onclick="openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(project.id)}, ${getInlineJavaScriptLiteral(activeItemId)})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>` : ''}</div>`;
     }
 
     const activeIter = getStepActiveIteration(project, column.stepId) || 'initial';
