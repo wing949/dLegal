@@ -5016,7 +5016,7 @@ function renderTrackerCompletedResultCell(project, column) {
         return `<div class="tracker-completed-result-cell">${resultContent}${canManageProjectResults(project.id) ? `<button type="button" class="btn-icon tracker-completed-result-action" aria-label="Cập nhật ${escapeHtml(column.title)} của ${escapeHtml(project.name || project.code || 'dự án')}" title="Cập nhật kết quả" onclick="openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(project.id)}, ${getInlineJavaScriptLiteral(column.itemId)})"><i class="fa-solid ${entry ? 'fa-pen' : 'fa-plus'}" aria-hidden="true"></i></button>` : ''}</div>`;
     }
 
-    const procedureRows = rows.filter(r => r.type === 'procedure' && Number(r.group?.stepId) === column.stepId);
+    const procedureRows = rows.filter(r => r.type === 'procedure' && Number(r.group?.stepId) === column.stepId && !r.group?.isArchivedIteration);
     const entriesWithResult = procedureRows.filter(r => Boolean(r.group?.result));
 
     if (entriesWithResult.length > 0) {
