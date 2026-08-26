@@ -3865,7 +3865,14 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     includes(rendered.matrix, 'tracker-completed-code-cell', 'Mỗi hàng phải có ô Mã dự án cố định riêng.');
     includes(rendered.matrix, 'Nhà máy đã thực hiện', 'Mỗi dự án đã thực hiện phải là một hàng của ma trận.');
     includes(rendered.matrix, 'Chủ đầu tư kiểm thử', 'Cột dự án phải hiển thị thông tin Chủ đầu tư.');
-    includes(rendered.matrix, 'Nhà máy 12 ha', 'Cột dự án phải hiển thị thông tin Quy mô đã nhập.');
+    includes(rendered.matrix, 'openCompletedProjectDetailDrawer', 'Cột dự án phải có nút bấm mở drawer chi tiết dự án.');
+    const detailDrawerHtml = vm.runInContext(`(() => {
+        const archived = projects.find(item => item.id === 'archived-project-1');
+        return renderCompletedProjectDetailContent(archived);
+    })()`, context);
+    includes(detailDrawerHtml, 'Nhà máy 12 ha', 'Drawer chi tiết dự án phải hiển thị đầy đủ thông tin Quy mô.');
+    includes(detailDrawerHtml, 'Chủ đầu tư kiểm thử', 'Drawer chi tiết dự án phải hiển thị đầy đủ thông tin Chủ đầu tư.');
+    includes(detailDrawerHtml, 'Dự án đã thực hiện', 'Drawer chi tiết dự án phải hiển thị trạng thái đã thực hiện.');
     for (const title of [
         'Giấy tờ pháp lý của Chủ đầu tư',
         'Quy hoạch dự án 1/500',
