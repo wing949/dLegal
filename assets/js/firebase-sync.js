@@ -1944,8 +1944,13 @@
         let targetFileName = '';
         let projectCode = String(options.projectCode || '').trim();
         let shortName = String(options.shortName || '').trim();
-        if ((!projectCode || !shortName) && window.projects && Array.isArray(window.projects)) {
-            const found = window.projects.find(p => String(p.id) === String(projectId));
+        if (!projectCode || !shortName) {
+            const list = Array.isArray(window.projects)
+                ? window.projects
+                : (typeof window.getTrackedProjects === 'function'
+                    ? window.getTrackedProjects()
+                    : (typeof projects !== 'undefined' && Array.isArray(projects) ? projects : []));
+            const found = list.find(p => String(p.id) === String(projectId));
             if (found) {
                 projectCode = projectCode || String(found.code || '').trim();
                 shortName = shortName || String(found.shortName || '').trim();
@@ -2049,7 +2054,7 @@
         };
     }
 
-    async function uploadProjectRendering(projectOrId, file) {
+    function resolveProjectStorageIdentity(projectOrId) {
         let code = '';
         let shortName = '';
         let projId = projectOrId;
@@ -2059,14 +2064,22 @@
             shortName = projectOrId.shortName || '';
         }
         if (!code || !shortName) {
-            const found = Array.isArray(window.projects)
-                ? window.projects.find(p => String(p.id) === String(projId))
-                : null;
+            const list = Array.isArray(window.projects)
+                ? window.projects
+                : (typeof window.getTrackedProjects === 'function'
+                    ? window.getTrackedProjects()
+                    : (typeof projects !== 'undefined' && Array.isArray(projects) ? projects : []));
+            const found = list.find(p => String(p.id) === String(projId));
             if (found) {
                 code = code || found.code || '';
                 shortName = shortName || found.shortName || '';
             }
         }
+        return { projId, code, shortName };
+    }
+
+    async function uploadProjectRendering(projectOrId, file) {
+        const { projId, code, shortName } = resolveProjectStorageIdentity(projectOrId);
         return uploadProjectImage(projId, file, {
             label: 'Ảnh phối cảnh',
             defaultName: 'phoi-canh',
@@ -2078,23 +2091,7 @@
     }
 
     async function uploadProjectLogo(projectOrId, file) {
-        let code = '';
-        let shortName = '';
-        let projId = projectOrId;
-        if (projectOrId && typeof projectOrId === 'object') {
-            projId = projectOrId.id;
-            code = projectOrId.code || '';
-            shortName = projectOrId.shortName || '';
-        }
-        if (!code || !shortName) {
-            const found = Array.isArray(window.projects)
-                ? window.projects.find(p => String(p.id) === String(projId))
-                : null;
-            if (found) {
-                code = code || found.code || '';
-                shortName = shortName || found.shortName || '';
-            }
-        }
+        const { projId, code, shortName } = resolveProjectStorageIdentity(projectOrId);
         return uploadProjectImage(projId, file, {
             label: 'Logo dự án',
             defaultName: 'logo-du-an',

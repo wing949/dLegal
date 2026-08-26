@@ -358,7 +358,7 @@ function testContracts() {
         /opacity:\s*0\s*;/,
         'Input gốc phải chỉ giữ tương tác, không tự vẽ nút native lệch tâm'
     );
-    includes(tracker, 'uploadProjectLogo(String(newId), logoFile)', 'Luồng tạo dự án phải tải logo đã chọn');
+    includes(tracker, 'uploadProjectLogo(newProj, logoFile)', 'Luồng tạo dự án phải tải logo đã chọn');
     includes(tracker, 'if (!mediaSync?.ok)', 'Luồng chỉnh sửa không được báo thành công khi đồng bộ logo trả kết quả rỗng hoặc thất bại');
     includes(trackerCss, '.project-edit-dialog {', 'Thiếu giao diện hộp chỉnh sửa dự án');
     includes(trackerCss, '.project-edit-fields {', 'Thiếu lưới trường thông tin dự án');

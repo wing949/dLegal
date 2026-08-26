@@ -21,6 +21,12 @@ function getLocalToday() {
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
+if (typeof window !== 'undefined') {
+    window.getTrackedProjects = function() {
+        return typeof projects !== 'undefined' && Array.isArray(projects) ? projects : [];
+    };
+}
+
 function formatDateInputValue(date) {
     if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -13264,7 +13270,7 @@ async function createNewProject() {
     if (logoFile || renderingFiles.length) {
         try {
             const [logo, renderings] = await Promise.all([
-                logoFile ? window.dLegalCloudStore.uploadProjectLogo(String(newId), logoFile) : Promise.resolve(null),
+                logoFile ? window.dLegalCloudStore.uploadProjectLogo(newProj, logoFile) : Promise.resolve(null),
                 renderingFiles.length
                     ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(newProj, file)))
                     : Promise.resolve([])
