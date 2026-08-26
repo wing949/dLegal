@@ -1747,15 +1747,34 @@
 
         .tracker-completed-result-cell {
             min-width: 0;
-            min-height: 132px;
             display: flex;
             flex-direction: column;
-            gap: var(--space-2);
+            gap: var(--space-1);
             overflow-wrap: anywhere;
         }
 
         .tracker-completed-result-cell > * {
             max-width: 100%;
+        }
+
+        .tracker-completed-result-cell .project-result-empty-note {
+            display: grid;
+            gap: 2px;
+            color: var(--text-secondary);
+        }
+
+        .tracker-completed-result-cell .project-result-empty-note strong {
+            color: var(--text-secondary);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-medium);
+            line-height: var(--line-height-tight);
+        }
+
+        .tracker-completed-result-cell .project-result-empty-note small {
+            color: var(--text-secondary);
+            font-size: var(--font-size-label);
+            line-height: var(--line-height-tight);
+            opacity: 0.85;
         }
 
         .tracker-completed-procedure-cell::before {
@@ -1785,8 +1804,16 @@
         }
 
         .tracker-completed-result-action {
-            margin-top: auto;
             align-self: flex-end;
+            margin-top: 2px;
+            width: 28px;
+            height: 28px;
+            min-width: 28px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--font-size-xs);
         }
 
         .tracker-completed-cell-state {
