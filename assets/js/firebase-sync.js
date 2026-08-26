@@ -1029,7 +1029,6 @@
                     stopProject(projectId);
                     emitItems();
                     console.warn(`Không thể đồng bộ đầu việc dự án ${projectId}.`, error);
-                    if (typeof onError === 'function') onError(error);
                 });
                 projectUnsubscribes.set(projectId, unsubscribe);
             } catch (error) {
@@ -1039,8 +1038,10 @@
         };
         const reconcileProjects = snapshot => {
             if (closed) return;
+            const activeProjects = (Array.isArray(snapshot.data()?.projects) ? snapshot.data().projects : [])
+                .filter(project => project && project.lifecycleStatus !== 'archived' && !project.archived);
             const projectIds = new Set(
-                (Array.isArray(snapshot.data()?.projects) ? snapshot.data().projects : [])
+                activeProjects
                     .map(project => String(project?.id || '').normalize('NFC').trim())
                     .filter(Boolean)
             );
@@ -1670,46 +1671,56 @@
     async function loadProjectResultDocuments(projectId) {
         if (!await ensureCloudAccess('read')) return [];
         const normalizedProjectId = storageProjectPathSegment(projectId);
-        const workItems = snapshotRows(await activeProjectWorkItemsQuery(normalizedProjectId).get());
-        const documentSets = await Promise.all(workItems.map(async workItem => {
-            const workItemId = pathSegment(workItem?.id, 'Mã đầu việc');
-            const snapshot = await workItemReference(workItemId).collection('documents').get();
-            return snapshotRows(snapshot).filter(documentItem => (
-                documentItem?.projectId === normalizedProjectId &&
-                documentItem?.workItemId === workItemId &&
-                documentItem?.purpose === 'final_result'
-            ));
-        }));
-        return documentSets.flat();
+        try {
+            const workItems = snapshotRows(await activeProjectWorkItemsQuery(normalizedProjectId).get());
+            const documentSets = await Promise.all(workItems.map(async workItem => {
+                const workItemId = pathSegment(workItem?.id, 'Mã đầu việc');
+                const snapshot = await workItemReference(workItemId).collection('documents').get();
+                return snapshotRows(snapshot).filter(documentItem => (
+                    documentItem?.projectId === normalizedProjectId &&
+                    documentItem?.workItemId === workItemId &&
+                    documentItem?.purpose === 'final_result'
+                ));
+            }));
+            return documentSets.flat();
+        } catch (error) {
+            console.warn(`Không thể đọc trực tiếp work item documents của dự án ${normalizedProjectId}.`, error);
+            return [];
+        }
     }
 
     async function loadProjectWorkItemActivityEvents(projectId) {
         if (!await ensureCloudAccess('read')) return [];
         const normalizedProjectId = storageProjectPathSegment(projectId);
-        const workItems = snapshotRows(await activeProjectWorkItemsQuery(normalizedProjectId).get());
-        const eventSets = await Promise.all(workItems.map(async workItem => {
-            const workItemId = pathSegment(workItem?.id, 'Mã đầu việc');
-            const snapshot = await workItemReference(workItemId).collection('events').orderBy('at', 'desc').get();
-            return snapshotRows(snapshot).map(event => ({
-                ...event,
-                projectId: normalizedProjectId,
-                workItemId,
-                workItemTitle: String(workItem?.title || ''),
-                stepId: Number(workItem?.stepId || 0),
-                itemKey: String(workItem?.itemKey || '')
+        try {
+            const workItems = snapshotRows(await activeProjectWorkItemsQuery(normalizedProjectId).get());
+            const eventSets = await Promise.all(workItems.map(async workItem => {
+                const workItemId = pathSegment(workItem?.id, 'Mã đầu việc');
+                const snapshot = await workItemReference(workItemId).collection('events').orderBy('at', 'desc').get();
+                return snapshotRows(snapshot).map(event => ({
+                    ...event,
+                    projectId: normalizedProjectId,
+                    workItemId,
+                    workItemTitle: String(workItem?.title || ''),
+                    stepId: Number(workItem?.stepId || 0),
+                    itemKey: String(workItem?.itemKey || '')
+                }));
             }));
-        }));
-        const eventTime = event => {
-            const value = event?.at || event?.createdAt || event?.timestamp || event?.updatedAt || event?.checkedInAt;
-            if (value && typeof value.toDate === 'function') return value.toDate().getTime();
-            if (Number.isFinite(Number(value?.seconds))) return Number(value.seconds) * 1000;
-            const parsed = Date.parse(String(value || ''));
-            return Number.isFinite(parsed) ? parsed : 0;
-        };
-        return eventSets.flat().sort((left, right) => (
-            eventTime(right) - eventTime(left)
-            || String(right?.id || '').localeCompare(String(left?.id || ''), 'vi')
-        ));
+            const eventTime = event => {
+                const value = event?.at || event?.createdAt || event?.timestamp || event?.updatedAt || event?.checkedInAt;
+                if (value && typeof value.toDate === 'function') return value.toDate().getTime();
+                if (Number.isFinite(Number(value?.seconds))) return Number(value.seconds) * 1000;
+                const parsed = Date.parse(String(value || ''));
+                return Number.isFinite(parsed) ? parsed : 0;
+            };
+            return eventSets.flat().sort((left, right) => (
+                eventTime(right) - eventTime(left)
+                || String(right?.id || '').localeCompare(String(left?.id || ''), 'vi')
+            ));
+        } catch (error) {
+            console.warn(`Không thể đọc trực tiếp activity events của dự án ${normalizedProjectId}.`, error);
+            return [];
+        }
     }
 
     async function loadProjectAcceptanceResults(projectId) {

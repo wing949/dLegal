@@ -608,6 +608,11 @@ async function run() {
         true,
         'Listener portfolio phải fan-out theo danh sách dự án đang hoạt động'
     );
+    assert.match(
+        syncSource,
+        /activeProjects\s*=\s*\(Array\.isArray\(snapshot\.data\(\)\?\.projects\)/,
+        'Listener portfolio chỉ được đăng ký listener cho các dự án đang hoạt động'
+    );
     assert.doesNotMatch(
         syncSource,
         /db\.collection\(WORK_ITEM_COLLECTION\)\s*\.onSnapshot\(/,
