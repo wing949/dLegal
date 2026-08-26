@@ -1357,7 +1357,7 @@ function renderProjectEditOptions(options, selectedValue) {
 
 function renderProjectEditProvinceOptions(selectedValue) {
     const selected = String(selectedValue || '');
-    const provinces = Array.isArray(VIETNAM_PROVINCES) ? VIETNAM_PROVINCES : [];
+    const provinces = typeof VIETNAM_PROVINCES !== 'undefined' && Array.isArray(VIETNAM_PROVINCES) ? VIETNAM_PROVINCES : [];
     return `
         <option value="">Chọn tỉnh/thành</option>
         ${provinces.map(province => `<option value="${escapeHtml(province)}" ${province === selected ? 'selected' : ''}>${escapeHtml(province)}</option>`).join('')}
@@ -1724,7 +1724,7 @@ function openProjectEditModal(projId) {
                             <span class="tracker-file-input-name">${escapeHtml(projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'))}</span>
                         </span>
                     </span>
-                    <small>${Array.isArray(project.renderings) ? project.renderings.length : 0} ảnh đã lưu (Ảnh đã có không bị thay thế); PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
+                    <small>${Array.isArray(project.renderings) ? project.renderings.length : 0} ảnh đã lưu; PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
                 </label>
             </div>
             <div class="project-edit-error" data-project-edit-error role="alert" hidden></div>
@@ -4898,74 +4898,229 @@ function closeCompletedProjectDetailDrawer({ restoreFocus = true } = {}) {
     completedProjectDetailDrawerState.returnFocus = null;
 }
 
-function renderCompletedProjectDetailContent(project) {
-    const logoUrl = getProjectLogoUrl(project);
-    const scaleLabel = project.scale === 'nhom-a' ? 'Dự án Nhóm A' : (project.scale === 'nhom-c' ? 'Dự án Nhóm C' : (project.scale === 'nhom-b' ? 'Dự án Nhóm B' : 'Chưa phân nhóm'));
-    const levelLabel = project.constructionLevel ? (project.constructionLevel === 'cap-i' ? 'Cấp I' : (project.constructionLevel === 'cap-ii' ? 'Cấp II' : (project.constructionLevel === 'cap-iii' ? 'Cấp III' : (project.constructionLevel === 'cap-iv' ? 'Cấp IV' : (project.constructionLevel === 'cap-v' ? 'Cấp V' : project.constructionLevel))))) : 'Chưa phân cấp';
-    const renderings = Array.isArray(project.renderings) ? project.renderings : [];
+function setCompletedProjectEditDrawerError(message = '') {
+    const errorEl = document.querySelector('[data-completed-project-edit-error]');
+    if (!errorEl) return;
+    errorEl.textContent = message;
+    errorEl.hidden = !message;
+}
 
-    return `<div class="tracker-completed-detail-drawer__content">
-        <div class="tracker-completed-detail-card">
-            <div class="tracker-completed-detail-card__header">
-                ${logoUrl ? `<img class="tracker-completed-detail-card__logo" src="${escapeHtml(logoUrl)}" alt="Logo ${escapeHtml(project.name || '')}">` : `<div class="tracker-completed-detail-card__logo-placeholder"><i class="fa-solid fa-building" aria-hidden="true"></i></div>`}
-                <div class="tracker-completed-detail-card__title-group">
-                    <h4>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</h4>
-                    ${project.shortName ? `<span>Tên viết tắt: <strong>${escapeHtml(project.shortName)}</strong></span>` : ''}
+async function saveCompletedProjectEditDrawer(projId) {
+    if (!canEditProjectInfo(projId)) {
+        setCompletedProjectEditDrawerError('Bạn không có quyền chỉnh sửa thông tin dự án.');
+        return;
+    }
+    const drawer = document.getElementById('completedProjectDetailDrawer');
+    const form = drawer?.querySelector('[data-completed-project-edit-form]');
+    const submitButton = form?.querySelector('.project-edit-submit');
+    const project = projects.find(item => String(item.id) === String(projId));
+    if (!drawer || !form || !submitButton || !project || submitButton.disabled) return;
+
+    const fields = new FormData(form);
+    const code = String(fields.get('code') || '').trim() || String(project.code || '').trim();
+    const shortName = String(fields.get('shortName') || '').trim();
+    const name = String(fields.get('name') || '').trim();
+    const investor = String(fields.get('investor') || '').trim();
+    const address = String(fields.get('address') || '').trim();
+    const scaleDescription = String(fields.get('scaleDescription') || '').trim();
+    const industrialPark = String(fields.get('industrialPark') || '').trim();
+    const industrialZoneId = String(form.querySelector('[data-industrial-zone-input]')?.dataset.industrialZoneId || '').trim();
+    const province = String(fields.get('province') || '').trim();
+    const scale = String(fields.get('scale') || 'nhom-b');
+    const constructionLevel = String(fields.get('constructionLevel') || 'cap-ii');
+    const logoFile = form.querySelector('input[name="logo"]')?.files?.[0] || null;
+    const renderingFiles = Array.from(form.querySelector('input[name="renderings"]')?.files || []);
+    const flushProjectChanges = window.flushDLegalProjectChanges;
+
+    if (!name) {
+        setCompletedProjectEditDrawerError('Vui lòng nhập tên dự án.');
+        form.querySelector('input[name="name"]')?.focus();
+        return;
+    }
+    if (!province) {
+        setCompletedProjectEditDrawerError('Vui lòng chọn tỉnh/thành của dự án.');
+        form.querySelector('select[name="province"]')?.focus();
+        return;
+    }
+    if (projects.some(item => String(item.id) !== String(project.id) && String(item.code || '').trim().toUpperCase() === code.toUpperCase())) {
+        setCompletedProjectEditDrawerError('Mã dự án đã tồn tại. Vui lòng nhập mã khác.');
+        form.querySelector('input[name="code"]')?.focus();
+        return;
+    }
+    if (logoFile && (!['image/png', 'image/jpeg'].includes(logoFile.type) || logoFile.size <= 0 || logoFile.size > 10 * 1024 * 1024)) {
+        setCompletedProjectEditDrawerError('Ảnh logo phải là PNG/JPEG và không vượt quá 10 MB.');
+        return;
+    }
+    if (renderingFiles.some(file => !['image/png', 'image/jpeg'].includes(file.type) || file.size <= 0 || file.size > 10 * 1024 * 1024)) {
+        setCompletedProjectEditDrawerError('Ảnh phối cảnh phải là PNG/JPEG và không vượt quá 10 MB mỗi ảnh.');
+        return;
+    }
+
+    setCompletedProjectEditDrawerError('');
+    const controls = drawer.querySelectorAll('button, input, select');
+    controls.forEach(control => { control.disabled = true; });
+    const initialHtml = submitButton.innerHTML;
+    submitButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang lưu...';
+    try {
+        Object.assign(project, {
+            code,
+            shortName,
+            name,
+            investor,
+            address,
+            scaleDescription,
+            industrialPark,
+            province,
+            scale,
+            constructionLevel,
+            location: industrialPark ? 'kcn' : 'non-kcn'
+        });
+        if (industrialZoneId) project.industrialZoneId = industrialZoneId;
+        else delete project.industrialZoneId;
+        saveProjectsState();
+        if (typeof flushProjectChanges === 'function') {
+            const initialSync = await flushProjectChanges();
+            if (initialSync && !initialSync.ok) {
+                throw new Error(initialSync?.error?.message || 'Không thể đồng bộ thông tin dự án trước khi tải tệp.');
+            }
+        }
+        await submitIndustrialZoneSuggestionIfNeeded({ industrialPark, province, industrialZoneId });
+
+        if (logoFile || renderingFiles.length) {
+            if (typeof flushProjectChanges !== 'function') {
+                throw new Error('Dịch vụ đồng bộ dự án chưa sẵn sàng để lưu logo hoặc ảnh phối cảnh.');
+            }
+            const [newLogo, newRenderings] = await Promise.all([
+                logoFile ? window.dLegalCloudStore.uploadProjectLogo(project, logoFile) : Promise.resolve(null),
+                renderingFiles.length
+                    ? Promise.all(renderingFiles.map(file => window.dLegalCloudStore.uploadProjectRendering(project, file)))
+                    : Promise.resolve([])
+            ]);
+            const updatedProject = applyUploadedProjectImages(project.id, {
+                logo: newLogo,
+                renderings: newRenderings
+            });
+            if (!updatedProject) throw new Error('Không tìm thấy dự án để lưu logo hoặc ảnh phối cảnh.');
+            saveProjectsState();
+            const mediaSync = await flushProjectChanges();
+            if (!mediaSync?.ok) {
+                throw new Error(mediaSync?.error?.message || 'Không thể lưu liên kết logo hoặc ảnh phối cảnh vào dự án.');
+            }
+        }
+
+        closeCompletedProjectDetailDrawer();
+        renderTracker();
+        renderTrackerCompletedWorkspace();
+        showProjectWorkflowToast('Đã cập nhật thông tin dự án.', 'success');
+    } catch (error) {
+        controls.forEach(control => { control.disabled = false; });
+        submitButton.innerHTML = initialHtml;
+        setCompletedProjectEditDrawerError(error?.message || 'Không thể lưu thông tin dự án. Vui lòng thử lại.');
+        submitButton.focus();
+    }
+}
+
+function renderCompletedProjectDetailContent(project) {
+    const industrialParkPlaceholder = escapeHtml(projectWorkflowStaticText('Chọn tên chuẩn hoặc nhập mới để gửi duyệt'));
+    return `
+        <form class="tracker-completed-edit-form" data-completed-project-edit-form aria-labelledby="completedProjectDetailDrawerTitle">
+            <div class="tracker-completed-edit-form__body">
+                <p class="tracker-completed-edit-desc">Cập nhật thông tin nhận diện dự án. Lộ trình, đầu việc, lịch và lịch sử check-in vẫn được giữ nguyên.</p>
+                <div class="project-edit-fields">
+                    <label class="project-edit-field">
+                        <span>Mã dự án</span>
+                        <input type="text" name="code" value="${escapeHtml(project.code || '')}" maxlength="64" autocomplete="off">
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Tên viết tắt</span>
+                        <input type="text" name="shortName" value="${escapeHtml(project.shortName || '')}" maxlength="64" autocomplete="off" placeholder="Ví dụ: Relats P02">
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Tên dự án <b aria-hidden="true">*</b></span>
+                        <input type="text" name="name" value="${escapeHtml(project.name || '')}" maxlength="240" required>
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Chủ đầu tư</span>
+                        <input type="text" name="investor" value="${escapeHtml(project.investor || '')}" maxlength="240">
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Địa chỉ dự án</span>
+                        <input type="text" name="address" value="${escapeHtml(project.address || '')}" maxlength="240" placeholder="Địa chỉ chi tiết (xã/phường/huyện/quận…)">
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Khu công nghiệp</span>
+                        <span class="industrial-zone-autocomplete" data-industrial-zone-autocomplete>
+                            <input type="text" name="industrialPark" value="${escapeHtml(project.industrialPark || '')}" maxlength="240" autocomplete="off"
+                                data-industrial-zone-input data-industrial-zone-id="${escapeHtml(project.industrialZoneId || '')}"
+                                data-industrial-zone-name="${escapeHtml(project.industrialPark || '')}"
+                                aria-autocomplete="list" aria-controls="completedProjectEditIndustrialZoneResults"
+                                placeholder="${industrialParkPlaceholder}">
+                            <span class="industrial-zone-menu" id="completedProjectEditIndustrialZoneResults" role="listbox" hidden></span>
+                        </span>
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Quy mô</span>
+                        <input type="text" name="scaleDescription" value="${escapeHtml(formatSquareMetersInput(project.scaleDescription) || project.scaleDescription || '')}" maxlength="240" placeholder="Ví dụ: 15.000 m²">
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Tỉnh/thành <b aria-hidden="true">*</b></span>
+                        <select name="province" required>${renderProjectEditProvinceOptions(project.province || getProjectProvince(project))}</select>
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Nhóm dự án</span>
+                        <select name="scale">${renderProjectEditOptions([
+                            ['nhom-a', 'Dự án Nhóm A'],
+                            ['nhom-b', 'Dự án Nhóm B'],
+                            ['nhom-c', 'Dự án Nhóm C']
+                        ], project.scale || 'nhom-b')}</select>
+                    </label>
+                    <label class="project-edit-field">
+                        <span>Cấp công trình</span>
+                        <select name="constructionLevel">${renderProjectEditOptions([
+                            ['cap-i', 'Cấp công trình I'],
+                            ['cap-ii', 'Cấp công trình II'],
+                            ['cap-iii', 'Cấp công trình III'],
+                            ['cap-iv', 'Cấp công trình IV'],
+                            ['cap-v', 'Cấp công trình V']
+                        ], project.constructionLevel || 'cap-ii')}</select>
+                    </label>
+                    <label class="project-edit-field tracker-rendering-upload">
+                        <span>Thay đổi / Bổ sung ảnh logo</span>
+                        <span class="tracker-file-input-control">
+                            <input type="file" name="logo" accept="image/png,image/jpeg" aria-label="Chọn ảnh logo dự án" data-project-image-file-input onchange="syncProjectImageFileInputLabel(this)">
+                            <span class="tracker-file-input-surface" aria-hidden="true">
+                                <span class="tracker-file-input-button">${escapeHtml(projectWorkflowText('file.choose', 'Chọn tệp'))}</span>
+                                <span class="tracker-file-input-name">${escapeHtml(projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'))}</span>
+                            </span>
+                        </span>
+                        <small>${getProjectLogoUrl(project) ? 'Đã có logo (tệp mới sẽ thay thế); PNG/JPEG, tối đa 10 MB.' : 'PNG/JPEG, tối đa 10 MB.'}</small>
+                    </label>
+                    <label class="project-edit-field tracker-rendering-upload">
+                        <span>Bổ sung ảnh phối cảnh</span>
+                        <span class="tracker-file-input-control">
+                            <input type="file" name="renderings" accept="image/png,image/jpeg" multiple aria-label="Chọn ảnh phối cảnh dự án" data-project-image-file-input onchange="syncProjectImageFileInputLabel(this)">
+                            <span class="tracker-file-input-surface" aria-hidden="true">
+                                <span class="tracker-file-input-button">${escapeHtml(projectWorkflowText('file.chooseMultiple', 'Chọn các tệp'))}</span>
+                                <span class="tracker-file-input-name">${escapeHtml(projectWorkflowText('file.noneChosen', 'Chưa chọn tệp'))}</span>
+                            </span>
+                        </span>
+                        <small>${Array.isArray(project.renderings) ? project.renderings.length : 0} ảnh đã lưu; PNG/JPEG, tối đa 10 MB mỗi ảnh.</small>
+                    </label>
                 </div>
+                <div class="project-edit-error" data-completed-project-edit-error role="alert" hidden></div>
             </div>
-            <div class="tracker-completed-detail-grid">
-                <div class="tracker-completed-detail-item">
-                    <label>Mã dự án</label>
-                    <span><strong>${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</strong></span>
-                </div>
-                <div class="tracker-completed-detail-item">
-                    <label>Trạng thái</label>
-                    <span><span class="pwi-status-badge pwi-status-badge--completed">Đã thực hiện</span></span>
-                </div>
-                <div class="tracker-completed-detail-item tracker-completed-detail-item--full">
-                    <label>Chủ đầu tư</label>
-                    <span>${escapeHtml(getProjectOwner(project) || 'Chưa cập nhật')}</span>
-                </div>
-                <div class="tracker-completed-detail-item tracker-completed-detail-item--full">
-                    <label>Địa chỉ dự án</label>
-                    <span>${escapeHtml(project.address || 'Chưa cập nhật')}</span>
-                </div>
-                <div class="tracker-completed-detail-item">
-                    <label>Tỉnh / Thành phố</label>
-                    <span>${escapeHtml(getProjectProvince(project) || 'Chưa cập nhật')}</span>
-                </div>
-                <div class="tracker-completed-detail-item">
-                    <label>Khu công nghiệp</label>
-                    <span>${escapeHtml(project.industrialPark || 'Không thuộc KCN')}</span>
-                </div>
-                <div class="tracker-completed-detail-item">
-                    <label>Quy mô</label>
-                    <span>${escapeHtml(project.scaleDescription || 'Chưa cập nhật')}</span>
-                </div>
-                <div class="tracker-completed-detail-item">
-                    <label>Nhóm dự án</label>
-                    <span>${escapeHtml(scaleLabel)}</span>
-                </div>
-                <div class="tracker-completed-detail-item">
-                    <label>Cấp công trình</label>
-                    <span>${escapeHtml(levelLabel)}</span>
-                </div>
-            </div>
-            ${renderings.length ? `
-                <div class="tracker-completed-detail-item tracker-completed-detail-item--full" style="margin-top: var(--space-2);">
-                    <label>Ảnh phối cảnh (${renderings.length})</label>
-                    <div class="tracker-completed-detail-renderings">
-                        ${renderings.map(r => `<img class="tracker-completed-detail-rendering-img" src="${escapeHtml(r.downloadUrl || r.dataUrl || '')}" alt="${escapeHtml(r.name || 'Ảnh phối cảnh')}">`).join('')}
-                    </div>
-                </div>
-            ` : ''}
             <div class="tracker-completed-detail-actions">
-                ${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn btn-outline" onclick="closeCompletedProjectDetailDrawer(); updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, false)"><i class="fa-solid fa-box-open" aria-hidden="true"></i> Khôi phục dự án</button>` : ''}
-                ${canEditProjectInfo(project.id) ? `<button type="button" class="btn btn-outline" onclick="closeCompletedProjectDetailDrawer(); openProjectEditModal(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Sửa dự án</button>` : ''}
-                ${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn btn-outline tracker-danger-outline" onclick="closeCompletedProjectDetailDrawer(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-solid fa-trash" aria-hidden="true"></i> Xóa dự án</button>` : ''}
+                <div class="tracker-completed-detail-actions__left">
+                    ${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn btn-outline" onclick="closeCompletedProjectDetailDrawer(); updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, false)"><i class="fa-solid fa-box-open" aria-hidden="true"></i> Khôi phục dự án</button>` : ''}
+                    ${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn btn-outline tracker-danger-outline" onclick="closeCompletedProjectDetailDrawer(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-solid fa-trash" aria-hidden="true"></i> Xóa dự án</button>` : ''}
+                </div>
+                <div class="tracker-completed-detail-actions__right">
+                    <button type="button" class="btn btn-outline" onclick="closeCompletedProjectDetailDrawer()">Hủy</button>
+                    ${canEditProjectInfo(project.id) ? `<button type="submit" class="tracker-primary-btn project-edit-submit" style="margin-top: 0;"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu thay đổi</button>` : ''}
+                </div>
             </div>
-        </div>
-    </div>`;
+        </form>
+    `;
 }
 
 function openCompletedProjectDetailDrawer(projectId) {
@@ -4976,15 +5131,23 @@ function openCompletedProjectDetailDrawer(projectId) {
     const title = drawer.querySelector('#completedProjectDetailDrawerTitle');
     const body = drawer.querySelector('#completedProjectDetailDrawerBody');
     if (kicker) kicker.textContent = `Dự án đã thực hiện · ${project.code || `DA-${String(project.id).padStart(4, '0')}`}`;
-    if (title) title.textContent = project.name || 'Chi tiết dự án';
-    if (body) body.innerHTML = renderCompletedProjectDetailContent(project);
+    if (title) title.textContent = 'Chỉnh sửa thông tin dự án';
+    if (body) {
+        body.innerHTML = renderCompletedProjectDetailContent(project);
+        setupSquareMetersInputHandler(body.querySelector('input[name="scaleDescription"]'));
+        setupProjectIndustrialZoneAutocomplete(body, body.querySelector('select[name="province"]'));
+        body.querySelector('[data-completed-project-edit-form]')?.addEventListener('submit', event => {
+            event.preventDefault();
+            saveCompletedProjectEditDrawer(projectId);
+        });
+    }
 
     completedProjectDetailDrawerState.returnFocus = document.activeElement;
     drawer.hidden = false;
     drawer.dataset.state = 'open';
     drawer.setAttribute('aria-hidden', 'false');
     document.body.classList.add('tracker-completed-create-drawer-open');
-    drawer.querySelector('[data-completed-project-detail-close]')?.focus();
+    body?.querySelector('input[name="name"]')?.focus({ preventScroll: true });
 }
 
 window.openCompletedProjectDetailDrawer = openCompletedProjectDetailDrawer;

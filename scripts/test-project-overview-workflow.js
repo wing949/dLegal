@@ -326,7 +326,7 @@ function testContracts() {
     includes(tracker, 'Chỉnh sửa thông tin dự án', 'Hộp chỉnh sửa phải có tiêu đề rõ ràng');
     includes(tracker, 'Mã dự án đã tồn tại. Vui lòng nhập mã khác.', 'Cập nhật dự án phải chặn trùng mã dự án');
     includes(tracker, "location: industrialPark ? 'kcn' : 'non-kcn'", 'Cập nhật dự án phải đồng bộ phân loại vị trí');
-    includes(tracker, 'Ảnh đã có không bị thay thế', 'Cập nhật ảnh phải bảo toàn ảnh phối cảnh đã có');
+    includes(tracker, 'ảnh đã lưu; PNG/JPEG, tối đa 10 MB mỗi ảnh.', 'Cập nhật ảnh phải hiển thị số lượng ảnh đã lưu');
     includes(app, 'id="newProjLogo"', 'Khởi tạo dự án phải có ô đính kèm logo dự án');
     assert.match(
         app,
@@ -1013,7 +1013,8 @@ function createTrackerContext() {
         LEGAL_DOCS: [],
         escapeHtml(value) {
             return String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        }
+        },
+        VIETNAM_PROVINCES: ['Tỉnh Quảng Ngãi', 'Thành phố Đà Nẵng', 'Tỉnh Quảng Nam']
     });
     vm.runInContext(readUtf8('assets/js/schedule-engine.js'), context, { filename: 'schedule-engine.js' });
     vm.runInContext('globalThis.ProjectScheduleEngine = window.ProjectScheduleEngine;', context);
@@ -3824,7 +3825,7 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
         code: 'DA-ARCHIVED',
         name: 'Nhà máy đã thực hiện',
         investor: 'Chủ đầu tư kiểm thử',
-        scaleDescription: 'Nhà máy 12 ha',
+        scaleDescription: '120.000 m²',
         province: 'Tỉnh Quảng Ngãi',
         industrialPark: 'KCN VSIP Quảng Ngãi',
         lifecycleStatus: 'archived'
@@ -3871,12 +3872,12 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
         const archived = projects.find(item => item.id === 'archived-project-1');
         return renderCompletedProjectDetailContent(archived);
     })()`, context);
-    includes(detailDrawerHtml, 'Nhà máy 12 ha', 'Drawer chi tiết dự án phải hiển thị đầy đủ thông tin Quy mô.');
-    includes(detailDrawerHtml, 'Chủ đầu tư kiểm thử', 'Drawer chi tiết dự án phải hiển thị đầy đủ thông tin Chủ đầu tư.');
-    includes(detailDrawerHtml, 'Đã thực hiện', 'Drawer chi tiết dự án phải hiển thị trạng thái đã thực hiện.');
-    includes(detailDrawerHtml, 'Khôi phục dự án', 'Drawer chi tiết dự án phải có nút Khôi phục dự án.');
-    includes(detailDrawerHtml, 'Sửa dự án', 'Drawer chi tiết dự án phải có nút Sửa dự án.');
-    includes(detailDrawerHtml, 'Xóa dự án', 'Drawer chi tiết dự án phải có nút Xóa dự án.');
+    includes(detailDrawerHtml, 'data-completed-project-edit-form', 'Drawer phải chứa biểu mẫu chỉnh sửa thông tin dự án trực tiếp.');
+    includes(detailDrawerHtml, '120.000 m²', 'Drawer chỉnh sửa dự án phải pre-fill thông tin Quy mô.');
+    includes(detailDrawerHtml, 'Chủ đầu tư kiểm thử', 'Drawer chỉnh sửa dự án phải pre-fill thông tin Chủ đầu tư.');
+    includes(detailDrawerHtml, 'Khôi phục dự án', 'Drawer chỉnh sửa dự án phải có nút Khôi phục dự án.');
+    includes(detailDrawerHtml, 'Xóa dự án', 'Drawer chỉnh sửa dự án phải có nút Xóa dự án.');
+    includes(detailDrawerHtml, 'Lưu thay đổi', 'Drawer chỉnh sửa dự án phải có nút Lưu thay đổi.');
     for (const title of [
         'Giấy tờ pháp lý của Chủ đầu tư',
         'Quy hoạch dự án 1/500',
