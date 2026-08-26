@@ -1631,6 +1631,7 @@
         .tracker-completed-result-matrix td {
             min-width: 0;
             width: auto;
+            height: 1px;
             padding: var(--space-2);
             vertical-align: top;
             border-right: 1px solid var(--panel-border);
@@ -1766,10 +1767,12 @@
 
         .tracker-completed-result-cell {
             min-width: 0;
+            height: 100%;
             display: flex;
             flex-direction: column;
             gap: var(--space-1);
             overflow-wrap: anywhere;
+            box-sizing: border-box;
         }
 
         .tracker-completed-result-cell > * {
@@ -1824,7 +1827,7 @@
 
         .tracker-completed-result-action {
             align-self: flex-end;
-            margin-top: 2px;
+            margin-top: auto;
             width: 28px;
             height: 28px;
             min-width: 28px;
@@ -7757,14 +7760,14 @@
     display: flex;
     flex-direction: column;
     width: 100%;
-    gap: 2px;
-    padding: 2px 0;
+    gap: 0;
+    padding: 0;
 }
 
 .tracker-completed-iteration-entry + .tracker-completed-iteration-entry {
     border-top: 1px dashed var(--panel-border);
-    margin-top: 4px;
-    padding-top: 4px;
+    margin-top: 6px;
+    padding-top: 6px;
 }
 
 .tracker-completed-embed-label {
