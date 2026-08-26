@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const { INTERNAL_TEMPLATE_FILES, INTERNAL_TEMPLATE_STAGE_ORDER } = require("../assets/js/internal-data.js");
@@ -90,7 +91,23 @@ assert.deepEqual(
   "Danh mục phải tạo đúng một liên kết tải cho từng tệp DOCX nguồn."
 );
 
+assert.equal(
+  INTERNAL_TEMPLATE_FILES.length,
+  18,
+  "Thư viện phải giữ đủ 18 biểu mẫu chuẩn để kiểm tra parity xem/tải."
+);
+
 INTERNAL_TEMPLATE_FILES.forEach((template, index) => {
+  const sourceHash = crypto
+    .createHash("sha256")
+    .update(fs.readFileSync(template.path))
+    .digest("hex");
+  assert.equal(
+    template.contentVersion,
+    sourceHash,
+    `${template.code}: phiên bản nội dung phải là SHA-256 của đúng tệp DOCX nguồn.`
+  );
+
   context.openInternalTemplate(index);
   const frameHtml = elements.viewerFrameWrap.innerHTML;
   const sourceMatch = frameHtml.match(/<iframe[^>]+src="([^"]+)"/);
@@ -99,10 +116,14 @@ INTERNAL_TEMPLATE_FILES.forEach((template, index) => {
   const viewerUrl = new URL(sourceMatch[1]);
   assert.equal(viewerUrl.origin, "https://view.officeapps.live.com");
   assert.equal(viewerUrl.pathname, "/op/embed.aspx");
+  const officeSourceUrl = new URL(viewerUrl.searchParams.get("src"));
+  const expectedDownloadUrl = new URL(template.path, "https://legal.dacvn.top/");
+  assert.equal(officeSourceUrl.origin, expectedDownloadUrl.origin);
+  assert.equal(officeSourceUrl.pathname, expectedDownloadUrl.pathname);
   assert.equal(
-    viewerUrl.searchParams.get("src"),
-    new URL(template.path, "https://legal.dacvn.top/").href,
-    `${template.code}: bản xem online và bản tải xuống phải dùng cùng một tệp DOCX.`
+    officeSourceUrl.searchParams.get("v"),
+    sourceHash,
+    `${template.code}: URL xem phải mang SHA-256 để Office Viewer không dùng bản cache cũ.`
   );
 
   const modalDownloadMatch = elements.viewerHeaderActions.innerHTML.match(/href="([^"]+)" download/);
