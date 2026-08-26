@@ -7644,6 +7644,127 @@
 .project-acceptance-result-remove-file { width: var(--control-height-md); height: var(--control-height-md); color: var(--danger-color, #dc2626); }
 .project-acceptance-result-dialog #projectAcceptanceResultCurrentFiles { min-height: var(--font-size-sm); font-size: var(--font-size-sm); line-height: var(--line-height-body); }
 .project-acceptance-result-dialog .comment-modal-actions { padding: var(--space-3) var(--space-5) var(--space-4); }
+
+/* Thanh chuyển đổi đợt kết quả (CP lần đầu / Điều chỉnh lần N) trong modal Cập nhật kết quả */
+.project-acceptance-iteration-tabs-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-5);
+    background: var(--surface-bg-subtle, var(--panel-bg));
+    border-bottom: 1px solid var(--panel-border);
+    flex-wrap: wrap;
+}
+
+.project-acceptance-iteration-tabs {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.project-acceptance-iteration-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background: var(--panel-bg);
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    line-height: var(--line-height-tight);
+    min-height: 32px;
+    box-sizing: border-box;
+}
+
+.project-acceptance-iteration-tab:hover {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+}
+
+.project-acceptance-iteration-tab.active {
+    border-color: var(--accent-blue);
+    background: color-mix(in srgb, var(--accent-blue) 12%, var(--panel-bg));
+    color: var(--accent-blue);
+    font-weight: var(--font-weight-semibold);
+}
+
+.project-acceptance-iteration-tab.has-result i.fa-circle-check {
+    color: #16a34a;
+    font-size: 11px;
+}
+
+.project-acceptance-iteration-tab .project-acceptance-delete-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    margin-left: 2px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 11px;
+    border-radius: 3px;
+}
+
+.project-acceptance-iteration-tab .project-acceptance-delete-tab-btn:hover {
+    color: var(--danger-color, #dc2626);
+    background: color-mix(in srgb, var(--danger-color, #dc2626) 12%, transparent);
+}
+
+.project-acceptance-add-iteration-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 12px;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    min-height: 32px;
+    border: 1px dashed var(--accent-blue);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--accent-blue);
+    cursor: pointer;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+.project-acceptance-add-iteration-btn:hover {
+    background: color-mix(in srgb, var(--accent-blue) 10%, transparent);
+}
+
+/* Hiển thị đa đợt kết quả trong ô ma trận Dự án đã thực hiện */
+.tracker-completed-iteration-entry {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 0;
+}
+
+.tracker-completed-iteration-entry + .tracker-completed-iteration-entry {
+    border-top: 1px dashed var(--panel-border);
+    margin-top: 4px;
+    padding-top: 6px;
+}
+
+.tracker-completed-iteration-badge {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--accent-blue) 12%, var(--panel-bg));
+    color: var(--accent-blue);
+    font-size: 11px;
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.2;
+    margin-bottom: 2px;
+}
 @media (max-width: 760px) {
     .project-detail-information-tabs { overflow-x: auto; padding: 0 8px; }
     .project-detail-information-tab { flex: 0 0 auto; min-height: 44px; }
