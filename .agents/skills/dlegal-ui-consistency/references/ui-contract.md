@@ -44,6 +44,7 @@ Chỉ dùng weight 400/500/600/700 qua token. Không đặt `font-size` trực t
   - Chuẩn form/modal/drawer: BẮT BUỘC dùng `--control-height-md` (38px) với `box-sizing: border-box;`. Mọi input, select, button, link button, upload button trên cùng hàng phải có cùng chiều cao 38px chính xác.
   - Compact/Table toolbar: `--control-height-sm` (32px).
   - Mobile/Touch: `--control-height-touch` (44px).
+- **Viền Focus Ô Nhập Liệu (Single Sharp Focus Ring)**: Mọi ô input, select, textarea khi `:focus`/`:focus-visible` BẮT BUỘC chỉ hiển thị 1 viền xanh duy nhất, sắc nét, đồng bộ (`outline: 2px solid transparent; outline-offset: 0; border-color: var(--accent-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);`). Tuyệt đối không để xảy ra hiện tượng 2 viền (chồng chéo giữa browser native focus outline và custom box-shadow).
 - **Dải tiêu đề phân vùng (Section Header Strips)**: Tiêu đề phân vùng có line trên & line dưới phải dùng wrapper `.section-header` với `border-top: 1px solid var(--panel-border); border-bottom: 1px solid var(--panel-border); padding: 6px 0; margin: 2px 0;`. Không đặt các thẻ `<hr>` và `<h4>` trực tiếp thành 3 node riêng trong CSS Grid/Flex.
 - **Nút hành động con**: Các nút thêm mục (+ Thêm tài liệu, + Thêm liên hệ, + Thêm hồ sơ) BẮT BUỘC dùng chung style `.btn.btn-outline` (`color-mix` xanh 10%, padding `6px 14px`).
 - **Thẻ liên quan / List Items**: Dùng `min-height: 48px`, padding `8px 12px`, `border: 1px solid var(--panel-border)`, `border-radius: var(--radius-control)`, icon cố định `flex: 0 0 auto`.

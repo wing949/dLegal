@@ -25,12 +25,13 @@ Mọi thay đổi HTML, CSS, giao diện sinh từ JavaScript, responsive, bản
 - Khi người dùng yêu cầu sửa giao diện Desktop, chỉ sửa riêng giao diện Desktop, tuyệt đối không làm ảnh hưởng hoặc thay đổi giao diện Mobile; ngược lại, khi yêu cầu sửa giao diện Mobile, chỉ sửa giao diện Mobile, tuyệt đối không làm ảnh hưởng hoặc thay đổi giao diện Desktop.
 - Dùng token trong `assets/css/00-design-tokens.css`; không tạo cỡ chữ, độ đậm hoặc bán kính tùy ý.
 - **Đồng bộ Form Controls & Buttons trên cùng hàng**: BẮT BUỘC cùng chiều cao `--control-height-md: 38px` (compact: `32px`, touch: `44px`) với `box-sizing: border-box;`.
+- **Viền Focus Ô Nhập Liệu (Single Sharp Focus Ring)**: Mọi ô input, select, textarea khi `:focus`/`:focus-visible` BẮT BUỘC chỉ hiển thị 1 viền xanh duy nhất, sắc nét, đồng bộ (`outline: 2px solid transparent; outline-offset: 0; border-color: var(--accent-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);`). Tuyệt đối không để xảy ra hiện tượng 2 viền (chồng chéo giữa browser native focus outline và custom box-shadow).
 - **Dải tiêu đề phân vùng (Section Header Strips)**: BẮT BUỘC gom vào `.section-header` với `border-top`, `border-bottom: 1px solid var(--panel-border)`, `padding: 6px 0; margin: 2px 0;`. Không để `<hr>` và `<h4>` tách rời trong CSS Grid/Flex.
 - **Nút hành động con**: Nút thêm mục (+ Thêm tài liệu, + Thêm liên hệ, + Thêm hồ sơ) BẮT BUỘC dùng chung kiểu `.btn.btn-outline` (`color-mix` xanh 10%, padding `6px 14px`).
 - **Nhịp dọc Form**: `8px` giữa các control/item con, `12px` giữa các form-group, `16px` giữa các section lớn.
 - `assets/css/60-mobile.css` chỉ thay đổi bố cục responsive, không thay đổi typography.
 - Sửa tại stylesheet sở hữu thành phần; không thêm override rộng ở cuối file nếu chưa xác định nguyên nhân cascade.
-- Không dùng `transition: all`, không tắt focus outline và không dùng `!important` cho typography.
+- Không dùng `transition: all` và không dùng `!important` cho typography.
 - Trước khi kết luận, kiểm tra ít nhất desktop 1920/1366 px và mobile 390/360 px khi thay đổi có liên quan.
 - Chạy `npm run test:ui-design` cho mọi thay đổi UI.
 - Tuân thủ quy tắc component dùng chung tại `.agents/rules/ui-consistency-rules.md`.

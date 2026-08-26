@@ -21,6 +21,7 @@ description: Giữ giao diện DLegal đồng bộ, ổn định và có thể k
 
 - Dùng token hiện có trước khi tạo token mới.
 - **Form Controls & Buttons trên cùng hàng**: Luôn đồng bộ chiều cao (`height: var(--control-height-md): 38px`, `box-sizing: border-box`).
+- **Viền Focus Ô Nhập Liệu (Single Sharp Focus Ring)**: Mọi ô input, select, textarea khi `:focus`/`:focus-visible` BẮT BUỘC chỉ hiển thị 1 viền xanh duy nhất, sắc nét (`outline: 2px solid transparent; outline-offset: 0; border-color: var(--accent-blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);`). Tuyệt đối không để trùng 2 lớp viền.
 - **Dải tiêu đề phân vùng (Section Headers)**: Gom vào `.section-header` với `border-top` và `border-bottom`, padding `6px 0`; không để `<hr>` và `<h4>` tách rời trong CSS Grid/Flex.
 - **Nút hành động con**: Luôn dùng style `.btn.btn-outline` (`color-mix` xanh 10%, bo góc `--radius-control`, padding `6px 14px`).
 - **Nhịp dọc Form (Vertical Rhythm)**: `8px` giữa các control/item con, `12px` giữa các group, `16px` giữa các section lớn.
