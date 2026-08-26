@@ -3,13 +3,16 @@
 - Cập nhật: 26/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
-- Chuẩn hóa đồng bộ giao diện **Kết quả thủ tục** (Chi tiết dự án) & **Dự án đã thực hiện** (`tracker.js`, `10-tracker.css`):
-  1. Trong cả 2 phân hệ (tab "Kết quả thủ tục" trong Chi tiết dự án và ma trận "Dự án đã thực hiện"), 11 thủ tục pháp lý áp dụng chung quy cách hiển thị nhãn embed gọn gàng và tinh tế:
-     - Khi có **1 Giấy phép/Kết quả**: Nhãn embed `CP lần đầu` (hoặc tên đợt tương ứng) hiển thị nguyên ô/hàng, nhúng trực tiếp Link SharePoint (mở tab mới an toàn) hoặc Tệp đính kèm (tải trực tiếp) dạng chip bấm được, kèm số hiệu văn bản và tệp phụ nếu có.
-     - Khi có **từ 2 Giấy phép/Kết quả trở lên** (thủ tục có đợt điều chỉnh): Tự động chia ô/hàng thành các hàng con tương ứng (`.tracker-completed-iteration-entry` phân cách bởi đường kẻ nét đứt), mỗi hàng mang 1 nhãn embed độc lập (`CP lần đầu`, `Điều chỉnh 1`, `Điều chỉnh 2`...) kèm link/tệp riêng biệt.
-     - Khi **chưa có kết quả**: Hiển thị ghi chú "Chưa có kết quả" sạch sẽ, không còn nhãn đợt thừa hay phụ đề lặp lại.
-  2. Cột "Thủ tục" trong tab Kết quả thủ tục (Chi tiết dự án) chỉ giữ lại tiêu đề thủ tục duy nhất, loại bỏ chữ phụ "CP lần đầu" để không bị lặp với nhãn embed bên cột Kết quả.
-  3. Đồng bộ hoàn chỉnh chức năng nạp acceptanceResults từ Firestore cả ở chế độ lưu trữ lẫn chi tiết dự án, đảm bảo hiển thị tức thì khi chuyển đổi trạng thái hoặc chỉnh sửa đợt điều chỉnh.
+- Chuẩn hóa đồng bộ giao diện **Kết quả thủ tục** (Chi tiết dự án) & **Dự án đã thực hiện** (`tracker.js`, `10-tracker.css`, `functions/src/project-acceptance-results.js`):
+  1. Trong cả 2 phân hệ (tab "Kết quả thủ tục" trong Chi tiết dự án và ma trận "Dự án đã thực hiện"), 11 thủ tục pháp lý áp dụng chung quy cách hiển thị thẻ chip embed gọn gàng và tinh tế:
+     - Thẻ chip kết quả (`.tracker-completed-embed-label`) được thiết kế chiếm trọn chiều rộng ô (`width: 100%`, `display: flex`, căn giữa), bo viền góc nhẹ theo token hệ thống (`--radius-control: 5px`), có border và box-shadow nhẹ nhàng, trang nhã.
+     - Khi có **1 Giấy phép/Kết quả**: Thể hiện embed nguyên ô dưới dạng chip `CP lần đầu` (hoặc tên đợt tương ứng), nhúng trực tiếp Link SharePoint (icon Microsoft) hoặc Tệp đính kèm (icon đính kèm) để mở/tải tức thì. Loại bỏ các dòng text phụ bên dưới; số hiệu và trích yếu được đưa vào `title` tooltip của chip để hiển thị đầy đủ khi hover.
+     - Khi có **từ 2 Giấy phép/Kết quả trở lên** (thủ tục có đợt điều chỉnh): Tự động chia ô thành 2..n hàng con tương ứng (`.tracker-completed-iteration-entry` phân cách bởi đường kẻ nét đứt), mỗi hàng là 1 thẻ chip embed full-width (`CP lần đầu`, `Điều chỉnh 1`, `Điều chỉnh 2`...) độc lập.
+     - Khi **chưa có kết quả**: Hiển thị ghi chú "Chưa có kết quả" sạch sẽ.
+  2. Sửa lỗi thêm/lưu đợt điều chỉnh trong popup Cập nhật kết quả:
+     - Backend `project-acceptance-results.js` trong hàm `projectHasProcedureResultSlot` đã chấp nhận các đợt điều chỉnh hợp lệ (`amendment_1`, `amendment_2`...) cho các thủ tục thuộc dự án mà không bị từ chối trước khi đồng bộ state.
+     - Client `tracker.js` đảm bảo `await window.flushDLegalProjectChanges()` trước khi gửi mutation lên Cloud Store.
+  3. Cột "Thủ tục" trong tab Kết quả thủ tục (Chi tiết dự án) chỉ giữ lại tiêu đề thủ tục duy nhất, loại bỏ chữ phụ "CP lần đầu".
 - Sửa triệt để luồng **+ Thêm dự án** và lỗi render loop trong **Dự án đã thực hiện** (`tracker.js`, `firebase-sync.js`, `test-project-overview-workflow.js`, `test-firebase-project-sync.js`):
   1. Loại bỏ hoàn toàn vòng lặp re-render bất đồng bộ: `ensureTrackerCompletedProjectResults` nay ghi nhận trạng thái `error` gắn với `sourceSignature`, không gọi re-fetch lặp vô tận khi gặp lỗi dữ liệu; chỉ kích hoạt lại khi người dùng bấm "Thử lại" hoặc `sourceSignature` thay đổi.
   2. Bọc try/catch an toàn trong `loadProjectResultDocuments` và `loadProjectWorkItemActivityEvents` khi đọc Firestore trực tiếp; dự án đã lưu trữ (không có marker hoạt động) trả mảng rỗng `[]` thay vì văng exception quyền làm sập promise chain, cho phép kết quả nghiệm thu/thủ tục từ Auth RPC được nạp và hiển thị trơn tru.

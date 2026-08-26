@@ -109,7 +109,7 @@ function projectHasProcedureResultSlot(project, itemId) {
     ? project.workflowStepIds
     : DEFAULT_PROJECT_WORKFLOW_STEP_IDS;
   if (!workflowStepIds.some(value => Number(value) === parsed.stepId)) return false;
-  if (parsed.iterationId === "initial") return true;
+  if (parsed.iterationId === "initial" || /^amendment_[1-9][0-9]{0,5}$/.test(parsed.iterationId)) return true;
   const iterations = Array.isArray(project[`step_${parsed.stepId}_iterations`])
     ? project[`step_${parsed.stepId}_iterations`]
     : [];

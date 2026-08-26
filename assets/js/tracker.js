@@ -2285,51 +2285,34 @@ function renderTrackerCompletedEmbedLink(doc, itemId, projectId, source = null, 
     const sharePointUrls = Array.isArray(doc.sharePointUrls) && doc.sharePointUrls.length
         ? doc.sharePointUrls
         : (doc.sharePointUrl ? [doc.sharePointUrl] : []);
+    const tooltipParts = [
+        label,
+        doc.number ? `Số: ${doc.number}` : '',
+        doc.subject ? doc.subject : ''
+    ].filter(Boolean);
+    const tooltipText = tooltipParts.join(' · ');
+
     if (sharePointUrls.length > 0) {
         let normalizedUrl = '';
         try { normalizedUrl = normalizeProjectWorkItemSharePointUrl(sharePointUrls[0]); } catch {}
         if (normalizedUrl) {
-            const linkTitle = doc.subject ? `${doc.subject} · Mở trên SharePoint` : `${label} · Mở trên SharePoint`;
-            return `<a class="tracker-completed-embed-label is-link" href="${escapeHtml(normalizedUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(linkTitle)}" aria-label="${escapeHtml(label)}: Mở trên SharePoint"><i class="fa-brands fa-microsoft" aria-hidden="true"></i> ${escapeHtml(label)}</a>`;
+            const linkTitle = tooltipText ? `${tooltipText} · Mở trên SharePoint` : `${label} · Mở trên SharePoint`;
+            return `<a class="tracker-completed-embed-label is-link" href="${escapeHtml(normalizedUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(linkTitle)}" aria-label="${escapeHtml(label)}: Mở trên SharePoint"><i class="fa-brands fa-microsoft" aria-hidden="true"></i><span>${escapeHtml(label)}</span></a>`;
         }
     }
     const files = Array.isArray(doc.files) && doc.files.length ? doc.files : [];
     if (files.length > 0) {
+        const fileTitle = tooltipText ? `${tooltipText} · ${files[0].name || 'Tải tệp'}` : `${label} · ${files[0].name || 'Tải tệp'}`;
         if (source?.record?.id) {
-            return `<button type="button" class="tracker-completed-embed-label is-link" title="${escapeHtml(files[0].name || doc.subject || label)}" onclick="downloadProjectWorkItemFile(this)" data-work-item-id="${escapeHtml(source.record.id)}" data-record-type="document" data-record-id="${escapeHtml(doc.id || '')}" data-file-id="${escapeHtml(files[0].id)}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> ${escapeHtml(label)}</button>`;
+            return `<button type="button" class="tracker-completed-embed-label is-link" title="${escapeHtml(fileTitle)}" aria-label="${escapeHtml(label)}: ${escapeHtml(files[0].name || 'Tải tệp')}" onclick="downloadProjectWorkItemFile(this)" data-work-item-id="${escapeHtml(source.record.id)}" data-record-type="document" data-record-id="${escapeHtml(doc.id || '')}" data-file-id="${escapeHtml(files[0].id)}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i><span>${escapeHtml(label)}</span></button>`;
         }
-        return `<button type="button" class="tracker-completed-embed-label is-link" title="${escapeHtml(files[0].name || doc.subject || label)}" onclick="downloadProjectAcceptanceResultFile(this)" data-project-id="${escapeHtml(projectId)}" data-acceptance-item-id="${escapeHtml(itemId)}" data-file-id="${escapeHtml(files[0].id)}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> ${escapeHtml(label)}</button>`;
+        return `<button type="button" class="tracker-completed-embed-label is-link" title="${escapeHtml(fileTitle)}" aria-label="${escapeHtml(label)}: ${escapeHtml(files[0].name || 'Tải tệp')}" onclick="downloadProjectAcceptanceResultFile(this)" data-project-id="${escapeHtml(projectId)}" data-acceptance-item-id="${escapeHtml(itemId)}" data-file-id="${escapeHtml(files[0].id)}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i><span>${escapeHtml(label)}</span></button>`;
     }
-    return `<span class="tracker-completed-embed-label">${escapeHtml(label)}</span>`;
+    return `<span class="tracker-completed-embed-label" title="${escapeHtml(tooltipText)}"><span>${escapeHtml(label)}</span></span>`;
 }
 
-function renderTrackerCompletedEmbedDetail(doc, itemId, projectId, source = null) {
-    const parts = [];
-    if (doc.number) parts.push(`<strong class="tracker-completed-embed-number">${escapeHtml(doc.number)}</strong>`);
-    if (doc.subject) parts.push(`<span class="tracker-completed-embed-subject">${escapeHtml(doc.subject)}</span>`);
-    const sharePointUrls = Array.isArray(doc.sharePointUrls) && doc.sharePointUrls.length
-        ? doc.sharePointUrls
-        : (doc.sharePointUrl ? [doc.sharePointUrl] : []);
-    if (sharePointUrls.length > 1) {
-        parts.push(...sharePointUrls.slice(1).map(url => {
-            let normalized = '';
-            try { normalized = normalizeProjectWorkItemSharePointUrl(url); } catch {}
-            if (!normalized) return '';
-            const hostname = new URL(normalized).hostname;
-            return `<a class="tracker-completed-embed-extra-link" href="${escapeHtml(normalized)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(hostname)}"><i class="fa-brands fa-microsoft" aria-hidden="true"></i> Mở trên SharePoint (<small>${escapeHtml(hostname)}</small>)</a>`;
-        }).filter(Boolean));
-    }
-    const files = Array.isArray(doc.files) && doc.files.length ? doc.files : [];
-    const startIdx = (sharePointUrls.length === 0 && files.length > 0) ? 1 : 0;
-    if (files.length > startIdx) {
-        parts.push(...files.slice(startIdx).map(file => {
-            if (source?.record?.id) {
-                return `<button type="button" class="tracker-completed-embed-extra-link" onclick="downloadProjectWorkItemFile(this)" data-work-item-id="${escapeHtml(source.record.id)}" data-record-type="document" data-record-id="${escapeHtml(doc.id || '')}" data-file-id="${escapeHtml(file.id)}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> ${escapeHtml(file.name || 'Tệp đính kèm')}</button>`;
-            }
-            return `<button type="button" class="tracker-completed-embed-extra-link" onclick="downloadProjectAcceptanceResultFile(this)" data-project-id="${escapeHtml(projectId)}" data-acceptance-item-id="${escapeHtml(itemId)}" data-file-id="${escapeHtml(file.id)}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> ${escapeHtml(file.name || 'Tệp đính kèm')}</button>`;
-        }));
-    }
-    return parts.length ? `<div class="tracker-completed-embed-details">${parts.join('')}</div>` : '';
+function renderTrackerCompletedEmbedDetail() {
+    return '';
 }
 
 function renderProjectResultPortfolioRow(row, index) {
@@ -2373,7 +2356,7 @@ function renderProjectResultPortfolio(project, state = {}) {
                 resultHtml = entriesWithResult.map(r => {
                     const doc = r.group.result?.document || {};
                     const firstLink = renderTrackerCompletedEmbedLink(doc, r.resultItemId, project?.id, r.source, r.group?.iterationId, Boolean(r.group?.isArchivedIteration));
-                    return `<div class="tracker-completed-iteration-entry">${firstLink || `<span class="tracker-completed-embed-label">${escapeHtml(getProcedureIterationLabel(r.group?.iterationId))}</span>`}${renderTrackerCompletedEmbedDetail(doc, r.resultItemId, project?.id, r.source)}</div>`;
+                    return `<div class="tracker-completed-iteration-entry">${firstLink}</div>`;
                 }).join('');
                 const lastItemId = entriesWithResult[entriesWithResult.length - 1].resultItemId;
                 directAction = canManageProjectResults(project?.id)
@@ -2381,7 +2364,7 @@ function renderProjectResultPortfolio(project, state = {}) {
                     : '';
                 const availableSourceEntry = entriesWithResult.find(r => r.source?.isAvailable);
                 if (availableSourceEntry) {
-                    sourceAction = `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectResultSource(${getInlineJavaScriptLiteral(availableSourceEntry.source.record.projectId)}, ${getInlineJavaScriptLiteral(availableSourceEntry.source.record.id)}, ${getInlineJavaScriptLiteral(availableSourceEntry.group.result?.document?.id || '')})"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.openSource', 'Mở đầu việc'))}</button>`;
+                    sourceAction = `<button type="button" class="action-btn-custom project-result-source-button" onclick="openProjectResultSource(${getInlineJavaScriptLiteral(availableSourceEntry.source.record.projectId)}, ${getInlineJavaScriptLiteral(availableSourceEntry.source.record.id)}, ${getInlineJavaScriptLiteral(availableSourceEntry.group.result?.document?.id || '')})"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${escapeHtml(projectWorkflowText('projectWorkflow.result.openSource', 'Mở đầu việc'))}</button>`
                 }
             } else {
                 const activeIter = getStepActiveIteration(project, col.stepId) || 'initial';
@@ -2397,7 +2380,7 @@ function renderProjectResultPortfolio(project, state = {}) {
             if (entry) {
                 hasResult = true;
                 resultCount += 1;
-                resultHtml = `<div class="tracker-completed-iteration-entry">${renderTrackerCompletedEmbedLink(entry.document, col.itemId, project?.id) || `<span class="tracker-completed-embed-label">${escapeHtml(col.title)}</span>`}${renderTrackerCompletedEmbedDetail(entry.document, col.itemId, project?.id)}</div>`;
+                resultHtml = `<div class="tracker-completed-iteration-entry">${renderTrackerCompletedEmbedLink(entry.document, col.itemId, project?.id) || `<span class="tracker-completed-embed-label"><span>${escapeHtml(col.title)}</span></span>`}</div>`;
             } else {
                 resultHtml = `<span class="project-result-empty-note"><strong>${escapeHtml(projectWorkflowText('projectWorkflow.result.noResult', 'Chưa có kết quả'))}</strong><small>${escapeHtml(projectWorkflowText('projectWorkflow.result.noResultDescription', 'Chưa có hồ sơ Kết quả được xác nhận cho đầu mục này.'))}</small></span>`;
             }
@@ -2840,7 +2823,7 @@ function switchProjectAcceptanceResultIteration(projectId, stepId, iterationId) 
     openProjectAcceptanceResultDialog(projectId, itemId);
 }
 
-function handleAddProjectAcceptanceResultAmendment() {
+async function handleAddProjectAcceptanceResultAmendment() {
     const modal = document.getElementById('projectAcceptanceResultModal');
     if (!modal) return;
     const projectId = String(modal.querySelector('#projectAcceptanceResultProjectId')?.value || '');
@@ -2859,7 +2842,11 @@ function handleAddProjectAcceptanceResultAmendment() {
     project[`step_${parsed.stepId}_active_iteration`] = newIterId;
     saveProjectsState();
     if (typeof window.flushDLegalProjectChanges === 'function') {
-        void window.flushDLegalProjectChanges();
+        try {
+            await window.flushDLegalProjectChanges();
+        } catch (err) {
+            console.warn('Không thể flush project changes khi thêm đợt điều chỉnh:', err);
+        }
     }
     const newItemId = getProjectProcedureResultItemId(parsed.stepId, newIterId);
     openProjectAcceptanceResultDialog(project.id, newItemId);
@@ -2996,6 +2983,13 @@ async function submitProjectAcceptanceResultForm() {
     }
     submit.disabled = true;
     try {
+        if (typeof window.flushDLegalProjectChanges === 'function') {
+            try {
+                await window.flushDLegalProjectChanges();
+            } catch (err) {
+                console.warn('Flush project changes trước khi lưu kết quả:', err);
+            }
+        }
         const uploadedFiles = selectedFiles.length
             ? await Promise.all(selectedFiles.map(file => upload({ projectId, itemId, file })))
             : uploadedDraftFiles;
@@ -4992,7 +4986,7 @@ function renderTrackerCompletedResultCell(project, column) {
         const row = rows.find(r => r.type === 'acceptance' && r.resultItemId === column.itemId) || null;
         const entry = row?.group?.result || null;
         const resultContent = entry
-            ? renderProjectResultCell(entry, row?.source)
+            ? `<div class="tracker-completed-iteration-entry">${renderTrackerCompletedEmbedLink(entry.document, column.itemId, project.id) || `<span class="tracker-completed-embed-label"><span>${escapeHtml(column.title)}</span></span>`}</div>`
             : `<span class="project-result-empty-note"><strong>Chưa có kết quả</strong><small>Thêm Link SharePoint hoặc tải tệp.</small></span>`;
         return `<div class="tracker-completed-result-cell">${resultContent}${canManageProjectResults(project.id) ? `<button type="button" class="btn-icon tracker-completed-result-action" aria-label="Cập nhật ${escapeHtml(column.title)} của ${escapeHtml(project.name || project.code || 'dự án')}" title="Cập nhật kết quả" onclick="openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(project.id)}, ${getInlineJavaScriptLiteral(column.itemId)})"><i class="fa-solid ${entry ? 'fa-pen' : 'fa-plus'}" aria-hidden="true"></i></button>` : ''}</div>`;
     }
@@ -5003,9 +4997,8 @@ function renderTrackerCompletedResultCell(project, column) {
     if (entriesWithResult.length > 0) {
         const resultContent = entriesWithResult.map(r => {
             const doc = r.group.result?.document || {};
-            const label = getProcedureIterationLabel(r.group?.iterationId);
-            const firstLink = renderTrackerCompletedEmbedLink(doc, r.resultItemId, project.id);
-            return `<div class="tracker-completed-iteration-entry">${firstLink || `<span class="tracker-completed-embed-label">${escapeHtml(label)}</span>`}${renderTrackerCompletedEmbedDetail(doc, r.resultItemId, project.id)}</div>`;
+            const firstLink = renderTrackerCompletedEmbedLink(doc, r.resultItemId, project.id, null, r.group?.iterationId, Boolean(r.group?.isArchivedIteration));
+            return `<div class="tracker-completed-iteration-entry">${firstLink}</div>`;
         }).join('');
         const lastItemId = entriesWithResult[entriesWithResult.length - 1].resultItemId;
         return `<div class="tracker-completed-result-cell">${resultContent}${canManageProjectResults(project.id) ? `<button type="button" class="btn-icon tracker-completed-result-action" aria-label="Cập nhật ${escapeHtml(column.title)} của ${escapeHtml(project.name || project.code || 'dự án')}" title="Cập nhật kết quả" onclick="openProjectAcceptanceResultDialog(${getInlineJavaScriptLiteral(project.id)}, ${getInlineJavaScriptLiteral(lastItemId)})"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>` : ''}</div>`;
