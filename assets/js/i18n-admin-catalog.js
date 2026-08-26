@@ -100,13 +100,16 @@
         ['admin.schedule.reauthLabel', 'Xác thực lại để tiếp tục lưu mẫu', 'Re-authenticate to continue saving', '重新验证以继续保存'],
         ['admin.schedule.reauthPasswordPlaceholder', 'Mật khẩu hiện tại', 'Current password', '当前密码'],
         ['admin.schedule.reauthSubmit', 'Xác thực và lưu', 'Authenticate and save', '验证并保存'],
+        ['admin.schedule.reauthDeleteLabel', 'Xác thực lại để tiếp tục xóa mẫu', 'Re-authenticate to continue deleting', '重新验证以继续删除'],
+        ['admin.schedule.reauthDeleteSubmit', 'Xác thực và xóa', 'Authenticate and delete', '验证并删除'],
+        ['admin.schedule.reauthDeleteRequired', 'Phiên xác thực quản trị đã hết hạn. Vui lòng nhập mật khẩu để tiếp tục xóa mẫu.', 'Your administration authentication has expired. Enter your password to continue deleting the template.', '管理验证已过期。请输入密码以继续删除模板。'],
         ['admin.schedule.reauthBusy', 'Đang xác thực…', 'Authenticating…', '正在验证…'],
         ['admin.schedule.reauthRequired', 'Phiên xác thực quản trị đã hết hạn. Vui lòng nhập mật khẩu để tiếp tục lưu mẫu.', 'Your administration authentication has expired. Enter your password to continue saving the template.', '管理验证已过期。请输入密码以继续保存模板。'],
         ['admin.schedule.engineUnavailable', 'Bộ máy Gantt chưa sẵn sàng.', 'The Gantt engine is not ready.', '甘特图引擎尚未就绪。'],
         ['admin.schedule.savedToast', 'Đã lưu Mẫu tiến độ R{revision}. Dự án đã có không bị thay đổi.', 'Schedule template R{revision} was saved. Existing projects were not changed.', '已保存进度模板 R{revision}。现有项目未被更改。'],
         ['admin.schedule.appliedToast', 'Đã áp dụng Mẫu Tiến độ R{revision} vào lịch hiện tại. Chưa tạo mẫu mới.', 'Schedule template R{revision} was applied to the current schedule. No new template was created.', '已将进度模板 R{revision} 应用于当前进度，尚未创建新模板。'],
-        ['admin.schedule.deleteConfirm', 'Xóa Mẫu Tiến độ cũ này? Dự án đã tạo không bị ảnh hưởng.', 'Delete this old schedule template? Existing projects will not be affected.', '删除此旧进度模板？现有项目不会受到影响。'],
-        ['admin.schedule.deletedToast', 'Đã xóa Mẫu Tiến độ cũ.', 'The old schedule template was deleted.', '旧进度模板已删除。'],
+        ['admin.schedule.deleteConfirm', 'Xóa Mẫu Tiến độ R{revision}? Dự án đã tạo không bị ảnh hưởng.', 'Delete schedule template R{revision}? Existing projects will not be affected.', '删除进度模板 R{revision}？现有项目不会受到影响。'],
+        ['admin.schedule.deletedToast', 'Đã xóa Mẫu Tiến độ R{revision}. Số Revision hiển thị đã được sắp xếp lại.', 'Schedule template R{revision} was deleted. The displayed Revision numbers were reordered.', '已删除进度模板 R{revision}。显示的修订编号已重新排序。'],
     ];
     const catalog = { vi: {}, en: {}, 'zh-CN': {} };
     rows.forEach(([key, vi, en, zh]) => {

@@ -45,8 +45,10 @@ async function run() {
     scheduleTemplateReason: element("Điều chỉnh thời lượng kiểm thử."),
     renameScheduleTemplateRevisionButton: element(),
     scheduleTemplateReauthenticatePanel: element(),
+    scheduleTemplateReauthenticateLabel: element(),
     scheduleTemplateReauthenticatePassword: element("MatKhauKiemThu1!"),
     confirmScheduleTemplateReauthenticate: element(),
+    scheduleTemplateReauthenticateSubmitLabel: element(),
     saveScheduleTemplateButton: element(),
     scheduleTemplateLoadingState: element(),
     scheduleTemplateErrorState: element(),
@@ -95,7 +97,12 @@ async function run() {
         };
       }
       if (action === "listDefaultScheduleTemplateRevisions") {
-        return persisted.revision > 0 ? [{ revision: persisted.revision, reason: persisted.reason, revisionName: persisted.revisionName }] : [];
+        return persisted.revision > 0 ? [{
+          revision: persisted.revision,
+          displayRevision: 1,
+          reason: persisted.reason,
+          revisionName: persisted.revisionName,
+        }] : [];
       }
       if (action === "listRoadmapRevisions") return [];
       throw new Error(`RPC không được dự kiến: ${action}`);
@@ -118,9 +125,15 @@ async function run() {
     scheduleTemplateRoadmapRevisions: [],
     scheduleTemplateLoaded: true,
     scheduleTemplateSaving: false,
+    scheduleTemplatePendingDeleteRevision: null,
     hasCurrentPermission() { return true; },
     scheduleTemplateIsDirty() { return true; },
     scheduleTemplatePayload() { return context.scheduleTemplateDraft; },
+    scheduleTemplateDisplayRevision(revision) {
+      const internalRevision = Number(revision || 0);
+      const stored = context.scheduleTemplateRevisions.find(item => Number(item.revision) === internalRevision);
+      return Number(stored?.displayRevision) || context.scheduleTemplateRevisions.length + 1;
+    },
     updateScheduleTemplateRevisionNameState() {},
     cloneScheduleTemplate(value) { return JSON.parse(JSON.stringify(value)); },
     requiresRecentAuthentication(error) {

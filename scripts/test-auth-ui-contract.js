@@ -77,7 +77,7 @@ assert.match(read('assets/js/app-session-entry.mjs'), /profile-avatar[.]mjs/);
 assert.match(adminUsersEntry, /profile-avatar[.]mjs/);
 assert.match(authActionEntry, /auth-client[.]mjs[?]v=20260729-02/);
 assert.match(adminUsersEntry, /auth-client[.]mjs[?]v=20260825-01/);
-assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260825-04/);
+assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260826-01/);
 
 assert.match(authClient, /browserLocalPersistence/);
 assert.doesNotMatch(authClient, /browserSessionPersistence/);

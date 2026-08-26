@@ -8884,9 +8884,10 @@ async function showTemplateCascadeChoice(project, stepId) {
     const revisionSelect = modal.querySelector('#trackerTemplateRevisionSelect');
     revisionSelect.innerHTML = revisions.map(item => {
         const revision = Number(item.revision) || 0;
+        const displayRevision = Number(item.displayRevision) || revision;
         const customName = String(item.revisionName || '').trim();
         const currentSuffix = revision === Number(currentTemplate.revision) ? ' · hiện hành' : '';
-        return `<option value="${revision}" ${revision === selectedRevision ? 'selected' : ''}>Revision ${revision}${customName ? ` - ${escapeHtml(customName)}` : ''}${currentSuffix}</option>`;
+        return `<option value="${revision}" ${revision === selectedRevision ? 'selected' : ''}>Revision ${displayRevision}${customName ? ` - ${escapeHtml(customName)}` : ''}${currentSuffix}</option>`;
     }).join('');
     modal.classList.remove('hidden');
     const returnFocus = document.activeElement;

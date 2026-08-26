@@ -167,10 +167,12 @@ async function getDefaultScheduleTemplate({ db, actor }) {
 async function listDefaultScheduleTemplateRevisions({ db, actor }) {
   assertTemplateViewer(actor);
   const snapshots = await templateRef(db).collection("revisions").get();
-  return snapshots.docs
+  const revisions = snapshots.docs
     .map(snapshot => publicRevisionSummary(snapshot.data()))
     .filter(item => item.revision > 0)
-    .sort((left, right) => right.revision - left.revision);
+    .sort((left, right) => left.revision - right.revision)
+    .map((item, index) => ({ ...item, displayRevision: index + 1 }));
+  return revisions.sort((left, right) => right.revision - left.revision);
 }
 
 async function getDefaultScheduleTemplateRevision({ db, actor, revision }) {
