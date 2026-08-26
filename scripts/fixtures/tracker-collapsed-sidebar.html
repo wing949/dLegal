@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracker collapsed sidebar fixture</title>
+    <link rel="stylesheet" href="../../assets/css/00-design-tokens.css">
+    <link rel="stylesheet" href="../../assets/css/00-base.css">
+    <link rel="stylesheet" href="../../assets/css/10-tracker.css">
+    <link rel="stylesheet" href="../../assets/css/60-mobile.css">
+</head>
+<body>
+    <div class="tab-content active-content app-container-tracker tracker-sidebar-collapsed" id="tabTracker">
+        <aside class="tracker-sidebar">
+            <nav class="tracker-side-nav" aria-label="Điều hướng quản lý dự án">
+                <div class="tracker-side-nav-group">
+                    <button type="button" class="tracker-side-link active" aria-label="Tổng quan dự án">
+                        <i aria-hidden="true">●</i><span>Tổng quan dự án</span>
+                        <i class="tracker-side-nav-arrow" aria-hidden="true">⌄</i>
+                    </button>
+                    <div class="tracker-side-sub-nav">Danh sách dự án</div>
+                </div>
+                <button type="button" class="tracker-side-link" aria-label="Quy trình đầu tư">
+                    <i aria-hidden="true">●</i><span>Quy trình đầu tư</span>
+                </button>
+            </nav>
+            <section class="tracker-create-panel" id="trackerCreatePanel">
+                <h3><i aria-hidden="true">+</i><span>Khởi tạo dự án mới</span></h3>
+                <div class="tracker-create-fields">
+                    <label class="tracker-create-field"><span>Mã dự án</span><input class="tracker-filter-input" value="DA-01"></label>
+                    <label class="tracker-create-field"><span>Tên dự án</span><input class="tracker-filter-input" value="Dự án kiểm thử"></label>
+                    <label class="tracker-create-field"><span>Nhóm dự án</span><select class="tracker-filter-select"><option>Nhóm B</option></select></label>
+                </div>
+                <button type="button" class="tracker-primary-btn">Thêm dự án</button>
+            </section>
+        </aside>
+        <main class="tracker-main">
+            <section class="tracker-dashboard-view personal-mode">
+                <h1>Công việc của tôi</h1>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

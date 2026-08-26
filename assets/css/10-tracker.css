@@ -1517,6 +1517,12 @@
                 display: none;
             }
 
+            .app-container-tracker.tracker-sidebar-collapsed
+                > .tracker-sidebar
+                > .tracker-create-panel {
+                display: none;
+            }
+
             .app-container-tracker.tracker-sidebar-collapsed .tracker-side-link > i:first-child {
                 width: var(--control-height-md);
                 height: var(--control-height-md);
