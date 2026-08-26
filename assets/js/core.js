@@ -2,7 +2,7 @@
         let projects = [];
 
         // UI State
-        const initialUiState = window.DLegalUiState?.readUiState?.(window.location.search) || {};
+        const initialUiState = window.DLegalUiState?.readUiState?.() || {};
         const initialUiParams = new URLSearchParams(window.location.search);
         let currentTab = initialUiState.tab || 'tracker';
         let currentActiveProjectId = 1;
@@ -611,7 +611,7 @@
 
         function renderAuthorizedProjectWorkspace() {
             if (currentTab !== 'tracker' || typeof renderTracker !== 'function') return;
-            const uiState = window.DLegalUiState?.readUiState?.(window.location.search);
+            const uiState = window.DLegalUiState?.readUiState?.();
             if (uiState?.project && typeof restoreTrackerStateFromUrl === 'function') {
                 restoreTrackerStateFromUrl(uiState);
                 return;
@@ -963,7 +963,7 @@
 
         window.switchTab = switchTab;
         window.addEventListener('popstate', () => {
-            const nextState = window.DLegalUiState?.readUiState?.(window.location.search);
+            const nextState = window.DLegalUiState?.readUiState?.();
             if (nextState?.tab && nextState.tab !== currentTab) {
                 switchTab(nextState.tab, { syncHistory: false });
                 if (nextState.tab === 'tracker' && typeof restoreTrackerStateFromUrl === 'function') {

@@ -3,6 +3,13 @@
 - Cập nhật: 26/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Triển khai **Hệ thống Sublink Clean URL / Path-based Routing** toàn diện (`vercel.json`, `ui-state.js`, `tracker.js`, `core.js`, `library.js`, `test-ui-state.js`, `test-tracker-deep-linking.js`):
+  - **Cấu trúc URL Sublink đẹp**:
+    - Dự án & Bước & Đầu việc: `/app/du-an/:projectId` (e.g. `/app/du-an/D2503_FRT2`), `/app/du-an/:projectId/buoc-:stepId` (e.g. `/app/du-an/D2503_FRT2/buoc-1`), `/app/du-an/:projectId/buoc-:stepId/dau-viec-:item` (e.g. `/app/du-an/D2503_FRT2/buoc-1/dau-viec-2`).
+    - Phân hệ khác: `/app/du-an-da-thuc-hien` (scope completed), `/app/cong-viec-cua-toi` (scope mine), `/app/quy-trinh` (tab roadmap), `/app/van-ban` (tab library), `/app/du-lieu` (tab internal).
+  - **Server Rewrite Vercel (`vercel.json`)**: Thêm rule rewrite `/app/:path*` -> `/app.html` cho phép người dùng truy cập trực tiếp hoặc F5 bất kỳ sublink nào mà không bị lỗi 404.
+  - **Client Router (`ui-state.js`)**: `readUiState` và `buildUiStateUrl` tự động phân tích và sinh Clean URLs, đồng thời bảo toàn khả năng tương thích ngược 100% cho các query params cũ (`?project=...&step=...`).
+  - **Flexible Project Lookup (`tracker.js`)**: Nâng cấp `getProjectById` và `getProjectSlug` để tìm kiếm thông minh theo cả `id`, `code`, `shortName`, và slug kết hợp `${code}_${shortName}`.
 - Sửa lỗi F5 reload bị quay về trang chủ Dashboard (`library.js`, `core.js`, `test-tracker-deep-linking.js`):
   - **Nguyên nhân**: Trong `library.js`, hàm khởi động `launchApplication()` sau khi `await initProjectCloudSync()` (vốn đã gọi `renderAuthorizedProjectWorkspace()` và khôi phục đúng dự án/bước từ URL qua `restoreTrackerStateFromUrl`) lại tiếp tục gọi `switchTab('tracker')` vô điều kiện. Việc gọi `switchTab('tracker')` kích hoạt `showProjectDashboard()`, xóa sạch tham số `project`, `step`, `item` trên URL và chuyển giao diện về Dashboard.
   - **Khắc phục**: Sửa `launchApplication()` chỉ gọi `switchTab(initialTab, { syncHistory: false })` khi `initialTab !== 'tracker'`. Khi ở phân hệ tracker, `initProjectCloudSync()` hoặc `renderAuthorizedProjectWorkspace()` trực tiếp bảo toàn và khôi phục chính xác dự án và bước từ URL query parameters (`?project=...&step=...`) mà không bị xóa hay ghi đè.

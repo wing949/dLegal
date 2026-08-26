@@ -8755,11 +8755,34 @@ function getProjectWorkItemScheduleEntries(project, stepId) {
     }));
 }
 
+function getProjectSlug(proj) {
+    if (!proj) return '';
+    if (proj.code && proj.shortName) {
+        return `${String(proj.code).trim()}_${String(proj.shortName).trim()}`;
+    }
+    return proj.code ? String(proj.code).trim() : String(proj.id || '');
+}
+
 function getProjectById(projId) {
     if (!projId) return null;
     const list = typeof projects !== 'undefined' && Array.isArray(projects) ? projects : [];
-    return list.find(p => String(p.id) === String(projId)) || null;
+    const target = String(projId).trim().toLowerCase();
+    return list.find(p => {
+        if (!p) return false;
+        if (String(p.id) === String(projId)) return true;
+        if (p.code && String(p.code).trim().toLowerCase() === target) return true;
+        if (p.shortName && String(p.shortName).trim().toLowerCase() === target) return true;
+        if (p.code && p.shortName) {
+            const combined = `${String(p.code).trim()}_${String(p.shortName).trim()}`.toLowerCase();
+            if (combined === target) return true;
+            const hyphenated = `${String(p.code).trim()}-${String(p.shortName).trim()}`.toLowerCase();
+            if (hyphenated === target) return true;
+        }
+        return false;
+    }) || null;
 }
+window.getProjectSlug = getProjectSlug;
+window.getProjectById = getProjectById;
 
 function ensureAddCustomWorkItemModal() {
     let modal = document.getElementById('addCustomWorkItemModal');
@@ -11168,7 +11191,7 @@ function selectProject(projId, options = {}) {
         window.DLegalUiState?.replaceUiState?.({
             tab: 'tracker',
             scope: projectScope,
-            project: proj.id,
+            project: getProjectSlug(proj),
             step: currentActiveStepId ? String(currentActiveStepId) : ''
         });
     }
@@ -11762,9 +11785,10 @@ async function openProjectWorkItemDrawer(projectId, stepId, itemIndex, options =
 
     const syncHistory = options?.syncHistory !== false;
     if (syncHistory) {
+        const projectSlug = getProjectSlug(target.project) || String(projectId);
         window.DLegalUiState?.replaceUiState?.({
             tab: 'tracker',
-            project: String(projectId),
+            project: projectSlug,
             step: String(stepId),
             item: String(itemIndex),
             drawerTab: requestedTab
@@ -11851,9 +11875,11 @@ function closeProjectWorkItemDrawer(options = {}) {
 
     const syncHistory = options?.syncHistory !== false;
     if (syncHistory) {
+        const activeProj = getProjectById(currentActiveProjectId);
+        const projectSlug = getProjectSlug(activeProj) || currentActiveProjectId || '';
         window.DLegalUiState?.replaceUiState?.({
             tab: 'tracker',
-            project: currentActiveProjectId || '',
+            project: projectSlug,
             step: currentActiveStepId ? String(currentActiveStepId) : '',
             item: '',
             drawerTab: ''
@@ -14292,7 +14318,7 @@ function updateAppraisalType(projId, type) {
 
 function restoreTrackerStateFromUrl(requestedState = null) {
     if (typeof canAccessProjectWorkspace !== 'function' || !canAccessProjectWorkspace()) return false;
-    const uiState = requestedState || window.DLegalUiState?.readUiState?.(window.location.search) || {};
+    const uiState = requestedState || window.DLegalUiState?.readUiState?.() || {};
     if (uiState.tab !== 'tracker') return false;
 
     if (['portfolio', 'completed', 'mine'].includes(uiState.scope)) {

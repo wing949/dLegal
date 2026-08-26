@@ -41,16 +41,101 @@
         return MAIN_TABS.has(normalized) ? normalized : 'tracker';
     }
 
-    function readUiState(search = '') {
-        const params = new URLSearchParams(String(search || '').replace(/^\?/, ''));
+    function readUiState(searchOrUrl = '', browserLocation = (typeof window !== 'undefined' ? window.location : null)) {
+        let pathname = '';
+        let search = '';
+
+        const raw = String(
+            searchOrUrl !== '' && searchOrUrl !== null && searchOrUrl !== undefined
+                ? searchOrUrl
+                : (browserLocation ? `${browserLocation.pathname || ''}${browserLocation.search || ''}` : '')
+        ).trim();
+
+        if (raw) {
+            if (raw.startsWith('http://') || raw.startsWith('https://')) {
+                try {
+                    const parsed = new URL(raw);
+                    pathname = parsed.pathname;
+                    search = parsed.search;
+                } catch {
+                    pathname = '';
+                    search = raw;
+                }
+            } else if (raw.startsWith('/')) {
+                const queryIndex = raw.indexOf('?');
+                if (queryIndex >= 0) {
+                    pathname = raw.slice(0, queryIndex);
+                    search = raw.slice(queryIndex);
+                } else {
+                    pathname = raw;
+                    search = '';
+                }
+            } else if (raw.startsWith('?')) {
+                search = raw;
+                pathname = browserLocation?.pathname || '/app';
+            } else {
+                if (raw.includes('=') && !raw.includes('/')) {
+                    search = `?${raw}`;
+                    pathname = browserLocation?.pathname || '/app';
+                } else {
+                    pathname = raw;
+                }
+            }
+        } else if (browserLocation) {
+            pathname = browserLocation.pathname || '/app';
+            search = browserLocation.search || '';
+        }
+
+        const params = new URLSearchParams(search.replace(/^\?/, ''));
         const legacyTab = params.get('autotab');
         const status = cleanValue(params.get('myStatus'), 'open');
+
+        let tab = 'tracker';
+        let scope = 'portfolio';
+        let project = '';
+        let step = '';
+        let item = '';
+
+        // Decode path-based routing (e.g. /app/du-an/D2503_FRT2/buoc-1/dau-viec-2)
+        const cleanPath = pathname.replace(/\/+$/, '') || '/app';
+        const projectMatch = cleanPath.match(/^\/app\/du-an\/([^/]+)(?:\/(?:buoc|thu-tuc)-([0-9]+))?(?:\/(?:dau-viec|item)-([0-9]+))?$/i);
+        if (projectMatch) {
+            tab = 'tracker';
+            scope = 'portfolio';
+            project = cleanValue(decodeURIComponent(projectMatch[1]));
+            step = cleanValue(projectMatch[2]);
+            item = cleanValue(projectMatch[3]);
+        } else if (/^\/app\/(?:du-an-da-thuc-hien|completed)$/i.test(cleanPath)) {
+            tab = 'tracker';
+            scope = 'completed';
+        } else if (/^\/app\/(?:cong-viec-cua-toi|my-work|mine)$/i.test(cleanPath)) {
+            tab = 'tracker';
+            scope = 'mine';
+        } else if (/^\/app\/(?:quy-trinh|roadmap)$/i.test(cleanPath)) {
+            tab = 'roadmap';
+        } else if (/^\/app\/(?:van-ban|library)$/i.test(cleanPath)) {
+            tab = 'library';
+        } else if (/^\/app\/(?:du-lieu(?:-noi-bo)?|internal)$/i.test(cleanPath)) {
+            tab = 'internal';
+        }
+
+        // Allow query params to override or provide fallbacks (backward compatibility)
+        if (params.has('tab') || legacyTab) {
+            tab = normalizeMainTab(params.get('tab') || legacyTab);
+        }
+        if (['completed', 'mine', 'portfolio'].includes(params.get('scope'))) {
+            scope = params.get('scope');
+        }
+        if (params.has('project')) project = cleanValue(params.get('project'));
+        if (params.has('step')) step = cleanValue(params.get('step'));
+        if (params.has('item')) item = cleanValue(params.get('item'));
+
         return {
-            tab: normalizeMainTab(params.get('tab') || legacyTab),
-            scope: ['completed', 'mine'].includes(params.get('scope')) ? params.get('scope') : 'portfolio',
-            project: cleanValue(params.get('project')),
-            step: cleanValue(params.get('step')),
-            item: cleanValue(params.get('item')),
+            tab,
+            scope,
+            project,
+            step,
+            item,
             drawerTab: cleanValue(params.get('drawerTab')),
             libField: cleanValue(params.get('libField'), 'all'),
             libType: cleanValue(params.get('libType'), 'all'),
@@ -63,61 +148,90 @@
 
     function buildUiStateUrl(currentUrl, updates = {}) {
         const url = new URL(currentUrl, 'https://dlegal.local');
-        const updateKeyMap = {
-            tab: 'tab',
-            scope: 'scope',
-            project: 'project',
-            step: 'step',
-            item: 'item',
-            drawerTab: 'drawerTab',
-            libField: 'libField',
-            libType: 'libType',
-            libQuery: 'libQuery',
-            myWorkStatus: 'myStatus',
-            myWorkProject: 'myProject',
-            myWorkQuery: 'myQuery'
-        };
-        const values = Object.fromEntries(
-            Object.entries(updateKeyMap)
-                .filter(([sourceKey]) => Object.prototype.hasOwnProperty.call(updates, sourceKey))
-                .map(([sourceKey, targetKey]) => [targetKey, updates[sourceKey]])
-        );
+        const currentState = readUiState(`${url.pathname}${url.search}`);
+        const nextState = { ...currentState };
 
-        url.searchParams.delete('autotab');
+        const hasUpdate = (key) => Object.prototype.hasOwnProperty.call(updates, key);
 
-        // If explicitly switching tab away from tracker or scope to mine, or clearing project:
-        if ((values.tab && values.tab !== 'tracker') || values.scope === 'mine' || values.project === '') {
-            if (!Object.prototype.hasOwnProperty.call(values, 'project')) url.searchParams.delete('project');
-            if (!Object.prototype.hasOwnProperty.call(values, 'step')) url.searchParams.delete('step');
-            if (!Object.prototype.hasOwnProperty.call(values, 'item')) url.searchParams.delete('item');
-            if (!Object.prototype.hasOwnProperty.call(values, 'drawerTab')) url.searchParams.delete('drawerTab');
+        if (hasUpdate('tab')) nextState.tab = normalizeMainTab(updates.tab);
+        if (hasUpdate('scope')) nextState.scope = ['completed', 'mine', 'portfolio'].includes(updates.scope) ? updates.scope : 'portfolio';
+        if (hasUpdate('project')) nextState.project = cleanValue(updates.project);
+        if (hasUpdate('step')) nextState.step = cleanValue(updates.step);
+        if (hasUpdate('item')) nextState.item = cleanValue(updates.item);
+        if (hasUpdate('drawerTab')) nextState.drawerTab = cleanValue(updates.drawerTab);
+        if (hasUpdate('libField')) nextState.libField = cleanValue(updates.libField, 'all');
+        if (hasUpdate('libType')) nextState.libType = cleanValue(updates.libType, 'all');
+        if (hasUpdate('libQuery')) nextState.libQuery = cleanValue(updates.libQuery);
+        if (hasUpdate('myWorkStatus')) {
+            const status = cleanValue(updates.myWorkStatus);
+            nextState.myWorkStatus = MY_WORK_STATUSES.has(status) ? status : 'open';
+        }
+        if (hasUpdate('myWorkProject')) nextState.myWorkProject = cleanValue(updates.myWorkProject, 'all');
+        if (hasUpdate('myWorkQuery')) nextState.myWorkQuery = cleanValue(updates.myWorkQuery);
+
+        // Reset project/step when switching tab away from tracker, switching scope to mine, or explicitly clearing project
+        if ((hasUpdate('tab') && updates.tab !== 'tracker') || (hasUpdate('scope') && updates.scope === 'mine') || updates.project === '') {
+            nextState.project = '';
+            nextState.step = '';
+            nextState.item = '';
+            nextState.drawerTab = '';
         }
 
-        // If clearing item:
-        if (values.item === '') {
-            url.searchParams.delete('item');
-            url.searchParams.delete('drawerTab');
+        // Reset drawerTab when item is cleared
+        if (updates.item === '') {
+            nextState.item = '';
+            nextState.drawerTab = '';
         }
 
-        UI_STATE_KEYS.forEach(key => {
-            if (!Object.prototype.hasOwnProperty.call(values, key)) return;
-            const value = cleanValue(values[key]);
-            const isDefault = !value
-                || (key === 'tab' && value === 'tracker')
-                || (key === 'scope' && value === 'portfolio')
-                || ((key === 'libField' || key === 'libType' || key === 'myProject') && value === 'all')
-                || (key === 'myStatus' && value === 'open');
-            if (isDefault) url.searchParams.delete(key);
-            else url.searchParams.set(key, value);
-        });
+        // Build clean path
+        let nextPath = '/app';
+        if (nextState.project) {
+            nextPath = `/app/du-an/${encodeURIComponent(cleanValue(nextState.project))}`;
+            if (nextState.step) {
+                nextPath += `/buoc-${encodeURIComponent(cleanValue(nextState.step))}`;
+                if (nextState.item) {
+                    nextPath += `/dau-viec-${encodeURIComponent(cleanValue(nextState.item))}`;
+                }
+            }
+        } else if (nextState.scope === 'completed') {
+            nextPath = '/app/du-an-da-thuc-hien';
+        } else if (nextState.scope === 'mine') {
+            nextPath = '/app/cong-viec-cua-toi';
+        } else if (nextState.tab === 'roadmap') {
+            nextPath = '/app/quy-trinh';
+        } else if (nextState.tab === 'library') {
+            nextPath = '/app/van-ban';
+        } else if (nextState.tab === 'internal') {
+            nextPath = '/app/du-lieu';
+        }
 
-        return `${url.pathname}${url.search}${url.hash}`;
+        // Preserve external non-state query parameters
+        const queryParams = new URLSearchParams();
+        for (const [key, val] of url.searchParams.entries()) {
+            if (!UI_STATE_KEYS.includes(key) && !['autotab', 'myStatus', 'myProject', 'myQuery', 'project', 'step', 'item', 'drawerTab', 'scope', 'tab'].includes(key)) {
+                queryParams.set(key, val);
+            }
+        }
+
+        if (nextState.drawerTab) queryParams.set('drawerTab', nextState.drawerTab);
+        if (nextState.libField && nextState.libField !== 'all') queryParams.set('libField', nextState.libField);
+        if (nextState.libType && nextState.libType !== 'all') queryParams.set('libType', nextState.libType);
+        if (nextState.libQuery) queryParams.set('libQuery', nextState.libQuery);
+        if (nextState.myWorkStatus && nextState.myWorkStatus !== 'open') queryParams.set('myStatus', nextState.myWorkStatus);
+        if (nextState.myWorkProject && nextState.myWorkProject !== 'all') queryParams.set('myProject', nextState.myWorkProject);
+        if (nextState.myWorkQuery) queryParams.set('myQuery', nextState.myWorkQuery);
+
+        const queryString = queryParams.toString();
+        return `${nextPath}${queryString ? `?${queryString}` : ''}${url.hash}`;
     }
 
     function replaceUiState(updates = {}, browserWindow = root) {
         if (!browserWindow?.location || typeof browserWindow.history?.replaceState !== 'function') return '';
+        const currentUrl = `${browserWindow.location.pathname}${browserWindow.location.search}${browserWindow.location.hash}`;
         const nextUrl = buildUiStateUrl(browserWindow.location.href, updates);
-        browserWindow.history.replaceState(browserWindow.history.state, '', nextUrl);
+        if (nextUrl !== currentUrl) {
+            browserWindow.history.replaceState(browserWindow.history.state, '', nextUrl);
+        }
         return nextUrl;
     }
 

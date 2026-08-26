@@ -48,7 +48,7 @@ assert.strictEqual(state1.step, '2');
 assert.strictEqual(state1.item, '3');
 assert.strictEqual(state1.drawerTab, 'revisions');
 
-// 2. Test URL building (tab=tracker is default and omitted for clean URLs)
+// 2. Test URL building (clean sublinks)
 const url1 = DLegalUiState.buildUiStateUrl('/app', {
     tab: 'tracker',
     project: 'proj-123',
@@ -56,17 +56,17 @@ const url1 = DLegalUiState.buildUiStateUrl('/app', {
     item: '3',
     drawerTab: 'documents'
 });
-assert.strictEqual(url1, '/app?project=proj-123&step=2&item=3&drawerTab=documents');
+assert.strictEqual(url1, '/app/du-an/proj-123/buoc-2/dau-viec-3?drawerTab=documents');
 
 // 3. Test Drawer Closing (dropping item and drawerTab)
-const url2 = DLegalUiState.buildUiStateUrl('/app?project=proj-123&step=2&item=3&drawerTab=documents', {
+const url2 = DLegalUiState.buildUiStateUrl('/app/du-an/proj-123/buoc-2/dau-viec-3?drawerTab=documents', {
     item: '',
     drawerTab: ''
 });
-assert.strictEqual(url2, '/app?project=proj-123&step=2');
+assert.strictEqual(url2, '/app/du-an/proj-123/buoc-2');
 
 // 4. Test Returning to Dashboard (dropping project and step)
-const url3 = DLegalUiState.buildUiStateUrl('/app?project=proj-123&step=2', {
+const url3 = DLegalUiState.buildUiStateUrl('/app/du-an/proj-123/buoc-2', {
     project: '',
     step: ''
 });
@@ -98,7 +98,7 @@ sandbox.currentActiveStepId = 2;
 const trackerCode = `
 function restoreTrackerStateFromUrl(requestedState = null) {
     if (typeof canAccessProjectWorkspace !== 'function' || !canAccessProjectWorkspace()) return false;
-    const uiState = requestedState || window.DLegalUiState?.readUiState?.(window.location.search) || {};
+    const uiState = requestedState || window.DLegalUiState?.readUiState?.() || {};
     if (uiState.tab !== 'tracker') return false;
 
     if (uiState.scope === 'mine') {
@@ -141,8 +141,9 @@ window.restoreTrackerStateFromUrl = restoreTrackerStateFromUrl;
 `;
 vm.runInContext(trackerCode, sandbox);
 
-// Test restore with project and step
-mockWindow.location.search = '?project=proj-123&step=2&item=1&drawerTab=revisions';
+// Test restore with sublink path
+mockWindow.location.pathname = '/app/du-an/proj-123/buoc-2/dau-viec-1';
+mockWindow.location.search = '?drawerTab=revisions';
 sandbox.window.restoreTrackerStateFromUrl();
 assert.strictEqual(selectedProjId, 'proj-123');
 assert.strictEqual(selectedStepId, 2);
@@ -153,7 +154,15 @@ assert.strictEqual(JSON.stringify(drawerOpenedWith), JSON.stringify({
     opts: { tab: 'revisions', syncHistory: false }
 }));
 
-// Test restore with empty query
+// Test restore with legacy query string (backward compatibility)
+mockWindow.location.pathname = '/app';
+mockWindow.location.search = '?project=proj-123&step=2&item=1&drawerTab=revisions';
+sandbox.window.restoreTrackerStateFromUrl();
+assert.strictEqual(selectedProjId, 'proj-123');
+assert.strictEqual(selectedStepId, 2);
+
+// Test restore with empty query on /app
+mockWindow.location.pathname = '/app';
 mockWindow.location.search = '';
 selectedProjId = null;
 dashboardShown = false;
@@ -161,7 +170,7 @@ sandbox.window.restoreTrackerStateFromUrl();
 assert.strictEqual(dashboardShown, true);
 
 // Test returning to dashboard when clicking home link / tab
-const clearedUrl = DLegalUiState.buildUiStateUrl('/app?project=proj-123&step=2', {
+const clearedUrl = DLegalUiState.buildUiStateUrl('/app/du-an/proj-123/buoc-2', {
     tab: 'tracker',
     project: '',
     step: '',
@@ -170,7 +179,7 @@ const clearedUrl = DLegalUiState.buildUiStateUrl('/app?project=proj-123&step=2',
 });
 assert.strictEqual(clearedUrl, '/app', 'Clicking home / overview must clear project parameters and return to /app.');
 
-// Test launchApplication lifecycle on page reload / F5 with deep link
+// Test launchApplication lifecycle on page reload / F5 with sublink
 const libraryCode = fs.readFileSync(path.join(__dirname, '../assets/js/library.js'), 'utf8');
 assert.match(
     libraryCode,
@@ -185,19 +194,20 @@ sandbox.initProjectCloudSync = async () => {
 };
 sandbox.currentTab = 'tracker';
 sandbox.renderTracker = () => {};
-mockWindow.location.search = '?project=1787626176372&step=1';
+mockWindow.location.pathname = '/app/du-an/1787626176372/buoc-1';
+mockWindow.location.search = '';
 selectedProjId = null;
 selectedStepId = null;
 dashboardShown = false;
 
-// Simulate launchApplication with tracker project in URL
+// Simulate launchApplication with tracker project sublink
 const launchFn = async function launchApplication() {
     if (typeof sandbox.initProjectCloudSync === 'function') {
         await sandbox.initProjectCloudSync();
     } else if (typeof sandbox.renderAuthorizedProjectWorkspace === 'function') {
         sandbox.renderAuthorizedProjectWorkspace();
     }
-    const initialTab = sandbox.window.DLegalUiState?.readUiState?.(mockWindow.location.search)?.tab || 'tracker';
+    const initialTab = sandbox.window.DLegalUiState?.readUiState?.()?.tab || 'tracker';
     if (initialTab !== 'tracker') {
         sandbox.switchTab(initialTab, { syncHistory: false });
     }
@@ -205,12 +215,12 @@ const launchFn = async function launchApplication() {
 
 (async function runTests() {
     await launchFn();
-    assert.strictEqual(selectedProjId, '1787626176372', 'F5 reload with project in URL must select the project');
-    assert.strictEqual(selectedStepId, 1, 'F5 reload with step in URL must select the step');
-    assert.strictEqual(dashboardShown, false, 'F5 reload with project in URL must NOT fall back to dashboard');
-    assert.strictEqual(mockWindow.location.search, '?project=1787626176372&step=1', 'URL search params must be preserved');
+    assert.strictEqual(selectedProjId, '1787626176372', 'F5 reload with project sublink must select the project');
+    assert.strictEqual(selectedStepId, 1, 'F5 reload with step sublink must select the step');
+    assert.strictEqual(dashboardShown, false, 'F5 reload with project sublink must NOT fall back to dashboard');
+    assert.strictEqual(mockWindow.location.pathname, '/app/du-an/1787626176372/buoc-1', 'URL path must be preserved');
 
-    console.log('PASS: Deep linking URL State and Restoration integration tests passed successfully.');
+    console.log('PASS: Deep linking URL State and Sublink Restoration integration tests passed successfully.');
 })().catch(error => {
     console.error(error);
     process.exit(1);

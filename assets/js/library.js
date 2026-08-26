@@ -1350,7 +1350,7 @@
             } else if (typeof renderAuthorizedProjectWorkspace === 'function') {
                 renderAuthorizedProjectWorkspace();
             }
-            const initialTab = window.DLegalUiState?.readUiState?.(window.location.search)?.tab || 'tracker';
+            const initialTab = window.DLegalUiState?.readUiState?.()?.tab || 'tracker';
             if (initialTab !== 'tracker') {
                 switchTab(initialTab, { syncHistory: false });
             }
