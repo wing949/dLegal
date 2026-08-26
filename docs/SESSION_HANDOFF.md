@@ -967,6 +967,12 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Kết quả thuộc đợt đã bị bỏ khỏi quy trình vẫn giữ nhãn lịch sử theo mã cũ và trạng thái **Đã xóa khỏi quy trình**, nên không bị gộp nhầm với đợt mới.
 - Regression: `test-project-overview-workflow` bảo vệ đồng thời mã nội bộ đơn điệu và nhãn điều chỉnh liên tục. Cache-buster: `tracker.js?v=20260826-06`.
 
+## 104. Đồng bộ Revision trước khi lưu Kết quả thủ tục (26/08/2026)
+
+- Ngay trước khi gửi dữ liệu Kết quả thủ tục, popup đọc lại Revision mới nhất của đúng **Dự án + Thủ tục + Đợt điều chỉnh**, rồi mới lưu. Điều này loại bỏ xung đột giả do popup vừa mở từ cache cũ trong khi dữ liệu máy chủ đã có Revision mới hơn.
+- Nội dung, số hiệu, Link SharePoint và tệp người dùng đã chọn không bị ghi đè trong lúc đồng bộ Revision trước khi lưu. Nếu một người khác thật sự cập nhật đúng sau thời điểm đồng bộ, cơ chế chống ghi đè hiện có vẫn chặn và nạp lại bản mới nhất.
+- Regression: `test-project-overview-workflow` mô phỏng cache Revision 0 và máy chủ Revision 4, xác minh yêu cầu lưu dùng Revision 4, giữ nội dung/Link đang nhập và hoàn tất thành công. Cache-buster: `tracker.js?v=20260826-07`.
+
 
 
 

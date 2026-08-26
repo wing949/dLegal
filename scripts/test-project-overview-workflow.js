@@ -3780,6 +3780,91 @@ function testProjectAcceptanceResultDraftFileRemoval() {
     assert.deepEqual(result.ignoredUnknown.map(file => file.id), ['file-a', 'file-b', 'file-c'], 'ID không tồn tại không được làm mất tệp khác.');
 }
 
+async function testProjectAcceptanceResultSaveRefreshesRevisionBeforeSubmit() {
+    const { context, elements } = createTrackerContext();
+    const projectId = 'Dự án KCN 1';
+    const itemId = 'procedure-1-amendment_1';
+    const controls = {
+        '#projectAcceptanceResultProjectId': { value: projectId },
+        '#projectAcceptanceResultItemId': { value: itemId },
+        '#projectAcceptanceResultRevision': { value: '0' },
+        '#projectAcceptanceResultSubject': { value: 'Kết quả tôi đang lưu' },
+        '#projectAcceptanceResultNumber': { value: 'VB-01' },
+        '#projectAcceptanceResultFiles': {
+            files: [{ name: 'ket-qua-moi.pdf', type: 'application/pdf', size: 2048 }],
+            value: '',
+            focus() {}
+        },
+        '#projectAcceptanceResultSubmit': { disabled: false }
+    };
+    const modal = {
+        dataset: { removedFileIds: '[]' },
+        classList: {
+            values: new Set(),
+            add(name) { this.values.add(name); },
+            contains(name) { return this.values.has(name); }
+        },
+        querySelector(selector) { return controls[selector] || null; },
+        querySelectorAll(selector) {
+            return selector === '[name="acceptanceSharePointUrls"]'
+                ? [{ value: 'https://dacvn.sharepoint.com/sites/DLegal/ket-qua' }]
+                : [];
+        }
+    };
+    elements.set('projectAcceptanceResultModal', modal);
+    const result = JSON.parse(await vm.runInContext(`(async () => {
+        const projectId = String(projects[0].id);
+        const itemId = 'procedure-1-amendment_1';
+        const sent = [];
+        const toasts = [];
+        const pendingLoads = [];
+        const latest = {
+            projectId,
+            itemId,
+            stateRevision: 4,
+            subject: 'Bản ghi mới nhất trên máy chủ',
+            number: 'VB-CU',
+            sharePointUrls: ['https://dacvn.sharepoint.com/sites/DLegal/cu'],
+            files: []
+        };
+        window.dLegalCloudStore.loadProjectAcceptanceResults = () => new Promise(resolve => pendingLoads.push(resolve));
+        window.dLegalCloudStore.uploadProjectAcceptanceResultFile = async file => ({ id: 'new-file', name: file.file.name });
+        window.dLegalCloudStore.saveProjectAcceptanceResult = async input => {
+            sent.push(input);
+            return { result: { ...input, stateRevision: input.expectedStateRevision + 1 } };
+        };
+        showProjectWorkflowToast = (message, tone) => toasts.push({ message, tone });
+        const saving = submitProjectAcceptanceResultForm();
+        await Promise.resolve();
+        const competingRefresh = refreshProjectAcceptanceResults(projectId);
+        await Promise.resolve();
+        pendingLoads[0]([latest]);
+        await Promise.resolve();
+        pendingLoads[1]([{ ...latest, stateRevision: 3, subject: 'Phản hồi nền cũ hơn' }]);
+        const saved = await saving;
+        await competingRefresh;
+        return JSON.stringify({
+            saved,
+            expectedStateRevision: sent[0]?.expectedStateRevision,
+            submittedSubject: sent[0]?.subject,
+            submittedNumber: sent[0]?.number,
+            submittedSharePointUrl: sent[0]?.sharePointUrls?.[0],
+            submittedFileName: sent[0]?.files?.[0]?.name,
+            hidden: document.getElementById('projectAcceptanceResultModal')?.classList.contains('hidden'),
+            toasts
+        });
+    })()`, context));
+
+    assert.equal(result.saved, true, 'Lưu kết quả phải thành công khi cache cũ hơn bản ghi máy chủ.');
+    assert.equal(result.expectedStateRevision, 4, 'Lưu kết quả phải dùng Revision vừa tải từ máy chủ, không dùng Revision cache cũ.');
+    assert.equal(result.submittedSubject, 'Kết quả tôi đang lưu', 'Đồng bộ Revision trước khi lưu không được làm mất nội dung người dùng vừa nhập.');
+    assert.equal(result.submittedNumber, 'VB-01', 'Đồng bộ Revision trước khi lưu không được làm mất số hiệu đang nhập.');
+    assert.equal(result.submittedSharePointUrl, 'https://dacvn.sharepoint.com/sites/DLegal/ket-qua', 'Đồng bộ Revision trước khi lưu không được làm mất Link SharePoint đang nhập.');
+    assert.equal(result.submittedFileName, 'ket-qua-moi.pdf', 'Đồng bộ Revision trước khi lưu không được làm mất tệp người dùng đã chọn.');
+    assert.equal(result.hidden, true, 'Modal phải đóng sau khi lưu thành công.');
+    assert.equal(result.toasts.at(-1)?.tone, 'success', 'Luồng cache cũ phải báo lưu thành công thay vì lỗi xung đột.');
+}
+
 function testCompletedDashboardChartLifecycleIsolation() {
     const { context, project, elements } = createTrackerContext();
     context.VIETNAM_PROVINCES = [];
@@ -4916,6 +5001,7 @@ async function run() {
     testProjectActivityLogTabBehavior();
     testProjectAcceptanceResultDialogPresentationContract();
     testProjectAcceptanceResultDraftFileRemoval();
+    await testProjectAcceptanceResultSaveRefreshesRevisionBeforeSubmit();
     testUpcomingDateAndIndustrialParkPresentationContract();
     testChartUpcomingDatePresentationContract();
     testCompletedDashboardChartLifecycleIsolation();
