@@ -7696,7 +7696,7 @@
 
 .project-acceptance-iteration-tab.has-result i.fa-circle-check {
     color: #16a34a;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
 }
 
 .project-acceptance-iteration-tab .project-acceptance-delete-tab-btn {
@@ -7709,8 +7709,8 @@
     background: transparent;
     color: var(--text-secondary);
     cursor: pointer;
-    font-size: 11px;
-    border-radius: 3px;
+    font-size: var(--font-size-xs);
+    border-radius: var(--radius-sm);
 }
 
 .project-acceptance-iteration-tab .project-acceptance-delete-tab-btn:hover {
@@ -7757,10 +7757,10 @@
     display: inline-block;
     align-self: flex-start;
     padding: 2px 6px;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--accent-blue) 12%, var(--panel-bg));
     color: var(--accent-blue);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-semibold);
     line-height: 1.2;
     margin-bottom: 2px;
@@ -8191,5 +8191,54 @@ html:has(#tabTracker.active-content #trackerDashboardView.chart-mode:not(.hidden
 @media (max-width: 640px) {
     .industrial-zone-option {
         min-height: 44px;
+    }
+}
+
+/*
+ * Laptop 14″ (≤ 1440 px): tự động thu gọn sidebar khi mở chi tiết dự án
+ * để dành tối đa diện tích cho nội dung thủ tục pháp lý.
+ * Kế thừa cùng mẫu collapse đã có ở .tracker-sidebar-collapsed.
+ */
+@media (min-width: 1025px) and (max-width: 1440px) {
+    .app-container-tracker:has(.tracker-page-detail.active) {
+        grid-template-columns: calc(var(--control-height-md) + var(--space-6)) minmax(0, 1fr);
+    }
+
+    .app-container-tracker:has(.tracker-page-detail.active) > .tracker-sidebar {
+        padding-inline: var(--space-3);
+        overflow-x: hidden;
+    }
+
+    .app-container-tracker:has(.tracker-page-detail.active) .tracker-side-nav,
+    .app-container-tracker:has(.tracker-page-detail.active) .tracker-side-nav-group {
+        align-items: center;
+    }
+
+    .app-container-tracker:has(.tracker-page-detail.active) .tracker-side-link {
+        width: var(--control-height-md);
+        padding-inline: 0;
+        justify-content: center;
+        gap: 0;
+    }
+
+    .app-container-tracker:has(.tracker-page-detail.active) .tracker-side-link > span,
+    .app-container-tracker:has(.tracker-page-detail.active) .tracker-side-nav-arrow,
+    .app-container-tracker:has(.tracker-page-detail.active) .tracker-side-sub-nav {
+        display: none;
+    }
+
+    .app-container-tracker:has(.tracker-page-detail.active)
+        > .tracker-sidebar
+        > .tracker-create-panel {
+        display: none;
+    }
+
+    .app-container-tracker:has(.tracker-page-detail.active) .tracker-side-link > i:first-child {
+        width: var(--control-height-md);
+        height: var(--control-height-md);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--font-size-base);
     }
 }

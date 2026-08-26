@@ -2091,6 +2091,8 @@ function parseProjectProcedureResultItemId(itemId) {
     };
 }
 
+const parseProcedureResultItemId = parseProjectProcedureResultItemId;
+
 function getProjectProcedureResultMetadata(project, itemId) {
     const parsed = parseProjectProcedureResultItemId(itemId);
     if (!parsed) return null;
@@ -2111,17 +2113,20 @@ function getProjectResultItemDefinition(project, itemId, storedResult = null) {
     const normalizedItemId = String(itemId || '');
     const acceptanceItem = PROJECT_ACCEPTANCE_RESULT_ITEMS.find(candidate => candidate.id === normalizedItemId);
     if (acceptanceItem) return acceptanceItem;
-    for (const step of getTrackerSteps(project)) {
-        for (const iterationId of getStepIterations(project, step.id)) {
-            if (getProjectProcedureResultItemId(step.id, iterationId) === normalizedItemId) {
-                return {
-                    id: normalizedItemId,
-                    title: `${getTrackerStepTitle(step)} · ${getProcedureIterationLabel(iterationId)}`,
-                    type: 'procedure'
-                };
-            }
-        }
+
+    const parsed = parseProcedureResultItemId(normalizedItemId);
+    if (parsed) {
+        const availableSteps = getProjectWorkflowAvailableSteps(project);
+        const step = availableSteps.find(s => Number(s.id) === parsed.stepId) || { id: parsed.stepId, title: getTrackerStepTitle({ id: parsed.stepId }) };
+        const stepTitle = getTrackerStepTitle(step);
+        const iterationLabel = getProcedureIterationLabel(parsed.iterationId);
+        return {
+            id: normalizedItemId,
+            title: `${stepTitle} · ${iterationLabel}`,
+            type: 'procedure'
+        };
     }
+
     const historical = getProjectProcedureResultMetadata(project, normalizedItemId);
     if (historical && getProjectResultLogicalItemId(storedResult?.itemId) === getProjectResultLogicalItemId(normalizedItemId)) {
         return {
