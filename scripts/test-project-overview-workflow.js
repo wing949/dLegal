@@ -3856,7 +3856,7 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     includes(tracker, 'trackerCompletedProjectFilter', 'Renderer phải giữ trạng thái lọc riêng cho dự án đã thực hiện.');
     includes(rendered.matrix, 'tracker-completed-result-matrix', 'Tab đã thực hiện phải dùng bảng ma trận hàng/cột gọn trong màn hình.');
     includes(rendered.matrix, 'tracker-completed-column-layout', 'Ma trận phải có colgroup để phân bổ cố định Mã dự án, Dự án và 11 thủ tục.');
-    assert.ok(rendered.matrix.indexOf('Mã dự án') < rendered.matrix.indexOf('>Dự án<'), 'Cột Mã dự án phải nằm ngay trước cột Dự án.');
+    assert.ok(rendered.matrix.indexOf('Mã<br>dự án') < rendered.matrix.indexOf('>Dự án<'), 'Cột Mã dự án phải nằm ngay trước cột Dự án.');
     includes(rendered.matrix, 'tracker-completed-code-cell', 'Mỗi hàng phải có ô Mã dự án cố định riêng.');
     includes(rendered.matrix, 'Nhà máy đã thực hiện', 'Mỗi dự án đã thực hiện phải là một hàng của ma trận.');
     includes(rendered.matrix, 'Chủ đầu tư kiểm thử', 'Cột dự án phải hiển thị thông tin Chủ đầu tư.');
