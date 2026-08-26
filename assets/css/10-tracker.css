@@ -1684,7 +1684,14 @@
             white-space: nowrap;
         }
 
-        .tracker-completed-result-matrix .tracker-completed-project-column,
+        .tracker-completed-result-matrix .tracker-completed-project-column {
+            min-width: var(--completed-project-column-width);
+            width: var(--completed-project-column-width);
+            max-width: var(--completed-project-column-width);
+            text-align: center;
+            vertical-align: middle;
+        }
+
         .tracker-completed-result-matrix .tracker-completed-project-cell {
             min-width: var(--completed-project-column-width);
             width: var(--completed-project-column-width);
@@ -1765,16 +1772,16 @@
 
         .tracker-completed-result-cell .project-result-empty-note strong {
             color: var(--text-secondary);
-            font-size: var(--font-size-xs);
+            font-size: var(--font-size-sm);
             font-weight: var(--font-weight-medium);
             line-height: var(--line-height-tight);
         }
 
         .tracker-completed-result-cell .project-result-empty-note small {
             color: var(--text-secondary);
-            font-size: var(--font-size-label);
+            font-size: var(--font-size-xs);
             line-height: var(--line-height-tight);
-            opacity: 0.85;
+            opacity: 0.9;
         }
 
         .tracker-completed-procedure-cell::before {
