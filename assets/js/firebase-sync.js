@@ -584,7 +584,35 @@
         }
     }
 
-    async function getDefaultScheduleTemplate() {
+    const _scheduleTemplateCache = {
+        template: null,
+        templateTime: 0,
+        templatePromise: null,
+        revisions: null,
+        revisionsTime: 0,
+        revisionsPromise: null,
+        revisionMap: new Map()
+    };
+
+    function invalidateScheduleTemplateCache() {
+        _scheduleTemplateCache.template = null;
+        _scheduleTemplateCache.templateTime = 0;
+        _scheduleTemplateCache.templatePromise = null;
+        _scheduleTemplateCache.revisions = null;
+        _scheduleTemplateCache.revisionsTime = 0;
+        _scheduleTemplateCache.revisionsPromise = null;
+        _scheduleTemplateCache.revisionMap.clear();
+    }
+
+    async function getDefaultScheduleTemplate(options = {}) {
+        const force = options?.force === true;
+        const now = Date.now();
+        if (!force && _scheduleTemplateCache.template && (now - _scheduleTemplateCache.templateTime < 300000)) {
+            return _scheduleTemplateCache.template;
+        }
+        if (!force && _scheduleTemplateCache.templatePromise) {
+            return _scheduleTemplateCache.templatePromise;
+        }
         const profile = await ensureCloudAccess('read');
         if (!profile || (
             !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE) &&
@@ -596,10 +624,30 @@
         if (!window.DLegalAuthClient?.call) {
             throw new Error('Dịch vụ tải mẫu tiến độ chưa sẵn sàng.');
         }
-        return window.DLegalAuthClient.call('getDefaultScheduleTemplate', {});
+        const promise = window.DLegalAuthClient.call('getDefaultScheduleTemplate', {})
+            .then(result => {
+                _scheduleTemplateCache.template = result;
+                _scheduleTemplateCache.templateTime = Date.now();
+                _scheduleTemplateCache.templatePromise = null;
+                return result;
+            })
+            .catch(error => {
+                _scheduleTemplateCache.templatePromise = null;
+                throw error;
+            });
+        _scheduleTemplateCache.templatePromise = promise;
+        return promise;
     }
 
-    async function listDefaultScheduleTemplateRevisions() {
+    async function listDefaultScheduleTemplateRevisions(options = {}) {
+        const force = options?.force === true;
+        const now = Date.now();
+        if (!force && _scheduleTemplateCache.revisions && (now - _scheduleTemplateCache.revisionsTime < 300000)) {
+            return _scheduleTemplateCache.revisions;
+        }
+        if (!force && _scheduleTemplateCache.revisionsPromise) {
+            return _scheduleTemplateCache.revisionsPromise;
+        }
         const profile = await ensureCloudAccess('read');
         if (!profile || (
             !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE) &&
@@ -611,10 +659,27 @@
         if (!window.DLegalAuthClient?.call) {
             throw new Error('Dịch vụ tải Revision mẫu tiến độ chưa sẵn sàng.');
         }
-        return window.DLegalAuthClient.call('listDefaultScheduleTemplateRevisions', {});
+        const promise = window.DLegalAuthClient.call('listDefaultScheduleTemplateRevisions', {})
+            .then(result => {
+                _scheduleTemplateCache.revisions = result;
+                _scheduleTemplateCache.revisionsTime = Date.now();
+                _scheduleTemplateCache.revisionsPromise = null;
+                return result;
+            })
+            .catch(error => {
+                _scheduleTemplateCache.revisionsPromise = null;
+                throw error;
+            });
+        _scheduleTemplateCache.revisionsPromise = promise;
+        return promise;
     }
 
-    async function getDefaultScheduleTemplateRevision(revision) {
+    async function getDefaultScheduleTemplateRevision(revision, options = {}) {
+        const revNum = Number(revision);
+        const force = options?.force === true;
+        if (!force && _scheduleTemplateCache.revisionMap.has(revNum)) {
+            return _scheduleTemplateCache.revisionMap.get(revNum);
+        }
         const profile = await ensureCloudAccess('read');
         if (!profile || (
             !hasAccessPermission(profile, ACCESS_PERMISSIONS.PROJECT_CREATE) &&
@@ -626,7 +691,9 @@
         if (!window.DLegalAuthClient?.call) {
             throw new Error('Dịch vụ tải Revision mẫu tiến độ chưa sẵn sàng.');
         }
-        return window.DLegalAuthClient.call('getDefaultScheduleTemplateRevision', { revision: Number(revision) });
+        const result = await window.DLegalAuthClient.call('getDefaultScheduleTemplateRevision', { revision: revNum });
+        _scheduleTemplateCache.revisionMap.set(revNum, result);
+        return result;
     }
 
     async function getDefaultProjectWorkflowTemplate() {
@@ -693,11 +760,13 @@
         if (!window.DLegalAuthClient?.call) {
             throw new Error('Dịch vụ lưu mẫu tiến độ chưa sẵn sàng.');
         }
-        return window.DLegalAuthClient.call('saveDefaultScheduleTemplate', {
+        const result = await window.DLegalAuthClient.call('saveDefaultScheduleTemplate', {
             template: input.template,
             expectedRevision: input.expectedRevision,
             reason: String(input.reason || '').trim()
         });
+        invalidateScheduleTemplateCache();
+        return result;
     }
 
     async function acceptProjectScheduleProposal(input = {}) {
@@ -2350,6 +2419,7 @@
         saveIndustrialZone,
         setIndustrialZoneStatus,
         submitIndustrialZoneSuggestion,
+        invalidateScheduleTemplateCache,
         getDefaultScheduleTemplate,
         listDefaultScheduleTemplateRevisions,
         getDefaultScheduleTemplateRevision,

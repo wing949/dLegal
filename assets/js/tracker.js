@@ -9496,13 +9496,13 @@ async function showTemplateCascadeChoice(project, stepId) {
     if (typeof loadCurrent !== 'function' || typeof listRevisions !== 'function') {
         throw new Error('Dịch vụ tải Revision tiến độ chưa sẵn sàng.');
     }
-    const currentTemplate = await loadCurrent();
-    let revisionSummaries;
-    try {
-        revisionSummaries = await listRevisions();
-    } catch (error) {
-        throw new Error(`Không thể tải đầy đủ danh sách Revision tiến độ. ${error?.message || 'Vui lòng thử lại.'}`);
-    }
+    const [currentTemplate, revisionSummaries] = await Promise.all([
+        loadCurrent(),
+        listRevisions().catch(error => {
+            console.warn('Không thể tải đầy đủ danh sách Revision tiến độ, dùng template hiện hành.', error);
+            return [];
+        })
+    ]);
     const revisions = [...new Map([
         currentTemplate,
         ...(Array.isArray(revisionSummaries) ? revisionSummaries : [])
@@ -9616,28 +9616,42 @@ async function beginStepScheduleAdjustment(projId, stepId) {
         showProjectWorkflowToast('Đang đồng bộ kế hoạch deadline. Vui lòng thử lại sau giây lát.', 'warning');
         return;
     }
-    const shouldOfferTemplate = canOfferTemplateCascade(proj, stepId);
-    let templateChoice = { applyTemplateCascade: false };
-    if (shouldOfferTemplate) {
-        try {
-            templateChoice = await showTemplateCascadeChoice(proj, stepId);
-        } catch (error) {
-            showProjectWorkflowToast(error?.message || 'Không thể tải danh sách Revision tiến độ.', 'error');
-            return;
+    const panel = document.querySelector(`.compliance-detail-panel[data-step-id="${stepId}"]`) || document.querySelector('.compliance-detail-panel');
+    const adjustBtn = panel?.querySelector('.step-schedule-adjust-btn');
+    const originalBtnHtml = adjustBtn ? adjustBtn.innerHTML : '';
+    if (adjustBtn) {
+        adjustBtn.disabled = true;
+        adjustBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> ' + escapeHtml(projectWorkflowText('projectWorkflow.edit', 'Sửa'));
+    }
+    try {
+        const shouldOfferTemplate = canOfferTemplateCascade(proj, stepId);
+        let templateChoice = { applyTemplateCascade: false };
+        if (shouldOfferTemplate) {
+            try {
+                templateChoice = await showTemplateCascadeChoice(proj, stepId);
+            } catch (error) {
+                showProjectWorkflowToast(error?.message || 'Không thể tải danh sách Revision tiến độ.', 'error');
+                return;
+            }
+        }
+        const draft = getScheduleDraft(proj);
+        draft.adjustingSteps = draft.adjustingSteps || {};
+        draft.adjustingSteps[stepId] = {
+            startedAt: new Date().toISOString(),
+            expectedScheduleRevision: getProjectWorkItemScheduleExpectedRevision(proj, stepId),
+            applyTemplateCascade: templateChoice.applyTemplateCascade === true,
+            templateRevision: templateChoice.applyTemplateCascade === true
+                ? Number(templateChoice.templateRevision)
+                : null
+        };
+        refreshProjectScheduleViews(projId);
+        requestAnimationFrame(() => focusStepSchedule(projId, stepId));
+    } finally {
+        if (adjustBtn && adjustBtn.isConnected && !proj?.schedule?.draft?.adjustingSteps?.[stepId]) {
+            adjustBtn.disabled = false;
+            adjustBtn.innerHTML = originalBtnHtml;
         }
     }
-    const draft = getScheduleDraft(proj);
-    draft.adjustingSteps = draft.adjustingSteps || {};
-    draft.adjustingSteps[stepId] = {
-        startedAt: new Date().toISOString(),
-        expectedScheduleRevision: getProjectWorkItemScheduleExpectedRevision(proj, stepId),
-        applyTemplateCascade: templateChoice.applyTemplateCascade === true,
-        templateRevision: templateChoice.applyTemplateCascade === true
-            ? Number(templateChoice.templateRevision)
-            : null
-    };
-    refreshProjectScheduleViews(projId);
-    requestAnimationFrame(() => focusStepSchedule(projId, stepId));
 }
 
 function cancelStepScheduleAdjustment(projId, stepId) {
@@ -11177,6 +11191,10 @@ function selectProject(projId, options = {}) {
     mountProjectDetailInformationPanel(proj, detailView.querySelector('#projectDetailInformationPanel'));
     ensureProjectWorkItemsSubscription(proj.id);
     if (canManageProjectWorkItems()) ensureProjectAssignableMembers();
+    if (canManageProjectSchedule(proj.id)) {
+        window.dLegalCloudStore?.getDefaultScheduleTemplate?.().catch(() => {});
+        window.dLegalCloudStore?.listDefaultScheduleTemplateRevisions?.().catch(() => {});
+    }
 }
 
 function getProjectReportStatusLabel(project) {

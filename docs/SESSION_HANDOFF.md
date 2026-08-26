@@ -3,6 +3,11 @@
 - Cập nhật: 26/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Tối ưu phản hồi tức thì cho thao tác **Sửa lịch tiến độ thủ tục** (`tracker.js`, `firebase-sync.js`):
+  1. Loại bỏ hiện tượng phản hồi chậm (độ trễ 1-3s) khi người dùng bấm nút `[Sửa]` ở Bước 1 & Bước 2:
+     - **In-memory Caching & Parallel Fetching**: Trong `firebase-sync.js`, thêm cache bộ nhớ (`_scheduleTemplateCache`) cho `getDefaultScheduleTemplate` và `listDefaultScheduleTemplateRevisions` (kèm cơ chế chống gọi trùng lặp promise và tự xóa cache khi lưu mẫu mới). Trong `showTemplateCascadeChoice`, chuyển sang `Promise.all` song song thay vì gọi tuần tự 2 roundtrip RPC.
+     - **Background Prefetching**: Trong `selectProject`, tự động nạp ngầm mẫu tiến độ và danh sách revision ngay khi người dùng xem dự án; khi người dùng bấm `[Sửa]`, dữ liệu đã có sẵn trong bộ nhớ để mở popup / mở chế độ sửa trong <1ms.
+     - **Instant Visual Feedback**: Khi bấm nút `[Sửa]`, nút hiển thị ngay biểu tượng spinner (`fa-spinner fa-spin`) và tạm khóa để phản hồi tương tác lập tức cho người dùng.
 - Chuẩn hóa đồng bộ giao diện **Kết quả thủ tục** (Chi tiết dự án) & **Dự án đã thực hiện** (`tracker.js`, `10-tracker.css`, `functions/src/project-acceptance-results.js`):
   1. Trong cả 2 phân hệ (tab "Kết quả thủ tục" trong Chi tiết dự án và ma trận "Dự án đã thực hiện"), 11 thủ tục pháp lý áp dụng chung quy cách hiển thị thẻ chip embed gọn gàng và tinh tế:
      - Thẻ chip kết quả (`.tracker-completed-embed-label`) được thiết kế chiếm trọn chiều rộng ô (`width: 100%`, `display: flex`, căn giữa), bo viền góc nhẹ theo token hệ thống (`--radius-control: 5px`), có border và box-shadow nhẹ nhàng, trang nhã.
