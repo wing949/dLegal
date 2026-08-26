@@ -2855,21 +2855,46 @@ async function handleAddProjectAcceptanceResultAmendment() {
         showProjectWorkflowToast('Bạn không có quyền thêm đợt điều chỉnh.', 'error');
         return;
     }
-    const current = getStepIterations(project, parsed.stepId);
-    const newIterId = createNextStepIteration(project, parsed.stepId);
-    project[`step_${parsed.stepId}_iterations`] = [...current, newIterId];
-    project[`step_${parsed.stepId}_active_iteration`] = newIterId;
-    saveProjectsState();
-    if (typeof window.flushDLegalProjectChanges === 'function') {
-        try {
-            await window.flushDLegalProjectChanges();
-        } catch (err) {
-            console.warn('Không thể flush project changes khi thêm đợt điều chỉnh:', err);
-        }
+    const addIteration = window.dLegalCloudStore?.addProjectAcceptanceResultIteration;
+    if (typeof addIteration !== 'function') {
+        showProjectWorkflowToast('Chức năng thêm đợt điều chỉnh chưa sẵn sàng.', 'error');
+        return;
     }
-    const newItemId = getProjectProcedureResultItemId(parsed.stepId, newIterId);
-    openProjectAcceptanceResultDialog(project.id, newItemId);
-    showProjectWorkflowToast(`Đã thêm đợt ${getProjectProcedureIterationLabel(project, parsed.stepId, newIterId)}. Vui lòng nhập thông tin kết quả.`, 'success');
+    const addButton = modal.querySelector('#projectAcceptanceResultAddIterationBtn');
+    if (addButton) addButton.disabled = true;
+    try {
+        const flushPendingChanges = window.flushDLegalProjectChanges;
+        if (typeof flushPendingChanges !== 'function') {
+            throw new Error('Dịch vụ đồng bộ dự án chưa sẵn sàng. Vui lòng thử lại.');
+        }
+        const syncResult = await flushPendingChanges();
+        if (!syncResult?.ok) {
+            throw syncResult?.error || new Error('Không thể đồng bộ thay đổi dự án trước khi thêm đợt điều chỉnh. Vui lòng thử lại.');
+        }
+        const mutation = await addIteration({ projectId: project.id, stepId: parsed.stepId });
+        const accepted = typeof window.applyDLegalProjectAggregateMutation === 'function'
+            ? window.applyDLegalProjectAggregateMutation(mutation)
+            : false;
+        if (!accepted) {
+            const projectIndex = projects.findIndex(candidate => String(candidate?.id) === String(project.id));
+            if (projectIndex < 0 || !mutation?.project || !Number.isInteger(mutation?.revision)) {
+                throw new Error('Không thể đồng bộ đợt điều chỉnh mới. Vui lòng tải lại trang và thử lại.');
+            }
+            projects[projectIndex] = mutation.project;
+        }
+        const persistedProject = getProjectById(project.id);
+        const newIterId = String(mutation?.iterationId || '');
+        if (!persistedProject || !isValidProcedureIterationId(newIterId) || !getStepIterations(persistedProject, parsed.stepId).includes(newIterId)) {
+            throw new Error('Không thể xác nhận đợt điều chỉnh mới đã được lưu. Vui lòng thử lại.');
+        }
+        const newItemId = getProjectProcedureResultItemId(parsed.stepId, newIterId);
+        openProjectAcceptanceResultDialog(persistedProject.id, newItemId);
+        showProjectWorkflowToast(`Đã thêm đợt ${getProjectProcedureIterationLabel(persistedProject, parsed.stepId, newIterId)}. Vui lòng nhập thông tin kết quả.`, 'success');
+    } catch (error) {
+        showProjectWorkflowToast(error?.message || 'Không thể thêm đợt điều chỉnh. Vui lòng thử lại.', 'error');
+    } finally {
+        if (addButton) addButton.disabled = false;
+    }
 }
 
 function handleDeleteProjectAcceptanceResultAmendment(projectId, stepId, iterationId) {

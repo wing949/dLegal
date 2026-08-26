@@ -1847,6 +1847,19 @@
         });
     }
 
+    async function addProjectAcceptanceResultIteration(input = {}) {
+        if (!await ensureCloudAccess('read')) throw new Error('Bạn không có quyền thêm đợt điều chỉnh.');
+        if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ thêm đợt điều chỉnh chưa sẵn sàng.');
+        const stepId = Number(input.stepId);
+        if (!Number.isInteger(stepId) || stepId < 1 || stepId > 999999) {
+            throw new Error('Mã thủ tục không hợp lệ.');
+        }
+        return window.DLegalAuthClient.call('addProjectAcceptanceResultIteration', {
+            projectId: storageProjectPathSegment(input.projectId),
+            stepId
+        });
+    }
+
     async function getProjectAcceptanceResultFileUrl(input = {}) {
         if (!await ensureCloudAccess('read')) return '';
         if (!window.DLegalAuthClient?.call) throw new Error('Dịch vụ tải tệp chưa sẵn sàng.');
@@ -2464,6 +2477,7 @@
         loadProjectAcceptanceResults,
         uploadProjectAcceptanceResultFile,
         saveProjectAcceptanceResult,
+        addProjectAcceptanceResultIteration,
         getProjectAcceptanceResultFileUrl,
         getWorkItemFileUrl,
         listAssignableMembers,

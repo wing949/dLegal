@@ -5,6 +5,7 @@ const test = require("node:test");
 
 const {
   ACCEPTANCE_RESULT_ITEM_IDS,
+  addProjectAcceptanceResultIteration,
   acceptanceResultId,
   expectedAcceptanceResultStoragePath,
   listProjectAcceptanceResults,
@@ -27,9 +28,21 @@ class TestRef {
 }
 
 class TestDb {
-  constructor({ outerProjects = [], transactionProjects = outerProjects, documents = {} } = {}) {
-    this.docs = new Map([["dlegal/app_state", { projects: outerProjects }], ...Object.entries(documents)]);
+  constructor({
+    outerProjects = [],
+    transactionProjects,
+    stateRevision = 0,
+    transactionRevision,
+    documents = {},
+  } = {}) {
+    this.docs = new Map([["dlegal/app_state", {
+      schemaVersion: 1,
+      projects: outerProjects,
+      revision: stateRevision,
+    }], ...Object.entries(documents)]);
     this.transactionProjects = transactionProjects;
+    this.stateRevision = stateRevision;
+    this.transactionRevision = transactionRevision;
   }
 
   doc(path) {
@@ -47,9 +60,15 @@ class TestDb {
     const transaction = {
       get: async ref => ({
         exists: ref.path === "dlegal/app_state" ? true : this.docs.has(ref.path),
-        data: () => ref.path === "dlegal/app_state"
-          ? { projects: this.transactionProjects }
-          : this.docs.get(ref.path),
+        data: () => {
+          if (ref.path !== "dlegal/app_state") return this.docs.get(ref.path);
+          const current = this.docs.get("dlegal/app_state");
+          return {
+            ...current,
+            projects: this.transactionProjects === undefined ? current.projects : this.transactionProjects,
+            revision: this.transactionRevision === undefined ? current.revision : this.transactionRevision,
+          };
+        },
       }),
       set: (ref, data) => writes.push({ ref, data }),
       delete: ref => writes.push({ ref, delete: true }),
@@ -142,7 +161,7 @@ test("procedure result accepts a stable procedure and iteration item id", () => 
   }));
 });
 
-test("procedure result cannot be created for a step or iteration absent from the retained project", async () => {
+test("procedure result cannot be created for an adjustment absent from the retained project", async () => {
   const db = new TestDb({
     outerProjects: [{ id: "D2503", workflowStepIds: [1], step_1_iterations: ["initial"] }],
   });
@@ -151,13 +170,61 @@ test("procedure result cannot be created for a step or iteration absent from the
     actor: manager,
     input: {
       projectId: "D2503",
-      itemId: "procedure-2-amendment_99",
+      itemId: "procedure-1-amendment_99",
       expectedStateRevision: 0,
       subject: "Kết quả không có thủ tục nguồn",
       sharePointUrl: "https://dacvn.sharepoint.com/sites/DLegal/invalid",
       files: [],
     },
   }), /không còn tồn tại|không thuộc dự án|không hợp lệ/i);
+});
+
+test("adding a procedure adjustment persists its slot before the result form can save", async () => {
+  const db = new TestDb({
+    outerProjects: [{
+      id: "D2503",
+      workflowStepIds: [1],
+      step_1_iterations: ["initial", "amendment_2"],
+      step_1_iteration_sequence: 4,
+      step_1_active_iteration: "amendment_2",
+    }],
+    stateRevision: 7,
+  });
+
+  const created = await addProjectAcceptanceResultIteration({
+    db,
+    actor: manager,
+    input: { projectId: "D2503", stepId: 1 },
+    now: new Date("2026-08-26T03:00:00.000Z"),
+  });
+
+  assert.equal(created.ok, true);
+  assert.equal(created.iterationId, "amendment_5", "Mã nội bộ không tái sử dụng sau khi đã xóa một đợt.");
+  assert.deepEqual(created.project.step_1_iterations, ["initial", "amendment_2", "amendment_5"]);
+  assert.equal(created.project.step_1_active_iteration, "amendment_5");
+  assert.equal(created.revision, 8);
+
+  const reloadedProject = db.docs.get("dlegal/app_state").projects[0];
+  assert.deepEqual(
+    reloadedProject.step_1_iterations,
+    ["initial", "amendment_2", "amendment_5"],
+    "Tải lại dữ liệu dự án phải còn đợt điều chỉnh vừa tạo.",
+  );
+  assert.equal(db.docs.get("dlegal/app_state").revision, 8);
+
+  const saved = await saveProjectAcceptanceResult({
+    db,
+    actor: manager,
+    input: {
+      projectId: "D2503",
+      itemId: "procedure-1-amendment_5",
+      expectedStateRevision: 0,
+      subject: "Kết quả Điều chỉnh 3",
+      sharePointUrl: "https://dacvn.sharepoint.com/sites/DLegal/adjustment-5",
+      files: [],
+    },
+  });
+  assert.equal(saved.ok, true, "Đợt đã được ghi nguyên tử phải lưu được kết quả ngay sau đó.");
 });
 
 test("procedure result save rechecks project retention inside the write transaction", async () => {

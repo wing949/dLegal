@@ -1068,6 +1068,14 @@ async function run() {
             if (action === 'ensureActiveProjectMarker') {
                 return { ok: true, projectId: data.projectId };
             }
+            if (action === 'addProjectAcceptanceResultIteration') {
+                return {
+                    ok: true,
+                    project: { id: data.projectId, step_1_iterations: ['initial', 'amendment_1'] },
+                    iterationId: 'amendment_1',
+                    revision: 5
+                };
+            }
             throw new Error(`Unexpected RPC action: ${action}`);
         }
     });
@@ -1101,6 +1109,11 @@ async function run() {
     assert.equal((await owner.store.saveWorkItemDocument({
         workItemId: 'work-1', document: { id: 'doc-1' }, expectedStateRevision: 1
     })).stateRevision, 2);
+    const addedAcceptanceIteration = await owner.store.addProjectAcceptanceResultIteration({
+        projectId: 'D2503', stepId: 1
+    });
+    assert.equal(addedAcceptanceIteration.iterationId, 'amendment_1');
+    assert.deepEqual(addedAcceptanceIteration.project.step_1_iterations, ['initial', 'amendment_1']);
     assert.deepEqual(owner.getRpcCalls().map(call => call.action), [
         'listMyProjectAccess',
         'listAssignableMembers',
@@ -1109,7 +1122,8 @@ async function run() {
         'archiveOrganization',
         'getWorkItemDownloadUrl',
         'listDeletedProjects',
-        'saveWorkItemDocument'
+        'saveWorkItemDocument',
+        'addProjectAcceptanceResultIteration'
     ]);
     assert.equal(owner.getWriteCount(), 0, 'Ghi danh bạ không được dùng Firestore client transaction');
     const unicodeProjectId = 'Dự án KCN 1';
