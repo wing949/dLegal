@@ -13,12 +13,12 @@
 }
 
 .compliance-detail-panel .compliance-detail-meta {
-    width: min(100%, 664px);
+    width: min(100%, 690px);
     margin-left: auto;
 }
 
 .compliance-detail-meta.step-meta-grid {
-    grid-template-columns: auto repeat(3, 102px) minmax(0, 1fr);
+    grid-template-columns: auto 102px 115px 115px minmax(0, 1fr);
     grid-template-areas: "iteration duration start finish actions";
 }
 
@@ -96,7 +96,7 @@
     }
 
     .compliance-detail-meta.step-meta-grid {
-        grid-template-columns: auto repeat(3, 102px) max-content;
+        grid-template-columns: auto 102px 115px 115px max-content;
     }
 }
 
