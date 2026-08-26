@@ -962,6 +962,7 @@ function createTrackerContext() {
                     id: '',
                     className: '',
                     innerHTML: '',
+                    dataset: {},
                     classList: {
                         classes: [],
                         add(cls) { if (!this.classes.includes(cls)) this.classes.push(cls); },
@@ -971,9 +972,9 @@ function createTrackerContext() {
                     querySelector(selector) {
                         if (selector.startsWith('#')) {
                             const id = selector.slice(1);
-                            return { id, value: 'Dự án KCN 1', textContent: '', addEventListener() {} };
+                            return { id, value: 'Dự án KCN 1', textContent: '', dataset: {}, focus() {}, addEventListener() {} };
                         }
-                        return { addEventListener() {} };
+                        return { dataset: {}, focus() {}, addEventListener() {} };
                     },
                     querySelectorAll() { return []; },
                     addEventListener() {}
