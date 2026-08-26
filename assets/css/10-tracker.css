@@ -1037,12 +1037,12 @@
             flex-shrink: 0;
             flex-direction: column;
             gap: 12px;
-            padding: 12px 20px 18px;
-            border: 1px solid var(--panel-border);
-            border-radius: var(--radius-card);
-            background: var(--panel-bg);
-            box-shadow: var(--shadow-md);
-            backdrop-filter: blur(10px);
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+            backdrop-filter: none;
         }
 
         .project-detail-roadmap-wrap {
