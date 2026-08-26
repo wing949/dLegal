@@ -36,6 +36,10 @@
   ],
   "rewrites": [
     {
+      "source": "/_document-preview/:version/Tai_lieu_phap_ly_du_an/:path*",
+      "destination": "/Tai_lieu_phap_ly_du_an/:path*"
+    },
+    {
       "source": "/app",
       "destination": "/app.html"
     },

@@ -8,6 +8,7 @@ const { INTERNAL_TEMPLATE_FILES, INTERNAL_TEMPLATE_STAGE_ORDER } = require("../a
 
 const librarySource = fs.readFileSync("assets/js/library.js", "utf8");
 const internalDataSource = fs.readFileSync("assets/js/internal-data.js", "utf8");
+const vercelConfig = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
 
 function sliceBetween(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -97,6 +98,14 @@ assert.equal(
   "Thư viện phải giữ đủ 18 biểu mẫu chuẩn để kiểm tra parity xem/tải."
 );
 
+assert.ok(
+  vercelConfig.rewrites?.some(rewrite => (
+    rewrite.source === "/_document-preview/:version/Tai_lieu_phap_ly_du_an/:path*"
+    && rewrite.destination === "/Tai_lieu_phap_ly_du_an/:path*"
+  )),
+  "Vercel phải ánh xạ đường dẫn xem có phiên bản về đúng thư mục DOCX nguồn."
+);
+
 INTERNAL_TEMPLATE_FILES.forEach((template, index) => {
   const sourceHash = crypto
     .createHash("sha256")
@@ -119,12 +128,12 @@ INTERNAL_TEMPLATE_FILES.forEach((template, index) => {
   const officeSourceUrl = new URL(viewerUrl.searchParams.get("src"));
   const expectedDownloadUrl = new URL(template.path, "https://legal.dacvn.top/");
   assert.equal(officeSourceUrl.origin, expectedDownloadUrl.origin);
-  assert.equal(officeSourceUrl.pathname, expectedDownloadUrl.pathname);
   assert.equal(
-    officeSourceUrl.searchParams.get("v"),
-    sourceHash,
-    `${template.code}: URL xem phải mang SHA-256 để Office Viewer không dùng bản cache cũ.`
+    decodeURI(officeSourceUrl.pathname),
+    `/_document-preview/${sourceHash}${decodeURI(expectedDownloadUrl.pathname)}`,
+    `${template.code}: URL xem phải mang SHA-256 trong đường dẫn để Office Viewer không dùng bản cache cũ.`
   );
+  assert.equal(officeSourceUrl.search, "", `${template.code}: URL xem không được chỉ dựa vào query để phá cache.`);
 
   const modalDownloadMatch = elements.viewerHeaderActions.innerHTML.match(/href="([^"]+)" download/);
   assert.ok(modalDownloadMatch, `${template.code}: cửa sổ xem phải giữ nút tải DOCX nguồn.`);

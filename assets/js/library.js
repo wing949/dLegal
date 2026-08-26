@@ -87,9 +87,8 @@
             const version = String(contentVersion || '').trim().toLowerCase();
             if (!absoluteUrl || !/^[a-f0-9]{64}$/.test(version)) return absoluteUrl;
 
-            const versionedUrl = new URL(absoluteUrl);
-            versionedUrl.searchParams.set('v', version);
-            return versionedUrl.href;
+            const sourceUrl = new URL(absoluteUrl);
+            return new URL(`/_document-preview/${version}${sourceUrl.pathname}`, sourceUrl.origin).href;
         }
 
         function getSafeLocalAssetPath(path) {
