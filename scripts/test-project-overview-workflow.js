@@ -3526,6 +3526,21 @@ function testProjectResultPortfolioBehavior() {
     assert.equal(rendered.activeIteration, 'amendment_1', 'Mở nguồn phải chuyển đúng đợt điều chỉnh');
     assert.equal(rendered.missingSource, false, 'Đầu việc đã xóa không được điều hướng tới chỉ số sai');
     includes(rendered.warning, 'không còn trong quy trình', 'Đầu việc đã xóa phải báo rõ lý do không mở được');
+
+    const dialogOpened = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        const itemId = 'procedure-1-initial';
+        const opened = openProjectAcceptanceResultDialog(project.id, itemId);
+        const modal = document.getElementById('projectAcceptanceResultModal');
+        return JSON.stringify({
+            opened,
+            isModalVisible: modal && !modal.classList.contains('hidden'),
+            projectIdValue: modal?.querySelector('#projectAcceptanceResultProjectId')?.value
+        });
+    })()`, context));
+    assert.equal(dialogOpened.opened, true, 'openProjectAcceptanceResultDialog phải trả về true ngay lập tức.');
+    assert.equal(dialogOpened.isModalVisible, true, 'Modal kết quả thủ tục phải hiển thị ngay khi bấm mà không chờ mạng.');
+    assert.equal(dialogOpened.projectIdValue, 'Dự án KCN 1', 'Modal phải được gán đúng ID dự án.');
 }
 
 function testProjectImagePersistenceBehavior() {
@@ -3841,6 +3856,7 @@ function testCompletedWorkspaceRendersElevenProcedureResultColumns() {
     includes(rendered.matrix, 'title="Giấy tờ pháp lý của Chủ đầu tư"', 'Tên thủ tục rút gọn tối đa hai hàng phải có tooltip đầy đủ.');
     includes(rendered.matrix, 'data-label="Giấy tờ pháp lý của Chủ đầu tư"', 'Ô kết quả phải giữ tên thủ tục để xếp dọc trên mobile.');
     includes(rendered.matrix, 'openProjectAcceptanceResultDialog', 'Mỗi ô thủ tục phải mở lại hộp Cập nhật kết quả hiện có.');
+    assert.equal(rendered.matrix.includes('Xuất báo cáo'), false, 'Ma trận đã thực hiện không được có nút Xuất báo cáo.');
     assert.equal(rendered.matrix.includes('Tiến độ chung'), false, 'Ma trận đã thực hiện không được có cột Tiến độ chung.');
     assert.equal(rendered.matrix.includes('Vấn đề'), false, 'Ma trận đã thực hiện không được có cột Vấn đề.');
     assert.equal(rendered.matrix.includes('Lịch sắp tới'), false, 'Ma trận đã thực hiện không được có Lịch sắp tới.');
