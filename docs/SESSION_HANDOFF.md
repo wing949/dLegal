@@ -25,7 +25,7 @@
      - Khi có **từ 2 Giấy phép/Kết quả trở lên** (thủ tục có đợt điều chỉnh): Tự động chia ô thành 2..n hàng con tương ứng (`.tracker-completed-iteration-entry` phân cách bởi đường kẻ nét đứt), mỗi hàng là 1 thẻ chip embed full-width (`CP lần đầu`, `Điều chỉnh 1`, `Điều chỉnh 2`...) độc lập.
      - Khi **chưa có kết quả**: Hiển thị ghi chú "Chưa có kết quả" sạch sẽ.
   2. Sửa lỗi thêm/lưu đợt điều chỉnh trong popup Cập nhật kết quả:
-     - Backend `project-acceptance-results.js` trong hàm `projectHasProcedureResultSlot` đã chấp nhận các đợt điều chỉnh hợp lệ (`amendment_1`, `amendment_2`...) cho các thủ tục thuộc dự án mà không bị từ chối trước khi đồng bộ state.
+     - Backend `project-acceptance-results.js` chỉ chấp nhận các đợt điều chỉnh (`amendment_1`, `amendment_2`...) khi mã đó thực sự còn thuộc danh sách đợt của thủ tục trong dự án; kết quả lịch sử đã tồn tại vẫn đọc/sửa được để không mất dữ liệu.
      - Client `tracker.js` đảm bảo `await window.flushDLegalProjectChanges()` trước khi gửi mutation lên Cloud Store.
   3. Cột "Thủ tục" trong tab Kết quả thủ tục (Chi tiết dự án) chỉ giữ lại tiêu đề thủ tục duy nhất, loại bỏ chữ phụ "CP lần đầu".
 - Sửa triệt để luồng **+ Thêm dự án** và lỗi render loop trong **Dự án đã thực hiện** (`tracker.js`, `firebase-sync.js`, `test-project-overview-workflow.js`, `test-firebase-project-sync.js`):
@@ -982,6 +982,14 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Ngay trước khi gửi dữ liệu Kết quả thủ tục, popup đọc lại Revision mới nhất của đúng **Dự án + Thủ tục + Đợt điều chỉnh**, rồi mới lưu. Điều này loại bỏ xung đột giả do popup vừa mở từ cache cũ trong khi dữ liệu máy chủ đã có Revision mới hơn.
 - Nội dung, số hiệu, Link SharePoint và tệp người dùng đã chọn không bị ghi đè trong lúc đồng bộ Revision trước khi lưu. Nếu một người khác thật sự cập nhật đúng sau thời điểm đồng bộ, cơ chế chống ghi đè hiện có vẫn chặn và nạp lại bản mới nhất.
 - Regression: `test-project-overview-workflow` mô phỏng cache Revision 0 và máy chủ Revision 4, xác minh yêu cầu lưu dùng Revision 4, giữ nội dung/Link đang nhập và hoàn tất thành công. Cache-buster: `tracker.js?v=20260826-07`.
+
+## 105. Bảo toàn đợt điều chỉnh của Dự án đã thực hiện qua tải lại (26/08/2026)
+
+- Thao tác **Thêm đợt điều chỉnh** trong popup Kết quả thủ tục không còn chỉ thay đổi mảng `step_<n>_iterations` trên trình duyệt rồi báo thành công. Nó gọi Auth RPC `addProjectAcceptanceResultIteration`; backend đọc aggregate hiện hành, tạo mã `amendment_<n>` không tái sử dụng, cập nhật danh sách đợt, đợt đang chọn và `step_<n>_iteration_sequence` trong cùng transaction, sau đó tăng revision dữ liệu dự án.
+- Client chỉ mở form kết quả của đợt mới và hiển thị thông báo thành công khi nhận lại mutation dự án đã được server xác nhận. Vì vậy dữ liệu sau F5 vẫn chứa đúng đợt vừa tạo; nếu server từ chối hoặc mạng lỗi, không có đợt tạm hoặc thông báo thành công sai.
+- Trước khi gọi RPC, client phải có dịch vụ đồng bộ và đồng bộ thành công mọi thay đổi aggregate đang chờ. Nếu dịch vụ chưa sẵn sàng hoặc việc đồng bộ thất bại, thao tác dừng ngay và không được tạo đợt điều chỉnh; điều này ngăn transaction mới ghi đè lên thay đổi cũ chưa kịp lưu.
+- Mã nội bộ tiếp tục tăng đơn điệu, còn nhãn **Điều chỉnh 1/2/...** giữ cách đánh số liên tục hiện có. RPC được audit `project_acceptance_result.iteration_add`; schema chỉ nhận `projectId` và `stepId`, đồng thời dùng đúng quyền `project.update` theo workspace/dự án. Quyền theo dự án được kiểm tra lại trong transaction để chặn thay đổi quyền đúng lúc ghi dữ liệu.
+- Regression: test backend kiểm tra `Thêm đợt → app_state/revision → tải lại → Lưu kết quả`, chặn mã điều chỉnh không thuộc dự án; test frontend kiểm tra thứ tự `đồng bộ → thêm đợt`, và dừng khi đồng bộ thất bại; test Auth RPC/Firebase Sync kiểm tra schema, quyền, audit và client call. Cache-buster: `firebase-sync.js?v=20260826-08`, `tracker.js?v=20260826-10`.
 
 
 

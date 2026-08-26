@@ -94,6 +94,7 @@ const {
 } = require("../functions/src/shared-resources");
 const { saveWorkItemDocument: saveWorkItemDocumentRecord } = require("../functions/src/work-item-documents");
 const {
+  addProjectAcceptanceResultIteration: addProjectAcceptanceResultIterationRecord,
   createProjectAcceptanceResultUploadUrl: createProjectAcceptanceResultUploadUrlRecord,
   finalizeProjectAcceptanceResultUpload: finalizeProjectAcceptanceResultUploadRecord,
   getProjectAcceptanceResultDownloadUrl: getProjectAcceptanceResultDownloadUrlRecord,
@@ -206,6 +207,7 @@ const ACTIONS = new Set([
   "getWorkItemDownloadUrl",
   "saveWorkItemDocument",
   "listProjectAcceptanceResults",
+  "addProjectAcceptanceResultIteration",
   "createProjectAcceptanceResultUploadUrl",
   "finalizeProjectAcceptanceResultUpload",
   "saveProjectAcceptanceResult",
@@ -327,6 +329,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   getWorkItemDownloadUrl: ["workItemId", "recordType", "recordId", "fileId"],
   saveWorkItemDocument: ["workItemId", "document", "reopenForRevision", "expectedStateRevision"],
   listProjectAcceptanceResults: ["projectId"],
+  addProjectAcceptanceResultIteration: ["projectId", "stepId"],
   createProjectAcceptanceResultUploadUrl: ["projectId", "itemId", "fileId", "name", "contentType", "size"],
   finalizeProjectAcceptanceResultUpload: ["projectId", "itemId", "fileId", "name", "contentType", "size"],
   saveProjectAcceptanceResult: ["projectId", "itemId", "expectedStateRevision", "number", "subject", "sharePointUrl", "sharePointUrls", "files"],
@@ -1004,6 +1007,8 @@ function createActionExecutor(overrides = {}) {
       overrides.saveWorkItemDocument || saveWorkItemDocumentRecord,
     listProjectAcceptanceResults:
       overrides.listProjectAcceptanceResults || listProjectAcceptanceResultsRecord,
+    addProjectAcceptanceResultIteration:
+      overrides.addProjectAcceptanceResultIteration || addProjectAcceptanceResultIterationRecord,
     createProjectAcceptanceResultUploadUrl:
       overrides.createProjectAcceptanceResultUploadUrl || createProjectAcceptanceResultUploadUrlRecord,
     finalizeProjectAcceptanceResultUpload:
@@ -2196,6 +2201,27 @@ function createActionExecutor(overrides = {}) {
         actor,
         rawProjectId: data.projectId,
       });
+    }
+
+    if (action === "addProjectAcceptanceResultIteration") {
+      const actor = await dependencies.loadCaller(
+        dependencies.db,
+        identity.callableRequest,
+        { recentAuth: false },
+      );
+      const result = await dependencies.addProjectAcceptanceResultIteration({
+        db: dependencies.db,
+        actor,
+        input: data,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, "project_acceptance_result.iteration_add", {
+        projectRef: hashIdentifier(data.projectId),
+        stepId: data.stepId,
+        iterationId: result.iterationId,
+        revision: result.revision,
+      });
+      return result;
     }
 
     if (action === "createProjectAcceptanceResultUploadUrl" || action === "finalizeProjectAcceptanceResultUpload") {

@@ -97,6 +97,48 @@ function parseProcedureResultItemId(value) {
   return { stepId: Number(match[1]), iterationId: match[2] === "original" ? "initial" : match[2] };
 }
 
+function normalizeProcedureResultIterationInput(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    fail("invalid-argument", "Yêu cầu thêm đợt điều chỉnh không hợp lệ.");
+  }
+  const allowed = new Set(["projectId", "stepId"]);
+  if (Object.keys(input).some(key => !allowed.has(key))) {
+    fail("invalid-argument", "Yêu cầu thêm đợt điều chỉnh chứa trường không được hỗ trợ.");
+  }
+  const stepId = Number(input.stepId);
+  if (!Number.isInteger(stepId) || stepId < 1 || stepId > 999999) {
+    fail("invalid-argument", "Mã thủ tục không hợp lệ.");
+  }
+  return { projectId: projectId(input.projectId), stepId };
+}
+
+function normalizeStoredProcedureIterations(value) {
+  const seen = new Set();
+  const amendments = [];
+  (Array.isArray(value) ? value : []).forEach(candidate => {
+    const iterationId = String(candidate || "").trim();
+    if (!iterationId || iterationId === "initial" || iterationId === "original" || seen.has(iterationId)) return;
+    if (!/^amendment_[1-9][0-9]{0,5}$/.test(iterationId)) return;
+    seen.add(iterationId);
+    amendments.push(iterationId);
+  });
+  return ["initial", ...amendments];
+}
+
+function nextProcedureAmendmentSequence(project, stepId, iterations) {
+  const storedSequence = Number(project?.[`step_${stepId}_iteration_sequence`]);
+  const lastStoredSequence = Number.isInteger(storedSequence) && storedSequence > 0
+    ? storedSequence
+    : 0;
+  const lastExistingSequence = iterations.reduce((maximum, iterationId) => {
+    const match = iterationId.match(/^amendment_([1-9][0-9]{0,5})$/);
+    return match ? Math.max(maximum, Number(match[1])) : maximum;
+  }, 0);
+  const next = Math.max(lastStoredSequence, lastExistingSequence) + 1;
+  if (next > 999999) fail("failed-precondition", "Đã đạt số lượng đợt điều chỉnh tối đa cho thủ tục này.");
+  return next;
+}
+
 function retainedProjectFromState(data, normalizedProjectId) {
   const retainedProjects = Array.isArray(data?.projects) ? data.projects : [];
   return retainedProjects.find(project => String(project?.id ?? "").trim() === normalizedProjectId) || null;
@@ -109,7 +151,7 @@ function projectHasProcedureResultSlot(project, itemId) {
     ? project.workflowStepIds
     : DEFAULT_PROJECT_WORKFLOW_STEP_IDS;
   if (!workflowStepIds.some(value => Number(value) === parsed.stepId)) return false;
-  if (parsed.iterationId === "initial" || /^amendment_[1-9][0-9]{0,5}$/.test(parsed.iterationId)) return true;
+  if (parsed.iterationId === "initial") return true;
   const iterations = Array.isArray(project[`step_${parsed.stepId}_iterations`])
     ? project[`step_${parsed.stepId}_iterations`]
     : [];
@@ -251,6 +293,71 @@ async function assertMayManage({ db, actor, rawProjectId, rawItemId = "" }) {
   return retained;
 }
 
+async function assertMayManageInTransaction({ db, transaction, actor, rawProjectId }) {
+  if (hasPermission(actor, PERMISSIONS.PROJECT_UPDATE)) return;
+  const allowed = await hasProjectRolePermission({
+    db,
+    transaction,
+    projectId: rawProjectId,
+    uid: actor?.uid,
+    permission: PERMISSIONS.PROJECT_UPDATE,
+  });
+  if (!allowed) fail("permission-denied", "Bạn không có quyền cập nhật kết quả thủ tục của dự án.");
+}
+
+async function addProjectAcceptanceResultIteration({ db, actor, input, now = Timestamp.now() }) {
+  if (!db?.runTransaction || !db?.doc) fail("unavailable", "Firestore chưa sẵn sàng.");
+  const normalized = normalizeProcedureResultIterationInput(input);
+  await assertMayManage({ db, actor, rawProjectId: normalized.projectId });
+  const stateRef = db.doc(APP_STATE_PATH);
+
+  return db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(stateRef);
+    const state = snapshot.exists ? snapshot.data() || {} : null;
+    if (!state || !Array.isArray(state.projects) || !Number.isInteger(state.revision) || state.revision < 0) {
+      fail("failed-precondition", "Dữ liệu dự án hiện tại không hợp lệ.");
+    }
+    const projectIndex = state.projects.findIndex(project => (
+      String(project?.id ?? "").trim() === normalized.projectId
+    ));
+    if (projectIndex < 0) fail("not-found", "Dự án không còn tồn tại.");
+
+    const currentProject = state.projects[projectIndex];
+    const workflowStepIds = Array.isArray(currentProject.workflowStepIds) && currentProject.workflowStepIds.length
+      ? currentProject.workflowStepIds
+      : DEFAULT_PROJECT_WORKFLOW_STEP_IDS;
+    if (!workflowStepIds.some(value => Number(value) === normalized.stepId)) {
+      fail("failed-precondition", "Thủ tục không thuộc dự án hiện tại.");
+    }
+    await assertMayManageInTransaction({ db, transaction, actor, rawProjectId: normalized.projectId });
+
+    const iterationsKey = `step_${normalized.stepId}_iterations`;
+    const sequenceKey = `step_${normalized.stepId}_iteration_sequence`;
+    const activeKey = `step_${normalized.stepId}_active_iteration`;
+    const iterations = normalizeStoredProcedureIterations(currentProject[iterationsKey]);
+    const sequence = nextProcedureAmendmentSequence(currentProject, normalized.stepId, iterations);
+    const iterationId = `amendment_${sequence}`;
+    const project = {
+      ...currentProject,
+      [iterationsKey]: [...iterations, iterationId],
+      [sequenceKey]: sequence,
+      [activeKey]: iterationId,
+    };
+    const projects = state.projects.map((candidate, index) => (
+      index === projectIndex ? project : candidate
+    ));
+    const revision = state.revision + 1;
+    transaction.set(stateRef, {
+      ...state,
+      projects,
+      revision,
+      updatedAt: now,
+      updatedBy: String(actor?.uid || ""),
+    }, { merge: false });
+    return { ok: true, project, revision, iterationId };
+  });
+}
+
 async function createProjectAcceptanceResultUploadUrl({ db, bucket, actor, input, nowMs = Date.now() }) {
   if (!db?.collection || !bucket?.file) fail("unavailable", "Firebase Storage chưa sẵn sàng.");
   const intent = normalizeUploadIntent(input);
@@ -357,6 +464,7 @@ async function saveProjectAcceptanceResult({ db, bucket, actor, input, now = Tim
         ? retainedProjectFromState(stateSnapshot.data(), normalized.projectId)
         : null;
       if (!project) fail("failed-precondition", "Dự án không còn tồn tại; không thể lưu kết quả thủ tục.");
+      await assertMayManageInTransaction({ db, transaction, actor, rawProjectId: normalized.projectId });
       const snapshot = await transaction.get(ref);
       const legacySnapshot = legacyRef ? await transaction.get(legacyRef) : null;
       const currentSnapshot = snapshot.exists ? snapshot : legacySnapshot?.exists ? legacySnapshot : snapshot;
@@ -442,4 +550,4 @@ async function getProjectAcceptanceResultDownloadUrl({ db, bucket, actor, input,
   return { url, fileName: safeDownloadName(descriptor.name), expiresAt: new Date(nowMs + DOWNLOAD_TTL_MS).toISOString() };
 }
 
-module.exports = { ACCEPTANCE_RESULT_COLLECTION, ACCEPTANCE_RESULT_ITEM_IDS, acceptanceResultId, createProjectAcceptanceResultUploadUrl, expectedAcceptanceResultStoragePath, finalizeProjectAcceptanceResultUpload, getProjectAcceptanceResultDownloadUrl, listProjectAcceptanceResults, normalizeAcceptanceResultInput, saveProjectAcceptanceResult };
+module.exports = { ACCEPTANCE_RESULT_COLLECTION, ACCEPTANCE_RESULT_ITEM_IDS, addProjectAcceptanceResultIteration, acceptanceResultId, createProjectAcceptanceResultUploadUrl, expectedAcceptanceResultStoragePath, finalizeProjectAcceptanceResultUpload, getProjectAcceptanceResultDownloadUrl, listProjectAcceptanceResults, normalizeAcceptanceResultInput, saveProjectAcceptanceResult };

@@ -529,6 +529,48 @@ test("RPC Comment dùng quyền Editor, schema hẹp và audit riêng", async ()
   assert.equal(audits[0].metadata.revision, 9);
 });
 
+test("RPC thêm đợt điều chỉnh kết quả ghi mutation dự án và audit riêng", async () => {
+  assert.equal(rpc.ACTIONS.has("addProjectAcceptanceResultIteration"), true);
+  assert.equal(rpc.ADMIN_ACTIONS.has("addProjectAcceptanceResultIteration"), false);
+  assert.deepEqual(rpc.ACTION_DATA_FIELDS.addProjectAcceptanceResultIteration, ["projectId", "stepId"]);
+
+  const calls = [];
+  const audits = [];
+  const execute = rpc.createActionExecutor({
+    db: { marker: "db" },
+    loadCaller: async (_db, _request, options) => ({
+      uid: "editor-1",
+      role: "editor",
+      permissions: ["workspace.access", "project.update"],
+      recentAuth: options.recentAuth,
+    }),
+    addProjectAcceptanceResultIteration: async input => {
+      calls.push(input);
+      return {
+        ok: true,
+        project: { id: "D2503", step_1_iterations: ["initial", "amendment_1"] },
+        iterationId: "amendment_1",
+        revision: 11,
+      };
+    },
+    writeAudit: async (...args) => audits.push(args),
+  });
+
+  const result = await execute(
+    "addProjectAcceptanceResultIteration",
+    { projectId: "D2503", stepId: 1 },
+    { callableRequest: {}, token: { email_verified: true } },
+  );
+
+  assert.equal(result.iterationId, "amendment_1");
+  assert.equal(calls[0].actor.uid, "editor-1");
+  assert.equal(calls[0].actor.recentAuth, false);
+  assert.deepEqual(calls[0].input, { projectId: "D2503", stepId: 1 });
+  assert.equal(audits[0][2], "project_acceptance_result.iteration_add");
+  assert.equal(audits[0][4].stepId, 1);
+  assert.equal(audits[0][4].iterationId, "amendment_1");
+});
+
 test("method và origin bị chặn trước khi khởi tạo Firebase Admin", async () => {
   const handler = baseHandler();
   const methodResponse = new MockResponse();
