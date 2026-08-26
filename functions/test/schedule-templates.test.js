@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
+  activateDefaultScheduleTemplateRevision,
   getDefaultScheduleTemplate,
   getDefaultScheduleTemplateRevision,
   listDefaultScheduleTemplateRevisions,
@@ -363,6 +364,156 @@ test("liệt kê, đọc và xóa revision cũ của mẫu nhưng không xóa re
     [{ revision: 3, displayRevision: 2 }, { revision: 2, displayRevision: 1 }],
     "Mẫu tạo sau khi xóa phải hiển thị R2, không để danh sách bắt đầu từ R2/R3.",
   );
+});
+
+test("áp dụng revision cũ cập nhật mẫu hiện hành, tồn tại sau reload và không tạo snapshot mới", async () => {
+  const db = new Db();
+  const initial = await getDefaultScheduleTemplate({ db, actor: owner });
+  initial.tasks["1"].durationWorkingDays = 12;
+  const first = await saveDefaultScheduleTemplate({
+    db, actor: owner, template: initial, expectedRevision: 0,
+    reason: "Tạo mẫu tiến độ R1 để kiểm tra áp dụng.", revisionName: "IRC hoàn thành",
+    now: new Date("2026-08-26T01:00:00.000Z"),
+  });
+  first.tasks["1"].durationWorkingDays = 24;
+  const second = await saveDefaultScheduleTemplate({
+    db, actor: owner, template: first, expectedRevision: 1,
+    reason: "Tạo mẫu tiến độ R2 để kiểm tra áp dụng.", revisionName: "Phương án hai",
+    now: new Date("2026-08-26T02:00:00.000Z"),
+  });
+  second.tasks["1"].durationWorkingDays = 36;
+  await saveDefaultScheduleTemplate({
+    db, actor: owner, template: second, expectedRevision: 2,
+    reason: "Tạo mẫu tiến độ R3 để kiểm tra áp dụng.", revisionName: "Phương án ba",
+    now: new Date("2026-08-26T03:00:00.000Z"),
+  });
+
+  const applied = await activateDefaultScheduleTemplateRevision({
+    db,
+    actor: owner,
+    revision: 1,
+    expectedRevision: 3,
+    now: new Date("2026-08-26T04:00:00.000Z"),
+  });
+  const reloaded = await getDefaultScheduleTemplate({ db, actor: owner });
+  const revisions = await listDefaultScheduleTemplateRevisions({ db, actor: owner });
+
+  assert.equal(applied.revision, 1, "API phải trả R1 là mẫu đang áp dụng.");
+  assert.equal(applied.stateRevision, 4, "Mỗi lần đổi mẫu hiện hành phải tăng phiên trạng thái để chặn ghi đồng thời.");
+  assert.equal(applied.latestRevision, 3, "Đổi mẫu hiện hành không được làm lùi bộ đếm snapshot nội bộ.");
+  assert.equal(applied.tasks["1"].durationWorkingDays, 12);
+  assert.equal(reloaded.revision, 1, "Reload phải tiếp tục trả R1 là mẫu đang áp dụng.");
+  assert.equal(reloaded.tasks["1"].durationWorkingDays, 12, "Reload phải đọc đúng nội dung snapshot R1.");
+  assert.deepEqual(revisions.map(item => item.revision), [3, 2, 1], "Áp dụng không được tạo hoặc xóa snapshot.");
+  assert.equal(db.docs.get("dlegal_schedule_templates/default").revision, 3, "Bộ đếm revision mới nhất phải giữ ở R3.");
+  assert.equal(db.docs.get("dlegal_schedule_templates/default").activeRevision, 1);
+  assert.equal(db.docs.get("dlegal_schedule_templates/default/revisions/1").tasks["1"].durationWorkingDays, 12);
+
+  await assert.rejects(
+    deleteDefaultScheduleTemplateRevision({ db, actor: owner, revision: 1 }),
+    error => error.code === "failed-precondition",
+    "Revision đang áp dụng phải tiếp tục được bảo vệ khỏi thao tác xóa.",
+  );
+
+  reloaded.tasks["1"].durationWorkingDays = 18;
+  const fourth = await saveDefaultScheduleTemplate({
+    db, actor: owner, template: reloaded, expectedRevision: reloaded.stateRevision,
+    reason: "Tạo mẫu mới sau khi chuyển về R1.", revisionName: "Phương án bốn",
+    now: new Date("2026-08-26T05:00:00.000Z"),
+  });
+  assert.equal(fourth.revision, 4, "Lưu Mẫu sau khi áp dụng R1 phải tạo R4, không ghi đè R2.");
+  assert.equal(fourth.stateRevision, 5);
+  assert.equal(fourth.latestRevision, 4);
+});
+
+test("áp dụng revision dùng phiên trạng thái để chặn hai yêu cầu đồng thời cùng báo thành công", async () => {
+  const db = new Db();
+  const initial = await getDefaultScheduleTemplate({ db, actor: owner });
+  const first = await saveDefaultScheduleTemplate({
+    db, actor: owner, template: initial, expectedRevision: 0,
+    reason: "Tạo mẫu tiến độ R1 để kiểm tra xung đột.", revisionName: "Phương án một",
+  });
+  const second = await saveDefaultScheduleTemplate({
+    db, actor: owner, template: first, expectedRevision: first.stateRevision,
+    reason: "Tạo mẫu tiến độ R2 để kiểm tra xung đột.", revisionName: "Phương án hai",
+  });
+  await saveDefaultScheduleTemplate({
+    db, actor: owner, template: second, expectedRevision: second.stateRevision,
+    reason: "Tạo mẫu tiến độ R3 để kiểm tra xung đột.", revisionName: "Phương án ba",
+  });
+
+  const applied = await activateDefaultScheduleTemplateRevision({
+    db, actor: owner, revision: 1, expectedRevision: 3,
+  });
+  assert.equal(applied.stateRevision, 4);
+
+  await assert.rejects(
+    activateDefaultScheduleTemplateRevision({
+      db, actor: owner, revision: 2, expectedRevision: 3,
+    }),
+    error => error.code === "failed-precondition" && error.details?.actualRevision === 4,
+    "Yêu cầu dùng phiên trạng thái cũ phải bị từ chối thay vì cùng báo thành công.",
+  );
+  assert.equal(db.docs.get("dlegal_schedule_templates/default").activeRevision, 1);
+});
+
+test("áp dụng chặn snapshot hỏng trước khi ghi đè mẫu hiện hành", async () => {
+  const seed = await getDefaultScheduleTemplate({ db: new Db(), actor: owner });
+  const current = {
+    ...seed,
+    revision: 2,
+    activeRevision: 2,
+    stateRevision: 2,
+    tasks: {
+      ...seed.tasks,
+      "1": { ...seed.tasks["1"], durationWorkingDays: 24 },
+    },
+  };
+  const invalidTarget = {
+    ...seed,
+    revision: 1,
+    activeRevision: 1,
+    tasks: {
+      ...seed.tasks,
+      "1": { ...seed.tasks["1"], durationWorkingDays: -5 },
+    },
+  };
+  const db = new Db({
+    "dlegal_schedule_templates/default": current,
+    "dlegal_schedule_templates/default/revisions/1": invalidTarget,
+    "dlegal_schedule_templates/default/revisions/2": current,
+  });
+  const before = JSON.parse(JSON.stringify(db.docs.get("dlegal_schedule_templates/default")));
+
+  await assert.rejects(
+    activateDefaultScheduleTemplateRevision({ db, actor: owner, revision: 1, expectedRevision: 2 }),
+    error => error.code === "invalid-argument",
+  );
+  assert.deepEqual(
+    db.docs.get("dlegal_schedule_templates/default"),
+    before,
+    "Snapshot lỗi phải bị từ chối trước khi bản hiện hành bị thay đổi.",
+  );
+});
+
+test("áp dụng không đổi mẫu hiện hành nếu revision nguồn tham chiếu Mẫu lộ trình đã mất", async () => {
+  const seed = await getDefaultScheduleTemplate({ db: new Db(), actor: owner });
+  const db = new Db({
+    "dlegal_schedule_templates/default": { ...seed, revision: 2, activeRevision: 2, roadmapRevision: 3 },
+    "dlegal_schedule_templates/default/revisions/1": { ...seed, revision: 1, activeRevision: 1, roadmapRevision: 2 },
+    "dlegal_schedule_templates/default/revisions/2": { ...seed, revision: 2, activeRevision: 2, roadmapRevision: 3 },
+    "dlegal_governance_settings/roadmap": {
+      revision: 3,
+      value: { nodes: [{ id: "cp3", code: "CP3", title: "Lộ trình hiện hành", workItems: [] }] },
+    },
+  });
+
+  await assert.rejects(
+    activateDefaultScheduleTemplateRevision({ db, actor: owner, revision: 1, expectedRevision: 2 }),
+    error => error.code === "failed-precondition" || error.code === "not-found",
+  );
+  assert.equal(db.docs.get("dlegal_schedule_templates/default").activeRevision, 2);
+  assert.equal(db.docs.get("dlegal_schedule_templates/default").roadmapRevision, 3);
 });
 
 test("người quản lý lịch dự án được xem danh sách và nội dung Revision để áp dụng", async () => {

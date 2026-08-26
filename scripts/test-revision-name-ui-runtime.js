@@ -258,7 +258,7 @@ async function testDeleteOldScheduleRevisionReauthenticatesAndRetries() {
   const reauthenticateSource = sliceFunction(
     scheduleSource,
     "async function reauthenticateAndSaveScheduleTemplate()",
-    "async function applyScheduleTemplateRevision()",
+    "async function applyScheduleTemplateRevision(options = {})",
   );
   const deleteSource = sliceFunction(
     scheduleSource,
@@ -289,6 +289,7 @@ async function testDeleteOldScheduleRevisionReauthenticatesAndRetries() {
       { revision: 6, displayRevision: 2, revisionName: "Mẫu cũ" },
       { revision: 5, displayRevision: 1, revisionName: "Mẫu đầu" },
     ],
+    scheduleTemplatePendingApplyRevision: null,
     scheduleTemplatePendingDeleteRevision: null,
     window: { confirm() { return true; } },
     t(_key, _params, fallback) { return fallback; },

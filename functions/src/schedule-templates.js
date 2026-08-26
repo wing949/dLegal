@@ -78,16 +78,30 @@ function currentRevision(data) {
     : 0;
 }
 
+function activeRevision(data) {
+  return data && Number.isInteger(data.activeRevision) && data.activeRevision >= 0 && data.activeRevision <= MAX_REVISION
+    ? data.activeRevision
+    : currentRevision(data);
+}
+
+function templateStateRevision(data) {
+  return data && Number.isInteger(data.stateRevision) && data.stateRevision >= 0 && data.stateRevision <= MAX_REVISION
+    ? data.stateRevision
+    : currentRevision(data);
+}
+
 function effectiveRoadmapRevision(data, currentRoadmapRevision) {
   return Number.isInteger(data?.roadmapRevision) && data.roadmapRevision > 0
     ? data.roadmapRevision
     : currentRoadmapRevision;
 }
 
-function makeStoredTemplate(template, revision, actor, reason, revisionName, now, linkedRoadmapRevision) {
+function makeStoredTemplate(template, revision, stateRevision, actor, reason, revisionName, now, linkedRoadmapRevision) {
   return {
     ...asPlainTemplate({ ...template, revision }),
     revision,
+    activeRevision: revision,
+    stateRevision,
     roadmapRevision: roadmapRevision({ revision: linkedRoadmapRevision }),
     updatedAt: now,
     updatedBy: actor.uid,
@@ -101,7 +115,9 @@ function publicTemplate(data, currentRoadmapRevision = null) {
   const linkedRoadmapRevision = effectiveRoadmapRevision(data, currentRoadmapRevision);
   return {
     ...template,
-    revision: currentRevision(data),
+    revision: activeRevision(data),
+    latestRevision: currentRevision(data),
+    stateRevision: templateStateRevision(data),
     updatedAt: data?.updatedAt || null,
     updatedBy: String(data?.updatedBy || ""),
     reason: String(data?.reason || ""),
@@ -191,6 +207,67 @@ async function getDefaultScheduleTemplateRevision({ db, actor, revision }) {
   });
 }
 
+async function activateDefaultScheduleTemplateRevision({ db, actor, revision, expectedRevision, now = new Date() }) {
+  assertPermission(actor, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "Bạn không có quyền áp dụng revision mẫu tiến độ.");
+  const normalizedRevision = normalizeExpectedRevision(revision);
+  const expected = normalizeExpectedRevision(expectedRevision);
+  if (normalizedRevision < 1) fail("invalid-argument", "Revision mẫu tiến độ phải lớn hơn 0.");
+  const currentRef = templateRef(db);
+  const targetRef = revisionRef(db, normalizedRevision);
+  let activated;
+  let roadmapData = null;
+  await db.runTransaction(async transaction => {
+    const [currentSnapshot, targetSnapshot, roadmapSnapshot] = await Promise.all([
+      transaction.get(currentRef),
+      transaction.get(targetRef),
+      transaction.get(roadmapRef(db)),
+    ]);
+    if (!currentSnapshot.exists) fail("failed-precondition", "Mẫu tiến độ hiện hành chưa tồn tại.");
+    if (!targetSnapshot.exists) fail("not-found", "Không tìm thấy revision mẫu tiến độ.");
+    const currentData = currentSnapshot.data();
+    const latestRevision = currentRevision(currentData);
+    const actualStateRevision = templateStateRevision(currentData);
+    if (actualStateRevision !== expected) {
+      fail("failed-precondition", "Mẫu tiến độ đã được cập nhật ở phiên khác.", {
+        expectedRevision: expected,
+        actualRevision: actualStateRevision,
+      });
+    }
+    if (normalizedRevision > latestRevision) {
+      fail("failed-precondition", "Revision mẫu tiến độ không thuộc lịch sử hiện hành.");
+    }
+    const targetData = targetSnapshot.data();
+    const targetTemplate = asPlainTemplate(targetData);
+    const targetRevisionName = normalizeRevisionName(targetData?.revisionName);
+    roadmapData = roadmapSnapshot.exists ? roadmapSnapshot.data() : null;
+    const currentRoadmapRevision = roadmapRevision(roadmapData);
+    const linkedRoadmapRevision = effectiveRoadmapRevision(targetData, currentRoadmapRevision);
+    if (linkedRoadmapRevision !== currentRoadmapRevision) {
+      const linkedRoadmapSnapshot = await transaction.get(roadmapRevisionRef(db, linkedRoadmapRevision));
+      if (!linkedRoadmapSnapshot.exists) {
+        fail("failed-precondition", "Revision Mẫu lộ trình của Mẫu tiến độ không còn tồn tại.", {
+          roadmapRevision: linkedRoadmapRevision,
+        });
+      }
+    }
+    activated = {
+      ...targetTemplate,
+      revision: latestRevision,
+      activeRevision: normalizedRevision,
+      stateRevision: actualStateRevision + 1,
+      roadmapRevision: linkedRoadmapRevision,
+      reason: String(targetData?.reason || ""),
+      revisionName: targetRevisionName,
+      activatedAt: now,
+      activatedBy: actor.uid,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    };
+    transaction.set(currentRef, activated, { merge: false });
+  });
+  return publicTemplateWithRoadmap({ db, templateData: activated, roadmapData });
+}
+
 async function deleteDefaultScheduleTemplateRevision({ db, actor, revision }) {
   assertPermission(actor, PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE, "Bạn không có quyền quản lý revision mẫu tiến độ.");
   const normalizedRevision = normalizeExpectedRevision(revision);
@@ -203,7 +280,7 @@ async function deleteDefaultScheduleTemplateRevision({ db, actor, revision }) {
       transaction.get(revisionDocument),
     ]);
     if (!revisionSnapshot.exists) fail("not-found", "Không tìm thấy revision mẫu tiến độ.");
-    if (currentRevision(currentSnapshot.data()) === normalizedRevision) {
+    if (activeRevision(currentSnapshot.data()) === normalizedRevision) {
       fail("failed-precondition", "Không thể xóa revision mẫu đang được áp dụng.");
     }
     transaction.delete(revisionDocument);
@@ -229,11 +306,12 @@ async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevisi
       transaction.get(roadmapRef(db)),
     ]);
     const actualRevision = snapshot.exists ? currentRevision(snapshot.data()) : 0;
+    const actualStateRevision = snapshot.exists ? templateStateRevision(snapshot.data()) : 0;
     currentRoadmapRevision = roadmapRevision(roadmapSnapshot.data());
-    if (actualRevision !== expected) {
+    if (actualStateRevision !== expected) {
       fail("failed-precondition", "Mẫu tiến độ đã được cập nhật ở phiên khác.", {
         expectedRevision: expected,
-        actualRevision,
+        actualRevision: actualStateRevision,
       });
     }
     const linkedRoadmapRevision = requestedRoadmapRevision > 0
@@ -257,6 +335,7 @@ async function saveDefaultScheduleTemplate({ db, actor, template, expectedRevisi
     saved = makeStoredTemplate(
       candidate,
       actualRevision + 1,
+      actualStateRevision + 1,
       actor,
       normalizedReason,
       normalizedRevisionName,
@@ -292,7 +371,7 @@ async function renameDefaultScheduleTemplateRevision({ db, actor, revision, revi
       renamedBy: actor.uid,
     };
     transaction.set(targetRef, renamed, { merge: false });
-    if (currentRevision(currentSnapshot.data()) === normalizedRevision) {
+    if (activeRevision(currentSnapshot.data()) === normalizedRevision) {
       transaction.set(currentRef, { ...currentSnapshot.data(), revisionName: normalizedRevisionName }, { merge: false });
     }
   });
@@ -301,6 +380,7 @@ async function renameDefaultScheduleTemplateRevision({ db, actor, revision, revi
 
 module.exports = {
   TEMPLATE_ID,
+  activateDefaultScheduleTemplateRevision,
   deleteDefaultScheduleTemplateRevision,
   getDefaultScheduleTemplate,
   getDefaultScheduleTemplateRevision,

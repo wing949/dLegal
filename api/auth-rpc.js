@@ -106,6 +106,7 @@ const {
   saveWorkItemSchedulePlan: saveWorkItemSchedulePlanRecord,
 } = require("../functions/src/work-item-schedules");
 const {
+  activateDefaultScheduleTemplateRevision: activateDefaultScheduleTemplateRevisionRecord,
   deleteDefaultScheduleTemplateRevision: deleteDefaultScheduleTemplateRevisionRecord,
   getDefaultScheduleTemplate: getDefaultScheduleTemplateRecord,
   getDefaultScheduleTemplateRevision: getDefaultScheduleTemplateRevisionRecord,
@@ -158,6 +159,7 @@ const ACTIONS = new Set([
   "getDefaultProjectWorkflowTemplate",
   "listDefaultScheduleTemplateRevisions",
   "getDefaultScheduleTemplateRevision",
+  "activateDefaultScheduleTemplateRevision",
   "saveDefaultScheduleTemplate",
   "renameDefaultScheduleTemplateRevision",
   "deleteDefaultScheduleTemplateRevision",
@@ -227,6 +229,7 @@ const ADMIN_ACTIONS = new Set([
   "renameDefaultScheduleTemplateRevision",
   "listDefaultScheduleTemplateRevisions",
   "getDefaultScheduleTemplateRevision",
+  "activateDefaultScheduleTemplateRevision",
   "deleteDefaultScheduleTemplateRevision",
   "getGovernanceOverview",
   "saveRoadmap",
@@ -266,6 +269,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   getDefaultProjectWorkflowTemplate: [],
   listDefaultScheduleTemplateRevisions: [],
   getDefaultScheduleTemplateRevision: ["revision"],
+  activateDefaultScheduleTemplateRevision: ["revision", "expectedRevision"],
   saveDefaultScheduleTemplate: ["template", "expectedRevision", "reason", "revisionName"],
   renameDefaultScheduleTemplateRevision: ["revision", "revisionName"],
   deleteDefaultScheduleTemplateRevision: ["revision"],
@@ -1024,6 +1028,8 @@ function createActionExecutor(overrides = {}) {
       overrides.listDefaultScheduleTemplateRevisions || listDefaultScheduleTemplateRevisionsRecord,
     getDefaultScheduleTemplateRevision:
       overrides.getDefaultScheduleTemplateRevision || getDefaultScheduleTemplateRevisionRecord,
+    activateDefaultScheduleTemplateRevision:
+      overrides.activateDefaultScheduleTemplateRevision || activateDefaultScheduleTemplateRevisionRecord,
     saveDefaultScheduleTemplate:
       overrides.saveDefaultScheduleTemplate || saveDefaultScheduleTemplateRecord,
     renameDefaultScheduleTemplateRevision:
@@ -1352,6 +1358,22 @@ function createActionExecutor(overrides = {}) {
     if (action === "getDefaultScheduleTemplateRevision") {
       const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: false });
       return dependencies.getDefaultScheduleTemplateRevision({ db: dependencies.db, actor, revision: data.revision });
+    }
+
+    if (action === "activateDefaultScheduleTemplateRevision") {
+      const actor = await dependencies.loadCaller(dependencies.db, identity.callableRequest, { recentAuth: true });
+      const result = await dependencies.activateDefaultScheduleTemplateRevision({
+        db: dependencies.db,
+        actor,
+        revision: data.revision,
+        expectedRevision: data.expectedRevision,
+        now: Timestamp.now(),
+      });
+      await writeOperationalAudit(dependencies, actor, "schedule_template.revision_activate", {
+        revision: result.revision,
+        stateRevision: result.stateRevision,
+      });
+      return result;
     }
 
     if (action === "saveDefaultScheduleTemplate") {

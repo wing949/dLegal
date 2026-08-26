@@ -211,8 +211,8 @@ assert.match(tracker, /btn[.]title = projectWorkflowStaticText\(isChartMode/, "N
 assert.match(tracker, /dashboard[.]compactStep/, "Tên thủ tục rút gọn trong Dashboard phải là nhãn tĩnh theo ngôn ngữ.");
 const admin = fs.readFileSync("admin-users.html", "utf8");
 assert.match(admin, /i18n-governance-catalog[.]js/, "Quản trị phải tải catalog governance tách riêng.");
-assert.match(admin, /i18n-admin-catalog[.]js[?]v=20260826-01/, "Quản trị phải tải bản mới của catalog riêng cho giao diện người dùng.");
-assert.match(admin, /admin-users-entry[.]mjs[?]v=20260826-01/, "Quản trị phải làm mới module entry khi thay đổi module con.");
+assert.match(admin, /i18n-admin-catalog[.]js[?]v=20260826-02/, "Quản trị phải tải bản mới của catalog riêng cho giao diện người dùng.");
+assert.match(admin, /admin-users-entry[.]mjs[?]v=20260826-02/, "Quản trị phải làm mới module entry khi thay đổi module con.");
 assert.match(adminCatalogSource, /admin[.]schedule[.]column[.]duration/, "Catalog Admin phải dịch tiêu đề cột Mẫu tiến độ.");
 assert.match(adminCatalogSource, /admin[.]schedule[.]dragHint/, "Catalog Admin phải dịch hướng dẫn kéo Gantt.");
 for (const key of [

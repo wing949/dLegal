@@ -42,6 +42,7 @@
     let scheduleTemplateRevisions = [];
     let scheduleTemplateRoadmapRevisions = [];
     let scheduleTemplateSaving = false;
+    let scheduleTemplatePendingApplyRevision = null;
     let scheduleTemplatePendingDeleteRevision = null;
     const SCHEDULE_STEP_LABELS = Object.freeze({
         '1': 'Giấy tờ pháp lý của Chủ đầu tư',
@@ -530,6 +531,16 @@
         return existingInternalRevisions.length + 1;
     }
 
+    function scheduleTemplateStateRevision() {
+        const stateRevision = Number(scheduleTemplate?.stateRevision ?? scheduleTemplate?.revision ?? 0);
+        return Number.isInteger(stateRevision) && stateRevision >= 0 ? stateRevision : 0;
+    }
+
+    function scheduleTemplateLatestRevision() {
+        const latestRevision = Number(scheduleTemplate?.latestRevision ?? scheduleTemplate?.revision ?? 0);
+        return Number.isInteger(latestRevision) && latestRevision >= 0 ? latestRevision : 0;
+    }
+
     function updateScheduleTemplateRevisionNameState() {
         const selected = Number(elements.scheduleTemplateRevisionSelect.value);
         const storedName = String(scheduleTemplateRevisionItem(selected)?.revisionName || '').trim();
@@ -666,14 +677,20 @@
 
     function setScheduleTemplateReauthenticationPanel(visible) {
         elements.scheduleTemplateReauthenticatePanel.hidden = !visible;
+        const isApplyPending = Number.isInteger(scheduleTemplatePendingApplyRevision)
+            && scheduleTemplatePendingApplyRevision > 0;
         const isDeletePending = Number.isInteger(scheduleTemplatePendingDeleteRevision)
             && scheduleTemplatePendingDeleteRevision > 0;
-        elements.scheduleTemplateReauthenticateLabel.textContent = isDeletePending
-            ? t('admin.schedule.reauthDeleteLabel', {}, 'Xác thực lại để tiếp tục xóa mẫu')
-            : t('admin.schedule.reauthLabel', {}, 'Xác thực lại để tiếp tục lưu mẫu');
-        elements.scheduleTemplateReauthenticateSubmitLabel.textContent = isDeletePending
-            ? t('admin.schedule.reauthDeleteSubmit', {}, 'Xác thực và xóa')
-            : t('admin.schedule.reauthSubmit', {}, 'Xác thực và lưu');
+        elements.scheduleTemplateReauthenticateLabel.textContent = isApplyPending
+            ? t('admin.schedule.reauthApplyLabel', {}, 'Xác thực lại để tiếp tục áp dụng mẫu')
+            : isDeletePending
+                ? t('admin.schedule.reauthDeleteLabel', {}, 'Xác thực lại để tiếp tục xóa mẫu')
+                : t('admin.schedule.reauthLabel', {}, 'Xác thực lại để tiếp tục lưu mẫu');
+        elements.scheduleTemplateReauthenticateSubmitLabel.textContent = isApplyPending
+            ? t('admin.schedule.reauthApplySubmit', {}, 'Xác thực và áp dụng')
+            : isDeletePending
+                ? t('admin.schedule.reauthDeleteSubmit', {}, 'Xác thực và xóa')
+                : t('admin.schedule.reauthSubmit', {}, 'Xác thực và lưu');
         if (!visible) elements.scheduleTemplateReauthenticatePassword.value = '';
         updateScheduleTemplateSaveState();
     }
@@ -1513,7 +1530,7 @@
             elements.scheduleTemplateReason.focus();
             return false;
         }
-        const nextDisplayRevision = scheduleTemplateDisplayRevision(Number(scheduleTemplate.revision || 0) + 1);
+        const nextDisplayRevision = scheduleTemplateDisplayRevision(scheduleTemplateLatestRevision() + 1);
         const reason = `Tạo R${nextDisplayRevision}${revisionName ? ` - ${revisionName}` : ''}.`;
         setScheduleTemplateError('');
         scheduleTemplateSaving = true;
@@ -1522,7 +1539,7 @@
         try {
             const saved = await client.call('saveDefaultScheduleTemplate', {
                 template: scheduleTemplatePayload(),
-                expectedRevision: Number(scheduleTemplate.revision || 0),
+                expectedRevision: scheduleTemplateStateRevision(),
                 reason,
                 revisionName
             });
@@ -1571,7 +1588,10 @@
         try {
             await client.reauthenticateWithPassword(password);
             setScheduleTemplateReauthenticationPanel(false);
-            if (Number.isInteger(scheduleTemplatePendingDeleteRevision) && scheduleTemplatePendingDeleteRevision > 0) {
+            if (Number.isInteger(scheduleTemplatePendingApplyRevision) && scheduleTemplatePendingApplyRevision > 0) {
+                const pendingRevision = scheduleTemplatePendingApplyRevision;
+                await applyScheduleTemplateRevision({ revision: pendingRevision });
+            } else if (Number.isInteger(scheduleTemplatePendingDeleteRevision) && scheduleTemplatePendingDeleteRevision > 0) {
                 const pendingRevision = scheduleTemplatePendingDeleteRevision;
                 await deleteScheduleTemplateRevision({ revision: pendingRevision, skipConfirmation: true });
             } else {
@@ -1585,18 +1605,53 @@
         }
     }
 
-    async function applyScheduleTemplateRevision() {
-        const selected = Number(elements.scheduleTemplateRevisionSelect.value);
+    async function applyScheduleTemplateRevision(options = {}) {
+        const requestedRevision = Number(options?.revision);
+        const selected = Number.isInteger(requestedRevision) && requestedRevision > 0
+            ? requestedRevision
+            : Number(elements.scheduleTemplateRevisionSelect.value);
         const current = Number(scheduleTemplate?.revision || 0);
-        if (!Number.isInteger(selected) || selected < 1 || selected === current) return;
-        const historical = await client.call('getDefaultScheduleTemplateRevision', { revision: selected });
-        scheduleTemplateDraft = cloneScheduleTemplate(historical);
-        elements.scheduleTemplateRevisionSelect.value = String(selected);
-        elements.scheduleTemplateReason.value = String(historical.revisionName || '');
+        if (scheduleTemplateSaving || !Number.isInteger(selected) || selected < 1 || selected === current) return false;
         setScheduleTemplateError('');
-        renderScheduleTemplateEditor();
-        const displayRevision = scheduleTemplateDisplayRevision(selected);
-        showToast(t('admin.schedule.appliedToast', { revision: displayRevision }, `Đã áp dụng Mẫu Tiến độ R${displayRevision} vào lịch hiện tại. Chưa tạo mẫu mới.`), 'success');
+        scheduleTemplatePendingApplyRevision = null;
+        scheduleTemplateSaving = true;
+        updateScheduleTemplateSaveState();
+        setButtonBusy(elements.applyScheduleTemplateRevisionButton, true, t('admin.schedule.applyingBusy', {}, 'Đang áp dụng…'));
+        try {
+            const applied = await client.call('activateDefaultScheduleTemplateRevision', {
+                revision: selected,
+                expectedRevision: scheduleTemplateStateRevision()
+            });
+            scheduleTemplate = cloneScheduleTemplate(applied);
+            scheduleTemplateDraft = cloneScheduleTemplate(applied);
+            scheduleTemplatePendingApplyRevision = null;
+            scheduleTemplateRevisions = await client.call('listDefaultScheduleTemplateRevisions', {}).catch(() => []);
+            elements.scheduleTemplateRevisionSelect.value = String(applied.revision || selected);
+            elements.scheduleTemplateReason.value = String(applied.revisionName || '');
+            setScheduleTemplateReauthenticationPanel(false);
+            renderScheduleTemplateEditor();
+            const displayRevision = scheduleTemplateDisplayRevision(applied.revision || selected);
+            showToast(t('admin.schedule.appliedToast', { revision: displayRevision }, `Đã chuyển Mẫu Tiến độ đang áp dụng sang R${displayRevision}. Không tạo mẫu mới.`), 'success');
+            return true;
+        } catch (error) {
+            if (requiresRecentAuthentication(error)) {
+                scheduleTemplatePendingApplyRevision = selected;
+                setScheduleTemplateError(t(
+                    'admin.schedule.reauthApplyRequired',
+                    {},
+                    'Phiên xác thực quản trị đã hết hạn. Vui lòng nhập mật khẩu để tiếp tục áp dụng mẫu.'
+                ));
+                setScheduleTemplateReauthenticationPanel(true);
+                elements.scheduleTemplateReauthenticatePassword.focus();
+            } else {
+                setScheduleTemplateError(apiErrorMessage(error));
+            }
+            return false;
+        } finally {
+            scheduleTemplateSaving = false;
+            setButtonBusy(elements.applyScheduleTemplateRevisionButton, false);
+            updateScheduleTemplateSaveState();
+        }
     }
 
     async function renameScheduleTemplateRevision() {
