@@ -40,28 +40,16 @@
       "destination": "/Tai_lieu_phap_ly_du_an/:path*"
     },
     {
-      "source": "/app",
-      "destination": "/app.html"
-    },
-    {
       "source": "/app/admin/users",
       "destination": "/admin-users"
     },
     {
-      "source": "/app/:path*",
-      "destination": "/app.html"
+      "source": "/app/(.*)",
+      "destination": "/app"
     },
     {
       "source": "/auth/action",
       "destination": "/auth-action"
-    },
-    {
-      "source": "/flowchart",
-      "destination": "/flowchart.html"
-    },
-    {
-      "source": "/mindmap",
-      "destination": "/mindmap.html"
     }
   ],
   "headers": [
