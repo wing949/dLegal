@@ -1112,3 +1112,6 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - Đã chạy kiểm thử tự động toàn diện: `npm run test:ui-design` (PASS), `npm run test:ui-state` (PASS), `npm run test:roadmap-ui` (PASS), `node scripts/test-project-overview-workflow.js` (PASS), `npm run test:auth-ui` (PASS), `node scripts/test-project-create-assignment-contract.js` (PASS), `node scripts/test-tracker-collapsed-sidebar.js` (PASS).
   - Kiểm tra trực quan và đo lường bằng Playwright trên iPhone (390px), Android (360px), Small Phone (320px) và Desktop (1920px).
   - Cache-buster: `10-tracker.css?v=20260827-04`, `60-mobile.css?v=20260827-05`, `tracker.js?v=20260827-06`.
+  - PR: [#271](https://github.com/wing949/dLegal/pull/271) đã merge vào `main` (`2c3fe04`).
+  - Vercel Deployment: `dpl_8MvkBGQE7basBHz9C21fJCbDmbwD` (`https://legal.dacvn.top`).
+  - Live test Production `https://legal.dacvn.top/app` (HTTP 200 OK, đã xác thực CSS/JS tải đúng phiên bản mới).
