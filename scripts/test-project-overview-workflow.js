@@ -330,7 +330,7 @@ function testContracts() {
     includes(app, 'id="newProjLogo"', 'Khởi tạo dự án phải có ô đính kèm logo dự án');
     assert.match(
         app,
-        /id="newProjLogo"[\s\S]*?<span>Ảnh phối cảnh<\/span>/,
+        /id="newProjLogo"[\s\S]*?<span[^>]*>Ảnh phối cảnh<\/span>/,
         'Ô tải logo phải được đặt ngay trước ảnh phối cảnh'
     );
     includes(app, 'class="tracker-file-input-control"', 'Ô tải ảnh tạo dự án phải dùng bề mặt tệp do ứng dụng quản lý');
