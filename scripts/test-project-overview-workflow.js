@@ -5010,6 +5010,85 @@ async function testWorkItemReassignmentBehavior() {
     assert.equal(result.pickerReady, true, 'Picker phải hoàn tất sau khi thêm người phụ trách');
 }
 
+async function testPermanentDeleteReauthenticationAndErrorReset() {
+    const { context, elements } = createTrackerContext();
+    const modal = { hidden: false, setAttribute(name, val) { this[name] = val; } };
+    const summary = { innerHTML: '' };
+    const input = { value: 'XÓA VĨNH VIỄN', disabled: false, focus() {} };
+    const errorElement = { textContent: '' };
+    const confirmButton = { innerHTML: 'Xóa vĩnh viễn', disabled: false };
+    const reauthPanel = { hidden: true };
+    const passwordInput = { value: '', focus() {} };
+    const reauthButton = { innerHTML: 'Xác thực', disabled: false };
+
+    elements.set('permanentDeleteProjectsModal', modal);
+    elements.set('permanentDeleteProjectsSummary', summary);
+    elements.set('permanentDeleteProjectsInput', input);
+    elements.set('permanentDeleteProjectsError', errorElement);
+    elements.set('permanentDeleteProjectsConfirmButton', confirmButton);
+    elements.set('permanentDeleteReauthPanel', reauthPanel);
+    elements.set('permanentDeletePasswordInput', passwordInput);
+    elements.set('permanentDeleteReauthButton', reauthButton);
+
+    let reauthCalls = 0;
+    let deleteCalls = 0;
+    let failRecentAuth = true;
+
+    context.window.DLegalAuthClient = {
+        async reauthenticateWithPassword(password) {
+            reauthCalls += 1;
+            if (password === 'correct-password') {
+                failRecentAuth = false;
+                return;
+            }
+            throw new Error('Mật khẩu không chính xác.');
+        }
+    };
+
+    context.window.dLegalCloudStore.permanentlyDeleteProjects = async () => {
+        deleteCalls += 1;
+        if (failRecentAuth) {
+            const err = new Error('Vui lòng xác thực lại trước khi thực hiện thao tác quản trị.');
+            err.code = 'failed-precondition';
+            throw err;
+        }
+        return { ok: true, projectIds: ['del-1'] };
+    };
+
+    vm.runInContext(`
+        deletedProjectsViewState.projects = [{ projectId: 'del-1', code: 'D2503' }];
+        deletedProjectsViewState.selectedIds.add('del-1');
+        deletedProjectsViewState.deleting = false;
+    `, context);
+
+    await vm.runInContext('confirmPermanentDeleteProjects()', context);
+
+    assert.equal(deleteCalls, 1);
+    assert.equal(reauthPanel.hidden, false, 'Khi backend yêu cầu xác thực lại, panel nhập mật khẩu phải hiện.');
+    assert.match(errorElement.textContent, /xác thực/, 'Phải thông báo phiên xác thực đã hết hạn.');
+    assert.equal(confirmButton.innerHTML.includes('Xóa vĩnh viễn'), true, 'Nút xác nhận xóa không được kẹt chữ Đang xóa khi xảy ra lỗi.');
+    assert.equal(input.disabled, false, 'Ô nhập xác nhận phải mở khóa lại.');
+
+    passwordInput.value = '';
+    await vm.runInContext('reauthenticateAndRetryPermanentDelete()', context);
+    assert.equal(reauthCalls, 0, 'Mật khẩu trống không được gọi API reauth.');
+    assert.match(errorElement.textContent, /Vui lòng nhập mật khẩu/, 'Phải yêu cầu nhập mật khẩu.');
+
+    passwordInput.value = 'wrong-pwd';
+    await vm.runInContext('reauthenticateAndRetryPermanentDelete()', context);
+    assert.equal(reauthCalls, 1);
+    assert.match(errorElement.textContent, /không chính xác/, 'Mật khẩu sai phải hiển thị lỗi.');
+
+    passwordInput.value = 'correct-password';
+    await vm.runInContext('reauthenticateAndRetryPermanentDelete()', context);
+    assert.equal(reauthCalls, 2);
+    assert.equal(deleteCalls, 2, 'Tái xác thực thành công phải tự động kích hoạt lại lệnh xóa.');
+    assert.equal(reauthPanel.hidden, true, 'Xác thực thành công phải ẩn panel.');
+
+    const remainingProjects = vm.runInContext('deletedProjectsViewState.projects', context);
+    assert.equal(remainingProjects.length, 0, 'Dự án đã xóa phải được loại khỏi danh sách.');
+}
+
 function testDeletedProjectsPurgeBehavior() {
     const { context, elements, windowEvents } = createTrackerContext();
     const list = {
@@ -5443,6 +5522,7 @@ async function run() {
     await testChecklistCommentModalFailureBehavior();
     await testActiveProjectDeleteUsesDedicatedMutationWithoutAggregateFlush();
     testDeletedProjectsPurgeBehavior();
+    await testPermanentDeleteReauthenticationAndErrorReset();
     testProjectWorkflowTargetLocaleBehavior();
     testProjectScheduleTargetLocaleBehavior();
     testProjectScheduleComparesOnlyBaselineAndLatestRevision();

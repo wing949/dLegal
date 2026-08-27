@@ -1475,6 +1475,7 @@
 
     .deleted-projects-footer button,
     .permanent-delete-projects-actions .btn,
+    .permanent-delete-reauth-row .btn,
     .permanent-delete-projects-body input {
         min-height: var(--control-height-touch);
     }

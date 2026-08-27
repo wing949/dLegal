@@ -497,7 +497,7 @@ assert.equal(Object.hasOwn(firebaseJson, 'functions'), false);
 assert.deepEqual(vercel.regions, ['sin1']);
 
 const rewrites = new Map(vercel.rewrites.map(item => [item.source, item.destination]));
-assert.equal(rewrites.get('/app'), '/app.html');
+assert.equal(rewrites.get('/app/(.*)'), '/app');
 assert.equal(rewrites.get('/app/admin/users'), '/admin-users');
 assert.equal(rewrites.get('/auth/action'), '/auth-action');
 

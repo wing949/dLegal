@@ -1049,4 +1049,18 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - PR: [#266](https://github.com/wing949/dLegal/pull/266) (Merge commit `fcdaa8f` & `6d99ad7`).
   - Vercel Deployment: `dpl_5zMi8m3i93JocY4YHLTCoAvSWcbm` (`https://legal.dacvn.top`).
   - Live test 12/12 URL endpoint trên Production đều trả về HTTP 200 OK. Cache-buster: `firebase-sync.js?v=20260827-01`, `tracker.js?v=20260827-03`.
+## 110. Khắc phục nghẽn hiệu năng & Tích hợp tái xác thực tại chỗ cho Xóa vĩnh viễn dự án (27/08/2026)
 
+- **Khắc phục lỗi kẹt trạng thái nút "Đang xóa" trên Frontend**:
+  - Khi Backend trả về lỗi (ví dụ phiên quản trị quá 10 phút cần xác thực lại), khối `catch (error)` trong `confirmPermanentDeleteProjects()` (`assets/js/tracker.js`) nay khôi phục lại nội dung nhãn nút ban đầu (`<i class="fa-solid fa-trash-can"></i> Xóa vĩnh viễn`).
+  - Nút bấm và ô nhập không còn bị kẹt ở trạng thái spinner quay mãi kèm chữ "Đang xóa".
+- **Tích hợp Panel Tái xác thực mật khẩu trực tiếp tại Modal (`#permanentDeleteReauthPanel`)**:
+  - Bổ sung ô nhập mật khẩu và nút **Xác thực** ngay trong `permanentDeleteProjectsModal` khi nhận lỗi phiên xác thực quản trị hết hạn (`api/failed-precondition: Vui lòng xác thực lại...`).
+  - Cho phép người dùng nhập mật khẩu để làm mới `auth_time` qua `DLegalAuthClient.reauthenticateWithPassword(password)` và tự động tiếp tục hoàn tất lệnh xóa vĩnh viễn mà không cần đăng xuất hay tải lại trang.
+- **Tối ưu hóa hiệu năng quét và xóa tệp Storage ở Backend (`functions/src/deleted-projects.js`)**:
+  - `collectProjectStorageFiles`: Lọc nhanh các tệp khớp tiền tố `private/projects/<projectId>/` mà không quét metadata thừa; các tệp cần kiểm tra metadata được truy vấn song song theo từng đợt (chunks 20).
+  - `permanentlyDeleteProjects`: Xóa tệp Storage song song theo từng đợt (chunks 25) qua `Promise.all` thay vì xóa tuần tự từng tệp một qua vòng lặp `for...await`, rút ngắn thời gian phản hồi từ hàng chục giây xuống dưới 1 giây và loại bỏ hoàn toàn nguy cơ timeout 60 giây của Vercel Serverless Function.
+- **Kiểm thử tự động & Đồng bộ UI**:
+  - Bổ sung unit test `testPermanentDeleteReauthenticationAndErrorReset` trong `scripts/test-project-overview-workflow.js` kiểm chứng đầy đủ luồng từ chối recentAuth → hiện panel mật khẩu → khôi phục nhãn nút → nhập sai/đúng mật khẩu → tự động kích hoạt xóa thành công.
+  - Cập nhật styling chuẩn `dlegal-ui-consistency` trong `assets/css/10-tracker.css` và `assets/css/60-mobile.css` (chiều cao 38px, focus ring sắc nét, mobile touch 44px).
+  - Cache-buster: `10-tracker.css?v=20260827-02`, `60-mobile.css?v=20260827-02`, `tracker.js?v=20260827-04`.

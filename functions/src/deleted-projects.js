@@ -489,14 +489,28 @@ async function collectProjectStorageFiles(bucket, projectIds) {
   if (!bucket?.getFiles) fail("failed-precondition", "Firebase Storage chưa sẵn sàng.");
   const [files] = await bucket.getFiles({ prefix: "private/projects/", autoPaginate: true });
   const matches = [];
+  const filesNeedingMetadata = [];
   for (const file of files || []) {
     if (storageFileBelongsToProjects(file, projectIds)) {
       matches.push(file);
       continue;
     }
     if (typeof file?.getMetadata !== "function") continue;
-    const [metadata] = await file.getMetadata();
-    if (storageFileBelongsToProjects({ name: file.name, metadata }, projectIds)) matches.push(file);
+    filesNeedingMetadata.push(file);
+  }
+  if (filesNeedingMetadata.length > 0) {
+    const metaChunks = chunks(filesNeedingMetadata, 20);
+    for (const chunk of metaChunks) {
+      const metadataResults = await Promise.all(chunk.map(async file => {
+        try {
+          const [metadata] = await file.getMetadata();
+          return storageFileBelongsToProjects({ name: file.name, metadata }, projectIds) ? file : null;
+        } catch (_err) {
+          return null;
+        }
+      }));
+      matches.push(...metadataResults.filter(Boolean));
+    }
   }
   return matches;
 }
@@ -594,7 +608,10 @@ async function permanentlyDeleteProjects({
 
   const storageFiles = await collectProjectStorageFiles(bucket, new Set(pendingProjectIds));
   await recursivelyDeleteReferences(db, dataReferences);
-  for (const file of storageFiles) await file.delete({ ignoreNotFound: true });
+  const deleteChunks = chunks(storageFiles, 25);
+  for (const chunk of deleteChunks) {
+    await Promise.all(chunk.map(file => file.delete({ ignoreNotFound: true })));
+  }
 
   const tombstoneBatch = db.batch();
   pendingIndexes.forEach((projectIndex, pendingIndex) => {
