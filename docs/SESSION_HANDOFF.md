@@ -1080,3 +1080,18 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - Đã kiểm tra trực quan tự động bằng Playwright trên các kích thước: iPhone 14 (390x844), Android Compact (360x780), Small Phone (320x568), Tablet (768x1024) và Desktop (1920x1080) $ightarrow$ 100% không tràn ngang (`hasHorizontalOverflow: false`), không chồng lấn (`isOverlapping: false`).
   - Tuyệt đối tuân thủ `dlegal-ui-consistency`: Giao diện Desktop được giữ nguyên 100%, không thay đổi typography trong `60-mobile.css`, dùng đầy đủ token thiết kế (`--panel-bg`, `--panel-border`, `--accent-blue`, `--control-height-touch`).
   - Cache-buster: `60-mobile.css?v=20260827-03`.
+
+## 112. Tối ưu giao diện Mobile: Accordion cho Dự án đã thực hiện & Bố cục Form Sửa thông tin dự án (27/08/2026)
+
+- **Tab "Dự án đã thực hiện" (Accordion Thu gọn / Mở rộng độc lập trên Mobile)**:
+  - Mặc định trên Mobile: Mỗi thẻ dự án ở trạng thái **thu gọn** (`is-collapsed`), chỉ hiển thị phần header gồm Mã dự án, Tên dự án, Chủ đầu tư và nút Toggle Chevron (`.tracker-completed-card-toggle`), ẩn toàn bộ 11 ô thủ tục (`display: none;`). Chiều cao thẻ card cực kỳ gọn nhẹ (~60-70px), giúp cuộn và xem danh mục dự án nhanh chóng.
+  - Bấm nút Chevron (hoặc toggle): Mở rộng thẻ card (`is-expanded`), hiển thị đầy đủ 11 thủ tục kèm các chip và nút cập nhật kết quả. Bấm lại để thu gọn lại.
+  - Mỗi dự án hoạt động hoàn toàn độc lập (`toggleTrackerCompletedCard(button, event)`).
+  - Giao diện Desktop / Tablet: Giữ nguyên 100% dạng bảng ma trận 13 cột (`display: table`, `table-cell`), nút toggle được ẩn hoàn toàn (`display: none;`), không gây bất kỳ thay đổi nào lên Desktop.
+- **Form "Sửa thông tin dự án" (2 cột trường nhập liệu + Nút thao tác trên cùng 1 hàng trên Mobile)**:
+  - Bố cục 2 cột trường dữ liệu: Cấu hình `.project-edit-fields` và `.tracker-completed-detail-drawer .project-edit-fields` trên Mobile thành lưới 2 cột (`grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2);`), hiển thị cân đối 2 ô trên mỗi hàng (Mã DA + Tên viết tắt, Tên DA + Chủ đầu tư, Địa chỉ + KCN, Quy mô + Tỉnh/thành, Nhóm DA + Cấp công trình, Logo + Phối cảnh).
+  - Nút thao tác phía dưới (`.tracker-completed-detail-actions`): Sắp xếp toàn bộ các nút (`[Khôi phục dự án]`, `[Xóa dự án]`, `[Hủy]`, `[Lưu thay đổi]`) nằm trên **1 hàng duy nhất** (`flex-direction: row; gap: 6px;` kết hợp `display: contents;` trên 2 nhóm con để phân bổ đều các nút). Chiều cao nút đạt chuẩn cảm ứng `44px` (`--control-height-touch`), nhãn văn bản có tooltip đầy đủ và ellipsis chống tràn ngang, đảm bảo vừa vặn trên mọi màn hình từ 320px đến 430px.
+- **Kiểm thử tự động & Xác thực UTF-8**:
+  - Đã chạy kiểm thử toàn diện: `npm run test:ui-design` (PASS), `npm run test:ui-state` (PASS), `npm run test:roadmap-ui` (PASS), `node scripts/test-project-overview-workflow.js` (PASS), `npm run test:auth-ui` (PASS).
+  - Kiểm tra trực quan và đo lường bằng Playwright trên các kích thước: Desktop 1920x1080, Mobile 390x844 (iPhone), 360x780 (Android Compact), 320x568 (Small Phone).
+  - Cache-buster: `10-tracker.css?v=20260827-03`, `60-mobile.css?v=20260827-04`, `tracker.js?v=20260827-05`.

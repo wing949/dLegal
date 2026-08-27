@@ -386,7 +386,8 @@
         min-height: var(--control-height-touch);
     }
 
-    .tracker-completed-create-drawer__panel {
+    .tracker-completed-create-drawer__panel,
+    .tracker-completed-detail-drawer .tracker-completed-create-drawer__panel {
         width: 100%;
         max-width: 100%;
     }
@@ -474,6 +475,54 @@
         padding: 2px 14px 12px 14px;
         border-bottom: 1px solid var(--panel-border);
         background: color-mix(in srgb, var(--accent-blue) 6%, var(--panel-bg));
+    }
+
+    .tracker-completed-project-header-content {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+        width: 100%;
+    }
+
+    .tracker-completed-project-main-info {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .tracker-completed-card-toggle {
+        flex: 0 0 auto;
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-control);
+        border: 1px solid color-mix(in srgb, var(--accent-blue) 25%, var(--panel-border));
+        background: color-mix(in srgb, var(--accent-blue) 8%, var(--panel-bg));
+        color: var(--accent-blue);
+        cursor: pointer;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    .tracker-completed-card-toggle i {
+        transition: transform var(--motion-fast) ease;
+    }
+
+    .tracker-completed-result-matrix tbody tr:not(.is-collapsed) .tracker-completed-card-toggle i {
+        transform: rotate(180deg);
+    }
+
+    .tracker-completed-result-matrix tbody tr.is-collapsed .tracker-completed-project-cell {
+        border-bottom: 0;
+    }
+
+    .tracker-completed-result-matrix tbody tr.is-collapsed .tracker-completed-procedure-cell {
+        display: none;
     }
 
     .tracker-completed-result-matrix .tracker-completed-project-name-btn > strong {
@@ -580,6 +629,76 @@
         position: static;
         width: 100%;
         padding: var(--space-6) var(--space-3);
+    }
+
+    /* Form Sửa thông tin dự án trên Mobile (2 cột + Nút cùng 1 hàng) */
+    .project-edit-fields,
+    .tracker-completed-detail-drawer .project-edit-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-2);
+    }
+
+    .project-edit-field {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .project-edit-field input,
+    .project-edit-field select,
+    .project-edit-field .tracker-file-input-control {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .tracker-completed-detail-actions {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        padding: var(--space-3);
+        border-top: 1px solid var(--panel-border);
+        background: var(--card-bg);
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .tracker-completed-detail-actions__left,
+    .tracker-completed-detail-actions__right {
+        display: contents;
+    }
+
+    .tracker-completed-detail-actions .btn,
+    .tracker-completed-detail-actions .tracker-primary-btn {
+        margin: 0;
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto;
+        height: var(--control-height-touch);
+        min-height: var(--control-height-touch);
+        padding: 0 4px;
+        gap: 4px;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .tracker-completed-detail-actions .tracker-primary-btn {
+        background: var(--accent-blue);
+        color: #ffffff;
+        border: 1px solid var(--accent-blue);
+    }
+
+    .tracker-completed-detail-actions .btn span,
+    .tracker-completed-detail-actions .tracker-primary-btn span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .tracker-kpi-grid {
