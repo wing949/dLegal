@@ -582,27 +582,30 @@ function renderInternalTemplates() {
 
     const templates = getFilteredInternalTemplates();
     const count = document.getElementById('internalTemplateCount');
-    if (count) count.innerText = `${templates.length} biểu mẫu`;
+    if (count) {
+        count.innerText = window.DLegalI18n?.t?.('internal.templateCount', { count: templates.length }, `${templates.length} biểu mẫu`) || `${templates.length} biểu mẫu`;
+    }
 
     if (!templates.length) {
         grid.innerHTML = `
             <div class="internal-empty-state">
-                Không có biểu mẫu phù hợp với bộ lọc hiện tại.
+                ${window.DLegalI18n?.t?.('internal.emptyFiltered', {}, 'Không có biểu mẫu phù hợp với bộ lọc hiện tại.') || 'Không có biểu mẫu phù hợp với bộ lọc hiện tại.'}
             </div>
         `;
         return;
     }
 
+    const procedureEyebrow = window.DLegalI18n?.t?.('internal.procedureEyebrow', {}, 'Thủ tục') || 'Thủ tục';
     const groupedTemplates = groupInternalTemplatesByStage(templates);
     grid.innerHTML = groupedTemplates.map(([stage, stageTemplates], stageIndex) => `
         <section class="internal-procedure-group" aria-labelledby="internalProcedureTitle${stageIndex}">
             <header class="internal-procedure-head">
                 <span class="internal-procedure-index" aria-hidden="true">${stageIndex + 1}</span>
                 <div>
-                    <span class="internal-procedure-eyebrow">Thủ tục</span>
+                    <span class="internal-procedure-eyebrow">${escapeHtml(procedureEyebrow)}</span>
                     <h4 id="internalProcedureTitle${stageIndex}">${escapeHtml(stage)}</h4>
                 </div>
-                <span class="internal-procedure-count">${stageTemplates.length} biểu mẫu</span>
+                <span class="internal-procedure-count">${window.DLegalI18n?.t?.('internal.templateCount', { count: stageTemplates.length }, `${stageTemplates.length} biểu mẫu`) || `${stageTemplates.length} biểu mẫu`}</span>
             </header>
             <div class="internal-template-grid">
                 ${stageTemplates.map(template => {

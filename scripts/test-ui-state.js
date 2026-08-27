@@ -221,7 +221,7 @@ for (const assetPath of [
                         : `${escapedPath}[?]v=202608(?:17-(?:01|02|03|05)|19-01)`;
     assert.match(appHtml, new RegExp(cachePattern), `${assetPath}: phải tăng phiên bản cache cho đợt đồng bộ UI.`);
 }
-assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=202608(?:18-(?:13|19)|19-0[1234]|22-0[12]|26-01)/, 'internal-data.js phải tăng phiên bản cache khi thay đổi giao diện Dữ liệu nội bộ.');
+assert.match(appHtml, /assets\/js\/internal-data[.]js\?v=202608(?:18-(?:13|19)|19-0[1234]|22-0[12]|26-01|27-0[1-9])/, 'internal-data.js phải tăng phiên bản cache khi thay đổi giao diện Dữ liệu nội bộ.');
 assert.match(appHtml, /assets\/js\/tracker[.]js\?v=202608(?:18-(?:01|02|03)|19-0[1-5]|22-0[13]|25-(?:0[1-9]|10|11|12|13|14)|26-(?:0[1-9]|1[0-9])|27-0[1-9])|assets\/js\/tracker[.]js\?v=20260817-(?:03|04|05|09)/, 'Tracker URL/loading state phải tăng phiên bản cache khi triển khai.');
 assert.match(appHtml, /assets\/js\/firebase-sync[.]js\?v=202608(?:18-(?:07|08)|22-01|25-0[1-3]|26-(?:0[1-9]|1[0-9])|27-0[12])/, 'Đồng bộ tài liệu dùng chung phải tải Firebase Sync mới.');
 assert.match(appHtml, /assets\/js\/schedule-manager[.]js\?v=20260825-02/, 'Gantt so sánh phải tải đúng bản quản lý tiến độ mới.');
