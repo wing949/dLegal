@@ -20,12 +20,12 @@
 
     <link rel="stylesheet" href="/assets/css/00-design-tokens.css?v=20260819-01">
     <link rel="stylesheet" href="/assets/css/00-base.css?v=20260819-01">
-    <link rel="stylesheet" href="/assets/css/10-tracker.css?v=20260827-04">
+    <link rel="stylesheet" href="/assets/css/10-tracker.css?v=20260827-05">
     <link rel="stylesheet" href="/assets/css/20-library.css?v=20260826-01">
     <link rel="stylesheet" href="/assets/css/30-roadmap.css?v=20260819-04">
     <link rel="stylesheet" href="/assets/css/40-print-forms.css?v=20260817-01">
     <link rel="stylesheet" href="/assets/css/50-workflow-theme.css?v=20260817-01">
-    <link rel="stylesheet" href="/assets/css/60-mobile.css?v=20260827-05">
+    <link rel="stylesheet" href="/assets/css/60-mobile.css?v=20260827-06">
     <link rel="stylesheet" href="/assets/css/70-chatbot.css?v=20260817-01">
     <link rel="stylesheet" href="/assets/css/90-project-workflow.css?v=20260826-01">
     <link rel="stylesheet" href="/assets/css/90-internal-directory.css?v=20260826-02">
@@ -298,20 +298,22 @@
                     <section class="tracker-project-section tracker-completed-project-matrix-section" aria-labelledby="trackerCompletedMatrixTitle">
                         <div class="tracker-section-head">
                             <div>
-                                <span class="module-kicker">Dự án đã thực hiện</span>
-                                <h3 id="trackerCompletedMatrixTitle">Kết quả thủ tục theo từng dự án</h3>
+                                <span class="module-kicker" data-i18n="tracker.completed.kicker">Dự án đã thực hiện</span>
+                                <h3 id="trackerCompletedMatrixTitle" data-i18n="tracker.completed.title">Kết quả thủ tục theo từng dự án</h3>
                             </div>
                             <div class="tracker-completed-head-actions">
                                 <label class="tracker-completed-filter-control" for="trackerCompletedProjectFilter">
                                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                                     <input type="search" id="trackerCompletedProjectFilter" autocomplete="off"
                                         placeholder="Lọc theo mã, tên, chủ đầu tư…"
+                                        data-i18n-placeholder="tracker.completed.searchPlaceholder"
                                         aria-label="Lọc dự án đã thực hiện"
+                                        data-i18n-aria-label="tracker.completed.searchAria"
                                         oninput="handleTrackerCompletedProjectFilter(this.value)">
                                 </label>
                                 <button type="button" class="btn btn-primary tracker-completed-add-project" id="trackerCompletedAddProjectButton" onclick="openCompletedProjectCreateDrawer()">
                                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                                    <span>Thêm dự án</span>
+                                    <span data-i18n="tracker.completed.addProject">Thêm dự án</span>
                                 </button>
                             </div>
                         </div>
@@ -1039,9 +1041,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
     <script src="/assets/js/i18n.js?v=20260819-01"></script>
-    <script src="/assets/js/i18n-app-catalog.js?v=20260825-01"></script>
+    <script src="/assets/js/i18n-app-catalog.js?v=20260827-02"></script>
     <script src="/assets/js/i18n-roadmap-catalog.js?v=20260817-01"></script>
-    <script src="/assets/js/i18n-project-workflow-catalog.js?v=20260826-01"></script>
+    <script src="/assets/js/i18n-project-workflow-catalog.js?v=20260827-02"></script>
     <script src="/assets/js/firebase-config.js?v=20260723-05"></script>
     <script type="module" src="/assets/js/app-session-entry.mjs?v=20260825-01"></script>
     <script src="/assets/js/firebase-sync.js?v=20260827-01"></script>
@@ -1061,7 +1063,7 @@
     <script src="/assets/js/ui-state.js?v=20260826-01"></script>
     <script src="/assets/js/core.js?v=20260826-01"></script>
     <script src="/assets/js/desktop-notifications.js?v=20260818-01"></script>
-    <script src="/assets/js/tracker.js?v=20260827-06"></script>
+    <script src="/assets/js/tracker.js?v=20260827-07"></script>
     <script src="/assets/js/roadmap.js?v=20260819-02"></script>
     <script src="/assets/js/vendor/mammoth.browser.min.js?v=1.12.0"></script>
     <script src="/assets/js/library.js?v=20260826-03"></script>

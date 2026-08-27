@@ -1852,6 +1852,11 @@
         "en": "Decree 105/2025/ND-CP",
         "zh-CN": "第 105/2025/ND-CP 号法令"
     },
+    "Nghị định 207/2026/NĐ-CP": {
+        "vi": "Nghị định 207/2026/NĐ-CP",
+        "en": "Decree 207/2026/ND-CP",
+        "zh-CN": "第 207/2026/ND-CP 号法令"
+    },
     "Nghị định 217/2026/NĐ-CP": {
         "vi": "Nghị định 217/2026/NĐ-CP",
         "en": "Decree 217/2026/ND-CP",
@@ -2066,6 +2071,16 @@
         "vi": "Phụ lục IX phần A mục VII khoản 3 điểm b NQ 66.19/2026/NQ-CP",
         "en": "Appendix IX part A section VII clause 3 point b NQ 66.19/2026/NQ-CP",
         "zh-CN": "附录九 A 部分第七节第 3 点 b NQ 66.19/2026/NQ-CP"
+    },
+    "Phụ lục V": {
+        "vi": "Phụ lục V",
+        "en": "Appendix V",
+        "zh-CN": "附录 V"
+    },
+    "Phụ lục V - Thông báo khởi công xây dựng công trình": {
+        "vi": "Phụ lục V - Thông báo khởi công xây dựng công trình",
+        "en": "Appendix V - Construction commencement notice",
+        "zh-CN": "附录 V - 工程开工通知"
     },
     "Phụ lục VI phần A mục I NQ 66.19/2026/NQ-CP; điểm i khoản 1 Điều 223 Luật Đất đai 31/2024/QH15; TT 56/2024/TT-BTC; hiệu lực từ 18/05/2026 đến hết 28/02/2027": {
         "vi": "Phụ lục VI phần A mục I NQ 66.19/2026/NQ-CP; điểm i khoản 1 Điều 223 Luật Đất đai 31/2024/QH15; TT 56/2024/TT-BTC; hiệu lực từ 18/05/2026 đến hết 28/02/2027",

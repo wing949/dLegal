@@ -1115,3 +1115,21 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - PR: [#271](https://github.com/wing949/dLegal/pull/271) đã merge vào `main` (`2c3fe04`).
   - Vercel Deployment: `dpl_8MvkBGQE7basBHz9C21fJCbDmbwD` (`https://legal.dacvn.top`).
   - Live test Production `https://legal.dacvn.top/app` (HTTP 200 OK, đã xác thực CSS/JS tải đúng phiên bản mới).
+
+## 114. Rà soát Đa ngôn ngữ (i18n) & Đồng bộ hóa hiển thị toàn hệ thống (Đợt 1: Tab Dự án đã thực hiện & Ma trận kết quả) (27/08/2026)
+
+- **Khắc phục triệt để chuỗi tiếng Việt hardcoded trên Tab "Dự án đã thực hiện" khi đổi ngôn ngữ**:
+  - **Ma trận 11 cột thủ tục (`getTrackerCompletedResultColumns`)**: Chuyển đổi định nghĩa cột từ mảng tĩnh `TRACKER_COMPLETED_RESULT_COLUMNS` sang hàm động `getTrackerCompletedResultColumns()` tự động dịch 100% tiêu đề qua `projectWorkflowStaticText()` và `projectWorkflowText()` theo ngôn ngữ hiện hành (English, 简体中文, Tiếng Việt). Cả 8 cột thủ tục đầu tư và 3 cột nghiệm thu công trình (`Nghiệm thu hoàn thành công trình đưa vào sử dụng`, `Nghiệm thu PCCC`, `Chạy thử môi trường`) đều được chuyển ngữ chuẩn xác.
+  - **Ô trạng thái & Ghi chú trống (`project-result-empty-note`)**: Dịch `Chưa có kết quả`, `Thêm Link SharePoint hoặc tải tệp.`, `Đang tải`, `Thử lại`, nhãn `Cập nhật kết quả` và `aria-label` chi tiết theo ngôn ngữ được chọn.
+  - **Phần đầu trang & Bộ lọc**: Bổ sung `data-i18n` và text catalog cho Kicker (`tracker.completed.kicker`: Completed projects / 已完成项目), Tiêu đề (`tracker.completed.title`: Procedure results by project / 各项目流程结果), Ô tìm kiếm (`data-i18n-placeholder`, `data-i18n-aria-label`), Nút thêm dự án (`data-i18n="tracker.completed.addProject"`), Tiêu đề cột `Mã dự án` / `Dự án`.
+  - **Drawer & Hộp thoại chi tiết**: Dịch toàn bộ tiêu đề modal/drawer, nhãn nút thao tác (`Khôi phục dự án`, `Xóa dự án`, `Hủy`, `Lưu thay đổi`), trạng thái collapse/expand (`Thu gọn chi tiết`, `Mở rộng chi tiết`).
+  - **Roadmap & Quy trình**: Bổ sung đầy đủ bản dịch cho `Nghị định 207/2026/NĐ-CP`, `Phụ lục V - Thông báo khởi công xây dựng công trình`, `Phụ lục V`, đảm bảo `npm run test:roadmap-localization` pass 100% cho 504 chuỗi chuẩn.
+- **Kiểm thử tự động & Xác thực**:
+  - `npm run test:i18n`: PASS (100% key parity trên cả 3 locale vi, en, zh-CN).
+  - `npm run test:ui-design`: PASS (Tuân thủ typography, design tokens, không lỗi CSS).
+  - `npm run test:ui-state`: PASS (Khớp quy tắc cache-busting và URL routing).
+  - `npm run test:roadmap-localization`: PASS (504 chuỗi pháp lý và quy trình được chuyển ngữ đầy đủ).
+  - `node scripts/test-project-overview-workflow.js`: PASS.
+  - `npm run test:auth-ui`: PASS.
+  - Unit test 11 cột ma trận qua Playwright và Node VM: 100% không còn sót chuỗi tiếng Việt nào khi chạy ở locale English và 简体中文.
+  - Cache-buster: `10-tracker.css?v=20260827-05`, `60-mobile.css?v=20260827-06`, `i18n-app-catalog.js?v=20260827-02`, `i18n-project-workflow-catalog.js?v=20260827-02`, `tracker.js?v=20260827-07`.
