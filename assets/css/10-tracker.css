@@ -1770,7 +1770,7 @@
             height: 100%;
             display: flex;
             flex-direction: column;
-            gap: var(--space-1);
+            gap: 6px;
             overflow-wrap: anywhere;
             box-sizing: border-box;
         }
@@ -1826,16 +1826,17 @@
         }
 
         .tracker-completed-result-action {
-            align-self: flex-end;
-            margin-top: auto;
-            width: 28px;
+            width: 100%;
             height: 28px;
-            min-width: 28px;
-            padding: 0;
+            min-height: 28px;
+            padding: 0 8px;
+            border-radius: var(--radius-control);
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-size: var(--font-size-xs);
+            margin-top: auto;
+            box-sizing: border-box;
         }
 
         .tracker-completed-cell-state {
@@ -6661,6 +6662,7 @@
             .tracker-deleted-projects-btn {
                 width: 100%;
             }
+
         }
 
         .tracker-priority-section {
@@ -7809,6 +7811,46 @@
 .project-acceptance-result-dialog .project-acceptance-sharepoint-title { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); letter-spacing: 0.04em; color: var(--text-secondary); }
 .project-acceptance-result-dialog .project-acceptance-sharepoint-list { display: grid; gap: var(--space-2); }
 .project-acceptance-result-dialog .project-acceptance-sharepoint-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--control-height-md) var(--control-height-md); gap: var(--space-2); align-items: center; }
+.project-acceptance-result-dialog .project-acceptance-sharepoint-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--control-height-md);
+    height: var(--control-height-md);
+    padding: 0 12px;
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--accent-blue) 10%, var(--panel-bg));
+    color: var(--accent-blue);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    border: 1px solid color-mix(in srgb, var(--accent-blue) 28%, var(--panel-border));
+    text-decoration: none;
+    box-sizing: border-box;
+    cursor: pointer;
+    overflow: hidden;
+}
+.project-acceptance-result-dialog .project-acceptance-sharepoint-chip:hover {
+    background: color-mix(in srgb, var(--accent-blue) 18%, var(--panel-bg));
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+}
+.project-acceptance-result-dialog .project-acceptance-sharepoint-chip i.fa-brands {
+    flex-shrink: 0;
+    font-size: var(--font-size-base);
+}
+.project-acceptance-result-dialog .project-acceptance-sharepoint-chip-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.project-acceptance-result-dialog .project-acceptance-sharepoint-chip i.fa-arrow-up-right-from-square {
+    flex-shrink: 0;
+    font-size: var(--font-size-xs);
+    opacity: 0.75;
+}
 .project-acceptance-result-dialog .project-acceptance-sharepoint-row .pwi-icon-button {
     width: var(--control-height-md);
     height: var(--control-height-md);
@@ -7829,9 +7871,44 @@
     border-color: var(--accent-blue);
     color: var(--accent-blue);
 }
+.project-acceptance-result-dialog .project-acceptance-sharepoint-row .project-acceptance-edit-link:hover {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+}
+.project-acceptance-result-dialog .project-acceptance-sharepoint-row .project-acceptance-confirm-link {
+    color: var(--success-color, #16a34a);
+}
+.project-acceptance-result-dialog .project-acceptance-sharepoint-row .project-acceptance-confirm-link:hover {
+    border-color: var(--success-color, #16a34a);
+    background: color-mix(in srgb, var(--success-color, #16a34a) 10%, var(--panel-bg));
+    color: var(--success-color, #16a34a);
+}
 .project-acceptance-result-dialog .project-acceptance-sharepoint-row .project-acceptance-remove-link:hover {
     border-color: var(--danger-color, #dc2626);
     color: var(--danger-color, #dc2626);
+}
+.project-acceptance-result-dialog .project-acceptance-add-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    align-self: flex-start;
+    padding: 6px 14px;
+    min-height: var(--control-height-compact, 32px);
+    height: var(--control-height-compact, 32px);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--accent-blue) 10%, var(--panel-bg));
+    border: 1px solid color-mix(in srgb, var(--accent-blue) 28%, var(--panel-border));
+    color: var(--accent-blue);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background var(--motion-fast), border-color var(--motion-fast);
+}
+.project-acceptance-result-dialog .project-acceptance-add-link-btn:hover {
+    background: color-mix(in srgb, var(--accent-blue) 18%, var(--panel-bg));
+    border-color: var(--accent-blue);
 }
 .project-acceptance-result-dialog .project-acceptance-sharepoint-hint { margin: 0; font-size: var(--font-size-sm); line-height: var(--line-height-body); }
 .project-acceptance-result-dialog .project-acceptance-result-file-control { min-height: var(--control-height-md); height: var(--control-height-md); }
@@ -7945,12 +8022,6 @@
     width: 100%;
     gap: 0;
     padding: 0;
-}
-
-.tracker-completed-iteration-entry + .tracker-completed-iteration-entry {
-    border-top: 1px dashed var(--panel-border);
-    margin-top: 6px;
-    padding-top: 6px;
 }
 
 .tracker-completed-embed-label {

@@ -103,7 +103,12 @@ const MIME_TYPES = new Map([
 
 function resolveRequestPath(requestUrl) {
     const url = new URL(requestUrl, `http://${HOST}:${PORT}`);
-    const routeFile = ROUTES.get(url.pathname);
+    let routeFile = ROUTES.get(url.pathname);
+    if (!routeFile && url.pathname.startsWith('/app/assets/')) {
+        url.pathname = url.pathname.replace(/^\/app/, '');
+    } else if (!routeFile && url.pathname.startsWith('/app/')) {
+        routeFile = 'app.html';
+    }
     const decodedPath = routeFile || decodeURIComponent(url.pathname);
     if (decodedPath.includes('\0')) return null;
     const relativePath = decodedPath.replace(/^\/+/, '');

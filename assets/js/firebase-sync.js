@@ -937,6 +937,168 @@
         );
     }
 
+        const STANDARDIZED_FILE_ACRONYMS = Object.freeze([
+        [/\bbao\s*cao\s*danh\s*gia\s*tac\s*dong\s*moi\s*truong\b/gi, 'DTM'],
+        [/\bdanh\s*gia\s*tac\s*dong\s*moi\s*truong\b/gi, 'DTM'],
+        [/\btac\s*dong\s*moi\s*truong\b/gi, 'DTM'],
+        [/\bbao\s*cao\s*nghien\s*cuu\s*tien\s*kha\s*thi\b/gi, 'BCNCTKT'],
+        [/\bnghien\s*cuu\s*tien\s*kha\s*thi\b/gi, 'NCTKT'],
+        [/\bbao\s*cao\s*nghien\s*cuu\s*kha\s*thi\b/gi, 'BCNCKT'],
+        [/\bnghien\s*cuu\s*kha\s*thi\b/gi, 'NCKT'],
+        [/\bchap\s*thuan\s*chu\s*truong\s*dau\s*tu\b/gi, 'CTCTDT'],
+        [/\bchu\s*truong\s*dau\s*tu\b/gi, 'CTDT'],
+        [/\bgiay\s*chung\s*nhan\s*dang\s*ky\s*dau\s*tu\b/gi, 'GCN_DKDT'],
+        [/\bdang\s*ky\s*dau\s*tu\b/gi, 'DKDT'],
+        [/\bgiay\s*phep\s*xay\s*dung\b/gi, 'GPXD'],
+        [/\bphong\s*chay\s*(?:va\s*)?chua\s*chay\b/gi, 'PCCC'],
+        [/\bbao\s*ve\s*moi\s*truong\b/gi, 'BVMT'],
+        [/\bthiet\s*ke\s*ban\s*ve\s*thi\s*cong\b/gi, 'TKBVTC'],
+        [/\bban\s*ve\s*thi\s*cong\b/gi, 'BVTC'],
+        [/\bthiet\s*ke\s*co\s*so\b/gi, 'TKCS'],
+        [/\bthiet\s*ke\s*ky\s*thuat\b/gi, 'TKKT'],
+        [/\bquy\s*hoach\s*tong\s*mat\s*bang\b/gi, 'QH_TMB'],
+        [/\btong\s*mat\s*bang\b/gi, 'TMB'],
+        [/\bquy\s*hoach\s*chi\s*tiet\b/gi, 'QHCT'],
+        [/\bquy\s*hoach\s*phan\s*khu\b/gi, 'QHPK'],
+        [/\bquy\s*hoach\s*chung\b/gi, 'QHC'],
+        [/\bquy\s*hoach\b/gi, 'QH'],
+        [/\btham\s*dinh\s*thiet\s*ke\b/gi, 'TD_TK'],
+        [/\btham\s*dinh\s*bao\s*cao\b/gi, 'TD_BC'],
+        [/\btham\s*dinh\b/gi, 'TD'],
+        [/\btham\s*duyet\b/gi, 'TD'],
+        [/\bnghiem\s*thu\b/gi, 'NT'],
+        [/\bgiai\s*doan\s*(\d+)\b/gi, (_, g1) => 'GD' + g1],
+        [/\bnghi\s*dinh\b/gi, 'ND'],
+        [/\bthong\s*tu\b/gi, 'TT'],
+        [/\bquyet\s*dinh\b/gi, 'QD'],
+        [/\bnghi\s*quyet\b/gi, 'NQ'],
+        [/\bluat\b/gi, 'L'],
+        [/\bban\s*ve\b/gi, 'BV'],
+        [/\bto\s*trinh\b/gi, 'To_trinh'],
+        [/\bhien\s*trang\b/gi, 'Hien_trang'],
+        [/\bkhao\s*sat\b/gi, 'Khao_sat']
+    ]);
+
+    let _lastFileTimestamp = '';
+    let _fileTimestampCounter = 0;
+
+    function formatCompactTimestamp(date = new Date()) {
+        const d = date instanceof Date ? date : new Date(date);
+        const yy = String(d.getFullYear()).slice(-2);
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const HH = String(d.getHours()).padStart(2, '0');
+        const MM = String(d.getMinutes()).padStart(2, '0');
+        const SS = String(d.getSeconds()).padStart(2, '0');
+        const base = `${yy}${mm}${dd}_${HH}${MM}${SS}`;
+        if (base === _lastFileTimestamp) {
+            _fileTimestampCounter += 1;
+            return `${base}_${String(_fileTimestampCounter).padStart(2, '0')}`;
+        }
+        _lastFileTimestamp = base;
+        _fileTimestampCounter = 0;
+        return base;
+    }
+
+    function sanitizeToAbbreviatedSlug(text, maxLength = 60) {
+        if (!text) return '';
+        let s = String(text)
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd').replace(/Đ/g, 'D');
+
+        for (const [regex, replacement] of STANDARDIZED_FILE_ACRONYMS) {
+            s = typeof replacement === 'function' ? s.replace(regex, replacement) : s.replace(regex, replacement);
+        }
+
+        return s
+            .replace(/[^a-zA-Z0-9_]+/g, '_')
+            .replace(/_+/g, '_')
+            .replace(/^_+|_+$/g, '')
+            .slice(0, maxLength);
+    }
+
+    function normalizeStepKey(step) {
+        if (!step) return '';
+        const num = String(step).replace(/[^0-9]/g, '');
+        return num ? `b${num}` : sanitizeToAbbreviatedSlug(step, 10);
+    }
+
+    function normalizeIterationKey(iterationId) {
+        if (!iterationId || iterationId === 'initial' || iterationId === 'original') return 'goc';
+        const match = String(iterationId).match(/^amendment_([1-9][0-9]*)$/);
+        if (match) return `dc${match[1]}`;
+        return sanitizeToAbbreviatedSlug(iterationId, 12) || 'goc';
+    }
+
+    function resolveProjectIdentifiers(projectId) {
+        let code = '';
+        let shortName = '';
+        if (typeof window !== 'undefined') {
+            if (typeof window.getProjectById === 'function') {
+                const found = window.getProjectById(projectId);
+                if (found) {
+                    code = String(found.code || '').trim();
+                    shortName = String(found.shortName || '').trim();
+                }
+            } else if (typeof projects !== 'undefined' && Array.isArray(projects)) {
+                const found = projects.find(p => String(p?.id) === String(projectId) || String(p?.code) === String(projectId));
+                if (found) {
+                    code = String(found.code || '').trim();
+                    shortName = String(found.shortName || '').trim();
+                }
+            }
+        }
+        return {
+            code: code || String(projectId || ''),
+            shortName
+        };
+    }
+
+    function buildStandardizedFileId(options = {}) {
+        const {
+            prefix = 'doc',
+            projectCode = '',
+            shortName = '',
+            stepId = '',
+            iterationId = '',
+            name = '',
+            ext = '',
+            date = new Date()
+        } = options;
+
+        const parts = [sanitizeToAbbreviatedSlug(prefix, 10) || 'doc'];
+
+        const code = sanitizeToAbbreviatedSlug(projectCode, 20);
+        const short = sanitizeToAbbreviatedSlug(shortName, 20);
+        if (code) parts.push(code);
+        if (short && short.toLowerCase() !== code.toLowerCase()) parts.push(short);
+
+        const step = normalizeStepKey(stepId);
+        if (step) parts.push(step);
+
+        if (iterationId) {
+            parts.push(normalizeIterationKey(iterationId));
+        }
+
+        let cleanName = String(name || '').trim();
+        const extIndex = cleanName.lastIndexOf('.');
+        let fileExt = String(ext || '').trim().replace(/^\./, '').toLowerCase();
+        if (extIndex > 0) {
+            if (!fileExt) {
+                fileExt = cleanName.slice(extIndex + 1).trim().replace(/^\./, '').toLowerCase();
+            }
+            cleanName = cleanName.slice(0, extIndex);
+        }
+        const nameSlug = sanitizeToAbbreviatedSlug(cleanName, 40);
+        if (nameSlug) parts.push(nameSlug);
+
+        parts.push(formatCompactTimestamp(date));
+
+        const finalName = parts.filter(Boolean).join('_');
+        return fileExt ? `${finalName}.${fileExt}` : finalName;
+    }
+
     function makeRecordId(prefix) {
         const safePrefix = String(prefix || 'record').replace(/[^a-z0-9_-]/gi, '').slice(0, 20) || 'record';
         const randomPart = window.crypto?.randomUUID?.().replace(/-/g, '')
@@ -1270,7 +1432,20 @@
             throw new Error('Định dạng tệp không được hỗ trợ.');
         }
         const originalName = boundedText(file.name, 240, { required: true });
-        const fileId = makeRecordId('file');
+        const projInfo = resolveProjectIdentifiers(projectId);
+        let stepId = '';
+        const stepMatch = String(workItemId).match(/__s([0-9]+)__/);
+        if (stepMatch) stepId = stepMatch[1];
+        const fileExt = String(file.name).includes('.') ? file.name.split('.').pop() : '';
+        const prefix = recordType === 'revision' ? 'chk' : 'doc';
+        const fileId = buildStandardizedFileId({
+            prefix,
+            projectCode: projInfo.code,
+            shortName: projInfo.shortName,
+            stepId,
+            name: file.name,
+            ext: fileExt
+        });
         const storagePath = `private/projects/${projectId}/work-items/${workItemId}/${recordType}/${recordId}/${fileId}`;
         const storageRef = app.storage().ref(storagePath);
         const uploadSnapshot = await storageRef.put(file, {
@@ -1433,8 +1608,14 @@
         const issueDate = boundedText(input.issueDate, 32);
         const effectiveDate = boundedText(input.effectiveDate, 32);
         const resourceId = makeRecordId('shared');
-        const fileId = makeRecordId('file');
         const originalName = boundedText(file.name, 240, { required: true });
+        const prefix = scope === 'library' ? 'vb' : 'bm';
+        const fileExt = String(file.name).includes('.') ? file.name.split('.').pop() : '';
+        const fileId = buildStandardizedFileId({
+            prefix,
+            name: documentNumber ? `${documentNumber}_${title}` : (title || file.name),
+            ext: fileExt
+        });
         const upload = await window.DLegalAuthClient.call('createSharedResourceUploadUrl', {
             scope,
             resourceId,
@@ -1555,7 +1736,13 @@
             throw new Error('Định dạng tệp hồ sơ năng lực không được hỗ trợ.');
         }
         const originalName = boundedText(file.name, 240, { required: true });
-        const fileId = makeRecordId('orgfile');
+        const fileExt = String(file.name).includes('.') ? file.name.split('.').pop() : '';
+        const fileId = buildStandardizedFileId({
+            prefix: 'hsnl',
+            projectCode: organizationId,
+            name: file.name,
+            ext: fileExt
+        });
         const storagePath = `private/organizations/${organizationId}/profile/${fileId}`;
         const storageRef = app.storage().ref(storagePath);
         const uploadSnapshot = await storageRef.put(file, {
@@ -1812,7 +1999,34 @@
             throw new Error('Tệp phải có dung lượng từ 1 byte đến 50 MB.');
         }
         if (!isAllowedWorkItemFile(file, contentType)) throw new Error('Định dạng tệp không được hỗ trợ.');
-        const fileId = makeRecordId('acceptance');
+        const projInfo = resolveProjectIdentifiers(projectId);
+        let stepId = '';
+        let iterationId = '';
+        const iterMatch = String(itemId).match(/^procedure-([1-9][0-9]*)-(initial|original|amendment_[1-9][0-9]*)$/);
+        if (iterMatch) {
+            stepId = iterMatch[1];
+            iterationId = iterMatch[2];
+        } else if (itemId === 'acceptance-completion') {
+            stepId = '8';
+            iterationId = 'goc';
+        } else if (itemId === 'acceptance-fire-safety') {
+            stepId = '5';
+            iterationId = 'goc';
+        } else if (itemId === 'acceptance-environment-trial') {
+            stepId = '6';
+            iterationId = 'goc';
+        }
+
+        const fileExt = String(file.name).includes('.') ? file.name.split('.').pop() : '';
+        const fileId = buildStandardizedFileId({
+            prefix: 'kq',
+            projectCode: projInfo.code,
+            shortName: projInfo.shortName,
+            stepId,
+            iterationId,
+            name: file.name,
+            ext: fileExt
+        });
         const name = boundedText(file.name, 240, { required: true });
         const intent = { projectId, itemId, fileId, name, contentType, size: file.size };
         const upload = await window.DLegalAuthClient.call('createProjectAcceptanceResultUploadUrl', intent);
@@ -2096,24 +2310,16 @@
             projectFolder = normalizedProjectId;
         }
 
-        if ((options.isLogo || options.isRendering) && (cleanCode || cleanShort)) {
-            const prefix = options.isLogo ? 'logo' : 'rendering';
-            if (cleanCode && cleanShort) {
-                targetFileName = `${prefix}_${cleanCode}_${cleanShort}_${timestamp}.${ext}`;
-            } else {
-                targetFileName = `${prefix}_${cleanCode || cleanShort}_${timestamp}.${ext}`;
-            }
-        }
-
         if (!targetFileName) {
-            const safeName = String(file.name || defaultName)
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/[^a-zA-Z0-9._-]+/g, '-')
-                .replace(/^-+|-+$/g, '')
-                .slice(0, 160) || defaultName;
-            const fileId = `${timestamp}-${shortSuffix}-${safeName}`;
-            targetFileName = `${storagePrefix}${fileId}`;
+            const prefix = options.isLogo ? 'logo' : (options.isRendering ? 'render' : 'doc');
+            targetFileName = buildStandardizedFileId({
+                prefix,
+                projectCode: cleanCode || projectFolder,
+                shortName: cleanShort,
+                stepId: options.stepId || '',
+                name: (options.isLogo || options.isRendering) ? '' : file.name,
+                ext
+            });
         }
 
         const subfolder = options.isLogo ? 'identity' : options.isRendering ? 'renderings' : 'documents';
@@ -2519,6 +2725,9 @@
         getCurrentUserId,
         refreshAccessProfile,
         subscribeProjects,
-        stopProjectsSubscription
+        stopProjectsSubscription,
+        buildStandardizedFileId,
+        sanitizeToAbbreviatedSlug,
+        formatCompactTimestamp
     };
 })();

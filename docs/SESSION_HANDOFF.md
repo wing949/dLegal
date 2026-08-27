@@ -3,6 +3,23 @@
 - Cập nhật: 26/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Chuẩn hóa toàn diện **Tên tệp lưu trữ trên Firebase Storage** (`firebase-sync.js`, `storage.rules`, `app.html`, `test-firebase-project-sync.js`):
+  - **100% Dấu gạch dưới `_`**: Loại bỏ hoàn toàn dấu gạch ngang `-`, khoảng trắng và ký tự lạ trong tên file vật lý trên Storage.
+  - **Dấu thời gian thu gọn (`YYMMDD_HHmmss`)**: Định dạng ngày giờ trực quan (NămThángNgày_GiờPhútGiây), tự động sắp xếp theo thứ tự thời gian tự nhiên, kèm cơ chế chống trùng đè cùng giây (`_01`, `_02`).
+  - **Bộ từ điển viết tắt chuyên ngành Xây dựng & Pháp lý**: Tự động chuyển đổi các thuật ngữ dài thành chữ viết tắt chuẩn:
+    - Tiền tố: `kq` (kết quả/giấy phép), `chk` (check-in đầu việc), `doc` (tài liệu/bản vẽ), `vb` (văn bản pháp luật), `bm` (biểu mẫu nội bộ), `hsnl` (hồ sơ năng lực), `logo` (logo dự án), `render` (phối cảnh 3D).
+    - Bước & Đợt: `b1..b8` (thay vì `buoc1` hay `step_1`), `goc` (initial), `dc1..dcN` (amendments).
+    - Thuật ngữ kỹ thuật: `TMB` (Tổng mặt bằng), `GPXD` (Giấy phép xây dựng), `BCNCKT` (Báo cáo nghiên cứu khả thi), `DTM` (Đánh giá tác động môi trường), `PCCC` (Phòng cháy chữa cháy), `BV_TKCS` (Bản vẽ thiết kế cơ sở), `BV_QH_TMB_1_500` (Bản vẽ quy hoạch tổng mặt bằng 1/500)...
+  - **Mẫu tên tệp thực tế**:
+    - Giấy phép ban đầu: `kq_D2503_FRT2_b1_goc_GPXD_GD1_260826_154530.pdf`
+    - Giấy phép điều chỉnh: `kq_D2503_FRT2_b1_dc1_GPXD_260826_154530.pdf`
+    - Check-in đầu việc: `chk_D2503_FRT2_b1_BCNCKT_260826_154530.pdf`
+    - Tài liệu / bản vẽ: `doc_D2503_FRT2_b2_BV_QH_TMB_1_500_260826_154530.dwg`
+    - Văn bản pháp luật: `vb_15_2021_ND_CP_ND_quan_ly_xay_dung_260826_154530.pdf`
+    - Biểu mẫu nội bộ: `bm_Mau_01_To_trinh_TD_TKCS_260826_154530.docx`
+    - Hồ sơ năng lực: `hsnl_DINCO_Dinco_Profile_260826_154530.pdf`
+    - Logo & Phối cảnh: `logo_D2503_FRT2_260826_154530.png`, `render_D2503_FRT2_260826_154530.jpg`
+  - **Bảo toàn tên gốc tiếng Việt**: Tên gốc tiếng Việt có dấu đầy đủ (`customMetadata.originalName`) được bảo toàn tuyệt đối, người dùng luôn xem và tải về máy với tên ban đầu chuẩn xác.
 - Triển khai **Hệ thống Sublink Clean URL / Path-based Routing** toàn diện (`vercel.json`, `ui-state.js`, `tracker.js`, `core.js`, `library.js`, `test-ui-state.js`, `test-tracker-deep-linking.js`):
   - **Cấu trúc URL Sublink đẹp**:
     - Dự án & Bước & Đầu việc: `/app/du-an/:projectId` (e.g. `/app/du-an/D2503_FRT2`), `/app/du-an/:projectId/buoc-:stepId` (e.g. `/app/du-an/D2503_FRT2/buoc-1`), `/app/du-an/:projectId/buoc-:stepId/dau-viec-:item` (e.g. `/app/du-an/D2503_FRT2/buoc-1/dau-viec-2`).
