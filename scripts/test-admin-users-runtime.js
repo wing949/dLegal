@@ -54,6 +54,9 @@ function makeElement(id = "") {
     focus() {},
     click() {},
     reportValidity() { return true; },
+    reset() {},
+    showModal() { this.open = ""; },
+    close() { this.open = false; },
   };
 }
 
@@ -64,6 +67,9 @@ function makeHarness() {
   const bootstrapQueue = [];
   const listCalls = [];
   let importResult = {};
+  let createMemberAttempts = 0;
+  let reauthenticateCalls = 0;
+  let reauthenticated = false;
   const document = {
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, makeElement(id));
@@ -83,8 +89,23 @@ function makeHarness() {
       isCompanyEmail() { return true; },
       validatePassword() { return { valid: true }; },
       signOut() { return Promise.resolve(); },
+      async reauthenticateWithPassword(password) {
+        reauthenticateCalls += 1;
+        assert.equal(password, "mat-khau-owner");
+        reauthenticated = true;
+      },
       call(action) {
         if (action === "importWorkspaceMembers") return Promise.resolve(importResult);
+        if (action === "createWorkspaceMember") {
+          createMemberAttempts += 1;
+          if (!reauthenticated) {
+            return Promise.reject(Object.assign(
+              new Error("Vui lòng xác thực lại trước khi thực hiện thao tác quản trị."),
+              { code: "api/failed-precondition" },
+            ));
+          }
+          return Promise.resolve({ initialPasswordSet: true });
+        }
         if (action !== "listWorkspaceMembers") return Promise.resolve({});
         const request = deferred();
         listCalls.push(request);
@@ -114,6 +135,8 @@ function makeHarness() {
     bootstrapQueue,
     listCalls,
     setImportResult(result) { importResult = result; },
+    getCreateMemberAttempts() { return createMemberAttempts; },
+    getReauthenticateCalls() { return reauthenticateCalls; },
     memberTableBody: document.getElementById("memberTableBody"),
     importMembersSubmit: document.getElementById("importMembersSubmit"),
     importMembersDialog: document.getElementById("importMembersDialog"),
@@ -170,6 +193,28 @@ async function run() {
   assert.equal(harness.importMembersDialog.open, "", "Kết quả nhập lỗi phải giữ dialog để người dùng xem và xử lý.");
   assert.equal(harness.csvImportError.hidden, false, "Phải hiển thị lỗi từng dòng khi backend trả về kết quả thất bại.");
   assert.match(harness.csvImportError.querySelector("span").textContent, /failed@example\.com/);
+
+  const createMemberForm = harness.document.getElementById("createMemberForm");
+  harness.document.getElementById("createMemberEmail").value = "new@dacvn.com.vn";
+  harness.document.getElementById("createMemberName").value = "Người dùng mới";
+  harness.document.getElementById("createMemberPassword").value = "Password@123";
+  harness.document.getElementById("createMemberPasswordConfirm").value = "Password@123";
+  harness.document.getElementById("createMemberRole").value = "viewer";
+  harness.document.getElementById("createMemberReauthenticatePanel").hidden = true;
+  await createMemberForm.listener("submit")({ preventDefault() {} });
+  await flush();
+  const createReauthenticationPanel = harness.document.getElementById("createMemberReauthenticatePanel");
+  assert.equal(createReauthenticationPanel.hidden, false, "Phiên cũ phải hiện ô nhập mật khẩu ngay trong form Thêm người dùng.");
+  assert.equal(harness.getCreateMemberAttempts(), 1);
+
+  harness.document.getElementById("createMemberReauthenticatePassword").value = "mat-khau-owner";
+  const secondSubmit = createMemberForm.listener("submit")({ preventDefault() {} });
+  await flush();
+  assert.equal(harness.getReauthenticateCalls(), 1, "Form phải xác thực lại bằng mật khẩu hiện tại.");
+  assert.equal(harness.getCreateMemberAttempts(), 2, "Xác thực xong phải tự tiếp tục tạo người dùng.");
+  harness.listCalls.at(-1).resolve({ members: [] });
+  await secondSubmit;
+  assert.equal(createReauthenticationPanel.hidden, true, "Tạo thành công phải đóng vùng xác thực lại.");
   console.log("Admin users runtime checks passed.");
 }
 

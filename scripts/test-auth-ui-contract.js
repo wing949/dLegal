@@ -77,7 +77,7 @@ assert.match(read('assets/js/app-session-entry.mjs'), /profile-avatar[.]mjs/);
 assert.match(adminUsersEntry, /profile-avatar[.]mjs/);
 assert.match(authActionEntry, /auth-client[.]mjs[?]v=20260729-02/);
 assert.match(adminUsersEntry, /auth-client[.]mjs[?]v=20260825-01/);
-assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260826-02/);
+assert.match(adminUsersEntry, /admin-users[.]js[?]v=20260827-01/);
 
 assert.match(authClient, /browserLocalPersistence/);
 assert.doesNotMatch(authClient, /browserSessionPersistence/);
@@ -169,6 +169,8 @@ assert.match(admin, /Chỉ bắt buộc cột email/);
 assert.doesNotMatch(admin, /id="createMemberName"[^>]+required/);
 assert.match(admin, /id="createMemberPassword"/);
 assert.match(admin, /id="createMemberPasswordConfirm"/);
+assert.match(admin, /id="createMemberReauthenticatePanel"/, 'Thêm người dùng phải có vùng nhập mật khẩu hiện tại khi phiên quản trị hết hạn.');
+assert.match(admin, /id="createMemberReauthenticatePassword"[^>]+autocomplete="current-password"/, 'Ô xác thực lại khi thêm người dùng phải dùng mật khẩu hiện tại.');
 assert.match(admin, /Không gửi mật khẩu qua email/);
 assert.match(admin, /id="rolePermissionAdminTab"/);
 assert.match(admin, /class="admin-workspace-layout"/, 'Trang quản trị phải có bố cục menu trái và vùng nội dung riêng');

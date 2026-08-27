@@ -451,6 +451,13 @@
                     <select class="auth-select" id="createMemberRole" required></select>
                     <span class="admin-muted">Mặc định là Viewer; Owner hoặc Admin có thể đổi quyền sau.</span>
                 </div>
+                <div class="auth-field" id="createMemberReauthenticatePanel" hidden>
+                    <label class="auth-label" for="createMemberReauthenticatePassword">Mật khẩu hiện tại của bạn</label>
+                    <input class="auth-input" id="createMemberReauthenticatePassword" type="password"
+                        autocomplete="current-password" maxlength="128" required
+                        placeholder="Nhập mật khẩu để xác thực lại">
+                    <span class="admin-muted">Hệ thống xác thực rồi tự tiếp tục thêm người dùng; mật khẩu này không được lưu.</span>
+                </div>
                 <div class="auth-alert" id="createMemberError" role="alert" hidden>
                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
                 </div>
@@ -622,6 +629,6 @@
     <script src="/assets/js/schedule-template.js?v=20260810-01"></script>
     <script src="/assets/js/data/roadmap-steps.js?v=20260817-01"></script>
     <script src="/assets/js/data/project-workflow-catalog.js?v=20260817-01"></script>
-    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260826-02"></script>
+    <script type="module" src="/assets/js/admin-users-entry.mjs?v=20260827-01"></script>
 </body>
 </html>

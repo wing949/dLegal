@@ -73,7 +73,8 @@
             'memberTableBody', 'memberResultCount', 'openCreateMemberDialog', 'openImportDialog', 'createMemberDialog',
             'createMemberForm', 'createMemberName', 'createMemberEmail', 'createMemberPassword',
             'createMemberPasswordConfirm', 'toggleCreateMemberPassword', 'toggleCreateMemberPasswordConfirm',
-            'createMemberRole', 'createMemberError', 'createMemberSubmit', 'importMembersDialog', 'csvFileInput',
+            'createMemberRole', 'createMemberReauthenticatePanel', 'createMemberReauthenticatePassword',
+            'createMemberError', 'createMemberSubmit', 'importMembersDialog', 'csvFileInput',
             'csvDropzone', 'csvFileSummary',
             'downloadCsvTemplate', 'csvImportError', 'csvPreview', 'csvPreviewBody', 'importMembersSubmit',
             'memberActionsDialog', 'memberActionsSubtitle', 'memberActionName', 'saveMemberName', 'memberActionRole',
@@ -2063,8 +2064,23 @@
             return;
         }
 
+        const reauthenticationRequired = !elements.createMemberReauthenticatePanel.hidden;
+        const reauthenticationPassword = elements.createMemberReauthenticatePassword.value;
+        if (reauthenticationRequired && !reauthenticationPassword) {
+            elements.createMemberReauthenticatePassword.reportValidity();
+            elements.createMemberReauthenticatePassword.focus();
+            return;
+        }
+
         setButtonBusy(elements.createMemberSubmit, true, 'Đang tạo…');
         try {
+            if (reauthenticationRequired) {
+                setButtonBusy(elements.createMemberSubmit, true, 'Đang xác thực…');
+                await client.reauthenticateWithPassword(reauthenticationPassword);
+                elements.createMemberReauthenticatePassword.value = '';
+                elements.createMemberReauthenticatePanel.hidden = true;
+                setButtonBusy(elements.createMemberSubmit, true, 'Đang tạo…');
+            }
             const result = await client.call('createWorkspaceMember', payload);
             closeDialog(elements.createMemberDialog);
             elements.createMemberForm.reset();
@@ -2077,7 +2093,14 @@
             );
             await loadMembers();
         } catch (error) {
-            elements.createMemberError.querySelector('span').textContent = apiErrorMessage(error);
+            if (requiresRecentAuthentication(error)) {
+                elements.createMemberError.querySelector('span').textContent =
+                    'Phiên xác thực quản trị đã hết hạn. Nhập mật khẩu hiện tại để xác thực và tiếp tục thêm người dùng.';
+                elements.createMemberReauthenticatePanel.hidden = false;
+                window.setTimeout(() => elements.createMemberReauthenticatePassword.focus(), 50);
+            } else {
+                elements.createMemberError.querySelector('span').textContent = apiErrorMessage(error);
+            }
             elements.createMemberError.hidden = false;
         } finally {
             setButtonBusy(elements.createMemberSubmit, false);
@@ -2086,6 +2109,8 @@
 
     function openCreateMemberDialog() {
         elements.createMemberForm.reset();
+        elements.createMemberReauthenticatePassword.value = '';
+        elements.createMemberReauthenticatePanel.hidden = true;
         setCreateMemberPasswordVisibility(false);
         elements.createMemberError.hidden = true;
         populateRoleSelect(elements.createMemberRole, 'viewer');
