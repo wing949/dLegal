@@ -3,8 +3,15 @@
 - Cập nhật: 27/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
-- Nâng cấp và tinh chỉnh giao diện **Xuất báo cáo tiến độ pháp lý dự án** (`tracker.js`, `app.html`):
-  - **Khối thông tin dự án (Project Info Grid)**: Tinh gọn còn đúng 4 trường thông tin cốt lõi (Tên dự án, Chủ đầu tư, Địa chỉ dự án, Quy mô) trên 1 hàng 4 cột sắc nét; loại bỏ các trường thừa (Tỉnh/Thành, Khu công nghiệp, Cấp công trình, Giai đoạn hiện tại).
+- Nâng cấp và tinh chỉnh giao diện **Xuất báo cáo tiến độ pháp lý dự án** (`tracker.js`, `i18n.js`, `app.html`):
+  - **Song ngữ Việt - Anh toàn diện**:
+    - Tiêu đề & Thông tin đầu trang: Bổ sung song ngữ `Báo cáo tiến độ pháp lý dự án / Project legal progress report`, `Thời điểm xuất / Generated at`.
+    - Thẻ tóm tắt tiến độ (Metrics) & Khối thông tin dự án (Project Info Grid): 100% nhãn song ngữ (Tiến độ tổng thể / Overall progress, Đầu việc hoàn thành / Completed work items, Thủ tục hoàn thành / Completed procedures, Trạng thái dự án / Project status, Tên dự án / Project name, Chủ đầu tư / Investor, Địa chỉ dự án / Project address, Quy mô / Scale).
+    - Bảng 1 (Tổng hợp các bước thủ tục): Toàn bộ 8 thủ tục hiển thị song ngữ với phụ đề tiếng Anh bên dưới tên tiếng Việt; nhãn cột và trạng thái song ngữ.
+    - Bảng 2 (Gantt chart tiến độ): Tên thủ tục hiển thị song ngữ (tiêu đề tiếng Việt + phụ đề tiếng Anh + khoảng ngày); header Tháng/Năm và tuần `W1..WN` rõ ràng.
+    - Bảng 3 (Chi tiết đầu việc): Toàn bộ 54/60 đầu việc pháp lý hiển thị song ngữ với phụ đề tiếng Anh (`<strong class="report-bilingual-main">...</strong><small class="report-bilingual-sub">...</small>`), bước thủ tục song ngữ, người phụ trách song ngữ (`Chưa phân công / Unassigned`), trạng thái và thời hạn song ngữ.
+  - **Loại bỏ Footer báo cáo**: Xóa bỏ hoàn toàn khối `.report-footer` (URL nguồn và dòng chữ `Báo cáo được tạo tự động...`), tạo phần kết trang sạch sẽ, chuyên nghiệp.
+  - **Khối thông tin dự án (Project Info Grid)**: Tinh gọn còn đúng 4 trường thông tin cốt lõi (Tên dự án, Chủ đầu tư, Địa chỉ dự án, Quy mô) trên 1 hàng 4 cột sắc nét; loại bỏ các trường thừa.
   - **Bảng Gantt tiến độ thủ tục**:
     - Cột STT: Thu gọn chiều rộng tối ưu (`30px`), hiển thị số thứ tự `1..8` căn giữa rõ ràng; header `STT / No.`.
     - Dải tiêu đề Tháng/Năm: Tăng chiều cao lên `56px` (`28px` cho tháng, `28px` cho tuần), định dạng tháng gọn gàng `Tháng/Năm` (ví dụ `11/2026`, `12/2026`...).

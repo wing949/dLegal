@@ -11822,8 +11822,27 @@ function getProjectReportText(locale, key, fallback, params = {}) {
     return window.DLegalI18n?.tForLocale?.(locale, key, params, fallback) || fallback;
 }
 
+function getProjectReportStaticTranslation(value, targetLocale = 'en') {
+    const source = String(value || '').trim();
+    if (!source) return '';
+    return window.DLegalI18n?.translateTextForLocale?.(source, targetLocale)
+        || window.DLegalI18n?.translateText?.(source)
+        || source;
+}
+
 function renderProjectReportBilingualValue(vietnamese, secondary, secondaryLocale, className = 'report-bilingual-label') {
     return `<span class="${className}"><span class="report-bilingual-label__vi" lang="vi">${escapeHtml(vietnamese)}</span><span class="report-bilingual-label__secondary" lang="${escapeHtml(secondaryLocale)}">${escapeHtml(secondary)}</span></span>`;
+}
+
+function renderProjectReportBilingualText(vietnameseText, className = 'report-bilingual-block') {
+    const vi = String(vietnameseText || '').trim();
+    if (!vi) return '';
+    const locales = getProjectReportLocales();
+    const secondaryText = getProjectReportStaticTranslation(vi, locales.secondary);
+    if (!secondaryText || secondaryText === vi) {
+        return `<span class="${className}"><strong class="report-bilingual-main">${escapeHtml(vi)}</strong></span>`;
+    }
+    return `<span class="${className}"><strong class="report-bilingual-main" lang="vi">${escapeHtml(vi)}</strong><small class="report-bilingual-sub" lang="${escapeHtml(locales.secondary)}">${escapeHtml(secondaryText)}</small></span>`;
 }
 
 function renderProjectReportLabel(key, fallback, params = {}, className = 'report-bilingual-label') {
@@ -11987,14 +12006,18 @@ function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectS
     const weekGrid = model.weeks.map(week => `
         <i style="left:${week.left.toFixed(4)}%;width:${week.width.toFixed(4)}%;" aria-hidden="true"></i>
     `).join('');
-    const rows = model.rows.map(row => `
+    const rows = model.rows.map(row => {
+        const stepTitleVi = getTrackerStepTitle(row.step);
+        const stepTitleEn = getProjectReportStaticTranslation(stepTitleVi, getProjectReportLocales().secondary);
+        return `
         <div class="report-gantt-row">
             <div class="report-gantt-step-cell">
                 <strong>${row.step.id}</strong>
             </div>
             <div class="report-gantt-proc-cell">
-                <strong title="${escapeHtml(getTrackerStepTitle(row.step))}">${escapeHtml(getTrackerStepTitle(row.step))}</strong>
-                <small>${escapeHtml(formatProjectWorkflowDate(row.state.startDate, '—'))} – ${escapeHtml(formatProjectWorkflowDate(row.state.deadline, '—'))}</small>
+                <strong title="${escapeHtml(stepTitleVi)}">${escapeHtml(stepTitleVi)}</strong>
+                ${stepTitleEn && stepTitleEn !== stepTitleVi ? `<small class="report-gantt-proc-sub">${escapeHtml(stepTitleEn)}</small>` : ''}
+                <small class="report-gantt-dates">${escapeHtml(formatProjectWorkflowDate(row.state.startDate, '—'))} – ${escapeHtml(formatProjectWorkflowDate(row.state.deadline, '—'))}</small>
             </div>
             <div class="report-gantt-timeline-cell">
                 <div class="report-gantt-grid" aria-hidden="true">${weekGrid}</div>
@@ -12006,7 +12029,7 @@ function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectS
                 ` : `<span class="report-gantt-unscheduled">${renderProjectReportLabel('report.unscheduled', 'Chưa đặt lịch')}</span>`}
             </div>
         </div>
-    `).join('');
+    `}).join('');
     return `
         <div class="report-gantt" role="img" aria-label="${escapeHtml(getProjectReportText('vi', 'report.gantt.aria', 'Gantt chart tiến độ các thủ tục'))} / ${escapeHtml(getProjectReportText(getProjectReportLocales().secondary, 'report.gantt.aria', 'Gantt chart tiến độ các thủ tục'))}">
             <div class="report-gantt-head">
@@ -12045,7 +12068,7 @@ function buildProjectReportHtml(project) {
         return `
             <tr>
                 <td class="cell-center">${step.id}</td>
-                <td><strong>${escapeHtml(getTrackerStepTitle(step))}</strong></td>
+                <td>${renderProjectReportBilingualText(getTrackerStepTitle(step))}</td>
                 <td class="cell-center">${completedCount}/${state.items.length}</td>
                 <td class="cell-center"><strong>${state.progress}%</strong></td>
                 <td>${renderProjectReportStatus(state.badgeText)}</td>
@@ -12066,7 +12089,7 @@ function buildProjectReportHtml(project) {
             const screenStepCell = itemIndex === 0 ? `
                     <td class="work-step-cell work-step-cell--screen" rowspan="${stepItems.length}">
                         <span class="step-reference">${renderProjectReportLabel('report.gantt.step', 'Bước {step}', { step: step.id })}</span>
-                        <strong>${escapeHtml(getTrackerStepTitle(step))}</strong>
+                        ${renderProjectReportBilingualText(getTrackerStepTitle(step))}
                     </td>
             ` : '';
             const printStepCell = `
@@ -12074,19 +12097,24 @@ function buildProjectReportHtml(project) {
                         <span class="step-reference">${renderProjectReportLabel('report.gantt.step', 'Bước {step}', { step: step.id })}</span>
                     </td>
             `;
+            const assigneeLabel = getProjectWorkItemAssigneeLabel(record);
+            const assigneeHtml = (assigneeLabel === 'Chưa phân công' || !assigneeLabel)
+                ? renderProjectReportBilingualText('Chưa phân công')
+                : escapeHtml(assigneeLabel);
+
             workItemRows.push(`
                 <tr>
                     <td class="cell-center">${workItemRows.length + 1}</td>
                     ${screenStepCell}
                     ${printStepCell}
-                    <td>
-                        <strong>${escapeHtml(item.text)}</strong>
-                        ${record.legacyComment ? `<small>${escapeHtml(record.legacyComment)}</small>` : ''}
+                    <td class="work-item-cell">
+                        ${renderProjectReportBilingualText(item.text)}
+                        ${record.legacyComment ? `<small class="report-comment">${escapeHtml(record.legacyComment)}</small>` : ''}
                     </td>
-                    <td>${escapeHtml(getProjectWorkItemAssigneeLabel(record))}</td>
-                    <td>${renderProjectReportStatus(status.label)}</td>
-                    <td class="cell-center">${escapeHtml(revision)}</td>
-                    <td>
+                    <td class="work-assignee-cell">${assigneeHtml}</td>
+                    <td class="work-status-cell">${renderProjectReportStatus(status.label)}</td>
+                    <td class="work-revision-cell cell-center">${escapeHtml(revision)}</td>
+                    <td class="work-deadline-cell">
                         <strong>${escapeHtml(deadlineMeta.dateLabel)}</strong>
                         <small>${renderProjectReportStatus(deadlineMeta.statusLabel)}</small>
                     </td>
@@ -12134,6 +12162,10 @@ function buildProjectReportHtml(project) {
         .report-bilingual-label { display:inline-grid; gap:1px; line-height:1.16; letter-spacing:normal; text-transform:none; }
         .report-bilingual-label__vi, .report-bilingual-label__secondary { display:block; }
         .report-bilingual-label__secondary { color:var(--muted); font-size:var(--font-size-label); font-weight:var(--font-weight-regular); }
+        .report-bilingual-block { display:block; line-height:1.25; }
+        .report-bilingual-main { display:block; color:var(--ink); font-weight:var(--font-weight-semibold); }
+        .report-bilingual-sub { display:block; color:var(--muted); font-size:var(--font-size-xs); font-weight:var(--font-weight-regular); margin-top:2px; }
+        .report-comment { display:block; color:var(--muted); font-size:var(--font-size-xs); margin-top:2px; font-style:italic; }
         .report-meta { margin:7px 0 0; color:var(--muted); }
         .metrics { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin:16px 0; }
         .metric { min-height:68px; padding:12px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--soft); }
@@ -12188,7 +12220,8 @@ function buildProjectReportHtml(project) {
         .report-gantt-step-cell { display:flex; align-items:center; justify-content:center; padding:2px; border-right:1px solid var(--line); color:var(--blue); font-size:var(--font-size-sm); font-weight:var(--font-weight-bold); background:#f9fbfd; text-align:center; }
         .report-gantt-proc-cell { display:flex; flex-direction:column; justify-content:center; gap:2px; padding:4px 10px; border-right:1px solid var(--line); overflow:hidden; }
         .report-gantt-proc-cell strong { font-size:var(--font-size-xs); line-height:var(--line-height-tight); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .report-gantt-proc-cell small { margin:0; color:var(--muted); font-size:var(--font-size-label); line-height:var(--line-height-tight); }
+        .report-gantt-proc-sub { display:block; color:var(--muted); font-size:var(--font-size-label); font-weight:var(--font-weight-regular); line-height:1.15; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .report-gantt-dates { display:block; color:var(--muted); font-size:var(--font-size-label); margin-top:1px; }
         .report-gantt-timeline-cell { position:relative; min-height:38px; background:#fff; }
         .report-gantt-grid { position:absolute; inset:0; pointer-events:none; }
         .report-gantt-grid i { position:absolute; inset-block:0; border-right:1px solid var(--line); opacity:0.6; }
@@ -12204,7 +12237,6 @@ function buildProjectReportHtml(project) {
         .report-gantt-bar--pale > span { background:#9aabc0; }
         .report-gantt-unscheduled { position:absolute; top:50%; left:10px; color:var(--muted); font-size:var(--font-size-label); transform:translateY(-50%); }
         .report-gantt-empty { padding:22px; border:1px dashed var(--line); border-radius:var(--radius-control); color:var(--muted); background:var(--soft); text-align:center; }
-        .report-footer { display:flex; justify-content:space-between; gap:16px; margin-top:20px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:var(--font-size-label); }
         @media (max-width:760px) {
             .report-shell { width:100%; margin:0; padding:16px; border-radius:0; }
             .report-header { grid-template-columns:1fr; }
@@ -12242,15 +12274,17 @@ function buildProjectReportHtml(project) {
             .work-step-cell--screen { display:none; }
             .work-step-cell--print { display:table-cell; white-space:nowrap; }
             .work-step-cell--print .step-reference { margin:0; }
+            .report-bilingual-sub { font-size:var(--font-size-label); }
             .report-gantt-head, .report-gantt-row { grid-template-columns:24px 185px minmax(0,1fr); }
             .report-gantt-head { min-height:46px; }
             .report-gantt-months { height:24px; }
             .report-gantt-weeks { height:22px; }
             .report-gantt-row { min-height:28px; }
             .report-gantt-step-cell, .report-gantt-proc-cell, .report-gantt-timeline-cell { min-height:28px; }
+            .report-gantt-proc-sub { font-size:var(--font-size-label); }
+            .report-gantt-dates { font-size:var(--font-size-label); }
             .report-gantt-bar { height:14px; }
             .report-gantt-bar > strong { font-size:var(--font-size-label); }
-            .report-footer { position:relative; margin-top:10px; }
         }
     </style>
 </head>
@@ -12300,10 +12334,6 @@ function buildProjectReportHtml(project) {
                 <tbody>${workItemRows.join('')}</tbody>
             </table>
         </section>
-        <footer class="report-footer">
-            <span>${renderProjectReportLabel('report.source', 'Nguồn')}: ${escapeHtml(sourceUrl || 'DLegal')}</span>
-            <span>${renderProjectReportLabel('report.generatedFooter', 'Báo cáo được tạo tự động từ dữ liệu DLegal tại thời điểm xuất.')}</span>
-        </footer>
     </main>
 </body>
 </html>`;

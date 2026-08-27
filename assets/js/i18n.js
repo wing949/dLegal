@@ -602,11 +602,12 @@
         return String(value || '').replace(/\s+/g, ' ').trim();
     }
 
-    function findLegacyTextTranslation(value) {
+    function findLegacyTextTranslation(value, targetLocale = locale) {
         const { leading, content, trailing } = splitWhitespace(value);
         const translation = legacyTextCatalog.get(normalizeLegacyText(content));
         if (!translation) return null;
-        return `${leading}${translation[locale] || translation.vi}${trailing}`;
+        const normLocale = normalizeLocale(targetLocale);
+        return `${leading}${translation[normLocale] || translation.vi}${trailing}`;
     }
 
     function isManagedInterfaceText(value) {
@@ -839,6 +840,7 @@
         isManagedInterfaceText,
         getOverflowMode,
         translateText: findLegacyTextTranslation,
+        translateTextForLocale: (value, targetLocale) => findLegacyTextTranslation(value, targetLocale),
         translateAttribute: translateLegacyAttribute,
         translateDocument,
         __catalog: CATALOG,
