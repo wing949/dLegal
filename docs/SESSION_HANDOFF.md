@@ -1197,3 +1197,11 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - Playwright browser test `scratch/test-active-dashboard-i18n-browser.js`: PASS 100% trên cả 3 locale và 6 viewports.
   - Xác thực UTF-8: 100% file đều là UTF-8 hợp lệ, không chứa ký tự mojibake.
   - Cache-buster: `i18n-app-catalog.js?v=20260827-03`, `tracker.js?v=20260827-08`, `chatbot.js?v=20260827-01`.
+
+## 116. Xác thực lại ngay trong form Thêm người dùng (27/08/2026)
+
+- Khi Auth RPC trả `failed-precondition` vì phiên quản trị quá 10 phút, form **Thêm người dùng** giữ nguyên email, họ tên, mật khẩu khởi tạo và vai trò đang nhập, đồng thời mở trường **Mật khẩu hiện tại của bạn** ngay phía trên thông báo lỗi.
+- Lần bấm **Thêm người dùng** tiếp theo gọi `reauthenticateWithPassword`, buộc làm mới ID token rồi tự tiếp tục đúng yêu cầu tạo người dùng. Người dùng không phải đăng xuất/đăng nhập lại; mật khẩu xác thực được xóa khỏi DOM sau cả lần xác thực thành công lẫn thất bại và không được gửi trong payload tạo thành viên.
+- Vùng xác thực lại mặc định ẩn, chỉ hiện khi backend yêu cầu; đóng bằng nút Hủy, nút X hoặc phím Escape đều xóa mật khẩu hiện tại, hủy logic tác vụ đang chờ bằng operation token và trở về trạng thái ban đầu. Vì vậy xác thực Firebase hoàn tất muộn sau khi đóng form cũng không thể tạo người dùng ngầm. Nhãn, gợi ý và thông báo của vùng xác thực dùng catalog Việt/Anh/Trung.
+- Regression runtime kiểm tra đầy đủ lần gọi lỗi → hiện trường mà vẫn giữ nguyên dữ liệu đang nhập → xác thực → tự gọi lại → tạo thành công; đồng thời kiểm tra sai mật khẩu, đóng form khi Firebase còn đang xác thực và payload không chứa mật khẩu hiện tại.
+- Cache-buster: `i18n-admin-catalog.js?v=20260827-01`, `admin-users-entry.mjs?v=20260827-01`, `admin-users.js?v=20260827-01`.
