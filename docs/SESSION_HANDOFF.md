@@ -1133,3 +1133,6 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - `npm run test:auth-ui`: PASS.
   - Unit test 11 cột ma trận qua Playwright và Node VM: 100% không còn sót chuỗi tiếng Việt nào khi chạy ở locale English và 简体中文.
   - Cache-buster: `10-tracker.css?v=20260827-05`, `60-mobile.css?v=20260827-06`, `i18n-app-catalog.js?v=20260827-02`, `i18n-project-workflow-catalog.js?v=20260827-02`, `tracker.js?v=20260827-07`.
+  - PR: [#272](https://github.com/wing949/dLegal/pull/272) đã merge vào `main` (`3f66d28`).
+  - Vercel Deployment: `dpl_4Da8hC1Cb8Sfa9eMyD96CjswmE5F` (`https://legal.dacvn.top`).
+  - Live test Production `https://legal.dacvn.top/app` (HTTP 200 OK, đã xác thực CSS/JS tải đúng phiên bản mới).
