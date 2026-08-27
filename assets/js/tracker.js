@@ -1567,12 +1567,23 @@ function setupIndustrialZoneAutocomplete(container, provinceSelect) {
     container.dataset.industrialZoneReady = 'true';
     input.setAttribute('aria-expanded', 'false');
     const refresh = () => renderIndustrialZoneMenu(container, input, provinceSelect);
-    input.addEventListener('input', () => {
+    let izAutocompleteDebounceTimer = null;
+    input.addEventListener('input', event => {
         if (input.dataset.industrialZoneName !== input.value) {
             delete input.dataset.industrialZoneId;
             delete input.dataset.industrialZoneName;
         }
-        void loadIndustrialZoneCatalog().then(refresh);
+        if (event && event.isComposing) return;
+        clearTimeout(izAutocompleteDebounceTimer);
+        izAutocompleteDebounceTimer = setTimeout(() => {
+            void loadIndustrialZoneCatalog().then(refresh);
+        }, 150);
+    });
+    input.addEventListener('compositionend', () => {
+        clearTimeout(izAutocompleteDebounceTimer);
+        izAutocompleteDebounceTimer = setTimeout(() => {
+            void loadIndustrialZoneCatalog().then(refresh);
+        }, 50);
     });
     input.addEventListener('focus', () => {
         if (input.value.trim().length >= 2) void loadIndustrialZoneCatalog().then(refresh);
@@ -3566,7 +3577,9 @@ function renderTrackerPersonalDashboard() {
     renderTrackerMyWorkRows(rows);
 }
 
-function updateTrackerMyWorkFilter(field, value) {
+let trackerMyWorkDebounceTimer = null;
+function updateTrackerMyWorkFilter(field, value, event = null) {
+    if (event && event.isComposing) return;
     if (!Object.prototype.hasOwnProperty.call(trackerMyWorkState, field)) return;
     trackerMyWorkState[field] = String(value || '');
     window.DLegalUiState?.replaceUiState?.({
@@ -3574,7 +3587,14 @@ function updateTrackerMyWorkFilter(field, value) {
         myWorkProject: trackerMyWorkState.projectId,
         myWorkQuery: trackerMyWorkState.query
     });
-    renderTrackerMyWorkRows();
+    if (field === 'query') {
+        clearTimeout(trackerMyWorkDebounceTimer);
+        trackerMyWorkDebounceTimer = setTimeout(() => {
+            renderTrackerMyWorkRows();
+        }, 150);
+    } else {
+        renderTrackerMyWorkRows();
+    }
 }
 
 function openTrackerMyWorkItem(projectId, stepId, itemIndex) {
@@ -4286,13 +4306,25 @@ function getFilteredTrackerProjects() {
     });
 }
 
-function handleTrackerFilters() {
-    const statusFilter = document.getElementById('trackerStatusFilter')?.value;
-    if (statusFilter) currentProjFilter = statusFilter;
-    currentBottleneckFilter = 'all';
-    resetTrackerChartPaging();
-    renderTracker();
-    renderGlobalSearchResults();
+let trackerFiltersDebounceTimer = null;
+function handleTrackerFilters(event = null) {
+    if (event && event.isComposing) return;
+    const isSearchInput = event && (event.type === 'input' || event.type === 'keyup');
+    const executeFilters = () => {
+        const statusFilter = document.getElementById('trackerStatusFilter')?.value;
+        if (statusFilter) currentProjFilter = statusFilter;
+        currentBottleneckFilter = 'all';
+        resetTrackerChartPaging();
+        renderTracker();
+        renderGlobalSearchResults();
+    };
+    if (isSearchInput) {
+        clearTimeout(trackerFiltersDebounceTimer);
+        trackerFiltersDebounceTimer = setTimeout(executeFilters, 150);
+    } else {
+        clearTimeout(trackerFiltersDebounceTimer);
+        executeFilters();
+    }
 }
 
 function resetTrackerFilters() {
@@ -5411,9 +5443,20 @@ function getTrackerCompletedProjectFilterText(project) {
     ].filter(Boolean).join(' '));
 }
 
-function handleTrackerCompletedProjectFilter(value) {
-    trackerCompletedProjectFilter = normalizeIndustrialZoneSearch(value);
-    renderTrackerCompletedWorkspace(getTrackerLifecycleProjects(projects));
+let trackerCompletedFilterTimer = null;
+function handleTrackerCompletedProjectFilter(value, event = null) {
+    if (event && event.isComposing) return;
+    const applyFilter = () => {
+        trackerCompletedProjectFilter = normalizeIndustrialZoneSearch(value);
+        renderTrackerCompletedWorkspace(getTrackerLifecycleProjects(projects));
+    };
+    if (event && (event.type === 'input' || event.type === 'keyup')) {
+        clearTimeout(trackerCompletedFilterTimer);
+        trackerCompletedFilterTimer = setTimeout(applyFilter, 150);
+    } else {
+        clearTimeout(trackerCompletedFilterTimer);
+        applyFilter();
+    }
 }
 
 function getTrackerCompletedResultRow(project, column) {
@@ -11826,18 +11869,39 @@ function renderProjectReportStatus(value) {
 function formatProjectReportMonth(date) {
     const locales = getProjectReportLocales();
     const vietnamese = `Tháng ${date.getMonth() + 1}/${date.getFullYear()}`;
-    let secondary = vietnamese;
+    let secondary = '';
     try {
-        secondary = new Intl.DateTimeFormat(locales.secondary, { month: 'short', year: 'numeric' }).format(date);
+        if (locales.secondary && locales.secondary !== 'vi') {
+            secondary = new Intl.DateTimeFormat(locales.secondary, { month: 'short', year: 'numeric' }).format(date);
+        }
     } catch (_error) {
         // The Vietnamese label remains available when a browser locale is unavailable.
     }
-    return renderProjectReportBilingualValue(vietnamese, secondary, locales.secondary, 'report-bilingual-label report-bilingual-label--month');
+    if (secondary && secondary !== vietnamese) {
+        return `<span class="report-gantt-month-label"><span class="report-gantt-month-vi">${escapeHtml(vietnamese)}</span><small class="report-gantt-month-secondary">(${escapeHtml(secondary)})</small></span>`;
+    }
+    return `<span class="report-gantt-month-label"><span class="report-gantt-month-vi">${escapeHtml(vietnamese)}</span></span>`;
 }
 
 function getProjectReportGanttModel(project, projectStatus = getTrackerProjectStatus(project)) {
     const toDayNumber = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
     const diffDays = (start, end) => Math.round(toDayNumber(end) - toDayNumber(start));
+
+    function getStartOfWeek(date) {
+        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const day = d.getDay();
+        const diff = day === 0 ? -6 : 1 - day; // Monday as start of week
+        d.setDate(d.getDate() + diff);
+        return d;
+    }
+
+    function getEndOfWeek(date) {
+        const start = getStartOfWeek(date);
+        const end = new Date(start);
+        end.setDate(start.getDate() + 6);
+        return end;
+    }
+
     const stepRows = getTrackerSteps(project).map(step => {
         const state = getComplianceStepViewState(project, step, projectStatus);
         return {
@@ -11848,46 +11912,170 @@ function getProjectReportGanttModel(project, projectStatus = getTrackerProjectSt
         };
     });
     const validDates = stepRows.flatMap(row => [row.startDate, row.deadline]).filter(Boolean);
-    if (!validDates.length) return { empty: true, months: [], rows: [] };
+    if (!validDates.length) return { empty: true, months: [], weeks: [], rows: [], links: [] };
 
     const firstDate = new Date(Math.min(...validDates.map(date => date.getTime())));
     const lastDate = new Date(Math.max(...validDates.map(date => date.getTime())));
-    const rangeStart = new Date(firstDate.getFullYear(), firstDate.getMonth(), 1);
-    const rangeEnd = new Date(lastDate.getFullYear(), lastDate.getMonth() + 1, 0);
-    const totalDays = Math.max(1, diffDays(rangeStart, rangeEnd) + 1);
+    const rangeStart = getStartOfWeek(firstDate);
+    const rangeEnd = getEndOfWeek(lastDate);
+    const totalDays = Math.max(7, diffDays(rangeStart, rangeEnd) + 1);
     const toPercent = value => Math.max(0, Math.min(100, value));
-    const months = [];
 
-    for (
-        let cursor = new Date(rangeStart);
-        cursor <= rangeEnd;
-        cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)
-    ) {
-        const monthStart = cursor < rangeStart ? rangeStart : cursor;
-        const calendarMonthEnd = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0);
-        const monthEnd = calendarMonthEnd > rangeEnd ? rangeEnd : calendarMonthEnd;
-        const left = toPercent((diffDays(rangeStart, monthStart) / totalDays) * 100);
-        const width = toPercent(((diffDays(monthStart, monthEnd) + 1) / totalDays) * 100);
-        months.push({
-            date: new Date(cursor),
-            label: `Tháng ${cursor.getMonth() + 1}/${cursor.getFullYear()}`,
+    const totalWeeks = Math.max(1, Math.round(totalDays / 7));
+    const weeks = [];
+    for (let w = 0; w < totalWeeks; w++) {
+        const weekStart = new Date(rangeStart.getTime() + w * 7 * 86400000);
+        const weekEnd = new Date(weekStart.getTime() + 6 * 86400000);
+        const left = toPercent((w * 7 / totalDays) * 100);
+        const width = toPercent((7 / totalDays) * 100);
+        const dayMonth = `${String(weekStart.getDate()).padStart(2, '0')}/${String(weekStart.getMonth() + 1).padStart(2, '0')}`;
+        const endDayMonth = `${String(weekEnd.getDate()).padStart(2, '0')}/${String(weekEnd.getMonth() + 1).padStart(2, '0')}`;
+        weeks.push({
+            weekIndex: w + 1,
+            date: weekStart,
+            endDate: weekEnd,
+            dayMonth,
+            endDayMonth,
             left,
             width
         });
     }
 
-    const rows = stepRows.map(row => {
+    const months = [];
+    let currentMonthDate = null;
+    let currentMonthStartDay = 0;
+    for (let d = 0; d < totalDays; d++) {
+        const curDate = new Date(rangeStart.getTime() + d * 86400000);
+        const mKey = `${curDate.getFullYear()}-${curDate.getMonth()}`;
+        if (currentMonthDate === null || `${currentMonthDate.getFullYear()}-${currentMonthDate.getMonth()}` !== mKey) {
+            if (currentMonthDate !== null) {
+                const daysInSpan = d - currentMonthStartDay;
+                months.push({
+                    date: currentMonthDate,
+                    left: toPercent((currentMonthStartDay / totalDays) * 100),
+                    width: toPercent((daysInSpan / totalDays) * 100)
+                });
+            }
+            currentMonthDate = curDate;
+            currentMonthStartDay = d;
+        }
+    }
+    if (currentMonthDate !== null) {
+        const daysInSpan = totalDays - currentMonthStartDay;
+        months.push({
+            date: currentMonthDate,
+            left: toPercent((currentMonthStartDay / totalDays) * 100),
+            width: toPercent((daysInSpan / totalDays) * 100)
+        });
+    }
+
+    const rows = stepRows.map((row, index) => {
         if (!row.startDate || !row.deadline) {
-            return { ...row, hasSchedule: false, left: 0, width: 0 };
+            return { ...row, index, hasSchedule: false, left: 0, width: 0 };
         }
         const normalizedStart = row.startDate < rangeStart ? rangeStart : row.startDate;
         const normalizedEnd = row.deadline > rangeEnd ? rangeEnd : row.deadline;
         const left = toPercent((diffDays(rangeStart, normalizedStart) / totalDays) * 100);
         const width = toPercent(((Math.max(0, diffDays(normalizedStart, normalizedEnd)) + 1) / totalDays) * 100);
-        return { ...row, hasSchedule: true, left, width: Math.max(width, 0.8) };
+        return { ...row, index, hasSchedule: true, left, width: Math.max(width, 0.8) };
     });
 
-    return { empty: false, rangeStart, rangeEnd, totalDays, months, rows };
+    const scheduleTasks = project.schedule?.tasks
+        || (typeof window !== 'undefined' && window.dLegalScheduleTemplate?.getTasks ? window.dLegalScheduleTemplate.getTasks(project) : null)
+        || (typeof window !== 'undefined' && window.dLegalScheduleTemplate?.getDefaultTasks ? window.dLegalScheduleTemplate.getDefaultTasks() : null)
+        || (typeof dLegalScheduleTemplate !== 'undefined' && dLegalScheduleTemplate.getTasks ? dLegalScheduleTemplate.getTasks(project) : null)
+        || (typeof dLegalScheduleTemplate !== 'undefined' && dLegalScheduleTemplate.getDefaultTasks ? dLegalScheduleTemplate.getDefaultTasks() : null)
+        || {
+            '1': { dependencies: [] },
+            '2': { dependencies: [{ predecessorId: '1', type: 'FS' }] },
+            '3': { dependencies: [{ predecessorId: '2', type: 'SS' }] },
+            '4': { dependencies: [{ predecessorId: '2', type: 'SS' }] },
+            '5': { dependencies: [{ predecessorId: '2', type: 'SS' }] },
+            '6': { dependencies: [{ predecessorId: '5', type: 'FS' }] },
+            '7': { dependencies: [{ predecessorId: '5', type: 'FS' }] },
+            '8': { dependencies: [{ predecessorId: '6', type: 'FS' }, { predecessorId: '7', type: 'FS' }] }
+        };
+
+    const visibleBars = new Map(rows.filter(r => r.hasSchedule).map(r => [
+        String(r.step.id),
+        {
+            index: r.index,
+            left: r.left,
+            width: r.width
+        }
+    ]));
+
+    const links = rows.flatMap(targetRow => {
+        if (!targetRow.hasSchedule) return [];
+        const stepId = String(targetRow.step.id);
+        const target = visibleBars.get(stepId);
+        const taskConfig = scheduleTasks[stepId] || {};
+        const dependencies = Array.isArray(taskConfig.dependencies) ? taskConfig.dependencies : [];
+        return dependencies.flatMap(dep => {
+            const source = visibleBars.get(String(dep.predecessorId));
+            if (!source || source.index === target.index) return [];
+            const type = String(dep.type || 'FS').toUpperCase();
+            const sourceX = ['FS', 'FF'].includes(type) ? source.left + source.width : source.left;
+            const targetX = ['FS', 'SS'].includes(type) ? target.left : target.left + target.width;
+            return [{
+                type,
+                sourceIndex: source.index,
+                targetIndex: target.index,
+                sourceX,
+                sourceY: source.index + 0.5,
+                targetX,
+                targetY: target.index + 0.5
+            }];
+        });
+    });
+
+    return { empty: false, rangeStart, rangeEnd, totalDays, totalWeeks, months, weeks, rows, links };
+}
+
+function buildProjectReportGanttLinksSvg(links, rowCount) {
+    if (!links || !links.length) return '';
+    const paths = links.map(link => {
+        const isStartSource = ['SS', 'SF'].includes(link.type);
+        const isStartTarget = ['FS', 'SS'].includes(link.type);
+        const exitOffset = isStartSource ? -0.8 : 0.8;
+        const exitX = link.sourceX + exitOffset;
+        const targetX = link.targetX;
+
+        let d = '';
+        if (isStartSource && isStartTarget) {
+            // SS (Start-to-Start): exit left from source bar, vertical drop, enter right into target bar
+            const trunkX = Math.min(exitX, targetX - 0.8);
+            d = `M ${link.sourceX.toFixed(3)} ${link.sourceY.toFixed(3)} H ${trunkX.toFixed(3)} V ${link.targetY.toFixed(3)} H ${targetX.toFixed(3)}`;
+        } else if (!isStartSource && isStartTarget) {
+            // FS (Finish-to-Start): exit right from source bar
+            if (targetX >= exitX + 0.2) {
+                // Forward step
+                const midX = (exitX + targetX) / 2;
+                d = `M ${link.sourceX.toFixed(3)} ${link.sourceY.toFixed(3)} H ${midX.toFixed(3)} V ${link.targetY.toFixed(3)} H ${targetX.toFixed(3)}`;
+            } else {
+                // Backward step or overlap
+                const midY = (link.sourceY + link.targetY) / 2;
+                const loopEntryX = targetX - 0.8;
+                d = `M ${link.sourceX.toFixed(3)} ${link.sourceY.toFixed(3)} H ${exitX.toFixed(3)} V ${midY.toFixed(3)} H ${loopEntryX.toFixed(3)} V ${link.targetY.toFixed(3)} H ${targetX.toFixed(3)}`;
+            }
+        } else {
+            // FF or SF
+            const midX = (exitX + targetX) / 2;
+            d = `M ${link.sourceX.toFixed(3)} ${link.sourceY.toFixed(3)} H ${midX.toFixed(3)} V ${link.targetY.toFixed(3)} H ${targetX.toFixed(3)}`;
+        }
+        return `<path class="report-gantt-link" data-type="${link.type}" d="${d}" marker-end="url(#reportGanttArrow)" />`;
+    }).join('');
+
+    return `
+        <svg class="report-gantt-links" viewBox="0 0 100 ${rowCount}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+                <marker id="reportGanttArrow" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+                    <path d="M 0 1 L 5 3 L 0 5 z" fill="#286cff" />
+                </marker>
+            </defs>
+            ${paths}
+        </svg>
+    `;
 }
 
 function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectStatus(project)) {
@@ -11895,21 +12083,31 @@ function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectS
     if (model.empty) {
         return `<div class="report-gantt-empty">${renderProjectReportLabel('report.gantt.empty', 'Chưa có kế hoạch thời gian để hiển thị Gantt chart.')}</div>`;
     }
+    const reportLocales = getProjectReportLocales();
+    const weekPrefix = reportLocales.primary === 'en' ? 'W' : (reportLocales.primary === 'zh-CN' ? 'W' : 'T');
     const monthBands = model.months.map(month => `
         <span style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;">${formatProjectReportMonth(month.date)}</span>
     `).join('');
-    const monthGrid = model.months.map(month => `
-        <i style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;" aria-hidden="true"></i>
+    const weekBands = model.weeks.map(week => `
+        <span style="left:${week.left.toFixed(4)}%;width:${week.width.toFixed(4)}%;" title="${escapeHtml(week.dayMonth)} – ${escapeHtml(week.endDayMonth)}">
+            <strong class="report-gantt-week-title">${weekPrefix}${week.weekIndex}</strong>
+            <small class="report-gantt-weeks-sub">${escapeHtml(week.dayMonth)}</small>
+        </span>
+    `).join('');
+    const weekGrid = model.weeks.map(week => `
+        <i style="left:${week.left.toFixed(4)}%;width:${week.width.toFixed(4)}%;" aria-hidden="true"></i>
     `).join('');
     const rows = model.rows.map(row => `
         <div class="report-gantt-row">
-            <div class="report-gantt-label">
-                <span>${renderProjectReportLabel('report.gantt.step', 'Bước {step}', { step: row.step.id })}</span>
-                <strong>${escapeHtml(getTrackerStepTitle(row.step))}</strong>
+            <div class="report-gantt-step-cell">
+                <strong>${row.step.id}</strong>
+            </div>
+            <div class="report-gantt-proc-cell">
+                <strong title="${escapeHtml(getTrackerStepTitle(row.step))}">${escapeHtml(getTrackerStepTitle(row.step))}</strong>
                 <small>${escapeHtml(formatProjectWorkflowDate(row.state.startDate, '—'))} – ${escapeHtml(formatProjectWorkflowDate(row.state.deadline, '—'))}</small>
             </div>
-            <div class="report-gantt-timeline">
-                <div class="report-gantt-grid" aria-hidden="true">${monthGrid}</div>
+            <div class="report-gantt-timeline-cell">
+                <div class="report-gantt-grid" aria-hidden="true">${weekGrid}</div>
                 ${row.hasSchedule ? `
                     <div class="report-gantt-bar report-gantt-bar--${escapeHtml(row.state.statusTone)}"
                          style="left:${row.left.toFixed(4)}%;width:${row.width.toFixed(4)}%;--gantt-progress:${row.state.progress}%;">
@@ -11922,10 +12120,17 @@ function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectS
     return `
         <div class="report-gantt" role="img" aria-label="${escapeHtml(getProjectReportText('vi', 'report.gantt.aria', 'Gantt chart tiến độ các thủ tục'))} / ${escapeHtml(getProjectReportText(getProjectReportLocales().secondary, 'report.gantt.aria', 'Gantt chart tiến độ các thủ tục'))}">
             <div class="report-gantt-head">
-                <span>${renderProjectReportLabel('report.gantt.procedures', 'Thủ tục')}</span>
-                <div class="report-gantt-months">${monthBands}</div>
+                <span class="report-gantt-head-step">${renderProjectReportLabel('report.table.no', 'STT')}</span>
+                <span class="report-gantt-head-proc">${renderProjectReportLabel('report.gantt.procedureCol', 'Thủ tục')}</span>
+                <div class="report-gantt-timeline-head">
+                    <div class="report-gantt-months">${monthBands}</div>
+                    <div class="report-gantt-weeks">${weekBands}</div>
+                </div>
             </div>
-            ${rows}
+            <div class="report-gantt-body">
+                ${buildProjectReportGanttLinksSvg(model.links, model.rows.length)}
+                ${rows}
+            </div>
         </div>
     `;
 }
@@ -12000,17 +12205,12 @@ function buildProjectReportHtml(project) {
             `);
         });
     });
+    const projectLocationText = [project.address, project.industrialPark, getProjectProvince(project)].filter(Boolean).join(', ');
     const infoRows = [
         ['report.projectName', 'Tên dự án', project.name || renderProjectReportLabel('report.notUpdated', 'Chưa cập nhật'), Boolean(project.name)],
         ['report.investor', 'Chủ đầu tư', getProjectOwner(project), true],
-        ['report.projectAddress', 'Địa chỉ dự án', project.address || renderProjectReportLabel('report.notUpdated', 'Chưa cập nhật'), Boolean(project.address)],
-        ['report.province', 'Tỉnh/Thành', getProjectProvince(project), true],
-        ['report.industrialPark', 'Khu công nghiệp', project.industrialPark || renderProjectReportLabel('report.notApplicable', 'Không áp dụng / Chưa cập nhật'), Boolean(project.industrialPark)],
-        ['report.scale', 'Quy mô', project.scaleDescription || renderProjectReportLabel('report.notUpdated', 'Chưa cập nhật'), Boolean(project.scaleDescription)],
-        ['report.constructionLevel', 'Cấp công trình', getConstructionLevelLabel(project.constructionLevel), true],
-        ['report.currentPhase', 'Giai đoạn hiện tại', activeStep
-            ? `${renderProjectReportLabel('report.gantt.step', 'Bước {step}', { step: activeStep.id })}: ${escapeHtml(getTrackerStepTitle(activeStep))}`
-            : renderProjectReportLabel('report.completed', 'Đã hoàn thành'), false]
+        ['report.projectAddress', 'Địa chỉ dự án', projectLocationText || renderProjectReportLabel('report.notUpdated', 'Chưa cập nhật'), Boolean(projectLocationText)],
+        ['report.scale', 'Quy mô', project.scaleDescription || renderProjectReportLabel('report.notUpdated', 'Chưa cập nhật'), Boolean(project.scaleDescription)]
     ].map(([key, label, value, escapeValue]) => `
         <div class="info-item">
             ${renderProjectReportLabel(key, label)}
@@ -12031,7 +12231,7 @@ function buildProjectReportHtml(project) {
         :root { color-scheme: light; --blue:#286cff; --ink:#10233f; --muted:#60738e; --line:#d8e2ef; --soft:#f3f7fc; --green:#16845b; --red:#d83434; --amber:#b96c00; --font-ui:Inter,"Segoe UI",Arial,sans-serif; --font-size-label:10px; --font-size-xs:11px; --font-size-sm:12px; --font-size-base:14px; --font-size-md:16px; --font-size-lg:20px; --font-size-xl:24px; --font-weight-regular:400; --font-weight-medium:500; --font-weight-semibold:600; --font-weight-bold:700; --line-height-tight:1.2; --line-height-heading:1.3; --line-height-body:1.5; --tracking-label:.06em; --radius-card:16px; --radius-control:8px; }
         * { box-sizing:border-box; }
         body { margin:0; color:var(--ink); background:#eaf0f7; font-family:var(--font-ui); font-size:var(--font-size-sm); line-height:var(--line-height-body); }
-        .report-toolbar { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:10px max(18px, calc((100vw - 1180px)/2)); color:#fff; background:#10233f; box-shadow:0 4px 16px rgba(16,35,63,.18); }
+        .report-toolbar { position:sticky; top:0; z-index:10; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:10px max(18px, calc((100vw - 1180px)/2)); color:#fff; background:#10233f; box-shadow:0 4px 16px rgba(16,35,63,.18); }
         .report-toolbar strong { font-size:var(--font-size-base); }
         .report-toolbar button { min-height:36px; padding:0 16px; border:0; border-radius:var(--radius-control); color:#fff; background:var(--blue); font-family:inherit; font-size:var(--font-size-sm); font-weight:var(--font-weight-bold); cursor:pointer; }
         .report-shell { width:min(1180px, calc(100% - 32px)); margin:20px auto 36px; padding:28px; background:#fff; border-radius:var(--radius-card); box-shadow:0 10px 35px rgba(33,55,84,.12); }
@@ -12078,24 +12278,34 @@ function buildProjectReportHtml(project) {
         .work-table th:nth-child(5) { width:112px; }
         .work-table th:nth-child(6) { width:78px; text-align:center; }
         .work-table th:nth-child(7) { width:94px; }
-        .report-gantt { overflow:hidden; border:1px solid var(--line); border-radius:var(--radius-control); }
-        .report-gantt-head, .report-gantt-row { display:grid; grid-template-columns:250px minmax(0,1fr); }
-        .report-gantt-head { min-height:38px; color:#304764; background:#edf4fb; font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; }
-        .report-gantt-head > span { display:flex; align-items:center; padding:8px 12px; border-right:1px solid var(--line); }
-        .report-gantt-months, .report-gantt-timeline { position:relative; min-width:0; }
-        .report-gantt-months > span { position:absolute; inset-block:0; display:flex; align-items:center; justify-content:center; border-right:1px solid var(--line); }
+        .report-gantt { overflow:hidden; border:1px solid var(--line); border-radius:var(--radius-control); background:#fff; }
+        .report-gantt-head, .report-gantt-row { display:grid; grid-template-columns:70px 220px minmax(0,1fr); }
+        .report-gantt-head { min-height:42px; color:#304764; background:#edf4fb; font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; border-bottom:1px solid var(--line); }
+        .report-gantt-head-step { display:flex; align-items:center; justify-content:center; padding:4px 6px; text-align:center; border-right:1px solid var(--line); }
+        .report-gantt-head-proc { display:flex; align-items:center; padding:4px 10px; border-right:1px solid var(--line); }
+        .report-gantt-timeline-head { display:flex; flex-direction:column; min-width:0; }
+        .report-gantt-months { position:relative; height:22px; border-bottom:1px solid var(--line); }
+        .report-gantt-months > span { position:absolute; inset-block:0; display:flex; align-items:center; justify-content:center; border-right:1px solid var(--line); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); color:#1e3a5f; }
         .report-gantt-months .report-bilingual-label { justify-items:center; text-align:center; }
-        .report-gantt-row { min-height:54px; border-top:1px solid var(--line); }
-        .report-gantt-label { display:grid; align-content:center; gap:2px; padding:7px 12px; border-right:1px solid var(--line); }
-        .report-gantt-label > span { color:var(--blue); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); text-transform:uppercase; }
-        .report-gantt-label strong { font-size:var(--font-size-sm); line-height:var(--line-height-tight); }
-        .report-gantt-label small { margin:0; font-size:var(--font-size-label); line-height:var(--line-height-tight); }
-        .report-gantt-timeline { min-height:53px; background:#fff; }
-        .report-gantt-grid { position:absolute; inset:0; }
-        .report-gantt-grid i { position:absolute; inset-block:0; border-right:1px solid var(--line); background:linear-gradient(180deg, rgba(40,108,255,.025), transparent); }
-        .report-gantt-bar { position:absolute; top:50%; height:24px; overflow:hidden; border-radius:var(--radius-control); background:#dce8fb; transform:translateY(-50%); }
+        .report-gantt-weeks { position:relative; height:20px; }
+        .report-gantt-weeks > span { position:absolute; inset-block:0; display:flex; flex-direction:column; align-items:center; justify-content:center; border-right:1px solid var(--line); font-size:var(--font-size-label); color:var(--muted); line-height:1; font-weight:var(--font-weight-medium); }
+        .report-gantt-weeks-sub { font-size:var(--font-size-label); opacity:0.8; margin-top:1px; }
+        .report-gantt-body { position:relative; }
+        .report-gantt-row { min-height:38px; border-bottom:1px solid var(--line); }
+        .report-gantt-row:last-child { border-bottom:0; }
+        .report-gantt-step-cell { display:flex; align-items:center; justify-content:center; padding:4px 6px; border-right:1px solid var(--line); color:var(--blue); font-size:var(--font-size-xs); font-weight:var(--font-weight-bold); background:#f9fbfd; text-align:center; }
+        .report-gantt-step-cell .report-bilingual-label { justify-items:center; text-align:center; }
+        .report-gantt-proc-cell { display:flex; flex-direction:column; justify-content:center; gap:2px; padding:4px 10px; border-right:1px solid var(--line); overflow:hidden; }
+        .report-gantt-proc-cell strong { font-size:var(--font-size-xs); line-height:var(--line-height-tight); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .report-gantt-proc-cell small { margin:0; color:var(--muted); font-size:var(--font-size-label); line-height:var(--line-height-tight); }
+        .report-gantt-timeline-cell { position:relative; min-height:38px; background:#fff; }
+        .report-gantt-grid { position:absolute; inset:0; pointer-events:none; }
+        .report-gantt-grid i { position:absolute; inset-block:0; border-right:1px solid var(--line); opacity:0.6; }
+        .report-gantt-links { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; overflow:visible; }
+        .report-gantt-link { fill:none; stroke:var(--blue); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+        .report-gantt-bar { position:absolute; top:50%; height:18px; overflow:hidden; border-radius:4px; background:#dce8fb; transform:translateY(-50%); z-index:3; box-shadow:0 1px 3px rgba(16,35,63,.08); }
         .report-gantt-bar > span { position:absolute; inset-block:0; left:0; width:var(--gantt-progress); background:var(--blue); }
-        .report-gantt-bar > strong { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#10233f; font-size:var(--font-size-label); }
+        .report-gantt-bar > strong { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#10233f; font-size:var(--font-size-label); font-weight:var(--font-weight-bold); }
         .report-gantt-bar--green { background:#d9eee6; }
         .report-gantt-bar--green > span { background:var(--green); }
         .report-gantt-bar--red { background:#f8dede; }
@@ -12103,7 +12313,7 @@ function buildProjectReportHtml(project) {
         .report-gantt-bar--orange { background:#f8e8d1; }
         .report-gantt-bar--orange > span { background:var(--amber); }
         .report-gantt-bar--pale > span { background:#9aabc0; }
-        .report-gantt-unscheduled { position:absolute; top:50%; left:12px; color:var(--muted); font-size:var(--font-size-label); transform:translateY(-50%); }
+        .report-gantt-unscheduled { position:absolute; top:50%; left:10px; color:var(--muted); font-size:var(--font-size-label); transform:translateY(-50%); }
         .report-gantt-empty { padding:22px; border:1px dashed var(--line); border-radius:var(--radius-control); color:var(--muted); background:var(--soft); text-align:center; }
         .report-footer { display:flex; justify-content:space-between; gap:16px; margin-top:20px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:var(--font-size-label); }
         @media (max-width:760px) {
@@ -12113,7 +12323,7 @@ function buildProjectReportHtml(project) {
             .report-investor-logo { object-position:left top; }
             .metrics, .info-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
             .report-section { overflow-x:auto; }
-            table { min-width:860px; }
+            table, .report-gantt { min-width:860px; }
         }
         @page { size:A4 landscape; margin:10mm; }
         @media print {
@@ -12136,13 +12346,21 @@ function buildProjectReportHtml(project) {
             .info-item strong { margin-top:2px; }
             .report-section { margin-top:12px; overflow:visible; break-inside:auto; }
             .report-section h2 { font-size:var(--font-size-sm); }
-            table { min-width:0; }
+            table, .report-gantt { min-width:0; }
             thead { display:table-header-group; }
             tr { break-inside:avoid; }
             th, td { padding:4px 5px; }
             .work-step-cell--screen { display:none; }
             .work-step-cell--print { display:table-cell; white-space:nowrap; }
             .work-step-cell--print .step-reference { margin:0; }
+            .report-gantt-head, .report-gantt-row { grid-template-columns:55px 180px minmax(0,1fr); }
+            .report-gantt-head { min-height:34px; }
+            .report-gantt-months { height:18px; }
+            .report-gantt-weeks { height:16px; }
+            .report-gantt-row { min-height:28px; }
+            .report-gantt-step-cell, .report-gantt-proc-cell, .report-gantt-timeline-cell { min-height:28px; }
+            .report-gantt-bar { height:14px; }
+            .report-gantt-bar > strong { font-size:var(--font-size-label); }
             .report-footer { position:relative; margin-top:10px; }
         }
     </style>
@@ -12181,7 +12399,7 @@ function buildProjectReportHtml(project) {
             </table>
         </section>
         <section class="report-section">
-            <h2>${renderProjectReportLabel('report.section.gantt', '2. Tiến độ tổng quan theo thời gian (Gantt chart)')}</h2>
+            <h2>${renderProjectReportLabel('report.section.gantt', '2. Tiến độ tổng quan theo thủ tục (Gantt chart)')}</h2>
             <p class="report-section-note">${renderProjectReportLabel('report.note.gantt', 'Thời gian kế hoạch và tỷ lệ hoàn thành của từng thủ tục.')}</p>
             ${buildProjectReportGanttHtml(project, projectStatus)}
         </section>

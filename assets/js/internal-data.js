@@ -1039,6 +1039,15 @@ function bindInternalDirectoryEvents(tab) {
         switchInternalDataView(tabs[nextIndex].dataset.internalView);
     });
 
+    let internalOrgSearchTimer = null;
+    const handleOrgSearch = event => {
+        if (event && event.isComposing) return;
+        clearTimeout(internalOrgSearchTimer);
+        internalOrgSearchTimer = setTimeout(() => {
+            renderInternalDirectory();
+        }, 150);
+    };
+
     const filterIds = [
         'internalOrganizationSearch',
         'internalOrganizationTypeFilter',
@@ -1047,7 +1056,16 @@ function bindInternalDirectoryEvents(tab) {
     ];
     filterIds.forEach(id => {
         const input = document.getElementById(id);
-        input?.addEventListener(id === 'internalOrganizationSearch' ? 'input' : 'change', renderInternalDirectory);
+        if (!input) return;
+        if (id === 'internalOrganizationSearch') {
+            input.addEventListener('input', handleOrgSearch);
+            input.addEventListener('compositionend', () => {
+                clearTimeout(internalOrgSearchTimer);
+                renderInternalDirectory();
+            });
+        } else {
+            input.addEventListener('change', renderInternalDirectory);
+        }
     });
 
     document.getElementById('internalOrganizationResetFilters')?.addEventListener('click', resetInternalDirectoryFilters);
@@ -1066,7 +1084,23 @@ function bindInternalDirectoryEvents(tab) {
         }
     });
 
-    document.getElementById('internalIndustrialZoneSearch')?.addEventListener('input', renderInternalIndustrialZones);
+    let internalIZSearchTimer = null;
+    const handleIZSearch = event => {
+        if (event && event.isComposing) return;
+        clearTimeout(internalIZSearchTimer);
+        internalIZSearchTimer = setTimeout(() => {
+            renderInternalIndustrialZones();
+        }, 150);
+    };
+
+    const izSearchInput = document.getElementById('internalIndustrialZoneSearch');
+    if (izSearchInput) {
+        izSearchInput.addEventListener('input', handleIZSearch);
+        izSearchInput.addEventListener('compositionend', () => {
+            clearTimeout(internalIZSearchTimer);
+            renderInternalIndustrialZones();
+        });
+    }
     document.getElementById('internalIndustrialZoneProvinceFilter')?.addEventListener('change', renderInternalIndustrialZones);
     document.getElementById('internalIndustrialZoneRefreshBtn')?.addEventListener('click', () => {
         internalDirectoryState.industrialZonesLoaded = false;
@@ -1876,7 +1910,8 @@ async function ensureInternalIndustrialZonesLoaded() {
     }
 }
 
-function renderInternalIndustrialZoneProvinceFilter() {
+let lastRenderedIZProvincesKey = '';
+function renderInternalIndustrialZoneProvinceFilter(force = false) {
     const select = document.getElementById('internalIndustrialZoneProvinceFilter');
     if (!select) return;
     const currentValue = select.value || 'all';
@@ -1884,6 +1919,11 @@ function renderInternalIndustrialZoneProvinceFilter() {
         .map(zone => String(zone.province || '').trim())
         .filter(Boolean))]
         .sort((left, right) => left.localeCompare(right, 'vi'));
+    const provincesKey = provinces.join('||');
+    if (!force && lastRenderedIZProvincesKey === provincesKey && select.options.length > 1) {
+        return;
+    }
+    lastRenderedIZProvincesKey = provincesKey;
     select.innerHTML = [
         '<option value="all">Tất cả tỉnh/thành</option>',
         ...provinces.map(province => `<option value="${internalEscapeHtml(province)}">${internalEscapeHtml(province)}</option>`)
@@ -3425,8 +3465,26 @@ if (typeof module !== 'undefined' && module.exports) {
         event.returnValue = '';
     });
 
+    let internalTemplateSearchTimer = null;
+    function handleInternalSearchInput(event) {
+        if (event && event.isComposing) return;
+        clearTimeout(internalTemplateSearchTimer);
+        internalTemplateSearchTimer = setTimeout(() => {
+            renderInternalData();
+        }, 150);
+    }
+
+    const internalSearchEl = document.getElementById('internalSearchInput');
+    if (internalSearchEl) {
+        internalSearchEl.addEventListener('compositionend', () => {
+            clearTimeout(internalTemplateSearchTimer);
+            renderInternalData();
+        });
+    }
+
     window.initInternalDataTabs = initInternalDataTabs;
     window.renderInternalData = renderInternalData;
+    window.handleInternalSearchInput = handleInternalSearchInput;
     window.renderInternalDirectory = renderInternalDirectory;
     window.switchInternalDataView = switchInternalDataView;
     window.openInternalOrganizationDrawer = openInternalOrganizationDrawer;

@@ -657,10 +657,27 @@
             renderLibrary();
         }
 
-        function handleLibSearch() {
+        let libSearchDebounceTimer = null;
+        function handleLibSearch(event = null) {
+            if (event && event.isComposing) return;
+            const runSearch = () => {
+                currentLibraryPage = 1;
+                renderLibrary();
+            };
+            if (event && (event.type === 'input' || event.type === 'keyup')) {
+                clearTimeout(libSearchDebounceTimer);
+                libSearchDebounceTimer = setTimeout(runSearch, 150);
+            } else {
+                clearTimeout(libSearchDebounceTimer);
+                runSearch();
+            }
+        }
+
+        document.getElementById('libSearchInput')?.addEventListener('compositionend', () => {
+            clearTimeout(libSearchDebounceTimer);
             currentLibraryPage = 1;
             renderLibrary();
-        }
+        });
 
         window.addEventListener('resize', () => {
             const nextCompactMode = window.matchMedia?.('(max-width: 600px)')?.matches === true;
