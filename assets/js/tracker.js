@@ -11867,20 +11867,7 @@ function renderProjectReportStatus(value) {
 }
 
 function formatProjectReportMonth(date) {
-    const locales = getProjectReportLocales();
-    const vietnamese = `Tháng ${date.getMonth() + 1}/${date.getFullYear()}`;
-    let secondary = '';
-    try {
-        if (locales.secondary && locales.secondary !== 'vi') {
-            secondary = new Intl.DateTimeFormat(locales.secondary, { month: 'short', year: 'numeric' }).format(date);
-        }
-    } catch (_error) {
-        // The Vietnamese label remains available when a browser locale is unavailable.
-    }
-    if (secondary && secondary !== vietnamese) {
-        return `<span class="report-gantt-month-label"><span class="report-gantt-month-vi">${escapeHtml(vietnamese)}</span><small class="report-gantt-month-secondary">(${escapeHtml(secondary)})</small></span>`;
-    }
-    return `<span class="report-gantt-month-label"><span class="report-gantt-month-vi">${escapeHtml(vietnamese)}</span></span>`;
+    return `${date.getMonth() + 1}/${date.getFullYear()}`;
 }
 
 function getProjectReportGanttModel(project, projectStatus = getTrackerProjectStatus(project)) {
@@ -11912,7 +11899,7 @@ function getProjectReportGanttModel(project, projectStatus = getTrackerProjectSt
         };
     });
     const validDates = stepRows.flatMap(row => [row.startDate, row.deadline]).filter(Boolean);
-    if (!validDates.length) return { empty: true, months: [], weeks: [], rows: [], links: [] };
+    if (!validDates.length) return { empty: true, months: [], weeks: [], rows: [] };
 
     const firstDate = new Date(Math.min(...validDates.map(date => date.getTime())));
     const lastDate = new Date(Math.max(...validDates.map(date => date.getTime())));
@@ -11980,102 +11967,7 @@ function getProjectReportGanttModel(project, projectStatus = getTrackerProjectSt
         return { ...row, index, hasSchedule: true, left, width: Math.max(width, 0.8) };
     });
 
-    const scheduleTasks = project.schedule?.tasks
-        || (typeof window !== 'undefined' && window.dLegalScheduleTemplate?.getTasks ? window.dLegalScheduleTemplate.getTasks(project) : null)
-        || (typeof window !== 'undefined' && window.dLegalScheduleTemplate?.getDefaultTasks ? window.dLegalScheduleTemplate.getDefaultTasks() : null)
-        || (typeof dLegalScheduleTemplate !== 'undefined' && dLegalScheduleTemplate.getTasks ? dLegalScheduleTemplate.getTasks(project) : null)
-        || (typeof dLegalScheduleTemplate !== 'undefined' && dLegalScheduleTemplate.getDefaultTasks ? dLegalScheduleTemplate.getDefaultTasks() : null)
-        || {
-            '1': { dependencies: [] },
-            '2': { dependencies: [{ predecessorId: '1', type: 'FS' }] },
-            '3': { dependencies: [{ predecessorId: '2', type: 'SS' }] },
-            '4': { dependencies: [{ predecessorId: '2', type: 'SS' }] },
-            '5': { dependencies: [{ predecessorId: '2', type: 'SS' }] },
-            '6': { dependencies: [{ predecessorId: '5', type: 'FS' }] },
-            '7': { dependencies: [{ predecessorId: '5', type: 'FS' }] },
-            '8': { dependencies: [{ predecessorId: '6', type: 'FS' }, { predecessorId: '7', type: 'FS' }] }
-        };
-
-    const visibleBars = new Map(rows.filter(r => r.hasSchedule).map(r => [
-        String(r.step.id),
-        {
-            index: r.index,
-            left: r.left,
-            width: r.width
-        }
-    ]));
-
-    const links = rows.flatMap(targetRow => {
-        if (!targetRow.hasSchedule) return [];
-        const stepId = String(targetRow.step.id);
-        const target = visibleBars.get(stepId);
-        const taskConfig = scheduleTasks[stepId] || {};
-        const dependencies = Array.isArray(taskConfig.dependencies) ? taskConfig.dependencies : [];
-        return dependencies.flatMap(dep => {
-            const source = visibleBars.get(String(dep.predecessorId));
-            if (!source || source.index === target.index) return [];
-            const type = String(dep.type || 'FS').toUpperCase();
-            const sourceX = ['FS', 'FF'].includes(type) ? source.left + source.width : source.left;
-            const targetX = ['FS', 'SS'].includes(type) ? target.left : target.left + target.width;
-            return [{
-                type,
-                sourceIndex: source.index,
-                targetIndex: target.index,
-                sourceX,
-                sourceY: source.index + 0.5,
-                targetX,
-                targetY: target.index + 0.5
-            }];
-        });
-    });
-
-    return { empty: false, rangeStart, rangeEnd, totalDays, totalWeeks, months, weeks, rows, links };
-}
-
-function buildProjectReportGanttLinksSvg(links, rowCount) {
-    if (!links || !links.length) return '';
-    const paths = links.map(link => {
-        const isStartSource = ['SS', 'SF'].includes(link.type);
-        const isStartTarget = ['FS', 'SS'].includes(link.type);
-        const exitOffset = isStartSource ? -0.8 : 0.8;
-        const exitX = link.sourceX + exitOffset;
-        const targetX = link.targetX;
-
-        let d = '';
-        if (isStartSource && isStartTarget) {
-            // SS (Start-to-Start): exit left from source bar, vertical drop, enter right into target bar
-            const trunkX = Math.min(exitX, targetX - 0.8);
-            d = `M ${link.sourceX.toFixed(3)} ${link.sourceY.toFixed(3)} H ${trunkX.toFixed(3)} V ${link.targetY.toFixed(3)} H ${targetX.toFixed(3)}`;
-        } else if (!isStartSource && isStartTarget) {
-            // FS (Finish-to-Start): exit right from source bar
-            if (targetX >= exitX + 0.2) {
-                // Forward step
-                const midX = (exitX + targetX) / 2;
-                d = `M ${link.sourceX.toFixed(3)} ${link.sourceY.toFixed(3)} H ${midX.toFixed(3)} V ${link.targetY.toFixed(3)} H ${targetX.toFixed(3)}`;
-            } else {
-                // Backward step or overlap
-                const midY = (link.sourceY + link.targetY) / 2;
-                const loopEntryX = targetX - 0.8;
-                d = `M ${link.sourceX.toFixed(3)} ${link.sourceY.toFixed(3)} H ${exitX.toFixed(3)} V ${midY.toFixed(3)} H ${loopEntryX.toFixed(3)} V ${link.targetY.toFixed(3)} H ${targetX.toFixed(3)}`;
-            }
-        } else {
-            // FF or SF
-            const midX = (exitX + targetX) / 2;
-            d = `M ${link.sourceX.toFixed(3)} ${link.sourceY.toFixed(3)} H ${midX.toFixed(3)} V ${link.targetY.toFixed(3)} H ${targetX.toFixed(3)}`;
-        }
-        return `<path class="report-gantt-link" data-type="${link.type}" d="${d}" marker-end="url(#reportGanttArrow)" />`;
-    }).join('');
-
-    return `
-        <svg class="report-gantt-links" viewBox="0 0 100 ${rowCount}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <defs>
-                <marker id="reportGanttArrow" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
-                    <path d="M 0 1 L 5 3 L 0 5 z" fill="#286cff" />
-                </marker>
-            </defs>
-            ${paths}
-        </svg>
-    `;
+    return { empty: false, rangeStart, rangeEnd, totalDays, totalWeeks, months, weeks, rows };
 }
 
 function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectStatus(project)) {
@@ -12083,14 +11975,12 @@ function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectS
     if (model.empty) {
         return `<div class="report-gantt-empty">${renderProjectReportLabel('report.gantt.empty', 'Chưa có kế hoạch thời gian để hiển thị Gantt chart.')}</div>`;
     }
-    const reportLocales = getProjectReportLocales();
-    const weekPrefix = reportLocales.primary === 'en' ? 'W' : (reportLocales.primary === 'zh-CN' ? 'W' : 'T');
     const monthBands = model.months.map(month => `
-        <span style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;">${formatProjectReportMonth(month.date)}</span>
+        <span style="left:${month.left.toFixed(4)}%;width:${month.width.toFixed(4)}%;">${escapeHtml(formatProjectReportMonth(month.date))}</span>
     `).join('');
     const weekBands = model.weeks.map(week => `
         <span style="left:${week.left.toFixed(4)}%;width:${week.width.toFixed(4)}%;" title="${escapeHtml(week.dayMonth)} – ${escapeHtml(week.endDayMonth)}">
-            <strong class="report-gantt-week-title">${weekPrefix}${week.weekIndex}</strong>
+            <strong class="report-gantt-week-title">W${week.weekIndex}</strong>
             <small class="report-gantt-weeks-sub">${escapeHtml(week.dayMonth)}</small>
         </span>
     `).join('');
@@ -12128,7 +12018,6 @@ function buildProjectReportGanttHtml(project, projectStatus = getTrackerProjectS
                 </div>
             </div>
             <div class="report-gantt-body">
-                ${buildProjectReportGanttLinksSvg(model.links, model.rows.length)}
                 ${rows}
             </div>
         </div>
@@ -12279,30 +12168,30 @@ function buildProjectReportHtml(project) {
         .work-table th:nth-child(6) { width:78px; text-align:center; }
         .work-table th:nth-child(7) { width:94px; }
         .report-gantt { overflow:hidden; border:1px solid var(--line); border-radius:var(--radius-control); background:#fff; }
-        .report-gantt-head, .report-gantt-row { display:grid; grid-template-columns:70px 220px minmax(0,1fr); }
-        .report-gantt-head { min-height:42px; color:#304764; background:#edf4fb; font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; border-bottom:1px solid var(--line); }
-        .report-gantt-head-step { display:flex; align-items:center; justify-content:center; padding:4px 6px; text-align:center; border-right:1px solid var(--line); }
+        .report-gantt-head, .report-gantt-row { display:grid; grid-template-columns:30px 230px minmax(0,1fr); }
+        .report-gantt-head { min-height:56px; color:#304764; background:#edf4fb; font-size:var(--font-size-label); font-weight:var(--font-weight-bold); letter-spacing:var(--tracking-label); text-transform:uppercase; border-bottom:1px solid var(--line); }
+        .report-gantt-head-step { display:flex; align-items:center; justify-content:center; padding:2px; text-align:center; border-right:1px solid var(--line); font-size:var(--font-size-label); }
         .report-gantt-head-proc { display:flex; align-items:center; padding:4px 10px; border-right:1px solid var(--line); }
         .report-gantt-timeline-head { display:flex; flex-direction:column; min-width:0; }
-        .report-gantt-months { position:relative; height:22px; border-bottom:1px solid var(--line); }
-        .report-gantt-months > span { position:absolute; inset-block:0; display:flex; align-items:center; justify-content:center; border-right:1px solid var(--line); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); color:#1e3a5f; }
-        .report-gantt-months .report-bilingual-label { justify-items:center; text-align:center; }
-        .report-gantt-weeks { position:relative; height:20px; }
-        .report-gantt-weeks > span { position:absolute; inset-block:0; display:flex; flex-direction:column; align-items:center; justify-content:center; border-right:1px solid var(--line); font-size:var(--font-size-label); color:var(--muted); line-height:1; font-weight:var(--font-weight-medium); }
-        .report-gantt-weeks-sub { font-size:var(--font-size-label); opacity:0.8; margin-top:1px; }
+        .report-gantt-months { position:relative; height:28px; border-bottom:1px solid var(--line); background:#edf4fb; }
+        .report-gantt-months > span { position:absolute; inset-block:0; display:flex; align-items:center; justify-content:center; border-right:1px solid var(--line); font-size:var(--font-size-label); font-weight:var(--font-weight-bold); color:#1e3a5f; padding:0 4px; }
+        .report-gantt-month-label { display:inline-flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .report-gantt-month-vi { font-size:var(--font-size-label); font-weight:var(--font-weight-bold); color:#1e3a5f; }
+        .report-gantt-month-secondary { font-size:var(--font-size-label); color:var(--muted); font-weight:var(--font-weight-regular); }
+        .report-gantt-weeks { position:relative; height:28px; background:#f6f9fc; }
+        .report-gantt-weeks > span { position:absolute; inset-block:0; display:flex; flex-direction:column; align-items:center; justify-content:center; border-right:1px solid var(--line); line-height:1.1; padding:2px 0; }
+        .report-gantt-week-title { font-size:var(--font-size-label); font-weight:var(--font-weight-bold); color:#10233f; }
+        .report-gantt-weeks-sub { font-size:var(--font-size-label); color:var(--muted); font-weight:var(--font-weight-regular); margin-top:1px; }
         .report-gantt-body { position:relative; }
         .report-gantt-row { min-height:38px; border-bottom:1px solid var(--line); }
         .report-gantt-row:last-child { border-bottom:0; }
-        .report-gantt-step-cell { display:flex; align-items:center; justify-content:center; padding:4px 6px; border-right:1px solid var(--line); color:var(--blue); font-size:var(--font-size-xs); font-weight:var(--font-weight-bold); background:#f9fbfd; text-align:center; }
-        .report-gantt-step-cell .report-bilingual-label { justify-items:center; text-align:center; }
+        .report-gantt-step-cell { display:flex; align-items:center; justify-content:center; padding:2px; border-right:1px solid var(--line); color:var(--blue); font-size:var(--font-size-sm); font-weight:var(--font-weight-bold); background:#f9fbfd; text-align:center; }
         .report-gantt-proc-cell { display:flex; flex-direction:column; justify-content:center; gap:2px; padding:4px 10px; border-right:1px solid var(--line); overflow:hidden; }
         .report-gantt-proc-cell strong { font-size:var(--font-size-xs); line-height:var(--line-height-tight); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .report-gantt-proc-cell small { margin:0; color:var(--muted); font-size:var(--font-size-label); line-height:var(--line-height-tight); }
         .report-gantt-timeline-cell { position:relative; min-height:38px; background:#fff; }
         .report-gantt-grid { position:absolute; inset:0; pointer-events:none; }
         .report-gantt-grid i { position:absolute; inset-block:0; border-right:1px solid var(--line); opacity:0.6; }
-        .report-gantt-links { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; overflow:visible; }
-        .report-gantt-link { fill:none; stroke:var(--blue); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
         .report-gantt-bar { position:absolute; top:50%; height:18px; overflow:hidden; border-radius:4px; background:#dce8fb; transform:translateY(-50%); z-index:3; box-shadow:0 1px 3px rgba(16,35,63,.08); }
         .report-gantt-bar > span { position:absolute; inset-block:0; left:0; width:var(--gantt-progress); background:var(--blue); }
         .report-gantt-bar > strong { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#10233f; font-size:var(--font-size-label); font-weight:var(--font-weight-bold); }
@@ -12353,10 +12242,10 @@ function buildProjectReportHtml(project) {
             .work-step-cell--screen { display:none; }
             .work-step-cell--print { display:table-cell; white-space:nowrap; }
             .work-step-cell--print .step-reference { margin:0; }
-            .report-gantt-head, .report-gantt-row { grid-template-columns:55px 180px minmax(0,1fr); }
-            .report-gantt-head { min-height:34px; }
-            .report-gantt-months { height:18px; }
-            .report-gantt-weeks { height:16px; }
+            .report-gantt-head, .report-gantt-row { grid-template-columns:24px 185px minmax(0,1fr); }
+            .report-gantt-head { min-height:46px; }
+            .report-gantt-months { height:24px; }
+            .report-gantt-weeks { height:22px; }
             .report-gantt-row { min-height:28px; }
             .report-gantt-step-cell, .report-gantt-proc-cell, .report-gantt-timeline-cell { min-height:28px; }
             .report-gantt-bar { height:14px; }

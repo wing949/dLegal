@@ -1,8 +1,16 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 26/08/2026
+- Cập nhật: 27/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Nâng cấp và tinh chỉnh giao diện **Xuất báo cáo tiến độ pháp lý dự án** (`tracker.js`, `app.html`):
+  - **Khối thông tin dự án (Project Info Grid)**: Tinh gọn còn đúng 4 trường thông tin cốt lõi (Tên dự án, Chủ đầu tư, Địa chỉ dự án, Quy mô) trên 1 hàng 4 cột sắc nét; loại bỏ các trường thừa (Tỉnh/Thành, Khu công nghiệp, Cấp công trình, Giai đoạn hiện tại).
+  - **Bảng Gantt tiến độ thủ tục**:
+    - Cột STT: Thu gọn chiều rộng tối ưu (`30px`), hiển thị số thứ tự `1..8` căn giữa rõ ràng; header `STT / No.`.
+    - Dải tiêu đề Tháng/Năm: Tăng chiều cao lên `56px` (`28px` cho tháng, `28px` cho tuần), định dạng tháng gọn gàng `Tháng/Năm` (ví dụ `11/2026`, `12/2026`...).
+    - Dải tiêu đề Tuần: Định dạng tuần chuẩn `W1`, `W2`, `W3`... kèm ngày bắt đầu tuần `dd/MM` bên dưới, giãn cách thoáng và không bị đè chữ.
+    - Loại bỏ đường Gantt line/dependency arrows để giữ biểu đồ tiến độ thanh thoát, trực quan.
+    - Đảm bảo in / lưu PDF chuẩn A4 landscape sạch đẹp, đồng bộ typography và CSS tokens.
 - Chuẩn hóa toàn diện **Tên tệp lưu trữ trên Firebase Storage** (`firebase-sync.js`, `storage.rules`, `app.html`, `test-firebase-project-sync.js`):
   - **100% Dấu gạch dưới `_`**: Loại bỏ hoàn toàn dấu gạch ngang `-`, khoảng trắng và ký tự lạ trong tên file vật lý trên Storage.
   - **Dấu thời gian thu gọn (`YYMMDD_HHmmss`)**: Định dạng ngày giờ trực quan (NămThángNgày_GiờPhútGiây), tự động sắp xếp theo thứ tự thời gian tự nhiên, kèm cơ chế chống trùng đè cùng giây (`_01`, `_02`).

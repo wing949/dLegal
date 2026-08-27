@@ -1090,7 +1090,7 @@ function testProjectReportBehavior() {
     includes(reportHtml, '2. Tiến độ tổng quan theo thủ tục (Gantt chart)', 'Báo cáo thiếu Gantt chart');
     includes(reportHtml, '3. Chi tiết đầu việc', 'Báo cáo thiếu bảng đầu việc');
     includes(reportHtml, 'class="report-gantt-bar', 'Gantt chart phải có thanh tiến độ thủ tục');
-    includes(reportHtml, 'Tháng 7/2026', 'Gantt chart phải có mốc tháng bằng tiếng Việt');
+    includes(reportHtml, '7/2026', 'Gantt chart phải có mốc tháng định dạng M/YYYY');
     includes(reportHtml, '.report-gantt-proc-cell strong { font-size:var(--font-size-xs);', 'Tên thủ tục trong Gantt phải dễ đọc và ngang cấp chữ nội dung báo cáo');
     includes(reportHtml, '.report-gantt-step-cell { display:flex; align-items:center;', 'Nhãn bước trong Gantt không được dùng chữ quá nhỏ');
     includes(reportHtml, '.report-gantt-bar > strong { position:absolute; inset:0;', 'Phần trăm trên thanh Gantt phải đủ lớn để đọc');
