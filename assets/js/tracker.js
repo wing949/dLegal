@@ -13902,8 +13902,7 @@ async function downloadProjectWorkItemFile(button) {
     }
 }
 
-window.addEventListener('dlegal:project-access', event => {
-    const access = event.detail || {};
+function syncDeletedProjectsAccessUI(access = getProjectWorkflowAccessState()) {
     const deletedProjectsButton = document.getElementById('trackerDeletedProjectsButton');
     const canManageDeletedProjects = access.canAdmin === true
         && ['owner', 'admin'].includes(String(access.role || ''));
@@ -13912,6 +13911,11 @@ window.addEventListener('dlegal:project-access', event => {
         closeDeletedProjectsModal();
         purgeDeletedProjectsViewState();
     }
+}
+
+window.addEventListener('dlegal:project-access', event => {
+    const access = event.detail || {};
+    syncDeletedProjectsAccessUI(access);
     if (!access.canRead) {
         workspaceDeadlineNotificationsSubscription = null;
         stopWorkspaceDeadlineNotifications?.();
@@ -14001,6 +14005,8 @@ window.addEventListener('dlegal:organizations-updated', event => {
         renderProjectWorkItemDrawer();
     }
 });
+
+syncDeletedProjectsAccessUI();
 
 // Toggle state of a project step
 // Update start date of step

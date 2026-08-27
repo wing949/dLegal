@@ -712,6 +712,16 @@ function testContracts() {
     includes(workflowCss, '[data-theme="light"] .pwi-work-table tbody .pwi-work-row:hover', 'Bảng đầu việc phải có trạng thái hover đồng bộ Thư viện văn bản');
     includes(tracker, 'getProjectWorkItemDocumentClassification(', 'Submit phải chuẩn hóa hai trục Mục đích và Luân chuyển độc lập');
     includes(app, 'Dự án đã xóa', 'Thiếu giao diện tra cứu dự án đã xóa');
+    includes(
+        tracker,
+        'syncDeletedProjectsAccessUI();',
+        'Giao diện dự án đã xóa phải đồng bộ quyền ngay khi tracker khởi tạo'
+    );
+    includes(
+        tracker,
+        "window.addEventListener('dlegal:project-access'",
+        'Giao diện dự án đã xóa phải tiếp tục theo dõi thay đổi quyền'
+    );
     includes(app, 'id="deletedProjectsSelectAll"', 'Danh sách đã xóa phải cho phép chọn tất cả dự án đã tải');
     includes(app, 'id="deletedProjectsPermanentDelete"', 'Danh sách đã xóa thiếu nút Xóa vĩnh viễn');
     includes(app, 'id="permanentDeleteProjectsModal"', 'Thiếu hộp thoại xác nhận xóa vĩnh viễn');
