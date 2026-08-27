@@ -5102,6 +5102,42 @@ function testDeletedProjectsPurgeBehavior() {
     assert.equal(revoked.membersRequestToken > 0, true, 'Mất quyền Admin phải vô hiệu yêu cầu thành viên đang chạy');
 }
 
+async function testActiveProjectDeleteUsesDedicatedMutationWithoutAggregateFlush() {
+    const { context, project } = createTrackerContext();
+    let flushCalls = 0;
+    let deleteCalls = 0;
+    let deletedInput = null;
+
+    context.window.flushDLegalProjectChanges = async () => {
+        flushCalls += 1;
+        return {
+            ok: false,
+            error: new Error('Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa.')
+        };
+    };
+    context.window.dLegalCloudStore.deleteProjectWithHistory = async input => {
+        deleteCalls += 1;
+        deletedInput = input;
+        return { ok: true, revision: 7 };
+    };
+    context.projectsCloudRevision = 0;
+    context.getProjectsFingerprint = () => 'after-delete';
+    context.lastProjectsCloudFingerprint = 'before-delete';
+    context.showProjectDashboard = () => {};
+    context.showProjectWorkflowToast = () => {};
+
+    const deleted = await vm.runInContext(`deleteProject(${JSON.stringify(project.id)})`, context);
+
+    assert.equal(deleted, true, 'Xóa dự án đang thực hiện phải hoàn tất qua mutation chuyên biệt.');
+    assert.equal(flushCalls, 0, 'Luồng xóa không được gọi lưu aggregate chung vì có thể bị dự án lưu trữ khác chặn.');
+    assert.equal(deleteCalls, 1, 'Luồng xóa phải gọi đúng một lần API xóa có lưu lịch sử.');
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(deletedInput)),
+        { projectId: project.id, expectedRevision: 0 },
+        'API xóa phải nhận đúng dự án và revision aggregate hiện hành.'
+    );
+}
+
 function testRoadmapMindmapRemovesRedundantRootCard() {
     const { context, elements } = createTrackerContext();
     const holder = { innerHTML: '' };
@@ -5405,6 +5441,7 @@ async function run() {
     testCheckInSharePointRowsRenumbering();
     await testChecklistCommentPersistenceBehavior();
     await testChecklistCommentModalFailureBehavior();
+    await testActiveProjectDeleteUsesDedicatedMutationWithoutAggregateFlush();
     testDeletedProjectsPurgeBehavior();
     testProjectWorkflowTargetLocaleBehavior();
     testProjectScheduleTargetLocaleBehavior();

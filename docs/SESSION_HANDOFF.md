@@ -1028,6 +1028,13 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - UI dùng component/modal và token DLegal hiện có; Desktop control 38px, Mobile vùng chạm 44px, có trạng thái loading/error/empty, chọn tất cả, tải thêm và xác nhận không thể khôi phục.
 - Cache-buster: `10-tracker.css?v=20260827-01`, `firebase-sync.js?v=20260827-01`, `tracker.js?v=20260827-01`.
 
+## 108. Xóa dự án đang thực hiện không bị dự án lưu trữ khác chặn (27/08/2026)
+
+- Luồng **Xóa khỏi danh sách** gọi trực tiếp Auth RPC `deleteProjectWithHistory`; không gọi `flushDLegalProjectChanges()` để lưu lại toàn bộ aggregate ngay trước thao tác xóa.
+- Nguyên nhân lỗi cũ: bước flush thừa có thể chứa một dự án đã lưu trữ đang lệch snapshot cục bộ, khiến backend chặn bằng thông báo “Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa.” trước khi yêu cầu xóa dự án đang thực hiện được gửi đi.
+- RPC xóa vẫn dùng `expectedRevision`, đọc trạng thái mới nhất trong transaction, tạo tombstone, loại đúng dự án khỏi aggregate và xóa marker hoạt động trong cùng transaction. Vì vậy dữ liệu thay đổi trên thiết bị khác vẫn bị chặn an toàn, còn dự án khác không bị ảnh hưởng.
+- Regression kiểm tra khi aggregate flush giả lập trả lỗi do dự án lưu trữ, luồng xóa vẫn không gọi flush và chỉ gọi đúng một lần mutation chuyên biệt. Cache-buster: `tracker.js?v=20260827-03`.
+
 
 
 
