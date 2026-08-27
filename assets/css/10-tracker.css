@@ -1337,6 +1337,17 @@
             color: var(--accent-red);
         }
 
+        .tracker-create-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .tracker-create-panel-toggle {
+            display: none;
+        }
+
         .tracker-create-panel h3 {
             display: flex;
             align-items: center;
@@ -1969,7 +1980,8 @@
             box-shadow: none;
         }
 
-        .tracker-completed-create-drawer .tracker-create-panel > h3 {
+        .tracker-completed-create-drawer .tracker-create-panel > h3,
+        .tracker-completed-create-drawer .tracker-create-panel .tracker-create-panel-header {
             display: none;
         }
 
