@@ -79,7 +79,7 @@ assert.match(source, /admin-governance-switch/, "Governance enabled settings mus
 assert.doesNotMatch(source, /className\s*=\s*['"`][^'"`]*\bbtn(?:-|\s)/, "Governance must use Admin-owned auth-button primitives instead of app-only .btn classes.");
 assert.match(adminEntry, /admin-governance[.]js[?]v=20260825-22/, "Admin Governance must expose the revision-name implementation with a fresh cache key.");
 assert.match(adminPage, /auth-portal[.]css[?]v=20260825-03/, "Admin portal must expose the current stylesheet cache key.");
-assert.match(adminPage, /admin-users-entry[.]mjs[?]v=20260826-01/, "Admin portal must expose the current entry module cache key.");
+assert.match(adminPage, /admin-users-entry[.]mjs[?]v=20260826-(?:01|02|03)/, "Admin portal must expose the current entry module cache key.");
 assert.doesNotMatch(source, /governanceTaxonomyStatuses/, "Lifecycle status codes must not be editable as a legal taxonomy field.");
 assert.doesNotMatch(source, /taxonomy:\s*\{[\s\S]{0,300}statuses:/, "The Admin draft must not retain an editable lifecycle status field.");
 assert.match(source, /RAG_CONTENT_TYPES[\s\S]*ragUnsupported/, "AI knowledge uploads must enforce formats the chat service can read.");

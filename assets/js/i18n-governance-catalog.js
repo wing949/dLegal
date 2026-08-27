@@ -150,7 +150,7 @@
         ['governance.roadmap.contextKcn', 'Trong KCN/CCN', 'Inside industrial park/cluster', '工业园区/产业集群内'],
         ['governance.roadmap.contextNonKcn', 'Ngoài KCN/CCN', 'Outside industrial park/cluster', '工业园区/产业集群外'],
         ['governance.roadmap.workItemActive', 'Đầu việc đang áp dụng', 'Work item is active', '工作项已启用'],
-        ['governance.roadmap.addWorkItem', 'Thêm đầu việc', 'Add work item', '添加工作项'],
+        ['governance.roadmap.addWorkItem', 'Thêm đầu việc', 'Work item', '工作项'],
         ['governance.roadmap.removeConfirm', 'Xóa thủ tục này khỏi lộ trình?', 'Remove this procedure from the roadmap?', '从路线图中移除此程序？'],
         ['governance.notifications.template.reminder', 'Nhắc đầu việc sắp đến hạn', 'Upcoming deadline reminder', '临近截止日期提醒'],
         ['governance.notifications.template.overdue', 'Đầu việc quá hạn', 'Overdue work item', '逾期工作项'],

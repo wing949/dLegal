@@ -11,6 +11,12 @@
     - Dải tiêu đề Tuần: Định dạng tuần chuẩn `W1`, `W2`, `W3`... kèm ngày bắt đầu tuần `dd/MM` bên dưới, giãn cách thoáng và không bị đè chữ.
     - Loại bỏ đường Gantt line/dependency arrows để giữ biểu đồ tiến độ thanh thoát, trực quan.
     - Đảm bảo in / lưu PDF chuẩn A4 landscape sạch đẹp, đồng bộ typography và CSS tokens.
+- Tinh chỉnh giao diện **Quản trị Mẫu tiến độ & Lộ trình** (`auth-portal.css`, `admin-users.html`, `admin-governance.js`, `i18n.js`, `i18n-governance-catalog.js`):
+  - **Menu Sidebar Quản trị**: Rút gọn nhãn thành `Tiến độ / Lộ trình` (EN: `Schedule / Roadmap`, ZH: `进度 / 路线图`).
+  - **Tiêu đề Mẫu tiến độ**: Thiết lập `white-space: nowrap` và `min-width: max-content` để `Reference Gantt for new projects` / `Gantt tham khảo cho dự án mới` luôn nằm trên 1 hàng duy nhất trên desktop.
+  - **Ô nhập Tên Revision**: Giới hạn `max-width: 280px` và `flex: 0 1 260px` để không bị co giãn quá rộng.
+  - **Nút Thêm đầu việc**: Tiếng Việt giữ `+ Thêm đầu việc`, tiếng Anh rút gọn `+ Work item`, tiếng Trung `+ 工作项`.
+  - **Thẻ số lượng đầu việc**: Thiết lập chiều rộng cố định `86px` (`flex: 0 0 86px`, `box-sizing: border-box`) cho thẻ đếm đầu việc (`3 đầu việc`, `10 đầu việc`...), đảm bảo tất cả hàng thủ tục căn thẳng tắp hàng dọc.
 - Chuẩn hóa toàn diện **Tên tệp lưu trữ trên Firebase Storage** (`firebase-sync.js`, `storage.rules`, `app.html`, `test-firebase-project-sync.js`):
   - **100% Dấu gạch dưới `_`**: Loại bỏ hoàn toàn dấu gạch ngang `-`, khoảng trắng và ký tự lạ trong tên file vật lý trên Storage.
   - **Dấu thời gian thu gọn (`YYMMDD_HHmmss`)**: Định dạng ngày giờ trực quan (NămThángNgày_GiờPhútGiây), tự động sắp xếp theo thứ tự thời gian tự nhiên, kèm cơ chế chống trùng đè cùng giây (`_01`, `_02`).
