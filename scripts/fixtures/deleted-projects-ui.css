@@ -1,0 +1,7 @@
+#permanentDeleteProjectsModal {
+    display: none;
+}
+
+#permanentDeleteProjectsModal:target {
+    display: grid;
+}

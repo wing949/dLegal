@@ -46,6 +46,16 @@ function dependencies(overrides = {}) {
         calls.push({ type: "listDeleted", input });
         return { projects: [], nextCursor: null };
       },
+      permanentlyDeleteProjects: async input => {
+        calls.push({ type: "permanentDeleteProjects", input });
+        return {
+          ok: true,
+          projectIds: input.projectIds,
+          deletedProjects: input.projectIds.length,
+          deletedDatabaseRoots: 5,
+          deletedStorageFiles: 2,
+        };
+      },
       createWorkItemDownloadUrl: async input => {
         calls.push({ type: "sign", input });
         return {
@@ -92,6 +102,7 @@ async function run() {
     "saveProjects",
     "deleteProjectWithHistory",
     "listDeletedProjects",
+    "permanentlyDeleteProjects",
     "finalizeWorkItemUpload",
     "getWorkItemDownloadUrl",
     "saveWorkItemDocument",
@@ -128,6 +139,22 @@ async function run() {
     pageSize: 25,
   }, identity), { projects: [], nextCursor: null });
   assert.deepEqual(history.calls[0].options, { recentAuth: false });
+
+  const permanentDeletion = dependencies();
+  const permanentlyDeleted = await permanentDeletion.executor("permanentlyDeleteProjects", {
+    projectIds: ["1", "2"],
+    confirmation: "XÓA VĨNH VIỄN",
+  }, identity);
+  assert.deepEqual(permanentlyDeleted.projectIds, ["1", "2"]);
+  assert.deepEqual(
+    permanentDeletion.calls[0].options,
+    { manager: true, recentAuth: true },
+    "Xóa vĩnh viễn phải yêu cầu Owner/Admin và phiên đăng nhập gần đây",
+  );
+  assert.equal(permanentDeletion.calls[1].type, "permanentDeleteProjects");
+  assert.equal(permanentDeletion.calls[1].input.bucket.name, "bucket.example");
+  assert.equal(permanentDeletion.calls[2].action, "project.permanent_delete");
+  assert.equal(permanentDeletion.calls[2].metadata.projectCount, 2);
 
   const download = dependencies();
   const downloadInput = {

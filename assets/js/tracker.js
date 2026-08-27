@@ -924,13 +924,18 @@ function isProjectWorkItemScheduleHydrationReady(projectId) {
     return getProjectWorkItemScheduleHydrationState(projectId) === 'ready';
 }
 
+const MAX_PERMANENT_DELETE_SELECTION = 25;
+
 const deletedProjectsViewState = {
     projects: [],
+    selectedIds: new Set(),
     nextCursor: null,
     loading: false,
+    deleting: false,
     error: '',
     requestToken: 0,
-    returnFocus: null
+    returnFocus: null,
+    confirmReturnFocus: null
 };
 
 function isProjectArchived(project) {
@@ -1310,6 +1315,13 @@ function canManageProjectSchedule(projectId = '') {
 
 function canDeleteTrackedProject(projectId = '') {
     return hasProjectWorkflowPermission('project.delete', projectId);
+}
+
+function canPermanentlyDeleteProjects() {
+    const access = getProjectWorkflowAccessState();
+    return ['owner', 'admin'].includes(String(access.role || ''))
+        && access.canAdmin === true
+        && hasProjectWorkflowPermission('project.delete');
 }
 
 function canManageProjectResults(projectId = '') {
@@ -4549,7 +4561,12 @@ function renderDeletedProjectsModal() {
     const listElement = document.getElementById('deletedProjectsList');
     const countElement = document.getElementById('deletedProjectsCount');
     const loadMoreButton = document.getElementById('deletedProjectsLoadMore');
-    if (!stateElement || !listElement || !countElement || !loadMoreButton) return;
+    const selectAllInput = document.getElementById('deletedProjectsSelectAll');
+    const permanentDeleteButton = document.getElementById('deletedProjectsPermanentDelete');
+    if (
+        !stateElement || !listElement || !countElement || !loadMoreButton ||
+        !selectAllInput || !permanentDeleteButton
+    ) return;
 
     stateElement.classList.toggle('is-error', Boolean(deletedProjectsViewState.error));
     stateElement.textContent = deletedProjectsViewState.error || (
@@ -4559,10 +4576,17 @@ function renderDeletedProjectsModal() {
     );
     if (deletedProjectsViewState.projects.length) {
         listElement.innerHTML = deletedProjectsViewState.projects.map(project => {
+            const projectId = String(project.projectId || '');
             const projectCode = project.code || `DA-${project.projectId || '?'}`;
             const projectLocation = [project.province, project.industrialPark].filter(Boolean).join(' · ');
+            const checked = deletedProjectsViewState.selectedIds.has(projectId);
             return `
                 <article class="deleted-project-card">
+                    <label class="deleted-project-selector" title="Chọn ${escapeHtml(project.name || projectCode)}">
+                        <input type="checkbox" ${checked ? 'checked' : ''}
+                            aria-label="Chọn dự án ${escapeHtml(project.name || projectCode)}"
+                            onchange="toggleDeletedProjectSelection(${getInlineJavaScriptLiteral(projectId)}, this.checked)">
+                    </label>
                     <div>
                         <span>${escapeHtml(projectCode)}</span>
                         <strong title="${escapeHtml(project.name || '')}">${escapeHtml(project.name || 'Dự án không có tên')}</strong>
@@ -4592,12 +4616,70 @@ function renderDeletedProjectsModal() {
         listElement.innerHTML = '';
     }
 
-    countElement.textContent = `${deletedProjectsViewState.projects.length} dự án đã tải`;
+    const loadedIds = deletedProjectsViewState.projects.map(project => String(project.projectId || ''));
+    const selectedCount = loadedIds.filter(projectId => deletedProjectsViewState.selectedIds.has(projectId)).length;
+    countElement.textContent = selectedCount
+        ? `${deletedProjectsViewState.projects.length} dự án đã tải · ${selectedCount} đã chọn · tối đa 25/lần`
+        : `${deletedProjectsViewState.projects.length} dự án đã tải · tối đa 25/lần`;
+    selectAllInput.disabled = !loadedIds.length || deletedProjectsViewState.deleting;
+    selectAllInput.checked = Boolean(loadedIds.length) && selectedCount === loadedIds.length;
+    selectAllInput.indeterminate = selectedCount > 0 && selectedCount < loadedIds.length;
     loadMoreButton.hidden = !deletedProjectsViewState.nextCursor;
-    loadMoreButton.disabled = deletedProjectsViewState.loading;
+    loadMoreButton.disabled = deletedProjectsViewState.loading || deletedProjectsViewState.deleting;
     loadMoreButton.innerHTML = deletedProjectsViewState.loading
         ? '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang tải'
         : '<i class="fa-solid fa-chevron-down" aria-hidden="true"></i> Tải thêm';
+    permanentDeleteButton.hidden = !canPermanentlyDeleteProjects();
+    permanentDeleteButton.disabled = selectedCount < 1 || deletedProjectsViewState.deleting;
+    permanentDeleteButton.innerHTML = deletedProjectsViewState.deleting
+        ? '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang xóa'
+        : `<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa vĩnh viễn${selectedCount ? ` (${selectedCount})` : ''}`;
+}
+
+function toggleDeletedProjectSelection(projectId, checked) {
+    const normalizedProjectId = String(projectId || '');
+    if (!normalizedProjectId || deletedProjectsViewState.deleting) return;
+    if (checked) {
+        if (
+            !deletedProjectsViewState.selectedIds.has(normalizedProjectId)
+            && deletedProjectsViewState.selectedIds.size >= MAX_PERMANENT_DELETE_SELECTION
+        ) {
+            showProjectWorkflowToast(
+                `Mỗi lần chỉ được chọn tối đa ${MAX_PERMANENT_DELETE_SELECTION} dự án.`,
+                'warning'
+            );
+        } else {
+            deletedProjectsViewState.selectedIds.add(normalizedProjectId);
+        }
+    } else {
+        deletedProjectsViewState.selectedIds.delete(normalizedProjectId);
+    }
+    renderDeletedProjectsModal();
+}
+
+function toggleAllDeletedProjects(checked) {
+    if (deletedProjectsViewState.deleting) return;
+    let reachedLimit = false;
+    deletedProjectsViewState.projects.forEach(project => {
+        const projectId = String(project?.projectId || '');
+        if (!projectId) return;
+        if (!checked) {
+            deletedProjectsViewState.selectedIds.delete(projectId);
+            return;
+        }
+        if (deletedProjectsViewState.selectedIds.size >= MAX_PERMANENT_DELETE_SELECTION) {
+            reachedLimit = !deletedProjectsViewState.selectedIds.has(projectId) || reachedLimit;
+            return;
+        }
+        deletedProjectsViewState.selectedIds.add(projectId);
+    });
+    if (reachedLimit) {
+        showProjectWorkflowToast(
+            `Mỗi lần chỉ được chọn tối đa ${MAX_PERMANENT_DELETE_SELECTION} dự án.`,
+            'warning'
+        );
+    }
+    renderDeletedProjectsModal();
 }
 
 async function loadDeletedProjectsPage({ append = false } = {}) {
@@ -4614,6 +4696,7 @@ async function loadDeletedProjectsPage({ append = false } = {}) {
     deletedProjectsViewState.error = '';
     if (!append) {
         deletedProjectsViewState.projects = [];
+        deletedProjectsViewState.selectedIds.clear();
         deletedProjectsViewState.nextCursor = null;
     }
     renderDeletedProjectsModal();
@@ -4642,14 +4725,16 @@ async function loadDeletedProjectsPage({ append = false } = {}) {
 }
 
 function openDeletedProjectsModal() {
-    if (!canDeleteTrackedProject()) return;
+    if (!canPermanentlyDeleteProjects()) return;
     const modal = document.getElementById('deletedProjectsModal');
     if (!modal) return;
     deletedProjectsViewState.returnFocus = document.activeElement;
     deletedProjectsViewState.requestToken += 1;
     deletedProjectsViewState.projects = [];
+    deletedProjectsViewState.selectedIds.clear();
     deletedProjectsViewState.nextCursor = null;
     deletedProjectsViewState.loading = false;
+    deletedProjectsViewState.deleting = false;
     deletedProjectsViewState.error = '';
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');
@@ -4667,7 +4752,8 @@ function openDeletedProjectsModal() {
 
 function closeDeletedProjectsModal() {
     const modal = document.getElementById('deletedProjectsModal');
-    if (!modal || modal.hidden) return;
+    if (!modal || modal.hidden || deletedProjectsViewState.deleting) return;
+    closePermanentDeleteProjectsConfirm({ restoreFocus: false });
     deletedProjectsViewState.requestToken += 1;
     deletedProjectsViewState.loading = false;
     modal.hidden = true;
@@ -4679,13 +4765,116 @@ function closeDeletedProjectsModal() {
     deletedProjectsViewState.returnFocus = null;
 }
 
+function getSelectedDeletedProjects() {
+    return deletedProjectsViewState.projects.filter(project => (
+        deletedProjectsViewState.selectedIds.has(String(project?.projectId || ''))
+    ));
+}
+
+function openPermanentDeleteProjectsConfirm() {
+    if (!canPermanentlyDeleteProjects() || deletedProjectsViewState.deleting) return;
+    const selectedProjects = getSelectedDeletedProjects();
+    if (!selectedProjects.length) return;
+    const modal = document.getElementById('permanentDeleteProjectsModal');
+    const summary = document.getElementById('permanentDeleteProjectsSummary');
+    const input = document.getElementById('permanentDeleteProjectsInput');
+    const errorElement = document.getElementById('permanentDeleteProjectsError');
+    const confirmButton = document.getElementById('permanentDeleteProjectsConfirmButton');
+    if (!modal || !summary || !input || !errorElement || !confirmButton) return;
+    deletedProjectsViewState.confirmReturnFocus = document.activeElement;
+    summary.innerHTML = `
+        <strong>${selectedProjects.length} dự án sẽ bị xóa vĩnh viễn</strong>
+        <span>${selectedProjects.map(project => escapeHtml(project.code || project.name || project.projectId)).join(' · ')}</span>
+    `;
+    input.value = '';
+    input.disabled = false;
+    errorElement.textContent = '';
+    confirmButton.disabled = true;
+    modal.hidden = false;
+    modal.setAttribute('aria-hidden', 'false');
+    if (!modal.dataset.keyboardBound) {
+        modal.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closePermanentDeleteProjectsConfirm();
+        });
+        modal.dataset.keyboardBound = 'true';
+    }
+    modal.querySelector('.permanent-delete-projects-dialog')?.focus({ preventScroll: true });
+    window.setTimeout(() => input.focus({ preventScroll: true }), 0);
+}
+
+function closePermanentDeleteProjectsConfirm({ restoreFocus = true } = {}) {
+    if (deletedProjectsViewState.deleting) return;
+    const modal = document.getElementById('permanentDeleteProjectsModal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    modal.setAttribute('aria-hidden', 'true');
+    if (restoreFocus && deletedProjectsViewState.confirmReturnFocus?.isConnected) {
+        deletedProjectsViewState.confirmReturnFocus.focus({ preventScroll: true });
+    }
+    deletedProjectsViewState.confirmReturnFocus = null;
+}
+
+function handlePermanentDeleteConfirmationInput(value) {
+    const confirmButton = document.getElementById('permanentDeleteProjectsConfirmButton');
+    if (!confirmButton) return;
+    confirmButton.disabled = deletedProjectsViewState.deleting
+        || String(value || '').trim().normalize('NFC') !== 'XÓA VĨNH VIỄN';
+}
+
+async function confirmPermanentDeleteProjects() {
+    if (!canPermanentlyDeleteProjects() || deletedProjectsViewState.deleting) return;
+    const selectedProjects = getSelectedDeletedProjects();
+    const input = document.getElementById('permanentDeleteProjectsInput');
+    const errorElement = document.getElementById('permanentDeleteProjectsError');
+    const confirmButton = document.getElementById('permanentDeleteProjectsConfirmButton');
+    const permanentlyDelete = window.dLegalCloudStore?.permanentlyDeleteProjects;
+    if (!selectedProjects.length || !input || !errorElement || !confirmButton) return;
+    if (String(input.value || '').trim().normalize('NFC') !== 'XÓA VĨNH VIỄN') return;
+    if (typeof permanentlyDelete !== 'function') {
+        errorElement.textContent = 'Chức năng xóa vĩnh viễn chưa sẵn sàng.';
+        return;
+    }
+    const projectIds = selectedProjects.map(project => String(project.projectId));
+    deletedProjectsViewState.deleting = true;
+    errorElement.textContent = '';
+    input.disabled = true;
+    confirmButton.disabled = true;
+    confirmButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang xóa';
+    renderDeletedProjectsModal();
+    try {
+        const result = await permanentlyDelete({
+            projectIds,
+            confirmation: 'XÓA VĨNH VIỄN'
+        });
+        const deletedIds = new Set(Array.isArray(result?.projectIds) ? result.projectIds.map(String) : projectIds);
+        deletedProjectsViewState.projects = deletedProjectsViewState.projects.filter(project => (
+            !deletedIds.has(String(project?.projectId || ''))
+        ));
+        deletedIds.forEach(projectId => deletedProjectsViewState.selectedIds.delete(projectId));
+        deletedProjectsViewState.deleting = false;
+        closePermanentDeleteProjectsConfirm({ restoreFocus: false });
+        renderDeletedProjectsModal();
+        showProjectWorkflowToast(`Đã xóa vĩnh viễn ${deletedIds.size} dự án và dữ liệu liên quan.`, 'success');
+    } catch (error) {
+        deletedProjectsViewState.deleting = false;
+        input.disabled = false;
+        errorElement.textContent = error?.message || 'Không thể xóa vĩnh viễn dự án.';
+        handlePermanentDeleteConfirmationInput(input.value);
+        renderDeletedProjectsModal();
+        input.focus({ preventScroll: true });
+    }
+}
+
 function purgeDeletedProjectsViewState() {
     deletedProjectsViewState.requestToken += 1;
     deletedProjectsViewState.projects = [];
+    deletedProjectsViewState.selectedIds.clear();
     deletedProjectsViewState.nextCursor = null;
     deletedProjectsViewState.loading = false;
+    deletedProjectsViewState.deleting = false;
     deletedProjectsViewState.error = '';
     deletedProjectsViewState.returnFocus = null;
+    deletedProjectsViewState.confirmReturnFocus = null;
     document.getElementById('deletedProjectsList')?.replaceChildren();
     const stateElement = document.getElementById('deletedProjectsState');
     if (stateElement) {
@@ -4698,6 +4887,22 @@ function purgeDeletedProjectsViewState() {
     if (loadMoreButton) {
         loadMoreButton.hidden = true;
         loadMoreButton.disabled = true;
+    }
+    const selectAllInput = document.getElementById('deletedProjectsSelectAll');
+    if (selectAllInput) {
+        selectAllInput.checked = false;
+        selectAllInput.indeterminate = false;
+        selectAllInput.disabled = true;
+    }
+    const permanentDeleteButton = document.getElementById('deletedProjectsPermanentDelete');
+    if (permanentDeleteButton) {
+        permanentDeleteButton.hidden = true;
+        permanentDeleteButton.disabled = true;
+    }
+    const confirmModal = document.getElementById('permanentDeleteProjectsModal');
+    if (confirmModal) {
+        confirmModal.hidden = true;
+        confirmModal.setAttribute('aria-hidden', 'true');
     }
 }
 
@@ -13700,7 +13905,13 @@ async function downloadProjectWorkItemFile(button) {
 window.addEventListener('dlegal:project-access', event => {
     const access = event.detail || {};
     const deletedProjectsButton = document.getElementById('trackerDeletedProjectsButton');
-    if (deletedProjectsButton) deletedProjectsButton.hidden = access.canAdmin !== true;
+    const canManageDeletedProjects = access.canAdmin === true
+        && ['owner', 'admin'].includes(String(access.role || ''));
+    if (deletedProjectsButton) deletedProjectsButton.hidden = !canManageDeletedProjects;
+    if (!canManageDeletedProjects) {
+        closeDeletedProjectsModal();
+        purgeDeletedProjectsViewState();
+    }
     if (!access.canRead) {
         workspaceDeadlineNotificationsSubscription = null;
         stopWorkspaceDeadlineNotifications?.();
@@ -13708,8 +13919,6 @@ window.addEventListener('dlegal:project-access', event => {
         workspaceDeadlineNotifications = [];
         workspaceDeadlineNotificationIds = new Set();
         workspaceDeadlineNotificationsInitialized = false;
-        closeDeletedProjectsModal();
-        purgeDeletedProjectsViewState();
         closeProjectDeleteConfirm();
         stopProjectWorkItemsSubscription();
         stopProjectWorkItemScheduleSubscription();

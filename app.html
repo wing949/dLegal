@@ -19,12 +19,12 @@
 
     <link rel="stylesheet" href="assets/css/00-design-tokens.css?v=20260819-01">
     <link rel="stylesheet" href="assets/css/00-base.css?v=20260819-01">
-    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260826-10">
+    <link rel="stylesheet" href="assets/css/10-tracker.css?v=20260827-01">
     <link rel="stylesheet" href="assets/css/20-library.css?v=20260826-01">
     <link rel="stylesheet" href="assets/css/30-roadmap.css?v=20260819-04">
     <link rel="stylesheet" href="assets/css/40-print-forms.css?v=20260817-01">
     <link rel="stylesheet" href="assets/css/50-workflow-theme.css?v=20260817-01">
-    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260825-07">
+    <link rel="stylesheet" href="assets/css/60-mobile.css?v=20260827-01">
     <link rel="stylesheet" href="assets/css/70-chatbot.css?v=20260817-01">
     <link rel="stylesheet" href="assets/css/90-project-workflow.css?v=20260826-01">
     <link rel="stylesheet" href="assets/css/90-internal-directory.css?v=20260826-02">
@@ -473,10 +473,10 @@
                 <span class="deleted-projects-icon" aria-hidden="true"><i class="fa-solid fa-box-archive"
                         aria-hidden="true"></i></span>
                 <div>
-                    <span>Lịch sử chỉ đọc</span>
+                    <span>Quản lý dữ liệu đã xóa</span>
                     <h2 id="deletedProjectsTitle">Dự án đã xóa</h2>
-                    <p id="deletedProjectsDescription">Tra cứu metadata dự án; hồ sơ đầu việc và tệp đã chốt vẫn được
-                        bảo toàn.</p>
+                    <p id="deletedProjectsDescription">Owner/Admin có thể chọn một hoặc nhiều dự án để xóa vĩnh
+                        viễn toàn bộ dữ liệu và tệp liên quan.</p>
                 </div>
                 <button class="deleted-projects-close" type="button" onclick="closeDeletedProjectsModal()"
                     aria-label="Đóng danh sách dự án đã xóa"><i class="fa-solid fa-xmark"
@@ -487,9 +487,58 @@
                 <div class="deleted-projects-list" id="deletedProjectsList"></div>
             </div>
             <footer class="deleted-projects-footer">
-                <span id="deletedProjectsCount">0 dự án</span>
-                <button id="deletedProjectsLoadMore" type="button" onclick="loadMoreDeletedProjects()" hidden>
-                    <i class="fa-solid fa-chevron-down" aria-hidden="true"></i> Tải thêm
+                <div class="deleted-projects-selection-summary">
+                    <label class="deleted-projects-select-all" for="deletedProjectsSelectAll">
+                        <input id="deletedProjectsSelectAll" type="checkbox"
+                            onchange="toggleAllDeletedProjects(this.checked)">
+                        <span>Chọn tất cả đã tải</span>
+                    </label>
+                    <span id="deletedProjectsCount">0 dự án</span>
+                </div>
+                <div class="deleted-projects-footer-actions">
+                    <button id="deletedProjectsLoadMore" type="button" onclick="loadMoreDeletedProjects()" hidden>
+                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i> Tải thêm
+                    </button>
+                    <button class="deleted-projects-permanent-delete" id="deletedProjectsPermanentDelete"
+                        type="button" onclick="openPermanentDeleteProjectsConfirm()" hidden disabled>
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa vĩnh viễn
+                    </button>
+                </div>
+            </footer>
+        </section>
+    </div>
+
+    <div class="deleted-projects-modal permanent-delete-projects-modal" id="permanentDeleteProjectsModal" hidden
+        aria-hidden="true" onclick="if (event.target === this) closePermanentDeleteProjectsConfirm()">
+        <section class="permanent-delete-projects-dialog" role="alertdialog" aria-modal="true"
+            aria-labelledby="permanentDeleteProjectsTitle" aria-describedby="permanentDeleteProjectsDescription"
+            tabindex="-1">
+            <header class="permanent-delete-projects-header">
+                <span class="permanent-delete-projects-icon" aria-hidden="true"><i
+                        class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+                <div>
+                    <span>Không thể khôi phục</span>
+                    <h2 id="permanentDeleteProjectsTitle">Xóa vĩnh viễn dự án?</h2>
+                    <p id="permanentDeleteProjectsDescription">Toàn bộ dữ liệu dự án, hồ sơ, lịch sử nghiệp vụ và tệp
+                        lưu trên hệ thống sẽ bị xóa.</p>
+                </div>
+                <button class="deleted-projects-close" type="button" onclick="closePermanentDeleteProjectsConfirm()"
+                    aria-label="Đóng xác nhận xóa vĩnh viễn"><i class="fa-solid fa-xmark"
+                        aria-hidden="true"></i></button>
+            </header>
+            <div class="permanent-delete-projects-body">
+                <div class="permanent-delete-projects-summary" id="permanentDeleteProjectsSummary"></div>
+                <label for="permanentDeleteProjectsInput">Nhập <strong>XÓA VĨNH VIỄN</strong> để xác nhận</label>
+                <input id="permanentDeleteProjectsInput" type="text" autocomplete="off" spellcheck="false"
+                    oninput="handlePermanentDeleteConfirmationInput(this.value)">
+                <div class="deleted-projects-state is-error" id="permanentDeleteProjectsError" role="alert"></div>
+            </div>
+            <footer class="permanent-delete-projects-actions">
+                <button class="btn btn-outline" type="button"
+                    onclick="closePermanentDeleteProjectsConfirm()">Hủy</button>
+                <button class="btn permanent-delete-confirm-button" id="permanentDeleteProjectsConfirmButton" type="button"
+                    onclick="confirmPermanentDeleteProjects()" disabled>
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa vĩnh viễn
                 </button>
             </footer>
         </section>
@@ -977,7 +1026,7 @@
     <script src="assets/js/i18n-project-workflow-catalog.js?v=20260826-01"></script>
     <script src="assets/js/firebase-config.js?v=20260723-05"></script>
     <script type="module" src="assets/js/app-session-entry.mjs?v=20260825-01"></script>
-    <script src="assets/js/firebase-sync.js?v=20260826-09"></script>
+    <script src="assets/js/firebase-sync.js?v=20260827-01"></script>
     <script src="assets/js/auth-ui.js?v=20260729-01"></script>
 
     <script src="assets/js/data/roadmap-steps.js?v=20260817-01"></script>
@@ -994,7 +1043,7 @@
     <script src="assets/js/ui-state.js?v=20260826-01"></script>
     <script src="assets/js/core.js?v=20260826-01"></script>
     <script src="assets/js/desktop-notifications.js?v=20260818-01"></script>
-    <script src="assets/js/tracker.js?v=20260826-11"></script>
+    <script src="assets/js/tracker.js?v=20260827-01"></script>
     <script src="assets/js/roadmap.js?v=20260819-02"></script>
     <script src="assets/js/vendor/mammoth.browser.min.js?v=1.12.0"></script>
     <script src="assets/js/library.js?v=20260826-03"></script>

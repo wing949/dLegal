@@ -8,6 +8,7 @@ const {
   ACTIVE_PROJECTS_COLLECTION,
   APP_STATE_PATH,
   DELETED_PROJECTS_COLLECTION,
+  PERMANENT_DELETION_RECEIPTS_COLLECTION,
   buildActiveProjectMarker,
   normalizeProjectId,
   projectMarkerIdForProject,
@@ -1060,9 +1061,12 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         .doc(tombstoneIdForProject(projectId));
       const markerRef = db.collection(ACTIVE_PROJECTS_COLLECTION)
         .doc(projectMarkerIdForProject(projectId));
-      const [tombstoneSnapshot, markerSnapshot] = await Promise.all([
+      const receiptRef = db.collection(PERMANENT_DELETION_RECEIPTS_COLLECTION)
+        .doc(tombstoneIdForProject(projectId));
+      const [tombstoneSnapshot, markerSnapshot, receiptSnapshot] = await Promise.all([
         transaction.get(tombstoneRef),
         transaction.get(markerRef),
+        transaction.get(receiptRef),
       ]);
       if (tombstoneSnapshot.exists) {
         fail(
@@ -1075,6 +1079,13 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         fail(
           "failed-precondition",
           "Mã dự án đang có marker hoạt động và chưa thể tái sử dụng.",
+          { projectId },
+        );
+      }
+      if (receiptSnapshot.exists) {
+        fail(
+          "failed-precondition",
+          "Mã dự án đã được xóa vĩnh viễn và không được phép tái sử dụng.",
           { projectId },
         );
       }

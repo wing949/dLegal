@@ -2,7 +2,10 @@
 
 const crypto = require("node:crypto");
 const { FieldPath, Timestamp } = require("firebase-admin/firestore");
-const { projectMarkerIdForProject } = require("../functions/src/deleted-projects");
+const {
+  projectMarkerIdForProject,
+  tombstoneIdForProject,
+} = require("../functions/src/deleted-projects");
 
 const WORK_ITEM_COLLECTION = "dlegal_project_work_items";
 const ACCEPTANCE_RESULT_COLLECTION = "dlegal_project_acceptance_results";
@@ -10,6 +13,8 @@ const FINDING_COLLECTION = "dlegal_file_integrity_findings";
 const STATE_COLLECTION = "dlegal_maintenance_state";
 const STATE_DOCUMENT = "project_file_integrity";
 const AUDIT_COLLECTION = "dlegal_access_audit";
+const DELETED_PROJECTS_COLLECTION = "dlegal_deleted_projects";
+const PERMANENT_DELETION_RECEIPTS_COLLECTION = "dlegal_project_deletion_receipts";
 const STORAGE_PREFIX = "private/projects/";
 const RECORD_GROUPS = Object.freeze(["revisions", "documents"]);
 const ORPHAN_MIN_AGE_MS = 72 * 60 * 60 * 1000;
@@ -166,17 +171,39 @@ function createFinding({
 
 async function writeFinding(db, finding, nowMs) {
   const ref = db.collection(FINDING_COLLECTION).doc(finding.id);
-  const existing = await ref.get();
-  const firstDetectedAt = existing.exists && existing.data()?.firstDetectedAt
-    ? existing.data().firstDetectedAt
-    : Timestamp.fromMillis(nowMs);
-  await ref.set({
+  const projectId = String(finding?.projectId || "").trim().normalize("NFC");
+  let deletionId = "";
+  try {
+    if (projectId) deletionId = tombstoneIdForProject(projectId);
+  } catch (_error) {
+    deletionId = "";
+  }
+  const buildValue = existing => ({
     schemaVersion: 1,
     ...finding,
-    firstDetectedAt,
+    firstDetectedAt: existing.exists && existing.data()?.firstDetectedAt
+      ? existing.data().firstDetectedAt
+      : Timestamp.fromMillis(nowMs),
     lastDetectedAt: Timestamp.fromMillis(nowMs),
     expiresAt: Timestamp.fromMillis(nowMs + FINDING_TTL_MS),
-  }, { merge: false });
+  });
+  if (!deletionId || typeof db?.runTransaction !== "function") {
+    const existing = await ref.get();
+    await ref.set(buildValue(existing), { merge: false });
+    return true;
+  }
+  const tombstoneRef = db.collection(DELETED_PROJECTS_COLLECTION).doc(deletionId);
+  const receiptRef = db.collection(PERMANENT_DELETION_RECEIPTS_COLLECTION).doc(deletionId);
+  return db.runTransaction(async transaction => {
+    const [existing, tombstone, receipt] = await Promise.all([
+      transaction.get(ref),
+      transaction.get(tombstoneRef),
+      transaction.get(receiptRef),
+    ]);
+    if (tombstone.exists || receipt.exists) return false;
+    transaction.set(ref, buildValue(existing), { merge: false });
+    return true;
+  });
 }
 
 function descriptorMetadataMismatches(descriptor, metadata, context) {
@@ -716,5 +743,6 @@ module.exports = {
     recordContainsStoragePath,
     scanFirestoreDescriptors,
     scanStorageObjects,
+    writeFinding,
   },
 };

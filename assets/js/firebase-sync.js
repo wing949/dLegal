@@ -1920,6 +1920,20 @@
         return window.DLegalAuthClient.call('listDeletedProjects', input);
     }
 
+    async function permanentlyDeleteProjects(input = {}) {
+        const profile = await requireAccessPermission(
+            ACCESS_PERMISSIONS.PROJECT_DELETE,
+            'Bạn không có quyền xóa vĩnh viễn dự án.'
+        );
+        if (!['owner', 'admin'].includes(String(profile?.role || ''))) {
+            throw new Error('Chỉ Owner/Admin được xóa vĩnh viễn dự án.');
+        }
+        if (!window.DLegalAuthClient?.call) {
+            throw new Error('Dịch vụ xóa vĩnh viễn dự án chưa sẵn sàng.');
+        }
+        return window.DLegalAuthClient.call('permanentlyDeleteProjects', input);
+    }
+
     function safeAssignableAvatarImage(value) {
         const imageData = String(value || '').trim();
         return imageData.length <= 24000
@@ -2459,6 +2473,7 @@
         deleteProjectWithHistory,
         archiveProject,
         listDeletedProjects,
+        permanentlyDeleteProjects,
         uploadProjectRendering,
         uploadProjectLogo,
         getProjectRenderingUrl,

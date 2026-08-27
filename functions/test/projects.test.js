@@ -144,6 +144,33 @@ test("lưu chỉnh sửa và tạo dự án mới bằng transaction tin cậy",
   });
 });
 
+test("saveProjectsAggregate chặn tái sử dụng mã đã có biên nhận xóa vĩnh viễn", async () => {
+  const projectId = "2";
+  const receiptPath = `dlegal_project_deletion_receipts/${tombstoneIdForProject(projectId)}`;
+  const db = new Db({
+    [APP_STATE_PATH]: state([{ id: 1, name: "Dự án đang hoạt động" }]),
+    [receiptPath]: {
+      schemaVersion: 1,
+      projectRef: "receipt-project-ref",
+      completedAt: new Date("2026-08-27T02:00:00.000Z"),
+    },
+  });
+
+  await assert.rejects(
+    saveProjectsAggregate({
+      db,
+      actor,
+      projects: [
+        { id: 1, name: "Dự án đang hoạt động" },
+        { id: projectId, name: "Không được tái tạo" },
+      ],
+      expectedRevision: 4,
+    }),
+    error => error.code === "failed-precondition" && /xóa vĩnh viễn/.test(error.message),
+  );
+  assert.equal(db.docs.get(APP_STATE_PATH).projects.length, 1);
+});
+
 test("Owner/Admin lưu trữ và khôi phục dự án nguyên tử, marker phản ánh đúng trạng thái", async () => {
   const projectId = "1";
   const markerPath = `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject(projectId)}`;

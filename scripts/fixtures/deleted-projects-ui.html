@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm tra UI dự án đã xóa</title>
+    <link rel="stylesheet" href="../../assets/css/00-design-tokens.css">
+    <link rel="stylesheet" href="../../assets/css/00-base.css">
+    <link rel="stylesheet" href="../../assets/css/10-tracker.css">
+    <link rel="stylesheet" href="../../assets/css/60-mobile.css">
+    <link rel="stylesheet" href="deleted-projects-ui.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <div class="deleted-projects-modal" id="deletedProjectsModal" aria-hidden="false">
+        <section class="deleted-projects-dialog" role="dialog" aria-modal="true" aria-labelledby="deletedProjectsTitle"
+            aria-describedby="deletedProjectsDescription" tabindex="-1">
+            <header class="deleted-projects-header">
+                <span class="deleted-projects-icon" aria-hidden="true"><i class="fa-solid fa-box-archive"
+                        aria-hidden="true"></i></span>
+                <div>
+                    <span>Quản lý dữ liệu đã xóa</span>
+                    <h2 id="deletedProjectsTitle">Dự án đã xóa</h2>
+                    <p id="deletedProjectsDescription">Owner/Admin có thể chọn một hoặc nhiều dự án để xóa vĩnh
+                        viễn toàn bộ dữ liệu và tệp liên quan.</p>
+                </div>
+                <button class="deleted-projects-close" type="button" aria-label="Đóng danh sách dự án đã xóa"><i
+                        class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </header>
+            <div class="deleted-projects-body">
+                <div class="deleted-projects-list">
+                    <article class="deleted-project-card">
+                        <label class="deleted-project-selector" title="Chọn Nhà máy DAC"><input type="checkbox"
+                                checked aria-label="Chọn dự án Nhà máy DAC"></label>
+                        <div><span>D2503</span><strong>Nhà máy DAC tại Đà Nẵng</strong><small>Đà Nẵng · KCN Hòa Khánh</small></div>
+                        <div><span>Chủ đầu tư</span><strong>Công ty Cổ phần DINCO</strong><small>12 ha</small></div>
+                        <div><span>Đã xóa</span><strong>27/08/2026 08:10</strong><small>Bởi Chủ tài khoản</small></div>
+                    </article>
+                    <article class="deleted-project-card">
+                        <label class="deleted-project-selector" title="Chọn Nhà máy mẫu"><input type="checkbox"
+                                checked aria-label="Chọn dự án Nhà máy mẫu"></label>
+                        <div><span>D2414</span><strong>Nhà máy Amazing Ecotech Textile Quảng Ngãi</strong><small>Quảng Ngãi</small></div>
+                        <div><span>Chủ đầu tư</span><strong>Công ty TNHH Amazing Ecotech Textile</strong><small>Cấp II</small></div>
+                        <div><span>Đã xóa</span><strong>26/08/2026 14:20</strong><small>Bởi Quản trị viên</small></div>
+                    </article>
+                </div>
+            </div>
+            <footer class="deleted-projects-footer">
+                <div class="deleted-projects-selection-summary">
+                    <label class="deleted-projects-select-all"><input type="checkbox" checked><span>Chọn tất cả đã tải</span></label>
+                    <span>2 dự án đã tải · 2 đã chọn</span>
+                </div>
+                <div class="deleted-projects-footer-actions">
+                    <button type="button"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i> Tải thêm</button>
+                    <button class="deleted-projects-permanent-delete" type="button"><i class="fa-solid fa-trash-can"
+                            aria-hidden="true"></i> Xóa vĩnh viễn (2)</button>
+                </div>
+            </footer>
+        </section>
+    </div>
+
+    <div class="deleted-projects-modal permanent-delete-projects-modal" id="permanentDeleteProjectsModal"
+        aria-hidden="false">
+        <section class="permanent-delete-projects-dialog" role="alertdialog" aria-modal="true"
+            aria-labelledby="permanentDeleteProjectsTitle" aria-describedby="permanentDeleteProjectsDescription"
+            tabindex="-1">
+            <header class="permanent-delete-projects-header">
+                <span class="permanent-delete-projects-icon" aria-hidden="true"><i
+                        class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+                <div><span>Không thể khôi phục</span><h2 id="permanentDeleteProjectsTitle">Xóa vĩnh viễn dự án?</h2>
+                    <p id="permanentDeleteProjectsDescription">Toàn bộ dữ liệu dự án, hồ sơ, lịch sử nghiệp vụ và tệp lưu trên hệ thống sẽ bị xóa.</p></div>
+                <button class="deleted-projects-close" type="button" aria-label="Đóng xác nhận xóa vĩnh viễn"><i
+                        class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </header>
+            <div class="permanent-delete-projects-body">
+                <div class="permanent-delete-projects-summary"><strong>2 dự án sẽ bị xóa vĩnh viễn</strong><span>D2503 · D2414</span></div>
+                <label for="permanentDeleteProjectsInput">Nhập <strong>XÓA VĨNH VIỄN</strong> để xác nhận</label>
+                <input id="permanentDeleteProjectsInput" type="text" value="XÓA VĨNH VIỄN">
+                <div class="deleted-projects-state is-error" role="alert"></div>
+            </div>
+            <footer class="permanent-delete-projects-actions">
+                <button class="btn btn-outline" type="button">Hủy</button>
+                <button class="btn permanent-delete-confirm-button" type="button"><i class="fa-solid fa-trash-can"
+                        aria-hidden="true"></i> Xóa vĩnh viễn</button>
+            </footer>
+        </section>
+    </div>
+</body>
+</html>
