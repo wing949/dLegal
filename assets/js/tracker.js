@@ -5537,8 +5537,23 @@ function renderTrackerCompletedWorkspace(scopedProjects = getTrackerLifecyclePro
     const emptyHint = archivedProjects.length
         ? 'Thử từ khóa khác theo mã, tên, chủ đầu tư hoặc địa điểm.'
         : 'Nhấn “Thêm dự án” để tạo hàng đầu tiên.';
-    host.innerHTML = `<table class="tracker-chart-progress-table tracker-completed-result-matrix"><colgroup class="tracker-completed-column-layout"><col class="tracker-completed-code-track"><col class="tracker-completed-project-track">${TRACKER_COMPLETED_RESULT_COLUMNS.map(() => '<col class="tracker-completed-procedure-track">').join('')}</colgroup><thead><tr><th scope="col" class="tracker-completed-code-column">Mã<br>dự án</th><th scope="col" class="tracker-completed-project-column">Dự án</th>${TRACKER_COMPLETED_RESULT_COLUMNS.map(column => `<th scope="col" class="tracker-completed-procedure-column"><strong title="${escapeHtml(column.title)}">${escapeHtml(column.title)}</strong></th>`).join('')}</tr></thead><tbody>${visibleProjects.length ? visibleProjects.map(project => `<tr><th scope="row" class="tracker-completed-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</th><td class="tracker-completed-project-cell"><button type="button" class="tracker-completed-project-name-btn" onclick="openCompletedProjectDetailDrawer(${getInlineJavaScriptLiteral(project.id)})" title="Xem đầy đủ thông tin dự án"><strong>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</strong></button><small>${escapeHtml(getProjectOwner(project) || 'Chưa cập nhật Chủ đầu tư')}</small></td>${TRACKER_COMPLETED_RESULT_COLUMNS.map(column => `<td class="tracker-completed-procedure-cell" data-label="${escapeHtml(column.title)}" title="${escapeHtml(column.title)}">${renderTrackerCompletedResultCell(project, column)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="13"><div class="tracker-completed-empty"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><strong>${escapeHtml(emptyTitle)}</strong><span>${escapeHtml(emptyHint)}</span></div></td></tr>`}</tbody></table>`;
+    host.innerHTML = `<table class="tracker-chart-progress-table tracker-completed-result-matrix"><colgroup class="tracker-completed-column-layout"><col class="tracker-completed-code-track"><col class="tracker-completed-project-track">${TRACKER_COMPLETED_RESULT_COLUMNS.map(() => '<col class="tracker-completed-procedure-track">').join('')}</colgroup><thead><tr><th scope="col" class="tracker-completed-code-column">Mã<br>dự án</th><th scope="col" class="tracker-completed-project-column">Dự án</th>${TRACKER_COMPLETED_RESULT_COLUMNS.map(column => `<th scope="col" class="tracker-completed-procedure-column"><strong title="${escapeHtml(column.title)}">${escapeHtml(column.title)}</strong></th>`).join('')}</tr></thead><tbody>${visibleProjects.length ? visibleProjects.map(project => `<tr class="tracker-completed-project-row is-collapsed" data-project-id="${escapeHtml(project.id)}"><th scope="row" class="tracker-completed-code-cell">${escapeHtml(project.code || `DA-${String(project.id).padStart(4, '0')}`)}</th><td class="tracker-completed-project-cell"><div class="tracker-completed-project-header-content"><div class="tracker-completed-project-main-info"><button type="button" class="tracker-completed-project-name-btn" onclick="openCompletedProjectDetailDrawer(${getInlineJavaScriptLiteral(project.id)})" title="Xem đầy đủ thông tin dự án"><strong>${escapeHtml(project.name || 'Dự án chưa đặt tên')}</strong></button><small>${escapeHtml(getProjectOwner(project) || 'Chưa cập nhật Chủ đầu tư')}</small></div><button type="button" class="tracker-completed-card-toggle" onclick="toggleTrackerCompletedCard(this, event)" aria-label="Mở rộng hoặc thu gọn chi tiết dự án" aria-expanded="false" title="Mở rộng chi tiết"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button></div></td>${TRACKER_COMPLETED_RESULT_COLUMNS.map(column => `<td class="tracker-completed-procedure-cell" data-label="${escapeHtml(column.title)}" title="${escapeHtml(column.title)}">${renderTrackerCompletedResultCell(project, column)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="13"><div class="tracker-completed-empty"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><strong>${escapeHtml(emptyTitle)}</strong><span>${escapeHtml(emptyHint)}</span></div></td></tr>`}</tbody></table>`;
 }
+
+function toggleTrackerCompletedCard(button, event) {
+    if (event) {
+        event.stopPropagation();
+        event.preventDefault();
+    }
+    const row = button?.closest('tr');
+    if (!row) return;
+    const isCollapsed = row.classList.toggle('is-collapsed');
+    const expanded = !isCollapsed;
+    button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    button.setAttribute('title', expanded ? 'Thu gọn chi tiết' : 'Mở rộng chi tiết');
+    button.setAttribute('aria-label', expanded ? 'Thu gọn chi tiết dự án' : 'Mở rộng chi tiết dự án');
+}
+window.toggleTrackerCompletedCard = toggleTrackerCompletedCard;
 
 const completedProjectDetailDrawerState = {
     returnFocus: null
@@ -5793,12 +5808,12 @@ function renderCompletedProjectDetailContent(project) {
             </div>
             <div class="tracker-completed-detail-actions">
                 <div class="tracker-completed-detail-actions__left">
-                    ${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn btn-outline" onclick="closeCompletedProjectDetailDrawer(); updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, false)"><i class="fa-solid fa-box-open" aria-hidden="true"></i> Khôi phục dự án</button>` : ''}
-                    ${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn btn-outline tracker-danger-outline" onclick="closeCompletedProjectDetailDrawer(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-solid fa-trash" aria-hidden="true"></i> Xóa dự án</button>` : ''}
+                    ${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn btn-outline" onclick="closeCompletedProjectDetailDrawer(); updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, false)" title="Khôi phục dự án"><i class="fa-solid fa-box-open" aria-hidden="true"></i> <span>Khôi phục dự án</span></button>` : ''}
+                    ${canDeleteTrackedProject(project.id) ? `<button type="button" class="btn btn-outline tracker-danger-outline" onclick="closeCompletedProjectDetailDrawer(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})" title="Xóa dự án"><i class="fa-solid fa-trash" aria-hidden="true"></i> <span>Xóa dự án</span></button>` : ''}
                 </div>
                 <div class="tracker-completed-detail-actions__right">
-                    <button type="button" class="btn btn-outline" onclick="closeCompletedProjectDetailDrawer()">Hủy</button>
-                    ${canEditProjectInfo(project.id) ? `<button type="submit" class="tracker-primary-btn project-edit-submit" style="margin-top: 0;"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu thay đổi</button>` : ''}
+                    <button type="button" class="btn btn-outline" onclick="closeCompletedProjectDetailDrawer()" title="Hủy"><span>Hủy</span></button>
+                    ${canEditProjectInfo(project.id) ? `<button type="submit" class="tracker-primary-btn project-edit-submit" style="margin-top: 0;" title="Lưu thay đổi"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> <span>Lưu thay đổi</span></button>` : ''}
                 </div>
             </div>
         </form>
