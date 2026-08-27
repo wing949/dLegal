@@ -589,7 +589,7 @@ async function run() {
         'loadProjectResultDocuments', 'loadProjectWorkItemActivityEvents',
         'getWorkItemFileUrl', 'listAssignableMembers', 'subscribeOrganizations',
         'saveOrganization', 'archiveOrganization', 'deleteProjectWithHistory',
-        'listDeletedProjects', 'saveWorkItemSchedulePlan',
+        'listDeletedProjects', 'permanentlyDeleteProjects', 'saveWorkItemSchedulePlan',
         'loadProjectWorkItemSchedule', 'subscribeProjectWorkItemSchedule',
         'getDefaultScheduleTemplate', 'saveDefaultScheduleTemplate', 'acceptProjectScheduleProposal'
     ]) {
@@ -1062,6 +1062,9 @@ async function run() {
             if (action === 'listDeletedProjects') {
                 return { projects: [], nextCursor: null };
             }
+            if (action === 'permanentlyDeleteProjects') {
+                return { ok: true, projectIds: data.projectIds, deletedProjects: data.projectIds.length };
+            }
             if (action === 'saveWorkItemDocument') {
                 return { ok: true, workItemId: data.workItemId, stateRevision: 2 };
             }
@@ -1114,6 +1117,11 @@ async function run() {
     assert.deepEqual(await owner.store.listDeletedProjects({ pageSize: 25 }), {
         projects: [], nextCursor: null
     });
+    assert.deepEqual(await owner.store.permanentlyDeleteProjects({
+        projectIds: ['deleted-1', 'deleted-2'], confirmation: 'XÓA VĨNH VIỄN'
+    }), {
+        ok: true, projectIds: ['deleted-1', 'deleted-2'], deletedProjects: 2
+    });
     assert.equal((await owner.store.saveWorkItemDocument({
         workItemId: 'work-1', document: { id: 'doc-1' }, expectedStateRevision: 1
     })).stateRevision, 2);
@@ -1135,6 +1143,7 @@ async function run() {
         'archiveOrganization',
         'getWorkItemDownloadUrl',
         'listDeletedProjects',
+        'permanentlyDeleteProjects',
         'saveWorkItemDocument',
         'addProjectAcceptanceResultIteration',
         'removeProjectAcceptanceResultIteration'

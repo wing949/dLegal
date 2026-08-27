@@ -1,13 +1,32 @@
 "use strict";
 
+const crypto = require("node:crypto");
 const { fail } = require("./errors");
 const { PERMISSIONS, assertPermission } = require("./permissions");
 
 const APP_STATE_PATH = "dlegal/app_state";
 const ACTIVE_PROJECTS_COLLECTION = "dlegal_active_projects";
 const DELETED_PROJECTS_COLLECTION = "dlegal_deleted_projects";
+const PERMANENT_DELETION_RECEIPTS_COLLECTION = "dlegal_project_deletion_receipts";
 const MAX_PROJECT_ID_LENGTH = 120;
 const MAX_PAGE_SIZE = 100;
+const MAX_PERMANENT_DELETE_PROJECTS = 25;
+const PERMANENT_DELETE_CONFIRMATION = "XÓA VĨNH VIỄN";
+const PROJECT_DATA_COLLECTIONS = Object.freeze([
+  "dlegal_project_work_items",
+  "dlegal_project_schedules",
+  "dlegal_project_schedule_versions",
+  "dlegal_work_item_schedule_plans",
+  "dlegal_project_access",
+  "dlegal_notifications",
+  "dlegal_project_acceptance_results",
+  "dlegal_schedule_baselines",
+  "dlegal_schedule_plans",
+  "dlegal_bot_quality_logs",
+  "dlegal_file_integrity_findings",
+]);
+const AUDIT_COLLECTION = "dlegal_access_audit";
+const QUERY_CHUNK_SIZE = 30;
 
 function normalizeProjectId(value) {
   const projectId = String(value ?? "").trim().normalize("NFC");
@@ -29,6 +48,13 @@ function encodePathIdentity(value) {
 
 function tombstoneIdForProject(projectId) {
   return `deleted_${encodePathIdentity(normalizeProjectId(projectId))}`;
+}
+
+function projectReferenceHash(projectId) {
+  return crypto.createHash("sha256")
+    .update(normalizeProjectId(projectId), "utf8")
+    .digest("hex")
+    .slice(0, 24);
 }
 
 function projectMarkerIdForProject(projectId) {
@@ -109,7 +135,7 @@ function normalizedActor(actor, { manager = false } = {}) {
     fail("permission-denied", "Tài khoản không có quyền truy cập lịch sử dự án.");
   }
   if (manager && !["owner", "admin"].includes(role)) {
-    fail("permission-denied", "Chỉ Owner/Admin được xóa dự án.");
+    fail("permission-denied", "Chỉ Owner/Admin được quản lý dự án đã xóa.");
   }
   return { uid, role, displayName: displayName || "Người dùng nội bộ" };
 }
@@ -159,16 +185,25 @@ async function assertProjectIdAvailable({ db, projectId, transaction = null }) {
   const normalizedId = normalizeProjectId(projectId);
   const tombstoneRef = db.collection(DELETED_PROJECTS_COLLECTION)
     .doc(tombstoneIdForProject(normalizedId));
+  const receiptRef = permanentDeletionReceiptRef(db, normalizedId);
   const markerRef = activeProjectRef(db, normalizedId);
   const stateRef = db.doc(APP_STATE_PATH);
   const read = reference => transaction ? transaction.get(reference) : reference.get();
   const tombstoneSnapshot = await read(tombstoneRef);
+  const receiptSnapshot = await read(receiptRef);
   const markerSnapshot = await read(markerRef);
   const stateSnapshot = await read(stateRef);
   if (tombstoneSnapshot.exists) {
     fail(
       "failed-precondition",
       "Mã dự án đã thuộc một dự án bị xóa và không được phép tái sử dụng.",
+      { projectId: normalizedId },
+    );
+  }
+  if (receiptSnapshot.exists) {
+    fail(
+      "failed-precondition",
+      "Mã dự án đã được xóa vĩnh viễn và không được phép tái sử dụng.",
       { projectId: normalizedId },
     );
   }
@@ -332,7 +367,7 @@ async function listDeletedProjects({ db, actor, pageSize, cursor } = {}) {
     PERMISSIONS.PROJECT_HISTORY_VIEW,
     "Bạn không có quyền xem dự án đã xóa.",
   );
-  normalizedActor(actor);
+  normalizedActor(actor, { manager: true });
   const limit = normalizePageSize(pageSize);
   const afterRevision = decodeCursor(cursor);
   let query = db.collection(DELETED_PROJECTS_COLLECTION)
@@ -350,10 +385,249 @@ async function listDeletedProjects({ db, actor, pageSize, cursor } = {}) {
   };
 }
 
+function normalizePermanentDeleteProjectIds(value) {
+  if (!Array.isArray(value) || value.length < 1) {
+    fail("invalid-argument", "Hãy chọn ít nhất một dự án để xóa vĩnh viễn.");
+  }
+  const projectIds = [...new Set(value.map(normalizeProjectId))];
+  if (projectIds.length > MAX_PERMANENT_DELETE_PROJECTS) {
+    fail(
+      "invalid-argument",
+      `Chỉ được xóa tối đa ${MAX_PERMANENT_DELETE_PROJECTS} dự án mỗi lần.`,
+    );
+  }
+  return projectIds;
+}
+
+function chunks(values, size) {
+  const result = [];
+  for (let index = 0; index < values.length; index += size) {
+    result.push(values.slice(index, index + size));
+  }
+  return result;
+}
+
+async function queryProjectReferences(db, collectionName, projectIds, field = "projectId") {
+  const references = [];
+  for (const projectIdChunk of chunks(projectIds, QUERY_CHUNK_SIZE)) {
+    const snapshot = await db.collection(collectionName)
+      .where(field, "in", projectIdChunk)
+      .get();
+    references.push(...snapshot.docs.map(document => document.ref));
+  }
+  return references;
+}
+
+async function collectProjectDataReferences(db, projectIds) {
+  const referenceGroups = await Promise.all(PROJECT_DATA_COLLECTIONS.map(collectionName => (
+    queryProjectReferences(db, collectionName, projectIds)
+  )));
+  const auditReferences = await queryProjectReferences(
+    db,
+    AUDIT_COLLECTION,
+    projectIds.map(projectReferenceHash),
+    "metadata.projectRef",
+  );
+  const markerReferences = projectIds.map(projectId => activeProjectRef(db, projectId));
+  return [...new Map(
+    [...referenceGroups.flat(), ...auditReferences, ...markerReferences]
+      .map(reference => [String(reference.path || ""), reference]),
+  ).values()];
+}
+
+function permanentDeletionReceiptRef(db, projectId) {
+  return db.collection(PERMANENT_DELETION_RECEIPTS_COLLECTION)
+    .doc(tombstoneIdForProject(projectId));
+}
+
+function normalizeSavedDeletionPaths(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value
+    .map(path => String(path || "").trim())
+    .filter(path => path && !path.startsWith(`${DELETED_PROJECTS_COLLECTION}/`)))];
+}
+
+async function preparePermanentDeletionPlans({ db, projectIds, tombstoneRefs, snapshots, now }) {
+  const plans = await Promise.all(projectIds.map(async (projectId, index) => {
+    const savedPaths = normalizeSavedDeletionPaths(
+      snapshots[index].data()?.permanentDeletionPlan?.databaseRootPaths,
+    );
+    const references = await collectProjectDataReferences(db, [projectId]);
+    return {
+      projectId,
+      paths: [...new Set([
+        ...savedPaths,
+        ...references.map(reference => String(reference.path || "")),
+      ])],
+    };
+  }));
+  const batch = db.batch();
+  plans.forEach((plan, index) => batch.set(tombstoneRefs[index], {
+    permanentDeletionPlan: {
+      schemaVersion: 1,
+      databaseRootPaths: plan.paths,
+      preparedAt: now,
+    },
+  }, { merge: true }));
+  await batch.commit();
+  return plans;
+}
+
+function storageFileBelongsToProjects(file, projectIds) {
+  const name = String(file?.name || "");
+  const metadataProjectId = String(file?.metadata?.metadata?.projectId || "")
+    .trim()
+    .normalize("NFC");
+  if (metadataProjectId && projectIds.has(metadataProjectId)) return true;
+  for (const projectId of projectIds) {
+    if (name.startsWith(`private/projects/${projectId}/`)) return true;
+  }
+  return false;
+}
+
+async function collectProjectStorageFiles(bucket, projectIds) {
+  if (!bucket?.getFiles) fail("failed-precondition", "Firebase Storage chưa sẵn sàng.");
+  const [files] = await bucket.getFiles({ prefix: "private/projects/", autoPaginate: true });
+  const matches = [];
+  for (const file of files || []) {
+    if (storageFileBelongsToProjects(file, projectIds)) {
+      matches.push(file);
+      continue;
+    }
+    if (typeof file?.getMetadata !== "function") continue;
+    const [metadata] = await file.getMetadata();
+    if (storageFileBelongsToProjects({ name: file.name, metadata }, projectIds)) matches.push(file);
+  }
+  return matches;
+}
+
+async function recursivelyDeleteReferences(db, references) {
+  if (typeof db?.recursiveDelete !== "function") {
+    fail("failed-precondition", "Firestore chưa hỗ trợ xóa dữ liệu dự án theo cây.");
+  }
+  for (const reference of references) await db.recursiveDelete(reference);
+}
+
+async function permanentlyDeleteProjects({
+  db,
+  bucket,
+  projectIds: rawProjectIds,
+  actor,
+  confirmation,
+} = {}) {
+  if (!db?.doc || !db?.collection || !db?.batch) {
+    fail("failed-precondition", "Firestore chưa sẵn sàng.");
+  }
+  assertPermission(
+    actor,
+    PERMISSIONS.PROJECT_DELETE,
+    "Bạn không có quyền xóa vĩnh viễn dự án.",
+  );
+  normalizedActor(actor, { manager: true });
+  if (String(confirmation || "").trim().normalize("NFC") !== PERMANENT_DELETE_CONFIRMATION) {
+    fail("invalid-argument", "Nội dung xác nhận xóa vĩnh viễn không hợp lệ.");
+  }
+  const projectIds = normalizePermanentDeleteProjectIds(rawProjectIds);
+  const projectIdSet = new Set(projectIds);
+  const stateSnapshot = await db.doc(APP_STATE_PATH).get();
+  const state = validateStateSnapshot(stateSnapshot);
+  const activeIds = state.projects
+    .map(project => String(project?.id ?? "").trim().normalize("NFC"))
+    .filter(projectId => projectIdSet.has(projectId));
+  if (activeIds.length) {
+    fail(
+      "failed-precondition",
+      "Không thể xóa vĩnh viễn dự án đang hoạt động.",
+      { projectIds: activeIds },
+    );
+  }
+
+  const tombstoneRefs = projectIds.map(projectId => db.collection(DELETED_PROJECTS_COLLECTION)
+    .doc(tombstoneIdForProject(projectId)));
+  const receiptRefs = projectIds.map(projectId => permanentDeletionReceiptRef(db, projectId));
+  const [tombstoneSnapshots, receiptSnapshots] = await Promise.all([
+    Promise.all(tombstoneRefs.map(reference => reference.get())),
+    Promise.all(receiptRefs.map(reference => reference.get())),
+  ]);
+  const missingIds = projectIds.filter((projectId, index) => {
+    const snapshot = tombstoneSnapshots[index];
+    if (snapshot.exists) {
+      return String(snapshot.data()?.projectId || "").normalize("NFC") !== projectId;
+    }
+    const receipt = receiptSnapshots[index];
+    return !receipt.exists || receipt.data()?.projectRef !== projectReferenceHash(projectId);
+  });
+  if (missingIds.length) {
+    fail("not-found", "Một hoặc nhiều dự án không còn trong danh sách đã xóa.", {
+      projectIds: missingIds,
+    });
+  }
+
+  const pendingIndexes = projectIds
+    .map((_projectId, index) => index)
+    .filter(index => tombstoneSnapshots[index].exists);
+  if (!pendingIndexes.length) {
+    return {
+      ok: true,
+      projectIds,
+      deletedProjects: projectIds.length,
+      deletedDatabaseRoots: 0,
+      deletedStorageFiles: 0,
+      alreadyDeleted: true,
+    };
+  }
+
+  const pendingProjectIds = pendingIndexes.map(index => projectIds[index]);
+  const pendingTombstoneRefs = pendingIndexes.map(index => tombstoneRefs[index]);
+  const pendingTombstoneSnapshots = pendingIndexes.map(index => tombstoneSnapshots[index]);
+  const deletionPlans = await preparePermanentDeletionPlans({
+    db,
+    projectIds: pendingProjectIds,
+    tombstoneRefs: pendingTombstoneRefs,
+    snapshots: pendingTombstoneSnapshots,
+    now: new Date(),
+  });
+  const dataReferences = [...new Map(deletionPlans
+    .flatMap(plan => plan.paths)
+    .map(path => [path, db.doc(path)]))
+    .values()];
+
+  const storageFiles = await collectProjectStorageFiles(bucket, new Set(pendingProjectIds));
+  await recursivelyDeleteReferences(db, dataReferences);
+  for (const file of storageFiles) await file.delete({ ignoreNotFound: true });
+
+  const tombstoneBatch = db.batch();
+  pendingIndexes.forEach((projectIndex, pendingIndex) => {
+    const projectId = projectIds[projectIndex];
+    tombstoneBatch.set(receiptRefs[projectIndex], {
+      schemaVersion: 1,
+      projectRef: projectReferenceHash(projectId),
+      completedAt: new Date(),
+      deletedDatabaseRoots: deletionPlans[pendingIndex].paths.length,
+      deletedStorageFiles: storageFiles.filter(file => (
+        storageFileBelongsToProjects(file, new Set([projectId]))
+      )).length,
+    }, { merge: false });
+    tombstoneBatch.delete(tombstoneRefs[projectIndex]);
+  });
+  await tombstoneBatch.commit();
+  return {
+    ok: true,
+    projectIds,
+    deletedProjects: projectIds.length,
+    deletedDatabaseRoots: dataReferences.length,
+    deletedStorageFiles: storageFiles.length,
+  };
+}
+
 module.exports = {
   ACTIVE_PROJECTS_COLLECTION,
   APP_STATE_PATH,
   DELETED_PROJECTS_COLLECTION,
+  MAX_PERMANENT_DELETE_PROJECTS,
+  PERMANENT_DELETION_RECEIPTS_COLLECTION,
+  PERMANENT_DELETE_CONFIRMATION,
+  PROJECT_DATA_COLLECTIONS,
   activeProjectRef,
   assertProjectIdAvailable,
   assertProjectActive,
@@ -363,6 +637,7 @@ module.exports = {
   deleteProjectWithHistory,
   encodeCursor,
   listDeletedProjects,
+  permanentlyDeleteProjects,
   normalizeProjectId,
   isValidActiveProjectMarker,
   projectMarkerIdForProject,

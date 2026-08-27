@@ -1437,6 +1437,59 @@
         width: 100%;
     }
 
+    .deleted-projects-header,
+    .permanent-delete-projects-header {
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+    }
+
+    .deleted-projects-close {
+        width: var(--control-height-touch);
+        height: var(--control-height-touch);
+    }
+
+    .deleted-project-card {
+        grid-template-columns: 44px minmax(0, 1fr);
+        gap: 9px;
+    }
+
+    .deleted-project-selector {
+        width: 44px;
+        height: 44px;
+        grid-row: 1 / span 3;
+        justify-self: center;
+    }
+
+    .deleted-project-card > div {
+        grid-column: 2;
+    }
+
+    .deleted-projects-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .deleted-projects-selection-summary,
+    .deleted-projects-footer-actions {
+        justify-content: space-between;
+    }
+
+    .deleted-projects-footer button,
+    .permanent-delete-projects-actions .btn,
+    .permanent-delete-projects-body input {
+        min-height: var(--control-height-touch);
+    }
+
+    .permanent-delete-projects-dialog {
+        width: 100%;
+    }
+
+    .permanent-delete-projects-header,
+    .permanent-delete-projects-body,
+    .permanent-delete-projects-actions {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
     .tracker-table-search {
         grid-column: 1;
         width: 100%;

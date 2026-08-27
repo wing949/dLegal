@@ -712,6 +712,10 @@ function testContracts() {
     includes(workflowCss, '[data-theme="light"] .pwi-work-table tbody .pwi-work-row:hover', 'Bảng đầu việc phải có trạng thái hover đồng bộ Thư viện văn bản');
     includes(tracker, 'getProjectWorkItemDocumentClassification(', 'Submit phải chuẩn hóa hai trục Mục đích và Luân chuyển độc lập');
     includes(app, 'Dự án đã xóa', 'Thiếu giao diện tra cứu dự án đã xóa');
+    includes(app, 'id="deletedProjectsSelectAll"', 'Danh sách đã xóa phải cho phép chọn tất cả dự án đã tải');
+    includes(app, 'id="deletedProjectsPermanentDelete"', 'Danh sách đã xóa thiếu nút Xóa vĩnh viễn');
+    includes(app, 'id="permanentDeleteProjectsModal"', 'Thiếu hộp thoại xác nhận xóa vĩnh viễn');
+    includes(app, 'XÓA VĨNH VIỄN', 'Xác nhận phải nêu rõ thao tác không thể khôi phục');
     assert.equal(/onclick="[^"]*toggleChecklistItem\(/.test(tracker), false, 'Không được render checkbox hoàn thành legacy');
 
     includes(directory, 'Đối tác &amp; cơ quan', 'Thiếu tab danh bạ nội bộ');
@@ -816,6 +820,9 @@ function testContracts() {
     includes(sync, "DLegalAuthClient.call('saveOrganization', input)", 'Cloud Store phải ghi danh bạ qua RPC tin cậy');
     includes(sync, "DLegalAuthClient.call('archiveOrganization', input)", 'Cloud Store phải archive danh bạ qua RPC tin cậy');
     includes(sync, "DLegalAuthClient.call('listAssignableMembers', {", 'Cloud Store phải lấy từng trang người được giao việc');
+    includes(sync, "DLegalAuthClient.call('permanentlyDeleteProjects', input)", 'Xóa vĩnh viễn phải đi qua Auth RPC');
+    includes(tracker, 'MAX_PERMANENT_DELETE_SELECTION = 25', 'UI phải giới hạn số dự án xóa vĩnh viễn mỗi lần');
+    includes(tracker, 'Mỗi lần chỉ được chọn tối đa', 'UI phải thông báo rõ giới hạn chọn dự án');
     includes(sync, "DLegalAuthClient.call('saveProjects', {", 'Dữ liệu dự án phải ghi qua RPC tin cậy');
     includes(sync, "DLegalAuthClient.call('saveWorkItemDocument', { ...input, document })", 'Văn bản đầu việc phải ghi qua RPC tin cậy');
     includes(sync, "DLegalAuthClient.call('checkInWorkItem', {", 'Mọi check-in phải được backend xác minh và commit');
@@ -842,6 +849,8 @@ function testContracts() {
     includes(projectFilesBackend, 'referenced.has(storedFileIdentity(file))', 'Cleanup phải giữ tệp đã được hồ sơ bất biến tham chiếu');
     includes(workItemCheckinsBackend, 'workItemRequiresFinalResult(current) ? "awaiting_result" : "completed"', 'Backend phải giữ đầu việc cần kết quả ở trạng thái chờ');
     includes(tracker, 'purgeDeletedProjectsViewState();', 'Thu hồi quyền phải xóa lịch sử dự án khỏi state và DOM');
+    includes(tracker, 'async function confirmPermanentDeleteProjects()', 'UI thiếu luồng xác nhận và gọi xóa vĩnh viễn');
+    includes(tracker, "['owner', 'admin'].includes", 'UI xóa vĩnh viễn phải khóa theo vai trò Owner/Admin');
     includes(workItemDocumentsBackend, 'Tổ chức liên kết không tồn tại hoặc đã lưu trữ', 'Backend phải kiểm tra organization liên kết');
     includes(workItemDocumentsBackend, 'Văn bản được phản hồi không thuộc cùng đầu việc', 'Backend phải kiểm tra văn bản cùng đầu việc');
     includes(workItemDocumentsBackend, 'Revision liên kết không thuộc cùng đầu việc', 'Backend phải kiểm tra revision cùng đầu việc');
@@ -869,6 +878,7 @@ function testContracts() {
     includes(authRpc, '"archiveOrganization"', 'Auth RPC thiếu action archive danh bạ');
     includes(authRpc, '"saveProjects"', 'Auth RPC thiếu action lưu aggregate dự án');
     includes(authRpc, '"deleteProjectWithHistory"', 'Auth RPC thiếu action xóa có lịch sử');
+    includes(authRpc, '"permanentlyDeleteProjects"', 'Auth RPC thiếu action xóa vĩnh viễn');
     includes(authRpc, '"getWorkItemDownloadUrl"', 'Auth RPC thiếu action signed URL');
     includes(authRpc, '"finalizeWorkItemUpload"', 'Auth RPC thiếu action chốt upload an toàn');
     includes(authRpc, '"checkInWorkItem"', 'Auth RPC thiếu action check-in tin cậy');
@@ -5013,6 +5023,8 @@ function testDeletedProjectsPurgeBehavior() {
         deletedProjectsViewState.loading = true;
         deletedProjectsViewState.error = 'secret-error';
         deletedProjectsViewState.returnFocus = {};
+        deletedProjectsViewState.selectedIds.add('secret-project');
+        deletedProjectsViewState.deleting = true;
         purgeDeletedProjectsViewState();
     `, context);
 
@@ -5022,6 +5034,8 @@ function testDeletedProjectsPurgeBehavior() {
         loading: deletedProjectsViewState.loading,
         error: deletedProjectsViewState.error,
         returnFocus: deletedProjectsViewState.returnFocus,
+        selectedIds: [...deletedProjectsViewState.selectedIds],
+        deleting: deletedProjectsViewState.deleting,
         requestToken: deletedProjectsViewState.requestToken
     })`, context);
     assert.equal(Array.from(purged.projects).length, 0);
@@ -5029,6 +5043,8 @@ function testDeletedProjectsPurgeBehavior() {
     assert.equal(purged.loading, false);
     assert.equal(purged.error, '');
     assert.equal(purged.returnFocus, null);
+    assert.equal(Array.from(purged.selectedIds).length, 0);
+    assert.equal(purged.deleting, false);
     assert.equal(purged.requestToken > 0, true, 'Purge phải vô hiệu callback tải trang đang chạy');
     assert.equal(list.replaced, true, 'Purge phải xóa metadata khỏi DOM');
     assert.equal(state.textContent, '');

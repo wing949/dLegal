@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const maintenance = require("../api/_project-file-maintenance");
 const endpoint = require("../api/project-file-maintenance");
+const { tombstoneIdForProject } = require("../functions/src/deleted-projects");
 
 const {
   ORPHAN_MIN_AGE_MS,
@@ -12,6 +13,7 @@ const {
   mapLimit,
   parseAcceptanceResultStoragePath,
   parseWorkItemStoragePath,
+  writeFinding,
 } = maintenance.__test__;
 
 const NOW_MS = Date.parse("2026-07-22T12:00:00.000Z");
@@ -115,6 +117,15 @@ function createMemoryDb({ groupDocs = {}, documentData = {} } = {}) {
     queryCalls,
     values,
     doc: ref,
+    async runTransaction(worker) {
+      const pending = [];
+      const result = await worker({
+        get: reference => reference.get(),
+        set: (reference, value, options) => pending.push({ reference, value, options }),
+      });
+      for (const write of pending) await write.reference.set(write.value, write.options);
+      return result;
+    },
     collection(name) {
       return {
         doc(id) {
@@ -152,6 +163,28 @@ function createMemoryDb({ groupDocs = {}, documentData = {} } = {}) {
     },
   };
 }
+
+test("không ghi finding cho dự án đang hoặc đã xóa vĩnh viễn", async () => {
+  const projectId = "project-1";
+  const deletionId = tombstoneIdForProject(projectId);
+  for (const blockedPath of [
+    `dlegal_deleted_projects/${deletionId}`,
+    `dlegal_project_deletion_receipts/${deletionId}`,
+  ]) {
+    const db = createMemoryDb({ documentData: { [blockedPath]: { schemaVersion: 1 } } });
+    const written = await writeFinding(db, {
+      id: `finding-${blockedPath.split("/")[0]}`,
+      projectId,
+      kind: "descriptor_object_missing",
+      direction: "firestore_to_storage",
+    }, NOW_MS);
+    assert.equal(written, false);
+    assert.equal(
+      [...db.values.keys()].some(path => path.startsWith("dlegal_file_integrity_findings/")),
+      false,
+    );
+  }
+});
 
 function createResponse() {
   return {

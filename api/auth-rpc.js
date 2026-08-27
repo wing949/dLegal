@@ -70,6 +70,7 @@ const {
 const {
   deleteProjectWithHistory: deleteProjectWithHistoryRecord,
   listDeletedProjects: listDeletedProjectsRecord,
+  permanentlyDeleteProjects: permanentlyDeleteProjectsRecord,
 } = require("../functions/src/deleted-projects");
 const {
   ensureActiveProjectMarker: ensureActiveProjectMarkerRecord,
@@ -204,6 +205,7 @@ const ACTIONS = new Set([
   "saveProjectComment",
   "deleteProjectWithHistory",
   "listDeletedProjects",
+  "permanentlyDeleteProjects",
   "finalizeWorkItemUpload",
   "getWorkItemDownloadUrl",
   "saveWorkItemDocument",
@@ -258,6 +260,7 @@ const ADMIN_ACTIONS = new Set([
   "deleteProjectWithHistory",
   "archiveProject",
   "listDeletedProjects",
+  "permanentlyDeleteProjects",
   "saveWorkItemSchedulePlan",
   "updateMemberProfile",
   "updateMemberRole",
@@ -324,6 +327,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
   saveProjectComment: ["projectId", "stepId", "itemIndex", "comment", "iterationId"],
   deleteProjectWithHistory: ["projectId", "expectedRevision"],
   listDeletedProjects: ["pageSize", "cursor"],
+  permanentlyDeleteProjects: ["projectIds", "confirmation"],
   finalizeWorkItemUpload: [
     "workItemId", "recordType", "recordId", "fileId", "name", "contentType",
     "size", "generation", "md5Hash",
@@ -1002,6 +1006,8 @@ function createActionExecutor(overrides = {}) {
     deleteProjectWithHistory:
       overrides.deleteProjectWithHistory || deleteProjectWithHistoryRecord,
     listDeletedProjects: overrides.listDeletedProjects || listDeletedProjectsRecord,
+    permanentlyDeleteProjects:
+      overrides.permanentlyDeleteProjects || permanentlyDeleteProjectsRecord,
     createWorkItemDownloadUrl:
       overrides.createWorkItemDownloadUrl || createWorkItemDownloadUrl,
     finalizeWorkItemUpload:
@@ -2137,6 +2143,28 @@ function createActionExecutor(overrides = {}) {
         pageSize: data.pageSize,
         cursor: data.cursor,
       });
+    }
+
+    if (action === "permanentlyDeleteProjects") {
+      const actor = await manager(identity, dependencies, { recentAuth: true });
+      const result = await dependencies.permanentlyDeleteProjects({
+        db: dependencies.db,
+        bucket: dependencies.bucket,
+        actor,
+        projectIds: data.projectIds,
+        confirmation: data.confirmation,
+      });
+      await writeOperationalAudit(
+        dependencies,
+        actor,
+        "project.permanent_delete",
+        {
+          projectCount: result.deletedProjects,
+          deletedDatabaseRoots: result.deletedDatabaseRoots,
+          deletedStorageFiles: result.deletedStorageFiles,
+        },
+      );
+      return result;
     }
 
     if (action === "finalizeWorkItemUpload") {

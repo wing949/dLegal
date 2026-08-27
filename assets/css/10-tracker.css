@@ -5967,7 +5967,8 @@
 
         .deleted-project-card {
             display: grid;
-            grid-template-columns: minmax(210px, 1.35fr) minmax(180px, 1fr) minmax(180px, 0.9fr);
+            grid-template-columns: 24px minmax(210px, 1.35fr) minmax(180px, 1fr) minmax(180px, 0.9fr);
+            align-items: center;
             gap: 12px;
             padding: 13px 14px;
             border: 1px solid var(--panel-border);
@@ -5977,6 +5978,23 @@
 
         .deleted-project-card > div {
             min-width: 0;
+        }
+
+        .deleted-project-selector {
+            width: 24px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+        }
+
+        .deleted-project-selector input,
+        .deleted-projects-select-all input {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            accent-color: var(--accent-blue);
+            cursor: pointer;
         }
 
         .deleted-project-card strong,
@@ -6049,8 +6067,22 @@
             font-weight: var(--font-weight-bold);
         }
 
+        .deleted-projects-selection-summary,
+        .deleted-projects-footer-actions,
+        .deleted-projects-select-all {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .deleted-projects-select-all {
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
         .deleted-projects-footer button {
-            height: 34px;
+            height: var(--control-height-md);
+            box-sizing: border-box;
             display: inline-flex;
             align-items: center;
             gap: 7px;
@@ -6067,6 +6099,157 @@
         .deleted-projects-footer button:disabled {
             cursor: wait;
             opacity: 0.58;
+        }
+
+        .deleted-projects-footer .deleted-projects-permanent-delete {
+            border-color: color-mix(in srgb, var(--accent-red) 38%, var(--panel-border));
+            background: color-mix(in srgb, var(--accent-red) 8%, var(--card-bg));
+            color: var(--accent-red);
+        }
+
+        .deleted-projects-footer .deleted-projects-permanent-delete:hover:not(:disabled) {
+            border-color: var(--accent-red);
+            background: color-mix(in srgb, var(--accent-red) 13%, var(--card-bg));
+        }
+
+        .permanent-delete-projects-modal {
+            z-index: calc(var(--z-modal-elevated) + 1);
+        }
+
+        .permanent-delete-projects-dialog {
+            width: min(560px, 100%);
+            overflow: hidden;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-card);
+            background: var(--panel-bg);
+            color: var(--text-primary);
+            box-shadow: 0 28px 80px rgba(15, 23, 42, 0.34);
+        }
+
+        .permanent-delete-projects-header {
+            display: grid;
+            grid-template-columns: 44px minmax(0, 1fr) 34px;
+            align-items: start;
+            gap: 12px;
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .permanent-delete-projects-icon {
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border-radius: var(--radius-control);
+            background: color-mix(in srgb, var(--accent-red) 10%, transparent);
+            color: var(--accent-red);
+            font-size: var(--font-size-lg);
+        }
+
+        .permanent-delete-projects-header > div {
+            min-width: 0;
+        }
+
+        .permanent-delete-projects-header > div > span {
+            display: block;
+            margin-bottom: 3px;
+            color: var(--accent-red);
+            font-size: var(--font-size-label);
+            font-weight: var(--font-weight-bold);
+            letter-spacing: var(--tracking-label);
+            text-transform: uppercase;
+        }
+
+        .permanent-delete-projects-header h2 {
+            margin: 0;
+            font-size: var(--font-size-lg);
+            line-height: var(--line-height-tight);
+        }
+
+        .permanent-delete-projects-header p {
+            margin: 5px 0 0;
+            color: var(--text-secondary);
+            font-size: var(--font-size-sm);
+            line-height: var(--line-height-body);
+        }
+
+        .permanent-delete-projects-body {
+            display: grid;
+            gap: 12px;
+            padding: 16px 20px;
+        }
+
+        .permanent-delete-projects-summary {
+            display: grid;
+            gap: 4px;
+            padding: 10px 12px;
+            border: 1px solid color-mix(in srgb, var(--accent-red) 30%, var(--panel-border));
+            border-radius: var(--radius-control);
+            background: color-mix(in srgb, var(--accent-red) 7%, var(--card-bg));
+        }
+
+        .permanent-delete-projects-summary strong {
+            color: var(--accent-red);
+            font-size: var(--font-size-base);
+        }
+
+        .permanent-delete-projects-summary span,
+        .permanent-delete-projects-body label {
+            color: var(--text-secondary);
+            font-size: var(--font-size-sm);
+            line-height: var(--line-height-body);
+        }
+
+        .permanent-delete-projects-summary span {
+            overflow-wrap: anywhere;
+        }
+
+        .permanent-delete-projects-body label strong {
+            color: var(--text-primary);
+        }
+
+        .permanent-delete-projects-body input {
+            width: 100%;
+            height: var(--control-height-md);
+            box-sizing: border-box;
+            padding: 0 12px;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-control);
+            background: var(--card-bg);
+            color: var(--text-primary);
+            font: inherit;
+        }
+
+        .permanent-delete-projects-body input:focus,
+        .permanent-delete-projects-body input:focus-visible {
+            outline: 2px solid transparent;
+            outline-offset: 0;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
+        }
+
+        .permanent-delete-projects-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 12px 20px;
+            border-top: 1px solid var(--panel-border);
+        }
+
+        .permanent-delete-projects-actions .btn {
+            min-height: var(--control-height-md);
+            box-sizing: border-box;
+        }
+
+        .permanent-delete-projects-actions .permanent-delete-confirm-button {
+            border-color: var(--accent-red);
+            background: var(--accent-red);
+            color: #ffffff;
+        }
+
+        .permanent-delete-projects-actions .permanent-delete-confirm-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.56;
         }
 
         .project-edit-modal {

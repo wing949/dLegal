@@ -1000,6 +1000,17 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Dự án đang hoạt động vẫn phải đồng bộ aggregate đang chờ trước khi thêm hoặc xóa đợt. Cả hai handler chỉ áp dụng mutation khi server trả rõ `ok: true`; transaction đọc lại trạng thái thành viên, policy vai trò và quyền theo dự án hiện hành để chặn quyền vừa bị thu hồi.
 - Regression kiểm tra backend `xóa → tải lại → thêm lại`, cả hai handler không gọi lưu aggregate bị cấm của dự án lưu trữ, cùng contract Auth RPC/Firebase Sync. Cache-buster: `firebase-sync.js?v=20260826-09`, `tracker.js?v=20260826-11`.
 
+## 107. Owner/Admin xóa vĩnh viễn dự án đã xóa (27/08/2026)
+
+- Danh sách **Dự án đã xóa** chỉ mở cho Owner/Admin. Người dùng có thể chọn riêng, chọn hàng loạt và xóa tối đa 25 dự án mỗi lần; thao tác yêu cầu quyền `project.delete`, phiên đăng nhập gần đây và nhập đúng cụm **XÓA VĨNH VIỄN**.
+- Auth RPC `permanentlyDeleteProjects` kiểm tra lại dự án không còn trong aggregate hoạt động và vẫn có tombstone trước khi xóa. Mọi collection gắn `projectId` (kể cả `dlegal_file_integrity_findings`), document con của đầu việc/lịch, active marker, audit gắn projectRef và tệp Storage thuộc dự án được dọn.
+- Trước thao tác phá hủy, server lưu kế hoạch gồm các document gốc cần xóa vào tombstone. Sau khi hoàn tất, tombstone được đổi nguyên tử thành biên nhận chỉ chứa mã băm; vì vậy request mất kết nối có thể thử lại mà không bỏ sót subcollection hoặc báo sai “không tìm thấy”.
+- Tiến trình bảo trì tệp kiểm tra tombstone và biên nhận trong cùng transaction trước khi ghi finding; việc này khóa mọi cảnh báo phát sinh muộn trong lúc purge. Biên nhận cũng chặn tái sử dụng mã dự án đã xóa vĩnh viễn.
+- Xóa dùng `recursiveDelete` cho document gốc nên bao phủ cả `events`, `documents`, `revisions` và subcollection phát sinh về sau. Storage được đối chiếu cả đường dẫn `private/projects/<projectId>/` và custom metadata `projectId`; dữ liệu dự án đang hoạt động hoặc dự án không được chọn không bị thay đổi.
+- Sau thao tác chỉ ghi audit vận hành không chứa mã/tên dự án, gồm người thực hiện và tổng số bản ghi/tệp đã xóa. Client Firestore không được xóa trực tiếp; toàn bộ luồng đi qua Auth RPC.
+- UI dùng component/modal và token DLegal hiện có; Desktop control 38px, Mobile vùng chạm 44px, có trạng thái loading/error/empty, chọn tất cả, tải thêm và xác nhận không thể khôi phục.
+- Cache-buster: `10-tracker.css?v=20260827-01`, `firebase-sync.js?v=20260827-01`, `tracker.js?v=20260827-01`.
+
 
 
 
