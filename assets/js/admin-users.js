@@ -35,6 +35,7 @@
     let rolePoliciesLoaded = false;
     let memberListRequestToken = 0;
     let authorizationToken = 0;
+    let createMemberOperationToken = 0;
     let scheduleTemplate = null;
     let scheduleTemplateDraft = null;
     let scheduleTemplateLoaded = false;
@@ -289,9 +290,12 @@
 
     function closeDialog(dialog) {
         if (!dialog) return;
-        if (typeof dialog.close === 'function' && dialog.open) dialog.close();
-        else dialog.removeAttribute('open');
-        if (dialog === elements.createMemberDialog) resetCreateMemberReauthentication();
+        if (typeof dialog.close === 'function' && dialog.open) {
+            dialog.close();
+        } else {
+            dialog.removeAttribute('open');
+            if (dialog === elements.createMemberDialog) invalidateCreateMemberOperation();
+        }
     }
 
     function showToast(message, type = 'info') {
@@ -2073,6 +2077,7 @@
             return;
         }
 
+        const operationToken = ++createMemberOperationToken;
         setButtonBusy(elements.createMemberSubmit, true, 'Đang tạo…');
         try {
             if (reauthenticationRequired) {
@@ -2082,10 +2087,12 @@
                 } finally {
                     elements.createMemberReauthenticatePassword.value = '';
                 }
+                if (operationToken !== createMemberOperationToken) return;
                 resetCreateMemberReauthentication();
                 setButtonBusy(elements.createMemberSubmit, true, 'Đang tạo…');
             }
             const result = await client.call('createWorkspaceMember', payload);
+            if (operationToken !== createMemberOperationToken) return;
             closeDialog(elements.createMemberDialog);
             elements.createMemberForm.reset();
             populateRoleSelect(elements.createMemberRole, 'viewer');
@@ -2097,6 +2104,7 @@
             );
             await loadMembers();
         } catch (error) {
+            if (operationToken !== createMemberOperationToken) return;
             if (requiresRecentAuthentication(error)) {
                 elements.createMemberError.querySelector('span').textContent = t(
                     'admin.members.create.reauthRequired',
@@ -2111,7 +2119,9 @@
             }
             elements.createMemberError.hidden = false;
         } finally {
-            setButtonBusy(elements.createMemberSubmit, false);
+            if (operationToken === createMemberOperationToken) {
+                setButtonBusy(elements.createMemberSubmit, false);
+            }
         }
     }
 
@@ -2121,9 +2131,17 @@
         elements.createMemberReauthenticatePanel.hidden = true;
     }
 
+    function invalidateCreateMemberOperation() {
+        createMemberOperationToken += 1;
+        resetCreateMemberReauthentication();
+        setButtonBusy(elements.createMemberSubmit, false);
+    }
+
     function openCreateMemberDialog() {
+        createMemberOperationToken += 1;
         elements.createMemberForm.reset();
         resetCreateMemberReauthentication();
+        setButtonBusy(elements.createMemberSubmit, false);
         setCreateMemberPasswordVisibility(false);
         elements.createMemberError.hidden = true;
         populateRoleSelect(elements.createMemberRole, 'viewer');
@@ -2712,7 +2730,7 @@
         elements.openCreateMemberDialog.addEventListener('click', openCreateMemberDialog);
         elements.openImportDialog.addEventListener('click', resetImportDialog);
         elements.createMemberForm.addEventListener('submit', createMember);
-        elements.createMemberDialog.addEventListener('close', resetCreateMemberReauthentication);
+        elements.createMemberDialog.addEventListener('close', invalidateCreateMemberOperation);
         [elements.toggleCreateMemberPassword, elements.toggleCreateMemberPasswordConfirm]
             .filter(Boolean)
             .forEach(button => button.addEventListener('click', () => {

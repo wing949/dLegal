@@ -72,6 +72,7 @@ function makeHarness() {
   let reauthenticateCalls = 0;
   let reauthenticated = false;
   let reauthenticationError = null;
+  let reauthenticationRequest = null;
   const document = {
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, makeElement(id));
@@ -94,6 +95,7 @@ function makeHarness() {
       async reauthenticateWithPassword(password) {
         reauthenticateCalls += 1;
         assert.equal(password, "mat-khau-owner");
+        if (reauthenticationRequest) await reauthenticationRequest.promise;
         if (reauthenticationError) throw reauthenticationError;
         reauthenticated = true;
       },
@@ -140,6 +142,7 @@ function makeHarness() {
     listCalls,
     setImportResult(result) { importResult = result; },
     setReauthenticationError(error) { reauthenticationError = error; },
+    setReauthenticationRequest(request) { reauthenticationRequest = request; },
     getCreateMemberAttempts() { return createMemberAttempts; },
     getCreateMemberPayloads() { return createMemberPayloads; },
     getReauthenticateCalls() { return reauthenticateCalls; },
@@ -238,12 +241,26 @@ async function run() {
   assert.equal(harness.document.getElementById("createMemberReauthenticatePassword").disabled, true, "Đóng form phải vô hiệu hóa ô xác thực đang ẩn.");
 
   harness.setReauthenticationError(null);
+  const delayedReauthentication = deferred();
+  harness.setReauthenticationRequest(delayedReauthentication);
+  createReauthenticationPanel.hidden = false;
+  harness.document.getElementById("createMemberReauthenticatePassword").disabled = false;
+  harness.document.getElementById("createMemberReauthenticatePassword").value = "mat-khau-owner";
+  const cancelledSubmit = createMemberForm.listener("submit")({ preventDefault() {} });
+  await flush();
+  assert.equal(harness.getReauthenticateCalls(), 2, "Test hủy phải dừng đúng lúc Firebase đang xác thực.");
+  harness.document.getElementById("createMemberDialog").listener("close")();
+  delayedReauthentication.resolve();
+  await cancelledSubmit;
+  assert.equal(harness.getCreateMemberAttempts(), 1, "Đóng hoặc Escape trong lúc xác thực không được tạo người dùng ngầm.");
+
+  harness.setReauthenticationRequest(null);
   createReauthenticationPanel.hidden = false;
   harness.document.getElementById("createMemberReauthenticatePassword").disabled = false;
   harness.document.getElementById("createMemberReauthenticatePassword").value = "mat-khau-owner";
   const thirdSubmit = createMemberForm.listener("submit")({ preventDefault() {} });
   await flush();
-  assert.equal(harness.getReauthenticateCalls(), 2, "Người dùng phải có thể xác thực lại sau lần nhập sai.");
+  assert.equal(harness.getReauthenticateCalls(), 3, "Người dùng phải có thể xác thực lại sau lần nhập sai hoặc hủy.");
   assert.equal(harness.getCreateMemberAttempts(), 2, "Xác thực xong phải tự tiếp tục tạo người dùng.");
   assert.deepEqual(
     Object.keys(harness.getCreateMemberPayloads()[1]).sort(),
