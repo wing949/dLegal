@@ -4855,6 +4855,55 @@ function getSelectedDeletedProjects() {
     ));
 }
 
+function isPermanentDeleteRecentAuthError(error) {
+    const code = String(error?.code || '').toLowerCase();
+    const message = String(error?.details?.message || error?.message || '').toLocaleLowerCase('vi');
+    return (code === 'api/failed-precondition' || code === 'failed-precondition')
+        && (message.includes('xác thực lại') || message.includes('recent'));
+}
+
+async function reauthenticateAndRetryPermanentDelete() {
+    const passwordInput = document.getElementById('permanentDeletePasswordInput');
+    const reauthButton = document.getElementById('permanentDeleteReauthButton');
+    const errorElement = document.getElementById('permanentDeleteProjectsError');
+    const reauthPanel = document.getElementById('permanentDeleteReauthPanel');
+    const password = String(passwordInput?.value || '');
+    if (!password) {
+        if (errorElement) errorElement.textContent = 'Vui lòng nhập mật khẩu để xác thực lại.';
+        passwordInput?.focus();
+        return;
+    }
+    const client = window.DLegalAuthClient;
+    if (typeof client?.reauthenticateWithPassword !== 'function') {
+        if (errorElement) errorElement.textContent = 'Dịch vụ xác thực chưa sẵn sàng.';
+        return;
+    }
+    if (reauthButton) {
+        reauthButton.disabled = true;
+        reauthButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Đang xác thực…';
+    }
+    if (errorElement) errorElement.textContent = '';
+    try {
+        await client.reauthenticateWithPassword(password);
+        if (reauthPanel) reauthPanel.hidden = true;
+        if (passwordInput) passwordInput.value = '';
+        if (reauthButton) {
+            reauthButton.disabled = false;
+            reauthButton.innerHTML = 'Xác thực';
+        }
+        await confirmPermanentDeleteProjects();
+    } catch (error) {
+        if (reauthButton) {
+            reauthButton.disabled = false;
+            reauthButton.innerHTML = 'Xác thực';
+        }
+        if (errorElement) {
+            errorElement.textContent = error?.message || 'Mật khẩu không chính xác. Vui lòng thử lại.';
+        }
+        passwordInput?.focus();
+    }
+}
+
 function openPermanentDeleteProjectsConfirm() {
     if (!canPermanentlyDeleteProjects() || deletedProjectsViewState.deleting) return;
     const selectedProjects = getSelectedDeletedProjects();
@@ -4864,6 +4913,8 @@ function openPermanentDeleteProjectsConfirm() {
     const input = document.getElementById('permanentDeleteProjectsInput');
     const errorElement = document.getElementById('permanentDeleteProjectsError');
     const confirmButton = document.getElementById('permanentDeleteProjectsConfirmButton');
+    const reauthPanel = document.getElementById('permanentDeleteReauthPanel');
+    const passwordInput = document.getElementById('permanentDeletePasswordInput');
     if (!modal || !summary || !input || !errorElement || !confirmButton) return;
     deletedProjectsViewState.confirmReturnFocus = document.activeElement;
     summary.innerHTML = `
@@ -4874,6 +4925,9 @@ function openPermanentDeleteProjectsConfirm() {
     input.disabled = false;
     errorElement.textContent = '';
     confirmButton.disabled = true;
+    confirmButton.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa vĩnh viễn';
+    if (reauthPanel) reauthPanel.hidden = true;
+    if (passwordInput) passwordInput.value = '';
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');
     if (!modal.dataset.keyboardBound) {
@@ -4892,6 +4946,10 @@ function closePermanentDeleteProjectsConfirm({ restoreFocus = true } = {}) {
     if (!modal || modal.hidden) return;
     modal.hidden = true;
     modal.setAttribute('aria-hidden', 'true');
+    const reauthPanel = document.getElementById('permanentDeleteReauthPanel');
+    const passwordInput = document.getElementById('permanentDeletePasswordInput');
+    if (reauthPanel) reauthPanel.hidden = true;
+    if (passwordInput) passwordInput.value = '';
     if (restoreFocus && deletedProjectsViewState.confirmReturnFocus?.isConnected) {
         deletedProjectsViewState.confirmReturnFocus.focus({ preventScroll: true });
     }
@@ -4942,10 +5000,26 @@ async function confirmPermanentDeleteProjects() {
     } catch (error) {
         deletedProjectsViewState.deleting = false;
         input.disabled = false;
-        errorElement.textContent = error?.message || 'Không thể xóa vĩnh viễn dự án.';
+        confirmButton.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa vĩnh viễn';
+        if (isPermanentDeleteRecentAuthError(error)) {
+            const reauthPanel = document.getElementById('permanentDeleteReauthPanel');
+            if (reauthPanel) {
+                reauthPanel.hidden = false;
+                const passwordInput = document.getElementById('permanentDeletePasswordInput');
+                if (passwordInput) {
+                    passwordInput.value = '';
+                    window.setTimeout(() => passwordInput.focus({ preventScroll: true }), 50);
+                }
+            }
+            errorElement.textContent = 'Phiên xác thực cho thao tác quản trị đã hết hạn (trên 10 phút). Vui lòng nhập mật khẩu tài khoản để tiếp tục.';
+        } else {
+            errorElement.textContent = error?.message || 'Không thể xóa vĩnh viễn dự án.';
+        }
         handlePermanentDeleteConfirmationInput(input.value);
         renderDeletedProjectsModal();
-        input.focus({ preventScroll: true });
+        if (!isPermanentDeleteRecentAuthError(error)) {
+            input.focus({ preventScroll: true });
+        }
     }
 }
 

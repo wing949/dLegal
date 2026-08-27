@@ -76,6 +76,14 @@
                 <div class="permanent-delete-projects-summary"><strong>2 dự án sẽ bị xóa vĩnh viễn</strong><span>D2503 · D2414</span></div>
                 <label for="permanentDeleteProjectsInput">Nhập <strong>XÓA VĨNH VIỄN</strong> để xác nhận</label>
                 <input id="permanentDeleteProjectsInput" type="text" value="XÓA VĨNH VIỄN">
+                <div class="permanent-delete-reauth-panel" id="permanentDeleteReauthPanel" hidden>
+                    <label for="permanentDeletePasswordInput">Nhập mật khẩu tài khoản để xác thực lại phiên quản trị</label>
+                    <div class="permanent-delete-reauth-row">
+                        <input id="permanentDeletePasswordInput" type="password" maxlength="128"
+                            autocomplete="current-password" placeholder="Mật khẩu của bạn">
+                        <button class="btn btn-outline" id="permanentDeleteReauthButton" type="button">Xác thực</button>
+                    </div>
+                </div>
                 <div class="deleted-projects-state is-error" role="alert"></div>
             </div>
             <footer class="permanent-delete-projects-actions">

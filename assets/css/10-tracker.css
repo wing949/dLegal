@@ -6229,6 +6229,46 @@
             box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-blue) 15%, transparent);
         }
 
+        .permanent-delete-reauth-panel {
+            display: grid;
+            gap: 6px;
+            padding: 10px 12px;
+            border: 1px solid color-mix(in srgb, var(--accent-orange, #f59e0b) 35%, var(--panel-border));
+            border-radius: var(--radius-control);
+            background: color-mix(in srgb, var(--accent-orange, #f59e0b) 8%, var(--card-bg));
+        }
+
+        .permanent-delete-reauth-panel label {
+            color: var(--text-primary);
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-medium);
+        }
+
+        .permanent-delete-reauth-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .permanent-delete-reauth-row input {
+            height: var(--control-height-md);
+            box-sizing: border-box;
+            padding: 0 12px;
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-control);
+            background: var(--card-bg);
+            color: var(--text-primary);
+            font: inherit;
+        }
+
+        .permanent-delete-reauth-row .btn {
+            height: var(--control-height-md);
+            min-height: var(--control-height-md);
+            box-sizing: border-box;
+            white-space: nowrap;
+        }
+
         .permanent-delete-projects-actions {
             display: flex;
             justify-content: flex-end;
