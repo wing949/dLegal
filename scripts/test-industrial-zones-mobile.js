@@ -22,15 +22,15 @@ const mobileCss = read('assets/css/60-mobile.css');
 const adminCss = read('assets/css/auth-portal.css');
 
 assert(
-    /assets\/css\/10-tracker\.css\?v=202608(?:11-03|17-\d{2}|18-\d{2}|19-\d{2})/.test(appHtml),
+    /assets\/css\/10-tracker\.css\?v=202608(?:11-03|17-\d{2}|18-\d{2}|19-\d{2}|22-\d{2}|25-\d{2}|26-\d{2}|27-\d{2})/.test(appHtml),
     'Tracker stylesheet cache version must include the industrial-zone mobile styles.'
 );
 assert(
-    /assets\/css\/60-mobile\.css\?v=202608(?:11-03|17-\d{2}|18-\d{2})/.test(appHtml),
+    /assets\/css\/60-mobile\.css\?v=202608(?:11-03|17-\d{2}|18-\d{2}|25-\d{2}|27-\d{2})/.test(appHtml),
     'Mobile stylesheet cache version must include the industrial-zone touch target styles.'
 );
 assert(
-    /assets\/css\/auth-portal\.css\?v=202608(?:14-02|17-\d{2}|18-\d{2}|19-\d{2})/.test(adminHtml),
+    /assets\/css\/auth-portal\.css\?v=202608(?:14-02|17-\d{2}|18-\d{2}|19-\d{2}|25-\d{2}|26-\d{2}|27-\d{2})/.test(adminHtml),
     'Admin stylesheet cache version must include the industrial-zone action touch target styles.'
 );
 assert(

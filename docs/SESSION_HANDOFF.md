@@ -1064,3 +1064,19 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - Bổ sung unit test `testPermanentDeleteReauthenticationAndErrorReset` trong `scripts/test-project-overview-workflow.js` kiểm chứng đầy đủ luồng từ chối recentAuth → hiện panel mật khẩu → khôi phục nhãn nút → nhập sai/đúng mật khẩu → tự động kích hoạt xóa thành công.
   - Cập nhật styling chuẩn `dlegal-ui-consistency` trong `assets/css/10-tracker.css` và `assets/css/60-mobile.css` (chiều cao 38px, focus ring sắc nét, mobile touch 44px).
   - Cache-buster: `10-tracker.css?v=20260827-02`, `60-mobile.css?v=20260827-02`, `tracker.js?v=20260827-04`.
+## 111. Khắc phục lỗi Responsive & Chồng lấn Layout Mobile trên màn hình Dự án đã thực hiện (27/08/2026)
+
+- **Nguyên nhân gốc rễ lỗi chồng lấn layout (Overlapping Layout Bug)**:
+  - Trên giao diện Desktop, các ô bảng `.tracker-completed-result-matrix th, .tracker-completed-result-matrix td` được áp dụng thuộc tính CSS table `height: 1px` và con `.tracker-completed-result-cell` áp dụng `height: 100%` để tự động kéo giãn đầy đủ chiều cao hàng bảng ma trận.
+  - Khi thu nhỏ về kích thước Mobile (`max-width: 768px`), các phần tử được đổi sang `display: block`, nhưng các thuộc tính `height: 1px` và `height: 100%` chưa được ghi đè hoàn toàn (`height: auto`).
+  - Hệ quả là chiều cao của từng ô thủ tục bị cố định ở mức 1px, khiến toàn bộ 11 thủ tục bị xếp đè lên nhau trong một khoảng không gian hẹp ~50px, đè lên cả tên dự án và tiêu đề thẻ card.
+- **Giải pháp bố cục Card Responsive trên Mobile (`assets/css/60-mobile.css`)**:
+  - Ghi đè `height: auto; min-height: auto;` cho `.tracker-completed-result-matrix, tbody, tr, th, td` và `.tracker-completed-result-cell`.
+  - Thiết kế lại hàng dự án (`tbody tr`) thành dạng **Thẻ dự án (Card Item)** tách biệt:
+    - Phần Header thẻ card: Gom `th.tracker-completed-code-cell` (Mã dự án) và `td.tracker-completed-project-cell` (Tên dự án + Chủ đầu tư) trên nền xanh dịu (`color-mix(in srgb, var(--accent-blue) 6%, var(--panel-bg))`), phân cách với danh sách thủ tục bằng đường kẻ viền chuẩn `1px solid var(--panel-border)`.
+    - Phần danh sách thủ tục (`td.tracker-completed-procedure-cell`): Hiển thị tên thủ tục bên trên (`::before` có nhãn `attr(data-label)`, canh lề trái tự nhiên) và dòng kết quả/tài liệu + nút cập nhật kết quả (`+ / bút chì`) co giãn tự động theo nội dung.
+    - Hỗ trợ đa dạng trạng thái: Chưa có kết quả, 1 liên kết SharePoint, tệp tải về và nhiều đợt điều chỉnh (Gốc / Điều chỉnh 1..N) mà không bao giờ bị cắt xén hay tràn chiều ngang.
+- **Kiểm thử đa thiết bị & Tuân thủ UI Design System**:
+  - Đã kiểm tra trực quan tự động bằng Playwright trên các kích thước: iPhone 14 (390x844), Android Compact (360x780), Small Phone (320x568), Tablet (768x1024) và Desktop (1920x1080) $ightarrow$ 100% không tràn ngang (`hasHorizontalOverflow: false`), không chồng lấn (`isOverlapping: false`).
+  - Tuyệt đối tuân thủ `dlegal-ui-consistency`: Giao diện Desktop được giữ nguyên 100%, không thay đổi typography trong `60-mobile.css`, dùng đầy đủ token thiết kế (`--panel-bg`, `--panel-border`, `--accent-blue`, `--control-height-touch`).
+  - Cache-buster: `60-mobile.css?v=20260827-03`.
