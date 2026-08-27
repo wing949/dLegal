@@ -1055,9 +1055,10 @@ function testProjectReportBehavior() {
     Object.assign(project, {
         name: 'Dự án <script>alert("x")</script>',
         investor: 'Công ty kiểm thử',
+        address: 'Lô A15, Khu công nghệ cao Đà Nẵng, Phường Liên Chiểu, Thành phố Đà Nẵng',
         logoUrl: { url: 'https://assets.example.test/investor-logo.png' },
         province: 'Thành phố Đà Nẵng',
-        industrialPark: 'KCN Hòa Khánh',
+        industrialPark: 'KHU CÔNG NGHỆ CAO ĐÀ NẴNG',
         scaleDescription: '12 ha, 2 nhà xưởng',
         constructionLevel: 'cap-ii',
         startDates: { 1: '2026-07-01' },
@@ -1069,6 +1070,8 @@ function testProjectReportBehavior() {
     includes(reportHtml, '--font-ui:Inter,"Segoe UI",Arial,sans-serif', 'Báo cáo phải dùng cùng chuỗi font dự phòng với ứng dụng');
     includes(reportHtml, 'Báo cáo tiến độ pháp lý dự án', 'Báo cáo thiếu tiêu đề nghiệp vụ');
     includes(reportHtml, 'Project legal progress report', 'Báo cáo phải luôn có ngôn ngữ thứ hai bên cạnh tiếng Việt');
+    assert.equal(reportHtml.includes('KHU CÔNG NGHỆ CAO ĐÀ NẴNG, Thành phố Đà Nẵng'), false, 'Địa chỉ dự án không được lặp lại KCN và tỉnh thành khi địa chỉ đã có');
+    includes(reportHtml, '<strong>Lô A15, Khu công nghệ cao Đà Nẵng, Phường Liên Chiểu, Thành phố Đà Nẵng</strong>', 'Địa chỉ dự án phải hiển thị sạch sẽ không bị lặp');
     const chineseReportHtml = vm.runInContext(`(() => {
         window.DLegalI18n.setLocale('zh-CN');
         const report = buildProjectReportHtml(projects[0]);

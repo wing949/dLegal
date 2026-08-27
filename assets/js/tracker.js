@@ -11885,6 +11885,43 @@ function renderProjectReportStatus(value) {
     return escapeHtml(value);
 }
 
+function normalizeReportLocationName(str) {
+    return String(str || '')
+        .toLowerCase()
+        .replace(/^(khu công nghiệp|kcn|khu công nghệ cao|kcnc|tỉnh|thành phố|tp\.?)\s+/gi, '')
+        .trim();
+}
+
+function formatProjectReportAddress(project) {
+    if (!project) return '';
+    const rawAddress = String(project.address || '').trim();
+    const ip = String(project.industrialPark || '').trim();
+    const prov = String(project.province || (typeof getProjectProvince === 'function' ? getProjectProvince(project) : '') || '').trim();
+
+    if (!rawAddress) {
+        return [ip, prov].filter(Boolean).join(', ');
+    }
+
+    const normAddr = rawAddress.toLowerCase();
+    const parts = [rawAddress];
+
+    if (ip) {
+        const normIp = normalizeReportLocationName(ip);
+        if (normIp && !normAddr.includes(normIp) && !normAddr.includes(ip.toLowerCase())) {
+            parts.push(ip);
+        }
+    }
+
+    if (prov) {
+        const normProv = normalizeReportLocationName(prov);
+        if (normProv && !normAddr.includes(normProv) && !normAddr.includes(prov.toLowerCase())) {
+            parts.push(prov);
+        }
+    }
+
+    return parts.join(', ');
+}
+
 function formatProjectReportMonth(date) {
     return `${date.getMonth() + 1}/${date.getFullYear()}`;
 }
@@ -12122,7 +12159,7 @@ function buildProjectReportHtml(project) {
             `);
         });
     });
-    const projectLocationText = [project.address, project.industrialPark, getProjectProvince(project)].filter(Boolean).join(', ');
+    const projectLocationText = formatProjectReportAddress(project);
     const infoRows = [
         ['report.projectName', 'Tên dự án', project.name || renderProjectReportLabel('report.notUpdated', 'Chưa cập nhật'), Boolean(project.name)],
         ['report.investor', 'Chủ đầu tư', getProjectOwner(project), true],

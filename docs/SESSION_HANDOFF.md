@@ -11,7 +11,7 @@
     - Bảng 2 (Gantt chart tiến độ): Tên thủ tục hiển thị song ngữ (tiêu đề tiếng Việt + phụ đề tiếng Anh + khoảng ngày); header Tháng/Năm và tuần `W1..WN` rõ ràng.
     - Bảng 3 (Chi tiết đầu việc): Toàn bộ 54/60 đầu việc pháp lý hiển thị song ngữ với phụ đề tiếng Anh (`<strong class="report-bilingual-main">...</strong><small class="report-bilingual-sub">...</small>`), bước thủ tục song ngữ, người phụ trách song ngữ (`Chưa phân công / Unassigned`), trạng thái và thời hạn song ngữ.
   - **Loại bỏ Footer báo cáo**: Xóa bỏ hoàn toàn khối `.report-footer` (URL nguồn và dòng chữ `Báo cáo được tạo tự động...`), tạo phần kết trang sạch sẽ, chuyên nghiệp.
-  - **Khối thông tin dự án (Project Info Grid)**: Tinh gọn còn đúng 4 trường thông tin cốt lõi (Tên dự án, Chủ đầu tư, Địa chỉ dự án, Quy mô) trên 1 hàng 4 cột sắc nét; loại bỏ các trường thừa.
+  - **Khối thông tin dự án (Project Info Grid)**: Tinh gọn còn đúng 4 trường thông tin cốt lõi (Tên dự án, Chủ đầu tư, Địa chỉ dự án, Quy mô) trên 1 hàng 4 cột sắc nét; loại bỏ các trường thừa; triển khai hàm `formatProjectReportAddress` tự động chống lặp thông tin Khu công nghiệp / Tỉnh thành khi trường địa chỉ chi tiết đã bao gồm các thông tin này.
   - **Bảng Gantt tiến độ thủ tục**:
     - Cột STT: Thu gọn chiều rộng tối ưu (`30px`), hiển thị số thứ tự `1..8` căn giữa rõ ràng; header `STT / No.`.
     - Dải tiêu đề Tháng/Năm: Tăng chiều cao lên `56px` (`28px` cho tháng, `28px` cho tuần), định dạng tháng gọn gàng `Tháng/Năm` (ví dụ `11/2026`, `12/2026`...).
