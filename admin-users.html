@@ -452,11 +452,13 @@
                     <span class="admin-muted">Mặc định là Viewer; Owner hoặc Admin có thể đổi quyền sau.</span>
                 </div>
                 <div class="auth-field" id="createMemberReauthenticatePanel" hidden>
-                    <label class="auth-label" for="createMemberReauthenticatePassword">Mật khẩu hiện tại của bạn</label>
+                    <label class="auth-label" for="createMemberReauthenticatePassword"
+                        data-i18n="admin.members.create.reauthLabel">Mật khẩu hiện tại của bạn</label>
                     <input class="auth-input" id="createMemberReauthenticatePassword" type="password"
-                        autocomplete="current-password" maxlength="128" required
+                        autocomplete="current-password" maxlength="128" required disabled
+                        data-i18n-placeholder="admin.members.create.reauthPlaceholder"
                         placeholder="Nhập mật khẩu để xác thực lại">
-                    <span class="admin-muted">Hệ thống xác thực rồi tự tiếp tục thêm người dùng; mật khẩu này không được lưu.</span>
+                    <span class="admin-muted" data-i18n="admin.members.create.reauthHint">Hệ thống xác thực rồi tự tiếp tục thêm người dùng; mật khẩu này không được lưu.</span>
                 </div>
                 <div class="auth-alert" id="createMemberError" role="alert" hidden>
                     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span>
@@ -624,7 +626,7 @@
     <script src="/assets/js/i18n.js?v=20260819-01"></script>
     <script src="/assets/js/i18n-app-catalog.js?v=20260822-01"></script>
     <script src="/assets/js/i18n-governance-catalog.js?v=20260825-06"></script>
-    <script src="/assets/js/i18n-admin-catalog.js?v=20260826-02"></script>
+    <script src="/assets/js/i18n-admin-catalog.js?v=20260827-01"></script>
     <script src="/assets/js/schedule-engine.js?v=20260810-01"></script>
     <script src="/assets/js/schedule-template.js?v=20260810-01"></script>
     <script src="/assets/js/data/roadmap-steps.js?v=20260817-01"></script>

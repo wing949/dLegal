@@ -171,6 +171,8 @@ assert.match(admin, /id="createMemberPassword"/);
 assert.match(admin, /id="createMemberPasswordConfirm"/);
 assert.match(admin, /id="createMemberReauthenticatePanel"/, 'Thêm người dùng phải có vùng nhập mật khẩu hiện tại khi phiên quản trị hết hạn.');
 assert.match(admin, /id="createMemberReauthenticatePassword"[^>]+autocomplete="current-password"/, 'Ô xác thực lại khi thêm người dùng phải dùng mật khẩu hiện tại.');
+assert.match(admin, /id="createMemberReauthenticatePassword"[^>]+disabled/, 'Ô xác thực lại đang ẩn phải bị vô hiệu hóa để không chặn lần gửi form đầu tiên.');
+assert.match(admin, /for="createMemberReauthenticatePassword"[^>]+data-i18n="admin\.members\.create\.reauthLabel"/, 'Nhãn xác thực lại khi thêm người dùng phải hỗ trợ đa ngôn ngữ.');
 assert.match(admin, /Không gửi mật khẩu qua email/);
 assert.match(admin, /id="rolePermissionAdminTab"/);
 assert.match(admin, /class="admin-workspace-layout"/, 'Trang quản trị phải có bố cục menu trái và vùng nội dung riêng');
@@ -196,6 +198,7 @@ assert.match(admin, /data-i18n="admin\.schedule\.reauthLabel"/, 'Nhãn xác th�
 assert.match(admin, /data-i18n-placeholder="admin\.schedule\.reauthPasswordPlaceholder"/, 'Placeholder mật khẩu xác thực lại phải hỗ trợ đa ngôn ngữ.');
 assert.match(admin, /data-i18n="admin\.schedule\.reauthSubmit"/, 'Nút xác thực và lưu phải hỗ trợ đa ngôn ngữ.');
 assert.match(read('assets/js/i18n-admin-catalog.js'), /admin\.schedule\.reauthRequired/, 'Thông báo phiên xác thực quá hạn phải có catalog VI\/EN\/中文.');
+assert.match(read('assets/js/i18n-admin-catalog.js'), /admin\.members\.create\.reauthRequired/, 'Thông báo xác thực lại khi thêm người dùng phải có catalog VI\/EN\/中文.');
 assert.match(
     admin,
     /id="scheduleTemplateSaveError"[\s\S]*?id="scheduleTemplateEditor"/,

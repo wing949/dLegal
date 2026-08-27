@@ -1201,6 +1201,7 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 ## 116. Xác thực lại ngay trong form Thêm người dùng (27/08/2026)
 
 - Khi Auth RPC trả `failed-precondition` vì phiên quản trị quá 10 phút, form **Thêm người dùng** giữ nguyên email, họ tên, mật khẩu khởi tạo và vai trò đang nhập, đồng thời mở trường **Mật khẩu hiện tại của bạn** ngay phía trên thông báo lỗi.
-- Lần bấm **Thêm người dùng** tiếp theo gọi `reauthenticateWithPassword`, buộc làm mới ID token rồi tự tiếp tục đúng yêu cầu tạo người dùng. Người dùng không phải đăng xuất/đăng nhập lại; mật khẩu xác thực được xóa khỏi DOM ngay sau khi dùng và không được gửi trong payload tạo thành viên.
-- Vùng xác thực lại mặc định ẩn, chỉ hiện khi backend yêu cầu; đóng/mở lại form sẽ xóa trường mật khẩu và trở về trạng thái ban đầu. Regression runtime kiểm tra đầy đủ lần gọi lỗi → hiện trường → xác thực → tự gọi lại → tạo thành công.
-- Cache-buster: `admin-users-entry.mjs?v=20260827-01`, `admin-users.js?v=20260827-01`.
+- Lần bấm **Thêm người dùng** tiếp theo gọi `reauthenticateWithPassword`, buộc làm mới ID token rồi tự tiếp tục đúng yêu cầu tạo người dùng. Người dùng không phải đăng xuất/đăng nhập lại; mật khẩu xác thực được xóa khỏi DOM sau cả lần xác thực thành công lẫn thất bại và không được gửi trong payload tạo thành viên.
+- Vùng xác thực lại mặc định ẩn, chỉ hiện khi backend yêu cầu; đóng bằng nút Hủy, nút X hoặc phím Escape đều xóa mật khẩu hiện tại và trở về trạng thái ban đầu. Nhãn, gợi ý và thông báo của vùng xác thực dùng catalog Việt/Anh/Trung.
+- Regression runtime kiểm tra đầy đủ lần gọi lỗi → hiện trường mà vẫn giữ nguyên dữ liệu đang nhập → xác thực → tự gọi lại → tạo thành công; đồng thời kiểm tra sai mật khẩu, đóng form và payload không chứa mật khẩu hiện tại.
+- Cache-buster: `i18n-admin-catalog.js?v=20260827-01`, `admin-users-entry.mjs?v=20260827-01`, `admin-users.js?v=20260827-01`.
