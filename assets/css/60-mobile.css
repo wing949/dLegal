@@ -425,6 +425,8 @@
     .tracker-completed-result-matrix th,
     .tracker-completed-result-matrix td {
         display: block;
+        height: auto;
+        min-height: auto;
     }
 
     .tracker-completed-result-matrix colgroup,
@@ -433,7 +435,8 @@
     }
 
     .tracker-completed-result-matrix tbody {
-        display: grid;
+        display: flex;
+        flex-direction: column;
         gap: var(--space-3);
     }
 
@@ -442,6 +445,7 @@
         border: 1px solid var(--panel-border);
         border-radius: var(--radius-card);
         background: var(--panel-bg);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
 
     .tracker-completed-result-matrix th,
@@ -455,28 +459,116 @@
         width: 100%;
         max-width: none;
         border-right: 0;
+        box-sizing: border-box;
     }
 
     .tracker-completed-result-matrix .tracker-completed-code-cell {
-        padding-bottom: var(--space-1);
+        padding: 12px 14px 2px 14px;
         border-bottom: 0;
+        text-align: left;
         background: color-mix(in srgb, var(--accent-blue) 6%, var(--panel-bg));
+        white-space: nowrap;
     }
 
     .tracker-completed-result-matrix .tracker-completed-project-cell {
-        padding-top: var(--space-1);
+        padding: 2px 14px 12px 14px;
+        border-bottom: 1px solid var(--panel-border);
         background: color-mix(in srgb, var(--accent-blue) 6%, var(--panel-bg));
+    }
+
+    .tracker-completed-result-matrix .tracker-completed-project-name-btn > strong {
+        padding: 0 0 2px 0;
+        border-bottom: 0;
+    }
+
+    .tracker-completed-result-matrix .tracker-completed-project-cell > small {
+        margin-top: 3px;
+        display: block;
+    }
+
+    .tracker-completed-procedure-cell {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--panel-border);
+        background: var(--panel-bg);
+    }
+
+    .tracker-completed-result-matrix tbody tr .tracker-completed-procedure-cell:last-child {
+        border-bottom: 0;
     }
 
     .tracker-completed-procedure-cell::before {
         content: attr(data-label);
-        display: -webkit-box;
+        display: block;
         min-width: 0;
-        margin-bottom: var(--space-2);
-        overflow: hidden;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
+        margin-bottom: 6px;
+        overflow: visible;
+        white-space: normal;
+        text-align: left;
+    }
+
+    .tracker-completed-result-cell {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        height: auto;
+        min-height: auto;
+        box-sizing: border-box;
+    }
+
+    .tracker-completed-result-cell .project-result-empty-note {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .tracker-completed-iteration-entry {
+        flex: 1 1 calc((100% - var(--control-height-sm) - 24px) / 4);
+        min-width: calc((100% - var(--control-height-sm) - 24px) / 4);
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .tracker-completed-embed-label {
+        height: var(--control-height-sm);
+        min-height: var(--control-height-sm);
+        max-height: var(--control-height-sm);
+        justify-content: center;
+        padding: 0 6px;
         text-align: center;
+        box-sizing: border-box;
+    }
+
+    .tracker-completed-embed-label span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .tracker-completed-result-action {
+        flex: 0 0 auto;
+        width: var(--control-height-sm);
+        height: var(--control-height-sm);
+        min-width: var(--control-height-sm);
+        min-height: var(--control-height-sm);
+        max-height: var(--control-height-sm);
+        margin-top: 0;
+        margin-left: auto;
+        padding: 0;
+        border-radius: var(--radius-control);
+        background: color-mix(in srgb, var(--accent-blue) 8%, var(--panel-bg));
+        color: var(--accent-blue);
+        border: 1px solid color-mix(in srgb, var(--accent-blue) 25%, var(--panel-border));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+
+    .tracker-completed-row-actions .btn-icon {
+        min-width: var(--control-height-touch);
+        min-height: var(--control-height-touch);
     }
 
     .tracker-completed-result-matrix td[colspan="13"] {
@@ -487,12 +579,7 @@
     .tracker-completed-empty {
         position: static;
         width: 100%;
-    }
-
-    .tracker-completed-result-action,
-    .tracker-completed-row-actions .btn-icon {
-        min-width: var(--control-height-touch);
-        min-height: var(--control-height-touch);
+        padding: var(--space-6) var(--space-3);
     }
 
     .tracker-kpi-grid {
