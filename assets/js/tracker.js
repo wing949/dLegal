@@ -1319,9 +1319,10 @@ function canDeleteTrackedProject(projectId = '') {
 
 function canPermanentlyDeleteProjects() {
     const access = getProjectWorkflowAccessState();
-    return ['owner', 'admin'].includes(String(access.role || ''))
-        && access.canAdmin === true
-        && hasProjectWorkflowPermission('project.delete');
+    const role = String(access.role || '');
+    return role === 'owner' || (
+        role === 'admin' && hasProjectWorkflowPermission('project.delete')
+    );
 }
 
 function canManageProjectResults(projectId = '') {
@@ -13988,8 +13989,11 @@ async function downloadProjectWorkItemFile(button) {
 
 function syncDeletedProjectsAccessUI(access = getProjectWorkflowAccessState()) {
     const deletedProjectsButton = document.getElementById('trackerDeletedProjectsButton');
-    const canManageDeletedProjects = access.canAdmin === true
-        && ['owner', 'admin'].includes(String(access.role || ''));
+    const role = String(access.role || '');
+    const canManageDeletedProjects = role === 'owner' || (
+        role === 'admin' && Array.isArray(access.permissions)
+        && access.permissions.includes('project.delete')
+    );
     if (deletedProjectsButton) deletedProjectsButton.hidden = !canManageDeletedProjects;
     if (!canManageDeletedProjects) {
         closeDeletedProjectsModal();

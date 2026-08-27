@@ -722,6 +722,16 @@ function testContracts() {
         "window.addEventListener('dlegal:project-access'",
         'Giao diện dự án đã xóa phải tiếp tục theo dõi thay đổi quyền'
     );
+    includes(
+        tracker,
+        "role === 'owner' || (",
+        'Owner phải luôn truy cập được danh sách dự án đã xóa mà không phụ thuộc cờ canAdmin'
+    );
+    includes(
+        tracker,
+        "role === 'admin' && hasProjectWorkflowPermission('project.delete')",
+        'Admin chỉ được xóa vĩnh viễn khi có quyền project.delete'
+    );
     includes(app, 'id="deletedProjectsSelectAll"', 'Danh sách đã xóa phải cho phép chọn tất cả dự án đã tải');
     includes(app, 'id="deletedProjectsPermanentDelete"', 'Danh sách đã xóa thiếu nút Xóa vĩnh viễn');
     includes(app, 'id="permanentDeleteProjectsModal"', 'Thiếu hộp thoại xác nhận xóa vĩnh viễn');
@@ -860,7 +870,7 @@ function testContracts() {
     includes(workItemCheckinsBackend, 'workItemRequiresFinalResult(current) ? "awaiting_result" : "completed"', 'Backend phải giữ đầu việc cần kết quả ở trạng thái chờ');
     includes(tracker, 'purgeDeletedProjectsViewState();', 'Thu hồi quyền phải xóa lịch sử dự án khỏi state và DOM');
     includes(tracker, 'async function confirmPermanentDeleteProjects()', 'UI thiếu luồng xác nhận và gọi xóa vĩnh viễn');
-    includes(tracker, "['owner', 'admin'].includes", 'UI xóa vĩnh viễn phải khóa theo vai trò Owner/Admin');
+    includes(tracker, "role === 'owner' || (", 'UI xóa vĩnh viễn phải khóa theo vai trò Owner/Admin');
     includes(workItemDocumentsBackend, 'Tổ chức liên kết không tồn tại hoặc đã lưu trữ', 'Backend phải kiểm tra organization liên kết');
     includes(workItemDocumentsBackend, 'Văn bản được phản hồi không thuộc cùng đầu việc', 'Backend phải kiểm tra văn bản cùng đầu việc');
     includes(workItemDocumentsBackend, 'Revision liên kết không thuộc cùng đầu việc', 'Backend phải kiểm tra revision cùng đầu việc');
