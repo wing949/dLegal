@@ -4218,9 +4218,9 @@ function populateProvinceSelects() {
 }
 
 function getStatusText(status) {
-    if (status === 'overdue') return 'Quá hạn';
-    if (status === 'warning') return 'Sắp đến hạn';
-    return 'Đang thực hiện';
+    if (status === 'overdue') return trackerLifecycleText('tracker.table.overdue', 'Quá hạn');
+    if (status === 'warning') return trackerLifecycleText('tracker.table.dueSoon', 'Sắp đến hạn');
+    return trackerLifecycleText('tracker.table.inProgress', 'Đang thực hiện');
 }
 
 function getTrackerSearchTerm() {
@@ -6090,10 +6090,10 @@ function renderTracker() {
 
     if (!filteredProjects.length) {
         const emptyMessage = scopedProjects.length
-            ? 'Không có dự án phù hợp với bộ lọc hiện tại.'
+            ? trackerLifecycleText('tracker.table.emptyFiltered', 'Không có dự án phù hợp với bộ lọc hiện tại.')
             : trackerDashboardScope === 'completed'
                 ? trackerLifecycleText('project.lifecycle.empty', 'Chưa có dự án nào trong kho lưu trữ.')
-                : 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.';
+                : trackerLifecycleText('tracker.table.emptyDefault', 'Chưa có dự án nào. Hãy thêm dự án mới để bắt đầu theo dõi pháp lý.');
         tableBody.innerHTML = `
                     <tr>
                         <td colspan="11" class="tracker-empty-projects">${emptyMessage}</td>
@@ -6146,7 +6146,7 @@ function renderTracker() {
                             <td class="tracker-action-cell">
                                 <div class="tracker-row-actions">
                                     ${canDeleteTrackedProject(project.id) ? `<button type="button" class="tracker-archive-btn" title="${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')}" aria-label="${isProjectArchived(project) ? trackerLifecycleText('project.lifecycle.restore', 'Khôi phục dự án') : trackerLifecycleText('project.lifecycle.archive', 'Lưu trữ dự án')} ${escapeHtml(project.name)}" onclick="event.stopPropagation(); updateProjectArchive(${getInlineJavaScriptLiteral(project.id)}, ${isProjectArchived(project) ? 'false' : 'true'})"><i class="fa-solid ${isProjectArchived(project) ? 'fa-box-open' : 'fa-box-archive'}" aria-hidden="true"></i></button>` : ''}
-                                    ${canDeleteTrackedProject() ? `<button type="button" class="tracker-delete-btn" title="Xóa dự án" aria-label="Xóa dự án ${escapeHtml(project.name)}" onclick="event.stopPropagation(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>` : ''}
+                                    ${canDeleteTrackedProject() ? `<button type="button" class="tracker-delete-btn" title="${trackerLifecycleText('tracker.table.deleteProjectTitle', 'Xóa dự án')}" aria-label="${trackerLifecycleText('tracker.table.deleteProjectAria', 'Xóa dự án {name}', { name: project.name })}" onclick="event.stopPropagation(); openProjectActions(${getInlineJavaScriptLiteral(project.id)})"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>` : ''}
                                 </div>
                             </td>
                         </tr>
@@ -7277,7 +7277,7 @@ function renderTrackerStageProgressList() {
 
     holder.innerHTML = `
                 <div class="tracker-stage-project-select">
-                    <select id="trackerStageProjectSelect" onchange="changeStageProject(this.value)" aria-label="Chọn dự án để xem tình trạng pháp lý">
+                    <select id="trackerStageProjectSelect" onchange="changeStageProject(this.value)" aria-label="Chọn dự án để xem tình trạng pháp lý" data-i18n-aria-label="tracker.analytics.legalStatus">
                         ${optionsHtml}
                     </select>
                 </div>
@@ -7289,7 +7289,7 @@ function renderTrackerStageProgressList() {
                                 <strong>${stage.pct}%</strong>
                             </div>
                             <div class="tracker-stage-progress-track"><i style="width:${stage.pct}%" aria-hidden="true"></i></div>
-                            <small>${stage.done}/${stage.total} hồ sơ hoàn thành</small>
+                            <small>${stage.done}/${stage.total} ${trackerLifecycleText('tracker.analytics.recordsCompleted', 'hồ sơ hoàn thành')}</small>
                         </div>
                     `).join('')}
                 </div>
@@ -7362,28 +7362,28 @@ function renderTrackerRiskList() {
             type: 'red',
             icon: 'fa-circle-exclamation',
             title: projectWorkflowText('dashboard.overdueProjects', `${overdueProjects} dự án đang trễ hạn`, { count: overdueProjects }),
-            note: 'Cần rà soát hạn chốt và đầu việc bị kẹt',
+            note: projectWorkflowStaticText('Cần rà soát hạn chốt và đầu việc bị kẹt'),
             action: "filterProjects('overdue')"
         },
         {
             type: 'orange',
             icon: 'fa-user-clock',
             title: projectWorkflowText('dashboard.unassignedProjects', `${unassignedProjects} dự án chưa rõ phụ trách`, { count: unassignedProjects }),
-            note: 'Cần phân công nhân sự để tránh đứt luồng xử lý',
+            note: projectWorkflowStaticText('Cần phân công nhân sự để tránh đứt luồng xử lý'),
             action: "filterProjectBottleneck('unassigned')"
         },
         {
             type: 'orange',
             icon: 'fa-chart-line',
             title: projectWorkflowText('dashboard.lowProgressProjects', `${lowProgressProjects} dự án tiến độ dưới 25%`, { count: lowProgressProjects }),
-            note: 'Cần ưu tiên tháo gỡ các hồ sơ đầu tuyến',
+            note: projectWorkflowStaticText('Cần ưu tiên tháo gỡ các hồ sơ đầu tuyến'),
             action: "filterProjectBottleneck('low-progress')"
         },
         {
             type: 'red',
             icon: 'fa-hourglass-start',
             title: projectWorkflowText('dashboard.unstartedProjects', `${unstartedProjects} dự án chưa khởi động hồ sơ`, { count: unstartedProjects }),
-            note: 'Cần kiểm tra dữ liệu đầu vào và người phụ trách',
+            note: projectWorkflowStaticText('Cần kiểm tra dữ liệu đầu vào và người phụ trách'),
             action: "filterProjectBottleneck('unstarted')"
         }
     ];
@@ -7401,9 +7401,9 @@ function renderTrackerRiskList() {
 }
 
 function getStatusLabel(status) {
-    if (status === 'overdue') return 'Rủi ro cao';
-    if (status === 'warning') return 'Cần theo dõi';
-    return 'Ổn định';
+    if (status === 'overdue') return projectWorkflowStaticText('Rủi ro cao');
+    if (status === 'warning') return projectWorkflowStaticText('Cần theo dõi');
+    return projectWorkflowStaticText('Ổn định');
 }
 
 function getStatusBadgeClass(status) {
@@ -7432,8 +7432,18 @@ function renderProjectHealthCards() {
         const status = getTrackerProjectStatus(proj);
         const progress = getDerivedProjectWorkflowProjection(proj).progress;
         const days = getDaysToDeadline(proj);
-        const schedule = days == null ? 'Chưa đặt' : days < 0 ? `${Math.abs(days)} ngày trễ` : days === 0 ? 'Hôm nay' : `${days} ngày`;
-        const risk = status === 'overdue' ? 'Cao' : status === 'warning' ? 'Trung bình' : 'Thấp';
+        const schedule = days == null
+            ? trackerLifecycleText('common.notSet', 'Chưa đặt')
+            : days < 0
+                ? projectWorkflowText('schedule.late', `${Math.abs(days)} ngày trễ`, { days: Math.abs(days) })
+                : days === 0
+                    ? projectWorkflowText('schedule.dueToday', 'Hôm nay')
+                    : projectWorkflowText('schedule.daysRemaining', `${days} ngày`, { days });
+        const risk = status === 'overdue'
+            ? projectWorkflowStaticText('Cao')
+            : status === 'warning'
+                ? projectWorkflowStaticText('Trung bình')
+                : projectWorkflowStaticText('Thấp');
         const badge = getStatusLabel(status);
         return `
                     <article class="project-health-card ${status}" role="button" tabindex="0"
@@ -7442,14 +7452,14 @@ function renderProjectHealthCards() {
                         <div class="project-health-head">
                             <div>
                                 <div class="project-health-title">${escapeHtml(proj.name)}</div>
-                                <div class="project-health-id">Mã: ${escapeHtml(proj.code || `DA-${String(proj.id).padStart(4, '0')}`)}</div>
+                                <div class="project-health-id">${trackerLifecycleText('tracker.table.code', 'Mã')}: ${escapeHtml(proj.code || `DA-${String(proj.id).padStart(4, '0')}`)}</div>
                             </div>
                             <span class="status-badge ${getStatusBadgeClass(status)}">${badge}</span>
                         </div>
                         <div class="project-health-metrics">
-                            <div class="project-health-metric"><span>Tiến độ</span><strong>${progress}%</strong></div>
-                            <div class="project-health-metric"><span>Hạn bước</span><strong>${schedule}</strong></div>
-                            <div class="project-health-metric"><span>Rủi ro</span><strong>${risk}</strong></div>
+                            <div class="project-health-metric"><span>${trackerLifecycleText('tracker.table.progress', 'Tiến độ')}</span><strong>${progress}%</strong></div>
+                            <div class="project-health-metric"><span>${projectWorkflowStaticText('Hạn bước')}</span><strong>${schedule}</strong></div>
+                            <div class="project-health-metric"><span>${projectWorkflowStaticText('Rủi ro')}</span><strong>${risk}</strong></div>
                         </div>
                     </article>
                 `;
@@ -7478,7 +7488,10 @@ function renderPriorityActionCenter() {
         .sort((a, b) => (a.days ?? 999) - (b.days ?? 999))
         .slice(0, 6);
 
-    document.getElementById('prioritySummary').innerText = `${rows.length} đầu việc cần chú ý`;
+    const summaryEl = document.getElementById('prioritySummary');
+    if (summaryEl) {
+        summaryEl.innerText = trackerLifecycleText('tracker.priority.summaryCount', `${rows.length} đầu việc cần chú ý`, { count: rows.length });
+    }
 
     // Cập nhật header của table động theo góc nhìn
     const tableEl = document.querySelector('.priority-table');
@@ -7487,19 +7500,31 @@ function renderPriorityActionCenter() {
         if (thead) {
             thead.innerHTML = `
                         <tr>
-                            <th class="priority-col-status">Tình trạng</th>
-                            <th class="priority-col-project">Dự án</th>
-                            <th>Việc cần xử lý</th>
-                            <th class="priority-col-deadline">Hạn xử lý</th>
+                            <th class="priority-col-status" data-i18n="tracker.priority.colStatus">${trackerLifecycleText('tracker.priority.colStatus', 'Tình trạng')}</th>
+                            <th class="priority-col-project" data-i18n="tracker.priority.colProject">${trackerLifecycleText('tracker.priority.colProject', 'Dự án')}</th>
+                            <th data-i18n="tracker.priority.colWorkItem">${trackerLifecycleText('tracker.priority.colWorkItem', 'Việc cần xử lý')}</th>
+                            <th class="priority-col-deadline" data-i18n="tracker.priority.colDeadline">${trackerLifecycleText('tracker.priority.colDeadline', 'Hạn xử lý')}</th>
                         </tr>
                     `;
         }
     }
 
     body.innerHTML = rows.map(row => {
-        const urgency = row.status === 'overdue' ? 'Khẩn cấp' : row.status === 'warning' ? 'Cảnh báo' : 'Thông tin';
-        const sla = row.days == null ? 'Chưa đặt' : row.days < 0 ? `${Math.abs(row.days)} ngày trễ` : `${row.days} ngày`;
-        const taskText = row.activeStep ? `${row.activeStep.title}: ${row.firstTask?.task || 'Rà soát hồ sơ bước hiện tại'}` : 'Rà soát hồ sơ';
+        const urgency = row.status === 'overdue'
+            ? trackerLifecycleText('tracker.priority.urgent', 'Khẩn cấp')
+            : row.status === 'warning'
+                ? trackerLifecycleText('tracker.priority.warning', 'Cảnh báo')
+                : trackerLifecycleText('tracker.priority.info', 'Thông tin');
+        const sla = row.days == null
+            ? trackerLifecycleText('common.notSet', 'Chưa đặt')
+            : row.days < 0
+                ? projectWorkflowText('schedule.late', `${Math.abs(row.days)} ngày trễ`, { days: Math.abs(row.days) })
+                : row.days === 0
+                    ? projectWorkflowText('schedule.dueToday', 'Hôm nay')
+                    : projectWorkflowText('schedule.daysRemaining', `${row.days} ngày`, { days: row.days });
+        const taskText = row.activeStep
+            ? `${row.activeStep.title}: ${row.firstTask?.task || trackerLifecycleText('tracker.priority.stepTaskFallback', 'Rà soát hồ sơ bước hiện tại')}`
+            : trackerLifecycleText('tracker.priority.taskFallback', 'Rà soát hồ sơ');
         return `
                     <tr role="button" tabindex="0" onclick="selectProject(${row.proj.id})"
                         onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectProject(${row.proj.id}); }">

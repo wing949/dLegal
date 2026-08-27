@@ -1113,6 +1113,7 @@
         const holder = getElement('legalChatMessages');
         if (!holder) return;
         holder.innerHTML = `${chatMessages.map(renderMessage).join('')}${isSending ? renderTypingIndicator() : ''}`;
+        window.DLegalI18n?.translateDocument?.(holder);
         holder.scrollTop = holder.scrollHeight;
     }
 

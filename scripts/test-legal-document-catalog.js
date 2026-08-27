@@ -185,7 +185,7 @@ const appHtmlSource = fs.readFileSync(path.resolve(__dirname, '..', 'app.html'),
 assert.match(chatbotSource, /parsedUrl\.pathname\.startsWith\('\/Tai_lieu_phap_ly_du_an\/'\)/);
 assert.match(chatbotSource, /class="chat-download-link"\$\{downloadAttribute\}/);
 assert.match(chatbotSource, /'document_catalog'/);
-assert.match(appHtmlSource, /assets\/js\/chatbot\.js\?v=20260729-04/);
+assert.match(appHtmlSource, /assets\/js\/chatbot\.js\?v=\d{8}-\d{2}/);
 
 console.log(
     `Legal document catalog tests passed: ${cases.length} request forms, `

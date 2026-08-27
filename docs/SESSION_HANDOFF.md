@@ -1136,3 +1136,43 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - PR: [#272](https://github.com/wing949/dLegal/pull/272) đã merge vào `main` (`3f66d28`).
   - Vercel Deployment: `dpl_4Da8hC1Cb8Sfa9eMyD96CjswmE5F` (`https://legal.dacvn.top`).
   - Live test Production `https://legal.dacvn.top/app` (HTTP 200 OK, đã xác thực CSS/JS tải đúng phiên bản mới).
+
+## 115. Rà soát Đa ngôn ngữ (i18n) & Responsive Toàn hệ thống (Đợt 2, 3, 4: Dashboard đang thực hiện, Phân hệ Thư viện, Dữ liệu nội bộ, Chatbot, Lịch trình & Modal) (27/08/2026)
+
+- **Đồng bộ hóa 100% Đa ngôn ngữ (Tiếng Việt, English, 简体中文) trên toàn bộ hệ thống**:
+  - **Header & Thanh điều hướng chung (`app.html`)**:
+    - Chuyển ngữ toàn bộ tiêu đề trang (`app.headerTitle`, `app.headerSubtitle`), nút Home (`app.homeTitle`, `app.homeAria`), ô tìm kiếm toàn cục (`data-i18n-placeholder`, `data-i18n-aria-label`), chuông thông báo (`app.alertTitle`, `app.alertAria`), nút chuyển đổi tổng quan (`app.overviewToggleTitle`, `app.overviewToggleAria`), nút tài khoản (`app.accountTitle`), và nút giao diện sáng/tối (`app.themeToggleTitle`, `app.themeToggleAria`).
+    - Tab điều hướng chính (`nav.dashboard`, `nav.workflow`, `nav.library`, `nav.internal`) và sub-nav sidebar.
+  - **Phân hệ 1: Dashboard Dự án đang thực hiện (`#trackerPortfolioKpiSection`, `#projectsTable`, `#trackerPortfolioPrioritySection`)**:
+    - **6 Thẻ KPI Stats**: `Tổng số dự án` (`tracker.kpi.totalProjects`), `Dự án` (`tracker.kpi.projectUnit`), `Tổng thủ tục` (`tracker.kpi.totalProcedures`), `Thủ tục` (`tracker.kpi.procedureUnit`), `Đã hoàn thành` (`tracker.kpi.completed`), `Đang thực hiện` (`tracker.kpi.inProgress`), `Quá hạn` (`tracker.kpi.overdue`), `Sắp đến hạn (7 ngày)` (`tracker.kpi.dueSoon7`).
+    - **Các Panel Phân tích (Analytics Panels)**: `Tình trạng pháp lý dự án` (`tracker.analytics.legalStatus`), `Lịch sắp tới` (`tracker.analytics.upcomingSchedule`), `Điểm nghẽn dự án` (`tracker.analytics.bottlenecks`), `Xem tất cả` (`tracker.analytics.viewAll`), `hồ sơ hoàn thành` (`tracker.analytics.recordsCompleted`).
+    - **Bảng Dự án đang thực hiện (`#projectsTable`)**:
+      - Tiêu đề danh sách (`tracker.table.title`), nút `Dự án đã xóa` (`tracker.table.deletedProjects`), ô tìm kiếm bảng (`tracker.table.searchPlaceholder`, `tracker.table.searchAria`), bộ lọc trạng thái (`tracker.table.allStatuses`, `tracker.table.onTrack`, `tracker.table.dueSoon`, `tracker.table.overdue`), bộ lọc tỉnh/thành (`tracker.table.allProvinces`), bộ lọc cấp công trình (`tracker.table.allLevels`, `tracker.level.i` $\rightarrow$ `tracker.level.v`), nút xóa lọc (`tracker.table.clearFilters`).
+      - 11 Tiêu đề cột thead: `Mã`, `Dự án`, `Cấp công trình`, `Tổng thủ tục`, `Đã hoàn thành`, `Đang thực hiện`, `Quá hạn`, `Sắp đến hạn`, `Tiến độ chung`, `Trạng thái dự án`, `Thao tác`.
+      - Thông báo bảng trống (`tracker.table.emptyFiltered`, `tracker.table.emptyDefault`), nhãn trạng thái động (`getStatusText`), nút lưu trữ và nút xóa dự án.
+    - **Trung tâm việc ưu tiên (`#trackerPortfolioPrioritySection`)**:
+      - Tiêu đề (`tracker.priority.title`), tóm tắt đếm việc (`tracker.priority.summaryCount`), tiêu đề cột `Tình trạng`, `Dự án`, `Việc cần xử lý`, `Hạn xử lý`, `Căn cứ`.
+      - Nhãn mức độ khẩn (`Khẩn cấp`, `Cảnh báo`, `Thông tin`), tính toán SLA deadline (`Trễ X ngày`, `Hôm nay`, `Còn X ngày`), nội dung đầu việc fallback.
+    - **Thẻ Khởi tạo dự án (`#trackerCreatePanel`)**: Chuyển ngữ toàn bộ nhãn, placeholder, options tỉnh/thành, nhóm A/B/C, cấp I-V, nút tải logo & phối cảnh.
+    - **Hộp thoại Xóa & Xóa vĩnh viễn dự án (`#deletedProjectsModal`, `#permanentDeleteProjectsModal`)**: Chuyển ngữ đầy đủ từ tiêu đề, mô tả, tóm tắt lựa chọn, re-auth prompt, nút bấm đến từ khóa xác nhận.
+  - **Phân hệ 2: Quy trình đầu tư chuẩn (`#tabRoadmap`)**:
+    - Chuyển ngữ tiêu đề hero (`roadmap.hero.title`), mô tả hero (`roadmap.hero.description`), thanh điều hướng sidebar.
+  - **Phân hệ 3: Thư viện văn bản pháp lý (`#tabLibrary`)**:
+    - Chuyển ngữ tiêu đề, mô tả, nhãn phân trang (`library.pagination.*`), nút tải văn bản, thẻ card mobile và dropdown bộ lọc lĩnh vực / loại văn bản.
+  - **Phân hệ 4: Dữ liệu nội bộ (`#tabInternal`)**:
+    - Chuyển ngữ tiêu đề hero (`internal.hero.title`), thanh sub-tabs, bộ lọc thủ tục & phụ lục, nút thêm biểu mẫu.
+  - **Trợ lý AI Pháp lý & Chatbot (`chatbot.js`, `app-intelligence.js`)**:
+    - Tự động gọi `translateDocument()` sau khi render tin nhắn, chuyển ngữ tiến trình suy nghĩ (`Tiến trình suy nghĩ`), nguồn tham khảo (`Nguồn web`, `Thư viện nội bộ`), đánh giá hữu ích (`Hữu ích`, `Chưa đúng`) và trạng thái đang soạn câu trả lời (`Đang suy nghĩ…`).
+- **Kiểm thử Responsive & Đa thiết bị**:
+  - Đã chạy kiểm thử Playwright tự động trên 6 kích thước màn hình: Desktop (1920px, 1366px), Tablet (768px), Mobile (390px, 360px, 320px).
+  - 100% không xảy ra lỗi tràn ngang (`scrollWidth === viewportWidth`), vỡ layout, lệch kích thước form control hay đè chữ khi chuyển đổi giữa Tiếng Việt, English và 简体中文.
+- **Kiểm thử tự động & Xác thực UTF-8**:
+  - `npm run test:i18n`: PASS (Toàn bộ khóa catalog đồng bộ 100% trên `vi`, `en`, `zh-CN`).
+  - `npm run test:ui-design`: PASS (Tuân thủ typography, design tokens, không vi phạm CSS).
+  - `npm run test:ui-state`: PASS (State, deep linking và routing ổn định).
+  - `npm run test:roadmap-ui` & `npm run test:roadmap-localization`: PASS (504 chuỗi chuẩn).
+  - `node scripts/test-project-overview-workflow.js`: PASS.
+  - `npm run test:document-catalog`, `npm run test:app-intelligence`, `npm run test:chat-api`, `npm run test:internal-data`, `npm run test:auth-ui`: PASS 100%.
+  - Playwright browser test `scratch/test-active-dashboard-i18n-browser.js`: PASS 100% trên cả 3 locale và 6 viewports.
+  - Xác thực UTF-8: 100% file đều là UTF-8 hợp lệ, không chứa ký tự mojibake.
+  - Cache-buster: `i18n-app-catalog.js?v=20260827-03`, `tracker.js?v=20260827-08`, `chatbot.js?v=20260827-01`.
