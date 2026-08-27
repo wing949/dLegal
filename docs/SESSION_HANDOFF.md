@@ -1035,7 +1035,18 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - RPC xóa vẫn dùng `expectedRevision`, đọc trạng thái mới nhất trong transaction, tạo tombstone, loại đúng dự án khỏi aggregate và xóa marker hoạt động trong cùng transaction. Vì vậy dữ liệu thay đổi trên thiết bị khác vẫn bị chặn an toàn, còn dự án khác không bị ảnh hưởng.
 - Regression kiểm tra khi aggregate flush giả lập trả lỗi do dự án lưu trữ, luồng xóa vẫn không gọi flush và chỉ gọi đúng một lần mutation chuyên biệt. Cache-buster: `tracker.js?v=20260827-03`.
 
+## 109. Chuẩn hóa tên tệp Firebase Storage & Sublink URL Routing lên Production (27/08/2026)
 
-
-
+- **Chuẩn hóa 100% tên tệp lưu trữ trên Firebase Storage**:
+  - Dùng 100% dấu gạch dưới `_`, không dùng `-` hay khoảng trắng trong tên tệp vật lý.
+  - Dấu thời gian thu gọn trực quan `YYMMDD_HHmmss` (ví dụ `260827_093000`), tự động thêm hậu tố chống trùng đè cùng giây `_01`, `_02`.
+  - Bộ từ điển viết tắt kỹ thuật & pháp lý (`STANDARDIZED_FILE_ACRONYMS`): `kq`, `chk`, `doc`, `vb`, `bm`, `hsnl`, `logo`, `render`, `b1..b8`, `goc`, `dc1..dcN`, `TMB`, `GPXD`, `BCNCKT`, `DTM`, `PCCC`, `BV_TKCS`, `BV_QH_TMB_1_500`, `GD1`...
+  - Tên gốc tiếng Việt có dấu được bảo toàn 100% qua `customMetadata.originalName`.
+- **Hệ thống Sublink Clean URL Path-based Routing**:
+  - Hỗ trợ đường dẫn sạch: `/app/du-an/:projectId`, `/app/du-an/:projectId/buoc-:stepId`, `/app/du-an-da-thuc-hien`, `/app/cong-viec-cua-toi`, `/app/quy-trinh`, `/app/van-ban`, `/app/du-lieu`.
+  - Cập nhật `vercel.json` rewrite: `{"source": "/app/(.*)", "destination": "/app"}` tương thích cấu hình `cleanUrls: true` của Vercel.
+- **Triển khai Production**:
+  - PR: [#266](https://github.com/wing949/dLegal/pull/266) (Merge commit `fcdaa8f` & `6d99ad7`).
+  - Vercel Deployment: `dpl_5zMi8m3i93JocY4YHLTCoAvSWcbm` (`https://legal.dacvn.top`).
+  - Live test 12/12 URL endpoint trên Production đều trả về HTTP 200 OK. Cache-buster: `firebase-sync.js?v=20260827-01`, `tracker.js?v=20260827-03`.
 
