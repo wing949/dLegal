@@ -175,11 +175,67 @@
         display: none;
     }
 
-    .tracker-create-panel {
-        padding: 12px;
+    .tracker-create-panel,
+    .tracker-sidebar > .tracker-create-panel {
+        padding: 10px 12px;
         gap: 8px;
         grid-template-columns: minmax(0, 1fr);
         box-shadow: none;
+        border: 1px solid var(--panel-border);
+        border-radius: var(--radius-card);
+        background: var(--card-bg);
+        box-sizing: border-box;
+    }
+
+    .tracker-create-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        cursor: pointer;
+        user-select: none;
+        padding: 2px 0;
+    }
+
+    .tracker-create-panel-header h3 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .tracker-create-panel-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
+        border-radius: var(--radius-control);
+        border: 1px solid color-mix(in srgb, var(--accent-blue) 25%, var(--panel-border));
+        background: color-mix(in srgb, var(--accent-blue) 8%, var(--panel-bg));
+        color: var(--accent-blue);
+        cursor: pointer;
+        padding: 0;
+        box-sizing: border-box;
+        flex: 0 0 auto;
+    }
+
+    .tracker-create-panel-toggle i {
+        transition: transform var(--motion-fast) ease;
+    }
+
+    .tracker-create-panel:not(.is-collapsed) .tracker-create-panel-toggle i {
+        transform: rotate(180deg);
+    }
+
+    .tracker-create-panel.is-collapsed .tracker-create-fields,
+    .tracker-create-panel.is-collapsed > .tracker-primary-btn {
+        display: none;
     }
 
     .tracker-create-fields {
@@ -400,6 +456,18 @@
         display: flex;
         min-height: 100%;
         padding: var(--space-3);
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .tracker-completed-create-drawer .tracker-create-panel .tracker-create-fields {
+        display: grid;
+    }
+
+    .tracker-completed-create-drawer .tracker-create-panel .tracker-create-panel-header,
+    .tracker-completed-create-drawer .tracker-create-panel-toggle {
+        display: none;
     }
 
     .tracker-completed-create-drawer .tracker-filter-input,

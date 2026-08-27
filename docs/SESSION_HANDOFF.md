@@ -1098,3 +1098,17 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
   - PR: [#270](https://github.com/wing949/dLegal/pull/270) đã merge vào `main` (`14f6ddb`).
   - Vercel Deployment: `dpl_6FKbC46n1JJmvF7b9Y5ciJJdeJD2` (`https://legal.dacvn.top`).
   - Live test Production `https://legal.dacvn.top/app` (HTTP 200 OK, đã xác thực CSS/JS tải đúng phiên bản mới).
+
+## 113. Tối ưu giao diện Mobile: Thu gọn mặc định phần Khởi tạo dự án mới trên Tab Dự án đang thực hiện (27/08/2026)
+
+- **Thu gọn mặc định thẻ "Khởi tạo dự án mới" trên Mobile (`#trackerCreatePanel`)**:
+  - Mặc định trên Mobile: Thẻ "Khởi tạo dự án mới" hiển thị ở trạng thái **thu gọn** (`is-collapsed`), chỉ hiển thị thanh tiêu đề `[+] Khởi tạo dự án mới` kèm nút Toggle Chevron (`.tracker-create-panel-toggle`, $\vee$), ẩn toàn bộ các trường nhập liệu và nút `+ Thêm dự án` (`display: none;`). Chiều cao khối chỉ ~52px giúp người dùng nhìn thấy ngay thanh tab phạm vi (`Dự án đang thực hiện`, `Dự án đã thực hiện`), KPI stats và danh sách dự án mà không bị chiếm nửa màn hình.
+  - Bấm nút Chevron hoặc bấm trực tiếp vào thanh tiêu đề: Mở rộng (`is-expanded`), hiển thị đầy đủ các trường nhập liệu 2 cột và nút `+ Thêm dự án`. Nút Chevron xoay 180 độ thành ($\wedge$).
+  - Bấm lại: Thu gọn thẻ trở lại trạng thái compact.
+  - Xử lý Drawer "Thêm dự án đã thực hiện": Khi mở form tạo dự án bên trong drawer, form tự động gỡ `is-collapsed` để hiển thị đầy đủ các trường nhập liệu; khi đóng drawer hoàn trả về sidebar, form tự động khôi phục lại trạng thái `is-collapsed`.
+- **Bảo toàn 100% Giao diện Desktop & Tablet**:
+  - Trên Desktop / Tablet: Nút toggle được ẩn hoàn toàn (`display: none;`), form luôn hiển thị mở (`display: grid;`), giữ nguyên 100% bố cục sidebar gốc.
+- **Kiểm thử tự động & Xác thực UTF-8**:
+  - Đã chạy kiểm thử tự động toàn diện: `npm run test:ui-design` (PASS), `npm run test:ui-state` (PASS), `npm run test:roadmap-ui` (PASS), `node scripts/test-project-overview-workflow.js` (PASS), `npm run test:auth-ui` (PASS), `node scripts/test-project-create-assignment-contract.js` (PASS), `node scripts/test-tracker-collapsed-sidebar.js` (PASS).
+  - Kiểm tra trực quan và đo lường bằng Playwright trên iPhone (390px), Android (360px), Small Phone (320px) và Desktop (1920px).
+  - Cache-buster: `10-tracker.css?v=20260827-04`, `60-mobile.css?v=20260827-05`, `tracker.js?v=20260827-06`.

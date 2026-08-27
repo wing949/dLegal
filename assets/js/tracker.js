@@ -5555,6 +5555,23 @@ function toggleTrackerCompletedCard(button, event) {
 }
 window.toggleTrackerCompletedCard = toggleTrackerCompletedCard;
 
+function toggleTrackerCreatePanel(trigger, event) {
+    if (event) {
+        event.stopPropagation();
+    }
+    const panel = trigger?.closest('.tracker-create-panel') || document.getElementById('trackerCreatePanel');
+    if (!panel) return;
+    const isCollapsed = panel.classList.toggle('is-collapsed');
+    const expanded = !isCollapsed;
+    const toggleBtn = panel.querySelector('.tracker-create-panel-toggle');
+    if (toggleBtn) {
+        toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        toggleBtn.setAttribute('title', expanded ? 'Thu gọn khởi tạo dự án' : 'Mở rộng khởi tạo dự án');
+        toggleBtn.setAttribute('aria-label', expanded ? 'Thu gọn khởi tạo dự án' : 'Mở rộng khởi tạo dự án');
+    }
+}
+window.toggleTrackerCreatePanel = toggleTrackerCreatePanel;
+
 const completedProjectDetailDrawerState = {
     returnFocus: null
 };
@@ -5893,6 +5910,13 @@ function closeCompletedProjectCreateDrawer({ restoreFocus = true } = {}) {
         createPanel.hidden = isDetailActive || trackerDashboardScope === 'completed' || !(
             typeof canCreateProjectWorkspace === 'function' && canCreateProjectWorkspace()
         );
+        createPanel.classList.add('is-collapsed');
+        const toggleBtn = createPanel.querySelector('.tracker-create-panel-toggle');
+        if (toggleBtn) {
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            toggleBtn.setAttribute('title', 'Mở rộng khởi tạo dự án');
+            toggleBtn.setAttribute('aria-label', 'Mở rộng khởi tạo dự án');
+        }
     }
     if (drawer) {
         drawer.dataset.state = 'closed';
@@ -5928,6 +5952,7 @@ function openCompletedProjectCreateDrawer() {
     const createButtonLabel = document.querySelector('#trackerCreateProjectButton span');
     if (createTitle) createTitle.textContent = trackerLifecycleText('project.completed.createTitle', 'Thêm dự án đã thực hiện');
     if (createButtonLabel) createButtonLabel.textContent = trackerLifecycleText('project.completed.createAction', 'Thêm vào dự án đã thực hiện');
+    createPanel.classList.remove('is-collapsed');
     createPanel.hidden = false;
     drawer.hidden = false;
     drawer.dataset.state = 'open';
