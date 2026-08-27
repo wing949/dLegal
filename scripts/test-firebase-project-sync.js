@@ -1182,7 +1182,7 @@ async function run() {
     });
     assert.match(
         owner.getStorageWrites()[1].storagePath,
-        /^private\/projects\/D2503_FRT2\/renderings\/rendering_D2503_FRT2_\d+\.jpg$/,
+        /^private\/projects\/D2503_FRT2\/renderings\/render_D2503_FRT2_\d{6}_\d{6}(_\d{2})?\.jpg$/,
         'Ảnh phối cảnh phải dùng thư mục và tên tệp Code_ShortName'
     );
     assert.equal(uploadedRendering.storagePath, owner.getStorageWrites()[1].storagePath);
@@ -1197,7 +1197,7 @@ async function run() {
     assert.equal(owner.getStorageWrites().length, 3, 'Logo phải được tải thành một tệp riêng của dự án');
     assert.match(
         owner.getStorageWrites()[2].storagePath,
-        /^private\/projects\/D2503_FRT2\/identity\/logo_D2503_FRT2_\d+\.png$/,
+        /^private\/projects\/D2503_FRT2\/identity\/logo_D2503_FRT2_\d{6}_\d{6}(_\d{2})?\.png$/,
         'Logo phải dùng thư mục Code_ShortName và nằm trong identity/'
     );
     assert.equal(uploadedLogo.storagePath, owner.getStorageWrites()[2].storagePath);
@@ -1217,7 +1217,7 @@ async function run() {
     });
     assert.match(
         owner.getStorageWrites()[3].storagePath,
-        /^private\/projects\/Dự án KCN 1\/renderings\/rendering_\d+-[a-z0-9]{4}-phoi-canh-tong-the\.jpg$/,
+        /^private\/projects\/Dự án KCN 1\/renderings\/render_Du_an_KCN_1_\d{6}_\d{6}(_\d{2})?\.jpg$/,
         'Thiếu Code/ShortName phải rơi về projectId và tên tệp an toàn cho ảnh phối cảnh'
     );
     await owner.store.uploadProjectLogo(unicodeProjectId, {
@@ -1225,7 +1225,7 @@ async function run() {
     });
     assert.match(
         owner.getStorageWrites()[4].storagePath,
-        /^private\/projects\/Dự án KCN 1\/identity\/logo_\d+-[a-z0-9]{4}-lo-go-du-an\.png$/,
+        /^private\/projects\/Dự án KCN 1\/identity\/logo_Du_an_KCN_1_\d{6}_\d{6}(_\d{2})?\.png$/,
         'Thiếu Code/ShortName phải rơi về projectId và tên tệp an toàn cho logo'
     );
     await assert.rejects(
@@ -1416,6 +1416,118 @@ async function run() {
     );
     assert(coreSource.includes('if (isCloudSaveInFlight) {'), 'Snapshot của chính thao tác đang lưu phải được nhận diện');
     assert(coreSource.includes('deferredProjectsSnapshot'), 'Snapshot đến trong lúc lưu phải được trì hoãn thay vì khóa giao diện');
+
+        // ==========================================
+    // Standardized File Naming & Acronym Tests
+    // ==========================================
+    const testStore = createStore({ user: ownerUser, member: workspaceMember(ownerUser, 'owner') }).store;
+    assert.equal(typeof testStore.buildStandardizedFileId, 'function', 'Phải export buildStandardizedFileId');
+    assert.equal(typeof testStore.sanitizeToAbbreviatedSlug, 'function', 'Phải export sanitizeToAbbreviatedSlug');
+    assert.equal(typeof testStore.formatCompactTimestamp, 'function', 'Phải export formatCompactTimestamp');
+
+    const sampleDate = new Date(2026, 7, 26, 15, 45, 30); // 2026-08-26 15:45:30
+    assert.match(testStore.formatCompactTimestamp(sampleDate), /^260826_154530(_\d{2})?$/, 'Định dạng timestamp phải là YYMMDD_HHmmss');
+
+    // Test acronym replacement
+    assert.equal(testStore.sanitizeToAbbreviatedSlug('Tổng mặt bằng 1/500'), 'TMB_1_500');
+    assert.equal(testStore.sanitizeToAbbreviatedSlug('Quy hoạch tổng mặt bằng'), 'QH_TMB');
+    assert.equal(testStore.sanitizeToAbbreviatedSlug('Giấy phép xây dựng - Giai đoạn 1'), 'GPXD_GD1');
+    assert.equal(testStore.sanitizeToAbbreviatedSlug('Báo cáo nghiên cứu khả thi dự án'), 'BCNCKT_du_an');
+    assert.equal(testStore.sanitizeToAbbreviatedSlug('Báo cáo đánh giá tác động môi trường'), 'DTM');
+    assert.equal(testStore.sanitizeToAbbreviatedSlug('Thẩm duyệt phòng cháy và chữa cháy'), 'TD_PCCC');
+    assert.equal(testStore.sanitizeToAbbreviatedSlug('Bản vẽ thiết kế cơ sở'), 'BV_TKCS');
+    assert.equal(testStore.sanitizeToAbbreviatedSlug('Nghị định 15/2021/NĐ-CP'), 'ND_15_2021_ND_CP');
+
+    // Test buildStandardizedFileId full file names (100% underscores, no hyphens)
+    const logoFile = testStore.buildStandardizedFileId({
+        prefix: 'logo',
+        projectCode: 'D2503',
+        shortName: 'FRT2',
+        ext: 'png',
+        date: sampleDate
+    });
+    assert.match(logoFile, /^logo_D2503_FRT2_260826_154530(_\d{2})?\.png$/);
+    assert(!logoFile.includes('-'), 'Tên tệp không được chứa dấu gạch ngang');
+
+    const renderFile = testStore.buildStandardizedFileId({
+        prefix: 'render',
+        projectCode: 'D2503',
+        shortName: 'FRT2',
+        ext: 'jpg',
+        date: sampleDate
+    });
+    assert.match(renderFile, /^render_D2503_FRT2_260826_154530(_\d{2})?\.jpg$/);
+
+    const gpxdInitial = testStore.buildStandardizedFileId({
+        prefix: 'kq',
+        projectCode: 'D2503',
+        shortName: 'FRT2',
+        stepId: '1',
+        iterationId: 'initial',
+        name: 'Giấy phép xây dựng Giai đoạn 1',
+        ext: 'pdf',
+        date: sampleDate
+    });
+    assert.match(gpxdInitial, /^kq_D2503_FRT2_b1_goc_GPXD_GD1_260826_154530(_\d{2})?\.pdf$/);
+
+    const gpxdAmendment = testStore.buildStandardizedFileId({
+        prefix: 'kq',
+        projectCode: 'D2503',
+        shortName: 'FRT2',
+        stepId: '1',
+        iterationId: 'amendment_1',
+        name: 'Giấy phép xây dựng',
+        ext: 'pdf',
+        date: sampleDate
+    });
+    assert.match(gpxdAmendment, /^kq_D2503_FRT2_b1_dc1_GPXD_260826_154530(_\d{2})?\.pdf$/);
+
+    const checkInFile = testStore.buildStandardizedFileId({
+        prefix: 'chk',
+        projectCode: 'D2503',
+        shortName: 'FRT2',
+        stepId: '1',
+        name: 'Báo cáo nghiên cứu khả thi',
+        ext: 'pdf',
+        date: sampleDate
+    });
+    assert.match(checkInFile, /^chk_D2503_FRT2_b1_BCNCKT_260826_154530(_\d{2})?\.pdf$/);
+
+    const docFile = testStore.buildStandardizedFileId({
+        prefix: 'doc',
+        projectCode: 'D2503',
+        shortName: 'FRT2',
+        stepId: '2',
+        name: 'Bản vẽ quy hoạch tổng mặt bằng 1/500',
+        ext: 'dwg',
+        date: sampleDate
+    });
+    assert.match(docFile, /^doc_D2503_FRT2_b2_BV_QH_TMB_1_500_260826_154530(_\d{2})?\.dwg$/);
+
+    const vbFile = testStore.buildStandardizedFileId({
+        prefix: 'vb',
+        name: '15/2021/NĐ-CP Nghị định quản lý xây dựng',
+        ext: 'pdf',
+        date: sampleDate
+    });
+    assert.match(vbFile, /^vb_15_2021_ND_CP_ND_quan_ly_xay_dung_260826_154530(_\d{2})?\.pdf$/);
+
+    const bmFile = testStore.buildStandardizedFileId({
+        prefix: 'bm',
+        name: 'Mẫu 01 Tờ trình thẩm định thiết kế cơ sở',
+        ext: 'docx',
+        date: sampleDate
+    });
+    assert.match(bmFile, /^bm_Mau_01_To_trinh_TD_TKCS_260826_154530(_\d{2})?\.docx$/);
+
+    const hsnlFile = testStore.buildStandardizedFileId({
+        prefix: 'hsnl',
+        projectCode: 'DINCO',
+        name: 'Dinco EC Company Profile',
+        ext: 'pdf',
+        date: sampleDate
+    });
+    assert.match(hsnlFile, /^hsnl_DINCO_Dinco_EC_Company_Profile_260826_154530(_\d{2})?\.pdf$/);
 
     console.log('Firebase project sync tests passed.');
 }
