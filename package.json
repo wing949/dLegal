@@ -7,6 +7,7 @@
     "build:knowledge": "node scripts/build-ai-knowledge.js",
     "build:legal-provisions": "node scripts/build-legal-provisions.js",
     "build:legal-provisions:partial": "node scripts/build-legal-provisions.js --allow-partial",
+    "build:guide-pdf": "node scripts/generate-guide-pdf.js",
     "test:knowledge": "node scripts/test-ai-knowledge.js",
     "test:document-catalog": "node scripts/test-legal-document-catalog.js",
     "test:ai-library": "npm run test:document-catalog && npm run test:chat-api",

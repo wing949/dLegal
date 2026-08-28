@@ -76,7 +76,7 @@ Mọi tài khoản quản trị đăng nhập bằng email doanh nghiệp đư�
 
 ![Đăng nhập Hệ thống DLegal](docs/guide-images/admin-01-login-entry.png)
 
-* **Bước 1**: Mở trình duyệt và truy cập địa chỉ ứng dụng: `https://legal.dacvn.top` (hoặc `http://localhost:4173` trên môi trường nội bộ).
+* **Bước 1**: Mở trình duyệt và truy cập địa chỉ ứng dụng: `https://legal.dacvn.top`.
 * **Bước 2**: Nhập **Email công ty** và **Mật khẩu**, sau đó nhấn nút **Đăng nhập**.
 * **Bước 3**: Sau khi đăng nhập thành công vào màn hình chính, nhấp vào **Avatar tài khoản** ở góc trên cùng bên phải Header.
 * **Bước 4**: Chọn mục **Quản trị hệ thống** từ menu thả xuống để chuyển đến trung tâm điều hành Quản trị (`/app/admin/users`).
@@ -190,7 +190,7 @@ Quản lý danh mục các đầu việc chi tiết bên trong từng bước th
 
 ### 7. Cấu hình Vận hành & Quản trị Nâng cao (Governance)
 
-Trung tâm điều hành thông minh gồm 5 khối chức năng chuyên sâu: Cảnh báo thời hạn, AI Assistant, Quyền theo dự án, Nhật ký kiểm toán và Phân tích điểm nghẽn.
+Trung tâm điều hành thông minh gồm các khối chức năng chuyên sâu: Cảnh báo thời hạn, Cấu hình dữ liệu tri thức, Quyền theo dự án, Nhật ký kiểm toán và Phân tích điểm nghẽn.
 
 ![Cấu hình Vận hành và Quản trị Nâng cao](docs/guide-images/admin-09-governance-alerts.png)
 
@@ -211,7 +211,7 @@ Trung tâm điều hành thông minh gồm 5 khối chức năng chuyên sâu: C
 
 # II. HƯỚNG DẪN DÀNH CHO USER PHỔ THÔNG (USER GUIDE)
 
-Hướng dẫn chi tiết toàn bộ chức năng dành cho nhân sự thực hiện dự án, quản lý công việc, theo dõi tiến độ, tra cứu văn bản và tương tác với AI Legal Bot.
+Hướng dẫn chi tiết toàn bộ chức năng dành cho nhân sự thực hiện dự án, quản lý công việc, theo dõi tiến độ và tra cứu thư viện văn bản pháp luật.
 
 ---
 
