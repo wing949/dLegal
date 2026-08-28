@@ -611,27 +611,38 @@
         }
     }
 
-    async function saveProjects(projects, expectedRevision = null) {
-        const profile = await ensureCloudAccess('read');
-        if (!profile?.canRead || !profile?.canEdit) return { ok: false, reason: 'forbidden' };
-        if (!window.DLegalAuthClient?.call) {
-            return { ok: false, reason: 'unavailable', error: new Error('Dịch vụ lưu dự án chưa sẵn sàng.') };
-        }
+    async function saveProjects(projects, expectedRevision = null, options = {}) {
         try {
+            const profile = await ensureCloudAccess('read');
+            if (!profile?.canRead || !profile?.canEdit) return { ok: false, reason: 'forbidden' };
+            if (!window.DLegalAuthClient?.call) {
+                return { ok: false, reason: 'unavailable', error: new Error('Dịch vụ lưu dự án chưa sẵn sàng.') };
+            }
             const result = await window.DLegalAuthClient.call('saveProjects', {
                 projects: cloneProjects(projects),
-                expectedRevision
+                expectedRevision,
+                archivedProjectIds: Array.isArray(options.archivedProjectIds)
+                    ? options.archivedProjectIds.map(value => String(value || '')).filter(Boolean)
+                    : []
             });
             publishStatus('ready', 'editor');
             return result;
         } catch (error) {
-            if (['failed-precondition', 'already-exists'].includes(String(error?.code || ''))) {
+            const errorCode = String(error?.code || '').trim().toLowerCase();
+            if (['failed-precondition', 'already-exists', 'api/failed-precondition', 'api/already-exists'].includes(errorCode)) {
                 publishStatus('write-conflict', 'editor', error);
                 return { ok: false, reason: 'conflict', error };
             }
-            publishStatus('write-error', 'editor', error);
+            const retryable = [
+                'unavailable',
+                'deadline-exceeded',
+                'auth/network-request-failed',
+                'api/unavailable',
+                'api/deadline-exceeded'
+            ].includes(errorCode);
+            publishStatus(retryable ? 'write-error' : 'write-rejected', 'editor', error);
             console.warn('Không thể lưu dữ liệu dự án lên Firestore.', error);
-            return { ok: false, reason: 'write-error', error };
+            return { ok: false, reason: retryable ? 'write-error' : 'write-rejected', error };
         }
     }
 
@@ -2324,9 +2335,7 @@
             throw new Error('Firebase Storage chưa sẵn sàng.');
         }
 
-        await ensureActiveProjectMarker(normalizedProjectId).catch(err => {
-            console.warn('Không thể khởi tạo marker dự án.', err);
-        });
+        await ensureActiveProjectMarker(normalizedProjectId);
 
         const extMatch = String(file.name || '').match(/\.([a-zA-Z0-9]+)$/);
         const ext = extMatch ? extMatch[1].toLowerCase() : (file.type === 'image/png' ? 'png' : 'jpg');

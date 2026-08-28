@@ -349,7 +349,7 @@
             };
         }
 
-        async function persistCloudProjectsNow() {
+        async function persistCloudProjectsNow(options = {}) {
             if (projectsCloudSavePromise) return projectsCloudSavePromise;
             if (isApplyingCloudProjects || isCloudSaveInFlight) {
                 return getProjectSyncFailure(
@@ -384,7 +384,8 @@
                 try {
                     saveResult = await window.dLegalCloudStore.saveProjects(
                         projectSnapshot,
-                        projectsCloudRevision
+                        projectsCloudRevision,
+                        { archivedProjectIds: options.archivedProjectIds || [] }
                     );
                 } catch (error) {
                     saveResult = getProjectSyncFailure(
@@ -410,6 +411,11 @@
                         stale: true,
                         error: 'Dữ liệu đã thay đổi trên thiết bị khác. Hãy tải lại trước khi tiếp tục chỉnh sửa.'
                     });
+                } else if (saveResult?.reason === 'write-error') {
+                    // Lỗi mạng/server tạm thời không làm mất quyền đã xác minh. Giữ bản
+                    // local để thao tác chủ động tiếp theo có thể retry cùng payload.
+                    restoreTrustedProjectEditAccess();
+                    updateProjectStorageNote('local');
                 } else {
                     updateProjectAccessState({
                         phase: 'ready',
@@ -463,7 +469,7 @@
             return { ok: true, revision: projectsCloudRevision, skipped: true };
         }
 
-        async function flushPendingProjectChanges() {
+        async function flushPendingProjectChanges(options = {}) {
             if (isApplyingCloudProjects) {
                 return getProjectSyncFailure(
                     'busy',
@@ -488,7 +494,7 @@
                 if (getProjectsFingerprint() === lastProjectsCloudFingerprint) {
                     return { ok: true, revision: projectsCloudRevision };
                 }
-                const saveResult = await persistCloudProjectsNow();
+                const saveResult = await persistCloudProjectsNow(options);
                 if (!saveResult?.ok) return saveResult;
             }
 

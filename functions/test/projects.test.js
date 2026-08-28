@@ -8,6 +8,7 @@ const {
   ACTIVE_PROJECTS_COLLECTION,
   APP_STATE_PATH,
   DELETED_PROJECTS_COLLECTION,
+  buildActiveProjectMarker,
   projectMarkerIdForProject,
   tombstoneIdForProject,
 } = require("../src/deleted-projects");
@@ -72,6 +73,12 @@ const scheduleActor = {
   permissions: ["workspace.access", "project.update", "schedule.manage"],
 };
 const state = (projects, revision = 4) => ({ schemaVersion: 1, projects, revision, updatedAt: new Date() });
+const activeMarker = (projectId, sourceStateRevision = 4) => buildActiveProjectMarker({
+  projectId: String(projectId),
+  actorUid: "owner-1",
+  activatedAt: new Date("2026-07-22T10:00:00.000Z"),
+  sourceStateRevision,
+});
 const templateRevisionPath = `${COLLECTIONS.scheduleTemplates}/default/revisions/4`;
 const templateRevision = {
   schemaVersion: 1,
@@ -176,7 +183,7 @@ test("Owner/Admin lưu trữ và khôi phục dự án nguyên tử, marker ph�
   const markerPath = `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject(projectId)}`;
   const db = new Db({
     [APP_STATE_PATH]: state([{ id: projectId, name: "Dự án lưu trữ" }], 4),
-    [markerPath]: { projectId, status: "active" },
+    [markerPath]: activeMarker(projectId),
   });
   const archivedAt = new Date("2026-08-18T01:00:00.000Z");
   const archived = await archiveProject({
@@ -201,6 +208,33 @@ test("Owner/Admin lưu trữ và khôi phục dự án nguyên tử, marker ph�
   assert.equal(restored.revision, 6);
   assert.equal(db.docs.get(APP_STATE_PATH).projects[0].lifecycleStatus, "active");
   assert.equal(db.docs.has(markerPath), true);
+});
+
+test("bản archived legacy khác không chặn lưu trữ dự án active mục tiêu", async () => {
+  const targetId = "D2503";
+  const markerPath = `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject(targetId)}`;
+  const archivedLegacy = {
+    id: "A-legacy",
+    name: "Kho legacy",
+    lifecycleStatus: "archived",
+    workflowStepIds: [],
+  };
+  const db = new Db({
+    [APP_STATE_PATH]: state([archivedLegacy, { id: targetId, name: "Freetex" }], 4),
+    [markerPath]: activeMarker(targetId),
+  });
+
+  const archived = await archiveProject({
+    db,
+    actor: { uid: "admin-1", role: "admin", displayName: "Quản trị viên" },
+    input: { projectId: targetId, archived: true, expectedRevision: 4, reason: "Đã hoàn thành." },
+    now: new Date("2026-08-28T04:00:00.000Z"),
+  });
+
+  assert.equal(archived.operation, "archive");
+  assert.deepEqual(db.docs.get(APP_STATE_PATH).projects[0], archivedLegacy);
+  assert.equal(db.docs.get(APP_STATE_PATH).projects[1].lifecycleStatus, "archived");
+  assert.equal(db.docs.has(markerPath), false);
 });
 
 test("Editor không được lưu trữ và save chung không thể sửa kho chỉ đọc", async () => {
@@ -261,6 +295,155 @@ test("tạo dự án mới không bị chặn bởi bản lưu trữ lệch cụ
     false,
     "Lưu aggregate không được tái tạo marker hoạt động cho dự án đã lưu trữ.",
   );
+});
+
+test("Owner/Admin chỉ sửa metadata archived khi khai báo đúng đích thao tác", async () => {
+  const archivedProject = {
+    id: "A-1",
+    name: "Tên cũ",
+    lifecycleStatus: "archived",
+    itemComments: { 1: { 0: { text: "Lịch sử phải được bảo toàn" } } },
+  };
+  const markerPath = `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject("A-1")}`;
+  const db = new Db({ [APP_STATE_PATH]: state([archivedProject], 4) });
+
+  const saved = await saveProjectsAggregate({
+    db,
+    actor: assignmentActor,
+    projects: [{
+      ...archivedProject,
+      name: "Tên đã sửa",
+      itemComments: { 1: { 0: { text: "Không được ghi đè qua form thông tin" } } },
+    }],
+    archivedProjectIds: ["A-1"],
+    expectedRevision: 4,
+  });
+  assert.equal(saved.revision, 5);
+  assert.equal(db.docs.get(APP_STATE_PATH).projects[0].name, "Tên đã sửa");
+  assert.deepEqual(
+    db.docs.get(APP_STATE_PATH).projects[0].itemComments,
+    archivedProject.itemComments,
+    "RPC sửa thông tin archived phải giữ nguyên lịch sử nghiệp vụ.",
+  );
+  assert.equal(db.docs.has(markerPath), false, "Sửa metadata archived không được tái tạo marker active.");
+
+  await assert.rejects(
+    saveProjectsAggregate({
+      db: new Db({ [APP_STATE_PATH]: state([archivedProject], 4) }),
+      actor,
+      projects: [{ ...archivedProject, name: "Editor không được sửa" }],
+      archivedProjectIds: ["A-1"],
+      expectedRevision: 4,
+    }),
+    error => error.code === "permission-denied" && /Owner\/Admin/.test(error.message),
+  );
+});
+
+test("sửa dự án active không bị chặn bởi bản archived chỉ khác thứ tự thuộc tính", async () => {
+  const archivedProject = {
+    id: "A-1",
+    name: "Dự án đã lưu trữ",
+    lifecycleStatus: "archived",
+    logo: { storagePath: "private/projects/A-1/logo.png", url: "https://example.test/logo.png" },
+  };
+  const activeProject = {
+    id: "D2503",
+    name: "Freetex",
+    logo: { storagePath: "private/projects/D2503/logo.jpg", url: "https://example.test/freetex.jpg" },
+  };
+  const db = new Db({ [APP_STATE_PATH]: state([archivedProject, activeProject], 4) });
+
+  const saved = await saveProjectsAggregate({
+    db,
+    actor,
+    projects: [
+      {
+        lifecycleStatus: "archived",
+        logo: { url: "https://example.test/logo.png", storagePath: "private/projects/A-1/logo.png" },
+        name: "Dự án đã lưu trữ",
+        id: "A-1",
+      },
+      { ...activeProject, name: "Freetex đã cập nhật" },
+    ],
+    expectedRevision: 4,
+  });
+
+  assert.equal(saved.revision, 5);
+  assert.deepEqual(db.docs.get(APP_STATE_PATH).projects[0], archivedProject);
+  assert.equal(db.docs.get(APP_STATE_PATH).projects[1].name, "Freetex đã cập nhật");
+  assert.deepEqual(db.docs.get(APP_STATE_PATH).projects[1].logo, activeProject.logo);
+});
+
+test("sửa dự án active giữ bản archived authoritative dù snapshot cục bộ đã cũ", async () => {
+  const archivedProject = {
+    id: "A-1",
+    name: "Tên authoritative",
+    lifecycleStatus: "archived",
+    itemComments: { 1: { 0: { text: "Bản máy chủ" } } },
+  };
+  const db = new Db({
+    [APP_STATE_PATH]: state([archivedProject, { id: "D2503", name: "Freetex" }], 4),
+  });
+
+  await saveProjectsAggregate({
+    db,
+    actor,
+    projects: [
+      { id: "A-1", name: "Tên cũ", lifecycleStatus: "archived" },
+      { id: "D2503", name: "Freetex đã cập nhật" },
+    ],
+    expectedRevision: 4,
+  });
+
+  assert.deepEqual(db.docs.get(APP_STATE_PATH).projects[0], archivedProject);
+  assert.equal(db.docs.get(APP_STATE_PATH).projects[1].name, "Freetex đã cập nhật");
+});
+
+test("dữ liệu workflow archived cũ bị lỗi không chặn cập nhật dự án active khác", async () => {
+  const archivedProject = {
+    id: "A-1",
+    name: "Kho authoritative",
+    lifecycleStatus: "archived",
+    workflowStepIds: [1, 2],
+  };
+  const activeProject = { id: "D2503", name: "Freetex", workflowStepIds: [1, 2] };
+  const db = new Db({ [APP_STATE_PATH]: state([archivedProject, activeProject], 4) });
+
+  const saved = await saveProjectsAggregate({
+    db,
+    actor,
+    projects: [
+      { ...archivedProject, workflowStepIds: [] },
+      { ...activeProject, name: "Freetex đã cập nhật" },
+    ],
+    expectedRevision: 4,
+  });
+
+  assert.equal(saved.revision, 5);
+  assert.deepEqual(db.docs.get(APP_STATE_PATH).projects[0], archivedProject);
+  assert.equal(db.docs.get(APP_STATE_PATH).projects[1].name, "Freetex đã cập nhật");
+});
+
+test("workflow archived legacy đã lưu trên server không chặn cập nhật dự án active", async () => {
+  const archivedProject = {
+    id: "A-legacy",
+    name: "Kho legacy",
+    lifecycleStatus: "archived",
+    workflowStepIds: [],
+  };
+  const activeProject = { id: "D2503", name: "Freetex", workflowStepIds: [1, 2] };
+  const db = new Db({ [APP_STATE_PATH]: state([archivedProject, activeProject], 4) });
+
+  const saved = await saveProjectsAggregate({
+    db,
+    actor,
+    projects: [archivedProject, { ...activeProject, name: "Freetex đã cập nhật" }],
+    expectedRevision: 4,
+  });
+
+  assert.equal(saved.revision, 5);
+  assert.deepEqual(db.docs.get(APP_STATE_PATH).projects[0], archivedProject);
+  assert.equal(db.docs.get(APP_STATE_PATH).projects[1].name, "Freetex đã cập nhật");
 });
 
 test("aggregate sau khi ghép bản lưu trữ authoritative vẫn phải nằm trong giới hạn", async () => {
@@ -456,6 +639,76 @@ test("không tạo marker cho dự án không còn trong danh sách hoạt độ
     ensureActiveProjectMarker({ db, actor: assignmentActor, projectId: "D9999" }),
     error => error.code === "not-found" && /không còn tồn tại/.test(error.message),
   );
+});
+
+test("không tạo marker cho dự án đã lưu trữ", async () => {
+  const projectId = "D2503";
+  const markerPath = `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject(projectId)}`;
+  const db = new Db({
+    [APP_STATE_PATH]: state([{ id: projectId, lifecycleStatus: "archived" }], 8),
+  });
+
+  await assert.rejects(
+    ensureActiveProjectMarker({ db, actor: assignmentActor, projectId }),
+    error => error.code === "failed-precondition" && /lưu trữ/.test(error.message),
+  );
+  assert.equal(db.docs.has(markerPath), false);
+});
+
+test("không cho tạo mới dự án ở trạng thái archived qua save chung", async () => {
+  const db = new Db({ [APP_STATE_PATH]: state([{ id: "D2503", name: "Đang hoạt động" }], 4) });
+
+  await assert.rejects(
+    saveProjectsAggregate({
+      db,
+      actor: assignmentActor,
+      projects: [
+        { id: "D2503", name: "Đang hoạt động" },
+        { id: "A-2", name: "Không hợp lệ", lifecycleStatus: "archived" },
+      ],
+      expectedRevision: 4,
+    }),
+    error => error.code === "failed-precondition" && /trạng thái hoạt động/.test(error.message),
+  );
+  assert.equal(db.docs.get(APP_STATE_PATH).revision, 4);
+});
+
+test("khôi phục từ chối marker active hiện hữu nhưng không hợp lệ", async () => {
+  const projectId = "A-1";
+  const markerPath = `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject(projectId)}`;
+  const db = new Db({
+    [APP_STATE_PATH]: state([{ id: projectId, name: "Kho", lifecycleStatus: "archived" }], 4),
+    [markerPath]: { projectId: "sai-id", status: "active" },
+  });
+
+  await assert.rejects(
+    archiveProject({
+      db,
+      actor: assignmentActor,
+      input: { projectId, archived: false, expectedRevision: 4, reason: "Khôi phục để tiếp tục." },
+    }),
+    error => error.code === "failed-precondition" && /Marker/.test(error.message),
+  );
+  assert.equal(db.docs.get(APP_STATE_PATH).revision, 4);
+});
+
+test("khôi phục từ chối marker chỉ có projectId/status nhưng thiếu schema tin cậy", async () => {
+  const projectId = "A-1";
+  const markerPath = `${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject(projectId)}`;
+  const db = new Db({
+    [APP_STATE_PATH]: state([{ id: projectId, name: "Kho", lifecycleStatus: "archived" }], 4),
+    [markerPath]: { projectId, status: "active" },
+  });
+
+  await assert.rejects(
+    archiveProject({
+      db,
+      actor: assignmentActor,
+      input: { projectId, archived: false, expectedRevision: 4, reason: "Khôi phục để tiếp tục." },
+    }),
+    error => error.code === "failed-precondition" && /Marker/.test(error.message),
+  );
+  assert.equal(db.docs.get(APP_STATE_PATH).revision, 4);
 });
 
 test("revision lệch và quyền Viewer đều bị từ chối", async () => {

@@ -1393,6 +1393,45 @@ async function run() {
     assert.equal(conflictSave.reason, 'conflict');
     assert.equal(conflict.getWriteCount(), 0, 'Xung đột không được ghi đè document');
 
+    const denied = createStore({
+        user: editorUser,
+        member: editorMember,
+        rpcHandler: async action => {
+            if (action === 'listMyProjectAccess') return { grants: [] };
+            const error = new Error('Quyền đã bị thu hồi.');
+            error.code = 'api/permission-denied';
+            throw error;
+        }
+    });
+    const deniedSave = await denied.store.saveProjects([{ id: 1 }], 0);
+    assert.equal(deniedSave.reason, 'write-rejected', 'Lỗi quyền không được coi là lỗi mạng có thể retry.');
+
+    const unavailable = createStore({
+        user: editorUser,
+        member: editorMember,
+        rpcHandler: async action => {
+            if (action === 'listMyProjectAccess') return { grants: [] };
+            const error = new Error('Mạng tạm thời gián đoạn.');
+            error.code = 'api/unavailable';
+            throw error;
+        }
+    });
+    const unavailableSave = await unavailable.store.saveProjects([{ id: 1 }], 0);
+    assert.equal(unavailableSave.reason, 'write-error', 'Chỉ lỗi mạng thực sự mới được phép retry.');
+
+    const revokedUser = makeUser({ email: 'revoked@dacvn.com.vn', provider: 'password' });
+    revokedUser.getIdTokenResult = async () => {
+        const error = new Error('Phiên đăng nhập đã bị thu hồi.');
+        error.code = 'api/unauthenticated';
+        throw error;
+    };
+    const revoked = createStore({
+        user: revokedUser,
+        member: workspaceMember(revokedUser, 'editor')
+    });
+    const revokedSave = await revoked.store.saveProjects([{ id: 1 }], 0);
+    assert.equal(revokedSave.reason, 'write-rejected', 'Lỗi xác thực ở preflight phải fail closed.');
+
     const empty = createStore({ user: ownerUser, member: workspaceMember(ownerUser, 'owner'), projects: [] });
     const emptyLoad = await empty.store.loadProjects();
     assert.equal(emptyLoad.ok, true, 'Danh sách rỗng hợp lệ chỉ sau một lần đọc Firestore thành công');

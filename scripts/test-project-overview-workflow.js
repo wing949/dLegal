@@ -890,7 +890,7 @@ function testContracts() {
     includes(workItemDocumentsBackend, 'latestResultDocumentId', 'Backend phải ghi summary kết quả tin cậy lên đầu việc');
     includes(projectsBackend, 'Không được xóa dự án qua thao tác lưu chung', 'RPC save phải chặn xóa vòng qua tombstone');
     includes(deletedProjectsBackend, 'transaction.create(tombstoneRef', 'Xóa dự án phải tạo tombstone nguyên tử');
-    includes(core, 'async function flushPendingProjectChanges()', 'Xóa dự án phải chủ động hoàn tất đồng bộ đang chờ');
+    includes(core, 'async function flushPendingProjectChanges(options = {})', 'Xóa dự án phải chủ động hoàn tất đồng bộ đang chờ');
     includes(core, 'projectsCloudSavePromise', 'Đồng bộ dự án phải theo dõi Promise đang chạy');
     includes(tracker, 'await flushPendingChanges()', 'Thao tác xóa phải chờ dữ liệu đồng bộ xong');
     assert.equal(
@@ -909,6 +909,10 @@ function testContracts() {
     includes(authRpc, '"saveOrganization"', 'Auth RPC thiếu action lưu danh bạ');
     includes(authRpc, '"archiveOrganization"', 'Auth RPC thiếu action archive danh bạ');
     includes(authRpc, '"saveProjects"', 'Auth RPC thiếu action lưu aggregate dự án');
+    includes(authRpc, '"archivedProjectIds"', 'Auth RPC phải chuyển danh sách dự án archived được Owner/Admin chủ động sửa.');
+    includes(core, 'archivedProjectIds', 'Core phải giữ ngữ cảnh đích khi Owner/Admin lưu dự án archived.');
+    includes(sync, 'archivedProjectIds', 'Cloud Store phải gửi rõ dự án archived đang được chỉnh sửa.');
+    includes(projectsBackend, 'archivedProjectIds', 'Backend phải xác thực rõ đích sửa archived thay vì nới aggregate chung.');
     includes(authRpc, '"deleteProjectWithHistory"', 'Auth RPC thiếu action xóa có lịch sử');
     includes(authRpc, '"permanentlyDeleteProjects"', 'Auth RPC thiếu action xóa vĩnh viễn');
     includes(authRpc, '"getWorkItemDownloadUrl"', 'Auth RPC thiếu action signed URL');
@@ -1743,7 +1747,22 @@ async function testCreateNewProjectUsesToastWhenMediaUploadFails() {
             assert.deepEqual(result.toasts, [expectedToast], `Dự án ${scope}/${failureMode} phải hiển thị đúng một toast nhẹ: ${JSON.stringify(result.toasts)}`);
             const createdProject = result.projects.find(project => project.code === result.projectCode);
             assert.ok(createdProject, `Dự án ${scope}/${failureMode} phải được giữ lại khi bước ảnh gặp lỗi.`);
-            assert.equal(createdProject.logo, null, `Dự án ${scope}/${failureMode} không được giữ metadata ảnh chưa lưu.`);
+            if (scope === 'completed') {
+                assert.equal(
+                    createdProject.lifecycleStatus,
+                    'archived',
+                    `Dự án ${scope}/${failureMode} vẫn phải hoàn tất luồng lưu trữ sau khi retry đồng bộ.`
+                );
+            }
+            if (failureMode === 'upload') {
+                assert.equal(createdProject.logo, null, `Dự án ${scope}/${failureMode} không được tạo metadata khi upload thất bại.`);
+            } else {
+                assert.equal(
+                    createdProject.logo?.downloadUrl,
+                    'https://assets.example.test/logo.png',
+                    `Dự án ${scope}/${failureMode} phải giữ metadata của tệp đã upload để có thể đồng bộ lại.`
+                );
+            }
         }
     }
 }
@@ -3778,6 +3797,29 @@ function testProjectImagePersistenceBehavior() {
     assert.equal(result.logo.url, 'https://firebasestorage.googleapis.com/logo-tokenized.jpg', 'Logo phải ưu tiên URL Firebase có quyền truy cập lâu dài hơn preview tạm.');
     assert.equal(result.logoUrl, 'https://firebasestorage.googleapis.com/logo-tokenized.jpg', 'Sidebar phải nhận URL logo đã lưu ổn định.');
     assert.equal(Object.hasOwn(result.logo, 'dataUrl'), false, 'Không được nhúng preview base64 trùng lặp vào dữ liệu dự án.');
+
+    const legacyFallback = vm.runInContext(`(() => {
+        const project = projects[0];
+        project.logo = { name: 'logo-cu-khong-co-url.jpg' };
+        project.logoUrl = 'https://assets.example.test/logo-fallback.jpg';
+        return getProjectLogoUrl(project);
+    })()`, context);
+    assert.equal(
+        legacyFallback,
+        'https://assets.example.test/logo-fallback.jpg',
+        'Logo object cũ không có URL phải fallback sang logoUrl còn hợp lệ.'
+    );
+
+    const archivedEditAccess = JSON.parse(vm.runInContext(`(() => {
+        const project = projects[0];
+        project.lifecycleStatus = 'archived';
+        const admin = canEditProjectInfo(project.id);
+        projectAccessState.role = 'editor';
+        const editor = canEditProjectInfo(project.id);
+        return JSON.stringify({ admin, editor });
+    })()`, context));
+    assert.equal(archivedEditAccess.admin, true, 'Owner/Admin phải được chỉnh sửa thông tin dự án archived.');
+    assert.equal(archivedEditAccess.editor, false, 'Người dùng thường không được chỉnh sửa thông tin dự án archived.');
 }
 
 function testProjectActivityLogTabBehavior() {
