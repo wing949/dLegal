@@ -10,6 +10,7 @@ const {
   DELETED_PROJECTS_COLLECTION,
   PERMANENT_DELETION_RECEIPTS_COLLECTION,
   buildActiveProjectMarker,
+  isValidActiveProjectMarker,
   normalizeProjectId,
   projectMarkerIdForProject,
   tombstoneIdForProject,
@@ -24,6 +25,32 @@ const MAX_TREE_NODES = 20000;
 const MAX_COMMENT_LENGTH = 2000;
 const MAX_PROPOSAL_ID_LENGTH = 160;
 const MAX_SCHEDULE_REASON_LENGTH = 500;
+const ARCHIVED_PROJECT_METADATA_FIELDS = Object.freeze([
+  "code",
+  "shortName",
+  "name",
+  "investor",
+  "address",
+  "scaleDescription",
+  "industrialPark",
+  "industrialZoneId",
+  "province",
+  "scale",
+  "constructionLevel",
+  "location",
+]);
+
+function mergeArchivedProjectMetadata(previous, requested) {
+  const merged = { ...previous };
+  for (const field of ARCHIVED_PROJECT_METADATA_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(requested || {}, field)) {
+      merged[field] = requested[field];
+    } else {
+      delete merged[field];
+    }
+  }
+  return merged;
+}
 const DEFAULT_PROJECT_WORKFLOW_STEP_IDS = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8]);
 // Mã 9 là checklist thi công/nghiệm thu lịch sử, không phải thủ tục có thể cấu hình.
 const CUSTOM_PROJECT_WORKFLOW_STEP_ID_MIN = 10;
@@ -245,6 +272,27 @@ function normalizeProjects(value) {
     const workflowWorkItems = normalizeProjectWorkflowItems(project.workflowWorkItems, project.workflowStepIds, customWorkflowSteps);
     if (workflowWorkItems === undefined) delete project.workflowWorkItems;
     else project.workflowWorkItems = workflowWorkItems;
+  });
+  return { projects: cloned, ids };
+}
+
+function normalizeProjectEnvelope(value) {
+  if (!Array.isArray(value) || value.length > MAX_PROJECTS) {
+    fail("invalid-argument", `Danh sách dự án phải có tối đa ${MAX_PROJECTS} bản ghi.`);
+  }
+  const cloned = cloneSafeJson(value);
+  if (Buffer.byteLength(JSON.stringify(cloned), "utf8") > MAX_AGGREGATE_BYTES) {
+    fail("payload-too-large", "Dữ liệu dự án vượt quá giới hạn cho phép.");
+  }
+  const ids = new Set();
+  cloned.forEach((project) => {
+    if (!project || typeof project !== "object" || Array.isArray(project)) {
+      fail("invalid-argument", "Mỗi dự án phải là một JSON object.");
+    }
+    const id = normalizeProjectId(project.id);
+    if (ids.has(id)) fail("invalid-argument", "Danh sách dự án chứa mã bị trùng.", { projectId: id });
+    ids.add(id);
+    project.id = Number.isSafeInteger(project.id) && project.id >= 1 ? project.id : id;
   });
   return { projects: cloned, ids };
 }
@@ -757,14 +805,16 @@ async function archiveProject({ db, actor, input, now = new Date() }) {
         actualRevision: state.revision,
       });
     }
-    const normalizedState = normalizeProjects(state.projects);
-    const projectIndex = normalizedState.projects.findIndex(
+    const stateEnvelope = normalizeProjectEnvelope(state.projects);
+    const projectIndex = stateEnvelope.projects.findIndex(
       project => normalizeProjectId(project?.id) === normalized.projectId,
     );
     if (projectIndex < 0) {
       fail("not-found", "Không tìm thấy dự án cần cập nhật.", { projectId: normalized.projectId });
     }
-    const currentProject = normalizedState.projects[projectIndex];
+    // Chỉ validation sâu dự án đang archive/restore. Một bản archived legacy khác
+    // không được làm hỏng thao tác vòng đời của dự án mục tiêu.
+    const currentProject = normalizeProjects([stateEnvelope.projects[projectIndex]]).projects[0];
     const currentStatus = currentProject.lifecycleStatus === "archived" ? "archived" : "active";
     const expectedStatus = normalized.archived ? "active" : "archived";
     if (currentStatus !== expectedStatus) {
@@ -772,6 +822,13 @@ async function archiveProject({ db, actor, input, now = new Date() }) {
         "failed-precondition",
         normalized.archived ? "Dự án đã được lưu trữ." : "Dự án đang hoạt động.",
       );
+    }
+    if (markerSnapshot.exists) {
+      if (!isValidActiveProjectMarker(markerSnapshot.data() || {}, normalized.projectId)) {
+        fail("failed-precondition", "Marker hoạt động của dự án không hợp lệ.", {
+          projectId: normalized.projectId,
+        });
+      }
     }
 
     const updatedProject = {
@@ -788,11 +845,11 @@ async function archiveProject({ db, actor, input, now = new Date() }) {
       updatedAt: timestamp,
       updatedBy: normalizedActor.uid,
     };
-    normalizedState.projects[projectIndex] = updatedProject;
+    stateEnvelope.projects[projectIndex] = updatedProject;
     nextRevision = state.revision + 1;
     transaction.set(stateRef, {
       schemaVersion: 1,
-      projects: normalizedState.projects,
+      projects: stateEnvelope.projects,
       revision: nextRevision,
       updatedAt: now,
       updatedBy: normalizedActor.uid,
@@ -938,13 +995,30 @@ async function saveProjectComment({ db, actor, input, now = new Date() }) {
   });
 }
 
-async function saveProjectsAggregate({ db, actor, projects, expectedRevision, now = new Date() }) {
+async function saveProjectsAggregate({
+  db,
+  actor,
+  projects,
+  archivedProjectIds = [],
+  expectedRevision,
+  now = new Date(),
+}) {
   if (!db?.runTransaction || !db?.doc || !db?.collection) {
     fail("failed-precondition", "Firestore chưa sẵn sàng.");
   }
   const normalizedActor = normalizeActor(actor);
   const revision = normalizeExpectedRevision(expectedRevision);
-  const normalized = normalizeProjects(projects);
+  const requested = normalizeProjectEnvelope(projects);
+  if (!Array.isArray(archivedProjectIds) || archivedProjectIds.length > 20) {
+    fail("invalid-argument", "Danh sách dự án lưu trữ cần chỉnh sửa không hợp lệ.");
+  }
+  const archivedMutationIds = new Set(archivedProjectIds.map(normalizeProjectId));
+  if (archivedMutationIds.size !== archivedProjectIds.length || archivedMutationIds.has("")) {
+    fail("invalid-argument", "Danh sách dự án lưu trữ cần chỉnh sửa không hợp lệ.");
+  }
+  if (archivedMutationIds.size && !["owner", "admin"].includes(normalizedActor.role)) {
+    fail("permission-denied", "Chỉ Owner/Admin được chỉnh sửa dự án đã lưu trữ.");
+  }
   const stateRef = db.doc(APP_STATE_PATH);
 
   return db.runTransaction(async (transaction) => {
@@ -956,10 +1030,15 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         actualRevision: state.revision,
       });
     }
-    const authoritativePreviousProjects = state.projects;
-    const normalizedPreviousProjects = normalizeProjects(authoritativePreviousProjects).projects;
+    const authoritativeEnvelope = normalizeProjectEnvelope(state.projects);
+    const authoritativePreviousProjects = authoritativeEnvelope.projects;
+    const normalizedPreviousProjects = authoritativePreviousProjects.map(project => (
+      project?.lifecycleStatus === "archived"
+        ? project
+        : normalizeProjects([project]).projects[0]
+    ));
     const previousIds = new Set(normalizedPreviousProjects.map(project => normalizeProjectId(project?.id)));
-    const removedIds = [...previousIds].filter(projectId => !normalized.ids.has(projectId));
+    const removedIds = [...previousIds].filter(projectId => !requested.ids.has(projectId));
     if (removedIds.length) {
       fail(
         "failed-precondition",
@@ -968,34 +1047,78 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
       );
     }
 
-    const newIds = [...normalized.ids].filter(projectId => !previousIds.has(projectId));
+    const newIds = [...requested.ids].filter(projectId => !previousIds.has(projectId));
     const previousById = new Map(
       normalizedPreviousProjects.map(project => [normalizeProjectId(project?.id), project]),
     );
     const authoritativePreviousById = new Map(
       authoritativePreviousProjects.map(project => [normalizeProjectId(project?.id), project]),
     );
+    const requestedNextById = new Map(
+      requested.projects.map(project => [normalizeProjectId(project?.id), project]),
+    );
+    const requestedChangedExistingIds = normalizedPreviousProjects
+      .map(project => normalizeProjectId(project?.id))
+      .filter(projectId => (
+        stableJson(previousById.get(projectId)) !== stableJson(requestedNextById.get(projectId))
+      ));
+    const requestedArchivedChangedIds = requestedChangedExistingIds.filter(
+      projectId => previousById.get(projectId)?.lifecycleStatus === "archived",
+    );
+    const requestedActiveChangedIds = requestedChangedExistingIds.filter(
+      projectId => previousById.get(projectId)?.lifecycleStatus !== "archived",
+    );
+    for (const projectId of archivedMutationIds) {
+      if (previousById.get(projectId)?.lifecycleStatus !== "archived") {
+        fail("failed-precondition", "Chỉ được khai báo chỉnh sửa đối với dự án đang lưu trữ.", {
+          projectId,
+        });
+      }
+    }
+    // Một thao tác chỉ nhắm vào kho lưu trữ phải bị từ chối. Khi client đồng thời
+    // lưu dự án active/new, snapshot archived cũ được bỏ qua và bản authoritative
+    // trên server được giữ nguyên để không gây xung đột giả cho dự án đang sửa.
+    const unapprovedArchivedChangedIds = requestedArchivedChangedIds.filter(
+      projectId => !archivedMutationIds.has(projectId),
+    );
+    if (unapprovedArchivedChangedIds.length && !requestedActiveChangedIds.length && !newIds.length) {
+      fail(
+        "failed-precondition",
+        "Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa.",
+        { projectIds: unapprovedArchivedChangedIds.slice(0, 10) },
+      );
+    }
     // Tạo hoặc sửa dự án vẫn gửi aggregate đầy đủ từ client. Nếu một bản lưu trữ cũ còn
     // trạng thái cục bộ chưa đồng bộ (hoặc lệch snapshot trên client), giữ nguyên bản authoritative
     // trên server cho các dự án lưu trữ để thay đổi không liên quan không chặn dự án đang hoạt động.
-    const persistedProjects = normalized.projects.map(project => {
+    const mergedProjects = requested.projects.map(project => {
       const projectId = normalizeProjectId(project?.id);
       const previous = previousById.get(projectId);
-      return previous?.lifecycleStatus === "archived"
-        ? authoritativePreviousById.get(projectId)
-        : project;
+      if (previous?.lifecycleStatus !== "archived") return project;
+      const authoritativePrevious = authoritativePreviousById.get(projectId);
+      return archivedMutationIds.has(projectId)
+        ? mergeArchivedProjectMetadata(authoritativePrevious, project)
+        : authoritativePrevious;
     });
-    // Việc ghép bản authoritative có thể làm payload cuối lớn hơn cả hai
-    // aggregate đầu vào riêng lẻ, nên phải kiểm tra lại trước khi ghi Firestore.
-    const nextProjects = normalizeProjects(persistedProjects).projects;
+    // Dự án active/new phải qua validation sâu. Dự án archived không phải đích
+    // thao tác được giữ nguyên raw từ server để dữ liệu legacy không chặn dự án khác.
+    const nextProjects = mergedProjects.map(project => {
+      const projectId = normalizeProjectId(project?.id);
+      return previousById.get(projectId)?.lifecycleStatus === "archived"
+        ? project
+        : normalizeProjects([project]).projects[0];
+    });
+    const persistedProjects = nextProjects;
+    if (Buffer.byteLength(JSON.stringify(persistedProjects), "utf8") > MAX_AGGREGATE_BYTES) {
+      fail("payload-too-large", "Dữ liệu dự án vượt quá giới hạn cho phép sau khi đồng bộ.");
+    }
     const nextById = new Map(
       nextProjects.map(project => [normalizeProjectId(project?.id), project]),
     );
     const changedExistingIds = normalizedPreviousProjects
       .map(project => normalizeProjectId(project?.id))
       .filter(projectId => (
-        JSON.stringify(normalizedPreviousProjects.find(project => normalizeProjectId(project?.id) === projectId)) !==
-        JSON.stringify(nextById.get(projectId))
+        stableJson(previousById.get(projectId)) !== stableJson(nextById.get(projectId))
       ));
     if (changedExistingIds.length) {
       const lifecycleChangedIds = changedExistingIds.filter(projectId => {
@@ -1012,7 +1135,7 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
       }
       const archivedChangedIds = changedExistingIds.filter(projectId => {
         const previous = normalizedPreviousProjects.find(project => normalizeProjectId(project?.id) === projectId);
-        return previous?.lifecycleStatus === "archived";
+        return previous?.lifecycleStatus === "archived" && !archivedMutationIds.has(projectId);
       });
       if (archivedChangedIds.length) {
         fail(
@@ -1056,6 +1179,16 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         PERMISSIONS.PROJECT_CREATE,
         "Tài khoản không có quyền tạo dự án.",
       );
+      const archivedNewIds = newIds.filter(
+        projectId => requestedNextById.get(projectId)?.lifecycleStatus === "archived",
+      );
+      if (archivedNewIds.length) {
+        fail(
+          "failed-precondition",
+          "Dự án mới phải được tạo ở trạng thái hoạt động; chỉ lưu trữ qua chức năng riêng.",
+          { projectIds: archivedNewIds.slice(0, 10) },
+        );
+      }
     }
     if (!changedExistingIds.length && !newIds.length) {
       const canUpdateAnyProject = await Promise.all(normalizedPreviousProjects.map(project => (
@@ -1117,7 +1250,11 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
       const markerRef = db.collection(ACTIVE_PROJECTS_COLLECTION)
         .doc(projectMarkerIdForProject(projectId));
       const markerSnapshot = await transaction.get(markerRef);
-      if (!markerSnapshot.exists) {
+      if (markerSnapshot.exists) {
+        if (!isValidActiveProjectMarker(markerSnapshot.data() || {}, projectId)) {
+          fail("failed-precondition", "Marker hoạt động của dự án không hợp lệ.", { projectId });
+        }
+      } else {
         markerPlans.push({ markerRef, projectId });
       }
     }
@@ -1459,15 +1596,19 @@ async function ensureActiveProjectMarker({ db, actor, projectId, now = new Date(
     ]);
     const state = currentState(stateSnapshot);
     const normalized = normalizeProjects(state.projects);
-    const existsInActiveAggregate = normalized.projects.some(
-      project => normalizeProjectId(project?.id) === normalizedProjectId,
+    const project = normalized.projects.find(
+      item => normalizeProjectId(item?.id) === normalizedProjectId,
     );
-    if (!existsInActiveAggregate || tombstoneSnapshot.exists) {
+    if (!project || tombstoneSnapshot.exists) {
       fail("not-found", "Dự án không còn tồn tại hoặc đã bị xóa.");
     }
+    if (project.lifecycleStatus === "archived") {
+      fail("failed-precondition", "Dự án đã lưu trữ phải được khôi phục trước khi thao tác.", {
+        projectId: normalizedProjectId,
+      });
+    }
     if (markerSnapshot.exists) {
-      const marker = markerSnapshot.data() || {};
-      if (marker.projectId !== normalizedProjectId || marker.status !== "active") {
+      if (!isValidActiveProjectMarker(markerSnapshot.data() || {}, normalizedProjectId)) {
         fail("failed-precondition", "Marker hoạt động của dự án không hợp lệ.");
       }
       return { ok: true, created: false, projectId: normalizedProjectId };

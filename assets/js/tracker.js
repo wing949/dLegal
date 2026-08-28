@@ -1329,7 +1329,11 @@ function canManageProjectResults(projectId = '') {
 }
 
 function canEditProjectInfo(projectId = '') {
-    return hasProjectWorkflowPermission('project.update', projectId);
+    const project = projects.find(item => String(item.id) === String(projectId || ''));
+    const access = getProjectWorkflowAccessState();
+    const canEditArchived = ['owner', 'admin'].includes(String(access.role || ''));
+    return (!isProjectArchived(project) || canEditArchived)
+        && hasProjectWorkflowPermission('project.update', projectId);
 }
 
 function canConfigureProjectWorkflow(projectId = '') {
@@ -1895,6 +1899,13 @@ async function saveProjectEditModal(projId) {
         showProjectWorkflowToast('Đã cập nhật thông tin dự án.', 'success');
     } catch (error) {
         controls.forEach(control => { control.disabled = false; });
+        if (isProjectArchived(project)) {
+            drawer.querySelectorAll('.tracker-completed-edit-form__body input[type="file"]')
+                .forEach(control => {
+                    control.disabled = true;
+                    control.title = 'Khôi phục dự án trước khi thay logo hoặc ảnh phối cảnh.';
+                });
+        }
         submitButton.innerHTML = initialHtml;
         setProjectEditModalError(error?.message || 'Không thể lưu thông tin dự án. Vui lòng thử lại.');
         submitButton.focus();
@@ -5286,43 +5297,33 @@ function getProjectIconBgClass(project) {
 
 function getProjectLogoUrl(proj) {
     if (!proj) return '';
-    const logoObj = (proj.logo && typeof proj.logo === 'object')
-        ? proj.logo
-        : (proj.logoUrl || proj.logo || proj.logo_url);
-    if (!logoObj) return '';
-    if (typeof logoObj === 'string') {
-        const str = logoObj.trim();
-        if (str.startsWith('http://') || str.startsWith('https://') || str.startsWith('data:')) {
-            return str;
-        }
-        if (str.startsWith('private/') || str.startsWith('projects/')) {
-            return `https://firebasestorage.googleapis.com/v0/b/dlegal-7678-c7a28.firebasestorage.app/o/${encodeURIComponent(str)}?alt=media`;
-        }
-        return str;
-    }
-    if (typeof logoObj === 'object') {
-        if (logoObj.url && typeof logoObj.url === 'string' && logoObj.url.trim()) {
-            return logoObj.url.trim();
-        }
-        if (logoObj.downloadUrl && typeof logoObj.downloadUrl === 'string' && logoObj.downloadUrl.trim()) {
-            return logoObj.downloadUrl.trim();
-        }
-        if (logoObj.src && typeof logoObj.src === 'string' && logoObj.src.trim()) {
-            return logoObj.src.trim();
-        }
-        if (logoObj.dataUrl && typeof logoObj.dataUrl === 'string' && logoObj.dataUrl.trim()) {
-            return logoObj.dataUrl.trim();
-        }
-        const path = logoObj.storagePath || logoObj.path || logoObj.name;
-        if (path && typeof path === 'string') {
-            const cleanPath = path.trim();
+    const resolveCandidate = candidate => {
+        if (!candidate) return '';
+        if (typeof candidate === 'string') {
+            const cleanPath = candidate.trim();
+            if (!cleanPath) return '';
             if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://') || cleanPath.startsWith('data:')) {
                 return cleanPath;
             }
             if (cleanPath.startsWith('private/') || cleanPath.startsWith('projects/')) {
                 return `https://firebasestorage.googleapis.com/v0/b/dlegal-7678-c7a28.firebasestorage.app/o/${encodeURIComponent(cleanPath)}?alt=media`;
             }
+            return cleanPath;
         }
+        if (typeof candidate !== 'object') return '';
+        for (const key of ['url', 'downloadUrl', 'src', 'dataUrl', 'storagePath', 'path']) {
+            const resolved = resolveCandidate(candidate[key]);
+            if (resolved) return resolved;
+        }
+        const legacyName = typeof candidate.name === 'string' ? candidate.name.trim() : '';
+        if (/^(https?:|data:|private\/|projects\/)/.test(legacyName)) {
+            return resolveCandidate(legacyName);
+        }
+        return '';
+    };
+    for (const candidate of [proj.logo, proj.logoUrl, proj.logo_url]) {
+        const resolved = resolveCandidate(candidate);
+        if (resolved) return resolved;
     }
     return '';
 }
@@ -5698,7 +5699,10 @@ function setCompletedProjectEditDrawerError(message = '') {
 
 async function saveCompletedProjectEditDrawer(projId) {
     if (!canEditProjectInfo(projId)) {
-        setCompletedProjectEditDrawerError('Bạn không có quyền chỉnh sửa thông tin dự án.');
+        const project = projects.find(item => String(item.id) === String(projId));
+        setCompletedProjectEditDrawerError(isProjectArchived(project)
+            ? 'Hãy khôi phục dự án trước khi chỉnh sửa thông tin.'
+            : 'Bạn không có quyền chỉnh sửa thông tin dự án.');
         return;
     }
     const drawer = document.getElementById('completedProjectDetailDrawer');
@@ -5708,6 +5712,9 @@ async function saveCompletedProjectEditDrawer(projId) {
     if (!drawer || !form || !submitButton || !project || submitButton.disabled) return;
 
     const fields = new FormData(form);
+    const syncOptions = isProjectArchived(project)
+        ? { archivedProjectIds: [String(project.id)] }
+        : {};
     const code = String(fields.get('code') || '').trim() || String(project.code || '').trim();
     const shortName = String(fields.get('shortName') || '').trim();
     const name = String(fields.get('name') || '').trim();
@@ -5770,7 +5777,7 @@ async function saveCompletedProjectEditDrawer(projId) {
         else delete project.industrialZoneId;
         saveProjectsState();
         if (typeof flushProjectChanges === 'function') {
-            const initialSync = await flushProjectChanges();
+            const initialSync = await flushProjectChanges(syncOptions);
             if (initialSync && !initialSync.ok) {
                 throw new Error(initialSync?.error?.message || 'Không thể đồng bộ thông tin dự án trước khi tải tệp.');
             }
@@ -5793,7 +5800,7 @@ async function saveCompletedProjectEditDrawer(projId) {
             });
             if (!updatedProject) throw new Error('Không tìm thấy dự án để lưu logo hoặc ảnh phối cảnh.');
             saveProjectsState();
-            const mediaSync = await flushProjectChanges();
+            const mediaSync = await flushProjectChanges(syncOptions);
             if (!mediaSync?.ok) {
                 throw new Error(mediaSync?.error?.message || 'Không thể lưu liên kết logo hoặc ảnh phối cảnh vào dự án.');
             }
@@ -5813,10 +5820,16 @@ async function saveCompletedProjectEditDrawer(projId) {
 
 function renderCompletedProjectDetailContent(project) {
     const industrialParkPlaceholder = escapeHtml(projectWorkflowStaticText('Chọn tên chuẩn hoặc nhập mới để gửi duyệt'));
+    const archived = isProjectArchived(project);
+    const editable = canEditProjectInfo(project.id);
     return `
         <form class="tracker-completed-edit-form" data-completed-project-edit-form aria-labelledby="completedProjectDetailDrawerTitle">
             <div class="tracker-completed-edit-form__body">
-                <p class="tracker-completed-edit-desc">Cập nhật thông tin nhận diện dự án. Lộ trình, đầu việc, lịch và lịch sử check-in vẫn được giữ nguyên.</p>
+                <p class="tracker-completed-edit-desc">${archived
+                    ? (editable
+                        ? 'Dự án đang lưu trữ. Owner/Admin có thể cập nhật thông tin; hãy khôi phục trước khi thay logo hoặc ảnh phối cảnh.'
+                        : 'Dự án đang lưu trữ. Bạn có thể xem thông tin và kết quả thủ tục tại bảng.')
+                    : 'Cập nhật thông tin nhận diện dự án. Lộ trình, đầu việc, lịch và lịch sử check-in vẫn được giữ nguyên.'}</p>
                 <div class="project-edit-fields">
                     <label class="project-edit-field">
                         <span>Mã dự án</span>
@@ -5922,11 +5935,23 @@ function openCompletedProjectDetailDrawer(projectId) {
     const title = drawer.querySelector('#completedProjectDetailDrawerTitle');
     const body = drawer.querySelector('#completedProjectDetailDrawerBody');
     const kickerText = trackerLifecycleText('tracker.completed.kicker', 'Dự án đã thực hiện');
-    const titleText = projectWorkflowStaticText('Chỉnh sửa thông tin dự án');
+    const archived = isProjectArchived(project);
+    const editable = canEditProjectInfo(project.id);
+    const titleText = projectWorkflowStaticText(editable ? 'Chỉnh sửa thông tin dự án' : 'Thông tin dự án');
     if (kicker) kicker.textContent = `${kickerText} · ${project.code || `DA-${String(project.id).padStart(4, '0')}`}`;
     if (title) title.textContent = titleText;
     if (body) {
         body.innerHTML = renderCompletedProjectDetailContent(project);
+        if (!editable) {
+            body.querySelectorAll('.tracker-completed-edit-form__body input, .tracker-completed-edit-form__body select, .tracker-completed-edit-form__body textarea')
+                .forEach(control => { control.disabled = true; });
+        } else if (archived) {
+            body.querySelectorAll('.tracker-completed-edit-form__body input[type="file"]')
+                .forEach(control => {
+                    control.disabled = true;
+                    control.title = 'Khôi phục dự án trước khi thay logo hoặc ảnh phối cảnh.';
+                });
+        }
         setupSquareMetersInputHandler(body.querySelector('input[name="scaleDescription"]'));
         setupProjectIndustrialZoneAutocomplete(body, body.querySelector('select[name="province"]'));
         body.querySelector('[data-completed-project-edit-form]')?.addEventListener('submit', event => {
@@ -5940,7 +5965,8 @@ function openCompletedProjectDetailDrawer(projectId) {
     drawer.dataset.state = 'open';
     drawer.setAttribute('aria-hidden', 'false');
     document.body.classList.add('tracker-completed-create-drawer-open');
-    body?.querySelector('input[name="name"]')?.focus({ preventScroll: true });
+    (editable ? body?.querySelector('input[name="name"]') : drawer.querySelector('.tracker-completed-detail-close'))
+        ?.focus({ preventScroll: true });
 }
 
 window.openCompletedProjectDetailDrawer = openCompletedProjectDetailDrawer;
@@ -14695,12 +14721,6 @@ async function createNewProject() {
 
     let projectMediaSaveFailed = false;
     if (logoFile || renderingFiles.length) {
-        const previousProjectMedia = {
-            logo: newProj.logo,
-            hasLogoUrl: Object.prototype.hasOwnProperty.call(newProj, 'logoUrl'),
-            logoUrl: newProj.logoUrl,
-            renderings: Array.isArray(newProj.renderings) ? [...newProj.renderings] : []
-        };
         try {
             const [logo, renderings] = await Promise.all([
                 logoFile ? window.dLegalCloudStore.uploadProjectLogo(newProj, logoFile) : Promise.resolve(null),
@@ -14721,14 +14741,6 @@ async function createNewProject() {
         } catch (error) {
             console.warn('Project media could not be saved after project creation.', error);
             projectMediaSaveFailed = true;
-            newProj.logo = previousProjectMedia.logo;
-            newProj.renderings = previousProjectMedia.renderings;
-            if (previousProjectMedia.hasLogoUrl) {
-                newProj.logoUrl = previousProjectMedia.logoUrl;
-            } else {
-                delete newProj.logoUrl;
-            }
-            saveProjectsState();
             if (!isCreatingCompletedProject) {
                 showProjectWorkflowToast(
                     'Đã tạo dự án. Nếu có nhu cầu thay đổi, vui lòng bổ sung lại trong phần Chỉnh sửa dự án.',

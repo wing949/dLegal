@@ -1225,3 +1225,17 @@ Không cần ghi từng chỉnh sửa 1–2 px. Thêm một dòng vào “Các t
 - Vùng xác thực lại mặc định ẩn, chỉ hiện khi backend yêu cầu; đóng bằng nút Hủy, nút X hoặc phím Escape đều xóa mật khẩu hiện tại, hủy logic tác vụ đang chờ bằng operation token và trở về trạng thái ban đầu. Vì vậy xác thực Firebase hoàn tất muộn sau khi đóng form cũng không thể tạo người dùng ngầm. Nhãn, gợi ý và thông báo của vùng xác thực dùng catalog Việt/Anh/Trung.
 - Regression runtime kiểm tra đầy đủ lần gọi lỗi → hiện trường mà vẫn giữ nguyên dữ liệu đang nhập → xác thực → tự gọi lại → tạo thành công; đồng thời kiểm tra sai mật khẩu, đóng form khi Firebase còn đang xác thực và payload không chứa mật khẩu hiện tại.
 - Cache-buster: `i18n-admin-catalog.js?v=20260827-01`, `admin-users-entry.mjs?v=20260827-01`, `admin-users.js?v=20260827-01`.
+
+## 117. Tách quyền sửa dự án lưu trữ khỏi đồng bộ aggregate và bảo toàn logo (28/08/2026)
+
+- **Nguyên nhân hồi quy**: `saveProjects` trước đây so sánh toàn bộ aggregate bằng `JSON.stringify`. Một dự án lưu trữ không liên quan chỉ cần khác thứ tự thuộc tính hoặc snapshot cục bộ cũ cũng làm thao tác tạo/sửa dự án active bị hiểu nhầm là đang sửa kho lưu trữ. Khi logo đã tải lên Storage nhưng bước lưu metadata gặp xung đột giả, client còn xóa descriptor nên logo Freetex mất khỏi Firestore dù tệp vẫn còn trong Storage.
+- **Quyền Owner/Admin đối với dự án lưu trữ**:
+  - Form thông tin gửi rõ `archivedProjectIds`; backend chỉ chấp nhận danh sách này từ Owner/Admin.
+  - Backend chỉ ghép các trường nhận diện dự án được phép sửa (`code`, tên, chủ đầu tư, địa chỉ, KCN, tỉnh/thành, quy mô, nhóm/cấp công trình). Lộ trình, phân công, comment, lịch sử, trạng thái lưu trữ và dữ liệu nghiệp vụ khác luôn lấy từ bản authoritative trên Firestore.
+  - Kết quả thủ tục vẫn dùng RPC chuyên biệt hiện có. Thay logo/ảnh phối cảnh của dự án lưu trữ yêu cầu khôi phục trước để giữ bất biến marker bảo vệ Firebase Storage.
+- **Đồng bộ và marker**:
+  - Dùng so sánh JSON ổn định theo ngữ nghĩa; backend chỉ kiểm tra envelope/ID trước, thay bản lưu trữ không phải đích thao tác bằng bản authoritative rồi mới validation sâu. Vì vậy cả snapshot archived cũ có workflow lỗi cũng không chặn dự án active/new.
+  - Không cho tạo dự án mới trực tiếp ở trạng thái archived qua aggregate chung; archive/restore tiếp tục qua RPC riêng.
+  - Mọi marker hiện hữu phải đạt đầy đủ schema canonical (`schemaVersion`, marker ID, project ID, trạng thái, người/thời điểm kích hoạt và source revision); marker thiếu hoặc sai bị chặn.
+  - Chỉ lỗi mạng/timeout được coi là tạm thời và không tước quyền đã xác minh, cho phép retry metadata logo trước khi hoàn tất chuyển dự án mới sang tab **Dự án đã thực hiện**. Lỗi quyền, xác thực, validation và xung đột revision đều khóa an toàn; xung đột yêu cầu tải lại.
+- **Logo Freetex**: logic URL giờ thử lần lượt `logo`, `logoUrl`, `logo_url`; object legacy chỉ có tên tệp không còn che mất URL hợp lệ. Tệp Storage `private/projects/D2503_FRT2/identity/logo_D2503_FRT2_260828_103230.jpg` được xác định còn tồn tại và sẽ được nối lại vào đúng dự án bằng transaction có kiểm tra project/status/object metadata.

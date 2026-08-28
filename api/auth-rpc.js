@@ -319,7 +319,7 @@ const ACTION_DATA_FIELDS = Object.freeze({
     "name", "contentType", "size", "generation", "md5Hash",
   ],
   getSharedResourceDownloadUrl: ["resourceId", "fileId"],
-  saveProjects: ["projects", "expectedRevision"],
+  saveProjects: ["projects", "expectedRevision", "archivedProjectIds"],
   acceptProjectScheduleProposal: ["projectId", "proposalId", "expectedRevision", "reason"],
   saveProjectScheduleVersion: ["projectId", "expectedRevision", "kind", "revisionName", "directChangeCount"],
   ensureActiveProjectMarker: ["projectId"],
@@ -1925,6 +1925,7 @@ function createActionExecutor(overrides = {}) {
         db: dependencies.db,
         actor,
         projects: data.projects,
+        archivedProjectIds: data.archivedProjectIds,
         expectedRevision: data.expectedRevision,
         now: Timestamp.now(),
       });
