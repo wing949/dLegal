@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DLegal - Workflow Chỉnh sửa Dự án & Bảo vệ Lưu trữ</title>
+    <title>DLegal - So sánh Workflow Quản lý Dự án Lưu trữ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -19,6 +19,7 @@
             --accent-blue: #2563eb;
             --accent-navy: #1e3a8a;
             --accent-green: #10b981;
+            --accent-amber: #f59e0b;
             --accent-red: #ef4444;
             --border-color: #e2e8f0;
             --radius-md: 10px;
@@ -37,7 +38,7 @@
         }
 
         .container {
-            max-width: 1100px;
+            max-width: 1180px;
             margin: 0 auto;
         }
 
@@ -87,71 +88,52 @@
             padding-bottom: 10px;
         }
 
-        .alert-box {
-            background: #fef2f2;
-            border: 1.5px solid #fecaca;
-            border-left: 5px solid var(--accent-red);
-            border-radius: var(--radius-md);
-            padding: 14px 18px;
-            margin: 16px 0;
-            color: #991b1b;
-            font-size: 14px;
-        }
-
-        .alert-box strong {
-            color: #7f1d1d;
-        }
-
-        .solution-box {
-            background: #f0fdf4;
-            border: 1.5px solid #bbf7d0;
-            border-left: 5px solid var(--accent-green);
-            border-radius: var(--radius-md);
-            padding: 14px 18px;
-            margin: 16px 0;
-            color: #166534;
-            font-size: 14px;
-        }
-
-        .step-list {
+        .comparison-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 16px;
-            margin-top: 16px;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
         }
 
-        .step-card {
-            background: #f8fafc;
-            border: 1px solid var(--border-color);
+        .compare-box {
             border-radius: var(--radius-md);
-            padding: 16px;
+            padding: 18px 20px;
+            border: 1.5px solid transparent;
         }
 
-        .step-number {
-            display: inline-flex;
+        .compare-box.old {
+            background: #fef2f2;
+            border-color: #fecaca;
+            border-left: 5px solid var(--accent-red);
+        }
+
+        .compare-box.new {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            border-left: 5px solid var(--accent-green);
+        }
+
+        .compare-box h3 {
+            margin: 0 0 10px 0;
+            font-size: 15px;
+            font-weight: 800;
+            display: flex;
             align-items: center;
-            justify-content: center;
-            width: 28px;
-            height: 28px;
-            background: var(--accent-blue);
-            color: #ffffff;
-            font-weight: 700;
-            font-size: 13px;
-            border-radius: 50%;
-            margin-bottom: 8px;
+            gap: 8px;
         }
 
-        .step-card h3 {
-            font-size: 14px;
-            font-weight: 700;
-            margin: 0 0 6px 0;
-            color: var(--text-primary);
-        }
+        .compare-box.old h3 { color: #991b1b; }
+        .compare-box.new h3 { color: #166534; }
 
-        .step-card p {
-            font-size: 13px;
-            color: var(--text-secondary);
+        .compare-box ul {
             margin: 0;
+            padding-left: 20px;
+            font-size: 13.5px;
+            color: var(--text-secondary);
+        }
+
+        .compare-box li {
+            margin-bottom: 6px;
         }
 
         .diagram-container {
@@ -162,6 +144,50 @@
             overflow-x: auto;
             display: flex;
             justify-content: center;
+            margin: 16px 0;
+        }
+
+        .matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13.5px;
+            margin-top: 12px;
+        }
+
+        .matrix-table th, .matrix-table td {
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            text-align: left;
+        }
+
+        .matrix-table th {
+            background: #f1f5f9;
+            color: var(--accent-navy);
+            font-weight: 700;
+        }
+
+        .badge-allow {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #dcfce7;
+            color: #15803d;
+            font-weight: 700;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 9999px;
+        }
+
+        .badge-lock {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #fef3c7;
+            color: #b45309;
+            font-weight: 700;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 9999px;
         }
 
         .footer-note {
@@ -175,16 +201,56 @@
 <body>
     <div class="container">
         <div class="header-card">
-            <h1><i class="fa-solid fa-code-branch"></i> Workflow Chỉnh sửa Dự án & Cơ chế Bảo vệ Lưu trữ</h1>
-            <p>Phân tích kiến trúc luồng dữ liệu, nguyên nhân phát sinh lỗi và giải pháp thao tác chuẩn trong hệ thống DLegal</p>
+            <h1><i class="fa-solid fa-code-compare"></i> Kiến trúc Workflow Quản lý Dự án Lưu trữ</h1>
+            <p>So sánh Luồng hiện tại (Quá cứng nhắc) và Luồng đề xuất Mềm hóa thông minh (Smart Archival Protection)</p>
         </div>
 
         <div class="content-card">
-            <h2><i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-red);"></i> Tình huống Phát sinh Lỗi</h2>
-            <div class="alert-box">
-                <strong><i class="fa-solid fa-circle-exclamation"></i> Thông báo lỗi:</strong> "Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa."
+            <h2><i class="fa-solid fa-scale-balanced"></i> Đánh giá So sánh Trải nghiệm Vận hành</h2>
+            
+            <div class="comparison-grid">
+                <div class="compare-box old">
+                    <h3><i class="fa-solid fa-circle-xmark"></i> Luồng Cũ (Hiện tại - Quá chặt)</h3>
+                    <ul>
+                        <li><strong>Bắt buộc 4 bước:</strong> Khôi phục ➔ Mở modal sửa ➔ Bấm lưu ➔ Lưu trữ lại.</li>
+                        <li><strong>Chặn cả Metadata:</strong> Đổi ảnh logo, sửa tên viết tắt hoặc sửa lỗi chính tả cũng bị chặn cứng.</li>
+                        <li><strong>Dễ gây hiểu lầm:</strong> Ném lỗi đỏ cảnh báo khiến người dùng nghĩ hệ thống gặp sự cố.</li>
+                    </ul>
+                </div>
+
+                <div class="compare-box new">
+                    <h3><i class="fa-solid fa-circle-check"></i> Luồng Mới (Đề xuất - Thông minh)</h3>
+                    <ul>
+                        <li><strong>Chỉ 1 bước:</strong> Mở modal sửa thông tin nhận diện (Metadata) và bấm Lưu là xong ngay!</li>
+                        <li><strong>Phân loại an toàn:</strong> Cho phép sửa Metadata; tiếp tục <strong>khóa bảo vệ Gantt & Check-in</strong>.</li>
+                        <li><strong>Audit Log đầy đủ:</strong> Mọi thay đổi đều được ghi vết lịch sử rõ ràng.</li>
+                    </ul>
+                </div>
             </div>
-            <p><strong>Nguyên nhân cốt lõi:</strong> Dự án hiện tại đang ở trạng thái <code>Đã lưu trữ (Archived)</code>. Theo nguyên tắc bảo toàn dữ liệu lịch sử (Data Immutability), backend DLegal kiên quyết đóng băng (Read-only) dữ liệu của dự án đã lưu trữ để tránh sửa đổi ngoài ý muốn.</p>
+
+            <div class="diagram-container">
+                <div class="mermaid">
+flowchart TD
+    subgraph OLD["❌ LUỒNG CŨ (CỨNG NHẮC - 4 BƯỚC)"]
+        O1[User sửa Logo/Tên dự án lưu trữ] --> O2[Mở Modal]
+        O2 --> O3[Bấm Lưu]
+        O3 --> O4["❌ Bị chặn cứng: 'Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa'"]
+        O4 --> O5[1. Đóng Modal]
+        O5 --> O6[2. Bấm 'Khôi phục' sang Active]
+        O6 --> O7[3. Mở lại Modal & Lưu]
+        O7 --> O8[4. Bấm 'Lưu trữ' lại vào kho]
+    end
+
+    subgraph NEW["🌟 LUỒNG MỚI (THÔNG MINH - 1 BƯỚC)"]
+        N1[User sửa Logo/Tên dự án lưu trữ] --> N2[Mở Modal]
+        N2 --> N3[Bấm Lưu]
+        N3 --> N4{Phân loại vùng dữ liệu}
+        N4 -- "Metadata (Tên, Logo, Địa chỉ, CĐT...)" --> N5["✅ Lưu trực tiếp & Ghi Audit Log"]
+        N4 -- "Dữ liệu vận hành (Gantt, Checkin)" --> N6["🔒 Khóa bảo toàn lịch sử"]
+        N5 --> N7["🎉 Lưu thành công tức thì - Không cần Unarchive!"]
+    end
+                </div>
+            </div>
         </div>
 
         <div class="content-card">
@@ -193,34 +259,37 @@
                 <div class="mermaid">
 sequenceDiagram
     autonumber
-    actor User as 👤 Người dùng (Kỹ sư / QLDA)
-    participant Modal as 🖥️ Modal "Chỉnh sửa thông tin"
-    participant Client as ⚙️ Frontend Client (tracker.js)
-    participant Backend as 🛡️ Backend RPC (functions/src/projects.js)
+    actor User as 👤 Người dùng (Admin / Editor)
+    participant UI as 🖥️ Modal "Chỉnh sửa thông tin"
+    participant Client as ⚙️ Frontend (tracker.js)
+    participant Backend as 🛡️ Backend Server (functions/src/projects.js)
     participant DB as 🗄️ Database (Firestore)
 
-    User->>Modal: 1. Mở form & sửa thông tin dự án
-    User->>Modal: 2. Nhấn nút [Lưu thay đổi]
+    User->>UI: 1. Cập nhật Tên, Logo, Địa chỉ, Chủ đầu tư...
+    User->>UI: 2. Nhấn nút [Lưu thay đổi]
     
-    Modal->>Client: 3. Validate dữ liệu đầu vào
-    alt Dữ liệu hợp lệ
-        Client->>Client: 4. Cập nhật state cục bộ
-        Client->>Backend: 5. Gửi RPC syncProjects
-        
-        Note over Backend: KIỂM TRA TRẠNG THÁI LIFECYCLE
-        Backend->>DB: 6. Đọc snapshot dự án hiện tại
-        DB-->>Backend: 7. Trả về thông tin dự án gốc
-        
-        alt Dự án có lifecycleStatus == "archived"
-            Backend-->>Client: ❌ "Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa."
-            Client-->>Modal: 8. Hiển thị thông báo đỏ
-            Modal-->>User: 🛑 Bị chặn lưu
-        else Dự án đang Active
-            Backend->>DB: 9. Ghi nhận thông tin mới & Audit Log
-            DB-->>Backend: 10. Ghi thành công
-            Backend-->>Client: ✅ Trả về ok: true
-            Client-->>Modal: 11. Đóng Modal & Báo thành công
-            Modal-->>User: 🎉 Hoàn tất cập nhật
+    UI->>Client: 3. Gửi payload cập nhật
+    Client->>Backend: 4. RPC updateProjectMetadata / syncProjects
+    
+    Note over Backend: PHÂN LOẠI VÙNG DỮ LIỆU THÔNG MINH
+    Backend->>DB: 5. Đọc snapshot dự án hiện tại
+    DB-->>Backend: 6. Trả về snapshot
+    
+    alt Trường hợp 1: Dự án đang Active (Đang hoạt động)
+        Backend->>DB: 7a. Cập nhật toàn bộ trường & Audit Log
+        DB-->>Backend: 8a. Ghi thành công
+        Backend-->>Client: 9a. Trả về ok: true
+        Client-->>UI: 10a. 🎉 Cập nhật thành công!
+    else Trường hợp 2: Dự án đang Archived (Đã lưu trữ)
+        alt Chỉ thay đổi Metadata (Tên, Logo, Địa chỉ, CĐT, Tỉnh thành, Quy mô)
+            Note over Backend: VẪN GIỮ TRẠNG THÁI ARCHIVED<br/>Chỉ cập nhật thông tin nhận diện
+            Backend->>DB: 7b. Cập nhật metadata & Ghi Audit Log
+            DB-->>Backend: 8b. Ghi thành công
+            Backend-->>Client: 9b. Trả về ok: true
+            Client-->>UI: 10b. 🎉 Lưu thông tin nhận diện thành công mượt mà!
+        else Cố tình sửa Tiến độ Gantt / Check-in đầu việc / Đợt pháp lý
+            Backend-->>Client: ❌ 7c. Chặn: "Dữ liệu tiến độ của dự án lưu trữ được bảo toàn. Hãy khôi phục nếu muốn điều chỉnh tiến độ."
+            Client-->>UI: 8c. Hiển thị thông báo hướng dẫn
         end
     end
                 </div>
@@ -228,33 +297,43 @@ sequenceDiagram
         </div>
 
         <div class="content-card">
-            <h2><i class="fa-solid fa-check-circle" style="color: var(--accent-green);"></i> Hướng dẫn Thao tác Đúng để Chỉnh sửa</h2>
-            <div class="solution-box">
-                <strong><i class="fa-solid fa-lightbulb"></i> Giải pháp:</strong> Khôi phục dự án về trạng thái <code>Đang hoạt động (Active)</code> trước khi chỉnh sửa.
-            </div>
-
-            <div class="step-list">
-                <div class="step-card">
-                    <div class="step-number">1</div>
-                    <h3>Đóng Modal Chỉnh sửa</h3>
-                    <p>Nhấn nút <strong>Hủy</strong> hoặc biểu tượng <strong>[X]</strong> ở góc phải để đóng hộp thoại.</p>
-                </div>
-                <div class="step-card">
-                    <div class="step-number">2</div>
-                    <h3>Nhấn "Khôi phục dự án"</h3>
-                    <p>Tại thanh công cụ dự án, chọn nút <strong>Khôi phục</strong> để chuyển dự án sang trạng thái Active.</p>
-                </div>
-                <div class="step-card">
-                    <div class="step-number">3</div>
-                    <h3>Mở lại Modal & Lưu</h3>
-                    <p>Nhấp <strong>Chỉnh sửa thông tin</strong>, nhập dữ liệu mới và nhấn <strong>Lưu thay đổi</strong> thành công.</p>
-                </div>
-                <div class="step-card">
-                    <div class="step-number">4</div>
-                    <h3>Lưu trữ lại (Tùy chọn)</h3>
-                    <p>Nếu dự án đã hoàn thành, nhấn nút <strong>Lưu trữ</strong> để cất vào kho hồ sơ.</p>
-                </div>
-            </div>
+            <h2><i class="fa-solid fa-table-cells"></i> Ma trận Phân loại Vùng Dữ liệu Nghiệp vụ</h2>
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th>Nhóm Dữ liệu</th>
+                        <th>Các trường thông tin</th>
+                        <th>Dự án Active</th>
+                        <th>Dự án Archived (Đề xuất mới)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Nhóm 1: Metadata (Nhận diện)</strong></td>
+                        <td>Tên dự án, Mã, Viết tắt, Chủ đầu tư, Địa chỉ, KCN, Tỉnh thành, Quy mô, Nhóm DA, Cấp công trình, Logo, Phối cảnh</td>
+                        <td><span class="badge-allow"><i class="fa-solid fa-check"></i> Cho phép sửa</span></td>
+                        <td><span class="badge-allow"><i class="fa-solid fa-check"></i> Cho phép sửa (Kèm Audit Log)</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Nhóm 2: Schedule & Gantt (Tiến độ)</strong></td>
+                        <td>Ngày bắt đầu, Kết thúc, Mốc tuần (W1..W28), Thời lượng bước, Ràng buộc FS/SS, Baseline, Revision</td>
+                        <td><span class="badge-allow"><i class="fa-solid fa-check"></i> Cho phép sửa</span></td>
+                        <td><span class="badge-lock"><i class="fa-solid fa-lock"></i> Khóa bảo toàn (Cần Khôi phục)</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Nhóm 3: Work Items (Đầu việc)</strong></td>
+                        <td>Phân công nhân sự, Check-in tiến độ (%), Nhật ký công việc, Tệp minh chứng hoàn thành</td>
+                        <td><span class="badge-allow"><i class="fa-solid fa-check"></i> Cho phép sửa</span></td>
+                        <td><span class="badge-lock"><i class="fa-solid fa-lock"></i> Khóa bảo toàn (Cần Khôi phục)</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Nhóm 4: Milestones (Kết quả Pháp lý)</strong></td>
+                        <td>Số quyết định, Ngày ban hành giấy phép, Thêm/Xóa đợt điều chỉnh pháp lý</td>
+                        <td><span class="badge-allow"><i class="fa-solid fa-check"></i> Cho phép sửa</span></td>
+                        <td><span class="badge-lock"><i class="fa-solid fa-lock"></i> Khóa bảo toàn (Cần Khôi phục)</span></td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
         <div class="footer-note">
