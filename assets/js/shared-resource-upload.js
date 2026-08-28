@@ -20,7 +20,12 @@
     const state = {
         resources: { library: [], internal: [] },
         unsubscribers: { library: null, internal: null },
+        subscriptionTokens: { library: null, internal: null },
         started: false,
+        startPromise: null,
+        startPromiseUid: '',
+        subscriptionUid: '',
+        subscriptionGeneration: 0,
         busy: false,
         activeScope: 'library',
         taxonomyRequestId: 0,
@@ -436,31 +441,128 @@
         }
     }
 
-    async function startSubscriptions() {
-        const cloud = getCloudStore();
-        if (!cloud?.subscribeSharedResources) return;
-        const profile = await cloud.getAccessProfile?.();
-        if (!profile?.canRead) {
+    function stopSubscriptions() {
+        state.subscriptionGeneration += 1;
+        Object.keys(SCOPE_CONFIG).forEach(scope => {
+            const unsubscribe = state.unsubscribers[scope];
+            state.unsubscribers[scope] = null;
+            state.subscriptionTokens[scope] = null;
+            if (typeof unsubscribe === 'function') {
+                try {
+                    unsubscribe();
+                } catch (error) {
+                    console.warn('Không thể dừng theo dõi tài liệu dùng chung.', error);
+                }
+            }
+            state.resources[scope] = [];
+            dispatchUpdate(scope);
+        });
+        state.started = false;
+        state.subscriptionUid = '';
+    }
+
+    async function startSubscriptions(profileHint = null) {
+        const hintedUid = String(profileHint?.user?.uid || '');
+        if (profileHint && !profileHint.canRead) {
+            stopSubscriptions();
             refreshUploadTriggers();
             return;
         }
-        await Promise.all(Object.keys(SCOPE_CONFIG).map(async scope => {
-            if (typeof state.unsubscribers[scope] === 'function') return;
-            try {
-                const unsubscribe = await cloud.subscribeSharedResources(scope, resources => {
-                    state.resources[scope] = Array.isArray(resources) ? resources : [];
-                    dispatchUpdate(scope);
-                }, () => {
-                    state.resources[scope] = [];
-                    dispatchUpdate(scope);
-                });
-                state.unsubscribers[scope] = typeof unsubscribe === 'function' ? unsubscribe : null;
-            } catch (error) {
-                console.warn('Không thể tải tài liệu dùng chung.', error);
+        if (state.started && hintedUid && state.subscriptionUid === hintedUid) return;
+        if (state.startPromise && (!hintedUid || state.startPromiseUid === hintedUid)) {
+            return state.startPromise;
+        }
+        if (hintedUid && (
+            (state.subscriptionUid && state.subscriptionUid !== hintedUid) ||
+            (state.startPromiseUid && state.startPromiseUid !== hintedUid)
+        )) {
+            stopSubscriptions();
+        }
+        const cloud = getCloudStore();
+        if (!cloud?.subscribeSharedResources) return;
+        const continuesCurrentSession = Boolean(state.subscriptionUid) && (
+            !hintedUid || state.subscriptionUid === hintedUid
+        );
+        const requestGeneration = continuesCurrentSession
+            ? state.subscriptionGeneration
+            : state.subscriptionGeneration + 1;
+        if (!continuesCurrentSession) state.subscriptionGeneration = requestGeneration;
+        const request = (async () => {
+            const profile = profileHint?.canRead ? profileHint : await cloud.getAccessProfile?.();
+            const profileUid = String(profile?.user?.uid || '');
+            if (!profile?.canRead || !profileUid || requestGeneration !== state.subscriptionGeneration) {
+                if (!profile?.canRead) stopSubscriptions();
+                refreshUploadTriggers();
+                return;
             }
-        }));
-        state.started = true;
-        refreshUploadTriggers();
+            if (state.subscriptionUid && state.subscriptionUid !== profileUid) stopSubscriptions();
+            if (requestGeneration !== state.subscriptionGeneration) return;
+            state.subscriptionUid = profileUid;
+            await Promise.all(Object.keys(SCOPE_CONFIG).map(async scope => {
+                if (typeof state.unsubscribers[scope] === 'function') return;
+                let scopeFailed = false;
+                const subscriptionToken = {};
+                state.subscriptionTokens[scope] = subscriptionToken;
+                try {
+                    const unsubscribe = await cloud.subscribeSharedResources(scope, resources => {
+                        if (
+                            requestGeneration !== state.subscriptionGeneration ||
+                            state.subscriptionUid !== profileUid ||
+                            state.subscriptionTokens[scope] !== subscriptionToken
+                        ) return;
+                        state.resources[scope] = Array.isArray(resources) ? resources : [];
+                        dispatchUpdate(scope);
+                    }, () => {
+                        scopeFailed = true;
+                        if (
+                            requestGeneration !== state.subscriptionGeneration ||
+                            state.subscriptionUid !== profileUid ||
+                            state.subscriptionTokens[scope] !== subscriptionToken
+                        ) return;
+                        state.unsubscribers[scope] = null;
+                        state.subscriptionTokens[scope] = null;
+                        state.started = false;
+                        state.resources[scope] = [];
+                        dispatchUpdate(scope);
+                    });
+                    if (
+                        scopeFailed ||
+                        requestGeneration !== state.subscriptionGeneration ||
+                        state.subscriptionUid !== profileUid ||
+                        state.subscriptionTokens[scope] !== subscriptionToken
+                    ) {
+                        if (typeof unsubscribe === 'function') unsubscribe();
+                        return;
+                    }
+                    state.unsubscribers[scope] = typeof unsubscribe === 'function' ? unsubscribe : null;
+                } catch (error) {
+                    if (
+                        requestGeneration === state.subscriptionGeneration &&
+                        state.subscriptionUid === profileUid &&
+                        state.subscriptionTokens[scope] === subscriptionToken
+                    ) {
+                        state.unsubscribers[scope] = null;
+                        state.subscriptionTokens[scope] = null;
+                    }
+                    console.warn('Không thể tải tài liệu dùng chung.', error);
+                }
+            }));
+            if (requestGeneration !== state.subscriptionGeneration) return;
+            state.started = Object.keys(SCOPE_CONFIG).every(scope => (
+                typeof state.unsubscribers[scope] === 'function'
+            ));
+            refreshUploadTriggers();
+        })();
+        state.startPromise = request;
+        state.startPromiseUid = hintedUid;
+        try {
+            return await request;
+        } finally {
+            if (state.startPromise === request) {
+                state.startPromise = null;
+                state.startPromiseUid = '';
+            }
+        }
     }
 
     function initialize() {
@@ -478,8 +580,8 @@
         document.getElementById('sharedResourceUploadModal')?.addEventListener('click', event => {
             if (event.target.id === 'sharedResourceUploadModal') closeUploadDialog();
         });
-        window.addEventListener('dlegal:project-access', () => {
-            startSubscriptions().catch(() => {});
+        window.addEventListener('dlegal:project-access', event => {
+            startSubscriptions(event.detail || null).catch(() => {});
             refreshUploadTriggers();
         });
         startSubscriptions().catch(() => {});

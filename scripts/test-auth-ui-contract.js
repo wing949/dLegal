@@ -105,7 +105,7 @@ assert.match(authClient, /RECENT_BOOTSTRAP_MAX_AGE_MS\s*=\s*60\s*\*\s*1000/);
 assert.match(authClient, /sessionStorage[.]setItem\(RECENT_BOOTSTRAP_KEY/);
 assert.match(authClient, /sessionStorage[.]removeItem\(RECENT_BOOTSTRAP_KEY/);
 assert.match(core, /consumeRecentBootstrap[?][.]\(user[.]uid\)/);
-assert.match(core, /getAccessProfile\(user,\s*true\)/);
+assert.match(core, /getAccessProfile\(user,\s*false\)/);
 assert.doesNotMatch(core, /forceProfileRefresh\s*=\s*!window[.]DLegalAuthClient/);
 assert.match(core, /isFatalSessionError[?][.]\(error\)/);
 assert.match(core, /withProjectAuthDeadline\(/);

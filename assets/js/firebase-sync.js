@@ -80,6 +80,10 @@
     let db = null;
     let auth = null;
     let currentAccessProfile = null;
+    let currentAccessProfilePromise = null;
+    let currentAccessProfilePromiseUid = '';
+    let currentAccessProfilePromiseForceRefresh = false;
+    let currentAccessProfileGeneration = 0;
     let projectsUnsubscribe = null;
     let accessMode = 'unknown';
     let syncStatus = 'idle';
@@ -270,96 +274,143 @@
     async function getAccessProfile(user = auth?.currentUser, forceRefresh = false) {
         if (!initStore()) return emptyAccessProfile('unavailable');
         if (!user || user.isAnonymous === true) {
-            currentAccessProfile = null;
+            invalidateAccessProfileCache();
             return emptyAccessProfile('signed-out');
         }
-        if (!forceRefresh && currentAccessProfile?.user?.uid === String(user.uid || '')) {
-            return currentAccessProfile;
-        }
-
-        const tokenResult = await user.getIdTokenResult(forceRefresh);
-        const claims = tokenResult?.claims || {};
         const uid = String(user.uid || '');
-        const email = normalizeEmail(claims.email || user.email);
-        const userInfo = {
-            uid,
-            email,
-            displayName: String(user.displayName || ''),
-            photoURL: String(user.photoURL || '')
-        };
-        if (!uid || !isAllowedCompanyEmail(email) || claims.email_verified !== true) {
-            currentAccessProfile = emptyAccessProfile('invalid-email', userInfo);
+        if (!forceRefresh && currentAccessProfile?.user?.uid === uid) {
             return currentAccessProfile;
         }
-
-        const snapshot = await db.collection(MEMBER_COLLECTION).doc(uid).get();
-        if (!snapshot.exists) {
-            currentAccessProfile = emptyAccessProfile('not-allowlisted', userInfo);
-            return currentAccessProfile;
-        }
-
-        const member = snapshot.data() || {};
-        const role = String(member.role || '').toLowerCase();
-        const status = String(member.status || '').toLowerCase();
-        const memberEmail = normalizeEmail(member.normalizedEmail);
-        const memberDisplayName = String(member.displayName || '');
-        const mfaRequired = false;
-        const mfaVerified = claims.firebase?.sign_in_second_factor === 'totp';
-        const identityMatches = isCanonicalWorkspaceMemberRecord(member, uid)
-            && memberEmail === email
-            && member.emailVerified === true;
-        const active = status === 'active' && ACTIVE_ROLES.has(role) && identityMatches;
-        const policy = active
-            ? await loadRolePermissions(role)
-            : { permissions: [], revision: 0 };
-        const permissions = policy.permissions;
-        const canRead = active && permissions.includes(ACCESS_PERMISSIONS.WORKSPACE_ACCESS);
-        let projectAccess = [];
-        if (canRead && typeof window.DLegalAuthClient?.call === 'function') {
-            try {
-                const result = await window.DLegalAuthClient.call('listMyProjectAccess', {});
-                projectAccess = Array.isArray(result?.grants) ? result.grants : [];
-            } catch (error) {
-                console.warn('Không thể tải quyền theo dự án; giữ nguyên quyền workspace.', error);
+        if (currentAccessProfilePromise && currentAccessProfilePromiseUid === uid) {
+            if (!forceRefresh || currentAccessProfilePromiseForceRefresh) {
+                return currentAccessProfilePromise;
             }
+            await currentAccessProfilePromise.catch(() => {});
+            return getAccessProfile(user, true);
         }
-        const profileForChecks = { role, permissions };
-        const canEdit = canRead && (
-            hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.PROJECT_UPDATE) ||
-            projectAccess.some(grant => hasProjectAccessPermission(grant, ACCESS_PERMISSIONS.PROJECT_UPDATE))
-        );
-        const canAdmin = canRead && (
-            hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.MEMBER_MANAGE) ||
-            hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE)
-        );
 
-        currentAccessProfile = {
-            user: {
-                ...userInfo,
-                displayName: String(memberDisplayName || userInfo.displayName)
-            },
-            member: {
+        const requestGeneration = currentAccessProfileGeneration;
+        const request = (async () => {
+            let tokenResult = await user.getIdTokenResult(forceRefresh);
+            let claims = tokenResult?.claims || {};
+            // Chỉ làm mới token khi hồ sơ Auth đã xác minh email nhưng claims cũ
+            // chưa phản ánh trạng thái đó. Reload thông thường dùng token còn hạn.
+            if (!forceRefresh && user.emailVerified === true && claims.email_verified !== true) {
+                tokenResult = await user.getIdTokenResult(true);
+                claims = tokenResult?.claims || {};
+            }
+            const email = normalizeEmail(claims.email || user.email);
+            const userInfo = {
                 uid,
-                email: memberEmail,
-                displayName: memberDisplayName,
+                email,
+                displayName: String(user.displayName || ''),
+                photoURL: String(user.photoURL || '')
+            };
+            if (!uid || !isAllowedCompanyEmail(email) || claims.email_verified !== true) {
+                return emptyAccessProfile('invalid-email', userInfo);
+            }
+
+            const snapshot = await db.collection(MEMBER_COLLECTION).doc(uid).get();
+            if (!snapshot.exists) {
+                return emptyAccessProfile('not-allowlisted', userInfo);
+            }
+
+            const member = snapshot.data() || {};
+            const role = String(member.role || '').toLowerCase();
+            const status = String(member.status || '').toLowerCase();
+            const memberEmail = normalizeEmail(member.normalizedEmail);
+            const memberDisplayName = String(member.displayName || '');
+            const mfaRequired = false;
+            const mfaVerified = claims.firebase?.sign_in_second_factor === 'totp';
+            const identityMatches = isCanonicalWorkspaceMemberRecord(member, uid)
+                && memberEmail === email
+                && member.emailVerified === true;
+            const active = status === 'active' && ACTIVE_ROLES.has(role) && identityMatches;
+            const policy = active
+                ? await loadRolePermissions(role)
+                : { permissions: [], revision: 0 };
+            const permissions = policy.permissions;
+            const canRead = active && permissions.includes(ACCESS_PERMISSIONS.WORKSPACE_ACCESS);
+            const profileForChecks = { role, permissions };
+            const hasGlobalProjectUpdate = hasAccessPermission(
+                profileForChecks,
+                ACCESS_PERMISSIONS.PROJECT_UPDATE
+            );
+            let projectAccess = [];
+            if (canRead && role !== 'owner' && typeof window.DLegalAuthClient?.call === 'function') {
+                try {
+                    const result = await window.DLegalAuthClient.call('listMyProjectAccess', {});
+                    projectAccess = Array.isArray(result?.grants) ? result.grants : [];
+                } catch (error) {
+                    console.warn('Không thể tải quyền theo dự án; giữ nguyên quyền workspace.', error);
+                }
+            }
+            const canEdit = canRead && (
+                hasGlobalProjectUpdate ||
+                projectAccess.some(grant => hasProjectAccessPermission(grant, ACCESS_PERMISSIONS.PROJECT_UPDATE))
+            );
+            const canAdmin = canRead && (
+                hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.MEMBER_MANAGE) ||
+                hasAccessPermission(profileForChecks, ACCESS_PERMISSIONS.SCHEDULE_TEMPLATE_MANAGE)
+            );
+
+            return {
+                user: {
+                    ...userInfo,
+                    displayName: String(memberDisplayName || userInfo.displayName)
+                },
+                member: {
+                    uid,
+                    email: memberEmail,
+                    displayName: memberDisplayName,
+                    role,
+                    status,
+                    mfaRequired,
+                    mfaEnrolled: member.mfaEnrolled === true
+                },
                 role,
                 status,
+                canRead,
+                canEdit,
+                canAdmin,
+                permissions,
+                projectAccess,
+                policyRevision: policy.revision,
                 mfaRequired,
-                mfaEnrolled: member.mfaEnrolled === true
-            },
-            role,
-            status,
-            canRead,
-            canEdit,
-            canAdmin,
-            permissions,
-            projectAccess,
-            policyRevision: policy.revision,
-            mfaRequired,
-            mfaVerified,
-            reason: canRead ? 'authorized' : 'forbidden'
-        };
-        return currentAccessProfile;
+                mfaVerified,
+                reason: canRead ? 'authorized' : 'forbidden'
+            };
+        })();
+
+        currentAccessProfilePromise = request;
+        currentAccessProfilePromiseUid = uid;
+        currentAccessProfilePromiseForceRefresh = Boolean(forceRefresh);
+        try {
+            const profile = await request;
+            if (
+                requestGeneration === currentAccessProfileGeneration &&
+                String(auth?.currentUser?.uid || '') === uid
+            ) {
+                currentAccessProfile = profile;
+            }
+            return profile;
+        } finally {
+            if (currentAccessProfilePromise === request) {
+                currentAccessProfilePromise = null;
+                currentAccessProfilePromiseUid = '';
+                currentAccessProfilePromiseForceRefresh = false;
+            }
+        }
+    }
+
+    function invalidateAccessProfileCache() {
+        currentAccessProfile = null;
+        if (typeof currentAccessProfileGeneration === 'number') currentAccessProfileGeneration += 1;
+        if (typeof currentAccessProfilePromise !== 'undefined') currentAccessProfilePromise = null;
+        if (typeof currentAccessProfilePromiseUid !== 'undefined') currentAccessProfilePromiseUid = '';
+        if (typeof currentAccessProfilePromiseForceRefresh !== 'undefined') {
+            currentAccessProfilePromiseForceRefresh = false;
+        }
     }
 
     async function requireAccessPermission(permission, message) {
@@ -372,7 +423,7 @@
 
     function publishAuthUser(user, onUser) {
         const normalizedUser = user?.isAnonymous === true ? null : (user || null);
-        currentAccessProfile = null;
+        invalidateAccessProfileCache();
         publishStatus(
             normalizedUser ? 'authenticated' : 'signed-out',
             normalizedUser ? 'auth' : 'signed-out'
@@ -475,7 +526,7 @@
     async function signOutUser() {
         if (!initStore()) return;
         stopProjectsSubscription();
-        currentAccessProfile = null;
+        invalidateAccessProfileCache();
         window.DLegalSessionSecurity?.clearSensitiveCaches?.();
         if (typeof window.DLegalAuthClient?.signOut === 'function') {
             await window.DLegalAuthClient.signOut();
@@ -502,7 +553,7 @@
 
     async function refreshAccessProfile() {
         if (!initStore()) return emptyAccessProfile('unavailable');
-        currentAccessProfile = null;
+        invalidateAccessProfileCache();
         return getAccessProfile(auth.currentUser, true);
     }
 
