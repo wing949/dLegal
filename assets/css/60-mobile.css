@@ -949,9 +949,23 @@
     }
 
     .tracker-chart-status-legend {
-        justify-content: flex-start;
-        gap: 8px 12px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        justify-content: stretch;
+        gap: var(--space-2) var(--space-3);
+        width: 100%;
         padding: 0 12px 10px;
+    }
+
+    .tracker-chart-status-legend span {
+        min-width: 0;
+        align-items: flex-start;
+        white-space: normal;
+    }
+
+    .tracker-chart-status-legend span:last-child {
+        grid-column: 1 / -1;
     }
 
     .tracker-chart-progress-table {
@@ -1117,6 +1131,29 @@
         width: 100%;
     }
 
+    .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-card .tracker-chart-head {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+    }
+
+    .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-card .tracker-chart-title-row,
+    .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-card .tracker-chart-heatmap-head-tools {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-card .tracker-chart-heatmap-head-tools {
+        display: block;
+    }
+
+    .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-card .tracker-chart-view-select-wrap {
+        width: 100%;
+        max-width: none;
+        height: var(--control-height-touch);
+        min-height: var(--control-height-touch);
+        box-sizing: border-box;
+    }
+
     .tracker-dashboard-view.chart-mode .tracker-chart-table-tools {
         display: grid;
         grid-template-columns: 1fr;
@@ -1153,6 +1190,13 @@
         gap: 10px;
         padding: 10px;
         border-top: 1px solid var(--panel-border);
+    }
+
+    .tracker-dashboard-view.chart-mode .tracker-chart-heatmap-card .tracker-chart-mobile-matrix {
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-inline: contain;
+        scrollbar-width: thin;
     }
 
     .tracker-chart-mobile-project-card,
@@ -1323,10 +1367,11 @@
 
     .tracker-chart-mobile-matrix-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) repeat(var(--project-count), 46px);
+        grid-template-columns: minmax(168px, 1fr) repeat(var(--project-count), minmax(54px, 58px));
+        min-width: 100%;
         border: 1px solid var(--panel-border);
         border-radius: var(--radius-control);
-        overflow: hidden;
+        overflow: visible;
         background: var(--card-bg);
     }
 
@@ -1335,7 +1380,7 @@
     .tracker-chart-mobile-matrix-label,
     .tracker-chart-mobile-matrix-cell {
         min-width: 0;
-        min-height: 38px;
+        min-height: var(--control-height-touch);
         border: 0;
         border-right: 1px solid var(--panel-border);
         border-bottom: 1px solid var(--panel-border);
@@ -1377,6 +1422,8 @@
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
+        overflow-wrap: anywhere;
+        white-space: normal;
     }
 
     .tracker-chart-mobile-matrix-cell {

@@ -3,6 +3,10 @@
 - Cập nhật: 28/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Responsive **Ma trận tiến độ tổng quan (Dự án × Thủ tục)** (`60-mobile.css`, `test-project-overview-workflow.js`):
+  - Ở mobile `<= 768px`, header ma trận chuyển hẳn sang một cột để bộ chọn kiểu xem không còn bị chú giải ép về chiều rộng `0px`; chú giải dùng lưới hai cột gọn và không đè chữ.
+  - Tên thủ tục được phép xuống tối đa hai dòng; ô ma trận dùng chiều cao chạm chuẩn. Khi có nhiều dự án, chỉ vùng ma trận cuộn ngang và không tạo tràn ngang toàn trang.
+  - Test hồi quy khóa grid header, overflow nội bộ, độ rộng cột thủ tục và quy tắc xuống dòng. Live test bắt buộc tại 390×844, 360×800 và đối chiếu Desktop 1366×768, 1920×1080.
 - Thông báo sau khi tạo dự án (`assets/js/tracker.js`):
   - Nếu dự án đã lưu thành công nhưng bước tải logo/ảnh phối cảnh gặp lỗi, hệ thống không còn mở popup trình duyệt chứa lỗi kỹ thuật.
   - Giao diện hiển thị toast nhẹ: `Đã tạo dự án. Nếu có nhu cầu thay đổi, vui lòng bổ sung lại trong phần Chỉnh sửa dự án.`; dự án vừa tạo vẫn được giữ nguyên.
