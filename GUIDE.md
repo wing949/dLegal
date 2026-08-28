@@ -29,7 +29,7 @@ Với mong muốn kiến tạo một "đường ray" pháp lý vững chắc, mi
 1. **Chuẩn hóa Lộ trình Pháp lý 8 Bước Thực chiến**: Số hóa toàn bộ quy trình đầu tư xây dựng công nghiệp thành khung tiến độ chuẩn mực, định lượng rõ ràng thành phần hồ sơ, cơ quan thụ lý và thời gian xử lý theo các Nghị định mới nhất.
 2. **Kiểm soát Tiến độ Thời gian thực & Cảnh báo Điểm nghẽn**: Theo dõi trực quan qua biểu đồ Gantt tiến độ, tính toán tự động tiến độ dự phóng, so sánh trực tiếp Baseline vs Revision để Ban Lãnh đạo và Ban QLDA nhận diện sớm rủi ro và can thiệp kịp thời.
 3. **Thiết lập "Nguồn Chân lý Duy nhất" (Single Source of Truth) Đa ngôn ngữ**: Quy tụ toàn bộ dữ liệu dự án, đầu việc phân công, biên bản nghiệm thu, tệp đính kèm và liên kết lưu trữ SharePoint trên một nền tảng tập trung, hỗ trợ giao diện và xuất báo cáo song ngữ chuyên nghiệp.
-4. **Tích hợp Dữ liệu KCN & Trợ lý Trí tuệ Nhân tạo AI**: Tích hợp sẵn cơ sở dữ liệu quy hoạch các KCN/CCN toàn quốc, thư viện biểu mẫu DOCX chuẩn mực đọc trực tiếp không cần cài Office, cùng **Trợ lý DLegal AI Bot** sẵn sàng giải đáp nghiệp vụ và rà soát pháp lý 24/7.
+4. **Tích hợp Cơ sở Dữ liệu KCN & Thư viện Biểu mẫu**: Tích hợp sẵn cơ sở dữ liệu quy hoạch các KCN/CCN toàn quốc kèm hồ sơ 1/2000 và thư viện biểu mẫu DOCX chuẩn mực đọc trực tiếp trên trình duyệt không cần cài đặt Office.
 
 ---
 
@@ -60,8 +60,7 @@ Với mong muốn kiến tạo một "đường ray" pháp lý vững chắc, mi
   - [11. Tra cứu Quy trình Đầu tư, Sơ đồ Flowchart & Mindmap](#11-tra-cứu-quy-trình-đầu-tư-sơ-đồ-flowchart--mindmap)
   - [12. Thư viện Văn bản Pháp luật & Trình đọc Biểu mẫu DOCX](#12-thư-viện-văn-bản-pháp-luật--trình-đọc-biểu-mẫu-docx)
   - [13. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN/CCN](#13-dữ-liệu-nội-bộ-danh-bạ-đối-tác--danh-mục-kcnccn)
-  - [14. Trợ lý Trí tuệ Nhân tạo AI Pháp lý (DLegal AI Bot)](#14-trợ-lý-trí-tuệ-nhân-tạo-ai-pháp-lý-dlegal-ai-bot)
-  - [15. Trải nghiệm Tối ưu trên Thiết bị Di động (Mobile Optimization)](#15-trải-nghiệm-tối-ưu-trên-thiết-bị-di-động-mobile-optimization)
+  - [14. Trải nghiệm Tối ưu trên Thiết bị Di động (Mobile Optimization)](#14-trải-nghiệm-tối-ưu-trên-thiết-bị-di-động-mobile-optimization)
 
 ---
 
@@ -469,24 +468,7 @@ Quản lý mạng lưới đối tác chuyên nghiệp và hệ thống cơ sở
 
 ---
 
-### 14. Trợ lý Trí tuệ Nhân tạo AI Pháp lý (DLegal AI Bot)
-
-Trợ lý AI thông minh hỗ trợ 24/7 giải đáp nghiệp vụ pháp lý, tra cứu điều khoản luật và rà soát tình trạng dự án.
-
-![Trợ lý AI Pháp lý DLegal](docs/guide-images/user-20-ai-assistant-chatbot.png)
-
-* **Bước 1 — Kích hoạt Bot**: Nhấn vào biểu tượng **Trợ lý AI** nổi ở góc dưới bên phải màn hình.
-* **Bước 2 — Hỏi đáp Nghiệp vụ**:
-  * *Hỏi về quy định pháp luật*: Ví dụ: *"Thời gian thẩm định Báo cáo nghiên cứu khả thi dự án nhóm B cấp II là bao nhiêu ngày theo Nghị định 217/2026?"*
-  * *Hỏi về dữ liệu dự án*: Ví dụ: *"Dự án D2503 Nhà máy Sợi thun Freetex hiện đang ở bước nào và có đầu việc nào bị trễ hạn không?"*
-  * *Hỏi về biểu mẫu & thủ tục*: Ví dụ: *"Cần chuẩn bị những thành phần hồ sơ nào để xin cấp Giấy phép môi trường?"*
-* **Bước 3 — Nhận câu trả lời có viện dẫn nguồn**:
-  * AI phản hồi tức thì với căn cứ điều khoản luật chính xác và trích dẫn trực tiếp nguồn dữ liệu dự án thực tế.
-  * Hỗ trợ ngữ cảnh đa ngôn ngữ (Việt - Anh - Trung) và gợi ý câu hỏi tiếp nối thông minh.
-
----
-
-### 15. Trải nghiệm Tối ưu trên Thiết bị Di động (Mobile Optimization)
+### 14. Trải nghiệm Tối ưu trên Thiết bị Di động (Mobile Optimization)
 
 DLegal được thiết kế đáp ứng (Responsive) toàn diện trên mọi kích thước màn hình từ Smartphone (360px – 430px), Tablet (768px – 1024px) đến Desktop màn hình lớn.
 
