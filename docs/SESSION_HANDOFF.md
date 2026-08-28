@@ -3,6 +3,11 @@
 - Cập nhật: 28/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Thông báo sau khi tạo dự án (`assets/js/tracker.js`):
+  - Nếu dự án đã lưu thành công nhưng bước tải logo/ảnh phối cảnh gặp lỗi, hệ thống không còn mở popup trình duyệt chứa lỗi kỹ thuật.
+  - Giao diện hiển thị toast nhẹ: `Đã tạo dự án. Nếu có nhu cầu thay đổi, vui lòng bổ sung lại trong phần Chỉnh sửa dự án.`; dự án vừa tạo vẫn được giữ nguyên.
+  - Metadata ảnh chưa đồng bộ được hoàn nguyên khỏi state cục bộ để không xuất hiện ảnh tạm rồi mất sau F5 và không chặn bước lưu trữ tiếp theo.
+  - Kiểm thử hồi quy nằm trong `scripts/test-project-overview-workflow.js`, bao phủ lỗi upload/lỗi lưu metadata ở cả danh sách đang thực hiện/đã thực hiện; xác nhận không gọi `alert`, chỉ phát đúng một toast và dự án không bị xóa khỏi danh sách.
 - Tạo dự án mới khi workspace có dự án lưu trữ (`functions/src/projects.js`):
   - `saveProjectsAggregate` vẫn nhận aggregate đầy đủ để tương thích client hiện tại, nhưng khi payload có dự án mới, mọi dự án đã lưu trữ tồn tại từ trước được lấy lại nguyên trạng authoritative của server. Sai lệch cục bộ không liên quan vì vậy không còn chặn thao tác tạo mới và cũng không thể ghi đè kho lưu trữ.
   - Lưu aggregate không được tự tạo lại active marker cho dự án có `lifecycleStatus: archived`. Chỉnh sửa trực tiếp dự án lưu trữ khi không có thao tác tạo mới vẫn bị từ chối; tombstone, biên nhận xóa vĩnh viễn và quyền `project.create` tiếp tục được kiểm tra như trước.

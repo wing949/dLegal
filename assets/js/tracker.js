@@ -5199,6 +5199,7 @@ async function updateProjectArchive(projId, archived, options = {}) {
     if (!project) return false;
     const isArchiving = archived === true;
     const actionLabel = isArchiving ? 'lưu trữ' : 'khôi phục';
+    const successToastMessage = String(options?.successToastMessage || '').trim();
     const suppliedReason = String(options?.reason || '').trim();
     const reason = suppliedReason || window.prompt(
         trackerLifecycleText(
@@ -5255,7 +5256,7 @@ async function updateProjectArchive(projId, archived, options = {}) {
         localStorage.setItem('tracker_dashboard_scope', trackerDashboardScope);
         window.DLegalUiState?.replaceUiState?.({ scope: trackerDashboardScope, tab: 'tracker' });
         showProjectDashboard();
-        showProjectWorkflowToast(`Đã ${actionLabel} dự án ${project.name}.`, 'success');
+        showProjectWorkflowToast(successToastMessage || `Đã ${actionLabel} dự án ${project.name}.`, 'success');
         return true;
     } catch (error) {
         showProjectWorkflowToast(error?.message || `Không thể ${actionLabel} dự án.`, 'error');
@@ -14692,7 +14693,14 @@ async function createNewProject() {
 
     await submitIndustrialZoneSuggestionIfNeeded({ industrialPark, province, industrialZoneId });
 
+    let projectMediaSaveFailed = false;
     if (logoFile || renderingFiles.length) {
+        const previousProjectMedia = {
+            logo: newProj.logo,
+            hasLogoUrl: Object.prototype.hasOwnProperty.call(newProj, 'logoUrl'),
+            logoUrl: newProj.logoUrl,
+            renderings: Array.isArray(newProj.renderings) ? [...newProj.renderings] : []
+        };
         try {
             const [logo, renderings] = await Promise.all([
                 logoFile ? window.dLegalCloudStore.uploadProjectLogo(newProj, logoFile) : Promise.resolve(null),
@@ -14711,10 +14719,22 @@ async function createNewProject() {
                 );
             }
         } catch (error) {
-            alert(
-                `${error?.message || 'Không thể tải logo hoặc ảnh phối cảnh.'} ` +
-                'Dự án đã được tạo; bạn có thể bổ sung ảnh lại trong phần chỉnh sửa dự án.'
-            );
+            console.warn('Project media could not be saved after project creation.', error);
+            projectMediaSaveFailed = true;
+            newProj.logo = previousProjectMedia.logo;
+            newProj.renderings = previousProjectMedia.renderings;
+            if (previousProjectMedia.hasLogoUrl) {
+                newProj.logoUrl = previousProjectMedia.logoUrl;
+            } else {
+                delete newProj.logoUrl;
+            }
+            saveProjectsState();
+            if (!isCreatingCompletedProject) {
+                showProjectWorkflowToast(
+                    'Đã tạo dự án. Nếu có nhu cầu thay đổi, vui lòng bổ sung lại trong phần Chỉnh sửa dự án.',
+                    'success'
+                );
+            }
         }
     }
 
@@ -14739,7 +14759,10 @@ async function createNewProject() {
             reason: trackerLifecycleText(
                 'project.completed.createReason',
                 'Tạo trực tiếp trong danh sách dự án đã thực hiện.'
-            )
+            ),
+            successToastMessage: projectMediaSaveFailed
+                ? 'Đã tạo dự án. Nếu có nhu cầu thay đổi, vui lòng bổ sung lại trong phần Chỉnh sửa dự án.'
+                : ''
         });
         if (!archived) {
             trackerDashboardScope = 'portfolio';

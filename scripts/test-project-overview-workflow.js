@@ -1641,6 +1641,91 @@ async function testCreateNewProjectAlwaysUsesScheduleTemplate() {
     assert.equal(templated.startDates['9'], undefined, 'Không được giữ logic cũ tạo hạn cho Bước 9 không tồn tại');
 }
 
+async function testCreateNewProjectUsesToastWhenMediaUploadFails() {
+    async function createProject(scope, failureMode) {
+        const { context, elements } = createTrackerContext();
+        const input = (value, files = []) => ({ value, files });
+        const projectCode = `TPL-MEDIA-${scope}-${failureMode}`;
+        elements.set('newProjCode', input(projectCode));
+        elements.set('newProjShortName', input('Ảnh'));
+        elements.set('newProjName', input('Dự án kiểm thử thông báo ảnh'));
+        elements.set('newProjInvestor', input('Chủ đầu tư'));
+        elements.set('newProjAddress', input('Đà Nẵng'));
+        elements.set('newProjIndustrialPark', { ...input(''), dataset: {} });
+        elements.set('newProjScaleDescription', input('10 ha'));
+        elements.set('newProjProvince', input('Đà Nẵng'));
+        elements.set('newProjScale', input('nhom-b'));
+        elements.set('newProjConstructionLevel', input('cap-ii'));
+        elements.set('newProjLogo', input('', [{ name: 'logo.png', type: 'image/png', size: 1024 }]));
+        elements.set('newProjRenderings', input(''));
+
+        const alerts = [];
+        const toasts = [];
+        context.alert = message => alerts.push(String(message));
+        context.showProjectWorkflowToast = (message, type) => toasts.push({ message: String(message), type });
+        context.canCreateProjectWorkspace = () => true;
+        context.canDeleteTrackedProject = () => true;
+        context.saveProjectsState = () => {};
+        context.selectProject = () => {};
+        context.showProjectDashboard = () => {};
+        context.closeCompletedProjectCreateDrawer = () => {};
+        context.projectsCloudRevision = 0;
+        context.lastProjectsCloudFingerprint = '';
+        context.getProjectsFingerprint = () => '';
+        let flushCount = 0;
+        context.window.flushDLegalProjectChanges = async () => {
+            flushCount += 1;
+            if (failureMode === 'metadata' && flushCount === 2) {
+                return { ok: false, error: { message: 'Không thể lưu thông tin ảnh dự án.' } };
+            }
+            return { ok: true };
+        };
+        context.window.dLegalCloudStore.uploadProjectLogo = async () => {
+            if (failureMode === 'upload') throw new Error('Không thể tải ảnh dự án.');
+            return {
+                name: 'logo.png',
+                downloadUrl: 'https://assets.example.test/logo.png'
+            };
+        };
+        context.window.dLegalCloudStore.archiveProject = async ({ projectId }) => ({
+            ok: true,
+            revision: 1,
+            project: {
+                ...JSON.parse(vm.runInContext(`JSON.stringify(projects.find(project => String(project.id) === ${JSON.stringify(String(projectId))}))`, context)),
+                lifecycleStatus: 'archived'
+            }
+        });
+        vm.runInContext(`
+            trackerDashboardScope = ${JSON.stringify(scope)};
+            projectCreationScheduleState.template = DLegalScheduleTemplate.createDefaultScheduleTemplate();
+            projectCreationScheduleState.status = 'ready';
+        `, context);
+
+        await vm.runInContext('createNewProject()', context);
+        return {
+            alerts,
+            toasts,
+            projects: JSON.parse(vm.runInContext('JSON.stringify(projects)', context)),
+            projectCode
+        };
+    }
+
+    const expectedToast = {
+        message: 'Đã tạo dự án. Nếu có nhu cầu thay đổi, vui lòng bổ sung lại trong phần Chỉnh sửa dự án.',
+        type: 'success'
+    };
+    for (const scope of ['portfolio', 'completed']) {
+        for (const failureMode of ['upload', 'metadata']) {
+            const result = await createProject(scope, failureMode);
+            assert.equal(result.alerts.length, 0, `Lỗi ảnh ${failureMode} sau khi tạo dự án ${scope} không được mở popup chặn thao tác.`);
+            assert.deepEqual(result.toasts, [expectedToast], `Dự án ${scope}/${failureMode} phải hiển thị đúng một toast nhẹ: ${JSON.stringify(result.toasts)}`);
+            const createdProject = result.projects.find(project => project.code === result.projectCode);
+            assert.ok(createdProject, `Dự án ${scope}/${failureMode} phải được giữ lại khi bước ảnh gặp lỗi.`);
+            assert.equal(createdProject.logo, null, `Dự án ${scope}/${failureMode} không được giữ metadata ảnh chưa lưu.`);
+        }
+    }
+}
+
 function testTemplateCascadeProposalBehavior() {
     const { context } = createTrackerContext();
     const result = JSON.parse(vm.runInContext(`(() => {
@@ -5470,6 +5555,7 @@ async function run() {
     testDashboardGanttDependencyLinksBehavior();
     testProjectCreationCarriesCustomTemplateProcedure();
     await testCreateNewProjectAlwaysUsesScheduleTemplate();
+    await testCreateNewProjectUsesToastWhenMediaUploadFails();
     testTemplateCascadeProposalBehavior();
     testTemplateCascadeKeepsProjectTemplateSnapshot();
     testTemplateCascadeUsesExplicitSelectedRevision();
