@@ -1,13 +1,12 @@
 # CẨM NANG HƯỚNG DẪN SỬ DỤNG VÀ ĐIỀU HÀNH HỆ THỐNG DLEGAL
 > **Hệ thống Quản lý Pháp lý & Tiến độ Dự án Đầu tư Xây dựng**  
-> *Tác giả phát triển: Trần Văn Chương*  
 > *Tài liệu hướng dẫn trực quan dành cho Quản trị viên (Admin) và Người dùng phổ thông (User)*
 
 ---
 
 ## 🌟 LỜI MỞ ĐẦU & BỐI CẢNH PHÁT TRIỂN ỨNG DỤNG DLEGAL
 
-Hệ thống **DLegal** được **Tác giả Trần Văn Chương** sáng lập và phát triển xuất phát từ thực tiễn điều hành và nhu cầu cấp thiết trong việc **chuẩn hóa, số hóa và kiểm soát toàn diện tiến độ pháp lý cho các dự án xây dựng công nghiệp và dự án có vốn đầu tư trực tiếp nước ngoài (FDI) tại Việt Nam**.
+Hệ thống **DLegal** được **Tác giả** sáng lập và phát triển xuất phát từ thực tiễn điều hành và nhu cầu cấp thiết trong việc **chuẩn hóa, số hóa và kiểm soát toàn diện tiến độ pháp lý cho các dự án xây dựng công nghiệp và dự án có vốn đầu tư trực tiếp nước ngoài (FDI) tại Việt Nam**.
 
 ---
 
