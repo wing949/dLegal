@@ -3,6 +3,11 @@
 - Cập nhật: 28/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Đồng bộ thanh cuộn và bố cục modal **Phân công đầu việc** (`assets/css/90-project-workflow.css`):
+  - Khắc phục lỗi danh sách đầu việc áp dụng ở cột bên phải bị tràn dài xuống dưới, che khuất và đẩy footer (nút "Lưu phân công", "Hủy") ra ngoài màn hình.
+  - Cố định chiều cao và kích hoạt thanh cuộn dọc mượt mà (`height: 328px; max-height: 328px; overflow-y: auto`) cho `.pwi-assignee-item-list`, cân bằng chuẩn xác với cột bên trái (280px danh sách + 48px thanh tìm kiếm).
+  - Chuẩn hóa cấu trúc hàng `grid-template-rows: auto minmax(0, 1fr) auto` trên `.pwi-assignee-dialog` và áp dụng viền focus sắc nét đồng bộ (`Single Sharp Focus Ring`) cho ô tìm kiếm.
+  - Tinh chỉnh bố cục responsive trên mobile (`<= 640px`), ngăn ngừa chồng lấn và đảm bảo hiển thị trọn vẹn cả hai danh sách.
 - Sửa lỗi xem văn bản pháp lý (PDF) và biểu mẫu (DOCX) trực tuyến (`.vercelignore`):
   - Khắc phục lỗi 404 khi người dùng bấm "Mở văn bản" (PDF) hoặc "Xem biểu mẫu" (DOCX Office Online Viewer) trong ứng dụng.
   - Nguyên nhân: Tệp `.vercelignore` trước đó vô tình khai báo bỏ qua thư mục `Tai_lieu_phap_ly_du_an`, khiến Vercel không tải 108 tệp văn bản và biểu mẫu lên Production.
