@@ -956,7 +956,8 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         actualRevision: state.revision,
       });
     }
-    const normalizedPreviousProjects = normalizeProjects(state.projects).projects;
+    const authoritativePreviousProjects = state.projects;
+    const normalizedPreviousProjects = normalizeProjects(authoritativePreviousProjects).projects;
     const previousIds = new Set(normalizedPreviousProjects.map(project => normalizeProjectId(project?.id)));
     const removedIds = [...previousIds].filter(projectId => !normalized.ids.has(projectId));
     if (removedIds.length) {
@@ -968,8 +969,29 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
     }
 
     const newIds = [...normalized.ids].filter(projectId => !previousIds.has(projectId));
+    const previousById = new Map(
+      normalizedPreviousProjects.map(project => [normalizeProjectId(project?.id), project]),
+    );
+    const authoritativePreviousById = new Map(
+      authoritativePreviousProjects.map(project => [normalizeProjectId(project?.id), project]),
+    );
+    // Tạo dự án vẫn gửi aggregate đầy đủ từ client. Nếu một bản lưu trữ cũ còn
+    // trạng thái cục bộ chưa đồng bộ, giữ nguyên bản authoritative trên server
+    // thay vì để thay đổi không liên quan đó chặn dự án mới.
+    const persistedProjects = newIds.length
+      ? normalized.projects.map(project => {
+        const projectId = normalizeProjectId(project?.id);
+        const previous = previousById.get(projectId);
+        return previous?.lifecycleStatus === "archived"
+          ? authoritativePreviousById.get(projectId)
+          : project;
+      })
+      : normalized.projects;
+    // Việc ghép bản authoritative có thể làm payload cuối lớn hơn cả hai
+    // aggregate đầu vào riêng lẻ, nên phải kiểm tra lại trước khi ghi Firestore.
+    const nextProjects = normalizeProjects(persistedProjects).projects;
     const nextById = new Map(
-      normalized.projects.map(project => [normalizeProjectId(project?.id), project]),
+      nextProjects.map(project => [normalizeProjectId(project?.id), project]),
     );
     const changedExistingIds = normalizedPreviousProjects
       .map(project => normalizeProjectId(project?.id))
@@ -1007,9 +1029,6 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
         actor: normalizedActor,
         projectIds: changedExistingIds,
       });
-      const previousById = new Map(
-        normalizedPreviousProjects.map(project => [normalizeProjectId(project?.id), project]),
-      );
       const scheduleChangedIds = changedExistingIds.filter(projectId => hasProjectScheduleChange(
         previousById.get(projectId),
         nextById.get(projectId),
@@ -1092,7 +1111,8 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
       markerPlans.push({ markerRef, projectId });
     }
 
-    const existingActiveIds = normalized.projects
+    const existingActiveIds = nextProjects
+      .filter(project => project?.lifecycleStatus !== "archived")
       .map(p => normalizeProjectId(p?.id))
       .filter(id => Boolean(id) && !newIds.includes(id));
     for (const projectId of existingActiveIds) {
@@ -1107,7 +1127,7 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
     const nextRevision = state.revision + 1;
     transaction.set(stateRef, {
       schemaVersion: 1,
-      projects: normalized.projects,
+      projects: persistedProjects,
       revision: nextRevision,
       updatedAt: now,
     }, { merge: false });
