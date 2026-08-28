@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DLegal - Workflow Chỉnh sửa Dự án & Bảo vệ Lưu trữ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-card: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --accent-blue: #2563eb;
+            --accent-navy: #1e3a8a;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --border-color: #e2e8f0;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+            --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.1);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 24px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .header-card {
+            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+            color: #ffffff;
+            padding: 28px 32px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            margin-bottom: 24px;
+        }
+
+        .header-card h1 {
+            font-size: 24px;
+            font-weight: 800;
+            margin: 0 0 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-card p {
+            margin: 0;
+            font-size: 14px;
+            color: #e0e7ff;
+        }
+
+        .content-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .content-card h2 {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--accent-navy);
+            margin-top: 0;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1.5px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .alert-box {
+            background: #fef2f2;
+            border: 1.5px solid #fecaca;
+            border-left: 5px solid var(--accent-red);
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+            margin: 16px 0;
+            color: #991b1b;
+            font-size: 14px;
+        }
+
+        .alert-box strong {
+            color: #7f1d1d;
+        }
+
+        .solution-box {
+            background: #f0fdf4;
+            border: 1.5px solid #bbf7d0;
+            border-left: 5px solid var(--accent-green);
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+            margin: 16px 0;
+            color: #166534;
+            font-size: 14px;
+        }
+
+        .step-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .step-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px;
+        }
+
+        .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background: var(--accent-blue);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 13px;
+            border-radius: 50%;
+            margin-bottom: 8px;
+        }
+
+        .step-card h3 {
+            font-size: 14px;
+            font-weight: 700;
+            margin: 0 0 6px 0;
+            color: var(--text-primary);
+        }
+
+        .step-card p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin: 0;
+        }
+
+        .diagram-container {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            overflow-x: auto;
+            display: flex;
+            justify-content: center;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 32px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-card">
+            <h1><i class="fa-solid fa-code-branch"></i> Workflow Chỉnh sửa Dự án & Cơ chế Bảo vệ Lưu trữ</h1>
+            <p>Phân tích kiến trúc luồng dữ liệu, nguyên nhân phát sinh lỗi và giải pháp thao tác chuẩn trong hệ thống DLegal</p>
+        </div>
+
+        <div class="content-card">
+            <h2><i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-red);"></i> Tình huống Phát sinh Lỗi</h2>
+            <div class="alert-box">
+                <strong><i class="fa-solid fa-circle-exclamation"></i> Thông báo lỗi:</strong> "Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa."
+            </div>
+            <p><strong>Nguyên nhân cốt lõi:</strong> Dự án hiện tại đang ở trạng thái <code>Đã lưu trữ (Archived)</code>. Theo nguyên tắc bảo toàn dữ liệu lịch sử (Data Immutability), backend DLegal kiên quyết đóng băng (Read-only) dữ liệu của dự án đã lưu trữ để tránh sửa đổi ngoài ý muốn.</p>
+        </div>
+
+        <div class="content-card">
+            <h2><i class="fa-solid fa-diagram-project"></i> Sơ đồ Tuần tự Chi tiết (Sequence Diagram)</h2>
+            <div class="diagram-container">
+                <div class="mermaid">
+sequenceDiagram
+    autonumber
+    actor User as 👤 Người dùng (Kỹ sư / QLDA)
+    participant Modal as 🖥️ Modal "Chỉnh sửa thông tin"
+    participant Client as ⚙️ Frontend Client (tracker.js)
+    participant Backend as 🛡️ Backend RPC (functions/src/projects.js)
+    participant DB as 🗄️ Database (Firestore)
+
+    User->>Modal: 1. Mở form & sửa thông tin dự án
+    User->>Modal: 2. Nhấn nút [Lưu thay đổi]
+    
+    Modal->>Client: 3. Validate dữ liệu đầu vào
+    alt Dữ liệu hợp lệ
+        Client->>Client: 4. Cập nhật state cục bộ
+        Client->>Backend: 5. Gửi RPC syncProjects
+        
+        Note over Backend: KIỂM TRA TRẠNG THÁI LIFECYCLE
+        Backend->>DB: 6. Đọc snapshot dự án hiện tại
+        DB-->>Backend: 7. Trả về thông tin dự án gốc
+        
+        alt Dự án có lifecycleStatus == "archived"
+            Backend-->>Client: ❌ "Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa."
+            Client-->>Modal: 8. Hiển thị thông báo đỏ
+            Modal-->>User: 🛑 Bị chặn lưu
+        else Dự án đang Active
+            Backend->>DB: 9. Ghi nhận thông tin mới & Audit Log
+            DB-->>Backend: 10. Ghi thành công
+            Backend-->>Client: ✅ Trả về ok: true
+            Client-->>Modal: 11. Đóng Modal & Báo thành công
+            Modal-->>User: 🎉 Hoàn tất cập nhật
+        end
+    end
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <h2><i class="fa-solid fa-check-circle" style="color: var(--accent-green);"></i> Hướng dẫn Thao tác Đúng để Chỉnh sửa</h2>
+            <div class="solution-box">
+                <strong><i class="fa-solid fa-lightbulb"></i> Giải pháp:</strong> Khôi phục dự án về trạng thái <code>Đang hoạt động (Active)</code> trước khi chỉnh sửa.
+            </div>
+
+            <div class="step-list">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <h3>Đóng Modal Chỉnh sửa</h3>
+                    <p>Nhấn nút <strong>Hủy</strong> hoặc biểu tượng <strong>[X]</strong> ở góc phải để đóng hộp thoại.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <h3>Nhấn "Khôi phục dự án"</h3>
+                    <p>Tại thanh công cụ dự án, chọn nút <strong>Khôi phục</strong> để chuyển dự án sang trạng thái Active.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <h3>Mở lại Modal & Lưu</h3>
+                    <p>Nhấp <strong>Chỉnh sửa thông tin</strong>, nhập dữ liệu mới và nhấn <strong>Lưu thay đổi</strong> thành công.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">4</div>
+                    <h3>Lưu trữ lại (Tùy chọn)</h3>
+                    <p>Nếu dự án đã hoàn thành, nhấn nút <strong>Lưu trữ</strong> để cất vào kho hồ sơ.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-note">
+            Hệ thống Quản lý Pháp lý Dự án ĐTXD — DLegal Architecture © 2026 DINCO E&C
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default',
+            securityLevel: 'loose',
+            fontFamily: 'Plus Jakarta Sans, sans-serif'
+        });
+    </script>
+</body>
+</html>
