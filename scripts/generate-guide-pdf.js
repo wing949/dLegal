@@ -5,9 +5,24 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
-const GUIDE_MD_PATH = path.join(ROOT_DIR, 'GUIDE.md');
-const OUTPUT_PDF_PATH = path.join(ROOT_DIR, 'GUIDE.pdf');
-const DOCS_PDF_PATH = path.join(ROOT_DIR, 'docs', 'GUIDE.pdf');
+
+const TARGETS = [
+    {
+        mdPath: path.join(ROOT_DIR, 'ADMIN_GUIDE.md'),
+        outputName: 'ADMIN_GUIDE.pdf',
+        title: 'Cẩm nang Quản trị Hệ thống DLegal (Admin Guide)'
+    },
+    {
+        mdPath: path.join(ROOT_DIR, 'USER_GUIDE.md'),
+        outputName: 'USER_GUIDE.pdf',
+        title: 'Cẩm nang Hướng dẫn Sử dụng DLegal (User Guide)'
+    },
+    {
+        mdPath: path.join(ROOT_DIR, 'GUIDE.md'),
+        outputName: 'GUIDE.pdf',
+        title: 'Cẩm nang Hướng dẫn Sử dụng & Quản trị Toàn diện DLegal'
+    }
+];
 
 function markdownToHtml(md) {
     // 1. Process local images to base64
@@ -156,16 +171,25 @@ function inlineFormat(text) {
         .replace(/$\rightarrow$/g, '&rarr;');
 }
 
-async function generatePdf() {
-    console.log('📄 Reading GUIDE.md...');
-    const mdContent = fs.readFileSync(GUIDE_MD_PATH, 'utf-8');
-    const htmlBody = markdownToHtml(mdContent);
+async function generateAllPdfs() {
+    console.log('🚀 Launching Chromium to render PDFs...');
+    const browser = await chromium.launch({ headless: true });
 
-    const fullHtml = `<!doctype html>
+    for (const target of TARGETS) {
+        if (!fs.existsSync(target.mdPath)) {
+            console.warn(`⚠️ Skipped: File not found ${target.mdPath}`);
+            continue;
+        }
+
+        console.log(`\n📄 Processing ${path.basename(target.mdPath)} -> ${target.outputName}...`);
+        const mdContent = fs.readFileSync(target.mdPath, 'utf-8');
+        const htmlBody = markdownToHtml(mdContent);
+
+        const fullHtml = `<!doctype html>
 <html lang="vi">
 <head>
     <meta charset="utf-8">
-    <title>Cẩm nang Hướng dẫn Sử dụng và Điều hành Hệ thống DLegal</title>
+    <title>${target.title}</title>
     <style>
         @page {
             size: A4;
@@ -319,49 +343,50 @@ async function generatePdf() {
 </body>
 </html>`;
 
-    console.log('🚀 Launching Chromium to render PDF...');
-    const browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext();
-    const page = await context.newPage();
+        const context = await browser.newContext();
+        const page = await context.newPage();
 
-    await page.setContent(fullHtml, { waitUntil: 'load' });
-    await page.waitForTimeout(1000);
+        await page.setContent(fullHtml, { waitUntil: 'load' });
+        await page.waitForTimeout(600);
 
-    console.log('🖨️ Generating PDF with page headers & footers...');
-    await page.pdf({
-        path: OUTPUT_PDF_PATH,
-        format: 'A4',
-        margin: {
-            top: '20mm',
-            bottom: '20mm',
-            left: '16mm',
-            right: '16mm',
-        },
-        printBackground: true,
-        displayHeaderFooter: true,
-        headerTemplate: `
-            <div style="font-size: 8pt; color: #94a3b8; width: 100%; text-align: right; padding-right: 16mm; font-family: 'Segoe UI', Arial, sans-serif;">
-                <strong>DLegal</strong> &mdash; Cẩm nang Hướng dẫn Sử dụng & Điều hành Hệ thống
-            </div>
-        `,
-        footerTemplate: `
-            <div style="font-size: 8.5pt; color: #64748b; width: 100%; text-align: center; font-family: 'Segoe UI', Arial, sans-serif; display: flex; justify-content: space-between; padding-left: 16mm; padding-right: 16mm;">
-                <span>https://legal.dacvn.top</span>
-                <span>Trang <span class="pageNumber"></span> / <span class="totalPages"></span></span>
-            </div>
-        `,
-    });
+        const rootPdfPath = path.join(ROOT_DIR, target.outputName);
+        const docsPdfPath = path.join(ROOT_DIR, 'docs', target.outputName);
 
-    // Also copy to docs/GUIDE.pdf
-    fs.copyFileSync(OUTPUT_PDF_PATH, DOCS_PDF_PATH);
+        await page.pdf({
+            path: rootPdfPath,
+            format: 'A4',
+            margin: {
+                top: '20mm',
+                bottom: '20mm',
+                left: '16mm',
+                right: '16mm',
+            },
+            printBackground: true,
+            displayHeaderFooter: true,
+            headerTemplate: `
+                <div style="font-size: 8pt; color: #94a3b8; width: 100%; text-align: right; padding-right: 16mm; font-family: 'Segoe UI', Arial, sans-serif;">
+                    <strong>DLegal</strong> &mdash; ${target.title}
+                </div>
+            `,
+            footerTemplate: `
+                <div style="font-size: 8.5pt; color: #64748b; width: 100%; text-align: center; font-family: 'Segoe UI', Arial, sans-serif; display: flex; justify-content: space-between; padding-left: 16mm; padding-right: 16mm;">
+                    <span>https://legal.dacvn.top</span>
+                    <span>Trang <span class="pageNumber"></span> / <span class="totalPages"></span></span>
+                </div>
+            `,
+        });
+
+        fs.copyFileSync(rootPdfPath, docsPdfPath);
+        await context.close();
+
+        console.log(`✅ Generated: ${rootPdfPath} (${(fs.statSync(rootPdfPath).size / (1024 * 1024)).toFixed(2)} MB)`);
+    }
 
     await browser.close();
-    console.log(`✅ PDF generated successfully:`);
-    console.log(`   - ${OUTPUT_PDF_PATH} (${(fs.statSync(OUTPUT_PDF_PATH).size / (1024 * 1024)).toFixed(2)} MB)`);
-    console.log(`   - ${DOCS_PDF_PATH}`);
+    console.log('\n🎉 All PDF documents rendered successfully!');
 }
 
-generatePdf().catch((err) => {
-    console.error('❌ Failed to generate PDF:', err);
+generateAllPdfs().catch((err) => {
+    console.error('❌ Failed to generate PDFs:', err);
     process.exit(1);
 });
