@@ -59,6 +59,7 @@ Với mong muốn kiến tạo một "đường ray" pháp lý vững chắc, mi
   - [12. Thư viện Văn bản Pháp luật & Trình đọc Biểu mẫu DOCX](#12-thư-viện-văn-bản-pháp-luật--trình-đọc-biểu-mẫu-docx)
   - [13. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN/CCN](#13-dữ-liệu-nội-bộ-danh-bạ-đối-tác--danh-mục-kcnccn)
   - [14. Trợ lý Trí tuệ Nhân tạo AI Pháp lý (DLegal AI Bot)](#14-trợ-lý-trí-tuệ-nhân-tạo-ai-pháp-lý-dlegal-ai-bot)
+  - [15. Trải nghiệm Tối ưu trên Thiết bị Di động (Mobile Optimization)](#15-trải-nghiệm-tối-ưu-trên-thiết-bị-di-động-mobile-optimization)
 
 ---
 
@@ -104,7 +105,7 @@ Khu vực quản lý tập trung toàn bộ nhân sự tham gia hệ thống DLe
      * **Viewer**: Quyền tra cứu, xem báo cáo và văn bản pháp lý.
   4. Nhập **Phòng ban / Đơn vị** (ví dụ: *Ban Pháp lý Dự án, Ban QLDA, Phòng Thiết kế*).
   5. Thiết lập **Mật khẩu khởi tạo** (tối thiểu 8 ký tự).
-* **Bước 5 — Lưu thành viên**: Nhấn nút **Tạo người dùng**. Hệ thống tự động kích hoạt tài khoản trong phiên làm việc.
+* **Bước 5 — Lưu thành viên & Xác thực bảo mật**: Nhấn nút **Tạo người dùng**. Trường hợp phiên quản trị yêu cầu kiểm tra danh tính bảo mật, hệ thống sẽ mở hộp thoại **Xác thực lại tài khoản Quản trị viên (Re-auth Modal)** trước khi khởi tạo người dùng trong Firebase Auth để đảm bảo an toàn tuyệt đối.
 
 ---
 
@@ -162,7 +163,7 @@ Mẫu tiến độ là "khung xương" chuẩn hóa thời lượng và mối qu
   * **Độ trễ (Lag)**: Số ngày làm việc giãn cách giữa 2 bước (ví dụ: `FS + 3 ngày`).
 * **Bước 3 — Thêm bước mở rộng**: Nhấn nút **`+ Thêm bước`** nếu muốn bổ sung thủ tục đặc thù doanh nghiệp (cho phép thêm tối đa 12 bước với mã nội bộ từ 10–99).
 * **Bước 4 — Khóa nguồn lộ trình (Roadmap Revision)**: Chọn phiên bản Mẫu lộ trình tương ứng tại dropdown **Nguồn lộ trình** để liên kết danh mục đầu việc chuẩn.
-* **Bước 5 — Kiểm tra biểu đồ Gantt mẫu**: Quan sát Gantt chart trực quan ở khung bên phải; hệ thống tự động vẽ đường liên kết mũi tên phụ thuộc chuẩn xác theo từng tuần làm việc `T1, T2, T3...`.
+* **Bước 5 — Kiểm tra biểu đồ Gantt mẫu**: Quan sát Gantt chart trực quan ở khung bên phải; hệ thống tự động vẽ đường liên kết mũi tên phụ thuộc chuẩn xác theo từng tuần làm việc `T1, T2, T3...`, tự động kiểm tra và ngăn chặn các mối quan hệ vòng lặp (circular dependency).
 * **Bước 6 — Lưu Mẫu & Xác thực an toàn (Re-auth)**:
   * Nhập **Tên Revision** (ví dụ: *R1 - Khung tiến độ chuẩn Nghị định 207/2026*).
   * Nhấn nút **Lưu mẫu**.
@@ -219,7 +220,8 @@ Hướng dẫn chi tiết toàn bộ chức năng dành cho nhân sự thực hi
 
 * **Đăng nhập**: Sử dụng tài khoản email công ty và mật khẩu được cấp để truy cập vào hệ thống.
 * **Thanh Header Tiện ích**:
-  * **Bộ chọn Ngôn ngữ (Language Switcher)**: Nhấn biểu tượng tròn lá cờ trên Header để chuyển đổi tức thì giữa **Tiếng Việt (VI)**, **English (EN)** hoặc **中文 (ZH)**.
+  * **Bộ chọn Ngôn ngữ (Language Switcher)**: Nhấn biểu tượng tròn lá cờ trên Header để chuyển đổi tức thì giữa **Tiếng Việt (VI)**, **English (EN)** hoặc **中文 (ZH - Tiếng Trung Giản thể)**. Mọi nhãn bảng, bộ lọc, tooltip và thông báo hệ thống đều được địa phương hóa đồng bộ.
+  * **Tìm kiếm Thông minh (IME Composition Guard)**: Mọi ô tìm kiếm toàn cục, danh bạ, thư viện và KCN/CCN đều được tích hợp bộ lọc đệm Debounce 150ms, gõ tiếng Việt Telex/VNI nhanh mà không bị mất dấu hay nuốt phím ở âm tiết cuối cùng.
   * **Giao diện Sáng / Tối (Dark/Light Theme)**: Nhấn biểu tượng Mặt trời/Mặt trăng để chọn chế độ hiển thị phù hợp với mắt.
   * **Chuông Thông báo**: Hiển thị cảnh báo các đầu việc sắp đến hạn hoặc quá hạn được phân công riêng cho bạn.
   * **Trang cá nhân & Đổi mật khẩu**: Bấm vào Avatar góc phải để mở popup cập nhật ảnh đại diện cá nhân hoặc đổi mật khẩu.
@@ -244,8 +246,8 @@ Dashboard là trung tâm chỉ huy hiển thị bức tranh toàn cảnh về ti
 
 ![Bộ chuyển Phạm vi Dự án và Công việc của tôi](docs/guide-images/user-02-dashboard-scope-tabs.png)
 
-* Nhấn chọn **Dự án đang thực hiện**: Xem danh mục các dự án đang triển khai.
-* Nhấn chọn **Dự án đã thực hiện**: Tra cứu các dự án đã hoàn thành đưa vào khai thác.
+* Nhấn chọn **Dự án đang thực hiện**: Xem danh mục các dự án đang triển khai và tương tác với lưới tiến độ 8 bước.
+* Nhấn chọn **Dự án đã thực hiện**: Tra cứu ma trận kết quả pháp lý & bàn giao của các dự án đã hoàn thành (Giấy phép xây dựng, Nghiệm thu PCCC, Nghiệm thu hoàn thành công trình, Giấy chứng nhận quyền sở hữu/Sổ hồng). Hỗ trợ tìm kiếm theo KCN, tỉnh thành, và tự động thu gọn dạng Accordion thông minh trên điện thoại.
 * Nhấn chọn **Công việc của tôi**: Chuyển sang màn hình danh sách các đầu việc do chính bạn phụ trách trên tất cả các dự án, lọc theo trạng thái *Chưa bắt đầu, Đang thực hiện, Chờ duyệt, Quá hạn*.
 
 ---
@@ -262,13 +264,14 @@ Quy trình tạo mới một dự án đầu tư xây dựng trên hệ thống 
   * **Tên dự án**: Nhập tên đầy đủ của dự án đầu tư.
   * **Tên viết tắt**: Tên ngắn gọn dùng hiển thị trên biểu đồ Gantt.
   * **Chủ đầu tư**: Nhập tên pháp nhân Chủ đầu tư.
-  * **Khu công nghiệp / Cụm công nghiệp**: Gõ ký tự để sử dụng tính năng **Autocomplete thông minh** chọn nhanh KCN/CCN đã có trong danh mục.
+  * **Khu công nghiệp / Cụm công nghiệp**: Gõ ký tự để sử dụng tính năng **Autocomplete thông minh** chọn nhanh KCN/CCN đã có trong danh mục. Hệ thống tự động điền Tỉnh/Thành phố tương ứng và chống lặp lại thông tin địa chỉ khi xuất báo cáo.
   * **Tỉnh / Thành phố**: Chọn tỉnh/thành nơi thực hiện dự án (trong danh mục 63 tỉnh/thành).
   * **Diện tích đất (ha)** & **Tổng mức đầu tư (Tỷ VNĐ)**.
   * **Cấp công trình**: Chọn *Cấp Đặc biệt, Cấp I, Cấp II, Cấp III, Cấp IV*.
   * **Ngày bắt đầu dự kiến**: Chọn ngày mốc khởi động dự án.
   * **Ảnh phối cảnh & Logo dự án**: Tải lên hình ảnh nhận diện dự án.
 * **Bước 3 — Tạo dự án**: Nhấn nút **Tạo dự án**. Hệ thống tự động sao chép Mẫu tiến độ và Mẫu lộ trình chuẩn vào dự án mới.
+* **Chỉnh sửa Hồ sơ Dự án**: Drawer chỉnh sửa hồ sơ dự án có độ rộng chuẩn 580px thoáng đãng, bố cục 2 cột khoa học, hàng nút tác vụ rộng rãi không bị cắt góc.
 
 ---
 
@@ -382,11 +385,11 @@ DLegal cho phép linh hoạt cấu hình các bước thủ tục áp dụng ri�
 Hệ thống hỗ trợ xuất báo cáo tổng hợp tiến độ phục vụ họp giao ban hoặc gửi Chủ đầu tư/Ban Lãnh đạo.
 
 * **Bước 1**: Tại thanh công cụ chi tiết dự án, nhấn nút **Xuất báo cáo**.
-* **Bước 2**: Hệ thống tự động tổng hợp toàn bộ dữ liệu dự án thành mẫu báo cáo chuẩn khổ **A4**, hỗ trợ **Song ngữ Việt - Anh** (hoặc ngôn ngữ đang chọn).
+* **Bước 2**: Hệ thống tự động tổng hợp toàn bộ dữ liệu dự án thành mẫu báo cáo chuẩn khổ **A4 nằm ngang (Landscape)**, hỗ trợ **Song ngữ Việt - Anh** hoặc **Việt - Trung** tự động theo ngôn ngữ đang chọn.
 * **Bước 3 — Nội dung báo cáo**:
-  * Thông tin tổng quan và pháp lý dự án.
-  * Biểu đồ Gantt tiến độ trực quan.
-  * Bảng chi tiết toàn bộ các đầu việc, người phụ trách, hạn định và trạng thái check-in.
+  * Thông tin tổng quan và pháp lý dự án (Logo, Chủ đầu tư, Địa điểm KCN/Tỉnh thành được chuẩn hóa không lặp từ).
+  * Biểu đồ Gantt tiến độ trực quan phân chia theo mốc tháng và mốc tuần làm việc rõ ràng.
+  * Bảng chi tiết toàn bộ các đầu việc với cột STT tinh gọn, hiển thị đầy đủ Người phụ trách, Trạng thái, Revision và Deadline hiện hành.
 * **Bước 4**: Nhấn **In / Lưu PDF** để in trực tiếp hoặc lưu thành file PDF chất lượng cao.
 
 ---
@@ -477,7 +480,23 @@ Trợ lý AI thông minh hỗ trợ 24/7 giải đáp nghiệp vụ pháp lý, t
   * *Hỏi về biểu mẫu & thủ tục*: Ví dụ: *"Cần chuẩn bị những thành phần hồ sơ nào để xin cấp Giấy phép môi trường?"*
 * **Bước 3 — Nhận câu trả lời có viện dẫn nguồn**:
   * AI phản hồi tức thì với căn cứ điều khoản luật chính xác và trích dẫn trực tiếp nguồn dữ liệu dự án thực tế.
-  * Hỗ trợ câu hỏi tiếp nối ngữ cảnh và gợi ý hành động tiếp theo.
+  * Hỗ trợ ngữ cảnh đa ngôn ngữ (Việt - Anh - Trung) và gợi ý câu hỏi tiếp nối thông minh.
+
+---
+
+### 15. Trải nghiệm Tối ưu trên Thiết bị Di động (Mobile Optimization)
+
+DLegal được thiết kế đáp ứng (Responsive) toàn diện trên mọi kích thước màn hình từ Smartphone (360px – 430px), Tablet (768px – 1024px) đến Desktop màn hình lớn.
+
+* **Cơ chế Accordion Thu gọn / Mở rộng Thông minh**:
+  * Trên điện thoại di động, các khối form dài như *Khởi tạo dự án mới* hay *Danh sách dự án đã thực hiện* được mặc định thu gọn dạng thanh tiêu đề kèm nút mở rộng.
+  * Người dùng chạm vào thanh để mở ra khi cần thao tác và thu lại để giữ màn hình luôn thoáng, không phải cuộn trang quá dài.
+* **Drawer Chạm Cảm ứng & Nút Tác vụ Đồng bộ**:
+  * Toàn bộ Drawer chi tiết đầu việc, chỉnh sửa KCN/CCN hay hồ sơ đối tác tự động mở rộng `100vw` vừa vặn màn hình điện thoại.
+  * Các hàng nút bấm và ô nhập liệu được chuẩn hóa chiều cao cảm ứng (`44px` touch-friendly), thao tác bấm ngón tay chính xác và không bị che khuất.
+* **Điều hướng Nhanh & Lướt Bảng Mượt mà**:
+  * Bảng dữ liệu tiến độ và Gantt chart hỗ trợ cuộn ngang độc lập, không làm trôi bố cục trang.
+  * Header di động tích hợp menu trượt gọn gàng để chuyển nhanh giữa các phân hệ Tổng quan, Quy trình, Thư viện và Dữ liệu nội bộ.
 
 ---
 
