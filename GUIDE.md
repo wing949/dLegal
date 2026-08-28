@@ -16,7 +16,7 @@ Việt Nam đang là điểm đến hàng đầu của làn sóng dịch chuyể
 
 * **Áp lực tiến độ cam kết khắt khe**: Kế hoạch cấp phép xây dựng và bàn giao nhà máy gắn liền chặt chẽ với tiến độ lắp đặt dây chuyền máy móc, tuyển dụng nhân sự và cam kết giao hàng quốc tế của Chủ đầu tư. Bất kỳ sự chậm trễ nào về mặt pháp lý cũng kéo theo thiệt hại tài chính nặng nề và lỡ cơ hội kinh doanh.
 * **Ma trận thủ tục liên hoàn & quan hệ tiền đề phức tạp**: Dự án phải trải qua chuỗi thủ tục chặt chẽ (*Chấp thuận chủ trương/Đăng ký đầu tư $\rightarrow$ Quy hoạch chi tiết $\rightarrow$ Thẩm định BCNCKT / Thiết kế $\rightarrow$ ĐTM / Giấy phép môi trường $\rightarrow$ Thẩm duyệt PCCC $\rightarrow$ Giấy phép xây dựng $\rightarrow$ Nghiệm thu PCCC & Công trình $\rightarrow$ Cấp GCN Quyền sở hữu*). Mỗi mắt xích là điều kiện tiên quyết của mắt xích tiếp theo; chỉ cần một khâu bị tắc nghẽn sẽ dẫn đến hiệu ứng trượt tiến độ dây chuyền.
-* **Bất cập từ phương thức quản lý phân mảnh**: Việc theo dõi qua bảng tính Excel rời rạc, nhóm chat hay báo cáo giấy tờ truyền thống thường làm thất lạc tài liệu, thiếu cơ chế cảnh báo sớm hạn chót (Deadline Alert), khó khăn trong việc đối chiếu giữa kế hoạch gốc (Baseline) và các lần điều chỉnh (Revision), đồng thời tạo rào cản phối hợp ngôn ngữ giữa Chủ đầu tư nước ngoài, Tổng thầu EPC và các đơn vị tư vấn.
+* **Bất cập từ phương thức quản lý phân mảnh**: Việc theo dõi qua bảng tính Excel rời rạc, nhóm chat hay báo cáo giấy tờ truyền thống thường làm thất lạc tài liệu, thiếu cơ chế cảnh báo sớm hạn chót (Deadline Alert), khó khăn trong việc đối chiếu giữa kế hoạch gốc (Baseline) và các lần điều chỉnh (Revision), đồng thời tạo rào cản phối hợp ngôn ngữ giữa Chủ đầu tư nước ngoài, Tổng thầu D&B và các đơn vị tư vấn.
 
 ---
 
