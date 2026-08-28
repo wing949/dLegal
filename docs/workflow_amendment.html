@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sơ Đồ Workflow: Luồng Thêm & Xóa Đợt Điều Chỉnh Kết Quả Thủ Tục</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --accent-blue: #38bdf8;
+            --accent-green: #4ade80;
+            --accent-red: #f87171;
+            --accent-amber: #fbbf24;
+            --accent-purple: #c084fc;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 32px 24px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: var(--accent-blue);
+            font-size: 26px;
+            margin-bottom: 8px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 12px;
+        }
+        h2 {
+            font-size: 20px;
+            margin-top: 36px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .badge-error {
+            background: rgba(248, 113, 113, 0.2);
+            color: var(--accent-red);
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 13px;
+            border: 1px solid rgba(248, 113, 113, 0.4);
+        }
+        .badge-success {
+            background: rgba(74, 222, 128, 0.2);
+            color: var(--accent-green);
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 13px;
+            border: 1px solid rgba(74, 222, 128, 0.4);
+        }
+        .badge-info {
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--accent-blue);
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 13px;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+        }
+        .badge-amber {
+            background: rgba(251, 191, 36, 0.2);
+            color: var(--accent-amber);
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 13px;
+            border: 1px solid rgba(251, 191, 36, 0.4);
+        }
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border: 1px solid var(--border-color);
+        }
+        th {
+            background-color: rgba(51, 65, 85, 0.5);
+            color: var(--accent-blue);
+        }
+        code {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #fbbf24;
+            font-family: monospace;
+        }
+        .mermaid {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 16px;
+            color: #1e293b;
+        }
+        .flow-summary {
+            background: rgba(56, 189, 248, 0.08);
+            border-left: 4px solid var(--accent-blue);
+            padding: 14px 18px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        .flow-summary--success {
+            background: rgba(74, 222, 128, 0.08);
+            border-left: 4px solid var(--accent-green);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Workflow: Luồng Thêm & Xóa Đợt Điều Chỉnh Kết Quả Thủ Tục</h1>
+        <p style="color: var(--text-muted);">Tài liệu mô tả toàn bộ kiến trúc chuẩn đang vận hành trên Production: Thêm đợt, Xóa đợt, Tồn lưu trạng thái sau F5 và danh mục mã nguồn sở hữu.</p>
+
+        <!-- MỤC 1 -->
+        <h2>1. Sơ Đồ Luồng Thêm Đợt Điều Chỉnh <span class="badge-success">Production Workflow - Hoạt động ổn định</span></h2>
+        <div class="card">
+            <div class="flow-summary flow-summary--success">
+                <strong>Cơ chế chuẩn hiện hành:</strong> Khi bấm <code>+ Thêm đợt điều chỉnh</code>, Frontend gọi trực tiếp RPC chuyên biệt <code>addProjectAcceptanceResultIteration</code> qua Firestore Transaction. Đợt mới được tạo nguyên tử vào <code>dlegal/app_state</code> cho cả dự án đang thực hiện và dự án đã lưu trữ.
+            </div>
+            <div class="mermaid">
+sequenceDiagram
+    autonumber
+    actor User as Người dùng
+    participant UI as Modal "Cập nhật kết quả"<br/>(Dự án đang làm & Đã thực hiện)
+    participant Tracker as Frontend Tracker (assets/js/tracker.js)
+    participant RPC_Add as addProjectAcceptanceResultIteration RPC<br/>(Backend Cloud Function)
+    participant DB as Firestore State Doc (dlegal/app_state)
+    participant State as Local State / Cache
+
+    User->>UI: Nhấp nút "+ Thêm đợt điều chỉnh"
+    UI->>Tracker: handleAddProjectAcceptanceResultAmendment()
+    Tracker->>UI: Disable nút "+" (chống bấm lặp)
+    
+    rect rgb(235, 255, 235)
+        Note over Tracker,RPC_Add: 🎯 Bỏ qua flushProjects chung, gọi thẳng RPC nguyên tử
+        Tracker->>RPC_Add: addProjectAcceptanceResultIteration({ projectId, stepId })
+        RPC_Add->>DB: Transaction: Đọc state, sinh đợt mới (amendment_N), tăng revision
+        DB-->>RPC_Add: Commit thành công vào dlegal/app_state
+        RPC_Add-->>Tracker: Trả về { ok: true, project, revision, iterationId }
+    end
+
+    rect rgb(240, 248, 255)
+        Note over Tracker,UI: Cập nhật State cục bộ & mở ngay tab mới
+        Tracker->>State: applyDLegalProjectAggregateMutation(mutation)
+        Tracker->>UI: openProjectAcceptanceResultDialog(projectId, newItemId)
+        Tracker->>UI: Chuyển active tab sang đợt mới & focus ô nhập
+    end
+
+    UI-->>User: ✅ "Đã thêm đợt Điều chỉnh N. Vui lòng nhập thông tin kết quả."
+            </div>
+        </div>
+
+        <!-- MỤC 2 -->
+        <h2>2. Sơ Đồ Luồng Xóa Đợt Điều Chỉnh <span class="badge-info">Production Workflow - An toàn & Chuẩn xác</span></h2>
+        <div class="card">
+            <div class="flow-summary">
+                <strong>Quy trình xóa đợt:</strong> Khi nhấp nút <code>×</code> trên tab đợt điều chỉnh, hệ thống kiểm tra tiền điều kiện, xác nhận qua hộp thoại confirm, gọi RPC nguyên tử <code>removeProjectAcceptanceResultIteration</code> để xóa an toàn trong Firestore Transaction và tự động điều hướng về đợt liền kề.
+            </div>
+            <div class="mermaid">
+sequenceDiagram
+    autonumber
+    actor User as Người dùng
+    participant UI as Modal "Cập nhật kết quả"<br/>(Tab Điều chỉnh N)
+    participant Tracker as Frontend Tracker (assets/js/tracker.js)
+    participant RPC_Remove as removeProjectAcceptanceResultIteration RPC<br/>(Backend Cloud Function)
+    participant DB as Firestore State Document (dlegal/app_state)
+    participant State as Local State / UI Matrix
+
+    User->>UI: Nhấp icon [×] trên tab "Điều chỉnh N"
+    UI->>Tracker: handleDeleteProjectAcceptanceResultAmendment(projectId, stepId, iterationId)
+    
+    rect rgb(255, 245, 230)
+        Note over Tracker,UI: Bước 1: Xác thực tiền điều kiện & Quyền hạn ở Client
+        Tracker->>Tracker: Kiểm tra: Không được xóa "CP lần đầu" (isBaseProcedureIteration)
+        Tracker->>Tracker: Kiểm tra quyền quản lý (canManageProjectResults)
+        Tracker->>UI: window.confirm("Bạn có chắc chắn muốn xóa Điều chỉnh N?")
+    end
+
+    alt Người dùng bấm Hủy (Cancel)
+        UI-->>User: Đóng hộp thoại xác nhận, giữ nguyên tab hiện tại
+    else Người dùng bấm Đồng ý (OK)
+        rect rgb(235, 255, 235)
+            Note over Tracker,RPC_Remove: Bước 2: Thực thi Firestore Transaction nguyên tử ở Backend
+            Tracker->>RPC_Remove: removeProjectAcceptanceResultIteration({ projectId, stepId, iterationId })
+            
+            RPC_Remove->>DB: Transaction: Đọc state, xác thực project & stepId
+            RPC_Remove->>DB: Lọc bỏ iterationId khỏi step_X_iterations
+            Note over DB: Giữ nguyên max sequence counter<br/>(tránh trùng mã ID khi tạo đợt mới sau này)
+            RPC_Remove->>DB: Cập nhật step_X_active_iteration về đợt liền kề cuối cùng (hoặc initial)
+            DB-->>RPC_Remove: Commit Document thành công & tăng revision + 1
+            RPC_Remove-->>Tracker: Trả về { ok: true, project, revision, iterationId }
+        end
+
+        rect rgb(240, 248, 255)
+            Note over Tracker,State: Bước 3: Cập nhật State cục bộ & Làm mới Giao diện
+            Tracker->>State: applyDLegalProjectAggregateMutation(mutation)
+            Tracker->>UI: openProjectAcceptanceResultDialog(persistedProject.id, fallbackItemId)
+            Note over UI: Tự động chuyển active sang tab đợt còn lại (VD: CP lần đầu)
+            opt Đang ở tab "Dự án đã thực hiện"
+                Tracker->>State: renderTrackerCompletedWorkspace(...)
+            end
+            Tracker->>UI: showProjectWorkflowToast("Đã xóa Điều chỉnh N.", "info")
+        end
+        UI-->>User: ✅ Toast thông báo: "Đã xóa Điều chỉnh N."
+    end
+            </div>
+        </div>
+
+        <!-- MỤC 3 -->
+        <h2>3. Sơ Đồ Luồng Tồn Lưu Dữ Liệu Khi Tải Lại Trang <span class="badge-amber">F5 Reload State Workflow - Bảo toàn 100%</span></h2>
+        <div class="card">
+            <div class="flow-summary">
+                <strong>Cơ chế lưu trữ 2 tầng (Two-Layer Persistence):</strong><br/>
+                • <strong>Tầng 1 (Khung đợt slot):</strong> Lưu tại Firestore doc <code>dlegal/app_state</code> (trong <code>project.step_X_iterations</code>). Đảm bảo <strong>Tab trong Modal KHÔNG BAO GIỜ BỊ MẤT SAU F5</strong>.<br/>
+                • <strong>Tầng 2 (Tài liệu kết quả):</strong> Lưu tại Firestore collection <code>dlegal_project_acceptance_results</code> khi người dùng bấm "Lưu kết quả". Ô ma trận ngoài Dashboard chỉ hiển thị chip cho các đợt đã có kết quả đính kèm.
+            </div>
+            <div class="mermaid">
+sequenceDiagram
+    autonumber
+    actor User as Người dùng
+    participant Browser as Trình duyệt (F5 Reload)
+    participant Core as Core Sync (assets/js/core.js)
+    participant FS as Firebase Firestore
+    participant Tracker as Tracker & Matrix UI (assets/js/tracker.js)
+    participant Modal as Modal "Cập nhật kết quả"
+
+    User->>Browser: Nhấn F5 (Tải lại trang)
+    Browser->>Core: Khởi tạo ứng dụng & initProjectCloudSync()
+    
+    rect rgb(235, 255, 235)
+        Note over Core,FS: TẦNG 1: Nạp danh sách dự án & khung đợt điều chỉnh
+        Core->>FS: loadProjects() đọc doc "dlegal/app_state"
+        FS-->>Core: Trả về projects[] (chứa step_X_iterations = ['initial', 'amendment_1'])
+        Core->>Core: normalizeProjectData() bảo toàn nguyên vẹn step_X_iterations
+        Core->>Tracker: applyProjectsSnapshot(projects)
+    end
+
+    rect rgb(240, 248, 255)
+        Note over Tracker,FS: TẦNG 2: Nạp tài liệu kết quả đã lưu
+        Tracker->>FS: loadProjectAcceptanceResults(projectId)
+        FS-->>Tracker: Trả về collection dlegal_project_acceptance_results
+        Tracker->>Tracker: getProjectResultPortfolioRows(project, docs, acceptanceResults)
+    end
+
+    alt Trường hợp 1: Đợt điều chỉnh ĐÃ BẤM "Lưu kết quả" trước khi F5
+        Tracker->>Tracker: r.group.result có dữ liệu kết quả (Số hiệu/Link/Tệp)
+        Tracker->>Browser: Render ô ma trận: Hiển thị cả chip [CP lần đầu] và [Điều chỉnh 1]
+    else Trường hợp 2: Đợt điều chỉnh MỚI TẠO nhưng CHƯA BẤM "Lưu kết quả"
+        Tracker->>Tracker: r.group.result của đợt mới là null (chưa có tài liệu)
+        Tracker->>Browser: Render ô ma trận: Hiển thị chip [CP lần đầu] (hoặc "Chưa có kết quả")
+        Note over Browser: Người dùng bấm icon [Sửa/Thêm] trên ô ma trận
+        Browser->>Modal: openProjectAcceptanceResultDialog()
+        Modal->>Modal: renderProjectAcceptanceResultIterationTabs() đọc step_X_iterations
+        Modal-->>User: ✅ Hiển thị đầy đủ tab [CP lần đầu] và [Điều chỉnh 1] (không bị mất đợt)
+    end
+            </div>
+        </div>
+
+        <!-- MỤC 4 -->
+        <h2>4. Bảng Quy Tắc & Ràng Buộc Nghiệp Vụ An Toàn</h2>
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 22%;">Nghiệp vụ</th>
+                        <th style="width: 40%;">Quy tắc & Hành vi hệ thống</th>
+                        <th style="width: 38%;">Cơ chế bảo vệ kỹ thuật</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Đợt cấp phép ban đầu (<code>CP lần đầu</code>)</strong></td>
+                        <td>Luôn tồn tại mặc định (slot: <code>initial</code>). Đại diện cho kết quả pháp lý gốc của thủ tục. <strong>Tuyệt đối không thể xóa.</strong></td>
+                        <td>Nút <code>[×]</code> bị ẩn hoàn toàn trên UI; Cả Client và Backend đều chặn bởi <code>isBaseProcedureIteration</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Đợt điều chỉnh (<code>Điều chỉnh N</code>)</strong></td>
+                        <td>Tự động sinh mã định danh <code>amendment_1</code>, <code>amendment_2</code>, ... theo bộ đếm sequence tăng dần liên tục.</td>
+                        <td>Bộ đếm <code>sequenceKey</code> không bị giảm khi xóa đợt cũ, tránh trùng ID tài liệu đính kèm và lịch sử tra cứu.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Dự án đã thực hiện (<code>archived</code>)</strong></td>
+                        <td>Cho phép thêm / xóa đợt điều chỉnh kết quả pháp lý thông qua Transaction chuyên biệt mà không ảnh hưởng tiến độ cũ.</td>
+                        <td>Không gọi qua <code>saveProjects</code> chung, giữ nguyên tính bất biến của dữ liệu vòng đời dự án.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Chuyển tab sau khi xóa</strong></td>
+                        <td>Khi xóa đợt đang mở, hệ thống tự động fallback về đợt liền kề cuối cùng còn lại (hoặc <code>CP lần đầu</code>).</td>
+                        <td>Tránh lỗi giao diện người dùng bị kẹt ở màn hình trống hoặc tham chiếu đến tab không còn tồn tại.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Tồn lưu sau F5 (Reload)</strong></td>
+                        <td>Slot đợt lưu ở <code>dlegal/app_state</code>, nội dung kết quả lưu ở <code>dlegal_project_acceptance_results</code>.</td>
+                        <td>Cả hai tầng đều ghi Firestore Transaction trước khi trả thông báo thành công cho Client.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Đồng bộ Ma trận kết quả</strong></td>
+                        <td>Khi ở tab Dự án đã thực hiện, xóa đợt điều chỉnh sẽ tự động lọc bỏ khỏi ô ma trận hiển thị mà không cần F5 tải lại trang.</td>
+                        <td>Gọi <code>renderTrackerCompletedWorkspace</code> và bộ lọc <code>!r.group?.isArchivedIteration</code> loại trừ đợt đã xóa.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- MỤC 5 -->
+        <h2>5. Danh Sách File Mã Nguồn Sở Hữu Luồng</h2>
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 20%;">Phân hệ</th>
+                        <th style="width: 35%;">File</th>
+                        <th style="width: 45%;">Hàm & Nhiệm vụ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Frontend UI & Logic</strong></td>
+                        <td><code>assets/js/tracker.js</code></td>
+                        <td>
+                            • <code>handleAddProjectAcceptanceResultAmendment()</code>: Khởi tạo đợt mới.<br/>
+                            • <code>handleDeleteProjectAcceptanceResultAmendment()</code>: Xóa đợt & fallback tab.<br/>
+                            • <code>renderProjectAcceptanceResultIterationTabs()</code>: Render tabs đợt & nút [×].<br/>
+                            • <code>renderTrackerCompletedResultCell()</code>: Render các đợt trong ô ma trận.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Client Core Sync</strong></td>
+                        <td><code>assets/js/core.js</code></td>
+                        <td>
+                            • <code>normalizeProjectData()</code>: Bảo toàn các trường <code>step_${stepId}_iterations</code> khi F5.<br/>
+                            • <code>applyDLegalProjectAggregateMutation()</code>: Áp dụng mutation nguyên tử từ RPC.<br/>
+                            • <code>loadProjects()</code>: Nạp dữ liệu từ <code>dlegal/app_state</code>.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Client Cloud Store</strong></td>
+                        <td><code>assets/js/firebase-sync.js</code></td>
+                        <td>
+                            • <code>addProjectAcceptanceResultIteration()</code>: Gọi RPC backend thêm đợt.<br/>
+                            • <code>removeProjectAcceptanceResultIteration()</code>: Gọi RPC backend xóa đợt.<br/>
+                            • <code>loadProjectAcceptanceResults()</code>: Nạp collection kết quả.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Backend Functions</strong></td>
+                        <td><code>functions/src/project-acceptance-results.js</code></td>
+                        <td>
+                            • <code>addProjectAcceptanceResultIteration()</code>: Firestore Transaction thêm đợt.<br/>
+                            • <code>removeProjectAcceptanceResultIteration()</code>: Firestore Transaction xóa đợt & cập nhật active tab.<br/>
+                            • <code>saveProjectAcceptanceResult()</code>: Firestore Transaction lưu kết quả.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>API Routing & Auth</strong></td>
+                        <td><code>api/auth-rpc.js</code></td>
+                        <td>Định tuyến RPC HTTP bảo mật, xác thực phiên đăng nhập người dùng.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- MỤC 6: PHỤ LỤC -->
+        <h2>6. Phụ Lục: Lịch Sử Sự Cố Đã Khắc Phục <span class="badge-error">AS-IS Bug Analysis</span></h2>
+        <div class="card">
+            <div class="flow-summary">
+                <strong>Ghi chú:</strong> Đây là sơ đồ nguyên nhân sự cố lịch sử trước đây khi Frontend vô tình gọi lệnh <code>flushDLegalProjectChanges()</code> chung trên dự án đã lưu trữ. <strong>Sự cố này đã được khắc phục hoàn toàn trong mã nguồn hiện hành.</strong>
+            </div>
+            <div class="mermaid">
+sequenceDiagram
+    autonumber
+    actor User as Người dùng
+    participant UI as Modal "Cập nhật kết quả" (Tab Đã thực hiện)
+    participant Tracker as Frontend (tracker.js)
+    participant CoreSync as Sync Engine (core.js - flushPending)
+    participant RPC_Save as saveProjects RPC (Backend)
+    participant RPC_Add as addProjectAcceptanceResultIteration RPC
+
+    User->>UI: Nhấp nút "+ Thêm đợt điều chỉnh"
+    UI->>Tracker: handleAddProjectAcceptanceResultAmendment()
+    
+    rect rgb(255, 230, 230)
+        Note over Tracker,CoreSync: NÚT THẮT CŨ: Frontend cố lưu toàn bộ projects[]
+        Tracker->>CoreSync: flushDLegalProjectChanges()
+        CoreSync->>RPC_Save: saveProjects(projects[])
+        Note over RPC_Save: Backend: project.lifecycleStatus === 'archived'<br/>(Khóa chống sửa dự án đã lưu trữ)
+        RPC_Save-->>CoreSync: ❌ Lỗi: "Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa."
+        CoreSync-->>Tracker: Throw Error (Bị chặn đứng)
+    end
+
+    rect rgb(255, 210, 210)
+        Note over Tracker,RPC_Add: NÚT THẮT 2: RPC chuyên biệt không bao giờ được gọi
+        Tracker--xRPC_Add: Bị hủy giữa chừng
+        Tracker->>UI: Hiện Toast lỗi màu đỏ
+    end
+    UI-->>User: ❌ "Dự án đã lưu trữ chỉ được khôi phục trước khi chỉnh sửa."
+            </div>
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    </script>
+</body>
+</html>
+

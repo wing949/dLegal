@@ -12,28 +12,9 @@ Ban đầu, hệ thống chỉ xuất phát từ một sơ đồ tư duy (Mindma
 
 ---
 
-### 1. Bối cảnh Thực tế & Đặc thù Dự án Công nghiệp, FDI
-
-* **Áp lực tiến độ cam kết khắt khe**: Kế hoạch cấp phép xây dựng và bàn giao nhà máy gắn liền chặt chẽ với tiến độ lắp đặt dây chuyền máy móc, tuyển dụng nhân sự và cam kết giao hàng quốc tế của Chủ đầu tư.
-* **Ma trận thủ tục liên hoàn & phức tạp**: Dự án phải trải qua chuỗi thủ tục chặt chẽ từ Chấp thuận chủ trương đầu tư, Quy hoạch 1/500, Thẩm định thiết kế, ĐTM/Giấy phép môi trường, Thẩm duyệt PCCC, Giấy phép xây dựng đến Nghiệm thu công trình. Mỗi mắt xích là điều kiện tiên quyết của mắt xích tiếp theo.
-* **Bất cập từ phương thức quản lý phân mảnh**: Việc theo dõi qua bảng tính rời rạc, nhóm chat hay báo cáo giấy tờ truyền thống thường làm thất lạc tài liệu, thiếu cơ chế cảnh báo sớm hạn chót, đồng thời tạo rào cản phối hợp ngôn ngữ giữa Chủ đầu tư nước ngoài, Tổng thầu D&B và các đơn vị tư vấn.
-
----
-
-### 2. Tầm nhìn & Sứ mệnh Cốt lõi của DLegal
-
-1. **Chuẩn hóa Lộ trình Pháp lý 8 Bước Thực chiến**: Số hóa toàn bộ quy trình đầu tư xây dựng công nghiệp thành khung tiến độ chuẩn mực, định lượng rõ ràng thành phần hồ sơ, cơ quan thụ lý và thời gian xử lý theo luật định.
-2. **Kiểm soát Tiến độ Thời gian thực**: Theo dõi trực quan qua biểu đồ Gantt tiến độ, tính toán tự động tiến độ dự phóng, so sánh trực tiếp Kế hoạch gốc (Baseline) và các lần điều chỉnh (Revision) để nhận diện sớm rủi ro.
-3. **Nguồn Dữ liệu Tập trung & Đa ngôn ngữ**: Quy tụ toàn bộ dữ liệu dự án, phân công đầu việc, biên bản nghiệm thu và liên kết lưu trữ SharePoint trên một nền tảng, hỗ trợ 3 ngôn ngữ (Việt - Anh - Trung) và xuất báo cáo chuyên nghiệp.
-4. **Tích hợp Cơ sở Dữ liệu KCN & Thư viện Biểu mẫu**: Tích hợp sẵn cơ sở dữ liệu quy hoạch các KCN/CCN toàn quốc kèm bản đồ 1/2000 và thư viện biểu mẫu DOCX chuẩn mực đọc trực tiếp trên trình duyệt.
-
----
-
 ## MỤC LỤC
 
 - [🌟 LỜI MỞ ĐẦU & BỐI CẢNH PHÁT TRIỂN](#-lời-mở-đầu--bối-cảnh-phát-triển)
-  - [1. Bối cảnh Thực tế & Đặc thù Dự án Công nghiệp, FDI](#1-bối-cảnh-thực-tế--đặc-thù-dự-án-công-nghiệp-fdi)
-  - [2. Tầm nhìn & Sứ mệnh Cốt lõi của DLegal](#2-tầm-nhìn--sứ-mệnh-cốt-lõi-của-dlegal)
 - [I. HƯỚNG DẪN DÀNH CHO QUẢN TRỊ VIÊN (ADMIN GUIDE)](#i-hướng-dẫn-dành-cho-quản-trị-viên-admin-guide)
   - [1. Đăng nhập và Truy cập Phân hệ Quản trị](#1-đăng-nhập-và-truy-cập-phân-hệ-quản-trị)
   - [2. Quản lý Người dùng & Thành viên Hệ thống](#2-quản-lý-người-dùng--thành-viên-hệ-thống)
