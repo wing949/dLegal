@@ -1687,9 +1687,10 @@
             .sidebar-content {
                 display: flex !important;
                 flex-direction: column !important;
-                justify-content: flex-start !important;
+                justify-content: space-between !important;
                 gap: 8px !important;
                 height: 100% !important;
+                max-height: 100% !important;
                 overflow: hidden !important;
                 padding: 10px 14px !important;
                 flex: 1 !important;
@@ -1700,24 +1701,25 @@
             .sidebar-tab-panel {
                 display: flex !important;
                 flex-direction: column !important;
-                justify-content: flex-start !important;
-                gap: 4px !important;
+                justify-content: space-between !important;
                 padding: 0 0 6px 0 !important;
                 border-bottom: 1.5px dashed #cbd5e1 !important;
-                flex: none !important;
             }
 
             #tabLegal.sidebar-tab-panel {
-                flex: none !important;
+                flex: 1.8 !important;
+                min-height: 0 !important;
             }
 
             #tabAbbr.sidebar-tab-panel {
-                flex: none !important;
+                flex: 1.25 !important;
+                min-height: 0 !important;
                 padding-top: 4px !important;
             }
 
             #tabLegend.sidebar-tab-panel {
-                flex: none !important;
+                flex: 0.45 !important;
+                min-height: 0 !important;
                 border-bottom: none !important;
                 padding: 4px 0 0 0 !important;
                 margin-top: 0 !important;
@@ -1727,12 +1729,12 @@
                 margin-bottom: 2px !important;
             }
             .sidebar-title-box h1 {
-                font-size: 12px !important;
+                font-size: 12.5px !important;
                 color: #1e3a8a !important;
                 line-height: 1.25 !important;
             }
             .sidebar-title-box h2 {
-                font-size: 10px !important;
+                font-size: 10.5px !important;
                 line-height: 1.25 !important;
             }
             .txt-cn-sub {
@@ -1753,7 +1755,9 @@
             }
 
             .legal-framework-list {
-                gap: 3px !important;
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 2px !important;
             }
 
             .legal-framework-item {
@@ -1775,16 +1779,17 @@
             .step-timeline-list {
                 display: flex !important;
                 flex-direction: column !important;
-                justify-content: flex-start !important;
-                gap: 5px !important;
+                justify-content: space-between !important;
+                flex: 1 !important;
+                gap: 2px !important;
             }
 
             .step-timeline-card {
-                padding: 0 0 4px 0 !important;
+                padding: 0 0 3px 0 !important;
                 border: none !important;
                 border-bottom: 1px dashed #cbd5e1 !important;
                 background: transparent !important;
-                gap: 2px !important;
+                gap: 1px !important;
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
             }
@@ -1809,7 +1814,7 @@
             }
 
             .step-timeline-meta {
-                gap: 2px !important;
+                gap: 1px !important;
             }
 
             .step-meta-item {
@@ -1837,12 +1842,13 @@
             .abbr-list {
                 display: flex !important;
                 flex-direction: column !important;
-                justify-content: flex-start !important;
-                gap: 4px !important;
+                justify-content: space-between !important;
+                flex: 1 !important;
+                gap: 2px !important;
             }
 
             .abbr-card {
-                padding: 0 0 3px 0 !important;
+                padding: 0 0 2px 0 !important;
                 border: none !important;
                 border-bottom: 1px dashed #cbd5e1 !important;
                 background: transparent !important;
@@ -1879,12 +1885,16 @@
             .sidebar-legend-section {
                 display: flex !important;
                 flex-direction: column !important;
+                justify-content: space-between !important;
+                flex: 1 !important;
                 margin-bottom: 2px !important;
             }
             .legend-list {
                 display: flex !important;
                 flex-direction: column !important;
-                gap: 4px !important;
+                justify-content: space-between !important;
+                flex: 1 !important;
+                gap: 3px !important;
             }
             .legend-item {
                 padding: 2px 0 !important;
@@ -1903,7 +1913,7 @@
             .sidebar-bottom-block {
                 display: flex !important;
                 flex-direction: column !important;
-                margin-top: 4px !important;
+                margin-top: auto !important;
                 padding-top: 4px !important;
                 width: 100% !important;
             }
