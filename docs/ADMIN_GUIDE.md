@@ -1,135 +1,73 @@
-# CẨM NANG HƯỚNG DẪN QUẢN TRỊ VIÊN (ADMIN GUIDE)
+# CẨM NANG TỔNG QUAN TÍNH NĂNG DÀNH CHO QUẢN TRỊ VIÊN (ADMIN GUIDE)
 > **Hệ thống Quản lý Pháp lý & Tiến độ Dự án Đầu tư Xây dựng DLegal**  
-> *Tài liệu hướng dẫn trực quan dành riêng cho Quản trị viên (Admin) và Chủ sở hữu (Owner)*
+> *Tài liệu giới thiệu tổng quan các chức năng quản trị, phân quyền và chuẩn hóa vận hành*
 
 ---
 
-## 🌟 LỜI MỞ ĐẦU & BỐI CẢNH PHÁT TRIỂN
+## 🌟 LỜI MỞ ĐẦU
 
-Hệ thống **DLegal** được **Tác giả** phát triển xuất phát từ thực tiễn điều hành và nhu cầu cấp thiết trong việc **chuẩn hóa, số hóa và kiểm soát toàn diện tiến độ pháp lý cho các dự án xây dựng công nghiệp và dự án có vốn đầu tư nước ngoài (FDI) tại Việt Nam**.
+Hệ thống **DLegal** được phát triển nhằm mục tiêu chuẩn hóa, số hóa và kiểm soát toàn diện tiến độ pháp lý cho các dự án đầu tư xây dựng công nghiệp và dự án có vốn đầu tư nước ngoài (FDI) tại Việt Nam.
 
-Ban đầu, hệ thống chỉ xuất phát từ một sơ đồ tư duy (Mindmap) sơ khai do Tác giả tự xây dựng chủ yếu phục vụ nhu cầu cá nhân. Càng về sau, khi hệ thống pháp lý liên tục thay đổi và nhận thấy nhu cầu tìm hiểu của mọi người ngày càng nhiều, Tác giả đã chủ động phát triển mở rộng hệ thống. Trải qua quá trình hoàn thiện với nhiều góp ý quý báu từ các đồng nghiệp, DLegal đã từng bước được định hình thành một **nền tảng quản lý tiến độ và tri thức pháp lý số hóa toàn diện** như bây giờ.
+Phân hệ **Quản trị hệ thống** cung cấp cho **Chủ sở hữu (Owner)** và **Quản trị viên (Admin)** các công cụ tập trung để quản lý nhân sự, phân quyền bảo mật, chuẩn hóa khung mẫu tiến độ và kiểm soát toàn bộ chính sách vận hành của doanh nghiệp.
 
 ---
 
 ## MỤC LỤC QUẢN TRỊ
 
-- [🌟 LỜI MỞ ĐẦU & BỐI CẢNH PHÁT TRIỂN](#-lời-mở-đầu--bối-cảnh-phát-triển)
-- [HƯỚNG DẪN QUẢN TRỊ HỆ THỐNG](#hướng-dẫn-quản-trị-hệ-thống)
-  - [1. Đăng nhập và Truy cập Phân hệ Quản trị](#1-đăng-nhập-và-truy-cập-phân-hệ-quản-trị)
-  - [2. Quản lý Người dùng & Thành viên Hệ thống](#2-quản-lý-người-dùng--thành-viên-hệ-thống)
-  - [3. Chỉnh sửa Thông tin, Phân vai trò & Cập nhật Avatar](#3-chỉnh-sửa-thông-tin-phân-vai-trò--cập-nhật-avatar)
-  - [4. Quản lý Chính sách Quyền Vai trò](#4-quản-lý-chính-sách-quyền-vai-trò)
-  - [5. Quản lý Mẫu Tiến độ Chuẩn](#5-quản-lý-mẫu-tiến-độ-chuẩn)
-  - [6. Quản lý Mẫu Lộ trình & Danh mục Đầu việc Chuẩn](#6-quản-lý-mẫu-lộ-trình--danh-mục-đầu-việc-chuẩn)
-  - [7. Cấu hình Vận hành & Quản trị Nâng cao](#7-cấu-hình-vận-hành--quản-trị-nâng-cao)
+- [1. Quản lý Người dùng & Phân công Nhân sự](#1-quản-lý-người-dùng--phân-công-nhân-sự)
+- [2. Cấu hình Quyền & Chính sách Vai trò](#2-cấu-hình-quyền--chính-sách-vai-trò)
+- [3. Chuẩn hóa Khung Mẫu Tiến độ Dự án](#3-chuẩn-hóa-khung-mẫu-tiến-độ-dự-án)
+- [4. Chuẩn hóa Mẫu Lộ trình & Danh mục Đầu việc](#4-chuẩn-hóa-mẫu-lộ-trình--danh-mục-đầu-việc)
+- [5. Giám sát Hoạt động & Cảnh báo Quản trị](#5-giám-sát-hoạt-động--cảnh-báo-quản-trị)
 
 ---
 
-# HƯỚNG DẪN QUẢN TRỊ HỆ THỐNG
+## TỔNG QUAN CÁC CHỨC NĂNG QUẢN TRỊ
 
-Phân hệ Quản trị dành cho các tài khoản có vai trò **Chủ sở hữu (Owner)** hoặc **Quản trị viên (Admin)** để vận hành người dùng, phân quyền bảo mật, chuẩn hóa khung mẫu tiến độ - lộ trình và kiểm soát toàn bộ chính sách vận hành của doanh nghiệp.
+### 1. Quản lý Người dùng & Phân công Nhân sự
 
----
+![Quản lý Người dùng DLegal](guide-images/admin-02-users-overview.png)
 
-### 1. Đăng nhập và Truy cập Phân hệ Quản trị
-
-![Đăng nhập Hệ thống DLegal](docs/guide-images/admin-01-login-entry.png)
-
-* **Bước 1**: Mở trình duyệt và truy cập địa chỉ ứng dụng: `https://legal.dacvn.top`.
-* **Bước 2**: Nhập **Email công ty** và **Mật khẩu**, sau đó nhấn nút **Đăng nhập**.
-* **Bước 3**: Nhấp vào **Avatar tài khoản** ở góc trên cùng bên phải Header và chọn mục **Quản trị hệ thống**.
+* **Tổng quan nhân sự**: Quản lý tập trung toàn bộ danh sách kỹ sư, quản lý dự án và nhân viên tham gia hệ thống.
+* **Cấp tài khoản & Phân vai trò**: Khởi tạo tài khoản theo email công ty, gắn vai trò phù hợp (*Admin, Moderator, Editor, Viewer*) và phòng ban công tác.
+* **Cập nhật hồ sơ & Avatar**: Hỗ trợ tải lên ảnh đại diện nhân sự, đổi mật khẩu và khóa/mở khóa tài khoản linh hoạt khi có biến động nhân sự.
 
 ---
 
-### 2. Quản lý Người dùng & Thành viên Hệ thống
+### 2. Cấu hình Quyền & Chính sách Vai trò
 
-![Quản lý Người dùng DLegal](docs/guide-images/admin-02-users-overview.png)
+![Quản lý Chính sách Quyền Vai trò](guide-images/admin-05-role-policies.png)
 
-* **Bước 1 — Xem danh sách**: Chọn tab **Người dùng** trên menu bên trái để xem toàn bộ danh sách thành viên.
-* **Bước 2 — Tìm kiếm & Lọc**: Tìm kiếm theo tên/email, lọc nhanh theo Vai trò hoặc Trạng thái hoạt động.
-* **Bước 3 — Thêm thành viên mới**: Nhấn nút **`+ Thêm người dùng`** ở góc phải thanh công cụ.
-
-![Modal Tạo Người dùng Mới](docs/guide-images/admin-03-user-create-modal.png)
-
-* **Bước 4 — Điền thông tin nhân sự**:
-  * Nhập Họ tên, Email công ty, Phòng ban và Mật khẩu khởi tạo.
-  * Chọn **Vai trò**: *Owner (Chủ sở hữu), Admin (Quản trị viên), Moderator (Điều phối viên), Editor (Biên tập viên), Viewer (Người xem)*.
-* **Bước 5 — Lưu thành viên & Xác thực bảo mật**: Nhấn nút **Tạo người dùng**. Trường hợp phiên làm việc yêu cầu kiểm tra danh tính bảo mật, hệ thống sẽ mở hộp thoại xác thực lại tài khoản Quản trị viên trước khi hoàn tất.
+* **Phân quyền đa tầng**: Kiểm soát chi tiết quyền hạn theo từng vai trò nghiệp vụ, đảm bảo an toàn thông tin dự án.
+* **Các nhóm quyền chính**:
+  * *Quản lý Dự án*: Quyền tạo mới, chỉnh sửa thông tin, xóa và xem lịch sử điều chỉnh dự án.
+  * *Tiến độ & Đầu việc*: Quyền lập kế hoạch, phân công nhân sự, check-in cập nhật và phê duyệt hoàn thành.
+  * *Thư viện & Dữ liệu*: Quyền tải lên văn bản luật, quản lý danh bạ đối tác và danh mục KCN/CCN.
 
 ---
 
-### 3. Chỉnh sửa Thông tin, Phân vai trò & Cập nhật Avatar
+### 3. Chuẩn hóa Khung Mẫu Tiến độ Dự án
 
-![Modal Chỉnh sửa và Cập nhật Avatar](docs/guide-images/admin-04-user-avatar-edit.png)
+![Quản lý Mẫu Tiến độ Chuẩn](guide-images/admin-06-schedule-template-config.png)
 
-* **Bước 1**: Bấm vào nút **Sửa** (hoặc ảnh đại diện) của bất kỳ người dùng nào trên bảng danh sách.
-* **Bước 2 — Cập nhật Avatar**: Nhấn **Chọn ảnh** để tải lên ảnh chân dung nhân sự, hoặc nhấn **Bỏ ảnh** để dùng avatar chữ cái mặc định.
-* **Bước 3 — Cập nhật vai trò & phòng ban**: Điều chỉnh lại vai trò hoặc tên phòng ban theo nhu cầu công tác.
-* **Bước 4 — Khóa / Mở khóa & Đặt lại mật khẩu**: Dễ dàng vô hiệu hóa quyền truy cập khi nhân sự chuyển công tác hoặc cấp lại mật khẩu mới.
-* **Bước 5 — Lưu thay đổi**: Nhấn nút **Lưu thay đổi** để áp dụng.
+* **Khung tiến độ 8 bước định mức**: Thiết lập thời lượng chuẩn cho chuỗi 8 thủ tục pháp lý cốt lõi từ Chấp thuận chủ trương đến GPXD và Nghiệm thu.
+* **Ràng buộc logic tự động**: Định nghĩa mối quan hệ phụ thuộc công việc (làm nối tiếp FS hoặc làm song song SS) để hệ thống tự động tính toán tiến độ dự phóng khi khởi tạo dự án mới.
+* **Mô phỏng trực quan**: Xem trước biểu đồ Gantt của mẫu tiến độ trước khi lưu và áp dụng cho toàn công ty.
 
 ---
 
-### 4. Quản lý Chính sách Quyền Vai trò
+### 4. Chuẩn hóa Mẫu Lộ trình & Danh mục Đầu việc
 
-![Quản lý Chính sách Quyền Vai trò](docs/guide-images/admin-05-role-policies.png)
+![Quản lý Mẫu Lộ trình](guide-images/admin-08-roadmap-template-catalog.png)
 
-* **Bước 1**: Nhấp chọn tab **Quyền vai trò** trên menu bên trái.
-* **Bước 2**: Chọn vai trò cần cấu hình (*Admin, Moderator, Editor, Viewer*).
-* **Bước 3 — Bật / Tắt quyền hạn theo nhóm chức năng**:
-  * **Nhóm Quản lý Dự án**: Quyền tạo mới, chỉnh sửa thông tin, xóa dự án và xem lịch sử điều chỉnh.
-  * **Nhóm Tiến độ & Đầu việc**: Quyền lập kế hoạch tiến độ, phân công nhân sự, check-in cập nhật và duyệt hoàn thành.
-  * **Nhóm Thư viện & Dữ liệu nội bộ**: Quyền đăng tải tài liệu pháp luật, quản lý danh bạ đối tác và danh mục KCN/CCN.
-* **Bước 4 — Lưu chính sách**: Nhập tóm tắt lý do thay đổi và nhấn **Lưu chính sách**.
+* **Số hóa danh mục đầu việc**: Xây dựng bộ đầu việc chuẩn mực chi tiết bên trong từng bước thủ tục pháp lý.
+* **Gắn căn cứ pháp lý & Biểu mẫu mẫu**: Tích hợp sẵn điều khoản luật viện dẫn và tài liệu biểu mẫu tham chiếu cho từng đầu việc, giúp kỹ sư công trường thực hiện chuẩn xác ngay từ đầu.
 
 ---
 
-### 5. Quản lý Mẫu Tiến độ Chuẩn
+### 5. Giám sát Hoạt động & Cảnh báo Quản trị
 
-Mẫu tiến độ là khung chuẩn hóa thời lượng và mối quan hệ phụ thuộc công việc theo quy định pháp luật hiện hành, tự động áp dụng khi khởi tạo bất kỳ dự án mới nào.
+![Cảnh báo và Vận hành Hệ thống](guide-images/admin-09-governance-alerts.png)
 
-![Quản lý Mẫu Tiến độ Chuẩn](docs/guide-images/admin-06-schedule-template-config.png)
-
-* **Bước 1**: Chọn tab **Mẫu tiến độ** trên menu bên trái.
-* **Bước 2 — Cấu hình từng bước thủ tục**:
-  * **8 Bước thủ tục chuẩn**: Cố định theo khung luật định từ Bước 1 đến Bước 8.
-  * **Thời lượng**: Nhập số ngày làm việc chuẩn định mức cho từng thủ tục.
-  * **Mối liên kết phụ thuộc**: Thiết lập thứ tự thực hiện (làm nối tiếp hoặc làm song song giữa các bước).
-* **Bước 3 — Thêm bước mở rộng**: Nhấn **`+ Thêm bước`** nếu muốn bổ sung thủ tục đặc thù doanh nghiệp.
-* **Bước 4 — Kiểm tra Gantt mẫu & Lưu**: Quan sát biểu đồ Gantt xem trước ở khung bên phải, nhập tên phiên bản và nhấn **Lưu mẫu**.
-
----
-
-### 6. Quản lý Mẫu Lộ trình & Danh mục Đầu việc Chuẩn
-
-Quản lý danh mục các đầu việc chi tiết bên trong từng bước thủ tục pháp lý.
-
-![Quản lý Mẫu Lộ trình](docs/guide-images/admin-08-roadmap-template-catalog.png)
-
-* **Bước 1**: Trong phân hệ Mẫu tiến độ, chọn tab con **Mẫu lộ trình**.
-* **Bước 2**: Chọn bước thủ tục cần chỉnh sửa danh mục đầu việc (từ Bước 1 đến Bước 8).
-* **Bước 3**: Nhấn **`+ Thêm đầu việc`** để bổ sung công việc chuẩn, nhập tên đầu việc, căn cứ pháp lý và tệp biểu mẫu tham chiếu.
-* **Bước 4**: Nhấn **Lưu lộ trình** để lưu phiên bản mới.
-
----
-
-### 7. Cấu hình Vận hành & Quản trị Nâng cao
-
-Cung cấp các công cụ kiểm soát chính sách vận hành chung toàn hệ thống:
-
-![Cấu hình Vận hành và Quản trị Nâng cao](docs/guide-images/admin-09-governance-alerts.png)
-
-* **Cảnh báo Thời hạn**: Cấu hình các mốc tự động gửi thông báo nhắc việc trước hạn (14 ngày, 7 ngày, 3 ngày) và cảnh báo quá hạn.
-* **Phân quyền Dự án riêng biệt**: Cấp quyền biên tập riêng cho từng nhân sự trên từng dự án cụ thể mà không mở quyền toàn workspace.
-* **Nhật ký Hệ thống (Audit Logs)**: Tra cứu lịch sử can thiệp hệ thống của người dùng theo thời gian thực.
-* **Phân tích Điểm nghẽn**: Tự động thống kê các thủ tục thường xuyên bị trễ hạn trên toàn bộ dự án để kịp thời tối ưu quy trình.
-
----
-
-## TỔNG KẾT & THÔNG TIN HỖ TRỢ
-
-Hệ thống **DLegal** được xây dựng nhằm mục tiêu chuẩn hóa, minh bạch và nâng cao tối đa hiệu quả quản lý pháp lý dự án đầu tư xây dựng.
-
-* **Trang chủ Ứng dụng**: [https://legal.dacvn.top](https://legal.dacvn.top)
-* **Kênh hỗ trợ kỹ thuật nội bộ**: Ban Công nghệ Thông tin & Ban Pháp lý Dự án DAC / DINCO.
+* **Nhật ký thao tác (Audit Log)**: Theo dõi toàn bộ lịch sử chỉnh sửa dự án, cập nhật tiến độ và phê duyệt của các thành viên.
+* **Cảnh báo vận hành**: Hệ thống tự động phát hiện và cảnh báo các xung đột dữ liệu hoặc quyền truy cập bất thường, đảm bảo hệ thống vận hành liên tục và ổn định.

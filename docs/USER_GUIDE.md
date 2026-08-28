@@ -1,232 +1,128 @@
-# CẨM NANG HƯỚNG DẪN SỬ DỤNG DÀNH CHO NGƯỜI DÙNG (USER GUIDE)
+# CẨM NANG TỔNG QUAN TÍNH NĂNG DÀNH CHO NGƯỜI DÙNG (USER GUIDE)
 > **Hệ thống Quản lý Pháp lý & Tiến độ Dự án Đầu tư Xây dựng DLegal**  
-> *Tài liệu hướng dẫn trực quan dành cho Kỹ sư, Quản lý dự án và Thành viên thực hiện*
+> *Tài liệu giới thiệu tổng quan các chức năng phục vụ Kỹ sư, Quản lý dự án và Thành viên thực hiện*
 
 ---
 
-## 🌟 LỜI MỞ ĐẦU & BỐI CẢNH PHÁT TRIỂN
+## 🌟 LỜI MỞ ĐẦU
 
-Hệ thống **DLegal** được **Tác giả** phát triển xuất phát từ thực tiễn điều hành và nhu cầu cấp thiết trong việc **chuẩn hóa, số hóa và kiểm soát toàn diện tiến độ pháp lý cho các dự án xây dựng công nghiệp và dự án có vốn đầu tư nước ngoài (FDI) tại Việt Nam**.
+Hệ thống **DLegal** là nền tảng số hóa quản lý tiến độ và tri thức pháp lý đầu tư xây dựng, được thiết kế đặc thù cho các dự án xây dựng công nghiệp và dự án có vốn đầu tư nước ngoài (FDI) tại Việt Nam.
 
-Ban đầu, hệ thống chỉ xuất phát từ một sơ đồ tư duy (Mindmap) sơ khai do Tác giả tự xây dựng chủ yếu phục vụ nhu cầu cá nhân. Càng về sau, khi hệ thống pháp lý liên tục thay đổi và nhận thấy nhu cầu tìm hiểu của mọi người ngày càng nhiều, Tác giả đã chủ động phát triển mở rộng hệ thống. Trải qua quá trình hoàn thiện với nhiều góp ý quý báu từ các đồng nghiệp, DLegal đã từng bước được định hình thành một **nền tảng quản lý tiến độ và tri thức pháp lý số hóa toàn diện** như bây giờ.
-
----
-
-## MỤC LỤC HƯỚNG DẪN NGƯỜI DÙNG
-
-- [🌟 LỜI MỞ ĐẦU & BỐI CẢNH PHÁT TRIỂN](#-lời-mở-đầu--bối-cảnh-phát-triển)
-- [HƯỚNG DẪN THAO TÁC NGƯỜI DÙNG](#hướng-dẫn-thao-tác-người-dùng)
-  - [1. Đăng nhập & Tiện ích Giao diện Chung](#1-đăng-nhập--tiện-ích-giao-diện-chung)
-  - [2. Tổng quan Dự án (Dashboard) & Bộ chuyển Phạm vi](#2-tổng-quan-dự-án-dashboard--bộ-chuyển-phạm-vi)
-  - [3. Khởi tạo và Quản lý Hồ sơ Dự án](#3-khởi-tạo-và-quản-lý-hồ-sơ-dự-án)
-  - [4. Theo dõi Chi tiết Dự án & Biểu đồ Gantt Thời gian](#4-theo-dõi-chi-tiết-dự-án--biểu-đồ-gantt-thời-gian)
-  - [5. Lập Kế hoạch & So sánh Baseline / Revision Tiến độ](#5-lập-kế-hoạch--so-sánh-baseline--revision-tiến-độ)
-  - [6. Quản lý Kết quả Pháp lý Thủ tục & Nghiệm thu](#6-quản-lý-kết-quả-pháp-lý-thủ-tục--nghiệm-thu)
-  - [7. Quản lý & Thực hiện Đầu việc](#7-quản-lý--thực-hiện-đầu-việc)
-  - [8. Drawer Chi tiết Đầu việc & Quy trình Check-in](#8-drawer-chi-tiết-đầu-việc--quy-trình-check-in)
-  - [9. Tùy chỉnh Thủ tục (Cấp mới & Điều chỉnh Giấy phép)](#9-tùy-chỉnh-thủ-tục-cấp-mới--điều-chỉnh-giấy-phép)
-  - [10. Xuất Báo cáo Dự án Chuyên nghiệp](#10-xuất-báo-cáo-dự-án-chuyên-nghiệp)
-  - [11. Tra cứu Quy trình Đầu tư, Sơ đồ Flowchart & Mindmap](#11-tra-cứu-quy-trình-đầu-tư-sơ-đồ-flowchart--mindmap)
-  - [12. Thư viện Văn bản Pháp luật & Trình đọc Biểu mẫu DOCX](#12-thư-viện-văn-bản-pháp-luật--trình-đọc-biểu-mẫu-docx)
-  - [13. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN/CCN](#13-dữ-liệu-nội-bộ-danh-bạ-đối-tác--danh-mục-kcnccn)
-  - [14. Trải nghiệm Tối ưu trên Thiết bị Di động](#14-trải-nghiệm-tối-ưu-trên-thiết-bị-di-động)
+Dưới đây là tổng quan các chức năng chính giúp kỹ sư và quản lý dự án kiểm soát chặt chẽ tiến độ, chủ động nhận diện rủi ro và làm việc chuyên nghiệp với các Chủ đầu tư quốc tế.
 
 ---
 
-# HƯỚNG DẪN THAO TÁC NGƯỜI DÙNG
+## MỤC LỤC TỔNG QUAN CHỨC NĂNG
 
-Hướng dẫn chi tiết toàn bộ chức năng dành cho nhân sự thực hiện dự án, quản lý công việc, theo dõi tiến độ và tra cứu thư viện văn bản pháp luật.
-
----
-
-### 1. Đăng nhập & Tiện ích Giao diện Chung
-
-![Màn hình Đăng nhập DLegal](docs/guide-images/admin-01-login-entry.png)
-
-* **Đăng nhập**: Sử dụng tài khoản email công ty và mật khẩu được cấp để truy cập vào hệ thống.
-* **Thanh Header Tiện ích**:
-  * **Bộ chọn Ngôn ngữ**: Chuyển đổi tức thì giữa **Tiếng Việt (VI)**, **English (EN)** hoặc **Tiếng Trung (ZH)**.
-  * **Tìm kiếm Thông minh**: Bộ lọc đệm Debounce 150ms giúp gõ tiếng Việt Telex/VNI nhanh mà không bị mất dấu hay nuốt phím.
-  * **Giao diện Sáng / Tối**: Chọn chế độ hiển thị phù hợp với điều kiện làm việc.
-  * **Chuông Thông báo**: Hiển thị cảnh báo các đầu việc sắp đến hạn hoặc quá hạn được phân công riêng cho bạn.
-  * **Trang cá nhân & Đổi mật khẩu**: Bấm vào Avatar góc phải để mở popup đổi mật khẩu hoặc cập nhật ảnh đại diện.
+- [1. Bảng điều khiển Tổng quan (Dashboard) & Bộ lọc Phạm vi](#1-bảng-điều-khiển-tổng-quan-dashboard--bộ-lọc-phạm-vi)
+- [2. Khởi tạo & Quản lý Hồ sơ Dự án](#2-khởi-tạo--quản-lý-hồ-sơ-dự-án)
+- [3. Biểu đồ Gantt Tiến độ & So sánh Baseline / Revision](#3-biểu-đồ-gantt-tiến-độ--so-sánh-baseline--revision)
+- [4. Quản lý Kết quả Pháp lý & Nghiệm thu](#4-quản-lý-kết-quả-pháp-lý--nghiệm-thu)
+- [5. Quản lý Đầu việc & Quy trình Check-in Tiến độ](#5-quản-lý-đầu-việc--quy-trình-check-in-tiến-độ)
+- [6. Tùy chỉnh Lộ trình Thủ tục Đặc thù Dự án](#6-tùy-chỉnh-lộ-trình-thủ-tục-đặc-thù-dự-án)
+- [7. Xuất Báo cáo Tiến độ Chuyên nghiệp (Đa ngôn ngữ)](#7-xuất-báo-cáo-tiến-độ-chuyên-nghiệp-đa-ngôn-ngữ)
+- [8. Tra cứu Sơ đồ Pháp lý: Quy trình, Flowchart & Mindmap](#8-tra-cứu-sơ-đồ-pháp-lý-quy-trình-flowchart--mindmap)
+- [9. Thư viện Văn bản Pháp luật & Trình đọc Biểu mẫu DOCX](#9-thư-viện-văn-bản-pháp-luật--trình-đọc-biểu-mẫu-docx)
+- [10. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN/CCN](#10-dữ-liệu-nội-bộ-danh-bạ-đối-tác--danh-mục-kcnccn)
+- [11. Trải nghiệm Tối ưu trên Thiết bị Di động (Mobile)](#11-trải-nghiệm-tối-ưu-trên-thiết-bị-di-động-mobile)
 
 ---
 
-### 2. Tổng quan Dự án (Dashboard) & Bộ chuyển Phạm vi
+## TỔNG QUAN CÁC CHỨC NĂNG CHÍNH
 
-Dashboard là trung tâm chỉ huy hiển thị bức tranh toàn cảnh về tiến độ pháp lý của toàn bộ dự án trong doanh nghiệp.
+### 1. Bảng điều khiển Tổng quan (Dashboard) & Bộ lọc Phạm vi
 
-![Tổng quan Dự án DLegal Dashboard](docs/guide-images/user-01-dashboard-overview.png)
+![Bảng điều khiển Tổng quan DLegal](guide-images/user-01-dashboard-overview.png)
 
-* **Khối Thẻ KPI Tổng quan**: Xem nhanh Tổng số dự án, Số dự án đang chạy, Cảnh báo trễ hạn và Số dự án đã hoàn thành.
-* **Ma trận Tiến độ 8 Thủ tục**: Hiển thị danh sách dự án kèm tỷ lệ hoàn thành `%` của từng bước. Bấm trực tiếp vào ô `%` để mở ngay chi tiết thủ tục đó.
-
-![Bộ chuyển Phạm vi Dự án và Công việc của tôi](docs/guide-images/user-02-dashboard-scope-tabs.png)
-
-* **Bộ chuyển Phạm vi**:
-  * **Dự án đang thực hiện**: Xem các dự án đang triển khai và tương tác với lưới tiến độ 8 bước.
-  * **Dự án đã thực hiện**: Tra cứu ma trận kết quả pháp lý & bàn giao của các dự án đã hoàn thành (Giấy phép xây dựng, Nghiệm thu PCCC, Nghiệm thu hoàn thành công trình, Sổ hồng).
-  * **Công việc của tôi**: Danh sách các đầu việc do chính bạn phụ trách trên tất cả dự án, lọc theo trạng thái Chưa bắt đầu, Đang thực hiện, Quá hạn.
+* **Chỉ số tổng hợp thời gian thực**: Nắm bắt ngay tổng số dự án, số thủ tục đang thực hiện, số thủ tục hoàn thành và các cảnh báo nguy cơ chậm tiến độ.
+* **Bộ chuyển phạm vi linh hoạt**: Lọc nhanh danh sách dự án theo trạng thái (*Tất cả, Đang chuẩn bị, Đang thi công, Đã hoàn thành*) hoặc theo địa bàn KCN.
+* **Thanh tìm kiếm & Thao tác nhanh**: Tìm kiếm dự án theo tên, mã dự án, chủ đầu tư; tạo dự án mới chỉ với một thao tác.
 
 ---
 
-### 3. Khởi tạo và Quản lý Hồ sơ Dự án
+### 2. Khởi tạo & Quản lý Hồ sơ Dự án
 
-![Khởi tạo Dự án Mới](docs/guide-images/user-03-project-create-modal.png)
+![Modal Khởi tạo Dự án Mới](guide-images/user-03-project-create-modal.png)
 
-* **Bước 1**: Tại màn hình Tổng quan, nhấn nút **`+ Tạo dự án`**.
-* **Bước 2 — Điền thông tin pháp lý dự án**:
-  * Nhập Mã dự án, Tên dự án, Tên viết tắt, Chủ đầu tư.
-  * **Khu công nghiệp / Cụm công nghiệp**: Gõ ký tự để hệ thống tự động gợi ý KCN/CCN đã có, tự động điền Tỉnh/Thành phố tương ứng và chống lặp thông tin địa chỉ khi xuất báo cáo.
-  * Nhập Diện tích đất (ha), Tổng mức đầu tư (Tỷ VNĐ), Cấp công trình, Ngày bắt đầu và Tải lên Logo/Ảnh phối cảnh.
-* **Bước 3 — Tạo dự án**: Nhấn nút **Tạo dự án**. Hệ thống tự động sao chép Mẫu tiến độ và Mẫu lộ trình chuẩn vào dự án mới.
-* **Chỉnh sửa Hồ sơ Dự án**: Drawer chỉnh sửa hồ sơ dự án độ rộng 580px rộng rãi, bố cục 2 cột khoa học, dễ thao tác.
+* **Thiết lập hồ sơ toàn diện**: Quản lý đầy đủ thông tin pháp nhân dự án: Mã dự án, Tên dự án (Việt - Anh - Trung), Chủ đầu tư, Địa điểm KCN/CCN, Diện tích đất, Diện tích sàn và Tổng mức đầu tư.
+* **Tự động áp dụng khung tiến độ chuẩn**: Khi tạo mới, hệ thống tự động kế thừa khung tiến độ 8 bước chuẩn theo luật định, giúp tiết kiệm tối đa thời gian lập kế hoạch ban đầu.
 
 ---
 
-### 4. Theo dõi Chi tiết Dự án & Biểu đồ Gantt Thời gian
+### 3. Biểu đồ Gantt Tiến độ & So sánh Baseline / Revision
 
-![Chi tiết Dự án và Biểu đồ Gantt](docs/guide-images/user-04-project-detail-header.png)
+![Theo dõi Gantt và Lịch sử Phiên bản](guide-images/user-06-plan-history-baseline-revision.png)
 
-* **Thanh Header Thông tin**: Hiển thị đầy đủ thông tin pháp lý và nhóm nút tác vụ: *Xuất báo cáo, Tùy chỉnh thủ tục, Chỉnh sửa thông tin*.
-* **Biểu đồ Gantt Tiến độ**: Thể hiện trực quan tiến độ 8 thủ tục trên trục thời gian thực kèm các đường mũi tên liên kết phụ thuộc rõ ràng.
-
----
-
-### 5. Lập Kế hoạch & So sánh Baseline / Revision Tiến độ
-
-![So sánh Kế hoạch gốc và Revision](docs/guide-images/user-06-plan-history-baseline-revision.png)
-
-* **Bước 1**: Trong màn hình Chi tiết dự án, chọn tab **Lịch sử kế hoạch & thực tế**.
-* **Bước 2 — Lưu Kế hoạch gốc (Baseline)**: Với dự án mới, sau khi chốt ngày bắt đầu và thời lượng, nhấn **Lưu kế hoạch** để xác lập Kế hoạch gốc bất biến.
-* **Bước 3 — So sánh Kế hoạch gốc vs Revision**: Khi có sự điều chỉnh tiến độ trong quá trình thực hiện, hệ thống tự động sinh các phiên bản mới và hiển thị biểu đồ Gantt đối chiếu 2 hàng (Kế hoạch gốc vs Revision điều chỉnh), chỉ rõ số ngày chênh lệch.
+* **Trực quan hóa đường găng (Critical Path)**: Hiển thị toàn bộ chuỗi thủ tục trên biểu đồ Gantt tương tác, nhận diện tức thì các nút thắt cổ chai quyết định ngày khởi công và nghiệm thu.
+* **So sánh Baseline vs Revision**: Lưu vết Kế hoạch gốc (Baseline) và các lần điều chỉnh (Revision), hỗ trợ so sánh trực tiếp để thấy rõ sự sai lệch tiến độ và nguyên nhân phát sinh.
 
 ---
 
-### 6. Quản lý Kết quả Pháp lý Thủ tục & Nghiệm thu
+### 4. Quản lý Kết quả Pháp lý & Nghiệm thu
 
-![Kết quả Thủ tục và Nghiệm thu](docs/guide-images/user-07-procedure-results.png)
+![Quản lý Kết quả Pháp lý](guide-images/user-07-procedure-results.png)
 
-* **Bước 1**: Nhấp chọn tab **Kết quả thủ tục** trong màn hình Chi tiết dự án.
-* **Bước 2 — Kết quả 8 Thủ tục**: Hiển thị văn bản pháp lý cao nhất đạt được ở mỗi bước (Quyết định chủ trương, Quyết định phê duyệt 1/500, Giấy phép Môi trường, Giấy phép Xây dựng...), kèm số hiệu văn bản, ngày ban hành và link tải tệp/SharePoint.
-* **Bước 3 — Ba Hạng mục Nghiệm thu Độc lập**: Theo dõi chi tiết Nghiệm thu PCCC, Chạy thử Môi trường và Nghiệm thu Hoàn thành Công trình đưa vào sử dụng.
-
----
-
-### 7. Quản lý & Thực hiện Đầu việc
-
-![Danh sách Đầu việc theo Thủ tục](docs/guide-images/user-08-work-items-list.png)
-
-* **Bước 1**: Nhấp vào tiêu đề thủ tục để mở rộng danh sách các đầu việc con.
-* **Bước 2 — Bảng Đầu việc**:
-  * Hiển thị Tên đầu việc, Người phụ trách, Trạng thái và Hạn chót (Deadline).
-  * Hỗ trợ gán một hoặc nhiều nhân sự phụ trách cho từng đầu việc.
-* **Bước 3 — Thêm đầu việc tùy chỉnh**: Nhấn nút **`+ Thêm đầu việc`** để bổ sung công việc đặc thù ngoài danh mục chuẩn.
+* **Số hóa văn bản đầu ra**: Lưu trữ số hiệu, ngày ban hành, cơ quan cấp phép và hiệu lực của các văn bản pháp lý quan trọng (Quyết định chủ trương, IRC, ERC, QĐ phê duyệt 1/500, Giấy phép môi trường, Thẩm duyệt PCCC, GPXD...).
+* **Liên kết lưu trữ đám mây**: Tích hợp đường dẫn tải hồ sơ gốc (PDF/SharePoint), giúp toàn bộ đội ngũ có thể tra cứu ngay khi cần mà không bị thất lạc.
 
 ---
 
-### 8. Drawer Chi tiết Đầu việc & Quy trình Check-in
+### 5. Quản lý Đầu việc & Quy trình Check-in Tiến độ
 
-![Drawer Chi tiết Đầu việc](docs/guide-images/user-09-work-item-drawer.png)
+![Quản lý Đầu việc và Drawer Chi tiết](guide-images/user-09-work-item-drawer.png)
 
-* **Mở Drawer**: Bấm vào tên bất kỳ đầu việc nào trong bảng để mở Drawer chi tiết gồm 3 tab:
-  1. **Check-in & Tiến độ**: Cập nhật tỷ lệ `%` hoàn thành, ngày hoàn thành thực tế, đính kèm tệp kết quả hoặc dán link SharePoint.
-  2. **Hồ sơ & Tài liệu đính kèm**: Quản lý danh mục tài liệu đầu vào, văn bản đến/đi và biểu mẫu liên quan.
-  3. **Thảo luận & Nhật ký**: Trao đổi nội bộ giữa các thành viên và tra cứu lịch sử thao tác.
-
-![Check-in Tiến độ Đầu việc](docs/guide-images/user-10-work-item-checkin-modal.png)
-
-* **Check-in nhanh**: Nhấn nút **Check-in** trực tiếp trên dòng đầu việc để hoàn thành nhanh mà không cần mở toàn bộ Drawer.
+* **Danh mục đầu việc chi tiết**: Mỗi bước thủ tục được chia nhỏ thành các đầu việc cụ thể kèm căn cứ pháp lý và biểu mẫu chuẩn.
+* **Drawer chi tiết & Phân công**: Giao diện trượt tiện lợi để xem thông tin, phân công kỹ sư phụ trách và thời hạn hoàn thành.
+* **Check-in tiến độ**: Kỹ sư cập nhật tỷ lệ hoàn thành (%), ghi chú nhật ký và tải lên tài liệu minh chứng để Quản lý dự án phê duyệt.
 
 ---
 
-### 9. Tùy chỉnh Thủ tục (Cấp mới & Điều chỉnh Giấy phép)
+### 6. Tùy chỉnh Lộ trình Thủ tục Đặc thù Dự án
 
-![Tùy chỉnh Thủ tục Dự án](docs/guide-images/user-11-project-workflow-customization.png)
+![Tùy chỉnh Lộ trình Thủ tục](guide-images/user-11-project-workflow-customization.png)
 
-* **Bước 1**: Nhấn nút **Tùy chỉnh thủ tục** trên thanh công cụ chi tiết dự án.
-* **Bước 2 — Tab Giấy phép cấp mới**: Tích chọn hoặc bỏ chọn các bước thủ tục áp dụng cho dự án (bỏ chọn chỉ ẩn bước khỏi luồng hiện hành mà không làm mất dữ liệu đã có).
-* **Bước 3 — Tab Điều chỉnh giấy phép**: Sử dụng khi dự án bước vào giai đoạn điều chỉnh quy hoạch, mở rộng quy mô hoặc xin điều chỉnh Giấy phép xây dựng; hệ thống tự động tạo đợt điều chỉnh độc lập kèm danh mục đầu việc riêng.
-* **Bước 4**: Nhấn **Lưu cấu hình**.
+* **Thích ứng với mọi loại hình dự án**: Linh hoạt bật/tắt hoặc điều chỉnh các bước thủ tục cho phù hợp với từng dự án cụ thể (*Nhà xưởng xây mới, Mở rộng quy mô, Cải tạo sửa chữa, Thuê xưởng có sẵn*).
+* **Bảo toàn dữ liệu**: Việc điều chỉnh thủ tục không làm mất lịch sử các bước đã thực hiện trước đó.
 
 ---
 
-### 10. Xuất Báo cáo Dự án Chuyên nghiệp
+### 7. Xuất Báo cáo Tiến độ Chuyên nghiệp (Đa ngôn ngữ)
 
-* **Bước 1**: Tại thanh công cụ chi tiết dự án, nhấn nút **Xuất báo cáo**.
-* **Bước 2**: Hệ thống tự động tổng hợp toàn bộ dữ liệu thành mẫu báo cáo chuẩn khổ **A4 nằm ngang (Landscape)**, hỗ trợ song ngữ (Việt - Anh hoặc Việt - Trung) theo ngôn ngữ đang chọn.
-* **Bước 3 — Nội dung báo cáo**: Thông tin tổng quan dự án, biểu đồ Gantt tiến độ phân chia theo tháng/tuần và bảng chi tiết toàn bộ các đầu việc kèm người phụ trách, hạn định và trạng thái.
-* **Bước 4**: Nhấn **In / Lưu PDF** để in trực tiếp hoặc lưu thành file PDF chất lượng cao.
+![Xuất Báo cáo Tiến độ](guide-images/user-13-investment-roadmap-tree.png)
 
----
-
-### 11. Tra cứu Quy trình Đầu tư, Sơ đồ Flowchart & Mindmap
-
-![Cây Quy trình Đầu tư](docs/guide-images/user-13-investment-roadmap-tree.png)
-
-* **Cây Quy trình Pháp lý 4 Cấp**:
-  * Chọn tab **Quy trình đầu tư** trên thanh điều hướng chính.
-  * Cấu trúc phân cấp chuẩn: Giai đoạn → Thủ tục → Bước thực hiện → Đầu việc chi tiết.
-  * Xem chi tiết: Cơ quan thẩm quyền, Thời gian luật định, Căn cứ pháp lý, Hồ sơ yêu cầu và Kết quả đầu ra.
-
-![Sơ đồ Khối Quy trình Flowchart](docs/guide-images/user-14-flowchart-interactive.png)
-
-* **Sơ đồ Khối Tương tác (Flowchart)**:
-  * Nhấn nút **Sơ đồ quy trình** để mở giao diện sơ đồ tương tác.
-  * Trực quan hóa toàn bộ chuỗi tiến độ từ các thủ tục pháp lý ban đầu đến khi hoàn thành bàn giao công trình.
-  * Hỗ trợ phóng to, thu nhỏ, kéo rê và tra cứu nhanh thời gian luật định.
-
-![Sơ đồ Tư duy Pháp lý Mindmap](docs/guide-images/user-15-mindmap-interactive.png)
-
-* **Sơ đồ Tư duy (Mindmap)**:
-  * Nhấn nút **Sơ đồ tư duy** để trực quan hóa các nhánh thủ tục dưới dạng cây tư duy mở rộng/thu gọn đa tầng.
+* **Báo cáo 1 chạm**: Xuất toàn bộ tiến độ dự án, trạng thái thủ tục và biểu đồ Gantt thành file PDF/Excel chuẩn mực.
+* **Hỗ trợ 3 ngôn ngữ (Việt - Anh - Trung)**: Đáp ứng hoàn hảo nhu cầu báo cáo định kỳ cho Chủ đầu tư nước ngoài và Ban lãnh đạo.
 
 ---
 
-### 12. Thư viện Văn bản Pháp luật & Trình đọc Biểu mẫu DOCX
+### 8. Tra cứu Sơ đồ Pháp lý: Quy trình, Flowchart & Mindmap
 
-![Thư viện Văn bản Pháp luật](docs/guide-images/user-16-legal-library.png)
+![Sơ đồ Flowchart và Mindmap Pháp lý](guide-images/user-14-flowchart-interactive.png)
 
-* **Tra cứu Văn bản Pháp luật**: Lọc nhanh theo Lĩnh vực (Đất đai, Xây dựng, Môi trường, PCCC...), Cơ quan ban hành, Năm ban hành và Hiệu lực.
-* **Danh mục Biểu mẫu Chuẩn**: Danh mục biểu mẫu được phân nhóm khoa học theo 8 bước thủ tục (theo các Nghị định 217/2026/NĐ-CP, Nghị định 207/2026/NĐ-CP...).
-
-![Trình đọc Biểu mẫu DOCX Trực tuyến](docs/guide-images/user-17-docx-viewer-modal.png)
-
-* **Trình đọc Biểu mẫu DOCX Trực tiếp**:
-  * Đọc trực tiếp nội dung biểu mẫu `.docx` ngay trên trình duyệt mà không cần cài đặt phần mềm Microsoft Word.
-  * Hỗ trợ tải file về máy hoặc in trực tiếp ra giấy.
+* **Sơ đồ Quy trình Đầu tư**: Cây tiến trình 8 bước tương tác trực quan, tra cứu thời hạn và cơ quan thụ lý.
+* **Flowchart Poster in ấn**: Sơ đồ dòng chảy pháp lý chuẩn chất lượng cao, tối ưu hóa để in poster khổ lớn hoặc xuất PDF 1 trang sắc nét.
+* **Mindmap Tư duy**: Hệ thống hóa toàn bộ mối quan hệ pháp lý dưới dạng cây sơ đồ tư duy sinh động.
 
 ---
 
-### 13. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN/CCN
+### 9. Thư viện Văn bản Pháp luật & Trình đọc Biểu mẫu DOCX
 
-![Danh bạ Đối tác và Cơ quan](docs/guide-images/user-18-internal-partners.png)
+![Thư viện Pháp luật và Đọc Biểu mẫu](guide-images/user-17-docx-viewer-modal.png)
 
-* **Danh bạ Đối tác / Cơ quan Quản lý**: Quản lý hồ sơ đối tác, cơ quan chính quyền, tư vấn thẩm tra, thiết kế, môi trường, PCCC kèm thông tin liên hệ và dự án đã hợp tác.
-
-![Danh mục Khu Công nghiệp và Cụm Công nghiệp](docs/guide-images/user-19-internal-industrial-zones.png)
-
-* **Danh mục KCN/CCN Toàn quốc**:
-  * Tra cứu danh sách KCN/CCN theo từng tỉnh/thành.
-  * Mỗi KCN tích hợp sẵn **Quy định quản lý quy hoạch** và **Bản đồ quy hoạch 1/2000**, kèm liên kết lưu trữ SharePoint tốc độ cao.
-  * Bổ sung nhanh KCN mới với nút **`+ Thêm KCN/CCN`**.
+* **Tra cứu văn bản quy phạm pháp luật**: Lưu trữ và cập nhật liên tục các Luật, Nghị định, Thông tư mới nhất về Đầu tư, Xây dựng, Môi trường, PCCC và Quy hoạch.
+* **Trình đọc DOCX trực tuyến**: Xem trước nội dung biểu mẫu Word (DOCX) trực tiếp trên trình duyệt mà không cần cài đặt phần mềm Microsoft Office.
 
 ---
 
-### 14. Trải nghiệm Tối ưu trên Thiết bị Di động
+### 10. Dữ liệu Nội bộ: Danh bạ Đối tác & Danh mục KCN/CCN
 
-DLegal được thiết kế đáp ứng (Responsive) toàn diện trên mọi kích thước màn hình từ Smartphone đến Desktop:
+![Danh mục Khu Công nghiệp Toàn quốc](guide-images/user-19-internal-industrial-zones.png)
 
-* **Cơ chế Accordion Thu gọn Thông minh**: Mặc định thu gọn các khối nội dung dài trên điện thoại, chạm để mở ra khi cần, giúp màn hình luôn thoáng và dễ quan sát.
-* **Drawer Cảm ứng & Nút bấm Chuẩn hóa**: Drawer tự động mở rộng toàn màn hình trên di động; các nút bấm chuẩn kích thước cảm ứng 44px, bấm chính xác và không bị cắt góc.
-* **Cuộn Bảng Mượt mà**: Bảng tiến độ và biểu đồ Gantt hỗ trợ cuộn ngang độc lập, không làm trôi giao diện trang.
+* **Danh bạ Cơ quan & Đối tác**: Quản lý thông tin liên hệ của Ban Quản lý KCN, Sở Xây dựng, Cảnh sát PCCC, các đơn vị tư vấn và nhà cung cấp hạ tầng.
+* **Dữ liệu KCN/CCN toàn quốc**: Tra cứu thông tin vị trí, quy mô, ngành nghề thu hút đầu tư kèm bản đồ quy hoạch 1/2000 của các KCN trên cả nước.
 
 ---
 
-## TỔNG KẾT & THÔNG TIN HỖ TRỢ
+### 11. Trải nghiệm Tối ưu trên Thiết bị Di động (Mobile)
 
-Hệ thống **DLegal** được xây dựng nhằm mục tiêu chuẩn hóa, minh bạch và nâng cao tối đa hiệu quả quản lý pháp lý dự án đầu tư xây dựng.
-
-* **Trang chủ Ứng dụng**: [https://legal.dacvn.top](https://legal.dacvn.top)
-* **Kênh hỗ trợ kỹ thuật nội bộ**: Ban Công nghệ Thông tin & Ban Pháp lý Dự án DAC / DINCO.
+* **Giao diện Responsive linh hoạt**: Thiết kế tối ưu cho màn hình cảm ứng, giúp kỹ sư ngoài hiện trường dễ dàng tra cứu thông tin, check-in công việc và xem báo cáo ngay trên điện thoại.
