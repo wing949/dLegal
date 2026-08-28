@@ -8,7 +8,7 @@
 
 Hệ thống **DLegal** được **Tác giả** sáng lập và phát triển xuất phát từ thực tiễn điều hành và nhu cầu cấp thiết trong việc **chuẩn hóa, số hóa và kiểm soát toàn diện tiến độ pháp lý cho các dự án xây dựng công nghiệp và dự án có vốn đầu tư trực tiếp nước ngoài (FDI) tại Việt Nam**.
 
-Ban đầu, hệ thống chỉ xuất phát từ một **sơ đồ tư duy (Mindmap)** sơ khai do Tác giả tự xây dựng nhằm phục vụ nhu cầu tra cứu và quản trị công việc cá nhân. Tuy nhiên, cùng với những bước chuyển mình và thay đổi liên tục của hệ thống văn bản quy phạm pháp luật, Tác giả nhận thấy nhu cầu tìm hiểu, tra cứu và chuẩn hóa quy trình của các đồng nghiệp và kỹ sư dự án ngày một lớn. Nhận được nhiều sự quan tâm cùng những góp ý chuyên môn quý báu từ các đồng nghiệp trong ngành, Tác giả đã quyết định đầu tư phát triển, mở rộng quy mô để chuyển hóa mô hình sơ đồ ban đầu thành một **nền tảng quản lý tiến độ và tri thức pháp lý số hóa toàn diện** như ngày hôm nay.
+Ban đầu, hệ thống chỉ xuất phát từ một **sơ đồ tư duy (Mindmap)** sơ khai do Tác giả tự xây dựng chủ yếu phục vụ nhu cầu cá nhân. Càng về sau, khi hệ thống pháp lý liên tục thay đổi và nhận thấy nhu cầu tìm hiểu của mọi người ngày càng nhiều, Tác giả đã chủ động phát triển mở rộng hệ thống. Trải qua quá trình hoàn thiện với nhiều góp ý quý báu từ các đồng nghiệp, DLegal đã từng bước được định hình thành một **nền tảng quản lý tiến độ và tri thức pháp lý số hóa toàn diện** như bây giờ.
 
 ---
 
