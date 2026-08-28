@@ -5,20 +5,21 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
+const DOCS_DIR = path.join(ROOT_DIR, 'docs');
 
 const TARGETS = [
     {
-        mdPath: path.join(ROOT_DIR, 'ADMIN_GUIDE.md'),
+        mdPath: path.join(DOCS_DIR, 'ADMIN_GUIDE.md'),
         outputName: 'ADMIN_GUIDE.pdf',
         title: 'Cẩm nang Quản trị Hệ thống DLegal (Admin Guide)'
     },
     {
-        mdPath: path.join(ROOT_DIR, 'USER_GUIDE.md'),
+        mdPath: path.join(DOCS_DIR, 'USER_GUIDE.md'),
         outputName: 'USER_GUIDE.pdf',
         title: 'Cẩm nang Hướng dẫn Sử dụng DLegal (User Guide)'
     },
     {
-        mdPath: path.join(ROOT_DIR, 'GUIDE.md'),
+        mdPath: path.join(DOCS_DIR, 'GUIDE.md'),
         outputName: 'GUIDE.pdf',
         title: 'Cẩm nang Hướng dẫn Sử dụng & Quản trị Toàn diện DLegal'
     }
@@ -27,9 +28,12 @@ const TARGETS = [
 function markdownToHtml(md) {
     // 1. Process local images to base64
     md = md.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (match, alt, imgPath) => {
-        let fullPath = path.resolve(ROOT_DIR, imgPath);
+        let fullPath = path.resolve(DOCS_DIR, imgPath);
         if (!fs.existsSync(fullPath)) {
-            fullPath = path.resolve(ROOT_DIR, 'docs', imgPath);
+            fullPath = path.resolve(ROOT_DIR, imgPath);
+        }
+        if (!fs.existsSync(fullPath)) {
+            fullPath = path.resolve(DOCS_DIR, path.basename(imgPath));
         }
         if (fs.existsSync(fullPath)) {
             const ext = path.extname(fullPath).toLowerCase().replace('.', '');
@@ -172,7 +176,7 @@ function inlineFormat(text) {
 }
 
 async function generateAllPdfs() {
-    console.log('🚀 Launching Chromium to render PDFs...');
+    console.log('🚀 Launching Chromium to render PDFs in docs/ directory...');
     const browser = await chromium.launch({ headless: true });
 
     for (const target of TARGETS) {
@@ -181,7 +185,7 @@ async function generateAllPdfs() {
             continue;
         }
 
-        console.log(`\n📄 Processing ${path.basename(target.mdPath)} -> ${target.outputName}...`);
+        console.log(`\n📄 Processing ${path.basename(target.mdPath)} -> docs/${target.outputName}...`);
         const mdContent = fs.readFileSync(target.mdPath, 'utf-8');
         const htmlBody = markdownToHtml(mdContent);
 
@@ -349,11 +353,10 @@ async function generateAllPdfs() {
         await page.setContent(fullHtml, { waitUntil: 'load' });
         await page.waitForTimeout(600);
 
-        const rootPdfPath = path.join(ROOT_DIR, target.outputName);
-        const docsPdfPath = path.join(ROOT_DIR, 'docs', target.outputName);
+        const docsPdfPath = path.join(DOCS_DIR, target.outputName);
 
         await page.pdf({
-            path: rootPdfPath,
+            path: docsPdfPath,
             format: 'A4',
             margin: {
                 top: '20mm',
@@ -376,14 +379,12 @@ async function generateAllPdfs() {
             `,
         });
 
-        fs.copyFileSync(rootPdfPath, docsPdfPath);
         await context.close();
-
-        console.log(`✅ Generated: ${rootPdfPath} (${(fs.statSync(rootPdfPath).size / (1024 * 1024)).toFixed(2)} MB)`);
+        console.log(`✅ Saved in docs/: ${docsPdfPath} (${(fs.statSync(docsPdfPath).size / (1024 * 1024)).toFixed(2)} MB)`);
     }
 
     await browser.close();
-    console.log('\n🎉 All PDF documents rendered successfully!');
+    console.log('\n🎉 All PDF documents rendered inside docs/ successfully!');
 }
 
 generateAllPdfs().catch((err) => {
