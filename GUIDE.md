@@ -5,24 +5,38 @@
 
 ---
 
-## 🌟 LỜI MỞ ĐẦU & LÝ DO PHÁT TRIỂN ỨNG DỤNG
+## 🌟 LỜI MỞ ĐẦU & BỐI CẢNH PHÁT TRIỂN ỨNG DỤNG DLEGAL
 
-Hệ thống **DLegal** được **Tác giả Trần Văn Chương** sáng lập và phát triển với sứ mệnh chuyên biệt: **Phục vụ và giải quyết triệt để bài toán quản lý pháp lý - tiến độ cho các dự án xây dựng công nghiệp và dự án có vốn đầu tư trực tiếp nước ngoài (FDI) tại Việt Nam**.
+Hệ thống **DLegal** được **Tác giả Trần Văn Chương** sáng lập và phát triển xuất phát từ thực tiễn điều hành và nhu cầu cấp thiết trong việc **chuẩn hóa, số hóa và kiểm soát toàn diện tiến độ pháp lý cho các dự án xây dựng công nghiệp và dự án có vốn đầu tư trực tiếp nước ngoài (FDI) tại Việt Nam**.
 
-### Vì sao DLegal ra đời?
+---
 
-1. **Đặc thù khắt khe của dự án Công nghiệp & FDI**:
-   Đối với các Chủ đầu tư FDI và nhà thầu xây dựng công nghiệp, tiến độ cấp phép và bàn giao nhà máy đưa vào vận hành là cam kết sống còn để đáp ứng chuỗi cung ứng toàn cầu. Một ách tắc nhỏ trong thủ tục pháp lý (*Đầu tư, Quy hoạch, ĐTM/Giấy phép môi trường, PCCC, GPXD*) đều có thể làm trễ tiến độ cả dự án và gây thiệt hại tài chính nặng nề.
-2. **Xóa bỏ cách quản lý thủ công, phân mảnh**:
-   Thay thế việc theo dõi rời rạc qua Excel, email và nhóm chat bằng một quy trình chuẩn mực 8 bước, xác lập rõ ràng quan hệ phụ thuộc logic giữa các thủ tục, theo dõi tiến độ thời gian thực (Gantt chart), và so sánh trực quan giữa kế hoạch mốc (Baseline) với thực tế điều chỉnh (Revision).
-3. **Thiết lập "Nguồn Chân lý Duy nhất" (Single Source of Truth)**:
-   Tạo cầu nối minh bạch, song ngữ và bảo mật giữa **Chủ đầu tư FDI — Tổng thầu EPC — Ban QLDA — Tư vấn & Cơ quan chức năng**; tích hợp sẵn kho dữ liệu KCN/CCN, biểu mẫu chuẩn DOCX và **Trợ lý Trí tuệ Nhân tạo DLegal AI Bot** hỗ trợ rà soát pháp lý 24/7.
+### 1. Bối cảnh Thực tế & Đặc thù Dự án Công nghiệp, FDI
+
+Việt Nam đang là điểm đến hàng đầu của làn sóng dịch chuyển sản xuất và chuỗi cung ứng toàn cầu. Đối với các dự án xây dựng nhà xưởng, nhà kho logistics và tổ hợp sản xuất công nghiệp (đặc biệt là dự án FDI trong và ngoài Khu công nghiệp):
+
+* **Áp lực tiến độ cam kết khắt khe**: Kế hoạch cấp phép xây dựng và bàn giao nhà máy gắn liền chặt chẽ với tiến độ lắp đặt dây chuyền máy móc, tuyển dụng nhân sự và cam kết giao hàng quốc tế của Chủ đầu tư. Bất kỳ sự chậm trễ nào về mặt pháp lý cũng kéo theo thiệt hại tài chính nặng nề và lỡ cơ hội kinh doanh.
+* **Ma trận thủ tục liên hoàn & quan hệ tiền đề phức tạp**: Dự án phải trải qua chuỗi thủ tục chặt chẽ (*Chấp thuận chủ trương/Đăng ký đầu tư $\rightarrow$ Quy hoạch chi tiết $\rightarrow$ Thẩm định BCNCKT / Thiết kế $\rightarrow$ ĐTM / Giấy phép môi trường $\rightarrow$ Thẩm duyệt PCCC $\rightarrow$ Giấy phép xây dựng $\rightarrow$ Nghiệm thu PCCC & Công trình $\rightarrow$ Cấp GCN Quyền sở hữu*). Mỗi mắt xích là điều kiện tiên quyết của mắt xích tiếp theo; chỉ cần một khâu bị tắc nghẽn sẽ dẫn đến hiệu ứng trượt tiến độ dây chuyền.
+* **Bất cập từ phương thức quản lý phân mảnh**: Việc theo dõi qua bảng tính Excel rời rạc, nhóm chat hay báo cáo giấy tờ truyền thống thường làm thất lạc tài liệu, thiếu cơ chế cảnh báo sớm hạn chót (Deadline Alert), khó khăn trong việc đối chiếu giữa kế hoạch gốc (Baseline) và các lần điều chỉnh (Revision), đồng thời tạo rào cản phối hợp ngôn ngữ giữa Chủ đầu tư nước ngoài, Tổng thầu EPC và các đơn vị tư vấn.
+
+---
+
+### 2. Tầm nhìn & Sứ mệnh Cốt lõi của DLegal
+
+Với mong muốn kiến tạo một "đường ray" pháp lý vững chắc, minh bạch và chuyên nghiệp, **DLegal** mang đến giải pháp toàn diện:
+
+1. **Chuẩn hóa Lộ trình Pháp lý 8 Bước Thực chiến**: Số hóa toàn bộ quy trình đầu tư xây dựng công nghiệp thành khung tiến độ chuẩn mực, định lượng rõ ràng thành phần hồ sơ, cơ quan thụ lý và thời gian xử lý theo các Nghị định mới nhất.
+2. **Kiểm soát Tiến độ Thời gian thực & Cảnh báo Điểm nghẽn**: Theo dõi trực quan qua biểu đồ Gantt tiến độ, tính toán tự động tiến độ dự phóng, so sánh trực tiếp Baseline vs Revision để Ban Lãnh đạo và Ban QLDA nhận diện sớm rủi ro và can thiệp kịp thời.
+3. **Thiết lập "Nguồn Chân lý Duy nhất" (Single Source of Truth) Đa ngôn ngữ**: Quy tụ toàn bộ dữ liệu dự án, đầu việc phân công, biên bản nghiệm thu, tệp đính kèm và liên kết lưu trữ SharePoint trên một nền tảng tập trung, hỗ trợ giao diện và xuất báo cáo song ngữ chuyên nghiệp.
+4. **Tích hợp Dữ liệu KCN & Trợ lý Trí tuệ Nhân tạo AI**: Tích hợp sẵn cơ sở dữ liệu quy hoạch các KCN/CCN toàn quốc, thư viện biểu mẫu DOCX chuẩn mực đọc trực tiếp không cần cài Office, cùng **Trợ lý DLegal AI Bot** sẵn sàng giải đáp nghiệp vụ và rà soát pháp lý 24/7.
 
 ---
 
 ## MỤC LỤC
 
-- [🌟 LỜI MỞ ĐẦU & LÝ DO PHÁT TRIỂN ỨNG DỤNG](#-lời-mở-đầu--lý-do-phát-triển-ứng-dụng)
+- [🌟 LỜI MỞ ĐẦU & BỐI CẢNH PHÁT TRIỂN ỨNG DỤNG DLEGAL](#-lời-mở-đầu--bối-cảnh-phát-triển-ứng-dụng-dlegal)
+  - [1. Bối cảnh Thực tế & Đặc thù Dự án Công nghiệp, FDI](#1-bối-cảnh-thực-tế--đặc-thù-dự-án-công-nghiệp-fdi)
+  - [2. Tầm nhìn & Sứ mệnh Cốt lõi của DLegal](#2-tầm-nhìn--sứ-mệnh-cốt-lõi-của-dlegal)
 - [I. HƯỚNG DẪN DÀNH CHO QUẢN TRỊ VIÊN (ADMIN GUIDE)](#i-hướng-dẫn-dành-cho-quản-trị-viên-admin-guide)
   - [1. Đăng nhập và Truy cập Phân hệ Quản trị](#1-đăng-nhập-và-truy-cập-phân-hệ-quản-trị)
   - [2. Quản lý Người dùng & Thành viên Hệ thống](#2-quản-lý-người-dùng--thành-viên-hệ-thống)
