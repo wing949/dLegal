@@ -975,18 +975,16 @@ async function saveProjectsAggregate({ db, actor, projects, expectedRevision, no
     const authoritativePreviousById = new Map(
       authoritativePreviousProjects.map(project => [normalizeProjectId(project?.id), project]),
     );
-    // Tạo dự án vẫn gửi aggregate đầy đủ từ client. Nếu một bản lưu trữ cũ còn
-    // trạng thái cục bộ chưa đồng bộ, giữ nguyên bản authoritative trên server
-    // thay vì để thay đổi không liên quan đó chặn dự án mới.
-    const persistedProjects = newIds.length
-      ? normalized.projects.map(project => {
-        const projectId = normalizeProjectId(project?.id);
-        const previous = previousById.get(projectId);
-        return previous?.lifecycleStatus === "archived"
-          ? authoritativePreviousById.get(projectId)
-          : project;
-      })
-      : normalized.projects;
+    // Tạo hoặc sửa dự án vẫn gửi aggregate đầy đủ từ client. Nếu một bản lưu trữ cũ còn
+    // trạng thái cục bộ chưa đồng bộ (hoặc lệch snapshot trên client), giữ nguyên bản authoritative
+    // trên server cho các dự án lưu trữ để thay đổi không liên quan không chặn dự án đang hoạt động.
+    const persistedProjects = normalized.projects.map(project => {
+      const projectId = normalizeProjectId(project?.id);
+      const previous = previousById.get(projectId);
+      return previous?.lifecycleStatus === "archived"
+        ? authoritativePreviousById.get(projectId)
+        : project;
+    });
     // Việc ghép bản authoritative có thể làm payload cuối lớn hơn cả hai
     // aggregate đầu vào riêng lẻ, nên phải kiểm tra lại trước khi ghi Firestore.
     const nextProjects = normalizeProjects(persistedProjects).projects;
