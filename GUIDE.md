@@ -5,44 +5,24 @@
 
 ---
 
-## 🌟 LỜI MỞ ĐẦU & BỐI CẢNH PHÁT TRIỂN ỨNG DỤNG DLEGAL
+## 🌟 LỜI MỞ ĐẦU & LÝ DO PHÁT TRIỂN ỨNG DỤNG
 
-### 1. Bối cảnh Thực tế & Những "Nỗi đau" trong Ngành Đầu tư Xây dựng
+Hệ thống **DLegal** được **Tác giả Trần Văn Chương** sáng lập và phát triển với sứ mệnh chuyên biệt: **Phục vụ và giải quyết triệt để bài toán quản lý pháp lý - tiến độ cho các dự án xây dựng công nghiệp và dự án có vốn đầu tư trực tiếp nước ngoài (FDI) tại Việt Nam**.
 
-Trong hành trình hiện thực hóa một dự án đầu tư xây dựng tại Việt Nam — từ các nhà máy công nghiệp quy mô lớn trong Khu công nghiệp (KCN/CCN), cho đến các khu đô thị, dự án hạ tầng và công trình dân dụng — **pháp lý dự án luôn là mắt xích phức tạp, nhạy cảm và tiềm ẩn nhiều rủi ro nhất**:
+### Vì sao DLegal ra đời?
 
-* **"Ma trận" thủ tục pháp lý liên hoàn và đan xen**: Một dự án phải trải qua hàng chục thủ tục chặt chẽ qua nhiều bộ ngành, sở ban ngành và cơ quan quản lý địa phương (*Chủ trương đầu tư $\rightarrow$ Quy hoạch 1/500 $\rightarrow$ Thẩm định BCNCKT / Thiết kế cơ sở $\rightarrow$ ĐTM / Giấy phép môi trường $\rightarrow$ Thẩm duyệt PCCC $\rightarrow$ Giấy phép xây dựng $\rightarrow$ Nghiệm thu PCCC $\rightarrow$ Nghiệm thu hoàn thành công trình đưa vào sử dụng $\rightarrow$ Cấp GCN Quyền sở hữu*).
-* **Rủi ro trễ tiến độ dây chuyền & Thiệt hại tài chính khổng lồ**: Các thủ tục pháp lý có quan hệ phụ thuộc lẫn nhau (*thủ tục này là điều kiện tiên quyết của thủ tục kia*). Chỉ cần một đầu việc bị ách tắc hoặc chuẩn bị thiếu sót hồ sơ sẽ dẫn đến hệ quả dây chuyền làm trượt tiến độ cả dự án nhiều tháng, gây phát sinh chi phí lãi vay, lỡ cơ hội kinh doanh và chậm trễ kế hoạch bàn giao đưa vào khai thác thương mại của Chủ đầu tư.
-* **Phương thức quản lý thủ công, rời rạc và thiếu minh bạch**:
-  * Các đơn vị và Ban Quản lý Dự án trước đây chủ yếu quản lý tiến độ pháp lý qua bảng tính Excel phân mảnh, nhóm chat Zalo hay báo cáo giấy tờ.
-  * Thông tin bị phân tán, tài liệu thất lạc, thiếu sự đối chiếu giữa kế hoạch ban đầu (Baseline) và các lần điều chỉnh thực tế (Revision).
-  * Khi có sự thay đổi nhân sự, việc chuyển giao bàn giao hồ sơ pháp lý gặp vô vàn khó khăn và đứt gãy thông tin.
-* **Rào cản cập nhật quy định pháp luật thay đổi liên tục**: Khung pháp lý Việt Nam thường xuyên được sửa đổi, bổ sung (Luật Đất đai 2024, Luật Xây dựng, Luật Nhà ở 2023, Luật Môi trường 2020, Luật PCCC, các Nghị định và Thông tư mới). Đội ngũ thực thi nếu không có công cụ tra cứu gắn liền với từng đầu việc sẽ rất dễ áp dụng sai căn cứ, làm lại hồ sơ nhiều lần.
-
----
-
-### 2. Tầm nhìn & Sứ mệnh của Tác giả khi Sáng lập DLegal
-
-Xuất phát từ những trăn trở sâu sắc trước thực trạng đó, cùng mong muốn tạo ra một giải pháp công nghệ "Make in Vietnam" chuyên sâu, thực chiến và phụng sự đắc lực cho ngành xây dựng - bất động sản công nghiệp, **Tác giả Trần Văn Chương** đã dày công nghiên cứu, kiến tạo và phát triển hệ thống **DLegal** với các mục tiêu cốt lõi:
-
-1. **Chuẩn hóa & Số hóa toàn diện "Đường ray" Pháp lý (Legal Workflow Standardization)**:  
-   Biến toàn bộ quy trình đầu tư xây dựng phức tạp thành hệ thống 8 bước chuẩn mực, rõ ràng về mặt thời gian, định lượng hóa hồ sơ đầu vào - đầu ra và xác lập mối quan hệ phụ thuộc logic giữa các khâu.
-2. **Thiết lập "Nguồn Chân lý Duy nhất" (Single Source of Truth)**:  
-   Quy tụ toàn bộ dữ liệu dự án, tiến độ từng đầu việc, biên bản nghiệm thu, người phụ trách, tệp đính kèm, liên kết lưu trữ đám mây SharePoint và lịch sử chỉnh sửa trên một nền tảng trực tuyến duy nhất, minh bạch và bảo mật.
-3. **Cảnh báo sớm & Kiểm soát Điểm nghẽn (Early Warning & Bottleneck Mitigation)**:  
-   Hệ thống tự động theo dõi thời hạn (Deadline tracking), tính toán tiến độ dự phóng, so sánh trực quan giữa kế hoạch mốc (Baseline) và thực tế điều chỉnh (Revision), phát hiện ngay các thủ tục có nguy cơ chậm trễ để Lãnh đạo và Ban QLDA có giải pháp xử lý từ sớm.
-4. **Tích hợp Thư viện Tri thức & Trợ lý Trí tuệ Nhân tạo AI Chuyên sâu**:  
-   Tích hợp sẵn kho văn bản quy phạm pháp luật, biểu mẫu chuẩn hóa DOCX đọc trực tiếp không cần cài Office, cùng **Trợ lý DLegal AI Bot** sẵn sàng giải đáp nghiệp vụ và rà soát pháp lý dự án 24/7.
-5. **Nâng tầm Phối hợp Đa bên & Tối ưu Nguồn lực**:  
-   Tạo cầu nối thông suốt, hiện đại và chuyên nghiệp giữa Chủ đầu tư, Tổng thầu EPC/Thi công, Đơn vị tư vấn và các cơ quan hữu quan, giúp các bên kiểm soát toàn diện bức tranh pháp lý, tiết kiệm thời gian, tối ưu hóa chi phí và vững tâm về mặt tuân thủ pháp luật.
+1. **Đặc thù khắt khe của dự án Công nghiệp & FDI**:
+   Đối với các Chủ đầu tư FDI và nhà thầu xây dựng công nghiệp, tiến độ cấp phép và bàn giao nhà máy đưa vào vận hành là cam kết sống còn để đáp ứng chuỗi cung ứng toàn cầu. Một ách tắc nhỏ trong thủ tục pháp lý (*Đầu tư, Quy hoạch, ĐTM/Giấy phép môi trường, PCCC, GPXD*) đều có thể làm trễ tiến độ cả dự án và gây thiệt hại tài chính nặng nề.
+2. **Xóa bỏ cách quản lý thủ công, phân mảnh**:
+   Thay thế việc theo dõi rời rạc qua Excel, email và nhóm chat bằng một quy trình chuẩn mực 8 bước, xác lập rõ ràng quan hệ phụ thuộc logic giữa các thủ tục, theo dõi tiến độ thời gian thực (Gantt chart), và so sánh trực quan giữa kế hoạch mốc (Baseline) với thực tế điều chỉnh (Revision).
+3. **Thiết lập "Nguồn Chân lý Duy nhất" (Single Source of Truth)**:
+   Tạo cầu nối minh bạch, song ngữ và bảo mật giữa **Chủ đầu tư FDI — Tổng thầu EPC — Ban QLDA — Tư vấn & Cơ quan chức năng**; tích hợp sẵn kho dữ liệu KCN/CCN, biểu mẫu chuẩn DOCX và **Trợ lý Trí tuệ Nhân tạo DLegal AI Bot** hỗ trợ rà soát pháp lý 24/7.
 
 ---
 
 ## MỤC LỤC
 
-- [🌟 LỜI MỞ ĐẦU & BỐI CẢNH PHÁT TRIỂN ỨNG DỤNG DLEGAL](#-lời-mở-đầu--bối-cảnh-phát-triển-ứng-dụng-dlegal)
-  - [1. Bối cảnh Thực tế & Những "Nỗi đau" trong Ngành Đầu tư Xây dựng](#1-bối-cảnh-thực-tế--những-nỗi-đau-trong-ngành-đầu-tư-xây-dựng)
-  - [2. Tầm nhìn & Sứ mệnh của Tác giả khi Sáng lập DLegal](#2-tầm-nhìn--sứ-mệnh-của-tác-giả-khi-sáng-lập-dlegal)
+- [🌟 LỜI MỞ ĐẦU & LÝ DO PHÁT TRIỂN ỨNG DỤNG](#-lời-mở-đầu--lý-do-phát-triển-ứng-dụng)
 - [I. HƯỚNG DẪN DÀNH CHO QUẢN TRỊ VIÊN (ADMIN GUIDE)](#i-hướng-dẫn-dành-cho-quản-trị-viên-admin-guide)
   - [1. Đăng nhập và Truy cập Phân hệ Quản trị](#1-đăng-nhập-và-truy-cập-phân-hệ-quản-trị)
   - [2. Quản lý Người dùng & Thành viên Hệ thống](#2-quản-lý-người-dùng--thành-viên-hệ-thống)
