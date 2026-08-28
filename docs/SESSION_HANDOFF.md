@@ -3,6 +3,10 @@
 - Cập nhật: 28/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Tạo dự án mới khi workspace có dự án lưu trữ (`functions/src/projects.js`):
+  - `saveProjectsAggregate` vẫn nhận aggregate đầy đủ để tương thích client hiện tại, nhưng khi payload có dự án mới, mọi dự án đã lưu trữ tồn tại từ trước được lấy lại nguyên trạng authoritative của server. Sai lệch cục bộ không liên quan vì vậy không còn chặn thao tác tạo mới và cũng không thể ghi đè kho lưu trữ.
+  - Lưu aggregate không được tự tạo lại active marker cho dự án có `lifecycleStatus: archived`. Chỉnh sửa trực tiếp dự án lưu trữ khi không có thao tác tạo mới vẫn bị từ chối; tombstone, biên nhận xóa vĩnh viễn và quyền `project.create` tiếp tục được kiểm tra như trước.
+  - Kiểm thử hồi quy nằm trong `functions/test/projects.test.js`, bao phủ cả việc bảo toàn dữ liệu archived và không tái tạo marker hoạt động.
 - Vòng đời Firebase Auth/Firestore Permission (`firebase-sync.js`, `core.js`, `internal-data.js`, `shared-resource-upload.js`, `tracker.js`):
   - `getAccessProfile` dùng single-flight theo UID để nhiều nơi cùng khởi động chỉ chia sẻ một lần đọc token/member/policy/quyền dự án; kết quả cũ không được ghi cache sau sign-out hoặc đổi tài khoản.
   - Reload thông thường không ép làm mới ID token. Chỉ làm mới khi Firebase Auth đã xác minh email nhưng claim `email_verified` còn cũ. Owner không cần gọi danh sách quyền theo dự án; các vai trò còn lại vẫn tải grant để bảo toàn quyền bổ sung theo từng dự án.

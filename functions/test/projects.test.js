@@ -227,6 +227,72 @@ test("Editor không được lưu trữ và save chung không thể sửa kho ch
   );
 });
 
+test("tạo dự án mới không bị chặn bởi bản lưu trữ lệch cục bộ", async () => {
+  const archivedProject = {
+    id: 1,
+    name: "Dự án đã lưu trữ",
+    lifecycleStatus: "archived",
+    itemComments: { 1: { 0: { text: "Bản máy chủ" } } },
+  };
+  const db = new Db({ [APP_STATE_PATH]: state([archivedProject], 4) });
+
+  const created = await saveProjectsAggregate({
+    db,
+    actor: {
+      uid: "creator-1",
+      role: "viewer",
+      permissions: ["workspace.access", "project.create"],
+    },
+    projects: [
+      {
+        ...archivedProject,
+        itemComments: { 1: { 0: { text: "Bản cục bộ chưa đồng bộ" } } },
+      },
+      { id: 2, name: "Dự án mới" },
+    ],
+    expectedRevision: 4,
+  });
+
+  assert.equal(created.revision, 5);
+  assert.deepEqual(db.docs.get(APP_STATE_PATH).projects[0], archivedProject);
+  assert.equal(db.docs.get(APP_STATE_PATH).projects[1].name, "Dự án mới");
+  assert.equal(
+    db.docs.has(`${ACTIVE_PROJECTS_COLLECTION}/${projectMarkerIdForProject("1")}`),
+    false,
+    "Lưu aggregate không được tái tạo marker hoạt động cho dự án đã lưu trữ.",
+  );
+});
+
+test("aggregate sau khi ghép bản lưu trữ authoritative vẫn phải nằm trong giới hạn", async () => {
+  const largePayload = Array.from({ length: 12 }, () => "x".repeat(19500));
+  const archivedProject = {
+    id: 1,
+    name: "Dự án đã lưu trữ",
+    lifecycleStatus: "archived",
+    largePayload,
+  };
+  const db = new Db({ [APP_STATE_PATH]: state([archivedProject], 4) });
+
+  await assert.rejects(
+    saveProjectsAggregate({
+      db,
+      actor: {
+        uid: "creator-1",
+        role: "viewer",
+        permissions: ["workspace.access", "project.create"],
+      },
+      projects: [
+        { id: 1, name: "Bản cục bộ nhỏ", lifecycleStatus: "archived" },
+        { id: 2, name: "Dự án mới", largePayload },
+      ],
+      expectedRevision: 4,
+    }),
+    error => error.code === "payload-too-large",
+  );
+  assert.equal(db.docs.get(APP_STATE_PATH).revision, 4);
+  assert.deepEqual(db.docs.get(APP_STATE_PATH).projects, [archivedProject]);
+});
+
 test("quyền tạo và quyền cập nhật dự án hoạt động độc lập", async () => {
   const createOnlyActor = {
     uid: "creator-1",
