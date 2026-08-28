@@ -1613,7 +1613,8 @@ function setupIndustrialZoneAutocomplete(container, provinceSelect) {
         }
         if (document.activeElement === input) refresh();
     });
-    void loadIndustrialZoneCatalog();
+    // Không tải danh mục khi Auth compat chưa nhận user. Danh mục sẽ được tải
+    // khi người dùng focus/nhập vào ô KCN sau khi quyền workspace đã sẵn sàng.
 }
 
 function setupProjectIndustrialZoneAutocomplete(root = document, provinceSelect = null) {
@@ -5543,7 +5544,9 @@ function ensureTrackerCompletedProjectResults(project) {
     const requestToken = Number(state.requestToken || 0) + 1;
     state.requestToken = requestToken;
     Promise.all([
-        Promise.resolve().then(() => loadDocuments(String(project.id))),
+        isProjectArchived(project)
+            ? Promise.resolve([])
+            : Promise.resolve().then(() => loadDocuments(String(project.id))),
         refreshProjectAcceptanceResults(project.id)
     ]).then(([documents, acceptanceResults]) => {
         const current = getProjectResultPortfolioState(project.id);

@@ -9,6 +9,9 @@ const authClientSource = fs.readFileSync("assets/js/auth-client.mjs", "utf8");
 const coreSource = fs.readFileSync("assets/js/core.js", "utf8");
 const firebaseSyncSource = fs.readFileSync("assets/js/firebase-sync.js", "utf8");
 const appSessionEntrySource = fs.readFileSync("assets/js/app-session-entry.mjs", "utf8");
+const sharedResourceUploadSource = fs.readFileSync("assets/js/shared-resource-upload.js", "utf8");
+const internalDataSource = fs.readFileSync("assets/js/internal-data.js", "utf8");
+const trackerSource = fs.readFileSync("assets/js/tracker.js", "utf8");
 
 function sliceSource(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -64,8 +67,18 @@ const projectSyncStartup = sliceSource(
 );
 const compatAuthBridge = sliceSource(
   firebaseSyncSource,
-  "function publishAuthUser(",
+  "function invalidateAccessProfileCache(",
   "async function ensureCloudAccess(",
+);
+const accessProfileLoader = sliceSource(
+  firebaseSyncSource,
+  "async function getAccessProfile(",
+  "async function requireAccessPermission(",
+);
+const sharedResourceSubscriptionStartup = sliceSource(
+  sharedResourceUploadSource,
+  "function stopSubscriptions()",
+  "function initialize()",
 );
 
 function createLandingContext(options = {}) {
@@ -156,7 +169,7 @@ async function testFatalFailureSignsOut() {
   assert.deepEqual(redirects, []);
 }
 
-async function testCompatHandoffAlwaysRefreshesOnce() {
+async function testCompatHandoffReusesVerifiedToken() {
   const calls = [];
   const context = {
     Promise,
@@ -179,11 +192,14 @@ async function testCompatHandoffAlwaysRefreshesOnce() {
     },
   };
   vm.runInNewContext(freshProfileHelper, context);
-  const profile = await context.getFreshProjectAccessProfile({ uid: "member-1" });
+  const profile = await context.getFreshProjectAccessProfile({
+    uid: "member-1",
+    emailVerified: true,
+  });
   assert.equal(profile.canRead, true);
   assert.deepEqual(calls, [
     ["marker", "member-1"],
-    ["profile", "member-1", true],
+    ["profile", "member-1", false],
   ]);
   await assert.rejects(
     context.withProjectAuthDeadline(new Promise(() => {}), 5),
@@ -404,7 +420,7 @@ async function testAuthCallbackTimeoutCanRetry() {
   assert.equal(unsubscribeCount, 2);
 }
 
-async function testAuthProfileTimeoutRetryResubscribes() {
+async function testAuthEmissionClearsInitialTimeoutWhileProfileLoads() {
   const states = [];
   let subscribeCount = 0;
   let unsubscribeCount = 0;
@@ -463,20 +479,20 @@ async function testAuthProfileTimeoutRetryResubscribes() {
   };
   vm.runInNewContext(projectSyncStartup, context);
 
-  assert.equal(await context.initProjectCloudSync(), false);
+  const initialSync = context.initProjectCloudSync();
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(context.currentProjectAuthUser.uid, user.uid);
-  assert.equal(context.projectAuthUnsubscribe, null);
+  assert.equal(typeof context.projectAuthUnsubscribe, "function");
   assert.equal(subscribeCount, 1);
-  assert.equal(unsubscribeCount, 1);
-  assert.equal(context.projectSessionGeneration, 2);
+  assert.equal(unsubscribeCount, 0);
+  assert.equal(context.projectSessionGeneration, 1);
+  assert.equal(states.some(state => state.phase === "error"), false);
 
   resolveLateProfile();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(states.some(state => state.phase === "ready"), false);
-
-  assert.equal(await context.retryProjectCloudSync(), true);
-  assert.equal(subscribeCount, 2);
-  assert.equal(unsubscribeCount, 1);
+  assert.equal(await initialSync, true);
+  assert.equal(states.some(state => state.phase === "ready"), true);
+  assert.equal(subscribeCount, 1);
+  assert.equal(unsubscribeCount, 0);
   assert.equal(typeof context.projectAuthUnsubscribe, "function");
 }
 
@@ -575,6 +591,363 @@ async function testModularAuthIsCanonicalAndSynchronizesCompat() {
 
   unsubscribe();
   assert.equal(modularUnsubscribeCount, 1);
+}
+
+async function testConcurrentAccessProfileRequestsShareOneFirebaseLoad() {
+  const calls = {
+    token: 0,
+    member: 0,
+    policy: 0,
+    projectAccess: 0,
+  };
+  const tokenForceArguments = [];
+  let simulateStaleEmailClaim = false;
+  let memberGate = null;
+  const user = {
+    uid: "member-1",
+    email: "member@dacvn.com.vn",
+    displayName: "Member One",
+    photoURL: "",
+    isAnonymous: false,
+    emailVerified: true,
+    async getIdTokenResult(forceRefresh) {
+      calls.token += 1;
+      tokenForceArguments.push(Boolean(forceRefresh));
+      await new Promise(resolve => setImmediate(resolve));
+      return {
+        claims: {
+          email: "member@dacvn.com.vn",
+          email_verified: simulateStaleEmailClaim ? Boolean(forceRefresh) : true,
+        },
+      };
+    },
+  };
+  const context = {
+    auth: { currentUser: user },
+    currentAccessProfile: null,
+    currentAccessProfilePromise: null,
+    currentAccessProfilePromiseUid: "",
+    currentAccessProfilePromiseForceRefresh: false,
+    currentAccessProfileGeneration: 0,
+    initStore() {
+      return true;
+    },
+    emptyAccessProfile(reason, profileUser = null) {
+      return {
+        user: profileUser,
+        member: null,
+        role: "",
+        status: "",
+        canRead: false,
+        canEdit: false,
+        canAdmin: false,
+        permissions: [],
+        policyRevision: 0,
+        reason,
+      };
+    },
+    normalizeEmail(value) {
+      return String(value || "").trim().toLowerCase();
+    },
+    isAllowedCompanyEmail() {
+      return true;
+    },
+    isCanonicalWorkspaceMemberRecord() {
+      return true;
+    },
+    async loadRolePermissions() {
+      calls.policy += 1;
+      return {
+        permissions: ["workspace.access", "project.update"],
+        revision: 2,
+      };
+    },
+    hasAccessPermission(profile, permission) {
+      return profile?.role === "owner" || profile?.permissions?.includes(permission);
+    },
+    hasProjectAccessPermission() {
+      return false;
+    },
+    db: {
+      collection() {
+        return {
+          doc() {
+            return {
+              async get() {
+                calls.member += 1;
+                await new Promise(resolve => setImmediate(resolve));
+                if (memberGate) await memberGate.promise;
+                return {
+                  exists: true,
+                  data() {
+                    return {
+                      role: "editor",
+                      status: "active",
+                      normalizedEmail: "member@dacvn.com.vn",
+                      displayName: "Member One",
+                      emailVerified: true,
+                      mfaEnrolled: false,
+                    };
+                  },
+                };
+              },
+            };
+          },
+        };
+      },
+    },
+    window: {
+      DLegalAuthClient: {
+        async call(action) {
+          assert.equal(action, "listMyProjectAccess");
+          calls.projectAccess += 1;
+          await new Promise(resolve => setImmediate(resolve));
+          return {
+            grants: [{ projectId: "project-1", permissions: ["work_item.check_in_any"] }],
+          };
+        },
+      },
+    },
+    ACTIVE_ROLES: new Set(["owner", "admin", "moderator", "editor", "viewer"]),
+    MEMBER_COLLECTION: "dlegal_workspace_members",
+    ACCESS_PERMISSIONS: {
+      WORKSPACE_ACCESS: "workspace.access",
+      PROJECT_UPDATE: "project.update",
+      MEMBER_MANAGE: "member.manage",
+      SCHEDULE_TEMPLATE_MANAGE: "schedule.template.manage",
+    },
+    Promise,
+    Error,
+    String,
+    Array,
+    Number,
+    Set,
+  };
+  vm.runInNewContext(accessProfileLoader, context);
+
+  const [first, second, third] = await Promise.all([
+    context.getAccessProfile(user),
+    context.getAccessProfile(user),
+    context.getAccessProfile(user),
+  ]);
+
+  assert.equal(first.canRead, true);
+  assert.equal(first.canEdit, true);
+  assert.deepEqual(first.projectAccess, [{
+    projectId: "project-1",
+    permissions: ["work_item.check_in_any"],
+  }]);
+  assert.equal(second.canRead, true);
+  assert.equal(third.canRead, true);
+  assert.deepEqual(calls, {
+    token: 1,
+    member: 1,
+    policy: 1,
+    projectAccess: 1,
+  });
+
+  context.invalidateAccessProfileCache();
+  simulateStaleEmailClaim = true;
+  const refreshed = await context.getAccessProfile(user);
+  assert.equal(refreshed.canRead, true);
+  assert.deepEqual(tokenForceArguments.slice(-2), [false, true]);
+
+  simulateStaleEmailClaim = false;
+  context.invalidateAccessProfileCache();
+  let releaseMember;
+  memberGate = {
+    promise: new Promise(resolve => {
+      releaseMember = resolve;
+    }),
+  };
+  const lateProfile = context.getAccessProfile(user);
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  context.auth.currentUser = null;
+  context.invalidateAccessProfileCache();
+  releaseMember();
+  await lateProfile;
+  assert.equal(context.currentAccessProfile, null);
+}
+
+async function testConcurrentSharedResourceStartupCreatesOneListenerPerScope() {
+  let resolveProfile;
+  let subscriptionCount = 0;
+  const profilePromise = new Promise(resolve => {
+    resolveProfile = resolve;
+  });
+  const cloud = {
+    getAccessProfile() {
+      return profilePromise;
+    },
+    async subscribeSharedResources() {
+      subscriptionCount += 1;
+      await new Promise(resolve => setImmediate(resolve));
+      return () => {};
+    },
+  };
+  const context = {
+    state: {
+      resources: { library: [], internal: [] },
+      unsubscribers: { library: null, internal: null },
+      subscriptionTokens: { library: null, internal: null },
+      started: false,
+      startPromise: null,
+      startPromiseUid: "",
+      subscriptionUid: "",
+      subscriptionGeneration: 0,
+    },
+    SCOPE_CONFIG: { library: {}, internal: {} },
+    getCloudStore() {
+      return cloud;
+    },
+    refreshUploadTriggers() {},
+    dispatchUpdate() {},
+    console: { warn() {} },
+    Promise,
+    Object,
+    Array,
+  };
+  vm.runInNewContext(sharedResourceSubscriptionStartup, context);
+
+  const first = context.startSubscriptions();
+  const second = context.startSubscriptions();
+  resolveProfile({ canRead: true, user: { uid: "member-1" } });
+  await Promise.all([first, second]);
+
+  assert.equal(subscriptionCount, 2);
+  assert.equal(context.state.started, true);
+}
+
+async function testSharedResourceSubscriptionsRecoverAndFollowAuthLifecycle() {
+  let activeUid = "member-1";
+  let internalAttempts = 0;
+  let subscriptionCount = 0;
+  let unsubscribeCount = 0;
+  const cloud = {
+    async getAccessProfile() {
+      return { canRead: true, user: { uid: activeUid } };
+    },
+    async subscribeSharedResources(scope) {
+      subscriptionCount += 1;
+      if (scope === "internal" && internalAttempts++ === 0) {
+        throw new Error("Temporary listener failure");
+      }
+      return () => {
+        unsubscribeCount += 1;
+      };
+    },
+  };
+  const context = {
+    state: {
+      resources: { library: [{ id: "legacy-library" }], internal: [{ id: "legacy-internal" }] },
+      unsubscribers: { library: null, internal: null },
+      subscriptionTokens: { library: null, internal: null },
+      started: false,
+      startPromise: null,
+      startPromiseUid: "",
+      subscriptionUid: "",
+      subscriptionGeneration: 0,
+    },
+    SCOPE_CONFIG: { library: {}, internal: {} },
+    getCloudStore() {
+      return cloud;
+    },
+    refreshUploadTriggers() {},
+    dispatchUpdate() {},
+    console: { warn() {} },
+    Promise,
+    Object,
+    Array,
+    String,
+  };
+  vm.runInNewContext(sharedResourceSubscriptionStartup, context);
+
+  await context.startSubscriptions();
+  assert.equal(subscriptionCount, 2);
+  assert.equal(context.state.started, false);
+  assert.equal(typeof context.state.unsubscribers.library, "function");
+  assert.equal(context.state.unsubscribers.internal, null);
+
+  await context.startSubscriptions({ canRead: true, user: { uid: "member-1" } });
+  assert.equal(subscriptionCount, 3);
+  assert.equal(context.state.started, true);
+
+  activeUid = "member-2";
+  await context.startSubscriptions({ canRead: true, user: { uid: "member-2" } });
+  assert.equal(subscriptionCount, 5);
+  assert.equal(unsubscribeCount, 2);
+  assert.equal(context.state.subscriptionUid, "member-2");
+
+  await context.startSubscriptions({ canRead: false, user: null });
+  assert.equal(unsubscribeCount, 4);
+  assert.equal(context.state.started, false);
+  assert.equal(context.state.subscriptionUid, "");
+  assert.equal(JSON.stringify(context.state.resources), JSON.stringify({ library: [], internal: [] }));
+}
+
+async function testLateSharedResourceStartupCannotClearNewUserListeners() {
+  const pendingSubscriptions = [];
+  let unsubscribeCount = 0;
+  const cloud = {
+    async subscribeSharedResources(scope) {
+      return new Promise(resolve => {
+        pendingSubscriptions.push({
+          scope,
+          resolve: () => resolve(() => {
+            unsubscribeCount += 1;
+          }),
+        });
+      });
+    },
+  };
+  const context = {
+    state: {
+      resources: { library: [], internal: [] },
+      unsubscribers: { library: null, internal: null },
+      subscriptionTokens: { library: null, internal: null },
+      started: false,
+      startPromise: null,
+      startPromiseUid: "",
+      subscriptionUid: "",
+      subscriptionGeneration: 0,
+    },
+    SCOPE_CONFIG: { library: {}, internal: {} },
+    getCloudStore() {
+      return cloud;
+    },
+    refreshUploadTriggers() {},
+    dispatchUpdate() {},
+    console: { warn() {} },
+    Promise,
+    Object,
+    Array,
+    String,
+  };
+  vm.runInNewContext(sharedResourceSubscriptionStartup, context);
+
+  const userAStart = context.startSubscriptions({ canRead: true, user: { uid: "member-a" } });
+  await Promise.resolve();
+  assert.equal(pendingSubscriptions.length, 2);
+
+  const userBStart = context.startSubscriptions({ canRead: true, user: { uid: "member-b" } });
+  await Promise.resolve();
+  assert.equal(pendingSubscriptions.length, 4);
+
+  pendingSubscriptions.slice(2).forEach(subscription => subscription.resolve());
+  await userBStart;
+  assert.equal(context.state.started, true);
+  assert.equal(typeof context.state.unsubscribers.library, "function");
+  assert.equal(typeof context.state.unsubscribers.internal, "function");
+
+  pendingSubscriptions.slice(0, 2).forEach(subscription => subscription.resolve());
+  await userAStart;
+  assert.equal(context.state.started, true);
+  assert.equal(typeof context.state.unsubscribers.library, "function");
+  assert.equal(typeof context.state.unsubscribers.internal, "function");
+
+  context.stopSubscriptions();
+  assert.equal(unsubscribeCount, 4);
 }
 
 async function testConfirmedModularSignOutPublishesOnlyNull() {
@@ -871,17 +1244,41 @@ function testAppSessionSignalsAuthClientReadiness() {
   );
 }
 
+function testSynchronousPermissionRenderingDoesNotStartFirebaseRequest() {
+  const syncAccessState = sliceSource(
+    internalDataSource,
+    "function syncInternalDirectoryAccessState(",
+    "function updateInternalDirectoryPermissions(",
+  );
+  assert.doesNotMatch(syncAccessState, /dLegalCloudStore\?\.getAccessProfile/);
+  assert.match(syncAccessState, /dLegalProjectSync\?\.getState/);
+}
+
+function testIndustrialZoneCatalogDoesNotLoadBeforeAccessIsReady() {
+  const autocompleteSetup = sliceSource(
+    trackerSource,
+    "function setupIndustrialZoneAutocomplete(",
+    "function setupProjectIndustrialZoneAutocomplete(",
+  );
+  assert.doesNotMatch(autocompleteSetup, /void loadIndustrialZoneCatalog\(\);\s*\}/);
+  assert.match(autocompleteSetup, /addEventListener\('focus'/);
+}
+
 async function run() {
   await testFirstActivationUsesTwoRpcCalls();
   await testTransientFailureKeepsSession();
   await testFatalFailureSignsOut();
-  await testCompatHandoffAlwaysRefreshesOnce();
+  await testCompatHandoffReusesVerifiedToken();
   await testDeadlinesAndFatalClassification();
   testBusinessRpcErrorKeepsServerMessage();
   await testOnlySessionRpcGetsAbortSignal();
   await testAppCheckFailureStopsRpcWithoutSigningOut();
   await testAuthCallbackTimeoutCanRetry();
-  await testAuthProfileTimeoutRetryResubscribes();
+  await testAuthEmissionClearsInitialTimeoutWhileProfileLoads();
+  await testConcurrentAccessProfileRequestsShareOneFirebaseLoad();
+  await testConcurrentSharedResourceStartupCreatesOneListenerPerScope();
+  await testSharedResourceSubscriptionsRecoverAndFollowAuthLifecycle();
+  await testLateSharedResourceStartupCannotClearNewUserListeners();
   await testModularAuthIsCanonicalAndSynchronizesCompat();
   await testConfirmedModularSignOutPublishesOnlyNull();
   await testAuthClientWaitsUntilPersistenceIsReady();
@@ -889,6 +1286,8 @@ async function run() {
   await testQueuedUserThenSignOutEndsCompatSession();
   await testQueuedUserReplacementEndsWithLatestUser();
   testAppSessionSignalsAuthClientReadiness();
+  testSynchronousPermissionRenderingDoesNotStartFirebaseRequest();
+  testIndustrialZoneCatalogDoesNotLoadBeforeAccessIsReady();
   console.log("Auth login resilience runtime checks passed.");
 }
 

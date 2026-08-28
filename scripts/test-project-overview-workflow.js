@@ -4472,7 +4472,7 @@ function testCompletedProjectQuickCreateUsesExistingCreationFlow() {
     includes(mobileCss, '.tracker-completed-create-drawer__panel', 'Drawer tạo dự án phải vừa màn hình mobile.');
 }
 
-async function testCompletedMatrixDoesNotLoopOnError() {
+async function testCompletedMatrixSkipsArchivedDirectReads() {
     const { context, elements } = createTrackerContext();
     elements.set('trackerCompletedProjectMatrix', { innerHTML: '' });
     const result = JSON.parse(await vm.runInContext(`(async () => {
@@ -4493,7 +4493,7 @@ async function testCompletedMatrixDoesNotLoopOnError() {
         renderTrackerCompletedWorkspace([archived]);
         await new Promise(resolve => setTimeout(resolve, 50));
 
-        const stateAfterFirstError = getProjectResultPortfolioState('archived-1');
+        const stateAfterFirstLoad = getProjectResultPortfolioState('archived-1');
         const countAfterFirst = loadCount;
 
         renderTrackerCompletedWorkspace([archived]);
@@ -4505,17 +4505,17 @@ async function testCompletedMatrixDoesNotLoopOnError() {
         const countAfterRetry = loadCount;
 
         return JSON.stringify({
-            status: stateAfterFirstError.status,
+            status: stateAfterFirstLoad.status,
             countAfterFirst,
             countAfterSecond,
             countAfterRetry
         });
     })()`, context));
 
-    assert.equal(result.status, 'error', 'Lỗi tải dữ liệu phải chuyển state thành error.');
-    assert.equal(result.countAfterFirst, 1, 'Lần tải đầu tiên chỉ gọi đúng 1 lần.');
-    assert.equal(result.countAfterSecond, 1, 'Khi state đã error, render lại không được gọi lặp vô tận.');
-    assert.equal(result.countAfterRetry, 2, 'Bấm Thử lại mới kích hoạt gọi tải lại.');
+    assert.equal(result.status, 'ready', 'Dự án lưu trữ phải hoàn tất bằng dữ liệu kết quả từ Auth RPC.');
+    assert.equal(result.countAfterFirst, 0, 'Dự án lưu trữ không được gọi trực tiếp Firestore đã bị Rules khóa.');
+    assert.equal(result.countAfterSecond, 0, 'Render lại không được phát sinh request Firestore thừa.');
+    assert.equal(result.countAfterRetry, 0, 'Thử lại vẫn phải dùng Auth RPC thay vì đọc trực tiếp Firestore.');
 }
 
 async function testProjectResultPortfolioAsyncSafety() {
@@ -5503,7 +5503,7 @@ async function run() {
     testCompletedDashboardShowsOnlyProjectInformationAndResults();
     testCompletedWorkspaceRendersElevenProcedureResultColumns();
     testCompletedProjectQuickCreateUsesExistingCreationFlow();
-    await testCompletedMatrixDoesNotLoopOnError();
+    await testCompletedMatrixSkipsArchivedDirectReads();
     await testProjectResultPortfolioAsyncSafety();
     await testProjectAcceptanceResultRequestOrdering();
     await testProjectActivityLogAsyncSafety();

@@ -1,8 +1,15 @@
 # DLegal — Ghi chú bàn giao giữa các session
 
-- Cập nhật: 27/08/2026
+- Cập nhật: 28/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Vòng đời Firebase Auth/Firestore Permission (`firebase-sync.js`, `core.js`, `internal-data.js`, `shared-resource-upload.js`, `tracker.js`):
+  - `getAccessProfile` dùng single-flight theo UID để nhiều nơi cùng khởi động chỉ chia sẻ một lần đọc token/member/policy/quyền dự án; kết quả cũ không được ghi cache sau sign-out hoặc đổi tài khoản.
+  - Reload thông thường không ép làm mới ID token. Chỉ làm mới khi Firebase Auth đã xác minh email nhưng claim `email_verified` còn cũ. Owner không cần gọi danh sách quyền theo dự án; các vai trò còn lại vẫn tải grant để bảo toàn quyền bổ sung theo từng dự án.
+  - Timeout khởi động chỉ giới hạn thời gian chờ lần phát Auth đầu tiên; khi Auth đã trả user, việc tải quyền/dự án chậm không còn bị timeout hủy nhầm.
+  - Trạng thái quyền đồng bộ trong `internal-data.js` chỉ đọc cache dùng chung, không gọi API bất đồng bộ khi render. Danh mục KCN/CCN chỉ tải sau khi quyền sẵn sàng và người dùng tương tác.
+  - Listener tài liệu dùng chung được quản lý theo UID/generation, chống tạo trùng, dọn sạch khi mất quyền/đổi tài khoản và cho phép thử lại riêng scope bị lỗi. Tab Dự án đã thực hiện không còn gọi trực tiếp Firestore cho dữ liệu dự án lưu trữ vốn bị Rules khóa; kết quả được lấy qua Auth RPC.
+  - Kiểm thử hồi quy bao phủ login/reload, single-flight, token claim cũ, sign-out/đổi UID, lỗi listener từng phần, quyền bổ sung theo dự án, timeout Auth và request Firestore của dự án lưu trữ.
 - Nâng cấp và tinh chỉnh giao diện **Xuất báo cáo tiến độ pháp lý dự án** (`tracker.js`, `i18n.js`, `app.html`):
   - **Song ngữ Việt - Anh toàn diện**:
     - Tiêu đề & Thông tin đầu trang: Bổ sung song ngữ `Báo cáo tiến độ pháp lý dự án / Project legal progress report`, `Thời điểm xuất / Generated at`.

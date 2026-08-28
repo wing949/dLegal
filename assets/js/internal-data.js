@@ -2177,7 +2177,9 @@ function clearInternalDirectorySession() {
 }
 
 function syncInternalDirectoryAccessState(accessDetail = null) {
-    const profile = accessDetail || window.dLegalCloudStore?.getAccessProfile?.() || window.dLegalAuthUI?.getState?.() || {};
+    // getAccessProfile là API bất đồng bộ; gọi nó trong hàm đồng bộ này từng
+    // tạo thêm các lượt kiểm tra quyền mà không thể dùng kết quả Promise.
+    const profile = accessDetail || window.dLegalProjectSync?.getState?.() || window.dLegalAuthUI?.getState?.() || {};
     if (profile && (profile.role || Array.isArray(profile.permissions))) {
         internalDirectoryState.access = {
             canRead: profile.canRead === true,

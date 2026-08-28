@@ -1136,7 +1136,6 @@ async function run() {
     assert.equal(removedAcceptanceIteration.iterationId, 'amendment_1');
     assert.deepEqual(removedAcceptanceIteration.project.step_1_iterations, ['initial']);
     assert.deepEqual(owner.getRpcCalls().map(call => call.action), [
-        'listMyProjectAccess',
         'listAssignableMembers',
         'listAssignableMembers',
         'saveOrganization',

@@ -639,12 +639,12 @@
         }
 
         async function getFreshProjectAccessProfile(user) {
-            // Trang đăng nhập dùng Auth modular còn workspace dùng Auth compat.
-            // Luôn refresh đúng một lần tại điểm bàn giao để compat không đọc token
-            // cũ (email_verified=false) rồi đẩy người dùng ngược về trang đăng nhập.
+            // bootstrapSession đã làm mới token khi claims thực sự thay đổi. Ở lần
+            // tải thông thường, dùng lại token còn hạn; getAccessProfile sẽ tự
+            // refresh đúng một lần nếu emailVerified và claims chưa đồng bộ.
             window.DLegalAuthClient?.consumeRecentBootstrap?.(user.uid);
             return withProjectAuthDeadline(
-                window.dLegalCloudStore.getAccessProfile(user, true)
+                window.dLegalCloudStore.getAccessProfile(user, false)
             );
         }
 
@@ -841,10 +841,10 @@
 
             updateProjectAccessState({ phase: 'checking-auth', error: '' });
             return new Promise(resolve => {
-                let isFirstState = true;
+                let isWaitingForInitialAuthState = true;
                 const initialStateTimeoutId = window.setTimeout(() => {
-                    if (!isFirstState) return;
-                    isFirstState = false;
+                    if (!isWaitingForInitialAuthState) return;
+                    isWaitingForInitialAuthState = false;
                     // Vô hiệu hóa mọi kết quả kiểm tra quyền còn đang chờ. Nếu không,
                     // một phản hồi về muộn có thể mở lại giao diện sau khi listener
                     // Auth đã bị hủy và không còn theo dõi đăng xuất/thu hồi phiên.
@@ -859,10 +859,13 @@
                     resolve(false);
                 }, 12 * 1000);
                 projectAuthUnsubscribe = window.dLegalCloudStore.subscribeAuthState(user => {
+                    const isInitialAuthState = isWaitingForInitialAuthState;
+                    if (isInitialAuthState) {
+                        isWaitingForInitialAuthState = false;
+                        window.clearTimeout(initialStateTimeoutId);
+                    }
                     applyProjectAuthUser(user).finally(() => {
-                        if (isFirstState) {
-                            isFirstState = false;
-                            window.clearTimeout(initialStateTimeoutId);
+                        if (isInitialAuthState) {
                             resolve(canAccessProjectWorkspace());
                         }
                     });
@@ -871,8 +874,8 @@
                         phase: 'error', canRead: false, canEdit: false,
                         error: error?.message || 'Không thể khôi phục phiên đăng nhập.'
                     });
-                    if (isFirstState) {
-                        isFirstState = false;
+                    if (isWaitingForInitialAuthState) {
+                        isWaitingForInitialAuthState = false;
                         window.clearTimeout(initialStateTimeoutId);
                         resolve(false);
                     }
