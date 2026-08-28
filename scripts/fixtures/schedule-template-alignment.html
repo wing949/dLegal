@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,10 +7,19 @@
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="/assets/css/00-design-tokens.css">
-    <link rel="stylesheet" href="/assets/css/00-base.css">
     <link rel="stylesheet" href="/assets/css/auth-portal.css">
 </head>
 <body class="auth-page admin-page">
+    <header class="admin-topbar">
+        <span class="auth-brand">
+            <span class="auth-brand-mark"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
+            <span class="auth-brand-copy"><strong>DLegal</strong><span>Quản trị hệ thống</span></span>
+        </span>
+        <div class="admin-topbar-actions">
+            <button class="dlegal-language-trigger" type="button" aria-label="Ngôn ngữ"><svg class="dlegal-flag-icon" viewBox="0 0 30 20" width="20" height="14" aria-hidden="true"><rect width="30" height="20" fill="#da251d" rx="2"/><polygon points="15,4 16.5,8.8 21.5,8.8 17.5,11.8 19,16.6 15,13.6 11,16.6 12.5,11.8 8.5,8.8 13.5,8.8" fill="#ffff00"/></svg><span>VI</span></button>
+            <span class="admin-user-chip"><span class="admin-user-avatar">TC</span><span class="admin-user-copy"><strong>Trần Văn Chương</strong><span>Chủ sở hữu</span></span></span>
+        </div>
+    </header>
     <main class="admin-main">
         <div class="admin-workspace-layout">
             <aside class="admin-side-nav-shell" aria-label="Điều hướng quản trị">
