@@ -3,7 +3,8 @@
 .codex*
 *.zip
 screenshots
-Tai_lieu_phap_ly_du_an
 node_modules
 scripts/fixtures
 *.log
+docs/videos
+tmp-docx-qa

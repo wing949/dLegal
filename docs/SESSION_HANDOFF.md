@@ -3,6 +3,10 @@
 - Cập nhật: 28/08/2026
 - Repo: `github.com/wing949/dLegal`
 - Production: `https://legal.dacvn.top/app`
+- Sửa lỗi xem văn bản pháp lý (PDF) và biểu mẫu (DOCX) trực tuyến (`.vercelignore`):
+  - Khắc phục lỗi 404 khi người dùng bấm "Mở văn bản" (PDF) hoặc "Xem biểu mẫu" (DOCX Office Online Viewer) trong ứng dụng.
+  - Nguyên nhân: Tệp `.vercelignore` trước đó vô tình khai báo bỏ qua thư mục `Tai_lieu_phap_ly_du_an`, khiến Vercel không tải 108 tệp văn bản và biểu mẫu lên Production.
+  - Đã loại bỏ `Tai_lieu_phap_ly_du_an` khỏi `.vercelignore` và triển khai lại toàn bộ 467 tệp lên Vercel Production (`https://legal.dacvn.top/app`). Kiểm tra trực tiếp cả PDF và DOCX preview đều trả về HTTP 200 OK.
 - Responsive **Ma trận tiến độ tổng quan (Dự án × Thủ tục)** (`60-mobile.css`, `test-project-overview-workflow.js`):
   - Ở mobile `<= 768px`, header ma trận chuyển hẳn sang một cột để bộ chọn kiểu xem không còn bị chú giải ép về chiều rộng `0px`; chú giải dùng lưới hai cột gọn và không đè chữ.
   - Tên thủ tục được phép xuống tối đa hai dòng; ô ma trận dùng chiều cao chạm chuẩn. Khi có nhiều dự án, chỉ vùng ma trận cuộn ngang và không tạo tràn ngang toàn trang.
